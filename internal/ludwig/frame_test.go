@@ -10,38 +10,19 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// paramTest builds a frame to apply EP settings to, and restores the Initial*
-// globals that "$" settings write to.
+// paramTest builds a frame to apply EP settings to. editorStructure restores
+// the frame defaults that "$" settings write to.
 func paramTest(t *testing.T) (*FrameObject, *fakeTerminal) {
 	t.Helper()
 	frame, _, ft := editorStructure(t)
 
-	oldInitial := struct {
-		height, width          int
-		marginL, marginR       int
-		marginT, marginB       int
-		options                FrameOptions
-		tabs                   TabArray
-		space                  int
-		editMode, previousMode ModeType
-		cmdIntroducer          int
-	}{
-		InitialScrHeight, InitialScrWidth,
-		InitialMarginLeft, InitialMarginRight,
-		InitialMarginTop, InitialMarginBottom,
-		InitialOptions, InitialTabStops,
-		FileData.Space,
-		EditMode, PreviousMode,
-		CommandIntroducer,
-	}
+	oldSpace := FileData.Space
+	oldEditMode, oldPreviousMode := EditMode, PreviousMode
+	oldIntroducer := CommandIntroducer
 	t.Cleanup(func() {
-		InitialScrHeight, InitialScrWidth = oldInitial.height, oldInitial.width
-		InitialMarginLeft, InitialMarginRight = oldInitial.marginL, oldInitial.marginR
-		InitialMarginTop, InitialMarginBottom = oldInitial.marginT, oldInitial.marginB
-		InitialOptions, InitialTabStops = oldInitial.options, oldInitial.tabs
-		FileData.Space = oldInitial.space
-		EditMode, PreviousMode = oldInitial.editMode, oldInitial.previousMode
-		CommandIntroducer = oldInitial.cmdIntroducer
+		FileData.Space = oldSpace
+		EditMode, PreviousMode = oldEditMode, oldPreviousMode
+		CommandIntroducer = oldIntroducer
 	})
 	return frame, ft
 }
@@ -85,12 +66,12 @@ func TestSetParamOptions(t *testing.T) {
 	t.Run("DollarAlsoSetsDefault", func(t *testing.T) {
 		frame, _ := paramTest(t)
 		frame.Options = 0
-		InitialOptions = 0
+		Screen.Defaults.Options = 0
 
 		require.True(t, setParams(frame, "$O=W"))
 
 		assert.True(t, frame.Options.Has(OptAutoWrap), "frame option should be set")
-		assert.True(t, InitialOptions.Has(OptAutoWrap), "default should be set too")
+		assert.True(t, Screen.Defaults.Options.Has(OptAutoWrap), "default should be set too")
 	})
 
 	t.Run("UnknownOptionFails", func(t *testing.T) {
@@ -254,7 +235,7 @@ func TestSetParamTabs(t *testing.T) {
 
 		require.True(t, setParams(frame, "T=D"))
 
-		assert.Equal(t, DefaultTabStops, frame.TabStops)
+		assert.Equal(t, Screen.Defaults.RegularTabStops, frame.TabStops)
 	})
 
 	t.Run("TemplateTabsFromDotLine", func(t *testing.T) {

@@ -679,7 +679,7 @@ func CodeInterpret(
 		failForever
 	)
 	interpStatus := success
-	verifyAlways := InitialVerify
+	var verifyAlways VerifyArray
 
 	for (count != 0) && (interpStatus == success) {
 		count--
