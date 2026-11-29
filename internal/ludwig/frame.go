@@ -502,17 +502,7 @@ func FrameEdit(returnFrame *FrameObject, frameName string) (*FrameObject, bool) 
 
 	gptr := LineEOPCreate(fptr)
 
-	// Set up span object
-	sptr.BLink = oldp
-	sptr.FLink = ptr
-	if oldp == nil {
-		FirstSpan = sptr
-	} else {
-		oldp.FLink = sptr
-	}
-	if ptr != nil {
-		ptr.BLink = sptr
-	}
+	Spans.Insert(sptr, oldp, ptr)
 	sptr.Name = fname
 	sptr.Frame = fptr
 	sptr.MarkOne = nil
@@ -589,30 +579,24 @@ func FrameKill(frame *FrameObject, c *Compiler, frameName string) bool {
 		return false
 	}
 
-	// We are now free to destroy this frame
-	// Step 1: remove all ERs back to this frame and all spans into this frame
-	oldp := FirstSpan
-	for oldp != nil {
-		sptr = oldp.FLink
-		if oldp.Frame != nil {
-			if oldp.Frame.ReturnFrame == thisFrame {
-				oldp.Frame.ReturnFrame = nil
+	// Drop every ER back to this frame, and destroy every span into it.
+	for span := range Spans.All() {
+		if span.Frame != nil {
+			if span.Frame.ReturnFrame == thisFrame {
+				span.Frame.ReturnFrame = nil
 			}
-		} else if oldp.MarkOne.Line.Group.Frame == thisFrame {
-			if !SpanDestroy(c, oldp) {
+		} else if span.MarkOne.Line.Group.Frame == thisFrame {
+			if !SpanDestroy(c, span) {
 				return false
 			}
 		}
-		oldp = sptr
 	}
 
-	// Step 2: Destroy the Span
 	thisFrame.Span.Frame = nil
 	if !SpanDestroy(c, thisFrame.Span) {
 		return false
 	}
 
-	// Step 3a: Destroy all internal lines
 	thisFrame.Dot = MarkDestroy(thisFrame.Dot)
 	for i := 0; i <= MaxMarkNumber; i++ {
 		thisFrame.Marks[i] = MarkDestroy(thisFrame.Marks[i])

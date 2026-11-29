@@ -28,7 +28,7 @@ func setupInitialValues() {
 	PreviousMode = ModeInsert
 
 	FileSlots = FileState{}
-	FirstSpan = nil
+	Spans.Clear()
 	LudwigMode = LudwigBatch
 	CommandIntroducer = '\\'
 	Screen = ScreenState{

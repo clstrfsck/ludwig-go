@@ -14,18 +14,11 @@
 
 package ludwig
 
-// spanLocate searches the (sorted) span list for spanName. It returns the
-// span if found, otherwise the span that would follow it in the list (nil
-// at the end), together with the span before that position (nil at the
-// start), and whether spanName was found. If the span is a frame then the
-// frame's two marks are reset.
+// spanLocate is Spans.Locate, but if the span found is a frame it also resets
+// the frame's two marks to cover the whole frame.
 func spanLocate(spanName string) (ptr, oldp *SpanObject, found bool) {
-	ptr = FirstSpan
-	for ptr != nil && ptr.Name < spanName {
-		oldp = ptr
-		ptr = ptr.FLink
-	}
-	if ptr == nil || ptr.Name != spanName {
+	ptr, oldp, found = Spans.Locate(spanName)
+	if !found {
 		return ptr, oldp, false
 	}
 	if ptr.Frame != nil {
@@ -67,23 +60,8 @@ func SpanCreate(c *Compiler, spanName string, firstMark *MarkObject, lastMark *M
 	} else {
 		mrk1 = nil
 		mrk2 = nil
-		ptr = &SpanObject{}
-		ptr.Name = spanName
-		ptr.Code = nil
-		// Now hook the span into the span structure
-		if p == nil {
-			ptr.FLink = nil
-		} else {
-			ptr.FLink = p
-			p.BLink = ptr
-		}
-		if oldp == nil {
-			ptr.BLink = nil
-			FirstSpan = ptr
-		} else {
-			ptr.BLink = oldp
-			oldp.FLink = ptr
-		}
+		ptr = &SpanObject{Name: spanName}
+		Spans.Insert(ptr, oldp, p)
 	}
 
 	mrk1 = MarkCreate(firstMark.Line, firstMark.Col, mrk1)
@@ -113,14 +91,7 @@ func SpanDestroy(c *Compiler, span *SpanObject) bool {
 		return false
 	}
 	span.Code = c.Discard(span.Code)
-	if span.BLink != nil {
-		span.BLink.FLink = span.FLink
-	} else {
-		FirstSpan = span.FLink
-	}
-	if span.FLink != nil {
-		span.FLink.BLink = span.BLink
-	}
+	Spans.Remove(span)
 	span.MarkOne = MarkDestroy(span.MarkOne)
 	span.MarkTwo = MarkDestroy(span.MarkTwo)
 	return true
@@ -130,7 +101,7 @@ func SpanDestroy(c *Compiler, span *SpanObject) bool {
 func SpanIndex() bool {
 	Screen.Unload()
 	ScreenHome(true)
-	p := FirstSpan
+	p := Spans.First()
 	haveSpan := false
 	ScreenWriteln()
 	ScreenWriteStr(0, "Spans")
@@ -181,7 +152,7 @@ func SpanIndex() bool {
 	}
 	firstTime := true
 	oldCount := lineCount
-	p = FirstSpan
+	p = Spans.First()
 	lineCount = TerminalInfo.Height
 	for p != nil {
 		if p.Frame != nil {

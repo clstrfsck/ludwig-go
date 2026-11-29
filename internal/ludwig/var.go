@@ -54,7 +54,7 @@ var PreviousMode ModeType
 
 var FileSlots FileState
 
-var FirstSpan *SpanObject
+var Spans SpanList
 
 var LudwigMode LudwigModeType
 var CommandIntroducer int

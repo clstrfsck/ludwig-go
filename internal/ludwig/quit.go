@@ -21,36 +21,30 @@ const (
 // QuitCommand handles the quit command
 func QuitCommand(frame *FrameObject) (*FrameObject, bool) {
 	if LudwigMode != LudwigBatch {
-		newSpan := FirstSpan
 	spanLoop:
-		for newSpan != nil {
-			if newSpan.Frame != nil {
-				modified := newSpan.Frame
-				if modified.TextModified && modified.OutputFile == 0 &&
-					modified.InputFile != 0 {
-					// Show the user the unsaved frame, and leave them in it if
-					// they decline to quit.
-					modified.Dot = MarkCreate(
-						modified.Marks[MarkModified].Line,
-						modified.Marks[MarkModified].Col,
-						modified.Dot,
-					)
-					if LudwigMode == LudwigScreen {
-						Screen.Fixup(modified)
-					}
-					ScreenBeep()
-					switch Screen.Verify(modified, noOutputFileMsg) {
-					case VerifyReplyYes:
-						// Nothing to do here
-					case VerifyReplyAlways:
-						break spanLoop
-					case VerifyReplyNo, VerifyReplyQuit:
-						ExitAbort = true
-						return modified, false
-					}
-				}
+		for span := range Spans.Frames() {
+			modified := span.Frame
+			if !modified.TextModified || modified.OutputFile != 0 || modified.InputFile == 0 {
+				continue
 			}
-			newSpan = newSpan.FLink
+			// Show the user the unsaved frame, and leave them in it if they
+			// decline to quit.
+			modified.Dot = MarkCreate(
+				modified.Marks[MarkModified].Line,
+				modified.Marks[MarkModified].Col,
+				modified.Dot,
+			)
+			if LudwigMode == LudwigScreen {
+				Screen.Fixup(modified)
+			}
+			ScreenBeep()
+			switch Screen.Verify(modified, noOutputFileMsg) {
+			case VerifyReplyAlways:
+				break spanLoop
+			case VerifyReplyNo, VerifyReplyQuit:
+				ExitAbort = true
+				return modified, false
+			}
 		}
 	}
 	Screen.Unload()
@@ -97,15 +91,10 @@ func doFrame(f *FrameObject) bool {
 }
 
 func closeAllFiles() {
-	nextSpan := FirstSpan
-	for nextSpan != nil {
-		nextFrame := nextSpan.Frame
-		if nextFrame != nil {
-			if !doFrame(nextFrame) {
-				return
-			}
+	for span := range Spans.Frames() {
+		if !doFrame(span.Frame) {
+			return
 		}
-		nextSpan = nextSpan.FLink
 	}
 
 	// Close all remaining files

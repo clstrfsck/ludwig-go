@@ -64,12 +64,12 @@ func TestValidateCommand(t *testing.T) {
 		want   string
 	}{
 		{"NilCurrentFrame", nil, DbgInvalidFramePtr},
-		{"NoSpans", func(*FrameObject, *Editor) { FirstSpan = nil }, DbgInvalidSpanPtr},
+		{"NoSpans", func(*FrameObject, *Editor) { Spans.first = nil }, DbgInvalidSpanPtr},
 		{"BadSpanBackLink", func(*FrameObject, *Editor) {
-			FirstSpan.FLink.BLink = nil
+			Spans.first.FLink.BLink = nil
 		}, DbgInvalidBlink},
 		{"NilSpanMark", func(*FrameObject, *Editor) {
-			FirstSpan.MarkOne = nil
+			Spans.first.MarkOne = nil
 		}, DbgMarkPtrIsNil},
 		{"BadLineOffset", func(frame *FrameObject, _ *Editor) {
 			frame.FirstGroup.FirstLine.OffsetNr = 5
@@ -92,16 +92,7 @@ func TestValidateCommand(t *testing.T) {
 			frame.ScrHeight = TerminalInfo.Height + 1
 		}, DbgInvalidScrParam},
 		{"SpecialFrameMissing", func(_ *FrameObject, ed *Editor) {
-			// Unlink HEAP's span, so the HEAP frame is never found.
-			span := ed.Heap().Span
-			if span.BLink != nil {
-				span.BLink.FLink = span.FLink
-			} else {
-				FirstSpan = span.FLink
-			}
-			if span.FLink != nil {
-				span.FLink.BLink = span.BLink
-			}
+			Spans.Remove(ed.Heap().Span)
 		}, DbgNeededFrameNotFound},
 	}
 	for _, c := range cases {
