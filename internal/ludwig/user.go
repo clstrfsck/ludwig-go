@@ -163,9 +163,8 @@ func UserKey(frame *FrameObject, frameHeap *FrameObject, key *TParObject, strng 
 
 	if keySpan, found := SpanFind(BlankFrameName); found {
 		success := false
-		var keyMarkOne *MarkObject = keySpan.MarkOne
 		var ok bool
-		if keyMarkOne, ok = TextInsertTpar(strng, keySpan.MarkTwo, keyMarkOne); ok {
+		if keySpan.MarkOne, ok = TextInsertTpar(strng, keySpan.MarkTwo, keySpan.MarkOne); ok {
 			frame, ok = CodeCompile(frame, keySpan, true)
 			if ok {
 				// discard code_ptr, if it exists, NOW!
