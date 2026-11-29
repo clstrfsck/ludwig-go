@@ -34,35 +34,46 @@ func removeFromMarks(markList *[]*MarkObject, mark *MarkObject) {
 	}
 }
 
-// MarkCreate creates or moves a mark to the specified line and column.
-func MarkCreate(inLine *LineHdrObject, column int, mark **MarkObject) {
-	if *mark == nil {
-		*mark = &MarkObject{
+// MarkCreate creates mark at the specified line and column, or moves it there
+// if it already exists, and returns it. The result must be assigned back to
+// the caller's variable:
+//
+//	frame.Dot = MarkCreate(line, col, frame.Dot)
+func MarkCreate(inLine *LineHdrObject, column int, mark *MarkObject) *MarkObject {
+	if mark == nil {
+		mark = &MarkObject{
 			Line: inLine,
 			Col:  column,
 		}
-		inLine.Marks = append([]*MarkObject{*mark}, inLine.Marks...)
-	} else {
-		currentLine := (*mark).Line
-		if currentLine == inLine {
-			// Mark is already on this line, just update column
-			(*mark).Col = column
-		} else {
-			// Move mark from current line to new line
-			removeFromMarks(&currentLine.Marks, *mark)
-			inLine.Marks = append([]*MarkObject{*mark}, inLine.Marks...)
-			(*mark).Line = inLine
-			(*mark).Col = column
-		}
+		inLine.Marks = append([]*MarkObject{mark}, inLine.Marks...)
+		return mark
 	}
+
+	currentLine := mark.Line
+	if currentLine == inLine {
+		// Mark is already on this line, just update column
+		mark.Col = column
+		return mark
+	}
+
+	// Move mark from current line to new line
+	removeFromMarks(&currentLine.Marks, mark)
+	inLine.Marks = append([]*MarkObject{mark}, inLine.Marks...)
+	mark.Line = inLine
+	mark.Col = column
+	return mark
 }
 
-// MarkDestroy removes a mark from its line and sets the pointer to nil.
-func MarkDestroy(mark **MarkObject) {
-	if *mark != nil {
-		removeFromMarks(&(*mark).Line.Marks, *mark)
-		*mark = nil
+// MarkDestroy detaches mark from its line and always returns nil. The result
+// must be assigned back to the caller's variable, since a detached mark is no
+// longer usable:
+//
+//	here = MarkDestroy(here)
+func MarkDestroy(mark *MarkObject) *MarkObject {
+	if mark != nil {
+		removeFromMarks(&mark.Line.Marks, mark)
 	}
+	return nil
 }
 
 // MarksSqueeze moves all marks between first and last positions to the last position.

@@ -127,7 +127,7 @@ func NextbridgeCommand(frame *FrameObject, count int, tpar *TParObject, bridge b
 			}
 		}
 		newCol--
-		MarkCreate(frame.Dot.Line, frame.Dot.Col, &frame.Marks[MarkEquals])
+		frame.Marks[MarkEquals] = MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[MarkEquals])
 	} else if count < 0 {
 		newCol = frame.Dot.Col - 1
 		if !bridge {
@@ -145,13 +145,13 @@ func NextbridgeCommand(frame *FrameObject, count int, tpar *TParObject, bridge b
 			}
 		}
 		newCol += 2
-		MarkCreate(frame.Dot.Line, frame.Dot.Col, &frame.Marks[MarkEquals])
+		frame.Marks[MarkEquals] = MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[MarkEquals])
 	} else {
-		MarkCreate(frame.Dot.Line, frame.Dot.Col, &frame.Marks[MarkEquals])
+		frame.Marks[MarkEquals] = MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[MarkEquals])
 		return true
 	}
 
 	// Found it, move dot to new point
-	MarkCreate(newLine, newCol, &frame.Dot)
+	frame.Dot = MarkCreate(newLine, newCol, frame.Dot)
 	return true
 }

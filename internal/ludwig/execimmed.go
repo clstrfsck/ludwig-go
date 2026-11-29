@@ -111,8 +111,8 @@ outerLoop:
 				}
 				if cmdSuccess {
 					frame.TextModified = true
-					MarkCreate(frame.Dot.Line, frame.Dot.Col, &frame.Marks[MarkModified])
-					MarkCreate(frame.Dot.Line, frame.Dot.Col-inputLen, &frame.Marks[MarkEquals])
+					frame.Marks[MarkModified] = MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[MarkModified])
+					frame.Marks[MarkEquals] = MarkCreate(frame.Dot.Line, frame.Dot.Col-inputLen, frame.Marks[MarkEquals])
 				} else {
 					// IF, FOR SOME REASON, THAT FAILED, CORRECT THE VDU IMAGE OF
 					// THE LINE. THIS IS BECAUSE VDU_GET_TEXT HAS CORRUPTED IT.

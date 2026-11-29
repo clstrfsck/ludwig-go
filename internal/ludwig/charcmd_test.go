@@ -236,7 +236,7 @@ func TestCharcmdDelete(t *testing.T) {
 		frame, _ := contentLineInFrame("test")
 
 		// Create an equals mark
-		MarkCreate(frame.Dot.Line, 3, &frame.Marks[MarkEquals])
+		frame.Marks[MarkEquals] = MarkCreate(frame.Dot.Line, 3, frame.Marks[MarkEquals])
 		frame.Dot.Col = 2
 
 		result := CharcmdDelete(frame, LeadParamNone, 1, true)

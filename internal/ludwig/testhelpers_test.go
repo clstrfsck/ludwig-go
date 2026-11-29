@@ -79,7 +79,7 @@ func contentLinesInFrame(lines []string) (*FrameObject, []*LineHdrObject) {
 	frame.LastGroup = group
 
 	// Create dot mark using MarkCreate
-	MarkCreate(firstLine, 1, &frame.Dot)
+	frame.Dot = MarkCreate(firstLine, 1, frame.Dot)
 
 	return frame, textLines
 }

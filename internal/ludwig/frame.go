@@ -207,9 +207,9 @@ func (p *tparParser) setTabs(frame *FrameObject, setInitial bool) bool {
 		// Calculate used length
 		firstLine.Used = firstLine.Str.TrimmedLen(' ', MaxStrLen)
 		LinesInject(firstLine, lastLine, frame.Dot.Line)
-		MarkCreate(firstLine, frame.Dot.Col, &frame.Dot)
+		frame.Dot = MarkCreate(firstLine, frame.Dot.Col, frame.Dot)
 		frame.TextModified = true
-		MarkCreate(firstLine, frame.Dot.Col, &frame.Marks[MarkModified])
+		frame.Marks[MarkModified] = MarkCreate(firstLine, frame.Dot.Col, frame.Marks[MarkModified])
 
 	case 'R': // Template Ruler
 		i := 1
@@ -512,10 +512,10 @@ func FrameEdit(returnFrame *FrameObject, frameName string) (*FrameObject, bool) 
 	sptr.MarkTwo = nil
 	sptr.Code = nil
 
-	MarkCreate(gptr.FirstLine, 1, &sptr.MarkOne)
-	MarkCreate(gptr.LastLine, 1, &sptr.MarkTwo)
+	sptr.MarkOne = MarkCreate(gptr.FirstLine, 1, sptr.MarkOne)
+	sptr.MarkTwo = MarkCreate(gptr.LastLine, 1, sptr.MarkTwo)
 	fptr.Dot = nil
-	MarkCreate(gptr.FirstLine, InitialMarginLeft, &fptr.Dot)
+	fptr.Dot = MarkCreate(gptr.FirstLine, InitialMarginLeft, fptr.Dot)
 
 	// Initialize frame object
 	fptr.FirstGroup = gptr
@@ -609,9 +609,9 @@ func FrameKill(frame *FrameObject, frameName string) bool {
 	}
 
 	// Step 3a: Destroy all internal lines
-	MarkDestroy(&thisFrame.Dot)
+	thisFrame.Dot = MarkDestroy(thisFrame.Dot)
 	for i := 0; i <= MaxMarkNumber; i++ {
-		MarkDestroy(&thisFrame.Marks[i])
+		thisFrame.Marks[i] = MarkDestroy(thisFrame.Marks[i])
 	}
 
 	ptr2 := thisFrame.LastGroup.LastLine.BLink

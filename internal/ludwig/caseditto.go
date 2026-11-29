@@ -210,11 +210,11 @@ func CaseDittoCommand(frame *FrameObject, command Commands, rept LeadParam, coun
 		frame.Dot.Col = oldDotCol
 	} else if cmdStatus {
 		frame.TextModified = true
-		MarkCreate(frame.Dot.Line, frame.Dot.Col, &frame.Marks[MarkModified])
-		MarkCreate(
+		frame.Marks[MarkModified] = MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[MarkModified])
+		frame.Marks[MarkEquals] = MarkCreate(
 			frame.Dot.Line,
 			oldDotCol,
-			&frame.Marks[MarkEquals],
+			frame.Marks[MarkEquals],
 		)
 	}
 	return cmdStatus || !fromSpan

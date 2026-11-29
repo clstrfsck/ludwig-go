@@ -28,10 +28,10 @@ func QuitCommand(frame *FrameObject) (*FrameObject, bool) {
 				if newSpan.Frame.TextModified && newSpan.Frame.OutputFile == 0 &&
 					newSpan.Frame.InputFile != 0 {
 					frame = newSpan.Frame
-					MarkCreate(
+					newSpan.Frame.Dot = MarkCreate(
 						newSpan.Frame.Marks[MarkModified].Line,
 						newSpan.Frame.Marks[MarkModified].Col,
-						&newSpan.Frame.Dot,
+						newSpan.Frame.Dot,
 					)
 					if LudwigMode == LudwigScreen {
 						Screen.Fixup(frame)
