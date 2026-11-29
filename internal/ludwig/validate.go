@@ -38,7 +38,7 @@ func ValidateCommand(currentFrame *FrameObject, ed *Editor) bool {
 		return false
 	}
 
-	if FirstSpan == nil {
+	if Spans.First() == nil {
 		Screen.Message(DbgInvalidSpanPtr)
 		return false
 	}
@@ -46,7 +46,7 @@ func ValidateCommand(currentFrame *FrameObject, ed *Editor) bool {
 	// Validate the data structure.
 	frameList := 0 // Bit mask OOPS, CMD, HEAP
 	scrRow := 0
-	thisSpan := FirstSpan
+	thisSpan := Spans.First()
 	var prevSpan *SpanObject
 
 	for thisSpan != nil {

@@ -21,36 +21,30 @@ const (
 // QuitCommand handles the quit command
 func QuitCommand(frame *FrameObject) (*FrameObject, bool) {
 	if LudwigMode != LudwigBatch {
-		newSpan := FirstSpan
 	spanLoop:
-		for newSpan != nil {
-			if newSpan.Frame != nil {
-				modified := newSpan.Frame
-				if modified.TextModified && modified.OutputFile == 0 &&
-					modified.InputFile != 0 {
-					// Show the user the unsaved frame, and leave them in it if
-					// they decline to quit.
-					modified.Dot = MarkCreate(
-						modified.Marks[MarkModified].Line,
-						modified.Marks[MarkModified].Col,
-						modified.Dot,
-					)
-					if LudwigMode == LudwigScreen {
-						Screen.Fixup(modified)
-					}
-					ScreenBeep()
-					switch Screen.Verify(modified, noOutputFileMsg) {
-					case VerifyReplyYes:
-						// Nothing to do here
-					case VerifyReplyAlways:
-						break spanLoop
-					case VerifyReplyNo, VerifyReplyQuit:
-						ExitAbort = true
-						return modified, false
-					}
-				}
+		for span := range Spans.Frames() {
+			modified := span.Frame
+			if !modified.TextModified || modified.OutputFile != 0 || modified.InputFile == 0 {
+				continue
 			}
-			newSpan = newSpan.FLink
+			// Show the user the unsaved frame, and leave them in it if they
+			// decline to quit.
+			modified.Dot = MarkCreate(
+				modified.Marks[MarkModified].Line,
+				modified.Marks[MarkModified].Col,
+				modified.Dot,
+			)
+			if LudwigMode == LudwigScreen {
+				Screen.Fixup(modified)
+			}
+			ScreenBeep()
+			switch Screen.Verify(modified, noOutputFileMsg) {
+			case VerifyReplyAlways:
+				break spanLoop
+			case VerifyReplyNo, VerifyReplyQuit:
+				ExitAbort = true
+				return modified, false
+			}
 		}
 	}
 	Screen.Unload()
@@ -71,7 +65,7 @@ func doFrame(f *FrameObject) bool {
 	if f.OutputFile == 0 {
 		return true
 	}
-	if Files[f.OutputFile] == nil {
+	if FileSlots.Files[f.OutputFile] == nil {
 		return true
 	}
 	// Wind out and close the associated input file
@@ -79,9 +73,9 @@ func doFrame(f *FrameObject) bool {
 		return false
 	}
 	if f.InputFile != 0 {
-		if Files[f.InputFile] != nil {
+		if FileSlots.Files[f.InputFile] != nil {
 			var ok bool
-			if Files[f.InputFile], ok = FileCloseDelete(Files[f.InputFile], false, true); !ok {
+			if FileSlots.Files[f.InputFile], ok = FileCloseDelete(FileSlots.Files[f.InputFile], false, true); !ok {
 				return false
 			}
 			f.InputFile = 0
@@ -90,30 +84,25 @@ func doFrame(f *FrameObject) bool {
 	// Close the output file
 	result := true
 	if !LudwigAborted {
-		Files[f.OutputFile], result = FileCloseDelete(Files[f.OutputFile], !f.TextModified, f.TextModified)
+		FileSlots.Files[f.OutputFile], result = FileCloseDelete(FileSlots.Files[f.OutputFile], !f.TextModified, f.TextModified)
 	}
 	f.OutputFile = 0
 	return result
 }
 
 func closeAllFiles() {
-	nextSpan := FirstSpan
-	for nextSpan != nil {
-		nextFrame := nextSpan.Frame
-		if nextFrame != nil {
-			if !doFrame(nextFrame) {
-				return
-			}
+	for span := range Spans.Frames() {
+		if !doFrame(span.Frame) {
+			return
 		}
-		nextSpan = nextSpan.FLink
 	}
 
 	// Close all remaining files
 	if !LudwigAborted {
 		for fileIndex := 1; fileIndex <= MaxFiles; fileIndex++ {
-			if Files[fileIndex] != nil {
+			if FileSlots.Files[fileIndex] != nil {
 				var ok bool
-				if Files[fileIndex], ok = FileCloseDelete(Files[fileIndex], false, true); !ok {
+				if FileSlots.Files[fileIndex], ok = FileCloseDelete(FileSlots.Files[fileIndex], false, true); !ok {
 					return
 				}
 			}

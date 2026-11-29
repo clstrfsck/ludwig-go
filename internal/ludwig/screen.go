@@ -945,13 +945,8 @@ func (ss *ScreenState) Resize(frame *FrameObject) {
 
 	band := TerminalInfo.Height / 6
 	halfScreen := TerminalInfo.Height / 2
-	nextSpan := FirstSpan
-	for nextSpan != nil {
-		nextFrame := nextSpan.Frame
-		if nextFrame != nil {
-			changeFrameSize(nextFrame, band, halfScreen)
-		}
-		nextSpan = nextSpan.FLink
+	for span := range Spans.Frames() {
+		changeFrameSize(span.Frame, band, halfScreen)
 	}
 
 	ss.Defaults.MarginRight = TerminalInfo.Width
