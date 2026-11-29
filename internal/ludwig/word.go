@@ -118,7 +118,8 @@ func WordFill(frame *FrameObject, rept LeadParam, count int) bool {
 			if frame.Dot.Col > endChar {
 				frame.Dot = MarkCreate(frame.Dot.Line, endChar, frame.Dot)
 			}
-			if !TextSplitLine(here, frame.MarginLeft, &there) {
+			var ok bool
+			if there, ok = TextSplitLine(here, frame.MarginLeft, there); !ok {
 				return false
 			}
 			here = MarkDestroy(here)
@@ -166,7 +167,8 @@ func WordFill(frame *FrameObject, rept LeadParam, count int) bool {
 						oldThere = MarkCreate(frame.Dot.Line.FLink, oldEnd, oldThere)
 						frame.Dot.Col = frame.Dot.Line.Used + 2
 						// Copy the text
-						if !TextMove(true, 1, here, there, frame.Dot, &here, &there) {
+						var ok bool
+						if here, there, ok = TextMove(true, 1, here, there, frame.Dot, here, there); !ok {
 							oldHere = MarkDestroy(oldHere)
 							oldThere = MarkDestroy(oldThere)
 							return false
@@ -794,20 +796,20 @@ func WordDeleteWord(frame *FrameObject, frameOops *FrameObject, rept LeadParam, 
 	if frame != frameOops {
 		// Make sure oops_span is okay
 		frameOops.Span.MarkTwo = MarkCreate(frameOops.LastGroup.LastLine, 1, frameOops.Span.MarkTwo)
-		result = TextMove(
+		frameOops.Marks[MarkEquals], frameOops.Dot, result = TextMove(
 			false,
 			1,
 			theOtherMark,
 			here,
 			frameOops.Span.MarkTwo,
-			&frameOops.Marks[MarkEquals],
-			&frameOops.Dot,
+			frameOops.Marks[MarkEquals],
+			frameOops.Dot,
 		)
 	} else {
 		result = TextRemove(theOtherMark, here)
 	}
 	if lineNr != newLineNr {
-		result = TextSplitLine(frame.Dot, oldDotCol, &here)
+		here, result = TextSplitLine(frame.Dot, oldDotCol, here)
 	}
 	return result
 }

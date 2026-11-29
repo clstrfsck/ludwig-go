@@ -154,7 +154,7 @@ outerLoop:
 								VduTakeBackKey(key)
 							}
 							frame.Dot.Col = col1 + 1
-							TextSplitLine(frame.Dot, 0, &frame.Marks[MarkEquals])
+							frame.Marks[MarkEquals], _ = TextSplitLine(frame.Dot, 0, frame.Marks[MarkEquals])
 							frame.Dot.Col += frame.MarginRight - col1
 							continue outerLoop
 						}

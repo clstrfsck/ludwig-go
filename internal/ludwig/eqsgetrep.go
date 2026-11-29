@@ -543,7 +543,8 @@ outerLoop:
 			if !CharcmdDelete(frame, LeadParamPInt, length, true) {
 				return result
 			}
-			if !TextInsertTpar(&tpar2, frame.Dot, &frame.Marks[MarkEquals]) {
+			var ok bool
+			if frame.Marks[MarkEquals], ok = TextInsertTpar(&tpar2, frame.Dot, frame.Marks[MarkEquals]); !ok {
 				return result
 			}
 		}
