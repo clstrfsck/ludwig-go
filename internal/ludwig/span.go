@@ -49,7 +49,7 @@ func SpanFind(spanName string) (*SpanObject, bool) {
 // SpanCreate creates a span of the specified name over the specified range of lines.
 // Checks first that a span of this name doesn't already exist. If it does, it re-defines it.
 // Fails if span already exists and is a frame.
-func SpanCreate(spanName string, firstMark *MarkObject, lastMark *MarkObject) bool {
+func SpanCreate(c *Compiler, spanName string, firstMark *MarkObject, lastMark *MarkObject) bool {
 	var ptr *SpanObject
 	var mrk1 *MarkObject
 	var mrk2 *MarkObject
@@ -61,9 +61,7 @@ func SpanCreate(spanName string, firstMark *MarkObject, lastMark *MarkObject) bo
 			return false
 		}
 		ptr = p
-		if ptr.Code != nil {
-			CodeDiscard(&ptr.Code)
-		}
+		ptr.Code = c.Discard(ptr.Code)
 		mrk1 = ptr.MarkOne
 		mrk2 = ptr.MarkTwo
 	} else {
@@ -109,14 +107,12 @@ func SpanCreate(spanName string, firstMark *MarkObject, lastMark *MarkObject) bo
 
 // SpanDestroy destroys the specified span.
 // Fails if span is a frame or if span is not destroyed.
-func SpanDestroy(span *SpanObject) bool {
+func SpanDestroy(c *Compiler, span *SpanObject) bool {
 	if span.Frame != nil {
 		Screen.Message(MsgCantKillFrame)
 		return false
 	}
-	if span.Code != nil {
-		CodeDiscard(&span.Code)
-	}
+	span.Code = c.Discard(span.Code)
 	if span.BLink != nil {
 		span.BLink.FLink = span.FLink
 	} else {

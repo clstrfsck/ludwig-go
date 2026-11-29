@@ -40,17 +40,6 @@ func progWindup(setHangup bool) {
 	QuitCloseFiles()
 }
 
-func initialize() {
-	// Now create the Code Header for the compiler to use
-	CodeTop = 0
-	CodeList = &CodeHeader{}
-	CodeList.FLink = CodeList
-	CodeList.BLink = CodeList
-	CodeList.Ref = 1
-	CodeList.Code = 1
-	CodeList.Len = 0
-}
-
 func addLookupExp(index int, ch byte, cmd Commands) {
 	LookupExp[index].Extn = ch
 	LookupExp[index].Command = cmd
@@ -508,10 +497,12 @@ func loadCommandTable(oldVersion bool) {
 	}
 }
 
-func startUp(argv []string) (*FrameObject, *SpecialFrames, bool) {
+func startUp(argv []string) (*FrameObject, *Editor, bool) {
 	const frameNameCmd = "COMMAND"
 	const frameNameHeap = "HEAP"
 	const frameNameOops = "OOPS"
+
+	ed := NewEditor()
 
 	for _, arg := range argv {
 		if len(arg) > FileNameLen {
@@ -623,7 +614,7 @@ func startUp(argv []string) (*FrameObject, *SpecialFrames, bool) {
 	}
 
 	// Execute the user's initialization string.
-	specialFrames := NewSpecialFrames(cmdFrame, heapFrame, oopsFrame)
+	ed.SetFrames(cmdFrame, heapFrame, oopsFrame)
 	if FileData.Initial != "" {
 		if LudwigMode == LudwigScreen {
 			VduFlush()
@@ -636,7 +627,7 @@ func startUp(argv []string) (*FrameObject, *SpecialFrames, bool) {
 		var ok bool
 		if currentFrame, ok = Execute(
 			currentFrame,
-			specialFrames,
+			ed,
 			CmdFileExecute,
 			LeadParamNone,
 			1,
@@ -655,7 +646,7 @@ func startUp(argv []string) (*FrameObject, *SpecialFrames, bool) {
 
 	// Set the Abort Flag now.  This will suppress spurious start-up messages
 	LudwigAborted = true
-	return currentFrame, specialFrames, true
+	return currentFrame, ed, true
 }
 
 func main() {
@@ -668,11 +659,9 @@ func main() {
 	}()
 	SysInitSig()
 	ValueInitializations()
-	// Stuff VALUE can't do, like creating frames etc.
-	initialize()
 	// Parse command line, get files attached, etc.
-	if currentFrame, specialFrames, ok := startUp(os.Args); ok {
-		ExecuteImmed(currentFrame, specialFrames)
+	if currentFrame, ed, ok := startUp(os.Args); ok {
+		ExecuteImmed(currentFrame, ed)
 		SysExitSuccess()
 	}
 	if LudwigAborted {

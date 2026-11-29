@@ -15,7 +15,7 @@
 package ludwig
 
 // ValidateCommand validates the data structure
-func ValidateCommand(currentFrame *FrameObject, specialFrames *SpecialFrames) bool {
+func ValidateCommand(currentFrame *FrameObject, ed *Editor) bool {
 	/*
 	  Purpose  : Validate the data structure.
 	  Inputs   : none.
@@ -29,11 +29,11 @@ func ValidateCommand(currentFrame *FrameObject, specialFrames *SpecialFrames) bo
 		heap = 0x0004
 	)
 
-	if currentFrame == nil || specialFrames == nil {
+	if currentFrame == nil || ed == nil {
 		Screen.Message(DbgInvalidFramePtr)
 		return false
 	}
-	if specialFrames.Oops() == nil || specialFrames.Cmd() == nil || specialFrames.Heap() == nil {
+	if ed.Oops() == nil || ed.Cmd() == nil || ed.Heap() == nil {
 		Screen.Message(DbgInvalidFramePtr)
 		return false
 	}
@@ -67,11 +67,11 @@ func ValidateCommand(currentFrame *FrameObject, specialFrames *SpecialFrames) bo
 		if thisSpan.Frame != nil {
 			thisFrame := thisSpan.Frame
 			switch thisFrame {
-			case specialFrames.Cmd():
+			case ed.Cmd():
 				frameList |= cmd
-			case specialFrames.Oops():
+			case ed.Oops():
 				frameList |= oops
-			case specialFrames.Heap():
+			case ed.Heap():
 				frameList |= heap
 			}
 

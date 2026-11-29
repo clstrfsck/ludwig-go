@@ -131,7 +131,7 @@ func ExecComputeLineRange(
 // Execute executes a command with the specified parameters
 func Execute(
 	frame *FrameObject,
-	specialFrames *SpecialFrames,
+	ed *Editor,
 	command Commands,
 	rept LeadParam,
 	count int,
@@ -269,23 +269,23 @@ func Execute(
 				theMark = theOtherMark
 				theOtherMark = anotherMark
 			}
-			if currentFrame != specialFrames.Oops() {
+			if currentFrame != ed.Oops() {
 				// Make sure oops_span is okay
-				specialFrames.Oops().Span.MarkTwo = MarkCreate(specialFrames.Oops().LastGroup.LastLine, 1, specialFrames.Oops().Span.MarkTwo)
-				specialFrames.Oops().Marks[MarkEquals], specialFrames.Oops().Dot, cmdSuccess = TextMove(
-					false,                                  // Don't copy, transfer
-					1,                                      // One instance of
-					theOtherMark,                           // starting pos
-					theMark,                                // ending pos
-					specialFrames.Oops().Span.MarkTwo,      // destination
-					specialFrames.Oops().Marks[MarkEquals], // leave at start
-					specialFrames.Oops().Dot,               // leave at end
+				ed.Oops().Span.MarkTwo = MarkCreate(ed.Oops().LastGroup.LastLine, 1, ed.Oops().Span.MarkTwo)
+				ed.Oops().Marks[MarkEquals], ed.Oops().Dot, cmdSuccess = TextMove(
+					false,                       // Don't copy, transfer
+					1,                           // One instance of
+					theOtherMark,                // starting pos
+					theMark,                     // ending pos
+					ed.Oops().Span.MarkTwo,      // destination
+					ed.Oops().Marks[MarkEquals], // leave at start
+					ed.Oops().Dot,               // leave at end
 				)
-				specialFrames.Oops().TextModified = true
-				specialFrames.Oops().Marks[MarkModified] = MarkCreate(
-					specialFrames.Oops().Dot.Line,
-					specialFrames.Oops().Dot.Col,
-					specialFrames.Oops().Marks[MarkModified],
+				ed.Oops().TextModified = true
+				ed.Oops().Marks[MarkModified] = MarkCreate(
+					ed.Oops().Dot.Line,
+					ed.Oops().Dot.Col,
+					ed.Oops().Marks[MarkModified],
 				)
 			} else {
 				cmdSuccess = TextRemove(theOtherMark, theMark)
@@ -307,15 +307,15 @@ func Execute(
 			}
 			MarksSqueeze(firstLine, 1, lastLine.FLink, 1)
 			LinesExtract(firstLine, lastLine)
-			if currentFrame != specialFrames.Oops() {
-				LinesInject(firstLine, lastLine, specialFrames.Oops().LastGroup.LastLine)
-				specialFrames.Oops().Marks[MarkEquals] = MarkCreate(firstLine, 1, specialFrames.Oops().Marks[MarkEquals])
-				specialFrames.Oops().Dot = MarkCreate(specialFrames.Oops().LastGroup.LastLine, 1, specialFrames.Oops().Dot)
-				specialFrames.Oops().TextModified = true
-				specialFrames.Oops().Marks[MarkModified] = MarkCreate(
-					specialFrames.Oops().Dot.Line,
-					specialFrames.Oops().Dot.Col,
-					specialFrames.Oops().Marks[MarkModified],
+			if currentFrame != ed.Oops() {
+				LinesInject(firstLine, lastLine, ed.Oops().LastGroup.LastLine)
+				ed.Oops().Marks[MarkEquals] = MarkCreate(firstLine, 1, ed.Oops().Marks[MarkEquals])
+				ed.Oops().Dot = MarkCreate(ed.Oops().LastGroup.LastLine, 1, ed.Oops().Dot)
+				ed.Oops().TextModified = true
+				ed.Oops().Marks[MarkModified] = MarkCreate(
+					ed.Oops().Dot.Line,
+					ed.Oops().Dot.Col,
+					ed.Oops().Marks[MarkModified],
 				)
 			}
 			currentFrame.Dot.Col = dotCol
@@ -333,7 +333,7 @@ func Execute(
 			} else {
 				currentFrame, cmdSuccess = Execute(
 					currentFrame,
-					specialFrames,
+					ed,
 					CmdSplitLine,
 					rept,
 					count,
@@ -447,7 +447,7 @@ func Execute(
 		cmdSuccess = EqsGetRepEqs(currentFrame, rept, request)
 
 	case CmdDoLastCommand, CmdExecuteString:
-		if currentFrame == specialFrames.Cmd() {
+		if currentFrame == ed.Cmd() {
 			Screen.Message(MsgNotWhileEditingCmd)
 			return
 		}
@@ -457,12 +457,12 @@ func Execute(
 				return
 			}
 
-			specialFrames.Cmd().ReturnFrame = currentFrame
-			currentFrame = specialFrames.Cmd()
+			ed.Cmd().ReturnFrame = currentFrame
+			currentFrame = ed.Cmd()
 
 			// Zap frame COMMAND's current contents
-			firstLine := specialFrames.Cmd().FirstGroup.FirstLine
-			lastLine := specialFrames.Cmd().LastGroup.LastLine.BLink
+			firstLine := ed.Cmd().FirstGroup.FirstLine
+			lastLine := ed.Cmd().LastGroup.LastLine.BLink
 			if lastLine != nil {
 				MarksSqueeze(firstLine, 1, lastLine.FLink, 1)
 				LinesExtract(firstLine, lastLine)
@@ -470,7 +470,7 @@ func Execute(
 
 			// Insert the new tpar into frame COMMAND
 			var ok bool
-			if specialFrames.Cmd().Marks[MarkEquals], ok = TextInsertTpar(&request, specialFrames.Cmd().Dot, specialFrames.Cmd().Marks[MarkEquals]); !ok {
+			if ed.Cmd().Marks[MarkEquals], ok = TextInsertTpar(&request, ed.Cmd().Dot, ed.Cmd().Marks[MarkEquals]); !ok {
 				return
 			}
 
@@ -478,18 +478,18 @@ func Execute(
 		}
 
 		// Recompile and execute frame COMMAND
-		if _, ok := SpanFind(specialFrames.Cmd().Span.Name); ok {
+		if _, ok := SpanFind(ed.Cmd().Span.Name); ok {
 			var ok bool
-			currentFrame, ok = CodeCompile(currentFrame, specialFrames.Cmd().Span, true)
+			currentFrame, ok = CodeCompile(currentFrame, ed.Compiler(), ed.Cmd().Span, true)
 			if !ok {
 				return
 			}
 			currentFrame, cmdSuccess = CodeInterpret(
 				currentFrame,
-				specialFrames,
+				ed,
 				rept,
 				count,
-				specialFrames.Cmd().Span.Code,
+				ed.Cmd().Span.Code,
 				true,
 			)
 		}
@@ -500,18 +500,18 @@ func Execute(
 		cmdSuccess = FileCommand(currentFrame, command, rept, count, tparam, fromSpan)
 
 	case CmdFileExecute:
-		if currentFrame == specialFrames.Cmd() {
+		if currentFrame == ed.Cmd() {
 			Screen.Message(MsgNotWhileEditingCmd)
 			return
 		}
 		var request TParObject
 		if TparGet1(currentFrame, tparam, command, &request) {
 			newTparam := request
-			specialFrames.Cmd().ReturnFrame = currentFrame
-			currentFrame = specialFrames.Cmd()
+			ed.Cmd().ReturnFrame = currentFrame
+			currentFrame = ed.Cmd()
 			// Zap frame COMMAND's current contents
-			firstLine := specialFrames.Cmd().FirstGroup.FirstLine
-			lastLine := specialFrames.Cmd().LastGroup.LastLine.BLink
+			firstLine := ed.Cmd().FirstGroup.FirstLine
+			lastLine := ed.Cmd().LastGroup.LastLine.BLink
 			if lastLine != nil {
 				MarksSqueeze(firstLine, 1, lastLine.FLink, 1)
 				LinesExtract(firstLine, lastLine)
@@ -519,16 +519,16 @@ func Execute(
 			if FileCommand(currentFrame, CmdFileExecute, LeadParamNone, 0, &newTparam, false) {
 				currentFrame = currentFrame.ReturnFrame
 				// Recompile and execute frame COMMAND
-				if _, ok := SpanFind(specialFrames.Cmd().Span.Name); ok {
+				if _, ok := SpanFind(ed.Cmd().Span.Name); ok {
 					var ok bool
-					currentFrame, ok = CodeCompile(currentFrame, specialFrames.Cmd().Span, true)
+					currentFrame, ok = CodeCompile(currentFrame, ed.Compiler(), ed.Cmd().Span, true)
 					if ok {
 						currentFrame, cmdSuccess = CodeInterpret(
 							currentFrame,
-							specialFrames,
+							ed,
 							rept,
 							count,
-							specialFrames.Cmd().Span.Code,
+							ed.Cmd().Span.Code,
 							true,
 						)
 					}
@@ -558,7 +558,7 @@ func Execute(
 		var request TParObject
 		if TparGet1(currentFrame, tparam, command, &request) {
 			newName := request.Str.Slice(1, request.Len)
-			cmdSuccess = FrameKill(currentFrame, newName)
+			cmdSuccess = FrameKill(currentFrame, ed.Compiler(), newName)
 		}
 
 	case CmdFrameParameters:
@@ -749,16 +749,16 @@ func Execute(
 
 	case CmdWordDelete:
 		if FileData.OldCmds {
-			cmdSuccess = WordDeleteWord(currentFrame, specialFrames.Oops(), rept, count)
+			cmdSuccess = WordDeleteWord(currentFrame, ed.Oops(), rept, count)
 		} else {
-			cmdSuccess = NewwordDeleteWord(currentFrame, specialFrames.Oops(), rept, count)
+			cmdSuccess = NewwordDeleteWord(currentFrame, ed.Oops(), rept, count)
 		}
 
 	case CmdAdvanceParagraph:
 		cmdSuccess = NewwordAdvanceParagraph(currentFrame, rept, count)
 
 	case CmdDeleteParagraph:
-		cmdSuccess = NewwordDeleteParagraph(currentFrame, specialFrames.Oops(), rept, count)
+		cmdSuccess = NewwordDeleteParagraph(currentFrame, ed.Oops(), rept, count)
 
 	case CmdMark:
 		cmdSuccess = true
@@ -926,12 +926,12 @@ func Execute(
 			case CmdSpanDefine:
 				if rept == LeadParamMinus {
 					if newSpan, ok := SpanFind(newName); ok {
-						cmdSuccess = SpanDestroy(newSpan)
+						cmdSuccess = SpanDestroy(ed.Compiler(), newSpan)
 					} else {
 						Screen.Message(MsgNoSuchSpan)
 					}
 				} else {
-					cmdSuccess = SpanCreate(newName, theMark, currentFrame.Dot)
+					cmdSuccess = SpanCreate(ed.Compiler(), newName, theMark, currentFrame.Dot)
 				}
 
 			case CmdSpanJump:
@@ -992,7 +992,7 @@ func Execute(
 				if newSpan, ok := SpanFind(newName); ok {
 					if newSpan.Code == nil || command != CmdSpanExecuteNoRecompile {
 						var ok bool
-						currentFrame, ok = CodeCompile(currentFrame, newSpan, true)
+						currentFrame, ok = CodeCompile(currentFrame, ed.Compiler(), newSpan, true)
 						if !ok {
 							return
 						}
@@ -1002,7 +1002,7 @@ func Execute(
 					} else {
 						currentFrame, cmdSuccess = CodeInterpret(
 							currentFrame,
-							specialFrames,
+							ed,
 							rept,
 							count,
 							newSpan.Code,
@@ -1030,30 +1030,30 @@ func Execute(
 		newSpan, found := SpanFind(newName)
 		if found {
 			// Grunge the old one
-			if newSpan == specialFrames.Oops().Span {
-				if !TextRemove(specialFrames.Oops().Span.MarkOne, specialFrames.Oops().Span.MarkTwo) {
+			if newSpan == ed.Oops().Span {
+				if !TextRemove(ed.Oops().Span.MarkOne, ed.Oops().Span.MarkTwo) {
 					return
 				}
 			} else {
 				// Make sure oops_span is okay
-				specialFrames.Oops().Span.MarkTwo = MarkCreate(specialFrames.Oops().LastGroup.LastLine, 1, specialFrames.Oops().Span.MarkTwo)
+				ed.Oops().Span.MarkTwo = MarkCreate(ed.Oops().LastGroup.LastLine, 1, ed.Oops().Span.MarkTwo)
 				var ok bool
-				if specialFrames.Oops().Marks[MarkEquals], specialFrames.Oops().Dot, ok = TextMove(
+				if ed.Oops().Marks[MarkEquals], ed.Oops().Dot, ok = TextMove(
 					false, // Don't copy, transfer
 					1,     // One instance of
 					newSpan.MarkOne,
 					newSpan.MarkTwo,
-					specialFrames.Oops().Span.MarkTwo,      // destination
-					specialFrames.Oops().Marks[MarkEquals], // leave at start
-					specialFrames.Oops().Dot,               // leave at end
+					ed.Oops().Span.MarkTwo,      // destination
+					ed.Oops().Marks[MarkEquals], // leave at start
+					ed.Oops().Dot,               // leave at end
 				); !ok {
 					return
 				}
 			}
 		} else {
 			// Create a span in frame "HEAP"
-			specialFrames.Heap().Span.MarkTwo = MarkCreate(specialFrames.Heap().LastGroup.LastLine, 1, specialFrames.Heap().Span.MarkTwo)
-			if !SpanCreate(newName, specialFrames.Heap().Span.MarkTwo, specialFrames.Heap().Span.MarkTwo) {
+			ed.Heap().Span.MarkTwo = MarkCreate(ed.Heap().LastGroup.LastLine, 1, ed.Heap().Span.MarkTwo)
+			if !SpanCreate(ed.Compiler(), newName, ed.Heap().Span.MarkTwo, ed.Heap().Span.MarkTwo) {
 				return
 			}
 			if newSpan, found = SpanFind(newName); !found {
@@ -1096,7 +1096,7 @@ func Execute(
 			if request.Len == 0 {
 				cmdSuccess = false
 			} else {
-				currentFrame, cmdSuccess = UserKey(currentFrame, specialFrames.Heap(), &request, &request2)
+				currentFrame, cmdSuccess = UserKey(currentFrame, ed.Compiler(), ed.Heap(), &request, &request2)
 			}
 		}
 
@@ -1127,7 +1127,7 @@ func Execute(
 		cmdSuccess = true
 
 	case CmdValidate:
-		cmdSuccess = ValidateCommand(currentFrame, specialFrames)
+		cmdSuccess = ValidateCommand(currentFrame, ed)
 
 	case CmdBlockDefine, CmdBlockTransfer, CmdBlockCopy:
 		Screen.Message(MsgNotImplemented)

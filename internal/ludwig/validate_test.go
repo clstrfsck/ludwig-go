@@ -12,7 +12,7 @@ import (
 // editorStructure builds the frames Ludwig creates at start-up (OOPS,
 // COMMAND, HEAP and LUDWIG) with FrameEdit, and returns the LUDWIG frame and
 // the special frames. Globals it touches are restored when the test ends.
-func editorStructure(t *testing.T) (*FrameObject, *SpecialFrames, *fakeTerminal) {
+func editorStructure(t *testing.T) (*FrameObject, *Editor, *fakeTerminal) {
 	t.Helper()
 	saveAndClearSpans(t)
 	ft := useFakeTerminal(t, 80, 24)
@@ -38,65 +38,66 @@ func editorStructure(t *testing.T) (*FrameObject, *SpecialFrames, *fakeTerminal)
 	for _, name := range []string{"OOPS", "COMMAND", "HEAP"} {
 		frames[name].Options.Set(OptSpecialFrame)
 	}
-	sf := NewSpecialFrames(frames["COMMAND"], frames["HEAP"], frames["OOPS"])
-	return frames[DefaultFrameName], sf, ft
+	ed := NewEditor()
+	ed.SetFrames(frames["COMMAND"], frames["HEAP"], frames["OOPS"])
+	return frames[DefaultFrameName], ed, ft
 }
 
 func TestValidateCommand(t *testing.T) {
 	t.Run("ValidStructurePasses", func(t *testing.T) {
-		frame, sf, ft := editorStructure(t)
+		frame, ed, ft := editorStructure(t)
 
-		ok := ValidateCommand(frame, sf)
+		ok := ValidateCommand(frame, ed)
 
 		assert.True(t, ok)
 		assert.Equal(t, "", ft.Row(24), "no message should be shown")
 	})
 
 	t.Run("ValidAfterDefiningSpan", func(t *testing.T) {
-		frame, sf, _ := editorStructure(t)
-		require.True(t, SpanCreate("S", frame.Dot, frame.Dot))
+		frame, ed, _ := editorStructure(t)
+		require.True(t, SpanCreate(ed.Compiler(), "S", frame.Dot, frame.Dot))
 
-		assert.True(t, ValidateCommand(frame, sf))
+		assert.True(t, ValidateCommand(frame, ed))
 	})
 
 	// Each case breaks the structure in one way, and checks the debug
 	// message reported.
 	cases := []struct {
 		name   string
-		break_ func(frame *FrameObject, sf *SpecialFrames)
+		break_ func(frame *FrameObject, ed *Editor)
 		want   string
 	}{
 		{"NilCurrentFrame", nil, DbgInvalidFramePtr},
-		{"NoSpans", func(*FrameObject, *SpecialFrames) { FirstSpan = nil }, DbgInvalidSpanPtr},
-		{"BadSpanBackLink", func(*FrameObject, *SpecialFrames) {
+		{"NoSpans", func(*FrameObject, *Editor) { FirstSpan = nil }, DbgInvalidSpanPtr},
+		{"BadSpanBackLink", func(*FrameObject, *Editor) {
 			FirstSpan.FLink.BLink = nil
 		}, DbgInvalidBlink},
-		{"NilSpanMark", func(*FrameObject, *SpecialFrames) {
+		{"NilSpanMark", func(*FrameObject, *Editor) {
 			FirstSpan.MarkOne = nil
 		}, DbgMarkPtrIsNil},
-		{"BadLineOffset", func(frame *FrameObject, _ *SpecialFrames) {
+		{"BadLineOffset", func(frame *FrameObject, _ *Editor) {
 			frame.FirstGroup.FirstLine.OffsetNr = 5
 		}, DbgInvalidOffsetNr},
-		{"BadGroupLineCount", func(frame *FrameObject, _ *SpecialFrames) {
+		{"BadGroupLineCount", func(frame *FrameObject, _ *Editor) {
 			frame.FirstGroup.NrLines = 7
 		}, DbgInvalidNrLines},
-		{"UsedLongerThanLine", func(frame *FrameObject, _ *SpecialFrames) {
+		{"UsedLongerThanLine", func(frame *FrameObject, _ *Editor) {
 			line := frame.FirstGroup.FirstLine
 			line.Used = line.Len() + 1
 		}, DbgInvalidLineUsedLength},
-		{"MarkPointsAtWrongLine", func(frame *FrameObject, _ *SpecialFrames) {
+		{"MarkPointsAtWrongLine", func(frame *FrameObject, _ *Editor) {
 			line := frame.FirstGroup.FirstLine
 			line.Marks = append(line.Marks, &MarkObject{Line: &LineHdrObject{}})
 		}, DbgInvalidLinePtr},
-		{"MarginsReversed", func(frame *FrameObject, _ *SpecialFrames) {
+		{"MarginsReversed", func(frame *FrameObject, _ *Editor) {
 			frame.MarginLeft, frame.MarginRight = 10, 5
 		}, MsgLeftMarginGeRight},
-		{"WindowTallerThanTerminal", func(frame *FrameObject, _ *SpecialFrames) {
+		{"WindowTallerThanTerminal", func(frame *FrameObject, _ *Editor) {
 			frame.ScrHeight = TerminalInfo.Height + 1
 		}, DbgInvalidScrParam},
-		{"SpecialFrameMissing", func(_ *FrameObject, sf *SpecialFrames) {
+		{"SpecialFrameMissing", func(_ *FrameObject, ed *Editor) {
 			// Unlink HEAP's span, so the HEAP frame is never found.
-			span := sf.Heap().Span
+			span := ed.Heap().Span
 			if span.BLink != nil {
 				span.BLink.FLink = span.FLink
 			} else {
@@ -109,14 +110,14 @@ func TestValidateCommand(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			frame, sf, ft := editorStructure(t)
+			frame, ed, ft := editorStructure(t)
 			if c.break_ == nil {
 				frame = nil
 			} else {
-				c.break_(frame, sf)
+				c.break_(frame, ed)
 			}
 
-			ok := ValidateCommand(frame, sf)
+			ok := ValidateCommand(frame, ed)
 
 			assert.False(t, ok, "a broken structure should not validate")
 			assert.Equal(t, c.want, ft.Row(24), "the problem should be reported")

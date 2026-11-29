@@ -567,7 +567,7 @@ func FrameEdit(returnFrame *FrameObject, frameName string) (*FrameObject, bool) 
 
 // FrameKill destroys the specified frame.
 // You can't kill frame C or OOPS or the current frame.
-func FrameKill(frame *FrameObject, frameName string) bool {
+func FrameKill(frame *FrameObject, c *Compiler, frameName string) bool {
 	sptr, found := SpanFind(frameName)
 	if !found {
 		Screen.Message(MsgNoSuchFrame)
@@ -599,7 +599,7 @@ func FrameKill(frame *FrameObject, frameName string) bool {
 				oldp.Frame.ReturnFrame = nil
 			}
 		} else if oldp.MarkOne.Line.Group.Frame == thisFrame {
-			if !SpanDestroy(oldp) {
+			if !SpanDestroy(c, oldp) {
 				return false
 			}
 		}
@@ -608,7 +608,7 @@ func FrameKill(frame *FrameObject, frameName string) bool {
 
 	// Step 2: Destroy the Span
 	thisFrame.Span.Frame = nil
-	if !SpanDestroy(thisFrame.Span) {
+	if !SpanDestroy(c, thisFrame.Span) {
 		return false
 	}
 

@@ -21,7 +21,7 @@ const (
 	defaultSpanName = "L. Wittgenstein und Sohn."
 )
 
-func executeImmedScreen(frame *FrameObject, specialFrames *SpecialFrames) {
+func executeImmedScreen(frame *FrameObject, ed *Editor) {
 	cmdSpan := SpanObject{
 		Name: defaultSpanName,
 	}
@@ -184,11 +184,11 @@ outerLoop:
 		if !skipExec {
 			if key == CommandIntroducer {
 				var ok bool
-				frame, ok = CodeCompile(frame, &cmdSpan, false)
+				frame, ok = CodeCompile(frame, ed.Compiler(), &cmdSpan, false)
 				if ok {
 					frame, cmdSuccess = CodeInterpret(
 						frame,
-						specialFrames,
+						ed,
 						LeadParamNone,
 						1,
 						cmdSpan.Code,
@@ -201,7 +201,7 @@ outerLoop:
 				if Lookup[key].Command == CmdExtended {
 					frame, cmdSuccess = CodeInterpret(
 						frame,
-						specialFrames,
+						ed,
 						LeadParamNone,
 						1,
 						Lookup[key].Code,
@@ -210,7 +210,7 @@ outerLoop:
 				} else {
 					frame, cmdSuccess = Execute(
 						frame,
-						specialFrames,
+						ed,
 						Lookup[key].Command,
 						LeadParamNone,
 						1,
@@ -238,7 +238,7 @@ outerLoop:
 	}
 }
 
-func executeImmedBatchHardcopy(frame *FrameObject, specialFrames *SpecialFrames) {
+func executeImmedBatchHardcopy(frame *FrameObject, ed *Editor) {
 	cmdSpan := SpanObject{
 		Name: defaultSpanName,
 	}
@@ -280,9 +280,9 @@ func executeImmedBatchHardcopy(frame *FrameObject, specialFrames *SpecialFrames)
 			); ok {
 				if cmdSpan.MarkOne.Line != nil {
 					cmdSpan.MarkTwo.Col = cmdSpan.MarkTwo.Line.Used + 1
-					frame, ok = CodeCompile(frame, &cmdSpan, true)
+					frame, ok = CodeCompile(frame, ed.Compiler(), &cmdSpan, true)
 					if ok {
-						frame, ok = CodeInterpret(frame, specialFrames, LeadParamNone, 1, cmdSpan.Code, true)
+						frame, ok = CodeInterpret(frame, ed, LeadParamNone, 1, cmdSpan.Code, true)
 						if !ok {
 							fmt.Println("\aCOMMAND FAILED")
 						}
@@ -301,14 +301,14 @@ func executeImmedBatchHardcopy(frame *FrameObject, specialFrames *SpecialFrames)
 }
 
 // ExecuteImmed is the main execution loop for Ludwig
-func ExecuteImmed(frame *FrameObject, specialFrames *SpecialFrames) {
+func ExecuteImmed(frame *FrameObject, ed *Editor) {
 	// Vector off to the appropriate main execution mode. Each mode behaves
 	// slightly differently at this level.
 	switch LudwigMode {
 	case LudwigScreen:
-		executeImmedScreen(frame, specialFrames)
+		executeImmedScreen(frame, ed)
 
 	case LudwigHardcopy, LudwigBatch:
-		executeImmedBatchHardcopy(frame, specialFrames)
+		executeImmedBatchHardcopy(frame, ed)
 	}
 }
