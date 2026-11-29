@@ -18,27 +18,27 @@ func literalTpar(s string) *TParObject {
 	return &TParObject{Dlm: TpdLit, Len: len(s), Str: NewStrObjectFrom(s)}
 }
 
-// fileTest sets up a clean file table, the start-up frames, and a temporary
-// directory to work in. It returns the LUDWIG frame and the directory.
-func fileTest(t *testing.T) (*FrameObject, string, *fakeTerminal) {
+// fileTest sets up the start-up frames, with an empty file table, and a
+// temporary directory to work in.
+func fileTest(t *testing.T) (*FrameObject, *FileState, string, *fakeTerminal) {
 	t.Helper()
-	frame, _, ft := editorStructure(t)
+	frame, ed, ft := editorStructure(t)
+	fs := ed.Files()
 
-	oldSlots, oldFileData := FileSlots, FileData
+	oldFileData := FileData
 	t.Cleanup(func() {
-		for _, f := range FileSlots.Files {
+		for _, f := range fs.Files {
 			if f != nil && f.OsFile != nil {
 				f.OsFile.Close()
 			}
 		}
-		FileSlots, FileData = oldSlots, oldFileData
+		FileData = oldFileData
 	})
-	FileSlots = FileState{}
 	FileData.Versions = 1
 	FileData.TabWidth = 8
 	FileData.Space = MaxSpace
 
-	return frame, t.TempDir(), ft
+	return frame, fs, t.TempDir(), ft
 }
 
 // frameText returns the lines of frame, excluding the null line.
@@ -67,11 +67,11 @@ func writeFile(t *testing.T, path, content string) {
 
 func TestFileCommandInput(t *testing.T) {
 	t.Run("ReadsFileIntoFrame", func(t *testing.T) {
-		frame, dir, _ := fileTest(t)
+		frame, fs, dir, _ := fileTest(t)
 		path := filepath.Join(dir, "in.txt")
 		writeFile(t, path, "one\ntwo\nthree\n")
 
-		ok := FileCommand(frame, CmdFileInput, LeadParamNone, 0, literalTpar(path), true)
+		ok := fs.Command(frame, CmdFileInput, LeadParamNone, 0, literalTpar(path), true)
 
 		require.True(t, ok)
 		assert.NotZero(t, frame.InputFile, "frame should have an input file")
@@ -79,44 +79,44 @@ func TestFileCommandInput(t *testing.T) {
 	})
 
 	t.Run("SecondInputFileRejected", func(t *testing.T) {
-		frame, dir, ft := fileTest(t)
+		frame, fs, dir, ft := fileTest(t)
 		path := filepath.Join(dir, "in.txt")
 		writeFile(t, path, "one\n")
-		require.True(t, FileCommand(frame, CmdFileInput, LeadParamNone, 0, literalTpar(path), true))
+		require.True(t, fs.Command(frame, CmdFileInput, LeadParamNone, 0, literalTpar(path), true))
 
-		ok := FileCommand(frame, CmdFileInput, LeadParamNone, 0, literalTpar(path), true)
+		ok := fs.Command(frame, CmdFileInput, LeadParamNone, 0, literalTpar(path), true)
 
 		assert.False(t, ok)
 		assert.Equal(t, MsgFileAlreadyOpen, ft.Row(24))
 	})
 
 	t.Run("MissingFileFails", func(t *testing.T) {
-		frame, dir, _ := fileTest(t)
+		frame, fs, dir, _ := fileTest(t)
 
-		ok := FileCommand(frame, CmdFileInput, LeadParamNone, 0, literalTpar(filepath.Join(dir, "nope")), true)
+		ok := fs.Command(frame, CmdFileInput, LeadParamNone, 0, literalTpar(filepath.Join(dir, "nope")), true)
 
 		assert.False(t, ok)
 		assert.Zero(t, frame.InputFile, "no input file should be attached")
 	})
 
 	t.Run("CloseWithMinus", func(t *testing.T) {
-		frame, dir, _ := fileTest(t)
+		frame, fs, dir, _ := fileTest(t)
 		path := filepath.Join(dir, "in.txt")
 		writeFile(t, path, "one\n")
-		require.True(t, FileCommand(frame, CmdFileInput, LeadParamNone, 0, literalTpar(path), true))
+		require.True(t, fs.Command(frame, CmdFileInput, LeadParamNone, 0, literalTpar(path), true))
 		slot := frame.InputFile
 
-		ok := FileCommand(frame, CmdFileInput, LeadParamMinus, 0, nil, true)
+		ok := fs.Command(frame, CmdFileInput, LeadParamMinus, 0, nil, true)
 
 		require.True(t, ok)
 		assert.Zero(t, frame.InputFile, "input file should be detached")
-		assert.Nil(t, FileSlots.Files[slot], "slot should be freed")
+		assert.Nil(t, fs.Files[slot], "slot should be freed")
 	})
 
 	t.Run("CloseWithNoFileFails", func(t *testing.T) {
-		frame, _, ft := fileTest(t)
+		frame, fs, _, ft := fileTest(t)
 
-		ok := FileCommand(frame, CmdFileInput, LeadParamMinus, 0, nil, true)
+		ok := fs.Command(frame, CmdFileInput, LeadParamMinus, 0, nil, true)
 
 		assert.False(t, ok)
 		assert.Equal(t, MsgNoFileOpen, ft.Row(24))
@@ -125,12 +125,12 @@ func TestFileCommandInput(t *testing.T) {
 
 func TestFileCommandOutput(t *testing.T) {
 	t.Run("WritesFrameOnClose", func(t *testing.T) {
-		frame, dir, _ := fileTest(t)
+		frame, fs, dir, _ := fileTest(t)
 		path := filepath.Join(dir, "out.txt")
-		require.True(t, FileCommand(frame, CmdFileOutput, LeadParamNone, 0, literalTpar(path), true))
+		require.True(t, fs.Command(frame, CmdFileOutput, LeadParamNone, 0, literalTpar(path), true))
 		insertText(t, frame, "hello")
 
-		require.True(t, FileCommand(frame, CmdFileOutput, LeadParamMinus, 0, nil, true))
+		require.True(t, fs.Command(frame, CmdFileOutput, LeadParamMinus, 0, nil, true))
 
 		got, err := os.ReadFile(path)
 		require.NoError(t, err)
@@ -139,11 +139,11 @@ func TestFileCommandOutput(t *testing.T) {
 	})
 
 	t.Run("KillDeletesOutput", func(t *testing.T) {
-		frame, dir, _ := fileTest(t)
+		frame, fs, dir, _ := fileTest(t)
 		path := filepath.Join(dir, "out.txt")
-		require.True(t, FileCommand(frame, CmdFileOutput, LeadParamNone, 0, literalTpar(path), true))
+		require.True(t, fs.Command(frame, CmdFileOutput, LeadParamNone, 0, literalTpar(path), true))
 
-		ok := FileCommand(frame, CmdFileKill, LeadParamNone, 0, nil, true)
+		ok := fs.Command(frame, CmdFileKill, LeadParamNone, 0, nil, true)
 
 		require.True(t, ok)
 		assert.NoFileExists(t, path, "a killed output file should not be created")
@@ -151,9 +151,9 @@ func TestFileCommandOutput(t *testing.T) {
 	})
 
 	t.Run("KillWithNoOutputFails", func(t *testing.T) {
-		frame, _, ft := fileTest(t)
+		frame, fs, _, ft := fileTest(t)
 
-		ok := FileCommand(frame, CmdFileKill, LeadParamNone, 0, nil, true)
+		ok := fs.Command(frame, CmdFileKill, LeadParamNone, 0, nil, true)
 
 		assert.False(t, ok)
 		assert.Equal(t, MsgNoFileOpen, ft.Row(24))
@@ -161,11 +161,11 @@ func TestFileCommandOutput(t *testing.T) {
 }
 
 func TestFileCommandEdit(t *testing.T) {
-	frame, dir, _ := fileTest(t)
+	frame, fs, dir, _ := fileTest(t)
 	path := filepath.Join(dir, "edit.txt")
 	writeFile(t, path, "a\nb\n")
 
-	require.True(t, FileCommand(frame, CmdFileEdit, LeadParamNone, 0, literalTpar(path), true))
+	require.True(t, fs.Command(frame, CmdFileEdit, LeadParamNone, 0, literalTpar(path), true))
 	assert.NotZero(t, frame.InputFile, "edit should attach an input file")
 	assert.NotZero(t, frame.OutputFile, "edit should attach an output file")
 	assert.Equal(t, []string{"a", "b"}, frameText(frame))
@@ -173,7 +173,7 @@ func TestFileCommandEdit(t *testing.T) {
 	// Change the text, then close the edit: the change is written back and
 	// the original is kept as a backup.
 	insertText(t, frame, "x")
-	require.True(t, FileCommand(frame, CmdFileEdit, LeadParamMinus, 0, nil, true))
+	require.True(t, fs.Command(frame, CmdFileEdit, LeadParamMinus, 0, nil, true))
 
 	got, err := os.ReadFile(path)
 	require.NoError(t, err)
@@ -185,35 +185,35 @@ func TestFileCommandEdit(t *testing.T) {
 
 func TestFileCommandGlobalReadWrite(t *testing.T) {
 	t.Run("ReadFromGlobalInput", func(t *testing.T) {
-		frame, dir, _ := fileTest(t)
+		frame, fs, dir, _ := fileTest(t)
 		path := filepath.Join(dir, "g.txt")
 		writeFile(t, path, "1\n2\n3\n")
-		require.True(t, FileCommand(frame, CmdFileGlobalInput, LeadParamNone, 0, literalTpar(path), true))
+		require.True(t, fs.Command(frame, CmdFileGlobalInput, LeadParamNone, 0, literalTpar(path), true))
 
-		ok := FileCommand(frame, CmdFileRead, LeadParamNone, 2, nil, true)
+		ok := fs.Command(frame, CmdFileRead, LeadParamNone, 2, nil, true)
 
 		require.True(t, ok)
 		assert.Equal(t, []string{"1", "2"}, frameText(frame), "two lines should be read")
 	})
 
 	t.Run("ReadWithoutGlobalInputFails", func(t *testing.T) {
-		frame, _, ft := fileTest(t)
+		frame, fs, _, ft := fileTest(t)
 
-		ok := FileCommand(frame, CmdFileRead, LeadParamNone, 1, nil, true)
+		ok := fs.Command(frame, CmdFileRead, LeadParamNone, 1, nil, true)
 
 		assert.False(t, ok)
 		assert.Equal(t, MsgNoFileOpen, ft.Row(24))
 	})
 
 	t.Run("WriteToGlobalOutput", func(t *testing.T) {
-		frame, dir, _ := fileTest(t)
+		frame, fs, dir, _ := fileTest(t)
 		path := filepath.Join(dir, "gout.txt")
 		insertText(t, frame, "line")
 		frame.Dot = MarkCreate(frame.FirstGroup.FirstLine, 1, frame.Dot)
-		require.True(t, FileCommand(frame, CmdFileGlobalOutput, LeadParamNone, 0, literalTpar(path), true))
+		require.True(t, fs.Command(frame, CmdFileGlobalOutput, LeadParamNone, 0, literalTpar(path), true))
 
-		require.True(t, FileCommand(frame, CmdFileWrite, LeadParamNone, 1, nil, true))
-		require.True(t, FileCommand(frame, CmdFileGlobalOutput, LeadParamMinus, 0, nil, true))
+		require.True(t, fs.Command(frame, CmdFileWrite, LeadParamNone, 1, nil, true))
+		require.True(t, fs.Command(frame, CmdFileGlobalOutput, LeadParamMinus, 0, nil, true))
 
 		got, err := os.ReadFile(path)
 		require.NoError(t, err)
@@ -221,9 +221,9 @@ func TestFileCommandGlobalReadWrite(t *testing.T) {
 	})
 
 	t.Run("WriteWithoutGlobalOutputFails", func(t *testing.T) {
-		frame, _, ft := fileTest(t)
+		frame, fs, _, ft := fileTest(t)
 
-		ok := FileCommand(frame, CmdFileWrite, LeadParamNone, 1, nil, true)
+		ok := fs.Command(frame, CmdFileWrite, LeadParamNone, 1, nil, true)
 
 		assert.False(t, ok)
 		assert.Equal(t, MsgNoFileOpen, ft.Row(24))
@@ -232,22 +232,22 @@ func TestFileCommandGlobalReadWrite(t *testing.T) {
 
 func TestFileCommandRewind(t *testing.T) {
 	t.Run("RewindWithoutInputFails", func(t *testing.T) {
-		frame, _, ft := fileTest(t)
+		frame, fs, _, ft := fileTest(t)
 
-		ok := FileCommand(frame, CmdFileRewind, LeadParamNone, 0, nil, true)
+		ok := fs.Command(frame, CmdFileRewind, LeadParamNone, 0, nil, true)
 
 		assert.False(t, ok)
 		assert.Equal(t, MsgNoFileOpen, ft.Row(24))
 	})
 
 	t.Run("RewindOutputFileFails", func(t *testing.T) {
-		frame, dir, ft := fileTest(t)
+		frame, fs, dir, ft := fileTest(t)
 		path := filepath.Join(dir, "out.txt")
-		require.True(t, FileCommand(frame, CmdFileOutput, LeadParamNone, 0, literalTpar(path), true))
+		require.True(t, fs.Command(frame, CmdFileOutput, LeadParamNone, 0, literalTpar(path), true))
 		// Make the output slot the frame's "input" file, which FR rejects.
 		frame.InputFile = frame.OutputFile
 
-		ok := FileCommand(frame, CmdFileRewind, LeadParamNone, 0, nil, true)
+		ok := fs.Command(frame, CmdFileRewind, LeadParamNone, 0, nil, true)
 
 		assert.False(t, ok)
 		assert.Equal(t, MsgNotInputFile, ft.Row(24))
@@ -255,54 +255,54 @@ func TestFileCommandRewind(t *testing.T) {
 }
 
 // requireFilesInStep checks that frame's file pointers match its slots.
-func requireFilesInStep(t *testing.T, frame *FrameObject) {
+func requireFilesInStep(t *testing.T, fs *FileState, frame *FrameObject) {
 	t.Helper()
-	require.Same(t, FileSlots.Files[frame.InputFile], frame.InputFileObj(), "input file should match slot %d", frame.InputFile)
-	require.Same(t, FileSlots.Files[frame.OutputFile], frame.OutputFileObj(), "output file should match slot %d", frame.OutputFile)
+	require.Same(t, fs.Files[frame.InputFile], frame.InputFileObj(), "input file should match slot %d", frame.InputFile)
+	require.Same(t, fs.Files[frame.OutputFile], frame.OutputFileObj(), "output file should match slot %d", frame.OutputFile)
 }
 
 func TestFrameFilesStayInStep(t *testing.T) {
 	t.Run("InputOpenAndClose", func(t *testing.T) {
-		frame, dir, _ := fileTest(t)
+		frame, fs, dir, _ := fileTest(t)
 		path := filepath.Join(dir, "in.txt")
 		writeFile(t, path, "one\n")
 
-		require.True(t, FileCommand(frame, CmdFileInput, LeadParamNone, 0, literalTpar(path), true))
+		require.True(t, fs.Command(frame, CmdFileInput, LeadParamNone, 0, literalTpar(path), true))
 		require.NotNil(t, frame.InputFileObj())
 		assert.Equal(t, path, frame.InputFileObj().Filename)
-		requireFilesInStep(t, frame)
+		requireFilesInStep(t, fs, frame)
 
-		require.True(t, FileCommand(frame, CmdFileInput, LeadParamMinus, 0, nil, true))
+		require.True(t, fs.Command(frame, CmdFileInput, LeadParamMinus, 0, nil, true))
 		assert.Nil(t, frame.InputFileObj(), "closing should detach the input file")
-		requireFilesInStep(t, frame)
+		requireFilesInStep(t, fs, frame)
 	})
 
 	t.Run("EditAttachesBoth", func(t *testing.T) {
-		frame, dir, _ := fileTest(t)
+		frame, fs, dir, _ := fileTest(t)
 		path := filepath.Join(dir, "edit.txt")
 		writeFile(t, path, "a\n")
 
-		require.True(t, FileCommand(frame, CmdFileEdit, LeadParamNone, 0, literalTpar(path), true))
+		require.True(t, fs.Command(frame, CmdFileEdit, LeadParamNone, 0, literalTpar(path), true))
 		require.NotNil(t, frame.InputFileObj())
 		require.NotNil(t, frame.OutputFileObj())
 		assert.False(t, frame.InputFileObj().OutputFlag, "the input side should be the input file")
 		assert.True(t, frame.OutputFileObj().OutputFlag, "the output side should be the output file")
-		requireFilesInStep(t, frame)
+		requireFilesInStep(t, fs, frame)
 
-		require.True(t, FileCommand(frame, CmdFileEdit, LeadParamMinus, 0, nil, true))
+		require.True(t, fs.Command(frame, CmdFileEdit, LeadParamMinus, 0, nil, true))
 		assert.Nil(t, frame.InputFileObj())
 		assert.Nil(t, frame.OutputFileObj())
-		requireFilesInStep(t, frame)
+		requireFilesInStep(t, fs, frame)
 	})
 
 	t.Run("KillDetachesOutput", func(t *testing.T) {
-		frame, dir, _ := fileTest(t)
-		require.True(t, FileCommand(frame, CmdFileOutput, LeadParamNone, 0, literalTpar(filepath.Join(dir, "o")), true))
-		requireFilesInStep(t, frame)
+		frame, fs, dir, _ := fileTest(t)
+		require.True(t, fs.Command(frame, CmdFileOutput, LeadParamNone, 0, literalTpar(filepath.Join(dir, "o")), true))
+		requireFilesInStep(t, fs, frame)
 
-		require.True(t, FileCommand(frame, CmdFileKill, LeadParamNone, 0, nil, true))
+		require.True(t, fs.Command(frame, CmdFileKill, LeadParamNone, 0, nil, true))
 		assert.Nil(t, frame.OutputFileObj())
-		requireFilesInStep(t, frame)
+		requireFilesInStep(t, fs, frame)
 	})
 }
 
@@ -315,40 +315,40 @@ func TestFileSlotChecks(t *testing.T) {
 	})
 
 	t.Run("checkSlotUsage", func(t *testing.T) {
-		fileTest(t)
-		FileSlots.Files[2] = &FileObject{}
-		assert.NoError(t, checkSlotUsage(2, true))
-		assert.ErrorIs(t, checkSlotUsage(3, true), errNoFileOpen)
-		assert.ErrorIs(t, checkSlotUsage(2, false), errFileAlreadyOpen)
-		assert.ErrorIs(t, checkSlotUsage(0, true), errNoFileOpen, "slot 0 is never allocated")
+		_, fs, _, _ := fileTest(t)
+		fs.Files[2] = &FileObject{}
+		assert.NoError(t, fs.checkSlotUsage(2, true))
+		assert.ErrorIs(t, fs.checkSlotUsage(3, true), errNoFileOpen)
+		assert.ErrorIs(t, fs.checkSlotUsage(2, false), errFileAlreadyOpen)
+		assert.ErrorIs(t, fs.checkSlotUsage(0, true), errNoFileOpen, "slot 0 is never allocated")
 	})
 
 	t.Run("checkSlotDirection", func(t *testing.T) {
-		fileTest(t)
-		FileSlots.Files[1] = &FileObject{OutputFlag: false}
-		FileSlots.Files[2] = &FileObject{OutputFlag: true}
-		assert.NoError(t, checkSlotDirection(1, false))
-		assert.NoError(t, checkSlotDirection(2, true))
-		assert.ErrorIs(t, checkSlotDirection(1, true), errNotOutputFile)
-		assert.ErrorIs(t, checkSlotDirection(2, false), errNotInputFile)
+		_, fs, _, _ := fileTest(t)
+		fs.Files[1] = &FileObject{OutputFlag: false}
+		fs.Files[2] = &FileObject{OutputFlag: true}
+		assert.NoError(t, fs.checkSlotDirection(1, false))
+		assert.NoError(t, fs.checkSlotDirection(2, true))
+		assert.ErrorIs(t, fs.checkSlotDirection(1, true), errNotOutputFile)
+		assert.ErrorIs(t, fs.checkSlotDirection(2, false), errNotInputFile)
 	})
 
 	t.Run("getFreeSlot", func(t *testing.T) {
-		fileTest(t)
-		FileSlots.Files[1] = &FileObject{}
+		_, fs, _, _ := fileTest(t)
+		fs.Files[1] = &FileObject{}
 
-		slot, err := getFreeSlot(0)
+		slot, err := fs.getFreeSlot(0)
 		require.NoError(t, err)
 		assert.Equal(t, 2, slot, "the first unused slot should be returned")
 
-		slot, err = getFreeSlot(2)
+		slot, err = fs.getFreeSlot(2)
 		require.NoError(t, err)
 		assert.Equal(t, 3, slot, "the slot being excluded should be skipped")
 
 		for i := 1; i <= MaxFiles; i++ {
-			FileSlots.Files[i] = &FileObject{}
+			fs.Files[i] = &FileObject{}
 		}
-		_, err = getFreeSlot(0)
+		_, err = fs.getFreeSlot(0)
 		assert.ErrorIs(t, err, errNoMoreFilesAllowed)
 	})
 }

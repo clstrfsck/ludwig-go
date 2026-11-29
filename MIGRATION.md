@@ -81,7 +81,7 @@ What is still thin, and why it was left:
 | `sys.go` | 51% | Process control (suspend, shell, exit) |
 | `screen.go` | 50% | Scrolling and expansion paths still untested |
 
-## Phase 1 — Finish removing globals — **steps A–D complete**
+## Phase 1 — Finish removing globals — **complete**
 
 `ENCAPSULATION.md` steps A–D are done. Each group of related globals is now
 one typed value:
@@ -91,16 +91,16 @@ one typed value:
 | A | `CompilerCode`, `CodeList`, `CodeTop` | `Compiler`, owned by `Editor` (`ed.Compiler()`) |
 | B | `Lookup`, `LookupExp`, `LookupExpPtr`, `CmdAttrib`, `DfltPrompts` | `CmdTable CommandTable` |
 | C | ten `Initial*` globals, `DefaultTabStops` | `Screen.Defaults FrameDefaults` |
-| D | `Files`, `FilesFrames`, `FgiFile`, `FgoFile` | `FileSlots FileState` |
+| D | `Files`, `FilesFrames`, `FgiFile`, `FgoFile` | `FileState`, owned by `Editor` (`ed.Files()`) |
 | D | `FirstSpan` | `Spans SpanList` |
 
 `SpecialFrames` was renamed `Editor`, because it was already passed down
 `ExecuteImmed` → `Execute` → `CodeCompile`/`CodeInterpret`.
 
-Only A came off package scope. B, C and D are read and written from command
-handlers all over the package (`ArrowCommand`, `CharcmdInsert`,
-`WindowCommand`, `TparAnalyse` and others) that have no `Editor`, so those
-groups stay package-level for now. The frame defaults live on `Screen`
+A and the file table from D are on `Editor`. The command table, the span list
+and the frame defaults are read from command handlers all over the package
+(`ArrowCommand`, `CharcmdInsert`, `WindowCommand`, `TparAnalyse` and others)
+that have no `Editor`, so those stay package-level. The frame defaults live on `Screen`
 because `Screen.Resize` updates them, and `Resize` is reached through
 `Screen.Fixup` from those same handlers.
 
@@ -109,9 +109,19 @@ part of `FileState`. It heads the list of every span and frame, which has
 nothing to do with open files, so it became `SpanList`, with `Insert`,
 `Remove` and the iterators `All` and `Frames`.
 
-**Remaining:** pass `*Editor` into the command handlers, then move
-`CmdTable`, `FileSlots` and `Spans` onto it. That is one change of about 12
-functions and 90 test call sites, and it finishes those three groups.
+**Not planned for now:** moving `CmdTable` and `Spans` onto `Editor`. Measured
+by following calls, not just the direct readers, it would mean passing an
+`Editor` to about 47 functions for `Spans` and 32 for `CmdTable`, with about
+300 test call sites between them. They are reached through trailing-parameter
+parsing (`TparGet1`, used by most commands), span lookup, `Screen.Fixup` and
+the compiler's parser. Both are already single typed values, so the cost is
+mostly plumbing for a modest gain.
+
+Moving the file table needed `ed` in only 14 functions, once frames got a
+direct pointer to their own files (`InputFileObj`, `OutputFileObj`). Before
+that, the INPUTFILE and OUTPUTFILE enquiry items in `TparGet1` made almost
+every command depend on the whole table. A similar step could shrink the
+other two, so look for one before threading them.
 
 `Screen` (and so the frame defaults) is a separate decision. It is used by
 about 200 `Screen.Message` calls, which is why `ENCAPSULATION.md` keeps it
@@ -236,7 +246,7 @@ make sure the layers stay acyclic.
 | Phase | Depends on | Effort | Payoff |
 |---|---|---|---|
 | 0 Safety net | none | M | **Done** |
-| 1 Globals → `Editor` | 0 | M–L | **A–D done**; threading `Editor` remains |
+| 1 Globals → `Editor` | 0 | M–L | **Done**; command table and span list left package-level by choice |
 | 2 Signatures | none, can run alongside 1 | S–M | **Mostly done**; parser and pattern code remain |
 | 3 Errors | 0, ideally 1 | L | Biggest gain in readability |
 | 4 Methods/names | 2 | M | Code starts to read like Go |
@@ -262,9 +272,5 @@ make sure the layers stay acyclic.
 
 ## Where to start
 
-Phase 3 is now unblocked: the `Terminal` interface makes `Screen.Message`
+Phase 3 is unblocked: the `Terminal` interface makes `Screen.Message`
 testable, and the file and frame error paths it changes have tests.
-
-Before it, consider finishing Phase 1 by passing `*Editor` into the command
-handlers. Phase 3 changes those same signatures to return `error`, so doing
-both in one pass over each handler avoids touching them twice.

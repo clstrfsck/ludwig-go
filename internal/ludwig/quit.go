@@ -19,7 +19,7 @@ const (
 )
 
 // QuitCommand handles the quit command
-func QuitCommand(frame *FrameObject) (*FrameObject, bool) {
+func QuitCommand(frame *FrameObject, fs *FileState) (*FrameObject, bool) {
 	if LudwigMode != LudwigBatch {
 	spanLoop:
 		for span := range Spans.Frames() {
@@ -55,27 +55,27 @@ func QuitCommand(frame *FrameObject) (*FrameObject, bool) {
 		VduFlush()
 	}
 	LudwigAborted = false
-	QuitCloseFiles()
+	QuitCloseFiles(fs)
 	SysExitSuccess()
 	return frame, true // Given the exit above, this shouldn't happen
 }
 
 // doFrame handles closing files for a single frame
-func doFrame(f *FrameObject) bool {
+func doFrame(fs *FileState, f *FrameObject) bool {
 	if f.OutputFile == 0 {
 		return true
 	}
-	if FileSlots.Files[f.OutputFile] == nil {
+	if fs.Files[f.OutputFile] == nil {
 		return true
 	}
 	// Wind out and close the associated input file
-	if !FileWindthru(f, true) {
+	if !fs.Windthru(f, true) {
 		return false
 	}
 	if f.InputFile != 0 {
-		if FileSlots.Files[f.InputFile] != nil {
+		if fs.Files[f.InputFile] != nil {
 			var ok bool
-			if FileSlots.Files[f.InputFile], ok = FileCloseDelete(FileSlots.Files[f.InputFile], false, true); !ok {
+			if fs.Files[f.InputFile], ok = FileCloseDelete(fs.Files[f.InputFile], false, true); !ok {
 				return false
 			}
 			f.DetachInput()
@@ -84,15 +84,15 @@ func doFrame(f *FrameObject) bool {
 	// Close the output file
 	result := true
 	if !LudwigAborted {
-		FileSlots.Files[f.OutputFile], result = FileCloseDelete(FileSlots.Files[f.OutputFile], !f.TextModified, f.TextModified)
+		fs.Files[f.OutputFile], result = FileCloseDelete(fs.Files[f.OutputFile], !f.TextModified, f.TextModified)
 	}
 	f.DetachOutput()
 	return result
 }
 
-func closeAllFiles() {
+func closeAllFiles(fs *FileState) {
 	for span := range Spans.Frames() {
-		if !doFrame(span.Frame) {
+		if !doFrame(fs, span.Frame) {
 			return
 		}
 	}
@@ -100,9 +100,9 @@ func closeAllFiles() {
 	// Close all remaining files
 	if !LudwigAborted {
 		for fileIndex := 1; fileIndex <= MaxFiles; fileIndex++ {
-			if FileSlots.Files[fileIndex] != nil {
+			if fs.Files[fileIndex] != nil {
 				var ok bool
-				if FileSlots.Files[fileIndex], ok = FileCloseDelete(FileSlots.Files[fileIndex], false, true); !ok {
+				if fs.Files[fileIndex], ok = FileCloseDelete(fs.Files[fileIndex], false, true); !ok {
 					return
 				}
 			}
@@ -114,8 +114,8 @@ func closeAllFiles() {
 // THIS ROUTINE DOES BOTH THE NORMAL "Q" COMMAND, AND ALSO IS CALLED AS PART
 // OF THE LUDWIG "PROG_WINDUP" SEQUENCE. THUS BY TYPING "^Y EXIT" USERS MAY
 // SAFELY ABORT LUDWIG AND NOT LOSE ANY FILES.
-func QuitCloseFiles() {
-	closeAllFiles()
+func QuitCloseFiles(fs *FileState) {
+	closeAllFiles(fs)
 
 	// Now free up the VDU, thus re-setting anything we have changed
 	if !VduFreeFlag { // Has it been called already?

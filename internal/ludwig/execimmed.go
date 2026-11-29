@@ -296,7 +296,7 @@ func executeImmedBatchHardcopy(frame *FrameObject, ed *Editor) {
 			}
 		}
 		LudwigAborted = false
-		QuitCloseFiles()
+		QuitCloseFiles(ed.Files())
 	}
 }
 

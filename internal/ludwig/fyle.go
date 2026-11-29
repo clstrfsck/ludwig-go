@@ -49,8 +49,8 @@ func FileName(fp *FileObject, maxLen int) string {
 	}
 }
 
-// FileTable lists the current files.
-func FileTable() {
+// Table lists the current files.
+func (fs *FileState) Table() {
 	Screen.Unload()
 	ScreenHome(true)
 	ScreenWriteStrWidth(0, "Usage   Mod Frame  Filename", 27)
@@ -59,38 +59,38 @@ func FileTable() {
 	ScreenWriteln()
 	ScreenWriteln()
 	for fileSlot := 1; fileSlot <= MaxFiles; fileSlot++ {
-		if FileSlots.Files[fileSlot] != nil {
+		if fs.Files[fileSlot] != nil {
 			var frameName string
-			if FileSlots.Frames[fileSlot] != nil {
-				frameName = FileSlots.Frames[fileSlot].Span.Name
+			if fs.Frames[fileSlot] != nil {
+				frameName = fs.Frames[fileSlot].Span.Name
 			} else {
 				frameName = blankName[:6]
 			}
 
-			if FileSlots.Frames[fileSlot] != nil {
-				if FileSlots.Files[fileSlot].OutputFlag {
+			if fs.Frames[fileSlot] != nil {
+				if fs.Files[fileSlot].OutputFlag {
 					ScreenWriteStrWidth(0, "FO ", 3)
 				} else {
 					ScreenWriteStrWidth(0, "FI ", 3)
 				}
-			} else if fileSlot == FileSlots.GlobalInput {
+			} else if fileSlot == fs.GlobalInput {
 				ScreenWriteStrWidth(0, "FGI", 3)
-			} else if fileSlot == FileSlots.GlobalOutput {
+			} else if fileSlot == fs.GlobalOutput {
 				ScreenWriteStrWidth(0, "FGO", 3)
-			} else if FileSlots.Files[fileSlot].OutputFlag {
+			} else if fs.Files[fileSlot].OutputFlag {
 				ScreenWriteStrWidth(0, "FFO", 3)
 			} else {
 				ScreenWriteStrWidth(0, "FFI", 3)
 			}
 
-			if FileSlots.Files[fileSlot].Eof {
+			if fs.Files[fileSlot].Eof {
 				ScreenWriteStrWidth(1, "EOF", 3)
 			} else {
 				ScreenWriteStrWidth(1, "   ", 3)
 			}
 
-			if FileSlots.Frames[fileSlot] != nil {
-				if FileSlots.Frames[fileSlot].TextModified {
+			if fs.Frames[fileSlot] != nil {
+				if fs.Frames[fileSlot].TextModified {
 					ScreenWriteStrWidth(1, " * ", 3)
 				} else {
 					ScreenWriteStrWidth(1, "   ", 3)
@@ -111,7 +111,7 @@ func FileTable() {
 			} else {
 				room = FileNameLen
 			}
-			ScreenWriteFileNameStr(1, FileName(FileSlots.Files[fileSlot], room))
+			ScreenWriteFileNameStr(1, FileName(fs.Files[fileSlot], room))
 			ScreenWriteln()
 		}
 	}
@@ -180,7 +180,7 @@ func FileCreateOpen(argv []string, parse ParseType, inputfp *FileObject, outputf
 // deleted. It returns nil and true if the file was closed, or fp and false
 // otherwise. The returned file should always be assigned back:
 //
-//	FileSlots.Files[slot], ok = FileCloseDelete(FileSlots.Files[slot], false, true)
+//	fs.Files[slot], ok = FileCloseDelete(fs.Files[slot], false, true)
 func FileCloseDelete(fp *FileObject, delet bool, msgs bool) (*FileObject, bool) {
 	if fp != nil {
 		deletFlag := 0
@@ -288,12 +288,12 @@ func FileWrite(firstLine *LineHdrObject, lastLine *LineHdrObject, fp *FileObject
 	return true
 }
 
-// FileWindthru writes all the remaining input file to the output file.
-func FileWindthru(current *FrameObject, fromSpan bool) bool {
+// Windthru writes all the remaining input file to the output file.
+func (fs *FileState) Windthru(current *FrameObject, fromSpan bool) bool {
 	if current.OutputFile == 0 {
 		return false
 	}
-	if FileSlots.Files[current.OutputFile] == nil {
+	if fs.Files[current.OutputFile] == nil {
 		return false
 	}
 	if current.TextModified && !fromSpan {
@@ -313,15 +313,15 @@ func FileWindthru(current *FrameObject, fromSpan bool) bool {
 
 	if firstLine != nil && lastLine != nil {
 		if current.TextModified {
-			if !FileWrite(firstLine, lastLine, FileSlots.Files[current.OutputFile]) {
+			if !FileWrite(firstLine, lastLine, fs.Files[current.OutputFile]) {
 				return false
 			}
 		}
 		MarksSqueeze(firstLine, 1, lastLine.FLink, 1)
 		LinesExtract(firstLine, lastLine)
 		if current.InputFile != 0 {
-			if FileSlots.Files[current.InputFile] != nil {
-				FileSlots.Files[current.InputFile].LineCount = 0
+			if fs.Files[current.InputFile] != nil {
+				fs.Files[current.InputFile].LineCount = 0
 			}
 		}
 	}
@@ -329,11 +329,11 @@ func FileWindthru(current *FrameObject, fromSpan bool) bool {
 	result := true
 	if current.TextModified {
 		if current.InputFile != 0 {
-			if FileSlots.Files[current.InputFile] != nil {
-				if !FileSlots.Files[current.InputFile].Eof {
+			if fs.Files[current.InputFile] != nil {
+				if !fs.Files[current.InputFile].Eof {
 					buffer := NewBlankStrObject(MaxStrLen)
 					for {
-						outlen, ok := FilesysRead(FileSlots.Files[current.InputFile], buffer)
+						outlen, ok := FilesysRead(fs.Files[current.InputFile], buffer)
 						if !ok {
 							break
 						}
@@ -341,12 +341,12 @@ func FileWindthru(current *FrameObject, fromSpan bool) bool {
 						if outlen > 0 {
 							buflen = buffer.TrimmedLen(' ', outlen)
 						}
-						if !FilesysWrite(FileSlots.Files[current.OutputFile], buffer, buflen) {
+						if !FilesysWrite(fs.Files[current.OutputFile], buffer, buflen) {
 							return false
 						}
 					}
 				}
-				result = FileSlots.Files[current.InputFile].Eof
+				result = fs.Files[current.InputFile].Eof
 			}
 		}
 	}
@@ -366,9 +366,9 @@ func FileRewind(fp *FileObject) bool {
 	return true
 }
 
-// FilePage handles paging operations. If writing the paged-out lines fails it
+// Page handles paging operations. If writing the paged-out lines fails it
 // sets ExitAbort.
-func FilePage(currentFrame *FrameObject) bool {
+func (fs *FileState) Page(currentFrame *FrameObject) bool {
 	firstLine, lastLine, ok := ExecComputeLineRange(currentFrame, LeadParamNIndef, 0)
 	if !ok {
 		Screen.Message(DbgInternalLogicError)
@@ -378,7 +378,7 @@ func FilePage(currentFrame *FrameObject) bool {
 	// Page out the stuff above the dot line.
 	if firstLine != nil {
 		if currentFrame.OutputFile != 0 &&
-			!FileWrite(firstLine, lastLine, FileSlots.Files[currentFrame.OutputFile]) {
+			!FileWrite(firstLine, lastLine, fs.Files[currentFrame.OutputFile]) {
 			ExitAbort = true
 			return false
 		}
@@ -392,7 +392,7 @@ func FilePage(currentFrame *FrameObject) bool {
 	defer func() {
 		SetupSyntaxHighlighting(currentFrame)
 		if currentFrame.InputFile != 0 {
-			FileFixEOP(FileSlots.Files[currentFrame.InputFile].Eof, currentFrame.LastGroup.LastLine)
+			FileFixEOP(fs.Files[currentFrame.InputFile].Eof, currentFrame.LastGroup.LastLine)
 		}
 	}()
 
@@ -403,7 +403,7 @@ func FilePage(currentFrame *FrameObject) bool {
 	for (currentFrame.SpaceLeft*10 > currentFrame.SpaceLimit) && !TtControlC {
 		var i int
 		var ok bool
-		if firstLine, lastLine, i, ok = FileRead(FileSlots.Files[currentFrame.InputFile], 50, true); !ok {
+		if firstLine, lastLine, i, ok = FileRead(fs.Files[currentFrame.InputFile], 50, true); !ok {
 			return false
 		}
 		currentFrame.InputCount += i
@@ -432,11 +432,11 @@ func checkSlotAllocation(slot int, mustBeAllocated bool) error {
 	return nil
 }
 
-func checkSlotUsage(slot int, mustBeInUse bool) error {
+func (fs *FileState) checkSlotUsage(slot int, mustBeInUse bool) error {
 	if err := checkSlotAllocation(slot, true); err != nil {
 		return err
 	}
-	if (FileSlots.Files[slot] == nil) == mustBeInUse {
+	if (fs.Files[slot] == nil) == mustBeInUse {
 		if mustBeInUse {
 			return errNoFileOpen
 		} else {
@@ -446,11 +446,11 @@ func checkSlotUsage(slot int, mustBeInUse bool) error {
 	return nil
 }
 
-func checkSlotDirection(slot int, mustBeOutput bool) error {
-	if err := checkSlotUsage(slot, true); err != nil {
+func (fs *FileState) checkSlotDirection(slot int, mustBeOutput bool) error {
+	if err := fs.checkSlotUsage(slot, true); err != nil {
 		return err
 	}
-	if FileSlots.Files[slot].OutputFlag != mustBeOutput {
+	if fs.Files[slot].OutputFlag != mustBeOutput {
 		if mustBeOutput {
 			return errNotOutputFile
 		} else {
@@ -460,29 +460,29 @@ func checkSlotDirection(slot int, mustBeOutput bool) error {
 	return nil
 }
 
-func freeFile(slot int) error {
+func (fs *FileState) freeFile(slot int) error {
 	if err := checkSlotAllocation(slot, true); err != nil {
 		return err
 	}
-	if frame := FileSlots.Frames[slot]; frame != nil {
+	if frame := fs.Frames[slot]; frame != nil {
 		if slot == frame.OutputFile {
 			frame.DetachOutput()
 		} else {
 			FileFixEOP(true, frame.LastGroup.LastLine)
 			frame.DetachInput()
 		}
-		FileSlots.Frames[slot] = nil
-	} else if slot == FileSlots.GlobalInput {
-		FileSlots.GlobalInput = 0
-	} else if slot == FileSlots.GlobalOutput {
-		FileSlots.GlobalOutput = 0
+		fs.Frames[slot] = nil
+	} else if slot == fs.GlobalInput {
+		fs.GlobalInput = 0
+	} else if slot == fs.GlobalOutput {
+		fs.GlobalOutput = 0
 	}
 	return nil
 }
 
-func getFreeSlot(fileSlot int) (int, error) {
+func (fs *FileState) getFreeSlot(fileSlot int) (int, error) {
 	slot := 1
-	for slot <= MaxFiles && (FileSlots.Files[slot] != nil || slot == fileSlot) {
+	for slot <= MaxFiles && (fs.Files[slot] != nil || slot == fileSlot) {
 		slot++
 	}
 	if slot > MaxFiles {
@@ -500,8 +500,8 @@ func getFileName(frame *FrameObject, tparam *TParObject, command Commands) (stri
 	return tpFileName.Str.Slice(1, tpFileName.Len), nil
 }
 
-// FileCommand executes file commands.
-func FileCommand(frame *FrameObject, command Commands, rept LeadParam, count int, tparam *TParObject, fromSpan bool) bool {
+// Command executes file commands.
+func (fs *FileState) Command(frame *FrameObject, command Commands, rept LeadParam, count int, tparam *TParObject, fromSpan bool) bool {
 	savedCmd := command
 	if rept == LeadParamMinus && command != CmdFileWrite {
 		savedCmd = command
@@ -522,7 +522,7 @@ func FileCommand(frame *FrameObject, command Commands, rept LeadParam, count int
 		if err = checkSlotAllocation(frame.InputFile, false); err != nil {
 			return false
 		}
-		if fileSlot, err = getFreeSlot(fileSlot); err != nil {
+		if fileSlot, err = fs.getFreeSlot(fileSlot); err != nil {
 			return false
 		}
 		var fnm string
@@ -530,39 +530,39 @@ func FileCommand(frame *FrameObject, command Commands, rept LeadParam, count int
 			return false
 		}
 		var ok bool
-		if FileSlots.Files[fileSlot], _, ok = FileCreateOpen([]string{fnm}, ParseInput, FileSlots.Files[fileSlot], nil); !ok {
+		if fs.Files[fileSlot], _, ok = FileCreateOpen([]string{fnm}, ParseInput, fs.Files[fileSlot], nil); !ok {
 			return false
 		}
-		FileSlots.Attach(fileSlot, frame)
+		fs.Attach(fileSlot, frame)
 		if !fromSpan {
 			Screen.Message(MsgLoadingFile)
 			if LudwigMode == LudwigScreen {
 				VduFlush()
 			}
 		}
-		FilePage(frame)
+		fs.Page(frame)
 		if !fromSpan {
 			Screen.ClearMsgs(false)
 		}
 
 	case CmdFileGlobalInput:
-		if err = checkSlotAllocation(FileSlots.GlobalInput, false); err != nil {
+		if err = checkSlotAllocation(fs.GlobalInput, false); err != nil {
 			return false
 		}
-		if fileSlot, err = getFreeSlot(fileSlot); err != nil {
+		if fileSlot, err = fs.getFreeSlot(fileSlot); err != nil {
 			return false
 		}
-		if FileSlots.Files[fileSlot] == nil {
+		if fs.Files[fileSlot] == nil {
 			var fnm string
 			if fnm, err = getFileName(frame, tparam, command); err != nil {
 				return false
 			}
 			var ok bool
-			if FileSlots.Files[fileSlot], _, ok = FileCreateOpen([]string{fnm}, ParseInput, FileSlots.Files[fileSlot], nil); !ok {
+			if fs.Files[fileSlot], _, ok = FileCreateOpen([]string{fnm}, ParseInput, fs.Files[fileSlot], nil); !ok {
 				return false
 			}
 		}
-		FileSlots.GlobalInput = fileSlot
+		fs.GlobalInput = fileSlot
 
 	case CmdFileEdit:
 		if err = checkSlotAllocation(frame.InputFile, false); err != nil {
@@ -571,11 +571,11 @@ func FileCommand(frame *FrameObject, command Commands, rept LeadParam, count int
 		if err = checkSlotAllocation(frame.OutputFile, false); err != nil {
 			return false
 		}
-		if fileSlot, err = getFreeSlot(fileSlot); err != nil {
+		if fileSlot, err = fs.getFreeSlot(fileSlot); err != nil {
 			return false
 		}
 		var fileSlot2 int
-		if fileSlot2, err = getFreeSlot(fileSlot); err != nil {
+		if fileSlot2, err = fs.getFreeSlot(fileSlot); err != nil {
 			return false
 		}
 		var fnm string
@@ -583,18 +583,18 @@ func FileCommand(frame *FrameObject, command Commands, rept LeadParam, count int
 			return false
 		}
 		var ok bool
-		if FileSlots.Files[fileSlot], FileSlots.Files[fileSlot2], ok = FileCreateOpen([]string{fnm}, ParseEdit, FileSlots.Files[fileSlot], FileSlots.Files[fileSlot2]); !ok {
+		if fs.Files[fileSlot], fs.Files[fileSlot2], ok = FileCreateOpen([]string{fnm}, ParseEdit, fs.Files[fileSlot], fs.Files[fileSlot2]); !ok {
 			return false
 		}
-		FileSlots.Attach(fileSlot, frame)
-		FileSlots.Attach(fileSlot2, frame)
+		fs.Attach(fileSlot, frame)
+		fs.Attach(fileSlot2, frame)
 		if !fromSpan {
 			Screen.Message(MsgLoadingFile)
 			if LudwigMode == LudwigScreen {
 				VduFlush()
 			}
 		}
-		FilePage(frame)
+		fs.Page(frame)
 		if !fromSpan {
 			Screen.ClearMsgs(false)
 		}
@@ -603,7 +603,7 @@ func FileCommand(frame *FrameObject, command Commands, rept LeadParam, count int
 		if err = checkSlotAllocation(frame.InputFile, false); err != nil {
 			return false
 		}
-		if fileSlot, err = getFreeSlot(fileSlot); err != nil {
+		if fileSlot, err = fs.getFreeSlot(fileSlot); err != nil {
 			return false
 		}
 		var fnm string
@@ -611,15 +611,15 @@ func FileCommand(frame *FrameObject, command Commands, rept LeadParam, count int
 			return false
 		}
 		var ok bool
-		if FileSlots.Files[fileSlot], _, ok = FileCreateOpen([]string{fnm}, ParseExecute, FileSlots.Files[fileSlot], nil); !ok {
+		if fs.Files[fileSlot], _, ok = FileCreateOpen([]string{fnm}, ParseExecute, fs.Files[fileSlot], nil); !ok {
 			return false
 		}
-		FileSlots.Attach(fileSlot, frame)
-		FilePage(frame)
-		if err = freeFile(fileSlot); err != nil {
+		fs.Attach(fileSlot, frame)
+		fs.Page(frame)
+		if err = fs.freeFile(fileSlot); err != nil {
 			return false
 		}
-		if FileSlots.Files[fileSlot], ok = FileCloseDelete(FileSlots.Files[fileSlot], true, false); !ok {
+		if fs.Files[fileSlot], ok = FileCloseDelete(fs.Files[fileSlot], true, false); !ok {
 			return false
 		}
 
@@ -630,40 +630,40 @@ func FileCommand(frame *FrameObject, command Commands, rept LeadParam, count int
 		case CmdFileOutput:
 			fileSlot = frame.OutputFile
 		case CmdFileGlobalInput:
-			fileSlot = FileSlots.GlobalInput
+			fileSlot = fs.GlobalInput
 		case CmdFileGlobalOutput:
-			fileSlot = FileSlots.GlobalOutput
+			fileSlot = fs.GlobalOutput
 		case CmdFileEdit:
 			fileSlot = frame.InputFile
 		}
 		if savedCmd == CmdFileOutput || savedCmd == CmdFileEdit {
-			if !FileWindthru(frame, fromSpan) {
+			if !fs.Windthru(frame, fromSpan) {
 				return false
 			}
 			Screen.Fixup(frame)
 		}
-		if err = freeFile(fileSlot); err != nil {
+		if err = fs.freeFile(fileSlot); err != nil {
 			return false
 		}
 		if savedCmd == CmdFileGlobalInput || savedCmd == CmdFileGlobalOutput {
 			var ok bool
-			if FileSlots.Files[fileSlot], ok = FileCloseDelete(FileSlots.Files[fileSlot], false, true); !ok {
+			if fs.Files[fileSlot], ok = FileCloseDelete(fs.Files[fileSlot], false, true); !ok {
 				return false
 			}
 		} else {
 			var ok bool
-			if FileSlots.Files[fileSlot], ok = FileCloseDelete(FileSlots.Files[fileSlot], !frame.TextModified,
-				frame.TextModified || !FileSlots.Files[fileSlot].OutputFlag); !ok {
+			if fs.Files[fileSlot], ok = FileCloseDelete(fs.Files[fileSlot], !frame.TextModified,
+				frame.TextModified || !fs.Files[fileSlot].OutputFlag); !ok {
 				return false
 			}
 		}
 		if savedCmd == CmdFileEdit {
 			fileSlot = frame.OutputFile
-			if err = freeFile(fileSlot); err != nil {
+			if err = fs.freeFile(fileSlot); err != nil {
 				return false
 			}
 			var ok bool
-			if FileSlots.Files[fileSlot], ok = FileCloseDelete(FileSlots.Files[fileSlot], !frame.TextModified, frame.TextModified); !ok {
+			if fs.Files[fileSlot], ok = FileCloseDelete(fs.Files[fileSlot], !frame.TextModified, frame.TextModified); !ok {
 				return false
 			}
 		}
@@ -673,21 +673,21 @@ func FileCommand(frame *FrameObject, command Commands, rept LeadParam, count int
 
 	case CmdFileKill:
 		fileSlot = frame.OutputFile
-		if err = freeFile(fileSlot); err != nil {
+		if err = fs.freeFile(fileSlot); err != nil {
 			return false
 		}
 		var ok bool
-		if FileSlots.Files[fileSlot], ok = FileCloseDelete(FileSlots.Files[fileSlot], true, true); !ok {
+		if fs.Files[fileSlot], ok = FileCloseDelete(fs.Files[fileSlot], true, true); !ok {
 			return false
 		}
 
 	case CmdFileGlobalKill:
-		fileSlot = FileSlots.GlobalOutput
-		if err = freeFile(fileSlot); err != nil {
+		fileSlot = fs.GlobalOutput
+		if err = fs.freeFile(fileSlot); err != nil {
 			return false
 		}
 		var ok bool
-		if FileSlots.Files[fileSlot], ok = FileCloseDelete(FileSlots.Files[fileSlot], true, true); !ok {
+		if fs.Files[fileSlot], ok = FileCloseDelete(fs.Files[fileSlot], true, true); !ok {
 			return false
 		}
 
@@ -695,7 +695,7 @@ func FileCommand(frame *FrameObject, command Commands, rept LeadParam, count int
 		if err = checkSlotAllocation(frame.OutputFile, false); err != nil {
 			return false
 		}
-		if fileSlot, err = getFreeSlot(fileSlot); err != nil {
+		if fileSlot, err = fs.getFreeSlot(fileSlot); err != nil {
 			return false
 		}
 		var fnm string
@@ -704,45 +704,45 @@ func FileCommand(frame *FrameObject, command Commands, rept LeadParam, count int
 		}
 		if frame.InputFile != 0 {
 			var ok bool
-			if FileSlots.Files[frame.InputFile], FileSlots.Files[fileSlot], ok = FileCreateOpen([]string{fnm}, ParseOutput, FileSlots.Files[frame.InputFile], FileSlots.Files[fileSlot]); !ok {
+			if fs.Files[frame.InputFile], fs.Files[fileSlot], ok = FileCreateOpen([]string{fnm}, ParseOutput, fs.Files[frame.InputFile], fs.Files[fileSlot]); !ok {
 				return false
 			}
 		} else {
 			var ok bool
-			if _, FileSlots.Files[fileSlot], ok = FileCreateOpen([]string{fnm}, ParseOutput, nil, FileSlots.Files[fileSlot]); !ok {
+			if _, fs.Files[fileSlot], ok = FileCreateOpen([]string{fnm}, ParseOutput, nil, fs.Files[fileSlot]); !ok {
 				return false
 			}
 		}
-		FileSlots.Attach(fileSlot, frame)
+		fs.Attach(fileSlot, frame)
 
 	case CmdFileGlobalOutput:
-		if err = checkSlotAllocation(FileSlots.GlobalOutput, false); err != nil {
+		if err = checkSlotAllocation(fs.GlobalOutput, false); err != nil {
 			return false
 		}
-		if fileSlot, err = getFreeSlot(fileSlot); err != nil {
+		if fileSlot, err = fs.getFreeSlot(fileSlot); err != nil {
 			return false
 		}
-		if FileSlots.Files[fileSlot] == nil {
+		if fs.Files[fileSlot] == nil {
 			var fnm string
 			if fnm, err = getFileName(frame, tparam, command); err != nil {
 				return false
 			}
 			var ok bool
-			if _, FileSlots.Files[fileSlot], ok = FileCreateOpen([]string{fnm}, ParseOutput, nil, FileSlots.Files[fileSlot]); !ok {
+			if _, fs.Files[fileSlot], ok = FileCreateOpen([]string{fnm}, ParseOutput, nil, fs.Files[fileSlot]); !ok {
 				return false
 			}
 		}
-		FileSlots.GlobalOutput = fileSlot
+		fs.GlobalOutput = fileSlot
 
 	case CmdFileRead:
-		if err = checkSlotAllocation(FileSlots.GlobalInput, true); err != nil {
+		if err = checkSlotAllocation(fs.GlobalInput, true); err != nil {
 			return false
 		}
 		linesToRead := count
 		if rept == LeadParamPIndef {
 			linesToRead = MaxInt
 		}
-		first, last, _, ok := FileRead(FileSlots.Files[FileSlots.GlobalInput], linesToRead, rept == LeadParamPIndef)
+		first, last, _, ok := FileRead(fs.Files[fs.GlobalInput], linesToRead, rept == LeadParamPIndef)
 		if !ok {
 			return false
 		}
@@ -755,7 +755,7 @@ func FileCommand(frame *FrameObject, command Commands, rept LeadParam, count int
 		}
 
 	case CmdFileWrite:
-		if err = checkSlotAllocation(FileSlots.GlobalOutput, true); err != nil {
+		if err = checkSlotAllocation(fs.GlobalOutput, true); err != nil {
 			return false
 		}
 		if !fromSpan {
@@ -769,7 +769,7 @@ func FileCommand(frame *FrameObject, command Commands, rept LeadParam, count int
 			return false
 		}
 		if first != nil {
-			if !FileWrite(first, last, FileSlots.Files[FileSlots.GlobalOutput]) {
+			if !FileWrite(first, last, fs.Files[fs.GlobalOutput]) {
 				return false
 			}
 		}
@@ -778,10 +778,10 @@ func FileCommand(frame *FrameObject, command Commands, rept LeadParam, count int
 		}
 
 	case CmdFileRewind:
-		if err = checkSlotDirection(frame.InputFile, false); err != nil {
+		if err = fs.checkSlotDirection(frame.InputFile, false); err != nil {
 			return false
 		}
-		if !FileRewind(FileSlots.Files[frame.InputFile]) {
+		if !FileRewind(fs.Files[frame.InputFile]) {
 			return false
 		}
 		if !fromSpan {
@@ -790,16 +790,16 @@ func FileCommand(frame *FrameObject, command Commands, rept LeadParam, count int
 				VduFlush()
 			}
 		}
-		FilePage(frame)
+		fs.Page(frame)
 		if !fromSpan {
 			Screen.ClearMsgs(false)
 		}
 
 	case CmdFileGlobalRewind:
-		if err = checkSlotDirection(FileSlots.GlobalInput, false); err != nil {
+		if err = fs.checkSlotDirection(fs.GlobalInput, false); err != nil {
 			return false
 		}
-		if !FileRewind(FileSlots.Files[FileSlots.GlobalInput]) {
+		if !FileRewind(fs.Files[fs.GlobalInput]) {
 			return false
 		}
 
@@ -823,19 +823,19 @@ func FileCommand(frame *FrameObject, command Commands, rept LeadParam, count int
 				VduFlush()
 			}
 		}
-		linesWritten := FileSlots.Files[frame.OutputFile].LCounter
+		linesWritten := fs.Files[frame.OutputFile].LCounter
 		first := frame.FirstGroup.FirstLine
 		last := frame.LastGroup.LastLine.BLink
 		if last != nil {
-			if !FileWrite(first, last, FileSlots.Files[frame.OutputFile]) {
+			if !FileWrite(first, last, fs.Files[frame.OutputFile]) {
 				return false
 			}
 		}
 		var dummyFptr *FileObject
 		if frame.InputFile != 0 {
-			dummyFptr = FileSlots.Files[frame.InputFile]
+			dummyFptr = fs.Files[frame.InputFile]
 		}
-		if !FilesysSave(dummyFptr, FileSlots.Files[frame.OutputFile], linesWritten) {
+		if !FilesysSave(dummyFptr, fs.Files[frame.OutputFile], linesWritten) {
 			return false
 		}
 		var nrLines int
@@ -844,9 +844,9 @@ func FileCommand(frame *FrameObject, command Commands, rept LeadParam, count int
 		} else {
 			nrLines = LineToNumber(last)
 		}
-		frame.InputCount = FileSlots.Files[frame.OutputFile].LCounter + nrLines
+		frame.InputCount = fs.Files[frame.OutputFile].LCounter + nrLines
 		if frame.InputFile != 0 {
-			FileSlots.Files[frame.InputFile].LCounter = frame.InputCount
+			fs.Files[frame.InputFile].LCounter = frame.InputCount
 		}
 		frame.TextModified = false
 	}
