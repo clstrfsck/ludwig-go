@@ -30,104 +30,102 @@ func iabs(n int) int {
 }
 
 // ExecComputeLineRange returns the range of lines specified by the REPT/COUNT pair.
-// It returns false if the range does not exist.
-// It returns firstLine as nil if the range is empty.
+// The final result is false if the range does not exist.
+// firstLine is nil if the range is empty.
 // The range returned WILL NOT include the null line.
 // It is assumed that the mark (if any) has been checked for validity.
 func ExecComputeLineRange(
 	frame *FrameObject,
 	rept LeadParam,
 	count int,
-	firstLine **LineHdrObject,
-	lastLine **LineHdrObject,
-) bool {
-	*firstLine = frame.Dot.Line
-	*lastLine = frame.Dot.Line
+) (firstLine, lastLine *LineHdrObject, ok bool) {
+	firstLine = frame.Dot.Line
+	lastLine = frame.Dot.Line
 
 	switch rept {
 	case LeadParamNone, LeadParamPlus, LeadParamPInt:
 		if count == 0 {
-			*firstLine = nil
+			firstLine = nil
 		} else if count <= 20 { // TRY TO OPTIMIZE COMMON CASE
 			for lineNr := 1; lineNr < count; lineNr++ {
-				*lastLine = (*lastLine).FLink
-				if *lastLine == nil {
-					return false
+				lastLine = lastLine.FLink
+				if lastLine == nil {
+					return nil, nil, false
 				}
 			}
-			if (*lastLine).FLink == nil {
-				return false
+			if lastLine.FLink == nil {
+				return nil, nil, false
 			}
 		} else {
-			lineNr := LineToNumber(*firstLine)
-			*lastLine = LineFromNumber(frame, lineNr+count-1)
-			if *lastLine == nil {
-				return false
+			lineNr := LineToNumber(firstLine)
+			lastLine = LineFromNumber(frame, lineNr+count-1)
+			if lastLine == nil {
+				return nil, nil, false
 			}
-			if (*lastLine).FLink == nil {
-				return false
+			if lastLine.FLink == nil {
+				return nil, nil, false
 			}
 		}
 
 	case LeadParamMinus, LeadParamNInt:
 		count = -count
-		*lastLine = frame.Dot.Line.BLink
-		if *lastLine == nil {
-			return false
+		lastLine = frame.Dot.Line.BLink
+		if lastLine == nil {
+			return nil, nil, false
 		}
 		if count <= 20 {
 			for lineNr := 1; lineNr <= count; lineNr++ {
-				*firstLine = (*firstLine).BLink
-				if *firstLine == nil {
-					return false
+				firstLine = firstLine.BLink
+				if firstLine == nil {
+					return nil, nil, false
 				}
 			}
 		} else {
-			lineNr := LineToNumber(*lastLine)
+			lineNr := LineToNumber(lastLine)
 			if count > lineNr {
-				return false
+				return nil, nil, false
 			}
 			lineNr = lineNr - count + 1
-			*firstLine = LineFromNumber(frame, lineNr)
+			firstLine = LineFromNumber(frame, lineNr)
 		}
 
 	case LeadParamPIndef:
 		if frame.Dot.Line.FLink == nil {
-			*firstLine = nil
+			firstLine = nil
 		} else {
-			*lastLine = frame.LastGroup.LastLine.BLink
+			lastLine = frame.LastGroup.LastLine.BLink
 		}
 
 	case LeadParamNIndef:
-		*lastLine = frame.Dot.Line.BLink
-		if *lastLine == nil {
-			*firstLine = nil
+		lastLine = frame.Dot.Line.BLink
+		if lastLine == nil {
+			firstLine = nil
 		} else {
-			*firstLine = frame.FirstGroup.FirstLine
+			firstLine = frame.FirstGroup.FirstLine
 		}
 
 	case LeadParamMarker:
 		markLine := frame.Marks[count].Line
-		if markLine == *firstLine { // TRY TO OPTIMIZE MOST COMMON CASES
-			*firstLine = nil
-		} else if markLine.FLink == *firstLine {
-			*firstLine = markLine
-			*lastLine = markLine
-		} else if markLine.BLink == *firstLine {
-			*lastLine = *firstLine
+		if markLine == firstLine { // TRY TO OPTIMIZE MOST COMMON CASES
+			firstLine = nil
+		} else if markLine.FLink == firstLine {
+			firstLine = markLine
+			lastLine = markLine
+		} else if markLine.BLink == firstLine {
+			lastLine = firstLine
 		} else { // DO IT THE HARD WAY!
 			markLineNr := LineToNumber(markLine)
 			lineNr := LineToNumber(frame.Dot.Line)
 			if markLineNr < lineNr {
-				*firstLine = markLine
-				*lastLine = (*lastLine).BLink
+				firstLine = markLine
+				lastLine = lastLine.BLink
 			} else {
-				*lastLine = markLine.BLink
+				lastLine = markLine.BLink
 			}
 		}
 	}
 
-	return true
+	return firstLine, lastLine, true
 }
 
 // Execute executes a command with the specified parameters
@@ -298,8 +296,8 @@ func Execute(
 
 	case CmdDeleteLine:
 		// Establish which lines to kill, this is common to K and FW cmds
-		var firstLine, lastLine *LineHdrObject
-		if !ExecComputeLineRange(currentFrame, rept, count, &firstLine, &lastLine) {
+		firstLine, lastLine, ok := ExecComputeLineRange(currentFrame, rept, count)
+		if !ok {
 			return
 		}
 		if firstLine != nil {

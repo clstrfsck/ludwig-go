@@ -360,8 +360,8 @@ func FileRewind(fp **FileObject) bool {
 
 // FilePage handles paging operations.
 func FilePage(currentFrame *FrameObject, exitAbort *bool) bool {
-	var firstLine, lastLine *LineHdrObject
-	if !ExecComputeLineRange(currentFrame, LeadParamNIndef, 0, &firstLine, &lastLine) {
+	firstLine, lastLine, ok := ExecComputeLineRange(currentFrame, LeadParamNIndef, 0)
+	if !ok {
 		Screen.Message(DbgInternalLogicError)
 		return false
 	}
@@ -753,8 +753,8 @@ func FileCommand(frame *FrameObject, command Commands, rept LeadParam, count int
 				VduFlush()
 			}
 		}
-		var first, last *LineHdrObject
-		if !ExecComputeLineRange(frame, rept, int(count), &first, &last) {
+		first, last, ok := ExecComputeLineRange(frame, rept, int(count))
+		if !ok {
 			return false
 		}
 		if first != nil {

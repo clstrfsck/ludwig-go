@@ -41,7 +41,7 @@ func ArrowCommand(frame *FrameObject, command Commands, rept LeadParam, count in
 		cmdValid := false
 		switch command {
 		case CmdReturn:
-			cmdValid = doCmdReturn(frame, count, &newEql, &eopLineNr)
+			cmdValid, eopLineNr = doCmdReturn(frame, count, &newEql, eopLineNr)
 
 		case CmdHome:
 			cmdValid = doCmdHome(frame, &newEql)
@@ -222,17 +222,20 @@ func doCmdUp(frame *FrameObject, rept LeadParam, count int, newEql *MarkObject) 
 	return true
 }
 
-func doCmdReturn(frame *FrameObject, count int, newEql *MarkObject, eopLineNr *int) bool {
+// doCmdReturn moves Dot down count lines, realizing the null line if
+// necessary. It returns whether the command succeeded and the updated
+// line number of the end-of-page line.
+func doCmdReturn(frame *FrameObject, count int, newEql *MarkObject, eopLineNr int) (bool, int) {
 	*newEql = *frame.Dot
 	dotLine := frame.Dot.Line
 	dotCol := frame.Dot.Col
 	for counter := 1; counter <= count; counter++ {
 		if TtControlC {
-			return false
+			return false, eopLineNr
 		}
 		if dotLine.FLink == nil {
 			TextRealizeNull(dotLine)
-			(*eopLineNr)++
+			eopLineNr++
 			dotLine = dotLine.BLink
 			if counter == 1 {
 				newEql.Line = dotLine
@@ -242,5 +245,5 @@ func doCmdReturn(frame *FrameObject, count int, newEql *MarkObject, eopLineNr *i
 		dotLine = dotLine.FLink
 	}
 	frame.Dot = MarkCreate(dotLine, dotCol, frame.Dot)
-	return true
+	return true, eopLineNr
 }
