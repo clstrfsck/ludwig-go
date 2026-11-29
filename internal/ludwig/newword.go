@@ -238,14 +238,14 @@ func NewwordDeleteWord(frame *FrameObject, frameOops *FrameObject, rept LeadPara
 	if frame != frameOops {
 		// Make sure oops_span is okay.
 		frameOops.Span.MarkTwo = MarkCreate(frameOops.LastGroup.LastLine, 1, frameOops.Span.MarkTwo)
-		result = TextMove(
-			false,                        // Don't copy, transfer
-			1,                            // One instance of
-			theOtherMark,                 // starting pos.
-			here,                         // ending pos.
-			frameOops.Span.MarkTwo,       // destination.
-			&frameOops.Marks[MarkEquals], // leave at start.
-			&frameOops.Dot,               // leave at end.
+		frameOops.Marks[MarkEquals], frameOops.Dot, result = TextMove(
+			false,                       // Don't copy, transfer
+			1,                           // One instance of
+			theOtherMark,                // starting pos.
+			here,                        // ending pos.
+			frameOops.Span.MarkTwo,      // destination.
+			frameOops.Marks[MarkEquals], // leave at start.
+			frameOops.Dot,               // leave at end.
 		)
 	} else {
 		result = TextRemove(
@@ -254,7 +254,7 @@ func NewwordDeleteWord(frame *FrameObject, frameOops *FrameObject, rept LeadPara
 		)
 	}
 	if lineNr != newLineNr {
-		result = TextSplitLine(frame.Dot, oldDotCol, &here)
+		here, result = TextSplitLine(frame.Dot, oldDotCol, here)
 	}
 	return result
 }
@@ -445,15 +445,17 @@ func NewwordDeleteParagraph(frame *FrameObject, frameOops *FrameObject, rept Lea
 	if frame != frameOops {
 		// Make sure oops_span is okay.
 		frameOops.Span.MarkTwo = MarkCreate(frameOops.LastGroup.LastLine, 1, frameOops.Span.MarkTwo)
-		return TextMove(
-			false,                        // Don't copy, transfer
-			1,                            // One instance of
-			theOtherMark,                 // starting pos.
-			here,                         // ending pos.
-			frameOops.Span.MarkTwo,       // destination.
-			&frameOops.Marks[MarkEquals], // leave at start.
-			&frameOops.Dot,               // leave at end.
+		var ok bool
+		frameOops.Marks[MarkEquals], frameOops.Dot, ok = TextMove(
+			false,                       // Don't copy, transfer
+			1,                           // One instance of
+			theOtherMark,                // starting pos.
+			here,                        // ending pos.
+			frameOops.Span.MarkTwo,      // destination.
+			frameOops.Marks[MarkEquals], // leave at start.
+			frameOops.Dot,               // leave at end.
 		)
+		return ok
 	} else {
 		return TextRemove(
 			theOtherMark, // starting pos.

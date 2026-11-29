@@ -530,7 +530,7 @@ func TestTextSplitLine(t *testing.T) {
 		}
 
 		var equalsMark *MarkObject
-		result := TextSplitLine(mark, 1, &equalsMark)
+		equalsMark, result := TextSplitLine(mark, 1, equalsMark)
 		assert.True(t, result, "TextSplitLine should succeed")
 		assert.NotNil(t, equalsMark, "Equals mark should be created")
 		assert.True(t, frame.TextModified, "Frame should be marked as modified")
@@ -559,7 +559,7 @@ func TestTextSplitLine(t *testing.T) {
 		}
 
 		var equalsMark *MarkObject
-		result := TextSplitLine(mark, 1, &equalsMark)
+		equalsMark, result := TextSplitLine(mark, 1, equalsMark)
 		assert.True(t, result, "TextSplitLine should succeed")
 		assert.NotNil(t, equalsMark, "Equals mark should be created")
 	})
@@ -574,7 +574,7 @@ func TestTextSplitLine(t *testing.T) {
 		}
 
 		var equalsMark *MarkObject
-		result := TextSplitLine(mark, 1, &equalsMark)
+		equalsMark, result := TextSplitLine(mark, 1, equalsMark)
 		assert.False(t, result, "Should not be able to split null line")
 	})
 }
@@ -604,7 +604,7 @@ func TestTextMove(t *testing.T) {
 		}
 
 		var newStart, newEnd *MarkObject
-		result := TextMove(true, 1, markOne, markTwo, dst, &newStart, &newEnd)
+		newStart, newEnd, result := TextMove(true, 1, markOne, markTwo, dst, newStart, newEnd)
 		assert.True(t, result, "TextMove (copy) should succeed")
 		assert.NotNil(t, newStart, "newStart should be set")
 		assert.NotNil(t, newEnd, "newEnd should be set")
@@ -633,7 +633,7 @@ func TestTextMove(t *testing.T) {
 		}
 
 		var newStart, newEnd *MarkObject
-		result := TextMove(false, 1, markOne, markTwo, dst, &newStart, &newEnd)
+		newStart, newEnd, result := TextMove(false, 1, markOne, markTwo, dst, newStart, newEnd)
 		assert.True(t, result, "TextMove should succeed")
 		assert.NotNil(t, newStart, "newStart should be set")
 		assert.NotNil(t, newEnd, "newEnd should be set")
@@ -657,7 +657,7 @@ func TestTextMove(t *testing.T) {
 		}
 
 		var newStart, newEnd *MarkObject
-		result := TextMove(true, 0, markOne, markTwo, dst, &newStart, &newEnd)
+		newStart, newEnd, result := TextMove(true, 0, markOne, markTwo, dst, newStart, newEnd)
 		assert.True(t, result, "TextMove with count=0 should succeed")
 	})
 
@@ -691,7 +691,7 @@ func TestTextMove(t *testing.T) {
 		}
 
 		var newStart, newEnd *MarkObject
-		result := TextMove(true, 1, markOne, markTwo, dst, &newStart, &newEnd)
+		newStart, newEnd, result := TextMove(true, 1, markOne, markTwo, dst, newStart, newEnd)
 		assert.True(t, result, "TextMove (copy) across lines should succeed")
 		assert.NotNil(t, newStart, "newStart should be set")
 		assert.NotNil(t, newEnd, "newEnd should be set")
@@ -734,7 +734,7 @@ func TestTextMove(t *testing.T) {
 		}
 
 		var newStart, newEnd *MarkObject
-		result := TextMove(false, 1, markOne, markTwo, dst, &newStart, &newEnd)
+		newStart, newEnd, result := TextMove(false, 1, markOne, markTwo, dst, newStart, newEnd)
 		assert.True(t, result, "TextMove across lines should succeed")
 		assert.NotNil(t, newStart, "newStart should be set")
 		assert.NotNil(t, newEnd, "newEnd should be set")
@@ -771,7 +771,7 @@ func TestTextMove(t *testing.T) {
 		}
 
 		var newStart, newEnd *MarkObject
-		result := TextMove(true, 2, markOne, markTwo, dst, &newStart, &newEnd)
+		newStart, newEnd, result := TextMove(true, 2, markOne, markTwo, dst, newStart, newEnd)
 		assert.True(t, result, "TextMove with count=2 should succeed")
 		assert.NotNil(t, newStart, "newStart should be set")
 		assert.NotNil(t, newEnd, "newEnd should be set")
@@ -804,7 +804,7 @@ func TestTextInsertTpar(t *testing.T) {
 		tpar.Str.Set(5, 'o')
 
 		var equalsMark *MarkObject
-		result := TextInsertTpar(tpar, mark, &equalsMark)
+		equalsMark, result := TextInsertTpar(tpar, mark, equalsMark)
 		assert.True(t, result, "TextInsertTpar should succeed")
 		assert.NotNil(t, equalsMark, "Equals mark should be created")
 
@@ -834,7 +834,7 @@ func TestTextInsertTpar(t *testing.T) {
 		}
 
 		var equalsMark *MarkObject
-		result := TextInsertTpar(tpar, mark, &equalsMark)
+		equalsMark, result := TextInsertTpar(tpar, mark, equalsMark)
 		assert.True(t, result, "TextInsertTpar with empty tpar should succeed")
 		assert.NotNil(t, equalsMark, "Equals mark should be created")
 	})
@@ -889,7 +889,7 @@ func TestTextInsertTpar(t *testing.T) {
 		tpar2.Con = tpar3
 
 		var equalsMark *MarkObject
-		result := TextInsertTpar(tpar1, mark, &equalsMark)
+		equalsMark, result := TextInsertTpar(tpar1, mark, equalsMark)
 		assert.True(t, result, "TextInsertTpar with multi-line tpar should succeed")
 		assert.NotNil(t, equalsMark, "Equals mark should be created")
 		assert.True(t, frame.TextModified, "Frame should be marked as modified")

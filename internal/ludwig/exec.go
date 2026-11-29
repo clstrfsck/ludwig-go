@@ -274,14 +274,14 @@ func Execute(
 			if currentFrame != specialFrames.Oops() {
 				// Make sure oops_span is okay
 				specialFrames.Oops().Span.MarkTwo = MarkCreate(specialFrames.Oops().LastGroup.LastLine, 1, specialFrames.Oops().Span.MarkTwo)
-				cmdSuccess = TextMove(
-					false,                                   // Don't copy, transfer
-					1,                                       // One instance of
-					theOtherMark,                            // starting pos
-					theMark,                                 // ending pos
-					specialFrames.Oops().Span.MarkTwo,       // destination
-					&specialFrames.Oops().Marks[MarkEquals], // leave at start
-					&specialFrames.Oops().Dot,               // leave at end
+				specialFrames.Oops().Marks[MarkEquals], specialFrames.Oops().Dot, cmdSuccess = TextMove(
+					false,                                  // Don't copy, transfer
+					1,                                      // One instance of
+					theOtherMark,                           // starting pos
+					theMark,                                // ending pos
+					specialFrames.Oops().Span.MarkTwo,      // destination
+					specialFrames.Oops().Marks[MarkEquals], // leave at start
+					specialFrames.Oops().Dot,               // leave at end
 				)
 				specialFrames.Oops().TextModified = true
 				specialFrames.Oops().Marks[MarkModified] = MarkCreate(
@@ -472,7 +472,8 @@ func Execute(
 			}
 
 			// Insert the new tpar into frame COMMAND
-			if !TextInsertTpar(&request, specialFrames.Cmd().Dot, &specialFrames.Cmd().Marks[MarkEquals]) {
+			var ok bool
+			if specialFrames.Cmd().Marks[MarkEquals], ok = TextInsertTpar(&request, specialFrames.Cmd().Dot, specialFrames.Cmd().Marks[MarkEquals]); !ok {
 				return
 			}
 
@@ -648,7 +649,8 @@ func Execute(
 					}
 				} else {
 					for i := 1; i <= count; i++ {
-						if !TextInsertTpar(&request, currentFrame.Dot, &currentFrame.Marks[MarkEquals]) {
+						var ok bool
+						if currentFrame.Marks[MarkEquals], ok = TextInsertTpar(&request, currentFrame.Dot, currentFrame.Marks[MarkEquals]); !ok {
 							return
 						}
 					}
@@ -973,14 +975,14 @@ func Execute(
 			case CmdSpanCopy, CmdSpanTransfer:
 				var newSpan, oldSpan *SpanObject
 				if SpanFind(newName, &newSpan, &oldSpan) {
-					cmdSuccess = TextMove(
+					currentFrame.Marks[MarkEquals], currentFrame.Dot, cmdSuccess = TextMove(
 						command == CmdSpanCopy,
 						count,
 						newSpan.MarkOne,
 						newSpan.MarkTwo,
-						currentFrame.Dot,                // Dest
-						&currentFrame.Marks[MarkEquals], // New_Start
-						&currentFrame.Dot,               // New_End
+						currentFrame.Dot,               // Dest
+						currentFrame.Marks[MarkEquals], // New_Start
+						currentFrame.Dot,               // New_End
 					)
 					if command == CmdSpanTransfer && newSpan.Frame == nil && cmdSuccess {
 						newSpan.MarkOne = MarkCreate(
@@ -1044,15 +1046,16 @@ func Execute(
 			} else {
 				// Make sure oops_span is okay
 				specialFrames.Oops().Span.MarkTwo = MarkCreate(specialFrames.Oops().LastGroup.LastLine, 1, specialFrames.Oops().Span.MarkTwo)
-				if !TextMove(
+				var ok bool
+				if specialFrames.Oops().Marks[MarkEquals], specialFrames.Oops().Dot, ok = TextMove(
 					false, // Don't copy, transfer
 					1,     // One instance of
 					newSpan.MarkOne,
 					newSpan.MarkTwo,
-					specialFrames.Oops().Span.MarkTwo,       // destination
-					&specialFrames.Oops().Marks[MarkEquals], // leave at start
-					&specialFrames.Oops().Dot,               // leave at end
-				) {
+					specialFrames.Oops().Span.MarkTwo,      // destination
+					specialFrames.Oops().Marks[MarkEquals], // leave at start
+					specialFrames.Oops().Dot,               // leave at end
+				); !ok {
 					return
 				}
 			}
@@ -1067,7 +1070,8 @@ func Execute(
 			}
 		}
 		// Now copy the tpar into the span
-		if !TextInsertTpar(&request2, newSpan.MarkTwo, &newSpan.MarkOne) {
+		var ok bool
+		if newSpan.MarkOne, ok = TextInsertTpar(&request2, newSpan.MarkTwo, newSpan.MarkOne); !ok {
 			return
 		}
 		fr := newSpan.MarkTwo.Line.Group.Frame
@@ -1079,7 +1083,7 @@ func Execute(
 		if currentFrame.Dot.Line.FLink == nil {
 			TextRealizeNull(currentFrame.Dot.Line)
 		}
-		cmdSuccess = TextSplitLine(currentFrame.Dot, 0, &currentFrame.Marks[MarkEquals])
+		currentFrame.Marks[MarkEquals], cmdSuccess = TextSplitLine(currentFrame.Dot, 0, currentFrame.Marks[MarkEquals])
 
 	case CmdSwapLine:
 		cmdSuccess = SwapLine(currentFrame, rept, count)
