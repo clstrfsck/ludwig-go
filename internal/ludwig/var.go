@@ -82,24 +82,10 @@ var CmdAttrib [CmdNoSuch + 1]CmdAttribRec
 var DfltPrompts [PatternSetPrompt + 1]string
 var ExecLevel int
 
-// Initial frame settings
-var InitialMarks MarkArray
-var InitialScrHeight int
-var InitialScrWidth int
-var InitialScrOffset int
-var InitialMarginLeft int
-var InitialMarginRight int
-var InitialMarginTop int
-var InitialMarginBottom int
-var InitialTabStops TabArray
-var InitialOptions FrameOptions
+var Defaults FrameDefaults
 
 // Useful values - should not be mutated
 var BlankString = NewBlankStrObject(MaxStrLen)
-var InitialVerify VerifyArray
-
-// Global default – should only be mutated via initialization helpers
-var DefaultTabStops TabArray
 
 // Output file actions
 var FileData FileDataType
@@ -107,15 +93,7 @@ var FileData FileDataType
 // Info about the terminal
 var TerminalInfo TerminalInfoType
 
-func SetRegularTabStops(width int) {
-	width = min(8, max(2, width))
-	for i := range DefaultTabStops {
-		DefaultTabStops[i] = (i % width) == 1
-	}
-	InitialTabStops = DefaultTabStops
-}
-
 func init() {
-	SetRegularTabStops(8)
+	Defaults.SetRegularTabStops(8)
 	KeyIntroducers = make(map[int]struct{})
 }

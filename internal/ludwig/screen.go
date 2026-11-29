@@ -912,22 +912,22 @@ func (ss *ScreenState) ClearMsgs(pause bool) {
 
 // changeFrameSize changes frame size based on terminal
 func changeFrameSize(frm *FrameObject, band int, halfScreen int) {
-	if frm.ScrHeight == InitialScrHeight || frm.ScrHeight > TerminalInfo.Height {
+	if frm.ScrHeight == Defaults.ScrHeight || frm.ScrHeight > TerminalInfo.Height {
 		frm.ScrHeight = TerminalInfo.Height
 	}
-	if frm.ScrWidth == InitialScrWidth || frm.ScrWidth > TerminalInfo.Width {
+	if frm.ScrWidth == Defaults.ScrWidth || frm.ScrWidth > TerminalInfo.Width {
 		frm.ScrWidth = TerminalInfo.Width
 	}
-	if frm.MarginTop == InitialMarginTop || frm.MarginTop >= halfScreen {
+	if frm.MarginTop == Defaults.MarginTop || frm.MarginTop >= halfScreen {
 		frm.MarginTop = band
 	}
-	if frm.MarginBottom == InitialMarginBottom || frm.MarginBottom >= halfScreen {
+	if frm.MarginBottom == Defaults.MarginBottom || frm.MarginBottom >= halfScreen {
 		frm.MarginBottom = band
 	}
 	if frm.MarginLeft > TerminalInfo.Width {
 		frm.MarginLeft = 1
 	}
-	if frm.MarginRight == InitialMarginRight || frm.MarginRight > TerminalInfo.Width {
+	if frm.MarginRight == Defaults.MarginRight || frm.MarginRight > TerminalInfo.Width {
 		frm.MarginRight = TerminalInfo.Width
 	}
 }
@@ -950,11 +950,11 @@ func (ss *ScreenState) Resize(frame *FrameObject) {
 		nextSpan = nextSpan.FLink
 	}
 
-	InitialMarginRight = TerminalInfo.Width
-	InitialMarginBottom = band
-	InitialMarginTop = band
-	InitialScrWidth = TerminalInfo.Width
-	InitialScrHeight = TerminalInfo.Height
+	Defaults.MarginRight = TerminalInfo.Width
+	Defaults.MarginBottom = band
+	Defaults.MarginTop = band
+	Defaults.ScrWidth = TerminalInfo.Width
+	Defaults.ScrHeight = TerminalInfo.Height
 
 	ss.Load(frame.Dot.Line)
 	ss.NeedsFix = false

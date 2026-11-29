@@ -44,17 +44,16 @@ func setupInitialValues() {
 	VduFreeFlag = false
 	ExecLevel = 0
 
-	// Set up all the Default Default characteristics for a frame
-	InitialMarks = MarkArray{}
-
-	InitialScrHeight = 1  // Set to tt_height for terminals
-	InitialScrWidth = 132 // Set to tt_width for terminals
-	InitialScrOffset = 0
-	InitialMarginLeft = 1
-	InitialMarginRight = 132 // Set to tt_width for terminals
-	InitialMarginTop = 0
-	InitialMarginBottom = 0
-	InitialOptions = 0
+	// Screen mode overrides the size and right margin with the terminal's.
+	// Tab stops are kept: they were set when the package was initialized.
+	Defaults = FrameDefaults{
+		ScrHeight:       1,
+		ScrWidth:        132,
+		MarginLeft:      1,
+		MarginRight:     132,
+		TabStops:        Defaults.TabStops,
+		RegularTabStops: Defaults.RegularTabStops,
+	}
 
 	// Set up sets for prefixes
 	// NOTE - this matches prefix commands
