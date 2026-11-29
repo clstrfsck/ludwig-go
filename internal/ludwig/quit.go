@@ -25,26 +25,28 @@ func QuitCommand(frame *FrameObject) (*FrameObject, bool) {
 	spanLoop:
 		for newSpan != nil {
 			if newSpan.Frame != nil {
-				if newSpan.Frame.TextModified && newSpan.Frame.OutputFile == 0 &&
-					newSpan.Frame.InputFile != 0 {
-					frame = newSpan.Frame
-					newSpan.Frame.Dot = MarkCreate(
-						newSpan.Frame.Marks[MarkModified].Line,
-						newSpan.Frame.Marks[MarkModified].Col,
-						newSpan.Frame.Dot,
+				modified := newSpan.Frame
+				if modified.TextModified && modified.OutputFile == 0 &&
+					modified.InputFile != 0 {
+					// Show the user the unsaved frame, and leave them in it if
+					// they decline to quit.
+					modified.Dot = MarkCreate(
+						modified.Marks[MarkModified].Line,
+						modified.Marks[MarkModified].Col,
+						modified.Dot,
 					)
 					if LudwigMode == LudwigScreen {
-						Screen.Fixup(frame)
+						Screen.Fixup(modified)
 					}
 					ScreenBeep()
-					switch Screen.Verify(frame, noOutputFileMsg) {
+					switch Screen.Verify(modified, noOutputFileMsg) {
 					case VerifyReplyYes:
 						// Nothing to do here
 					case VerifyReplyAlways:
 						break spanLoop
 					case VerifyReplyNo, VerifyReplyQuit:
 						ExitAbort = true
-						return frame, false
+						return modified, false
 					}
 				}
 			}

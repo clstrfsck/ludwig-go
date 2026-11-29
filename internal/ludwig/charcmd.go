@@ -41,7 +41,7 @@ func CharcmdInsert(frame *FrameObject, rept LeadParam, count int, fromSpan bool)
 			var tempMark *MarkObject
 			tempMark = MarkCreate(frame.Dot.Line, frame.Dot.Col+inserted, tempMark)
 			TextRemove(frame.Dot, tempMark)
-			tempMark = MarkDestroy(tempMark)
+			MarkDestroy(tempMark)
 		} else if cmdStatus {
 			frame.TextModified = true
 			frame.Marks[MarkModified] = MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[MarkModified])

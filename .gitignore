@@ -5,3 +5,8 @@ bin/
 c_src/
 system-test/
 internal/ludwig/data/
+
+# Coverage data
+.coverage/
+coverage.out
+coverage-all.out

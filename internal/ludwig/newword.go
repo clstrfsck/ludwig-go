@@ -291,7 +291,7 @@ func currentParagraph(dot *MarkObject) bool {
 	for ChIsWordElement(0, rune(newLine.Str.Get(pos))) {
 		pos++
 	}
-	dot = MarkCreate(newLine, pos, dot)
+	MarkCreate(newLine, pos, dot)
 	return true
 }
 
@@ -331,7 +331,7 @@ func nextParagraph(dot *MarkObject) bool {
 	for ChIsWordElement(0, rune(newLine.Str.Get(pos))) {
 		pos++
 	}
-	dot = MarkCreate(newLine, pos, dot)
+	MarkCreate(newLine, pos, dot)
 	return true
 }
 

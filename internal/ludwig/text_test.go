@@ -574,7 +574,7 @@ func TestTextSplitLine(t *testing.T) {
 		}
 
 		var equalsMark *MarkObject
-		equalsMark, result := TextSplitLine(mark, 1, equalsMark)
+		_, result := TextSplitLine(mark, 1, equalsMark)
 		assert.False(t, result, "Should not be able to split null line")
 	})
 }
@@ -659,6 +659,8 @@ func TestTextMove(t *testing.T) {
 		var newStart, newEnd *MarkObject
 		newStart, newEnd, result := TextMove(true, 0, markOne, markTwo, dst, newStart, newEnd)
 		assert.True(t, result, "TextMove with count=0 should succeed")
+		assert.Nil(t, newStart, "newStart should be unset when count is 0")
+		assert.Nil(t, newEnd, "newEnd should be unset when count is 0")
 	})
 
 	t.Run("CopyAcrossMultipleLines", func(t *testing.T) {

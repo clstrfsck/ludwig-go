@@ -169,8 +169,8 @@ func WordFill(frame *FrameObject, rept LeadParam, count int) bool {
 						// Copy the text
 						var ok bool
 						if here, there, ok = TextMove(true, 1, here, there, frame.Dot, here, there); !ok {
-							oldHere = MarkDestroy(oldHere)
-							oldThere = MarkDestroy(oldThere)
+							MarkDestroy(oldHere)
+							MarkDestroy(oldThere)
 							return false
 						}
 						// Copy the marks
@@ -179,12 +179,12 @@ func WordFill(frame *FrameObject, rept LeadParam, count int) bool {
 						oldHere = MarkCreate(frame.Dot.Line.FLink, 1, oldHere)
 						oldThere = MarkCreate(frame.Dot.Line.FLink, oldEnd, oldThere)
 						if !TextRemove(oldHere, oldThere) {
-							oldHere = MarkDestroy(oldHere)
-							oldThere = MarkDestroy(oldThere)
+							MarkDestroy(oldHere)
+							MarkDestroy(oldThere)
 							return false
 						}
-						oldHere = MarkDestroy(oldHere)
-						oldThere = MarkDestroy(oldThere)
+						MarkDestroy(oldHere)
+						MarkDestroy(oldThere)
 						// If next line is now empty, delete it
 						if frame.Dot.Line.FLink.Used == 0 {
 							thisLine := frame.Dot.Line.FLink
