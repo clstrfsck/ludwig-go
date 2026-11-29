@@ -9,21 +9,28 @@ more detail (Phase 1 below).
 
 ## Current state
 
-Significant work is already done: `goto`s are gone, panics are almost
-entirely gone, the `CurrentFrame` global has been removed, and screen state
-is wrapped in `ScreenState`. The following Pascal-isms remain:
+Before this plan, `goto`s and almost all panics had already gone, the
+`CurrentFrame` global had been removed, and screen state was wrapped in
+`ScreenState`. Phases 0 and 2 and most of Phase 1 have since been done. The
+table shows where things stand; figures in brackets are from when the plan
+was written, for comparison.
 
-| Pattern | Scale | Example |
+| Pattern | Now (when the plan was written) | Example |
 |---|---|---|
-| One huge package, everything exported, `main` dot-imports it | ~20k lines, 522 exported funcs, 74 methods | `. "ludwig-go/internal/ludwig"` |
-| Module-name prefixes standing in for packages or receivers | `Vdu*` 27, `Sys*` 21, `Ch*` 14, `File*`, `Text*`… | `TextInsert(...)`, `MarkCreate(line, col, &m)` |
-| Pascal `var` parameters | 14 funcs take `**T`, 10 take `*int`/`*bool` | `ExecComputeLineRange(..., firstLine, lastLine **LineHdrObject) bool` |
-| Errors as "print a message, return false" | 122 bool-returning funcs, ~197 `Screen.Message` calls, 97 `Msg*` constants | |
-| Pascal sets built on `math/big` | `dfa.go`, `patparse.go`, `recognize.go` | `spaceSet big.Int` |
-| Fixed arrays indexed from 1, static limits | ~40 `[X + 1]` arrays; `MaxFiles`, `MaxCode`, DFA tables | `var Files [MaxFiles + 1]*FileObject` |
-| Hand-written linked lists | 564 `FLink`/`BLink` uses | groups and lines, spans, code headers |
-| Pascal banner and `Name:` headers | 39 files | |
-| Tests | 25.6% unit coverage; 59 Python system tests | |
+| One huge package, mostly exported, `main` dot-imports it | ~18k lines, 284 exported funcs (246), 112 methods (74) | `. "ludwig-go/internal/ludwig"` |
+| Module-name prefixes standing in for packages or receivers | `Vdu*`, `Sys*`, `Ch*`, `File*`, `Text*`… | `TextInsert(...)` |
+| Pascal `var` parameters | 8 funcs, plus a few in `code.go` and the pattern matcher (24) | `scanLeadingParam(..., repSym *LeadParam, repCount *int)` |
+| Errors as "print a message, return false" | 114 bool-returning funcs, 196 `Screen.Message` calls, 97 `Msg*` constants (unchanged) | |
+| Pascal sets built on `math/big` | `dfa.go`, `patparse.go`, `recognize.go` (unchanged) | `spaceSet big.Int` |
+| Fixed arrays indexed from 1, static limits | ~40 `[X + 1]` arrays; `MaxFiles`, `MaxCode`, DFA tables (unchanged) | `Files [MaxFiles + 1]*FileObject` |
+| Hand-written linked lists | 580 `FLink`/`BLink` uses (564); spans now behind `SpanList` | groups and lines, code headers |
+| Pascal banner and `Name:` headers | 41 files (39) | |
+| Tests | 41.5% unit, 66.8% combined with system tests (25.6% unit) | |
+
+The exported-function and method counts went up because Phase 0 and Phase 1
+added types with methods (`Terminal`, `Compiler`, `CommandTable`,
+`SpanList`, `FrameDefaults`). The original 522 counted every function,
+exported or not.
 
 ---
 
@@ -74,23 +81,73 @@ What is still thin, and why it was left:
 | `sys.go` | 51% | Process control (suspend, shell, exit) |
 | `screen.go` | 50% | Scrolling and expansion paths still untested |
 
-## Phase 1 — Finish removing globals
+## Phase 1 — Finish removing globals — **steps A–D complete**
 
-- Do `ENCAPSULATION.md` phases A (`Compiler`) and B (`CommandTable`)
-  together, since both have to pass through `Execute`. Then C
-  (`FrameDefaults`), then D (`FileState`).
-- **Then add an `Editor` struct** holding the compiler, command table, frame
-  defaults, file state, special frames and `Screen`. Command handlers become
-  `func (e *Editor) ...` or take `*Editor`. This is where the encapsulation
-  work naturally ends up, and it is what makes Phase 5 possible. Only the
-  signal flags would stay global, and they become `atomic.Bool`.
+`ENCAPSULATION.md` steps A–D are done. Each group of related globals is now
+one typed value:
 
-## Phase 2 — Signatures (mechanical, one file per PR)
+| Step | Was | Now |
+|---|---|---|
+| A | `CompilerCode`, `CodeList`, `CodeTop` | `Compiler`, owned by `Editor` (`ed.Compiler()`) |
+| B | `Lookup`, `LookupExp`, `LookupExpPtr`, `CmdAttrib`, `DfltPrompts` | `CmdTable CommandTable` |
+| C | ten `Initial*` globals, `DefaultTabStops` | `Screen.Defaults FrameDefaults` |
+| D | `Files`, `FilesFrames`, `FgiFile`, `FgoFile` | `FileSlots FileState` |
+| D | `FirstSpan` | `Spans SpanList` |
 
-- Replace `**T` and `*int`/`*bool` out-parameters with multiple return
-  values: `first, last, ok := frame.LineRange(rept, count)`.
-- `MarkCreate(line, col, &m)` becomes `m = MarkCreate(line, col, m)` or
-  `frame.SetMark(...)`.
+`SpecialFrames` was renamed `Editor`, because it was already passed down
+`ExecuteImmed` → `Execute` → `CodeCompile`/`CodeInterpret`.
+
+Only A came off package scope. B, C and D are read and written from command
+handlers all over the package (`ArrowCommand`, `CharcmdInsert`,
+`WindowCommand`, `TparAnalyse` and others) that have no `Editor`, so those
+groups stay package-level for now. The frame defaults live on `Screen`
+because `Screen.Resize` updates them, and `Resize` is reached through
+`Screen.Fixup` from those same handlers.
+
+Step D departs from `ENCAPSULATION.md` in one respect: `FirstSpan` is not
+part of `FileState`. It heads the list of every span and frame, which has
+nothing to do with open files, so it became `SpanList`, with `Insert`,
+`Remove` and the iterators `All` and `Frames`.
+
+**Remaining:** pass `*Editor` into the command handlers, then move
+`CmdTable`, `FileSlots` and `Spans` onto it. That is one change of about 12
+functions and 90 test call sites, and it finishes those three groups.
+
+`Screen` (and so the frame defaults) is a separate decision. It is used by
+about 200 `Screen.Message` calls, which is why `ENCAPSULATION.md` keeps it
+global. Phase 3 removes most of those calls, so revisit it then.
+
+After both, only the signal flags (`TtControlC`, `TtWinChanged`) need to stay
+global, as `atomic.Bool`.
+
+## Phase 2 — Signatures — **mostly complete**
+
+Done: out-parameters are gone from marks (`MarkCreate`, `MarkDestroy`), text
+(`TextMove`, `TextInsertTpar`, `TextSplitLine`), `ExecComputeLineRange`,
+`doCmdReturn`, spans (`SpanFind`, `SpanDestroy`), files (`FileCreateOpen`,
+`FileCloseDelete`, `FileRewind`, `FilePage`, `FilesysRead`) and the small
+helpers in `ch.go`, `tpar.go`, `frame.go` and `vdu.go`. The convention used
+throughout is to pass the existing value in and return the updated one:
+
+```go
+m = MarkCreate(line, col, m)
+first, last, ok := ExecComputeLineRange(frame, rept, count)
+Files[slot], ok = FileCloseDelete(Files[slot], false, true)
+```
+
+Remaining:
+
+- `code.go` parsing (`getCount`, `scanLeadingParam`, `scanExitHandler`,
+  `scanCompoundCommand`, `scanSimpleCommand`). These use `*int` for parser
+  state that is read and updated, so fields on `parseState` may suit them
+  better than return values.
+- The pattern matcher (`dfa.go`, `patparse.go`, `recognize.go`), where
+  several functions have four or five out-parameters and would be better
+  returning a small result struct. This overlaps with replacing `big.Int` in
+  Phase 6.
+- `transitionKill`, `PatternDFATableKill`, `PatternDFATableInitialize` and
+  `eqsgetrepPatternBuild`, which take `**T` to clear the caller's pointer.
+  `Compiler.Discard` shows the pattern: return the pointer to assign back.
 
 ## Phase 3 — Error handling (the biggest change to meaning)
 
@@ -178,9 +235,9 @@ make sure the layers stay acyclic.
 
 | Phase | Depends on | Effort | Payoff |
 |---|---|---|---|
-| 0 Safety net | none | M | Makes everything else safe |
-| 1 Globals → `Editor` | 0 | M–L (already started) | Unblocks 3, 5, 7 |
-| 2 Signatures | none, can run alongside 1 | S–M | Quick wins |
+| 0 Safety net | none | M | **Done** |
+| 1 Globals → `Editor` | 0 | M–L | **A–D done**; threading `Editor` remains |
+| 2 Signatures | none, can run alongside 1 | S–M | **Mostly done**; parser and pattern code remain |
 | 3 Errors | 0, ideally 1 | L | Biggest gain in readability |
 | 4 Methods/names | 2 | M | Code starts to read like Go |
 | 5 Package split | 1, 4 | M | Proper encapsulation |
@@ -205,7 +262,9 @@ make sure the layers stay acyclic.
 
 ## Where to start
 
-Phase 2 on `mark.go`, `line.go` and `exec.go` (`ExecComputeLineRange`) is
-small and low-risk, and makes a good template for the rest. Alongside it, add
-the `Terminal` interface from Phase 0, because that is what makes Phase 3
-safe to test.
+Phase 3 is now unblocked: the `Terminal` interface makes `Screen.Message`
+testable, and the file and frame error paths it changes have tests.
+
+Before it, consider finishing Phase 1 by passing `*Editor` into the command
+handlers. Phase 3 changes those same signatures to return `error`, so doing
+both in one pass over each handler avoids touching them twice.

@@ -45,7 +45,9 @@ task build
 task build-release
 # Run unit tests
 task test
-# Build everything and run all available tests
+# Check formatting, and run go vet and staticcheck
+task lint
+# Build everything, lint, and run all available tests
 task check
 # See Taskfile.yml for more
 ```
@@ -60,13 +62,21 @@ files respectively.
 
 ## Coverage
 
-Unit test coverage is quite low right now.  This is being worked on as
-refactoring and modernisation continues.
+The unit tests and the system tests cover different parts of the code, so
+the useful figure is the two combined: currently about 67%, against about
+42% for the unit tests alone.
 
 ```sh
-# Unit test coverage
+# Unit test coverage, opened as HTML
 task coverage
+# Unit and system test coverage combined, with a per-file table
+task coverage-all
 ```
+
+`task coverage-all` builds a coverage-instrumented binary and runs the system
+tests against it, so it needs the system tests set up as described below. It
+writes the merged profile to `coverage-all.out`, which you can view with
+`go tool cover -html=coverage-all.out`.
 
 ## System Tests
 
@@ -89,7 +99,7 @@ You can clone the
 ```sh
 git clone https://github.com/clstrfsck/ludwig-system-test system-test
 # Assuming you have python, pytest and pexpect installed
-./system-test/run-system-tests.sh
+./system-test/run-system-test.sh
 ```
 
 The intention is that the system tests are cloned into a subdirectory of
@@ -101,14 +111,13 @@ Once the tests are running, you should see a bunch of dots, followed by
 something like:
 
 ```text
-348 passed, 3 skipped in 3.12s
+407 passed, 7 skipped in 4.43s
 ```
 
-Two of the three skipped tests are cases where regular expression patterns
-don't match candidate strings in the way I think they should.  The third is
-a window related command that is not implemented nor appropriate for batch
-mode.  I've left this as a reminder to expand the tests that use pexpect and
-a pty for screen / window commands.
+Of the seven skipped tests, four check behaviour that was a bug in the
+original and has been fixed in the Rust port, two are cases where regular
+expression alternation doesn't match candidate strings in the way I think it
+should, and one is a window command that is not available in batch mode.
 
 I have checked that the system tests run as expected using the original Pascal
 version as an oracle, as well as running them against this port.
@@ -125,7 +134,7 @@ pip install pytest
 pip install pexpect
 ```
 
-**Please be aware** that the `run-system-tests.sh` script included in the
+**Please be aware** that the `run-system-test.sh` script included in the
 system tests will automatically source `./.venv/bin/activate` if it is found
 in the current directory.
 
