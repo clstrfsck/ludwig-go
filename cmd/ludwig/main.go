@@ -21,7 +21,7 @@ import (
 	. "ludwig-go/internal/ludwig"
 )
 
-func progWindup(setHangup bool) {
+func progWindup(ed *Editor, setHangup bool) {
 	Hangup = setHangup
 
 	// DISABLE EVERYTHING TO DO WITH VDU'S AND INTERACTIVE USERS.
@@ -37,27 +37,25 @@ func progWindup(setHangup bool) {
 
 	// WIND OUT EVERYTHING FOR THE USER -- Gee that's nice of us!
 
-	QuitCloseFiles()
+	QuitCloseFiles(ed.Files())
 }
 
-func startUp(argv []string) (*FrameObject, *Editor, bool) {
+func startUp(ed *Editor, argv []string) (*FrameObject, bool) {
 	const frameNameCmd = "COMMAND"
 	const frameNameHeap = "HEAP"
 	const frameNameOops = "OOPS"
 
-	ed := NewEditor()
-
 	for _, arg := range argv {
 		if len(arg) > FileNameLen {
 			Screen.Message(MsgParameterTooLong)
-			return nil, nil, false
+			return nil, false
 		}
 	}
 
 	// Open the files.
 	var ok bool
-	if FileSlots.Files[1], FileSlots.Files[2], ok = FileCreateOpen(argv[1:], ParseCommand, FileSlots.Files[1], FileSlots.Files[2]); !ok {
-		return nil, nil, false
+	if ed.Files().Files[1], ed.Files().Files[2], ok = FileCreateOpen(argv[1:], ParseCommand, ed.Files().Files[1], ed.Files().Files[2]); !ok {
+		return nil, false
 	}
 	Screen.Defaults.SetRegularTabStops(FileData.TabWidth)
 
@@ -92,10 +90,10 @@ func startUp(argv []string) (*FrameObject, *Editor, bool) {
 
 	oopsFrame, oopsOk := FrameEdit(nil, frameNameOops)
 	if !oopsOk {
-		return nil, nil, false
+		return nil, false
 	}
 	if !FrameSetHeight(oopsFrame, Screen.Defaults.ScrHeight, true) {
-		return nil, nil, false
+		return nil, false
 	}
 	oopsFrame.SpaceLimit = MaxSpace     // Big !
 	oopsFrame.SpaceLeft = MaxSpace - 50 // Big ! - space for <eop> line !!
@@ -103,19 +101,19 @@ func startUp(argv []string) (*FrameObject, *Editor, bool) {
 
 	cmdFrame, cmdOk := FrameEdit(nil, frameNameCmd)
 	if !cmdOk {
-		return nil, nil, false
+		return nil, false
 	}
 	cmdFrame.Options.Set(OptSpecialFrame)
 
 	heapFrame, heapOk := FrameEdit(nil, frameNameHeap)
 	if !heapOk {
-		return nil, nil, false
+		return nil, false
 	}
 	heapFrame.Options.Set(OptSpecialFrame)
 
 	currentFrame, currentFrameOk := FrameEdit(nil, DefaultFrameName)
 	if !currentFrameOk {
-		return nil, nil, false
+		return nil, false
 	}
 
 	if LudwigMode == LudwigScreen {
@@ -129,13 +127,11 @@ func startUp(argv []string) (*FrameObject, *Editor, bool) {
 	}
 
 	// Hook our input and output files into the current frame.
-	if FileSlots.Files[1] != nil {
-		currentFrame.InputFile = 1
-		FileSlots.Frames[1] = currentFrame
+	if ed.Files().Files[1] != nil {
+		ed.Files().Attach(1, currentFrame)
 	}
-	if FileSlots.Files[2] != nil {
-		currentFrame.OutputFile = 2
-		FileSlots.Frames[2] = currentFrame
+	if ed.Files().Files[2] != nil {
+		ed.Files().Attach(2, currentFrame)
 	}
 
 	// Load the input file.
@@ -146,8 +142,8 @@ func startUp(argv []string) (*FrameObject, *Editor, bool) {
 			VduFlush()
 		}
 	}
-	if !FilePage(currentFrame) {
-		return nil, nil, false
+	if !ed.Files().Page(currentFrame) {
+		return nil, false
 	}
 	if LudwigMode != LudwigBatch {
 		Screen.ClearMsgs(false)
@@ -189,21 +185,22 @@ func startUp(argv []string) (*FrameObject, *Editor, bool) {
 
 	// Set the Abort Flag now.  This will suppress spurious start-up messages
 	LudwigAborted = true
-	return currentFrame, ed, true
+	return currentFrame, true
 }
 
 func main() {
+	ed := NewEditor()
 	defer func() {
 		if r := recover(); r != nil {
 			VduFree() // Try to get us back to a sane state on-screen
-			progWindup(false)
+			progWindup(ed, false)
 			panic(r) // Re-panic to show stack trace
 		}
 	}()
 	SysInitSig()
 	ValueInitializations()
 	// Parse command line, get files attached, etc.
-	if currentFrame, ed, ok := startUp(os.Args); ok {
+	if currentFrame, ok := startUp(ed, os.Args); ok {
 		ExecuteImmed(currentFrame, ed)
 		SysExitSuccess()
 	}

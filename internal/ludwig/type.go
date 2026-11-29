@@ -364,28 +364,33 @@ type VerifyArray [MaxVerify + 1]bool
 
 // FrameObject represents a frame in the editor
 type FrameObject struct {
-	FirstGroup    *GroupObject
-	LastGroup     *GroupObject
-	Dot           *MarkObject
-	Marks         MarkArray
-	ScrHeight     int
-	ScrWidth      int
-	ScrOffset     int
-	ScrDotLine    int
-	Span          *SpanObject
-	ReturnFrame   *FrameObject
-	InputCount    int
-	SpaceLimit    int
-	SpaceLeft     int
-	TextModified  bool
-	MarginLeft    int
-	MarginRight   int
-	MarginTop     int
-	MarginBottom  int
-	TabStops      TabArray
-	Options       FrameOptions
+	FirstGroup   *GroupObject
+	LastGroup    *GroupObject
+	Dot          *MarkObject
+	Marks        MarkArray
+	ScrHeight    int
+	ScrWidth     int
+	ScrOffset    int
+	ScrDotLine   int
+	Span         *SpanObject
+	ReturnFrame  *FrameObject
+	InputCount   int
+	SpaceLimit   int
+	SpaceLeft    int
+	TextModified bool
+	MarginLeft   int
+	MarginRight  int
+	MarginTop    int
+	MarginBottom int
+	TabStops     TabArray
+	Options      FrameOptions
+	// InputFile and OutputFile are slots in FileState, 0 for no file.
+	// inputFile and outputFile are the files in those slots, kept in step
+	// by FileState.Attach and FileState.Detach.
 	InputFile     int
 	OutputFile    int
+	inputFile     *FileObject
+	outputFile    *FileObject
 	GetTpar       TParObject
 	GetPatternPtr *DFATableObject
 	EqsTpar       TParObject

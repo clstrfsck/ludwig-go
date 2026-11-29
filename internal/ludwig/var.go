@@ -52,8 +52,6 @@ var Hangup bool
 var EditMode ModeType
 var PreviousMode ModeType
 
-var FileSlots FileState
-
 var Spans SpanList
 
 var LudwigMode LudwigModeType

@@ -22,6 +22,7 @@ type Editor struct {
 	heap     *FrameObject
 	oops     *FrameObject
 	compiler *Compiler
+	files    FileState
 }
 
 // NewEditor creates an editor with no frames: creating the automatically
@@ -39,6 +40,10 @@ func (ed *Editor) SetFrames(cmdFrame *FrameObject, heapFrame *FrameObject, oopsF
 
 func (ed *Editor) Compiler() *Compiler {
 	return ed.compiler
+}
+
+func (ed *Editor) Files() *FileState {
+	return &ed.files
 }
 
 func (ed *Editor) Cmd() *FrameObject {

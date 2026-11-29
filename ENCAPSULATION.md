@@ -82,12 +82,23 @@ It lives on `ScreenState` rather than being passed to `FrameEdit`, because
 
 ---
 
-## Phase D — File and span state — **done, grouped only**
+## Phase D — File and span state — **done**
 
 **Variables:** `Files`, `FilesFrames`, `FgiFile`, `FgoFile`, `FirstSpan`
 
 The four file variables became `FileState` (`Files`, `Frames`,
-`GlobalInput`, `GlobalOutput`) in a package-level `FileSlots`.
+`GlobalInput`, `GlobalOutput`), owned by `Editor` (`ed.Files()`). The slot
+helpers and file commands are now its methods: `FileCommand` became
+`FileState.Command`, and `FilePage`, `FileTable` and `FileWindthru` became
+`Page`, `Table` and `Windthru`. `QuitCommand` and `QuitCloseFiles` take it as
+a parameter. `main` creates the `Editor`, so that its panic handler can close
+the files.
+
+Frames also hold direct pointers to their own files (`InputFileObj`,
+`OutputFileObj`), kept in step with the slot numbers by `FileState.Attach`
+and `DetachInput`/`DetachOutput`. This kept trailing-parameter parsing,
+syntax highlighting and the span index from needing the whole table, which
+cut the functions that need an `Editor` from 29 to 14.
 
 `FirstSpan` was not put in `FileState`. It heads the list of every span and
 every frame, which has nothing to do with open files. It became `SpanList`
@@ -99,19 +110,20 @@ and `Frames` replacing five hand-written list walks.
 
 ## What remains
 
-Only A moved state off package scope. B, C and D are grouped but still
-package-level, because their readers are spread across command handlers
-with no `Editor`.
+A and the file table from D are off package scope. The command table (B), the
+frame defaults (C) and the span list (D) are grouped but still package-level.
 
-The next step is to pass `*Editor` into those handlers (`ArrowCommand`,
-`CharcmdInsert`, `CharcmdDelete`, `CharcmdRubout`, `CaseDittoCommand`,
-`WindowCommand`, `FileCommand`, `QuitCommand`, and `Screen.Fixup`/`Verify`),
-then move `CmdTable`, `FileSlots` and `Spans` onto `Editor`. That is about
-12 functions and 90 test call sites, and it finishes those three groups.
+The plan was to pass `*Editor` into the command handlers and move the rest
+onto it, estimated at about 12 functions. Following calls rather than just
+direct readers, it is much larger: about 32 functions for the command table
+and 47 for the span list, with about 300 test call sites between them,
+because they are reached through `TparGet1` (used by most commands), span
+lookup, `Screen.Fixup` and the compiler's parser. That is not planned for
+now. The file table showed that narrowing what each reader needs can shrink
+the work a lot, so look for a similar step first.
 
 Whether `Screen` should follow is an open question. The reason for keeping it
 global still holds: about 200 `Screen.Message` calls would need an `Editor`.
 MIGRATION.md Phase 3 removes most of them, by returning errors and showing
 them once at the command boundary. After that, moving `Screen` is a much
-smaller change, so it is best decided then. The frame defaults could also
-move to `Editor` on their own at that point, if `Resize` is given them.
+smaller change, so it is best decided then.

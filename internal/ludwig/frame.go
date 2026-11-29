@@ -534,8 +534,6 @@ func FrameEdit(returnFrame *FrameObject, frameName string) (*FrameObject, bool) 
 	fptr.MarginBottom = Screen.Defaults.MarginBottom
 	fptr.TabStops = Screen.Defaults.TabStops
 	fptr.Options = Screen.Defaults.Options
-	fptr.InputFile = 0
-	fptr.OutputFile = 0
 	fptr.GetTpar = TParObject{}
 	fptr.GetPatternPtr = nil
 	fptr.EqsTpar = TParObject{}

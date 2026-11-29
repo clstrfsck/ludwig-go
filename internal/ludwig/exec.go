@@ -382,7 +382,7 @@ func Execute(
 		cmdSuccess = (currentFrame.Dot.Line.FLink == nil)
 		if command == CmdEqualEof {
 			if currentFrame.InputFile != 0 {
-				if !FileSlots.Files[currentFrame.InputFile].Eof {
+				if !currentFrame.InputFileObj().Eof {
 					cmdSuccess = false
 				}
 			}
@@ -497,7 +497,7 @@ func Execute(
 	case CmdFileInput, CmdFileOutput, CmdFileEdit, CmdFileRead, CmdFileWrite,
 		CmdFileRewind, CmdFileKill, CmdFileSave,
 		CmdFileGlobalInput, CmdFileGlobalOutput, CmdFileGlobalRewind, CmdFileGlobalKill:
-		cmdSuccess = FileCommand(currentFrame, command, rept, count, tparam, fromSpan)
+		cmdSuccess = ed.Files().Command(currentFrame, command, rept, count, tparam, fromSpan)
 
 	case CmdFileExecute:
 		if currentFrame == ed.Cmd() {
@@ -516,7 +516,7 @@ func Execute(
 				MarksSqueeze(firstLine, 1, lastLine.FLink, 1)
 				LinesExtract(firstLine, lastLine)
 			}
-			if FileCommand(currentFrame, CmdFileExecute, LeadParamNone, 0, &newTparam, false) {
+			if ed.Files().Command(currentFrame, CmdFileExecute, LeadParamNone, 0, &newTparam, false) {
 				currentFrame = currentFrame.ReturnFrame
 				// Recompile and execute frame COMMAND
 				if _, ok := SpanFind(ed.Cmd().Span.Name); ok {
@@ -539,7 +539,7 @@ func Execute(
 		}
 
 	case CmdFileTable:
-		FileTable()
+		ed.Files().Table()
 		cmdSuccess = true
 
 	case CmdFrameEdit:
@@ -824,7 +824,7 @@ func Execute(
 				VduFlush()
 			}
 		}
-		cmdSuccess = FilePage(currentFrame)
+		cmdSuccess = ed.Files().Page(currentFrame)
 		// Clean up the PAGING message
 		if !fromSpan {
 			Screen.ClearMsgs(false)
@@ -865,7 +865,7 @@ func Execute(
 		currentFrame.Dot = MarkCreate(newLine, 1, currentFrame.Dot)
 
 	case CmdQuit:
-		currentFrame, cmdSuccess = QuitCommand(currentFrame)
+		currentFrame, cmdSuccess = QuitCommand(currentFrame, ed.Files())
 
 	case CmdReplace:
 		var request, request2 TParObject
