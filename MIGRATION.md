@@ -41,28 +41,38 @@ is wrapped in `ScreenState`. The following Pascal-isms remain:
 
 ---
 
-## Phase 0 — Safety net (do this first)
+## Phase 0 — Safety net — **complete**
 
-- **Done.** `task lint` runs `go vet` and a pinned `staticcheck`
-  (`tools/go.mod`, configured by `staticcheck.conf`), and `task check` — so
-  CI — runs it. `golangci-lint` was not added; staticcheck covers most of
-  its default set here with one pinned tool.
-- **Done.** `task coverage-all` reports unit and system test coverage
-  combined. This matters because the unit tests alone report 25%, but the
-  407 system tests take the real figure to 61%, and the two sets cover
+- **Lint.** `task lint` checks gofmt and runs `go vet` and a pinned
+  `staticcheck` (`tools/go.mod`, configured by `staticcheck.conf`).
+  `task check` — so CI — runs it. `golangci-lint` was not added;
+  staticcheck covers most of its default set here with one pinned tool.
+- **Coverage measurement.** `task coverage-all` reports unit and system test
+  coverage combined. This matters: the unit tests alone report 41%, but the
+  407 system tests take the real figure to 67%, and the two sets cover
   different files.
-- **Still to do.** Put a small `Terminal` interface over the ~520
-  `Screen`/`Vdu*` call sites, with the ncurses version as one implementation
-  and a fake for tests. Then `exec`, `code` and `screen` can be tested in Go
-  without a real terminal. This is the main thing still blocking Phase 3.
-- **Still to do.** Fill the coverage gaps the combined report shows. These
-  are *not* the files the unit-test numbers suggest: `code.go` (78%),
-  `exec.go` (66%), `tpar.go` (71%), `eqsgetrep.go` (67%), `dfa.go` (66%) and
-  `recognize.go` (96%) are all well exercised by the system tests. The real
-  gaps are `validate.go`, `window.go`, `help.go` and `helpfile.go` (0%),
-  `user.go` (22%), `screen.go` (37%, needs the `Terminal` interface), and
-  the file and frame error paths in `fyle.go`, `frame.go` and `filesys.go`
-  (39–44%) — which is exactly what Phase 3 rewrites.
+- **`Terminal` interface.** The ncurses calls live in `ncursesTerminal`
+  (`vduncurses.go`) behind a `Terminal` interface of about 25 primitives. The
+  `Vdu*` functions keep their names, so their ~520 call sites did not change.
+  Tests install `fakeTerminal`, an in-memory screen with a queue of keys, so
+  screen handling is testable without a terminal.
+- **Coverage of what Phase 3 touches.** New tests cover the window commands,
+  `ValidateCommand`, `FileCommand` and its slot checks, the EP parameter
+  parser, and `user.go`. The file and frame error paths that Phase 3 rewrites
+  are now exercised.
+- **Test isolation.** `task test` runs with `-shuffle=on`. This found two
+  ditto tests that depended on `PreviousMode` left behind by whichever test
+  ran before them.
+
+Coverage when Phase 0 finished: unit 41.4%, system 52.9%, combined 66.8%.
+What is still thin, and why it was left:
+
+| File | Combined | Why |
+|---|---|---|
+| `help.go`, `helpfile.go` | 0% | Interactive help; needs the built help index |
+| `syntax.go`, `colors.go` | 3–9% | Highlighting; worth a fake-terminal pass later |
+| `sys.go` | 51% | Process control (suspend, shell, exit) |
+| `screen.go` | 50% | Scrolling and expansion paths still untested |
 
 ## Phase 1 — Finish removing globals
 
