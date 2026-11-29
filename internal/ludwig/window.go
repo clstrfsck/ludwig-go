@@ -159,10 +159,10 @@ func WindowCommand(frame *FrameObject, command Commands, rept LeadParam, count i
 					key = VduGetKey()
 					if TtControlC {
 						key = 0
-					} else if Lookup[key].Command == CmdUp {
+					} else if CmdTable.Keys[key].Command == CmdUp {
 						rept = LeadParamPInt
 						count = 1
-					} else if Lookup[key].Command == CmdDown {
+					} else if CmdTable.Keys[key].Command == CmdDown {
 						rept = LeadParamNInt
 						count = -1
 					} else {

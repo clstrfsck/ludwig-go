@@ -293,7 +293,7 @@ func scanLeadingParam(frame *FrameObject, ps *parseState, repSym *LeadParam, rep
 }
 
 func scanTrailingParam(frame *FrameObject, ps *parseState, command Commands, repSym LeadParam) (*FrameObject, *TParObject, bool) {
-	tc := CmdAttrib[command].TpCount
+	tc := CmdTable.Attributes[command].TpCount
 	var result *TParObject
 
 	// Some commands only take trailing parameters when repcount is +ve
@@ -333,7 +333,7 @@ func scanTrailingParam(frame *FrameObject, ps *parseState, command Commands, rep
 					}
 				}
 				parLength--
-				if ps.eoln && !CmdAttrib[command].TparInfo[tci].MlAllowed {
+				if ps.eoln && !CmdTable.Attributes[command].TparInfo[tci].MlAllowed {
 					return errorMsg(frame, ps, "Missing trailing delimiter"), nil, false
 				}
 
@@ -381,7 +381,7 @@ func scanCommand(frame *FrameObject, ps *parseState, fullScan bool) (*FrameObjec
 		ps.key = int(ChToUpper(byte(ps.key)))
 	}
 
-	command := Lookup[ps.key].Command
+	command := CmdTable.Keys[ps.key].Command
 	for Prefixes.Bit(int(command)) != 0 {
 		if !nextKey(ps) {
 			return frame, false
@@ -389,13 +389,13 @@ func scanCommand(frame *FrameObject, ps *parseState, fullScan bool) (*FrameObjec
 		if ps.key < 0 {
 			return errorMsg(frame, ps, "Command not valid"), false
 		}
-		i := LookupExpPtr[command]
-		j := LookupExpPtr[command+1]
-		for (i < j) && (int(ChToUpper(byte(ps.key))) != int(LookupExp[i].Extn)) {
+		i := CmdTable.ExpansionStart[command]
+		j := CmdTable.ExpansionStart[command+1]
+		for (i < j) && (int(ChToUpper(byte(ps.key))) != int(CmdTable.Expansions[i].Extn)) {
 			i++
 		}
 		if i < j {
-			command = LookupExp[i].Command
+			command = CmdTable.Expansions[i].Command
 		} else {
 			return errorMsg(frame, ps, "Command not valid"), false
 		}
@@ -518,7 +518,7 @@ func scanSimpleCommand(
 	fullScan bool,
 ) (*FrameObject, bool) {
 	// Check if leading parameter is allowed
-	lpAllowed := CmdAttrib[command].LpAllowed
+	lpAllowed := CmdTable.Attributes[command].LpAllowed
 	allowed := false
 	// LpAllowed is a bitset stored as uint32
 	if (lpAllowed & (1 << uint(repSym))) != 0 {
@@ -536,9 +536,9 @@ func scanSimpleCommand(
 		*repCount = ps.verifyCount
 	}
 
-	*lookupCode = Lookup[ps.key].Code
-	if Lookup[ps.key].Tpar == nil {
-		if CmdAttrib[command].TpCount != 0 {
+	*lookupCode = CmdTable.Keys[ps.key].Code
+	if CmdTable.Keys[ps.key].Tpar == nil {
+		if CmdTable.Attributes[command].TpCount != 0 {
 			if fullScan {
 				var found bool
 				if frame, *tparam, found = scanTrailingParam(frame, ps, command, repSym); !found {
@@ -550,7 +550,7 @@ func scanSimpleCommand(
 					Dlm: TpdPrompt,
 				}
 				tmpTp := *tparam
-				for i := 2; i <= CmdAttrib[command].TpCount; i++ {
+				for i := 2; i <= CmdTable.Attributes[command].TpCount; i++ {
 					tmpTp.Nxt = &TParObject{
 						Str: EmptyStrObject(),
 						Dlm: TpdPrompt,
@@ -562,7 +562,7 @@ func scanSimpleCommand(
 			*tparam = nil
 		}
 	} else {
-		*tparam = TparDuplicate(Lookup[ps.key].Tpar)
+		*tparam = TparDuplicate(CmdTable.Keys[ps.key].Tpar)
 	}
 
 	if *lookupCode != nil {

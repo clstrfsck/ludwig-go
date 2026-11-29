@@ -198,23 +198,23 @@ outerLoop:
 					cmdSuccess = false
 				}
 			} else {
-				if Lookup[key].Command == CmdExtended {
+				if CmdTable.Keys[key].Command == CmdExtended {
 					frame, cmdSuccess = CodeInterpret(
 						frame,
 						ed,
 						LeadParamNone,
 						1,
-						Lookup[key].Code,
+						CmdTable.Keys[key].Code,
 						true,
 					)
 				} else {
 					frame, cmdSuccess = Execute(
 						frame,
 						ed,
-						Lookup[key].Command,
+						CmdTable.Keys[key].Command,
 						LeadParamNone,
 						1,
-						Lookup[key].Tpar,
+						CmdTable.Keys[key].Tpar,
 						false,
 					)
 				}

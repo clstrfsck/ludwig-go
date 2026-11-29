@@ -82,7 +82,7 @@ func ArrowCommand(frame *FrameObject, command Commands, rept LeadParam, count in
 		}
 		rept = LeadParamNone
 		count = 1
-		command = Lookup[key].Command
+		command = CmdTable.Keys[key].Command
 		if (command == CmdReturn) && (EditMode == ModeInsert) {
 			command = CmdSplitLine
 		}
