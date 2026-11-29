@@ -93,11 +93,11 @@ func ArrowCommand(frame *FrameObject, command Commands, rept LeadParam, count in
 	}
 
 	if TtControlC {
-		MarkCreate(oldDot.Line, oldDot.Col, &frame.Dot)
+		frame.Dot = MarkCreate(oldDot.Line, oldDot.Col, frame.Dot)
 	} else {
 		// Define Equals.
 		if cmdStatus {
-			MarkCreate(newEql.Line, newEql.Col, &frame.Marks[MarkEquals])
+			frame.Marks[MarkEquals] = MarkCreate(newEql.Line, newEql.Col, frame.Marks[MarkEquals])
 			if (command == CmdDown) && (rept != LeadParamPIndef) &&
 				(frame.Dot.Line.FLink == nil) {
 				cmdStatus = false
@@ -128,14 +128,14 @@ func doCmdDown(frame *FrameObject, rept LeadParam, count int, newEql *MarkObject
 		return false
 	}
 	*newEql = *frame.Dot
-	MarkCreate(dotLine, frame.Dot.Col, &frame.Dot)
+	frame.Dot = MarkCreate(dotLine, frame.Dot.Col, frame.Dot)
 	return true
 }
 
 func doCmdHome(frame *FrameObject, newEql *MarkObject) bool {
 	*newEql = *frame.Dot
 	if frame == Screen.Frame {
-		MarkCreate(Screen.TopLine, frame.ScrOffset+1, &frame.Dot)
+		frame.Dot = MarkCreate(Screen.TopLine, frame.ScrOffset+1, frame.Dot)
 	}
 	return true
 }
@@ -218,7 +218,7 @@ func doCmdUp(frame *FrameObject, rept LeadParam, count int, newEql *MarkObject) 
 		return false
 	}
 	*newEql = *frame.Dot
-	MarkCreate(dotLine, frame.Dot.Col, &frame.Dot)
+	frame.Dot = MarkCreate(dotLine, frame.Dot.Col, frame.Dot)
 	return true
 }
 
@@ -241,6 +241,6 @@ func doCmdReturn(frame *FrameObject, count int, newEql *MarkObject, eopLineNr *i
 		dotCol = TextReturnCol(dotLine, dotCol, false)
 		dotLine = dotLine.FLink
 	}
-	MarkCreate(dotLine, dotCol, &frame.Dot)
+	frame.Dot = MarkCreate(dotLine, dotCol, frame.Dot)
 	return true
 }

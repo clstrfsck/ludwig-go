@@ -190,7 +190,7 @@ func TestSwapLine(t *testing.T) {
 		setLineContent(lines[2], "third")
 		setLineContent(lines[3], "fourth")
 		setLineContent(lines[4], "fifth")
-		MarkCreate(lines[3], 1, &frame.Marks[MarkEquals])
+		frame.Marks[MarkEquals] = MarkCreate(lines[3], 1, frame.Marks[MarkEquals])
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 1
 

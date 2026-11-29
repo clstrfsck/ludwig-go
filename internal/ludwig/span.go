@@ -32,8 +32,8 @@ func SpanFind(spanName string, ptr **SpanObject, oldp **SpanObject) bool {
 	}
 	if (*ptr).Name == spanName {
 		if (*ptr).Frame != nil {
-			MarkCreate((*ptr).Frame.FirstGroup.FirstLine, 1, &(*ptr).MarkOne)
-			MarkCreate((*ptr).Frame.LastGroup.LastLine, 1, &(*ptr).MarkTwo)
+			(*ptr).MarkOne = MarkCreate((*ptr).Frame.FirstGroup.FirstLine, 1, (*ptr).MarkOne)
+			(*ptr).MarkTwo = MarkCreate((*ptr).Frame.LastGroup.LastLine, 1, (*ptr).MarkTwo)
 		}
 		return true
 	}
@@ -83,8 +83,8 @@ func SpanCreate(spanName string, firstMark *MarkObject, lastMark *MarkObject) bo
 		}
 	}
 
-	MarkCreate(firstMark.Line, firstMark.Col, &mrk1)
-	MarkCreate(lastMark.Line, lastMark.Col, &mrk2)
+	mrk1 = MarkCreate(firstMark.Line, firstMark.Col, mrk1)
+	mrk2 = MarkCreate(lastMark.Line, lastMark.Col, mrk2)
 
 	lineNrFirst := LineToNumber(mrk1.Line)
 	lineNrLast := LineToNumber(mrk2.Line)
@@ -120,8 +120,8 @@ func SpanDestroy(span **SpanObject) bool {
 	if (*span).FLink != nil {
 		(*span).FLink.BLink = (*span).BLink
 	}
-	MarkDestroy(&(*span).MarkOne)
-	MarkDestroy(&(*span).MarkTwo)
+	(*span).MarkOne = MarkDestroy((*span).MarkOne)
+	(*span).MarkTwo = MarkDestroy((*span).MarkTwo)
 	*span = nil
 	return true
 }

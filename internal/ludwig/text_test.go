@@ -848,7 +848,7 @@ func TestTextInsertTpar(t *testing.T) {
 		line.Used = line.Str.TrimmedLen(' ', MaxStrLen)
 
 		var mark *MarkObject
-		MarkCreate(line, 7, &mark) // Mark after space
+		mark = MarkCreate(line, 7, mark) // Mark after space
 
 		// Create a multi-line TParObject chain
 		// First tpar (the head)

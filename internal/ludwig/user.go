@@ -133,7 +133,7 @@ func UserCommandIntroducer(frame *FrameObject) bool {
 
 	if cmdSuccess {
 		frame.TextModified = true
-		MarkCreate(frame.Dot.Line, frame.Dot.Col, &frame.Marks[MarkModified])
+		frame.Marks[MarkModified] = MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[MarkModified])
 	}
 	return cmdSuccess
 }
@@ -156,7 +156,7 @@ func UserKey(frame *FrameObject, frameHeap *FrameObject, key *TParObject, strng 
 	}
 
 	// Create a span in frame "HEAP"
-	MarkCreate(frameHeap.LastGroup.LastLine, 1, &frameHeap.Span.MarkTwo)
+	frameHeap.Span.MarkTwo = MarkCreate(frameHeap.LastGroup.LastLine, 1, frameHeap.Span.MarkTwo)
 	if !SpanCreate(BlankFrameName, frameHeap.Span.MarkTwo, frameHeap.Span.MarkTwo) {
 		return frame, false
 	}

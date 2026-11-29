@@ -406,7 +406,7 @@ func FilePage(currentFrame *FrameObject, exitAbort *bool) bool {
 
 		// If dot was on the null line, shift it onto the first line
 		if currentFrame.Dot.Line.FLink == nil {
-			MarkCreate(firstLine, currentFrame.Dot.Col, &currentFrame.Dot)
+			currentFrame.Dot = MarkCreate(firstLine, currentFrame.Dot.Col, currentFrame.Dot)
 		}
 	}
 	return true
@@ -737,10 +737,10 @@ func FileCommand(frame *FrameObject, command Commands, rept LeadParam, count int
 		}
 		if first != nil {
 			LinesInject(first, last, frame.Dot.Line)
-			MarkCreate(first, 1, &frame.Marks[MarkEquals])
+			frame.Marks[MarkEquals] = MarkCreate(first, 1, frame.Marks[MarkEquals])
 			frame.TextModified = true
-			MarkCreate(last.FLink, 1, &frame.Marks[MarkModified])
-			MarkCreate(last.FLink, 1, &frame.Dot)
+			frame.Marks[MarkModified] = MarkCreate(last.FLink, 1, frame.Marks[MarkModified])
+			frame.Dot = MarkCreate(last.FLink, 1, frame.Dot)
 		}
 
 	case CmdFileWrite:

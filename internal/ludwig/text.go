@@ -63,10 +63,10 @@ func TextRealizeNull(oldNull *LineHdrObject) {
 	LinesInject(newNull, newNull, oldNull)
 	MarksShift(oldNull, 1, MaxStrLenP, newNull, 1)
 	newNull.Group.Frame.TextModified = true
-	MarkCreate(
+	newNull.Group.Frame.Marks[MarkModified] = MarkCreate(
 		newNull.Group.Frame.Dot.Line,
 		newNull.Group.Frame.Dot.Col,
-		&newNull.Group.Frame.Marks[MarkModified],
+		newNull.Group.Frame.Marks[MarkModified],
 	)
 }
 
@@ -222,7 +222,7 @@ func TextInsertTpar(tp *TParObject, beforeMark *MarkObject, equalsMark **MarkObj
 			Screen.Message(MsgNoRoomOnLine)
 			return false
 		}
-		MarkCreate(beforeMark.Line, beforeMark.Col-tp.Len, equalsMark)
+		*equalsMark = MarkCreate(beforeMark.Line, beforeMark.Col-tp.Len, *equalsMark)
 	} else {
 		if beforeMark.Col+tp.Len > MaxStrLen {
 			Screen.Message(MsgNoRoomOnLine)
@@ -362,7 +362,7 @@ func textInterRemove(markOne *MarkObject, markTwo *MarkObject) bool {
 	}
 
 	var markStart *MarkObject
-	defer MarkDestroy(&markStart)
+	defer func() { markStart = MarkDestroy(markStart) }()
 
 	// Bring the start of lineOne down to replace the start of lineTwo
 	textLen := markOne.Line.Used
@@ -376,7 +376,7 @@ func textInterRemove(markOne *MarkObject, markTwo *MarkObject) bool {
 	textLen = markOne.Col - 1
 	delta := markOne.Col - markTwo.Col
 	if delta < 0 {
-		MarkCreate(markTwo.Line, markOne.Col, &markStart)
+		markStart = MarkCreate(markTwo.Line, markOne.Col, markStart)
 		textIntraRemove(markStart, markTwo.Col-markStart.Col)
 	} else if delta > 0 {
 		strngTail := NewBlankStrObject(MaxStrLen)
@@ -386,7 +386,7 @@ func textInterRemove(markOne *MarkObject, markTwo *MarkObject) bool {
 		}
 		textLen -= delta
 	}
-	MarkCreate(markTwo.Line, 1, &markStart)
+	markStart = MarkCreate(markTwo.Line, 1, markStart)
 	if textLen > 0 {
 		if !TextOvertype(true, 1, strng, textLen, markStart) {
 			return false
@@ -481,8 +481,8 @@ func textIntraMove(
 		}
 	}
 	dstCol := dst.Col
-	MarkCreate(dst.Line, dstCol-fullLen, newStart)
-	MarkCreate(dst.Line, dstCol, newEnd)
+	*newStart = MarkCreate(dst.Line, dstCol-fullLen, *newStart)
+	*newEnd = MarkCreate(dst.Line, dstCol, *newEnd)
 	return true
 }
 
@@ -494,8 +494,8 @@ func createMarks(
 	lastCol int,
 	newEnd **MarkObject,
 ) {
-	MarkCreate(dstLine, dstCol, newStart)
-	MarkCreate(lastLine, lastCol, newEnd)
+	*newStart = MarkCreate(dstLine, dstCol, *newStart)
+	*newEnd = MarkCreate(lastLine, lastCol, *newEnd)
 }
 
 // textInterMove moves/copies text spanning multiple lines
@@ -720,10 +720,10 @@ func TextMove(
 		}
 		if !copy {
 			markTwo.Line.Group.Frame.TextModified = true
-			MarkCreate(markTwo.Line, markTwo.Col, &markTwo.Line.Group.Frame.Marks[MarkModified])
+			markTwo.Line.Group.Frame.Marks[MarkModified] = MarkCreate(markTwo.Line, markTwo.Col, markTwo.Line.Group.Frame.Marks[MarkModified])
 		}
 		(*newEnd).Line.Group.Frame.TextModified = true
-		MarkCreate((*newEnd).Line, (*newEnd).Col, &(*newEnd).Line.Group.Frame.Marks[MarkModified])
+		(*newEnd).Line.Group.Frame.Marks[MarkModified] = MarkCreate((*newEnd).Line, (*newEnd).Col, (*newEnd).Line.Group.Frame.Marks[MarkModified])
 	}
 	return true
 }
@@ -836,8 +836,8 @@ func TextSplitLine(beforeMark *MarkObject, newCol int, equalsMark **MarkObject) 
 			}
 		}
 	}
-	MarkCreate(beforeMark.Line, beforeMark.Col, &beforeMark.Line.Group.Frame.Marks[MarkModified])
+	beforeMark.Line.Group.Frame.Marks[MarkModified] = MarkCreate(beforeMark.Line, beforeMark.Col, beforeMark.Line.Group.Frame.Marks[MarkModified])
 	beforeMark.Line.Group.Frame.TextModified = true
-	MarkCreate(equalsLine, equalsCol, equalsMark)
+	*equalsMark = MarkCreate(equalsLine, equalsCol, *equalsMark)
 	return true
 }

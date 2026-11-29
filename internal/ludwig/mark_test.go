@@ -129,7 +129,7 @@ func TestMarkCreate(t *testing.T) {
 		line := createTestLine()
 		var mark *MarkObject
 
-		MarkCreate(line, 10, &mark)
+		mark = MarkCreate(line, 10, mark)
 
 		assert.NotNil(t, mark, "Mark should be created")
 		assert.Equal(t, line, mark.Line, "Mark should be on the specified line")
@@ -142,8 +142,8 @@ func TestMarkCreate(t *testing.T) {
 		line := createTestLine()
 		var mark *MarkObject
 
-		MarkCreate(line, 10, &mark)
-		MarkCreate(line, 20, &mark)
+		mark = MarkCreate(line, 10, mark)
+		mark = MarkCreate(line, 20, mark)
 
 		assert.Equal(t, line, mark.Line, "Mark should still be on the same line")
 		assert.Equal(t, 20, mark.Col, "Mark column should be 20")
@@ -155,8 +155,8 @@ func TestMarkCreate(t *testing.T) {
 		line2 := createTestLine()
 		var mark *MarkObject
 
-		MarkCreate(line1, 10, &mark)
-		MarkCreate(line2, 15, &mark)
+		mark = MarkCreate(line1, 10, mark)
+		mark = MarkCreate(line2, 15, mark)
 
 		assert.Equal(t, line2, mark.Line, "Mark should be on line2")
 		assert.Equal(t, 15, mark.Col, "Mark column should be 15")
@@ -168,9 +168,9 @@ func TestMarkCreate(t *testing.T) {
 		line := createTestLine()
 		var mark1, mark2, mark3 *MarkObject
 
-		MarkCreate(line, 10, &mark1)
-		MarkCreate(line, 20, &mark2)
-		MarkCreate(line, 30, &mark3)
+		mark1 = MarkCreate(line, 10, mark1)
+		mark2 = MarkCreate(line, 20, mark2)
+		mark3 = MarkCreate(line, 30, mark3)
 
 		assert.Len(t, line.Marks, 3, "Line should have 3 marks")
 		// Marks are prepended, so order should be reversed
@@ -187,22 +187,30 @@ func TestMarkDestroy(t *testing.T) {
 		line := createTestLine()
 		var mark *MarkObject
 
-		MarkCreate(line, 10, &mark)
-		MarkDestroy(&mark)
+		mark = MarkCreate(line, 10, mark)
+		mark = MarkDestroy(mark)
 
 		assert.Nil(t, mark, "Mark should be nil after destruction")
 		assert.Empty(t, line.Marks, "Line should have 0 marks after destruction")
+	})
+
+	t.Run("DestroyNilMark", func(t *testing.T) {
+		var mark *MarkObject
+
+		mark = MarkDestroy(mark)
+
+		assert.Nil(t, mark, "Destroying a nil mark should return nil")
 	})
 
 	t.Run("DestroyOneOfMultipleMarks", func(t *testing.T) {
 		line := createTestLine()
 		var mark1, mark2, mark3 *MarkObject
 
-		MarkCreate(line, 10, &mark1)
-		MarkCreate(line, 20, &mark2)
-		MarkCreate(line, 30, &mark3)
+		mark1 = MarkCreate(line, 10, mark1)
+		mark2 = MarkCreate(line, 20, mark2)
+		mark3 = MarkCreate(line, 30, mark3)
 
-		MarkDestroy(&mark2)
+		mark2 = MarkDestroy(mark2)
 
 		assert.Nil(t, mark2, "mark2 should be nil after destruction")
 		assert.Len(t, line.Marks, 2, "Line should have 2 marks")
@@ -219,10 +227,10 @@ func TestMarksSqueeze(t *testing.T) {
 		line := createTestLine()
 		var mark1, mark2, mark3, mark4 *MarkObject
 
-		MarkCreate(line, 5, &mark1)  // Before range
-		MarkCreate(line, 10, &mark2) // In range
-		MarkCreate(line, 15, &mark3) // In range
-		MarkCreate(line, 25, &mark4) // After range
+		mark1 = MarkCreate(line, 5, mark1)  // Before range
+		mark2 = MarkCreate(line, 10, mark2) // In range
+		mark3 = MarkCreate(line, 15, mark3) // In range
+		mark4 = MarkCreate(line, 25, mark4) // After range
 
 		MarksSqueeze(line, 10, line, 20)
 
@@ -237,10 +245,10 @@ func TestMarksSqueeze(t *testing.T) {
 		lines := createLinkedLines(3)
 		var mark1, mark2, mark3, mark4 *MarkObject
 
-		MarkCreate(lines[0], 5, &mark1)  // Before firstColumn on first line
-		MarkCreate(lines[0], 15, &mark2) // After firstColumn on first line
-		MarkCreate(lines[1], 10, &mark3) // On middle line
-		MarkCreate(lines[2], 5, &mark4)  // Before lastColumn on last line
+		mark1 = MarkCreate(lines[0], 5, mark1)  // Before firstColumn on first line
+		mark2 = MarkCreate(lines[0], 15, mark2) // After firstColumn on first line
+		mark3 = MarkCreate(lines[1], 10, mark3) // On middle line
+		mark4 = MarkCreate(lines[2], 5, mark4)  // Before lastColumn on last line
 
 		MarksSqueeze(lines[0], 10, lines[2], 20)
 
@@ -258,7 +266,7 @@ func TestMarksSqueeze(t *testing.T) {
 		line := createTestLine()
 		var mark *MarkObject
 
-		MarkCreate(line, 15, &mark)
+		mark = MarkCreate(line, 15, mark)
 		MarksSqueeze(line, 10, line, 10)
 
 		assert.Equal(t, 15, mark.Col, "mark should stay at column 15")
@@ -268,8 +276,8 @@ func TestMarksSqueeze(t *testing.T) {
 		line := createTestLine()
 		var mark1, mark2 *MarkObject
 
-		MarkCreate(line, 5, &mark1)
-		MarkCreate(line, 25, &mark2)
+		mark1 = MarkCreate(line, 5, mark1)
+		mark2 = MarkCreate(line, 25, mark2)
 		MarksSqueeze(line, 10, line, 20)
 
 		assert.Equal(t, 5, mark1.Col, "mark1 should stay at column 5")
@@ -284,9 +292,9 @@ func TestMarksShift(t *testing.T) {
 		line := createTestLine()
 		var mark1, mark2, mark3 *MarkObject
 
-		MarkCreate(line, 10, &mark1) // In range
-		MarkCreate(line, 15, &mark2) // In range
-		MarkCreate(line, 25, &mark3) // Out of range
+		mark1 = MarkCreate(line, 10, mark1) // In range
+		mark2 = MarkCreate(line, 15, mark2) // In range
+		mark3 = MarkCreate(line, 25, mark3) // Out of range
 
 		// Shift columns 10-19 (width 10) to position 30
 		MarksShift(line, 10, 10, line, 30)
@@ -301,9 +309,9 @@ func TestMarksShift(t *testing.T) {
 		line2 := createTestLine()
 		var mark1, mark2, mark3 *MarkObject
 
-		MarkCreate(line1, 10, &mark1) // In range
-		MarkCreate(line1, 15, &mark2) // In range
-		MarkCreate(line1, 25, &mark3) // Out of range
+		mark1 = MarkCreate(line1, 10, mark1) // In range
+		mark2 = MarkCreate(line1, 15, mark2) // In range
+		mark3 = MarkCreate(line1, 25, mark3) // Out of range
 
 		// Shift columns 10-19 from line1 to line2 starting at position 5
 		MarksShift(line1, 10, 10, line2, 5)
@@ -322,7 +330,7 @@ func TestMarksShift(t *testing.T) {
 		line := createTestLine()
 		var mark *MarkObject
 
-		MarkCreate(line, 20, &mark)
+		mark = MarkCreate(line, 20, mark)
 
 		// Shift columns 20-29 to position 10 (negative offset of -10)
 		MarksShift(line, 20, 10, line, 10)
@@ -334,7 +342,7 @@ func TestMarksShift(t *testing.T) {
 		line := createTestLine()
 		var mark *MarkObject
 
-		MarkCreate(line, 10, &mark)
+		mark = MarkCreate(line, 10, mark)
 
 		// Try to shift way beyond MaxStrLenP
 		MarksShift(line, 10, 10, line, MaxStrLenP+100)
@@ -346,7 +354,7 @@ func TestMarksShift(t *testing.T) {
 		line := createTestLine()
 		var mark *MarkObject
 
-		MarkCreate(line, 5, &mark)
+		mark = MarkCreate(line, 5, mark)
 
 		// Shift columns 10-19 to position 30
 		MarksShift(line, 10, 10, line, 30)
@@ -358,7 +366,7 @@ func TestMarksShift(t *testing.T) {
 		line := createTestLine()
 		var mark *MarkObject
 
-		MarkCreate(line, 10, &mark)
+		mark = MarkCreate(line, 10, mark)
 
 		MarksShift(line, 10, 0, line, 30)
 
@@ -376,16 +384,16 @@ func TestMarkIntegration(t *testing.T) {
 		var mark *MarkObject
 
 		// Create on line1
-		MarkCreate(line1, 10, &mark)
+		mark = MarkCreate(line1, 10, mark)
 		assert.Len(t, line1.Marks, 1, "line1 should have 1 mark")
 
 		// Move to line2
-		MarkCreate(line2, 20, &mark)
+		mark = MarkCreate(line2, 20, mark)
 		assert.Empty(t, line1.Marks, "line1 should have 0 marks")
 		assert.Len(t, line2.Marks, 1, "line2 should have 1 mark")
 
 		// Destroy
-		MarkDestroy(&mark)
+		mark = MarkDestroy(mark)
 		assert.Empty(t, line2.Marks, "line2 should have 0 marks after destruction")
 		assert.Nil(t, mark, "mark should be nil")
 	})
@@ -395,11 +403,11 @@ func TestMarkIntegration(t *testing.T) {
 		var m1, m2, m3, m4, m5 *MarkObject
 
 		// Set up marks on different lines
-		MarkCreate(lines[0], 10, &m1)
-		MarkCreate(lines[0], 20, &m2)
-		MarkCreate(lines[1], 15, &m3)
-		MarkCreate(lines[2], 10, &m4)
-		MarkCreate(lines[3], 5, &m5)
+		m1 = MarkCreate(lines[0], 10, m1)
+		m2 = MarkCreate(lines[0], 20, m2)
+		m3 = MarkCreate(lines[1], 15, m3)
+		m4 = MarkCreate(lines[2], 10, m4)
+		m5 = MarkCreate(lines[3], 5, m5)
 
 		// Squeeze from line[0] col 15 to line[2] col 20
 		MarksSqueeze(lines[0], 15, lines[2], 20)

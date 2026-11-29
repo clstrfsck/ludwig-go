@@ -30,9 +30,9 @@ func SwapLine(frame *FrameObject, rept LeadParam, count int) bool {
 	var destMark *MarkObject
 
 	defer func() {
-		MarkDestroy(&topMark)
-		MarkDestroy(&endMark)
-		MarkDestroy(&destMark)
+		topMark = MarkDestroy(topMark)
+		endMark = MarkDestroy(endMark)
+		destMark = MarkDestroy(destMark)
 	}()
 
 	var destLine *LineHdrObject
@@ -62,14 +62,14 @@ func SwapLine(frame *FrameObject, rept LeadParam, count int) bool {
 		destLine = frame.Marks[count].Line
 	}
 
-	MarkCreate(thisLine, 1, &topMark)
-	MarkCreate(nextLine, 1, &endMark)
-	MarkCreate(destLine, 1, &destMark)
+	topMark = MarkCreate(thisLine, 1, topMark)
+	endMark = MarkCreate(nextLine, 1, endMark)
+	destMark = MarkCreate(destLine, 1, destMark)
 	if !TextMove(false, 1, topMark, endMark, destMark, &frame.Dot, &topMark) {
 		return false
 	}
 	frame.TextModified = true
 	frame.Dot.Col = dotCol
-	MarkCreate(frame.Dot.Line, frame.Dot.Col, &frame.Marks[MarkModified])
+	frame.Marks[MarkModified] = MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[MarkModified])
 	return true
 }
