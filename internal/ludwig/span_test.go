@@ -631,8 +631,6 @@ func TestSpanDestroy(t *testing.T) {
 	})
 
 	t.Run("DestroySpanWithCode", func(t *testing.T) {
-		// Destroying a span drops its reference to its compiled code.
-		// Releasing the code itself is tested in compiler_test.go.
 		frame, _, firstLine := createTestSpanStructure()
 
 		var mark1, mark2 *MarkObject

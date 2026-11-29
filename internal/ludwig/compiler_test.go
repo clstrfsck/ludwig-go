@@ -1,5 +1,3 @@
-// Tests for Compiler: the code array and its reference-counted code headers.
-
 package ludwig
 
 import (
@@ -9,8 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// addCode appends n instructions to c with the given ops, links a header
-// for them into c's list as CodeCompile does, and returns the header.
+// addCode links a header into c's list the way CodeCompile does.
 func addCode(c *Compiler, ops ...Commands) *CodeHeader {
 	start := c.top + 1
 	for i, op := range ops {
@@ -29,7 +26,6 @@ func addCode(c *Compiler, ops ...Commands) *CodeHeader {
 	return head
 }
 
-// ops returns the ops of the instructions head refers to.
 func ops(c *Compiler, head *CodeHeader) []Commands {
 	out := make([]Commands, head.Len)
 	for i := range out {

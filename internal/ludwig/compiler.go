@@ -18,16 +18,13 @@ package ludwig
 
 // Compiler holds the compiled code for an editing session.
 type Compiler struct {
-	// code holds the compiled instructions, 1-based: code[0] is unused.
+	// Slots are 1-based, so code[0] is unused and top is the last slot used.
 	code [MaxCode + 1]CodeObject
-	// top is the highest instruction slot in use.
-	top int
-	// list is the sentinel of a circular doubly-linked list of the code
-	// headers that point into code.
+	top  int
+	// list is a circular list sentinel, not a code header in its own right.
 	list *CodeHeader
 }
 
-// NewCompiler creates an empty Compiler.
 func NewCompiler() *Compiler {
 	sentinel := &CodeHeader{Ref: 1, Code: 1}
 	sentinel.FLink = sentinel

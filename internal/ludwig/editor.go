@@ -10,14 +10,13 @@
 
 // Name:         EDITOR
 //
-// Description:  Editor holds the state of an editing session: the
-//               automatically defined frames, and the state that used to
-//               live in package-level variables. It is created at start-up
-//               and passed to the command execution functions.
+// Description:  The state of an editing session: the automatically defined
+//               frames, and the state that used to live in package-level
+//               variables. Created at start-up and passed to the command
+//               execution functions.
 
 package ludwig
 
-// Editor holds the state of an editing session.
 type Editor struct {
 	cmd      *FrameObject
 	heap     *FrameObject
@@ -25,35 +24,31 @@ type Editor struct {
 	compiler *Compiler
 }
 
-// NewEditor creates an editor. The automatically defined frames are set
-// later, with SetFrames, because creating them needs the editor's compiler.
+// NewEditor creates an editor with no frames: creating the automatically
+// defined frames needs the compiler this returns, so they are recorded
+// afterwards with SetFrames.
 func NewEditor() *Editor {
 	return &Editor{compiler: NewCompiler()}
 }
 
-// SetFrames records the automatically defined frames.
 func (ed *Editor) SetFrames(cmdFrame *FrameObject, heapFrame *FrameObject, oopsFrame *FrameObject) {
 	ed.cmd = cmdFrame
 	ed.heap = heapFrame
 	ed.oops = oopsFrame
 }
 
-// Compiler returns the compiled code for this session.
 func (ed *Editor) Compiler() *Compiler {
 	return ed.compiler
 }
 
-// Cmd returns the COMMAND frame.
 func (ed *Editor) Cmd() *FrameObject {
 	return ed.cmd
 }
 
-// Heap returns the HEAP frame.
 func (ed *Editor) Heap() *FrameObject {
 	return ed.heap
 }
 
-// Oops returns the OOPS frame.
 func (ed *Editor) Oops() *FrameObject {
 	return ed.oops
 }
