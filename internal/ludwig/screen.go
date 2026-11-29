@@ -40,6 +40,10 @@ type ScreenState struct {
 	MsgRow      int
 	NeedsFix    bool
 	StdinReader *bufio.Reader
+
+	// Defaults are the settings new frames start with. They live here
+	// because Resize updates them to match the new terminal size.
+	Defaults FrameDefaults
 }
 
 // Slide types
@@ -912,22 +916,22 @@ func (ss *ScreenState) ClearMsgs(pause bool) {
 
 // changeFrameSize changes frame size based on terminal
 func changeFrameSize(frm *FrameObject, band int, halfScreen int) {
-	if frm.ScrHeight == Defaults.ScrHeight || frm.ScrHeight > TerminalInfo.Height {
+	if frm.ScrHeight == Screen.Defaults.ScrHeight || frm.ScrHeight > TerminalInfo.Height {
 		frm.ScrHeight = TerminalInfo.Height
 	}
-	if frm.ScrWidth == Defaults.ScrWidth || frm.ScrWidth > TerminalInfo.Width {
+	if frm.ScrWidth == Screen.Defaults.ScrWidth || frm.ScrWidth > TerminalInfo.Width {
 		frm.ScrWidth = TerminalInfo.Width
 	}
-	if frm.MarginTop == Defaults.MarginTop || frm.MarginTop >= halfScreen {
+	if frm.MarginTop == Screen.Defaults.MarginTop || frm.MarginTop >= halfScreen {
 		frm.MarginTop = band
 	}
-	if frm.MarginBottom == Defaults.MarginBottom || frm.MarginBottom >= halfScreen {
+	if frm.MarginBottom == Screen.Defaults.MarginBottom || frm.MarginBottom >= halfScreen {
 		frm.MarginBottom = band
 	}
 	if frm.MarginLeft > TerminalInfo.Width {
 		frm.MarginLeft = 1
 	}
-	if frm.MarginRight == Defaults.MarginRight || frm.MarginRight > TerminalInfo.Width {
+	if frm.MarginRight == Screen.Defaults.MarginRight || frm.MarginRight > TerminalInfo.Width {
 		frm.MarginRight = TerminalInfo.Width
 	}
 }
@@ -950,11 +954,11 @@ func (ss *ScreenState) Resize(frame *FrameObject) {
 		nextSpan = nextSpan.FLink
 	}
 
-	Defaults.MarginRight = TerminalInfo.Width
-	Defaults.MarginBottom = band
-	Defaults.MarginTop = band
-	Defaults.ScrWidth = TerminalInfo.Width
-	Defaults.ScrHeight = TerminalInfo.Height
+	ss.Defaults.MarginRight = TerminalInfo.Width
+	ss.Defaults.MarginBottom = band
+	ss.Defaults.MarginTop = band
+	ss.Defaults.ScrWidth = TerminalInfo.Width
+	ss.Defaults.ScrHeight = TerminalInfo.Height
 
 	ss.Load(frame.Dot.Line)
 	ss.NeedsFix = false

@@ -516,7 +516,7 @@ func startUp(argv []string) (*FrameObject, *Editor, bool) {
 	if Files[1], Files[2], ok = FileCreateOpen(argv[1:], ParseCommand, Files[1], Files[2]); !ok {
 		return nil, nil, false
 	}
-	Defaults.SetRegularTabStops(FileData.TabWidth)
+	Screen.Defaults.SetRegularTabStops(FileData.TabWidth)
 
 	loadCommandTable(FileData.OldCmds)
 
@@ -524,9 +524,9 @@ func startUp(argv []string) (*FrameObject, *Editor, bool) {
 	// in BATCH mode.
 	LudwigMode = LudwigBatch
 	if colors, ok := VduInit(&TerminalInfo); ok {
-		Defaults.ScrWidth = TerminalInfo.Width
-		Defaults.ScrHeight = TerminalInfo.Height
-		Defaults.MarginRight = TerminalInfo.Width
+		Screen.Defaults.ScrWidth = TerminalInfo.Width
+		Screen.Defaults.ScrHeight = TerminalInfo.Height
+		Screen.Defaults.MarginRight = TerminalInfo.Width
 		//        if (trmflags_v_hard & tt_capabilities) {
 		//            ludwig_mode = ludwig_mode_type::ludwig_hardcopy;
 		//        } else
@@ -551,7 +551,7 @@ func startUp(argv []string) (*FrameObject, *Editor, bool) {
 	if !oopsOk {
 		return nil, nil, false
 	}
-	if !FrameSetHeight(oopsFrame, Defaults.ScrHeight, true) {
+	if !FrameSetHeight(oopsFrame, Screen.Defaults.ScrHeight, true) {
 		return nil, nil, false
 	}
 	oopsFrame.SpaceLimit = MaxSpace     // Big !

@@ -82,8 +82,6 @@ var CmdAttrib [CmdNoSuch + 1]CmdAttribRec
 var DfltPrompts [PatternSetPrompt + 1]string
 var ExecLevel int
 
-var Defaults FrameDefaults
-
 // Useful values - should not be mutated
 var BlankString = NewBlankStrObject(MaxStrLen)
 
@@ -94,6 +92,6 @@ var FileData FileDataType
 var TerminalInfo TerminalInfoType
 
 func init() {
-	Defaults.SetRegularTabStops(8)
+	Screen.Defaults.SetRegularTabStops(8)
 	KeyIntroducers = make(map[int]struct{})
 }

@@ -895,7 +895,7 @@ func Execute(
 
 	case CmdSetMarginLeft:
 		if rept == LeadParamMinus {
-			currentFrame.MarginLeft = Defaults.MarginLeft
+			currentFrame.MarginLeft = Screen.Defaults.MarginLeft
 		} else {
 			if currentFrame.Dot.Col >= currentFrame.MarginRight {
 				Screen.Message(MsgLeftMarginGeRight)
@@ -907,7 +907,7 @@ func Execute(
 
 	case CmdSetMarginRight:
 		if rept == LeadParamMinus {
-			currentFrame.MarginRight = Defaults.MarginRight
+			currentFrame.MarginRight = Screen.Defaults.MarginRight
 		} else {
 			if currentFrame.Dot.Col <= currentFrame.MarginLeft {
 				Screen.Message(MsgLeftMarginGeRight)

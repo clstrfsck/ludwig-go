@@ -66,12 +66,12 @@ func TestSetParamOptions(t *testing.T) {
 	t.Run("DollarAlsoSetsDefault", func(t *testing.T) {
 		frame, _ := paramTest(t)
 		frame.Options = 0
-		Defaults.Options = 0
+		Screen.Defaults.Options = 0
 
 		require.True(t, setParams(frame, "$O=W"))
 
 		assert.True(t, frame.Options.Has(OptAutoWrap), "frame option should be set")
-		assert.True(t, Defaults.Options.Has(OptAutoWrap), "default should be set too")
+		assert.True(t, Screen.Defaults.Options.Has(OptAutoWrap), "default should be set too")
 	})
 
 	t.Run("UnknownOptionFails", func(t *testing.T) {
@@ -235,7 +235,7 @@ func TestSetParamTabs(t *testing.T) {
 
 		require.True(t, setParams(frame, "T=D"))
 
-		assert.Equal(t, Defaults.RegularTabStops, frame.TabStops)
+		assert.Equal(t, Screen.Defaults.RegularTabStops, frame.TabStops)
 	})
 
 	t.Run("TemplateTabsFromDotLine", func(t *testing.T) {

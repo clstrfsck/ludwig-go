@@ -17,12 +17,12 @@ func editorStructure(t *testing.T) (*FrameObject, *Editor, *fakeTerminal) {
 	saveAndClearSpans(t)
 	ft := useFakeTerminal(t, 80, 24)
 
-	oldDefaults, oldSpace := Defaults, FileData.Space
+	oldDefaults, oldSpace := Screen.Defaults, FileData.Space
 	t.Cleanup(func() {
-		Defaults, FileData.Space = oldDefaults, oldSpace
+		Screen.Defaults, FileData.Space = oldDefaults, oldSpace
 	})
-	Defaults.ScrHeight, Defaults.ScrWidth = 24, 80
-	Defaults.MarginLeft, Defaults.MarginRight = 1, 80
+	Screen.Defaults.ScrHeight, Screen.Defaults.ScrWidth = 24, 80
+	Screen.Defaults.MarginLeft, Screen.Defaults.MarginRight = 1, 80
 	FileData.Space = MaxSpace
 
 	frames := map[string]*FrameObject{}
