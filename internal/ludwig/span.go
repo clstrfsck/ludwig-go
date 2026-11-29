@@ -207,13 +207,13 @@ func SpanIndex() bool {
 			lineCount++
 			if p.Frame.InputFile != 0 {
 				ScreenWriteStr(0, "  Input:  ")
-				ScreenWriteFileNameStr(0, FileName(Files[p.Frame.InputFile], 70))
+				ScreenWriteFileNameStr(0, FileName(FileSlots.Files[p.Frame.InputFile], 70))
 				ScreenWriteln()
 				lineCount++
 			}
 			if p.Frame.OutputFile != 0 {
 				ScreenWriteStr(0, "  Output: ")
-				ScreenWriteFileNameStr(0, FileName(Files[p.Frame.OutputFile], 70))
+				ScreenWriteFileNameStr(0, FileName(FileSlots.Files[p.Frame.OutputFile], 70))
 				ScreenWriteln()
 				lineCount++
 			}

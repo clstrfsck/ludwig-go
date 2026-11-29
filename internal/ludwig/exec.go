@@ -382,7 +382,7 @@ func Execute(
 		cmdSuccess = (currentFrame.Dot.Line.FLink == nil)
 		if command == CmdEqualEof {
 			if currentFrame.InputFile != 0 {
-				if !Files[currentFrame.InputFile].Eof {
+				if !FileSlots.Files[currentFrame.InputFile].Eof {
 					cmdSuccess = false
 				}
 			}

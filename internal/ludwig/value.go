@@ -27,13 +27,7 @@ func setupInitialValues() {
 	EditMode = ModeInsert
 	PreviousMode = ModeInsert
 
-	for i := 1; i <= MaxFiles; i++ {
-		Files[i] = nil
-		FilesFrames[i] = nil
-	}
-
-	FgiFile = 0
-	FgoFile = 0
+	FileSlots = FileState{}
 	FirstSpan = nil
 	LudwigMode = LudwigBatch
 	CommandIntroducer = '\\'

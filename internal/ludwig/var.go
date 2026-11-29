@@ -52,11 +52,7 @@ var Hangup bool
 var EditMode ModeType
 var PreviousMode ModeType
 
-var Files [MaxFiles + 1]*FileObject
-var FilesFrames [MaxFiles + 1]*FrameObject
-
-var FgiFile int
-var FgoFile int
+var FileSlots FileState
 
 var FirstSpan *SpanObject
 

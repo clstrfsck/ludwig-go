@@ -284,13 +284,13 @@ func findEnquiry(frame *FrameObject, name string) (string, bool) {
 				if frame.InputFile == 0 {
 					return "", true
 				} else {
-					return Files[frame.InputFile].Filename, true
+					return FileSlots.Files[frame.InputFile].Filename, true
 				}
 			case "OUTPUTFILE":
 				if frame.OutputFile == 0 {
 					return "", true
 				} else {
-					return Files[frame.OutputFile].Filename, true
+					return FileSlots.Files[frame.OutputFile].Filename, true
 				}
 			case "MODIFIED":
 				if frame.TextModified {

@@ -71,7 +71,7 @@ func doFrame(f *FrameObject) bool {
 	if f.OutputFile == 0 {
 		return true
 	}
-	if Files[f.OutputFile] == nil {
+	if FileSlots.Files[f.OutputFile] == nil {
 		return true
 	}
 	// Wind out and close the associated input file
@@ -79,9 +79,9 @@ func doFrame(f *FrameObject) bool {
 		return false
 	}
 	if f.InputFile != 0 {
-		if Files[f.InputFile] != nil {
+		if FileSlots.Files[f.InputFile] != nil {
 			var ok bool
-			if Files[f.InputFile], ok = FileCloseDelete(Files[f.InputFile], false, true); !ok {
+			if FileSlots.Files[f.InputFile], ok = FileCloseDelete(FileSlots.Files[f.InputFile], false, true); !ok {
 				return false
 			}
 			f.InputFile = 0
@@ -90,7 +90,7 @@ func doFrame(f *FrameObject) bool {
 	// Close the output file
 	result := true
 	if !LudwigAborted {
-		Files[f.OutputFile], result = FileCloseDelete(Files[f.OutputFile], !f.TextModified, f.TextModified)
+		FileSlots.Files[f.OutputFile], result = FileCloseDelete(FileSlots.Files[f.OutputFile], !f.TextModified, f.TextModified)
 	}
 	f.OutputFile = 0
 	return result
@@ -111,9 +111,9 @@ func closeAllFiles() {
 	// Close all remaining files
 	if !LudwigAborted {
 		for fileIndex := 1; fileIndex <= MaxFiles; fileIndex++ {
-			if Files[fileIndex] != nil {
+			if FileSlots.Files[fileIndex] != nil {
 				var ok bool
-				if Files[fileIndex], ok = FileCloseDelete(Files[fileIndex], false, true); !ok {
+				if FileSlots.Files[fileIndex], ok = FileCloseDelete(FileSlots.Files[fileIndex], false, true); !ok {
 					return
 				}
 			}

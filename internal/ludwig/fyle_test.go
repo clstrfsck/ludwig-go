@@ -24,22 +24,16 @@ func fileTest(t *testing.T) (*FrameObject, string, *fakeTerminal) {
 	t.Helper()
 	frame, _, ft := editorStructure(t)
 
-	oldFiles, oldFilesFrames := Files, FilesFrames
-	oldFgi, oldFgo := FgiFile, FgoFile
-	oldFileData := FileData
+	oldSlots, oldFileData := FileSlots, FileData
 	t.Cleanup(func() {
-		for i := range Files {
-			if Files[i] != nil && Files[i].OsFile != nil {
-				Files[i].OsFile.Close()
+		for _, f := range FileSlots.Files {
+			if f != nil && f.OsFile != nil {
+				f.OsFile.Close()
 			}
 		}
-		Files, FilesFrames = oldFiles, oldFilesFrames
-		FgiFile, FgoFile = oldFgi, oldFgo
-		FileData = oldFileData
+		FileSlots, FileData = oldSlots, oldFileData
 	})
-	Files = [MaxFiles + 1]*FileObject{}
-	FilesFrames = [MaxFiles + 1]*FrameObject{}
-	FgiFile, FgoFile = 0, 0
+	FileSlots = FileState{}
 	FileData.Versions = 1
 	FileData.TabWidth = 8
 	FileData.Space = MaxSpace
@@ -116,7 +110,7 @@ func TestFileCommandInput(t *testing.T) {
 
 		require.True(t, ok)
 		assert.Zero(t, frame.InputFile, "input file should be detached")
-		assert.Nil(t, Files[slot], "slot should be freed")
+		assert.Nil(t, FileSlots.Files[slot], "slot should be freed")
 	})
 
 	t.Run("CloseWithNoFileFails", func(t *testing.T) {
@@ -270,7 +264,7 @@ func TestFileSlotChecks(t *testing.T) {
 
 	t.Run("checkSlotUsage", func(t *testing.T) {
 		fileTest(t)
-		Files[2] = &FileObject{}
+		FileSlots.Files[2] = &FileObject{}
 		assert.NoError(t, checkSlotUsage(2, true))
 		assert.ErrorIs(t, checkSlotUsage(3, true), errNoFileOpen)
 		assert.ErrorIs(t, checkSlotUsage(2, false), errFileAlreadyOpen)
@@ -279,8 +273,8 @@ func TestFileSlotChecks(t *testing.T) {
 
 	t.Run("checkSlotDirection", func(t *testing.T) {
 		fileTest(t)
-		Files[1] = &FileObject{OutputFlag: false}
-		Files[2] = &FileObject{OutputFlag: true}
+		FileSlots.Files[1] = &FileObject{OutputFlag: false}
+		FileSlots.Files[2] = &FileObject{OutputFlag: true}
 		assert.NoError(t, checkSlotDirection(1, false))
 		assert.NoError(t, checkSlotDirection(2, true))
 		assert.ErrorIs(t, checkSlotDirection(1, true), errNotOutputFile)
@@ -289,7 +283,7 @@ func TestFileSlotChecks(t *testing.T) {
 
 	t.Run("getFreeSlot", func(t *testing.T) {
 		fileTest(t)
-		Files[1] = &FileObject{}
+		FileSlots.Files[1] = &FileObject{}
 
 		slot, err := getFreeSlot(0)
 		require.NoError(t, err)
@@ -300,7 +294,7 @@ func TestFileSlotChecks(t *testing.T) {
 		assert.Equal(t, 3, slot, "the slot being excluded should be skipped")
 
 		for i := 1; i <= MaxFiles; i++ {
-			Files[i] = &FileObject{}
+			FileSlots.Files[i] = &FileObject{}
 		}
 		_, err = getFreeSlot(0)
 		assert.ErrorIs(t, err, errNoMoreFilesAllowed)

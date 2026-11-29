@@ -56,7 +56,7 @@ func startUp(argv []string) (*FrameObject, *Editor, bool) {
 
 	// Open the files.
 	var ok bool
-	if Files[1], Files[2], ok = FileCreateOpen(argv[1:], ParseCommand, Files[1], Files[2]); !ok {
+	if FileSlots.Files[1], FileSlots.Files[2], ok = FileCreateOpen(argv[1:], ParseCommand, FileSlots.Files[1], FileSlots.Files[2]); !ok {
 		return nil, nil, false
 	}
 	Screen.Defaults.SetRegularTabStops(FileData.TabWidth)
@@ -129,13 +129,13 @@ func startUp(argv []string) (*FrameObject, *Editor, bool) {
 	}
 
 	// Hook our input and output files into the current frame.
-	if Files[1] != nil {
+	if FileSlots.Files[1] != nil {
 		currentFrame.InputFile = 1
-		FilesFrames[1] = currentFrame
+		FileSlots.Frames[1] = currentFrame
 	}
-	if Files[2] != nil {
+	if FileSlots.Files[2] != nil {
 		currentFrame.OutputFile = 2
-		FilesFrames[2] = currentFrame
+		FileSlots.Frames[2] = currentFrame
 	}
 
 	// Load the input file.
