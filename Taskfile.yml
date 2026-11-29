@@ -75,7 +75,7 @@ tasks:
     desc: Run tests
     deps: [build-help]
     cmds:
-      - go test ./internal/ludwig
+      - go test -shuffle=on ./internal/...
 
   coverage:
     desc: Run unit tests with coverage

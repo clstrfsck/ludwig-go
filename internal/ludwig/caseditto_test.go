@@ -309,11 +309,15 @@ func TestCaseDittoCommand_CaseCommands(t *testing.T) {
 
 // TestCaseDittoCommand_SuccessfulDittoCases tests successful ditto operations
 func TestCaseDittoCommand_SuccessfulDittoCases(t *testing.T) {
-	oldEditMode := EditMode
+	oldEditMode, oldPreviousMode := EditMode, PreviousMode
 
 	defer func() {
-		EditMode = oldEditMode
+		EditMode, PreviousMode = oldEditMode, oldPreviousMode
 	}()
+	// These cases expect overtype behaviour. In command mode the ditto
+	// commands use PreviousMode, so fix it rather than inheriting it from
+	// whichever test ran last.
+	PreviousMode = ModeOvertype
 
 	t.Run("DittoUp_ValidLineAbove", func(t *testing.T) {
 		frame, lines := setupTestFrame(3)
@@ -424,11 +428,15 @@ func TestCaseDittoCommand_SuccessfulDittoCases(t *testing.T) {
 
 // TestCaseDittoCommand_ParameterCalculations tests parameter handling
 func TestCaseDittoCommand_ParameterCalculations(t *testing.T) {
-	oldEditMode := EditMode
+	oldEditMode, oldPreviousMode := EditMode, PreviousMode
 
 	defer func() {
-		EditMode = oldEditMode
+		EditMode, PreviousMode = oldEditMode, oldPreviousMode
 	}()
+	// These cases expect overtype behaviour. In command mode the ditto
+	// commands use PreviousMode, so fix it rather than inheriting it from
+	// whichever test ran last.
+	PreviousMode = ModeOvertype
 
 	t.Run("LeadParamNone_DefaultCount", func(t *testing.T) {
 		frame, lines := setupTestFrame(2)
