@@ -43,8 +43,7 @@ func OpsysCommand(command *TParObject) (*LineHdrObject, *LineHdrObject, int, boo
 
 	for !mbx.Eof {
 		result := NewBlankStrObject(MaxStrLen)
-		var outlen int
-		if FilesysRead(&mbx, result, &outlen) {
+		if outlen, ok := FilesysRead(&mbx, result); ok {
 			line, _ := LinesCreate(1)
 			LineChangeLength(line, outlen)
 			line.Str.FillCopy(result, 1, outlen, 1, line.Len(), ' ')

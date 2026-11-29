@@ -78,7 +78,8 @@ func doFrame(f *FrameObject) bool {
 	}
 	if f.InputFile != 0 {
 		if Files[f.InputFile] != nil {
-			if !FileCloseDelete(&Files[f.InputFile], false, true) {
+			var ok bool
+			if Files[f.InputFile], ok = FileCloseDelete(Files[f.InputFile], false, true); !ok {
 				return false
 			}
 			f.InputFile = 0
@@ -87,7 +88,7 @@ func doFrame(f *FrameObject) bool {
 	// Close the output file
 	result := true
 	if !LudwigAborted {
-		result = FileCloseDelete(&Files[f.OutputFile], !f.TextModified, f.TextModified)
+		Files[f.OutputFile], result = FileCloseDelete(Files[f.OutputFile], !f.TextModified, f.TextModified)
 	}
 	f.OutputFile = 0
 	return result
@@ -109,7 +110,8 @@ func closeAllFiles() {
 	if !LudwigAborted {
 		for fileIndex := 1; fileIndex <= MaxFiles; fileIndex++ {
 			if Files[fileIndex] != nil {
-				if !FileCloseDelete(&Files[fileIndex], false, true) {
+				var ok bool
+				if Files[fileIndex], ok = FileCloseDelete(Files[fileIndex], false, true); !ok {
 					return
 				}
 			}

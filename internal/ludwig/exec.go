@@ -825,7 +825,7 @@ func Execute(
 				VduFlush()
 			}
 		}
-		cmdSuccess = FilePage(currentFrame, &ExitAbort)
+		cmdSuccess = FilePage(currentFrame)
 		// Clean up the PAGING message
 		if !fromSpan {
 			Screen.ClearMsgs(false)
