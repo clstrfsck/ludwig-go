@@ -42,7 +42,7 @@ func UserKeyNameToCode(keyName string) (int, bool) {
 
 // UserKeyInitialize initializes terminal-defined key map table
 func UserKeyInitialize() {
-	VduKeyboardInit(&NrKeyNames, &KeyNameList, KeyIntroducers, &TerminalInfo)
+	KeyNameList = VduKeyboardInit(KeyIntroducers)
 
 	if keyCode, found := UserKeyNameToCode("UP-ARROW"); found {
 		Lookup[keyCode].Command = CmdUp

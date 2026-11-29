@@ -53,7 +53,9 @@ func (p *tparParser) nextChar() byte {
 
 // toInt returns the next int, true, or 0, false
 func (p *tparParser) toInt() (int, bool) {
-	return TparToInt(p.request, &p.pos)
+	n, next, ok := TparToInt(p.request, p.pos)
+	p.pos = next
+	return n, ok
 }
 
 // setOptions sets options on frame and InitialOptions if requested
@@ -358,7 +360,8 @@ func (p *tparParser) setLRMargin(frame *FrameObject, setInitial bool) bool {
 		tl = frame.MarginLeft
 		tr = frame.MarginRight
 	}
-	if !p.getMargins(frame, 1, MaxStrLen, &tl, &tr, true) {
+	var ok bool
+	if tl, tr, ok = p.getMargins(frame, 1, MaxStrLen, tl, tr, true); !ok {
 		return false
 	}
 	if tl < tr {
@@ -385,7 +388,8 @@ func (p *tparParser) setTBMargin(frame *FrameObject, setInitial bool) bool {
 		tt = frame.MarginTop
 		tb = frame.MarginBottom
 	}
-	if !p.getMargins(frame, 0, frame.ScrHeight, &tt, &tb, false) {
+	var ok bool
+	if tt, tb, ok = p.getMargins(frame, 0, frame.ScrHeight, tt, tb, false); !ok {
 		return false
 	}
 	if tt+tb >= frame.ScrHeight {
@@ -401,67 +405,72 @@ func (p *tparParser) setTBMargin(frame *FrameObject, setInitial bool) bool {
 	return true
 }
 
-// getMargins gets left/right or top/bottom margins from the tpar
+// getMargins gets left/right or top/bottom margins from the tpar. lower and
+// upper are the current values; it returns them updated with any values
+// specified, and whether parsing succeeded.
 func (p *tparParser) getMargins(
 	frame *FrameObject,
 	loBnd int,
 	hiBnd int,
-	lower *int,
-	upper *int,
+	lower int,
+	upper int,
 	lr bool,
-) bool {
+) (int, int, bool) {
 	ch := p.nextChar()
 	if ch != '(' {
 		Screen.Message(MsgMarginSyntaxError)
-		return false
+		return lower, upper, false
 	}
 	ch = p.nextChar()
+	var ok bool
 	if ch == '.' {
 		if lr {
-			*lower = frame.Dot.Col
+			lower = frame.Dot.Col
 		} else {
-			*lower = frame.Dot.Line.ScrRowNr
+			lower = frame.Dot.Line.ScrRowNr
 		}
 		ch = p.nextChar()
-	} else if !p.getMar(&ch, loBnd, hiBnd, lower) {
-		return false
+	} else if ch, lower, ok = p.getMar(ch, loBnd, hiBnd, lower); !ok {
+		return lower, upper, false
 	}
 	if ch == ',' {
 		ch = p.nextChar()
 		if ch == '.' {
 			if lr {
-				*upper = frame.Dot.Col
+				upper = frame.Dot.Col
 			} else {
-				*upper = frame.ScrHeight - frame.Dot.Line.ScrRowNr
+				upper = frame.ScrHeight - frame.Dot.Line.ScrRowNr
 			}
 			ch = p.nextChar()
-		} else if !p.getMar(&ch, loBnd, hiBnd, upper) {
-			return false
+		} else if ch, upper, ok = p.getMar(ch, loBnd, hiBnd, upper); !ok {
+			return lower, upper, false
 		}
 	}
 	if ch != ')' {
 		Screen.Message(MsgMarginSyntaxError)
-		return false
+		return lower, upper, false
 	}
-	return true
+	return lower, upper, true
 }
 
-// getMar gets a margin value from the tpar
-func (p *tparParser) getMar(ch *byte, loBnd int, hiBnd int, margin *int) bool {
-	if *ch >= '0' && *ch <= '9' {
+// getMar gets a margin value from the tpar, if ch starts a number. It returns
+// the next character, the margin (unchanged if ch is not a digit), and whether
+// parsing succeeded.
+func (p *tparParser) getMar(ch byte, loBnd int, hiBnd int, margin int) (byte, int, bool) {
+	if ch >= '0' && ch <= '9' {
 		p.pos--
 		m, found := p.toInt()
 		if !found {
-			return false
+			return ch, margin, false
 		}
 		if m < loBnd || m > hiBnd {
 			Screen.Message(MsgMarginOutOfRange)
-			return false
+			return ch, margin, false
 		}
-		*ch = p.nextChar()
-		*margin = m
+		ch = p.nextChar()
+		margin = m
 	}
-	return true
+	return ch, margin, true
 }
 
 // This implements the \ED command. If frameName is empty, DefaultFrameName is
@@ -805,15 +814,15 @@ func setparam(frame *FrameObject, request *TParObject) bool {
 	return true
 }
 
-// displayOption displays a single option character
-func displayOption(ch byte, first *bool) {
-	if *first {
+// displayOption displays a single option character, preceded by '(' if it
+// is the first option displayed or ',' otherwise.
+func displayOption(ch byte, first bool) {
+	if first {
 		ScreenWriteCh(0, '(')
 	} else {
 		ScreenWriteCh(0, ',')
 	}
 	ScreenWriteCh(0, ch)
-	*first = false
 }
 
 // printOptions prints the frame options
@@ -822,15 +831,18 @@ func printOptions(options FrameOptions) {
 	first := true
 	ScreenWriteCh(0, ' ')
 	if options.Has(OptAutoIndent) {
-		displayOption('I', &first)
+		displayOption('I', first)
+		first = false
 		count += 2
 	}
 	if options.Has(OptAutoWrap) {
-		displayOption('W', &first)
+		displayOption('W', first)
+		first = false
 		count += 2
 	}
 	if options.Has(OptNewLine) {
-		displayOption('N', &first)
+		displayOption('N', first)
+		first = false
 		count += 2
 	}
 	if first {

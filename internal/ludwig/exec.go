@@ -351,9 +351,8 @@ func Execute(
 
 	case CmdEqualColumn:
 		var request TParObject
-		i := 1 // Start of column number, j receives column number
 		if TparGet1(currentFrame, tparam, command, &request) {
-			if j, found := TparToInt(&request, &i); found {
+			if j, _, found := TparToInt(&request, 1); found {
 				switch rept {
 				case LeadParamNone, LeadParamPlus:
 					cmdSuccess = (currentFrame.Dot.Col == j)

@@ -83,8 +83,7 @@ func TparToMark(strng *TParObject) (int, bool) {
 	}
 	mch := strng.Str.Get(1)
 	if mch >= '0' && mch <= '9' {
-		i := 1
-		mark, found := TparToInt(strng, &i)
+		mark, i, found := TparToInt(strng, 1)
 		if !found {
 			return -1, false
 		}
@@ -106,19 +105,20 @@ func TparToMark(strng *TParObject) (int, bool) {
 	}
 }
 
-// TparToInt converts a tpar string to an integer
-func TparToInt(strng *TParObject, chpos *int) (int, bool) {
+// TparToInt converts the digits starting at chpos in a tpar string to an
+// integer. It returns the number, the position of the first character after
+// the digits, and whether a valid number was found.
+func TparToInt(strng *TParObject, chpos int) (number int, next int, ok bool) {
 	var ch byte
-	if *chpos > strng.Len {
+	if chpos > strng.Len {
 		ch = '\x00'
 	} else {
-		ch = strng.Str.Get(*chpos)
+		ch = strng.Str.Get(chpos)
 	}
 	if ch < '0' || ch > '9' {
 		Screen.Message(MsgInvalidInteger)
-		return 0, false
+		return 0, chpos, false
 	}
-	number := 0
 	for {
 		digit := int(ch - '0')
 		if number <= (MaxInt-digit)/10 {
@@ -126,19 +126,19 @@ func TparToInt(strng *TParObject, chpos *int) (int, bool) {
 			number += digit
 		} else {
 			Screen.Message(MsgInvalidInteger)
-			return 0, false
+			return 0, chpos, false
 		}
-		(*chpos)++
-		if *chpos > strng.Len {
+		chpos++
+		if chpos > strng.Len {
 			ch = '\x00'
 		} else {
-			ch = strng.Str.Get(*chpos)
+			ch = strng.Str.Get(chpos)
 		}
 		if !(ch >= '0' && ch <= '9') {
 			break
 		}
 	}
-	return number, true
+	return number, chpos, true
 }
 
 // tparSubstitute substitutes span content into tpar

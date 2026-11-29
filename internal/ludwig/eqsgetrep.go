@@ -136,8 +136,7 @@ func EqsGetRepEqs(frame *FrameObject, rept LeadParam, tpar TParObject) bool {
 			length = tpar.Len
 		}
 
-		var nchIdent int
-		result := ChCompareStr(
+		result, nchIdent := ChCompareStr(
 			tpar.Str,
 			1,
 			tpar.Len,
@@ -145,7 +144,6 @@ func EqsGetRepEqs(frame *FrameObject, rept LeadParam, tpar TParObject) bool {
 			startCol,
 			length,
 			exactcase,
-			&nchIdent,
 		)
 		switch rept {
 		case LeadParamNone, LeadParamPlus:
@@ -211,7 +209,7 @@ outerLoop:
 		if length == 0 {
 			found = false
 		} else {
-			found = ChSearchStr(
+			offset, found = ChSearchStr(
 				newstr,
 				1,
 				newlen,
@@ -220,7 +218,6 @@ outerLoop:
 				length,
 				exactcase,
 				backwards,
-				&offset,
 			)
 		}
 		if found {

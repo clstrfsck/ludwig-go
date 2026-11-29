@@ -12,9 +12,8 @@ func TestChCompareStr(t *testing.T) {
 	t.Run("ExactMatch", func(t *testing.T) {
 		s1 := NewStrObjectFrom("HELLO")
 		s2 := NewStrObjectFrom("HELLO")
-		var nchIdent int
 
-		result := ChCompareStr(s1, 1, 5, s2, 1, 5, true, &nchIdent)
+		result, nchIdent := ChCompareStr(s1, 1, 5, s2, 1, 5, true)
 
 		assert.Equal(t, 0, result, "Expected equal")
 		assert.Equal(t, 5, nchIdent, "Expected 5 identical chars")
@@ -23,9 +22,8 @@ func TestChCompareStr(t *testing.T) {
 	t.Run("FirstLessThanSecond", func(t *testing.T) {
 		s1 := NewStrObjectFrom("HELLO")
 		s2 := NewStrObjectFrom("WORLD")
-		var nchIdent int
 
-		result := ChCompareStr(s1, 1, 5, s2, 1, 5, false, &nchIdent)
+		result, nchIdent := ChCompareStr(s1, 1, 5, s2, 1, 5, false)
 
 		assert.Equal(t, -1, result, "Expected less than")
 		assert.Equal(t, 0, nchIdent, "Expected 0 identical chars")
@@ -34,9 +32,8 @@ func TestChCompareStr(t *testing.T) {
 	t.Run("FirstGreaterThanSecond", func(t *testing.T) {
 		s1 := NewStrObjectFrom("WORLD")
 		s2 := NewStrObjectFrom("HELLO")
-		var nchIdent int
 
-		result := ChCompareStr(s1, 1, 5, s2, 1, 5, false, &nchIdent)
+		result, nchIdent := ChCompareStr(s1, 1, 5, s2, 1, 5, false)
 
 		assert.Equal(t, 1, result, "Expected greater than")
 		assert.Equal(t, 0, nchIdent, "Expected 0 identical chars")
@@ -45,9 +42,8 @@ func TestChCompareStr(t *testing.T) {
 	t.Run("PartialMatch", func(t *testing.T) {
 		s1 := NewStrObjectFrom("HELLO")
 		s2 := NewStrObjectFrom("HELP")
-		var nchIdent int
 
-		result := ChCompareStr(s1, 1, 5, s2, 1, 4, false, &nchIdent)
+		result, nchIdent := ChCompareStr(s1, 1, 5, s2, 1, 4, false)
 
 		assert.Equal(t, -1, result, "Expected -1 (L < P)")
 		assert.Equal(t, 3, nchIdent, "Expected 3 identical chars (HEL)")
@@ -56,9 +52,8 @@ func TestChCompareStr(t *testing.T) {
 	t.Run("DifferentLengths", func(t *testing.T) {
 		s1 := NewStrObjectFrom("HELLO")
 		s2 := NewStrObjectFrom("HEL")
-		var nchIdent int
 
-		result := ChCompareStr(s1, 1, 5, s2, 1, 3, false, &nchIdent)
+		result, nchIdent := ChCompareStr(s1, 1, 5, s2, 1, 3, false)
 
 		assert.Equal(t, 1, result, "Expected 1 (longer)")
 		assert.Equal(t, 3, nchIdent, "Expected 3 identical chars")
@@ -67,10 +62,9 @@ func TestChCompareStr(t *testing.T) {
 	t.Run("CaseInsensitiveMatch", func(t *testing.T) {
 		s1 := NewStrObjectFrom("HELLO")
 		s2 := NewStrObjectFrom("hello")
-		var nchIdent int
 
 		// exactcase=true means case-insensitive (confusing name but per code/comment)
-		result := ChCompareStr(s1, 1, 5, s2, 1, 5, false, &nchIdent)
+		result, nchIdent := ChCompareStr(s1, 1, 5, s2, 1, 5, false)
 
 		assert.Equal(t, 0, result, "Expected 0 (equal case-insensitive)")
 		assert.Equal(t, 5, nchIdent, "Expected 5 identical chars")
@@ -79,9 +73,8 @@ func TestChCompareStr(t *testing.T) {
 	t.Run("CaseInsensitiveDifferent", func(t *testing.T) {
 		s1 := NewStrObjectFrom("HELLO")
 		s2 := NewStrObjectFrom("world")
-		var nchIdent int
 
-		result := ChCompareStr(s1, 1, 5, s2, 1, 5, true, &nchIdent)
+		result, _ := ChCompareStr(s1, 1, 5, s2, 1, 5, true)
 
 		assert.Equal(t, -1, result, "Expected -1 (H < W)")
 	})
@@ -89,9 +82,8 @@ func TestChCompareStr(t *testing.T) {
 	t.Run("EmptyStrings", func(t *testing.T) {
 		s1 := NewBlankStrObject(MaxStrLen)
 		s2 := NewBlankStrObject(MaxStrLen)
-		var nchIdent int
 
-		result := ChCompareStr(s1, 1, 0, s2, 1, 0, false, &nchIdent)
+		result, nchIdent := ChCompareStr(s1, 1, 0, s2, 1, 0, false)
 
 		assert.Equal(t, 0, result, "Expected 0 (both empty)")
 		assert.Equal(t, 0, nchIdent, "Expected 0 identical chars")
@@ -177,9 +169,8 @@ func TestChSearchStr(t *testing.T) {
 	t.Run("SearchForward", func(t *testing.T) {
 		target := NewStrObjectFrom("WORLD")
 		text := NewStrObjectFrom("HELLO WORLD TEST")
-		var foundLoc int
 
-		found := ChSearchStr(target, 1, 5, text, 1, 16, true, false, &foundLoc)
+		foundLoc, found := ChSearchStr(target, 1, 5, text, 1, 16, true, false)
 
 		assert.True(t, found, "Expected to find 'WORLD'")
 		assert.Equal(t, 6, foundLoc, "Expected foundLoc=6")
@@ -188,9 +179,8 @@ func TestChSearchStr(t *testing.T) {
 	t.Run("SearchReverse", func(t *testing.T) {
 		target := NewStrObjectFrom("DLROW") // "WORLD" reversed
 		text := NewStrObjectFrom("HELLO WORLD TEST")
-		var foundLoc int
 
-		found := ChSearchStr(target, 1, 5, text, 1, 16, true, true, &foundLoc)
+		foundLoc, found := ChSearchStr(target, 1, 5, text, 1, 16, true, true)
 
 		assert.True(t, found, "Expected to find 'WORLD'")
 		assert.Equal(t, 6, foundLoc, "Expected foundLoc=6")
@@ -199,9 +189,8 @@ func TestChSearchStr(t *testing.T) {
 	t.Run("SearchNotFound", func(t *testing.T) {
 		target := NewStrObjectFrom("XYZ")
 		text := NewStrObjectFrom("HELLO WORLD")
-		var foundLoc int
 
-		found := ChSearchStr(target, 1, 3, text, 1, 11, true, false, &foundLoc)
+		_, found := ChSearchStr(target, 1, 3, text, 1, 11, true, false)
 
 		assert.False(t, found, "Expected not to find 'XYZ'")
 	})
@@ -209,10 +198,9 @@ func TestChSearchStr(t *testing.T) {
 	t.Run("SearchCaseInsensitive", func(t *testing.T) {
 		target := NewStrObjectFrom("WORLD")
 		text := NewStrObjectFrom("hello world test")
-		var foundLoc int
 
 		// exactcase=false for case-insensitive search (text is uppercased)
-		found := ChSearchStr(target, 1, 5, text, 1, 16, false, false, &foundLoc)
+		foundLoc, found := ChSearchStr(target, 1, 5, text, 1, 16, false, false)
 
 		assert.True(t, found, "Expected to find 'world' (case-insensitive)")
 		assert.Equal(t, 6, foundLoc, "Expected foundLoc=6")
@@ -221,9 +209,8 @@ func TestChSearchStr(t *testing.T) {
 	t.Run("SearchAtBeginning", func(t *testing.T) {
 		target := NewStrObjectFrom("HELLO")
 		text := NewStrObjectFrom("HELLO WORLD")
-		var foundLoc int
 
-		found := ChSearchStr(target, 1, 5, text, 1, 11, true, false, &foundLoc)
+		foundLoc, found := ChSearchStr(target, 1, 5, text, 1, 11, true, false)
 
 		assert.True(t, found, "Expected to find 'HELLO'")
 		assert.Equal(t, 0, foundLoc, "Expected foundLoc=0")
@@ -232,9 +219,8 @@ func TestChSearchStr(t *testing.T) {
 	t.Run("SearchAtEnd", func(t *testing.T) {
 		target := NewStrObjectFrom("TEST")
 		text := NewStrObjectFrom("HELLO TEST")
-		var foundLoc int
 
-		found := ChSearchStr(target, 1, 4, text, 1, 10, false, false, &foundLoc)
+		foundLoc, found := ChSearchStr(target, 1, 4, text, 1, 10, false, false)
 
 		assert.True(t, found, "Expected to find 'TEST'")
 		assert.Equal(t, 6, foundLoc, "Expected foundLoc=6")
@@ -243,9 +229,8 @@ func TestChSearchStr(t *testing.T) {
 	t.Run("SearchSingleChar", func(t *testing.T) {
 		target := NewStrObjectFrom("W")
 		text := NewStrObjectFrom("HELLO WORLD")
-		var foundLoc int
 
-		found := ChSearchStr(target, 1, 1, text, 1, 11, false, false, &foundLoc)
+		foundLoc, found := ChSearchStr(target, 1, 1, text, 1, 11, false, false)
 
 		assert.True(t, found, "Expected to find 'W'")
 		assert.Equal(t, 6, foundLoc, "Expected foundLoc=6")
@@ -254,9 +239,8 @@ func TestChSearchStr(t *testing.T) {
 	t.Run("SearchTargetLongerThanText", func(t *testing.T) {
 		target := NewStrObjectFrom("HELLO WORLD")
 		text := NewStrObjectFrom("HI")
-		var foundLoc int
 
-		found := ChSearchStr(target, 1, 11, text, 1, 2, false, false, &foundLoc)
+		_, found := ChSearchStr(target, 1, 11, text, 1, 2, false, false)
 
 		assert.False(t, found, "Expected not to find target longer than text")
 	})
@@ -264,10 +248,9 @@ func TestChSearchStr(t *testing.T) {
 	t.Run("SearchMultipleOccurrences", func(t *testing.T) {
 		target := NewStrObjectFrom("L")
 		text := NewStrObjectFrom("HELLO")
-		var foundLoc int
 
 		// Should find first occurrence
-		found := ChSearchStr(target, 1, 1, text, 1, 5, false, false, &foundLoc)
+		foundLoc, found := ChSearchStr(target, 1, 1, text, 1, 5, false, false)
 
 		assert.True(t, found, "Expected to find 'L'")
 		assert.Equal(t, 2, foundLoc, "Expected foundLoc=2 (first L)")
@@ -276,9 +259,8 @@ func TestChSearchStr(t *testing.T) {
 	t.Run("SearchWithOffset", func(t *testing.T) {
 		target := NewStrObjectFrom("LO")
 		text := NewStrObjectFrom("HELLO")
-		var foundLoc int
 
-		found := ChSearchStr(target, 1, 2, text, 3, 3, false, false, &foundLoc)
+		foundLoc, found := ChSearchStr(target, 1, 2, text, 3, 3, false, false)
 
 		assert.True(t, found, "Expected to find 'LO'")
 		assert.Equal(t, 1, foundLoc, "Expected foundLoc=1")

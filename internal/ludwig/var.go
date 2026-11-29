@@ -46,7 +46,6 @@ var TtControlC bool
 var TtWinChanged bool
 
 // Keyboard interface
-var NrKeyNames int
 var KeyNameList []KeyNameRecord
 var KeyIntroducers map[int]struct{}
 
