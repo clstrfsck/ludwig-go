@@ -464,12 +464,12 @@ func freeFile(slot int) error {
 	if err := checkSlotAllocation(slot, true); err != nil {
 		return err
 	}
-	if FileSlots.Frames[slot] != nil {
-		if slot == FileSlots.Frames[slot].OutputFile {
-			FileSlots.Frames[slot].OutputFile = 0
+	if frame := FileSlots.Frames[slot]; frame != nil {
+		if slot == frame.OutputFile {
+			frame.DetachOutput()
 		} else {
-			FileFixEOP(true, FileSlots.Frames[slot].LastGroup.LastLine)
-			FileSlots.Frames[slot].InputFile = 0
+			FileFixEOP(true, frame.LastGroup.LastLine)
+			frame.DetachInput()
 		}
 		FileSlots.Frames[slot] = nil
 	} else if slot == FileSlots.GlobalInput {
@@ -533,8 +533,7 @@ func FileCommand(frame *FrameObject, command Commands, rept LeadParam, count int
 		if FileSlots.Files[fileSlot], _, ok = FileCreateOpen([]string{fnm}, ParseInput, FileSlots.Files[fileSlot], nil); !ok {
 			return false
 		}
-		frame.InputFile = fileSlot
-		FileSlots.Frames[fileSlot] = frame
+		FileSlots.Attach(fileSlot, frame)
 		if !fromSpan {
 			Screen.Message(MsgLoadingFile)
 			if LudwigMode == LudwigScreen {
@@ -587,10 +586,8 @@ func FileCommand(frame *FrameObject, command Commands, rept LeadParam, count int
 		if FileSlots.Files[fileSlot], FileSlots.Files[fileSlot2], ok = FileCreateOpen([]string{fnm}, ParseEdit, FileSlots.Files[fileSlot], FileSlots.Files[fileSlot2]); !ok {
 			return false
 		}
-		frame.InputFile = fileSlot
-		FileSlots.Frames[fileSlot] = frame
-		frame.OutputFile = fileSlot2
-		FileSlots.Frames[fileSlot2] = frame
+		FileSlots.Attach(fileSlot, frame)
+		FileSlots.Attach(fileSlot2, frame)
 		if !fromSpan {
 			Screen.Message(MsgLoadingFile)
 			if LudwigMode == LudwigScreen {
@@ -617,8 +614,7 @@ func FileCommand(frame *FrameObject, command Commands, rept LeadParam, count int
 		if FileSlots.Files[fileSlot], _, ok = FileCreateOpen([]string{fnm}, ParseExecute, FileSlots.Files[fileSlot], nil); !ok {
 			return false
 		}
-		frame.InputFile = fileSlot
-		FileSlots.Frames[fileSlot] = frame
+		FileSlots.Attach(fileSlot, frame)
 		FilePage(frame)
 		if err = freeFile(fileSlot); err != nil {
 			return false
@@ -717,8 +713,7 @@ func FileCommand(frame *FrameObject, command Commands, rept LeadParam, count int
 				return false
 			}
 		}
-		frame.OutputFile = fileSlot
-		FileSlots.Frames[fileSlot] = frame
+		FileSlots.Attach(fileSlot, frame)
 
 	case CmdFileGlobalOutput:
 		if err = checkSlotAllocation(FileSlots.GlobalOutput, false); err != nil {

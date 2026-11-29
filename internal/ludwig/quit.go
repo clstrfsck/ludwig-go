@@ -78,7 +78,7 @@ func doFrame(f *FrameObject) bool {
 			if FileSlots.Files[f.InputFile], ok = FileCloseDelete(FileSlots.Files[f.InputFile], false, true); !ok {
 				return false
 			}
-			f.InputFile = 0
+			f.DetachInput()
 		}
 	}
 	// Close the output file
@@ -86,7 +86,7 @@ func doFrame(f *FrameObject) bool {
 	if !LudwigAborted {
 		FileSlots.Files[f.OutputFile], result = FileCloseDelete(FileSlots.Files[f.OutputFile], !f.TextModified, f.TextModified)
 	}
-	f.OutputFile = 0
+	f.DetachOutput()
 	return result
 }
 

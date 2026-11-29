@@ -130,12 +130,10 @@ func startUp(argv []string) (*FrameObject, *Editor, bool) {
 
 	// Hook our input and output files into the current frame.
 	if FileSlots.Files[1] != nil {
-		currentFrame.InputFile = 1
-		FileSlots.Frames[1] = currentFrame
+		FileSlots.Attach(1, currentFrame)
 	}
 	if FileSlots.Files[2] != nil {
-		currentFrame.OutputFile = 2
-		FileSlots.Frames[2] = currentFrame
+		FileSlots.Attach(2, currentFrame)
 	}
 
 	// Load the input file.

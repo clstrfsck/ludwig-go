@@ -151,7 +151,7 @@ func SetupSyntaxHighlighting(frame *FrameObject) {
 	// we are at the start of a file.  This avoids changing or detaching the
 	// highlighter when paging changes the first visible line, but also allows
 	// for loading new files into the frame.
-	inputFile := FileSlots.Files[frame.InputFile]
+	inputFile := frame.InputFileObj()
 	if frame.Highlighter != nil {
 		lastLine := frame.LastGroup.LastLine
 		if LineToNumber(lastLine) < inputFile.LCounter+1 {

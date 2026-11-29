@@ -254,6 +254,58 @@ func TestFileCommandRewind(t *testing.T) {
 	})
 }
 
+// requireFilesInStep checks that frame's file pointers match its slots.
+func requireFilesInStep(t *testing.T, frame *FrameObject) {
+	t.Helper()
+	require.Same(t, FileSlots.Files[frame.InputFile], frame.InputFileObj(), "input file should match slot %d", frame.InputFile)
+	require.Same(t, FileSlots.Files[frame.OutputFile], frame.OutputFileObj(), "output file should match slot %d", frame.OutputFile)
+}
+
+func TestFrameFilesStayInStep(t *testing.T) {
+	t.Run("InputOpenAndClose", func(t *testing.T) {
+		frame, dir, _ := fileTest(t)
+		path := filepath.Join(dir, "in.txt")
+		writeFile(t, path, "one\n")
+
+		require.True(t, FileCommand(frame, CmdFileInput, LeadParamNone, 0, literalTpar(path), true))
+		require.NotNil(t, frame.InputFileObj())
+		assert.Equal(t, path, frame.InputFileObj().Filename)
+		requireFilesInStep(t, frame)
+
+		require.True(t, FileCommand(frame, CmdFileInput, LeadParamMinus, 0, nil, true))
+		assert.Nil(t, frame.InputFileObj(), "closing should detach the input file")
+		requireFilesInStep(t, frame)
+	})
+
+	t.Run("EditAttachesBoth", func(t *testing.T) {
+		frame, dir, _ := fileTest(t)
+		path := filepath.Join(dir, "edit.txt")
+		writeFile(t, path, "a\n")
+
+		require.True(t, FileCommand(frame, CmdFileEdit, LeadParamNone, 0, literalTpar(path), true))
+		require.NotNil(t, frame.InputFileObj())
+		require.NotNil(t, frame.OutputFileObj())
+		assert.False(t, frame.InputFileObj().OutputFlag, "the input side should be the input file")
+		assert.True(t, frame.OutputFileObj().OutputFlag, "the output side should be the output file")
+		requireFilesInStep(t, frame)
+
+		require.True(t, FileCommand(frame, CmdFileEdit, LeadParamMinus, 0, nil, true))
+		assert.Nil(t, frame.InputFileObj())
+		assert.Nil(t, frame.OutputFileObj())
+		requireFilesInStep(t, frame)
+	})
+
+	t.Run("KillDetachesOutput", func(t *testing.T) {
+		frame, dir, _ := fileTest(t)
+		require.True(t, FileCommand(frame, CmdFileOutput, LeadParamNone, 0, literalTpar(filepath.Join(dir, "o")), true))
+		requireFilesInStep(t, frame)
+
+		require.True(t, FileCommand(frame, CmdFileKill, LeadParamNone, 0, nil, true))
+		assert.Nil(t, frame.OutputFileObj())
+		requireFilesInStep(t, frame)
+	})
+}
+
 func TestFileSlotChecks(t *testing.T) {
 	t.Run("checkSlotAllocation", func(t *testing.T) {
 		assert.NoError(t, checkSlotAllocation(0, false))
