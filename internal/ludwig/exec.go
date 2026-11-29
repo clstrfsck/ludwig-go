@@ -1138,7 +1138,7 @@ func Execute(
 
 	if cmdSuccess {
 		eqSet := false
-		switch CmdAttrib[command].EqAction {
+		switch CmdTable.Attributes[command].EqAction {
 		case EqOld:
 			eqSet = true
 			oldFrame.Marks[MarkEquals] = MarkCreate(oldDot.Line, oldDot.Col, oldFrame.Marks[MarkEquals])

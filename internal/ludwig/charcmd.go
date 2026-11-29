@@ -84,7 +84,7 @@ func CharcmdInsert(frame *FrameObject, rept LeadParam, count int, fromSpan bool)
 		if ChIsPrintable(rune(key)) {
 			cmd = CmdNoop
 		} else {
-			cmd = Lookup[key].Command
+			cmd = CmdTable.Keys[key].Command
 		}
 		if cmd != CmdInsertChar {
 			break
@@ -246,7 +246,7 @@ func CharcmdDelete(frame *FrameObject, rept LeadParam, count int, fromSpan bool)
 		if ChIsPrintable(rune(key)) {
 			cmd = CmdNoop
 		} else {
-			cmd = Lookup[key].Command
+			cmd = CmdTable.Keys[key].Command
 		}
 		if (cmd == CmdRubout) && (EditMode == ModeInsert) {
 			// In insert_mode treat RUBOUT as \-D
@@ -326,7 +326,7 @@ func CharcmdRubout(frame *FrameObject, rept LeadParam, count int, fromSpan bool)
 			if ChIsPrintable(rune(key)) {
 				cmd = CmdNoop
 			} else {
-				cmd = Lookup[key].Command
+				cmd = CmdTable.Keys[key].Command
 			}
 			if cmd != CmdRubout {
 				break

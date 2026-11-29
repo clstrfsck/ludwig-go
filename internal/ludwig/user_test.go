@@ -52,8 +52,8 @@ func TestUserKeyNames(t *testing.T) {
 
 func TestUserKeyInitialize(t *testing.T) {
 	useFakeTerminal(t, 80, 24)
-	oldList, oldIntroducers, oldLookup := KeyNameList, KeyIntroducers, Lookup
-	t.Cleanup(func() { KeyNameList, KeyIntroducers, Lookup = oldList, oldIntroducers, oldLookup })
+	oldList, oldIntroducers, oldLookup := KeyNameList, KeyIntroducers, CmdTable.Keys
+	t.Cleanup(func() { KeyNameList, KeyIntroducers, CmdTable.Keys = oldList, oldIntroducers, oldLookup })
 	KeyIntroducers = map[int]struct{}{99: {}}
 
 	UserKeyInitialize()
@@ -61,10 +61,10 @@ func TestUserKeyInitialize(t *testing.T) {
 	assert.Empty(t, KeyIntroducers, "key introducers should be cleared")
 	code, found := UserKeyNameToCode("UP-ARROW")
 	require.True(t, found, "the terminal's key names should be loaded")
-	assert.Equal(t, CmdUp, Lookup[code].Command, "UP-ARROW should be bound to the up command")
+	assert.Equal(t, CmdUp, CmdTable.Keys[code].Command, "UP-ARROW should be bound to the up command")
 	code, found = UserKeyNameToCode("DOWN-ARROW")
 	require.True(t, found)
-	assert.Equal(t, CmdDown, Lookup[code].Command, "DOWN-ARROW should be bound to the down command")
+	assert.Equal(t, CmdDown, CmdTable.Keys[code].Command, "DOWN-ARROW should be bound to the down command")
 }
 
 func TestUserCommandIntroducer(t *testing.T) {

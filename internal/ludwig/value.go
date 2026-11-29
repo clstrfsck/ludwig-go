@@ -60,25 +60,25 @@ func setupInitialValues() {
 	}
 
 	// Initialize default prompts
-	DfltPrompts[NoPrompt] = "        "
-	DfltPrompts[CharPrompt] = "Charset:"
-	DfltPrompts[GetPrompt] = "Get    :"
-	DfltPrompts[EqualPrompt] = "Equal  :"
-	DfltPrompts[KeyPrompt] = "Key    :"
-	DfltPrompts[CmdPrompt] = "Command:"
-	DfltPrompts[SpanPrompt] = "Span   :"
-	DfltPrompts[TextPrompt] = "Text   :"
-	DfltPrompts[FramePrompt] = "Frame  :"
-	DfltPrompts[FilePrompt] = "File   :"
-	DfltPrompts[ColumnPrompt] = "Column :"
-	DfltPrompts[MarkPrompt] = "Mark   :"
-	DfltPrompts[ParamPrompt] = "Param  :"
-	DfltPrompts[TopicPrompt] = "Topic  :"
-	DfltPrompts[ReplacePrompt] = "Replace:"
-	DfltPrompts[ByPrompt] = "By     :"
-	DfltPrompts[VerifyPrompt] = "Verify ?"
-	DfltPrompts[PatternPrompt] = "Pattern:"
-	DfltPrompts[PatternSetPrompt] = "Pat Set:"
+	CmdTable.Prompts[NoPrompt] = "        "
+	CmdTable.Prompts[CharPrompt] = "Charset:"
+	CmdTable.Prompts[GetPrompt] = "Get    :"
+	CmdTable.Prompts[EqualPrompt] = "Equal  :"
+	CmdTable.Prompts[KeyPrompt] = "Key    :"
+	CmdTable.Prompts[CmdPrompt] = "Command:"
+	CmdTable.Prompts[SpanPrompt] = "Span   :"
+	CmdTable.Prompts[TextPrompt] = "Text   :"
+	CmdTable.Prompts[FramePrompt] = "Frame  :"
+	CmdTable.Prompts[FilePrompt] = "File   :"
+	CmdTable.Prompts[ColumnPrompt] = "Column :"
+	CmdTable.Prompts[MarkPrompt] = "Mark   :"
+	CmdTable.Prompts[ParamPrompt] = "Param  :"
+	CmdTable.Prompts[TopicPrompt] = "Topic  :"
+	CmdTable.Prompts[ReplacePrompt] = "Replace:"
+	CmdTable.Prompts[ByPrompt] = "By     :"
+	CmdTable.Prompts[VerifyPrompt] = "Verify ?"
+	CmdTable.Prompts[PatternPrompt] = "Pattern:"
+	CmdTable.Prompts[PatternSetPrompt] = "Pat Set:"
 
 	FileData.OldCmds = true
 	FileData.Highlighting = false
@@ -103,7 +103,7 @@ func initCmd(
 	tr2 bool,
 	mla2 bool,
 ) {
-	p := &CmdAttrib[cmd]
+	p := &CmdTable.Attributes[cmd]
 	p.LpAllowed = 0
 	for _, lp := range lps {
 		p.LpAllowed |= (1 << uint(lp))

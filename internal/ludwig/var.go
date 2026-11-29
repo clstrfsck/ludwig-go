@@ -32,12 +32,6 @@ const (
 	LudwigScreen
 )
 
-// LookupExpType represents a lookup expansion entry
-type LookupExpType struct {
-	Extn    byte
-	Command Commands
-}
-
 // Global variables
 
 // Version and configuration
@@ -75,11 +69,7 @@ var Screen ScreenState
 
 // Variables used in interpreting a command
 var Prefixes big.Int
-var Lookup [OrdMaxChar + MaxSpecialKeys + 1]CommandObject
-var LookupExp [ExpandLim + 1]LookupExpType
-var LookupExpPtr [CmdNoSuch + 1]int
-var CmdAttrib [CmdNoSuch + 1]CmdAttribRec
-var DfltPrompts [PatternSetPrompt + 1]string
+var CmdTable CommandTable
 var ExecLevel int
 
 // Useful values - should not be mutated

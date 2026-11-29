@@ -45,65 +45,65 @@ func UserKeyInitialize() {
 	KeyNameList = VduKeyboardInit(KeyIntroducers)
 
 	if keyCode, found := UserKeyNameToCode("UP-ARROW"); found {
-		Lookup[keyCode].Command = CmdUp
+		CmdTable.Keys[keyCode].Command = CmdUp
 	}
 	if keyCode, found := UserKeyNameToCode("DOWN-ARROW"); found {
-		Lookup[keyCode].Command = CmdDown
+		CmdTable.Keys[keyCode].Command = CmdDown
 	}
 	if keyCode, found := UserKeyNameToCode("RIGHT-ARROW"); found {
-		Lookup[keyCode].Command = CmdRight
+		CmdTable.Keys[keyCode].Command = CmdRight
 	}
 	if keyCode, found := UserKeyNameToCode("LEFT-ARROW"); found {
-		Lookup[keyCode].Command = CmdLeft
+		CmdTable.Keys[keyCode].Command = CmdLeft
 	}
 	if keyCode, found := UserKeyNameToCode("HOME"); found {
-		Lookup[keyCode].Command = CmdHome
+		CmdTable.Keys[keyCode].Command = CmdHome
 	}
 	if keyCode, found := UserKeyNameToCode("BACK-TAB"); found {
-		Lookup[keyCode].Command = CmdBacktab
+		CmdTable.Keys[keyCode].Command = CmdBacktab
 	}
 	if keyCode, found := UserKeyNameToCode("INSERT-CHAR"); found {
-		Lookup[keyCode].Command = CmdInsertChar
+		CmdTable.Keys[keyCode].Command = CmdInsertChar
 	}
 	if keyCode, found := UserKeyNameToCode("DELETE-CHAR"); found {
-		Lookup[keyCode].Command = CmdDeleteChar
+		CmdTable.Keys[keyCode].Command = CmdDeleteChar
 	}
 	if keyCode, found := UserKeyNameToCode("INSERT-LINE"); found {
-		Lookup[keyCode].Command = CmdInsertLine
+		CmdTable.Keys[keyCode].Command = CmdInsertLine
 	}
 	if keyCode, found := UserKeyNameToCode("DELETE-LINE"); found {
-		Lookup[keyCode].Command = CmdDeleteLine
+		CmdTable.Keys[keyCode].Command = CmdDeleteLine
 	}
 	if keyCode, found := UserKeyNameToCode("HELP"); found {
-		Lookup[keyCode].Command = CmdHelp
+		CmdTable.Keys[keyCode].Command = CmdHelp
 		tpar := &TParObject{
 			Str: EmptyStrObject(),
 			Dlm: TpdPrompt,
 		}
-		Lookup[keyCode].Tpar = tpar
+		CmdTable.Keys[keyCode].Tpar = tpar
 	}
 	if keyCode, found := UserKeyNameToCode("FIND"); found {
-		Lookup[keyCode].Command = CmdGet
+		CmdTable.Keys[keyCode].Command = CmdGet
 		tpar := &TParObject{
 			Str: EmptyStrObject(),
 			Dlm: TpdPrompt,
 		}
-		Lookup[keyCode].Tpar = tpar
+		CmdTable.Keys[keyCode].Tpar = tpar
 	}
 	if keyCode, found := UserKeyNameToCode("PREV-SCREEN"); found {
-		Lookup[keyCode].Command = CmdWindowBackward
+		CmdTable.Keys[keyCode].Command = CmdWindowBackward
 	}
 	if keyCode, found := UserKeyNameToCode("NEXT-SCREEN"); found {
-		Lookup[keyCode].Command = CmdWindowForward
+		CmdTable.Keys[keyCode].Command = CmdWindowForward
 	}
 	if keyCode, found := UserKeyNameToCode("PAGE-UP"); found {
-		Lookup[keyCode].Command = CmdWindowBackward
+		CmdTable.Keys[keyCode].Command = CmdWindowBackward
 	}
 	if keyCode, found := UserKeyNameToCode("PAGE-DOWN"); found {
-		Lookup[keyCode].Command = CmdWindowForward
+		CmdTable.Keys[keyCode].Command = CmdWindowForward
 	}
 	if keyCode, found := UserKeyNameToCode("WINDOW-RESIZE-EVENT"); found {
-		Lookup[keyCode].Command = CmdResizeWindow
+		CmdTable.Keys[keyCode].Command = CmdResizeWindow
 	}
 }
 
@@ -168,19 +168,19 @@ func UserKey(frame *FrameObject, c *Compiler, frameHeap *FrameObject, key *TParO
 			frame, ok = CodeCompile(frame, c, keySpan, true)
 			if ok {
 				// discard code_ptr, if it exists, NOW!
-				Lookup[keyCode].Code = c.Discard(Lookup[keyCode].Code)
-				Lookup[keyCode].Tpar = nil
+				CmdTable.Keys[keyCode].Code = c.Discard(CmdTable.Keys[keyCode].Code)
+				CmdTable.Keys[keyCode].Tpar = nil
 
 				code := keySpan.Code
 				if (code.Len == 2) && (c.At(code.Code).Rep == LeadParamNone) &&
 					!specialCommand(c.At(code.Code).Op) {
 					// simple command, put directly into lookup table
-					Lookup[keyCode].Command = c.At(code.Code).Op
-					Lookup[keyCode].Tpar = c.At(code.Code).Tpar
+					CmdTable.Keys[keyCode].Command = c.At(code.Code).Op
+					CmdTable.Keys[keyCode].Tpar = c.At(code.Code).Tpar
 					c.At(code.Code).Tpar = nil
 				} else {
-					Lookup[keyCode].Command = CmdExtended
-					Lookup[keyCode].Code = code
+					CmdTable.Keys[keyCode].Command = CmdExtended
+					CmdTable.Keys[keyCode].Code = code
 					keySpan.Code = nil
 				}
 				success = true

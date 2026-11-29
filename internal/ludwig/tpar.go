@@ -164,7 +164,7 @@ func tparSubstitute(tpar *TParObject, cmd Commands, thisTp int) bool {
 				srclen = tpar.Len
 			}
 			tpar.Str.FillCopy(startMark.Line.Str, startMark.Col, srclen, 1, tpar.Len, ' ')
-		} else if !CmdAttrib[cmd].TparInfo[thisTp].MlAllowed {
+		} else if !CmdTable.Attributes[cmd].TparInfo[thisTp].MlAllowed {
 			Screen.Message(MsgSpanMustBeOneLine)
 			return false
 		} else {
@@ -422,7 +422,7 @@ func TparAnalyse(frame *FrameObject, cmd Commands, tran *TParObject, depth int, 
 					if cmd == CmdVerify {
 						var verifyReply VerifyResponse
 						if tran.Len == 0 {
-							prompt := DfltPrompts[CmdAttrib[cmd].TparInfo[thisTp].PromptName]
+							prompt := CmdTable.Prompts[CmdTable.Attributes[cmd].TparInfo[thisTp].PromptName]
 							verifyReply = Screen.Verify(frame, prompt)
 						} else {
 							prompt := tran.Str.Slice(1, tran.Len)
@@ -440,15 +440,15 @@ func TparAnalyse(frame *FrameObject, cmd Commands, tran *TParObject, depth int, 
 						}
 						tran.Len = 1
 					} else if tran.Len == 0 {
-						prompt := DfltPrompts[CmdAttrib[cmd].TparInfo[thisTp].PromptName]
-						tran.Str, tran.Len = Screen.GetLineP(frame, prompt, CmdAttrib[cmd].TpCount, thisTp)
+						prompt := CmdTable.Prompts[CmdTable.Attributes[cmd].TparInfo[thisTp].PromptName]
+						tran.Str, tran.Len = Screen.GetLineP(frame, prompt, CmdTable.Attributes[cmd].TpCount, thisTp)
 					} else {
 						if tran.Con != nil {
 							Screen.Message(MsgPromptsAreOneLine)
 							return false
 						} else {
 							prompt := tran.Str.Slice(1, tran.Len)
-							tran.Str, tran.Len = Screen.GetLineP(frame, prompt, CmdAttrib[cmd].TpCount, thisTp)
+							tran.Str, tran.Len = Screen.GetLineP(frame, prompt, CmdTable.Attributes[cmd].TpCount, thisTp)
 						}
 					}
 					tran.Dlm = '\x00'
@@ -496,7 +496,7 @@ func TparGet1(frame *FrameObject, tpar *TParObject, cmd Commands, tran *TParObje
 	tparDuplicateCon(tpar, tran)
 
 	if TparAnalyse(frame, cmd, tran, 1, 1) {
-		if CmdAttrib[cmd].TparInfo[1].TrimReply {
+		if CmdTable.Attributes[cmd].TparInfo[1].TrimReply {
 			trim(tran)
 		}
 		return true
@@ -524,10 +524,10 @@ func TparGet2(frame *FrameObject, tpar *TParObject, cmd Commands, trn1 *TParObje
 			return false
 		}
 	}
-	if CmdAttrib[cmd].TparInfo[1].TrimReply {
+	if CmdTable.Attributes[cmd].TparInfo[1].TrimReply {
 		trim(trn1)
 	}
-	if CmdAttrib[cmd].TparInfo[2].TrimReply {
+	if CmdTable.Attributes[cmd].TparInfo[2].TrimReply {
 		trim(trn2)
 	}
 	return true
