@@ -475,10 +475,8 @@ func FrameEdit(returnFrame *FrameObject, frameName string) (*FrameObject, bool) 
 		fname = DefaultFrameName
 	}
 
-	var ptr *SpanObject
-	var oldp *SpanObject
-
-	if SpanFind(fname, &ptr, &oldp) {
+	ptr, oldp, found := spanLocate(fname)
+	if found {
 		if ptr.Frame != nil {
 			if ptr.Frame != returnFrame {
 				ptr.Frame.ReturnFrame = returnFrame
@@ -561,10 +559,8 @@ func FrameEdit(returnFrame *FrameObject, frameName string) (*FrameObject, bool) 
 // FrameKill destroys the specified frame.
 // You can't kill frame C or OOPS or the current frame.
 func FrameKill(frame *FrameObject, frameName string) bool {
-	var oldp *SpanObject
-	var sptr *SpanObject
-
-	if !SpanFind(frameName, &sptr, &oldp) {
+	sptr, found := SpanFind(frameName)
+	if !found {
 		Screen.Message(MsgNoSuchFrame)
 		return false
 	}
@@ -586,7 +582,7 @@ func FrameKill(frame *FrameObject, frameName string) bool {
 
 	// We are now free to destroy this frame
 	// Step 1: remove all ERs back to this frame and all spans into this frame
-	oldp = FirstSpan
+	oldp := FirstSpan
 	for oldp != nil {
 		sptr = oldp.FLink
 		if oldp.Frame != nil {
@@ -594,7 +590,7 @@ func FrameKill(frame *FrameObject, frameName string) bool {
 				oldp.Frame.ReturnFrame = nil
 			}
 		} else if oldp.MarkOne.Line.Group.Frame == thisFrame {
-			if !SpanDestroy(&oldp) {
+			if !SpanDestroy(oldp) {
 				return false
 			}
 		}
@@ -603,8 +599,7 @@ func FrameKill(frame *FrameObject, frameName string) bool {
 
 	// Step 2: Destroy the Span
 	thisFrame.Span.Frame = nil
-	spanPtr := thisFrame.Span
-	if !SpanDestroy(&spanPtr) {
+	if !SpanDestroy(thisFrame.Span) {
 		return false
 	}
 

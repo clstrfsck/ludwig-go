@@ -479,8 +479,7 @@ func Execute(
 		}
 
 		// Recompile and execute frame COMMAND
-		var newSpan, oldSpan *SpanObject
-		if SpanFind(specialFrames.Cmd().Span.Name, &newSpan, &oldSpan) {
+		if _, ok := SpanFind(specialFrames.Cmd().Span.Name); ok {
 			var ok bool
 			currentFrame, ok = CodeCompile(currentFrame, specialFrames.Cmd().Span, true)
 			if !ok {
@@ -521,8 +520,7 @@ func Execute(
 			if FileCommand(currentFrame, CmdFileExecute, LeadParamNone, 0, &newTparam, false) {
 				currentFrame = currentFrame.ReturnFrame
 				// Recompile and execute frame COMMAND
-				var newSpan, oldSpan *SpanObject
-				if SpanFind(specialFrames.Cmd().Span.Name, &newSpan, &oldSpan) {
+				if _, ok := SpanFind(specialFrames.Cmd().Span.Name); ok {
 					var ok bool
 					currentFrame, ok = CodeCompile(currentFrame, specialFrames.Cmd().Span, true)
 					if ok {
@@ -928,9 +926,8 @@ func Execute(
 			switch command {
 			case CmdSpanDefine:
 				if rept == LeadParamMinus {
-					var newSpan, oldSpan *SpanObject
-					if SpanFind(newName, &newSpan, &oldSpan) {
-						cmdSuccess = SpanDestroy(&newSpan)
+					if newSpan, ok := SpanFind(newName); ok {
+						cmdSuccess = SpanDestroy(newSpan)
 					} else {
 						Screen.Message(MsgNoSuchSpan)
 					}
@@ -939,8 +936,7 @@ func Execute(
 				}
 
 			case CmdSpanJump:
-				var newSpan, oldSpan *SpanObject
-				if SpanFind(newName, &newSpan, &oldSpan) {
+				if newSpan, ok := SpanFind(newName); ok {
 					var newCol int
 					var newLine *LineHdrObject
 					if rept == LeadParamMinus {
@@ -971,8 +967,7 @@ func Execute(
 				}
 
 			case CmdSpanCopy, CmdSpanTransfer:
-				var newSpan, oldSpan *SpanObject
-				if SpanFind(newName, &newSpan, &oldSpan) {
+				if newSpan, ok := SpanFind(newName); ok {
 					currentFrame.Marks[MarkEquals], currentFrame.Dot, cmdSuccess = TextMove(
 						command == CmdSpanCopy,
 						count,
@@ -995,8 +990,7 @@ func Execute(
 				}
 
 			case CmdSpanCompile, CmdSpanExecute, CmdSpanExecuteNoRecompile:
-				var newSpan, oldSpan *SpanObject
-				if SpanFind(newName, &newSpan, &oldSpan) {
+				if newSpan, ok := SpanFind(newName); ok {
 					if newSpan.Code == nil || command != CmdSpanExecuteNoRecompile {
 						var ok bool
 						currentFrame, ok = CodeCompile(currentFrame, newSpan, true)
@@ -1034,8 +1028,8 @@ func Execute(
 			return
 		}
 		newName := request.Str.Slice(1, request.Len)
-		var newSpan, oldSpan *SpanObject
-		if SpanFind(newName, &newSpan, &oldSpan) {
+		newSpan, found := SpanFind(newName)
+		if found {
 			// Grunge the old one
 			if newSpan == specialFrames.Oops().Span {
 				if !TextRemove(specialFrames.Oops().Span.MarkOne, specialFrames.Oops().Span.MarkTwo) {
@@ -1063,7 +1057,7 @@ func Execute(
 			if !SpanCreate(newName, specialFrames.Heap().Span.MarkTwo, specialFrames.Heap().Span.MarkTwo) {
 				return
 			}
-			if !SpanFind(newName, &newSpan, &oldSpan) {
+			if newSpan, found = SpanFind(newName); !found {
 				return
 			}
 		}
