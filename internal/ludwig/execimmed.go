@@ -256,9 +256,8 @@ func executeImmedBatchHardcopy(frame *FrameObject, specialFrames *SpecialFrames)
 	}
 
 	// Open standard input as Ludwig command input file.
-	var cmdFile *FileObject
-	var dummyFptr *FileObject
-	if FileCreateOpen(nil, ParseStdin, &cmdFile, &dummyFptr) {
+	cmdFile, _, ok := FileCreateOpen(nil, ParseStdin, nil, nil)
+	if ok {
 		for {
 			// Destroy all of cmd_span's contents.
 			if cmdSpan.MarkOne.Line != nil {

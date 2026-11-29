@@ -14,43 +14,48 @@
 
 package ludwig
 
-// SpanFind finds a span of the specified name.
-// Returns a pointer to the entry in the span table if found.
+// spanLocate searches the (sorted) span list for spanName. It returns the
+// span if found, otherwise the span that would follow it in the list (nil
+// at the end), together with the span before that position (nil at the
+// start), and whether spanName was found. If the span is a frame then the
+// frame's two marks are reset.
+func spanLocate(spanName string) (ptr, oldp *SpanObject, found bool) {
+	ptr = FirstSpan
+	for ptr != nil && ptr.Name < spanName {
+		oldp = ptr
+		ptr = ptr.FLink
+	}
+	if ptr == nil || ptr.Name != spanName {
+		return ptr, oldp, false
+	}
+	if ptr.Frame != nil {
+		ptr.MarkOne = MarkCreate(ptr.Frame.FirstGroup.FirstLine, 1, ptr.MarkOne)
+		ptr.MarkTwo = MarkCreate(ptr.Frame.LastGroup.LastLine, 1, ptr.MarkTwo)
+	}
+	return ptr, oldp, true
+}
+
+// SpanFind finds a span of the specified name, and returns it and true if
+// found, or nil and false if not.
 // If the span is a frame then reset the frame's two marks.
-func SpanFind(spanName string, ptr **SpanObject, oldp **SpanObject) bool {
-	*oldp = nil
-	*ptr = FirstSpan
-	if *ptr == nil {
-		return false
+func SpanFind(spanName string) (*SpanObject, bool) {
+	ptr, _, found := spanLocate(spanName)
+	if !found {
+		return nil, false
 	}
-	for (*ptr).Name < spanName {
-		*oldp = *ptr
-		*ptr = (*ptr).FLink
-		if *ptr == nil {
-			return false
-		}
-	}
-	if (*ptr).Name == spanName {
-		if (*ptr).Frame != nil {
-			(*ptr).MarkOne = MarkCreate((*ptr).Frame.FirstGroup.FirstLine, 1, (*ptr).MarkOne)
-			(*ptr).MarkTwo = MarkCreate((*ptr).Frame.LastGroup.LastLine, 1, (*ptr).MarkTwo)
-		}
-		return true
-	}
-	return false
+	return ptr, true
 }
 
 // SpanCreate creates a span of the specified name over the specified range of lines.
 // Checks first that a span of this name doesn't already exist. If it does, it re-defines it.
 // Fails if span already exists and is a frame.
 func SpanCreate(spanName string, firstMark *MarkObject, lastMark *MarkObject) bool {
-	var p *SpanObject
 	var ptr *SpanObject
-	var oldp *SpanObject
 	var mrk1 *MarkObject
 	var mrk2 *MarkObject
 
-	if SpanFind(spanName, &p, &oldp) {
+	p, oldp, found := spanLocate(spanName)
+	if found {
 		if p.Frame != nil {
 			Screen.Message(MsgFrameOfThatNameExists)
 			return false
@@ -104,25 +109,24 @@ func SpanCreate(spanName string, firstMark *MarkObject, lastMark *MarkObject) bo
 
 // SpanDestroy destroys the specified span.
 // Fails if span is a frame or if span is not destroyed.
-func SpanDestroy(span **SpanObject) bool {
-	if (*span).Frame != nil {
+func SpanDestroy(span *SpanObject) bool {
+	if span.Frame != nil {
 		Screen.Message(MsgCantKillFrame)
 		return false
 	}
-	if (*span).Code != nil {
-		CodeDiscard(&(*span).Code)
+	if span.Code != nil {
+		CodeDiscard(&span.Code)
 	}
-	if (*span).BLink != nil {
-		(*span).BLink.FLink = (*span).FLink
+	if span.BLink != nil {
+		span.BLink.FLink = span.FLink
 	} else {
-		FirstSpan = (*span).FLink
+		FirstSpan = span.FLink
 	}
-	if (*span).FLink != nil {
-		(*span).FLink.BLink = (*span).BLink
+	if span.FLink != nil {
+		span.FLink.BLink = span.BLink
 	}
-	(*span).MarkOne = MarkDestroy((*span).MarkOne)
-	(*span).MarkTwo = MarkDestroy((*span).MarkTwo)
-	*span = nil
+	span.MarkOne = MarkDestroy(span.MarkOne)
+	span.MarkTwo = MarkDestroy(span.MarkTwo)
 	return true
 }
 

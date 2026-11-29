@@ -521,7 +521,8 @@ func startUp(argv []string) (*FrameObject, *SpecialFrames, bool) {
 	}
 
 	// Open the files.
-	if !FileCreateOpen(argv[1:], ParseCommand, &Files[1], &Files[2]) {
+	var ok bool
+	if Files[1], Files[2], ok = FileCreateOpen(argv[1:], ParseCommand, Files[1], Files[2]); !ok {
 		return nil, nil, false
 	}
 	SetRegularTabStops(FileData.TabWidth)
@@ -611,7 +612,7 @@ func startUp(argv []string) (*FrameObject, *SpecialFrames, bool) {
 			VduFlush()
 		}
 	}
-	if !FilePage(currentFrame, &ExitAbort) {
+	if !FilePage(currentFrame) {
 		return nil, nil, false
 	}
 	if LudwigMode != LudwigBatch {

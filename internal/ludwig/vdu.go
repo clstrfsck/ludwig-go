@@ -313,15 +313,11 @@ func VduGetText(strLen int, str *StrObject) int {
 	return result
 }
 
-// VduKeyboardInit initializes keyboard mappings
-func VduKeyboardInit(
-	nrKeyNames *int,
-	keyNameList *[]KeyNameRecord,
-	keyIntroducers map[int]struct{},
-	terminalInfo *TerminalInfoType,
-) {
-	*nrKeyNames = NumControlChars + NumNcursesKeys
-	kl := make([]KeyNameRecord, *nrKeyNames+1)
+// VduKeyboardInit initializes keyboard mappings, clears keyIntroducers, and
+// returns the key name list.
+func VduKeyboardInit(keyIntroducers map[int]struct{}) []KeyNameRecord {
+	nrKeyNames := NumControlChars + NumNcursesKeys
+	kl := make([]KeyNameRecord, nrKeyNames+1)
 
 	// Initialize control character names
 	for i := 1; i < NumControlChars; i++ {
@@ -390,8 +386,7 @@ func VduKeyboardInit(
 		delete(keyIntroducers, k)
 	}
 
-	*keyNameList = make([]KeyNameRecord, *nrKeyNames)
-	copy(*keyNameList, kl)
+	return kl[:nrKeyNames:nrKeyNames]
 }
 
 // VduInit initializes the VDU system

@@ -248,54 +248,54 @@ func FilesysClose(fyle *FileObject, action int, msgs bool) bool {
 	}
 }
 
-// FilesysRead reads a line from a file
-// Attempts to read MAX_STRLEN characters into buffer
-// Number of characters read is returned in outlen
-func FilesysRead(fyle *FileObject, outputBuffer *StrObject, outlen *int) bool {
+// FilesysRead reads a line from a file.
+// Attempts to read MAX_STRLEN characters into buffer.
+// It returns the number of characters read and whether a line was read.
+func FilesysRead(fyle *FileObject, outputBuffer *StrObject) (int, bool) {
 	tabWidth := min(8, max(2, FileData.TabWidth))
 
-	*outlen = 0
+	outlen := 0
 	for {
 		r, _, err := fyle.Reader.ReadRune()
 		if err != nil {
 			fyle.Eof = true
-			if *outlen > 0 {
+			if outlen > 0 {
 				break
 			}
-			return false
+			return outlen, false
 		}
 		if r == '\n' || r == '\r' || r == '\v' || r == '\f' {
 			break
 		}
 		if r == '\t' {
-			exp := tabWidth - (*outlen % tabWidth)
-			if *outlen+exp > MaxStrLen {
-				exp = MaxStrLen - *outlen
+			exp := tabWidth - (outlen % tabWidth)
+			if outlen+exp > MaxStrLen {
+				exp = MaxStrLen - outlen
 			}
 			for ; exp > 0; exp-- {
-				(*outlen)++
-				outputBuffer.Set(*outlen, ' ')
+				outlen++
+				outputBuffer.Set(outlen, ' ')
 			}
 		} else if unicode.IsPrint(r) {
 			runeBytes := []byte(string(r)) // encodes r back to UTF-8
 			runeLen := len(runeBytes)
-			if *outlen+runeLen > MaxStrLen {
+			if outlen+runeLen > MaxStrLen {
 				// Rune does not fit: unread so it can be processed on the next call.
 				_ = fyle.Reader.UnreadRune()
 				break
 			}
 			for _, b := range runeBytes {
-				(*outlen)++
-				outputBuffer.Set(*outlen, b)
+				outlen++
+				outputBuffer.Set(outlen, b)
 			}
 		}
 		// other control characters are ignored
-		if *outlen >= MaxStrLen {
+		if outlen >= MaxStrLen {
 			break
 		}
 	}
 	fyle.LCounter++
-	return true
+	return outlen, true
 }
 
 // FilesysRewind rewinds file described by the fyle pointer
@@ -370,7 +370,8 @@ func FilesysSave(iFyle *FileObject, oFyle *FileObject, copyLines int) bool {
 
 		// copy unread portion of input file to output file
 		for {
-			if !FilesysRead(iFyle, line, &lineLen) {
+			var ok bool
+			if lineLen, ok = FilesysRead(iFyle, line); !ok {
 				break
 			}
 			FilesysWrite(oFyle, line, lineLen)
@@ -409,7 +410,8 @@ func FilesysSave(iFyle *FileObject, oFyle *FileObject, copyLines int) bool {
 
 	// copy lines from the input file to the output file
 	for range copyLines {
-		if !FilesysRead(iFyle, line, &lineLen) {
+		var ok bool
+		if lineLen, ok = FilesysRead(iFyle, line); !ok {
 			return false
 		}
 		if !FilesysWrite(oFyle, line, lineLen) {

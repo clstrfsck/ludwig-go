@@ -42,7 +42,7 @@ func UserKeyNameToCode(keyName string) (int, bool) {
 
 // UserKeyInitialize initializes terminal-defined key map table
 func UserKeyInitialize() {
-	VduKeyboardInit(&NrKeyNames, &KeyNameList, KeyIntroducers, &TerminalInfo)
+	KeyNameList = VduKeyboardInit(KeyIntroducers)
 
 	if keyCode, found := UserKeyNameToCode("UP-ARROW"); found {
 		Lookup[keyCode].Command = CmdUp
@@ -161,9 +161,7 @@ func UserKey(frame *FrameObject, frameHeap *FrameObject, key *TParObject, strng 
 		return frame, false
 	}
 
-	var keySpan *SpanObject
-	var oldSpan *SpanObject
-	if SpanFind(BlankFrameName, &keySpan, &oldSpan) {
+	if keySpan, found := SpanFind(BlankFrameName); found {
 		success := false
 		var keyMarkOne *MarkObject = keySpan.MarkOne
 		var ok bool
@@ -191,7 +189,7 @@ func UserKey(frame *FrameObject, frameHeap *FrameObject, key *TParObject, strng 
 				success = true
 			}
 		}
-		SpanDestroy(&keySpan)
+		SpanDestroy(keySpan)
 		result = success
 	}
 	return frame, result

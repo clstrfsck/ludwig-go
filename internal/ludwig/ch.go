@@ -19,9 +19,9 @@ import (
 	"unicode"
 )
 
-// ChCompareStr compares two string regions and returns their ordering.
-// Returns -1 if target < text, 0 if equal, 1 if target > text.
-// The nchIdent output parameter receives the number of identical characters.
+// ChCompareStr compares two string regions and returns their ordering:
+// -1 if target < text, 0 if equal, 1 if target > text. It also returns the
+// number of identical leading characters.
 // If exactcase is true, the comparison is case-sensitive.
 func ChCompareStr(
 	target *StrObject,
@@ -31,8 +31,7 @@ func ChCompareStr(
 	st2 int,
 	len2 int,
 	exactcase bool,
-	nchIdent *int,
-) int {
+) (diff int, nchIdent int) {
 	i := 0
 	if exactcase {
 		// Exact case comparison
@@ -53,9 +52,6 @@ func ChCompareStr(
 			i++
 		}
 	}
-	*nchIdent = i
-
-	var diff int
 	if i < len1 && i < len2 {
 		ch1 := target.Get(st1 + i)
 		ch2 := text.Get(st2 + i)
@@ -66,7 +62,7 @@ func ChCompareStr(
 	} else {
 		diff = cmp.Compare(len1, len2)
 	}
-	return diff
+	return diff, i
 }
 
 // ChReverseStr reverses len bytes from src and stores them in dst.
@@ -161,7 +157,8 @@ func ChToLower(ch byte) byte {
 }
 
 // ChSearchStr searches for a target string within a text string.
-// Returns true if found, with foundLoc set to the location.
+// It returns the location found (a 0-based offset into the text) and
+// whether the target was found.
 // If backwards is true, searches from the end of the text.
 // If exactcase is true, the search is case-sensitive.
 func ChSearchStr(
@@ -173,17 +170,14 @@ func ChSearchStr(
 	len2 int,
 	exactcase bool,
 	backwards bool,
-	foundLoc *int,
-) bool {
+) (foundLoc int, found bool) {
 	// Create a copy of the text segment to search
 	s := NewStrObjectCopy(text, st2, len2, len2)
 
 	// Reverse if searching backwards
 	if backwards {
 		ChReverseStr(s, s, len2)
-		*foundLoc = len2
-	} else {
-		*foundLoc = 0
+		foundLoc = len2
 	}
 
 	// Convert to uppercase if case-insensitive search
@@ -195,12 +189,10 @@ func ChSearchStr(
 	for i := 1; i <= len2-len1+1; i++ {
 		if s.EqualAt(target, len1, i, st1) {
 			if backwards {
-				*foundLoc = len2 - (i + len1) + 1
-			} else {
-				*foundLoc = i - 1
+				return len2 - (i + len1) + 1, true
 			}
-			return true
+			return i - 1, true
 		}
 	}
-	return false
+	return foundLoc, false
 }
