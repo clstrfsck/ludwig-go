@@ -15,6 +15,7 @@
 package ludwig
 
 type parseState struct {
+	compiler     *Compiler
 	status       string
 	key          int
 	eoln         bool
@@ -42,42 +43,6 @@ func isInterpCmd(cmd Commands) bool {
 		return true
 	}
 	return false
-}
-
-// CodeDiscard releases the specified code and compacts the code array
-func CodeDiscard(codeHead **CodeHeader) {
-	if *codeHead == nil {
-		return
-	}
-
-	(*codeHead).Ref--
-	if (*codeHead).Ref == 0 {
-		start := (*codeHead).Code
-		size := (*codeHead).Len
-
-		for source := start; source < start+size; source++ {
-			if CompilerCode[source].Code != nil {
-				CodeDiscard(&CompilerCode[source].Code)
-			}
-			CompilerCode[source].Tpar = nil
-		}
-
-		for source := start + size; source <= CodeTop; source++ {
-			CompilerCode[source-size] = CompilerCode[source]
-		}
-		CodeTop -= size
-
-		link := (*codeHead).BLink
-		for link != CodeList {
-			link.Code -= size
-			link = link.BLink
-		}
-
-		(*codeHead).FLink.BLink = (*codeHead).BLink
-		(*codeHead).BLink.FLink = (*codeHead).FLink
-
-		*codeHead = nil
-	}
 }
 
 func errorMsg(frame *FrameObject, ps *parseState, errText string) *FrameObject {
@@ -207,7 +172,7 @@ func generate(
 		ps.status = MsgCompilerCodeOverflow
 		return false
 	}
-	cc := &CompilerCode[ps.codeBase+ps.pc]
+	cc := ps.compiler.At(ps.codeBase + ps.pc)
 	cc.Rep = irep
 	cc.Cnt = icnt
 	cc.Op = iop
@@ -217,8 +182,8 @@ func generate(
 	return true
 }
 
-func poke(codeBase, location, newLabel int) {
-	CompilerCode[codeBase+location].Lbl = newLabel
+func poke(c *Compiler, codeBase, location, newLabel int) {
+	c.At(codeBase + location).Lbl = newLabel
 }
 
 func getCount(frame *FrameObject, ps *parseState, repCount *int) (*FrameObject, bool) {
@@ -483,7 +448,7 @@ func scanExitHandler(frame *FrameObject, ps *parseState, pc1 int, pc4 *int, full
 				return frame, false
 			}
 			*pc4 = ps.pc
-			poke(ps.codeBase, pc1, ps.pc+1) // Set fail label for command
+			poke(ps.compiler, ps.codeBase, pc1, ps.pc+1) // Set fail label for command
 			if !nextNonBl(ps) {
 				return frame, false
 			}
@@ -494,9 +459,9 @@ func scanExitHandler(frame *FrameObject, ps *parseState, pc1 int, pc4 *int, full
 					return frame, false
 				}
 			}
-			poke(ps.codeBase, *pc4, ps.pc+1) // End of fail handler
+			poke(ps.compiler, ps.codeBase, *pc4, ps.pc+1) // End of fail handler
 		} else {
-			poke(ps.codeBase, pc1, ps.pc+1) // Set fail label
+			poke(ps.compiler, ps.codeBase, pc1, ps.pc+1) // Set fail label
 		}
 		if !nextNonBl(ps) {
 			return frame, false
@@ -537,7 +502,7 @@ func scanCompoundCommand(frame *FrameObject, ps *parseState, repSym LeadParam, r
 	if !generate(ps, LeadParamNone, 0, CmdPcJump, nil, *pc3, nil) {
 		return frame, false
 	}
-	poke(ps.codeBase, *pc2, ps.pc+1) // Fill in exit label
+	poke(ps.compiler, ps.codeBase, *pc2, ps.pc+1) // Fill in exit label
 	return frame, true
 }
 
@@ -611,8 +576,9 @@ func scanSimpleCommand(
 }
 
 // CodeCompile compiles a span into executable code
-func CodeCompile(frame *FrameObject, span *SpanObject, fromSpan bool) (*FrameObject, bool) {
+func CodeCompile(frame *FrameObject, c *Compiler, span *SpanObject, fromSpan bool) (*FrameObject, bool) {
 	var ps parseState
+	ps.compiler = c
 	ps.status = ""
 	ps.eoln = false
 	ps.fromSpan = fromSpan
@@ -630,11 +596,9 @@ func CodeCompile(frame *FrameObject, span *SpanObject, fromSpan bool) (*FrameObj
 		ps.currentPoint = ps.startPoint
 	}
 
-	if span.Code != nil {
-		CodeDiscard(&span.Code)
-	}
+	span.Code = c.Discard(span.Code)
 
-	ps.codeBase = CodeTop
+	ps.codeBase = c.top
 	ps.pc = 0
 	ps.verifyCount = 0
 
@@ -670,12 +634,12 @@ func CodeCompile(frame *FrameObject, span *SpanObject, fromSpan bool) (*FrameObj
 		Ref:   1,
 		Code:  ps.codeBase + 1,
 		Len:   ps.pc,
-		FLink: CodeList.FLink,
-		BLink: CodeList,
+		FLink: c.list.FLink,
+		BLink: c.list,
 	}
-	CodeList.FLink.BLink = span.Code
-	CodeList.FLink = span.Code
-	CodeTop = ps.codeBase + ps.pc
+	c.list.FLink.BLink = span.Code
+	c.list.FLink = span.Code
+	c.top = ps.codeBase + ps.pc
 	return frame, true
 }
 
@@ -703,7 +667,7 @@ func CodeInterpret(
 	}
 
 	codeHead.Ref++
-	defer CodeDiscard(&codeHead)
+	defer func() { codeHead = ed.Compiler().Discard(codeHead) }()
 
 	if rept == LeadParamPIndef {
 		count = -1
@@ -732,7 +696,7 @@ func CodeInterpret(
 			}
 
 			interpStatus = success
-			cc := &CompilerCode[codeHead.Code-1+pc]
+			cc := ed.Compiler().At(codeHead.Code - 1 + pc)
 			currLbl := cc.Lbl
 			currOp := cc.Op
 			currRep := cc.Rep

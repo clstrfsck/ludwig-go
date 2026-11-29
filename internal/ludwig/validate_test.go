@@ -38,7 +38,8 @@ func editorStructure(t *testing.T) (*FrameObject, *Editor, *fakeTerminal) {
 	for _, name := range []string{"OOPS", "COMMAND", "HEAP"} {
 		frames[name].Options.Set(OptSpecialFrame)
 	}
-	ed := NewEditor(frames["COMMAND"], frames["HEAP"], frames["OOPS"])
+	ed := NewEditor()
+	ed.SetFrames(frames["COMMAND"], frames["HEAP"], frames["OOPS"])
 	return frames[DefaultFrameName], ed, ft
 }
 
@@ -54,7 +55,7 @@ func TestValidateCommand(t *testing.T) {
 
 	t.Run("ValidAfterDefiningSpan", func(t *testing.T) {
 		frame, ed, _ := editorStructure(t)
-		require.True(t, SpanCreate("S", frame.Dot, frame.Dot))
+		require.True(t, SpanCreate(ed.Compiler(), "S", frame.Dot, frame.Dot))
 
 		assert.True(t, ValidateCommand(frame, ed))
 	})

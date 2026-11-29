@@ -184,7 +184,7 @@ outerLoop:
 		if !skipExec {
 			if key == CommandIntroducer {
 				var ok bool
-				frame, ok = CodeCompile(frame, &cmdSpan, false)
+				frame, ok = CodeCompile(frame, ed.Compiler(), &cmdSpan, false)
 				if ok {
 					frame, cmdSuccess = CodeInterpret(
 						frame,
@@ -280,7 +280,7 @@ func executeImmedBatchHardcopy(frame *FrameObject, ed *Editor) {
 			); ok {
 				if cmdSpan.MarkOne.Line != nil {
 					cmdSpan.MarkTwo.Col = cmdSpan.MarkTwo.Line.Used + 1
-					frame, ok = CodeCompile(frame, &cmdSpan, true)
+					frame, ok = CodeCompile(frame, ed.Compiler(), &cmdSpan, true)
 					if ok {
 						frame, ok = CodeInterpret(frame, ed, LeadParamNone, 1, cmdSpan.Code, true)
 						if !ok {

@@ -73,11 +73,6 @@ var PromptRegion [MaxTpCount + 1]PromptRegionAttrib
 
 var Screen ScreenState
 
-// Compiler variables
-var CompilerCode [MaxCode + 1]CodeObject
-var CodeList *CodeHeader
-var CodeTop int
-
 // Variables used in interpreting a command
 var Prefixes big.Int
 var Lookup [OrdMaxChar + MaxSpecialKeys + 1]CommandObject

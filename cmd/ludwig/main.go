@@ -40,17 +40,6 @@ func progWindup(setHangup bool) {
 	QuitCloseFiles()
 }
 
-func initialize() {
-	// Now create the Code Header for the compiler to use
-	CodeTop = 0
-	CodeList = &CodeHeader{}
-	CodeList.FLink = CodeList
-	CodeList.BLink = CodeList
-	CodeList.Ref = 1
-	CodeList.Code = 1
-	CodeList.Len = 0
-}
-
 func addLookupExp(index int, ch byte, cmd Commands) {
 	LookupExp[index].Extn = ch
 	LookupExp[index].Command = cmd
@@ -513,6 +502,8 @@ func startUp(argv []string) (*FrameObject, *Editor, bool) {
 	const frameNameHeap = "HEAP"
 	const frameNameOops = "OOPS"
 
+	ed := NewEditor()
+
 	for _, arg := range argv {
 		if len(arg) > FileNameLen {
 			Screen.Message(MsgParameterTooLong)
@@ -623,7 +614,7 @@ func startUp(argv []string) (*FrameObject, *Editor, bool) {
 	}
 
 	// Execute the user's initialization string.
-	ed := NewEditor(cmdFrame, heapFrame, oopsFrame)
+	ed.SetFrames(cmdFrame, heapFrame, oopsFrame)
 	if FileData.Initial != "" {
 		if LudwigMode == LudwigScreen {
 			VduFlush()
@@ -668,8 +659,6 @@ func main() {
 	}()
 	SysInitSig()
 	ValueInitializations()
-	// Stuff VALUE can't do, like creating frames etc.
-	initialize()
 	// Parse command line, get files attached, etc.
 	if currentFrame, ed, ok := startUp(os.Args); ok {
 		ExecuteImmed(currentFrame, ed)

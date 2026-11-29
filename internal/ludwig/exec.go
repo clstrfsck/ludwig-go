@@ -480,7 +480,7 @@ func Execute(
 		// Recompile and execute frame COMMAND
 		if _, ok := SpanFind(ed.Cmd().Span.Name); ok {
 			var ok bool
-			currentFrame, ok = CodeCompile(currentFrame, ed.Cmd().Span, true)
+			currentFrame, ok = CodeCompile(currentFrame, ed.Compiler(), ed.Cmd().Span, true)
 			if !ok {
 				return
 			}
@@ -521,7 +521,7 @@ func Execute(
 				// Recompile and execute frame COMMAND
 				if _, ok := SpanFind(ed.Cmd().Span.Name); ok {
 					var ok bool
-					currentFrame, ok = CodeCompile(currentFrame, ed.Cmd().Span, true)
+					currentFrame, ok = CodeCompile(currentFrame, ed.Compiler(), ed.Cmd().Span, true)
 					if ok {
 						currentFrame, cmdSuccess = CodeInterpret(
 							currentFrame,
@@ -558,7 +558,7 @@ func Execute(
 		var request TParObject
 		if TparGet1(currentFrame, tparam, command, &request) {
 			newName := request.Str.Slice(1, request.Len)
-			cmdSuccess = FrameKill(currentFrame, newName)
+			cmdSuccess = FrameKill(currentFrame, ed.Compiler(), newName)
 		}
 
 	case CmdFrameParameters:
@@ -926,12 +926,12 @@ func Execute(
 			case CmdSpanDefine:
 				if rept == LeadParamMinus {
 					if newSpan, ok := SpanFind(newName); ok {
-						cmdSuccess = SpanDestroy(newSpan)
+						cmdSuccess = SpanDestroy(ed.Compiler(), newSpan)
 					} else {
 						Screen.Message(MsgNoSuchSpan)
 					}
 				} else {
-					cmdSuccess = SpanCreate(newName, theMark, currentFrame.Dot)
+					cmdSuccess = SpanCreate(ed.Compiler(), newName, theMark, currentFrame.Dot)
 				}
 
 			case CmdSpanJump:
@@ -992,7 +992,7 @@ func Execute(
 				if newSpan, ok := SpanFind(newName); ok {
 					if newSpan.Code == nil || command != CmdSpanExecuteNoRecompile {
 						var ok bool
-						currentFrame, ok = CodeCompile(currentFrame, newSpan, true)
+						currentFrame, ok = CodeCompile(currentFrame, ed.Compiler(), newSpan, true)
 						if !ok {
 							return
 						}
@@ -1053,7 +1053,7 @@ func Execute(
 		} else {
 			// Create a span in frame "HEAP"
 			ed.Heap().Span.MarkTwo = MarkCreate(ed.Heap().LastGroup.LastLine, 1, ed.Heap().Span.MarkTwo)
-			if !SpanCreate(newName, ed.Heap().Span.MarkTwo, ed.Heap().Span.MarkTwo) {
+			if !SpanCreate(ed.Compiler(), newName, ed.Heap().Span.MarkTwo, ed.Heap().Span.MarkTwo) {
 				return
 			}
 			if newSpan, found = SpanFind(newName); !found {
@@ -1096,7 +1096,7 @@ func Execute(
 			if request.Len == 0 {
 				cmdSuccess = false
 			} else {
-				currentFrame, cmdSuccess = UserKey(currentFrame, ed.Heap(), &request, &request2)
+				currentFrame, cmdSuccess = UserKey(currentFrame, ed.Compiler(), ed.Heap(), &request, &request2)
 			}
 		}
 

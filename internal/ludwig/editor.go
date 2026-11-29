@@ -19,18 +19,28 @@ package ludwig
 
 // Editor holds the state of an editing session.
 type Editor struct {
-	cmd  *FrameObject
-	heap *FrameObject
-	oops *FrameObject
+	cmd      *FrameObject
+	heap     *FrameObject
+	oops     *FrameObject
+	compiler *Compiler
 }
 
-// NewEditor creates an editor using the given automatically defined frames.
-func NewEditor(cmdFrame *FrameObject, heapFrame *FrameObject, oopsFrame *FrameObject) *Editor {
-	return &Editor{
-		cmd:  cmdFrame,
-		heap: heapFrame,
-		oops: oopsFrame,
-	}
+// NewEditor creates an editor. The automatically defined frames are set
+// later, with SetFrames, because creating them needs the editor's compiler.
+func NewEditor() *Editor {
+	return &Editor{compiler: NewCompiler()}
+}
+
+// SetFrames records the automatically defined frames.
+func (ed *Editor) SetFrames(cmdFrame *FrameObject, heapFrame *FrameObject, oopsFrame *FrameObject) {
+	ed.cmd = cmdFrame
+	ed.heap = heapFrame
+	ed.oops = oopsFrame
+}
+
+// Compiler returns the compiled code for this session.
+func (ed *Editor) Compiler() *Compiler {
+	return ed.compiler
 }
 
 // Cmd returns the COMMAND frame.

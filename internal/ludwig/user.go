@@ -140,7 +140,7 @@ func UserCommandIntroducer(frame *FrameObject) bool {
 
 // UserKey assigns a key to a command string.
 // Note that frameHeap must not be nil.
-func UserKey(frame *FrameObject, frameHeap *FrameObject, key *TParObject, strng *TParObject) (*FrameObject, bool) {
+func UserKey(frame *FrameObject, c *Compiler, frameHeap *FrameObject, key *TParObject, strng *TParObject) (*FrameObject, bool) {
 	result := false
 	var keyCode int
 
@@ -157,7 +157,7 @@ func UserKey(frame *FrameObject, frameHeap *FrameObject, key *TParObject, strng 
 
 	// Create a span in frame "HEAP"
 	frameHeap.Span.MarkTwo = MarkCreate(frameHeap.LastGroup.LastLine, 1, frameHeap.Span.MarkTwo)
-	if !SpanCreate(BlankFrameName, frameHeap.Span.MarkTwo, frameHeap.Span.MarkTwo) {
+	if !SpanCreate(c, BlankFrameName, frameHeap.Span.MarkTwo, frameHeap.Span.MarkTwo) {
 		return frame, false
 	}
 
@@ -165,21 +165,19 @@ func UserKey(frame *FrameObject, frameHeap *FrameObject, key *TParObject, strng 
 		success := false
 		var ok bool
 		if keySpan.MarkOne, ok = TextInsertTpar(strng, keySpan.MarkTwo, keySpan.MarkOne); ok {
-			frame, ok = CodeCompile(frame, keySpan, true)
+			frame, ok = CodeCompile(frame, c, keySpan, true)
 			if ok {
 				// discard code_ptr, if it exists, NOW!
-				if Lookup[keyCode].Code != nil {
-					CodeDiscard(&Lookup[keyCode].Code)
-				}
+				Lookup[keyCode].Code = c.Discard(Lookup[keyCode].Code)
 				Lookup[keyCode].Tpar = nil
 
 				code := keySpan.Code
-				if (code.Len == 2) && (CompilerCode[code.Code].Rep == LeadParamNone) &&
-					!specialCommand(CompilerCode[code.Code].Op) {
+				if (code.Len == 2) && (c.At(code.Code).Rep == LeadParamNone) &&
+					!specialCommand(c.At(code.Code).Op) {
 					// simple command, put directly into lookup table
-					Lookup[keyCode].Command = CompilerCode[code.Code].Op
-					Lookup[keyCode].Tpar = CompilerCode[code.Code].Tpar
-					CompilerCode[code.Code].Tpar = nil
+					Lookup[keyCode].Command = c.At(code.Code).Op
+					Lookup[keyCode].Tpar = c.At(code.Code).Tpar
+					c.At(code.Code).Tpar = nil
 				} else {
 					Lookup[keyCode].Command = CmdExtended
 					Lookup[keyCode].Code = code
@@ -188,7 +186,7 @@ func UserKey(frame *FrameObject, frameHeap *FrameObject, key *TParObject, strng 
 				success = true
 			}
 		}
-		SpanDestroy(keySpan)
+		SpanDestroy(c, keySpan)
 		result = success
 	}
 	return frame, result
