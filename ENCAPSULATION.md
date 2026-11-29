@@ -1,0 +1,117 @@
+# Encapsulation Improvement Plan for ludwig-go
+
+## Background
+
+Phases 1–6 of the previous encapsulation work have been completed:
+
+- **Phase 1** — All command handlers take explicit `frame *FrameObject`
+- **Phase 2** — `Execute()` takes `frame *FrameObject`
+- **Phase 3** — Main input loop uses a local `frame` variable
+- **Phase 4** — `CurrentFrame` global removed
+- **Phase 5** — Screen state encapsulated in `ScreenState` (`var Screen ScreenState`), with receiver methods
+- **Phase 6** — `FrameOops`/`FrameCmd`/`FrameHeap` encapsulated in `SpecialFrames` (since renamed `Editor`), passed as a parameter
+
+Phases A–D below have also been done. Each section now records what was
+built, and where it differs from the original proposal.
+
+---
+
+## Globals that should remain global
+
+Some globals are appropriate as globals and should not be refactored:
+
+- **Signal/interrupt flags** (`TtControlC`, `TtWinChanged`) — set by OS signal handlers; cannot be threaded as parameters
+- **Session lifecycle flags** (`LudwigAborted`, `ExitAbort`, `Hangup`, `VduFreeFlag`) — cross-cutting abort conditions; threading them everywhere would add noise for little gain
+- **`Screen`** — already well-encapsulated with receiver methods; threading `*ScreenState` as a parameter to every function that calls `Screen.Message(...)` would be extremely invasive for minimal benefit. Phase C changed the calculation: `Screen` now also holds the frame defaults. See "What remains".
+- **`TerminalInfo`, `FileData`, `LudwigMode`** — set once during startup, read widely as configuration; fine as globals
+- **`BlankString`** — immutable shared value
+
+---
+
+## Phase A — Compiler state — **done**
+
+**Variables:** `CodeList`, `CodeTop`, `CompilerCode`
+
+As proposed, these became a `Compiler` (code array, free pointer, header
+list), now with unexported fields. `CodeDiscard` became `Compiler.Discard`,
+which returns the pointer to assign back rather than taking `**CodeHeader`.
+
+The `Compiler` is owned by `Editor` (`ed.Compiler()`), which is what
+`SpecialFrames` was renamed to, since it was already passed down
+`ExecuteImmed` → `Execute` → `CodeCompile`/`CodeInterpret`. Inside `code.go`
+the compiler travels on `parseState`.
+
+More functions needed it than expected: `CodeDiscard` is reached from
+`SpanCreate`, `SpanDestroy`, `FrameKill` and `UserKey`, which now take a
+`*Compiler`. Creating the automatically defined frames needs the compiler,
+so `NewEditor` creates it first and the frames are recorded afterwards with
+`SetFrames`.
+
+---
+
+## Phase B — Command and key dispatch tables — **done, grouped only**
+
+**Variables:** `Lookup`, `LookupExp`, `LookupExpPtr`, `CmdAttrib`, `DfltPrompts`
+
+These became the fields of a `CommandTable` (`Keys`, `Expansions`,
+`ExpansionStart`, `Attributes`, `Prompts`) in a package-level `CmdTable`.
+
+They were not threaded as a parameter. The estimate of 5 files was low: they
+are read from 18 functions in 13 files, most of them command handlers with
+no `Editor`.
+
+`loadCommandTable` moved from `cmd/ludwig` into the package as
+`CommandTable.LoadKeysAndNames`. The two-character command names are now
+declared as entries grouped by prefix, with `ExpansionStart` computed
+instead of hardcoded.
+
+---
+
+## Phase C — Frame defaults — **done, grouped only**
+
+**Variables:** the `Initial*` globals and `DefaultTabStops`
+
+These became `FrameDefaults`, held as `Screen.Defaults`.
+`DefaultTabStops` was renamed `RegularTabStops`, since it holds the evenly
+spaced stops that `EP T=D` restores. `InitialVerify` was removed: it was
+never written, so it was always zero.
+
+It lives on `ScreenState` rather than being passed to `FrameEdit`, because
+`Screen.Resize` updates the defaults, and `Resize` is reached through
+`Screen.Fixup` from command handlers that have no `Editor`.
+
+---
+
+## Phase D — File and span state — **done, grouped only**
+
+**Variables:** `Files`, `FilesFrames`, `FgiFile`, `FgoFile`, `FirstSpan`
+
+The four file variables became `FileState` (`Files`, `Frames`,
+`GlobalInput`, `GlobalOutput`) in a package-level `FileSlots`.
+
+`FirstSpan` was not put in `FileState`. It heads the list of every span and
+every frame, which has nothing to do with open files. It became `SpanList`
+(package-level `Spans`), with `Insert` and `Remove` replacing hand-written
+linking in `SpanCreate`, `FrameEdit` and `SpanDestroy`, and iterators `All`
+and `Frames` replacing five hand-written list walks.
+
+---
+
+## What remains
+
+Only A moved state off package scope. B, C and D are grouped but still
+package-level, because their readers are spread across command handlers
+with no `Editor`.
+
+The next step is to pass `*Editor` into those handlers (`ArrowCommand`,
+`CharcmdInsert`, `CharcmdDelete`, `CharcmdRubout`, `CaseDittoCommand`,
+`WindowCommand`, `FileCommand`, `QuitCommand`, and `Screen.Fixup`/`Verify`),
+then move `CmdTable`, `FileSlots` and `Spans` onto `Editor`. That is about
+12 functions and 90 test call sites, and it finishes those three groups.
+
+Whether `Screen` should follow is an open question. The reason for keeping it
+global still holds: about 200 `Screen.Message` calls would need an `Editor`.
+MIGRATION.md Phase 3 removes most of them, by returning errors and showing
+them once at the command boundary. After that, moving `Screen` is a much
+smaller change, so it is best decided then. The frame defaults could also
+move to `Editor` on their own at that point, if `Resize` is given them.
