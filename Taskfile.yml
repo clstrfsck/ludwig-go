@@ -75,7 +75,7 @@ tasks:
     desc: Run tests
     deps: [build-help]
     cmds:
-      - go test ./internal/ludwig
+      - go test -shuffle=on ./internal/...
 
   coverage:
     desc: Run unit tests with coverage
@@ -90,8 +90,9 @@ tasks:
       - ./scripts/coverage-all.sh {{.CLI_ARGS}}
 
   lint:
-    desc: Run go vet and staticcheck
+    desc: Check formatting, and run go vet and staticcheck
     cmds:
+      - test -z "$(gofmt -l cmd internal)" || (echo "Files need gofmt:"; gofmt -l cmd internal; exit 1)
       - go vet ./...
       - go tool -modfile=tools/go.mod staticcheck ./...
 

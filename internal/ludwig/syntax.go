@@ -18,7 +18,6 @@ import (
 	"strings"
 
 	"ludwig-go/internal/highlight"
-	nc "ludwig-go/internal/ncurses"
 )
 
 // syntaxColorTable maps highlight Group IDs to ncurses color pair numbers
@@ -362,11 +361,11 @@ func syntaxDrawLine(line *LineHdrObject, offset, strlen int) {
 
 	currentPair := defaultPair
 	if currentPair != 0 {
-		nc.ColorOn(currentPair)
+		VduColorOn(currentPair)
 	}
 	defer func() {
 		if currentPair != 0 {
-			nc.ColorOff(currentPair)
+			VduColorOff(currentPair)
 		}
 	}()
 	if len(match) == 0 {
@@ -400,11 +399,11 @@ func syntaxDrawLine(line *LineHdrObject, offset, strlen int) {
 		// Switch color
 		if currentPair != newPair {
 			if currentPair != 0 {
-				nc.ColorOff(currentPair)
+				VduColorOff(currentPair)
 			}
 			currentPair = newPair
 			if currentPair != 0 {
-				nc.ColorOn(currentPair)
+				VduColorOn(currentPair)
 			}
 		}
 	}

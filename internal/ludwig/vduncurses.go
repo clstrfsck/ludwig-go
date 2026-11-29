@@ -1,0 +1,309 @@
+/**********************************************************************}
+{                                                                      }
+{            L      U   U   DDDD   W      W  IIIII   GGGG              }
+{            L      U   U   D   D   W    W     I    G                  }
+{            L      U   U   D   D   W ww W     I    G   GG             }
+{            L      U   U   D   D    W  W      I    G    G             }
+{            LLLLL   UUU    DDDD     W  W    IIIII   GGGG              }
+{                                                                      }
+{**********************************************************************/
+
+// Name:         VDU (ncurses)
+//
+// Description:  The ncurses implementation of the Terminal interface.
+
+package ludwig
+
+import (
+	"os"
+	"strconv"
+	"time"
+
+	"ludwig-go/internal/highlight"
+	nc "ludwig-go/internal/ncurses"
+)
+
+// Ncurses key range constants
+var (
+	MinCursesKey    int
+	MaxCursesKey    int
+	NumNcursesKeys  int
+	NcursesSubtract int
+	MassagedMax     int
+)
+
+// ncursesTerminal drives a real terminal through ncurses.
+type ncursesTerminal struct {
+	stdscr       *nc.Window
+	setup        bool
+	refreshDelay int
+}
+
+// massageKey converts ncurses key codes to Ludwig key codes
+func massageKey(keyCode int) int {
+	if keyCode >= MinNormalCode && keyCode <= MaxNormalCode {
+		return keyCode
+	} else if keyCode >= MinCursesKey && keyCode <= MaxCursesKey {
+		if keyCode == nc.KEY_BACKSPACE {
+			return DEL
+		}
+		return keyCode
+	}
+	return 0
+}
+
+// unmassageKey converts Ludwig key codes back to ncurses key codes
+func unmassageKey(key int) int {
+	if key >= MinNormalCode && key <= MaxNormalCode {
+		return key
+	} else if key > MaxNormalCode && key <= MassagedMax {
+		return key
+	}
+	return 0
+}
+
+// Start opens the terminal, if standard input is a terminal.
+func (t *ncursesTerminal) Start(highlighting bool) (TerminalInfoType, map[string]int, bool) {
+	info := TerminalInfoType{Name: "", Width: 80, Height: 4}
+	if v, err := strconv.Atoi(os.Getenv("LUD_REFRESH_DELAY")); err == nil && v > 0 {
+		t.refreshDelay = v
+	}
+	if !SysIsTTY() {
+		return info, nil, false
+	}
+	stdscr, err := nc.Init()
+	if err != nil {
+		return info, nil, false
+	}
+	t.stdscr = stdscr
+	t.setup = true
+	nc.Raw(true)
+	nc.Echo(false)
+	nc.NewLines(false)
+	nc.CursSet(0)
+	stdscr.IntrFlush(false)
+	stdscr.Keypad(true)
+	stdscr.Idlok(true)
+	stdscr.Idcok(true)
+	stdscr.ScrollOk(false)
+
+	// Initialize ncurses key range constants after Init
+	MinCursesKey = 257
+	MaxCursesKey = nc.KEY_MAX
+	NumNcursesKeys = (MaxCursesKey - MinCursesKey) + 1
+	NcursesSubtract = MinCursesKey - 1
+	MassagedMax = MaxCursesKey
+
+	maxY, maxX := stdscr.MaxYX()
+	info.Width = maxX
+	info.Height = maxY
+	info.Name = os.Getenv("TERM")
+
+	colors := highlight.ColorInit(highlighting)
+	return info, colors, true
+}
+
+// Stop scrolls the screen, leaves the cursor on the bottom line and closes
+// ncurses.
+func (t *ncursesTerminal) Stop() {
+	if t.setup {
+		t.setup = false
+		t.Scroll(1)
+		_, height := t.Size()
+		t.MoveCursor(1, height)
+		t.Flush()
+		nc.EndWin()
+		highlight.ColorReset()
+	}
+}
+
+func (t *ncursesTerminal) MoveCursor(x, y int) {
+	t.stdscr.Move(y-1, x-1)
+}
+
+func (t *ncursesTerminal) CursorPos() (int, int) {
+	y, x := t.stdscr.CursorYX()
+	return x + 1, y + 1
+}
+
+func (t *ncursesTerminal) Size() (int, int) {
+	maxY, maxX := t.stdscr.MaxYX()
+	return maxX, maxY
+}
+
+func (t *ncursesTerminal) NewSize() (int, int) {
+	nc.EndWin()
+	t.stdscr.Refresh()
+	return t.Size()
+}
+
+func (t *ncursesTerminal) Flush() {
+	t.stdscr.Refresh()
+	if t.refreshDelay > 0 {
+		time.Sleep(time.Duration(t.refreshDelay) * time.Millisecond)
+	}
+}
+
+func (t *ncursesTerminal) Beep() {
+	nc.Flash()
+}
+
+func (t *ncursesTerminal) Print(str string) {
+	t.stdscr.Print(str)
+}
+
+func (t *ncursesTerminal) PutChar(ch byte) {
+	t.stdscr.AddChar(nc.Char(ch))
+}
+
+func (t *ncursesTerminal) ClearToEOL() {
+	t.stdscr.ClearToEOL()
+}
+
+func (t *ncursesTerminal) ClearToEOS() {
+	t.stdscr.ClearToBottom()
+}
+
+func (t *ncursesTerminal) ClearScreen() {
+	t.stdscr.Clear()
+}
+
+func (t *ncursesTerminal) Scroll(n int) {
+	t.stdscr.ScrollOk(true)
+	t.stdscr.Scroll(n)
+	t.stdscr.ScrollOk(false)
+}
+
+func (t *ncursesTerminal) InsertLines(n int) {
+	t.stdscr.InsDelLines(n)
+}
+
+func (t *ncursesTerminal) DeleteLines(n int) {
+	t.stdscr.InsDelLines(-n)
+}
+
+func (t *ncursesTerminal) InsertChars(n int) {
+	for range n {
+		t.stdscr.InsChar(nc.Char(' '))
+	}
+}
+
+func (t *ncursesTerminal) DeleteChars(n int) {
+	for range n {
+		t.stdscr.DelChar()
+	}
+}
+
+func (t *ncursesTerminal) SetAttr(attr TerminalAttr) {
+	switch attr {
+	case AttrBold:
+		t.stdscr.AttrOn(nc.A_BOLD)
+		t.stdscr.AttrOff(nc.A_DIM)
+	case AttrDim:
+		t.stdscr.AttrOff(nc.A_BOLD)
+		t.stdscr.AttrOn(nc.A_DIM)
+	default:
+		t.stdscr.AttrOff(nc.A_BOLD)
+		t.stdscr.AttrOff(nc.A_DIM)
+	}
+}
+
+func (t *ncursesTerminal) ColorOn(pair int) {
+	nc.ColorOn(pair)
+}
+
+func (t *ncursesTerminal) ColorOff(pair int) {
+	nc.ColorOff(pair)
+}
+
+func (t *ncursesTerminal) GetKey() int {
+	nc.CursSet(1)
+	t.Flush()
+	var rawKey nc.Key
+	for {
+		rawKey = t.stdscr.GetChar()
+		if rawKey != 0 {
+			break
+		}
+	}
+
+	if rawKey == nc.KEY_RESIZE {
+		TtWinChanged = true
+	}
+	nc.CursSet(0)
+	return massageKey(int(rawKey))
+}
+
+func (t *ncursesTerminal) UngetKey(key int) {
+	nc.UnGetChar(nc.Char(unmassageKey(key)))
+}
+
+// KeyNames returns the 1-based table of key names for ncurses.
+func (t *ncursesTerminal) KeyNames() []KeyNameRecord {
+	nrKeyNames := NumControlChars + NumNcursesKeys
+	kl := make([]KeyNameRecord, nrKeyNames+1)
+
+	// Initialize control character names
+	for i := 1; i < NumControlChars; i++ {
+		kl[i].KeyCode = i - 1
+	}
+	// Control character names: "CONTROL-X" with exceptions for special keys
+	ctrlOverrides := map[int]string{9: "BACKSPACE", 10: "TAB", 11: "LINE-FEED", 14: "RETURN"}
+	for i := 1; i <= 32; i++ {
+		if name, ok := ctrlOverrides[i]; ok {
+			kl[i].KeyName = name
+		} else {
+			kl[i].KeyName = "CONTROL-" + string(rune('@'+i-1))
+		}
+	}
+	kl[33].KeyCode = DEL
+	kl[33].KeyName = "DELETE"
+
+	// Initialize ncurses key names
+	for i := MinCursesKey; i <= MaxCursesKey; i++ {
+		kl[NumControlChars+1+i-MinCursesKey].KeyCode = massageKey(i)
+	}
+
+	for i, name := range []string{"BREAK", "DOWN-ARROW", "UP-ARROW", "LEFT-ARROW", "RIGHT-ARROW", "HOME", "BACKSPACE"} {
+		kl[NumControlChars+1+i].KeyName = name
+	}
+	// FUNCTION-0 through FUNCTION-12 (indices NumControlChars+8 to NumControlChars+20)
+	for n := 0; n <= 12; n++ {
+		kl[NumControlChars+8+n].KeyName = "FUNCTION-" + strconv.Itoa(n)
+	}
+	// SHIFT-FUNCTION-1 through SHIFT-FUNCTION-12 (indices NumControlChars+21 to NumControlChars+32)
+	for n := 1; n <= 12; n++ {
+		kl[NumControlChars+20+n].KeyName = "SHIFT-FUNCTION-" + strconv.Itoa(n)
+	}
+	// FUNCTION-25 through FUNCTION-63 (indices NumControlChars+33 to NumControlChars+71)
+	for n := 25; n <= 63; n++ {
+		kl[NumControlChars+8+n].KeyName = "FUNCTION-" + strconv.Itoa(n)
+	}
+	// Terminal-specific key names (indices NumControlChars+72 onward)
+	for i, name := range []string{
+		"DELETE-LINE", "INSERT-LINE", "DELETE-CHAR", "INSERT-CHAR",
+		"EIC", "CLEAR", "CLEAR-EOS", "CLEAR-EOL",
+		"SCROLL-FORWARD", "SCROLL-REVERSE", "PAGE-DOWN", "PAGE-UP",
+		"SET-TAB", "CLEAR-TAB", "CLEAR-ALL-TABS", "SEND",
+		"SOFT-RESET", "RESET", "PRINT", "LOWER-LEFT",
+		"KEY-A1", "KEY-A3", "KEY-B2", "KEY-C1", "KEY-C3",
+		"BACK-TAB", "BEGIN", "CANCEL", "CLOSE", "COMMAND",
+		"COPY", "CREATE", "END", "EXIT", "FIND", "HELP",
+		"MARK", "MESSAGE", "MOVE", "NEXT", "OPEN", "OPTIONS",
+		"PREVIOUS", "REDO", "REFERENCE", "REFRESH", "REPLACE",
+		"RESTART", "RESUME", "SAVE",
+		"SHIFT-BEGIN", "SHIFT-CANCEL", "SHIFT-COMMAND", "SHIFT-COPY",
+		"SHIFT-CREATE", "SHIFT-DELETE-CHAR", "SHIFT-DELETE-LINE",
+		"SELECT", "SEND", "SHIFT-CLEAR-EOL", "SHIFT-EXIT",
+		"SHIFT-FIND", "SHIFT-HELP", "SHIFT-HOME", "SHIFT-INSERT-CHAR",
+		"SHIFT-LEFT", "SHIFT-MESSAGE", "SHIFT-MOVE", "SHIFT-NEXT",
+		"SHIFT-OPTIONS", "SHIFT-PREVIOUS", "SHIFT-PRINT", "SHIFT-REDO",
+		"SHIFT-REPLACE", "SHIFT-RIGHT", "SHIFT-RESUME", "SHIFT-SAVE",
+		"SHIFT-SUSPEND", "SHIFT-UNDO", "SUSPEND", "UNDO",
+		"MOUSE", "WINDOW-RESIZE-EVENT", "SOME-OTHER-EVENT",
+	} {
+		kl[NumControlChars+72+i].KeyName = name
+	}
+
+	return kl[:nrKeyNames:nrKeyNames]
+}
