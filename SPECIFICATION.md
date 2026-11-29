@@ -1,0 +1,1084 @@
+# Ludwig Editor Specification
+
+## 1. Overview
+
+Ludwig is a screen-oriented text editor originally developed at the University of Adelaide
+in Pascal (1979-1987). It supports three operating modes: interactive screen editing,
+hardcopy terminal mode, and batch (non-interactive) mode. Ludwig features a powerful
+command language with pattern matching, macro capabilities, and multi-frame editing.
+
+## 2. Operating Modes
+
+### 2.1 Screen Mode
+
+Full-screen interactive editing. The terminal displays a window onto the text being edited.
+Typed characters are inserted or overtyped at the cursor position (Dot). Commands are
+entered by typing the command introducer character (default `\`) followed by the command
+sequence. The display is updated in real time.
+
+### 2.2 Hardcopy Mode
+
+Line-oriented mode for terminals without screen-addressing capability. Commands are entered
+and responses printed line-by-line.
+
+### 2.3 Batch Mode
+
+Non-interactive mode driven by command files. Commands are read from spans or files and
+executed without user interaction. Interactive commands (H, UP, US, UC, ?) are not
+available.
+
+## 3. Core Data Model
+
+### 3.1 Data Structure Hierarchy
+
+The underlying editor data structure is an indexed skip list of lines.
+
+```text
+Frame
+  └─ Group* (doubly-linked list)
+       └─ Line* (doubly-linked list within group)
+            ├─ StrObject (text content)
+            └─ Mark* (list of attached marks)
+```
+
+### 3.2 Frames
+
+A frame is an independent editing buffer. Each frame contains:
+
+- A doubly-linked list of groups containing the text
+- A cursor position called **Dot** (a mark)
+- Named marks (1-9 user marks, plus Equals and Modified)
+- Tab stops, margins, and option flags
+- Optional input and output file associations
+- Default search/replace patterns and trailing parameters
+- A space limit (default 500,000 characters, max 1,000,000)
+
+**Special frames:**
+
+| Frame | Purpose |
+| ----- | ------- |
+| LUDWIG | Default editing frame |
+| COMMAND | Holds command procedures during execution (FX, ^, EX) |
+| OOPS | Accumulates all deleted text (undo buffer) |
+| HEAP | Scratch storage used by SA (Span Assign) and UK (Key Mapping) |
+
+Special frames cannot be killed with EK.
+
+### 3.3 Groups
+
+A group is a contiguous range of up to 64 lines within a frame. Groups are doubly-linked
+within the frame. Each group tracks its first line number for fast line-number lookups.
+
+### 3.4 Lines
+
+A line is a single text line, doubly-linked within its group. Each line contains:
+
+- A `StrObject` holding the text content (space-padded)
+- A `Used` field indicating the last non-space column
+- A list of marks attached to this line
+- A screen row number (for display tracking)
+
+The last line in a frame is always a **null line** (the end-of-page marker), displayed as
+`<End of File>` of `<End of Page>` depending on how much of the file has been loaded.
+It has no `StrObject` (nil).
+
+### 3.5 StrObject (Text Storage)
+
+A variable-size byte array with **1-based indexing**. Allocated in quantized chunks.
+Unused positions are space-padded. Maximum line length is **400 characters**.
+
+### 3.6 Marks
+
+A mark is a (line, column) pair. Both values are 1-based. Marks are attached to lines and
+auto-adjust when text is inserted or deleted:
+
+- Text inserted before a mark shifts it right
+- Text deleted around a mark moves it to the deletion boundary
+- Marks on deleted lines attach to the first character after the deletion
+
+**Mark types:**
+
+| Mark | Reference | Purpose |
+| ---- | --------- | ------- |
+| 1-9 | `@1`..`@9` | User-defined marks, set with M command |
+| Equals (0) | `=` | Set automatically to pre-command Dot position or search result boundary |
+| Modified (10) | `%` | Set to the point of the last text modification |
+
+### 3.7 Spans
+
+A span is a named text region bounded by two marks. Spans are:
+
+- Independent of their boundary characters (contracting if text is deleted)
+- Ordered alphabetically in a global linked list
+- Optionally associated with compiled command code
+- Named with strings up to 31 characters (case-insensitive, stored uppercase)
+- Not allowed to share names with frames
+
+Span contents can be executed as command procedures (EX, EN commands).
+
+## 4. Text Model
+
+### 4.1 Coordinate System
+
+All positions are **1-based**:
+
+- Columns: 1 to 400 (MaxStrLen)
+- Lines: numbered sequentially from the first group
+
+### 4.2 End-of-Line
+
+Lines have a `Used` length. Positions beyond `Used` are implicitly spaces. The
+"end of line" position is at column `Used + 1`.
+
+### 4.3 End-of-Page / End-of-File
+
+The last line in every frame is a null line (no text content). This serves as both the
+end-of-page and end-of-file marker. Commands cannot operate on or past this null line.
+
+### 4.4 Text Modification
+
+When text is modified in a frame:
+
+- The `TextModified` flag is set
+- The Modified mark is updated to the modification point
+- The frame's `SpaceLeft` is adjusted
+
+## 5. Editor Parameters
+
+Controlled via the EP command. Parameters can be set for the current frame or as defaults
+for new frames (using `$` prefix).
+
+### 5.1 Keyboard Mode (K)
+
+| Value | Mode | Behavior |
+| ----- | ---- | -------- |
+| I | Insert | Typed characters are inserted before Dot |
+| O | Overtype | Typed characters replace existing characters |
+| C | Command | All keystrokes interpreted as commands (no introducer needed) |
+
+### 5.2 Options (O)
+
+| Flag | Option | Default | Description |
+| ---- | ------ | ------- | ----------- |
+| I | Auto-indent | Off | New lines inherit leading whitespace from previous line |
+| W | Auto-wrap | Off | Text wraps at right margin during insert |
+| N | Newline | Off | Return/ZC in insert mode splits line (like SL) |
+
+Options are toggled: `EP'O=I'` toggles auto-indent. Use `EP'O=(-I)'` to explicitly clear.
+
+### 5.3 Margins
+
+- **Left margin** (M): Default 1. Affects where Return/ZC places Dot.
+- **Right margin** (M): Default terminal width. Affects wrap behavior.
+- **Top margin** (V): Default 0. Defines top scroll boundary.
+- **Bottom margin** (V): Default 0. Defines bottom scroll boundary.
+
+Syntax: `EP'M=(left,right)'`, `EP'V=(top,bottom)'`
+
+### 5.4 Tab Stops
+
+Default tab stops at columns 1, 9, 17, 25, ... (every 8 columns).
+
+Tab options via EP:
+
+- `T=D`: Reset to default tabs
+- `T=S`: Set tab at current column
+- `T=C`: Clear tab at current column
+- `T=W(n)`: Set uniform tabs every n columns
+- `T=(c1,c2,...)`: Set explicit tab columns
+- `T=T`: Template from current line (tab at each non-space-to-space transition)
+- `T=I`: Insert a ruler line showing current tab stops
+- `T=R`: Set tabs from a ruler line (L marks left margin, R marks right margin)
+
+### 5.5 Other Parameters
+
+- **H** (Height): Screen display height (1 to terminal height)
+- **W** (Width): Screen display width (10 to terminal width)
+- **C** (Command introducer): Character that enters command mode (default `\`)
+- **S** (Space): Memory limit per frame (max 1,000,000 characters)
+
+## 6. Leading Parameters
+
+Leading parameters modify how commands operate. They appear before the command letter.
+
+| Syntax | Type | Meaning |
+| ------ | ---- | ------- |
+| *(none)* | None | Default behavior, typically count=1 |
+| `+` | Plus | Forward, count=1 |
+| `N` or `+N` | Positive integer | Forward/repeat N times |
+| `-` | Minus | Backward, count=1 |
+| `-N` | Negative integer | Backward/repeat N times |
+| `>` or `.` | Positive indefinite | To end of range (end-of-line, end-of-page, etc.) |
+| `<` or `,` | Negative indefinite | To start of range |
+| `@N` | Marker | Relative to user mark N (1-9) |
+| `=` | Equals marker | Relative to Equals mark |
+| `%` | Modified marker | Relative to Modified mark |
+
+Not all commands accept all leading parameters. Each command defines which are valid.
+
+## 7. Trailing Parameters
+
+Trailing parameters are string arguments to commands, delimited by matching non-alphanumeric
+characters.
+
+### 7.1 Delimiter Types
+
+| Delimiter | Meaning |
+| --------- | ------- |
+| `'` | Literal string (no case conversion, no dereferencing) |
+| `"` | Exact case matching (search uses exact case) |
+| `` ` `` | Pattern template (interpreted by pattern matcher) |
+| `$` | Span dereferencing (contents of named span substituted) |
+| `&` | Prompt (interactive: prompt user for input) |
+| `/` or other | Default delimiter (inexact case matching for searches) |
+
+### 7.2 Interactive vs Command Procedure
+
+In interactive mode (after command introducer), the outermost delimiters are implicit:
+
+- `\Gcat<return>` searches for "cat"
+- `\G/cat/` searches for "/cat/" (the slashes are literal)
+- `\G'cat'` searches for "cat" (single quotes are special delimiter)
+
+In command procedures, explicit delimiters are required:
+
+- `G/cat/` searches for "cat"
+- `G'cat'` searches for "cat" with literal matching
+
+### 7.3 Span Dereferencing
+
+`$name$` is replaced with the contents of the span named NAME:
+
+- `G/$name$/` searches for the text stored in span NAME
+- `G/$&Prompt: &$/` prompts for a span name, then uses that span's contents
+- Dereferenced spans must be single-line unless the command allows multi-line parameters
+
+### 7.4 Two-Parameter Commands
+
+Commands taking two parameters (R, SA, UK) use the format:
+
+- `R/search/replace/` — outermost delimiter separates both
+- `R&&&` — prompt for both using defaults
+
+### 7.5 Multi-line Parameters
+
+Only certain commands accept multi-line trailing parameters: I, O (in command procedures),
+R (second parameter), SA (second parameter), UK (second parameter), ^. Multi-line
+parameters use continuation linkage.
+
+## 8. Commands
+
+### 8.1 Cursor Movement
+
+#### A — Advance
+
+Move Dot forward or backward by lines. Dot column is preserved.
+
+- `A`, `+A`: Forward 1 line
+- `NA`: Forward N lines
+- `-A`, `-NA`: Backward N lines
+- `>A`: To last line before end-of-page
+- `<A`: To first line of frame
+- `@NA`: To mark N's line
+- `=A`: To Equals mark's line
+
+Fails if the requested range extends past the frame boundary.
+
+#### J — Jump
+
+Move Dot left or right within the current line.
+
+- `J`, `+J`: Right 1 column
+- `NJ`: Right N columns
+- `-J`, `-NJ`: Left N columns
+- `>J`: To end-of-line (Used + 1)
+- `<J`: To column 1
+- `@NJ`: To mark N's column
+
+Fails if target column would exceed MaxStrLen (400) or go below 1.
+
+#### ZU — Cursor Up
+
+Move Dot up one or more screen rows. Scrolls window if necessary.
+
+#### ZD — Cursor Down
+
+Move Dot down one or more screen rows. Scrolls window if necessary.
+
+#### ZL — Cursor Left
+
+Move Dot left one or more columns. `>ZL` moves to left margin.
+
+#### ZR — Cursor Right
+
+Move Dot right one or more columns. `>ZR` moves to right margin.
+
+#### ZH — Cursor Home
+
+Move Dot to column 1 of the top line of the screen (within top margin).
+
+#### ZC — Carriage Return
+
+Advance Dot to the next line. Target column depends on options:
+
+- Auto-indent off: Move to left margin (or column 1 if already at or left of margin)
+- Auto-indent on: Move to first non-blank column of the current/next line
+- Newline option on (insert mode): Split line at Dot (like SL)
+
+#### ZT — Tab
+
+Move Dot right to the next tab stop.
+
+#### ZB — Backtab
+
+Move Dot left to the previous tab stop.
+
+#### ZZ — Delete (Backspace)
+
+Delete the character to the left of Dot. In overtype mode, equivalent to `-J O/ / -J`.
+In insert mode, equivalent to `-J D`.
+
+### 8.2 Text Editing
+
+#### C — Insert Character
+
+Insert N spaces before Dot. Positive: Dot stays at original column. Negative: Dot stays
+on original character (moves right). Fails if line would exceed 400 characters.
+
+#### D — Delete Character
+
+Delete N characters at/right of Dot (positive) or left of Dot (negative).
+
+- `>D`: Delete to end of line
+- `<D`: Delete to column 1
+- `@ND`: Delete from Dot to mark N; deleted text goes to OOPS
+
+#### I — Insert Text
+
+Set keyboard mode to insert. In command procedures, takes trailing parameter text.
+
+- `I/text/`: Insert "text" at Dot
+- `NI/text/`: Insert "text" N times
+- `I&&`: Prompt user for text
+
+Fails if line would exceed 400 characters or reach right margin (when wrap is off).
+
+#### O — Overtype Text
+
+Set keyboard mode to overtype. In command procedures, takes trailing parameter text.
+
+- `O/text/`: Overtype "text" at Dot
+- `NO/text/`: Overtype "text" N times
+
+#### SL — Split Line
+
+Split line at Dot. Characters at and right of Dot move to a new line below. Dot is
+positioned on the new line according to return/indent rules. Dot remains attached to the
+first character of the moved text.
+
+Cannot split the null line.
+
+#### L — Insert Line
+
+Insert N empty lines above current line. Dot moves to topmost inserted line, same column.
+
+- `-L`: Insert above without moving Dot.
+
+#### K — Kill Line
+
+Delete N lines starting at Dot's line. Deleted text goes to OOPS.
+
+- `>K`: Kill to end-of-page
+- `<K`: Kill from start of frame
+- `@NK`: Kill from Dot to mark N
+
+#### SW — Swap Line
+
+Transfer current line to a new position.
+
+- `SW`: Swap with line below
+- `-SW`: Swap with line above
+- `NSW`: Move N lines down
+- `@NSW`: Move to before/after mark N
+
+#### " — Ditto (Copy from Above)
+
+Copy characters from the line above into the current line. Continues copying while `"` or
+`'` keys are pressed. In insert mode, inserts; in overtype mode, overtypes.
+
+#### ' — Ditto from Below
+
+Same as Ditto but copies from the line below.
+
+#### * — Case Change
+
+Change case of characters at Dot.
+
+- `*U`: Uppercase
+- `*L`: Lowercase
+- `*E`: Edit case (toggle)
+- `N*U`: Change N characters
+
+Continues while U/L/E keys are pressed. Negative moves left.
+
+#### ? — Invisible Insert
+
+Enter N characters without prompting or echoing. Text is inserted after all characters
+have been read. `>?` accepts text until Return.
+
+### 8.3 Search and Replace
+
+#### G — Get (Search)
+
+Search for the Nth occurrence of a pattern or string.
+
+- `G/text/`: Search forward for "text" (inexact case)
+- `G"text"`: Search forward for "text" (exact case)
+- `` G`pattern` ``: Search forward using pattern
+- `NG/text/`: Find Nth occurrence
+- `-G/text/`: Search backward
+- `G&&`: Prompt for search string
+- `G` (no parameter): Reuse last search pattern for this frame
+
+On success, Dot moves to the character after the match; Equals mark is set to the start
+of the match. In interactive mode, the user is prompted to verify (Y/N/A/Q).
+
+#### N — Next Character
+
+Search for the Nth occurrence of a character from a set.
+
+- `N'a'`: Find next 'a' (exact case)
+- `N'abc'`: Find next 'a', 'b', or 'c'
+- `N'a..z'`: Find next lowercase letter
+- `-N'a'`: Search backward
+
+#### BR — Bridge
+
+Skip over occurrences of characters in a set (advance past them).
+
+- `BR'a..z'`: Skip past all lowercase letters
+- `-BR' '`: Skip backward past spaces
+
+#### EQS — Equal String
+
+Test whether text at Dot matches a string or pattern. Dot returns to original position
+after the test.
+
+- `EQS/text/`: Match succeeds if text matches at Dot (inexact case)
+- `-EQS/text/`: Match succeeds if text does NOT match
+- `>EQS/text/`: Match succeeds if match ends at or before end-of-line
+- `<EQS/text/`: Match succeeds if match ends at or after end-of-line
+
+#### EQC — Equal Column
+
+Test Dot's column position.
+
+- `EQC'N'`: Succeeds if Dot is at column N
+- `-EQC'N'`: Succeeds if Dot is NOT at column N
+- `>EQC'N'`: Succeeds if Dot is at or right of column N
+- `<EQC'N'`: Succeeds if Dot is at or left of column N
+
+#### EQM — Equal Mark
+
+Test Dot's position relative to a mark.
+
+- `EQM'N'`: Succeeds if Dot is at mark N
+- `-EQM'N'`: Succeeds if Dot is NOT at mark N
+- `>EQM'N'`: Succeeds if Dot is at or after mark N
+- `<EQM'N'`: Succeeds if Dot is at or before mark N
+
+Special: `EQM'='` tests against Equals mark, `EQM'%'` tests against Modified mark.
+
+#### EOL — End of Line
+
+Test whether Dot is at the end-of-line position.
+
+#### EOP — End of Page
+
+Test whether Dot is on the null line (end-of-page marker).
+
+#### EOF — End of File
+
+Test whether Dot is on the null line (end-of-file, same as EOP for single-page frames).
+
+#### R — Replace
+
+Replace occurrences of one string with another.
+
+- `R/search/replace/`: Replace first occurrence
+- `NR/search/replace/`: Replace N occurrences
+- `>R/search/replace/`: Replace all to end of frame
+- `-R/search/replace/`: Search backward
+
+In interactive mode, each match is verified (Y/N/A/Q/M). In command procedures, no
+verification (use explicit V command).
+
+### 8.4 Mark Commands
+
+#### M — Mark
+
+Define a mark at Dot.
+
+- `M`: Set mark 1
+- `nM`: Set mark n (1-9)
+- `-nM`: Undefine mark n
+
+### 8.5 Span Commands
+
+#### SD — Span Define
+
+Define a named span between Dot and a mark.
+
+- `SD'name'`: Define span between Dot and mark 1
+- `NSD'name'`: Define span between Dot and mark N
+- `=SD'name'`: Define span between Dot and Equals mark
+
+If mark is before Dot, the span starts at the mark. If after, vice versa. The span is
+independent of the boundary characters and contracts if they are deleted.
+
+#### SC — Span Copy
+
+Copy the contents of a named span to Dot.
+
+- `SC/name/`: Copy once
+- `NSC/name/`: Copy N times
+
+#### ST — Span Transfer
+
+Move the contents of a named span to Dot (destructive move).
+
+#### SJ — Span Jump
+
+Move Dot to the end of a named span. `-SJ` moves to the start.
+
+#### SA — Span Assign
+
+Replace the contents of a named span with trailing parameter text. Creates the span
+(in the HEAP frame) if it doesn't exist.
+
+- `SA/name/text/`: Assign "text" to span NAME
+- `SA/name/$other$/`: Assign contents of span OTHER to span NAME
+
+#### SI — Span Index
+
+Display all span names with a preview of their contents, and all frames with their
+attached files.
+
+#### SR — Span Recompile
+
+Recompile a span's command code.
+
+### 8.6 Frame Commands
+
+#### ED — Edit Frame
+
+Switch to a named frame, creating it if necessary.
+
+- `ED/name/`: Switch to frame NAME
+
+Leaves a back-reference for ER to return.
+
+#### EK — Edit Kill
+
+Destroy a named frame and its contents. Fails if the frame has files attached, is
+currently being edited, or is a special frame.
+
+#### ER — Edit Return
+
+Return to the frame that invoked the current frame via ED.
+
+- `ER`: Return one level
+- `NER`: Return N levels
+
+#### EP — Edit Parameters
+
+View or change editor parameters. See Section 5 for details.
+
+### 8.7 File Commands
+
+#### FI — File Input
+
+Open an input file for the current frame. File contents are loaded into the frame.
+
+- `-FI` closes the input file.
+
+#### FO — File Output
+
+Open an output file for the current frame. If no parameter, defaults to the input
+filename. `-FO` writes frame contents and remaining input to output, then closes.
+
+#### FE — File Edit
+
+Open both input and output files. `-FE` writes and closes both.
+
+#### FK — File Kill
+
+Close and delete the output file for the current frame.
+
+#### FB — File Back
+
+Rewind the input file (re-read from the beginning).
+
+#### FP — File Page
+
+Write all text above Dot to the output file, then read more text from the input file.
+The current line is not written.
+
+#### FS — File Save
+
+Save the current frame: write to output file, copy remaining input, rename from temporary
+name, create backup versions. Then open a new output file.
+
+#### FT — File Table
+
+Display a table of all open files with their status.
+
+#### FX — File Execute
+
+Read a file into the COMMAND frame and execute it as a command procedure.
+
+#### FGI / FGO — Global File Input/Output
+
+Open a global input or output file accessible to any frame.
+
+#### FGR / FGW — Global File Read/Write
+
+Read N lines from global input into current frame / write N lines from current frame to
+global output.
+
+#### FGB — Global File Back
+
+Rewind the global input file.
+
+#### FGK — Global File Kill
+
+Close and delete the global output file.
+
+### 8.8 Window Commands
+
+#### WF / WB — Window Forward/Back
+
+Scroll the window forward or backward by N window heights.
+
+#### WT / WE — Window Top/End
+
+Move the window to the top or end of the frame.
+
+#### WN — New Window
+
+Redraw the entire window (useful after display corruption).
+
+#### WM — Window Middle
+
+Scroll so Dot is vertically centered.
+
+#### WL / WR — Window Left/Right
+
+Scroll the window horizontally. Default is 40 columns.
+
+#### WS — Window Scroll
+
+Scroll N lines with Dot fixed. With no parameter, scrolls continuously until another
+key is pressed.
+
+#### WH — Window Height
+
+Set the window height to N lines.
+
+#### WU — Window Update
+
+Force a window update during command procedure execution.
+
+### 8.9 Command Execution
+
+#### \ — Command Mode
+
+Toggle between text entry and command mode.
+
+- `\`: In text mode, enter command mode (default behavior — the command introducer)
+- `-\`: Enter command-only mode (all keys are commands, no introducer needed)
+- `\`: In command-only mode, return to previous text entry mode
+
+#### ^ — Execute String
+
+Enter a single-line command procedure interactively. The text is placed in the COMMAND
+frame, compiled, and executed.
+
+#### ( — Direct Entry
+
+Like ^ but with no prompt or echo. The procedure is delimited by a matching `)`.
+
+#### EX — Execute Span
+
+Compile and execute the contents of a named span as a command procedure.
+
+- `EX/name/`: Execute span NAME
+- `NEX/name/`: Execute N times
+
+#### EN — Execute Norecompile
+
+Execute a previously compiled span without recompiling. If no compiled code exists,
+compiles first. Useful when the span text has been modified but you want to run the
+old code.
+
+### 8.10 Word Processing
+
+#### YA — Word Advance
+
+Move to the beginning of the Nth word.
+
+- `0YA`: Beginning of current word
+- `>YA`: Beginning of next paragraph
+- `<YA`: Beginning of current paragraph
+
+A word is a contiguous block of non-space characters.
+
+#### YD — Word Delete
+
+Delete N words.
+
+- `>YD`: Delete to beginning of next paragraph
+- `<YD`: Delete to beginning of current paragraph
+
+#### YS — Word Squeeze
+
+Remove extra spaces from a line: multiple spaces become single spaces. Leading spaces
+are preserved if all text is right of the left margin.
+
+#### YF — Word Fill
+
+Reflow text so each line has as many words as fit between margins. Moves words to/from
+the next line as needed. `>YF` fills an entire paragraph.
+
+#### YJ — Line Justify
+
+Expand a line by inserting spaces between words so text fills from left to right margin.
+`>YJ` justifies a paragraph (excluding the last line).
+
+#### YC — Centre Line
+
+Center a line between the left and right margins. `>YC` centers all lines in a paragraph.
+
+#### YL — Align Left
+
+Move the first word to the left margin. `>YL` aligns a paragraph.
+
+#### YR — Align Right
+
+Move the last word to the right margin. `>YR` aligns a paragraph.
+
+### 8.11 Miscellaneous
+
+#### V — Verify
+
+Prompt the user for confirmation.
+
+- Y/y/space: Succeed
+- A/a: Succeed and suppress future prompts
+- Q/q: Abort (XA)
+- Other: Fail
+
+#### H — Help
+
+Display help on a topic or command. Screen mode only.
+
+#### Q — Quit
+
+Exit the editor. Writes all frames with output files. For modified frames without output
+files, prompts for confirmation.
+
+#### XA — Exit Abort
+
+Abort all command procedure execution and return to interactive mode.
+
+#### XS — Exit Success
+
+Exit N nesting levels of command procedures, signaling success.
+
+#### XF — Exit Failure
+
+Exit N nesting levels of command procedures, signaling failure.
+
+#### UC — Command Introducer
+
+Insert the command introducer character as text.
+
+#### UK — Key Mapping
+
+Map a command procedure onto a keyboard key.
+
+- `UK/key-name/procedure/`
+
+#### UP — Parent Process
+
+Suspend the editor and return to the parent process/shell.
+
+#### US — Subprocess
+
+Launch a subprocess shell.
+
+#### { — Left Margin
+
+Set the left margin to the current column. `-{` resets to frame default.
+
+#### } — Right Margin
+
+Set the right margin to the current column. `-}` resets to frame default.
+
+## 9. Command Language
+
+### 9.1 Command Procedures
+
+A command procedure is a string of Ludwig commands that can be compiled and executed.
+Procedures are stored in spans, the COMMAND frame, or entered interactively via ^ or (.
+
+### 9.2 Syntax
+
+```text
+procedure ::= { command }
+command   ::= [leading-param] command-name [trailing-params] [exit-handler]
+```
+
+Comments begin with `!` and extend to the end of line.
+
+### 9.3 Grouping with Parentheses
+
+Parentheses group commands into compound commands that can be repeated:
+
+- `(commands)`: Execute once
+- `N(commands)`: Execute N times
+- `>(commands)`: Execute indefinitely (until failure)
+
+### 9.4 Exit Handlers
+
+Exit handlers attach to any command or group:
+
+```text
+command [success-handler]
+command [success-handler : failure-handler]
+```
+
+- `G/cat/[I/found/]`: If Get succeeds, insert "found"
+- `G/cat/[I/found/ : I/not found/]`: Insert based on result
+- `(J[:D])`: Jump right; if can't, delete
+
+### 9.5 Success and Failure
+
+Every command either succeeds or fails. In a grouped command `(commands)`:
+
+- If any command fails, the group fails
+- Execution continues with the exit handler
+
+### 9.6 Exit Commands
+
+- `XA`: Abort all execution (return to keyboard)
+- `XS`: Exit N levels with success
+- `NXS`: Exit N levels with success
+- `>XS`: Exit all levels with success
+- `XF`: Exit N levels with failure
+- `NXF`: Exit N levels with failure
+- `>XF`: Exit all levels with failure
+
+### 9.7 Verify in Procedures
+
+The V command prompts for user input:
+
+- `V&Continue?&`: Prompt "Continue?"
+- Y/A: Succeed (A suppresses further prompts)
+- N: Fail
+- Q: Abort (XA)
+
+### 9.8 Recursion
+
+Command procedures can invoke other procedures via EX, EN, FX, or mapped keys. Maximum
+recursion depth is 100.
+
+### 9.9 Examples
+
+Delete trailing spaces from current line:
+
+```text
+>J(>EQC'1'[:XS]-J EQS/ /[-D:>J-JXS])
+```
+
+Number lines 1-999:
+
+```text
+M >(EOP[:XS] <J 4C =J O/   / =J EQC'4'[:3(EQC'1'[:(-D O/1/)] -J)] @1A)
+```
+
+## 10. Pattern Matching
+
+### 10.1 Pattern Structure
+
+```text
+pattern-definition ::= [left-context ','] middle-context [',' right-context]
+```
+
+When a pattern matches, Dot and the Equals mark bracket the **middle context**. Left and
+right contexts are checked but not included in the match result.
+
+### 10.2 Character Sets
+
+| Symbol | Set | Characters |
+| ------ | --- | ---------- |
+| A | Alphabetic | a-z, A-Z |
+| U | Uppercase | A-Z |
+| L | Lowercase | a-z |
+| N | Numeric | 0-9 |
+| S | Space | space character |
+| P | Punctuation | `(),.;:"'!?-`` ` |
+| C | Any printable | All printable ASCII |
+
+Negation: `-A` matches any non-alphabetic character.
+
+Custom sets: `D/chars/` defines a custom character set.
+
+- `D/a..z/` = same as L
+- `D/a..zA..Z0..9_$/` = identifier characters
+
+### 10.3 Quantifiers
+
+| Syntax | Meaning |
+| ------ | ------- |
+| *(none)* | Exactly 1 |
+| `N` | Exactly N |
+| `*` | 0 or more (Kleene star) |
+| `+` | 1 or more (Kleene plus) |
+| `[m,n]` | Between m and n inclusive |
+| `[,n]` | 0 to n |
+| `[m,]` | m or more |
+
+### 10.4 Strings in Patterns
+
+- `'text'`: Inexact case (case-insensitive)
+- `"text"`: Exact case (case-sensitive)
+
+### 10.5 Positional Anchors
+
+| Symbol | Position |
+| ------ | -------- |
+| `<` | Beginning of line |
+| `>` | End of line |
+| `{` | Left margin |
+| `}` | Right margin |
+| `^` | Column where Dot was when match started |
+
+### 10.6 Alternation
+
+`pattern1 | pattern2` matches either pattern.
+
+### 10.7 Grouping
+
+`(pattern)` groups a sub-pattern for applying quantifiers:
+
+- `*(A|N)` matches zero or more alphabetic-or-numeric characters
+
+### 10.8 Mark Matching
+
+`@N` matches the position of mark N. `=` matches the Equals mark position. `%` matches
+the Modified mark position.
+
+### 10.9 Implementation
+
+Patterns are compiled from the source syntax to an NFA (Non-deterministic Finite Automaton),
+then converted to a DFA (Deterministic Finite Automaton) for efficient matching.
+
+Limits:
+
+- Maximum NFA states: 200
+- Maximum DFA states: 255
+- Maximum pattern recursion depth: 20
+
+## 11. File Operations Model
+
+### 11.1 File Associations
+
+Each frame can have:
+
+- One input file (opened with FI or FE)
+- One output file (opened with FO or FE)
+
+Additionally, there is one global input file (FGI) and one global output file (FGO)
+accessible to all frames.
+
+### 11.2 File Loading
+
+When an input file is opened (FI, FE), its contents are loaded into the frame
+automatically.
+
+### 11.3 File Writing
+
+Output files use temporary names during writing (filename + "-lw" suffix). On successful
+completion (FS, -FO, -FE, Q), the temporary file is renamed to the target name.
+
+### 11.4 Backup Versions
+
+FS creates backup copies. The number of backup versions is configurable (default 1).
+Backups use numeric suffixes.
+
+### 11.5 Entab
+
+When enabled (`-t` command-line flag), leading spaces in output are converted to tab
+characters (8-column tab stops).
+
+### 11.6 Paging (FP)
+
+FP writes all text above Dot to the output file, reads more text from the input file.
+This allows processing files larger than memory by working on them in sections.
+
+## 12. Keyboard Interface
+
+### 12.1 Key Names
+
+Keys are referenced by name for the UK command and EP command introducer:
+
+- Control keys: `control-@` through `control-_`
+- Standard keys: `return`, `line-feed`, `tab`, `back-space`, `delete`, `back-tab`
+- Cursor keys: `up-arrow`, `down-arrow`, `left-arrow`, `right-arrow`, `home`
+- Function keys: `function-1` through `function-20`
+- Keypad: `keypad-0` through `keypad-9`, `keypad-minus`, `keypad-comma`, etc.
+
+### 12.2 Default Key Bindings
+
+See Section 2 of the help file for the complete control code mapping. Key bindings can
+be remapped using the UK command.
+
+## 13. Limits
+
+| Limit | Value |
+| ----- | ----- |
+| Maximum line length | 400 characters |
+| Maximum lines per group | 64 |
+| Maximum lines per frame | Unlimited (bounded by space limit) |
+| Maximum characters per frame | 1,000,000 |
+| Maximum open files | 100 |
+| Maximum marks per frame | 9 user marks + Equals + Modified |
+| Maximum span name length | 31 characters |
+| Maximum compiled code | 4,000 instructions |
+| Maximum command recursion | 100 levels |
+| Maximum NFA states | 200 |
+| Maximum DFA states | 255 |
+| Maximum screen rows | 100 |
+| Maximum screen columns | 255 |
+| Maximum V commands per span | 256 |
+| Maximum input record size | 512 bytes |
+
+## 14. Command-Line Options
+
+| Flag | Description |
+| ---- | ----------- |
+| `-c` | Create new file (mutually exclusive with `-r`) |
+| `-r` | Read-only mode (mutually exclusive with `-c`) |
+| `-i file` | Initialization file (default: `~/.ludwigrc`) |
+| `-I` | No initialization file |
+| `-s N` | Frame space limit (characters) |
+| `-m file` | Memory file for filename persistence |
+| `-M` | No memory file |
+| `-t` | Enable entab (convert leading spaces to tabs on output) |
+| `-T` | Disable entab (default) |
+| `-b N` | Keep N backup versions |
+| `-B N` | Keep N backup versions and purge extras |
+| `-o` | Use old command key bindings |
+| `-O` | Use new command key bindings |
+| `-u` | Display usage information |
