@@ -11,18 +11,108 @@
 // Name:         VDU
 //
 // Description:  This module does all the complex control of the VDU type
-//               screens that Ludwig demands. This is the ncurses version.
+//               screens that Ludwig demands.
+//
+//               The terminal primitives are behind the Terminal interface,
+//               so that screen handling can be tested without a real
+//               terminal. ncursesTerminal (vduncurses.go) is the real
+//               implementation; tests use fakeTerminal.
+//
+//               The Vdu* functions are the rest of Ludwig's view of the
+//               terminal. Most are thin wrappers over a Terminal method.
+//               Those built out of several primitives are implemented
+//               here, so that tests exercise them.
 
 package ludwig
 
-import (
-	"os"
-	"strconv"
-	"time"
+// TerminalAttr is a display attribute passed to Terminal.SetAttr.
+type TerminalAttr int
 
-	"ludwig-go/internal/highlight"
-	nc "ludwig-go/internal/ncurses"
+const (
+	AttrNormal TerminalAttr = iota
+	AttrBold
+	AttrDim
 )
+
+// Terminal is the set of primitive operations Ludwig needs from a terminal.
+// Coordinates are 1-based, as they are throughout Ludwig.
+type Terminal interface {
+	// Start opens the terminal. It returns the terminal's name and size, the
+	// syntax highlighting color map, and whether the terminal was opened.
+	// If it was not, the TerminalInfoType still holds usable defaults.
+	Start(highlighting bool) (TerminalInfoType, map[string]int, bool)
+
+	// Stop closes the terminal and restores it for normal use.
+	Stop()
+
+	// MoveCursor moves the cursor to the 1-based position (x, y).
+	MoveCursor(x, y int)
+
+	// CursorPos returns the 1-based cursor position.
+	CursorPos() (x, y int)
+
+	// Size returns the width and height of the terminal.
+	Size() (width, height int)
+
+	// NewSize re-reads the size after the terminal has been resized.
+	NewSize() (width, height int)
+
+	// Flush makes any pending output visible.
+	Flush()
+
+	// Beep draws the user's attention.
+	Beep()
+
+	// Print writes str at the cursor. It does not wrap; callers trim str to
+	// fit first.
+	Print(str string)
+
+	// PutChar writes a single character at the cursor.
+	PutChar(ch byte)
+
+	// ClearToEOL clears from the cursor to the end of the line.
+	ClearToEOL()
+
+	// ClearToEOS clears from the cursor to the end of the screen.
+	ClearToEOS()
+
+	// ClearScreen clears the whole screen.
+	ClearScreen()
+
+	// Scroll scrolls the screen up by n lines.
+	Scroll(n int)
+
+	// InsertLines inserts n blank lines at the cursor.
+	InsertLines(n int)
+
+	// DeleteLines deletes n lines at the cursor.
+	DeleteLines(n int)
+
+	// InsertChars inserts n spaces at the cursor.
+	InsertChars(n int)
+
+	// DeleteChars deletes n characters at the cursor.
+	DeleteChars(n int)
+
+	// SetAttr selects the attribute that subsequent output is written with.
+	SetAttr(attr TerminalAttr)
+
+	// ColorOn selects a syntax highlighting color pair.
+	ColorOn(pair int)
+
+	// ColorOff deselects a syntax highlighting color pair.
+	ColorOff(pair int)
+
+	// GetKey waits for and returns the next key, as a Ludwig key code.
+	GetKey() int
+
+	// UngetKey pushes a key back, to be returned by the next GetKey.
+	UngetKey(key int)
+
+	// KeyNames returns the 1-based table of key names for this terminal.
+	// It is only valid after a successful Start.
+	KeyNames() []KeyNameRecord
+}
 
 // Constants
 const (
@@ -41,86 +131,65 @@ const (
 	MaxNormalCode = OrdMaxChar
 )
 
-// Ncurses key range constants
-var (
-	MinCursesKey    int
-	MaxCursesKey    int
-	NumNcursesKeys  int
-	NcursesSubtract int
-	MassagedMax     int
-)
+// terminal is the terminal Ludwig is driving: ncurses, except in tests.
+var terminal Terminal = &ncursesTerminal{}
 
 // Global variables
 var (
 	terminators  map[int]bool
-	vduSetup     bool
 	inInsertMode bool
-	stdscr       *nc.Window
-	refreshDelay int
 )
 
 func init() {
 	terminators = make(map[int]bool)
-	if v, err := strconv.Atoi(os.Getenv("LUD_REFRESH_DELAY")); err == nil && v > 0 {
-		refreshDelay = v
-	}
 }
 
 func isControlChar(key int) bool {
 	return (key >= 0 && key <= 31) || key == 127
 }
 
-// massageKey converts ncurses key codes to Ludwig key codes
-func massageKey(keyCode int) int {
-	if keyCode >= MinNormalCode && keyCode <= MaxNormalCode {
-		return keyCode
-	} else if keyCode >= MinCursesKey && keyCode <= MaxCursesKey {
-		if keyCode == nc.KEY_BACKSPACE {
-			return DEL
-		}
-		return keyCode
+// VduInit initializes the VDU system
+func VduInit(terminalInfo *TerminalInfoType) (map[string]int, bool) {
+	info, colors, ok := terminal.Start(FileData.Highlighting)
+	*terminalInfo = info
+	if !ok {
+		return nil, false
 	}
-	return 0
+	VduClearScr()
+	return colors, true
 }
 
-// unmassageKey converts Ludwig key codes back to ncurses key codes
-func unmassageKey(key int) int {
-	if key >= MinNormalCode && key <= MaxNormalCode {
-		return key
-	} else if key > MaxNormalCode && key <= MassagedMax {
-		return key
-	}
-	return 0
+// VduFree cleans up the VDU system
+func VduFree() {
+	terminal.Stop()
 }
 
 // VduMoveCurs moves the cursor to the specified position (1-based)
 func VduMoveCurs(x, y int) {
-	stdscr.Move(y-1, x-1)
+	terminal.MoveCursor(x, y)
 }
 
 // VduFlush refreshes the screen
 func VduFlush() {
-	stdscr.Refresh()
-	if refreshDelay > 0 {
-		time.Sleep(time.Duration(refreshDelay) * time.Millisecond)
-	}
+	terminal.Flush()
 }
 
 // VduBeep produces a beep or flash
 func VduBeep() {
-	nc.Flash()
+	terminal.Beep()
 }
 
 // VduClearEOL clears from cursor to end of line
 func VduClearEOL() {
-	stdscr.ClearToEOL()
+	terminal.ClearToEOL()
 }
 
-// VduDisplayStr displays a string with optional clear to end of line
+// VduDisplayStr displays a string with optional clear to end of line.
+// The string is truncated to what fits on the rest of the line.
 func VduDisplayStr(str string, clearToEol bool) {
-	_, maxX := stdscr.MaxYX()
-	_, curX := stdscr.CursorYX()
-	maxlen := maxX - curX
+	width, _ := terminal.Size()
+	curX, _ := terminal.CursorPos()
+	maxlen := width + 1 - curX
 
 	slen := len(str)
 	hitMargin := false
@@ -129,7 +198,7 @@ func VduDisplayStr(str string, clearToEol bool) {
 		hitMargin = true
 	}
 
-	stdscr.Print(str[:slen])
+	terminal.Print(str[:slen])
 
 	if !hitMargin && clearToEol {
 		VduClearEOL()
@@ -138,68 +207,63 @@ func VduDisplayStr(str string, clearToEol bool) {
 
 // VduDisplayCh displays a single character
 func VduDisplayCh(ch byte) {
-	stdscr.AddChar(nc.Char(ch))
+	terminal.PutChar(ch)
 }
 
 // VduClearScr clears the entire screen
 func VduClearScr() {
-	stdscr.Clear()
+	terminal.ClearScreen()
 }
 
 // VduClearEOS clears from cursor to end of screen
 func VduClearEOS() {
-	stdscr.ClearToBottom()
+	terminal.ClearToEOS()
 }
 
 // VduScrollUp scrolls the screen up by n lines
 func VduScrollUp(n int) {
-	stdscr.ScrollOk(true)
-	stdscr.Scroll(n)
-	stdscr.ScrollOk(false)
+	terminal.Scroll(n)
 }
 
 // VduDeleteLines deletes n lines at current position
 func VduDeleteLines(n int) {
-	stdscr.InsDelLines(-n)
+	terminal.DeleteLines(n)
 }
 
 // VduInsertLines inserts n lines at current position
 func VduInsertLines(n int) {
-	stdscr.InsDelLines(n)
+	terminal.InsertLines(n)
 }
 
 // VduInsertChars inserts n characters at current position
 func VduInsertChars(n int) {
-	for range n {
-		stdscr.InsChar(nc.Char(' '))
-	}
+	terminal.InsertChars(n)
 }
 
 // VduDeleteChars deletes n characters at current position
 func VduDeleteChars(n int) {
-	for range n {
-		stdscr.DelChar()
-	}
+	terminal.DeleteChars(n)
 }
 
-// VduDisplayCrLf displays a carriage return / line feed
+// VduDisplayCrLf displays a carriage return / line feed, scrolling if the
+// cursor is on the bottom line.
 func VduDisplayCrLf() {
-	y, _ := stdscr.CursorYX()
-	maxY, _ := stdscr.MaxYX()
+	_, y := terminal.CursorPos()
+	_, height := terminal.Size()
 
-	if y == maxY-1 {
+	if y == height {
 		VduScrollUp(1)
 	} else {
 		y++
 	}
 
-	stdscr.Move(y, 0)
-	stdscr.Refresh()
+	terminal.MoveCursor(1, y)
+	terminal.Flush()
 }
 
 // VduTakeBackKey pushes a key back to the input queue
 func VduTakeBackKey(key int) {
-	nc.UnGetChar(nc.Char(unmassageKey(key)))
+	terminal.UngetKey(key)
 }
 
 // VduNewIntroducer sets up terminators for input
@@ -216,21 +280,7 @@ func VduNewIntroducer(key int) {
 
 // VduGetKey gets a single key from the user
 func VduGetKey() int {
-	nc.CursSet(1)
-	VduFlush()
-	var rawKey nc.Key
-	for {
-		rawKey = stdscr.GetChar()
-		if rawKey != 0 {
-			break
-		}
-	}
-
-	if rawKey == nc.KEY_RESIZE {
-		TtWinChanged = true
-	}
-	nc.CursSet(0)
-	return massageKey(int(rawKey))
+	return terminal.GetKey()
 }
 
 // VduGetInput gets a line of input from the user with a prompt
@@ -242,9 +292,9 @@ func VduGetInput(prompt string, getLen int) (*StrObject, int) {
 	// Fill get with spaces
 	get := NewBlankStrObject(MaxStrLen)
 
-	_, curX := stdscr.CursorYX()
-	_, maxX := stdscr.MaxYX()
-	maxlen := min(MaxStrLen, maxX-curX)
+	curX, _ := terminal.CursorPos()
+	width, _ := terminal.Size()
+	maxlen := min(MaxStrLen, width+1-curX)
 
 	if getLen > maxlen {
 		getLen = maxlen
@@ -257,9 +307,9 @@ func VduGetInput(prompt string, getLen int) (*StrObject, int) {
 		if outlen > 0 && (key == BS || key == DEL) {
 			getLen += 1
 			outlen -= 1
-			stdscr.AddChar(nc.Char(BS))
-			stdscr.AddChar(nc.Char(SPC))
-			stdscr.AddChar(nc.Char(BS))
+			terminal.PutChar(BS)
+			terminal.PutChar(SPC)
+			terminal.PutChar(BS)
 		} else {
 			if key < 0 || key > OrdMaxChar || isControlChar(key) {
 				VduBeep()
@@ -267,7 +317,7 @@ func VduGetInput(prompt string, getLen int) (*StrObject, int) {
 				getLen -= 1
 				outlen += 1
 				get.Set(outlen, byte(key))
-				stdscr.AddChar(nc.Char(key))
+				terminal.PutChar(byte(key))
 			}
 		}
 		key = VduGetKey()
@@ -286,9 +336,9 @@ func VduGetText(strLen int, str *StrObject) int {
 	str.Fill(' ', 1, MaxStrLen)
 
 	result := 0
-	_, curX := stdscr.CursorYX()
-	_, maxX := stdscr.MaxYX()
-	maxlen := maxX - curX
+	curX, _ := terminal.CursorPos()
+	width, _ := terminal.Size()
+	maxlen := width + 1 - curX
 
 	if strLen > maxlen {
 		strLen = maxlen
@@ -303,8 +353,8 @@ func VduGetText(strLen int, str *StrObject) int {
 			if inInsertMode {
 				VduInsertChars(1)
 			}
-			stdscr.AddChar(nc.Char(key))
-			stdscr.Refresh()
+			terminal.PutChar(byte(key))
+			terminal.Flush()
 			result += 1
 			str.Set(result, byte(key))
 			strLen -= 1
@@ -313,158 +363,41 @@ func VduGetText(strLen int, str *StrObject) int {
 	return result
 }
 
-// VduKeyboardInit initializes keyboard mappings, clears keyIntroducers, and
-// returns the key name list.
+// VduKeyboardInit clears keyIntroducers and returns the terminal's key name
+// list.
 func VduKeyboardInit(keyIntroducers map[int]struct{}) []KeyNameRecord {
-	nrKeyNames := NumControlChars + NumNcursesKeys
-	kl := make([]KeyNameRecord, nrKeyNames+1)
-
-	// Initialize control character names
-	for i := 1; i < NumControlChars; i++ {
-		kl[i].KeyCode = i - 1
-	}
-	// Control character names: "CONTROL-X" with exceptions for special keys
-	ctrlOverrides := map[int]string{9: "BACKSPACE", 10: "TAB", 11: "LINE-FEED", 14: "RETURN"}
-	for i := 1; i <= 32; i++ {
-		if name, ok := ctrlOverrides[i]; ok {
-			kl[i].KeyName = name
-		} else {
-			kl[i].KeyName = "CONTROL-" + string(rune('@'+i-1))
-		}
-	}
-	kl[33].KeyCode = DEL
-	kl[33].KeyName = "DELETE"
-
-	// Initialize ncurses key names
-	for i := MinCursesKey; i <= MaxCursesKey; i++ {
-		kl[NumControlChars+1+i-MinCursesKey].KeyCode = massageKey(i)
-	}
-
-	for i, name := range []string{"BREAK", "DOWN-ARROW", "UP-ARROW", "LEFT-ARROW", "RIGHT-ARROW", "HOME", "BACKSPACE"} {
-		kl[NumControlChars+1+i].KeyName = name
-	}
-	// FUNCTION-0 through FUNCTION-12 (indices NumControlChars+8 to NumControlChars+20)
-	for n := 0; n <= 12; n++ {
-		kl[NumControlChars+8+n].KeyName = "FUNCTION-" + strconv.Itoa(n)
-	}
-	// SHIFT-FUNCTION-1 through SHIFT-FUNCTION-12 (indices NumControlChars+21 to NumControlChars+32)
-	for n := 1; n <= 12; n++ {
-		kl[NumControlChars+20+n].KeyName = "SHIFT-FUNCTION-" + strconv.Itoa(n)
-	}
-	// FUNCTION-25 through FUNCTION-63 (indices NumControlChars+33 to NumControlChars+71)
-	for n := 25; n <= 63; n++ {
-		kl[NumControlChars+8+n].KeyName = "FUNCTION-" + strconv.Itoa(n)
-	}
-	// Terminal-specific key names (indices NumControlChars+72 onward)
-	for i, name := range []string{
-		"DELETE-LINE", "INSERT-LINE", "DELETE-CHAR", "INSERT-CHAR",
-		"EIC", "CLEAR", "CLEAR-EOS", "CLEAR-EOL",
-		"SCROLL-FORWARD", "SCROLL-REVERSE", "PAGE-DOWN", "PAGE-UP",
-		"SET-TAB", "CLEAR-TAB", "CLEAR-ALL-TABS", "SEND",
-		"SOFT-RESET", "RESET", "PRINT", "LOWER-LEFT",
-		"KEY-A1", "KEY-A3", "KEY-B2", "KEY-C1", "KEY-C3",
-		"BACK-TAB", "BEGIN", "CANCEL", "CLOSE", "COMMAND",
-		"COPY", "CREATE", "END", "EXIT", "FIND", "HELP",
-		"MARK", "MESSAGE", "MOVE", "NEXT", "OPEN", "OPTIONS",
-		"PREVIOUS", "REDO", "REFERENCE", "REFRESH", "REPLACE",
-		"RESTART", "RESUME", "SAVE",
-		"SHIFT-BEGIN", "SHIFT-CANCEL", "SHIFT-COMMAND", "SHIFT-COPY",
-		"SHIFT-CREATE", "SHIFT-DELETE-CHAR", "SHIFT-DELETE-LINE",
-		"SELECT", "SEND", "SHIFT-CLEAR-EOL", "SHIFT-EXIT",
-		"SHIFT-FIND", "SHIFT-HELP", "SHIFT-HOME", "SHIFT-INSERT-CHAR",
-		"SHIFT-LEFT", "SHIFT-MESSAGE", "SHIFT-MOVE", "SHIFT-NEXT",
-		"SHIFT-OPTIONS", "SHIFT-PREVIOUS", "SHIFT-PRINT", "SHIFT-REDO",
-		"SHIFT-REPLACE", "SHIFT-RIGHT", "SHIFT-RESUME", "SHIFT-SAVE",
-		"SHIFT-SUSPEND", "SHIFT-UNDO", "SUSPEND", "UNDO",
-		"MOUSE", "WINDOW-RESIZE-EVENT", "SOME-OTHER-EVENT",
-	} {
-		kl[NumControlChars+72+i].KeyName = name
-	}
-
-	// Clear key introducers
 	for k := range keyIntroducers {
 		delete(keyIntroducers, k)
 	}
-
-	return kl[:nrKeyNames:nrKeyNames]
-}
-
-// VduInit initializes the VDU system
-func VduInit(terminalInfo *TerminalInfoType) (map[string]int, bool) {
-	terminalInfo.Name = ""
-	terminalInfo.Width = 80
-	terminalInfo.Height = 4
-
-	if SysIsTTY() {
-		var err error
-		stdscr, err = nc.Init()
-		if err == nil {
-			vduSetup = true
-			nc.Raw(true)
-			nc.Echo(false)
-			nc.NewLines(false)
-			nc.CursSet(0)
-			stdscr.IntrFlush(false)
-			stdscr.Keypad(true)
-			stdscr.Idlok(true)
-			stdscr.Idcok(true)
-			stdscr.ScrollOk(false)
-
-			// Initialize ncurses key range constants after Init
-			MinCursesKey = 257
-			MaxCursesKey = nc.KEY_MAX
-			NumNcursesKeys = (MaxCursesKey - MinCursesKey) + 1
-			NcursesSubtract = MinCursesKey - 1
-			MassagedMax = MaxCursesKey
-
-			maxY, maxX := stdscr.MaxYX()
-			terminalInfo.Width = maxX
-			terminalInfo.Height = maxY
-			terminalInfo.Name = os.Getenv("TERM")
-
-			colors := highlight.ColorInit(FileData.Highlighting)
-			VduClearScr()
-			return colors, true
-		}
-	}
-	return nil, false
-}
-
-// VduFree cleans up the VDU system
-func VduFree() {
-	if vduSetup {
-		vduSetup = false
-		VduScrollUp(1)
-		maxY, _ := stdscr.MaxYX()
-		VduMoveCurs(1, maxY)
-		VduFlush()
-		nc.EndWin()
-		highlight.ColorReset()
-	}
+	return terminal.KeyNames()
 }
 
 // VduGetNewDimensions gets the new screen dimensions after resize
 func VduGetNewDimensions() (int, int) {
-	nc.EndWin()
-	stdscr.Refresh()
-	maxY, maxX := stdscr.MaxYX()
-	return maxX, maxY
+	return terminal.NewSize()
 }
 
 // VduBold turns on bold attribute
 func VduBold() {
-	stdscr.AttrOn(nc.A_BOLD)
-	stdscr.AttrOff(nc.A_DIM)
+	terminal.SetAttr(AttrBold)
 }
 
 // VduDim turns on dim attribute
 func VduDim() {
-	stdscr.AttrOff(nc.A_BOLD)
-	stdscr.AttrOn(nc.A_DIM)
+	terminal.SetAttr(AttrDim)
 }
 
 // VduNormal turns off all attributes
 func VduNormal() {
-	stdscr.AttrOff(nc.A_BOLD)
-	stdscr.AttrOff(nc.A_DIM)
+	terminal.SetAttr(AttrNormal)
+}
+
+// VduColorOn selects a syntax highlighting color pair
+func VduColorOn(pair int) {
+	terminal.ColorOn(pair)
+}
+
+// VduColorOff deselects a syntax highlighting color pair
+func VduColorOff(pair int) {
+	terminal.ColorOff(pair)
 }

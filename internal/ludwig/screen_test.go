@@ -1,0 +1,304 @@
+// Tests for screen handling, using the fake terminal.
+
+package ludwig
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// screenFrame builds a frame whose lines hold the given content, sized to fit
+// a terminal of the given width and height.
+func screenFrame(t *testing.T, width, height int, lines []string) (*FrameObject, []*LineHdrObject) {
+	t.Helper()
+	frame, textLines := contentLinesInFrame(lines)
+	frame.ScrWidth = width
+	frame.ScrHeight = height
+	frame.ScrDotLine = 1
+	frame.Dot = MarkCreate(textLines[0], 1, frame.Dot)
+	return frame, textLines
+}
+
+func TestScreenMessage(t *testing.T) {
+	t.Run("ShownOnBottomLine", func(t *testing.T) {
+		ft := useFakeTerminal(t, 20, 5)
+
+		Screen.Message("Hello.")
+
+		assert.Equal(t, "Hello.", ft.Row(5), "message should be on the bottom line")
+		assert.Equal(t, AttrNormal, ft.attr, "attribute should be restored")
+	})
+
+	t.Run("WrapsOntoSuccessiveLines", func(t *testing.T) {
+		ft := useFakeTerminal(t, 10, 5)
+
+		// 23 characters into a 10-column terminal: 9 per line, since
+		// Message leaves the last column alone.
+		Screen.Message("abcdefghijklmnopqrstuvw")
+
+		assert.Equal(t, []string{"", "", "abcdefghi", "jklmnopqr", "stuvw"}, ft.Rows())
+	})
+
+	t.Run("SilentWhenHungUp", func(t *testing.T) {
+		ft := useFakeTerminal(t, 20, 5)
+		Hangup = true
+
+		Screen.Message("Not shown.")
+
+		assert.Equal(t, []string{"", "", "", "", ""}, ft.Rows(), "nothing should be drawn")
+	})
+}
+
+func TestScreenDrawLine(t *testing.T) {
+	t.Run("DrawsLineContent", func(t *testing.T) {
+		ft := useFakeTerminal(t, 20, 5)
+		frame, lines := screenFrame(t, 20, 5, []string{"hello", "world"})
+		Screen.Frame = frame
+
+		lines[1].ScrRowNr = 2
+		Screen.DrawLine(lines[1])
+
+		assert.Equal(t, "world", ft.Row(2))
+	})
+
+	t.Run("TruncatesToFrameWidth", func(t *testing.T) {
+		ft := useFakeTerminal(t, 20, 5)
+		frame, lines := screenFrame(t, 5, 5, []string{"abcdefghij"})
+		Screen.Frame = frame
+
+		lines[0].ScrRowNr = 1
+		Screen.DrawLine(lines[0])
+
+		assert.Equal(t, "abcde", ft.Row(1), "only ScrWidth characters should be drawn")
+	})
+
+	t.Run("AppliesHorizontalOffset", func(t *testing.T) {
+		ft := useFakeTerminal(t, 20, 5)
+		frame, lines := screenFrame(t, 5, 5, []string{"abcdefghij"})
+		frame.ScrOffset = 3
+		Screen.Frame = frame
+
+		lines[0].ScrRowNr = 1
+		Screen.DrawLine(lines[0])
+
+		assert.Equal(t, "defgh", ft.Row(1), "drawing should start at ScrOffset")
+	})
+
+	t.Run("ClearsRowForEmptyLine", func(t *testing.T) {
+		ft := useFakeTerminal(t, 20, 5)
+		frame, lines := screenFrame(t, 20, 5, []string{""})
+		Screen.Frame = frame
+
+		ft.MoveCursor(1, 1)
+		ft.Print("stale content")
+		lines[0].ScrRowNr = 1
+		Screen.DrawLine(lines[0])
+
+		assert.Equal(t, "", ft.Row(1), "an empty line should clear the row")
+	})
+}
+
+func TestScreenLoad(t *testing.T) {
+	t.Run("DrawsFrameFromTop", func(t *testing.T) {
+		ft := useFakeTerminal(t, 20, 5)
+		frame, lines := screenFrame(t, 20, 5, []string{"one", "two", "three"})
+
+		Screen.Load(lines[0])
+
+		assert.Same(t, frame, Screen.Frame, "frame should be loaded")
+		assert.Equal(t, 1, lines[0].ScrRowNr, "first line should be on row 1")
+		rows := ft.Rows()
+		assert.Equal(t, []string{"one", "two", "three"}, rows[:3])
+	})
+
+	t.Run("RedrawKeepsContent", func(t *testing.T) {
+		ft := useFakeTerminal(t, 20, 5)
+		_, lines := screenFrame(t, 20, 5, []string{"one", "two"})
+		Screen.Load(lines[0])
+
+		Screen.Redraw()
+
+		rows := ft.Rows()
+		assert.Equal(t, []string{"one", "two"}, rows[:2], "redraw should show the same content")
+	})
+}
+
+func TestScreenVerify(t *testing.T) {
+	cases := []struct {
+		name string
+		keys []int
+		want VerifyResponse
+	}{
+		{"Yes", []int{'Y'}, VerifyReplyYes},
+		{"No", []int{'N'}, VerifyReplyNo},
+		{"Always", []int{'A'}, VerifyReplyAlways},
+		{"Quit", []int{'Q'}, VerifyReplyQuit},
+		{"LowerCaseAccepted", []int{'y'}, VerifyReplyYes},
+		{"ReturnMeansNo", []int{13}, VerifyReplyNo},
+		{"InvalidKeyReprompts", []int{'z', 'Y'}, VerifyReplyYes},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			ft := useFakeTerminal(t, 20, 6)
+			_, lines := screenFrame(t, 20, 6, []string{"text"})
+			frame := lines[0].Group.Frame
+			Screen.Load(lines[0])
+			ft.Type(c.keys...)
+
+			got := Screen.Verify(frame, "Sure? ")
+
+			require.False(t, TtControlC, "test should not have run out of keys")
+			assert.Equal(t, c.want, got)
+		})
+	}
+
+	t.Run("RestoresFrameHeightAndMargins", func(t *testing.T) {
+		ft := useFakeTerminal(t, 20, 10)
+		_, lines := screenFrame(t, 20, 10, []string{"text"})
+		frame := lines[0].Group.Frame
+		frame.MarginTop = 2
+		frame.MarginBottom = 3
+		Screen.Load(lines[0])
+		ft.Type('Y')
+
+		Screen.Verify(frame, "Sure? ")
+
+		assert.Equal(t, 10, frame.ScrHeight, "height should be restored")
+		assert.Equal(t, 2, frame.MarginTop, "top margin should be restored")
+		assert.Equal(t, 3, frame.MarginBottom, "bottom margin should be restored")
+	})
+}
+
+func TestVduDisplayStr(t *testing.T) {
+	t.Run("TruncatesAtRightMargin", func(t *testing.T) {
+		ft := useFakeTerminal(t, 10, 3)
+
+		VduMoveCurs(6, 1)
+		VduDisplayStr("abcdefgh", false)
+
+		assert.Equal(t, "     abcde", ft.Row(1), "output should stop at the right margin")
+	})
+
+	t.Run("ClearsToEOLWhenAsked", func(t *testing.T) {
+		ft := useFakeTerminal(t, 10, 3)
+		ft.MoveCursor(1, 1)
+		ft.Print("XXXXXXXXXX")
+
+		VduMoveCurs(1, 1)
+		VduDisplayStr("ab", true)
+
+		assert.Equal(t, "ab", ft.Row(1), "the rest of the line should be cleared")
+	})
+
+	t.Run("DoesNotClearWhenOutputHitMargin", func(t *testing.T) {
+		ft := useFakeTerminal(t, 5, 3)
+
+		VduMoveCurs(1, 1)
+		VduDisplayStr("abcde", true)
+
+		assert.Equal(t, "abcde", ft.Row(1))
+	})
+}
+
+func TestVduGetInput(t *testing.T) {
+	t.Run("ReadsUntilReturn", func(t *testing.T) {
+		ft := useFakeTerminal(t, 40, 3)
+		ft.TypeString("abc")
+		ft.Type(CR)
+
+		str, outlen := VduGetInput("> ", 10)
+
+		require.Equal(t, 3, outlen)
+		assert.Equal(t, "abc", str.Slice(1, outlen))
+		assert.Equal(t, "> abc", ft.Row(1), "prompt and input should be echoed")
+	})
+
+	t.Run("BackspaceRemovesCharacter", func(t *testing.T) {
+		ft := useFakeTerminal(t, 40, 3)
+		ft.TypeString("ab")
+		ft.Type(BS)
+		ft.TypeString("c")
+		ft.Type(CR)
+
+		str, outlen := VduGetInput("", 10)
+
+		require.Equal(t, 2, outlen)
+		assert.Equal(t, "ac", str.Slice(1, outlen))
+	})
+
+	t.Run("ControlCharacterBeeps", func(t *testing.T) {
+		ft := useFakeTerminal(t, 40, 3)
+		ft.Type(1) // CONTROL-A
+		ft.TypeString("a")
+		ft.Type(CR)
+
+		str, outlen := VduGetInput("", 10)
+
+		assert.Equal(t, 1, ft.beeps, "a control character should beep")
+		require.Equal(t, 1, outlen)
+		assert.Equal(t, "a", str.Slice(1, outlen))
+	})
+
+	t.Run("StopsAtRequestedLength", func(t *testing.T) {
+		ft := useFakeTerminal(t, 40, 3)
+		ft.TypeString("abcde")
+
+		_, outlen := VduGetInput("", 3)
+
+		assert.Equal(t, 3, outlen, "no more than getLen characters should be read")
+	})
+}
+
+func TestVduGetText(t *testing.T) {
+	t.Run("ReadsUpToLength", func(t *testing.T) {
+		ft := useFakeTerminal(t, 40, 3)
+		ft.TypeString("abc")
+		str := NewBlankStrObject(MaxStrLen)
+
+		n := VduGetText(3, str)
+
+		require.Equal(t, 3, n)
+		assert.Equal(t, "abc", str.Slice(1, n))
+	})
+
+	t.Run("StopsAtTerminator", func(t *testing.T) {
+		ft := useFakeTerminal(t, 40, 3)
+		VduNewIntroducer('\\')
+		ft.TypeString("ab\\cd")
+		str := NewBlankStrObject(MaxStrLen)
+
+		n := VduGetText(5, str)
+
+		require.Equal(t, 2, n, "reading should stop at the introducer")
+		assert.Equal(t, "ab", str.Slice(1, n))
+		assert.Equal(t, '\\', rune(VduGetKey()), "the terminator should be pushed back")
+	})
+}
+
+func TestVduDisplayCrLf(t *testing.T) {
+	t.Run("MovesToNextLine", func(t *testing.T) {
+		ft := useFakeTerminal(t, 10, 3)
+		VduMoveCurs(5, 1)
+
+		VduDisplayCrLf()
+
+		x, y := ft.CursorPos()
+		assert.Equal(t, 1, x, "cursor should go to the first column")
+		assert.Equal(t, 2, y, "cursor should go to the next line")
+	})
+
+	t.Run("ScrollsOnBottomLine", func(t *testing.T) {
+		ft := useFakeTerminal(t, 10, 3)
+		ft.MoveCursor(1, 1)
+		ft.Print("top")
+		VduMoveCurs(1, 3)
+
+		VduDisplayCrLf()
+
+		_, y := ft.CursorPos()
+		assert.Equal(t, 3, y, "cursor should stay on the bottom line")
+		assert.Equal(t, "", ft.Row(1), "the screen should have scrolled up")
+	})
+}

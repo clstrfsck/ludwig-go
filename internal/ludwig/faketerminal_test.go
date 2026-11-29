@@ -1,0 +1,212 @@
+// A fake Terminal for tests: an in-memory screen that records what Ludwig
+// draws, and a queue of keys to feed it.
+
+package ludwig
+
+import (
+	"strings"
+	"testing"
+)
+
+// fakeTerminal is an in-memory Terminal. The screen is a grid of bytes;
+// attributes and colors are not recorded, except that the current
+// attribute is kept so tests can check it is restored.
+type fakeTerminal struct {
+	width, height int
+	cells         [][]byte
+	x, y          int // 1-based cursor position
+	attr          TerminalAttr
+	keys          []int // keys GetKey will return, in order
+	beeps         int
+	flushes       int
+	started       bool
+}
+
+func newFakeTerminal(width, height int) *fakeTerminal {
+	t := &fakeTerminal{width: width, height: height, x: 1, y: 1}
+	t.ClearScreen()
+	return t
+}
+
+// useFakeTerminal installs a fake terminal of the given size, in screen mode,
+// for the duration of the test.
+func useFakeTerminal(tb testing.TB, width, height int) *fakeTerminal {
+	tb.Helper()
+	ft := newFakeTerminal(width, height)
+
+	oldTerminal, oldInfo, oldMode := terminal, TerminalInfo, LudwigMode
+	oldScreen, oldHangup := Screen, Hangup
+	tb.Cleanup(func() {
+		terminal, TerminalInfo, LudwigMode = oldTerminal, oldInfo, oldMode
+		Screen, Hangup = oldScreen, oldHangup
+	})
+
+	terminal = ft
+	TerminalInfo = TerminalInfoType{Name: "fake", Width: width, Height: height}
+	LudwigMode = LudwigScreen
+	Hangup = false
+	Screen = ScreenState{MsgRow: height + 1}
+	return ft
+}
+
+// Row returns screen row y (1-based) with trailing spaces removed.
+func (t *fakeTerminal) Row(y int) string {
+	return strings.TrimRight(string(t.cells[y-1]), " ")
+}
+
+// Rows returns every screen row, trimmed as by Row.
+func (t *fakeTerminal) Rows() []string {
+	rows := make([]string, t.height)
+	for y := range rows {
+		rows[y] = t.Row(y + 1)
+	}
+	return rows
+}
+
+// Type queues keys for GetKey to return.
+func (t *fakeTerminal) Type(keys ...int) {
+	t.keys = append(t.keys, keys...)
+}
+
+// TypeString queues the bytes of s as keys.
+func (t *fakeTerminal) TypeString(s string) {
+	for i := 0; i < len(s); i++ {
+		t.keys = append(t.keys, int(s[i]))
+	}
+}
+
+func (t *fakeTerminal) blankRow() []byte {
+	return []byte(strings.Repeat(" ", t.width))
+}
+
+func (t *fakeTerminal) Start(bool) (TerminalInfoType, map[string]int, bool) {
+	t.started = true
+	return TerminalInfoType{Name: "fake", Width: t.width, Height: t.height}, nil, true
+}
+
+func (t *fakeTerminal) Stop() { t.started = false }
+
+func (t *fakeTerminal) MoveCursor(x, y int) {
+	t.x = min(max(x, 1), t.width)
+	t.y = min(max(y, 1), t.height)
+}
+
+func (t *fakeTerminal) CursorPos() (int, int) { return t.x, t.y }
+
+func (t *fakeTerminal) Size() (int, int) { return t.width, t.height }
+
+func (t *fakeTerminal) NewSize() (int, int) { return t.width, t.height }
+
+func (t *fakeTerminal) Flush() { t.flushes++ }
+
+func (t *fakeTerminal) Beep() { t.beeps++ }
+
+// Print writes str at the cursor. Like ncurses, output past the right edge
+// is dropped and the cursor stays in the last column.
+func (t *fakeTerminal) Print(str string) {
+	for i := 0; i < len(str); i++ {
+		t.PutChar(str[i])
+	}
+}
+
+func (t *fakeTerminal) PutChar(ch byte) {
+	if ch == BS {
+		if t.x > 1 {
+			t.x--
+		}
+		return
+	}
+	if t.x <= t.width {
+		t.cells[t.y-1][t.x-1] = ch
+	}
+	if t.x < t.width {
+		t.x++
+	}
+}
+
+func (t *fakeTerminal) ClearToEOL() {
+	row := t.cells[t.y-1]
+	for i := t.x - 1; i < t.width; i++ {
+		row[i] = ' '
+	}
+}
+
+func (t *fakeTerminal) ClearToEOS() {
+	t.ClearToEOL()
+	for y := t.y; y < t.height; y++ {
+		t.cells[y] = t.blankRow()
+	}
+}
+
+func (t *fakeTerminal) ClearScreen() {
+	t.cells = make([][]byte, t.height)
+	for y := range t.cells {
+		t.cells[y] = t.blankRow()
+	}
+	t.x, t.y = 1, 1
+}
+
+func (t *fakeTerminal) Scroll(n int) {
+	for range n {
+		t.cells = append(t.cells[1:], t.blankRow())
+	}
+}
+
+func (t *fakeTerminal) InsertLines(n int) {
+	for range n {
+		rows := append([][]byte{}, t.cells[:t.y-1]...)
+		rows = append(rows, t.blankRow())
+		rows = append(rows, t.cells[t.y-1:t.height-1]...)
+		t.cells = rows
+	}
+}
+
+func (t *fakeTerminal) DeleteLines(n int) {
+	for range n {
+		rows := append([][]byte{}, t.cells[:t.y-1]...)
+		rows = append(rows, t.cells[t.y:]...)
+		rows = append(rows, t.blankRow())
+		t.cells = rows
+	}
+}
+
+func (t *fakeTerminal) InsertChars(n int) {
+	row := t.cells[t.y-1]
+	for range n {
+		copy(row[t.x:], row[t.x-1:t.width-1])
+		row[t.x-1] = ' '
+	}
+}
+
+func (t *fakeTerminal) DeleteChars(n int) {
+	row := t.cells[t.y-1]
+	for range n {
+		copy(row[t.x-1:], row[t.x:])
+		row[t.width-1] = ' '
+	}
+}
+
+func (t *fakeTerminal) SetAttr(attr TerminalAttr) { t.attr = attr }
+
+func (t *fakeTerminal) ColorOn(int)  {}
+func (t *fakeTerminal) ColorOff(int) {}
+
+// GetKey returns the next queued key. If the queue is empty it reports
+// CONTROL-C, so that code waiting for input stops rather than hangs.
+func (t *fakeTerminal) GetKey() int {
+	if len(t.keys) == 0 {
+		TtControlC = true
+		return 3
+	}
+	k := t.keys[0]
+	t.keys = t.keys[1:]
+	return k
+}
+
+func (t *fakeTerminal) UngetKey(key int) {
+	t.keys = append([]int{key}, t.keys...)
+}
+
+func (t *fakeTerminal) KeyNames() []KeyNameRecord {
+	return []KeyNameRecord{{}, {KeyName: "UP-ARROW", KeyCode: 1000}, {KeyName: "DOWN-ARROW", KeyCode: 1001}}
+}
