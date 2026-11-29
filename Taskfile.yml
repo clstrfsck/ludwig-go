@@ -78,10 +78,16 @@ tasks:
       - go test ./internal/ludwig
 
   coverage:
-    desc: Run tests with coverage
+    desc: Run unit tests with coverage
     cmds:
       - go test -coverprofile=coverage.out ./internal/ludwig
       - go tool cover -html=coverage.out
+
+  coverage-all:
+    desc: Report coverage from the unit tests and system tests combined
+    deps: [build-help]
+    cmds:
+      - ./scripts/coverage-all.sh {{.CLI_ARGS}}
 
   lint:
     desc: Run go vet and staticcheck
@@ -105,7 +111,8 @@ tasks:
       - task: system-test
 
   clean:
-    desc: Remove built binaries and help files
+    desc: Remove built binaries, help files and coverage data
     cmds:
       - rm -rf {{.output_dir}}
       - rm -rf {{.embed_dir}}
+      - rm -rf .coverage coverage.out coverage-all.out
