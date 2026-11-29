@@ -1,0 +1,128 @@
+// Tests for user.go: key names, the command introducer, and undo.
+//
+// UserParent and UserSubprocess are not tested: they suspend Ludwig or run
+// a shell. UserKey compiles a span, so it is left to the system tests.
+
+package ludwig
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func TestUserKeyNames(t *testing.T) {
+	oldList := KeyNameList
+	t.Cleanup(func() { KeyNameList = oldList })
+	KeyNameList = []KeyNameRecord{
+		{}, // entry 0 is unused
+		{KeyName: "UP-ARROW", KeyCode: 1000},
+		{KeyName: "DOWN-ARROW", KeyCode: 1001},
+	}
+
+	t.Run("CodeToName", func(t *testing.T) {
+		name, found := UserKeyCodeToName(1001)
+		require.True(t, found)
+		assert.Equal(t, "DOWN-ARROW", name)
+	})
+
+	t.Run("UnknownCode", func(t *testing.T) {
+		_, found := UserKeyCodeToName(42)
+		assert.False(t, found)
+	})
+
+	t.Run("NameToCode", func(t *testing.T) {
+		code, found := UserKeyNameToCode("UP-ARROW")
+		require.True(t, found)
+		assert.Equal(t, 1000, code)
+	})
+
+	t.Run("UnknownName", func(t *testing.T) {
+		code, found := UserKeyNameToCode("NO-SUCH-KEY")
+		assert.False(t, found)
+		assert.Equal(t, -1, code)
+	})
+
+	t.Run("EntryZeroIgnored", func(t *testing.T) {
+		_, found := UserKeyCodeToName(0)
+		assert.False(t, found, "the unused entry 0 should not match code 0")
+	})
+}
+
+func TestUserKeyInitialize(t *testing.T) {
+	useFakeTerminal(t, 80, 24)
+	oldList, oldIntroducers, oldLookup := KeyNameList, KeyIntroducers, Lookup
+	t.Cleanup(func() { KeyNameList, KeyIntroducers, Lookup = oldList, oldIntroducers, oldLookup })
+	KeyIntroducers = map[int]struct{}{99: {}}
+
+	UserKeyInitialize()
+
+	assert.Empty(t, KeyIntroducers, "key introducers should be cleared")
+	code, found := UserKeyNameToCode("UP-ARROW")
+	require.True(t, found, "the terminal's key names should be loaded")
+	assert.Equal(t, CmdUp, Lookup[code].Command, "UP-ARROW should be bound to the up command")
+	code, found = UserKeyNameToCode("DOWN-ARROW")
+	require.True(t, found)
+	assert.Equal(t, CmdDown, Lookup[code].Command, "DOWN-ARROW should be bound to the down command")
+}
+
+func TestUserCommandIntroducer(t *testing.T) {
+	// UserCommandIntroducer types the introducer into the text, inserting or
+	// overtyping according to the keyboard mode.
+	cases := []struct {
+		name         string
+		mode         ModeType
+		previousMode ModeType
+		want         string
+	}{
+		{"InsertMode", ModeInsert, ModeInsert, `\abc`},
+		{"OvertypeMode", ModeOvertype, ModeOvertype, `\bc`},
+		{"CommandModeAfterInsert", ModeCommand, ModeInsert, `\abc`},
+		{"CommandModeAfterOvertype", ModeCommand, ModeOvertype, `\bc`},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			frame, line := contentLineInFrame("abc")
+			frame.Dot = MarkCreate(line, 1, frame.Dot)
+			oldMode, oldPrevious, oldIntroducer := EditMode, PreviousMode, CommandIntroducer
+			t.Cleanup(func() { EditMode, PreviousMode, CommandIntroducer = oldMode, oldPrevious, oldIntroducer })
+			EditMode, PreviousMode, CommandIntroducer = c.mode, c.previousMode, '\\'
+
+			ok := UserCommandIntroducer(frame)
+
+			require.True(t, ok)
+			assert.Equal(t, c.want, line.Str.Slice(1, line.Used))
+			assert.True(t, frame.TextModified, "the frame should be marked modified")
+		})
+	}
+
+	t.Run("NonprintableIntroducerFails", func(t *testing.T) {
+		ft := useFakeTerminal(t, 80, 24)
+		frame, line := contentLineInFrame("abc")
+		frame.Dot = MarkCreate(line, 1, frame.Dot)
+		oldIntroducer := CommandIntroducer
+		t.Cleanup(func() { CommandIntroducer = oldIntroducer })
+		CommandIntroducer = 1000 // a function key
+
+		ok := UserCommandIntroducer(frame)
+
+		assert.False(t, ok)
+		assert.Equal(t, MsgNonprintableIntroducer, ft.Row(24))
+		assert.Equal(t, "abc", line.Str.Slice(1, line.Used), "the text should be unchanged")
+	})
+}
+
+func TestUserUndo(t *testing.T) {
+	ft := useFakeTerminal(t, 80, 24)
+
+	assert.False(t, UserUndo())
+	assert.Equal(t, MsgNotImplemented, ft.Row(24))
+}
+
+func TestSpecialCommand(t *testing.T) {
+	for _, cmd := range []Commands{CmdVerify, CmdExitAbort, CmdExitFail, CmdExitSuccess} {
+		assert.True(t, specialCommand(cmd), "command %d", cmd)
+	}
+	assert.False(t, specialCommand(CmdInsertText))
+}

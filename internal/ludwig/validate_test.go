@@ -62,9 +62,9 @@ func TestValidateCommand(t *testing.T) {
 	// Each case breaks the structure in one way, and checks the debug
 	// message reported.
 	cases := []struct {
-		name  string
+		name   string
 		break_ func(frame *FrameObject, sf *SpecialFrames)
-		want  string
+		want   string
 	}{
 		{"NilCurrentFrame", nil, DbgInvalidFramePtr},
 		{"NoSpans", func(*FrameObject, *SpecialFrames) { FirstSpan = nil }, DbgInvalidSpanPtr},
