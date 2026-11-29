@@ -83,6 +83,12 @@ tasks:
       - go test -coverprofile=coverage.out ./internal/ludwig
       - go tool cover -html=coverage.out
 
+  lint:
+    desc: Run go vet and staticcheck
+    cmds:
+      - go vet ./...
+      - go tool -modfile=tools/go.mod staticcheck ./...
+
   system-test:
     desc: Run system tests if present
     if: '[ -x ./system-test/run-system-test.sh ]'
@@ -94,6 +100,7 @@ tasks:
     cmds:
       - task: build
       - task: build-release
+      - task: lint
       - task: test
       - task: system-test
 
