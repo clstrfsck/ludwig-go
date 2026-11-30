@@ -14,7 +14,10 @@
 
 package ludwig
 
-import "ludwig-go/internal/text"
+import (
+	"ludwig-go/internal/terminal"
+	"ludwig-go/internal/text"
+)
 
 const (
 	DbgFirstNotAtTop         text.Error = "First Not at Top."
@@ -200,10 +203,10 @@ func ValidateCommand(currentFrame *Frame, ed *Editor) error {
 					}
 				}
 			}
-			if thisFrame.ScrHeight == 0 || thisFrame.ScrHeight > TerminalInfo.Height {
+			if thisFrame.ScrHeight == 0 || thisFrame.ScrHeight > terminal.TerminalInfo.Height {
 				return DbgInvalidScrParam
 			}
-			if thisFrame.ScrWidth == 0 || thisFrame.ScrWidth > TerminalInfo.Width {
+			if thisFrame.ScrWidth == 0 || thisFrame.ScrWidth > terminal.TerminalInfo.Width {
 				return DbgInvalidScrParam
 			}
 			if thisFrame.Span != thisSpan {

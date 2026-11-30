@@ -2,7 +2,7 @@ version: '3'
 
 vars:
   output_dir: bin
-  embed_dir: internal/ludwig/data
+  embed_dir: internal/files/data
   ludpkg: ./cmd/ludwig
   hlppkg: ./cmd/ludwighlpbld
 
@@ -80,7 +80,7 @@ tasks:
   coverage:
     desc: Run unit tests with coverage
     cmds:
-      - go test -coverprofile=coverage.out ./internal/ludwig ./internal/pattern ./internal/text
+      - go test -coverprofile=coverage.out ./internal/...
       - go tool cover -html=coverage.out
 
   coverage-all:

@@ -10,6 +10,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"ludwig-go/internal/files"
 	"ludwig-go/internal/text"
 )
 
@@ -88,7 +89,7 @@ func TestFileCommandInput(t *testing.T) {
 		ok := fs.Command(frame, CmdFileInput, LeadParamNone, 0, literalTpar(path), true)
 
 		assert.False(t, ok)
-		assert.Equal(t, MsgFileAlreadyOpen, ft.Shown())
+		assert.Equal(t, files.MsgFileAlreadyOpen, ft.Shown())
 	})
 
 	t.Run("MissingFileReportedOnce", func(t *testing.T) {
@@ -137,7 +138,7 @@ func TestFileCommandInput(t *testing.T) {
 		ok := fs.Command(frame, CmdFileInput, LeadParamMinus, 0, nil, true)
 
 		assert.False(t, ok)
-		assert.Equal(t, MsgNoFileOpen, ft.Shown())
+		assert.Equal(t, files.MsgNoFileOpen, ft.Shown())
 	})
 }
 
@@ -174,7 +175,7 @@ func TestFileCommandOutput(t *testing.T) {
 		ok := fs.Command(frame, CmdFileKill, LeadParamNone, 0, nil, true)
 
 		assert.False(t, ok)
-		assert.Equal(t, MsgNoFileOpen, ft.Shown())
+		assert.Equal(t, files.MsgNoFileOpen, ft.Shown())
 	})
 }
 
@@ -220,7 +221,7 @@ func TestFileCommandGlobalReadWrite(t *testing.T) {
 		ok := fs.Command(frame, CmdFileRead, LeadParamNone, 1, nil, true)
 
 		assert.False(t, ok)
-		assert.Equal(t, MsgNoFileOpen, ft.Shown())
+		assert.Equal(t, files.MsgNoFileOpen, ft.Shown())
 	})
 
 	t.Run("WriteToGlobalOutput", func(t *testing.T) {
@@ -244,7 +245,7 @@ func TestFileCommandGlobalReadWrite(t *testing.T) {
 		ok := fs.Command(frame, CmdFileWrite, LeadParamNone, 1, nil, true)
 
 		assert.False(t, ok)
-		assert.Equal(t, MsgNoFileOpen, ft.Shown())
+		assert.Equal(t, files.MsgNoFileOpen, ft.Shown())
 	})
 }
 
@@ -255,7 +256,7 @@ func TestFileCommandRewind(t *testing.T) {
 		ok := fs.Command(frame, CmdFileRewind, LeadParamNone, 0, nil, true)
 
 		assert.False(t, ok)
-		assert.Equal(t, MsgNoFileOpen, ft.Shown())
+		assert.Equal(t, files.MsgNoFileOpen, ft.Shown())
 	})
 
 	t.Run("RewindOutputFileFails", func(t *testing.T) {
@@ -268,7 +269,7 @@ func TestFileCommandRewind(t *testing.T) {
 		ok := fs.Command(frame, CmdFileRewind, LeadParamNone, 0, nil, true)
 
 		assert.False(t, ok)
-		assert.Equal(t, MsgNotInputFile, ft.Shown())
+		assert.Equal(t, files.MsgNotInputFile, ft.Shown())
 	})
 }
 
@@ -334,7 +335,7 @@ func TestFileSlotChecks(t *testing.T) {
 
 	t.Run("checkSlotUsage", func(t *testing.T) {
 		_, fs, _, _ := fileTest(t)
-		fs.Files[2] = &File{}
+		fs.Files[2] = &files.File{}
 		assert.NoError(t, fs.checkSlotUsage(2, true))
 		assert.ErrorIs(t, fs.checkSlotUsage(3, true), errNoFileOpen)
 		assert.ErrorIs(t, fs.checkSlotUsage(2, false), errFileAlreadyOpen)
@@ -343,8 +344,8 @@ func TestFileSlotChecks(t *testing.T) {
 
 	t.Run("checkSlotDirection", func(t *testing.T) {
 		_, fs, _, _ := fileTest(t)
-		fs.Files[1] = &File{OutputFlag: false}
-		fs.Files[2] = &File{OutputFlag: true}
+		fs.Files[1] = &files.File{OutputFlag: false}
+		fs.Files[2] = &files.File{OutputFlag: true}
 		assert.NoError(t, fs.checkSlotDirection(1, false))
 		assert.NoError(t, fs.checkSlotDirection(2, true))
 		assert.ErrorIs(t, fs.checkSlotDirection(1, true), errNotOutputFile)
@@ -353,7 +354,7 @@ func TestFileSlotChecks(t *testing.T) {
 
 	t.Run("getFreeSlot", func(t *testing.T) {
 		_, fs, _, _ := fileTest(t)
-		fs.Files[1] = &File{}
+		fs.Files[1] = &files.File{}
 
 		slot, err := fs.getFreeSlot(0)
 		require.NoError(t, err)
@@ -364,7 +365,7 @@ func TestFileSlotChecks(t *testing.T) {
 		assert.Equal(t, 3, slot, "the slot being excluded should be skipped")
 
 		for i := 1; i <= MaxFiles; i++ {
-			fs.Files[i] = &File{}
+			fs.Files[i] = &files.File{}
 		}
 		_, err = fs.getFreeSlot(0)
 		assert.ErrorIs(t, err, errNoMoreFilesAllowed)

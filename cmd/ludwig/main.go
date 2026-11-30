@@ -18,7 +18,9 @@ package main
 import (
 	"os"
 
+	"ludwig-go/internal/files"
 	. "ludwig-go/internal/ludwig"
+	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
 )
 
@@ -29,7 +31,7 @@ func progWindup(ed *Editor, setHangup bool) {
 	// THIS IS BECAUSE VDU_FREE MUST HAVE BEEN INVOKED BEFORE
 	// THIS EXIT HANDLER WAS, HENCE THE VDU IS NO LONGER AVAIL.
 
-	LudwigMode = LudwigBatch
+	terminal.LudwigMode = terminal.LudwigBatch
 	Screen.Frame = nil
 	Screen.TopLine = nil
 	Screen.BotLine = nil
@@ -47,7 +49,7 @@ func startUp(ed *Editor, argv []string) (*Frame, bool) {
 	const frameNameOops = "OOPS"
 
 	for _, arg := range argv {
-		if len(arg) > FileNameLen {
+		if len(arg) > files.FileNameLen {
 			Screen.Message(MsgParameterTooLong)
 			return nil, false
 		}
@@ -55,7 +57,7 @@ func startUp(ed *Editor, argv []string) (*Frame, bool) {
 
 	// Open the files.
 	var err error
-	if ed.Files().Files[1], ed.Files().Files[2], err = FileCreateOpen(argv[1:], ParseCommand, ed.Files().Files[1], ed.Files().Files[2]); err != nil {
+	if ed.Files().Files[1], ed.Files().Files[2], err = FileCreateOpen(argv[1:], files.ParseCommand, ed.Files().Files[1], ed.Files().Files[2]); err != nil {
 		Screen.Message(err)
 		return nil, false
 	}
@@ -65,17 +67,17 @@ func startUp(ed *Editor, argv []string) (*Frame, bool) {
 
 	// Try to get started on the terminal.  If this fails assume carry on
 	// in BATCH mode.
-	LudwigMode = LudwigBatch
-	if colors, ok := VduInit(&TerminalInfo); ok {
-		Screen.Defaults.ScrWidth = TerminalInfo.Width
-		Screen.Defaults.ScrHeight = TerminalInfo.Height
-		Screen.Defaults.MarginRight = TerminalInfo.Width
+	terminal.LudwigMode = terminal.LudwigBatch
+	if colors, ok := terminal.Init(&terminal.TerminalInfo, FileData.Highlighting); ok {
+		Screen.Defaults.ScrWidth = terminal.TerminalInfo.Width
+		Screen.Defaults.ScrHeight = terminal.TerminalInfo.Height
+		Screen.Defaults.MarginRight = terminal.TerminalInfo.Width
 		//        if (trmflags_v_hard & tt_capabilities) {
 		//            ludwig_mode = ludwig_mode_type::ludwig_hardcopy;
 		//        } else
 		{
-			LudwigMode = LudwigScreen
-			VduNewIntroducer(CommandIntroducer)
+			terminal.LudwigMode = terminal.LudwigScreen
+			terminal.NewIntroducer(CommandIntroducer)
 		}
 		if colors != nil {
 			SyntaxInit(colors)
@@ -85,7 +87,7 @@ func startUp(ed *Editor, argv []string) (*Frame, bool) {
 	// be zero). This avoids any need for special checks about Ludwig being
 	// in Screen mode before clearing messages.
 
-	Screen.MsgRow = TerminalInfo.Height + 1
+	Screen.MsgRow = terminal.TerminalInfo.Height + 1
 
 	// Create the automatically defined frames: COMMAND, HEAP, OOPS and LUDWIG.
 	// Save pointers to frames for use in later frame routines.
@@ -119,13 +121,13 @@ func startUp(ed *Editor, argv []string) (*Frame, bool) {
 		return nil, false
 	}
 
-	if LudwigMode == LudwigScreen {
+	if terminal.LudwigMode == terminal.LudwigScreen {
 		Screen.Fixup(currentFrame)
 	}
 
 	// Load the key definitions.
 
-	if LudwigMode == LudwigScreen {
+	if terminal.LudwigMode == terminal.LudwigScreen {
 		UserKeyInitialize()
 	}
 
@@ -139,27 +141,27 @@ func startUp(ed *Editor, argv []string) (*Frame, bool) {
 
 	// Load the input file.
 
-	if LudwigMode != LudwigBatch {
+	if terminal.LudwigMode != terminal.LudwigBatch {
 		Screen.Message(MsgCopyrightAndLoadingFile)
-		if LudwigMode == LudwigScreen {
-			VduFlush()
+		if terminal.LudwigMode == terminal.LudwigScreen {
+			terminal.Flush()
 		}
 	}
 	if !ed.Files().Page(currentFrame) {
 		return nil, false
 	}
-	if LudwigMode != LudwigBatch {
+	if terminal.LudwigMode != terminal.LudwigBatch {
 		Screen.ClearMsgs(false)
 	}
-	if LudwigMode == LudwigScreen {
+	if terminal.LudwigMode == terminal.LudwigScreen {
 		Screen.Fixup(currentFrame)
 	}
 
 	// Execute the user's initialization string.
 	ed.SetFrames(cmdFrame, heapFrame, oopsFrame)
 	if FileData.Initial != "" {
-		if LudwigMode == LudwigScreen {
-			VduFlush()
+		if terminal.LudwigMode == terminal.LudwigScreen {
+			terminal.Flush()
 		}
 		tparam := &text.TPar{
 			Len: len(FileData.Initial),
@@ -178,7 +180,7 @@ func startUp(ed *Editor, argv []string) (*Frame, bool) {
 		); !ok {
 			if ExitAbort {
 				// something is wrong, but let the user continue anyway!
-				if LudwigMode != LudwigBatch {
+				if terminal.LudwigMode != terminal.LudwigBatch {
 					ScreenBeep()
 				}
 				ExitAbort = false
@@ -195,20 +197,20 @@ func main() {
 	ed := NewEditor()
 	defer func() {
 		if r := recover(); r != nil {
-			VduFree() // Try to get us back to a sane state on-screen
+			terminal.Free() // Try to get us back to a sane state on-screen
 			progWindup(ed, false)
 			panic(r) // Re-panic to show stack trace
 		}
 	}()
-	SysInitSig()
+	files.InitSig()
 	ValueInitializations()
 	// Parse command line, get files attached, etc.
 	if currentFrame, ok := startUp(ed, os.Args); ok {
 		ExecuteImmed(currentFrame, ed)
-		SysExitSuccess()
+		files.ExitSuccess()
 	}
 	if LudwigAborted {
-		SysExitFailure()
+		files.ExitFailure()
 	}
-	SysExitSuccess()
+	files.ExitSuccess()
 }

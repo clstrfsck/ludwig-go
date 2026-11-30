@@ -14,22 +14,26 @@
 
 package ludwig
 
-import "ludwig-go/internal/text"
+import (
+	"ludwig-go/internal/files"
+	"ludwig-go/internal/terminal"
+	"ludwig-go/internal/text"
+)
 
 var (
-	errNoFileOpen         = MsgNoFileOpen
-	errFileAlreadyOpen    = MsgFileAlreadyOpen
-	errNotOutputFile      = MsgNotOutputFile
-	errNotInputFile       = MsgNotInputFile
-	errNoMoreFilesAllowed = MsgNoMoreFilesAllowed
-	errNoOutput           = MsgNoOutput
+	errNoFileOpen         = files.MsgNoFileOpen
+	errFileAlreadyOpen    = files.MsgFileAlreadyOpen
+	errNotOutputFile      = files.MsgNotOutputFile
+	errNotInputFile       = files.MsgNotInputFile
+	errNoMoreFilesAllowed = files.MsgNoMoreFilesAllowed
+	errNoOutput           = files.MsgNoOutput
 	errEmpty              = text.ErrQuiet
 )
 
 const blankName = "                               "
 
 // FileName returns a file's name, in the specified width.
-func FileName(fp *File, maxLen int) string {
+func FileName(fp *files.File, maxLen int) string {
 	if maxLen < 5 {
 		maxLen = 5
 	}
@@ -106,10 +110,10 @@ func (fs *FileState) Table() {
 			}
 
 			var room int
-			if LudwigMode == LudwigScreen {
-				room = TerminalInfo.Width - 18 - 1
+			if terminal.LudwigMode == terminal.LudwigScreen {
+				room = terminal.TerminalInfo.Width - 18 - 1
 			} else {
-				room = FileNameLen
+				room = files.FileNameLen
 			}
 			ScreenWriteFileNameStr(1, FileName(fs.Files[fileSlot], room))
 			ScreenWriteln()
@@ -126,9 +130,9 @@ func FileFixEOP(eof bool, eopLine *text.Line) {
 		eopLine.Str.FillCopyBytes([]byte("<Page Boundary>"), 1, text.MaxStrLen, ' ')
 	}
 	if eopLine.ScrRowNr != 0 {
-		VduDim()
+		terminal.Dim()
 		Screen.DrawLine(eopLine)
-		VduNormal()
+		terminal.Normal()
 	}
 }
 
@@ -136,13 +140,13 @@ func FileFixEOP(eof bool, eopLine *text.Line) {
 // the input and output files, either of which is nil if not opened (or the
 // value passed in, if the parse type does not use it), and whether parsing
 // succeeded. The returned files should always be assigned back.
-func FileCreateOpen(argv []string, parse ParseKind, inputfp *File, outputfp *File) (*File, *File, error) {
+func FileCreateOpen(argv []string, parse files.ParseKind, inputfp *files.File, outputfp *files.File) (*files.File, *files.File, error) {
 	switch parse {
-	case ParseCommand, ParseInput, ParseEdit, ParseStdin, ParseExecute:
+	case files.ParseCommand, files.ParseInput, files.ParseEdit, files.ParseStdin, files.ParseExecute:
 		if inputfp != nil {
-			return inputfp, outputfp, MsgFileAlreadyInUse
+			return inputfp, outputfp, files.MsgFileAlreadyInUse
 		}
-		inputfp = &File{}
+		inputfp = &files.File{}
 		inputfp.Valid = false
 		inputfp.FirstLine = nil
 		inputfp.LastLine = nil
@@ -152,11 +156,11 @@ func FileCreateOpen(argv []string, parse ParseKind, inputfp *File, outputfp *Fil
 	}
 
 	switch parse {
-	case ParseCommand, ParseOutput, ParseEdit:
+	case files.ParseCommand, files.ParseOutput, files.ParseEdit:
 		if outputfp != nil {
-			return inputfp, outputfp, MsgFileAlreadyInUse
+			return inputfp, outputfp, files.MsgFileAlreadyInUse
 		}
-		outputfp = &File{}
+		outputfp = &files.File{}
 		outputfp.Valid = false
 		outputfp.FirstLine = nil
 		outputfp.LastLine = nil
@@ -164,7 +168,7 @@ func FileCreateOpen(argv []string, parse ParseKind, inputfp *File, outputfp *Fil
 		outputfp.OutputFlag = true
 	}
 
-	ok := FilesysParse(argv, parse, &FileData, inputfp, outputfp)
+	ok := files.Parse(argv, parse, &FileData, inputfp, outputfp)
 	if inputfp != nil && !inputfp.Valid {
 		inputfp = nil
 	}
@@ -183,13 +187,13 @@ func FileCreateOpen(argv []string, parse ParseKind, inputfp *File, outputfp *Fil
 // otherwise. The returned file should always be assigned back:
 //
 //	fs.Files[slot], ok = FileCloseDelete(fs.Files[slot], false, true)
-func FileCloseDelete(fp *File, delet bool, msgs bool) (*File, bool) {
+func FileCloseDelete(fp *files.File, delet bool, msgs bool) (*files.File, bool) {
 	if fp != nil {
 		deletFlag := 0
 		if delet {
 			deletFlag = 1
 		}
-		if err := FilesysClose(fp, deletFlag, msgs); err == nil {
+		if err := files.Close(fp, deletFlag, msgs); err == nil {
 			return nil, true
 		} else {
 			Screen.Message(err)
@@ -199,15 +203,15 @@ func FileCloseDelete(fp *File, delet bool, msgs bool) (*File, bool) {
 }
 
 // FileRead reads a series of lines from input file.
-func FileRead(fp *File, count int, bestTry bool) (*text.Line, *text.Line, int, error) {
+func FileRead(fp *files.File, count int, bestTry bool) (*text.Line, *text.Line, int, error) {
 	if fp.OutputFlag {
-		return nil, nil, 0, MsgNotInputFile
+		return nil, nil, 0, files.MsgNotInputFile
 	}
 
 	var line *text.Line
 	for count > fp.LineCount && !fp.Eof {
 		buffer := text.NewBlankStr(text.MaxStrLen)
-		if outlen, ok := FilesysRead(fp, buffer); ok {
+		if outlen, ok := files.Read(fp, buffer); ok {
 			if outlen > 0 {
 				outlen = buffer.TrimmedLen(' ', outlen)
 			}
@@ -232,7 +236,7 @@ func FileRead(fp *File, count int, bestTry bool) (*text.Line, *text.Line, int, e
 	// Check there are enough lines.
 	if fp.LineCount < count {
 		if !bestTry {
-			return nil, nil, 0, MsgNotEnoughInputLeft
+			return nil, nil, 0, files.MsgNotEnoughInputLeft
 		}
 		count = fp.LineCount
 	}
@@ -277,9 +281,9 @@ func FileRead(fp *File, count int, bestTry bool) (*text.Line, *text.Line, int, e
 }
 
 // FileWrite writes a series of lines to an output file.
-func FileWrite(firstLine *text.Line, lastLine *text.Line, fp *File) bool {
+func FileWrite(firstLine *text.Line, lastLine *text.Line, fp *files.File) bool {
 	for firstLine != nil {
-		if !FilesysWrite(fp, firstLine.Str, firstLine.Used) {
+		if !files.Write(fp, firstLine.Str, firstLine.Used) {
 			return false
 		}
 		if firstLine == lastLine {
@@ -299,9 +303,9 @@ func (fs *FileState) Windthru(current *Frame, fromSpan bool) bool {
 		return false
 	}
 	if current.TextModified && !fromSpan {
-		Screen.Message(MsgWritingFile)
-		if LudwigMode == LudwigScreen {
-			VduFlush()
+		Screen.Message(files.MsgWritingFile)
+		if terminal.LudwigMode == terminal.LudwigScreen {
+			terminal.Flush()
 		}
 	}
 	defer func() {
@@ -335,7 +339,7 @@ func (fs *FileState) Windthru(current *Frame, fromSpan bool) bool {
 				if !fs.Files[current.InputFile].Eof {
 					buffer := text.NewBlankStr(text.MaxStrLen)
 					for {
-						outlen, ok := FilesysRead(fs.Files[current.InputFile], buffer)
+						outlen, ok := files.Read(fs.Files[current.InputFile], buffer)
 						if !ok {
 							break
 						}
@@ -343,7 +347,7 @@ func (fs *FileState) Windthru(current *Frame, fromSpan bool) bool {
 						if outlen > 0 {
 							buflen = buffer.TrimmedLen(' ', outlen)
 						}
-						if !FilesysWrite(fs.Files[current.OutputFile], buffer, buflen) {
+						if !files.Write(fs.Files[current.OutputFile], buffer, buflen) {
 							return false
 						}
 					}
@@ -356,7 +360,7 @@ func (fs *FileState) Windthru(current *Frame, fromSpan bool) bool {
 }
 
 // FileRewind rewinds a file.
-func FileRewind(fp *File) bool {
+func FileRewind(fp *files.File) bool {
 	if fp != nil {
 		if fp.FirstLine != nil {
 			fp.FirstLine = nil
@@ -364,7 +368,7 @@ func FileRewind(fp *File) bool {
 			fp.LineCount = 0
 		}
 	}
-	FilesysRewind(fp)
+	files.Rewind(fp)
 	return true
 }
 
@@ -531,14 +535,14 @@ func (fs *FileState) Command(frame *Frame, command Commands, rept LeadParam, cou
 		if fnm, err = getFileName(frame, tparam, command); err != nil {
 			return false
 		}
-		if fs.Files[fileSlot], _, err = FileCreateOpen([]string{fnm}, ParseInput, fs.Files[fileSlot], nil); err != nil {
+		if fs.Files[fileSlot], _, err = FileCreateOpen([]string{fnm}, files.ParseInput, fs.Files[fileSlot], nil); err != nil {
 			return false
 		}
 		fs.Attach(fileSlot, frame)
 		if !fromSpan {
-			Screen.Message(MsgLoadingFile)
-			if LudwigMode == LudwigScreen {
-				VduFlush()
+			Screen.Message(files.MsgLoadingFile)
+			if terminal.LudwigMode == terminal.LudwigScreen {
+				terminal.Flush()
 			}
 		}
 		fs.Page(frame)
@@ -558,7 +562,7 @@ func (fs *FileState) Command(frame *Frame, command Commands, rept LeadParam, cou
 			if fnm, err = getFileName(frame, tparam, command); err != nil {
 				return false
 			}
-			if fs.Files[fileSlot], _, err = FileCreateOpen([]string{fnm}, ParseInput, fs.Files[fileSlot], nil); err != nil {
+			if fs.Files[fileSlot], _, err = FileCreateOpen([]string{fnm}, files.ParseInput, fs.Files[fileSlot], nil); err != nil {
 				return false
 			}
 		}
@@ -582,15 +586,15 @@ func (fs *FileState) Command(frame *Frame, command Commands, rept LeadParam, cou
 		if fnm, err = getFileName(frame, tparam, command); err != nil {
 			return false
 		}
-		if fs.Files[fileSlot], fs.Files[fileSlot2], err = FileCreateOpen([]string{fnm}, ParseEdit, fs.Files[fileSlot], fs.Files[fileSlot2]); err != nil {
+		if fs.Files[fileSlot], fs.Files[fileSlot2], err = FileCreateOpen([]string{fnm}, files.ParseEdit, fs.Files[fileSlot], fs.Files[fileSlot2]); err != nil {
 			return false
 		}
 		fs.Attach(fileSlot, frame)
 		fs.Attach(fileSlot2, frame)
 		if !fromSpan {
-			Screen.Message(MsgLoadingFile)
-			if LudwigMode == LudwigScreen {
-				VduFlush()
+			Screen.Message(files.MsgLoadingFile)
+			if terminal.LudwigMode == terminal.LudwigScreen {
+				terminal.Flush()
 			}
 		}
 		fs.Page(frame)
@@ -609,7 +613,7 @@ func (fs *FileState) Command(frame *Frame, command Commands, rept LeadParam, cou
 		if fnm, err = getFileName(frame, tparam, command); err != nil {
 			return false
 		}
-		if fs.Files[fileSlot], _, err = FileCreateOpen([]string{fnm}, ParseExecute, fs.Files[fileSlot], nil); err != nil {
+		if fs.Files[fileSlot], _, err = FileCreateOpen([]string{fnm}, files.ParseExecute, fs.Files[fileSlot], nil); err != nil {
 			return false
 		}
 		fs.Attach(fileSlot, frame)
@@ -702,11 +706,11 @@ func (fs *FileState) Command(frame *Frame, command Commands, rept LeadParam, cou
 			return false
 		}
 		if frame.InputFile != 0 {
-			if fs.Files[frame.InputFile], fs.Files[fileSlot], err = FileCreateOpen([]string{fnm}, ParseOutput, fs.Files[frame.InputFile], fs.Files[fileSlot]); err != nil {
+			if fs.Files[frame.InputFile], fs.Files[fileSlot], err = FileCreateOpen([]string{fnm}, files.ParseOutput, fs.Files[frame.InputFile], fs.Files[fileSlot]); err != nil {
 				return false
 			}
 		} else {
-			if _, fs.Files[fileSlot], err = FileCreateOpen([]string{fnm}, ParseOutput, nil, fs.Files[fileSlot]); err != nil {
+			if _, fs.Files[fileSlot], err = FileCreateOpen([]string{fnm}, files.ParseOutput, nil, fs.Files[fileSlot]); err != nil {
 				return false
 			}
 		}
@@ -724,7 +728,7 @@ func (fs *FileState) Command(frame *Frame, command Commands, rept LeadParam, cou
 			if fnm, err = getFileName(frame, tparam, command); err != nil {
 				return false
 			}
-			if _, fs.Files[fileSlot], err = FileCreateOpen([]string{fnm}, ParseOutput, nil, fs.Files[fileSlot]); err != nil {
+			if _, fs.Files[fileSlot], err = FileCreateOpen([]string{fnm}, files.ParseOutput, nil, fs.Files[fileSlot]); err != nil {
 				return false
 			}
 		}
@@ -755,9 +759,9 @@ func (fs *FileState) Command(frame *Frame, command Commands, rept LeadParam, cou
 			return false
 		}
 		if !fromSpan {
-			Screen.Message(MsgWritingFile)
-			if LudwigMode == LudwigScreen {
-				VduFlush()
+			Screen.Message(files.MsgWritingFile)
+			if terminal.LudwigMode == terminal.LudwigScreen {
+				terminal.Flush()
 			}
 		}
 		first, last, ok := ExecComputeLineRange(frame, rept, int(count))
@@ -781,9 +785,9 @@ func (fs *FileState) Command(frame *Frame, command Commands, rept LeadParam, cou
 			return false
 		}
 		if !fromSpan {
-			Screen.Message(MsgLoadingFile)
-			if LudwigMode == LudwigScreen {
-				VduFlush()
+			Screen.Message(files.MsgLoadingFile)
+			if terminal.LudwigMode == terminal.LudwigScreen {
+				terminal.Flush()
 			}
 		}
 		fs.Page(frame)
@@ -806,17 +810,17 @@ func (fs *FileState) Command(frame *Frame, command Commands, rept LeadParam, cou
 		}
 		if !frame.TextModified {
 			if !fromSpan {
-				Screen.Message(MsgNotModified)
-				if LudwigMode == LudwigScreen {
-					VduFlush()
+				Screen.Message(files.MsgNotModified)
+				if terminal.LudwigMode == terminal.LudwigScreen {
+					terminal.Flush()
 				}
 			}
 			return true
 		}
 		if !fromSpan {
-			Screen.Message(MsgSavingFile)
-			if LudwigMode == LudwigScreen {
-				VduFlush()
+			Screen.Message(files.MsgSavingFile)
+			if terminal.LudwigMode == terminal.LudwigScreen {
+				terminal.Flush()
 			}
 		}
 		linesWritten := fs.Files[frame.OutputFile].LCounter
@@ -827,11 +831,11 @@ func (fs *FileState) Command(frame *Frame, command Commands, rept LeadParam, cou
 				return false
 			}
 		}
-		var dummyFptr *File
+		var dummyFptr *files.File
 		if frame.InputFile != 0 {
 			dummyFptr = fs.Files[frame.InputFile]
 		}
-		if !FilesysSave(dummyFptr, fs.Files[frame.OutputFile], linesWritten) {
+		if !files.Save(dummyFptr, fs.Files[frame.OutputFile], linesWritten) {
 			return false
 		}
 		var nrLines int

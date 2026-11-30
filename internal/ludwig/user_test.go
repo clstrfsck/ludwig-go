@@ -10,13 +10,14 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
 )
 
 func TestUserKeyNames(t *testing.T) {
 	oldList := KeyNameList
 	t.Cleanup(func() { KeyNameList = oldList })
-	KeyNameList = []KeyNameRecord{
+	KeyNameList = []terminal.KeyNameRecord{
 		{}, // entry 0 is unused
 		{KeyName: "UP-ARROW", KeyCode: 1000},
 		{KeyName: "DOWN-ARROW", KeyCode: 1001},

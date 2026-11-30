@@ -15,6 +15,7 @@
 package ludwig
 
 import (
+	"ludwig-go/internal/files"
 	"strings"
 )
 
@@ -50,7 +51,7 @@ func HelpHelp(selection string) {
 		topic = selection
 	}
 
-	if !HelpfileOpen(FileData.OldCmds) {
+	if !files.HelpOpen(FileData.OldCmds) {
 		ScreenWriteStr(3, "Can't open HELP file")
 		ScreenWriteln()
 		Screen.Pause()
@@ -59,8 +60,8 @@ func HelpHelp(selection string) {
 
 	for topic != "" {
 		ScreenHome(true)
-		var buf HelpRecord
-		continu := HelpfileRead(topic, &buf)
+		var buf files.HelpRecord
+		continu := files.HelpRead(topic, &buf)
 		if !continu {
 			ScreenWriteStr(3, "Can't find Command or Section in HELP")
 			ScreenWriteln()
@@ -83,7 +84,7 @@ func HelpHelp(selection string) {
 			}
 
 			if continu {
-				continu = HelpfileNext(&buf) && buf.Key == topic
+				continu = files.HelpNext(&buf) && buf.Key == topic
 				if !continu {
 					topic = ""
 				}
