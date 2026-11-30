@@ -78,14 +78,14 @@ func TestSetParamOptions(t *testing.T) {
 		frame, ft := paramTest(t)
 
 		assert.False(t, setParams(frame, "O=Z"))
-		assert.Equal(t, MsgUnknownOption, ft.Row(24))
+		assert.Equal(t, MsgUnknownOption, ft.Shown())
 	})
 
 	t.Run("BadOptionListFails", func(t *testing.T) {
 		frame, ft := paramTest(t)
 
 		assert.False(t, setParams(frame, "O=(I;W)"))
-		assert.Equal(t, MsgSyntaxErrorInOptions, ft.Row(24))
+		assert.Equal(t, MsgSyntaxErrorInOptions, ft.Shown())
 	})
 }
 
@@ -104,7 +104,7 @@ func TestSetParamSizeAndMargins(t *testing.T) {
 		frame, ft := paramTest(t)
 
 		assert.False(t, setParams(frame, "H=99"))
-		assert.Equal(t, MsgInvalidScreenHeight, ft.Row(24))
+		assert.Equal(t, MsgInvalidScreenHeight, ft.Shown())
 	})
 
 	t.Run("SetsWidth", func(t *testing.T) {
@@ -119,7 +119,7 @@ func TestSetParamSizeAndMargins(t *testing.T) {
 		frame, ft := paramTest(t)
 
 		assert.False(t, setParams(frame, "W=5"))
-		assert.Equal(t, MsgScreenWidthInvalid, ft.Row(24))
+		assert.Equal(t, MsgScreenWidthInvalid, ft.Shown())
 	})
 
 	t.Run("SetsHorizontalMargins", func(t *testing.T) {
@@ -135,14 +135,14 @@ func TestSetParamSizeAndMargins(t *testing.T) {
 		frame, ft := paramTest(t)
 
 		assert.False(t, setParams(frame, "M=(60,5)"))
-		assert.Equal(t, MsgLeftMarginGeRight, ft.Row(24))
+		assert.Equal(t, MsgLeftMarginGeRight, ft.Shown())
 	})
 
 	t.Run("MarginOutOfRangeFails", func(t *testing.T) {
 		frame, ft := paramTest(t)
 
 		assert.False(t, setParams(frame, "M=(1,9999)"))
-		assert.Equal(t, MsgMarginOutOfRange, ft.Row(24))
+		assert.Equal(t, MsgMarginOutOfRange, ft.Shown())
 	})
 
 	t.Run("SetsVerticalMargins", func(t *testing.T) {
@@ -160,14 +160,14 @@ func TestSetParamSizeAndMargins(t *testing.T) {
 		require.True(t, setParams(frame, "H=6"))
 
 		assert.False(t, setParams(frame, "V=(4,4)"))
-		assert.Equal(t, MsgMarginOutOfRange, ft.Row(24))
+		assert.Equal(t, MsgMarginOutOfRange, ft.Shown())
 	})
 
 	t.Run("MarginSyntaxErrorFails", func(t *testing.T) {
 		frame, ft := paramTest(t)
 
 		assert.False(t, setParams(frame, "M=5,60"))
-		assert.Equal(t, MsgMarginSyntaxError, ft.Row(24))
+		assert.Equal(t, MsgMarginSyntaxError, ft.Shown())
 	})
 }
 
@@ -223,7 +223,7 @@ func TestSetParamMode(t *testing.T) {
 		// Ludwig reports the error but, as the comment in setMode notes,
 		// still succeeds and leaves the mode alone.
 		assert.True(t, setParams(frame, "K=Z"))
-		assert.Equal(t, MsgModeError, ft.Row(24))
+		assert.Equal(t, MsgModeError, ft.Shown())
 		assert.Equal(t, ModeInsert, EditMode, "mode should be unchanged")
 	})
 }
@@ -258,7 +258,7 @@ func TestSetParamSyntax(t *testing.T) {
 	cases := []struct {
 		name    string
 		request string
-		want    string
+		want    Error
 	}{
 		{"MissingEquals", "H12", MsgOptionsSyntaxError},
 		{"UnknownCode", "Z=1", MsgInvalidParameterCode},
@@ -269,7 +269,7 @@ func TestSetParamSyntax(t *testing.T) {
 			frame, ft := paramTest(t)
 
 			assert.False(t, setParams(frame, c.request))
-			assert.Equal(t, c.want, ft.Row(24))
+			assert.Equal(t, c.want, ft.Shown())
 		})
 	}
 
@@ -298,14 +298,14 @@ func TestSetParamCommandIntroducer(t *testing.T) {
 		frame, ft := paramTest(t)
 
 		assert.False(t, setParams(frame, "C=a"))
-		assert.Equal(t, MsgInvalidCmdIntroducer, ft.Row(24))
+		assert.Equal(t, MsgInvalidCmdIntroducer, ft.Shown())
 	})
 
 	t.Run("RejectsUnknownKeyName", func(t *testing.T) {
 		frame, ft := paramTest(t)
 
 		assert.False(t, setParams(frame, "C=NO-SUCH-KEY"))
-		assert.Equal(t, MsgUnrecognizedKeyName, ft.Row(24))
+		assert.Equal(t, MsgUnrecognizedKeyName, ft.Shown())
 	})
 
 	t.Run("ScreenModeOnly", func(t *testing.T) {

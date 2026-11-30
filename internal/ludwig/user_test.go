@@ -108,7 +108,7 @@ func TestUserCommandIntroducer(t *testing.T) {
 		ok := UserCommandIntroducer(frame)
 
 		assert.False(t, ok)
-		assert.Equal(t, MsgNonprintableIntroducer, ft.Row(24))
+		assert.Equal(t, MsgNonprintableIntroducer, ft.Shown())
 		assert.Equal(t, "abc", line.Str.Slice(1, line.Used), "the text should be unchanged")
 	})
 }
@@ -117,7 +117,7 @@ func TestUserUndo(t *testing.T) {
 	ft := useFakeTerminal(t, 80, 24)
 
 	assert.False(t, UserUndo())
-	assert.Equal(t, MsgNotImplemented, ft.Row(24))
+	assert.Equal(t, MsgNotImplemented, ft.Shown())
 }
 
 func TestSpecialCommand(t *testing.T) {

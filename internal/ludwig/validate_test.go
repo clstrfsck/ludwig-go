@@ -61,7 +61,7 @@ func TestValidateCommand(t *testing.T) {
 	cases := []struct {
 		name   string
 		break_ func(frame *FrameObject, ed *Editor)
-		want   string
+		want   Error
 	}{
 		{"NilCurrentFrame", nil, DbgInvalidFramePtr},
 		{"NoSpans", func(*FrameObject, *Editor) { Spans.first = nil }, DbgInvalidSpanPtr},
@@ -107,7 +107,7 @@ func TestValidateCommand(t *testing.T) {
 			ok := ValidateCommand(frame, ed)
 
 			assert.False(t, ok, "a broken structure should not validate")
-			assert.Equal(t, c.want, ft.Row(24), "the problem should be reported")
+			assert.Equal(t, c.want, ft.Shown(), "the problem should be reported")
 		})
 	}
 }

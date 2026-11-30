@@ -70,8 +70,17 @@ func spc(count int) string {
 	return strings.Repeat(" ", count)
 }
 
-// Message puts a message out to the user
-func (ss *ScreenState) Message(message string) {
+// Message shows err to the user. A nil error, or ErrQuiet, shows nothing.
+func (ss *ScreenState) Message(err error) {
+	if err == nil || err == ErrQuiet {
+		return
+	}
+	ss.MessageText(err.Error())
+}
+
+// MessageText shows a message that is built at run time, such as one that
+// includes a file name.
+func (ss *ScreenState) MessageText(message string) {
 	if Hangup {
 		return
 	}
@@ -1221,9 +1230,9 @@ func (ss *ScreenState) Verify(frame *FrameObject, prompt string) VerifyResponse 
 			ss.Fixup(frame)
 			VduBold()
 			if usePrompt {
-				ss.Message(prompt)
+				ss.MessageText(prompt)
 			} else {
-				ss.Message(YNAQM_MSG)
+				ss.MessageText(YNAQM_MSG)
 			}
 			VduNormal()
 			VduMoveCurs(

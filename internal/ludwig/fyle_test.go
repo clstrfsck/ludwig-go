@@ -87,7 +87,7 @@ func TestFileCommandInput(t *testing.T) {
 		ok := fs.Command(frame, CmdFileInput, LeadParamNone, 0, literalTpar(path), true)
 
 		assert.False(t, ok)
-		assert.Equal(t, MsgFileAlreadyOpen, ft.Row(24))
+		assert.Equal(t, MsgFileAlreadyOpen, ft.Shown())
 	})
 
 	t.Run("MissingFileFails", func(t *testing.T) {
@@ -119,7 +119,7 @@ func TestFileCommandInput(t *testing.T) {
 		ok := fs.Command(frame, CmdFileInput, LeadParamMinus, 0, nil, true)
 
 		assert.False(t, ok)
-		assert.Equal(t, MsgNoFileOpen, ft.Row(24))
+		assert.Equal(t, MsgNoFileOpen, ft.Shown())
 	})
 }
 
@@ -156,7 +156,7 @@ func TestFileCommandOutput(t *testing.T) {
 		ok := fs.Command(frame, CmdFileKill, LeadParamNone, 0, nil, true)
 
 		assert.False(t, ok)
-		assert.Equal(t, MsgNoFileOpen, ft.Row(24))
+		assert.Equal(t, MsgNoFileOpen, ft.Shown())
 	})
 }
 
@@ -202,7 +202,7 @@ func TestFileCommandGlobalReadWrite(t *testing.T) {
 		ok := fs.Command(frame, CmdFileRead, LeadParamNone, 1, nil, true)
 
 		assert.False(t, ok)
-		assert.Equal(t, MsgNoFileOpen, ft.Row(24))
+		assert.Equal(t, MsgNoFileOpen, ft.Shown())
 	})
 
 	t.Run("WriteToGlobalOutput", func(t *testing.T) {
@@ -226,7 +226,7 @@ func TestFileCommandGlobalReadWrite(t *testing.T) {
 		ok := fs.Command(frame, CmdFileWrite, LeadParamNone, 1, nil, true)
 
 		assert.False(t, ok)
-		assert.Equal(t, MsgNoFileOpen, ft.Row(24))
+		assert.Equal(t, MsgNoFileOpen, ft.Shown())
 	})
 }
 
@@ -237,7 +237,7 @@ func TestFileCommandRewind(t *testing.T) {
 		ok := fs.Command(frame, CmdFileRewind, LeadParamNone, 0, nil, true)
 
 		assert.False(t, ok)
-		assert.Equal(t, MsgNoFileOpen, ft.Row(24))
+		assert.Equal(t, MsgNoFileOpen, ft.Shown())
 	})
 
 	t.Run("RewindOutputFileFails", func(t *testing.T) {
@@ -250,7 +250,7 @@ func TestFileCommandRewind(t *testing.T) {
 		ok := fs.Command(frame, CmdFileRewind, LeadParamNone, 0, nil, true)
 
 		assert.False(t, ok)
-		assert.Equal(t, MsgNotInputFile, ft.Row(24))
+		assert.Equal(t, MsgNotInputFile, ft.Shown())
 	})
 }
 

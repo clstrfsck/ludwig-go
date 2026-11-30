@@ -16,7 +16,7 @@ package ludwig
 
 type parseState struct {
 	compiler     *Compiler
-	status       string
+	status       Error
 	key          int
 	eoln         bool
 	pc           int

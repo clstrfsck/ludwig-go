@@ -14,16 +14,14 @@
 
 package ludwig
 
-import "errors"
-
 var (
-	errNoFileOpen         = errors.New(MsgNoFileOpen)
-	errFileAlreadyOpen    = errors.New(MsgFileAlreadyOpen)
-	errNotOutputFile      = errors.New(MsgNotOutputFile)
-	errNotInputFile       = errors.New(MsgNotInputFile)
-	errNoMoreFilesAllowed = errors.New(MsgNoMoreFilesAllowed)
-	errNoOutput           = errors.New(MsgNoOutput)
-	errEmpty              = errors.New("")
+	errNoFileOpen         = MsgNoFileOpen
+	errFileAlreadyOpen    = MsgFileAlreadyOpen
+	errNotOutputFile      = MsgNotOutputFile
+	errNotInputFile       = MsgNotInputFile
+	errNoMoreFilesAllowed = MsgNoMoreFilesAllowed
+	errNoOutput           = MsgNoOutput
+	errEmpty              = ErrQuiet
 )
 
 const blankName = "                               "
@@ -513,7 +511,7 @@ func (fs *FileState) Command(frame *FrameObject, command Commands, rept LeadPara
 
 	defer func() {
 		if err != nil && err != errEmpty {
-			Screen.Message(err.Error())
+			Screen.Message(err)
 		}
 	}()
 
