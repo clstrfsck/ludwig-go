@@ -438,8 +438,8 @@ func EqsGetRepRep(
 ) bool {
 	result := false
 
-	var oldDot *MarkObject
-	var oldEquals *MarkObject
+	var oldDot *Mark
+	var oldEquals *Mark
 
 	oldDot = MarkCreate(frame.Dot.Line, frame.Dot.Col, oldDot)
 	if frame.Marks[MarkEquals] != nil {

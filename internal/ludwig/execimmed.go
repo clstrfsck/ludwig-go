@@ -243,10 +243,10 @@ func executeImmedBatchHardcopy(frame *Frame, ed *Editor) {
 		Name: defaultSpanName,
 	}
 	// Allocate marks for the command span
-	cmdSpan.MarkOne = &MarkObject{}
+	cmdSpan.MarkOne = &Mark{}
 	cmdSpan.MarkOne.Line = nil
 	cmdSpan.MarkOne.Col = 1
-	cmdSpan.MarkTwo = &MarkObject{}
+	cmdSpan.MarkTwo = &Mark{}
 	cmdSpan.MarkTwo.Line = nil
 	var cmdCount int
 	if LudwigMode == LudwigHardcopy {

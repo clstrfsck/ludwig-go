@@ -40,7 +40,7 @@ func progWindup(ed *Editor, setHangup bool) {
 	QuitCloseFiles(ed.Files())
 }
 
-func startUp(ed *Editor, argv []string) (*FrameObject, bool) {
+func startUp(ed *Editor, argv []string) (*Frame, bool) {
 	const frameNameCmd = "COMMAND"
 	const frameNameHeap = "HEAP"
 	const frameNameOops = "OOPS"

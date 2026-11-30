@@ -39,7 +39,7 @@ func setupTestFrame(lineCount int) (*Frame, []*LineHdrObject) {
 			Used:     0,
 			ScrRowNr: 0, // Set to 0 to disable screen updates
 			Str:      NewBlankStrObject(MaxStrLen),
-			Marks:    make([]*MarkObject, 0),
+			Marks:    make([]*Mark, 0),
 		}
 	}
 
@@ -50,7 +50,7 @@ func setupTestFrame(lineCount int) (*Frame, []*LineHdrObject) {
 		Used:     0,
 		ScrRowNr: 0,
 		Str:      EmptyStrObject(),
-		Marks:    make([]*MarkObject, 0),
+		Marks:    make([]*Mark, 0),
 	}
 
 	// Link lines bidirectionally
@@ -81,7 +81,7 @@ func setupTestFrame(lineCount int) (*Frame, []*LineHdrObject) {
 
 	// Create dot mark on the middle line (or first line if only one)
 	dotLine := lines[lineCount/2]
-	frame.Dot = &MarkObject{
+	frame.Dot = &Mark{
 		Line: dotLine,
 		Col:  1,
 	}

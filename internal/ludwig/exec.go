@@ -174,7 +174,7 @@ func Execute(
 	}
 
 	// Check the mark, assign theMark to the mark
-	var theMark *MarkObject
+	var theMark *Mark
 	if rept == LeadParamMarker {
 		theMark = currentFrame.Marks[count]
 		if theMark == nil {

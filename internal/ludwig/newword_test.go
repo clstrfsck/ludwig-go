@@ -39,9 +39,9 @@ func buildWordFrame(contents []string) (*Frame, []*LineHdrObject) {
 	return frame, lines
 }
 
-// newDotMark creates and registers a MarkObject at the given line/col.
-func newDotMark(line *LineHdrObject, col int) *MarkObject {
-	var m *MarkObject
+// newDotMark creates and registers a Mark at the given line/col.
+func newDotMark(line *LineHdrObject, col int) *Mark {
+	var m *Mark
 	m = MarkCreate(line, col, m)
 	return m
 }

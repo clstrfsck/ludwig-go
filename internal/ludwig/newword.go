@@ -15,7 +15,7 @@
 package ludwig
 
 // currentWord positions the mark at the start of the current word
-func currentWord(dot *MarkObject) bool {
+func currentWord(dot *Mark) bool {
 	if dot.Line.Used+2 < dot.Col {
 		// check that we aren't past the last word in the para
 		if dot.Line.FLink == nil { // no more lines => end of para
@@ -62,7 +62,7 @@ func currentWord(dot *MarkObject) bool {
 }
 
 // nextWord positions the mark at the start of the next word
-func nextWord(dot *MarkObject) bool {
+func nextWord(dot *Mark) bool {
 	if dot.Col > dot.Line.Used {
 		// check that we aren't on a blank line
 		if dot.Line.Used == 0 {
@@ -94,7 +94,7 @@ func nextWord(dot *MarkObject) bool {
 }
 
 // previousWord positions the mark at the start of the previous word
-func previousWord(dot *MarkObject) bool {
+func previousWord(dot *Mark) bool {
 	element := 0
 	for !ChIsWordElement(element, rune(dot.Line.Str.Get(dot.Col))) {
 		element++
@@ -119,7 +119,7 @@ func previousWord(dot *MarkObject) bool {
 
 // NewwordAdvanceWord advances cursor by word count
 func NewwordAdvanceWord(frame *Frame, rept LeadParam, count int) bool {
-	var newDot *MarkObject
+	var newDot *Mark
 	newDot = MarkCreate(frame.Dot.Line, frame.Dot.Col, newDot)
 	defer func() { newDot = MarkDestroy(newDot) }()
 
@@ -203,9 +203,9 @@ func NewwordAdvanceWord(frame *Frame, rept LeadParam, count int) bool {
 func NewwordDeleteWord(frame *Frame, frameOops *Frame, rept LeadParam, count int) error {
 	result := false
 	var moveErr error
-	var oldPos *MarkObject
-	var here *MarkObject
-	var theOtherMark *MarkObject
+	var oldPos *Mark
+	var here *Mark
+	var theOtherMark *Mark
 	oldPos = MarkCreate(frame.Dot.Line, frame.Dot.Col, oldPos)
 
 	defer func() {
@@ -268,7 +268,7 @@ func NewwordDeleteWord(frame *Frame, frameOops *Frame, rept LeadParam, count int
 }
 
 // currentParagraph positions the mark at the start of the current paragraph
-func currentParagraph(dot *MarkObject) bool {
+func currentParagraph(dot *Mark) bool {
 	newLine := dot.Line
 	var pos int
 	if dot.Col < dot.Line.Used {
@@ -304,7 +304,7 @@ func currentParagraph(dot *MarkObject) bool {
 }
 
 // nextParagraph positions the mark at the start of the next paragraph
-func nextParagraph(dot *MarkObject) bool {
+func nextParagraph(dot *Mark) bool {
 	newLine := dot.Line
 	var pos int
 	if dot.Col < dot.Line.Used {
@@ -345,7 +345,7 @@ func nextParagraph(dot *MarkObject) bool {
 
 // NewwordAdvanceParagraph advances cursor by paragraph count
 func NewwordAdvanceParagraph(frame *Frame, rept LeadParam, count int) bool {
-	var newDot *MarkObject
+	var newDot *Mark
 	newDot = MarkCreate(frame.Dot.Line, frame.Dot.Col, newDot)
 	defer func() { newDot = MarkDestroy(newDot) }()
 
@@ -418,9 +418,9 @@ func NewwordAdvanceParagraph(frame *Frame, rept LeadParam, count int) bool {
 // NewwordDeleteParagraph deletes paragraphs.
 // Note that frameOops must not be nil.
 func NewwordDeleteParagraph(frame *Frame, frameOops *Frame, rept LeadParam, count int) error {
-	var oldPos *MarkObject
-	var here *MarkObject
-	var theOtherMark *MarkObject
+	var oldPos *Mark
+	var here *Mark
+	var theOtherMark *Mark
 	oldPos = MarkCreate(frame.Dot.Line, frame.Dot.Col, oldPos)
 
 	defer func() {

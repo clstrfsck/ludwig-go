@@ -14,14 +14,14 @@
 
 package ludwig
 
-// MarkObject represents a mark in the editor
-type MarkObject struct {
+// Mark represents a mark in the editor
+type Mark struct {
 	Line *LineHdrObject
 	Col  int
 }
 
 // removeFromMarks removes a mark from a mark list.
-func removeFromMarks(markList *[]*MarkObject, mark *MarkObject) {
+func removeFromMarks(markList *[]*Mark, mark *Mark) {
 	if markList == nil || len(*markList) == 0 {
 		return
 	}
@@ -39,13 +39,13 @@ func removeFromMarks(markList *[]*MarkObject, mark *MarkObject) {
 // the caller's variable:
 //
 //	frame.Dot = MarkCreate(line, col, frame.Dot)
-func MarkCreate(inLine *LineHdrObject, column int, mark *MarkObject) *MarkObject {
+func MarkCreate(inLine *LineHdrObject, column int, mark *Mark) *Mark {
 	if mark == nil {
-		mark = &MarkObject{
+		mark = &Mark{
 			Line: inLine,
 			Col:  column,
 		}
-		inLine.Marks = append([]*MarkObject{mark}, inLine.Marks...)
+		inLine.Marks = append([]*Mark{mark}, inLine.Marks...)
 		return mark
 	}
 
@@ -58,7 +58,7 @@ func MarkCreate(inLine *LineHdrObject, column int, mark *MarkObject) *MarkObject
 
 	// Move mark from current line to new line
 	removeFromMarks(&currentLine.Marks, mark)
-	inLine.Marks = append([]*MarkObject{mark}, inLine.Marks...)
+	inLine.Marks = append([]*Mark{mark}, inLine.Marks...)
 	mark.Line = inLine
 	mark.Col = column
 	return mark
@@ -69,7 +69,7 @@ func MarkCreate(inLine *LineHdrObject, column int, mark *MarkObject) *MarkObject
 // longer usable:
 //
 //	here = MarkDestroy(here)
-func MarkDestroy(mark *MarkObject) *MarkObject {
+func MarkDestroy(mark *Mark) *Mark {
 	if mark != nil {
 		removeFromMarks(&mark.Line.Marks, mark)
 	}
@@ -112,7 +112,7 @@ func MarksSqueeze(
 				// Move this mark to the last line
 				mark.Col = lastColumn
 				mark.Line = lastLine
-				lastLine.Marks = append([]*MarkObject{mark}, lastLine.Marks...)
+				lastLine.Marks = append([]*Mark{mark}, lastLine.Marks...)
 				// Remove from current list
 				marks = append(marks[:i], marks[i+1:]...)
 			} else {
@@ -155,7 +155,7 @@ func MarksShift(
 			// Move mark to destination line with offset
 			mark.Line = destLine
 			mark.Col = min(mark.Col+offset, MaxStrLenP)
-			destLine.Marks = append([]*MarkObject{mark}, destLine.Marks...)
+			destLine.Marks = append([]*Mark{mark}, destLine.Marks...)
 			// Remove from source list (don't increment i)
 			marks = append(marks[:i], marks[i+1:]...)
 		} else {

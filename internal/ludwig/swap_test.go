@@ -13,7 +13,7 @@ import (
 // LinesInject to work correctly, and initialises frame.Dot on lines[0].
 func setupSwapFrame(lineCount int) (*Frame, []*LineHdrObject) {
 	frame, lines := setupLinkedLines(lineCount)
-	frame.Dot = &MarkObject{
+	frame.Dot = &Mark{
 		Line: lines[0],
 		Col:  1,
 	}

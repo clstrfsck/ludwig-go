@@ -38,7 +38,7 @@ func CharcmdInsert(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 		if TtControlC {
 			cmdStatus = false
 			frame.Dot.Col = oldDotCol
-			var tempMark *MarkObject
+			var tempMark *Mark
 			tempMark = MarkCreate(frame.Dot.Line, frame.Dot.Col+inserted, tempMark)
 			TextRemove(frame.Dot, tempMark)
 			MarkDestroy(tempMark)
@@ -103,7 +103,7 @@ func joinLines(frame *Frame) bool {
 	if bLine == nil {
 		return false
 	}
-	var theOtherMark *MarkObject
+	var theOtherMark *Mark
 	theOtherMark = MarkCreate(bLine, bLine.Used+1, theOtherMark)
 	defer func() { theOtherMark = MarkDestroy(theOtherMark) }()
 	if TextRemove(theOtherMark, frame.Dot) {

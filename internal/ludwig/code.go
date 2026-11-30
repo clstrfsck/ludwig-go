@@ -21,9 +21,9 @@ type parseState struct {
 	eoln         bool
 	pc           int
 	codeBase     int
-	currentPoint MarkObject
-	startPoint   MarkObject
-	endPoint     MarkObject
+	currentPoint Mark
+	startPoint   Mark
+	endPoint     Mark
 	verifyCount  int
 	fromSpan     bool
 }

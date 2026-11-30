@@ -25,9 +25,9 @@ func SwapLine(frame *Frame, rept LeadParam, count int) error {
 		return ErrQuiet
 	}
 
-	var topMark *MarkObject
-	var endMark *MarkObject
-	var destMark *MarkObject
+	var topMark *Mark
+	var endMark *Mark
+	var destMark *Mark
 
 	defer func() {
 		topMark = MarkDestroy(topMark)

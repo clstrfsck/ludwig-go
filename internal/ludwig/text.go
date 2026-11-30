@@ -76,7 +76,7 @@ func TextInsert(
 	count int,
 	buf *StrObject,
 	bufLen int,
-	dst *MarkObject,
+	dst *Mark,
 ) bool {
 	insertLen := count * bufLen
 	if insertLen > 0 {
@@ -161,7 +161,7 @@ func TextOvertype(
 	count int,
 	buf *StrObject,
 	bufLen int,
-	dst *MarkObject,
+	dst *Mark,
 ) bool {
 	overtypeLen := count * bufLen
 	if overtypeLen > 0 {
@@ -217,7 +217,7 @@ func TextOvertype(
 // TextInsertTpar inserts a trailing parameter at a mark position. It returns
 // equalsMark, created or moved to the start of the inserted text. The
 // returned mark should always be assigned back, even on failure.
-func TextInsertTpar(tp *TParObject, beforeMark *MarkObject, equalsMark *MarkObject) (*MarkObject, error) {
+func TextInsertTpar(tp *TParObject, beforeMark *Mark, equalsMark *Mark) (*Mark, error) {
 	// Check for the simple case
 	if tp.Con == nil {
 		if !TextInsert(true, 1, tp.Str, tp.Len, beforeMark) {
@@ -273,7 +273,7 @@ func TextInsertTpar(tp *TParObject, beforeMark *MarkObject, equalsMark *MarkObje
 }
 
 // textIntraRemove removes text within a single line
-func textIntraRemove(markOne *MarkObject, size int) {
+func textIntraRemove(markOne *Mark, size int) {
 	ln := markOne.Line
 	colOne := markOne.Col
 	colTwo := colOne + size
@@ -346,7 +346,7 @@ func textIntraRemove(markOne *MarkObject, size int) {
 }
 
 // textInterRemove removes text spanning multiple lines
-func textInterRemove(markOne *MarkObject, markTwo *MarkObject) bool {
+func textInterRemove(markOne *Mark, markTwo *Mark) bool {
 	if (markTwo.Line.FLink == nil) && (markOne.Col != 1) {
 		lineOne := markOne.Line
 		colOne := markOne.Col
@@ -361,7 +361,7 @@ func textInterRemove(markOne *MarkObject, markTwo *MarkObject) bool {
 		return true
 	}
 
-	var markStart *MarkObject
+	var markStart *Mark
 	defer func() { markStart = MarkDestroy(markStart) }()
 
 	// Bring the start of lineOne down to replace the start of lineTwo
@@ -404,7 +404,7 @@ func textInterRemove(markOne *MarkObject, markTwo *MarkObject) bool {
 }
 
 // TextRemove removes text between two marks
-func TextRemove(markOne *MarkObject, markTwo *MarkObject) bool {
+func TextRemove(markOne *Mark, markTwo *Mark) bool {
 	if markOne.Line == markTwo.Line {
 		textIntraRemove(markOne, markTwo.Col-markOne.Col)
 		return true
@@ -416,12 +416,12 @@ func TextRemove(markOne *MarkObject, markTwo *MarkObject) bool {
 func textIntraMove(
 	copy bool,
 	count int,
-	markOne *MarkObject,
-	markTwo *MarkObject,
-	dst *MarkObject,
-	newStart *MarkObject,
-	newEnd *MarkObject,
-) (*MarkObject, *MarkObject, bool) {
+	markOne *Mark,
+	markTwo *Mark,
+	dst *Mark,
+	newStart *Mark,
+	newEnd *Mark,
+) (*Mark, *Mark, bool) {
 	colOne := markOne.Col
 	colTwo := markTwo.Col
 
@@ -490,12 +490,12 @@ func textIntraMove(
 func textInterMove(
 	copy bool,
 	count int,
-	markOne *MarkObject,
-	markTwo *MarkObject,
-	dst *MarkObject,
-	newStart *MarkObject,
-	newEnd *MarkObject,
-) (*MarkObject, *MarkObject, bool) {
+	markOne *Mark,
+	markTwo *Mark,
+	dst *Mark,
+	newStart *Mark,
+	newEnd *Mark,
+) (*Mark, *Mark, bool) {
 	textStr := NewBlankStrObject(MaxStrLen)
 
 	lineOne := markOne.Line
@@ -691,12 +691,12 @@ func textInterMove(
 func TextMove(
 	copy bool,
 	count int,
-	markOne *MarkObject,
-	markTwo *MarkObject,
-	dst *MarkObject,
-	newStart *MarkObject,
-	newEnd *MarkObject,
-) (*MarkObject, *MarkObject, error) {
+	markOne *Mark,
+	markTwo *Mark,
+	dst *Mark,
+	newStart *Mark,
+	newEnd *Mark,
+) (*Mark, *Mark, error) {
 	if count > 0 {
 		var cmdSuccess bool
 		if markOne.Line == markTwo.Line {
@@ -723,7 +723,7 @@ func TextMove(
 // TextSplitLine splits a line at a mark position. It returns equalsMark,
 // created or moved to where the split happened. The returned mark should
 // always be assigned back, even on failure.
-func TextSplitLine(beforeMark *MarkObject, newCol int, equalsMark *MarkObject) (*MarkObject, error) {
+func TextSplitLine(beforeMark *Mark, newCol int, equalsMark *Mark) (*Mark, error) {
 	if beforeMark.Line.FLink == nil {
 		return equalsMark, MsgCantSplitNullLine
 	}

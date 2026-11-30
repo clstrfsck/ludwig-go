@@ -354,7 +354,7 @@ type FileObject struct {
 }
 
 // MarkArray represents an array of mark pointers
-type MarkArray [MaxMarkNumber + 1]*MarkObject
+type MarkArray [MaxMarkNumber + 1]*Mark
 
 // TabArray represents an array of tab stops
 type TabArray [MaxStrLenP + 1]bool
@@ -366,7 +366,7 @@ type VerifyArray [MaxVerify + 1]bool
 type Frame struct {
 	FirstGroup   *GroupObject
 	LastGroup    *GroupObject
-	Dot          *MarkObject
+	Dot          *Mark
 	Marks        MarkArray
 	ScrHeight    int
 	ScrWidth     int
@@ -420,7 +420,7 @@ type LineHdrObject struct {
 	BLink    *LineHdrObject
 	Group    *GroupObject
 	OffsetNr int
-	Marks    []*MarkObject
+	Marks    []*Mark
 	Str      *StrObject
 	Used     int
 	ScrRowNr int
@@ -440,8 +440,8 @@ type SpanObject struct {
 	FLink   *SpanObject
 	BLink   *SpanObject
 	Frame   *Frame
-	MarkOne *MarkObject
-	MarkTwo *MarkObject
+	MarkOne *Mark
+	MarkTwo *Mark
 	Name    string
 	Code    *CodeHeader
 }

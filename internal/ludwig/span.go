@@ -42,10 +42,10 @@ func SpanFind(spanName string) (*SpanObject, bool) {
 // SpanCreate creates a span of the specified name over the specified range of
 // lines, redefining it if it already exists. It fails if a frame of that name
 // exists.
-func SpanCreate(c *Compiler, spanName string, firstMark *MarkObject, lastMark *MarkObject) error {
+func SpanCreate(c *Compiler, spanName string, firstMark *Mark, lastMark *Mark) error {
 	var ptr *SpanObject
-	var mrk1 *MarkObject
-	var mrk2 *MarkObject
+	var mrk1 *Mark
+	var mrk2 *Mark
 
 	p, oldp, found := spanLocate(spanName)
 	if found {

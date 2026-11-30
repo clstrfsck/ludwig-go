@@ -45,7 +45,7 @@ func contentLinesInFrame(lines []string) (*Frame, []*LineHdrObject) {
 			OffsetNr: i,
 			Used:     len(content),
 			Str:      NewBlankStrObject(MaxStrLen),
-			Marks:    make([]*MarkObject, 0), // Initialize marks slice
+			Marks:    make([]*Mark, 0), // Initialize marks slice
 		}
 
 		textLines[i] = line
@@ -67,7 +67,7 @@ func contentLinesInFrame(lines []string) (*Frame, []*LineHdrObject) {
 		Group:    group,
 		OffsetNr: len(lines),
 		BLink:    prevLine,
-		Marks:    make([]*MarkObject, 0),
+		Marks:    make([]*Mark, 0),
 	}
 	if prevLine != nil {
 		prevLine.FLink = nullLine
