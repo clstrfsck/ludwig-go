@@ -15,6 +15,10 @@
 package ludwig
 
 const (
+	MsgAbort      Error = "Aborted. Output Files may be CORRUPTED"
+	MsgQuitting   Error = "Quitting."
+	MsgNotRenamed Error = "Output Files have '-lw*' appended to filename"
+
 	noOutputFileMsg = "This frame has no output file--are you sure you want to QUIT? "
 )
 

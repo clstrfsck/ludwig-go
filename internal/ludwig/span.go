@@ -14,6 +14,8 @@
 
 package ludwig
 
+const MsgFrameOfThatNameExists Error = "Frame of that Name Already Exists."
+
 // locate is Locate, but if the span found is a frame it also resets the
 // frame's two marks to cover the whole frame.
 func (l *SpanList) locate(spanName string) (ptr, oldp *Span, found bool) {
@@ -90,102 +92,4 @@ func (l *SpanList) Destroy(c *Compiler, span *Span) error {
 	span.MarkOne = MarkDestroy(span.MarkOne)
 	span.MarkTwo = MarkDestroy(span.MarkTwo)
 	return nil
-}
-
-// Index displays the list of spans. This is the \SI command.
-func (l *SpanList) Index() bool {
-	Screen.Unload()
-	ScreenHome(true)
-	p := l.First()
-	haveSpan := false
-	ScreenWriteln()
-	ScreenWriteStr(0, "Spans")
-	ScreenWriteln()
-	ScreenWriteStr(0, "=====")
-	ScreenWriteln()
-	lineCount := 3
-	for p != nil {
-		if p.Frame == nil {
-			haveSpan = true
-			if lineCount > TerminalInfo.Height-2 {
-				Screen.Pause()
-				ScreenHome(true)
-				ScreenWriteln()
-				ScreenWriteStr(0, "Spans")
-				ScreenWriteln()
-				ScreenWriteStr(0, "=====")
-				ScreenWriteln()
-				lineCount = 3
-			}
-			ScreenWriteNameStr(0, p.Name, NameLen)
-			ScreenWriteStr(0, " : ")
-			continu := p.MarkOne.Line != p.MarkTwo.Line
-			var spanStart string
-			if p.MarkOne.Col <= p.MarkOne.Line.Used {
-				if !continu {
-					continu = p.MarkTwo.Col-p.MarkOne.Col > NameLen
-					toCopy := min(p.MarkTwo.Col-p.MarkOne.Col, NameLen)
-					spanStart = p.MarkOne.Line.Str.Slice(p.MarkOne.Col, p.MarkOne.Col+toCopy)
-				} else {
-					toCopy := min(p.MarkOne.Line.Used+1-p.MarkOne.Col, NameLen)
-					spanStart = p.MarkOne.Line.Str.Slice(p.MarkOne.Col, p.MarkOne.Col+toCopy)
-				}
-			}
-			ScreenWriteNameStr(0, spanStart, NameLen)
-			if continu {
-				ScreenWriteStr(1, "...")
-			}
-			ScreenWriteln()
-			lineCount++
-		}
-		p = p.FLink
-	}
-	if !haveSpan {
-		ScreenWriteStr(10, "<none>")
-		ScreenWriteln()
-		lineCount++
-	}
-	firstTime := true
-	oldCount := lineCount
-	p = l.First()
-	lineCount = TerminalInfo.Height
-	for p != nil {
-		if p.Frame != nil {
-			if lineCount > TerminalInfo.Height-2 {
-				if !firstTime {
-					Screen.Pause()
-					ScreenHome(true)
-				}
-				ScreenWriteln()
-				ScreenWriteStr(0, "Frames")
-				ScreenWriteln()
-				ScreenWriteStr(0, "======")
-				ScreenWriteln()
-				if firstTime {
-					lineCount = oldCount + 3
-					firstTime = false
-				} else {
-					lineCount = 3
-				}
-			}
-			ScreenWriteNameStr(0, p.Name, NameLen)
-			ScreenWriteln()
-			lineCount++
-			if p.Frame.InputFile != 0 {
-				ScreenWriteStr(0, "  Input:  ")
-				ScreenWriteFileNameStr(0, FileName(p.Frame.InputFileObj(), 70))
-				ScreenWriteln()
-				lineCount++
-			}
-			if p.Frame.OutputFile != 0 {
-				ScreenWriteStr(0, "  Output: ")
-				ScreenWriteFileNameStr(0, FileName(p.Frame.OutputFileObj(), 70))
-				ScreenWriteln()
-				lineCount++
-			}
-		}
-		p = p.FLink
-	}
-	Screen.Pause()
-	return true
 }
