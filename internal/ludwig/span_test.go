@@ -56,8 +56,8 @@ func saveAndClearSpans(t *testing.T) {
 }
 
 // createTestSpan creates a span with the given name and marks
-func createTestSpan(name string, markOne, markTwo *Mark) *SpanObject {
-	span := &SpanObject{
+func createTestSpan(name string, markOne, markTwo *Mark) *Span {
+	span := &Span{
 		Name:    name,
 		MarkOne: markOne,
 		MarkTwo: markTwo,
@@ -798,7 +798,7 @@ func TestSpanListOrdering(t *testing.T) {
 
 		// Verify forward links
 		span := Spans.first
-		var prev *SpanObject
+		var prev *Span
 		for span != nil {
 			assert.Equal(t, prev, span.BLink, "BLink mismatch for span %s", span.Name)
 			prev = span

@@ -21,7 +21,7 @@ func OpsysCommand(command *TPar) (*Line, *Line, int, bool) {
 	var last *Line
 	var actualCnt int
 
-	var mbx FileObject
+	var mbx File
 	mbx.Valid = false
 	mbx.FirstLine = nil
 	mbx.LastLine = nil

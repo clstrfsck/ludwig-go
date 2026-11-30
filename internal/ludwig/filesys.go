@@ -38,7 +38,7 @@ func removeBackupFiles(backupFile string, versions []int64, start, end int) {
 }
 
 // FilesysCreateOpen opens a file for input or creates a file for output
-func FilesysCreateOpen(fyle *FileObject, rfyle *FileObject, ordinaryOpen bool) error {
+func FilesysCreateOpen(fyle *File, rfyle *File, ordinaryOpen bool) error {
 	fyle.LCounter = 0
 	if !fyle.OutputFlag { // open file for reading
 		if fyle.Filename == "" {
@@ -133,7 +133,7 @@ func FilesysCreateOpen(fyle *FileObject, rfyle *FileObject, ordinaryOpen bool) e
 //	2 : process the file as if closing it, but do not close it
 //
 // The msgs parameter indicates whether we want to be told about what is going on
-func FilesysClose(fyle *FileObject, action int, msgs bool) error {
+func FilesysClose(fyle *File, action int, msgs bool) error {
 	if !fyle.OutputFlag {
 		// reap any children
 		SysReapChildren()
@@ -242,7 +242,7 @@ func FilesysClose(fyle *FileObject, action int, msgs bool) error {
 // FilesysRead reads a line from a file.
 // Attempts to read MAX_STRLEN characters into buffer.
 // It returns the number of characters read and whether a line was read.
-func FilesysRead(fyle *FileObject, outputBuffer *Str) (int, bool) {
+func FilesysRead(fyle *File, outputBuffer *Str) (int, bool) {
 	tabWidth := min(8, max(2, FileData.TabWidth))
 
 	outlen := 0
@@ -290,7 +290,7 @@ func FilesysRead(fyle *FileObject, outputBuffer *Str) (int, bool) {
 }
 
 // FilesysRewind rewinds file described by the fyle pointer
-func FilesysRewind(fyle *FileObject) bool {
+func FilesysRewind(fyle *File) bool {
 	if !SysSeek(fyle.OsFile, 0) {
 		return false
 	}
@@ -302,7 +302,7 @@ func FilesysRewind(fyle *FileObject) bool {
 
 // FilesysWrite writes a line to a file
 // Attempts to write bufsiz characters from buffer to the file
-func FilesysWrite(fyle *FileObject, buffer *Str, bufsiz int) bool {
+func FilesysWrite(fyle *File, buffer *Str, bufsiz int) bool {
 	tabWidth := min(8, max(2, FileData.TabWidth))
 	if bufsiz > 0 {
 		offset := 0
@@ -346,8 +346,8 @@ func FilesysWrite(fyle *FileObject, buffer *Str, bufsiz int) bool {
 }
 
 // FilesysSave implements part of the File Save command
-func FilesysSave(iFyle *FileObject, oFyle *FileObject, copyLines int) bool {
-	var fyle FileObject
+func FilesysSave(iFyle *File, oFyle *File, copyLines int) bool {
+	var fyle File
 
 	var inputEof bool
 	var inputPosition int64
@@ -437,8 +437,8 @@ func FilesysParse(
 	argv []string,
 	parseType ParseType,
 	fileData *FileDataType,
-	input *FileObject,
-	output *FileObject,
+	input *File,
+	output *File,
 ) bool {
 	const usage = "usage: ludwig [-c] [-r] [-i value] [-I] " +
 		"[-s value] [-m file] [-M] [-t] [-T] " +

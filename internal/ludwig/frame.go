@@ -478,7 +478,7 @@ func FrameEdit(returnFrame *Frame, frameName string) (*Frame, bool) {
 
 	// No Span/Frame of that name exists, create one.
 	fptr := &Frame{}
-	sptr := &SpanObject{}
+	sptr := &Span{}
 
 	gptr := LineEOPCreate(fptr)
 

@@ -12,7 +12,7 @@ import (
 )
 
 // newReadFyle creates a FileObject backed by a temp file containing content.
-func newReadFyle(t *testing.T, content string) *FileObject {
+func newReadFyle(t *testing.T, content string) *File {
 	t.Helper()
 	f, err := os.CreateTemp("", "filesys-read-test-*")
 	require.NoError(t, err)
@@ -24,11 +24,11 @@ func newReadFyle(t *testing.T, content string) *FileObject {
 	require.NoError(t, err)
 	_, err = f.Seek(0, 0)
 	require.NoError(t, err)
-	return &FileObject{OsFile: f, Reader: bufio.NewReader(f)}
+	return &File{OsFile: f, Reader: bufio.NewReader(f)}
 }
 
 // readLine reads one line via FilesysRead into a fresh MaxStrLen buffer.
-func readLine(fyle *FileObject) (string, int, bool) {
+func readLine(fyle *File) (string, int, bool) {
 	buf := NewBlankStrObject(MaxStrLen)
 	oldTabs := FileData.TabWidth
 	defer func() {
@@ -200,7 +200,7 @@ func TestFilesysWriteEntab(t *testing.T) {
 			defer os.Remove(f.Name())
 			defer f.Close()
 
-			fyle := &FileObject{
+			fyle := &File{
 				OsFile: f,
 				Entab:  tc.entab,
 			}

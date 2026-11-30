@@ -3,7 +3,7 @@ package ludwig
 // FileState is the table of open files. Slot 0 is unused, so a slot number
 // of 0 means "no file", as in Frame.InputFile and OutputFile.
 type FileState struct {
-	Files [MaxFiles + 1]*FileObject
+	Files [MaxFiles + 1]*File
 
 	// Frames records the frame each slot is attached to, or nil for the
 	// global input and output files, which belong to no frame.
@@ -41,10 +41,10 @@ func (frame *Frame) DetachOutput() {
 
 // InputFileObj and OutputFileObj return the files attached to the frame, or
 // nil if it has none.
-func (frame *Frame) InputFileObj() *FileObject {
+func (frame *Frame) InputFileObj() *File {
 	return frame.inputFile
 }
 
-func (frame *Frame) OutputFileObj() *FileObject {
+func (frame *Frame) OutputFileObj() *File {
 	return frame.outputFile
 }

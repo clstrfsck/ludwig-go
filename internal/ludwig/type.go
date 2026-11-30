@@ -324,8 +324,8 @@ type CodeHeader struct {
 	Len   int
 }
 
-// FileObject represents a file object
-type FileObject struct {
+// File represents a file object
+type File struct {
 	// Fields for "FILE.PAS" only
 	Valid     bool
 	FirstLine *Line
@@ -372,7 +372,7 @@ type Frame struct {
 	ScrWidth     int
 	ScrOffset    int
 	ScrDotLine   int
-	Span         *SpanObject
+	Span         *Span
 	ReturnFrame  *Frame
 	InputCount   int
 	SpaceLimit   int
@@ -389,8 +389,8 @@ type Frame struct {
 	// by FileState.Attach and FileState.Detach.
 	InputFile     int
 	OutputFile    int
-	inputFile     *FileObject
-	outputFile    *FileObject
+	inputFile     *File
+	outputFile    *File
 	GetTpar       TPar
 	GetPatternPtr *DFATableObject
 	EqsTpar       TPar
@@ -435,10 +435,10 @@ func (l *Line) Len() int {
 	return l.Str.Len()
 }
 
-// SpanObject represents a span
-type SpanObject struct {
-	FLink   *SpanObject
-	BLink   *SpanObject
+// Span represents a span
+type Span struct {
+	FLink   *Span
+	BLink   *Span
 	Frame   *Frame
 	MarkOne *Mark
 	MarkTwo *Mark

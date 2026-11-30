@@ -27,7 +27,7 @@ var (
 const blankName = "                               "
 
 // FileName returns a file's name, in the specified width.
-func FileName(fp *FileObject, maxLen int) string {
+func FileName(fp *File, maxLen int) string {
 	if maxLen < 5 {
 		maxLen = 5
 	}
@@ -134,13 +134,13 @@ func FileFixEOP(eof bool, eopLine *Line) {
 // the input and output files, either of which is nil if not opened (or the
 // value passed in, if the parse type does not use it), and whether parsing
 // succeeded. The returned files should always be assigned back.
-func FileCreateOpen(argv []string, parse ParseType, inputfp *FileObject, outputfp *FileObject) (*FileObject, *FileObject, error) {
+func FileCreateOpen(argv []string, parse ParseType, inputfp *File, outputfp *File) (*File, *File, error) {
 	switch parse {
 	case ParseCommand, ParseInput, ParseEdit, ParseStdin, ParseExecute:
 		if inputfp != nil {
 			return inputfp, outputfp, MsgFileAlreadyInUse
 		}
-		inputfp = &FileObject{}
+		inputfp = &File{}
 		inputfp.Valid = false
 		inputfp.FirstLine = nil
 		inputfp.LastLine = nil
@@ -154,7 +154,7 @@ func FileCreateOpen(argv []string, parse ParseType, inputfp *FileObject, outputf
 		if outputfp != nil {
 			return inputfp, outputfp, MsgFileAlreadyInUse
 		}
-		outputfp = &FileObject{}
+		outputfp = &File{}
 		outputfp.Valid = false
 		outputfp.FirstLine = nil
 		outputfp.LastLine = nil
@@ -181,7 +181,7 @@ func FileCreateOpen(argv []string, parse ParseType, inputfp *FileObject, outputf
 // otherwise. The returned file should always be assigned back:
 //
 //	fs.Files[slot], ok = FileCloseDelete(fs.Files[slot], false, true)
-func FileCloseDelete(fp *FileObject, delet bool, msgs bool) (*FileObject, bool) {
+func FileCloseDelete(fp *File, delet bool, msgs bool) (*File, bool) {
 	if fp != nil {
 		deletFlag := 0
 		if delet {
@@ -197,7 +197,7 @@ func FileCloseDelete(fp *FileObject, delet bool, msgs bool) (*FileObject, bool) 
 }
 
 // FileRead reads a series of lines from input file.
-func FileRead(fp *FileObject, count int, bestTry bool) (*Line, *Line, int, error) {
+func FileRead(fp *File, count int, bestTry bool) (*Line, *Line, int, error) {
 	if fp.OutputFlag {
 		return nil, nil, 0, MsgNotInputFile
 	}
@@ -275,7 +275,7 @@ func FileRead(fp *FileObject, count int, bestTry bool) (*Line, *Line, int, error
 }
 
 // FileWrite writes a series of lines to an output file.
-func FileWrite(firstLine *Line, lastLine *Line, fp *FileObject) bool {
+func FileWrite(firstLine *Line, lastLine *Line, fp *File) bool {
 	for firstLine != nil {
 		if !FilesysWrite(fp, firstLine.Str, firstLine.Used) {
 			return false
@@ -354,7 +354,7 @@ func (fs *FileState) Windthru(current *Frame, fromSpan bool) bool {
 }
 
 // FileRewind rewinds a file.
-func FileRewind(fp *FileObject) bool {
+func FileRewind(fp *File) bool {
 	if fp != nil {
 		if fp.FirstLine != nil {
 			fp.FirstLine = nil
@@ -825,7 +825,7 @@ func (fs *FileState) Command(frame *Frame, command Commands, rept LeadParam, cou
 				return false
 			}
 		}
-		var dummyFptr *FileObject
+		var dummyFptr *File
 		if frame.InputFile != 0 {
 			dummyFptr = fs.Files[frame.InputFile]
 		}

@@ -579,7 +579,7 @@ func scanSimpleCommand(
 }
 
 // CodeCompile compiles a span into executable code
-func CodeCompile(frame *Frame, c *Compiler, span *SpanObject, fromSpan bool) (*Frame, bool) {
+func CodeCompile(frame *Frame, c *Compiler, span *Span, fromSpan bool) (*Frame, bool) {
 	var ps parseState
 	ps.compiler = c
 	ps.status = ""

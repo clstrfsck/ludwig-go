@@ -16,7 +16,7 @@ package ludwig
 
 // spanLocate is Spans.Locate, but if the span found is a frame it also resets
 // the frame's two marks to cover the whole frame.
-func spanLocate(spanName string) (ptr, oldp *SpanObject, found bool) {
+func spanLocate(spanName string) (ptr, oldp *Span, found bool) {
 	ptr, oldp, found = Spans.Locate(spanName)
 	if !found {
 		return ptr, oldp, false
@@ -31,7 +31,7 @@ func spanLocate(spanName string) (ptr, oldp *SpanObject, found bool) {
 // SpanFind finds a span of the specified name, and returns it and true if
 // found, or nil and false if not.
 // If the span is a frame then reset the frame's two marks.
-func SpanFind(spanName string) (*SpanObject, bool) {
+func SpanFind(spanName string) (*Span, bool) {
 	ptr, _, found := spanLocate(spanName)
 	if !found {
 		return nil, false
@@ -43,7 +43,7 @@ func SpanFind(spanName string) (*SpanObject, bool) {
 // lines, redefining it if it already exists. It fails if a frame of that name
 // exists.
 func SpanCreate(c *Compiler, spanName string, firstMark *Mark, lastMark *Mark) error {
-	var ptr *SpanObject
+	var ptr *Span
 	var mrk1 *Mark
 	var mrk2 *Mark
 
@@ -59,7 +59,7 @@ func SpanCreate(c *Compiler, spanName string, firstMark *Mark, lastMark *Mark) e
 	} else {
 		mrk1 = nil
 		mrk2 = nil
-		ptr = &SpanObject{Name: spanName}
+		ptr = &Span{Name: spanName}
 		Spans.Insert(ptr, oldp, p)
 	}
 
@@ -83,7 +83,7 @@ func SpanCreate(c *Compiler, spanName string, firstMark *Mark, lastMark *Mark) e
 }
 
 // SpanDestroy destroys the specified span. It fails if span is a frame.
-func SpanDestroy(c *Compiler, span *SpanObject) error {
+func SpanDestroy(c *Compiler, span *Span) error {
 	if span.Frame != nil {
 		return MsgCantKillFrame
 	}

@@ -44,7 +44,7 @@ func ValidateCommand(currentFrame *Frame, ed *Editor) error {
 	frameList := 0 // Bit mask OOPS, CMD, HEAP
 	scrRow := 0
 	thisSpan := Spans.First()
-	var prevSpan *SpanObject
+	var prevSpan *Span
 
 	for thisSpan != nil {
 		if thisSpan.BLink != prevSpan {

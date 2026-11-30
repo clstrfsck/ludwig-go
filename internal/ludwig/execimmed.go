@@ -22,7 +22,7 @@ const (
 )
 
 func executeImmedScreen(frame *Frame, ed *Editor) {
-	cmdSpan := SpanObject{
+	cmdSpan := Span{
 		Name: defaultSpanName,
 	}
 	jammed := false
@@ -239,7 +239,7 @@ outerLoop:
 }
 
 func executeImmedBatchHardcopy(frame *Frame, ed *Editor) {
-	cmdSpan := SpanObject{
+	cmdSpan := Span{
 		Name: defaultSpanName,
 	}
 	// Allocate marks for the command span
