@@ -2,7 +2,7 @@ version: '3'
 
 vars:
   output_dir: bin
-  embed_dir: internal/ludwig/data
+  embed_dir: internal/files/data
   ludpkg: ./cmd/ludwig
   hlppkg: ./cmd/ludwighlpbld
 

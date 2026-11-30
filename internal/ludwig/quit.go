@@ -15,6 +15,7 @@
 package ludwig
 
 import (
+	"ludwig-go/internal/files"
 	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
 )
@@ -65,7 +66,7 @@ func QuitCommand(frame *Frame, fs *FileState) (*Frame, bool) {
 	}
 	LudwigAborted = false
 	QuitCloseFiles(fs)
-	SysExitSuccess()
+	files.ExitSuccess()
 	return frame, true // Given the exit above, this shouldn't happen
 }
 

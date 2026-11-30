@@ -18,6 +18,7 @@ package main
 import (
 	"os"
 
+	"ludwig-go/internal/files"
 	. "ludwig-go/internal/ludwig"
 	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
@@ -48,7 +49,7 @@ func startUp(ed *Editor, argv []string) (*Frame, bool) {
 	const frameNameOops = "OOPS"
 
 	for _, arg := range argv {
-		if len(arg) > FileNameLen {
+		if len(arg) > files.FileNameLen {
 			Screen.Message(MsgParameterTooLong)
 			return nil, false
 		}
@@ -56,7 +57,7 @@ func startUp(ed *Editor, argv []string) (*Frame, bool) {
 
 	// Open the files.
 	var err error
-	if ed.Files().Files[1], ed.Files().Files[2], err = FileCreateOpen(argv[1:], ParseCommand, ed.Files().Files[1], ed.Files().Files[2]); err != nil {
+	if ed.Files().Files[1], ed.Files().Files[2], err = FileCreateOpen(argv[1:], files.ParseCommand, ed.Files().Files[1], ed.Files().Files[2]); err != nil {
 		Screen.Message(err)
 		return nil, false
 	}
@@ -201,15 +202,15 @@ func main() {
 			panic(r) // Re-panic to show stack trace
 		}
 	}()
-	SysInitSig()
+	files.InitSig()
 	ValueInitializations()
 	// Parse command line, get files attached, etc.
 	if currentFrame, ok := startUp(ed, os.Args); ok {
 		ExecuteImmed(currentFrame, ed)
-		SysExitSuccess()
+		files.ExitSuccess()
 	}
 	if LudwigAborted {
-		SysExitFailure()
+		files.ExitFailure()
 	}
-	SysExitSuccess()
+	files.ExitSuccess()
 }

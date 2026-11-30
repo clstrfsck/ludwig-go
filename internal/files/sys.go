@@ -12,7 +12,7 @@
 //
 // Description: Implementation of O/S support routines for go.
 
-package ludwig
+package files
 
 import (
 	"bufio"
@@ -41,45 +41,45 @@ type FileStatus struct {
 	IsDir bool
 }
 
-// SysSuspend sends SIGTSTP to suspend the process
-func SysSuspend() bool {
+// Suspend sends SIGTSTP to suspend the process
+func Suspend() bool {
 	pid := os.Getpid()
 	return syscall.Kill(pid, syscall.SIGTSTP) == nil
 }
 
-// SysShell launches a shell
-func SysShell() bool {
+// Shell launches a shell
+func Shell() bool {
 	// TODO: Should really make this work
 	return false
 }
 
-// SysIsTTY checks if stdin and stdout are connected to a terminal
-func SysIsTTY() bool {
+// IsTTY checks if stdin and stdout are connected to a terminal
+func IsTTY() bool {
 	return term.IsTerminal(int(os.Stdin.Fd())) && term.IsTerminal(int(os.Stdout.Fd()))
 }
 
-// SysGetEnv retrieves an environment variable
-func SysGetEnv(environ string) (string, bool) {
+// GetEnv retrieves an environment variable
+func GetEnv(environ string) (string, bool) {
 	return os.LookupEnv(environ)
 }
 
-// SysInitSig initializes signal handlers
-func SysInitSig() {
+// InitSig initializes signal handlers
+func InitSig() {
 	// Nothing yet
 }
 
-// SysExitSuccess exits with success status
-func SysExitSuccess() {
+// ExitSuccess exits with success status
+func ExitSuccess() {
 	os.Exit(0)
 }
 
-// SysExitFailure exits with failure status
-func SysExitFailure() {
+// ExitFailure exits with failure status
+func ExitFailure() {
 	os.Exit(1)
 }
 
-// SysExpandFilename expands ~ in filenames to user home directories
-func SysExpandFilename(filename *string) bool {
+// ExpandFilename expands ~ in filenames to user home directories
+func ExpandFilename(filename *string) bool {
 	if *filename == "" {
 		return true
 	}
@@ -110,14 +110,14 @@ func SysExpandFilename(filename *string) bool {
 	return *filename != ""
 }
 
-// SysCopyFilename extracts the filename from src_path and appends to dst_path
-func SysCopyFilename(srcPath string, dstPath *string) bool {
+// CopyFilename extracts the filename from src_path and appends to dst_path
+func CopyFilename(srcPath string, dstPath *string) bool {
 	*dstPath = filepath.Join(*dstPath, filepath.Base(srcPath))
 	return true
 }
 
-// SysOpenCommand opens a pipe to a command
-func SysOpenCommand(cmd string) *os.File {
+// OpenCommand opens a pipe to a command
+func OpenCommand(cmd string) *os.File {
 	command := exec.Command("sh", "-c", cmd)
 
 	stdout, err := command.StdoutPipe()
@@ -139,21 +139,21 @@ func SysOpenCommand(cmd string) *os.File {
 	return nil
 }
 
-// SysFileMask returns the current file creation mask
-func SysFileMask() int {
+// FileMask returns the current file creation mask
+func FileMask() int {
 	oldMask := syscall.Umask(0)
 	syscall.Umask(oldMask)
 	return ^oldMask
 }
 
-// SysFileExists checks if a file exists
-func SysFileExists(filename string) bool {
+// FileExists checks if a file exists
+func FileExists(filename string) bool {
 	_, err := os.Stat(filename)
 	return err == nil
 }
 
-// SysFileWriteable checks if a file is writeable
-func SysFileWriteable(filename string) bool {
+// FileWriteable checks if a file is writeable
+func FileWriteable(filename string) bool {
 	f, err := os.OpenFile(filename, os.O_WRONLY, 0)
 	if err != nil {
 		return false
@@ -162,8 +162,8 @@ func SysFileWriteable(filename string) bool {
 	return true
 }
 
-// SysWriteFilename writes a filename to a memory file
-func SysWriteFilename(memory string, filename string) bool {
+// WriteFilename writes a filename to a memory file
+func WriteFilename(memory string, filename string) bool {
 	if memory != "" {
 		f, err := os.OpenFile(memory, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0600)
 		if err != nil {
@@ -178,8 +178,8 @@ func SysWriteFilename(memory string, filename string) bool {
 	return false
 }
 
-// SysReadFilename reads a filename from a memory file
-func SysReadFilename(memory string) (string, bool) {
+// ReadFilename reads a filename from a memory file
+func ReadFilename(memory string) (string, bool) {
 	f, err := os.Open(memory)
 	if err != nil {
 		return "", false
@@ -194,8 +194,8 @@ func SysReadFilename(memory string) (string, bool) {
 	return filename, filename != ""
 }
 
-// SysReapChildren reaps zombie child processes
-func SysReapChildren() {
+// ReapChildren reaps zombie child processes
+func ReapChildren() {
 	for {
 		var status syscall.WaitStatus
 		pid, err := syscall.Wait4(-1, &status, syscall.WNOHANG, nil)
@@ -205,19 +205,19 @@ func SysReapChildren() {
 	}
 }
 
-// SysChmod changes file permissions
-func SysChmod(filename string, mask int) bool {
+// Chmod changes file permissions
+func Chmod(filename string, mask int) bool {
 	return os.Chmod(filename, os.FileMode(mask)) == nil
 }
 
-// SysSeek seeks to a position in a file
-func SysSeek(osFile *os.File, where int64) bool {
+// Seek seeks to a position in a file
+func Seek(osFile *os.File, where int64) bool {
 	_, err := osFile.Seek(where, 0) // SEEK_SET = 0
 	return err == nil
 }
 
-// SysTell returns the current position in a file
-func SysTell(osFile *os.File) int64 {
+// Tell returns the current position in a file
+func Tell(osFile *os.File) int64 {
 	pos, err := osFile.Seek(0, 1) // SEEK_CUR = 1
 	if err != nil {
 		return -1
@@ -225,8 +225,8 @@ func SysTell(osFile *os.File) int64 {
 	return pos
 }
 
-// SysFileStatus returns file status information
-func SysFileStatus(filename string) FileStatus {
+// Stat returns file status information
+func Stat(filename string) FileStatus {
 	fs := FileStatus{
 		Valid: false,
 		Mode:  0600,
@@ -246,8 +246,8 @@ func SysFileStatus(filename string) FileStatus {
 	return fs
 }
 
-// SysListBackups lists backup versions of a file
-func SysListBackups(backupName string) []int64 {
+// ListBackups lists backup versions of a file
+func ListBackups(backupName string) []int64 {
 	dir := filepath.Dir(backupName)
 	if dir == "" {
 		dir = "."

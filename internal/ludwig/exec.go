@@ -15,6 +15,7 @@
 package ludwig
 
 import (
+	"ludwig-go/internal/files"
 	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
 	"math"
@@ -856,7 +857,7 @@ func Execute(
 		if cmdErr = TparGet1(currentFrame, tparam, command, &request); cmdErr == nil {
 			var firstLine, lastLine *text.Line
 			var ok bool
-			if firstLine, lastLine, _, ok = OpsysCommand(&request); !ok {
+			if firstLine, lastLine, _, ok = files.Command(&request); !ok {
 				return
 			}
 			if firstLine != nil {

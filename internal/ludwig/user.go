@@ -15,6 +15,7 @@
 package ludwig
 
 import (
+	"ludwig-go/internal/files"
 	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
 )
@@ -208,12 +209,12 @@ func UserKey(frame *Frame, c *Compiler, frameHeap *Frame, key *text.TPar, strng 
 
 // UserParent suspends Ludwig and returns to parent shell
 func UserParent() bool {
-	return SysSuspend()
+	return files.Suspend()
 }
 
 // UserSubprocess spawns a subshell
 func UserSubprocess() bool {
-	return SysShell()
+	return files.Shell()
 }
 
 // UserUndo performs undo operation (not implemented)

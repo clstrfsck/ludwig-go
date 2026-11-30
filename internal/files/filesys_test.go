@@ -1,4 +1,4 @@
-package ludwig
+package files
 
 import (
 	"bufio"
@@ -31,12 +31,7 @@ func newReadFyle(t *testing.T, content string) *File {
 // readLine reads one line via FilesysRead into a fresh MaxStrLen buffer.
 func readLine(fyle *File) (string, int, bool) {
 	buf := text.NewBlankStr(text.MaxStrLen)
-	oldTabs := FileData.TabWidth
-	defer func() {
-		FileData.TabWidth = oldTabs
-	}()
-	FileData.TabWidth = 8
-	outlen, ok := FilesysRead(fyle, buf)
+	outlen, ok := Read(fyle, buf)
 	return buf.Slice(1, outlen), outlen, ok
 }
 
@@ -48,10 +43,11 @@ func newTestStr(content string) *text.Str {
 }
 
 func TestFilesysRead(t *testing.T) {
+	useTabWidth(t, 8)
 	t.Run("empty file returns false and sets Eof", func(t *testing.T) {
 		fyle := newReadFyle(t, "")
 		buf := text.NewBlankStr(text.MaxStrLen)
-		outlen, ok := FilesysRead(fyle, buf)
+		outlen, ok := Read(fyle, buf)
 		assert.False(t, ok)
 		assert.True(t, fyle.Eof)
 		assert.Equal(t, 0, outlen)
@@ -188,11 +184,7 @@ func TestFilesysWriteEntab(t *testing.T) {
 		},
 	}
 
-	oldTabs := FileData.TabWidth
-	defer func() {
-		FileData.TabWidth = oldTabs
-	}()
-	FileData.TabWidth = 8
+	useTabWidth(t, 8)
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -206,7 +198,7 @@ func TestFilesysWriteEntab(t *testing.T) {
 				Entab:  tc.entab,
 			}
 			buf := newTestStr(tc.input)
-			ok := FilesysWrite(fyle, buf, tc.bufsiz)
+			ok := Write(fyle, buf, tc.bufsiz)
 			assert.True(t, ok, "FilesysWrite should succeed")
 
 			_, err = f.Seek(0, 0)
@@ -216,4 +208,13 @@ func TestFilesysWriteEntab(t *testing.T) {
 			assert.Equal(t, tc.expected, string(data))
 		})
 	}
+}
+
+// useTabWidth sets the tab width the file layer uses for the duration of
+// the test.
+func useTabWidth(t *testing.T, width int) {
+	t.Helper()
+	old := TabWidth
+	TabWidth = func() int { return width }
+	t.Cleanup(func() { TabWidth = old })
 }

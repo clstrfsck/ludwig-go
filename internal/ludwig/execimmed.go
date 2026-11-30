@@ -16,6 +16,7 @@ package ludwig
 
 import (
 	"fmt"
+	"ludwig-go/internal/files"
 	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
 )
@@ -260,7 +261,7 @@ func executeImmedBatchHardcopy(frame *Frame, ed *Editor) {
 	}
 
 	// Open standard input as Ludwig command input file.
-	cmdFile, _, err := FileCreateOpen(nil, ParseStdin, nil, nil)
+	cmdFile, _, err := FileCreateOpen(nil, files.ParseStdin, nil, nil)
 	Screen.Message(err)
 	if err == nil {
 		for {

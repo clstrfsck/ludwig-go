@@ -24,6 +24,7 @@ import (
 	"fmt"
 	"strings"
 
+	"ludwig-go/internal/files"
 	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
 )
@@ -48,12 +49,11 @@ type PromptRegionAttrib struct {
 }
 
 type ScreenState struct {
-	Frame       *Frame
-	TopLine     *text.Line
-	BotLine     *text.Line
-	MsgRow      int
-	NeedsFix    bool
-	StdinReader *bufio.Reader
+	Frame    *Frame
+	TopLine  *text.Line
+	BotLine  *text.Line
+	MsgRow   int
+	NeedsFix bool
 
 	// Defaults are the settings new frames start with. They live here
 	// because Resize updates them to match the new terminal size.
@@ -1123,7 +1123,7 @@ func (ss *ScreenState) GetLineP(
 
 		var sb strings.Builder
 		for {
-			chunk, err := ss.StdinReader.ReadString('\n')
+			chunk, err := files.Stdin.ReadString('\n')
 			// We will discard everything >MaxStrLen later anyway
 			if sb.Len() < text.MaxStrLen {
 				sb.WriteString(chunk)

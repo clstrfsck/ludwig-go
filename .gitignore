@@ -4,7 +4,7 @@
 bin/
 c_src/
 system-test/
-internal/ludwig/data/
+internal/files/data/
 
 # Coverage data
 .coverage/
