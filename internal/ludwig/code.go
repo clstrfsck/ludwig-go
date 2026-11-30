@@ -773,7 +773,7 @@ func CodeInterpret(
 							ExitAbort = true
 							interpStatus = failForever
 							pc = 0
-						} else if TparGet1(frame, currTpar, CmdVerify, &request) {
+						} else if TparGet1(frame, currTpar, CmdVerify, &request) == nil {
 							if request.Len == 0 {
 								request = frame.VerifyTpar
 								if request.Len == 0 {

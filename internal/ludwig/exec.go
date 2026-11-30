@@ -253,7 +253,7 @@ func Execute(
 
 	case CmdBridge, CmdNext:
 		var request TParObject
-		if TparGet1(currentFrame, tparam, command, &request) {
+		if cmdErr = TparGet1(currentFrame, tparam, command, &request); cmdErr == nil {
 			cmdSuccess = NextbridgeCommand(currentFrame, count, &request, command == CmdBridge)
 		}
 
@@ -355,8 +355,8 @@ func Execute(
 
 	case CmdEqualColumn:
 		var request TParObject
-		if TparGet1(currentFrame, tparam, command, &request) {
-			if j, _, found := TparToInt(&request, 1); found {
+		if cmdErr = TparGet1(currentFrame, tparam, command, &request); cmdErr == nil {
+			if j, _, err := TparToInt(&request, 1); err == nil {
 				switch rept {
 				case LeadParamNone, LeadParamPlus:
 					cmdSuccess = (currentFrame.Dot.Col == j)
@@ -397,12 +397,11 @@ func Execute(
 
 	case CmdEqualMark:
 		var request TParObject
-		if !TparGet1(currentFrame, tparam, command, &request) {
+		if cmdErr = TparGet1(currentFrame, tparam, command, &request); cmdErr != nil {
 			return
 		}
-		var found bool
 		var j int
-		if j, found = TparToMark(&request); !found {
+		if j, cmdErr = TparToMark(&request); cmdErr != nil {
 			return
 		}
 		if currentFrame.Marks[j] != nil {
@@ -436,7 +435,7 @@ func Execute(
 
 	case CmdEqualString:
 		var request TParObject
-		if TparGet1(currentFrame, tparam, command, &request) {
+		if cmdErr = TparGet1(currentFrame, tparam, command, &request); cmdErr == nil {
 			if request.Len == 0 {
 				// If didn't specify, use default
 				request = currentFrame.EqsTpar
@@ -457,7 +456,7 @@ func Execute(
 		}
 		if command == CmdExecuteString {
 			var request TParObject
-			if !TparGet1(currentFrame, tparam, command, &request) {
+			if cmdErr = TparGet1(currentFrame, tparam, command, &request); cmdErr != nil {
 				return
 			}
 
@@ -509,7 +508,7 @@ func Execute(
 			return
 		}
 		var request TParObject
-		if TparGet1(currentFrame, tparam, command, &request) {
+		if cmdErr = TparGet1(currentFrame, tparam, command, &request); cmdErr == nil {
 			newTparam := request
 			ed.Cmd().ReturnFrame = currentFrame
 			currentFrame = ed.Cmd()
@@ -548,7 +547,7 @@ func Execute(
 
 	case CmdFrameEdit:
 		var request TParObject
-		if TparGet1(currentFrame, tparam, command, &request) {
+		if cmdErr = TparGet1(currentFrame, tparam, command, &request); cmdErr == nil {
 			newName := request.Str.Slice(1, request.Len)
 			if newFrame, ok := FrameEdit(currentFrame, newName); ok {
 				currentFrame = newFrame
@@ -560,7 +559,7 @@ func Execute(
 
 	case CmdFrameKill:
 		var request TParObject
-		if TparGet1(currentFrame, tparam, command, &request) {
+		if cmdErr = TparGet1(currentFrame, tparam, command, &request); cmdErr == nil {
 			newName := request.Str.Slice(1, request.Len)
 			cmdSuccess = FrameKill(currentFrame, ed.Compiler(), newName)
 		}
@@ -580,7 +579,7 @@ func Execute(
 
 	case CmdGet:
 		var request TParObject
-		if TparGet1(currentFrame, tparam, command, &request) {
+		if cmdErr = TparGet1(currentFrame, tparam, command, &request); cmdErr == nil {
 			if request.Len == 0 {
 				// If didn't specify, use default
 				request = currentFrame.GetTpar
@@ -600,7 +599,7 @@ func Execute(
 			return
 		}
 		var request TParObject
-		if TparGet1(currentFrame, tparam, command, &request) {
+		if cmdErr = TparGet1(currentFrame, tparam, command, &request); cmdErr == nil {
 			HelpHelp(string(request.Str.Slice(1, request.Len)))
 			cmdSuccess = true // Never fails
 		}
@@ -639,7 +638,7 @@ func Execute(
 			}
 		} else {
 			var request TParObject
-			if TparGet1(currentFrame, tparam, command, &request) {
+			if cmdErr = TparGet1(currentFrame, tparam, command, &request); cmdErr == nil {
 				if request.Con == nil {
 					cmdSuccess = TextInsert(true, count, request.Str, request.Len, currentFrame.Dot)
 					if cmdSuccess && (count*request.Len != 0) {
@@ -812,7 +811,7 @@ func Execute(
 			}
 		} else {
 			var request TParObject
-			if TparGet1(currentFrame, tparam, command, &request) {
+			if cmdErr = TparGet1(currentFrame, tparam, command, &request); cmdErr == nil {
 				cmdSuccess = TextOvertype(true, count, request.Str, request.Len, currentFrame.Dot)
 				if cmdSuccess && (count*request.Len != 0) {
 					currentFrame.TextModified = true
@@ -836,7 +835,7 @@ func Execute(
 
 	case CmdOpSysCommand:
 		var request TParObject
-		if TparGet1(currentFrame, tparam, command, &request) {
+		if cmdErr = TparGet1(currentFrame, tparam, command, &request); cmdErr == nil {
 			var firstLine, lastLine *LineHdrObject
 			var ok bool
 			if firstLine, lastLine, _, ok = OpsysCommand(&request); !ok {
@@ -873,7 +872,7 @@ func Execute(
 
 	case CmdReplace:
 		var request, request2 TParObject
-		if TparGet2(currentFrame, tparam, command, &request, &request2) {
+		if cmdErr = TparGet2(currentFrame, tparam, command, &request, &request2); cmdErr == nil {
 			if request.Len == 0 { // If didn't specify, use default
 				if currentFrame.Rep1Tpar.Len == 0 {
 					Screen.Message(MsgNoDefaultStr)
@@ -924,7 +923,7 @@ func Execute(
 	case CmdSpanJump, CmdSpanCompile, CmdSpanCopy, CmdSpanDefine,
 		CmdSpanExecute, CmdSpanExecuteNoRecompile, CmdSpanTransfer:
 		var request TParObject
-		if TparGet1(currentFrame, tparam, command, &request) {
+		if cmdErr = TparGet1(currentFrame, tparam, command, &request); cmdErr == nil {
 			newName := request.Str.Slice(1, request.Len)
 			switch command {
 			case CmdSpanDefine:
@@ -1026,7 +1025,7 @@ func Execute(
 
 	case CmdSpanAssign:
 		var request, request2 TParObject
-		if !TparGet2(currentFrame, tparam, command, &request, &request2) {
+		if cmdErr = TparGet2(currentFrame, tparam, command, &request, &request2); cmdErr != nil {
 			return
 		}
 		if request.Len == 0 {
@@ -1098,7 +1097,7 @@ func Execute(
 			return
 		}
 		var request, request2 TParObject
-		if TparGet2(currentFrame, tparam, command, &request, &request2) {
+		if cmdErr = TparGet2(currentFrame, tparam, command, &request, &request2); cmdErr == nil {
 			if request.Len == 0 {
 				cmdSuccess = false
 			} else {
@@ -1133,7 +1132,8 @@ func Execute(
 		cmdSuccess = true
 
 	case CmdValidate:
-		cmdSuccess = ValidateCommand(currentFrame, ed)
+		cmdErr = ValidateCommand(currentFrame, ed)
+		cmdSuccess = cmdErr == nil
 
 	case CmdBlockDefine, CmdBlockTransfer, CmdBlockCopy:
 		Screen.Message(MsgNotImplemented)

@@ -491,9 +491,8 @@ func (fs *FileState) getFreeSlot(fileSlot int) (int, error) {
 
 func getFileName(frame *FrameObject, tparam *TParObject, command Commands) (string, error) {
 	tpFileName := TParObject{}
-	if !TparGet1(frame, tparam, command, &tpFileName) {
-		// TparAnalyze has already output the message, so we return an empty one
-		return "", errEmpty
+	if err := TparGet1(frame, tparam, command, &tpFileName); err != nil {
+		return "", err
 	}
 	return tpFileName.Str.Slice(1, tpFileName.Len), nil
 }

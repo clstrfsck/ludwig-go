@@ -53,9 +53,9 @@ func (p *tparParser) nextChar() byte {
 
 // toInt returns the next int, true, or 0, false
 func (p *tparParser) toInt() (int, bool) {
-	n, next, ok := TparToInt(p.request, p.pos)
+	n, next, err := TparToInt(p.request, p.pos)
 	p.pos = next
-	return n, ok
+	return n, err == nil
 }
 
 // setOptions sets options on frame and Screen.Defaults.Options if requested
@@ -852,7 +852,8 @@ func printMargins(m1 int, m2 int) {
 // FrameParameter handles the frame parameters command
 func FrameParameter(frame *FrameObject, tpar *TParObject) bool {
 	request := TParObject{}
-	if !TparGet1(frame, tpar, CmdFrameParameters, &request) {
+	if err := TparGet1(frame, tpar, CmdFrameParameters, &request); err != nil {
+		Screen.Message(err)
 		return false
 	}
 	if request.Len > 0 {

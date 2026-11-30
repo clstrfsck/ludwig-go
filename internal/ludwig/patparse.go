@@ -499,7 +499,8 @@ func PatternParser(
 				tparSort = CmdPatternDummyPattern
 				derefTpar.Len = aux
 				derefTpar.Dlm = delimiter
-				if !TparGet1(frame, &derefTpar, tparSort, &derefSpan) {
+				if err := TparGet1(frame, &derefTpar, tparSort, &derefSpan); err != nil {
+					Screen.Message(err)
 					return false
 				}
 
@@ -583,7 +584,8 @@ func PatternParser(
 								tparSort = CmdPatternDummyText
 								derefTpar.Len = aux - 2
 								derefTpar.Dlm = delimiter
-								if !TparGet1(frame, &derefTpar, tparSort, &derefSpan) {
+								if err := TparGet1(frame, &derefTpar, tparSort, &derefSpan); err != nil {
+									Screen.Message(err)
 									return false
 								}
 								// Insert quote at beginning: shift string right and add delimiters
@@ -772,7 +774,8 @@ func PatternParser(
 							}
 							patternDefinition.Length -= (aux + 1)
 							derefTpar.Len = aux
-							if !TparGet1(frame, &derefTpar, tparSort, &derefSpan) {
+							if err := TparGet1(frame, &derefTpar, tparSort, &derefSpan); err != nil {
+								Screen.Message(err)
 								return false
 							}
 						} else {

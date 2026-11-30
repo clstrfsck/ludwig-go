@@ -43,9 +43,9 @@ func TestValidateCommand(t *testing.T) {
 	t.Run("ValidStructurePasses", func(t *testing.T) {
 		frame, ed, ft := editorStructure(t)
 
-		ok := ValidateCommand(frame, ed)
+		err := ValidateCommand(frame, ed)
 
-		assert.True(t, ok)
+		assert.NoError(t, err)
 		assert.Equal(t, "", ft.Row(24), "no message should be shown")
 	})
 
@@ -53,11 +53,11 @@ func TestValidateCommand(t *testing.T) {
 		frame, ed, _ := editorStructure(t)
 		require.NoError(t, SpanCreate(ed.Compiler(), "S", frame.Dot, frame.Dot))
 
-		assert.True(t, ValidateCommand(frame, ed))
+		assert.NoError(t, ValidateCommand(frame, ed))
 	})
 
-	// Each case breaks the structure in one way, and checks the debug
-	// message reported.
+	// Each case breaks the structure in one way, and checks the error
+	// returned.
 	cases := []struct {
 		name   string
 		break_ func(frame *FrameObject, ed *Editor)
@@ -97,17 +97,16 @@ func TestValidateCommand(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			frame, ed, ft := editorStructure(t)
+			frame, ed, _ := editorStructure(t)
 			if c.break_ == nil {
 				frame = nil
 			} else {
 				c.break_(frame, ed)
 			}
 
-			ok := ValidateCommand(frame, ed)
+			err := ValidateCommand(frame, ed)
 
-			assert.False(t, ok, "a broken structure should not validate")
-			assert.Equal(t, c.want, ft.Shown(), "the problem should be reported")
+			assert.ErrorIs(t, err, c.want, "a broken structure should report the problem")
 		})
 	}
 }
