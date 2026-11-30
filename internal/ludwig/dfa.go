@@ -16,12 +16,12 @@ package ludwig
 
 import "math/big"
 
-// acceptSetPartitionType represents a partition of an accept set
-type acceptSetPartitionType struct {
+// acceptSetPartition represents a partition of an accept set
+type acceptSetPartition struct {
 	acceptSetPartition big.Int // bitset
 	nfaTransitionList  NFAAttributes
-	flink              *acceptSetPartitionType
-	blink              *acceptSetPartitionType
+	flink              *acceptSetPartition
+	blink              *acceptSetPartition
 }
 
 // closureKill frees the equiv_list in a closure
@@ -403,7 +403,7 @@ func PatternDFAConvert(
 		}
 		var killSet big.Int
 		bitsetSetRange(&killSet, 0, MaxSetRange)
-		var partitionPtr *acceptSetPartitionType
+		var partitionPtr *acceptSetPartition
 		dtc := &dfaTablePointer.States[currentState]
 		dtc.Marked = true
 		auxEquivPtr := dtc.NFAAttributes.EquivList
@@ -412,7 +412,7 @@ func PatternDFAConvert(
 			nta := &nfaTable[auxEquivPtr.StateElt]
 			if !nta.EpsilonOut {
 				auxPartitionPtr := partitionPtr
-				partitionPtr = &acceptSetPartitionType{}
+				partitionPtr = &acceptSetPartition{}
 				partitionPtr.acceptSetPartition.Set(&nta.AcceptSet)
 				bitsetRemove(&killSet, &nta.AcceptSet)
 				partitionPtr.flink = auxPartitionPtr
@@ -477,7 +477,7 @@ func PatternDFAConvert(
 								bitsetRemove(&currentPartitionPtr.acceptSetPartition, intersectionSet)
 							} else {
 								// need to do a full partition
-								insertPartition := &acceptSetPartitionType{}
+								insertPartition := &acceptSetPartition{}
 								insertPartition.acceptSetPartition.Set(intersectionSet)
 								insertPartition.flink = followerPtr
 								insertPartition.blink = followerPtr.blink
