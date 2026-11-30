@@ -18,6 +18,7 @@ import (
 	"strings"
 
 	"ludwig-go/internal/highlight"
+	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
 )
 
@@ -362,15 +363,15 @@ func syntaxDrawLine(line *text.Line, offset, strlen int) {
 
 	currentPair := defaultPair
 	if currentPair != 0 {
-		VduColorOn(currentPair)
+		terminal.ColorOn(currentPair)
 	}
 	defer func() {
 		if currentPair != 0 {
-			VduColorOff(currentPair)
+			terminal.ColorOff(currentPair)
 		}
 	}()
 	if len(match) == 0 {
-		VduDisplayStr(line.Str.Slice(offset+1, strlen), true)
+		terminal.DisplayStr(line.Str.Slice(offset+1, strlen), true)
 		return
 	}
 
@@ -393,24 +394,24 @@ func syntaxDrawLine(line *text.Line, offset, strlen int) {
 			if col+segLen > end {
 				segLen = end - col
 			}
-			VduDisplayStr(line.Str.Slice(col+1, segLen), false)
+			terminal.DisplayStr(line.Str.Slice(col+1, segLen), false)
 			col += segLen
 		}
 
 		// Switch color
 		if currentPair != newPair {
 			if currentPair != 0 {
-				VduColorOff(currentPair)
+				terminal.ColorOff(currentPair)
 			}
 			currentPair = newPair
 			if currentPair != 0 {
-				VduColorOn(currentPair)
+				terminal.ColorOn(currentPair)
 			}
 		}
 	}
 
 	// Render the remaining tail
 	if col < end {
-		VduDisplayStr(line.Str.Slice(col+1, end-col), false)
+		terminal.DisplayStr(line.Str.Slice(col+1, end-col), false)
 	}
 }

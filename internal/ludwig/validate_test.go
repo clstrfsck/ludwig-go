@@ -7,6 +7,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
 )
 
@@ -90,7 +91,7 @@ func TestValidateCommand(t *testing.T) {
 			frame.MarginLeft, frame.MarginRight = 10, 5
 		}, MsgLeftMarginGeRight},
 		{"WindowTallerThanTerminal", func(frame *Frame, _ *Editor) {
-			frame.ScrHeight = TerminalInfo.Height + 1
+			frame.ScrHeight = terminal.TerminalInfo.Height + 1
 		}, DbgInvalidScrParam},
 		{"SpecialFrameMissing", func(_ *Frame, ed *Editor) {
 			Spans.Remove(ed.Heap().Span)

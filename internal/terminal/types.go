@@ -1,6 +1,4 @@
-package ludwig
-
-import "ludwig-go/internal/text"
+package terminal
 
 // Terminal state and key mapping declarations.
 
@@ -17,19 +15,11 @@ var TtWinChanged bool
 
 var LudwigMode RunMode
 
-var PromptRegion [MaxTpCount + 1]PromptRegionAttrib
-
 // Info about the terminal
 var TerminalInfo TermInfo
 
 // KeyLen is the key length in the help file index.
 const KeyLen = 4
-
-// PromptRegionAttrib represents prompt region attributes
-type PromptRegionAttrib struct {
-	LineNr int
-	Redraw *text.Line
-}
 
 // TermInfo represents terminal information
 type TermInfo struct {

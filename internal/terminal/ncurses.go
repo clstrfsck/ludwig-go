@@ -12,12 +12,14 @@
 //
 // Description:  The ncurses implementation of the Terminal interface.
 
-package ludwig
+package terminal
 
 import (
 	"os"
 	"strconv"
 	"time"
+
+	"golang.org/x/term"
 
 	"ludwig-go/internal/highlight"
 	nc "ludwig-go/internal/ncurses"
@@ -25,11 +27,10 @@ import (
 
 // Ncurses key range constants
 var (
-	MinCursesKey    int
-	MaxCursesKey    int
-	NumNcursesKeys  int
-	NcursesSubtract int
-	MassagedMax     int
+	minCursesKey   int
+	maxCursesKey   int
+	numNcursesKeys int
+	massagedMax    int
 )
 
 // ncursesTerminal drives a real terminal through ncurses.
@@ -41,11 +42,11 @@ type ncursesTerminal struct {
 
 // massageKey converts ncurses key codes to Ludwig key codes
 func massageKey(keyCode int) int {
-	if keyCode >= MinNormalCode && keyCode <= MaxNormalCode {
+	if keyCode >= minNormalCode && keyCode <= maxNormalCode {
 		return keyCode
-	} else if keyCode >= MinCursesKey && keyCode <= MaxCursesKey {
+	} else if keyCode >= minCursesKey && keyCode <= maxCursesKey {
 		if keyCode == nc.KEY_BACKSPACE {
-			return DEL
+			return dEL
 		}
 		return keyCode
 	}
@@ -54,9 +55,9 @@ func massageKey(keyCode int) int {
 
 // unmassageKey converts Ludwig key codes back to ncurses key codes
 func unmassageKey(key int) int {
-	if key >= MinNormalCode && key <= MaxNormalCode {
+	if key >= minNormalCode && key <= maxNormalCode {
 		return key
-	} else if key > MaxNormalCode && key <= MassagedMax {
+	} else if key > maxNormalCode && key <= massagedMax {
 		return key
 	}
 	return 0
@@ -68,7 +69,7 @@ func (t *ncursesTerminal) Start(highlighting bool) (TermInfo, map[string]int, bo
 	if v, err := strconv.Atoi(os.Getenv("LUD_REFRESH_DELAY")); err == nil && v > 0 {
 		t.refreshDelay = v
 	}
-	if !SysIsTTY() {
+	if !term.IsTerminal(int(os.Stdin.Fd())) || !term.IsTerminal(int(os.Stdout.Fd())) {
 		return info, nil, false
 	}
 	stdscr, err := nc.Init()
@@ -88,11 +89,10 @@ func (t *ncursesTerminal) Start(highlighting bool) (TermInfo, map[string]int, bo
 	stdscr.ScrollOk(false)
 
 	// Initialize ncurses key range constants after Init
-	MinCursesKey = 257
-	MaxCursesKey = nc.KEY_MAX
-	NumNcursesKeys = (MaxCursesKey - MinCursesKey) + 1
-	NcursesSubtract = MinCursesKey - 1
-	MassagedMax = MaxCursesKey
+	minCursesKey = 257
+	maxCursesKey = nc.KEY_MAX
+	numNcursesKeys = (maxCursesKey - minCursesKey) + 1
+	massagedMax = maxCursesKey
 
 	maxY, maxX := stdscr.MaxYX()
 	info.Width = maxX
@@ -196,10 +196,10 @@ func (t *ncursesTerminal) DeleteChars(n int) {
 
 func (t *ncursesTerminal) SetAttr(attr TerminalAttr) {
 	switch attr {
-	case AttrBold:
+	case attrBold:
 		t.stdscr.AttrOn(nc.A_BOLD)
 		t.stdscr.AttrOff(nc.A_DIM)
-	case AttrDim:
+	case attrDim:
 		t.stdscr.AttrOff(nc.A_BOLD)
 		t.stdscr.AttrOn(nc.A_DIM)
 	default:
@@ -240,11 +240,11 @@ func (t *ncursesTerminal) UngetKey(key int) {
 
 // KeyNames returns the 1-based table of key names for ncurses.
 func (t *ncursesTerminal) KeyNames() []KeyNameRecord {
-	nrKeyNames := NumControlChars + NumNcursesKeys
+	nrKeyNames := numControlChars + numNcursesKeys
 	kl := make([]KeyNameRecord, nrKeyNames+1)
 
 	// Initialize control character names
-	for i := 1; i < NumControlChars; i++ {
+	for i := 1; i < numControlChars; i++ {
 		kl[i].KeyCode = i - 1
 	}
 	// Control character names: "CONTROL-X" with exceptions for special keys
@@ -256,28 +256,28 @@ func (t *ncursesTerminal) KeyNames() []KeyNameRecord {
 			kl[i].KeyName = "CONTROL-" + string(rune('@'+i-1))
 		}
 	}
-	kl[33].KeyCode = DEL
+	kl[33].KeyCode = dEL
 	kl[33].KeyName = "DELETE"
 
 	// Initialize ncurses key names
-	for i := MinCursesKey; i <= MaxCursesKey; i++ {
-		kl[NumControlChars+1+i-MinCursesKey].KeyCode = massageKey(i)
+	for i := minCursesKey; i <= maxCursesKey; i++ {
+		kl[numControlChars+1+i-minCursesKey].KeyCode = massageKey(i)
 	}
 
 	for i, name := range []string{"BREAK", "DOWN-ARROW", "UP-ARROW", "LEFT-ARROW", "RIGHT-ARROW", "HOME", "BACKSPACE"} {
-		kl[NumControlChars+1+i].KeyName = name
+		kl[numControlChars+1+i].KeyName = name
 	}
 	// FUNCTION-0 through FUNCTION-12 (indices NumControlChars+8 to NumControlChars+20)
 	for n := 0; n <= 12; n++ {
-		kl[NumControlChars+8+n].KeyName = "FUNCTION-" + strconv.Itoa(n)
+		kl[numControlChars+8+n].KeyName = "FUNCTION-" + strconv.Itoa(n)
 	}
 	// SHIFT-FUNCTION-1 through SHIFT-FUNCTION-12 (indices NumControlChars+21 to NumControlChars+32)
 	for n := 1; n <= 12; n++ {
-		kl[NumControlChars+20+n].KeyName = "SHIFT-FUNCTION-" + strconv.Itoa(n)
+		kl[numControlChars+20+n].KeyName = "SHIFT-FUNCTION-" + strconv.Itoa(n)
 	}
 	// FUNCTION-25 through FUNCTION-63 (indices NumControlChars+33 to NumControlChars+71)
 	for n := 25; n <= 63; n++ {
-		kl[NumControlChars+8+n].KeyName = "FUNCTION-" + strconv.Itoa(n)
+		kl[numControlChars+8+n].KeyName = "FUNCTION-" + strconv.Itoa(n)
 	}
 	// Terminal-specific key names (indices NumControlChars+72 onward)
 	for i, name := range []string{
@@ -302,7 +302,7 @@ func (t *ncursesTerminal) KeyNames() []KeyNameRecord {
 		"SHIFT-SUSPEND", "SHIFT-UNDO", "SUSPEND", "UNDO",
 		"MOUSE", "WINDOW-RESIZE-EVENT", "SOME-OTHER-EVENT",
 	} {
-		kl[NumControlChars+72+i].KeyName = name
+		kl[numControlChars+72+i].KeyName = name
 	}
 
 	return kl[:nrKeyNames:nrKeyNames]

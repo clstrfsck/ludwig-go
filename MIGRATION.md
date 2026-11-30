@@ -280,9 +280,10 @@ lowest first:
   helpers, `Line`, `Group`, `Mark`, the frame's text part, and
   insert/remove/move behind a `Display`
 - `internal/pattern` — **done.** `patparse`, `dfa`, `recognize`
-- `internal/terminal` — the `Terminal` interface, the ncurses implementation,
-  the key mapping (`vdu.go`)
-- `internal/files` — `filesys`, `fyle`
+- `internal/terminal` — **done.** The `Terminal` interface, the ncurses
+  implementation, the key mapping and the low-level screen operations
+- `internal/files` — **done.** Opening, reading, writing and closing files,
+  backups, command-line parsing, the help index, the process functions
 - `internal/command` — `tpar`, `code` (compiler and interpreter), `exec`, the
   dispatch table
 - `internal/editor` — `Editor`, the main loop, screen drawing, syntax
@@ -380,7 +381,10 @@ The order this suggests:
      and `qualify` adds a package qualifier to references to symbols that
      have moved, resolving each with the type checker so that only real
      references change.
-3. **Done** for `text`; `terminal` and `files` remain. `internal/text`
+3. **Done.** `internal/text`, `internal/terminal` and `internal/files`
+   are packages, and the package graph is acyclic: `text` is the base,
+   `pattern`, `terminal` and `files` sit above it, and `internal/ludwig`
+   above those. `internal/text`
    now holds `Str`, `TPar`, `Error`, the character helpers, `Line`,
    `Group`, `Mark`, the frame's text part and the text operations, and
    `internal/ludwig` imports it. Three things had to be decided rather
@@ -407,6 +411,35 @@ The order this suggests:
    `text.Insert`, `ChIsSpace` is `text.IsSpace`, `TextFrame` is
    `text.Frame`. `MarkCreate` and `LinesInject` keep their names, which
    read well qualified.
+
+   `internal/terminal` took `vdu.go`, `vduncurses.go` and the terminal
+   types. It needed three things from the editor, each of which went:
+   `Init` takes whether highlighting is wanted instead of reading
+   `FileData`, the ncurses code checks for a tty itself, and
+   `PromptRegion`, used only by the screen handler, moved to `screen.go`.
+   `terminal.Use` replaces the assignment to its terminal variable that
+   `useFakeTerminal` made. `screen.go` stayed behind: it draws frames,
+   so it belongs with the editor.
+
+   `internal/files` took `filesys.go`, `sys.go`, `opsys.go`,
+   `helpfile.go` and the file types, with the embedded help index, which
+   the build now writes to `internal/files/data`. Its three hooks follow
+   the same pattern as `text`'s: `ShowMessage` shows its messages,
+   `TabWidth` reports the width the user chose, and `Stdin` is the
+   standard-input reader that the screen's batch-mode prompting now
+   shares rather than keeping a second one. `fyle.go` and
+   `filestate.go` stayed: they attach files to frames and implement the
+   file commands.
+
+   Unexporting each package's internals found three pieces of dead code
+   that were invisible while exported: `HelpfileClose`, which the editor
+   never called, `SysIsTTY`, and `NcursesSubtract`, which was assigned
+   but never read.
+
+   What is left in `internal/ludwig` is about 19,000 lines: the screen
+   handler, the command compiler and interpreter, the commands
+   themselves, and `exec.go`. The cycles among those are the subject of
+   step 4.
 
    Note for later: `text.Interrupted` is wired to `TtControlC`, which
    nothing has set true since the initial port - the Pascal signal

@@ -14,6 +14,8 @@
 
 package ludwig
 
+import "ludwig-go/internal/terminal"
+
 // SpanIndex displays the list of spans and frames. This is the \SI command.
 func SpanIndex(l *SpanList) bool {
 	Screen.Unload()
@@ -29,7 +31,7 @@ func SpanIndex(l *SpanList) bool {
 	for p != nil {
 		if p.Frame == nil {
 			haveSpan = true
-			if lineCount > TerminalInfo.Height-2 {
+			if lineCount > terminal.TerminalInfo.Height-2 {
 				Screen.Pause()
 				ScreenHome(true)
 				ScreenWriteln()
@@ -70,10 +72,10 @@ func SpanIndex(l *SpanList) bool {
 	firstTime := true
 	oldCount := lineCount
 	p = l.First()
-	lineCount = TerminalInfo.Height
+	lineCount = terminal.TerminalInfo.Height
 	for p != nil {
 		if p.Frame != nil {
-			if lineCount > TerminalInfo.Height-2 {
+			if lineCount > terminal.TerminalInfo.Height-2 {
 				if !firstTime {
 					Screen.Pause()
 					ScreenHome(true)

@@ -12,7 +12,10 @@
 
 package ludwig
 
-import "ludwig-go/internal/text"
+import (
+	"ludwig-go/internal/files"
+	"ludwig-go/internal/text"
+)
 
 // KeyboardMode represents the editor mode
 type KeyboardMode int
@@ -54,9 +57,11 @@ var ExecLevel int
 var BlankString = text.NewBlankStr(text.MaxStrLen)
 
 // Output file actions
-var FileData FileDefaults
+var FileData files.FileDefaults
 
 func init() {
+	files.ShowMessage = Screen.MessageText
+	files.TabWidth = func() int { return FileData.TabWidth }
 	text.SetDisplay(&Screen)
 	text.Interrupted = func() bool { return TtControlC }
 	Screen.Defaults.SetRegularTabStops(8)

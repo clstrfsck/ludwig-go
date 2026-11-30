@@ -13,6 +13,7 @@
 package ludwig
 
 import (
+	"ludwig-go/internal/files"
 	"ludwig-go/internal/highlight"
 	"ludwig-go/internal/pattern"
 	"ludwig-go/internal/text"
@@ -302,8 +303,8 @@ type Frame struct {
 	// by FileState.Attach and FileState.Detach.
 	InputFile     int
 	OutputFile    int
-	inputFile     *File
-	outputFile    *File
+	inputFile     *files.File
+	outputFile    *files.File
 	GetTpar       text.TPar
 	GetPatternPtr *pattern.Table
 	EqsTpar       text.TPar
@@ -341,10 +342,4 @@ type Span struct {
 	MarkTwo *text.Mark
 	Name    string
 	Code    *CodeHeader
-}
-
-// HelpRecord represents a help record
-type HelpRecord struct {
-	Key string
-	Txt string
 }

@@ -1,4 +1,4 @@
-package ludwig
+package files
 
 import (
 	"bufio"

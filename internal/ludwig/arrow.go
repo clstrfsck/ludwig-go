@@ -14,7 +14,10 @@
 
 package ludwig
 
-import "ludwig-go/internal/text"
+import (
+	"ludwig-go/internal/terminal"
+	"ludwig-go/internal/text"
+)
 
 func isArrowCommand(command Commands) bool {
 	switch command {
@@ -76,9 +79,9 @@ func ArrowCommand(frame *Frame, command Commands, rept LeadParam, count int, fro
 		Screen.Fixup(frame)
 		if !cmdValid || ((command == CmdDown) && (rept != LeadParamPIndef) &&
 			(frame.Dot.Line.FLink == nil)) {
-			VduBeep()
+			terminal.Beep()
 		}
-		key = VduGetKey()
+		key = terminal.GetKey()
 		if TtControlC {
 			break
 		}
@@ -89,7 +92,7 @@ func ArrowCommand(frame *Frame, command Commands, rept LeadParam, count int, fro
 			command = CmdSplitLine
 		}
 		if !isArrowCommand(command) {
-			VduTakeBackKey(key)
+			terminal.TakeBackKey(key)
 			break
 		}
 	}

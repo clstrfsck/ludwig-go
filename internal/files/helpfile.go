@@ -12,7 +12,7 @@
 //
 // Description: Load and support indexed help file under unix.
 
-package ludwig
+package files
 
 import (
 	"bufio"
@@ -37,6 +37,13 @@ const (
 	oldDefaultHlpFile = "/usr/local/help/ludwighlp.idx"
 	skipMax           = 81 // No good reason for this value, but it's a lot of blank lines
 )
+
+// HelpRecord is one line of a help entry, with the key of the entry it is
+// from.
+type HelpRecord struct {
+	Key string
+	Txt string
+}
 
 // keyName represents an entry in the help index
 type keyName struct {
@@ -172,21 +179,8 @@ func readIndex() bool {
 	return true
 }
 
-// HelpfileClose closes the help file and clears the index
-func HelpfileClose() {
-	if helpSeeker != nil {
-		if closer, ok := helpSeeker.(io.Closer); ok {
-			closer.Close()
-		}
-		helpSeeker = nil
-		helpReader = nil
-	}
-	currentKey.key = ""
-	table = nil
-}
-
-// HelpfileOpen opens a help file (old or new version)
-func HelpfileOpen(oldVersion bool) bool {
+// HelpOpen opens a help file (old or new version)
+func HelpOpen(oldVersion bool) bool {
 	if helpSeeker != nil { // we have done this before, don't do it again!
 		return true
 	}
@@ -202,8 +196,8 @@ func HelpfileOpen(oldVersion bool) bool {
 	return readIndex()
 }
 
-// HelpfileRead reads the first line of a help entry for the given key
-func HelpfileRead(keystr string, buffer *HelpRecord) bool {
+// HelpRead reads the first line of a help entry for the given key
+func HelpRead(keystr string, buffer *HelpRecord) bool {
 	currentKey.key = keystr
 
 	entry, found := table[currentKey.key]
@@ -230,8 +224,8 @@ func HelpfileRead(keystr string, buffer *HelpRecord) bool {
 	return true
 }
 
-// HelpfileNext reads the next line of the current help entry
-func HelpfileNext(buffer *HelpRecord) bool {
+// HelpNext reads the next line of the current help entry
+func HelpNext(buffer *HelpRecord) bool {
 	// if the current position >= the end of the entry return false,
 	// else give back the next line nicely packaged.
 	currentPos, err := helpSeeker.Seek(0, io.SeekCurrent)

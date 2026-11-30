@@ -4,8 +4,8 @@
 # the EK/EO commands.
 base: const.go type.go var.go commands_string.go leadparam_string.go prompt_string.go defaults.go
 spans: spanlist.go span.go
-terminal: terminal_types.go vdu.go vduncurses.go screen.go
-files: file_types.go filesys.go fyle.go filestate.go helpfile.go opsys.go sys.go
+terminal: screen.go
+files: fyle.go filestate.go
 command: command_types.go tpar.go code.go compiler.go execimmed.go commandtable.go commandtable_load.go commandexpansions.go value.go editor.go
 cmds: frame.go spanindex.go arrow.go caseditto.go charcmd.go eqsgetrep.go newword.go nextbridge.go swap.go word.go window.go validate.go help.go quit.go user.go
 dispatch: exec.go syntax.go

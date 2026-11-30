@@ -13,12 +13,12 @@
 // Description:  This routine executes a command in a subprocess and
 //               transfers the result into the current frame.
 
-package ludwig
+package files
 
 import "ludwig-go/internal/text"
 
-// OpsysCommand executes a command in a subprocess and returns the output as lines
-func OpsysCommand(command *text.TPar) (*text.Line, *text.Line, int, bool) {
+// Command executes a command in a subprocess and returns the output as lines
+func Command(command *text.TPar) (*text.Line, *text.Line, int, bool) {
 	var first *text.Line
 	var last *text.Line
 	var actualCnt int
@@ -35,18 +35,18 @@ func OpsysCommand(command *text.TPar) (*text.Line, *text.Line, int, bool) {
 		mbx.Filename = ""
 	}
 
-	if err := FilesysCreateOpen(&mbx, nil, false); err != nil {
-		Screen.Message(err)
+	if err := createOpen(&mbx, nil, false); err != nil {
+		showError(err)
 		return nil, nil, 0, false
 	}
 
 	defer func() {
-		FilesysClose(&mbx, 0, false)
+		Close(&mbx, 0, false)
 	}()
 
 	for !mbx.Eof {
 		result := text.NewBlankStr(text.MaxStrLen)
-		if outlen, ok := FilesysRead(&mbx, result); ok {
+		if outlen, ok := Read(&mbx, result); ok {
 			line, _ := text.LinesCreate(1)
 			line.ChangeLength(outlen)
 			line.Str.FillCopy(result, 1, outlen, 1, line.Len(), ' ')

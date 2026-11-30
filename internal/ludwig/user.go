@@ -14,13 +14,17 @@
 
 package ludwig
 
-import "ludwig-go/internal/text"
+import (
+	"ludwig-go/internal/files"
+	"ludwig-go/internal/terminal"
+	"ludwig-go/internal/text"
+)
 
 // Frame names
 const BlankFrameName = ""
 
 // KeyNameList maps key names to key codes, filled in by UserKeyInitialize.
-var KeyNameList []KeyNameRecord
+var KeyNameList []terminal.KeyNameRecord
 
 // specialCommand checks if a command is a special command
 func specialCommand(cmd Commands) bool {
@@ -50,7 +54,7 @@ func UserKeyNameToCode(keyName string) (int, bool) {
 
 // UserKeyInitialize initializes terminal-defined key map table
 func UserKeyInitialize() {
-	KeyNameList = VduKeyboardInit(KeyIntroducers)
+	KeyNameList = terminal.KeyboardInit(KeyIntroducers)
 
 	if keyCode, found := UserKeyNameToCode("UP-ARROW"); found {
 		CmdTable.Keys[keyCode].Command = CmdUp
@@ -205,12 +209,12 @@ func UserKey(frame *Frame, c *Compiler, frameHeap *Frame, key *text.TPar, strng 
 
 // UserParent suspends Ludwig and returns to parent shell
 func UserParent() bool {
-	return SysSuspend()
+	return files.Suspend()
 }
 
 // UserSubprocess spawns a subshell
 func UserSubprocess() bool {
-	return SysShell()
+	return files.Shell()
 }
 
 // UserUndo performs undo operation (not implemented)

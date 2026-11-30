@@ -17,6 +17,7 @@ package ludwig
 import (
 	"fmt"
 	"ludwig-go/internal/pattern"
+	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
 	"strings"
 )
@@ -145,7 +146,7 @@ func (p *tparParser) setMode() error {
 }
 
 func (p *tparParser) setCmdIntr() error {
-	if LudwigMode == LudwigScreen {
+	if terminal.LudwigMode == terminal.LudwigScreen {
 		var keyName strings.Builder
 		terminate := false
 		for p.pos <= p.request.Len && !terminate {
@@ -170,7 +171,7 @@ func (p *tparParser) setCmdIntr() error {
 		} else {
 			CommandIntroducer = keyCode
 		}
-		VduNewIntroducer(CommandIntroducer)
+		terminal.NewIntroducer(CommandIntroducer)
 		return nil
 	}
 	return MsgScreenModeOnly
@@ -642,7 +643,7 @@ func setmemory(frame *Frame, sz int, setInitial bool) error {
 
 // SetHeight sets the screen height for the frame
 func (frame *Frame) SetHeight(sh int, setInitial bool) error {
-	if sh >= 1 && sh <= TerminalInfo.Height {
+	if sh >= 1 && sh <= terminal.TerminalInfo.Height {
 		if setInitial {
 			Screen.Defaults.ScrHeight = sh
 		}
@@ -663,7 +664,7 @@ func (frame *Frame) SetHeight(sh int, setInitial bool) error {
 
 // setwidth sets the screen width for the current frame
 func setwidth(frame *Frame, wid int, setInitial bool) error {
-	if wid >= 10 && wid <= TerminalInfo.Width {
+	if wid >= 10 && wid <= terminal.TerminalInfo.Width {
 		if setInitial {
 			Screen.Defaults.ScrWidth = wid
 		}
@@ -902,7 +903,7 @@ func (frame *Frame) Parameter(tpar *text.TPar) error {
 			ScreenWriteStr(1, "Command Mode")
 		}
 		ScreenWritelnClel()
-		if LudwigMode == LudwigScreen {
+		if terminal.LudwigMode == terminal.LudwigScreen {
 			ScreenWriteStr(3, "Command introducer                 C = ")
 			if keyName, found := UserKeyCodeToName(CommandIntroducer); found {
 				ScreenWriteStr(0, keyName)
