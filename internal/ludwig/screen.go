@@ -1469,3 +1469,139 @@ func ScreenHelpPrompt(prompt string) string {
 
 	return reply
 }
+
+// CharsInserted redraws line after count characters were inserted at col.
+func (ss *ScreenState) CharsInserted(line *Line, col, count int) {
+	frame := line.Group.Frame
+	scrCol := col - frame.ScrOffset
+	if scrCol > frame.ScrWidth {
+		return
+	}
+	if scrCol <= 0 {
+		scrCol = 1
+	}
+	VduMoveCurs(scrCol, line.ScrRowNr)
+	firstColRedraw := col
+	var lastColRedraw int
+	if firstColRedraw <= frame.ScrOffset {
+		firstColRedraw = frame.ScrOffset + 1
+	}
+	if (scrCol+count <= frame.ScrWidth) && (scrCol+frame.ScrOffset <= line.Used) {
+		VduInsertChars(count)
+		lastColRedraw = firstColRedraw + count - 1
+	} else {
+		lastColRedraw = line.Used
+	}
+	if lastColRedraw > frame.ScrWidth+frame.ScrOffset {
+		lastColRedraw = frame.ScrWidth + frame.ScrOffset
+	}
+	lenRedraw := lastColRedraw - firstColRedraw + 1
+	if lenRedraw > 0 {
+		VduDisplayStr(line.Str.Slice(firstColRedraw, lenRedraw), false)
+	}
+}
+
+// LineChanged redraws columns firstCol to lastCol of line.
+func (ss *ScreenState) LineChanged(line *Line, firstCol, lastCol int) {
+	frame := line.Group.Frame
+	firstColOnScr := firstCol
+	if firstColOnScr <= frame.ScrOffset {
+		firstColOnScr = frame.ScrOffset + 1
+	}
+	lastColOnScr := lastCol + 1
+	if lastColOnScr > frame.ScrWidth+frame.ScrOffset {
+		lastColOnScr = frame.ScrWidth + frame.ScrOffset + 1
+	}
+	lenOnScr := lastColOnScr - firstColOnScr
+	if lenOnScr > 0 {
+		VduMoveCurs(firstColOnScr-frame.ScrOffset, line.ScrRowNr)
+		VduDisplayStr(line.Str.Slice(firstColOnScr, lenOnScr), false)
+	}
+}
+
+// CharsDeleted redraws line after count characters were removed at col,
+// dragging the characters already on screen into place where it can.
+func (ss *ScreenState) CharsDeleted(line *Line, col, count, oldUsed int) {
+	frame := line.Group.Frame
+	offsetPWidth := frame.ScrOffset + frame.ScrWidth
+	if col > offsetPWidth {
+		return
+	}
+	firstColOnScr := col
+	if col <= frame.ScrOffset {
+		firstColOnScr = frame.ScrOffset + 1
+	}
+	if (firstColOnScr+count <= offsetPWidth) && (firstColOnScr+count <= oldUsed) {
+		VduMoveCurs(firstColOnScr-frame.ScrOffset, line.ScrRowNr)
+		VduDeleteChars(count)
+		firstColOnScr = offsetPWidth + 1 - count
+		if firstColOnScr > line.Used {
+			return
+		}
+	}
+	VduMoveCurs(firstColOnScr-frame.ScrOffset, line.ScrRowNr)
+	var bufLen int
+	if line.Used <= frame.ScrOffset+frame.ScrWidth {
+		bufLen = line.Used + 1 - firstColOnScr
+	} else {
+		bufLen = frame.ScrOffset + frame.ScrWidth + 1 - firstColOnScr
+	}
+	if bufLen <= 0 {
+		VduClearEOL()
+	} else {
+		VduDisplayStr(line.Str.Slice(firstColOnScr, bufLen), true)
+	}
+}
+
+// LineTruncated clears the screen after the end of line.
+func (ss *ScreenState) LineTruncated(line *Line) {
+	frame := line.Group.Frame
+	if line.Used <= frame.ScrOffset {
+		VduMoveCurs(1, line.ScrRowNr)
+		VduClearEOL()
+	} else if line.Used+1 <= frame.ScrOffset+frame.ScrWidth {
+		VduMoveCurs(line.Used+1-frame.ScrOffset, line.ScrRowNr)
+		VduClearEOL()
+	}
+}
+
+// LineRedrawn draws the whole of line again.
+func (ss *ScreenState) LineRedrawn(line *Line) {
+	ss.DrawLine(line)
+}
+
+// LinesInserted shows lines inserted before beforeLine, unless they go
+// before the top of the screen.
+func (ss *ScreenState) LinesInserted(firstLine *Line, count int, beforeLine *Line) {
+	if beforeLine.ScrRowNr != 0 && beforeLine != ss.TopLine {
+		ss.LinesInject(firstLine, count, beforeLine)
+	}
+}
+
+// LinesRemoved takes off the screen whichever of firstLine to lastLine are
+// on it, if frame is the one displayed.
+func (ss *ScreenState) LinesRemoved(frame *Frame, firstLine, lastLine *Line) {
+	if frame != ss.Frame {
+		return
+	}
+	firstLineNr := firstLine.Group.FirstLineNr + firstLine.OffsetNr
+	var firstScrLine, lastScrLine *Line
+	if firstLine.ScrRowNr != 0 {
+		firstScrLine = firstLine
+	} else if firstLineNr < ss.TopLine.Group.FirstLineNr+ss.TopLine.OffsetNr {
+		firstScrLine = ss.TopLine
+	}
+	if lastLine.ScrRowNr != 0 {
+		lastScrLine = lastLine
+	} else if lastLine.Group.FirstLineNr+lastLine.OffsetNr > ss.BotLine.Group.FirstLineNr+ss.BotLine.OffsetNr {
+		lastScrLine = ss.BotLine
+	}
+	if firstScrLine != nil && lastScrLine != nil {
+		ss.LinesExtract(firstScrLine, lastScrLine)
+	}
+}
+
+// TextDirtied records that line needs its syntax highlighting recomputed.
+func (ss *ScreenState) TextDirtied(frame *Frame, line *Line) {
+	SyntaxMarkLineDirty(frame, line)
+}

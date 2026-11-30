@@ -127,36 +127,10 @@ func TextInsert(
 		} else {
 			dstLine.Used += insertLen
 		}
-		SyntaxMarkLineDirty(dstLine.Group.Frame, dstLine)
+		display.TextDirtied(dstLine.Group.Frame, dstLine)
 
-		// Update screen if necessary
 		if updateScreen && dstLine.ScrRowNr != 0 {
-			scrCol := dstCol - dstLine.Group.Frame.ScrOffset
-			if scrCol <= dstLine.Group.Frame.ScrWidth {
-				if scrCol <= 0 {
-					scrCol = 1
-				}
-				VduMoveCurs(scrCol, dstLine.ScrRowNr)
-				firstColRedraw := dstCol
-				var lastColRedraw int
-				if firstColRedraw <= dstLine.Group.Frame.ScrOffset {
-					firstColRedraw = dstLine.Group.Frame.ScrOffset + 1
-				}
-				if (scrCol+insertLen <= dstLine.Group.Frame.ScrWidth) &&
-					(scrCol+dstLine.Group.Frame.ScrOffset <= dstLine.Used) {
-					VduInsertChars(insertLen)
-					lastColRedraw = firstColRedraw + insertLen - 1
-				} else {
-					lastColRedraw = dstLine.Used
-				}
-				if lastColRedraw > dstLine.Group.Frame.ScrWidth+dstLine.Group.Frame.ScrOffset {
-					lastColRedraw = dstLine.Group.Frame.ScrWidth + dstLine.Group.Frame.ScrOffset
-				}
-				lenRedraw := lastColRedraw - firstColRedraw + 1
-				if lenRedraw > 0 {
-					VduDisplayStr(dstLine.Str.Slice(firstColRedraw, lenRedraw), false)
-				}
-			}
+			display.CharsInserted(dstLine, dstCol, insertLen)
 		}
 	}
 	return true
@@ -195,24 +169,10 @@ func TextOvertype(
 		if newCol > dstLine.Used {
 			dstLine.Used = dstLine.Str.TrimmedLen(' ', dstLine.Len())
 		}
-		SyntaxMarkLineDirty(dstLine.Group.Frame, dstLine)
+		display.TextDirtied(dstLine.Group.Frame, dstLine)
 
-		// Update screen if necessary
 		if updateScreen && dstLine.ScrRowNr != 0 {
-			firstColOnScr := dst.Col
-			if firstColOnScr <= dstLine.Group.Frame.ScrOffset {
-				firstColOnScr = dstLine.Group.Frame.ScrOffset + 1
-			}
-			lastColOnScr := newCol
-			if lastColOnScr > dstLine.Group.Frame.ScrWidth+dstLine.Group.Frame.ScrOffset {
-				lastColOnScr = dstLine.Group.Frame.ScrWidth + dstLine.Group.Frame.ScrOffset + 1
-			}
-
-			lenOnScr := lastColOnScr - firstColOnScr
-			if lenOnScr > 0 {
-				VduMoveCurs(firstColOnScr-dstLine.Group.Frame.ScrOffset, dstLine.ScrRowNr)
-				VduDisplayStr(dstLine.Str.Slice(firstColOnScr, lenOnScr), false)
-			}
+			display.LineChanged(dstLine, dst.Col, newCol-1)
 		}
 
 		// Update the destination mark
@@ -311,44 +271,10 @@ func textIntraRemove(markOne *Mark, size int) {
 		}
 	}
 	ln.Used = ln.Str.TrimmedLen(' ', oldUsed)
-	SyntaxMarkLineDirty(ln.Group.Frame, ln)
+	display.TextDirtied(ln.Group.Frame, ln)
 
-	// Update screen if necessary
-	if ln.ScrRowNr == 0 {
-		return
-	}
-	offsetPWidth := ln.Group.Frame.ScrOffset + ln.Group.Frame.ScrWidth
-	if colOne > offsetPWidth {
-		return
-	}
-	distance := colTwo - colOne
-	firstColOnScr := colOne
-	if colOne <= ln.Group.Frame.ScrOffset {
-		firstColOnScr = ln.Group.Frame.ScrOffset + 1
-	}
-
-	// If possible, drag any characters on screen to final place
-	if (firstColOnScr+distance <= offsetPWidth) && (firstColOnScr+distance <= oldUsed) {
-		VduMoveCurs(firstColOnScr-ln.Group.Frame.ScrOffset, ln.ScrRowNr)
-		VduDeleteChars(distance)
-		firstColOnScr = offsetPWidth + 1 - distance
-		if firstColOnScr > ln.Used {
-			return
-		}
-	}
-
-	// Fix the remainder of the line's appearance on the screen
-	VduMoveCurs(firstColOnScr-ln.Group.Frame.ScrOffset, ln.ScrRowNr)
-	var bufLen int
-	if ln.Used <= ln.Group.Frame.ScrOffset+ln.Group.Frame.ScrWidth {
-		bufLen = ln.Used + 1 - firstColOnScr
-	} else {
-		bufLen = ln.Group.Frame.ScrOffset + ln.Group.Frame.ScrWidth + 1 - firstColOnScr
-	}
-	if bufLen <= 0 {
-		VduClearEOL()
-	} else {
-		VduDisplayStr(ln.Str.Slice(firstColOnScr, bufLen), true)
+	if ln.ScrRowNr != 0 {
+		display.CharsDeleted(ln, colOne, colTwo-colOne, oldUsed)
 	}
 }
 
@@ -673,16 +599,16 @@ func textInterMove(
 		dstLine.ChangeLength(dstCol + textLen - 1)
 		dstLine.Str.FillCopy(textStr, 1, textLen, dstCol, dstLine.Len()+1-dstCol, ' ')
 		dstLine.Used = dstCol + textLen - 1
-		SyntaxMarkLineDirty(dstLine.Group.Frame, dstLine)
+		display.TextDirtied(dstLine.Group.Frame, dstLine)
 		if dstLine.ScrRowNr != 0 {
-			Screen.DrawLine(dstLine)
+			display.LineRedrawn(dstLine)
 		}
 	} else if dstCol <= dstLine.Used {
 		dstLine.Str.Fill(' ', dstCol, dstLine.Used)
 		dstLine.Used = dstLine.Str.TrimmedLen(' ', dstCol)
-		SyntaxMarkLineDirty(dstLine.Group.Frame, dstLine)
+		display.TextDirtied(dstLine.Group.Frame, dstLine)
 		if dstLine.ScrRowNr != 0 {
-			Screen.DrawLine(dstLine)
+			display.LineRedrawn(dstLine)
 		}
 	}
 
@@ -774,16 +700,10 @@ func TextSplitLine(beforeMark *Mark, newCol int, equalsMark *Mark) (*Mark, error
 			newLine.Str.Copy(beforeMark.Line.Str, beforeMark.Col, length, newCol)
 			beforeMark.Line.Str.Fill(' ', beforeMark.Col, beforeMark.Col+length-1)
 			beforeMark.Line.Used = beforeMark.Line.Str.TrimmedLen(' ', beforeMark.Line.Used)
-			SyntaxMarkLineDirty(beforeMark.Line.Group.Frame, beforeMark.Line)
+			display.TextDirtied(beforeMark.Line.Group.Frame, beforeMark.Line)
 			newLine.Used = newCol + length - 1
 			if beforeMark.Line.ScrRowNr != 0 {
-				if beforeMark.Line.Used <= beforeMark.Line.Group.Frame.ScrOffset {
-					VduMoveCurs(1, beforeMark.Line.ScrRowNr)
-					VduClearEOL()
-				} else if beforeMark.Line.Used+1 <= beforeMark.Line.Group.Frame.ScrOffset+beforeMark.Line.Group.Frame.ScrWidth {
-					VduMoveCurs(beforeMark.Line.Used+1-beforeMark.Line.Group.Frame.ScrOffset, beforeMark.Line.ScrRowNr)
-					VduClearEOL()
-				}
+				display.LineTruncated(beforeMark.Line)
 			}
 		}
 		LinesInject(newLine, newLine, beforeMark.Line.FLink)
@@ -803,7 +723,7 @@ func TextSplitLine(beforeMark *Mark, newCol int, equalsMark *Mark) (*Mark, error
 			newLine.Used = newLine.Str.TrimmedLen(' ', shift)
 		}
 		LinesInject(newLine, newLine, beforeMark.Line)
-		SyntaxMarkLineDirty(newLine.Group.Frame, newLine)
+		display.TextDirtied(newLine.Group.Frame, newLine)
 		if beforeMark.Col > 1 {
 			MarksShift(beforeMark.Line, 1, beforeMark.Col-1, newLine, 1)
 		}
