@@ -446,8 +446,16 @@ The order this suggests:
    handler was not carried over - so the interrupt checks in the long
    text operations, and the 45 elsewhere, are dormant. That is
    pre-existing, not something this phase changed.
-4. The interpreter and dispatcher split waits for Phase 7, which supplies
-   the dispatch table it needs.
+4. The interpreter and dispatcher split. Phase 7 supplied the dispatch
+   table this was waiting on, and the direction of the dependency has
+   flipped: `exec.go` now refers to the commands only through
+   `commandHandlers`, while the commands reach back to it nine times -
+   `iabs` three times, two messages, `ExecComputeLineRange`, and the
+   recursive calls to `Execute` from `CmdExecuteString` and the span
+   commands. The first few are moves; the recursion is the interpreter
+   and the commands calling each other by design, and wants an
+   `Editor`-held function value so that the commands package can call
+   back without importing the dispatcher.
 
 ## Phase 6 — Data structures — **pattern matcher done**
 
@@ -485,13 +493,29 @@ Remaining:
 - The span and `CodeHeader` doubly-linked lists can probably become a map
   plus slices, with the GC taking over the manual `Ref` counting.
 
-## Phase 7 — Command dispatch
+## Phase 7 — Command dispatch — **complete**
 
-- Replace the 72-case `switch` in `exec.go` with a table of handlers,
-  `[CmdNoSuch]func(*Editor, *Frame, LeadParam, int, *TPar) error`. Put each
-  entry next to its `CmdAttrib` data so one command is defined in one place.
-- Build `loadCommandTable` from data declarations instead of ~450 lines of
-  assignments.
+- `Execute`'s 66-case switch, nearly 1,000 lines, is now one function per
+  case and a `commandHandlers` table covering the 109 commands it
+  dispatched. A handler takes an `execState` holding the command, its
+  parameters, the frame and the result, rather than the six-argument
+  signature the plan suggested: the cases shared those variables, so a
+  struct keeps the bodies unchanged.
+- A case that returned from `Execute` early skipped the Equals mark update
+  after the switch, and eight of those returns can follow a successful
+  `cmdSuccess = true`. Each sets `execState.returned`, so the update is
+  still skipped.
+- `commands.go` defines each command in one place: the leading parameters
+  it accepts, its Equals action, its trailing parameters and its handler.
+  It replaces the 119 ten-argument `initCmd` calls. The leading-parameter
+  sets most commands share are named (`noLead`, `forwardCount`,
+  `signedOrAll`).
+- The handlers moved out of `exec.go` into five files by area, so
+  `exec.go` is the dispatcher alone.
+- The conversion was done with a tool. Parsing old and new, every handler
+  body is the same code as its case, every command maps to the same body,
+  and dumping each command's attributes from the old and new tables gives
+  identical results.
 
 ## Phase 8 — Polish
 
@@ -513,7 +537,7 @@ Remaining:
 | 4 Methods/names | 2 | M | **Type renames done; package-bound methods deferred to 5** |
 | 5 Package split | 1, 4 | M | Proper encapsulation |
 | 6 Data structures | 5 for `text` | M | **Pattern matcher done**; `Str`, fixed tables and the lists remain |
-| 7 Dispatch table | 1, 3 | S–M | |
+| 7 Dispatch table | 1, 3 | S–M | **Done** |
 | 8 Polish | any time | S | |
 
 ---
@@ -533,20 +557,17 @@ Remaining:
 
 ## Where to start
 
-Phases 0–4 are done, and Phase 6 is done for the pattern matcher. The open
-work, roughly in order of value:
+Phases 0–4 and 7 are done, Phase 5 is done up to step 4, and Phase 6 is done
+for the pattern matcher. The open work, roughly in order of value:
 
-- **Phase 5 (split the package)** is the biggest remaining step, and the one
-  the deferred Phase 4 methods are waiting on: `Word*`, `File*`, `Tpar*`,
-  `Code*` and `Pattern*` become `word.*`, `files.*` and so on rather than
-  methods. Phase 3 helped: `patparse`, `dfa`, `text`, `span`, `tpar` and the
-  `EP` parser no longer call `Screen`, so they no longer depend on the
-  terminal.
+- **Phase 5 step 4**: split what is left in `internal/ludwig` - the
+  screen handler, the compiler and interpreter, the commands and the
+  dispatcher - which the dispatch table has now unblocked. See step 4
+  above for the nine references to untangle.
 - **Phase 6's remainder**: `Str` (0-based inside, merge `Used`/`Len`), the
   fixed tables, and the span and `CodeHeader` lists. The pattern matcher part
   is done; `text` still waits on Phase 5.
-- **Phase 7 (dispatch table)** and **Phase 8 (polish: banners, comments)** can
-  follow at any time.
+- **Phase 8 (polish: banners, comments)** can follow at any time.
 - **Phase 1's remainder** (`CmdTable` and `Spans` onto `Editor`) is recorded
   as not planned; see ENCAPSULATION.md. Phase 3 removed most of the
   `Screen.Message` calls that made moving `Screen` expensive, so that part is
