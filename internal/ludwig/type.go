@@ -498,8 +498,8 @@ type DFATable struct {
 	Definition PatternDef
 }
 
-// NFATransitionType represents NFA transition
-type NFATransitionType struct {
+// NFATransition represents NFA transition
+type NFATransition struct {
 	Indefinite bool
 	Fail       bool
 	EpsilonOut bool
@@ -511,7 +511,7 @@ type NFATransitionType struct {
 }
 
 // NFATable represents an NFA table
-type NFATable [MaxNFAStateRange + 1]NFATransitionType
+type NFATable [MaxNFAStateRange + 1]NFATransition
 
 // FileDefaults represents global file defaults
 type FileDefaults struct {
