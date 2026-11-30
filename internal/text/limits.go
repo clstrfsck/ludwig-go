@@ -25,5 +25,5 @@ const (
 const (
 	// MaxGroupLines is the maximum lines per group
 	MaxGroupLines      = 64
-	MaxGroupLineOffset = MaxGroupLines - 1
+	maxGroupLineOffset = MaxGroupLines - 1
 )
