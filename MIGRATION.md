@@ -291,6 +291,73 @@ Unexport everything that is not used across packages, and remove the dot
 import in `main`. A dependency check (e.g. sentrux `dsm`/`check_rules`) can
 make sure the layers stay acyclic.
 
+### Dependency survey
+
+A type-checked survey of references between the 53 non-test files
+(`go/packages`, so method calls and fields resolve correctly) gives this
+picture:
+
+- **29 files form one strongly connected component.** The 24 outside it are
+  `str.go`, `error.go`, `const.go`, `charset.go`, `ch.go`, `mark.go`,
+  `type.go`, `recognize.go`, `spanlist.go`, `compiler.go` and the small
+  table and generated files. Everything else reaches everything else.
+- **`type.go`, `const.go` and `var.go` are a shared floor** that every layer
+  reads: 2,000 references from `command` alone. They mostly belong to one
+  layer each. `type.go`'s 151 `Cmd*` constants are the command layer's,
+  roughly half of `const.go` is pattern syntax and `Msg*` texts used by one
+  layer, and `var.go`'s `LudwigMode`, `TerminalInfo` and `PromptRegion` are
+  the terminal's. Splitting them by owner comes before any package moves.
+- **The text layer is not `frame.go` and `span.go`.** With them in `text`,
+  `text -> terminal` is 165 references; 111 of `frame.go`'s 161 screen calls
+  are in the option and margin display (`showOptions`, `printOptions`) and
+  `span.go`'s are `SpanList.Index`. These are commands (`EK`, `EO`,
+  `SI`), and with them moved up, `text -> terminal` drops to 18. Those 18
+  are the incremental redraws inside `TextInsert`, `TextRemove` and friends
+  (`VduMoveCurs`, `VduInsertChars`), plus `Screen.LinesInject` and
+  `LinesExtract` in `line.go`. They want a small redraw interface that
+  `text` calls and the screen implements.
+- **`Frame` sits below its users and above its contents.** It holds the
+  three `*DFATable`s, the `File` pointers and the highlighter, so a `text`
+  package containing `Frame` would import `pattern`, `files` and
+  `highlight`, while all three need `Frame` or `Line`. The pattern matcher
+  shows how narrow the real dependency is: it reads `Dot.Col`,
+  `MarginLeft`, `MarginRight` and `Marks` from the frame, and calls
+  `TparGet1` only to dereference `$span$` and `&prompt&`. A small interface
+  or a callback at `PatternParser` removes both.
+- **`exec.go` is the dispatcher, not part of the interpreter.** `Execute`
+  calls every command, and the commands call back into the interpreter
+  (`CodeInterpret`, `TparGet1`), which calls `Execute`. So `command` and
+  the command implementations are mutually recursive by design. The
+  workable split is interpreter and compiler below, command implementations
+  above, and `Execute` at the top taking a dispatch table, which is
+  Phase 7. The interpreter reaches `Execute` in two places (`code.go`
+  and `execimmed.go`), and a function value on `Editor` handles both.
+- **Remaining upward references are small and point to the wrong file.**
+  For example `iabs` lives in `exec.go`, `SysIsTTY` is the only file
+  reference from the terminal, `fyle.go` calls `ExecComputeLineRange` and
+  `SetupSyntaxHighlighting`, `text.go` calls `SyntaxMarkLineDirty`, and
+  `span.go` reaches into `Compiler` to discard compiled code. Each is a
+  move or a one-function hook.
+
+`task deps` reruns the survey against `tools/depsurvey/layers.txt`; see the
+tool's doc comment for its other reports. It also finds 240 exported
+symbols used only within their proposed layer (81 in the terminal layer
+alone), which become unexported as each package is cut.
+
+The order this suggests:
+
+1. Split `type.go`, `const.go` and `var.go` by owner, and move the
+   frame-option and span-index display out of `frame.go` and `span.go`,
+   all within the one package. No behaviour changes, and it makes every
+   later step's edges visible.
+2. Extract `internal/pattern` first. Its closure is `str`, `charset`, a
+   slice of `const`, and the frame and `TparGet1` uses above, so it is the
+   smallest real package and tests the approach.
+3. Then `text` (`Str`, `Line`, `Group`, `Mark`, `Frame` storage) behind the
+   redraw interface, `terminal`, and `files`.
+4. The interpreter and dispatcher split waits for Phase 7, which supplies
+   the dispatch table it needs.
+
 ## Phase 6 — Data structures — **pattern matcher done**
 
 Done, in `charset.go`, `recognize.go`, `patparse.go` and `dfa.go`:

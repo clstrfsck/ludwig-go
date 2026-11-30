@@ -1,0 +1,11 @@
+# Proposed Phase 5 layers, lowest first. Each line is "layer: file ...".
+# frame.go is under cmds because most of it is the EK/EO commands; Frame
+# storage itself is in type.go until the base files are split by owner.
+base: const.go type.go var.go error.go charset.go commands_string.go leadparam_string.go prompt_string.go defaults.go
+text: str.go line.go mark.go text.go spanlist.go span.go ch.go
+pattern: patparse.go dfa.go recognize.go
+terminal: vdu.go vduncurses.go screen.go
+files: filesys.go fyle.go filestate.go helpfile.go opsys.go sys.go
+command: tpar.go code.go compiler.go execimmed.go commandtable.go commandtable_load.go commandexpansions.go value.go editor.go
+cmds: frame.go arrow.go caseditto.go charcmd.go eqsgetrep.go newword.go nextbridge.go swap.go word.go window.go validate.go help.go quit.go user.go
+dispatch: exec.go syntax.go
