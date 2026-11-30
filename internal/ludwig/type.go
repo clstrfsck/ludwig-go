@@ -454,67 +454,6 @@ type PromptRegionAttrib struct {
 	Redraw *Line
 }
 
-// Transition represents a DFA transition
-type Transition struct {
-	TransitionAcceptSet CharSet
-	AcceptNextState     int
-	NextTransition      *Transition
-	StartFlag           bool
-}
-
-// NFAAttributes represents NFA attributes
-type NFAAttributes struct {
-	GeneratorSet [MaxNFAStateRange + 1]bool // bitset
-	EquivList    *StateElt
-	EquivSet     [MaxNFAStateRange + 1]bool // bitset
-}
-
-// StateElt represents a state element
-type StateElt struct {
-	StateElt int
-	NextElt  *StateElt
-}
-
-// DFAState represents a DFA state
-type DFAState struct {
-	Transitions      *Transition
-	Marked           bool
-	NFAAttributes    NFAAttributes
-	PatternStart     bool
-	FinalAccept      bool
-	LeftTransition   bool
-	RightTransition  bool
-	LeftContextCheck bool
-}
-
-// PatternDef represents a pattern definition
-type PatternDef struct {
-	Strng  Str
-	Length int
-}
-
-// DFATable is the compiled form of one search pattern.
-type DFATable struct {
-	States     [MaxDFAStateRange + 1]DFAState
-	StatesUsed int
-	Definition PatternDef
-}
-
-// NFATransition represents NFA transition
-type NFATransition struct {
-	Indefinite bool
-	Fail       bool
-	EpsilonOut bool
-	// Union-like structure - only one set is valid at a time
-	FirstOut  int // for epsilon transitions
-	SecondOut int // for epsilon transitions
-	NextState int // for non-epsilon transitions
-	AcceptSet CharSet
-}
-
-// NFATable represents an NFA table
-type NFATable [MaxNFAStateRange + 1]NFATransition
-
 // FileDefaults represents global file defaults
 type FileDefaults struct {
 	OldCmds      bool

@@ -10,6 +10,7 @@
 //	edges    for each cycle, the symbols behind the upward direction
 //	symbols  symbols used outside their layer, optionally only -layer's
 //	home     for -file, which layer uses each of its declarations most
+//	owned    for -file, the declarations that only one other layer uses
 //	unused   exported symbols used only within their own layer
 //	files    references between individual files
 package main
@@ -160,6 +161,8 @@ func main() {
 		reportFiles(refs)
 	case "home":
 		reportHome(symbols, uses, layers, *homeFile)
+	case "owned":
+		reportOwned(symbols, uses, layers, *homeFile)
 	case "edges":
 		reportEdges(symbols, uses, layers, order)
 	case "symbols":
@@ -509,4 +512,48 @@ func reportHome(symbols map[string]symbol, uses map[string]map[string]int, layer
 	for _, l := range ls {
 		fmt.Printf("  %-10s %d\n", l, byLayer[l])
 	}
+}
+
+// reportOwned lists the declarations in file whose every non-test use is in
+// a single layer other than the file's own, grouped by that layer. These can
+// move to that layer without creating a new reference between layers.
+// Methods follow their type, so they are not listed.
+func reportOwned(symbols map[string]symbol, uses map[string]map[string]int, layers map[string]string, file string) {
+	home := layerOf(layers, file)
+	owned := map[string][]string{}
+	for name, sym := range symbols {
+		if sym.file != file || sym.kind == "method" {
+			continue
+		}
+		users := map[string]bool{}
+		for f := range uses[name] {
+			if l := layerOf(layers, f); l != "test" {
+				users[l] = true
+			}
+		}
+		if f, ok := firstOther(users, home); ok {
+			owned[f] = append(owned[f], name)
+		}
+	}
+	var ls []string
+	for l := range owned {
+		ls = append(ls, l)
+	}
+	sort.Strings(ls)
+	for _, l := range ls {
+		sort.Strings(owned[l])
+		fmt.Printf("%s: %s\n", l, strings.Join(owned[l], " "))
+	}
+}
+
+func firstOther(users map[string]bool, home string) (string, bool) {
+	if len(users) != 1 {
+		return "", false
+	}
+	for l := range users {
+		if l != home {
+			return l, true
+		}
+	}
+	return "", false
 }

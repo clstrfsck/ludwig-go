@@ -97,44 +97,7 @@ const (
 
 	// Regular expression state machine
 	MaxNFAStateRange = 200        // no of states in NFA
-	MaxDFAStateRange = 255        // no of states in DFA
 	MaxSetRange      = OrdMaxChar // no of elts in accept sets
-	PatternNull      = 0          // acts as nil in array ptrs
-	PatternNFAStart  = 1          // the first NFA state allocated
-	PatternDFAKill   = 0          // the dfa killer state
-	PatternDFAFail   = 0          // To keep old versions happy
-	PatternDFAStart  = 2          // The DFA starting state
-	PatternMaxDepth  = 20         // maximum recursion depth in parser
-
-	// Symbols used in pattern specification
-	PatternKStar       = '*' // Kleene star
-	PatternComma       = ',' // The context Delimiter
-	PatternRParen      = ')'
-	PatternLParen      = '('
-	PatternDefineSetU  = 'D' // These two used as a pair
-	PatternDefineSetL  = 'd' // The define a char set symbol
-	PatternMark        = '@' // match the numbered mark
-	PatternEquals      = '=' // match the Equals mark
-	PatternModified    = '%' // match the Modified mark
-	PatternPlus        = '+' // Kleene Plus
-	PatternNegate      = '-' // To negate a char set
-	PatternBar         = '|' // Alternation ( OR )
-	PatternLRangeDelim = '[' // For specification of a range of
-	PatternRRangeDelim = ']' // repetitions
-	PatternSpace       = ' '
-
-	// set locations for line end specifiers
-	PatternBegLine     = 0 // the < ( beg. of line ) specifier
-	PatternEndLine     = 1 // the > ( end of line  ) specifier
-	PatternLeftMargin  = 3 // the { ( left margin  ) specifier
-	PatternRightMargin = 4 // the } ( right margin ) specifier
-	PatternDotColumn   = 5 // the ^ ( dot's column ) specifier
-
-	PatternMarksStart    = 19 // mark 1 = 20, 2 = 21, etc
-	PatternMarksModified = 29 // marks_start + mark_modified
-	PatternMarksEquals   = 19 // marks_start + mark_equals
-
-	PatternAlphaStart = 32 // IE. ASCII
 )
 
 // Frame names
@@ -214,17 +177,6 @@ const (
 	MsgTopMarginLssBottom      Error = "Top margin must be less than or equal to bottom margin."
 	MsgTparTooDeep             Error = "Trailing parameter translation has gone too deep."
 	MsgUnknownOption           Error = "Not a valid option."
-	MsgPatNoMatchingDelim      Error = "Pattern - No matching delimiter in pattern."
-	MsgPatIllegalParameter     Error = "Pattern - Illegal parameter in pattern."
-	MsgPatIllegalMarkNumber    Error = "Pattern - Illegal mark number in pattern."
-	MsgPatPrematurePatternEnd  Error = "Pattern - Premature pattern end."
-	MsgPatSetNotDefined        Error = "Pattern - Set not defined."
-	MsgPatIllegalSymbol        Error = "Pattern - Illegal symbol in pattern."
-	MsgPatSyntaxError          Error = "Pattern - Syntax error in pattern."
-	MsgPatNullPattern          Error = "Pattern - Null pattern."
-	MsgPatPatternTooComplex    Error = "Pattern - Pattern too complex."
-	MsgPatErrorInSpan          Error = "Pattern - Error in dereferenced span."
-	MsgPatErrorInRange         Error = "Pattern - Error in range specification."
 	MsgReservedTpd             Error = "Delimiter reserved for future use."
 	MsgIntegerNotInRange       Error = "Integer not in range"
 	MsgModeError               Error = "Illegal Mode specification -- must be O,C or I"
