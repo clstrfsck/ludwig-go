@@ -316,7 +316,7 @@ func scanTrailingParam(frame *Frame, ps *parseState, command Commands, repSym Le
 			return frame, nil, false
 		}
 		parDelim := ps.key
-		if ps.key < 0 || ps.key > text.MaxSetRange || !ChIsPunctuation(rune(parDelim)) {
+		if ps.key < 0 || ps.key > text.MaxSetRange || !text.IsPunctuation(rune(parDelim)) {
 			return errorMsg(frame, ps, "Illegal parameter delimiter"), nil, false
 		}
 
@@ -380,7 +380,7 @@ func scanCommand(frame *Frame, ps *parseState, fullScan bool) (*Frame, bool) {
 	}
 
 	if ps.key >= 0 && ps.key <= text.MaxSetRange {
-		ps.key = int(ChToUpper(byte(ps.key)))
+		ps.key = int(text.ToUpper(byte(ps.key)))
 	}
 
 	command := CmdTable.Keys[ps.key].Command
@@ -393,7 +393,7 @@ func scanCommand(frame *Frame, ps *parseState, fullScan bool) (*Frame, bool) {
 		}
 		i := CmdTable.ExpansionStart[command]
 		j := CmdTable.ExpansionStart[command+1]
-		for (i < j) && (int(ChToUpper(byte(ps.key))) != int(CmdTable.Expansions[i].Extn)) {
+		for (i < j) && (int(text.ToUpper(byte(ps.key))) != int(CmdTable.Expansions[i].Extn)) {
 			i++
 		}
 		if i < j {

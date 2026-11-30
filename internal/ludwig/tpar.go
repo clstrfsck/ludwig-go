@@ -305,7 +305,7 @@ func findEnquiry(frame *Frame, name string) (string, bool) {
 			case "OPSYS":
 				return SystemName, true
 			case "COMMAND_INTRODUCER":
-				if !ChIsPrintable(rune(CommandIntroducer)) {
+				if !text.IsPrintable(rune(CommandIntroducer)) {
 					Screen.Message(MsgNonprintableIntroducer)
 					return "", true
 				} else {
@@ -468,7 +468,7 @@ func trim(request *text.TPar) {
 		if request.Len > 0 {
 			// Erase leading spaces
 			request.Str.Erase(i-1, 1)
-			request.Str.ApplyN(ChToUpper, request.Len, 1)
+			request.Str.ApplyN(text.ToUpper, request.Len, 1)
 		}
 		if request.Len < originalLen {
 			request.Str.Fill(' ', request.Len+1, originalLen)

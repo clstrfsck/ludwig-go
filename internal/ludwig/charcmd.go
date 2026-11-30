@@ -83,7 +83,7 @@ func CharcmdInsert(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 		rept = LeadParamNone
 		count = 1
 		var cmd Commands
-		if ChIsPrintable(rune(key)) {
+		if text.IsPrintable(rune(key)) {
 			cmd = CmdNoop
 		} else {
 			cmd = CmdTable.Keys[key].Command
@@ -245,7 +245,7 @@ func CharcmdDelete(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 		rept = LeadParamNone
 		count = 1
 		var cmd Commands
-		if ChIsPrintable(rune(key)) {
+		if text.IsPrintable(rune(key)) {
 			cmd = CmdNoop
 		} else {
 			cmd = CmdTable.Keys[key].Command
@@ -325,7 +325,7 @@ func CharcmdRubout(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 			rept = LeadParamNone
 			count = 1
 			var cmd Commands
-			if ChIsPrintable(rune(key)) {
+			if text.IsPrintable(rune(key)) {
 				cmd = CmdNoop
 			} else {
 				cmd = CmdTable.Keys[key].Command

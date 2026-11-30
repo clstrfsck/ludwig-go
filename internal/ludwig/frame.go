@@ -159,7 +159,7 @@ func (p *tparParser) setCmdIntr() error {
 		keyNameStr := keyName.String()
 
 		if len(keyNameStr) == 1 {
-			if !ChIsPunctuation(rune(keyNameStr[0])) {
+			if !text.IsPunctuation(rune(keyNameStr[0])) {
 				return MsgInvalidCmdIntroducer
 			}
 			CommandIntroducer = int(keyNameStr[0])
@@ -246,7 +246,7 @@ func (p *tparParser) setTabs(frame *Frame, setInitial bool) error {
 		)
 		lastMargin := lmNone
 		for i <= frame.Dot.Line.Used && legal {
-			chi := ChToUpper(frame.Dot.Line.Str.Get(i))
+			chi := text.ToUpper(frame.Dot.Line.Str.Get(i))
 			legal = (chi == 'T') || (chi == 'L') || (chi == 'R') || (chi == ' ')
 			switch chi {
 			case 'L':
@@ -265,7 +265,7 @@ func (p *tparParser) setTabs(frame *Frame, setInitial bool) error {
 
 		i = 1
 		for i <= frame.Dot.Line.Used {
-			chi := ChToUpper(frame.Dot.Line.Str.Get(i))
+			chi := text.ToUpper(frame.Dot.Line.Str.Get(i))
 			if setInitial {
 				Screen.Defaults.TabStops[i] = (chi != ' ')
 			}
@@ -958,7 +958,7 @@ func (frame *Frame) Parameter(tpar *text.TPar) error {
 		ScreenWritelnClel()
 		request.Str, request.Len = Screen.GetLineP(frame, newValues, 1, 1)
 		if request.Len > 0 {
-			request.Str.ApplyN(ChToUpper, request.Len, 1)
+			request.Str.ApplyN(text.ToUpper, request.Len, 1)
 			if err := setparam(frame, &request); err != nil {
 				Screen.Message(err)
 				ScreenBeep()

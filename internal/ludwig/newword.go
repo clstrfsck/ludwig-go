@@ -35,10 +35,10 @@ func currentWord(dot *Mark) bool {
 	if dot.Col == 0 {
 		return false
 	}
-	for (dot.Col > 1) && ChIsWordElement(0, rune(dot.Line.Str.Get(dot.Col))) {
+	for (dot.Col > 1) && text.IsWordElement(0, rune(dot.Line.Str.Get(dot.Col))) {
 		dot.Col--
 	}
-	if ChIsWordElement(0, rune(dot.Line.Str.Get(dot.Col))) {
+	if text.IsWordElement(0, rune(dot.Line.Str.Get(dot.Col))) {
 		// we must have been somewhere on the line before the first word
 		if dot.Line.BLink == nil { // oops top of the frame reached
 			return false
@@ -50,14 +50,14 @@ func currentWord(dot *Mark) bool {
 	}
 	// ASSERT: we now have dot sitting on part of a word
 	element := 0
-	for !ChIsWordElement(element, rune(dot.Line.Str.Get(dot.Col))) {
+	for !text.IsWordElement(element, rune(dot.Line.Str.Get(dot.Col))) {
 		element++
 	}
 	// Now find the start of this word
-	for (dot.Col > 1) && ChIsWordElement(element, rune(dot.Line.Str.Get(dot.Col))) {
+	for (dot.Col > 1) && text.IsWordElement(element, rune(dot.Line.Str.Get(dot.Col))) {
 		dot.Col--
 	}
-	if !ChIsWordElement(element, rune(dot.Line.Str.Get(dot.Col))) {
+	if !text.IsWordElement(element, rune(dot.Line.Str.Get(dot.Col))) {
 		dot.Col++
 	}
 	return true
@@ -74,13 +74,13 @@ func nextWord(dot *Mark) bool {
 		dot.Col = dot.Line.Used
 	}
 	element := 0
-	for !ChIsWordElement(element, rune(dot.Line.Str.Get(dot.Col))) {
+	for !text.IsWordElement(element, rune(dot.Line.Str.Get(dot.Col))) {
 		element++
 	}
-	for (dot.Col < dot.Line.Used) && ChIsWordElement(element, rune(dot.Line.Str.Get(dot.Col))) {
+	for (dot.Col < dot.Line.Used) && text.IsWordElement(element, rune(dot.Line.Str.Get(dot.Col))) {
 		dot.Col++
 	}
-	if ChIsWordElement(element, rune(dot.Line.Str.Get(dot.Col))) {
+	if text.IsWordElement(element, rune(dot.Line.Str.Get(dot.Col))) {
 		if dot.Line.FLink == nil { // no more lines
 			return false
 		}
@@ -89,7 +89,7 @@ func nextWord(dot *Mark) bool {
 		}
 		dot = MarkCreate(dot.Line.FLink, 1, dot)
 	}
-	for ChIsWordElement(0, rune(dot.Line.Str.Get(dot.Col))) {
+	for text.IsWordElement(0, rune(dot.Line.Str.Get(dot.Col))) {
 		dot.Col++
 	}
 	return true
@@ -98,13 +98,13 @@ func nextWord(dot *Mark) bool {
 // previousWord positions the mark at the start of the previous word
 func previousWord(dot *Mark) bool {
 	element := 0
-	for !ChIsWordElement(element, rune(dot.Line.Str.Get(dot.Col))) {
+	for !text.IsWordElement(element, rune(dot.Line.Str.Get(dot.Col))) {
 		element++
 	}
-	for (dot.Col > 1) && ChIsWordElement(element, rune(dot.Line.Str.Get(dot.Col))) {
+	for (dot.Col > 1) && text.IsWordElement(element, rune(dot.Line.Str.Get(dot.Col))) {
 		dot.Col--
 	}
-	if ChIsWordElement(element, rune(dot.Line.Str.Get(dot.Col))) {
+	if text.IsWordElement(element, rune(dot.Line.Str.Get(dot.Col))) {
 		if dot.Line.BLink == nil { // no more lines
 			return false
 		}
@@ -275,10 +275,10 @@ func currentParagraph(dot *Mark) bool {
 	var pos int
 	if dot.Col < dot.Line.Used {
 		pos = dot.Col
-		for (pos > 1) && ChIsWordElement(0, rune(newLine.Str.Get(pos))) {
+		for (pos > 1) && text.IsWordElement(0, rune(newLine.Str.Get(pos))) {
 			pos--
 		}
-		if ChIsWordElement(0, rune(newLine.Str.Get(pos))) {
+		if text.IsWordElement(0, rune(newLine.Str.Get(pos))) {
 			if newLine.BLink == nil {
 				return false
 			}
@@ -298,7 +298,7 @@ func currentParagraph(dot *Mark) bool {
 		newLine = newLine.FLink // Oops too far!
 	}
 	pos = 1
-	for ChIsWordElement(0, rune(newLine.Str.Get(pos))) {
+	for text.IsWordElement(0, rune(newLine.Str.Get(pos))) {
 		pos++
 	}
 	MarkCreate(newLine, pos, dot)
@@ -311,13 +311,13 @@ func nextParagraph(dot *Mark) bool {
 	var pos int
 	if dot.Col < dot.Line.Used {
 		pos = dot.Col
-		for (pos > 1) && ChIsWordElement(0, rune(newLine.Str.Get(pos))) {
+		for (pos > 1) && text.IsWordElement(0, rune(newLine.Str.Get(pos))) {
 			pos--
 		}
-		if ChIsWordElement(0, rune(newLine.Str.Get(pos))) {
+		if text.IsWordElement(0, rune(newLine.Str.Get(pos))) {
 			if newLine.BLink == nil {
 				dot.Col = 1
-				for ChIsWordElement(0, rune(newLine.Str.Get(dot.Col))) {
+				for text.IsWordElement(0, rune(newLine.Str.Get(dot.Col))) {
 					dot.Col++
 				}
 				return true
@@ -338,7 +338,7 @@ func nextParagraph(dot *Mark) bool {
 		return false
 	}
 	pos = 1
-	for ChIsWordElement(0, rune(newLine.Str.Get(pos))) {
+	for text.IsWordElement(0, rune(newLine.Str.Get(pos))) {
 		pos++
 	}
 	MarkCreate(newLine, pos, dot)
@@ -405,7 +405,7 @@ func NewwordAdvanceParagraph(frame *Frame, rept LeadParam, count int) bool {
 			newLine = newLine.FLink
 		}
 		pos := 1
-		for ChIsWordElement(0, rune(newLine.Str.Get(pos))) {
+		for text.IsWordElement(0, rune(newLine.Str.Get(pos))) {
 			pos++
 		}
 		frame.Dot = MarkCreate(newLine, pos, frame.Dot)

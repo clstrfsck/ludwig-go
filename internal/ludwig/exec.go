@@ -694,7 +694,7 @@ func Execute(
 			if TtControlC {
 				return
 			}
-			if ChIsPrintable(rune(key)) {
+			if text.IsPrintable(rune(key)) {
 				i++
 				newStr.Set(i, byte(key))
 			} else if key == 13 {

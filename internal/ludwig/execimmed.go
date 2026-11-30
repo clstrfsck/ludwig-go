@@ -53,7 +53,7 @@ outerLoop:
 						skipExec = true
 						break
 					}
-					if ChIsPrintable(rune(key)) && key != CommandIntroducer {
+					if text.IsPrintable(rune(key)) && key != CommandIntroducer {
 						cmdSuccess = false
 						skipExec = true
 						break
@@ -80,7 +80,7 @@ outerLoop:
 						break
 					}
 					VduTakeBackKey(key)
-					if ChIsPrintable(rune(key)) && key != CommandIntroducer {
+					if text.IsPrintable(rune(key)) && key != CommandIntroducer {
 						// If printing char, realize NULL, re-fix cursor.
 						frame.Dot.Line.RealizeNull()
 					}
@@ -139,7 +139,7 @@ outerLoop:
 							skipExec = true
 							break
 						}
-						if ChIsPrintable(rune(key)) && key != CommandIntroducer {
+						if text.IsPrintable(rune(key)) && key != CommandIntroducer {
 							col1 := frame.MarginRight
 							if key != ' ' {
 								for frame.Dot.Line.Str.Get(col1) != ' ' &&

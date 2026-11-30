@@ -125,10 +125,10 @@ func CaseDittoCommand(frame *Frame, command Commands, rept LeadParam, count int,
 
 			switch command {
 			case CmdCaseUp:
-				newStr.ApplyN(ChToUpper, count, 1)
+				newStr.ApplyN(text.ToUpper, count, 1)
 
 			case CmdCaseLow:
-				newStr.ApplyN(ChToLower, count, 1)
+				newStr.ApplyN(text.ToLower, count, 1)
 
 			case CmdCaseEdit:
 				var ch byte
@@ -138,10 +138,10 @@ func CaseDittoCommand(frame *Frame, command Commands, rept LeadParam, count int,
 					ch = ' '
 				}
 				for j := 1; j <= count; j++ {
-					if ChIsLetter(rune(ch)) {
-						ch = ChToLower(newStr.Get(j))
+					if text.IsLetter(rune(ch)) {
+						ch = text.ToLower(newStr.Get(j))
 					} else {
-						ch = ChToUpper(newStr.Get(j))
+						ch = text.ToUpper(newStr.Get(j))
 					}
 					newStr.Set(j, ch)
 				}
@@ -178,7 +178,7 @@ func CaseDittoCommand(frame *Frame, command Commands, rept LeadParam, count int,
 			break
 		}
 
-		keyUp := ChKeyToUpper(key)
+		keyUp := text.KeyToUpper(key)
 
 		switch rept {
 		case LeadParamNone, LeadParamPlus, LeadParamPInt, LeadParamPIndef:

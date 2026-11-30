@@ -27,7 +27,7 @@ const (
 // eqsgetrepExactcase converts a target to exact case
 func eqsgetrepExactcase(target *text.TPar) bool {
 	if target.Dlm != '"' {
-		target.Str.ApplyN(ChToUpper, target.Len, 1)
+		target.Str.ApplyN(text.ToUpper, target.Len, 1)
 		return false
 	}
 	return true
@@ -111,7 +111,7 @@ func EqsGetRepEqs(frame *Frame, rept LeadParam, tpar text.TPar) bool {
 			length = tpar.Len
 		}
 
-		result, nchIdent := ChCompareStr(
+		result, nchIdent := text.CompareStr(
 			tpar.Str,
 			1,
 			tpar.Len,
@@ -162,7 +162,7 @@ func eqsgetrepDumbGet(frame *Frame, count int, tpar text.TPar, fromSpan bool) bo
 	var length int
 	if count < 0 {
 		count = -count
-		ChReverseStr(tpar.Str, newstr, newlen)
+		text.ReverseStr(tpar.Str, newstr, newlen)
 		backwards = true
 		startCol = 1
 		length = min(frame.Dot.Col-1, line.Used)
@@ -184,7 +184,7 @@ outerLoop:
 		if length == 0 {
 			found = false
 		} else {
-			offset, found = ChSearchStr(
+			offset, found = text.SearchStr(
 				newstr,
 				1,
 				newlen,

@@ -117,7 +117,7 @@ func UserKeyInitialize() {
 
 // UserCommandIntroducer enters command introducer into text in correct keyboard mode
 func UserCommandIntroducer(frame *Frame) error {
-	if !ChIsPrintable(rune(CommandIntroducer)) {
+	if !text.IsPrintable(rune(CommandIntroducer)) {
 		return MsgNonprintableIntroducer
 	}
 
