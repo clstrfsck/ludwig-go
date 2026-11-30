@@ -15,7 +15,7 @@
 package ludwig
 
 // WordFill fills/wraps text within margins
-func WordFill(frame *FrameObject, rept LeadParam, count int) bool {
+func WordFill(frame *FrameObject, rept LeadParam, count int) error {
 	var here *MarkObject
 	var there *MarkObject
 	defer func() {
@@ -38,16 +38,16 @@ func WordFill(frame *FrameObject, rept LeadParam, count int) bool {
 			thisLine = thisLine.FLink
 			lineCount--
 			if thisLine == nil {
-				return false
+				return ErrQuiet
 			}
 		}
 		if lineCount != 0 {
-			return false
+			return ErrQuiet
 		}
 	}
 	for (count > 0) && (frame.Dot.Line.Used > 0) {
 		if frame.Dot.Line.FLink == nil {
-			return false
+			return ErrQuiet
 		}
 		// Adjust the current line to the margins
 		if frame.Dot.Line.BLink != nil {
@@ -64,7 +64,7 @@ func WordFill(frame *FrameObject, rept LeadParam, count int) bool {
 					if !TextInsert(
 						true, 1, BlankString, frame.MarginLeft-startChar, here,
 					) {
-						return false
+						return ErrQuiet
 					}
 					here = MarkDestroy(here)
 				} else {
@@ -79,7 +79,7 @@ func WordFill(frame *FrameObject, rept LeadParam, count int) bool {
 							here = MarkCreate(frame.Dot.Line, frame.MarginLeft, here)
 							there = MarkCreate(frame.Dot.Line, endChar, there)
 							if !TextRemove(here, there) {
-								return false
+								return ErrQuiet
 							}
 							here = MarkDestroy(here)
 							there = MarkDestroy(there)
@@ -98,7 +98,7 @@ func WordFill(frame *FrameObject, rept LeadParam, count int) bool {
 					endChar--
 				}
 				if endChar == frame.MarginLeft {
-					return false
+					return ErrQuiet
 				}
 			}
 			startChar := endChar
@@ -107,7 +107,7 @@ func WordFill(frame *FrameObject, rept LeadParam, count int) bool {
 				endChar--
 			}
 			if endChar == frame.MarginLeft {
-				return false
+				return ErrQuiet
 			}
 			// 2. Scan forward for first non-blank
 			for frame.Dot.Line.Str.Get(startChar) == ' ' {
@@ -120,8 +120,7 @@ func WordFill(frame *FrameObject, rept LeadParam, count int) bool {
 			}
 			var err error
 			if there, err = TextSplitLine(here, frame.MarginLeft, there); err != nil {
-				Screen.Message(err)
-				return false
+				return err
 			}
 			here = MarkDestroy(here)
 			there = MarkDestroy(there)
@@ -170,10 +169,9 @@ func WordFill(frame *FrameObject, rept LeadParam, count int) bool {
 						// Copy the text
 						var moveErr error
 						if here, there, moveErr = TextMove(true, 1, here, there, frame.Dot, here, there); moveErr != nil {
-							Screen.Message(moveErr)
 							MarkDestroy(oldHere)
 							MarkDestroy(oldThere)
-							return false
+							return moveErr
 						}
 						// Copy the marks
 						MarksShift(frame.Dot.Line.FLink, oldHere.Col, oldThere.Col-oldHere.Col, here.Line, here.Col)
@@ -183,7 +181,7 @@ func WordFill(frame *FrameObject, rept LeadParam, count int) bool {
 						if !TextRemove(oldHere, oldThere) {
 							MarkDestroy(oldHere)
 							MarkDestroy(oldThere)
-							return false
+							return ErrQuiet
 						}
 						MarkDestroy(oldHere)
 						MarkDestroy(oldThere)
@@ -215,12 +213,12 @@ func WordFill(frame *FrameObject, rept LeadParam, count int) bool {
 								frame.MarginLeft-startChar,
 								there,
 							) {
-								return false
+								return ErrQuiet
 							}
 						} else {
 							here = MarkCreate(frame.Dot.Line.FLink, frame.MarginLeft, here)
 							if !TextRemove(here, there) {
-								return false
+								return ErrQuiet
 							}
 						}
 					}
@@ -237,7 +235,10 @@ func WordFill(frame *FrameObject, rept LeadParam, count int) bool {
 		frame.TextModified = true
 		frame.Marks[MarkModified] = MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[MarkModified])
 	}
-	return (count <= 0) || (rept == LeadParamPIndef)
+	if count > 0 && rept != LeadParamPIndef {
+		return ErrQuiet
+	}
+	return nil
 }
 
 // WordCentre centers text between margins
@@ -620,13 +621,12 @@ func WordLeft(frame *FrameObject, rept LeadParam, count int) bool {
 }
 
 // WordAdvanceWord advances cursor to start of a word
-func WordAdvanceWord(frame *FrameObject, rept LeadParam, count int) bool {
+func WordAdvanceWord(frame *FrameObject, rept LeadParam, count int) error {
 	thisLine := frame.Dot.Line
 	pos := frame.Dot.Col
 
 	if rept == LeadParamMarker {
-		Screen.Message(MsgSyntaxError)
-		return false
+		return MsgSyntaxError
 	}
 	if rept == LeadParamNone || rept == LeadParamPlus || rept == LeadParamPIndef ||
 		((rept == LeadParamPInt) && (count != 0)) {
@@ -663,7 +663,7 @@ func WordAdvanceWord(frame *FrameObject, rept LeadParam, count int) bool {
 						if rept == LeadParamPIndef {
 							break outerLoop
 						}
-						return false
+						return ErrQuiet
 					}
 					thisLine = thisLine.FLink
 					if !(thisLine.Used <= 0) {
@@ -690,7 +690,7 @@ func WordAdvanceWord(frame *FrameObject, rept LeadParam, count int) bool {
 		pos = 1
 		for thisLine.Used == 0 {
 			if thisLine.FLink == nil {
-				return false
+				return ErrQuiet
 			}
 			thisLine = thisLine.FLink
 		}
@@ -709,7 +709,7 @@ func WordAdvanceWord(frame *FrameObject, rept LeadParam, count int) bool {
 			if (pos == 0) || (thisLine.FLink == nil) {
 				for {
 					if thisLine.BLink == nil {
-						return false
+						return ErrQuiet
 					}
 					thisLine = thisLine.BLink
 					pos = thisLine.Used
@@ -725,7 +725,7 @@ func WordAdvanceWord(frame *FrameObject, rept LeadParam, count int) bool {
 			if (pos == 1) && (thisLine.Str.Get(1) == ' ') {
 				for {
 					if thisLine.BLink == nil {
-						return false
+						return ErrQuiet
 					}
 					thisLine = thisLine.BLink
 					pos = thisLine.Used
@@ -752,12 +752,12 @@ func WordAdvanceWord(frame *FrameObject, rept LeadParam, count int) bool {
 		}
 		frame.Dot = MarkCreate(thisLine, pos, frame.Dot)
 	}
-	return true
+	return nil
 }
 
 // WordDeleteWord deletes words at cursor.
 // Note that frameOops must not be nil.
-func WordDeleteWord(frame *FrameObject, frameOops *FrameObject, rept LeadParam, count int) bool {
+func WordDeleteWord(frame *FrameObject, frameOops *FrameObject, rept LeadParam, count int) error {
 	var oldPos *MarkObject
 	var here *MarkObject
 	var theOtherMark *MarkObject
@@ -768,19 +768,18 @@ func WordDeleteWord(frame *FrameObject, frameOops *FrameObject, rept LeadParam, 
 	}()
 
 	if rept == LeadParamMarker {
-		Screen.Message(MsgSyntaxError)
-		return false
+		return MsgSyntaxError
 	}
 	oldPos = MarkCreate(frame.Dot.Line, frame.Dot.Col, oldPos)
 	// Get to beginning of word if in middle
-	if !WordAdvanceWord(frame, LeadParamPInt, 0) {
-		return false
+	if err := WordAdvanceWord(frame, LeadParamPInt, 0); err != nil {
+		return err
 	}
 	here = MarkCreate(frame.Dot.Line, frame.Dot.Col, here)
-	if !WordAdvanceWord(frame, rept, count) {
+	if err := WordAdvanceWord(frame, rept, count); err != nil {
 		// Put dot back and bail out
 		frame.Dot = MarkCreate(oldPos.Line, oldPos.Col, frame.Dot)
-		return false
+		return err
 	}
 	// Wipe out everything from dot to here
 	oldDotCol := frame.Dot.Col
@@ -795,10 +794,10 @@ func WordDeleteWord(frame *FrameObject, frameOops *FrameObject, rept LeadParam, 
 		theOtherMark = anotherMark
 	}
 	result := false
+	var moveErr error
 	if frame != frameOops {
 		// Make sure oops_span is okay
 		frameOops.Span.MarkTwo = MarkCreate(frameOops.LastGroup.LastLine, 1, frameOops.Span.MarkTwo)
-		var moveErr error
 		frameOops.Marks[MarkEquals], frameOops.Dot, moveErr = TextMove(
 			false,
 			1,
@@ -808,16 +807,18 @@ func WordDeleteWord(frame *FrameObject, frameOops *FrameObject, rept LeadParam, 
 			frameOops.Marks[MarkEquals],
 			frameOops.Dot,
 		)
-		Screen.Message(moveErr)
 		result = moveErr == nil
 	} else {
 		result = TextRemove(theOtherMark, here)
+		moveErr = ErrQuiet
 	}
 	if lineNr != newLineNr {
 		var err error
 		here, err = TextSplitLine(frame.Dot, oldDotCol, here)
-		Screen.Message(err)
-		result = err == nil
+		return err
 	}
-	return result
+	if !result {
+		return moveErr
+	}
+	return nil
 }

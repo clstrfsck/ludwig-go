@@ -730,7 +730,8 @@ func Execute(
 		cmdSuccess = WordCentre(currentFrame, rept, count)
 
 	case CmdLineFill:
-		cmdSuccess = WordFill(currentFrame, rept, count)
+		cmdErr = WordFill(currentFrame, rept, count)
+		cmdSuccess = cmdErr == nil
 
 	case CmdLineJustify:
 		cmdSuccess = WordJustify(currentFrame, rept, count)
@@ -746,23 +747,27 @@ func Execute(
 
 	case CmdWordAdvance:
 		if FileData.OldCmds {
-			cmdSuccess = WordAdvanceWord(currentFrame, rept, count)
+			cmdErr = WordAdvanceWord(currentFrame, rept, count)
+			cmdSuccess = cmdErr == nil
 		} else {
 			cmdSuccess = NewwordAdvanceWord(currentFrame, rept, count)
 		}
 
 	case CmdWordDelete:
 		if FileData.OldCmds {
-			cmdSuccess = WordDeleteWord(currentFrame, ed.Oops(), rept, count)
+			cmdErr = WordDeleteWord(currentFrame, ed.Oops(), rept, count)
+			cmdSuccess = cmdErr == nil
 		} else {
-			cmdSuccess = NewwordDeleteWord(currentFrame, ed.Oops(), rept, count)
+			cmdErr = NewwordDeleteWord(currentFrame, ed.Oops(), rept, count)
+			cmdSuccess = cmdErr == nil
 		}
 
 	case CmdAdvanceParagraph:
 		cmdSuccess = NewwordAdvanceParagraph(currentFrame, rept, count)
 
 	case CmdDeleteParagraph:
-		cmdSuccess = NewwordDeleteParagraph(currentFrame, ed.Oops(), rept, count)
+		cmdErr = NewwordDeleteParagraph(currentFrame, ed.Oops(), rept, count)
+		cmdSuccess = cmdErr == nil
 
 	case CmdMark:
 		cmdSuccess = true
@@ -1083,7 +1088,8 @@ func Execute(
 		cmdSuccess = cmdErr == nil
 
 	case CmdSwapLine:
-		cmdSuccess = SwapLine(currentFrame, rept, count)
+		cmdErr = SwapLine(currentFrame, rept, count)
+		cmdSuccess = cmdErr == nil
 
 	case CmdUserCommandIntroducer:
 		if LudwigMode != LudwigScreen {

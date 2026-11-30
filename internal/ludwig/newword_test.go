@@ -724,9 +724,9 @@ func TestNewwordDeleteWord(t *testing.T) {
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 1
 
-		ok := NewwordDeleteWord(frame, frame, LeadParamNone, 1)
+		err := NewwordDeleteWord(frame, frame, LeadParamNone, 1)
 
-		assert.True(t, ok)
+		assert.NoError(t, err)
 		assert.Equal(t, "world", getLineContent(lines[0]))
 	})
 
@@ -736,9 +736,9 @@ func TestNewwordDeleteWord(t *testing.T) {
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 1
 
-		ok := NewwordDeleteWord(frame, frame, LeadParamNone, 1)
+		err := NewwordDeleteWord(frame, frame, LeadParamNone, 1)
 
-		assert.False(t, ok)
+		assert.Error(t, err)
 		// Dot restored to original position
 		assert.Equal(t, 1, frame.Dot.Col)
 	})
@@ -755,9 +755,9 @@ func TestNewwordDeleteParagraph(t *testing.T) {
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 1
 
-		ok := NewwordDeleteParagraph(frame, frame, LeadParamNone, 1)
+		err := NewwordDeleteParagraph(frame, frame, LeadParamNone, 1)
 
-		assert.True(t, ok)
+		assert.NoError(t, err)
 	})
 
 	t.Run("DeleteFailsWhenNoNextParagraph", func(t *testing.T) {
@@ -766,9 +766,9 @@ func TestNewwordDeleteParagraph(t *testing.T) {
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 3
 
-		ok := NewwordDeleteParagraph(frame, frame, LeadParamNone, 1)
+		err := NewwordDeleteParagraph(frame, frame, LeadParamNone, 1)
 
-		assert.False(t, ok)
+		assert.Error(t, err)
 		assert.Equal(t, 3, frame.Dot.Col) // dot restored
 	})
 }
