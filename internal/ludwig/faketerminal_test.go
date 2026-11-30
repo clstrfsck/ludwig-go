@@ -42,7 +42,7 @@ func useFakeTerminal(tb testing.TB, width, height int) *fakeTerminal {
 	})
 
 	terminal = ft
-	TerminalInfo = TerminalInfoType{Name: "fake", Width: width, Height: height}
+	TerminalInfo = TermInfo{Name: "fake", Width: width, Height: height}
 	LudwigMode = LudwigScreen
 	Hangup = false
 	Screen = ScreenState{MsgRow: height + 1}
@@ -85,9 +85,9 @@ func (t *fakeTerminal) blankRow() []byte {
 	return []byte(strings.Repeat(" ", t.width))
 }
 
-func (t *fakeTerminal) Start(bool) (TerminalInfoType, map[string]int, bool) {
+func (t *fakeTerminal) Start(bool) (TermInfo, map[string]int, bool) {
 	t.started = true
-	return TerminalInfoType{Name: "fake", Width: t.width, Height: t.height}, nil, true
+	return TermInfo{Name: "fake", Width: t.width, Height: t.height}, nil, true
 }
 
 func (t *fakeTerminal) Stop() { t.started = false }

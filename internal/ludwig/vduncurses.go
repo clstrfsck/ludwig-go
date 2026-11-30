@@ -63,8 +63,8 @@ func unmassageKey(key int) int {
 }
 
 // Start opens the terminal, if standard input is a terminal.
-func (t *ncursesTerminal) Start(highlighting bool) (TerminalInfoType, map[string]int, bool) {
-	info := TerminalInfoType{Name: "", Width: 80, Height: 4}
+func (t *ncursesTerminal) Start(highlighting bool) (TermInfo, map[string]int, bool) {
+	info := TermInfo{Name: "", Width: 80, Height: 4}
 	if v, err := strconv.Atoi(os.Getenv("LUD_REFRESH_DELAY")); err == nil && v > 0 {
 		t.refreshDelay = v
 	}

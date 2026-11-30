@@ -14,27 +14,27 @@
 
 package ludwig
 
-type commandType int
+type commandKind int
 
 const (
-	caseCommandType commandType = iota
-	dittoCommandType
-	unknownCommandType
+	caseCommand commandKind = iota
+	dittoCommand
+	unknownCommand
 )
 
-func getCommandType(command Commands) commandType {
+func commandKindOf(command Commands) commandKind {
 	switch command {
 	case CmdCaseUp, CmdCaseLow, CmdCaseEdit:
-		return caseCommandType
+		return caseCommand
 	case CmdDittoUp, CmdDittoDown:
-		return dittoCommandType
+		return dittoCommand
 	default:
-		return unknownCommandType
+		return unknownCommand
 	}
 }
 
 // CaseDittoCommand handles case change and ditto commands
-func CaseDittoCommand(frame *FrameObject, command Commands, rept LeadParam, count int, fromSpan bool) bool {
+func CaseDittoCommand(frame *Frame, command Commands, rept LeadParam, count int, fromSpan bool) bool {
 	cmdStatus := false
 	insert := (command == CmdDittoUp || command == CmdDittoDown) &&
 		((EditMode == ModeInsert) ||
@@ -43,15 +43,15 @@ func CaseDittoCommand(frame *FrameObject, command Commands, rept LeadParam, coun
 	// Remember current line
 	oldDotCol := frame.Dot.Col
 
-	oldStr := NewStrObjectCopy(
+	oldStr := NewStrCopy(
 		frame.Dot.Line.Str,
 		1,
 		frame.Dot.Line.Used,
 		frame.Dot.Line.Used,
 	)
 
-	cmdType := getCommandType(command)
-	var otherLine *LineHdrObject
+	kind := commandKindOf(command)
+	var otherLine *Line
 	switch command {
 	case CmdCaseUp, CmdCaseLow, CmdCaseEdit:
 		otherLine = frame.Dot.Line
@@ -112,11 +112,11 @@ func CaseDittoCommand(frame *FrameObject, command Commands, rept LeadParam, coun
 		// Carry out the command
 		if cmdValid {
 			i := otherLine.Used + 1 - firstCol
-			var newStr *StrObject
+			var newStr *Str
 			if i > 0 {
-				newStr = NewStrObjectCopy(otherLine.Str, firstCol, i, count)
+				newStr = NewStrCopy(otherLine.Str, firstCol, i, count)
 			} else {
-				newStr = NewBlankStrObject(count)
+				newStr = NewBlankStr(count)
 			}
 
 			switch command {
@@ -197,7 +197,7 @@ func CaseDittoCommand(frame *FrameObject, command Commands, rept LeadParam, coun
 			command = CmdNoop
 		}
 
-		if cmdType == unknownCommandType || cmdType != getCommandType(command) {
+		if kind == unknownCommand || kind != commandKindOf(command) {
 			VduTakeBackKey(key)
 			break
 		}

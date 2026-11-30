@@ -193,14 +193,14 @@ func setClear(set *big.Int) {
 
 // PatternParser parses a pattern and builds an NFA table
 func PatternParser(
-	frame *FrameObject,
-	pattern *TParObject,
-	nfaTable *NFATableType,
+	frame *Frame,
+	pattern *TPar,
+	nfaTable *NFATable,
 	firstPatternStart *int,
 	patternFinalState *int,
 	leftContextEnd *int,
 	middleContextEnd *int,
-	patternDefinition *PatternDefType,
+	patternDefinition *PatternDef,
 	statesUsed *int,
 ) error {
 	var firstPatternEnd int
@@ -267,7 +267,7 @@ func PatternParser(
 	}
 
 	// patternGetch reads next character from pattern
-	patternGetch := func(parseCount *int, ch *byte, inString *TParObject) bool {
+	patternGetch := func(parseCount *int, ch *byte, inString *TPar) bool {
 		if parseErr != nil {
 			return false
 		}
@@ -289,7 +289,7 @@ func PatternParser(
 	}
 
 	// patternGetnumb reads a number from pattern
-	patternGetnumb := func(parseCount *int, number *int, ch *byte, inString *TParObject) bool {
+	patternGetnumb := func(parseCount *int, number *int, ch *byte, inString *TPar) bool {
 		auxBool := patternGetch(parseCount, ch, inString)
 		result := auxBool && (*ch >= '0' && *ch <= '9')
 
@@ -305,15 +305,15 @@ func PatternParser(
 	}
 
 	// Forward declarations for mutually recursive functions
-	var patternCompound func(first int, finish *int, parseCount *int, inString *TParObject, patCh *byte, depth int) bool
-	var patternPattern func(first int, finish *int, parseCount *int, inString *TParObject, patCh *byte, depth int) bool
+	var patternCompound func(first int, finish *int, parseCount *int, inString *TPar, patCh *byte, depth int) bool
+	var patternPattern func(first int, finish *int, parseCount *int, inString *TPar, patCh *byte, depth int) bool
 
 	// patternPattern is the main pattern parsing function
-	patternPattern = func(first int, finish *int, parseCount *int, inString *TParObject, patCh *byte, depth int) bool {
-		var leadingParam ParameterType
+	patternPattern = func(first int, finish *int, parseCount *int, inString *TPar, patCh *byte, depth int) bool {
+		var leadingParam PatternParamKind
 		var aux, auxCount, temporary int
 		var delimiter, auxCh1, auxCh2, auxPatCh byte
-		derefSpan := TParObject{Str: NewBlankStrObject(MaxStrLen)}
+		derefSpan := TPar{Str: NewBlankStr(MaxStrLen)}
 		var tparSort Commands
 		var currentState, auxState, beginState int
 		var endOfInput, negate, noDereference bool
@@ -322,7 +322,7 @@ func PatternParser(
 		var rangeIndefinite bool
 
 		// patternRangeDelimgen processes range delimiters
-		patternRangeDelimgen := func(rangePatch, rangeStart, rangeEnd *int, rangeIndefinite *bool, leadingParam *ParameterType) bool {
+		patternRangeDelimgen := func(rangePatch, rangeStart, rangeEnd *int, rangeIndefinite *bool, leadingParam *PatternParamKind) bool {
 			*rangeIndefinite = false
 			*leadingParam = PatternRange
 			switch *patCh {
@@ -478,7 +478,7 @@ func PatternParser(
 			switch *patCh {
 			case TpdSpan, TpdPrompt:
 				delimiter = *patCh
-				derefTpar := TParObject{Str: NewBlankStrObject(MaxStrLen)}
+				derefTpar := TPar{Str: NewBlankStr(MaxStrLen)}
 				aux = 0
 				if !patternGetch(parseCount, patCh, inString) {
 					if parseErr == nil {
@@ -564,7 +564,7 @@ func PatternParser(
 					if *patCh == TpdSpan || *patCh == TpdPrompt {
 						noDereference = false
 						delimiter = *patCh
-						derefTpar := TParObject{Str: NewBlankStrObject(MaxStrLen)}
+						derefTpar := TPar{Str: NewBlankStr(MaxStrLen)}
 						aux = 0
 						for {
 							if !patternGetch(parseCount, patCh, inString) {
@@ -752,8 +752,8 @@ func PatternParser(
 						patternDefinition.Strng.Set(temporary, 0)
 
 						if delimiter == TpdSpan || delimiter == TpdPrompt {
-							derefTpar := TParObject{
-								Str: NewBlankStrObject(MaxStrLen),
+							derefTpar := TPar{
+								Str: NewBlankStr(MaxStrLen),
 								Dlm: delimiter,
 							}
 							if !patternGetch(parseCount, patCh, inString) {
@@ -914,7 +914,7 @@ func PatternParser(
 	}
 
 	// patternCompound handles compound patterns (with alternatives)
-	patternCompound = func(first int, finish *int, parseCount *int, inString *TParObject, patCh *byte, depth int) bool {
+	patternCompound = func(first int, finish *int, parseCount *int, inString *TPar, patCh *byte, depth int) bool {
 		var compoundFinish int
 		var currentEStart int
 

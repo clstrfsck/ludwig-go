@@ -38,7 +38,7 @@ func removeBackupFiles(backupFile string, versions []int64, start, end int) {
 }
 
 // FilesysCreateOpen opens a file for input or creates a file for output
-func FilesysCreateOpen(fyle *FileObject, rfyle *FileObject, ordinaryOpen bool) error {
+func FilesysCreateOpen(fyle *File, rfyle *File, ordinaryOpen bool) error {
 	fyle.LCounter = 0
 	if !fyle.OutputFlag { // open file for reading
 		if fyle.Filename == "" {
@@ -133,7 +133,7 @@ func FilesysCreateOpen(fyle *FileObject, rfyle *FileObject, ordinaryOpen bool) e
 //	2 : process the file as if closing it, but do not close it
 //
 // The msgs parameter indicates whether we want to be told about what is going on
-func FilesysClose(fyle *FileObject, action int, msgs bool) error {
+func FilesysClose(fyle *File, action int, msgs bool) error {
 	if !fyle.OutputFlag {
 		// reap any children
 		SysReapChildren()
@@ -242,7 +242,7 @@ func FilesysClose(fyle *FileObject, action int, msgs bool) error {
 // FilesysRead reads a line from a file.
 // Attempts to read MAX_STRLEN characters into buffer.
 // It returns the number of characters read and whether a line was read.
-func FilesysRead(fyle *FileObject, outputBuffer *StrObject) (int, bool) {
+func FilesysRead(fyle *File, outputBuffer *Str) (int, bool) {
 	tabWidth := min(8, max(2, FileData.TabWidth))
 
 	outlen := 0
@@ -290,7 +290,7 @@ func FilesysRead(fyle *FileObject, outputBuffer *StrObject) (int, bool) {
 }
 
 // FilesysRewind rewinds file described by the fyle pointer
-func FilesysRewind(fyle *FileObject) bool {
+func FilesysRewind(fyle *File) bool {
 	if !SysSeek(fyle.OsFile, 0) {
 		return false
 	}
@@ -302,7 +302,7 @@ func FilesysRewind(fyle *FileObject) bool {
 
 // FilesysWrite writes a line to a file
 // Attempts to write bufsiz characters from buffer to the file
-func FilesysWrite(fyle *FileObject, buffer *StrObject, bufsiz int) bool {
+func FilesysWrite(fyle *File, buffer *Str, bufsiz int) bool {
 	tabWidth := min(8, max(2, FileData.TabWidth))
 	if bufsiz > 0 {
 		offset := 0
@@ -346,12 +346,12 @@ func FilesysWrite(fyle *FileObject, buffer *StrObject, bufsiz int) bool {
 }
 
 // FilesysSave implements part of the File Save command
-func FilesysSave(iFyle *FileObject, oFyle *FileObject, copyLines int) bool {
-	var fyle FileObject
+func FilesysSave(iFyle *File, oFyle *File, copyLines int) bool {
+	var fyle File
 
 	var inputEof bool
 	var inputPosition int64
-	line := NewBlankStrObject(MaxStrLen)
+	line := NewBlankStr(MaxStrLen)
 	var lineLen int
 
 	if iFyle != nil {
@@ -435,10 +435,10 @@ func openInputErr(err error, name string) {
 // FilesysParse parses command line arguments for file operations
 func FilesysParse(
 	argv []string,
-	parseType ParseType,
-	fileData *FileDataType,
-	input *FileObject,
-	output *FileObject,
+	parseKind ParseKind,
+	fileData *FileDefaults,
+	input *File,
+	output *File,
 ) bool {
 	const usage = "usage: ludwig [-c] [-r] [-i value] [-I] " +
 		"[-s value] [-m file] [-M] [-t] [-T] " +
@@ -448,7 +448,7 @@ func FilesysParse(
 	const fileUsage = "usage: [-m file] [-t] [-T] [-b value] " +
 		"[-B value] [file [file]]"
 
-	if parseType == ParseStdin {
+	if parseKind == ParseStdin {
 		input.Valid = true
 		input.OsFile = os.Stdin
 		input.Reader = Screen.StdinReader
@@ -476,7 +476,7 @@ func FilesysParse(
 	var initialize string
 	var memory string
 
-	if parseType == ParseCommand {
+	if parseKind == ParseCommand {
 		home, err := os.UserHomeDir()
 		if err != nil {
 			if envHome, found := SysGetEnv("HOME"); found {
@@ -583,7 +583,7 @@ func FilesysParse(
 	}
 
 	if usageFlag || errors > 0 {
-		if parseType == ParseCommand {
+		if parseKind == ParseCommand {
 			Screen.MessageText(usage)
 		} else {
 			Screen.MessageText(fileUsage)
@@ -591,7 +591,7 @@ func FilesysParse(
 		return false
 	}
 
-	if parseType == ParseCommand {
+	if parseKind == ParseCommand {
 		fileData.Highlighting = highlighting
 		fileData.Entab = entab
 		fileData.Space = space
@@ -615,14 +615,14 @@ func FilesysParse(
 
 	if len(file) == 2 {
 		checkInput = true
-		if parseType == ParseInput || parseType == ParseOutput ||
-			parseType == ParseExecute || createFlag || readOnlyFlag {
+		if parseKind == ParseInput || parseKind == ParseOutput ||
+			parseKind == ParseExecute || createFlag || readOnlyFlag {
 			Screen.MessageText("Only one file name can be specified")
 			return false
 		}
 	}
 
-	switch parseType {
+	switch parseKind {
 	case ParseCommand, ParseEdit:
 		if len(file) > 0 {
 			input.Filename = file[0]
@@ -632,14 +632,14 @@ func FilesysParse(
 				input.Filename = filename
 				checkInput = true
 			} else {
-				if parseType == ParseCommand {
+				if parseKind == ParseCommand {
 					input.Filename = ""
 					return true
 				}
 				Screen.MessageText(fmt.Sprintf("Error opening memory file (%s)", memory))
 				return false
 			}
-		} else if parseType == ParseCommand {
+		} else if parseKind == ParseCommand {
 			input.Filename = ""
 			return true
 		} else {
@@ -675,7 +675,7 @@ func FilesysParse(
 			output.Create = false
 			if err := FilesysCreateOpen(input, nil, true); err == nil {
 				input.Valid = true
-			} else if checkInput || parseType == ParseEdit {
+			} else if checkInput || parseKind == ParseEdit {
 				openInputErr(err, input.Filename)
 				return false
 			}

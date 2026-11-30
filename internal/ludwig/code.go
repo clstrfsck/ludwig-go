@@ -21,9 +21,9 @@ type parseState struct {
 	eoln         bool
 	pc           int
 	codeBase     int
-	currentPoint MarkObject
-	startPoint   MarkObject
-	endPoint     MarkObject
+	currentPoint Mark
+	startPoint   Mark
+	endPoint     Mark
 	verifyCount  int
 	fromSpan     bool
 }
@@ -45,7 +45,7 @@ func isInterpCmd(cmd Commands) bool {
 	return false
 }
 
-func errorMsg(frame *FrameObject, ps *parseState, errText string) *FrameObject {
+func errorMsg(frame *Frame, ps *parseState, errText string) *Frame {
 	ps.status = MsgSyntaxError
 	if ps.fromSpan {
 		// If possible, backup the current point one character
@@ -80,7 +80,7 @@ func errorMsg(frame *FrameObject, ps *parseState, errText string) *FrameObject {
 			}
 			eLine, _ := LinesCreate(1)
 
-			str := NewBlankStrObject(MaxStrLen)
+			str := NewBlankStr(MaxStrLen)
 			i := ps.currentPoint.Col
 			str.Set(i, '!')
 			if i < MaxStrLen {
@@ -163,7 +163,7 @@ func generate(
 	irep LeadParam,
 	icnt int,
 	iop Commands,
-	itpar *TParObject,
+	itpar *TPar,
 	ilbl int,
 	icode *CodeHeader,
 ) bool {
@@ -188,7 +188,7 @@ func poke(c *Compiler, codeBase, location, newLabel int) {
 
 // getCount reads the leading repeat count, defaulting to 1 when the next key
 // is not a digit.
-func getCount(frame *FrameObject, ps *parseState) (*FrameObject, int, bool) {
+func getCount(frame *Frame, ps *parseState) (*Frame, int, bool) {
 	const maxRepCount = 65535
 
 	if ps.key < '0' || ps.key > '9' {
@@ -211,7 +211,7 @@ func getCount(frame *FrameObject, ps *parseState) (*FrameObject, int, bool) {
 }
 
 // scanLeadingParam reads the leading parameter, returning its kind and count.
-func scanLeadingParam(frame *FrameObject, ps *parseState) (*FrameObject, LeadParam, int, bool) {
+func scanLeadingParam(frame *Frame, ps *parseState) (*Frame, LeadParam, int, bool) {
 	var repSym LeadParam
 	var repCount int
 	var ok bool
@@ -296,9 +296,9 @@ func scanLeadingParam(frame *FrameObject, ps *parseState) (*FrameObject, LeadPar
 	return frame, repSym, repCount, true
 }
 
-func scanTrailingParam(frame *FrameObject, ps *parseState, command Commands, repSym LeadParam) (*FrameObject, *TParObject, bool) {
+func scanTrailingParam(frame *Frame, ps *parseState, command Commands, repSym LeadParam) (*Frame, *TPar, bool) {
 	tc := CmdTable.Attributes[command].TpCount
-	var result *TParObject
+	var result *TPar
 
 	// Some commands only take trailing parameters when repcount is +ve
 	if tc < 0 {
@@ -318,11 +318,11 @@ func scanTrailingParam(frame *FrameObject, ps *parseState, command Commands, rep
 			return errorMsg(frame, ps, "Illegal parameter delimiter"), nil, false
 		}
 
-		var tpl *TParObject
+		var tpl *TPar
 		for tci := 1; tci <= tc; tci++ {
 			for {
 				parLength := 0
-				parString := *NewBlankStrObject(MaxStrLen)
+				parString := *NewBlankStr(MaxStrLen)
 				for {
 					if !nextKey(ps) {
 						return frame, nil, false
@@ -341,7 +341,7 @@ func scanTrailingParam(frame *FrameObject, ps *parseState, command Commands, rep
 					return errorMsg(frame, ps, "Missing trailing delimiter"), nil, false
 				}
 
-				tp := &TParObject{
+				tp := &TPar{
 					Len: parLength,
 					Dlm: byte(parDelim),
 					Str: &parString,
@@ -371,7 +371,7 @@ func scanTrailingParam(frame *FrameObject, ps *parseState, command Commands, rep
 	return frame, result, true
 }
 
-func scanCommand(frame *FrameObject, ps *parseState, fullScan bool) (*FrameObject, bool) {
+func scanCommand(frame *Frame, ps *parseState, fullScan bool) (*Frame, bool) {
 	frame, repSym, repCount, ok := scanLeadingParam(frame, ps)
 	if !ok {
 		return frame, false
@@ -422,7 +422,7 @@ func scanCommand(frame *FrameObject, ps *parseState, fullScan bool) (*FrameObjec
 	return frame, true
 }
 
-func scanExitHandler(frame *FrameObject, ps *parseState, pc1 int, fullScan bool) (*FrameObject, bool) {
+func scanExitHandler(frame *Frame, ps *parseState, pc1 int, fullScan bool) (*Frame, bool) {
 	var pc4 int
 	if !nextNonBl(ps) {
 		return frame, false
@@ -469,7 +469,7 @@ func scanExitHandler(frame *FrameObject, ps *parseState, pc1 int, fullScan bool)
 
 // scanCompoundCommand compiles a (...) group. It returns the code location
 // of the group's first instruction, for the caller's exit handler.
-func scanCompoundCommand(frame *FrameObject, ps *parseState, repSym LeadParam, repCount int) (*FrameObject, int, bool) {
+func scanCompoundCommand(frame *Frame, ps *parseState, repSym LeadParam, repCount int) (*Frame, int, bool) {
 	var pc1, pc2, pc3 int
 	if repSym != LeadParamNone && repSym != LeadParamPlus && repSym != LeadParamPInt &&
 		repSym != LeadParamPIndef {
@@ -510,14 +510,14 @@ func scanCompoundCommand(frame *FrameObject, ps *parseState, repSym LeadParam, r
 // returns the code location of the generated instruction, for the caller's
 // exit handler.
 func scanSimpleCommand(
-	frame *FrameObject,
+	frame *Frame,
 	ps *parseState,
 	command Commands,
 	repSym LeadParam,
 	repCount int,
 	fullScan bool,
-) (*FrameObject, int, bool) {
-	var tparam *TParObject
+) (*Frame, int, bool) {
+	var tparam *TPar
 	var lookupCode *CodeHeader
 	var pc1 int
 	// Check if leading parameter is allowed
@@ -548,14 +548,14 @@ func scanSimpleCommand(
 					return frame, pc1, false
 				}
 			} else {
-				tparam = &TParObject{
-					Str: EmptyStrObject(),
+				tparam = &TPar{
+					Str: EmptyStr(),
 					Dlm: TpdPrompt,
 				}
 				tmpTp := tparam
 				for i := 2; i <= CmdTable.Attributes[command].TpCount; i++ {
-					tmpTp.Nxt = &TParObject{
-						Str: EmptyStrObject(),
+					tmpTp.Nxt = &TPar{
+						Str: EmptyStr(),
 						Dlm: TpdPrompt,
 					}
 					tmpTp = tmpTp.Nxt
@@ -579,7 +579,7 @@ func scanSimpleCommand(
 }
 
 // CodeCompile compiles a span into executable code
-func CodeCompile(frame *FrameObject, c *Compiler, span *SpanObject, fromSpan bool) (*FrameObject, bool) {
+func CodeCompile(frame *Frame, c *Compiler, span *Span, fromSpan bool) (*Frame, bool) {
 	var ps parseState
 	ps.compiler = c
 	ps.status = ""
@@ -646,7 +646,7 @@ func CodeCompile(frame *FrameObject, c *Compiler, span *SpanObject, fromSpan boo
 	return frame, true
 }
 
-type labelsType struct {
+type nestLevel struct {
 	exitLabel int
 	failLabel int
 	count     int
@@ -654,17 +654,17 @@ type labelsType struct {
 
 // CodeInterpret interprets compiled code
 func CodeInterpret(
-	frame *FrameObject,
+	frame *Frame,
 	ed *Editor,
 	rept LeadParam,
 	count int,
 	codeHead *CodeHeader,
 	fromSpan bool,
-) (*FrameObject, bool) {
+) (*Frame, bool) {
 	const maxLevel = 100
-	labels := make([]labelsType, maxLevel+1)
+	labels := make([]nestLevel, maxLevel+1)
 
-	request := TParObject{
+	request := TPar{
 		Nxt: nil,
 		Con: nil,
 	}

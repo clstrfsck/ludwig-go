@@ -12,7 +12,7 @@ import (
 
 // paramTest builds a frame to apply EP settings to. editorStructure restores
 // the frame defaults that "$" settings write to.
-func paramTest(t *testing.T) (*FrameObject, *fakeTerminal) {
+func paramTest(t *testing.T) (*Frame, *fakeTerminal) {
 	t.Helper()
 	frame, _, ft := editorStructure(t)
 
@@ -28,7 +28,7 @@ func paramTest(t *testing.T) (*FrameObject, *fakeTerminal) {
 }
 
 // setParams applies an EP request to frame, as FrameParameter does.
-func setParams(frame *FrameObject, request string) error {
+func setParams(frame *Frame, request string) error {
 	return setparam(frame, literalTpar(request))
 }
 
@@ -191,7 +191,7 @@ func TestSetParamMemory(t *testing.T) {
 func TestSetParamMode(t *testing.T) {
 	cases := []struct {
 		request string
-		want    ModeType
+		want    KeyboardMode
 	}{
 		{"K=I", ModeInsert},
 		{"K=O", ModeOvertype},

@@ -39,8 +39,8 @@ const (
 type Terminal interface {
 	// Start opens the terminal. It returns the terminal's name and size, the
 	// syntax highlighting color map, and whether the terminal was opened.
-	// If it was not, the TerminalInfoType still holds usable defaults.
-	Start(highlighting bool) (TerminalInfoType, map[string]int, bool)
+	// If it was not, the TermInfo still holds usable defaults.
+	Start(highlighting bool) (TermInfo, map[string]int, bool)
 
 	// Stop closes the terminal and restores it for normal use.
 	Stop()
@@ -149,7 +149,7 @@ func isControlChar(key int) bool {
 }
 
 // VduInit initializes the VDU system
-func VduInit(terminalInfo *TerminalInfoType) (map[string]int, bool) {
+func VduInit(terminalInfo *TermInfo) (map[string]int, bool) {
 	info, colors, ok := terminal.Start(FileData.Highlighting)
 	*terminalInfo = info
 	if !ok {
@@ -284,13 +284,13 @@ func VduGetKey() int {
 }
 
 // VduGetInput gets a line of input from the user with a prompt
-func VduGetInput(prompt string, getLen int) (*StrObject, int) {
+func VduGetInput(prompt string, getLen int) (*Str, int) {
 	VduBold()
 	VduDisplayStr(prompt, true)
 	VduNormal()
 
 	// Fill get with spaces
-	get := NewBlankStrObject(MaxStrLen)
+	get := NewBlankStr(MaxStrLen)
 
 	curX, _ := terminal.CursorPos()
 	width, _ := terminal.Size()
@@ -331,7 +331,7 @@ func VduInsertMode(turnOn bool) {
 }
 
 // VduGetText gets text input from the user
-func VduGetText(strLen int, str *StrObject) int {
+func VduGetText(strLen int, str *Str) int {
 	// Fill str with spaces
 	str.Fill(' ', 1, MaxStrLen)
 

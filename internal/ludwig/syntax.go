@@ -137,7 +137,7 @@ func SyntaxDetectHeader(header []byte) *highlight.Highlighter {
 // SetupSyntaxHighlighting sets up syntax highlighting for a file based on the
 // extension of the file, or if no match based on the contents of an optionally
 // specified first line of a file.
-func SetupSyntaxHighlighting(frame *FrameObject) {
+func SetupSyntaxHighlighting(frame *Frame) {
 	if !syntaxEnabled {
 		return
 	}
@@ -185,7 +185,7 @@ func SetupSyntaxHighlighting(frame *FrameObject) {
 // clearFrameHighlighting removes any per-line syntax highlighting state from
 // all lines in the given frame. This is used when detaching a highlighter to
 // ensure stale highlighting does not remain visible.
-func clearFrameHighlighting(frame *FrameObject) {
+func clearFrameHighlighting(frame *Frame) {
 	if frame == nil {
 		return
 	}
@@ -200,15 +200,15 @@ func clearFrameHighlighting(frame *FrameObject) {
 // LudwigBuffer implements highlight.LineStates over a frame's line list
 // using lazy cursor-based navigation to avoid materialising the full line slice.
 type LudwigBuffer struct {
-	frame    *FrameObject
+	frame    *Frame
 	numLines int
 	curIdx   int
-	curLine  *LineHdrObject
+	curLine  *Line
 }
 
 // newLudwigBuffer creates a LudwigBuffer for frame. It counts lines in
 // O(groups) time rather than walking every line.
-func newLudwigBuffer(frame *FrameObject) *LudwigBuffer {
+func newLudwigBuffer(frame *Frame) *LudwigBuffer {
 	total := 0
 	for g := frame.FirstGroup; g != nil; g = g.FLink {
 		total += g.NrLines
@@ -221,7 +221,7 @@ func newLudwigBuffer(frame *FrameObject) *LudwigBuffer {
 
 // lineAt returns the line at 0-based index n. Sequential forward/backward
 // access is O(1) via the cursor; random access uses group metadata (O(groups)).
-func (b *LudwigBuffer) lineAt(n int) *LineHdrObject {
+func (b *LudwigBuffer) lineAt(n int) *Line {
 	if n < 0 || n >= b.numLines {
 		return nil
 	}
@@ -296,7 +296,7 @@ func (b *LudwigBuffer) Lock()   {} // Ludwig is single-threaded
 func (b *LudwigBuffer) Unlock() {}
 
 // SyntaxHighlightFrame runs a full highlight pass on a frame
-func SyntaxHighlightFrame(frame *FrameObject, h *highlight.Highlighter) {
+func SyntaxHighlightFrame(frame *Frame, h *highlight.Highlighter) {
 	buf := newLudwigBuffer(frame)
 	h.HighlightStates(buf)
 	if buf.LinesNum() > 0 {
@@ -305,7 +305,7 @@ func SyntaxHighlightFrame(frame *FrameObject, h *highlight.Highlighter) {
 }
 
 // SyntaxRehighlightFrom re-highlights incrementally from a changed line
-func SyntaxRehighlightFrom(frame *FrameObject, h *highlight.Highlighter, fromLine int) {
+func SyntaxRehighlightFrom(frame *Frame, h *highlight.Highlighter, fromLine int) {
 	buf := newLudwigBuffer(frame)
 	end := h.ReHighlightStates(buf, fromLine)
 	h.HighlightMatches(buf, fromLine, end)
@@ -313,7 +313,7 @@ func SyntaxRehighlightFrom(frame *FrameObject, h *highlight.Highlighter, fromLin
 
 // SyntaxMarkLineDirty records that a line has been modified and needs re-highlighting.
 // The re-highlighting is deferred and applied by SyntaxApplyDirty before the next screen redraw.
-func SyntaxMarkLineDirty(frame *FrameObject, line *LineHdrObject) {
+func SyntaxMarkLineDirty(frame *Frame, line *Line) {
 	if frame.Highlighter == nil {
 		return
 	}
@@ -326,7 +326,7 @@ func SyntaxMarkLineDirty(frame *FrameObject, line *LineHdrObject) {
 // SyntaxApplyDirty applies any pending incremental re-highlighting for the frame
 // and redraws all currently visible lines so the updated colors take effect.
 // screenExpand only draws lines not yet on screen, so we must do this ourselves.
-func SyntaxApplyDirty(frame *FrameObject) {
+func SyntaxApplyDirty(frame *Frame) {
 	h := frame.Highlighter
 	if h == nil {
 		return
@@ -356,7 +356,7 @@ func SyntaxApplyDirty(frame *FrameObject) {
 
 // syntaxDrawLine renders line content with syntax highlighting.
 // offset and strlen are already computed by ScreenDrawLine.
-func syntaxDrawLine(line *LineHdrObject, offset, strlen int) {
+func syntaxDrawLine(line *Line, offset, strlen int) {
 	match := line.HlMatch
 
 	currentPair := defaultPair

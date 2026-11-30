@@ -11,10 +11,10 @@ import (
 // Helper functions for test setup
 
 // createTestLine creates a simple test line with text
-func createTestLine() *LineHdrObject {
-	line := &LineHdrObject{
+func createTestLine() *Line {
+	line := &Line{
 		Used:  MaxStrLen,
-		Marks: make([]*MarkObject, 0),
+		Marks: make([]*Mark, 0),
 	}
 	line.FLink = line
 	line.BLink = line
@@ -22,16 +22,16 @@ func createTestLine() *LineHdrObject {
 }
 
 // createLinkedLines creates a sequence of linked lines
-func createLinkedLines(count int) []*LineHdrObject {
+func createLinkedLines(count int) []*Line {
 	if count < 1 {
 		return nil
 	}
 
-	lines := make([]*LineHdrObject, count)
+	lines := make([]*Line, count)
 	for i := range count {
-		lines[i] = &LineHdrObject{
+		lines[i] = &Line{
 			Used:  MaxStrLen,
-			Marks: make([]*MarkObject, 0),
+			Marks: make([]*Mark, 0),
 		}
 	}
 
@@ -57,23 +57,23 @@ func createLinkedLines(count int) []*LineHdrObject {
 
 func TestRemoveFromMarks(t *testing.T) {
 	t.Run("RemoveFromNilList", func(t *testing.T) {
-		mark := &MarkObject{}
+		mark := &Mark{}
 		removeFromMarks(nil, mark)
 		// Should not panic
 	})
 
 	t.Run("RemoveFromEmptyList", func(t *testing.T) {
-		marks := []*MarkObject{}
-		mark := &MarkObject{}
+		marks := []*Mark{}
+		mark := &Mark{}
 		removeFromMarks(&marks, mark)
 		assert.Empty(t, marks, "Expected empty list")
 	})
 
 	t.Run("RemoveFirstMark", func(t *testing.T) {
-		mark1 := &MarkObject{}
-		mark2 := &MarkObject{}
-		mark3 := &MarkObject{}
-		marks := []*MarkObject{mark1, mark2, mark3}
+		mark1 := &Mark{}
+		mark2 := &Mark{}
+		mark3 := &Mark{}
+		marks := []*Mark{mark1, mark2, mark3}
 
 		removeFromMarks(&marks, mark1)
 
@@ -83,10 +83,10 @@ func TestRemoveFromMarks(t *testing.T) {
 	})
 
 	t.Run("RemoveMiddleMark", func(t *testing.T) {
-		mark1 := &MarkObject{}
-		mark2 := &MarkObject{}
-		mark3 := &MarkObject{}
-		marks := []*MarkObject{mark1, mark2, mark3}
+		mark1 := &Mark{}
+		mark2 := &Mark{}
+		mark3 := &Mark{}
+		marks := []*Mark{mark1, mark2, mark3}
 
 		removeFromMarks(&marks, mark2)
 
@@ -96,10 +96,10 @@ func TestRemoveFromMarks(t *testing.T) {
 	})
 
 	t.Run("RemoveLastMark", func(t *testing.T) {
-		mark1 := &MarkObject{}
-		mark2 := &MarkObject{}
-		mark3 := &MarkObject{}
-		marks := []*MarkObject{mark1, mark2, mark3}
+		mark1 := &Mark{}
+		mark2 := &Mark{}
+		mark3 := &Mark{}
+		marks := []*Mark{mark1, mark2, mark3}
 
 		removeFromMarks(&marks, mark3)
 
@@ -109,10 +109,10 @@ func TestRemoveFromMarks(t *testing.T) {
 	})
 
 	t.Run("RemoveNonExistentMark", func(t *testing.T) {
-		mark1 := &MarkObject{}
-		mark2 := &MarkObject{}
-		markOther := &MarkObject{}
-		marks := []*MarkObject{mark1, mark2}
+		mark1 := &Mark{}
+		mark2 := &Mark{}
+		markOther := &Mark{}
+		marks := []*Mark{mark1, mark2}
 
 		removeFromMarks(&marks, markOther)
 
@@ -127,7 +127,7 @@ func TestRemoveFromMarks(t *testing.T) {
 func TestMarkCreate(t *testing.T) {
 	t.Run("CreateNewMark", func(t *testing.T) {
 		line := createTestLine()
-		var mark *MarkObject
+		var mark *Mark
 
 		mark = MarkCreate(line, 10, mark)
 
@@ -140,7 +140,7 @@ func TestMarkCreate(t *testing.T) {
 
 	t.Run("MoveMarkOnSameLine", func(t *testing.T) {
 		line := createTestLine()
-		var mark *MarkObject
+		var mark *Mark
 
 		mark = MarkCreate(line, 10, mark)
 		mark = MarkCreate(line, 20, mark)
@@ -153,7 +153,7 @@ func TestMarkCreate(t *testing.T) {
 	t.Run("MoveMarkToDifferentLine", func(t *testing.T) {
 		line1 := createTestLine()
 		line2 := createTestLine()
-		var mark *MarkObject
+		var mark *Mark
 
 		mark = MarkCreate(line1, 10, mark)
 		mark = MarkCreate(line2, 15, mark)
@@ -166,7 +166,7 @@ func TestMarkCreate(t *testing.T) {
 
 	t.Run("MultipleMarksOnSameLine", func(t *testing.T) {
 		line := createTestLine()
-		var mark1, mark2, mark3 *MarkObject
+		var mark1, mark2, mark3 *Mark
 
 		mark1 = MarkCreate(line, 10, mark1)
 		mark2 = MarkCreate(line, 20, mark2)
@@ -185,7 +185,7 @@ func TestMarkCreate(t *testing.T) {
 func TestMarkDestroy(t *testing.T) {
 	t.Run("DestroyMark", func(t *testing.T) {
 		line := createTestLine()
-		var mark *MarkObject
+		var mark *Mark
 
 		mark = MarkCreate(line, 10, mark)
 		mark = MarkDestroy(mark)
@@ -195,7 +195,7 @@ func TestMarkDestroy(t *testing.T) {
 	})
 
 	t.Run("DestroyNilMark", func(t *testing.T) {
-		var mark *MarkObject
+		var mark *Mark
 
 		mark = MarkDestroy(mark)
 
@@ -204,7 +204,7 @@ func TestMarkDestroy(t *testing.T) {
 
 	t.Run("DestroyOneOfMultipleMarks", func(t *testing.T) {
 		line := createTestLine()
-		var mark1, mark2, mark3 *MarkObject
+		var mark1, mark2, mark3 *Mark
 
 		mark1 = MarkCreate(line, 10, mark1)
 		mark2 = MarkCreate(line, 20, mark2)
@@ -225,7 +225,7 @@ func TestMarkDestroy(t *testing.T) {
 func TestMarksSqueeze(t *testing.T) {
 	t.Run("SqueezeOnSameLine", func(t *testing.T) {
 		line := createTestLine()
-		var mark1, mark2, mark3, mark4 *MarkObject
+		var mark1, mark2, mark3, mark4 *Mark
 
 		mark1 = MarkCreate(line, 5, mark1)  // Before range
 		mark2 = MarkCreate(line, 10, mark2) // In range
@@ -243,7 +243,7 @@ func TestMarksSqueeze(t *testing.T) {
 
 	t.Run("SqueezeAcrossLines", func(t *testing.T) {
 		lines := createLinkedLines(3)
-		var mark1, mark2, mark3, mark4 *MarkObject
+		var mark1, mark2, mark3, mark4 *Mark
 
 		mark1 = MarkCreate(lines[0], 5, mark1)  // Before firstColumn on first line
 		mark2 = MarkCreate(lines[0], 15, mark2) // After firstColumn on first line
@@ -264,7 +264,7 @@ func TestMarksSqueeze(t *testing.T) {
 
 	t.Run("SqueezeEmptyRange", func(t *testing.T) {
 		line := createTestLine()
-		var mark *MarkObject
+		var mark *Mark
 
 		mark = MarkCreate(line, 15, mark)
 		MarksSqueeze(line, 10, line, 10)
@@ -274,7 +274,7 @@ func TestMarksSqueeze(t *testing.T) {
 
 	t.Run("SqueezeWithNoMarksInRange", func(t *testing.T) {
 		line := createTestLine()
-		var mark1, mark2 *MarkObject
+		var mark1, mark2 *Mark
 
 		mark1 = MarkCreate(line, 5, mark1)
 		mark2 = MarkCreate(line, 25, mark2)
@@ -290,7 +290,7 @@ func TestMarksSqueeze(t *testing.T) {
 func TestMarksShift(t *testing.T) {
 	t.Run("ShiftOnSameLine", func(t *testing.T) {
 		line := createTestLine()
-		var mark1, mark2, mark3 *MarkObject
+		var mark1, mark2, mark3 *Mark
 
 		mark1 = MarkCreate(line, 10, mark1) // In range
 		mark2 = MarkCreate(line, 15, mark2) // In range
@@ -307,7 +307,7 @@ func TestMarksShift(t *testing.T) {
 	t.Run("ShiftToDifferentLine", func(t *testing.T) {
 		line1 := createTestLine()
 		line2 := createTestLine()
-		var mark1, mark2, mark3 *MarkObject
+		var mark1, mark2, mark3 *Mark
 
 		mark1 = MarkCreate(line1, 10, mark1) // In range
 		mark2 = MarkCreate(line1, 15, mark2) // In range
@@ -328,7 +328,7 @@ func TestMarksShift(t *testing.T) {
 
 	t.Run("ShiftWithNegativeOffset", func(t *testing.T) {
 		line := createTestLine()
-		var mark *MarkObject
+		var mark *Mark
 
 		mark = MarkCreate(line, 20, mark)
 
@@ -340,7 +340,7 @@ func TestMarksShift(t *testing.T) {
 
 	t.Run("ShiftBeyondMaxStrLen", func(t *testing.T) {
 		line := createTestLine()
-		var mark *MarkObject
+		var mark *Mark
 
 		mark = MarkCreate(line, 10, mark)
 
@@ -352,7 +352,7 @@ func TestMarksShift(t *testing.T) {
 
 	t.Run("ShiftWithNoMarksInRange", func(t *testing.T) {
 		line := createTestLine()
-		var mark *MarkObject
+		var mark *Mark
 
 		mark = MarkCreate(line, 5, mark)
 
@@ -364,7 +364,7 @@ func TestMarksShift(t *testing.T) {
 
 	t.Run("ShiftZeroWidth", func(t *testing.T) {
 		line := createTestLine()
-		var mark *MarkObject
+		var mark *Mark
 
 		mark = MarkCreate(line, 10, mark)
 
@@ -381,7 +381,7 @@ func TestMarkIntegration(t *testing.T) {
 	t.Run("CreateMoveAndDestroy", func(t *testing.T) {
 		line1 := createTestLine()
 		line2 := createTestLine()
-		var mark *MarkObject
+		var mark *Mark
 
 		// Create on line1
 		mark = MarkCreate(line1, 10, mark)
@@ -400,7 +400,7 @@ func TestMarkIntegration(t *testing.T) {
 
 	t.Run("ComplexMultiLineScenario", func(t *testing.T) {
 		lines := createLinkedLines(4)
-		var m1, m2, m3, m4, m5 *MarkObject
+		var m1, m2, m3, m4, m5 *Mark
 
 		// Set up marks on different lines
 		m1 = MarkCreate(lines[0], 10, m1)

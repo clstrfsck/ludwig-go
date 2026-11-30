@@ -1,13 +1,13 @@
 package ludwig
 
 // emptyTestLineInFrame creates a test line within a frame with a group
-func emptyTestLineInFrame() (*FrameObject, *LineHdrObject) {
+func emptyTestLineInFrame() (*Frame, *Line) {
 	return contentLineInFrame("")
 }
 
 // contentLineInFrame creates a frame containing a single content line plus the
 // trailing NULL/sentinel line
-func contentLineInFrame(content string) (*FrameObject, *LineHdrObject) {
+func contentLineInFrame(content string) (*Frame, *Line) {
 	frame, lines := contentLinesInFrame([]string{content})
 	return frame, lines[0]
 }
@@ -17,11 +17,11 @@ func contentLineInFrame(content string) (*FrameObject, *LineHdrObject) {
 // line. The group's NrLines field counts only the real content lines
 // (len(lines)); the extra sentinel line (with FLink == nil) is added at
 // the end of the linked list to match the editor's internal layout.
-func contentLinesInFrame(lines []string) (*FrameObject, []*LineHdrObject) {
+func contentLinesInFrame(lines []string) (*Frame, []*Line) {
 	if len(lines) == 0 {
 		panic("Must have at least one line")
 	}
-	frame := &FrameObject{
+	frame := &Frame{
 		SpaceLeft:   MaxSpace,
 		SpaceLimit:  MaxSpace,
 		ScrWidth:    80,
@@ -29,23 +29,23 @@ func contentLinesInFrame(lines []string) (*FrameObject, []*LineHdrObject) {
 		MarginRight: MaxStrLen,
 	}
 
-	group := &GroupObject{
+	group := &Group{
 		Frame:       frame,
 		FirstLineNr: 1,
 		NrLines:     len(lines),
 	}
 
-	var prevLine *LineHdrObject
-	var firstLine *LineHdrObject
-	var textLines []*LineHdrObject = make([]*LineHdrObject, len(lines))
+	var prevLine *Line
+	var firstLine *Line
+	var textLines []*Line = make([]*Line, len(lines))
 
 	for i, content := range lines {
-		line := &LineHdrObject{
+		line := &Line{
 			Group:    group,
 			OffsetNr: i,
 			Used:     len(content),
-			Str:      NewBlankStrObject(MaxStrLen),
-			Marks:    make([]*MarkObject, 0), // Initialize marks slice
+			Str:      NewBlankStr(MaxStrLen),
+			Marks:    make([]*Mark, 0), // Initialize marks slice
 		}
 
 		textLines[i] = line
@@ -63,11 +63,11 @@ func contentLinesInFrame(lines []string) (*FrameObject, []*LineHdrObject) {
 	}
 
 	// Add NULL line at the end
-	nullLine := &LineHdrObject{
+	nullLine := &Line{
 		Group:    group,
 		OffsetNr: len(lines),
 		BLink:    prevLine,
-		Marks:    make([]*MarkObject, 0),
+		Marks:    make([]*Mark, 0),
 	}
 	if prevLine != nil {
 		prevLine.FLink = nullLine

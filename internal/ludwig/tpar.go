@@ -26,25 +26,25 @@ const (
 	SystemName    = "Go/Linux"
 )
 
-type varType int
+type varKind int
 
 const (
-	varTypeUnknown varType = iota
-	varTypeTerminal
-	varTypeFrame
-	varTypeOpsys
-	varTypeLudwig
+	varUnknown varKind = iota
+	varTerminal
+	varFrame
+	varOpsys
+	varLudwig
 )
 
 // tparDuplicateCon duplicates the con chain of a tpar
-func tparDuplicateCon(tpar *TParObject, tpO *TParObject) {
+func tparDuplicateCon(tpar *TPar, tpO *TPar) {
 	*tpO = *tpar
 	tpO.Str = tpar.Str.Clone()
 	tpO.Nxt = nil
-	var tp2 *TParObject
+	var tp2 *TPar
 	for tpar.Con != nil {
 		tpar = tpar.Con
-		tp := &TParObject{}
+		tp := &TPar{}
 		*tp = *tpar
 		tp.Str = tpar.Str.Clone()
 		if tp2 == nil {
@@ -57,14 +57,14 @@ func tparDuplicateCon(tpar *TParObject, tpO *TParObject) {
 }
 
 // TparDuplicate duplicates a trailing parameter list
-func TparDuplicate(fromTp *TParObject) *TParObject {
+func TparDuplicate(fromTp *TPar) *TPar {
 	if fromTp != nil {
-		toTp := &TParObject{}
+		toTp := &TPar{}
 		tparDuplicateCon(fromTp, toTp)
 		fromTp = fromTp.Nxt
 		tmpTp := toTp
 		for fromTp != nil {
-			tmpTp.Nxt = &TParObject{}
+			tmpTp.Nxt = &TPar{}
 			tmpTp = tmpTp.Nxt
 			tparDuplicateCon(fromTp, tmpTp)
 			fromTp = fromTp.Nxt
@@ -76,7 +76,7 @@ func TparDuplicate(fromTp *TParObject) *TParObject {
 }
 
 // TparToMark converts a tpar string to a mark number
-func TparToMark(strng *TParObject) (int, error) {
+func TparToMark(strng *TPar) (int, error) {
 	if strng.Len == 0 {
 		return -1, MsgIllegalMarkNumber
 	}
@@ -103,7 +103,7 @@ func TparToMark(strng *TParObject) (int, error) {
 // TparToInt converts the digits starting at chpos in a tpar string to an
 // integer. It returns the number and the position of the first character
 // after the digits.
-func TparToInt(strng *TParObject, chpos int) (number int, next int, err error) {
+func TparToInt(strng *TPar, chpos int) (number int, next int, err error) {
 	var ch byte
 	if chpos > strng.Len {
 		ch = '\x00'
@@ -135,7 +135,7 @@ func TparToInt(strng *TParObject, chpos int) (number int, next int, err error) {
 }
 
 // tparSubstitute substitutes span content into tpar
-func tparSubstitute(tpar *TParObject, cmd Commands, thisTp int) error {
+func tparSubstitute(tpar *TPar, cmd Commands, thisTp int) error {
 	if tpar.Con != nil {
 		return MsgSpanNamesAreOneLine
 	}
@@ -167,11 +167,11 @@ func tparSubstitute(tpar *TParObject, cmd Commands, thisTp int) error {
 			}
 			tpar.Str.Copy(startMark.Line.Str, startMark.Col, tpar.Len, 1)
 			// Anything between the start and end marks?
-			var tmpTp *TParObject
+			var tmpTp *TPar
 			startMark.Line = startMark.Line.FLink
 			for startMark.Line != endMark.Line {
-				tmpTp2 := &TParObject{
-					Str: NewBlankStrObject(MaxStrLen),
+				tmpTp2 := &TPar{
+					Str: NewBlankStr(MaxStrLen),
 				}
 				if tmpTp == nil {
 					tpar.Con = tmpTp2
@@ -187,8 +187,8 @@ func tparSubstitute(tpar *TParObject, cmd Commands, thisTp int) error {
 				startMark.Line = startMark.Line.FLink
 			}
 			// Create new tpar for last line
-			tmpTp2 := &TParObject{
-				Str: NewBlankStrObject(MaxStrLen),
+			tmpTp2 := &TPar{
+				Str: NewBlankStr(MaxStrLen),
 			}
 			if tmpTp == nil {
 				tpar.Con = tmpTp2
@@ -214,8 +214,8 @@ func leftPadded(width int, value int) string {
 }
 
 // findEnquiry handles environment and system enquiries
-func findEnquiry(frame *FrameObject, name string) (string, bool) {
-	variableType := varTypeUnknown
+func findEnquiry(frame *Frame, name string) (string, bool) {
+	kind := varUnknown
 	var item strings.Builder
 	length := len(name)
 
@@ -232,17 +232,17 @@ func findEnquiry(frame *FrameObject, name string) (string, bool) {
 		itemStr := item.String()
 		switch itemStr {
 		case "TERMINAL":
-			variableType = varTypeTerminal
+			kind = varTerminal
 		case "FRAME":
-			variableType = varTypeFrame
+			kind = varFrame
 		case "ENV":
-			variableType = varTypeOpsys
+			kind = varOpsys
 		case "LUDWIG":
-			variableType = varTypeLudwig
+			kind = varLudwig
 		}
 		item.Reset()
 		for _, r = range name[i:] {
-			if variableType == varTypeOpsys {
+			if kind == varOpsys {
 				item.WriteRune(r)
 			} else {
 				item.WriteRune(unicode.ToUpper(r))
@@ -250,8 +250,8 @@ func findEnquiry(frame *FrameObject, name string) (string, bool) {
 		}
 		itemStr = item.String()
 
-		switch variableType {
-		case varTypeTerminal:
+		switch kind {
+		case varTerminal:
 			switch itemStr {
 			case "NAME":
 				return TerminalInfo.Name, true
@@ -263,7 +263,7 @@ func findEnquiry(frame *FrameObject, name string) (string, bool) {
 				return leftPadded(EnquiryNumLen, 0), true
 			}
 
-		case varTypeFrame:
+		case varFrame:
 			if frame == nil {
 				return "", false
 			}
@@ -290,14 +290,14 @@ func findEnquiry(frame *FrameObject, name string) (string, bool) {
 				}
 			}
 
-		case varTypeOpsys:
+		case varOpsys:
 			val, ok := os.LookupEnv(itemStr)
 			if len(val) > MaxStrLen {
 				val = val[:MaxStrLen]
 			}
 			return val, ok
 
-		case varTypeLudwig:
+		case varLudwig:
 			switch itemStr {
 			case "VERSION":
 				return LudwigVersion, true
@@ -325,7 +325,7 @@ func findEnquiry(frame *FrameObject, name string) (string, bool) {
 				}
 			}
 
-		case varTypeUnknown:
+		case varUnknown:
 			// Nothing to do
 		}
 	}
@@ -333,7 +333,7 @@ func findEnquiry(frame *FrameObject, name string) (string, bool) {
 }
 
 // tparEnquire performs environment enquiries
-func tparEnquire(frame *FrameObject, tpar *TParObject) error {
+func tparEnquire(frame *Frame, tpar *TPar) error {
 	tpar.Dlm = '\x00'
 	name := tpar.Str.Slice(1, tpar.Len)
 	if result, found := findEnquiry(frame, name); found {
@@ -346,7 +346,7 @@ func tparEnquire(frame *FrameObject, tpar *TParObject) error {
 }
 
 // TparAnalyse analyses and processes trailing parameters
-func TparAnalyse(frame *FrameObject, cmd Commands, tran *TParObject, depth int, thisTp int) error {
+func TparAnalyse(frame *Frame, cmd Commands, tran *TPar, depth int, thisTp int) error {
 	if depth > MaxTparRecursion {
 		return MsgTparTooDeep
 	}
@@ -416,13 +416,13 @@ func TparAnalyse(frame *FrameObject, cmd Commands, tran *TParObject, depth int, 
 						}
 						switch verifyReply {
 						case VerifyReplyYes:
-							tran.Str = NewStrObjectFrom("Y")
+							tran.Str = NewStrFrom("Y")
 						case VerifyReplyNo:
-							tran.Str = NewStrObjectFrom("N")
+							tran.Str = NewStrFrom("N")
 						case VerifyReplyAlways:
-							tran.Str = NewStrObjectFrom("A")
+							tran.Str = NewStrFrom("A")
 						case VerifyReplyQuit:
-							tran.Str = NewStrObjectFrom("Q")
+							tran.Str = NewStrFrom("Q")
 						}
 						tran.Len = 1
 					} else if tran.Len == 0 {
@@ -452,7 +452,7 @@ func TparAnalyse(frame *FrameObject, cmd Commands, tran *TParObject, depth int, 
 }
 
 // trim trims leading spaces and uppercases a tpar
-func trim(request *TParObject) {
+func trim(request *TPar) {
 	if request.Len > 0 {
 		originalLen := request.Len
 		// Find first non-blank character
@@ -476,7 +476,7 @@ func trim(request *TParObject) {
 }
 
 // TparGet1 gets and processes the first trailing parameter
-func TparGet1(frame *FrameObject, tpar *TParObject, cmd Commands, tran *TParObject) error {
+func TparGet1(frame *Frame, tpar *TPar, cmd Commands, tran *TPar) error {
 	if tpar == nil {
 		return ErrQuiet
 	}
@@ -492,7 +492,7 @@ func TparGet1(frame *FrameObject, tpar *TParObject, cmd Commands, tran *TParObje
 }
 
 // TparGet2 gets and processes two trailing parameters
-func TparGet2(frame *FrameObject, tpar *TParObject, cmd Commands, trn1 *TParObject, trn2 *TParObject) error {
+func TparGet2(frame *Frame, tpar *TPar, cmd Commands, trn1 *TPar, trn2 *TPar) error {
 	if tpar == nil || tpar.Nxt == nil {
 		return ErrQuiet
 	}

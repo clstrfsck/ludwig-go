@@ -39,14 +39,14 @@ func TestIsArrowCommand(t *testing.T) {
 func TestDoCmdLeft(t *testing.T) {
 	t.Run("MoveLeftByOne", func(t *testing.T) {
 		// Setup a minimal frame
-		frame := &FrameObject{
-			Dot: &MarkObject{
+		frame := &Frame{
+			Dot: &Mark{
 				Col: 10,
 			},
 			MarginLeft: 1,
 		}
 
-		var newEql MarkObject
+		var newEql Mark
 		result := doCmdLeft(frame, LeadParamNone, 1, &newEql)
 
 		assert.True(t, result, "Expected move left to succeed")
@@ -55,14 +55,14 @@ func TestDoCmdLeft(t *testing.T) {
 	})
 
 	t.Run("MoveLeftByCount", func(t *testing.T) {
-		frame := &FrameObject{
-			Dot: &MarkObject{
+		frame := &Frame{
+			Dot: &Mark{
 				Col: 10,
 			},
 			MarginLeft: 1,
 		}
 
-		var newEql MarkObject
+		var newEql Mark
 		result := doCmdLeft(frame, LeadParamPInt, 5, &newEql)
 
 		assert.True(t, result, "Expected move left to succeed")
@@ -70,14 +70,14 @@ func TestDoCmdLeft(t *testing.T) {
 	})
 
 	t.Run("MoveLeftBeyondBoundary", func(t *testing.T) {
-		frame := &FrameObject{
-			Dot: &MarkObject{
+		frame := &Frame{
+			Dot: &Mark{
 				Col: 3,
 			},
 			MarginLeft: 1,
 		}
 
-		var newEql MarkObject
+		var newEql Mark
 		result := doCmdLeft(frame, LeadParamNone, 5, &newEql)
 
 		assert.False(t, result, "Expected move left to fail at boundary")
@@ -85,14 +85,14 @@ func TestDoCmdLeft(t *testing.T) {
 	})
 
 	t.Run("MoveLeftToMargin", func(t *testing.T) {
-		frame := &FrameObject{
-			Dot: &MarkObject{
+		frame := &Frame{
+			Dot: &Mark{
 				Col: 20,
 			},
 			MarginLeft: 5,
 		}
 
-		var newEql MarkObject
+		var newEql Mark
 		result := doCmdLeft(frame, LeadParamPIndef, 0, &newEql)
 
 		assert.True(t, result, "Expected move to margin to succeed")
@@ -100,14 +100,14 @@ func TestDoCmdLeft(t *testing.T) {
 	})
 
 	t.Run("AlreadyAtMargin", func(t *testing.T) {
-		frame := &FrameObject{
-			Dot: &MarkObject{
+		frame := &Frame{
+			Dot: &Mark{
 				Col: 5,
 			},
 			MarginLeft: 10,
 		}
 
-		var newEql MarkObject
+		var newEql Mark
 		result := doCmdLeft(frame, LeadParamPIndef, 0, &newEql)
 
 		assert.False(t, result, "Expected move to fail when already beyond margin")
@@ -118,14 +118,14 @@ func TestDoCmdLeft(t *testing.T) {
 // TestDoCmdRight tests the right arrow command logic
 func TestDoCmdRight(t *testing.T) {
 	t.Run("MoveRightByOne", func(t *testing.T) {
-		frame := &FrameObject{
-			Dot: &MarkObject{
+		frame := &Frame{
+			Dot: &Mark{
 				Col: 10,
 			},
 			MarginRight: MaxStrLenP,
 		}
 
-		var newEql MarkObject
+		var newEql Mark
 		result := doCmdRight(frame, LeadParamNone, 1, &newEql)
 
 		assert.True(t, result, "Expected move right to succeed")
@@ -134,14 +134,14 @@ func TestDoCmdRight(t *testing.T) {
 	})
 
 	t.Run("MoveRightByCount", func(t *testing.T) {
-		frame := &FrameObject{
-			Dot: &MarkObject{
+		frame := &Frame{
+			Dot: &Mark{
 				Col: 10,
 			},
 			MarginRight: MaxStrLenP,
 		}
 
-		var newEql MarkObject
+		var newEql Mark
 		result := doCmdRight(frame, LeadParamPInt, 5, &newEql)
 
 		assert.True(t, result, "Expected move right to succeed")
@@ -149,14 +149,14 @@ func TestDoCmdRight(t *testing.T) {
 	})
 
 	t.Run("MoveRightBeyondBoundary", func(t *testing.T) {
-		frame := &FrameObject{
-			Dot: &MarkObject{
+		frame := &Frame{
+			Dot: &Mark{
 				Col: MaxStrLenP - 2,
 			},
 			MarginRight: MaxStrLenP,
 		}
 
-		var newEql MarkObject
+		var newEql Mark
 		result := doCmdRight(frame, LeadParamNone, 5, &newEql)
 
 		assert.False(t, result, "Expected move right to fail at boundary")
@@ -164,14 +164,14 @@ func TestDoCmdRight(t *testing.T) {
 	})
 
 	t.Run("MoveRightToMargin", func(t *testing.T) {
-		frame := &FrameObject{
-			Dot: &MarkObject{
+		frame := &Frame{
+			Dot: &Mark{
 				Col: 10,
 			},
 			MarginRight: 80,
 		}
 
-		var newEql MarkObject
+		var newEql Mark
 		result := doCmdRight(frame, LeadParamPIndef, 0, &newEql)
 
 		assert.True(t, result, "Expected move to margin to succeed")
@@ -179,14 +179,14 @@ func TestDoCmdRight(t *testing.T) {
 	})
 
 	t.Run("AlreadyBeyondMargin", func(t *testing.T) {
-		frame := &FrameObject{
-			Dot: &MarkObject{
+		frame := &Frame{
+			Dot: &Mark{
 				Col: 90,
 			},
 			MarginRight: 80,
 		}
 
-		var newEql MarkObject
+		var newEql Mark
 		result := doCmdRight(frame, LeadParamPIndef, 0, &newEql)
 
 		assert.False(t, result, "Expected move to fail when already beyond margin")
@@ -202,8 +202,8 @@ func TestDoCmdTabBacktab(t *testing.T) {
 		tabStops[20] = true
 		tabStops[30] = true
 
-		frame := &FrameObject{
-			Dot: &MarkObject{
+		frame := &Frame{
+			Dot: &Mark{
 				Col: 5,
 			},
 			TabStops:    tabStops,
@@ -211,7 +211,7 @@ func TestDoCmdTabBacktab(t *testing.T) {
 			MarginRight: MaxStrLenP,
 		}
 
-		var newEql MarkObject
+		var newEql Mark
 		result := doCmdTabBacktab(frame, 1, 1, &newEql)
 
 		assert.True(t, result, "Expected tab to succeed")
@@ -225,8 +225,8 @@ func TestDoCmdTabBacktab(t *testing.T) {
 		tabStops[20] = true
 		tabStops[30] = true
 
-		frame := &FrameObject{
-			Dot: &MarkObject{
+		frame := &Frame{
+			Dot: &Mark{
 				Col: 5,
 			},
 			TabStops:    tabStops,
@@ -234,7 +234,7 @@ func TestDoCmdTabBacktab(t *testing.T) {
 			MarginRight: MaxStrLenP,
 		}
 
-		var newEql MarkObject
+		var newEql Mark
 		result := doCmdTabBacktab(frame, 1, 2, &newEql)
 
 		assert.True(t, result, "Expected tab to succeed")
@@ -247,8 +247,8 @@ func TestDoCmdTabBacktab(t *testing.T) {
 		tabStops[20] = true
 		tabStops[30] = true
 
-		frame := &FrameObject{
-			Dot: &MarkObject{
+		frame := &Frame{
+			Dot: &Mark{
 				Col: 25,
 			},
 			TabStops:    tabStops,
@@ -256,7 +256,7 @@ func TestDoCmdTabBacktab(t *testing.T) {
 			MarginRight: MaxStrLenP,
 		}
 
-		var newEql MarkObject
+		var newEql Mark
 		result := doCmdTabBacktab(frame, -1, 1, &newEql)
 
 		assert.True(t, result, "Expected backtab to succeed")
@@ -267,8 +267,8 @@ func TestDoCmdTabBacktab(t *testing.T) {
 		var tabStops TabArray
 		// No explicit tab stops
 
-		frame := &FrameObject{
-			Dot: &MarkObject{
+		frame := &Frame{
+			Dot: &Mark{
 				Col: 5,
 			},
 			TabStops:    tabStops,
@@ -276,7 +276,7 @@ func TestDoCmdTabBacktab(t *testing.T) {
 			MarginRight: MaxStrLenP,
 		}
 
-		var newEql MarkObject
+		var newEql Mark
 		result := doCmdTabBacktab(frame, 1, 1, &newEql)
 
 		assert.True(t, result, "Expected tab to succeed")
@@ -287,8 +287,8 @@ func TestDoCmdTabBacktab(t *testing.T) {
 		var tabStops TabArray
 		// No explicit tab stops between current and margin
 
-		frame := &FrameObject{
-			Dot: &MarkObject{
+		frame := &Frame{
+			Dot: &Mark{
 				Col: 70,
 			},
 			TabStops:    tabStops,
@@ -296,7 +296,7 @@ func TestDoCmdTabBacktab(t *testing.T) {
 			MarginRight: 80,
 		}
 
-		var newEql MarkObject
+		var newEql Mark
 		result := doCmdTabBacktab(frame, 1, 1, &newEql)
 
 		assert.True(t, result, "Expected tab to succeed")
@@ -307,8 +307,8 @@ func TestDoCmdTabBacktab(t *testing.T) {
 		var tabStops TabArray
 		// No tab stops or margins that would stop before boundary
 
-		frame := &FrameObject{
-			Dot: &MarkObject{
+		frame := &Frame{
+			Dot: &Mark{
 				Col: MaxStrLenP - 2,
 			},
 			TabStops:    tabStops,
@@ -316,7 +316,7 @@ func TestDoCmdTabBacktab(t *testing.T) {
 			MarginRight: MaxStrLenP + 10, // Beyond boundary
 		}
 
-		var newEql MarkObject
+		var newEql Mark
 		result := doCmdTabBacktab(frame, 1, 1, &newEql)
 
 		assert.False(t, result, "Expected tab to fail at boundary")
@@ -327,8 +327,8 @@ func TestDoCmdTabBacktab(t *testing.T) {
 		var tabStops TabArray
 		// No tab stops or margins that would stop before boundary
 
-		frame := &FrameObject{
-			Dot: &MarkObject{
+		frame := &Frame{
+			Dot: &Mark{
 				Col: 2,
 			},
 			TabStops:    tabStops,
@@ -336,7 +336,7 @@ func TestDoCmdTabBacktab(t *testing.T) {
 			MarginRight: MaxStrLenP,
 		}
 
-		var newEql MarkObject
+		var newEql Mark
 		result := doCmdTabBacktab(frame, -1, 1, &newEql)
 
 		assert.False(t, result, "Expected backtab to fail at boundary")
@@ -347,11 +347,11 @@ func TestDoCmdTabBacktab(t *testing.T) {
 // TestDoCmdHome tests the home command
 func TestDoCmdHome(t *testing.T) {
 	t.Run("HomeInScreenFrame", func(t *testing.T) {
-		topLine := &LineHdrObject{}
+		topLine := &Line{}
 
-		frame := &FrameObject{
-			Dot: &MarkObject{
-				Line: &LineHdrObject{},
+		frame := &Frame{
+			Dot: &Mark{
+				Line: &Line{},
 				Col:  50,
 			},
 			ScrOffset: 10,
@@ -368,7 +368,7 @@ func TestDoCmdHome(t *testing.T) {
 			Screen.TopLine = savedTopLine
 		}()
 
-		var newEql MarkObject
+		var newEql Mark
 		doCmdHome(frame, &newEql)
 
 		assert.Equal(t, 50, newEql.Col, "Expected newEql to store old column")
@@ -376,14 +376,14 @@ func TestDoCmdHome(t *testing.T) {
 	})
 
 	t.Run("HomeInNonScreenFrame", func(t *testing.T) {
-		frame := &FrameObject{
-			Dot: &MarkObject{
-				Line: &LineHdrObject{},
+		frame := &Frame{
+			Dot: &Mark{
+				Line: &Line{},
 				Col:  50,
 			},
 		}
 
-		otherFrame := &FrameObject{}
+		otherFrame := &Frame{}
 		savedFrame := Screen.Frame
 		Screen.Frame = otherFrame // Different from frame
 
@@ -391,7 +391,7 @@ func TestDoCmdHome(t *testing.T) {
 			Screen.Frame = savedFrame
 		}()
 
-		var newEql MarkObject
+		var newEql Mark
 		doCmdHome(frame, &newEql)
 
 		assert.Equal(t, 50, newEql.Col, "Expected newEql to store old column")

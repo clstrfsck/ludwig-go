@@ -11,8 +11,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// newReadFyle creates a FileObject backed by a temp file containing content.
-func newReadFyle(t *testing.T, content string) *FileObject {
+// newReadFyle creates a File backed by a temp file containing content.
+func newReadFyle(t *testing.T, content string) *File {
 	t.Helper()
 	f, err := os.CreateTemp("", "filesys-read-test-*")
 	require.NoError(t, err)
@@ -24,12 +24,12 @@ func newReadFyle(t *testing.T, content string) *FileObject {
 	require.NoError(t, err)
 	_, err = f.Seek(0, 0)
 	require.NoError(t, err)
-	return &FileObject{OsFile: f, Reader: bufio.NewReader(f)}
+	return &File{OsFile: f, Reader: bufio.NewReader(f)}
 }
 
 // readLine reads one line via FilesysRead into a fresh MaxStrLen buffer.
-func readLine(fyle *FileObject) (string, int, bool) {
-	buf := NewBlankStrObject(MaxStrLen)
+func readLine(fyle *File) (string, int, bool) {
+	buf := NewBlankStr(MaxStrLen)
 	oldTabs := FileData.TabWidth
 	defer func() {
 		FileData.TabWidth = oldTabs
@@ -39,17 +39,17 @@ func readLine(fyle *FileObject) (string, int, bool) {
 	return buf.Slice(1, outlen), outlen, ok
 }
 
-// newTestStrObject creates a StrObject of size MaxStrLen with the given
+// newTestStr creates a Str of size MaxStrLen with the given
 // content at the start and spaces filling the rest, matching how line
 // buffers are allocated in the editor.
-func newTestStrObject(content string) *StrObject {
-	return NewStrObjectFrom(content)
+func newTestStr(content string) *Str {
+	return NewStrFrom(content)
 }
 
 func TestFilesysRead(t *testing.T) {
 	t.Run("empty file returns false and sets Eof", func(t *testing.T) {
 		fyle := newReadFyle(t, "")
-		buf := NewBlankStrObject(MaxStrLen)
+		buf := NewBlankStr(MaxStrLen)
 		outlen, ok := FilesysRead(fyle, buf)
 		assert.False(t, ok)
 		assert.True(t, fyle.Eof)
@@ -200,11 +200,11 @@ func TestFilesysWriteEntab(t *testing.T) {
 			defer os.Remove(f.Name())
 			defer f.Close()
 
-			fyle := &FileObject{
+			fyle := &File{
 				OsFile: f,
 				Entab:  tc.entab,
 			}
-			buf := newTestStrObject(tc.input)
+			buf := newTestStr(tc.input)
 			ok := FilesysWrite(fyle, buf, tc.bufsiz)
 			assert.True(t, ok, "FilesysWrite should succeed")
 

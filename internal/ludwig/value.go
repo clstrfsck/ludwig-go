@@ -89,10 +89,10 @@ func initCmd(
 	lps []LeadParam,
 	eqa EqualAction,
 	tpc int,
-	pnm1 PromptType,
+	pnm1 Prompt,
 	tr1 bool,
 	mla1 bool,
-	pnm2 PromptType,
+	pnm2 Prompt,
 	tr2 bool,
 	mla2 bool,
 ) {

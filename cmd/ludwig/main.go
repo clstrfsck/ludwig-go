@@ -40,7 +40,7 @@ func progWindup(ed *Editor, setHangup bool) {
 	QuitCloseFiles(ed.Files())
 }
 
-func startUp(ed *Editor, argv []string) (*FrameObject, bool) {
+func startUp(ed *Editor, argv []string) (*Frame, bool) {
 	const frameNameCmd = "COMMAND"
 	const frameNameHeap = "HEAP"
 	const frameNameOops = "OOPS"
@@ -160,10 +160,10 @@ func startUp(ed *Editor, argv []string) (*FrameObject, bool) {
 		if LudwigMode == LudwigScreen {
 			VduFlush()
 		}
-		tparam := &TParObject{
+		tparam := &TPar{
 			Len: len(FileData.Initial),
 			Dlm: TpdExact,
-			Str: NewStrObjectFrom(FileData.Initial),
+			Str: NewStrFrom(FileData.Initial),
 		}
 		var ok bool
 		if currentFrame, ok = Execute(

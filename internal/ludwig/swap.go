@@ -14,7 +14,7 @@
 package ludwig
 
 // SwapLine swaps the current line with another line
-func SwapLine(frame *FrameObject, rept LeadParam, count int) error {
+func SwapLine(frame *Frame, rept LeadParam, count int) error {
 	// SW is implemented as a ST of the dot line to before the other line.
 
 	thisLine := frame.Dot.Line
@@ -25,9 +25,9 @@ func SwapLine(frame *FrameObject, rept LeadParam, count int) error {
 		return ErrQuiet
 	}
 
-	var topMark *MarkObject
-	var endMark *MarkObject
-	var destMark *MarkObject
+	var topMark *Mark
+	var endMark *Mark
+	var destMark *Mark
 
 	defer func() {
 		topMark = MarkDestroy(topMark)
@@ -35,7 +35,7 @@ func SwapLine(frame *FrameObject, rept LeadParam, count int) error {
 		destMark = MarkDestroy(destMark)
 	}()
 
-	var destLine *LineHdrObject
+	var destLine *Line
 
 	switch rept {
 	case LeadParamNone, LeadParamPlus, LeadParamPInt:

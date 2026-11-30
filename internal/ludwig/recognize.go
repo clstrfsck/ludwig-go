@@ -23,8 +23,8 @@ func emptySet() *big.Int {
 
 // patternGetInputElt gets the next input element for pattern matching
 func patternGetInputElt(
-	frame *FrameObject,
-	line *LineHdrObject,
+	frame *Frame,
+	line *Line,
 	ch *byte,
 	inputSet *big.Int,
 	column *int,
@@ -100,7 +100,7 @@ func setIntersection(set1 *big.Int, set2 *big.Int) bool {
 
 // patternNextState determines the next state in the DFA
 func patternNextState(
-	dfaTablePointer *DFATableObject,
+	dfaTablePointer *DFATable,
 	ch byte,
 	inputSet *big.Int,
 	markFlag bool,
@@ -108,7 +108,7 @@ func patternNextState(
 	started *bool,
 ) bool {
 	found := false
-	transitionPointer := dfaTablePointer.DFATable[*state].Transitions
+	transitionPointer := dfaTablePointer.States[*state].Transitions
 	if markFlag { // look for transitions on positionals only
 		auxState := PatternDFAKill
 		for transitionPointer != nil && !found {
@@ -143,16 +143,16 @@ func patternNextState(
 			}
 		}
 	}
-	*started = (*started && dfaTablePointer.DFATable[*state].PatternStart) ||
+	*started = (*started && dfaTablePointer.States[*state].PatternStart) ||
 		(*state == PatternDFAFail) || (*state == PatternDFAKill)
 	return found
 }
 
 // PatternRecognize performs pattern matching on a line
 func PatternRecognize(
-	frame *FrameObject,
-	dfaTablePointer *DFATableObject,
-	line *LineHdrObject,
+	frame *Frame,
+	dfaTablePointer *DFATable,
+	line *Line,
 	startCol int,
 	markFlag *bool,
 	startPos *int,
@@ -186,20 +186,20 @@ func PatternRecognize(
 					lineCounter = startCol + 1
 					state = PatternDFAStart
 				}
-				if dfaTablePointer.DFATable[state].LeftTransition {
+				if dfaTablePointer.States[state].LeftTransition {
 					*startPos = lineCounter
-				} else if dfaTablePointer.DFATable[state].LeftContextCheck {
+				} else if dfaTablePointer.States[state].LeftContextCheck {
 					if leftFlag {
 						*startPos = lineCounter - 1
 					} else {
 						leftFlag = true
 					}
 				}
-				if dfaTablePointer.DFATable[state].RightTransition {
+				if dfaTablePointer.States[state].RightTransition {
 					*finishPos = lineCounter
 				}
 			}
-			if dfaTablePointer.DFATable[state].FinalAccept || endOfLine {
+			if dfaTablePointer.States[state].FinalAccept || endOfLine {
 				break
 			}
 		}
@@ -220,7 +220,7 @@ func PatternRecognize(
 						lineCounter = startCol + 1
 						state = PatternDFAStart
 					}
-					if dfaTablePointer.DFATable[state].RightTransition {
+					if dfaTablePointer.States[state].RightTransition {
 						*finishPos = lineCounter
 					}
 				}
@@ -236,19 +236,19 @@ func PatternRecognize(
 	}
 
 	if !found { // must also be end of line push through the white space at end of line
-		flag := dfaTablePointer.DFATable[state].FinalAccept
+		flag := dfaTablePointer.States[state].FinalAccept
 		if patternNextState(dfaTablePointer, ' ', emptySet(), false, &state, &started) {
 			// note end of line positional will already have been processed
 			if (state == PatternDFAKill) && flag {
 				found = true
 			}
-			if dfaTablePointer.DFATable[state].RightTransition {
+			if dfaTablePointer.States[state].RightTransition {
 				*finishPos = line.Used + 1
 			}
-			if dfaTablePointer.DFATable[state].LeftTransition {
+			if dfaTablePointer.States[state].LeftTransition {
 				*startPos = line.Used + 1
 			}
-			if dfaTablePointer.DFATable[state].FinalAccept {
+			if dfaTablePointer.States[state].FinalAccept {
 				// does not need to be pushed to the kill state
 				// as there is no more input, so there is no
 				// possibility of a fail being generated

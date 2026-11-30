@@ -15,7 +15,7 @@
 package ludwig
 
 // TextReturnCol calculates which column to place dot on after a return/split
-func TextReturnCol(curLine *LineHdrObject, curCol int, splitting bool) int {
+func TextReturnCol(curLine *Line, curCol int, splitting bool) int {
 	newLine := curLine
 	var newCol int
 
@@ -58,7 +58,7 @@ func TextReturnCol(curLine *LineHdrObject, curCol int, splitting bool) int {
 }
 
 // TextRealizeNull converts a null line into a real line
-func TextRealizeNull(oldNull *LineHdrObject) {
+func TextRealizeNull(oldNull *Line) {
 	newNull, _ := LinesCreate(1)
 	LinesInject(newNull, newNull, oldNull)
 	MarksShift(oldNull, 1, MaxStrLenP, newNull, 1)
@@ -74,9 +74,9 @@ func TextRealizeNull(oldNull *LineHdrObject) {
 func TextInsert(
 	updateScreen bool,
 	count int,
-	buf *StrObject,
+	buf *Str,
 	bufLen int,
-	dst *MarkObject,
+	dst *Mark,
 ) bool {
 	insertLen := count * bufLen
 	if insertLen > 0 {
@@ -159,9 +159,9 @@ func TextInsert(
 func TextOvertype(
 	updateScreen bool,
 	count int,
-	buf *StrObject,
+	buf *Str,
 	bufLen int,
-	dst *MarkObject,
+	dst *Mark,
 ) bool {
 	overtypeLen := count * bufLen
 	if overtypeLen > 0 {
@@ -217,7 +217,7 @@ func TextOvertype(
 // TextInsertTpar inserts a trailing parameter at a mark position. It returns
 // equalsMark, created or moved to the start of the inserted text. The
 // returned mark should always be assigned back, even on failure.
-func TextInsertTpar(tp *TParObject, beforeMark *MarkObject, equalsMark *MarkObject) (*MarkObject, error) {
+func TextInsertTpar(tp *TPar, beforeMark *Mark, equalsMark *Mark) (*Mark, error) {
 	// Check for the simple case
 	if tp.Con == nil {
 		if !TextInsert(true, 1, tp.Str, tp.Len, beforeMark) {
@@ -273,7 +273,7 @@ func TextInsertTpar(tp *TParObject, beforeMark *MarkObject, equalsMark *MarkObje
 }
 
 // textIntraRemove removes text within a single line
-func textIntraRemove(markOne *MarkObject, size int) {
+func textIntraRemove(markOne *Mark, size int) {
 	ln := markOne.Line
 	colOne := markOne.Col
 	colTwo := colOne + size
@@ -346,7 +346,7 @@ func textIntraRemove(markOne *MarkObject, size int) {
 }
 
 // textInterRemove removes text spanning multiple lines
-func textInterRemove(markOne *MarkObject, markTwo *MarkObject) bool {
+func textInterRemove(markOne *Mark, markTwo *Mark) bool {
 	if (markTwo.Line.FLink == nil) && (markOne.Col != 1) {
 		lineOne := markOne.Line
 		colOne := markOne.Col
@@ -361,7 +361,7 @@ func textInterRemove(markOne *MarkObject, markTwo *MarkObject) bool {
 		return true
 	}
 
-	var markStart *MarkObject
+	var markStart *Mark
 	defer func() { markStart = MarkDestroy(markStart) }()
 
 	// Bring the start of lineOne down to replace the start of lineTwo
@@ -369,7 +369,7 @@ func textInterRemove(markOne *MarkObject, markTwo *MarkObject) bool {
 	if markOne.Col <= textLen {
 		textLen = markOne.Col - 1
 	}
-	strng := NewBlankStrObject(MaxStrLen)
+	strng := NewBlankStr(MaxStrLen)
 	if markOne.Col > 1 {
 		strng.FillCopy(markOne.Line.Str, 1, textLen, 1, markOne.Col-1, ' ')
 	}
@@ -379,7 +379,7 @@ func textInterRemove(markOne *MarkObject, markTwo *MarkObject) bool {
 		markStart = MarkCreate(markTwo.Line, markOne.Col, markStart)
 		textIntraRemove(markStart, markTwo.Col-markStart.Col)
 	} else if delta > 0 {
-		strngTail := NewBlankStrObject(MaxStrLen)
+		strngTail := NewBlankStr(MaxStrLen)
 		strngTail.Copy(strng, markTwo.Col, delta, 1)
 		if !TextInsert(true, 1, strngTail, delta, markTwo) {
 			return false
@@ -404,7 +404,7 @@ func textInterRemove(markOne *MarkObject, markTwo *MarkObject) bool {
 }
 
 // TextRemove removes text between two marks
-func TextRemove(markOne *MarkObject, markTwo *MarkObject) bool {
+func TextRemove(markOne *Mark, markTwo *Mark) bool {
 	if markOne.Line == markTwo.Line {
 		textIntraRemove(markOne, markTwo.Col-markOne.Col)
 		return true
@@ -416,17 +416,17 @@ func TextRemove(markOne *MarkObject, markTwo *MarkObject) bool {
 func textIntraMove(
 	copy bool,
 	count int,
-	markOne *MarkObject,
-	markTwo *MarkObject,
-	dst *MarkObject,
-	newStart *MarkObject,
-	newEnd *MarkObject,
-) (*MarkObject, *MarkObject, bool) {
+	markOne *Mark,
+	markTwo *Mark,
+	dst *Mark,
+	newStart *Mark,
+	newEnd *Mark,
+) (*Mark, *Mark, bool) {
 	colOne := markOne.Col
 	colTwo := markTwo.Col
 
 	fullLen := colTwo - colOne
-	textStr := NewBlankStrObject(MaxStrLen)
+	textStr := NewBlankStr(MaxStrLen)
 	if fullLen != 0 {
 		if fullLen*count > MaxStrLen {
 			return newStart, newEnd, false
@@ -490,13 +490,13 @@ func textIntraMove(
 func textInterMove(
 	copy bool,
 	count int,
-	markOne *MarkObject,
-	markTwo *MarkObject,
-	dst *MarkObject,
-	newStart *MarkObject,
-	newEnd *MarkObject,
-) (*MarkObject, *MarkObject, bool) {
-	textStr := NewBlankStrObject(MaxStrLen)
+	markOne *Mark,
+	markTwo *Mark,
+	dst *Mark,
+	newStart *Mark,
+	newEnd *Mark,
+) (*Mark, *Mark, bool) {
+	textStr := NewBlankStr(MaxStrLen)
 
 	lineOne := markOne.Line
 	colOne := markOne.Col
@@ -691,12 +691,12 @@ func textInterMove(
 func TextMove(
 	copy bool,
 	count int,
-	markOne *MarkObject,
-	markTwo *MarkObject,
-	dst *MarkObject,
-	newStart *MarkObject,
-	newEnd *MarkObject,
-) (*MarkObject, *MarkObject, error) {
+	markOne *Mark,
+	markTwo *Mark,
+	dst *Mark,
+	newStart *Mark,
+	newEnd *Mark,
+) (*Mark, *Mark, error) {
 	if count > 0 {
 		var cmdSuccess bool
 		if markOne.Line == markTwo.Line {
@@ -723,7 +723,7 @@ func TextMove(
 // TextSplitLine splits a line at a mark position. It returns equalsMark,
 // created or moved to where the split happened. The returned mark should
 // always be assigned back, even on failure.
-func TextSplitLine(beforeMark *MarkObject, newCol int, equalsMark *MarkObject) (*MarkObject, error) {
+func TextSplitLine(beforeMark *Mark, newCol int, equalsMark *Mark) (*Mark, error) {
 	if beforeMark.Line.FLink == nil {
 		return equalsMark, MsgCantSplitNullLine
 	}
@@ -756,7 +756,7 @@ func TextSplitLine(beforeMark *MarkObject, newCol int, equalsMark *MarkObject) (
 
 	// Do the split
 	var equalsCol int
-	var equalsLine *LineHdrObject
+	var equalsLine *Line
 	if 2*length < cost {
 		// Move end to next (new) line
 		equalsCol = beforeMark.Col

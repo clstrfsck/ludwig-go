@@ -11,7 +11,7 @@ import (
 func addCode(c *Compiler, ops ...Commands) *CodeHeader {
 	start := c.top + 1
 	for i, op := range ops {
-		*c.At(start + i) = CodeObject{Op: op}
+		*c.At(start + i) = Instruction{Op: op}
 	}
 	head := &CodeHeader{
 		Ref:   1,

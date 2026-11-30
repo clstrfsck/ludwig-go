@@ -19,7 +19,7 @@ const (
 )
 
 // QuitCommand handles the quit command
-func QuitCommand(frame *FrameObject, fs *FileState) (*FrameObject, bool) {
+func QuitCommand(frame *Frame, fs *FileState) (*Frame, bool) {
 	if LudwigMode != LudwigBatch {
 	spanLoop:
 		for span := range Spans.Frames() {
@@ -61,7 +61,7 @@ func QuitCommand(frame *FrameObject, fs *FileState) (*FrameObject, bool) {
 }
 
 // doFrame handles closing files for a single frame
-func doFrame(fs *FileState, f *FrameObject) bool {
+func doFrame(fs *FileState, f *Frame) bool {
 	if f.OutputFile == 0 {
 		return true
 	}

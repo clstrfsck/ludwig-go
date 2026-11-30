@@ -29,11 +29,11 @@ const (
 	VerifyReplyQuit
 )
 
-// ParseType represents different parsing contexts
-type ParseType int
+// ParseKind represents different parsing contexts
+type ParseKind int
 
 const (
-	ParseCommand ParseType = iota
+	ParseCommand ParseKind = iota
 	ParseInput
 	ParseOutput
 	ParseEdit
@@ -270,11 +270,11 @@ const (
 	EqOld                    // set mark to cursor posn. before cmd
 )
 
-// PromptType represents different prompt types
-type PromptType int
+// Prompt represents different prompt types
+type Prompt int
 
 const (
-	NoPrompt PromptType = iota
+	NoPrompt Prompt = iota
 	CharPrompt
 	GetPrompt
 	EqualPrompt
@@ -295,24 +295,24 @@ const (
 	PatternSetPrompt
 )
 
-// ParameterType represents pattern parameter types
-type ParameterType int
+// PatternParamKind represents pattern parameter types
+type PatternParamKind int
 
 const (
-	PatternFail ParameterType = iota
+	PatternFail PatternParamKind = iota
 	PatternRange
 	NullParam
 )
 
 // Data structures
 
-// TParObject represents trailing parameter for command
-type TParObject struct {
+// TPar represents trailing parameter for command
+type TPar struct {
 	Len int // strlen_range
 	Dlm byte
-	Str *StrObject
-	Nxt *TParObject
-	Con *TParObject
+	Str *Str
+	Nxt *TPar
+	Con *TPar
 }
 
 // CodeHeader represents a code header structure
@@ -324,12 +324,12 @@ type CodeHeader struct {
 	Len   int
 }
 
-// FileObject represents a file object
-type FileObject struct {
+// File represents a file object
+type File struct {
 	// Fields for "FILE.PAS" only
 	Valid     bool
-	FirstLine *LineHdrObject
-	LastLine  *LineHdrObject
+	FirstLine *Line
+	LastLine  *Line
 	LineCount int
 
 	// Fields set by "FILESYS", read by "FILE"
@@ -354,7 +354,7 @@ type FileObject struct {
 }
 
 // MarkArray represents an array of mark pointers
-type MarkArray [MaxMarkNumber + 1]*MarkObject
+type MarkArray [MaxMarkNumber + 1]*Mark
 
 // TabArray represents an array of tab stops
 type TabArray [MaxStrLenP + 1]bool
@@ -362,18 +362,18 @@ type TabArray [MaxStrLenP + 1]bool
 // VerifyArray represents an array of verify flags
 type VerifyArray [MaxVerify + 1]bool
 
-// FrameObject represents a frame in the editor
-type FrameObject struct {
-	FirstGroup   *GroupObject
-	LastGroup    *GroupObject
-	Dot          *MarkObject
+// Frame represents a frame in the editor
+type Frame struct {
+	FirstGroup   *Group
+	LastGroup    *Group
+	Dot          *Mark
 	Marks        MarkArray
 	ScrHeight    int
 	ScrWidth     int
 	ScrOffset    int
 	ScrDotLine   int
-	Span         *SpanObject
-	ReturnFrame  *FrameObject
+	Span         *Span
+	ReturnFrame  *Frame
 	InputCount   int
 	SpaceLimit   int
 	SpaceLeft    int
@@ -389,59 +389,59 @@ type FrameObject struct {
 	// by FileState.Attach and FileState.Detach.
 	InputFile     int
 	OutputFile    int
-	inputFile     *FileObject
-	outputFile    *FileObject
-	GetTpar       TParObject
-	GetPatternPtr *DFATableObject
-	EqsTpar       TParObject
-	EqsPatternPtr *DFATableObject
-	Rep1Tpar      TParObject
-	RepPatternPtr *DFATableObject
-	Rep2Tpar      TParObject
-	VerifyTpar    TParObject
+	inputFile     *File
+	outputFile    *File
+	GetTpar       TPar
+	GetPatternPtr *DFATable
+	EqsTpar       TPar
+	EqsPatternPtr *DFATable
+	Rep1Tpar      TPar
+	RepPatternPtr *DFATable
+	Rep2Tpar      TPar
+	VerifyTpar    TPar
 	Highlighter   *highlight.Highlighter
 	DirtyLine     int
 }
 
-// GroupObject represents a group of lines
-type GroupObject struct {
-	FLink       *GroupObject
-	BLink       *GroupObject
-	Frame       *FrameObject
-	FirstLine   *LineHdrObject
-	LastLine    *LineHdrObject
+// Group represents a group of lines
+type Group struct {
+	FLink       *Group
+	BLink       *Group
+	Frame       *Frame
+	FirstLine   *Line
+	LastLine    *Line
 	FirstLineNr int
 	NrLines     int
 }
 
-// LineHdrObject represents a line header
-type LineHdrObject struct {
-	FLink    *LineHdrObject
-	BLink    *LineHdrObject
-	Group    *GroupObject
+// Line represents a line header
+type Line struct {
+	FLink    *Line
+	BLink    *Line
+	Group    *Group
 	OffsetNr int
-	Marks    []*MarkObject
-	Str      *StrObject
+	Marks    []*Mark
+	Str      *Str
 	Used     int
 	ScrRowNr int
 	HlState  highlight.State        // nil = unset
 	HlMatch  highlight.MatchEntries // nil = unset
 }
 
-func (l *LineHdrObject) Len() int {
+func (l *Line) Len() int {
 	if l.Str == nil {
 		return 0
 	}
 	return l.Str.Len()
 }
 
-// SpanObject represents a span
-type SpanObject struct {
-	FLink   *SpanObject
-	BLink   *SpanObject
-	Frame   *FrameObject
-	MarkOne *MarkObject
-	MarkTwo *MarkObject
+// Span represents a span
+type Span struct {
+	FLink   *Span
+	BLink   *Span
+	Frame   *Frame
+	MarkOne *Mark
+	MarkTwo *Mark
 	Name    string
 	Code    *CodeHeader
 }
@@ -449,35 +449,35 @@ type SpanObject struct {
 // PromptRegionAttrib represents prompt region attributes
 type PromptRegionAttrib struct {
 	LineNr int
-	Redraw *LineHdrObject
+	Redraw *Line
 }
 
-// TransitionObject represents a DFA transition
-type TransitionObject struct {
+// Transition represents a DFA transition
+type Transition struct {
 	TransitionAcceptSet big.Int // bitset for accept set
 	AcceptNextState     int
-	NextTransition      *TransitionObject
+	NextTransition      *Transition
 	StartFlag           bool
 }
 
-// NFAAttributeType represents NFA attributes
-type NFAAttributeType struct {
+// NFAAttributes represents NFA attributes
+type NFAAttributes struct {
 	GeneratorSet [MaxNFAStateRange + 1]bool // bitset
-	EquivList    *StateEltObject
+	EquivList    *StateElt
 	EquivSet     [MaxNFAStateRange + 1]bool // bitset
 }
 
-// StateEltObject represents a state element
-type StateEltObject struct {
+// StateElt represents a state element
+type StateElt struct {
 	StateElt int
-	NextElt  *StateEltObject
+	NextElt  *StateElt
 }
 
-// DFAStateType represents a DFA state
-type DFAStateType struct {
-	Transitions      *TransitionObject
+// DFAState represents a DFA state
+type DFAState struct {
+	Transitions      *Transition
 	Marked           bool
-	NFAAttributes    NFAAttributeType
+	NFAAttributes    NFAAttributes
 	PatternStart     bool
 	FinalAccept      bool
 	LeftTransition   bool
@@ -485,21 +485,21 @@ type DFAStateType struct {
 	LeftContextCheck bool
 }
 
-// PatternDefType represents a pattern definition
-type PatternDefType struct {
-	Strng  StrObject
+// PatternDef represents a pattern definition
+type PatternDef struct {
+	Strng  Str
 	Length int
 }
 
-// DFATableObject represents a DFA table
-type DFATableObject struct {
-	DFATable      [MaxDFAStateRange + 1]DFAStateType
-	DFAStatesUsed int
-	Definition    PatternDefType
+// DFATable is the compiled form of one search pattern.
+type DFATable struct {
+	States     [MaxDFAStateRange + 1]DFAState
+	StatesUsed int
+	Definition PatternDef
 }
 
-// NFATransitionType represents NFA transition
-type NFATransitionType struct {
+// NFATransition represents NFA transition
+type NFATransition struct {
 	Indefinite bool
 	Fail       bool
 	EpsilonOut bool
@@ -510,11 +510,11 @@ type NFATransitionType struct {
 	AcceptSet big.Int // bitset for non-epsilon transitions
 }
 
-// NFATableType represents an NFA table
-type NFATableType [MaxNFAStateRange + 1]NFATransitionType
+// NFATable represents an NFA table
+type NFATable [MaxNFAStateRange + 1]NFATransition
 
-// FileDataType represents global file defaults
-type FileDataType struct {
+// FileDefaults represents global file defaults
+type FileDefaults struct {
 	OldCmds      bool
 	Highlighting bool
 	Entab        bool
@@ -525,25 +525,25 @@ type FileDataType struct {
 	TabWidth     int
 }
 
-// CodeObject represents a code instruction
-type CodeObject struct {
+// Instruction represents a code instruction
+type Instruction struct {
 	Rep  LeadParam
 	Cnt  int
 	Op   Commands
-	Tpar *TParObject
+	Tpar *TPar
 	Code *CodeHeader
 	Lbl  int
 }
 
-// CommandObject represents a command
-type CommandObject struct {
+// KeyBinding represents a command
+type KeyBinding struct {
 	Command Commands
 	Code    *CodeHeader
-	Tpar    *TParObject
+	Tpar    *TPar
 }
 
-// TerminalInfoType represents terminal information
-type TerminalInfoType struct {
+// TermInfo represents terminal information
+type TermInfo struct {
 	Name   string
 	Width  int
 	Height int
@@ -557,13 +557,13 @@ type KeyNameRecord struct {
 
 // TParAttribute represents trailing parameter attributes
 type TParAttribute struct {
-	PromptName PromptType
+	PromptName Prompt
 	TrimReply  bool
 	MlAllowed  bool
 }
 
-// CmdAttribRec represents command attributes
-type CmdAttribRec struct {
+// CmdAttributes represents command attributes
+type CmdAttributes struct {
 	LpAllowed uint32 // bitset of allowed LeadParam values
 	EqAction  EqualAction
 	TpCount   int

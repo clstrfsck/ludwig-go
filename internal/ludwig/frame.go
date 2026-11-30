@@ -25,12 +25,12 @@ const (
 )
 
 type tparParser struct {
-	request *TParObject
+	request *TPar
 	pos     int
 }
 
 // newTparParser returns a newly initialised parser
-func newTparParser(request *TParObject) *tparParser {
+func newTparParser(request *TPar) *tparParser {
 	return &tparParser{request: request, pos: 1}
 }
 
@@ -58,7 +58,7 @@ func (p *tparParser) toInt() (int, error) {
 }
 
 // setOptions sets options on frame and Screen.Defaults.Options if requested
-func (p *tparParser) setOptions(frame *FrameObject, setInitial bool) error {
+func (p *tparParser) setOptions(frame *Frame, setInitial bool) error {
 	var err error
 	ch := p.nextChar()
 	if ch == '(' {
@@ -146,7 +146,7 @@ func (p *tparParser) setCmdIntr() error {
 }
 
 // setTabs sets tab stops for the current frame
-func (p *tparParser) setTabs(frame *FrameObject, setInitial bool) error {
+func (p *tparParser) setTabs(frame *Frame, setInitial bool) error {
 	ch := p.nextChar()
 	switch ch {
 	case 'D': // default tabs
@@ -337,7 +337,7 @@ func (p *tparParser) setTabs(frame *FrameObject, setInitial bool) error {
 }
 
 // setLRMargin sets the left and right margins
-func (p *tparParser) setLRMargin(frame *FrameObject, setInitial bool) error {
+func (p *tparParser) setLRMargin(frame *Frame, setInitial bool) error {
 	var tl, tr int
 	if setInitial {
 		tl = Screen.Defaults.MarginLeft
@@ -364,7 +364,7 @@ func (p *tparParser) setLRMargin(frame *FrameObject, setInitial bool) error {
 }
 
 // setTBMargin sets the top and bottom margins
-func (p *tparParser) setTBMargin(frame *FrameObject, setInitial bool) error {
+func (p *tparParser) setTBMargin(frame *Frame, setInitial bool) error {
 	var tt, tb int
 	if setInitial {
 		tt = Screen.Defaults.MarginTop
@@ -393,7 +393,7 @@ func (p *tparParser) setTBMargin(frame *FrameObject, setInitial bool) error {
 // upper are the current values; it returns them updated with any values
 // specified, and whether parsing succeeded.
 func (p *tparParser) getMargins(
-	frame *FrameObject,
+	frame *Frame,
 	loBnd int,
 	hiBnd int,
 	lower int,
@@ -456,9 +456,9 @@ func (p *tparParser) getMar(ch byte, loBnd int, hiBnd int, margin int) (byte, in
 // This implements the \ED command. If frameName is empty, DefaultFrameName is
 // used. It returns the selected (or newly created) frame and an ok flag
 // indicating success.  FrameEdit does not update any global "current frame"
-// variable as a side effect; callers must assign the returned *FrameObject
+// variable as a side effect; callers must assign the returned *Frame
 // themselves if they wish to make it the current frame.
-func FrameEdit(returnFrame *FrameObject, frameName string) (*FrameObject, bool) {
+func FrameEdit(returnFrame *Frame, frameName string) (*Frame, bool) {
 	fname := frameName
 	if fname == "" {
 		fname = DefaultFrameName
@@ -477,8 +477,8 @@ func FrameEdit(returnFrame *FrameObject, frameName string) (*FrameObject, bool) 
 	}
 
 	// No Span/Frame of that name exists, create one.
-	fptr := &FrameObject{}
-	sptr := &SpanObject{}
+	fptr := &Frame{}
+	sptr := &Span{}
 
 	gptr := LineEOPCreate(fptr)
 
@@ -514,14 +514,14 @@ func FrameEdit(returnFrame *FrameObject, frameName string) (*FrameObject, bool) 
 	fptr.MarginBottom = Screen.Defaults.MarginBottom
 	fptr.TabStops = Screen.Defaults.TabStops
 	fptr.Options = Screen.Defaults.Options
-	fptr.GetTpar = TParObject{}
+	fptr.GetTpar = TPar{}
 	fptr.GetPatternPtr = nil
-	fptr.EqsTpar = TParObject{}
+	fptr.EqsTpar = TPar{}
 	fptr.EqsPatternPtr = nil
-	fptr.Rep1Tpar = TParObject{}
+	fptr.Rep1Tpar = TPar{}
 	fptr.RepPatternPtr = nil
-	fptr.Rep2Tpar = TParObject{}
-	fptr.VerifyTpar = TParObject{}
+	fptr.Rep2Tpar = TPar{}
+	fptr.VerifyTpar = TPar{}
 
 	LineChangeLength(gptr.LastLine, NameLen+len(endOfFile))
 	// Copy end-of-file message and frame name
@@ -535,7 +535,7 @@ func FrameEdit(returnFrame *FrameObject, frameName string) (*FrameObject, bool) 
 
 // FrameKill destroys the specified frame.
 // You can't kill frame C or OOPS or the current frame.
-func FrameKill(frame *FrameObject, c *Compiler, frameName string) error {
+func FrameKill(frame *Frame, c *Compiler, frameName string) error {
 	sptr, found := SpanFind(frameName)
 	if !found || sptr.Frame == nil {
 		return MsgNoSuchFrame
@@ -591,7 +591,7 @@ func FrameKill(frame *FrameObject, c *Compiler, frameName string) error {
 }
 
 // setmemory sets the memory allocation for the specified frame
-func setmemory(frame *FrameObject, sz int, setInitial bool) error {
+func setmemory(frame *Frame, sz int, setInitial bool) error {
 	if sz >= MaxSpace {
 		sz = MaxSpace
 	}
@@ -610,7 +610,7 @@ func setmemory(frame *FrameObject, sz int, setInitial bool) error {
 }
 
 // FrameSetHeight sets the screen height for the specified frame
-func FrameSetHeight(frame *FrameObject, sh int, setInitial bool) error {
+func FrameSetHeight(frame *Frame, sh int, setInitial bool) error {
 	if sh >= 1 && sh <= TerminalInfo.Height {
 		if setInitial {
 			Screen.Defaults.ScrHeight = sh
@@ -631,7 +631,7 @@ func FrameSetHeight(frame *FrameObject, sh int, setInitial bool) error {
 }
 
 // setwidth sets the screen width for the current frame
-func setwidth(frame *FrameObject, wid int, setInitial bool) error {
+func setwidth(frame *Frame, wid int, setInitial bool) error {
 	if wid >= 10 && wid <= TerminalInfo.Width {
 		if setInitial {
 			Screen.Defaults.ScrWidth = wid
@@ -643,7 +643,7 @@ func setwidth(frame *FrameObject, wid int, setInitial bool) error {
 }
 
 // showOptions displays the current frame options
-func showOptions(frame *FrameObject) {
+func showOptions(frame *Frame) {
 	Screen.Unload()
 	ScreenHome(true)
 	ScreenWriteStr(0, "    Ludwig Option         Code    State")
@@ -680,7 +680,7 @@ func showOptions(frame *FrameObject) {
 }
 
 // setOpt sets a single option
-func setOpt(frame *FrameObject, ch byte, seton bool, options *FrameOptions) error {
+func setOpt(frame *Frame, ch byte, seton bool, options *FrameOptions) error {
 	switch ch {
 	case 'S':
 		showOptions(frame)
@@ -709,7 +709,7 @@ func setOpt(frame *FrameObject, ch byte, seton bool, options *FrameOptions) erro
 }
 
 // setparam parses and sets frame parameters
-func setparam(frame *FrameObject, request *TParObject) error {
+func setparam(frame *Frame, request *TPar) error {
 	p := newTparParser(request)
 	ch := p.nextChar()
 	for ch != 0 {
@@ -817,8 +817,8 @@ func printMargins(m1 int, m2 int) {
 }
 
 // FrameParameter handles the frame parameters command
-func FrameParameter(frame *FrameObject, tpar *TParObject) error {
-	request := TParObject{}
+func FrameParameter(frame *Frame, tpar *TPar) error {
+	request := TPar{}
 	if err := TparGet1(frame, tpar, CmdFrameParameters, &request); err != nil {
 		return err
 	}

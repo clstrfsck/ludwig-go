@@ -19,7 +19,7 @@ package ludwig
 // Compiler holds the compiled code for an editing session.
 type Compiler struct {
 	// Slots are 1-based, so code[0] is unused and top is the last slot used.
-	code [MaxCode + 1]CodeObject
+	code [MaxCode + 1]Instruction
 	top  int
 	// list is a circular list sentinel, not a code header in its own right.
 	list *CodeHeader
@@ -33,7 +33,7 @@ func NewCompiler() *Compiler {
 }
 
 // At returns the instruction at the given 1-based slot.
-func (c *Compiler) At(slot int) *CodeObject {
+func (c *Compiler) At(slot int) *Instruction {
 	return &c.code[slot]
 }
 

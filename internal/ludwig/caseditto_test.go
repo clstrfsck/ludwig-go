@@ -11,8 +11,8 @@ import (
 // Helper functions for CaseDittoCommand tests
 
 // setupTestFrame creates a minimal test frame with linked lines
-func setupTestFrame(lineCount int) (*FrameObject, []*LineHdrObject) {
-	frame := &FrameObject{
+func setupTestFrame(lineCount int) (*Frame, []*Line) {
+	frame := &Frame{
 		SpaceLeft:    MaxSpace,
 		SpaceLimit:   MaxSpace,
 		ScrWidth:     80,
@@ -23,34 +23,34 @@ func setupTestFrame(lineCount int) (*FrameObject, []*LineHdrObject) {
 		Options:      0,
 	}
 
-	group := &GroupObject{
+	group := &Group{
 		Frame:       frame,
 		FirstLineNr: 1,
 		NrLines:     lineCount,
 	}
 
-	lines := make([]*LineHdrObject, lineCount)
+	lines := make([]*Line, lineCount)
 
 	// Create lines
 	for i := range lineCount {
-		lines[i] = &LineHdrObject{
+		lines[i] = &Line{
 			Group:    group,
 			OffsetNr: i,
 			Used:     0,
 			ScrRowNr: 0, // Set to 0 to disable screen updates
-			Str:      NewBlankStrObject(MaxStrLen),
-			Marks:    make([]*MarkObject, 0),
+			Str:      NewBlankStr(MaxStrLen),
+			Marks:    make([]*Mark, 0),
 		}
 	}
 
 	// Create a null line (end marker)
-	nullLine := &LineHdrObject{
+	nullLine := &Line{
 		Group:    group,
 		OffsetNr: lineCount,
 		Used:     0,
 		ScrRowNr: 0,
-		Str:      EmptyStrObject(),
-		Marks:    make([]*MarkObject, 0),
+		Str:      EmptyStr(),
+		Marks:    make([]*Mark, 0),
 	}
 
 	// Link lines bidirectionally
@@ -81,7 +81,7 @@ func setupTestFrame(lineCount int) (*FrameObject, []*LineHdrObject) {
 
 	// Create dot mark on the middle line (or first line if only one)
 	dotLine := lines[lineCount/2]
-	frame.Dot = &MarkObject{
+	frame.Dot = &Mark{
 		Line: dotLine,
 		Col:  1,
 	}
@@ -90,14 +90,14 @@ func setupTestFrame(lineCount int) (*FrameObject, []*LineHdrObject) {
 }
 
 // setLineContent sets the content of a line
-func setLineContent(line *LineHdrObject, content string) {
+func setLineContent(line *Line, content string) {
 	line.Str.Assign(content)
 	line.Used = len(content)
 	line.Str.FillN(' ', line.Len()-line.Used, line.Used+1)
 }
 
 // getLineContent extracts the used content from a line
-func getLineContent(line *LineHdrObject) string {
+func getLineContent(line *Line) string {
 	if line == nil || line.Str == nil {
 		return ""
 	}
@@ -606,8 +606,8 @@ func TestCaseDittoCommandValidation(t *testing.T) {
 			command   Commands
 			leadParam LeadParam
 			count     int
-			editMode  ModeType
-			prevMode  ModeType
+			editMode  KeyboardMode
+			prevMode  KeyboardMode
 		}{
 			{"DittoUp_Insert_Minus", CmdDittoUp, LeadParamMinus, -1, ModeInsert, ModeCommand},
 			{"DittoUp_Insert_NInt", CmdDittoUp, LeadParamNInt, -5, ModeInsert, ModeCommand},
@@ -675,8 +675,8 @@ func TestInsertModeRestrictions(t *testing.T) {
 		negativeParams := []LeadParam{LeadParamMinus, LeadParamNInt, LeadParamNIndef}
 		dittoCommands := []Commands{CmdDittoUp, CmdDittoDown}
 		insertModes := []struct {
-			edit ModeType
-			prev ModeType
+			edit KeyboardMode
+			prev KeyboardMode
 			desc string
 		}{
 			{ModeInsert, ModeCommand, "ModeInsert"},

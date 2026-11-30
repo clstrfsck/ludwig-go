@@ -21,8 +21,8 @@ const (
 	defaultSpanName = "L. Wittgenstein und Sohn."
 )
 
-func executeImmedScreen(frame *FrameObject, ed *Editor) {
-	cmdSpan := SpanObject{
+func executeImmedScreen(frame *Frame, ed *Editor) {
+	cmdSpan := Span{
 		Name: defaultSpanName,
 	}
 	jammed := false
@@ -90,7 +90,7 @@ outerLoop:
 				if EditMode == ModeInsert {
 					VduInsertMode(true)
 				}
-				inputBuf := NewBlankStrObject(MaxStrLen)
+				inputBuf := NewBlankStr(MaxStrLen)
 				inputLen = VduGetText(inputLen, inputBuf)
 				if EditMode == ModeInsert {
 					VduInsertMode(false)
@@ -238,15 +238,15 @@ outerLoop:
 	}
 }
 
-func executeImmedBatchHardcopy(frame *FrameObject, ed *Editor) {
-	cmdSpan := SpanObject{
+func executeImmedBatchHardcopy(frame *Frame, ed *Editor) {
+	cmdSpan := Span{
 		Name: defaultSpanName,
 	}
 	// Allocate marks for the command span
-	cmdSpan.MarkOne = &MarkObject{}
+	cmdSpan.MarkOne = &Mark{}
 	cmdSpan.MarkOne.Line = nil
 	cmdSpan.MarkOne.Col = 1
-	cmdSpan.MarkTwo = &MarkObject{}
+	cmdSpan.MarkTwo = &Mark{}
 	cmdSpan.MarkTwo.Line = nil
 	var cmdCount int
 	if LudwigMode == LudwigHardcopy {
@@ -303,7 +303,7 @@ func executeImmedBatchHardcopy(frame *FrameObject, ed *Editor) {
 }
 
 // ExecuteImmed is the main execution loop for Ludwig
-func ExecuteImmed(frame *FrameObject, ed *Editor) {
+func ExecuteImmed(frame *Frame, ed *Editor) {
 	// Vector off to the appropriate main execution mode. Each mode behaves
 	// slightly differently at this level.
 	switch LudwigMode {

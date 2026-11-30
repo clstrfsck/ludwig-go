@@ -12,8 +12,8 @@ import (
 // Helper functions for text tests
 
 // setupLinkedLines creates a chain of lines
-func setupLinkedLines(count int) (*FrameObject, []*LineHdrObject) {
-	frame := &FrameObject{
+func setupLinkedLines(count int) (*Frame, []*Line) {
+	frame := &Frame{
 		SpaceLeft:    MaxSpace,
 		SpaceLimit:   MaxSpace,
 		ScrWidth:     80,
@@ -24,20 +24,20 @@ func setupLinkedLines(count int) (*FrameObject, []*LineHdrObject) {
 		Options:      0,
 	}
 
-	group := &GroupObject{
+	group := &Group{
 		Frame:       frame,
 		FirstLineNr: 1,
 		NrLines:     count,
 	}
 
-	lines := make([]*LineHdrObject, count)
+	lines := make([]*Line, count)
 	for i := range count {
-		lines[i] = &LineHdrObject{
+		lines[i] = &Line{
 			Group:    group,
 			OffsetNr: i,
 			Used:     0,
 			ScrRowNr: 0,
-			Str:      NewBlankStrObject(MaxStrLen),
+			Str:      NewBlankStr(MaxStrLen),
 		}
 
 		if i > 0 {
@@ -47,7 +47,7 @@ func setupLinkedLines(count int) (*FrameObject, []*LineHdrObject) {
 	}
 
 	// Add NULL line at the end
-	nullLine := &LineHdrObject{
+	nullLine := &Line{
 		Group:    group,
 		OffsetNr: count,
 		FLink:    nil,
@@ -93,11 +93,11 @@ func TestTextReturnCol(t *testing.T) {
 		frame.Options = 0 // No auto-indent
 
 		// Create next line
-		nextLine := &LineHdrObject{
+		nextLine := &Line{
 			Group:    frame.FirstGroup,
 			OffsetNr: 1,
 			Used:     10,
-			Str:      NewBlankStrObject(MaxStrLen),
+			Str:      NewBlankStr(MaxStrLen),
 			BLink:    frame.FirstGroup.FirstLine,
 		}
 		frame.FirstGroup.FirstLine.FLink = nextLine
@@ -133,7 +133,7 @@ func TestTextRealizeNull(t *testing.T) {
 		frame, lines := setupLinkedLines(2)
 
 		// Create a null line
-		nullLine := &LineHdrObject{
+		nullLine := &Line{
 			Group:    lines[0].Group,
 			OffsetNr: 2,
 			FLink:    nil,
@@ -143,7 +143,7 @@ func TestTextRealizeNull(t *testing.T) {
 		lines[1].FLink = nullLine
 
 		// Create a dot mark (required for TextRealizeNull)
-		dot := &MarkObject{
+		dot := &Mark{
 			Line: nullLine,
 			Col:  1,
 		}
@@ -159,13 +159,13 @@ func TestTextInsert(t *testing.T) {
 	t.Run("InsertIntoEmptyLine", func(t *testing.T) {
 		frame, _ := emptyTestLineInFrame()
 
-		mark := &MarkObject{
+		mark := &Mark{
 			Line: frame.FirstGroup.FirstLine,
 			Col:  1,
 		}
 
 		// Create a simple string to insert
-		insertStr := NewBlankStrObject(MaxStrLen)
+		insertStr := NewBlankStr(MaxStrLen)
 		insertStr.Set(1, 'H')
 		insertStr.Set(2, 'i')
 
@@ -179,12 +179,12 @@ func TestTextInsert(t *testing.T) {
 	t.Run("InsertInMiddleOfLine", func(t *testing.T) {
 		frame, _ := contentLineInFrame("Hello")
 
-		mark := &MarkObject{
+		mark := &Mark{
 			Line: frame.FirstGroup.FirstLine,
 			Col:  4, // Insert before 'l'
 		}
 
-		insertStr := NewBlankStrObject(MaxStrLen)
+		insertStr := NewBlankStr(MaxStrLen)
 		insertStr.Set(1, 'X')
 		insertStr.Set(2, 'Y')
 
@@ -202,12 +202,12 @@ func TestTextInsert(t *testing.T) {
 	t.Run("InsertMultipleCopies", func(t *testing.T) {
 		frame, _ := emptyTestLineInFrame()
 
-		mark := &MarkObject{
+		mark := &Mark{
 			Line: frame.FirstGroup.FirstLine,
 			Col:  1,
 		}
 
-		insertStr := NewBlankStrObject(MaxStrLen)
+		insertStr := NewBlankStr(MaxStrLen)
 		insertStr.Set(1, 'A')
 
 		result := TextInsert(false, 3, insertStr, 1, mark)
@@ -221,12 +221,12 @@ func TestTextInsert(t *testing.T) {
 	t.Run("InsertExceedsMaxLength", func(t *testing.T) {
 		frame, _ := emptyTestLineInFrame()
 
-		mark := &MarkObject{
+		mark := &Mark{
 			Line: frame.FirstGroup.FirstLine,
 			Col:  1,
 		}
 
-		insertStr := NewBlankStrObject(MaxStrLen)
+		insertStr := NewBlankStr(MaxStrLen)
 
 		// Try to insert too much data
 		result := TextInsert(false, 1, insertStr, MaxStrLen+10, mark)
@@ -239,18 +239,18 @@ func TestTextInsert(t *testing.T) {
 		// Get the null line at the end
 		nullLine := lines[1].FLink
 
-		mark := &MarkObject{
+		mark := &Mark{
 			Line: nullLine,
 			Col:  1,
 		}
 
 		// Create dot for frame (needed for TextRealizeNull)
-		frame.Dot = &MarkObject{
+		frame.Dot = &Mark{
 			Line: nullLine,
 			Col:  1,
 		}
 
-		insertStr := NewBlankStrObject(MaxStrLen)
+		insertStr := NewBlankStr(MaxStrLen)
 		insertStr.Set(1, 'X')
 
 		result := TextInsert(false, 1, insertStr, 1, mark)
@@ -264,12 +264,12 @@ func TestTextOvertype(t *testing.T) {
 	t.Run("OvertypeEmptyLine", func(t *testing.T) {
 		frame, _ := emptyTestLineInFrame()
 
-		mark := &MarkObject{
+		mark := &Mark{
 			Line: frame.FirstGroup.FirstLine,
 			Col:  1,
 		}
 
-		overtypeStr := NewBlankStrObject(MaxStrLen)
+		overtypeStr := NewBlankStr(MaxStrLen)
 		overtypeStr.Set(1, 'A')
 		overtypeStr.Set(2, 'B')
 
@@ -284,12 +284,12 @@ func TestTextOvertype(t *testing.T) {
 	t.Run("OvertypeExistingContent", func(t *testing.T) {
 		_, line := contentLineInFrame("Hello")
 
-		mark := &MarkObject{
+		mark := &Mark{
 			Line: line,
 			Col:  2,
 		}
 
-		overtypeStr := NewBlankStrObject(MaxStrLen)
+		overtypeStr := NewBlankStr(MaxStrLen)
 		overtypeStr.Set(1, 'X')
 		overtypeStr.Set(2, 'Y')
 
@@ -307,12 +307,12 @@ func TestTextOvertype(t *testing.T) {
 		frame, _ := emptyTestLineInFrame()
 		line := frame.FirstGroup.FirstLine
 
-		mark := &MarkObject{
+		mark := &Mark{
 			Line: line,
 			Col:  1,
 		}
 
-		overtypeStr := NewBlankStrObject(MaxStrLen)
+		overtypeStr := NewBlankStr(MaxStrLen)
 		overtypeStr.Set(1, 'Z')
 
 		result := TextOvertype(false, 5, overtypeStr, 1, mark)
@@ -326,12 +326,12 @@ func TestTextOvertype(t *testing.T) {
 	t.Run("OvertypeExceedsMaxLength", func(t *testing.T) {
 		_, line := emptyTestLineInFrame()
 
-		mark := &MarkObject{
+		mark := &Mark{
 			Line: line,
 			Col:  MaxStrLen - 5,
 		}
 
-		overtypeStr := NewBlankStrObject(MaxStrLen)
+		overtypeStr := NewBlankStr(MaxStrLen)
 
 		result := TextOvertype(false, 1, overtypeStr, 20, mark)
 		assert.False(t, result, "TextOvertype should fail when exceeding MaxStrLen")
@@ -343,11 +343,11 @@ func TestTextRemove(t *testing.T) {
 	t.Run("RemoveWithinSingleLine", func(t *testing.T) {
 		_, line := contentLineInFrame("Hello World")
 
-		markOne := &MarkObject{
+		markOne := &Mark{
 			Line: line,
 			Col:  7, // After "Hello "
 		}
-		markTwo := &MarkObject{
+		markTwo := &Mark{
 			Line: line,
 			Col:  12, // After "Hello World"
 		}
@@ -368,11 +368,11 @@ func TestTextRemove(t *testing.T) {
 	t.Run("RemoveFromStartOfLine", func(t *testing.T) {
 		_, line := contentLineInFrame("Test")
 
-		markOne := &MarkObject{
+		markOne := &Mark{
 			Line: line,
 			Col:  1,
 		}
-		markTwo := &MarkObject{
+		markTwo := &Mark{
 			Line: line,
 			Col:  3,
 		}
@@ -389,11 +389,11 @@ func TestTextRemove(t *testing.T) {
 	t.Run("RemoveEntireLine", func(t *testing.T) {
 		_, line := contentLineInFrame("Test")
 
-		markOne := &MarkObject{
+		markOne := &Mark{
 			Line: line,
 			Col:  1,
 		}
-		markTwo := &MarkObject{
+		markTwo := &Mark{
 			Line: line,
 			Col:  5,
 		}
@@ -415,11 +415,11 @@ func TestTextRemove(t *testing.T) {
 		}
 
 		// Remove from middle of first line to middle of third line
-		markOne := &MarkObject{
+		markOne := &Mark{
 			Line: lines[0],
 			Col:  7, // After "First "
 		}
-		markTwo := &MarkObject{
+		markTwo := &Mark{
 			Line: lines[2],
 			Col:  7, // After "Third "
 		}
@@ -459,11 +459,11 @@ func TestTextRemove(t *testing.T) {
 		lines[1].Used = len(line2Content)
 
 		// Remove from start of first line to end of second line
-		markOne := &MarkObject{
+		markOne := &Mark{
 			Line: lines[0],
 			Col:  1,
 		}
-		markTwo := &MarkObject{
+		markTwo := &Mark{
 			Line: lines[1],
 			Col:  7, // After "Second"
 		}
@@ -489,11 +489,11 @@ func TestTextRemove(t *testing.T) {
 		}
 
 		// Remove from end of first line to start of third line
-		markOne := &MarkObject{
+		markOne := &Mark{
 			Line: lines[0],
 			Col:  4, // After "AAA"
 		}
-		markTwo := &MarkObject{
+		markTwo := &Mark{
 			Line: lines[2],
 			Col:  1, // Before "CCC"
 		}
@@ -520,17 +520,17 @@ func TestTextSplitLine(t *testing.T) {
 		line := lines[0]
 
 		// Create dot for frame (needed for split)
-		frame.Dot = &MarkObject{
+		frame.Dot = &Mark{
 			Line: line,
 			Col:  1,
 		}
 
-		mark := &MarkObject{
+		mark := &Mark{
 			Line: line,
 			Col:  1,
 		}
 
-		var equalsMark *MarkObject
+		var equalsMark *Mark
 		equalsMark, result := TextSplitLine(mark, 1, equalsMark)
 		assert.NoError(t, result, "TextSplitLine should succeed")
 		assert.NotNil(t, equalsMark, "Equals mark should be created")
@@ -549,17 +549,17 @@ func TestTextSplitLine(t *testing.T) {
 		line.Used = len(content)
 
 		// Create dot for frame
-		frame.Dot = &MarkObject{
+		frame.Dot = &Mark{
 			Line: line,
 			Col:  1,
 		}
 
-		mark := &MarkObject{
+		mark := &Mark{
 			Line: line,
 			Col:  7, // Split after "Hello "
 		}
 
-		var equalsMark *MarkObject
+		var equalsMark *Mark
 		equalsMark, result := TextSplitLine(mark, 1, equalsMark)
 		assert.NoError(t, result, "TextSplitLine should succeed")
 		assert.NotNil(t, equalsMark, "Equals mark should be created")
@@ -569,12 +569,12 @@ func TestTextSplitLine(t *testing.T) {
 		_, lines := setupLinkedLines(2)
 		nullLine := lines[1].FLink
 
-		mark := &MarkObject{
+		mark := &Mark{
 			Line: nullLine,
 			Col:  1,
 		}
 
-		var equalsMark *MarkObject
+		var equalsMark *Mark
 		_, result := TextSplitLine(mark, 1, equalsMark)
 		assert.Error(t, result, "Should not be able to split null line")
 	})
@@ -585,26 +585,26 @@ func TestTextMove(t *testing.T) {
 	t.Run("CopySingleLine", func(t *testing.T) {
 		frame, line := contentLineInFrame("Hello")
 
-		markOne := &MarkObject{
+		markOne := &Mark{
 			Line: line,
 			Col:  1,
 		}
-		markTwo := &MarkObject{
+		markTwo := &Mark{
 			Line: line,
 			Col:  6,
 		}
-		dst := &MarkObject{
+		dst := &Mark{
 			Line: line,
 			Col:  10,
 		}
 
 		// Create dot for frame
-		frame.Dot = &MarkObject{
+		frame.Dot = &Mark{
 			Line: line,
 			Col:  1,
 		}
 
-		var newStart, newEnd *MarkObject
+		var newStart, newEnd *Mark
 		newStart, newEnd, result := TextMove(true, 1, markOne, markTwo, dst, newStart, newEnd)
 		assert.NoError(t, result, "TextMove (copy) should succeed")
 		assert.NotNil(t, newStart, "newStart should be set")
@@ -614,26 +614,26 @@ func TestTextMove(t *testing.T) {
 	t.Run("MoveWithinSameLine", func(t *testing.T) {
 		frame, line := contentLineInFrame("Hello World")
 
-		markOne := &MarkObject{
+		markOne := &Mark{
 			Line: line,
 			Col:  1,
 		}
-		markTwo := &MarkObject{
+		markTwo := &Mark{
 			Line: line,
 			Col:  6,
 		}
-		dst := &MarkObject{
+		dst := &Mark{
 			Line: line,
 			Col:  12,
 		}
 
 		// Create dot for frame
-		frame.Dot = &MarkObject{
+		frame.Dot = &Mark{
 			Line: line,
 			Col:  1,
 		}
 
-		var newStart, newEnd *MarkObject
+		var newStart, newEnd *Mark
 		newStart, newEnd, result := TextMove(false, 1, markOne, markTwo, dst, newStart, newEnd)
 		assert.NoError(t, result, "TextMove should succeed")
 		assert.NotNil(t, newStart, "newStart should be set")
@@ -644,20 +644,20 @@ func TestTextMove(t *testing.T) {
 	t.Run("CopyZeroCount", func(t *testing.T) {
 		_, line := contentLineInFrame("Test")
 
-		markOne := &MarkObject{
+		markOne := &Mark{
 			Line: line,
 			Col:  1,
 		}
-		markTwo := &MarkObject{
+		markTwo := &Mark{
 			Line: line,
 			Col:  5,
 		}
-		dst := &MarkObject{
+		dst := &Mark{
 			Line: line,
 			Col:  6,
 		}
 
-		var newStart, newEnd *MarkObject
+		var newStart, newEnd *Mark
 		newStart, newEnd, result := TextMove(true, 0, markOne, markTwo, dst, newStart, newEnd)
 		assert.NoError(t, result, "TextMove with count=0 should succeed")
 		assert.Nil(t, newStart, "newStart should be unset when count is 0")
@@ -680,20 +680,20 @@ func TestTextMove(t *testing.T) {
 		lines[1].Used = len(line2Content)
 
 		// Copy from first line to second line, paste at third line
-		markOne := &MarkObject{
+		markOne := &Mark{
 			Line: lines[0],
 			Col:  1,
 		}
-		markTwo := &MarkObject{
+		markTwo := &Mark{
 			Line: lines[1],
 			Col:  7, // After "Second"
 		}
-		dst := &MarkObject{
+		dst := &Mark{
 			Line: lines[2],
 			Col:  1,
 		}
 
-		var newStart, newEnd *MarkObject
+		var newStart, newEnd *Mark
 		newStart, newEnd, result := TextMove(true, 1, markOne, markTwo, dst, newStart, newEnd)
 		assert.NoError(t, result, "TextMove (copy) across lines should succeed")
 		assert.NotNil(t, newStart, "newStart should be set")
@@ -723,20 +723,20 @@ func TestTextMove(t *testing.T) {
 		lines[1].Used = len(line2Content)
 
 		// Move from first line to second line, paste at third line
-		markOne := &MarkObject{
+		markOne := &Mark{
 			Line: lines[0],
 			Col:  2, // After "A"
 		}
-		markTwo := &MarkObject{
+		markTwo := &Mark{
 			Line: lines[1],
 			Col:  3, // After "BB"
 		}
-		dst := &MarkObject{
+		dst := &Mark{
 			Line: lines[2],
 			Col:  1,
 		}
 
-		var newStart, newEnd *MarkObject
+		var newStart, newEnd *Mark
 		newStart, newEnd, result := TextMove(false, 1, markOne, markTwo, dst, newStart, newEnd)
 		assert.NoError(t, result, "TextMove across lines should succeed")
 		assert.NotNil(t, newStart, "newStart should be set")
@@ -760,20 +760,20 @@ func TestTextMove(t *testing.T) {
 		lines[1].Used = len(line2Content)
 
 		// Copy multiple times
-		markOne := &MarkObject{
+		markOne := &Mark{
 			Line: lines[0],
 			Col:  1,
 		}
-		markTwo := &MarkObject{
+		markTwo := &Mark{
 			Line: lines[1],
 			Col:  4, // After "Sec"
 		}
-		dst := &MarkObject{
+		dst := &Mark{
 			Line: lines[3],
 			Col:  1,
 		}
 
-		var newStart, newEnd *MarkObject
+		var newStart, newEnd *Mark
 		newStart, newEnd, result := TextMove(true, 2, markOne, markTwo, dst, newStart, newEnd)
 		assert.NoError(t, result, "TextMove with count=2 should succeed")
 		assert.NotNil(t, newStart, "newStart should be set")
@@ -787,16 +787,16 @@ func TestTextInsertTpar(t *testing.T) {
 		frame, _ := emptyTestLineInFrame()
 		line := frame.FirstGroup.FirstLine
 
-		mark := &MarkObject{
+		mark := &Mark{
 			Line: line,
 			Col:  1,
 		}
 
-		// Create a simple TParObject
-		tpar := &TParObject{
+		// Create a simple TPar
+		tpar := &TPar{
 			Len: 5,
 			Dlm: 0,
-			Str: NewBlankStrObject(5),
+			Str: NewBlankStr(5),
 			Nxt: nil,
 			Con: nil,
 		}
@@ -806,7 +806,7 @@ func TestTextInsertTpar(t *testing.T) {
 		tpar.Str.Set(4, 'l')
 		tpar.Str.Set(5, 'o')
 
-		var equalsMark *MarkObject
+		var equalsMark *Mark
 		equalsMark, result := TextInsertTpar(tpar, mark, equalsMark)
 		assert.NoError(t, result, "TextInsertTpar should succeed")
 		assert.NotNil(t, equalsMark, "Equals mark should be created")
@@ -823,20 +823,20 @@ func TestTextInsertTpar(t *testing.T) {
 		frame, _ := emptyTestLineInFrame()
 		line := frame.FirstGroup.FirstLine
 
-		mark := &MarkObject{
+		mark := &Mark{
 			Line: line,
 			Col:  1,
 		}
 
-		tpar := &TParObject{
+		tpar := &TPar{
 			Len: 0,
 			Dlm: 0,
-			Str: NewBlankStrObject(0),
+			Str: NewBlankStr(0),
 			Nxt: nil,
 			Con: nil,
 		}
 
-		var equalsMark *MarkObject
+		var equalsMark *Mark
 		equalsMark, result := TextInsertTpar(tpar, mark, equalsMark)
 		assert.NoError(t, result, "TextInsertTpar with empty tpar should succeed")
 		assert.NotNil(t, equalsMark, "Equals mark should be created")
@@ -850,15 +850,15 @@ func TestTextInsertTpar(t *testing.T) {
 		line.Str.Assign("Hello World")
 		line.Used = line.Str.TrimmedLen(' ', MaxStrLen)
 
-		var mark *MarkObject
+		var mark *Mark
 		mark = MarkCreate(line, 7, mark) // Mark after space
 
-		// Create a multi-line TParObject chain
+		// Create a multi-line TPar chain
 		// First tpar (the head)
-		tpar1 := &TParObject{
+		tpar1 := &TPar{
 			Len: 6,
 			Dlm: 0,
-			Str: NewBlankStrObject(6),
+			Str: NewBlankStr(6),
 			Nxt: nil,
 			Con: nil,
 		}
@@ -866,10 +866,10 @@ func TestTextInsertTpar(t *testing.T) {
 		tpar1.Len = tpar1.Str.TrimmedLen(' ', MaxStrLen)
 
 		// Second tpar - middle line
-		tpar2 := &TParObject{
+		tpar2 := &TPar{
 			Len: 5,
 			Dlm: 0,
-			Str: NewBlankStrObject(5),
+			Str: NewBlankStr(5),
 			Nxt: nil,
 			Con: nil,
 		}
@@ -877,10 +877,10 @@ func TestTextInsertTpar(t *testing.T) {
 		tpar2.Len = tpar2.Str.TrimmedLen(' ', MaxStrLen)
 
 		// Third tpar - last line (the tail)
-		tpar3 := &TParObject{
+		tpar3 := &TPar{
 			Len: 5,
 			Dlm: 0,
-			Str: NewBlankStrObject(5),
+			Str: NewBlankStr(5),
 			Nxt: nil,
 			Con: nil,
 		}
@@ -891,7 +891,7 @@ func TestTextInsertTpar(t *testing.T) {
 		tpar1.Con = tpar2
 		tpar2.Con = tpar3
 
-		var equalsMark *MarkObject
+		var equalsMark *Mark
 		equalsMark, result := TextInsertTpar(tpar1, mark, equalsMark)
 		assert.NoError(t, result, "TextInsertTpar with multi-line tpar should succeed")
 		assert.NotNil(t, equalsMark, "Equals mark should be created")
@@ -958,8 +958,8 @@ func TestTextErrors(t *testing.T) {
 		_ = frame
 		mark := MarkCreate(lines[0], 1, nil)
 		long := strings.Repeat("x", MaxStrLen)
-		tpar := &TParObject{Dlm: TpdLit, Len: len(long), Str: NewStrObjectFrom(long)}
-		tpar.Con = &TParObject{Dlm: TpdLit, Len: len(long), Str: NewStrObjectFrom(long)}
+		tpar := &TPar{Dlm: TpdLit, Len: len(long), Str: NewStrFrom(long)}
+		tpar.Con = &TPar{Dlm: TpdLit, Len: len(long), Str: NewStrFrom(long)}
 
 		_, err := TextInsertTpar(tpar, mark, nil)
 

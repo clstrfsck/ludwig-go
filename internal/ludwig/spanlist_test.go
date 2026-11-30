@@ -9,13 +9,13 @@ import (
 
 // spanListOf builds a list holding spans with the given names, in the order
 // given, which callers keep sorted.
-func spanListOf(names ...string) (*SpanList, []*SpanObject) {
+func spanListOf(names ...string) (*SpanList, []*Span) {
 	var l SpanList
-	spans := make([]*SpanObject, len(names))
+	spans := make([]*Span, len(names))
 	for i, name := range names {
-		spans[i] = &SpanObject{Name: name}
+		spans[i] = &Span{Name: name}
 		_, oldp, _ := l.Locate(name)
-		var ptr *SpanObject
+		var ptr *Span
 		if oldp != nil {
 			ptr = oldp.FLink
 		} else {
@@ -39,7 +39,7 @@ func TestSpanListInsertKeepsOrder(t *testing.T) {
 	for _, name := range []string{"m", "a", "z", "f"} {
 		ptr, oldp, found := l.Locate(name)
 		require.False(t, found)
-		l.Insert(&SpanObject{Name: name}, oldp, ptr)
+		l.Insert(&Span{Name: name}, oldp, ptr)
 	}
 
 	assert.Equal(t, []string{"a", "f", "m", "z"}, names(&l))
@@ -137,7 +137,7 @@ func TestSpanListAllAllowsRemovingCurrent(t *testing.T) {
 
 func TestSpanListFrames(t *testing.T) {
 	l, spans := spanListOf("a", "b", "c")
-	spans[1].Frame = &FrameObject{}
+	spans[1].Frame = &Frame{}
 
 	var got []string
 	for s := range l.Frames() {

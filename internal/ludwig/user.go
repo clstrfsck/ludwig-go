@@ -76,16 +76,16 @@ func UserKeyInitialize() {
 	}
 	if keyCode, found := UserKeyNameToCode("HELP"); found {
 		CmdTable.Keys[keyCode].Command = CmdHelp
-		tpar := &TParObject{
-			Str: EmptyStrObject(),
+		tpar := &TPar{
+			Str: EmptyStr(),
 			Dlm: TpdPrompt,
 		}
 		CmdTable.Keys[keyCode].Tpar = tpar
 	}
 	if keyCode, found := UserKeyNameToCode("FIND"); found {
 		CmdTable.Keys[keyCode].Command = CmdGet
-		tpar := &TParObject{
-			Str: EmptyStrObject(),
+		tpar := &TPar{
+			Str: EmptyStr(),
 			Dlm: TpdPrompt,
 		}
 		CmdTable.Keys[keyCode].Tpar = tpar
@@ -108,12 +108,12 @@ func UserKeyInitialize() {
 }
 
 // UserCommandIntroducer enters command introducer into text in correct keyboard mode
-func UserCommandIntroducer(frame *FrameObject) error {
+func UserCommandIntroducer(frame *Frame) error {
 	if !ChIsPrintable(rune(CommandIntroducer)) {
 		return MsgNonprintableIntroducer
 	}
 
-	temp := NewBlankStrObject(MaxStrLen)
+	temp := NewBlankStr(MaxStrLen)
 	temp.Set(1, byte(CommandIntroducer))
 	cmdSuccess := true
 
@@ -142,7 +142,7 @@ func UserCommandIntroducer(frame *FrameObject) error {
 
 // UserKey assigns a key to a command string.
 // Note that frameHeap must not be nil.
-func UserKey(frame *FrameObject, c *Compiler, frameHeap *FrameObject, key *TParObject, strng *TParObject) (*FrameObject, error) {
+func UserKey(frame *Frame, c *Compiler, frameHeap *Frame, key *TPar, strng *TPar) (*Frame, error) {
 	var keyCode int
 
 	if key.Len == 1 {

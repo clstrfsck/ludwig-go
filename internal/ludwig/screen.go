@@ -34,9 +34,9 @@ const (
 
 // ScreenState holds all screen display state
 type ScreenState struct {
-	Frame       *FrameObject
-	TopLine     *LineHdrObject
-	BotLine     *LineHdrObject
+	Frame       *Frame
+	TopLine     *Line
+	BotLine     *Line
 	MsgRow      int
 	NeedsFix    bool
 	StdinReader *bufio.Reader
@@ -47,20 +47,20 @@ type ScreenState struct {
 }
 
 // Slide types
-type slideType int
+type slideKind int
 
 const (
-	slideDont slideType = iota
+	slideDont slideKind = iota
 	slideLeft
 	slideRight
 	slideRedraw
 )
 
 // Scroll types
-type scrollType int
+type scrollKind int
 
 const (
-	scrollDont scrollType = iota
+	scrollDont scrollKind = iota
 	scrollForward
 	scrollBack
 	scrollRedraw
@@ -101,7 +101,7 @@ func (ss *ScreenState) MessageText(message string) {
 }
 
 // DrawLine draws a line if it is on the screen
-func (ss *ScreenState) DrawLine(line *LineHdrObject) {
+func (ss *ScreenState) DrawLine(line *Line) {
 	VduMoveCurs(1, line.ScrRowNr)
 	offset := ss.Frame.ScrOffset
 	var strlen int
@@ -154,7 +154,7 @@ func (ss *ScreenState) Redraw() {
 }
 
 // slideLine slides a line according to slide_dist and slide_state
-func (ss *ScreenState) slideLine(line *LineHdrObject, slideDist int, slideState slideType) {
+func (ss *ScreenState) slideLine(line *Line, slideDist int, slideState slideKind) {
 	if line.FLink == nil {
 		return
 	}
@@ -198,7 +198,7 @@ func (ss *ScreenState) Slide(dist int) {
 	if ss.Frame != nil {
 		if dist != 0 {
 			ss.Frame.ScrOffset += dist
-			var s slideType
+			var s slideKind
 			if dist < 0 {
 				s = slideLeft
 				dist = -dist
@@ -279,7 +279,7 @@ func (ss *ScreenState) Scroll(count int, expand bool) {
 
 		if count > botLine.ScrRowNr {
 			// Would have to scroll too far, redraw instead
-			var frame *FrameObject
+			var frame *Frame
 			if expand {
 				frame = ss.Frame
 				botLineNr += count
@@ -348,8 +348,8 @@ func (ss *ScreenState) Scroll(count int, expand bool) {
 
 		if count+topLine.ScrRowNr > TerminalInfo.Height+1 {
 			// REDRAW
-			var frame *FrameObject
-			var tmpTopLine *LineHdrObject
+			var frame *Frame
+			var tmpTopLine *Line
 			if expand {
 				frame = ss.Frame
 				topLineNr -= count
@@ -491,7 +491,7 @@ func (ss *ScreenState) expand(initUpwards bool, initDownwards bool) {
 }
 
 // LinesExtract extracts lines from the screen
-func (ss *ScreenState) LinesExtract(firstLine *LineHdrObject, lastLine *LineHdrObject) {
+func (ss *ScreenState) LinesExtract(firstLine *Line, lastLine *Line) {
 	if lastLine != ss.BotLine {
 		// EXTRACTION NOT AT BOT-OF-SCR ACCOMPLISHED VIA TERMINAL H/W
 		VduMoveCurs(1, firstLine.ScrRowNr)
@@ -542,7 +542,7 @@ func (ss *ScreenState) LinesExtract(firstLine *LineHdrObject, lastLine *LineHdrO
 }
 
 // LinesInject injects lines into the screen
-func (ss *ScreenState) LinesInject(firstLine *LineHdrObject, count int, beforeLine *LineHdrObject) {
+func (ss *ScreenState) LinesInject(firstLine *Line, count int, beforeLine *Line) {
 	// HEURISTIC -- KEEP AS MANY LINES ON THE SCREEN AS POSSIBLE
 	freeSpaceBelow := TerminalInfo.Height - ss.BotLine.ScrRowNr
 	freeSpaceAbove := ss.TopLine.ScrRowNr - 1
@@ -643,7 +643,7 @@ func (ss *ScreenState) LinesInject(firstLine *LineHdrObject, count int, beforeLi
 }
 
 // Load loads a screen centered on the given line
-func (ss *ScreenState) Load(line *LineHdrObject) {
+func (ss *ScreenState) Load(line *Line) {
 	frame := line.Group.Frame
 
 	switch LudwigMode {
@@ -739,7 +739,7 @@ func (ss *ScreenState) Load(line *LineHdrObject) {
 }
 
 // Position positions the screen and cursor
-func (ss *ScreenState) Position(newLine *LineHdrObject, newCol int) {
+func (ss *ScreenState) Position(newLine *Line, newCol int) {
 	if newLine.Group.Frame != ss.Frame {
 		ss.Load(newLine)
 		return
@@ -924,7 +924,7 @@ func (ss *ScreenState) ClearMsgs(pause bool) {
 }
 
 // changeFrameSize changes frame size based on terminal
-func changeFrameSize(frm *FrameObject, band int, halfScreen int) {
+func changeFrameSize(frm *Frame, band int, halfScreen int) {
 	if frm.ScrHeight == Screen.Defaults.ScrHeight || frm.ScrHeight > TerminalInfo.Height {
 		frm.ScrHeight = TerminalInfo.Height
 	}
@@ -946,7 +946,7 @@ func changeFrameSize(frm *FrameObject, band int, halfScreen int) {
 }
 
 // Resize handles screen resize
-func (ss *ScreenState) Resize(frame *FrameObject) {
+func (ss *ScreenState) Resize(frame *Frame) {
 	TtWinChanged = false
 	TerminalInfo.Width, TerminalInfo.Height = VduGetNewDimensions()
 	ss.MsgRow = TerminalInfo.Height + 1
@@ -973,7 +973,7 @@ func (ss *ScreenState) Resize(frame *FrameObject) {
 	)
 }
 
-func advance(line *LineHdrObject, count int) *LineHdrObject {
+func advance(line *Line, count int) *Line {
 	for count > 0 && line != nil {
 		line = line.FLink
 		count--
@@ -982,7 +982,7 @@ func advance(line *LineHdrObject, count int) *LineHdrObject {
 }
 
 // Fixup makes sure the screen is correct
-func (ss *ScreenState) Fixup(frame *FrameObject) {
+func (ss *ScreenState) Fixup(frame *Frame) {
 	if TtWinChanged {
 		ss.Resize(frame)
 	} else {
@@ -1034,7 +1034,7 @@ func (ss *ScreenState) Fixup(frame *FrameObject) {
 // below the prompt band, only LineNr is set. When the prompt must overwrite
 // an existing screen line, Redraw records that line so it can be restored
 // after input is complete.
-func (ss *ScreenState) computePromptPosition(frame *FrameObject, thisTp, maxTp int) {
+func (ss *ScreenState) computePromptPosition(frame *Frame, thisTp, maxTp int) {
 	PromptRegion[thisTp].LineNr = 0
 	PromptRegion[thisTp].Redraw = nil
 
@@ -1093,11 +1093,11 @@ func (ss *ScreenState) restorePromptLines(maxTp int) {
 
 // GetLineP gets a line from the user
 func (ss *ScreenState) GetLineP(
-	frame *FrameObject,
+	frame *Frame,
 	prompt string,
 	maxTp int,
 	thisTp int,
-) (*StrObject, int) {
+) (*Str, int) {
 	maxTp = iabs(maxTp)
 
 	if TtControlC {
@@ -1130,7 +1130,7 @@ func (ss *ScreenState) GetLineP(
 		if len(line) > MaxStrLen {
 			line = line[:MaxStrLen]
 		}
-		return NewStrObjectFrom(line), len(line)
+		return NewStrFrom(line), len(line)
 	}
 
 	ss.computePromptPosition(frame, thisTp, maxTp)
@@ -1206,7 +1206,7 @@ func (ss *ScreenState) FreeBottomLine() {
 }
 
 // Verify gets verification from user
-func (ss *ScreenState) Verify(frame *FrameObject, prompt string) VerifyResponse {
+func (ss *ScreenState) Verify(frame *Frame, prompt string) VerifyResponse {
 	const verHeight = 4
 
 	verify := VerifyReplyQuit
@@ -1249,7 +1249,7 @@ func (ss *ScreenState) Verify(frame *FrameObject, prompt string) VerifyResponse 
 			ss.ClearMsgs(false)
 
 		case LudwigBatch, LudwigHardcopy:
-			var response *StrObject
+			var response *Str
 			var respLen int
 			if usePrompt {
 				response, respLen = ss.GetLineP(frame, prompt, 1, 1)

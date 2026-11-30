@@ -14,20 +14,20 @@ package ludwig
 
 import "math/big"
 
-// ModeType represents the editor mode
-type ModeType int
+// KeyboardMode represents the editor mode
+type KeyboardMode int
 
 const (
-	ModeOvertype ModeType = iota
+	ModeOvertype KeyboardMode = iota
 	ModeInsert
 	ModeCommand
 )
 
-// LudwigModeType represents the Ludwig execution mode
-type LudwigModeType int
+// RunMode represents the Ludwig execution mode
+type RunMode int
 
 const (
-	LudwigBatch LudwigModeType = iota
+	LudwigBatch RunMode = iota
 	LudwigHardcopy
 	LudwigScreen
 )
@@ -49,12 +49,12 @@ var ExitAbort bool
 var VduFreeFlag bool
 var Hangup bool
 
-var EditMode ModeType
-var PreviousMode ModeType
+var EditMode KeyboardMode
+var PreviousMode KeyboardMode
 
 var Spans SpanList
 
-var LudwigMode LudwigModeType
+var LudwigMode RunMode
 var CommandIntroducer int
 
 var PromptRegion [MaxTpCount + 1]PromptRegionAttrib
@@ -67,13 +67,13 @@ var CmdTable CommandTable
 var ExecLevel int
 
 // Useful values - should not be mutated
-var BlankString = NewBlankStrObject(MaxStrLen)
+var BlankString = NewBlankStr(MaxStrLen)
 
 // Output file actions
-var FileData FileDataType
+var FileData FileDefaults
 
 // Info about the terminal
-var TerminalInfo TerminalInfoType
+var TerminalInfo TermInfo
 
 func init() {
 	Screen.Defaults.SetRegularTabStops(8)

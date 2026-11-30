@@ -15,9 +15,9 @@
 package ludwig
 
 // WordFill fills/wraps text within margins
-func WordFill(frame *FrameObject, rept LeadParam, count int) error {
-	var here *MarkObject
-	var there *MarkObject
+func WordFill(frame *Frame, rept LeadParam, count int) error {
+	var here *Mark
+	var there *Mark
 	defer func() {
 		here = MarkDestroy(here)
 		there = MarkDestroy(there)
@@ -159,8 +159,8 @@ func WordFill(frame *FrameObject, rept LeadParam, count int) error {
 					}
 					if ((oldEnd - startChar) <= spaceToAdd) && (oldEnd != startChar) {
 						// It will fit
-						var oldHere *MarkObject
-						var oldThere *MarkObject
+						var oldHere *Mark
+						var oldThere *Mark
 						here = MarkCreate(frame.Dot.Line.FLink, startChar, here)
 						oldHere = MarkCreate(frame.Dot.Line.FLink, startChar, oldHere)
 						there = MarkCreate(frame.Dot.Line.FLink, oldEnd, there)
@@ -242,9 +242,9 @@ func WordFill(frame *FrameObject, rept LeadParam, count int) error {
 }
 
 // WordCentre centers text between margins
-func WordCentre(frame *FrameObject, rept LeadParam, count int) bool {
-	var here *MarkObject
-	var there *MarkObject
+func WordCentre(frame *Frame, rept LeadParam, count int) bool {
+	var here *Mark
+	var there *Mark
 
 	defer func() {
 		here = MarkDestroy(here)
@@ -314,8 +314,8 @@ func WordCentre(frame *FrameObject, rept LeadParam, count int) bool {
 }
 
 // WordJustify space-justifies text between margins
-func WordJustify(frame *FrameObject, rept LeadParam, count int) bool {
-	var here *MarkObject
+func WordJustify(frame *Frame, rept LeadParam, count int) bool {
+	var here *Mark
 	defer func() { here = MarkDestroy(here) }()
 
 	if rept == LeadParamPIndef {
@@ -409,9 +409,9 @@ func WordJustify(frame *FrameObject, rept LeadParam, count int) bool {
 }
 
 // WordSqueeze removes multiple spaces from lines
-func WordSqueeze(frame *FrameObject, rept LeadParam, count int) bool {
-	var here *MarkObject
-	var there *MarkObject
+func WordSqueeze(frame *Frame, rept LeadParam, count int) bool {
+	var here *Mark
+	var there *Mark
 
 	defer func() {
 		here = MarkDestroy(here)
@@ -483,9 +483,9 @@ func WordSqueeze(frame *FrameObject, rept LeadParam, count int) bool {
 }
 
 // WordRight right-aligns text
-func WordRight(frame *FrameObject, rept LeadParam, count int) bool {
-	var here *MarkObject
-	var there *MarkObject
+func WordRight(frame *Frame, rept LeadParam, count int) bool {
+	var here *Mark
+	var there *Mark
 	defer func() {
 		here = MarkDestroy(here)
 		there = MarkDestroy(there)
@@ -552,9 +552,9 @@ func WordRight(frame *FrameObject, rept LeadParam, count int) bool {
 }
 
 // WordLeft left-aligns text
-func WordLeft(frame *FrameObject, rept LeadParam, count int) bool {
-	var here *MarkObject
-	var there *MarkObject
+func WordLeft(frame *Frame, rept LeadParam, count int) bool {
+	var here *Mark
+	var there *Mark
 	defer func() {
 		here = MarkDestroy(here)
 		there = MarkDestroy(there)
@@ -621,7 +621,7 @@ func WordLeft(frame *FrameObject, rept LeadParam, count int) bool {
 }
 
 // WordAdvanceWord advances cursor to start of a word
-func WordAdvanceWord(frame *FrameObject, rept LeadParam, count int) error {
+func WordAdvanceWord(frame *Frame, rept LeadParam, count int) error {
 	thisLine := frame.Dot.Line
 	pos := frame.Dot.Col
 
@@ -757,10 +757,10 @@ func WordAdvanceWord(frame *FrameObject, rept LeadParam, count int) error {
 
 // WordDeleteWord deletes words at cursor.
 // Note that frameOops must not be nil.
-func WordDeleteWord(frame *FrameObject, frameOops *FrameObject, rept LeadParam, count int) error {
-	var oldPos *MarkObject
-	var here *MarkObject
-	var theOtherMark *MarkObject
+func WordDeleteWord(frame *Frame, frameOops *Frame, rept LeadParam, count int) error {
+	var oldPos *Mark
+	var here *Mark
+	var theOtherMark *Mark
 	defer func() {
 		oldPos = MarkDestroy(oldPos)
 		here = MarkDestroy(here)

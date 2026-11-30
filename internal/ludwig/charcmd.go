@@ -15,7 +15,7 @@
 package ludwig
 
 // CharcmdInsert handles character insertion commands
-func CharcmdInsert(frame *FrameObject, rept LeadParam, count int, fromSpan bool) (result bool) {
+func CharcmdInsert(frame *Frame, rept LeadParam, count int, fromSpan bool) (result bool) {
 	cmdStatus := false
 	if rept == LeadParamMinus {
 		rept = LeadParamNInt
@@ -38,7 +38,7 @@ func CharcmdInsert(frame *FrameObject, rept LeadParam, count int, fromSpan bool)
 		if TtControlC {
 			cmdStatus = false
 			frame.Dot.Col = oldDotCol
-			var tempMark *MarkObject
+			var tempMark *Mark
 			tempMark = MarkCreate(frame.Dot.Line, frame.Dot.Col+inserted, tempMark)
 			TextRemove(frame.Dot, tempMark)
 			MarkDestroy(tempMark)
@@ -94,7 +94,7 @@ func CharcmdInsert(frame *FrameObject, rept LeadParam, count int, fromSpan bool)
 	return
 }
 
-func joinLines(frame *FrameObject) bool {
+func joinLines(frame *Frame) bool {
 	// Only join lines if we are in the newline mode and there is a previous line to join to
 	if !frame.Options.Has(OptNewLine) {
 		return false
@@ -103,7 +103,7 @@ func joinLines(frame *FrameObject) bool {
 	if bLine == nil {
 		return false
 	}
-	var theOtherMark *MarkObject
+	var theOtherMark *Mark
 	theOtherMark = MarkCreate(bLine, bLine.Used+1, theOtherMark)
 	defer func() { theOtherMark = MarkDestroy(theOtherMark) }()
 	if TextRemove(theOtherMark, frame.Dot) {
@@ -115,10 +115,10 @@ func joinLines(frame *FrameObject) bool {
 }
 
 // CharcmdDelete handles character deletion commands
-func CharcmdDelete(frame *FrameObject, rept LeadParam, count int, fromSpan bool) (result bool) {
+func CharcmdDelete(frame *Frame, rept LeadParam, count int, fromSpan bool) (result bool) {
 	cmdStatus := false
 	oldDotCol := frame.Dot.Col
-	oldStr := NewStrObjectCopy(
+	oldStr := NewStrCopy(
 		frame.Dot.Line.Str,
 		1,
 		frame.Dot.Line.Used,
@@ -263,7 +263,7 @@ func CharcmdDelete(frame *FrameObject, rept LeadParam, count int, fromSpan bool)
 }
 
 // CharcmdRubout handles rubout commands
-func CharcmdRubout(frame *FrameObject, rept LeadParam, count int, fromSpan bool) (result bool) {
+func CharcmdRubout(frame *Frame, rept LeadParam, count int, fromSpan bool) (result bool) {
 	var cmdStatus bool
 	if EditMode == ModeInsert {
 		if rept == LeadParamPIndef {
@@ -276,7 +276,7 @@ func CharcmdRubout(frame *FrameObject, rept LeadParam, count int, fromSpan bool)
 	} else {
 		oldDotCol := frame.Dot.Col
 		dotUsed := frame.Dot.Line.Used
-		oldStr := NewStrObjectCopy(frame.Dot.Line.Str, 1, dotUsed, dotUsed)
+		oldStr := NewStrCopy(frame.Dot.Line.Str, 1, dotUsed, dotUsed)
 		var key int
 		var eqlCol int
 

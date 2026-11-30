@@ -14,13 +14,13 @@ import (
 
 // literalTpar returns a trailing parameter holding s literally, as the user
 // would get by typing it between ' delimiters.
-func literalTpar(s string) *TParObject {
-	return &TParObject{Dlm: TpdLit, Len: len(s), Str: NewStrObjectFrom(s)}
+func literalTpar(s string) *TPar {
+	return &TPar{Dlm: TpdLit, Len: len(s), Str: NewStrFrom(s)}
 }
 
 // fileTest sets up the start-up frames, with an empty file table, and a
 // temporary directory to work in.
-func fileTest(t *testing.T) (*FrameObject, *FileState, string, *fakeTerminal) {
+func fileTest(t *testing.T) (*Frame, *FileState, string, *fakeTerminal) {
 	t.Helper()
 	frame, ed, ft := editorStructure(t)
 	fs := ed.Files()
@@ -42,7 +42,7 @@ func fileTest(t *testing.T) (*FrameObject, *FileState, string, *fakeTerminal) {
 }
 
 // frameText returns the lines of frame, excluding the null line.
-func frameText(frame *FrameObject) []string {
+func frameText(frame *Frame) []string {
 	var out []string
 	for line := frame.FirstGroup.FirstLine; line.FLink != nil; line = line.FLink {
 		out = append(out, line.Str.Slice(1, line.Used))
@@ -52,7 +52,7 @@ func frameText(frame *FrameObject) []string {
 
 // insertText inserts s at Dot and marks the frame modified, as the I command
 // does. TextInsertTpar on its own does not set TextModified.
-func insertText(t *testing.T, frame *FrameObject, s string) {
+func insertText(t *testing.T, frame *Frame, s string) {
 	t.Helper()
 	var err error
 	frame.Marks[MarkEquals], err = TextInsertTpar(literalTpar(s), frame.Dot, frame.Marks[MarkEquals])
@@ -272,7 +272,7 @@ func TestFileCommandRewind(t *testing.T) {
 }
 
 // requireFilesInStep checks that frame's file pointers match its slots.
-func requireFilesInStep(t *testing.T, fs *FileState, frame *FrameObject) {
+func requireFilesInStep(t *testing.T, fs *FileState, frame *Frame) {
 	t.Helper()
 	require.Same(t, fs.Files[frame.InputFile], frame.InputFileObj(), "input file should match slot %d", frame.InputFile)
 	require.Same(t, fs.Files[frame.OutputFile], frame.OutputFileObj(), "output file should match slot %d", frame.OutputFile)
@@ -333,7 +333,7 @@ func TestFileSlotChecks(t *testing.T) {
 
 	t.Run("checkSlotUsage", func(t *testing.T) {
 		_, fs, _, _ := fileTest(t)
-		fs.Files[2] = &FileObject{}
+		fs.Files[2] = &File{}
 		assert.NoError(t, fs.checkSlotUsage(2, true))
 		assert.ErrorIs(t, fs.checkSlotUsage(3, true), errNoFileOpen)
 		assert.ErrorIs(t, fs.checkSlotUsage(2, false), errFileAlreadyOpen)
@@ -342,8 +342,8 @@ func TestFileSlotChecks(t *testing.T) {
 
 	t.Run("checkSlotDirection", func(t *testing.T) {
 		_, fs, _, _ := fileTest(t)
-		fs.Files[1] = &FileObject{OutputFlag: false}
-		fs.Files[2] = &FileObject{OutputFlag: true}
+		fs.Files[1] = &File{OutputFlag: false}
+		fs.Files[2] = &File{OutputFlag: true}
 		assert.NoError(t, fs.checkSlotDirection(1, false))
 		assert.NoError(t, fs.checkSlotDirection(2, true))
 		assert.ErrorIs(t, fs.checkSlotDirection(1, true), errNotOutputFile)
@@ -352,7 +352,7 @@ func TestFileSlotChecks(t *testing.T) {
 
 	t.Run("getFreeSlot", func(t *testing.T) {
 		_, fs, _, _ := fileTest(t)
-		fs.Files[1] = &FileObject{}
+		fs.Files[1] = &File{}
 
 		slot, err := fs.getFreeSlot(0)
 		require.NoError(t, err)
@@ -363,7 +363,7 @@ func TestFileSlotChecks(t *testing.T) {
 		assert.Equal(t, 3, slot, "the slot being excluded should be skipped")
 
 		for i := 1; i <= MaxFiles; i++ {
-			fs.Files[i] = &FileObject{}
+			fs.Files[i] = &File{}
 		}
 		_, err = fs.getFreeSlot(0)
 		assert.ErrorIs(t, err, errNoMoreFilesAllowed)

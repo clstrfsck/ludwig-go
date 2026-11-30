@@ -21,20 +21,20 @@ func onesCount(x *big.Int) int {
 	return count
 }
 
-// createTestTpar creates a TParObject for testing
-func createTestTpar(content string) *TParObject {
-	tpar := &TParObject{
-		Str: NewStrObjectFrom(content),
+// createTestTpar creates a TPar for testing
+func createTestTpar(content string) *TPar {
+	tpar := &TPar{
+		Str: NewStrFrom(content),
 		Len: len(content),
 		Dlm: TpdSmart,
 	}
 	return tpar
 }
 
-func setupParser() (*NFATableType, *PatternDefType) {
-	nfaTable := &NFATableType{}
-	patternDef := &PatternDefType{
-		Strng: *NewBlankStrObject(MaxStrLen),
+func setupParser() (*NFATable, *PatternDef) {
+	nfaTable := &NFATable{}
+	patternDef := &PatternDef{
+		Strng: *NewBlankStr(MaxStrLen),
 	}
 	return nfaTable, patternDef
 }

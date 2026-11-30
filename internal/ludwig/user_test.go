@@ -72,8 +72,8 @@ func TestUserCommandIntroducer(t *testing.T) {
 	// overtyping according to the keyboard mode.
 	cases := []struct {
 		name         string
-		mode         ModeType
-		previousMode ModeType
+		mode         KeyboardMode
+		previousMode KeyboardMode
 		want         string
 	}{
 		{"InsertMode", ModeInsert, ModeInsert, `\abc`},
@@ -128,7 +128,7 @@ func TestUserKey(t *testing.T) {
 	// Compiling a command string needs the state ValueInitializations
 	// builds, and calling that from a test resets globals the other tests
 	// share. The system tests cover UK end to end.
-	setup := func(t *testing.T) (*FrameObject, *Editor) {
+	setup := func(t *testing.T) (*Frame, *Editor) {
 		t.Helper()
 		frame, ed, _ := editorStructure(t)
 		oldTable := CmdTable

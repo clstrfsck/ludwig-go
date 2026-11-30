@@ -15,7 +15,7 @@
 package ludwig
 
 // ValidateCommand validates the data structure
-func ValidateCommand(currentFrame *FrameObject, ed *Editor) error {
+func ValidateCommand(currentFrame *Frame, ed *Editor) error {
 	/*
 	  Purpose  : Validate the data structure.
 	  Inputs   : none.
@@ -44,7 +44,7 @@ func ValidateCommand(currentFrame *FrameObject, ed *Editor) error {
 	frameList := 0 // Bit mask OOPS, CMD, HEAP
 	scrRow := 0
 	thisSpan := Spans.First()
-	var prevSpan *SpanObject
+	var prevSpan *Span
 
 	for thisSpan != nil {
 		if thisSpan.BLink != prevSpan {
@@ -80,10 +80,10 @@ func ValidateCommand(currentFrame *FrameObject, ed *Editor) error {
 				return DbgLastNotAtEnd
 			}
 			thisGroup := thisFrame.FirstGroup
-			var prevGroup *GroupObject
+			var prevGroup *Group
 			thisLine := thisFrame.FirstGroup.FirstLine
-			var prevLine *LineHdrObject
-			var endLine *LineHdrObject
+			var prevLine *Line
+			var endLine *Line
 			lineNr := 1
 
 			for thisGroup != endGroup {

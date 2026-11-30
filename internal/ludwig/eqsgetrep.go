@@ -20,7 +20,7 @@ const (
 )
 
 // eqsgetrepExactcase converts a target to exact case
-func eqsgetrepExactcase(target *TParObject) bool {
+func eqsgetrepExactcase(target *TPar) bool {
 	if target.Dlm != '"' {
 		target.Str.ApplyN(ChToUpper, target.Len, 1)
 		return false
@@ -28,7 +28,7 @@ func eqsgetrepExactcase(target *TParObject) bool {
 	return true
 }
 
-func eqsgetrepSamePatternDef(pattern1 *PatternDefType, pattern2 *PatternDefType) bool {
+func eqsgetrepSamePatternDef(pattern1 *PatternDef, pattern2 *PatternDef) bool {
 	if pattern1.Length != 0 && pattern2.Length != 0 && pattern1.Length == pattern2.Length {
 		for count := 1; count <= pattern1.Length; count++ {
 			if pattern1.Strng.Get(count) != pattern2.Strng.Get(count) {
@@ -43,9 +43,9 @@ func eqsgetrepSamePatternDef(pattern1 *PatternDefType, pattern2 *PatternDefType)
 // eqsgetrepPatternBuild compiles tpar into a DFA table, reusing table if it
 // already holds the same pattern. It returns the table to use, which the
 // caller should assign back, and whether compilation succeeded.
-func eqsgetrepPatternBuild(frame *FrameObject, tpar TParObject, table *DFATableObject) (*DFATableObject, bool) {
-	patternDefinition := PatternDefType{Strng: *NewBlankStrObject(MaxStrLen)}
-	var nfaTable NFATableType
+func eqsgetrepPatternBuild(frame *Frame, tpar TPar, table *DFATable) (*DFATable, bool) {
+	patternDefinition := PatternDef{Strng: *NewBlankStr(MaxStrLen)}
+	var nfaTable NFATable
 	var firstPatternStart int
 	var patternFinalState int
 	var leftContextEnd int
@@ -87,7 +87,7 @@ func eqsgetrepPatternBuild(frame *FrameObject, tpar TParObject, table *DFATableO
 	return table, true
 }
 
-func EqsGetRepEqs(frame *FrameObject, rept LeadParam, tpar TParObject) bool {
+func EqsGetRepEqs(frame *Frame, rept LeadParam, tpar TPar) bool {
 	success := false
 
 	if tpar.Dlm == TpdSmart {
@@ -164,7 +164,7 @@ func EqsGetRepEqs(frame *FrameObject, rept LeadParam, tpar TParObject) bool {
 	return success
 }
 
-func eqsgetrepDumbGet(frame *FrameObject, count int, tpar TParObject, fromSpan bool) bool {
+func eqsgetrepDumbGet(frame *Frame, count int, tpar TPar, fromSpan bool) bool {
 	result := (count == 0)
 
 	dotLine := frame.Dot.Line
@@ -179,7 +179,7 @@ func eqsgetrepDumbGet(frame *FrameObject, count int, tpar TParObject, fromSpan b
 	} else {
 		tailSpace = false
 	}
-	newstr := NewBlankStrObject(MaxStrLen)
+	newstr := NewBlankStr(MaxStrLen)
 	var backwards bool
 	var startCol int
 	var length int
@@ -301,15 +301,15 @@ outerLoop:
 }
 
 func eqsgetrepPatternGet(
-	frame *FrameObject,
+	frame *Frame,
 	count int,
-	tpar TParObject,
+	tpar TPar,
 	fromSpan bool,
 	replaceFlag bool,
 ) bool {
 	result := (count == 0)
 
-	var patternPtr *DFATableObject
+	var patternPtr *DFATable
 	if !replaceFlag {
 		var ok bool
 		if frame.GetPatternPtr, ok = eqsgetrepPatternBuild(frame, tpar, frame.GetPatternPtr); !ok {
@@ -421,7 +421,7 @@ outerLoop:
 	return result
 }
 
-func EqsGetRepGet(frame *FrameObject, count int, tpar TParObject, fromSpan bool) bool {
+func EqsGetRepGet(frame *Frame, count int, tpar TPar, fromSpan bool) bool {
 	if tpar.Dlm == TpdSmart {
 		return eqsgetrepPatternGet(frame, count, tpar, fromSpan, false)
 	}
@@ -429,17 +429,17 @@ func EqsGetRepGet(frame *FrameObject, count int, tpar TParObject, fromSpan bool)
 }
 
 func EqsGetRepRep(
-	frame *FrameObject,
+	frame *Frame,
 	rept LeadParam,
 	count int,
-	tpar TParObject,
-	tpar2 TParObject,
+	tpar TPar,
+	tpar2 TPar,
 	fromSpan bool,
 ) bool {
 	result := false
 
-	var oldDot *MarkObject
-	var oldEquals *MarkObject
+	var oldDot *Mark
+	var oldEquals *Mark
 
 	oldDot = MarkCreate(frame.Dot.Line, frame.Dot.Col, oldDot)
 	if frame.Marks[MarkEquals] != nil {
