@@ -101,6 +101,11 @@ tasks:
       - go vet ./...
       - go tool -modfile=tools/go.mod staticcheck ./...
 
+  deps:
+    desc: Report references between the proposed Phase 5 layers (tools/depsurvey/layers.txt)
+    cmds:
+      - go run -C tools/depsurvey . -dir ../../internal/ludwig -layers layers.txt {{.CLI_ARGS}}
+
   system-test:
     desc: Run system tests if present
     if: '[ -x ./system-test/run-system-test.sh ]'
