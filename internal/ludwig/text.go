@@ -14,9 +14,11 @@
 
 package ludwig
 
+import "ludwig-go/internal/text"
+
 const (
-	MsgCantSplitNullLine Error = "Can't split the Null line."
-	MsgNoRoomOnLine      Error = "Operation would cause a line to become too long."
+	MsgCantSplitNullLine text.Error = "Can't split the Null line."
+	MsgNoRoomOnLine      text.Error = "Operation would cause a line to become too long."
 )
 
 // ReturnCol calculates which column to place dot on after a return or split
@@ -66,7 +68,7 @@ func (curLine *Line) ReturnCol(curCol int, splitting bool) int {
 func (oldNull *Line) RealizeNull() {
 	newNull, _ := LinesCreate(1)
 	LinesInject(newNull, newNull, oldNull)
-	MarksShift(oldNull, 1, MaxStrLenP, newNull, 1)
+	MarksShift(oldNull, 1, text.MaxStrLenP, newNull, 1)
 	newNull.Group.Frame.TextModified = true
 	newNull.Group.Frame.Marks[MarkModified] = MarkCreate(
 		newNull.Group.Frame.Dot.Line,
@@ -79,7 +81,7 @@ func (oldNull *Line) RealizeNull() {
 func TextInsert(
 	updateScreen bool,
 	count int,
-	buf *Str,
+	buf *text.Str,
 	bufLen int,
 	dst *Mark,
 ) bool {
@@ -95,7 +97,7 @@ func TextInsert(
 		} else {
 			finalLen += tailLen
 		}
-		if finalLen > MaxStrLen {
+		if finalLen > text.MaxStrLen {
 			return false
 		}
 		if dstLine.FLink == nil {
@@ -106,7 +108,7 @@ func TextInsert(
 		if finalLen > dstLine.Len() {
 			dstLine.ChangeLength(finalLen)
 		}
-		MarksShift(dstLine, dstCol, MaxStrLenP-dstCol, dstLine, dstCol+insertLen)
+		MarksShift(dstLine, dstCol, text.MaxStrLenP-dstCol, dstLine, dstCol+insertLen)
 		if tailLen > 0 {
 			// Shift tail to make room
 			for i := dstLine.Used; i >= dstCol; i-- {
@@ -164,7 +166,7 @@ func TextInsert(
 func TextOvertype(
 	updateScreen bool,
 	count int,
-	buf *Str,
+	buf *text.Str,
 	bufLen int,
 	dst *Mark,
 ) bool {
@@ -172,7 +174,7 @@ func TextOvertype(
 	if overtypeLen > 0 {
 		dstLine := dst.Line
 		finalLen := dst.Col + overtypeLen - 1
-		if finalLen > MaxStrLen {
+		if finalLen > text.MaxStrLen {
 			return false
 		}
 		if dstLine.FLink == nil {
@@ -222,7 +224,7 @@ func TextOvertype(
 // TextInsertTpar inserts a trailing parameter at a mark position. It returns
 // equalsMark, created or moved to the start of the inserted text. The
 // returned mark should always be assigned back, even on failure.
-func TextInsertTpar(tp *TPar, beforeMark *Mark, equalsMark *Mark) (*Mark, error) {
+func TextInsertTpar(tp *text.TPar, beforeMark *Mark, equalsMark *Mark) (*Mark, error) {
 	// Check for the simple case
 	if tp.Con == nil {
 		if !TextInsert(true, 1, tp.Str, tp.Len, beforeMark) {
@@ -230,7 +232,7 @@ func TextInsertTpar(tp *TPar, beforeMark *Mark, equalsMark *Mark) (*Mark, error)
 		}
 		equalsMark = MarkCreate(beforeMark.Line, beforeMark.Col-tp.Len, equalsMark)
 	} else {
-		if beforeMark.Col+tp.Len > MaxStrLen {
+		if beforeMark.Col+tp.Len > text.MaxStrLen {
 			return equalsMark, MsgNoRoomOnLine
 		}
 		lineCount := 0
@@ -239,7 +241,7 @@ func TextInsertTpar(tp *TPar, beforeMark *Mark, equalsMark *Mark) (*Mark, error)
 			lineCount++
 			tmpTp = tmpTp.Con
 		}
-		if tmpTp.Len+(beforeMark.Line.Used-beforeMark.Col) > MaxStrLen {
+		if tmpTp.Len+(beforeMark.Line.Used-beforeMark.Col) > text.MaxStrLen {
 			return equalsMark, MsgNoRoomOnLine
 		}
 		firstLine, lastLine := LinesCreate(lineCount)
@@ -251,7 +253,7 @@ func TextInsertTpar(tp *TPar, beforeMark *Mark, equalsMark *Mark) (*Mark, error)
 			return equalsMark, err
 		}
 		if !TextInsert(true, 1, tp.Str, tp.Len, equalsMark) {
-			return equalsMark, ErrQuiet
+			return equalsMark, text.ErrQuiet
 		}
 		equalsMark.Col -= tp.Len
 		tmpTp = tp.Con
@@ -271,7 +273,7 @@ func TextInsertTpar(tp *TPar, beforeMark *Mark, equalsMark *Mark) (*Mark, error)
 			LinesInject(firstLine, lastLine, beforeMark.Line)
 		}
 		if !TextInsert(true, 1, tmpTp.Str, tmpTp.Len, beforeMark) {
-			return equalsMark, ErrQuiet
+			return equalsMark, text.ErrQuiet
 		}
 	}
 	return equalsMark, nil
@@ -283,7 +285,7 @@ func textIntraRemove(markOne *Mark, size int) {
 	colOne := markOne.Col
 	colTwo := colOne + size
 	MarksSqueeze(ln, colOne, ln, colTwo)
-	MarksShift(ln, colTwo, MaxStrLenP+1-colTwo, ln, colOne)
+	MarksShift(ln, colTwo, text.MaxStrLenP+1-colTwo, ln, colOne)
 	if size == 0 {
 		return
 	}
@@ -357,9 +359,9 @@ func textInterRemove(markOne *Mark, markTwo *Mark) bool {
 		colOne := markOne.Col
 		extrOne := lineOne.FLink
 		extrTwo := markTwo.Line
-		textIntraRemove(markOne, MaxStrLenP-markOne.Col)
+		textIntraRemove(markOne, text.MaxStrLenP-markOne.Col)
 		MarksSqueeze(lineOne, colOne, markTwo.Line, markTwo.Col)
-		MarksShift(markTwo.Line, markTwo.Col, MaxStrLenP+1-markTwo.Col, lineOne, colOne)
+		MarksShift(markTwo.Line, markTwo.Col, text.MaxStrLenP+1-markTwo.Col, lineOne, colOne)
 		if extrOne != extrTwo {
 			LinesExtract(extrOne, extrTwo.BLink)
 		}
@@ -374,7 +376,7 @@ func textInterRemove(markOne *Mark, markTwo *Mark) bool {
 	if markOne.Col <= textLen {
 		textLen = markOne.Col - 1
 	}
-	strng := NewBlankStr(MaxStrLen)
+	strng := text.NewBlankStr(text.MaxStrLen)
 	if markOne.Col > 1 {
 		strng.FillCopy(markOne.Line.Str, 1, textLen, 1, markOne.Col-1, ' ')
 	}
@@ -384,7 +386,7 @@ func textInterRemove(markOne *Mark, markTwo *Mark) bool {
 		markStart = MarkCreate(markTwo.Line, markOne.Col, markStart)
 		textIntraRemove(markStart, markTwo.Col-markStart.Col)
 	} else if delta > 0 {
-		strngTail := NewBlankStr(MaxStrLen)
+		strngTail := text.NewBlankStr(text.MaxStrLen)
 		strngTail.Copy(strng, markTwo.Col, delta, 1)
 		if !TextInsert(true, 1, strngTail, delta, markTwo) {
 			return false
@@ -431,9 +433,9 @@ func textIntraMove(
 	colTwo := markTwo.Col
 
 	fullLen := colTwo - colOne
-	textStr := NewBlankStr(MaxStrLen)
+	textStr := text.NewBlankStr(text.MaxStrLen)
 	if fullLen != 0 {
-		if fullLen*count > MaxStrLen {
+		if fullLen*count > text.MaxStrLen {
 			return newStart, newEnd, false
 		}
 		textLen := fullLen
@@ -473,7 +475,7 @@ func textIntraMove(
 		if dstCol <= dstUsed {
 			tailLen = dstUsed + 1 - dstCol
 		}
-		if dstCol+fullLen+tailLen > MaxStrLenP {
+		if dstCol+fullLen+tailLen > text.MaxStrLenP {
 			return newStart, newEnd, false
 		}
 		if fullLen != 0 {
@@ -501,7 +503,7 @@ func textInterMove(
 	newStart *Mark,
 	newEnd *Mark,
 ) (*Mark, *Mark, bool) {
-	textStr := NewBlankStr(MaxStrLen)
+	textStr := text.NewBlankStr(text.MaxStrLen)
 
 	lineOne := markOne.Line
 	colOne := markOne.Col
@@ -528,16 +530,16 @@ func textInterMove(
 			dstUsed = colOne - 1 + tempLen
 		}
 	}
-	if (colTwo <= lineTwo.Used) && (colOne+lineTwo.Used-colTwo > MaxStrLenP) {
+	if (colTwo <= lineTwo.Used) && (colOne+lineTwo.Used-colTwo > text.MaxStrLenP) {
 		return newStart, newEnd, false
 	}
-	if (colOne <= lineOne.Used) && (dstCol+lineOne.Used-colOne > MaxStrLenP) {
+	if (colOne <= lineOne.Used) && (dstCol+lineOne.Used-colOne > text.MaxStrLenP) {
 		return newStart, newEnd, false
 	}
-	if (dstCol <= dstUsed) && (colTwo+dstUsed-dstCol > MaxStrLen) {
+	if (dstCol <= dstUsed) && (colTwo+dstUsed-dstCol > text.MaxStrLen) {
 		return newStart, newEnd, false
 	}
-	if (count > 1) && (colOne <= lineOne.Used) && (colTwo+lineOne.Used-colOne > MaxStrLen) {
+	if (count > 1) && (colOne <= lineOne.Used) && (colTwo+lineOne.Used-colOne > text.MaxStrLen) {
 		return newStart, newEnd, false
 	}
 
@@ -665,7 +667,7 @@ func textInterMove(
 	}
 
 	LinesInject(firstLine, lastLine, dstLine.FLink)
-	MarksShift(dstLine, dstCol, MaxStrLenP+1-dstCol, lastLine, colTwo)
+	MarksShift(dstLine, dstCol, text.MaxStrLenP+1-dstCol, lastLine, colTwo)
 	firstLine = nil
 	if textLen > 0 {
 		dstLine.ChangeLength(dstCol + textLen - 1)
@@ -710,7 +712,7 @@ func TextMove(
 			newStart, newEnd, cmdSuccess = textInterMove(copy, count, markOne, markTwo, dst, newStart, newEnd)
 		}
 		if TtControlC {
-			return newStart, newEnd, ErrQuiet
+			return newStart, newEnd, text.ErrQuiet
 		}
 		if !cmdSuccess {
 			return newStart, newEnd, MsgNoRoomOnLine
@@ -739,7 +741,7 @@ func TextSplitLine(beforeMark *Mark, newCol int, equalsMark *Mark) (*Mark, error
 	if length <= 0 {
 		length = 0
 	} else {
-		if (newCol + length) > MaxStrLenP {
+		if (newCol + length) > text.MaxStrLenP {
 			return equalsMark, MsgNoRoomOnLine
 		}
 	}
@@ -785,7 +787,7 @@ func TextSplitLine(beforeMark *Mark, newCol int, equalsMark *Mark) (*Mark, error
 			}
 		}
 		LinesInject(newLine, newLine, beforeMark.Line.FLink)
-		MarksShift(beforeMark.Line, beforeMark.Col, MaxStrLenP+1-beforeMark.Col, newLine, newCol)
+		MarksShift(beforeMark.Line, beforeMark.Col, text.MaxStrLenP+1-beforeMark.Col, newLine, newCol)
 	} else {
 		// Move front up and adjust rest
 		equalsCol = beforeMark.Col
@@ -815,19 +817,19 @@ func TextSplitLine(beforeMark *Mark, newCol int, equalsMark *Mark) (*Mark, error
 				saveCol := beforeMark.Col
 				beforeMark.Col = 1
 				if !TextOvertype(true, 1, BlankString, newCol-1, beforeMark) {
-					return equalsMark, ErrQuiet
+					return equalsMark, text.ErrQuiet
 				}
 				beforeMark.Col = saveCol
 			}
 		} else {
 			if !TextInsert(true, 1, BlankString, shift, beforeMark) {
-				return equalsMark, ErrQuiet
+				return equalsMark, text.ErrQuiet
 			}
 			if newCol > 1 {
 				saveCol := beforeMark.Col
 				beforeMark.Col = 1
 				if !TextOvertype(true, 1, BlankString, newCol-1, beforeMark) {
-					return equalsMark, ErrQuiet
+					return equalsMark, text.ErrQuiet
 				}
 				beforeMark.Col = saveCol
 			}

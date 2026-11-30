@@ -14,16 +14,19 @@
 
 package ludwig
 
-import "math"
+import (
+	"ludwig-go/internal/text"
+	"math"
+)
 
 const MaxExecRecursion = 100
 
 const (
-	MsgCommandRecursionLimit Error = "Command recursion limit exceeded."
-	MsgEqualsNotSet          Error = "The Equals mark is not defined."
-	MsgMarkNotDefined        Error = "Mark Not Defined."
-	MsgNotWhileEditingCmd    Error = "Operation not allowed while editing frame COMMAND."
-	MsgPaging                Error = "Paging."
+	MsgCommandRecursionLimit text.Error = "Command recursion limit exceeded."
+	MsgEqualsNotSet          text.Error = "The Equals mark is not defined."
+	MsgMarkNotDefined        text.Error = "Mark Not Defined."
+	MsgNotWhileEditingCmd    text.Error = "Operation not allowed while editing frame COMMAND."
+	MsgPaging                text.Error = "Paging."
 )
 
 func iabs(n int) int {
@@ -143,7 +146,7 @@ func Execute(
 	command Commands,
 	rept LeadParam,
 	count int,
-	tparam *TPar,
+	tparam *text.TPar,
 	fromSpan bool,
 ) (currentFrame *Frame, cmdSuccess bool) {
 	currentFrame = frame
@@ -260,7 +263,7 @@ func Execute(
 		currentFrame.Dot = MarkCreate(newLine, 1, currentFrame.Dot)
 
 	case CmdBridge, CmdNext:
-		var request TPar
+		var request text.TPar
 		if cmdErr = TparGet1(currentFrame, tparam, command, &request); cmdErr == nil {
 			cmdSuccess = NextbridgeCommand(currentFrame, count, &request, command == CmdBridge)
 		}
@@ -363,7 +366,7 @@ func Execute(
 		cmdSuccess = false
 
 	case CmdEqualColumn:
-		var request TPar
+		var request text.TPar
 		if cmdErr = TparGet1(currentFrame, tparam, command, &request); cmdErr == nil {
 			if j, _, err := TparToInt(&request, 1); err == nil {
 				switch rept {
@@ -405,7 +408,7 @@ func Execute(
 		}
 
 	case CmdEqualMark:
-		var request TPar
+		var request text.TPar
 		if cmdErr = TparGet1(currentFrame, tparam, command, &request); cmdErr != nil {
 			return
 		}
@@ -443,7 +446,7 @@ func Execute(
 		}
 
 	case CmdEqualString:
-		var request TPar
+		var request text.TPar
 		if cmdErr = TparGet1(currentFrame, tparam, command, &request); cmdErr == nil {
 			if request.Len == 0 {
 				// If didn't specify, use default
@@ -464,7 +467,7 @@ func Execute(
 			return
 		}
 		if command == CmdExecuteString {
-			var request TPar
+			var request text.TPar
 			if cmdErr = TparGet1(currentFrame, tparam, command, &request); cmdErr != nil {
 				return
 			}
@@ -515,7 +518,7 @@ func Execute(
 			Screen.Message(MsgNotWhileEditingCmd)
 			return
 		}
-		var request TPar
+		var request text.TPar
 		if cmdErr = TparGet1(currentFrame, tparam, command, &request); cmdErr == nil {
 			newTparam := request
 			ed.Cmd().ReturnFrame = currentFrame
@@ -554,7 +557,7 @@ func Execute(
 		cmdSuccess = true
 
 	case CmdFrameEdit:
-		var request TPar
+		var request text.TPar
 		if cmdErr = TparGet1(currentFrame, tparam, command, &request); cmdErr == nil {
 			newName := request.Str.Slice(1, request.Len)
 			if newFrame, ok := FrameEdit(currentFrame, newName); ok {
@@ -566,7 +569,7 @@ func Execute(
 		}
 
 	case CmdFrameKill:
-		var request TPar
+		var request text.TPar
 		if cmdErr = TparGet1(currentFrame, tparam, command, &request); cmdErr == nil {
 			newName := request.Str.Slice(1, request.Len)
 			cmdErr = FrameKill(currentFrame, ed.Compiler(), newName)
@@ -588,7 +591,7 @@ func Execute(
 		cmdSuccess = true
 
 	case CmdGet:
-		var request TPar
+		var request text.TPar
 		if cmdErr = TparGet1(currentFrame, tparam, command, &request); cmdErr == nil {
 			if request.Len == 0 {
 				// If didn't specify, use default
@@ -608,7 +611,7 @@ func Execute(
 			Screen.Message(MsgInteractiveModeOnly)
 			return
 		}
-		var request TPar
+		var request text.TPar
 		if cmdErr = TparGet1(currentFrame, tparam, command, &request); cmdErr == nil {
 			HelpHelp(string(request.Str.Slice(1, request.Len)))
 			cmdSuccess = true // Never fails
@@ -647,7 +650,7 @@ func Execute(
 				Screen.Message(MsgSyntaxError)
 			}
 		} else {
-			var request TPar
+			var request text.TPar
 			if cmdErr = TparGet1(currentFrame, tparam, command, &request); cmdErr == nil {
 				if request.Con == nil {
 					cmdSuccess = TextInsert(true, count, request.Str, request.Len, currentFrame.Dot)
@@ -674,9 +677,9 @@ func Execute(
 		}
 		var i int
 		if currentFrame.Dot.Col > currentFrame.Dot.Line.Used {
-			i = MaxStrLenP - currentFrame.Dot.Col
+			i = text.MaxStrLenP - currentFrame.Dot.Col
 		} else {
-			i = MaxStrLen - currentFrame.Dot.Line.Used
+			i = text.MaxStrLen - currentFrame.Dot.Line.Used
 		}
 		if rept == LeadParamPIndef {
 			count = i
@@ -713,7 +716,7 @@ func Execute(
 	case CmdJump:
 		switch rept {
 		case LeadParamNone, LeadParamPlus, LeadParamPInt:
-			if currentFrame.Dot.Col+count > MaxStrLenP {
+			if currentFrame.Dot.Col+count > text.MaxStrLenP {
 				return
 			}
 		case LeadParamMinus, LeadParamNInt:
@@ -824,7 +827,7 @@ func Execute(
 				Screen.Message(MsgSyntaxError)
 			}
 		} else {
-			var request TPar
+			var request text.TPar
 			if cmdErr = TparGet1(currentFrame, tparam, command, &request); cmdErr == nil {
 				cmdSuccess = TextOvertype(true, count, request.Str, request.Len, currentFrame.Dot)
 				if cmdSuccess && (count*request.Len != 0) {
@@ -848,7 +851,7 @@ func Execute(
 		}
 
 	case CmdOpSysCommand:
-		var request TPar
+		var request text.TPar
 		if cmdErr = TparGet1(currentFrame, tparam, command, &request); cmdErr == nil {
 			var firstLine, lastLine *Line
 			var ok bool
@@ -866,7 +869,7 @@ func Execute(
 		}
 
 	case CmdPositionColumn:
-		if count > MaxStrLen {
+		if count > text.MaxStrLen {
 			return
 		}
 		currentFrame.Dot.Col = count
@@ -885,7 +888,7 @@ func Execute(
 		currentFrame, cmdSuccess = QuitCommand(currentFrame, ed.Files())
 
 	case CmdReplace:
-		var request, request2 TPar
+		var request, request2 text.TPar
 		if cmdErr = TparGet2(currentFrame, tparam, command, &request, &request2); cmdErr == nil {
 			if request.Len == 0 { // If didn't specify, use default
 				if currentFrame.Rep1Tpar.Len == 0 {
@@ -936,7 +939,7 @@ func Execute(
 
 	case CmdSpanJump, CmdSpanCompile, CmdSpanCopy, CmdSpanDefine,
 		CmdSpanExecute, CmdSpanExecuteNoRecompile, CmdSpanTransfer:
-		var request TPar
+		var request text.TPar
 		if cmdErr = TparGet1(currentFrame, tparam, command, &request); cmdErr == nil {
 			newName := request.Str.Slice(1, request.Len)
 			switch command {
@@ -1039,7 +1042,7 @@ func Execute(
 		cmdSuccess = SpanIndex(&Spans)
 
 	case CmdSpanAssign:
-		var request, request2 TPar
+		var request, request2 text.TPar
 		if cmdErr = TparGet2(currentFrame, tparam, command, &request, &request2); cmdErr != nil {
 			return
 		}
@@ -1112,7 +1115,7 @@ func Execute(
 			Screen.Message(MsgScreenModeOnly)
 			return
 		}
-		var request, request2 TPar
+		var request, request2 text.TPar
 		if cmdErr = TparGet2(currentFrame, tparam, command, &request, &request2); cmdErr == nil {
 			if request.Len == 0 {
 				cmdSuccess = false

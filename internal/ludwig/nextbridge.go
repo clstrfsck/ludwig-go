@@ -14,6 +14,8 @@
 
 package ludwig
 
+import "ludwig-go/internal/text"
+
 // Predicate checks whether a rune satisfies a membership test used by NEXT and BRIDGE.
 type Predicate func(ch rune) bool
 
@@ -77,7 +79,7 @@ func searchBackward(contained Predicate, line *Line, col int, bridge bool) (*Lin
 
 // NextbridgeCommand implements the NEXT and BRIDGE commands
 // NEXT searches for characters in the set, BRIDGE searches for characters NOT in the set
-func NextbridgeCommand(frame *Frame, count int, tpar *TPar, bridge bool) bool {
+func NextbridgeCommand(frame *Frame, count int, tpar *text.TPar, bridge bool) bool {
 	// Form the character set
 	chars := make(map[rune]struct{})
 	runes := []rune(tpar.Str.Slice(1, tpar.Len))

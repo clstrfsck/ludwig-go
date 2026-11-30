@@ -6,14 +6,15 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"ludwig-go/internal/text"
 )
 
 // createTestTpar creates a TPar for testing
-func createTestTpar(content string) *TPar {
-	tpar := &TPar{
-		Str: NewStrFrom(content),
+func createTestTpar(content string) *text.TPar {
+	tpar := &text.TPar{
+		Str: text.NewStrFrom(content),
 		Len: len(content),
-		Dlm: TpdSmart,
+		Dlm: text.TpdSmart,
 	}
 	return tpar
 }
@@ -21,7 +22,7 @@ func createTestTpar(content string) *TPar {
 func setupParser() (*NFATable, *PatternDef) {
 	nfaTable := &NFATable{}
 	patternDef := &PatternDef{
-		Strng: *NewBlankStr(MaxStrLen),
+		Strng: *text.NewBlankStr(text.MaxStrLen),
 	}
 	return nfaTable, patternDef
 }
@@ -92,8 +93,8 @@ func TestPredefinedCharacterSets(t *testing.T) {
 
 func TestStaticAcceptSets(t *testing.T) {
 	t.Run("QuotedSet", func(t *testing.T) {
-		assert.True(t, quotedSet[TpdLit], "TpdLit should be in quotedSet")
-		assert.True(t, quotedSet[TpdExact], "TpdExact should be in quotedSet")
+		assert.True(t, quotedSet[text.TpdLit], "TpdLit should be in quotedSet")
+		assert.True(t, quotedSet[text.TpdExact], "TpdExact should be in quotedSet")
 		assert.False(t, quotedSet['a'], "'a' should not be in quotedSet")
 	})
 

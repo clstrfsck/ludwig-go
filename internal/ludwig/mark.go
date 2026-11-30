@@ -14,6 +14,8 @@
 
 package ludwig
 
+import "ludwig-go/internal/text"
+
 // Mark represents a mark in the editor
 type Mark struct {
 	Line *Line
@@ -140,7 +142,7 @@ func MarksShift(
 		// Same line: just adjust column positions
 		for _, mark := range sourceLine.Marks {
 			if mark.Col >= sourceColumn && mark.Col <= sourceEnd {
-				mark.Col = min(mark.Col+offset, MaxStrLenP)
+				mark.Col = min(mark.Col+offset, text.MaxStrLenP)
 			}
 		}
 		return
@@ -154,7 +156,7 @@ func MarksShift(
 		if mark.Col >= sourceColumn && mark.Col <= sourceEnd {
 			// Move mark to destination line with offset
 			mark.Line = destLine
-			mark.Col = min(mark.Col+offset, MaxStrLenP)
+			mark.Col = min(mark.Col+offset, text.MaxStrLenP)
 			destLine.Marks = append([]*Mark{mark}, destLine.Marks...)
 			// Remove from source list (don't increment i)
 			marks = append(marks[:i], marks[i+1:]...)

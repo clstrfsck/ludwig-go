@@ -14,6 +14,8 @@
 
 package ludwig
 
+import "ludwig-go/internal/text"
+
 // Frame names
 const BlankFrameName = ""
 
@@ -82,17 +84,17 @@ func UserKeyInitialize() {
 	}
 	if keyCode, found := UserKeyNameToCode("HELP"); found {
 		CmdTable.Keys[keyCode].Command = CmdHelp
-		tpar := &TPar{
-			Str: EmptyStr(),
-			Dlm: TpdPrompt,
+		tpar := &text.TPar{
+			Str: text.EmptyStr(),
+			Dlm: text.TpdPrompt,
 		}
 		CmdTable.Keys[keyCode].Tpar = tpar
 	}
 	if keyCode, found := UserKeyNameToCode("FIND"); found {
 		CmdTable.Keys[keyCode].Command = CmdGet
-		tpar := &TPar{
-			Str: EmptyStr(),
-			Dlm: TpdPrompt,
+		tpar := &text.TPar{
+			Str: text.EmptyStr(),
+			Dlm: text.TpdPrompt,
 		}
 		CmdTable.Keys[keyCode].Tpar = tpar
 	}
@@ -119,7 +121,7 @@ func UserCommandIntroducer(frame *Frame) error {
 		return MsgNonprintableIntroducer
 	}
 
-	temp := NewBlankStr(MaxStrLen)
+	temp := text.NewBlankStr(text.MaxStrLen)
 	temp.Set(1, byte(CommandIntroducer))
 	cmdSuccess := true
 
@@ -141,14 +143,14 @@ func UserCommandIntroducer(frame *Frame) error {
 		frame.Marks[MarkModified] = MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[MarkModified])
 	}
 	if !cmdSuccess {
-		return ErrQuiet
+		return text.ErrQuiet
 	}
 	return nil
 }
 
 // UserKey assigns a key to a command string.
 // Note that frameHeap must not be nil.
-func UserKey(frame *Frame, c *Compiler, frameHeap *Frame, key *TPar, strng *TPar) (*Frame, error) {
+func UserKey(frame *Frame, c *Compiler, frameHeap *Frame, key *text.TPar, strng *text.TPar) (*Frame, error) {
 	var keyCode int
 
 	if key.Len == 1 {
@@ -169,7 +171,7 @@ func UserKey(frame *Frame, c *Compiler, frameHeap *Frame, key *TPar, strng *TPar
 
 	keySpan, found := Spans.Find(BlankFrameName)
 	if !found {
-		return frame, ErrQuiet
+		return frame, text.ErrQuiet
 	}
 	defer Spans.Destroy(c, keySpan)
 
@@ -180,7 +182,7 @@ func UserKey(frame *Frame, c *Compiler, frameHeap *Frame, key *TPar, strng *TPar
 	// CodeCompile reports its own errors.
 	var ok bool
 	if frame, ok = CodeCompile(frame, c, keySpan, true); !ok {
-		return frame, ErrQuiet
+		return frame, text.ErrQuiet
 	}
 	// discard code_ptr, if it exists, NOW!
 	CmdTable.Keys[keyCode].Code = c.Discard(CmdTable.Keys[keyCode].Code)

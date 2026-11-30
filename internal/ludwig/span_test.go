@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"ludwig-go/internal/text"
 )
 
 // Helper functions for span tests
@@ -822,7 +823,7 @@ func TestSpanCommandReportsErrorOnce(t *testing.T) {
 
 		assert.False(t, ok)
 		assert.Equal(t, MsgNoSuchSpan, ft.Shown())
-		assert.NotEqual(t, MsgNoSuchSpan, Error(ft.Row(ft.height-1)), "the message should be shown once")
+		assert.NotEqual(t, MsgNoSuchSpan, text.Error(ft.Row(ft.height-1)), "the message should be shown once")
 	})
 
 	t.Run("RedefineFrameAsSpan", func(t *testing.T) {

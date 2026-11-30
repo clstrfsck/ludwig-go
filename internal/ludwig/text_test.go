@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"ludwig-go/internal/text"
 )
 
 // Helper functions for text tests
@@ -19,7 +20,7 @@ func setupLinkedLines(count int) (*Frame, []*Line) {
 		ScrWidth:     80,
 		ScrOffset:    0,
 		MarginLeft:   1,
-		MarginRight:  MaxStrLen,
+		MarginRight:  text.MaxStrLen,
 		TextModified: false,
 		Options:      0,
 	}
@@ -37,7 +38,7 @@ func setupLinkedLines(count int) (*Frame, []*Line) {
 			OffsetNr: i,
 			Used:     0,
 			ScrRowNr: 0,
-			Str:      NewBlankStr(MaxStrLen),
+			Str:      text.NewBlankStr(text.MaxStrLen),
 		}
 
 		if i > 0 {
@@ -97,7 +98,7 @@ func TestReturnCol(t *testing.T) {
 			Group:    frame.FirstGroup,
 			OffsetNr: 1,
 			Used:     10,
-			Str:      NewBlankStr(MaxStrLen),
+			Str:      text.NewBlankStr(text.MaxStrLen),
 			BLink:    frame.FirstGroup.FirstLine,
 		}
 		frame.FirstGroup.FirstLine.FLink = nextLine
@@ -165,7 +166,7 @@ func TestTextInsert(t *testing.T) {
 		}
 
 		// Create a simple string to insert
-		insertStr := NewBlankStr(MaxStrLen)
+		insertStr := text.NewBlankStr(text.MaxStrLen)
 		insertStr.Set(1, 'H')
 		insertStr.Set(2, 'i')
 
@@ -184,7 +185,7 @@ func TestTextInsert(t *testing.T) {
 			Col:  4, // Insert before 'l'
 		}
 
-		insertStr := NewBlankStr(MaxStrLen)
+		insertStr := text.NewBlankStr(text.MaxStrLen)
 		insertStr.Set(1, 'X')
 		insertStr.Set(2, 'Y')
 
@@ -207,7 +208,7 @@ func TestTextInsert(t *testing.T) {
 			Col:  1,
 		}
 
-		insertStr := NewBlankStr(MaxStrLen)
+		insertStr := text.NewBlankStr(text.MaxStrLen)
 		insertStr.Set(1, 'A')
 
 		result := TextInsert(false, 3, insertStr, 1, mark)
@@ -226,10 +227,10 @@ func TestTextInsert(t *testing.T) {
 			Col:  1,
 		}
 
-		insertStr := NewBlankStr(MaxStrLen)
+		insertStr := text.NewBlankStr(text.MaxStrLen)
 
 		// Try to insert too much data
-		result := TextInsert(false, 1, insertStr, MaxStrLen+10, mark)
+		result := TextInsert(false, 1, insertStr, text.MaxStrLen+10, mark)
 		assert.False(t, result, "TextInsert should fail when exceeding MaxStrLen")
 	})
 
@@ -250,7 +251,7 @@ func TestTextInsert(t *testing.T) {
 			Col:  1,
 		}
 
-		insertStr := NewBlankStr(MaxStrLen)
+		insertStr := text.NewBlankStr(text.MaxStrLen)
 		insertStr.Set(1, 'X')
 
 		result := TextInsert(false, 1, insertStr, 1, mark)
@@ -269,7 +270,7 @@ func TestTextOvertype(t *testing.T) {
 			Col:  1,
 		}
 
-		overtypeStr := NewBlankStr(MaxStrLen)
+		overtypeStr := text.NewBlankStr(text.MaxStrLen)
 		overtypeStr.Set(1, 'A')
 		overtypeStr.Set(2, 'B')
 
@@ -289,7 +290,7 @@ func TestTextOvertype(t *testing.T) {
 			Col:  2,
 		}
 
-		overtypeStr := NewBlankStr(MaxStrLen)
+		overtypeStr := text.NewBlankStr(text.MaxStrLen)
 		overtypeStr.Set(1, 'X')
 		overtypeStr.Set(2, 'Y')
 
@@ -312,7 +313,7 @@ func TestTextOvertype(t *testing.T) {
 			Col:  1,
 		}
 
-		overtypeStr := NewBlankStr(MaxStrLen)
+		overtypeStr := text.NewBlankStr(text.MaxStrLen)
 		overtypeStr.Set(1, 'Z')
 
 		result := TextOvertype(false, 5, overtypeStr, 1, mark)
@@ -328,10 +329,10 @@ func TestTextOvertype(t *testing.T) {
 
 		mark := &Mark{
 			Line: line,
-			Col:  MaxStrLen - 5,
+			Col:  text.MaxStrLen - 5,
 		}
 
-		overtypeStr := NewBlankStr(MaxStrLen)
+		overtypeStr := text.NewBlankStr(text.MaxStrLen)
 
 		result := TextOvertype(false, 1, overtypeStr, 20, mark)
 		assert.False(t, result, "TextOvertype should fail when exceeding MaxStrLen")
@@ -793,10 +794,10 @@ func TestTextInsertTpar(t *testing.T) {
 		}
 
 		// Create a simple TPar
-		tpar := &TPar{
+		tpar := &text.TPar{
 			Len: 5,
 			Dlm: 0,
-			Str: NewBlankStr(5),
+			Str: text.NewBlankStr(5),
 			Nxt: nil,
 			Con: nil,
 		}
@@ -828,10 +829,10 @@ func TestTextInsertTpar(t *testing.T) {
 			Col:  1,
 		}
 
-		tpar := &TPar{
+		tpar := &text.TPar{
 			Len: 0,
 			Dlm: 0,
-			Str: NewBlankStr(0),
+			Str: text.NewBlankStr(0),
 			Nxt: nil,
 			Con: nil,
 		}
@@ -848,44 +849,44 @@ func TestTextInsertTpar(t *testing.T) {
 
 		// Set some initial content on the line
 		line.Str.Assign("Hello World")
-		line.Used = line.Str.TrimmedLen(' ', MaxStrLen)
+		line.Used = line.Str.TrimmedLen(' ', text.MaxStrLen)
 
 		var mark *Mark
 		mark = MarkCreate(line, 7, mark) // Mark after space
 
 		// Create a multi-line TPar chain
 		// First tpar (the head)
-		tpar1 := &TPar{
+		tpar1 := &text.TPar{
 			Len: 6,
 			Dlm: 0,
-			Str: NewBlankStr(6),
+			Str: text.NewBlankStr(6),
 			Nxt: nil,
 			Con: nil,
 		}
 		tpar1.Str.Assign("Line1")
-		tpar1.Len = tpar1.Str.TrimmedLen(' ', MaxStrLen)
+		tpar1.Len = tpar1.Str.TrimmedLen(' ', text.MaxStrLen)
 
 		// Second tpar - middle line
-		tpar2 := &TPar{
+		tpar2 := &text.TPar{
 			Len: 5,
 			Dlm: 0,
-			Str: NewBlankStr(5),
+			Str: text.NewBlankStr(5),
 			Nxt: nil,
 			Con: nil,
 		}
 		tpar2.Str.Assign("Line2")
-		tpar2.Len = tpar2.Str.TrimmedLen(' ', MaxStrLen)
+		tpar2.Len = tpar2.Str.TrimmedLen(' ', text.MaxStrLen)
 
 		// Third tpar - last line (the tail)
-		tpar3 := &TPar{
+		tpar3 := &text.TPar{
 			Len: 5,
 			Dlm: 0,
-			Str: NewBlankStr(5),
+			Str: text.NewBlankStr(5),
 			Nxt: nil,
 			Con: nil,
 		}
 		tpar3.Str.Assign("Line3")
-		tpar3.Len = tpar3.Str.TrimmedLen(' ', MaxStrLen)
+		tpar3.Len = tpar3.Str.TrimmedLen(' ', text.MaxStrLen)
 
 		// Link them: tpar1.Con -> tpar2, tpar2.Con -> tpar3
 		tpar1.Con = tpar2
@@ -935,7 +936,7 @@ func TestTextErrors(t *testing.T) {
 		mark := MarkCreate(lines[0], 2, nil)
 
 		// Splitting so the tail starts near the line limit cannot fit.
-		_, err := TextSplitLine(mark, MaxStrLenP-1, nil)
+		_, err := TextSplitLine(mark, text.MaxStrLenP-1, nil)
 
 		assert.ErrorIs(t, err, MsgNoRoomOnLine)
 	})
@@ -957,9 +958,9 @@ func TestTextErrors(t *testing.T) {
 		frame, lines := contentLinesInFrame([]string{"abc"})
 		_ = frame
 		mark := MarkCreate(lines[0], 1, nil)
-		long := strings.Repeat("x", MaxStrLen)
-		tpar := &TPar{Dlm: TpdLit, Len: len(long), Str: NewStrFrom(long)}
-		tpar.Con = &TPar{Dlm: TpdLit, Len: len(long), Str: NewStrFrom(long)}
+		long := strings.Repeat("x", text.MaxStrLen)
+		tpar := &text.TPar{Dlm: text.TpdLit, Len: len(long), Str: text.NewStrFrom(long)}
+		tpar.Con = &text.TPar{Dlm: text.TpdLit, Len: len(long), Str: text.NewStrFrom(long)}
 
 		_, err := TextInsertTpar(tpar, mark, nil)
 

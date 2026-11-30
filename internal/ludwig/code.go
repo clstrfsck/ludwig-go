@@ -14,9 +14,11 @@
 
 package ludwig
 
+import "ludwig-go/internal/text"
+
 type parseState struct {
 	compiler     *Compiler
-	status       Error
+	status       text.Error
 	key          int
 	eoln         bool
 	pc           int
@@ -80,14 +82,14 @@ func errorMsg(frame *Frame, ps *parseState, errText string) *Frame {
 			}
 			eLine, _ := LinesCreate(1)
 
-			str := NewBlankStr(MaxStrLen)
+			str := text.NewBlankStr(text.MaxStrLen)
 			i := ps.currentPoint.Col
 			str.Set(i, '!')
-			if i < MaxStrLen {
+			if i < text.MaxStrLen {
 				i++
 				str.Set(i, ' ')
 			}
-			for (i < MaxStrLen) && len(errText) > 0 {
+			for (i < text.MaxStrLen) && len(errText) > 0 {
 				i++
 				str.Set(i, errText[0])
 				errText = errText[1:]
@@ -163,7 +165,7 @@ func generate(
 	irep LeadParam,
 	icnt int,
 	iop Commands,
-	itpar *TPar,
+	itpar *text.TPar,
 	ilbl int,
 	icode *CodeHeader,
 ) bool {
@@ -296,9 +298,9 @@ func scanLeadingParam(frame *Frame, ps *parseState) (*Frame, LeadParam, int, boo
 	return frame, repSym, repCount, true
 }
 
-func scanTrailingParam(frame *Frame, ps *parseState, command Commands, repSym LeadParam) (*Frame, *TPar, bool) {
+func scanTrailingParam(frame *Frame, ps *parseState, command Commands, repSym LeadParam) (*Frame, *text.TPar, bool) {
 	tc := CmdTable.Attributes[command].TpCount
-	var result *TPar
+	var result *text.TPar
 
 	// Some commands only take trailing parameters when repcount is +ve
 	if tc < 0 {
@@ -314,15 +316,15 @@ func scanTrailingParam(frame *Frame, ps *parseState, command Commands, repSym Le
 			return frame, nil, false
 		}
 		parDelim := ps.key
-		if ps.key < 0 || ps.key > MaxSetRange || !ChIsPunctuation(rune(parDelim)) {
+		if ps.key < 0 || ps.key > text.MaxSetRange || !ChIsPunctuation(rune(parDelim)) {
 			return errorMsg(frame, ps, "Illegal parameter delimiter"), nil, false
 		}
 
-		var tpl *TPar
+		var tpl *text.TPar
 		for tci := 1; tci <= tc; tci++ {
 			for {
 				parLength := 0
-				parString := *NewBlankStr(MaxStrLen)
+				parString := *text.NewBlankStr(text.MaxStrLen)
 				for {
 					if !nextKey(ps) {
 						return frame, nil, false
@@ -341,7 +343,7 @@ func scanTrailingParam(frame *Frame, ps *parseState, command Commands, repSym Le
 					return errorMsg(frame, ps, "Missing trailing delimiter"), nil, false
 				}
 
-				tp := &TPar{
+				tp := &text.TPar{
 					Len: parLength,
 					Dlm: byte(parDelim),
 					Str: &parString,
@@ -377,7 +379,7 @@ func scanCommand(frame *Frame, ps *parseState, fullScan bool) (*Frame, bool) {
 		return frame, false
 	}
 
-	if ps.key >= 0 && ps.key <= MaxSetRange {
+	if ps.key >= 0 && ps.key <= text.MaxSetRange {
 		ps.key = int(ChToUpper(byte(ps.key)))
 	}
 
@@ -517,7 +519,7 @@ func scanSimpleCommand(
 	repCount int,
 	fullScan bool,
 ) (*Frame, int, bool) {
-	var tparam *TPar
+	var tparam *text.TPar
 	var lookupCode *CodeHeader
 	var pc1 int
 	// Check if leading parameter is allowed
@@ -548,15 +550,15 @@ func scanSimpleCommand(
 					return frame, pc1, false
 				}
 			} else {
-				tparam = &TPar{
-					Str: EmptyStr(),
-					Dlm: TpdPrompt,
+				tparam = &text.TPar{
+					Str: text.EmptyStr(),
+					Dlm: text.TpdPrompt,
 				}
 				tmpTp := tparam
 				for i := 2; i <= CmdTable.Attributes[command].TpCount; i++ {
-					tmpTp.Nxt = &TPar{
-						Str: EmptyStr(),
-						Dlm: TpdPrompt,
+					tmpTp.Nxt = &text.TPar{
+						Str: text.EmptyStr(),
+						Dlm: text.TpdPrompt,
 					}
 					tmpTp = tmpTp.Nxt
 				}
@@ -664,7 +666,7 @@ func CodeInterpret(
 	const maxLevel = 100
 	labels := make([]nestLevel, maxLevel+1)
 
-	request := TPar{
+	request := text.TPar{
 		Nxt: nil,
 		Con: nil,
 	}

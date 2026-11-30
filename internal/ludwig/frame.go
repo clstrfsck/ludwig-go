@@ -16,6 +16,7 @@ package ludwig
 
 import (
 	"fmt"
+	"ludwig-go/internal/text"
 	"strings"
 )
 
@@ -27,25 +28,25 @@ const (
 )
 
 const (
-	MsgBadFormatInTabTable   Error = "Bad Format for list of Tab stops."
-	MsgFrameHasFilesAttached Error = "Frame Has Files Attached."
-	MsgInvalidCmdIntroducer  Error = "Invalid command introducer."
-	MsgInvalidScreenHeight   Error = "Invalid height for screen."
-	MsgInvalidTOption        Error = "Invalid Tab Option."
-	MsgInvalidRuler          Error = "Invalid Ruler."
-	MsgInvalidParameterCode  Error = "Invalid Parameter Code."
-	MsgMarginOutOfRange      Error = "Margin out of Range."
-	MsgMarginSyntaxError     Error = "Margin Syntax Error."
-	MsgNoSuchFrame           Error = "No such frame."
-	MsgOptionsSyntaxError    Error = "Syntax error in options."
-	MsgOutOfRangeTabValue    Error = "Invalid value for tab stop."
-	MsgScreenWidthInvalid    Error = "Invalid screen width specified."
-	MsgSpanOfThatNameExists  Error = "Span of that name already exists."
-	MsgSyntaxErrorInOptions  Error = "Syntax error in options."
-	MsgSyntaxErrorInParamCmd Error = "Syntax error in parameter command."
-	MsgUnknownOption         Error = "Not a valid option."
-	MsgModeError             Error = "Illegal Mode specification -- must be O,C or I"
-	MsgUnrecognizedKeyName   Error = "Unrecognized key name"
+	MsgBadFormatInTabTable   text.Error = "Bad Format for list of Tab stops."
+	MsgFrameHasFilesAttached text.Error = "Frame Has Files Attached."
+	MsgInvalidCmdIntroducer  text.Error = "Invalid command introducer."
+	MsgInvalidScreenHeight   text.Error = "Invalid height for screen."
+	MsgInvalidTOption        text.Error = "Invalid Tab Option."
+	MsgInvalidRuler          text.Error = "Invalid Ruler."
+	MsgInvalidParameterCode  text.Error = "Invalid Parameter Code."
+	MsgMarginOutOfRange      text.Error = "Margin out of Range."
+	MsgMarginSyntaxError     text.Error = "Margin Syntax Error."
+	MsgNoSuchFrame           text.Error = "No such frame."
+	MsgOptionsSyntaxError    text.Error = "Syntax error in options."
+	MsgOutOfRangeTabValue    text.Error = "Invalid value for tab stop."
+	MsgScreenWidthInvalid    text.Error = "Invalid screen width specified."
+	MsgSpanOfThatNameExists  text.Error = "Span of that name already exists."
+	MsgSyntaxErrorInOptions  text.Error = "Syntax error in options."
+	MsgSyntaxErrorInParamCmd text.Error = "Syntax error in parameter command."
+	MsgUnknownOption         text.Error = "Not a valid option."
+	MsgModeError             text.Error = "Illegal Mode specification -- must be O,C or I"
+	MsgUnrecognizedKeyName   text.Error = "Unrecognized key name"
 )
 
 const (
@@ -54,12 +55,12 @@ const (
 )
 
 type tparParser struct {
-	request *TPar
+	request *text.TPar
 	pos     int
 }
 
 // newTparParser returns a newly initialised parser
-func newTparParser(request *TPar) *tparParser {
+func newTparParser(request *text.TPar) *tparParser {
 	return &tparParser{request: request, pos: 1}
 }
 
@@ -200,7 +201,7 @@ func (p *tparParser) setTabs(frame *Frame, setInitial bool) error {
 			}
 			frame.TabStops[i] = (chi != ' ') && (chim1 == ' ')
 		}
-		for i := frame.Dot.Line.Used; i <= MaxStrLen; i++ {
+		for i := frame.Dot.Line.Used; i <= text.MaxStrLen; i++ {
 			if setInitial {
 				Screen.Defaults.TabStops[i] = false
 			}
@@ -209,9 +210,9 @@ func (p *tparParser) setTabs(frame *Frame, setInitial bool) error {
 
 	case 'I': // insert tabs
 		firstLine, lastLine := LinesCreate(1)
-		firstLine.ChangeLength(MaxStrLen)
+		firstLine.ChangeLength(text.MaxStrLen)
 		if setInitial {
-			for i := 1; i <= MaxStrLen; i++ {
+			for i := 1; i <= text.MaxStrLen; i++ {
 				if Screen.Defaults.TabStops[i] {
 					firstLine.Str.Set(i, 'T')
 				}
@@ -219,7 +220,7 @@ func (p *tparParser) setTabs(frame *Frame, setInitial bool) error {
 			firstLine.Str.Set(Screen.Defaults.MarginLeft, 'L')
 			firstLine.Str.Set(Screen.Defaults.MarginRight, 'R')
 		} else {
-			for i := 1; i < MaxStrLen; i++ {
+			for i := 1; i < text.MaxStrLen; i++ {
 				if frame.TabStops[i] {
 					firstLine.Str.Set(i, 'T')
 				}
@@ -228,7 +229,7 @@ func (p *tparParser) setTabs(frame *Frame, setInitial bool) error {
 			firstLine.Str.Set(frame.MarginRight, 'R')
 		}
 		// Calculate used length
-		firstLine.Used = firstLine.Str.TrimmedLen(' ', MaxStrLen)
+		firstLine.Used = firstLine.Str.TrimmedLen(' ', text.MaxStrLen)
 		LinesInject(firstLine, lastLine, frame.Dot.Line)
 		frame.Dot = MarkCreate(firstLine, frame.Dot.Col, frame.Dot)
 		frame.TextModified = true
@@ -282,7 +283,7 @@ func (p *tparParser) setTabs(frame *Frame, setInitial bool) error {
 			}
 			i++
 		}
-		for j := frame.Dot.Line.Used + 1; j <= MaxStrLen; j++ {
+		for j := frame.Dot.Line.Used + 1; j <= text.MaxStrLen; j++ {
 			if setInitial {
 				Screen.Defaults.TabStops[j] = false
 			}
@@ -296,7 +297,7 @@ func (p *tparParser) setTabs(frame *Frame, setInitial bool) error {
 		frame.Dot.Col = dotCol
 
 	case 'S': // Set tab
-		if frame.Dot.Col == MaxStrLenP {
+		if frame.Dot.Col == text.MaxStrLenP {
 			return MsgOutOfRangeTabValue
 		}
 		if setInitial {
@@ -305,7 +306,7 @@ func (p *tparParser) setTabs(frame *Frame, setInitial bool) error {
 		frame.TabStops[frame.Dot.Col] = true
 
 	case 'C': // Clear tab
-		if frame.Dot.Col == MaxStrLenP {
+		if frame.Dot.Col == text.MaxStrLenP {
 			return MsgOutOfRangeTabValue
 		}
 		if setInitial {
@@ -317,8 +318,8 @@ func (p *tparParser) setTabs(frame *Frame, setInitial bool) error {
 		if w, err := p.toInt(); err == nil && w > 1 {
 			var temptab TabArray
 			temptab[0] = true
-			temptab[MaxStrLenP] = true
-			for i := 1; i <= MaxStrLen; i++ {
+			temptab[text.MaxStrLenP] = true
+			for i := 1; i <= text.MaxStrLen; i++ {
 				if i%w == 1 {
 					temptab[i] = true
 				}
@@ -330,19 +331,19 @@ func (p *tparParser) setTabs(frame *Frame, setInitial bool) error {
 		} else if err != nil {
 			return err
 		} else {
-			return ErrQuiet
+			return text.ErrQuiet
 		}
 
 	case '(': // multi-columns specified
 		var temptab TabArray
 		temptab[0] = true
-		temptab[MaxStrLenP] = true
+		temptab[text.MaxStrLenP] = true
 		for {
 			n, err := p.toInt()
 			if err != nil {
 				return MsgBadFormatInTabTable
 			}
-			if n < 1 || n > MaxStrLen {
+			if n < 1 || n > text.MaxStrLen {
 				return MsgOutOfRangeTabValue
 			}
 			temptab[n] = true
@@ -376,7 +377,7 @@ func (p *tparParser) setLRMargin(frame *Frame, setInitial bool) error {
 		tr = frame.MarginRight
 	}
 	var err error
-	if tl, tr, err = p.getMargins(frame, 1, MaxStrLen, tl, tr, true); err != nil {
+	if tl, tr, err = p.getMargins(frame, 1, text.MaxStrLen, tl, tr, true); err != nil {
 		return err
 	}
 	if tl < tr {
@@ -543,14 +544,14 @@ func FrameEdit(returnFrame *Frame, frameName string) (*Frame, bool) {
 	fptr.MarginBottom = Screen.Defaults.MarginBottom
 	fptr.TabStops = Screen.Defaults.TabStops
 	fptr.Options = Screen.Defaults.Options
-	fptr.GetTpar = TPar{}
+	fptr.GetTpar = text.TPar{}
 	fptr.GetPatternPtr = nil
-	fptr.EqsTpar = TPar{}
+	fptr.EqsTpar = text.TPar{}
 	fptr.EqsPatternPtr = nil
-	fptr.Rep1Tpar = TPar{}
+	fptr.Rep1Tpar = text.TPar{}
 	fptr.RepPatternPtr = nil
-	fptr.Rep2Tpar = TPar{}
-	fptr.VerifyTpar = TPar{}
+	fptr.Rep2Tpar = text.TPar{}
+	fptr.VerifyTpar = text.TPar{}
 
 	gptr.LastLine.ChangeLength(NameLen + len(endOfFile))
 	// Copy end-of-file message and frame name
@@ -738,7 +739,7 @@ func setOpt(frame *Frame, ch byte, seton bool, options *FrameOptions) error {
 }
 
 // setparam parses and sets frame parameters
-func setparam(frame *Frame, request *TPar) error {
+func setparam(frame *Frame, request *text.TPar) error {
 	p := newTparParser(request)
 	ch := p.nextChar()
 	for ch != 0 {
@@ -846,8 +847,8 @@ func printMargins(m1 int, m2 int) {
 }
 
 // Parameter handles the frame parameters (EP) command
-func (frame *Frame) Parameter(tpar *TPar) error {
-	request := TPar{}
+func (frame *Frame) Parameter(tpar *text.TPar) error {
+	request := text.TPar{}
 	if err := TparGet1(frame, tpar, CmdFrameParameters, &request); err != nil {
 		return err
 	}

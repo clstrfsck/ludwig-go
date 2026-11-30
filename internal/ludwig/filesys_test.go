@@ -9,6 +9,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"ludwig-go/internal/text"
 )
 
 // newReadFyle creates a File backed by a temp file containing content.
@@ -29,7 +30,7 @@ func newReadFyle(t *testing.T, content string) *File {
 
 // readLine reads one line via FilesysRead into a fresh MaxStrLen buffer.
 func readLine(fyle *File) (string, int, bool) {
-	buf := NewBlankStr(MaxStrLen)
+	buf := text.NewBlankStr(text.MaxStrLen)
 	oldTabs := FileData.TabWidth
 	defer func() {
 		FileData.TabWidth = oldTabs
@@ -42,14 +43,14 @@ func readLine(fyle *File) (string, int, bool) {
 // newTestStr creates a Str of size MaxStrLen with the given
 // content at the start and spaces filling the rest, matching how line
 // buffers are allocated in the editor.
-func newTestStr(content string) *Str {
-	return NewStrFrom(content)
+func newTestStr(content string) *text.Str {
+	return text.NewStrFrom(content)
 }
 
 func TestFilesysRead(t *testing.T) {
 	t.Run("empty file returns false and sets Eof", func(t *testing.T) {
 		fyle := newReadFyle(t, "")
-		buf := NewBlankStr(MaxStrLen)
+		buf := text.NewBlankStr(text.MaxStrLen)
 		outlen, ok := FilesysRead(fyle, buf)
 		assert.False(t, ok)
 		assert.True(t, fyle.Eof)
@@ -133,12 +134,12 @@ func TestFilesysRead(t *testing.T) {
 	})
 
 	t.Run("line truncated at MaxStrLen", func(t *testing.T) {
-		long := strings.Repeat("x", MaxStrLen+10)
+		long := strings.Repeat("x", text.MaxStrLen+10)
 		fyle := newReadFyle(t, long+"\n")
 		line, outlen, ok := readLine(fyle)
 		assert.True(t, ok)
-		assert.Equal(t, MaxStrLen, outlen)
-		assert.Equal(t, strings.Repeat("x", MaxStrLen), line)
+		assert.Equal(t, text.MaxStrLen, outlen)
+		assert.Equal(t, strings.Repeat("x", text.MaxStrLen), line)
 	})
 }
 

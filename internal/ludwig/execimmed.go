@@ -14,7 +14,10 @@
 
 package ludwig
 
-import "fmt"
+import (
+	"fmt"
+	"ludwig-go/internal/text"
+)
 
 const (
 	// Editors Extraordinaire
@@ -44,7 +47,7 @@ outerLoop:
 			// VDU_GET_TEXT.
 			for {
 				// Check for boundaries where text cannot be accepted.
-				if jammed || frame.Dot.Col == MaxStrLenP {
+				if jammed || frame.Dot.Col == text.MaxStrLenP {
 					key = VduGetKey()
 					if TtControlC {
 						skipExec = true
@@ -61,7 +64,7 @@ outerLoop:
 
 				// DECIDE MAX CHARS THAT CAN BE READ.
 				tmpScrCol := frame.Dot.Col - frame.ScrOffset
-				inputLen := MaxStrLenP - frame.Dot.Col
+				inputLen := text.MaxStrLenP - frame.Dot.Col
 				if frame.Dot.Col <= frame.MarginRight {
 					inputLen = frame.MarginRight - frame.Dot.Col + 1
 				}
@@ -90,7 +93,7 @@ outerLoop:
 				if EditMode == ModeInsert {
 					VduInsertMode(true)
 				}
-				inputBuf := NewBlankStr(MaxStrLen)
+				inputBuf := text.NewBlankStr(text.MaxStrLen)
 				inputLen = VduGetText(inputLen, inputBuf)
 				if EditMode == ModeInsert {
 					VduInsertMode(false)

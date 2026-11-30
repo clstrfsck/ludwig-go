@@ -1,5 +1,7 @@
 package ludwig
 
+import "ludwig-go/internal/text"
+
 // Pattern matcher limits, NFA and DFA sentinel states, and the characters
 // of the pattern syntax.
 const (
@@ -44,17 +46,17 @@ const (
 
 // Pattern matcher messages
 const (
-	MsgPatNoMatchingDelim     Error = "Pattern - No matching delimiter in pattern."
-	MsgPatIllegalParameter    Error = "Pattern - Illegal parameter in pattern."
-	MsgPatIllegalMarkNumber   Error = "Pattern - Illegal mark number in pattern."
-	MsgPatPrematurePatternEnd Error = "Pattern - Premature pattern end."
-	MsgPatSetNotDefined       Error = "Pattern - Set not defined."
-	MsgPatIllegalSymbol       Error = "Pattern - Illegal symbol in pattern."
-	MsgPatNullPattern         Error = "Pattern - Null pattern."
-	MsgPatPatternTooComplex   Error = "Pattern - Pattern too complex."
-	MsgPatErrorInSpan         Error = "Pattern - Error in dereferenced span."
-	MsgPatErrorInRange        Error = "Pattern - Error in range specification."
-	MsgPatSyntaxError         Error = "Pattern - Syntax error in pattern."
+	MsgPatNoMatchingDelim     text.Error = "Pattern - No matching delimiter in pattern."
+	MsgPatIllegalParameter    text.Error = "Pattern - Illegal parameter in pattern."
+	MsgPatIllegalMarkNumber   text.Error = "Pattern - Illegal mark number in pattern."
+	MsgPatPrematurePatternEnd text.Error = "Pattern - Premature pattern end."
+	MsgPatSetNotDefined       text.Error = "Pattern - Set not defined."
+	MsgPatIllegalSymbol       text.Error = "Pattern - Illegal symbol in pattern."
+	MsgPatNullPattern         text.Error = "Pattern - Null pattern."
+	MsgPatPatternTooComplex   text.Error = "Pattern - Pattern too complex."
+	MsgPatErrorInSpan         text.Error = "Pattern - Error in dereferenced span."
+	MsgPatErrorInRange        text.Error = "Pattern - Error in range specification."
+	MsgPatSyntaxError         text.Error = "Pattern - Syntax error in pattern."
 )
 
 // Transition represents a DFA transition
@@ -92,7 +94,7 @@ type DFAState struct {
 
 // PatternDef represents a pattern definition
 type PatternDef struct {
-	Strng  Str
+	Strng  text.Str
 	Length int
 }
 

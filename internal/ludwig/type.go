@@ -12,7 +12,10 @@
 
 package ludwig
 
-import "ludwig-go/internal/highlight"
+import (
+	"ludwig-go/internal/highlight"
+	"ludwig-go/internal/text"
+)
 
 // VerifyResponse represents user's response to a verify prompt
 type VerifyResponse int
@@ -292,20 +295,11 @@ const (
 
 // Data structures
 
-// TPar represents trailing parameter for command
-type TPar struct {
-	Len int // strlen_range
-	Dlm byte
-	Str *Str
-	Nxt *TPar
-	Con *TPar
-}
-
 // MarkArray represents an array of mark pointers
 type MarkArray [MaxMarkNumber + 1]*Mark
 
 // TabArray represents an array of tab stops
-type TabArray [MaxStrLenP + 1]bool
+type TabArray [text.MaxStrLenP + 1]bool
 
 // Frame represents a frame in the editor
 type Frame struct {
@@ -336,14 +330,14 @@ type Frame struct {
 	OutputFile    int
 	inputFile     *File
 	outputFile    *File
-	GetTpar       TPar
+	GetTpar       text.TPar
 	GetPatternPtr *DFATable
-	EqsTpar       TPar
+	EqsTpar       text.TPar
 	EqsPatternPtr *DFATable
-	Rep1Tpar      TPar
+	Rep1Tpar      text.TPar
 	RepPatternPtr *DFATable
-	Rep2Tpar      TPar
-	VerifyTpar    TPar
+	Rep2Tpar      text.TPar
+	VerifyTpar    text.TPar
 	Highlighter   *highlight.Highlighter
 	DirtyLine     int
 }
@@ -366,7 +360,7 @@ type Line struct {
 	Group    *Group
 	OffsetNr int
 	Marks    []*Mark
-	Str      *Str
+	Str      *text.Str
 	Used     int
 	ScrRowNr int
 	HlState  highlight.State        // nil = unset

@@ -15,17 +15,19 @@
 
 package ludwig
 
+import "ludwig-go/internal/text"
+
 // Predefined accept sets for pattern parsing
 var (
-	quotedSet = func() [MaxSetRange + 1]bool {
-		var s [MaxSetRange + 1]bool
-		s[TpdLit] = true
-		s[TpdExact] = true
+	quotedSet = func() [text.MaxSetRange + 1]bool {
+		var s [text.MaxSetRange + 1]bool
+		s[text.TpdLit] = true
+		s[text.TpdExact] = true
 		return s
 	}()
 
-	delimitedSet = func() [MaxSetRange + 1]bool {
-		var s [MaxSetRange + 1]bool
+	delimitedSet = func() [text.MaxSetRange + 1]bool {
+		var s [text.MaxSetRange + 1]bool
 		s[PatternKStar] = true
 		for d := byte('0'); d <= '9'; d++ {
 			s[d] = true
@@ -35,8 +37,8 @@ var (
 		return s
 	}()
 
-	charsetsSet = func() [MaxSetRange + 1]bool {
-		var s [MaxSetRange + 1]bool
+	charsetsSet = func() [text.MaxSetRange + 1]bool {
+		var s [text.MaxSetRange + 1]bool
 		s['s'] = true
 		s['S'] = true
 		s['a'] = true
@@ -54,8 +56,8 @@ var (
 		return s
 	}()
 
-	positionalsSet = func() [MaxSetRange + 1]bool {
-		var s [MaxSetRange + 1]bool
+	positionalsSet = func() [text.MaxSetRange + 1]bool {
+		var s [text.MaxSetRange + 1]bool
 		s['<'] = true
 		s['>'] = true
 		s['{'] = true
@@ -64,18 +66,18 @@ var (
 		return s
 	}()
 
-	chAndPosSet = func() [MaxSetRange + 1]bool {
-		var s [MaxSetRange + 1]bool
+	chAndPosSet = func() [text.MaxSetRange + 1]bool {
+		var s [text.MaxSetRange + 1]bool
 		for i := range s {
 			s[i] = charsetsSet[i] || positionalsSet[i]
 		}
 		return s
 	}()
 
-	syntaxSet = func() [MaxSetRange + 1]bool {
-		var s [MaxSetRange + 1]bool
+	syntaxSet = func() [text.MaxSetRange + 1]bool {
+		var s [text.MaxSetRange + 1]bool
 		chars := []byte{
-			TpdSpan, TpdPrompt, TpdExact, TpdLit,
+			text.TpdSpan, text.TpdPrompt, text.TpdExact, text.TpdLit,
 			PatternLParen, PatternLRangeDelim, PatternKStar, PatternPlus,
 			PatternNegate, PatternMark, PatternEquals, PatternModified,
 			'0', '1', '2', '3', '4', '5', '6', '7', '8', '9',
@@ -133,7 +135,7 @@ type patternRepeat struct {
 // patternScanner reads a pattern definition one character at a time. pos is
 // the 1-based index of ch, the character most recently read.
 type patternScanner struct {
-	text *TPar
+	text *text.TPar
 	pos  int
 	ch   byte
 }
@@ -141,7 +143,7 @@ type patternScanner struct {
 // PatternDereference resolves a $span$ or &prompt& written inside a
 // pattern, returning its contents. cmd says whether the result is read as a
 // pattern or as plain text.
-type PatternDereference func(tpar *TPar, cmd Commands, result *TPar) error
+type PatternDereference func(tpar *text.TPar, cmd Commands, result *text.TPar) error
 
 // PatternParser parses pattern into nfaTable and records its canonical text
 // in patternDefinition, so callers can tell when a pattern is unchanged.
@@ -149,7 +151,7 @@ type PatternDereference func(tpar *TPar, cmd Commands, result *TPar) error
 // may contain.
 func PatternParser(
 	deref PatternDereference,
-	pattern *TPar,
+	pattern *text.TPar,
 	nfaTable *NFATable,
 	patternDefinition *PatternDef,
 ) (PatternNFA, error) {
@@ -230,7 +232,7 @@ func PatternParser(
 		sc.pos++
 		sc.ch = sc.text.Str.Get(sc.pos)
 		patternDefinition.Length++
-		if patternDefinition.Length > MaxStrLen {
+		if patternDefinition.Length > text.MaxStrLen {
 			parseErr = MsgPatPatternTooComplex
 			return false
 		}
@@ -261,7 +263,7 @@ func PatternParser(
 	patternPattern = func(first int, sc *patternScanner, depth int) (int, bool) {
 		var aux, auxCount, temporary int
 		var delimiter, auxCh1, auxCh2 byte
-		derefSpan := TPar{Str: NewBlankStr(MaxStrLen)}
+		derefSpan := text.TPar{Str: text.NewBlankStr(text.MaxStrLen)}
 		var tparSort Commands
 		var currentState, beginState int
 		var endOfInput, negate, noDereference bool
@@ -424,9 +426,9 @@ func PatternParser(
 			}
 
 			switch sc.ch {
-			case TpdSpan, TpdPrompt:
+			case text.TpdSpan, text.TpdPrompt:
 				delimiter = sc.ch
-				derefTpar := TPar{Str: NewBlankStr(MaxStrLen)}
+				derefTpar := text.TPar{Str: text.NewBlankStr(text.MaxStrLen)}
 				aux = 0
 				if !patternGetch(sc) {
 					if parseErr == nil {
@@ -477,7 +479,7 @@ func PatternParser(
 					return 0, false
 				}
 
-			case TpdExact, TpdLit, PatternLParen, PatternLRangeDelim, PatternKStar, PatternPlus,
+			case text.TpdExact, text.TpdLit, PatternLParen, PatternLRangeDelim, PatternKStar, PatternPlus,
 				PatternNegate, PatternMark, PatternEquals, PatternModified,
 				'0', '1', '2', '3', '4', '5', '6', '7', '8', '9',
 				PatternDefineSetU, PatternDefineSetL,
@@ -504,7 +506,7 @@ func PatternParser(
 				}
 
 				switch sc.ch {
-				case TpdExact, TpdLit:
+				case text.TpdExact, text.TpdLit:
 					auxCh1 = sc.ch
 					auxCount = sc.pos
 					if !patternGetch(sc) {
@@ -513,10 +515,10 @@ func PatternParser(
 						}
 						return 0, false
 					}
-					if sc.ch == TpdSpan || sc.ch == TpdPrompt {
+					if sc.ch == text.TpdSpan || sc.ch == text.TpdPrompt {
 						noDereference = false
 						delimiter = sc.ch
-						derefTpar := TPar{Str: NewBlankStr(MaxStrLen)}
+						derefTpar := text.TPar{Str: text.NewBlankStr(text.MaxStrLen)}
 						aux = 0
 						for {
 							if !patternGetch(sc) {
@@ -575,8 +577,8 @@ func PatternParser(
 					}
 
 					if noDereference {
-						if auxCh1 == TpdExact {
-							for sc.ch != TpdExact {
+						if auxCh1 == text.TpdExact {
+							for sc.ch != text.TpdExact {
 								nfaTable[currentState].EpsilonOut = false
 								nfaTable[currentState].AcceptSet = SingletonCharSet(int(sc.ch))
 								nextState, ok := patternNewNFA()
@@ -593,7 +595,7 @@ func PatternParser(
 								}
 							}
 						} else {
-							for sc.ch != TpdLit {
+							for sc.ch != text.TpdLit {
 								nfaTable[currentState].EpsilonOut = false
 								if sc.ch >= 'a' && sc.ch <= 'z' {
 									nfaTable[currentState].AcceptSet = SingletonCharSet(int(sc.ch)).
@@ -694,9 +696,9 @@ func PatternParser(
 						temporary = patternDefinition.Length
 						patternDefinition.Strng.Set(temporary, 0)
 
-						if delimiter == TpdSpan || delimiter == TpdPrompt {
-							derefTpar := TPar{
-								Str: NewBlankStr(MaxStrLen),
+						if delimiter == text.TpdSpan || delimiter == text.TpdPrompt {
+							derefTpar := text.TPar{
+								Str: text.NewBlankStr(text.MaxStrLen),
 								Dlm: delimiter,
 							}
 							if !patternGetch(sc) {
@@ -765,7 +767,7 @@ func PatternParser(
 						patternDefinition.Length = temporary + derefSpan.Len + 1
 						patternDefinition.Strng.Set(patternDefinition.Length, 0)
 						if negate {
-							auxSet = RangeCharSet(PatternAlphaStart, MaxSetRange).Difference(auxSet)
+							auxSet = RangeCharSet(PatternAlphaStart, text.MaxSetRange).Difference(auxSet)
 						}
 						nfaTable[currentState].EpsilonOut = false
 						nfaTable[currentState].AcceptSet = auxSet
@@ -815,7 +817,7 @@ func PatternParser(
 								nfaTable[currentState].AcceptSet = punctuationSet
 							}
 							if negate {
-								nfaTable[currentState].AcceptSet = RangeCharSet(PatternAlphaStart, MaxSetRange).Difference(nfaTable[currentState].AcceptSet)
+								nfaTable[currentState].AcceptSet = RangeCharSet(PatternAlphaStart, text.MaxSetRange).Difference(nfaTable[currentState].AcceptSet)
 							}
 						}
 						nextState, ok := patternNewNFA()

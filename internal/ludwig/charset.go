@@ -1,16 +1,19 @@
 package ludwig
 
-import "math/bits"
+import (
+	"ludwig-go/internal/text"
+	"math/bits"
+)
 
 // CharSet is a set of pattern elements: character codes, and the positional
 // markers below PatternAlphaStart such as PatternBegLine and the mark
 // positions. Every member is in 0..MaxSetRange, so the set is a fixed
 // four words and is comparable with ==.
-type CharSet [(MaxSetRange + 64) / 64]uint64
+type CharSet [(text.MaxSetRange + 64) / 64]uint64
 
 // Add puts elt in the set. Elements outside 0..MaxSetRange are ignored.
 func (s *CharSet) Add(elt int) {
-	if elt < 0 || elt > MaxSetRange {
+	if elt < 0 || elt > text.MaxSetRange {
 		return
 	}
 	s[elt/64] |= 1 << (elt % 64)
@@ -19,7 +22,7 @@ func (s *CharSet) Add(elt int) {
 // AddRange puts start..end in the set, clipped to 0..MaxSetRange.
 func (s *CharSet) AddRange(start, end int) {
 	start = max(start, 0)
-	end = min(end, MaxSetRange)
+	end = min(end, text.MaxSetRange)
 	for elt := start; elt <= end; elt++ {
 		s[elt/64] |= 1 << (elt % 64)
 	}
@@ -27,7 +30,7 @@ func (s *CharSet) AddRange(start, end int) {
 
 // Has reports whether elt is in the set.
 func (s CharSet) Has(elt int) bool {
-	if elt < 0 || elt > MaxSetRange {
+	if elt < 0 || elt > text.MaxSetRange {
 		return false
 	}
 	return s[elt/64]&(1<<(elt%64)) != 0

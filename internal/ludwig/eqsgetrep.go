@@ -14,13 +14,15 @@
 
 package ludwig
 
+import "ludwig-go/internal/text"
+
 const (
 	thisOne        = "This one?"
 	replaceThisOne = "Replace this one?"
 )
 
 // eqsgetrepExactcase converts a target to exact case
-func eqsgetrepExactcase(target *TPar) bool {
+func eqsgetrepExactcase(target *text.TPar) bool {
 	if target.Dlm != '"' {
 		target.Str.ApplyN(ChToUpper, target.Len, 1)
 		return false
@@ -43,11 +45,11 @@ func eqsgetrepSamePatternDef(pattern1 *PatternDef, pattern2 *PatternDef) bool {
 // eqsgetrepPatternBuild compiles tpar into a DFA table, reusing table if it
 // already holds the same pattern. It returns the table to use, which the
 // caller should assign back, and whether compilation succeeded.
-func eqsgetrepPatternBuild(frame *Frame, tpar TPar, table *DFATable) (*DFATable, bool) {
+func eqsgetrepPatternBuild(frame *Frame, tpar text.TPar, table *DFATable) (*DFATable, bool) {
 	// A pattern that fails to compile leaves ExitAbort set, which stops a
 	// REPLACE loop in progress.
 	ExitAbort = true
-	patternDefinition := PatternDef{Strng: *NewBlankStr(MaxStrLen)}
+	patternDefinition := PatternDef{Strng: *text.NewBlankStr(text.MaxStrLen)}
 	var nfaTable NFATable
 	nfa, err := PatternParser(patternDeref(frame), &tpar, &nfaTable, &patternDefinition)
 	if err != nil {
@@ -68,10 +70,10 @@ func eqsgetrepPatternBuild(frame *Frame, tpar TPar, table *DFATable) (*DFATable,
 	return table, true
 }
 
-func EqsGetRepEqs(frame *Frame, rept LeadParam, tpar TPar) bool {
+func EqsGetRepEqs(frame *Frame, rept LeadParam, tpar text.TPar) bool {
 	success := false
 
-	if tpar.Dlm == TpdSmart {
+	if tpar.Dlm == text.TpdSmart {
 		var ok bool
 		if frame.EqsPatternPtr, ok = eqsgetrepPatternBuild(frame, tpar, frame.EqsPatternPtr); !ok {
 			return false
@@ -136,7 +138,7 @@ func EqsGetRepEqs(frame *Frame, rept LeadParam, tpar TPar) bool {
 	return success
 }
 
-func eqsgetrepDumbGet(frame *Frame, count int, tpar TPar, fromSpan bool) bool {
+func eqsgetrepDumbGet(frame *Frame, count int, tpar text.TPar, fromSpan bool) bool {
 	result := (count == 0)
 
 	dotLine := frame.Dot.Line
@@ -151,7 +153,7 @@ func eqsgetrepDumbGet(frame *Frame, count int, tpar TPar, fromSpan bool) bool {
 	} else {
 		tailSpace = false
 	}
-	newstr := NewBlankStr(MaxStrLen)
+	newstr := text.NewBlankStr(text.MaxStrLen)
 	var backwards bool
 	var startCol int
 	var length int
@@ -197,7 +199,7 @@ outerLoop:
 				if startCol+offset+newlen <= line.Used {
 					tailChar = line.Str.Get(startCol + offset + newlen)
 				} else if startCol+offset+newlen == line.Used+1 {
-					if line.Used+1 == MaxStrLenP {
+					if line.Used+1 == text.MaxStrLenP {
 						tailChar = 0
 					} else {
 						tailChar = ' '
@@ -275,7 +277,7 @@ outerLoop:
 func eqsgetrepPatternGet(
 	frame *Frame,
 	count int,
-	tpar TPar,
+	tpar text.TPar,
 	fromSpan bool,
 	replaceFlag bool,
 ) bool {
@@ -384,8 +386,8 @@ outerLoop:
 	return result
 }
 
-func EqsGetRepGet(frame *Frame, count int, tpar TPar, fromSpan bool) bool {
-	if tpar.Dlm == TpdSmart {
+func EqsGetRepGet(frame *Frame, count int, tpar text.TPar, fromSpan bool) bool {
+	if tpar.Dlm == text.TpdSmart {
 		return eqsgetrepPatternGet(frame, count, tpar, fromSpan, false)
 	}
 	return eqsgetrepDumbGet(frame, count, tpar, fromSpan)
@@ -395,8 +397,8 @@ func EqsGetRepRep(
 	frame *Frame,
 	rept LeadParam,
 	count int,
-	tpar TPar,
-	tpar2 TPar,
+	tpar text.TPar,
+	tpar2 text.TPar,
 	fromSpan bool,
 ) bool {
 	result := false
@@ -417,7 +419,7 @@ func EqsGetRepRep(
 		oldEquals = MarkDestroy(oldEquals)
 	}()
 
-	if tpar.Dlm == TpdSmart {
+	if tpar.Dlm == text.TpdSmart {
 		var ok bool
 		if frame.RepPatternPtr, ok = eqsgetrepPatternBuild(frame, tpar, frame.RepPatternPtr); !ok {
 			return result
@@ -441,7 +443,7 @@ outerLoop:
 			if TtControlC || ExitAbort {
 				break outerLoop
 			}
-			if tpar.Dlm == TpdSmart {
+			if tpar.Dlm == text.TpdSmart {
 				if !eqsgetrepPatternGet(frame, getcount, tpar, true, true) {
 					break outerLoop
 				}
@@ -552,7 +554,7 @@ func patternLineOf(frame *Frame, line *Line) *PatternLine {
 // patternDeref resolves the spans and prompts in a pattern, in the context
 // of frame.
 func patternDeref(frame *Frame) PatternDereference {
-	return func(tpar *TPar, cmd Commands, result *TPar) error {
+	return func(tpar *text.TPar, cmd Commands, result *text.TPar) error {
 		return TparGet1(frame, tpar, cmd, result)
 	}
 }

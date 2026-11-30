@@ -14,6 +14,8 @@
 
 package ludwig
 
+import "ludwig-go/internal/text"
+
 // acceptSetPartition represents a partition of an accept set
 type acceptSetPartition struct {
 	acceptSetPartition CharSet
@@ -374,7 +376,7 @@ func PatternDFAConvert(
 			dfaTablePointer.Definition.Length = 0 // invalidate the table
 			return MsgPatPatternTooComplex
 		}
-		killSet := RangeCharSet(0, MaxSetRange)
+		killSet := RangeCharSet(0, text.MaxSetRange)
 		var partitionPtr *acceptSetPartition
 		dtc := &dfaTablePointer.States[currentState]
 		dtc.Marked = true

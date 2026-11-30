@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"ludwig-go/internal/text"
 )
 
 // Tests for CharcmdInsert
@@ -65,13 +66,13 @@ func TestCharcmdInsert(t *testing.T) {
 
 	t.Run("InsertBeyondMaxStrLen", func(t *testing.T) {
 		// Create a line that's nearly full
-		longContent := string(make([]byte, MaxStrLen-5))
-		for i := range MaxStrLen - 5 {
+		longContent := string(make([]byte, text.MaxStrLen-5))
+		for i := range text.MaxStrLen - 5 {
 			longContent = longContent[:i] + "x" + longContent[i+1:]
 		}
 		frame, _ := contentLineInFrame(longContent)
 
-		frame.Dot.Col = MaxStrLen - 4
+		frame.Dot.Col = text.MaxStrLen - 4
 
 		// Try to insert more than we have space for
 		result := CharcmdInsert(frame, LeadParamPInt, 10, true)

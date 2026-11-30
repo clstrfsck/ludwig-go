@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"ludwig-go/internal/text"
 )
 
 func TestTparToMark(t *testing.T) {
@@ -12,7 +13,7 @@ func TestTparToMark(t *testing.T) {
 		name string
 		in   string
 		want int
-		err  Error
+		err  text.Error
 	}{
 		{"UserMark", "3", 3, ""},
 		{"HighestUserMark", "9", MaxUserMarkNumber, ""},
@@ -64,16 +65,16 @@ func TestTparToInt(t *testing.T) {
 func TestTparGet1(t *testing.T) {
 	t.Run("NoParameterIsQuiet", func(t *testing.T) {
 		frame, _ := contentLineInFrame("text")
-		var tran TPar
+		var tran text.TPar
 
 		err := TparGet1(frame, nil, CmdSpanDefine, &tran)
 
-		assert.ErrorIs(t, err, ErrQuiet, "a missing parameter has no message of its own")
+		assert.ErrorIs(t, err, text.ErrQuiet, "a missing parameter has no message of its own")
 	})
 
 	t.Run("CopiesLiteralParameter", func(t *testing.T) {
 		frame, _ := contentLineInFrame("text")
-		var tran TPar
+		var tran text.TPar
 
 		err := TparGet1(frame, literalTpar("SPANNAME"), CmdSpanDefine, &tran)
 
@@ -85,9 +86,9 @@ func TestTparGet1(t *testing.T) {
 		useFakeTerminal(t, 80, 24)
 		saveAndClearSpans(t)
 		frame, _ := contentLineInFrame("text")
-		var tran TPar
+		var tran text.TPar
 		// A span delimiter asks for the named span's contents.
-		tpar := &TPar{Dlm: TpdSpan, Len: 6, Str: NewStrFrom("NOSUCH")}
+		tpar := &text.TPar{Dlm: text.TpdSpan, Len: 6, Str: text.NewStrFrom("NOSUCH")}
 
 		err := TparGet1(frame, tpar, CmdSpanDefine, &tran)
 
@@ -98,8 +99,8 @@ func TestTparGet1(t *testing.T) {
 		useFakeTerminal(t, 80, 24)
 		LudwigMode = LudwigBatch
 		frame, _ := contentLineInFrame("text")
-		var tran TPar
-		tpar := &TPar{Dlm: TpdPrompt, Len: 3, Str: NewStrFrom("Hm?")}
+		var tran text.TPar
+		tpar := &text.TPar{Dlm: text.TpdPrompt, Len: 3, Str: text.NewStrFrom("Hm?")}
 
 		err := TparGet1(frame, tpar, CmdSpanDefine, &tran)
 

@@ -19,6 +19,7 @@ import (
 	"os"
 
 	. "ludwig-go/internal/ludwig"
+	"ludwig-go/internal/text"
 )
 
 func progWindup(ed *Editor, setHangup bool) {
@@ -160,10 +161,10 @@ func startUp(ed *Editor, argv []string) (*Frame, bool) {
 		if LudwigMode == LudwigScreen {
 			VduFlush()
 		}
-		tparam := &TPar{
+		tparam := &text.TPar{
 			Len: len(FileData.Initial),
-			Dlm: TpdExact,
-			Str: NewStrFrom(FileData.Initial),
+			Dlm: text.TpdExact,
+			Str: text.NewStrFrom(FileData.Initial),
 		}
 		var ok bool
 		if currentFrame, ok = Execute(

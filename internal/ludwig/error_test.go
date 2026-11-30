@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"ludwig-go/internal/text"
 )
 
 func TestErrorMessage(t *testing.T) {
@@ -24,14 +25,14 @@ func TestScreenMessageShowsError(t *testing.T) {
 
 		Screen.Message(nil)
 
-		assert.Equal(t, Error(""), ft.Shown())
+		assert.Equal(t, text.Error(""), ft.Shown())
 	})
 
 	t.Run("QuietShowsNothing", func(t *testing.T) {
 		ft := useFakeTerminal(t, 40, 5)
 
-		Screen.Message(ErrQuiet)
+		Screen.Message(text.ErrQuiet)
 
-		assert.Equal(t, Error(""), ft.Shown())
+		assert.Equal(t, text.Error(""), ft.Shown())
 	})
 }

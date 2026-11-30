@@ -14,10 +14,12 @@
 
 package ludwig
 
+import "ludwig-go/internal/text"
+
 const (
-	MsgAbort      Error = "Aborted. Output Files may be CORRUPTED"
-	MsgQuitting   Error = "Quitting."
-	MsgNotRenamed Error = "Output Files have '-lw*' appended to filename"
+	MsgAbort      text.Error = "Aborted. Output Files may be CORRUPTED"
+	MsgQuitting   text.Error = "Quitting."
+	MsgNotRenamed text.Error = "Output Files have '-lw*' appended to filename"
 
 	noOutputFileMsg = "This frame has no output file--are you sure you want to QUIT? "
 )

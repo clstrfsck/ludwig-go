@@ -14,6 +14,8 @@
 
 package ludwig
 
+import "ludwig-go/internal/text"
+
 // CharcmdInsert handles character insertion commands
 func CharcmdInsert(frame *Frame, rept LeadParam, count int, fromSpan bool) (result bool) {
 	cmdStatus := false
@@ -25,9 +27,9 @@ func CharcmdInsert(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 	oldDotCol := frame.Dot.Col
 	var maximum int
 	if frame.Dot.Col <= frame.Dot.Line.Used {
-		maximum = MaxStrLen - frame.Dot.Line.Used
+		maximum = text.MaxStrLen - frame.Dot.Line.Used
 	} else {
-		maximum = MaxStrLen - frame.Dot.Col
+		maximum = text.MaxStrLen - frame.Dot.Col
 	}
 
 	inserted := 0
@@ -118,7 +120,7 @@ func joinLines(frame *Frame) bool {
 func CharcmdDelete(frame *Frame, rept LeadParam, count int, fromSpan bool) (result bool) {
 	cmdStatus := false
 	oldDotCol := frame.Dot.Col
-	oldStr := NewStrCopy(
+	oldStr := text.NewStrCopy(
 		frame.Dot.Line.Str,
 		1,
 		frame.Dot.Line.Used,
@@ -135,7 +137,7 @@ func CharcmdDelete(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 			frame.Dot.Col = oldDotCol
 		} else if cmdStatus {
 			oldDotCol = frame.Dot.Col
-			count = MaxStrLenP - oldDotCol
+			count = text.MaxStrLenP - oldDotCol
 			if deleted > count {
 				deleted = count
 			}
@@ -144,7 +146,7 @@ func CharcmdDelete(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 			MarksShift(
 				line,
 				oldDotCol+deleted,
-				MaxStrLenP-(oldDotCol+deleted)+1,
+				text.MaxStrLenP-(oldDotCol+deleted)+1,
 				line,
 				oldDotCol,
 			)
@@ -162,11 +164,11 @@ func CharcmdDelete(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 		dotCol := frame.Dot.Col
 		switch rept {
 		case LeadParamNone, LeadParamPlus, LeadParamPInt:
-			if count > MaxStrLenP-dotCol {
+			if count > text.MaxStrLenP-dotCol {
 				cmdValid = false
 			}
 		case LeadParamPIndef:
-			count = MaxStrLenP - dotCol
+			count = text.MaxStrLenP - dotCol
 		case LeadParamMinus, LeadParamNInt:
 			count = -count
 			if count < dotCol {
@@ -276,7 +278,7 @@ func CharcmdRubout(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 	} else {
 		oldDotCol := frame.Dot.Col
 		dotUsed := frame.Dot.Line.Used
-		oldStr := NewStrCopy(frame.Dot.Line.Str, 1, dotUsed, dotUsed)
+		oldStr := text.NewStrCopy(frame.Dot.Line.Str, 1, dotUsed, dotUsed)
 		var key int
 		var eqlCol int
 

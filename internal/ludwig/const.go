@@ -13,7 +13,10 @@
 
 package ludwig
 
-import "math"
+import (
+	"ludwig-go/internal/text"
+	"math"
+)
 
 const (
 	// Version of Ludwig
@@ -23,9 +26,6 @@ const (
 const (
 	// MaxInt is the maximum integer value
 	MaxInt = math.MaxInt
-
-	// OrdMaxChar is the max value of character
-	OrdMaxChar = 255
 
 	// MaxFiles is the maximum number of files
 	MaxFiles = 100
@@ -47,10 +47,6 @@ const (
 	// MaxRecSize is the max length rec. in inp file
 	MaxRecSize = 512
 
-	// MaxStrLen is the max length of a string
-	MaxStrLen  = 400
-	MaxStrLenP = MaxStrLen + 1
-
 	// MaxScrRows is the max nr of rows on screen
 	MaxScrRows = 100
 
@@ -63,14 +59,6 @@ const (
 	MaxWordSets   = 2
 	MaxWordSetsM1 = MaxWordSets - 1
 
-	// TPar interpretations
-	TpdLit         = '\'' // don't do fancy processing on this one
-	TpdSmart       = '`'  // search target is a pattern
-	TpdExact       = '"'  // use exact case during search
-	TpdSpan        = '$'  // span substitution
-	TpdPrompt      = '&'  // get parameter from user terminal
-	TpdEnvironment = '?'  // environment enquiry
-
 	// String lengths
 	NameLen = 31 // Max length of a spn/frm name
 
@@ -78,73 +66,72 @@ const (
 	MaxParseTable = 300
 
 	// Regular expression state machine
-	MaxNFAStateRange = 200        // no of states in NFA
-	MaxSetRange      = OrdMaxChar // no of elts in accept sets
+	MaxNFAStateRange = 200 // no of states in NFA
 )
 
 // Messages
 const (
-	MsgBlank                   Error = ""
-	MsgCantKillFrame           Error = "Can't Kill Frame."
-	MsgCommandNotValid         Error = "No Command starts with this character."
-	MsgCopyrightAndLoadingFile Error = "Copyright (C) 1981, 1987,  University of Adelaide."
-	MsgCountTooLarge           Error = "Count too large."
-	MsgDecommitted             Error = "Warning - Decommitted feature."
-	MsgEmptySpan               Error = "Span is empty."
-	MsgErrorOpeningKeysFile    Error = "Error opening keys definitions file."
-	MsgExecutingInitFile       Error = "Executing initialization file."
-	MsgIllegalLeadingParam     Error = "Illegal leading parameter."
-	MsgIllegalMarkNumber       Error = "Illegal mark number."
-	MsgIllegalParamDelimiter   Error = "Illegal parameter delimiter."
-	MsgIncompat                Error = "Incompatible switches specified."
-	MsgInteractiveModeOnly     Error = "Allowed in interactive mode only."
-	MsgInvalidKeysFile         Error = "Invalid keys definition file."
-	MsgInvalidSlotNumber       Error = "Invalid file slot number."
-	MsgLeftMarginGeRight       Error = "Specified Left Margin is not less than Right Margin."
-	MsgLongInputLine           Error = "Long input line has been split."
-	MsgMissingTrailingDelim    Error = "Missing trailing delimiter."
-	MsgNoDefaultStr            Error = "No default for trailing parameter string."
-	MsgNoSuchSpan              Error = "No such span."
-	MsgNonprintableIntroducer  Error = "Command Introducer is not printable"
-	MsgNotImplemented          Error = "Not implemented."
-	MsgParameterTooLong        Error = "Parameter is too long."
-	MsgScreenModeOnly          Error = "Command allowed in screen mode only."
-	MsgEnquiryMustBeOneLine    Error = "An enquiry item must be on one line."
-	MsgSyntaxError             Error = "Syntax error."
-	MsgTopMarginLssBottom      Error = "Top margin must be less than or equal to bottom margin."
-	MsgIntegerNotInRange       Error = "Integer not in range"
-	MsgSearching               Error = "Searching."
-	MsgCantInvoke              Error = "Character cannot be invoked by a key"
-	MsgExceededDynamicMemory   Error = "Exceeded dynamic memory limit."
-	MsgInconsistentQualifier   Error = "Use of this qualifier is inconsistent with file operation"
-	MsgKeyNameTruncated        Error = "Key name too long, name truncated"
-	DbgInternalLogicError      Error = "Internal logic error."
-	DbgBadFile                 Error = "FILE and FILESYS definition of file_object disagree."
-	DbgCantMarkScrBotLine      Error = "Can't mark scr bot line."
-	DbgFailedToUnloadAllScr    Error = "Failed to unload all scr."
-	DbgFatalErrorSet           Error = "Fatal error set."
-	DbgFirstFollowsLast        Error = "First follows last."
-	DbgFlinkOrBlinkNotNil      Error = "Flink or blink not nil."
-	DbgFrameCreationFailed     Error = "Frame creation failed."
-	DbgFramePtrIsNil           Error = "Frame ptr is nil."
-	DbgGroupHasLines           Error = "Group has lines."
-	DbgGroupPtrIsNil           Error = "Group ptr is nil."
-	DbgInvalidColumnNumber     Error = "Invalid column number."
-	DbgInvalidFlags            Error = "Invalid flags."
-	DbgLibraryRoutineFailure   Error = "Library routine call failed."
-	DbgLineFromNumberFailed    Error = "Line from number failed."
-	DbgLineHasMarks            Error = "Line has marks."
-	DbgLineIsEop               Error = "Line is eop."
-	DbgLineNotInScrFrame       Error = "Line not in scr frame."
-	DbgLineOnScreen            Error = "Line on screen."
-	DbgLineToNumberFailed      Error = "Line to number failed."
-	DbgLinesFromDiffFrames     Error = "Lines from diff frames."
-	DbgMarkMoveFailed          Error = "Mark move failed."
-	DbgNotImmedCmd             Error = "Not immed cmd."
-	DbgNxtNotNil               Error = "Nxt should be nil here."
-	DbgRepeatNegative          Error = "Repeat Negative."
-	DbgSpanNotDestroyed        Error = "Span not destroyed."
-	DbgTopLineNotDrawn         Error = "Top line not drawn."
-	DbgTparNil                 Error = "Tpar should not be nil."
-	DbgWrongRowNr              Error = "Wrong row nr."
+	MsgBlank                   text.Error = ""
+	MsgCantKillFrame           text.Error = "Can't Kill Frame."
+	MsgCommandNotValid         text.Error = "No Command starts with this character."
+	MsgCopyrightAndLoadingFile text.Error = "Copyright (C) 1981, 1987,  University of Adelaide."
+	MsgCountTooLarge           text.Error = "Count too large."
+	MsgDecommitted             text.Error = "Warning - Decommitted feature."
+	MsgEmptySpan               text.Error = "Span is empty."
+	MsgErrorOpeningKeysFile    text.Error = "Error opening keys definitions file."
+	MsgExecutingInitFile       text.Error = "Executing initialization file."
+	MsgIllegalLeadingParam     text.Error = "Illegal leading parameter."
+	MsgIllegalMarkNumber       text.Error = "Illegal mark number."
+	MsgIllegalParamDelimiter   text.Error = "Illegal parameter delimiter."
+	MsgIncompat                text.Error = "Incompatible switches specified."
+	MsgInteractiveModeOnly     text.Error = "Allowed in interactive mode only."
+	MsgInvalidKeysFile         text.Error = "Invalid keys definition file."
+	MsgInvalidSlotNumber       text.Error = "Invalid file slot number."
+	MsgLeftMarginGeRight       text.Error = "Specified Left Margin is not less than Right Margin."
+	MsgLongInputLine           text.Error = "Long input line has been split."
+	MsgMissingTrailingDelim    text.Error = "Missing trailing delimiter."
+	MsgNoDefaultStr            text.Error = "No default for trailing parameter string."
+	MsgNoSuchSpan              text.Error = "No such span."
+	MsgNonprintableIntroducer  text.Error = "Command Introducer is not printable"
+	MsgNotImplemented          text.Error = "Not implemented."
+	MsgParameterTooLong        text.Error = "Parameter is too long."
+	MsgScreenModeOnly          text.Error = "Command allowed in screen mode only."
+	MsgEnquiryMustBeOneLine    text.Error = "An enquiry item must be on one line."
+	MsgSyntaxError             text.Error = "Syntax error."
+	MsgTopMarginLssBottom      text.Error = "Top margin must be less than or equal to bottom margin."
+	MsgIntegerNotInRange       text.Error = "Integer not in range"
+	MsgSearching               text.Error = "Searching."
+	MsgCantInvoke              text.Error = "Character cannot be invoked by a key"
+	MsgExceededDynamicMemory   text.Error = "Exceeded dynamic memory limit."
+	MsgInconsistentQualifier   text.Error = "Use of this qualifier is inconsistent with file operation"
+	MsgKeyNameTruncated        text.Error = "Key name too long, name truncated"
+	DbgInternalLogicError      text.Error = "Internal logic error."
+	DbgBadFile                 text.Error = "FILE and FILESYS definition of file_object disagree."
+	DbgCantMarkScrBotLine      text.Error = "Can't mark scr bot line."
+	DbgFailedToUnloadAllScr    text.Error = "Failed to unload all scr."
+	DbgFatalErrorSet           text.Error = "Fatal error set."
+	DbgFirstFollowsLast        text.Error = "First follows last."
+	DbgFlinkOrBlinkNotNil      text.Error = "Flink or blink not nil."
+	DbgFrameCreationFailed     text.Error = "Frame creation failed."
+	DbgFramePtrIsNil           text.Error = "Frame ptr is nil."
+	DbgGroupHasLines           text.Error = "Group has lines."
+	DbgGroupPtrIsNil           text.Error = "Group ptr is nil."
+	DbgInvalidColumnNumber     text.Error = "Invalid column number."
+	DbgInvalidFlags            text.Error = "Invalid flags."
+	DbgLibraryRoutineFailure   text.Error = "Library routine call failed."
+	DbgLineFromNumberFailed    text.Error = "Line from number failed."
+	DbgLineHasMarks            text.Error = "Line has marks."
+	DbgLineIsEop               text.Error = "Line is eop."
+	DbgLineNotInScrFrame       text.Error = "Line not in scr frame."
+	DbgLineOnScreen            text.Error = "Line on screen."
+	DbgLineToNumberFailed      text.Error = "Line to number failed."
+	DbgLinesFromDiffFrames     text.Error = "Lines from diff frames."
+	DbgMarkMoveFailed          text.Error = "Mark move failed."
+	DbgNotImmedCmd             text.Error = "Not immed cmd."
+	DbgNxtNotNil               text.Error = "Nxt should be nil here."
+	DbgRepeatNegative          text.Error = "Repeat Negative."
+	DbgSpanNotDestroyed        text.Error = "Span not destroyed."
+	DbgTopLineNotDrawn         text.Error = "Top line not drawn."
+	DbgTparNil                 text.Error = "Tpar should not be nil."
+	DbgWrongRowNr              text.Error = "Wrong row nr."
 )

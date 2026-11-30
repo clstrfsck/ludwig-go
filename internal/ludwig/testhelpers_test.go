@@ -1,5 +1,7 @@
 package ludwig
 
+import "ludwig-go/internal/text"
+
 // emptyTestLineInFrame creates a test line within a frame with a group
 func emptyTestLineInFrame() (*Frame, *Line) {
 	return contentLineInFrame("")
@@ -26,7 +28,7 @@ func contentLinesInFrame(lines []string) (*Frame, []*Line) {
 		SpaceLimit:  MaxSpace,
 		ScrWidth:    80,
 		MarginLeft:  1,
-		MarginRight: MaxStrLen,
+		MarginRight: text.MaxStrLen,
 	}
 
 	group := &Group{
@@ -44,7 +46,7 @@ func contentLinesInFrame(lines []string) (*Frame, []*Line) {
 			Group:    group,
 			OffsetNr: i,
 			Used:     len(content),
-			Str:      NewBlankStr(MaxStrLen),
+			Str:      text.NewBlankStr(text.MaxStrLen),
 			Marks:    make([]*Mark, 0), // Initialize marks slice
 		}
 

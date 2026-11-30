@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"ludwig-go/internal/text"
 )
 
 func TestCharSetBasics(t *testing.T) {
@@ -14,8 +15,8 @@ func TestCharSetBasics(t *testing.T) {
 	s.Add(0)
 	s.Add(63)
 	s.Add(64)
-	s.Add(MaxSetRange)
-	for _, elt := range []int{0, 63, 64, MaxSetRange} {
+	s.Add(text.MaxSetRange)
+	for _, elt := range []int{0, 63, 64, text.MaxSetRange} {
 		assert.True(t, s.Has(elt), "should contain %d", elt)
 	}
 	assert.False(t, s.Has(1))
@@ -30,12 +31,12 @@ func TestCharSetBasics(t *testing.T) {
 func TestCharSetOutOfRange(t *testing.T) {
 	var s CharSet
 	s.Add(-1)
-	s.Add(MaxSetRange + 1)
+	s.Add(text.MaxSetRange + 1)
 	assert.True(t, s.Empty(), "out-of-range elements are ignored")
 	assert.False(t, s.Has(-1))
-	assert.False(t, s.Has(MaxSetRange+1))
+	assert.False(t, s.Has(text.MaxSetRange+1))
 
-	s.AddRange(MaxSetRange-1, MaxSetRange+10)
+	s.AddRange(text.MaxSetRange-1, text.MaxSetRange+10)
 	assert.Equal(t, 2, s.Len(), "a range is clipped to the set's bounds")
 }
 
@@ -84,7 +85,7 @@ func TestCharSetEquality(t *testing.T) {
 // TestCharSetMatchesBigInt checks CharSet against the math/big code it
 // replaces, over every element and a spread of ranges.
 func TestCharSetMatchesBigInt(t *testing.T) {
-	ranges := [][2]int{{0, 0}, {0, 31}, {32, 126}, {48, 57}, {63, 64}, {100, 255}, {0, MaxSetRange}}
+	ranges := [][2]int{{0, 0}, {0, 31}, {32, 126}, {48, 57}, {63, 64}, {100, 255}, {0, text.MaxSetRange}}
 	for _, ra := range ranges {
 		for _, rb := range ranges {
 			var bigA, bigB big.Int
@@ -101,7 +102,7 @@ func TestCharSetMatchesBigInt(t *testing.T) {
 			and.And(&bigA, &bigB)
 			andNot.AndNot(&bigA, &bigB)
 			u, in, d := a.Union(b), a.Intersection(b), a.Difference(b)
-			for elt := 0; elt <= MaxSetRange; elt++ {
+			for elt := 0; elt <= text.MaxSetRange; elt++ {
 				assert.Equal(t, or.Bit(elt) == 1, u.Has(elt), "union %v %v at %d", ra, rb, elt)
 				assert.Equal(t, and.Bit(elt) == 1, in.Has(elt), "intersection %v %v at %d", ra, rb, elt)
 				assert.Equal(t, andNot.Bit(elt) == 1, d.Has(elt), "difference %v %v at %d", ra, rb, elt)

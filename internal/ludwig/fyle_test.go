@@ -10,12 +10,13 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"ludwig-go/internal/text"
 )
 
 // literalTpar returns a trailing parameter holding s literally, as the user
 // would get by typing it between ' delimiters.
-func literalTpar(s string) *TPar {
-	return &TPar{Dlm: TpdLit, Len: len(s), Str: NewStrFrom(s)}
+func literalTpar(s string) *text.TPar {
+	return &text.TPar{Dlm: text.TpdLit, Len: len(s), Str: text.NewStrFrom(s)}
 }
 
 // fileTest sets up the start-up frames, with an empty file table, and a

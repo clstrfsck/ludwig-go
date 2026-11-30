@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"ludwig-go/internal/text"
 )
 
 type matchResult struct {
@@ -19,8 +20,8 @@ func matchPattern(t *testing.T, pattern string, content string, startCol int) ma
 	frame, line := contentLineInFrame(content)
 	frame.Dot = MarkCreate(line, 1, frame.Dot)
 
-	tpar := TPar{Str: NewStrFrom(pattern), Len: len(pattern), Dlm: TpdSmart}
-	patternDefinition := PatternDef{Strng: *NewBlankStr(MaxStrLen)}
+	tpar := text.TPar{Str: text.NewStrFrom(pattern), Len: len(pattern), Dlm: text.TpdSmart}
+	patternDefinition := PatternDef{Strng: *text.NewBlankStr(text.MaxStrLen)}
 	var nfaTable NFATable
 
 	nfa, err := PatternParser(patternDeref(frame), &tpar, &nfaTable, &patternDefinition)
