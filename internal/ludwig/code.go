@@ -646,7 +646,7 @@ func CodeCompile(frame *Frame, c *Compiler, span *Span, fromSpan bool) (*Frame, 
 	return frame, true
 }
 
-type labelsType struct {
+type labels struct {
 	exitLabel int
 	failLabel int
 	count     int
@@ -662,7 +662,7 @@ func CodeInterpret(
 	fromSpan bool,
 ) (*Frame, bool) {
 	const maxLevel = 100
-	labels := make([]labelsType, maxLevel+1)
+	labels := make([]labels, maxLevel+1)
 
 	request := TPar{
 		Nxt: nil,
