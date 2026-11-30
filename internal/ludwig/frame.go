@@ -180,7 +180,7 @@ func (p *tparParser) setTabs(frame *Frame, setInitial bool) error {
 
 	case 'I': // insert tabs
 		firstLine, lastLine := LinesCreate(1)
-		LineChangeLength(firstLine, MaxStrLen)
+		firstLine.ChangeLength(MaxStrLen)
 		if setInitial {
 			for i := 1; i <= MaxStrLen; i++ {
 				if Screen.Defaults.TabStops[i] {
@@ -523,7 +523,7 @@ func FrameEdit(returnFrame *Frame, frameName string) (*Frame, bool) {
 	fptr.Rep2Tpar = TPar{}
 	fptr.VerifyTpar = TPar{}
 
-	LineChangeLength(gptr.LastLine, NameLen+len(endOfFile))
+	gptr.LastLine.ChangeLength(NameLen + len(endOfFile))
 	// Copy end-of-file message and frame name
 	lineLen := gptr.LastLine.Len()
 	gptr.LastLine.Str.FillCopyBytes([]byte(endOfFile), 1, lineLen, ' ')
@@ -844,14 +844,14 @@ func FrameParameter(frame *Frame, tpar *TPar) error {
 		ScreenWriteInt(frame.SpaceLeft, 9)
 		ScreenWritelnClel()
 		ScreenWriteStr(3, "The number of lines in this frame    =")
-		temp := LineToNumber(frame.LastGroup.LastLine) - 1
+		temp := frame.LastGroup.LastLine.Number() - 1
 		ScreenWriteInt(temp, 9)
 		ScreenWritelnClel()
 		ScreenWriteStr(3, "Lines read from input file so far    =")
 		ScreenWriteInt(frame.InputCount, 9)
 		ScreenWritelnClel()
 		ScreenWriteStr(3, "Current Line number in this frame    =")
-		temp = LineToNumber(frame.Dot.Line)
+		temp = frame.Dot.Line.Number()
 		ScreenWriteInt(temp, 9)
 		ScreenWritelnClel()
 		ScreenWritelnClel()

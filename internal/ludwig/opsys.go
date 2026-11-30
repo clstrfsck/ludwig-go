@@ -46,7 +46,7 @@ func OpsysCommand(command *TPar) (*Line, *Line, int, bool) {
 		result := NewBlankStr(MaxStrLen)
 		if outlen, ok := FilesysRead(&mbx, result); ok {
 			line, _ := LinesCreate(1)
-			LineChangeLength(line, outlen)
+			line.ChangeLength(outlen)
 			line.Str.FillCopy(result, 1, outlen, 1, line.Len(), ' ')
 			line.Used = outlen
 			line.BLink = last

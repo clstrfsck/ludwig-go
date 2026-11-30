@@ -32,7 +32,7 @@ func createTestSpanStructure() (*Frame, *Group, *Line) {
 	for i := range 5 {
 		line.Group = group
 		line.OffsetNr = i
-		LineChangeLength(line, 50)
+		line.ChangeLength(50)
 		line.Used = 20
 		if i < 5 {
 			line = line.FLink

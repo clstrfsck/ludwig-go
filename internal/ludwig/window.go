@@ -20,7 +20,7 @@ func WindowCommand(frame *Frame, command Commands, rept LeadParam, count int, fr
 
 	switch command {
 	case CmdWindowBackward:
-		lineNr := LineToNumber(frame.Dot.Line)
+		lineNr := frame.Dot.Line.Number()
 		if lineNr <= frame.ScrHeight*count {
 			frame.Dot = MarkCreate(
 				frame.FirstGroup.FirstLine, frame.Dot.Col, frame.Dot,
@@ -54,7 +54,7 @@ func WindowCommand(frame *Frame, command Commands, rept LeadParam, count int, fr
 		cmdSuccess = true
 
 	case CmdWindowForward:
-		lineNr := LineToNumber(frame.Dot.Line)
+		lineNr := frame.Dot.Line.Number()
 		lastGroup := frame.LastGroup
 		dot := frame.Dot
 		if lineNr+frame.ScrHeight*count >
@@ -102,9 +102,9 @@ func WindowCommand(frame *Frame, command Commands, rept LeadParam, count int, fr
 	case CmdWindowMiddle:
 		cmdSuccess = true
 		if Screen.Frame == frame {
-			lineNr := LineToNumber(frame.Dot.Line)
-			line2Nr := LineToNumber(Screen.TopLine)
-			line3Nr := LineToNumber(Screen.BotLine)
+			lineNr := frame.Dot.Line.Number()
+			line2Nr := Screen.TopLine.Number()
+			line3Nr := Screen.BotLine.Number()
 			Screen.Scroll(lineNr-((line2Nr+line3Nr)/2), true)
 		}
 

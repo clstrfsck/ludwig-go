@@ -57,8 +57,8 @@ func ExecComputeLineRange(
 				return nil, nil, false
 			}
 		} else {
-			lineNr := LineToNumber(firstLine)
-			lastLine = LineFromNumber(frame, lineNr+count-1)
+			lineNr := firstLine.Number()
+			lastLine = frame.LineFromNumber(lineNr + count - 1)
 			if lastLine == nil {
 				return nil, nil, false
 			}
@@ -81,12 +81,12 @@ func ExecComputeLineRange(
 				}
 			}
 		} else {
-			lineNr := LineToNumber(lastLine)
+			lineNr := lastLine.Number()
 			if count > lineNr {
 				return nil, nil, false
 			}
 			lineNr = lineNr - count + 1
-			firstLine = LineFromNumber(frame, lineNr)
+			firstLine = frame.LineFromNumber(lineNr)
 		}
 
 	case LeadParamPIndef:
@@ -114,8 +114,8 @@ func ExecComputeLineRange(
 		} else if markLine.BLink == firstLine {
 			lastLine = firstLine
 		} else { // DO IT THE HARD WAY!
-			markLineNr := LineToNumber(markLine)
-			lineNr := LineToNumber(frame.Dot.Line)
+			markLineNr := markLine.Number()
+			lineNr := frame.Dot.Line.Number()
 			if markLineNr < lineNr {
 				firstLine = markLine
 				lastLine = lastLine.BLink
@@ -204,8 +204,8 @@ func Execute(
 					}
 				}
 			} else {
-				lineNr := LineToNumber(newLine)
-				newLine = LineFromNumber(currentFrame, lineNr+count)
+				lineNr := newLine.Number()
+				newLine = currentFrame.LineFromNumber(lineNr + count)
 				if newLine == nil {
 					return
 				}
@@ -227,11 +227,11 @@ func Execute(
 					}
 				}
 			} else {
-				lineNr := LineToNumber(newLine)
+				lineNr := newLine.Number()
 				if count >= lineNr {
 					return
 				}
-				newLine = LineFromNumber(currentFrame, lineNr-count)
+				newLine = currentFrame.LineFromNumber(lineNr - count)
 				if newLine == nil {
 					return
 				}
@@ -265,8 +265,8 @@ func Execute(
 			cmdSuccess = CharcmdDelete(currentFrame, rept, count, fromSpan)
 		} else {
 			theOtherMark := currentFrame.Dot
-			lineNr := LineToNumber(currentFrame.Dot.Line)
-			line2Nr := LineToNumber(theMark.Line)
+			lineNr := currentFrame.Dot.Line.Number()
+			line2Nr := theMark.Line.Number()
 			if lineNr > line2Nr || (lineNr == line2Nr && currentFrame.Dot.Col > theMark.Col) {
 				// Reverse mark pointers to get theOtherMark first
 				anotherMark := theMark
@@ -423,8 +423,8 @@ func Execute(
 						cmdSuccess = (currentFrame.Dot.Col <= currentFrame.Marks[j].Col)
 					}
 				} else {
-					lineNr := LineToNumber(currentFrame.Dot.Line)
-					line2Nr := LineToNumber(currentFrame.Marks[j].Line)
+					lineNr := currentFrame.Dot.Line.Number()
+					line2Nr := currentFrame.Marks[j].Line.Number()
 					if rept == LeadParamPIndef {
 						cmdSuccess = (lineNr >= line2Nr)
 					} else {
@@ -865,7 +865,7 @@ func Execute(
 		cmdSuccess = true
 
 	case CmdPositionLine:
-		newLine := LineFromNumber(currentFrame, count)
+		newLine := currentFrame.LineFromNumber(count)
 		if newLine == nil {
 			return
 		}

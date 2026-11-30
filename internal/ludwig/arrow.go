@@ -109,7 +109,7 @@ func ArrowCommand(frame *Frame, command Commands, rept LeadParam, count int, fro
 
 func doCmdDown(frame *Frame, rept LeadParam, count int, newEql *Mark, eopLineNr int) bool {
 	dotLine := frame.Dot.Line
-	lineNr := LineToNumber(dotLine)
+	lineNr := dotLine.Number()
 	switch rept {
 	case LeadParamNone, LeadParamPlus, LeadParamPInt:
 		if lineNr+count <= eopLineNr {
@@ -118,7 +118,7 @@ func doCmdDown(frame *Frame, rept LeadParam, count int, newEql *Mark, eopLineNr 
 					dotLine = dotLine.FLink
 				}
 			} else {
-				dotLine = LineFromNumber(frame, lineNr+count)
+				dotLine = frame.LineFromNumber(lineNr + count)
 			}
 		}
 	case LeadParamPIndef:
@@ -197,7 +197,7 @@ func doCmdTabBacktab(frame *Frame, step, count int, newEql *Mark) bool {
 
 func doCmdUp(frame *Frame, rept LeadParam, count int, newEql *Mark) bool {
 	dotLine := frame.Dot.Line
-	lineNr := LineToNumber(dotLine)
+	lineNr := dotLine.Number()
 	switch rept {
 	case LeadParamNone, LeadParamPlus, LeadParamPInt:
 		if lineNr-count > 0 {
@@ -206,7 +206,7 @@ func doCmdUp(frame *Frame, rept LeadParam, count int, newEql *Mark) bool {
 					dotLine = dotLine.BLink
 				}
 			} else {
-				dotLine = LineFromNumber(frame, lineNr-count)
+				dotLine = frame.LineFromNumber(lineNr - count)
 			}
 		} else {
 			return false

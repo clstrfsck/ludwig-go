@@ -66,8 +66,8 @@ func SpanCreate(c *Compiler, spanName string, firstMark *Mark, lastMark *Mark) e
 	mrk1 = MarkCreate(firstMark.Line, firstMark.Col, mrk1)
 	mrk2 = MarkCreate(lastMark.Line, lastMark.Col, mrk2)
 
-	lineNrFirst := LineToNumber(mrk1.Line)
-	lineNrLast := LineToNumber(mrk2.Line)
+	lineNrFirst := mrk1.Line.Number()
+	lineNrLast := mrk2.Line.Number()
 	ptr.Frame = nil
 	if (lineNrFirst < lineNrLast) ||
 		((lineNrFirst == lineNrLast) && (mrk1.Col < mrk2.Col)) {

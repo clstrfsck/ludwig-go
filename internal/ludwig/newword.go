@@ -228,8 +228,8 @@ func NewwordDeleteWord(frame *Frame, frameOops *Frame, rept LeadParam, count int
 	// OK. We now wipe out everything from Dot to here
 	oldDotCol := frame.Dot.Col
 	theOtherMark = MarkCreate(frame.Dot.Line, frame.Dot.Col, theOtherMark)
-	lineNr := LineToNumber(theOtherMark.Line)
-	newLineNr := LineToNumber(here.Line)
+	lineNr := theOtherMark.Line.Number()
+	newLineNr := here.Line.Number()
 	if (lineNr > newLineNr) || ((lineNr == newLineNr) && (theOtherMark.Col > here.Col)) {
 		// Reverse mark pointers to get The_Other_Mark first.
 		anotherMark := here
@@ -442,8 +442,8 @@ func NewwordDeleteParagraph(frame *Frame, frameOops *Frame, rept LeadParam, coun
 
 	// Now delete all the lines between marks dot and here
 	theOtherMark = MarkCreate(frame.Dot.Line, 1, theOtherMark)
-	lineNr := LineToNumber(theOtherMark.Line)
-	newLineNr := LineToNumber(here.Line)
+	lineNr := theOtherMark.Line.Number()
+	newLineNr := here.Line.Number()
 	if lineNr > newLineNr {
 		// reverse marks to get the_other_mark first.
 		anotherMark := here

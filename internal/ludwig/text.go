@@ -99,7 +99,7 @@ func TextInsert(
 		}
 
 		if finalLen > dstLine.Len() {
-			LineChangeLength(dstLine, finalLen)
+			dstLine.ChangeLength(finalLen)
 		}
 		MarksShift(dstLine, dstCol, MaxStrLenP-dstCol, dstLine, dstCol+insertLen)
 		if tailLen > 0 {
@@ -176,7 +176,7 @@ func TextOvertype(
 		}
 
 		if finalLen > dstLine.Len() {
-			LineChangeLength(dstLine, finalLen)
+			dstLine.ChangeLength(finalLen)
 		}
 		newCol := dst.Col
 		for range count {
@@ -252,7 +252,7 @@ func TextInsertTpar(tp *TPar, beforeMark *Mark, equalsMark *Mark) (*Mark, error)
 		tmpTp = tp.Con
 		tmpLine := firstLine
 		for lc := 0; lc < lineCount; lc++ {
-			LineChangeLength(tmpLine, tmpTp.Len)
+			tmpLine.ChangeLength(tmpTp.Len)
 			tmpLine.Str.Copy(tmpTp.Str, 1, tmpTp.Len, 1)
 			if tmpTp.Len == 0 {
 				tmpLine.Used = 0
@@ -502,14 +502,14 @@ func textInterMove(
 	colOne := markOne.Col
 	lineTwo := markTwo.Line
 	colTwo := markTwo.Col
-	lineOneNr := LineToNumber(lineOne)
-	lineTwoNr := LineToNumber(lineTwo)
+	lineOneNr := lineOne.Number()
+	lineTwoNr := lineTwo.Number()
 
 	// Predict dst.Col and dst.Line.Used just before insertion
 	dstCol := dst.Col
 	dstUsed := dst.Line.Used
 	if !copy && dst.Line.Group.Frame == lineOne.Group.Frame {
-		lineDstNr := LineToNumber(dst.Line)
+		lineDstNr := dst.Line.Number()
 		if (lineOneNr <= lineDstNr) && (lineDstNr <= lineTwoNr) {
 			if (lineTwoNr == lineDstNr) && (dstCol >= colTwo) {
 				dstCol = colOne + dstCol - colTwo
@@ -578,7 +578,7 @@ func textInterMove(
 
 		// Copy interior lines
 		for nextSrcLine != lineTwo {
-			LineChangeLength(nextDstLine, nextSrcLine.Used)
+			nextDstLine.ChangeLength(nextSrcLine.Used)
 			nextDstLine.Str.Copy(nextSrcLine.Str, 1, nextSrcLine.Used, 1)
 			nextDstLine.Used = nextSrcLine.Used
 			nextSrcLine = nextSrcLine.FLink
@@ -587,10 +587,10 @@ func textInterMove(
 
 		// Copy the last line
 		if i != 0 {
-			LineChangeLength(nextDstLine, colTwo-1+textLen)
+			nextDstLine.ChangeLength(colTwo - 1 + textLen)
 			nextDstLine.Str.Copy(textStr, 1, textLen, colTwo)
 		} else {
-			LineChangeLength(nextDstLine, colTwo-1)
+			nextDstLine.ChangeLength(colTwo - 1)
 		}
 		if colTwo > 1 {
 			if colTwo <= nextSrcLine.Used {
@@ -620,7 +620,7 @@ func textInterMove(
 	lastLineLength := lastLine.Used
 	i := dstLine.Used + 1 - dstCol
 	if i > 0 {
-		LineChangeLength(lastLine, lastLine.Used+i)
+		lastLine.ChangeLength(lastLine.Used + i)
 		lastLine.Str.Copy(dstLine.Str, dstCol, i, lastLineLength+1)
 		lastLine.Used = lastLine.Str.TrimmedLen(' ', lastLineLength+i)
 	} else if lastLineLength > 0 {
@@ -644,7 +644,7 @@ func textInterMove(
 			}
 
 			if textLen > 0 {
-				LineChangeLength(firstLine, textLen)
+				firstLine.ChangeLength(textLen)
 				firstLine.Str.FillCopy(textStr, 1, textLen, 1, firstLine.Len(), ' ')
 				firstLine.Used = textLen
 			}
@@ -663,7 +663,7 @@ func textInterMove(
 	MarksShift(dstLine, dstCol, MaxStrLenP+1-dstCol, lastLine, colTwo)
 	firstLine = nil
 	if textLen > 0 {
-		LineChangeLength(dstLine, dstCol+textLen-1)
+		dstLine.ChangeLength(dstCol + textLen - 1)
 		dstLine.Str.FillCopy(textStr, 1, textLen, dstCol, dstLine.Len()+1-dstCol, ' ')
 		dstLine.Used = dstCol + textLen - 1
 		SyntaxMarkLineDirty(dstLine.Group.Frame, dstLine)
@@ -762,7 +762,7 @@ func TextSplitLine(beforeMark *Mark, newCol int, equalsMark *Mark) (*Mark, error
 		equalsCol = beforeMark.Col
 		equalsLine = beforeMark.Line
 		if length > 0 {
-			LineChangeLength(newLine, newCol+length-1)
+			newLine.ChangeLength(newCol + length - 1)
 			newLine.Str.FillN(' ', newCol-1, 1)
 			newLine.Str.Copy(beforeMark.Line.Str, beforeMark.Col, length, newCol)
 			beforeMark.Line.Str.Fill(' ', beforeMark.Col, beforeMark.Col+length-1)
@@ -791,7 +791,7 @@ func TextSplitLine(beforeMark *Mark, newCol int, equalsMark *Mark) (*Mark, error
 			beforeMark.Col = beforeMark.Line.Used
 		}
 		if shift > 0 {
-			LineChangeLength(newLine, shift)
+			newLine.ChangeLength(shift)
 			newLine.Str.Copy(beforeMark.Line.Str, 1, shift, 1)
 			newLine.Used = newLine.Str.TrimmedLen(' ', shift)
 		}
