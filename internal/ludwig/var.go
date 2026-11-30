@@ -21,24 +21,12 @@ const (
 	ModeCommand
 )
 
-// RunMode represents the Ludwig execution mode
-type RunMode int
-
-const (
-	LudwigBatch RunMode = iota
-	LudwigHardcopy
-	LudwigScreen
-)
-
 // Global variables
 
 // Version and configuration
 var ProgramDirectory string
 var TtControlC bool
-var TtWinChanged bool
 
-// Keyboard interface
-var KeyNameList []KeyNameRecord
 var KeyIntroducers map[int]struct{}
 
 // Global variables
@@ -52,10 +40,7 @@ var PreviousMode KeyboardMode
 
 var Spans SpanList
 
-var LudwigMode RunMode
 var CommandIntroducer int
-
-var PromptRegion [MaxTpCount + 1]PromptRegionAttrib
 
 var Screen ScreenState
 
@@ -68,9 +53,6 @@ var BlankString = NewBlankStr(MaxStrLen)
 
 // Output file actions
 var FileData FileDefaults
-
-// Info about the terminal
-var TerminalInfo TermInfo
 
 func init() {
 	Screen.Defaults.SetRegularTabStops(8)

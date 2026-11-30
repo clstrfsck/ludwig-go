@@ -14,8 +14,16 @@
 
 package ludwig
 
-import (
-	"math"
+import "math"
+
+const MaxExecRecursion = 100
+
+const (
+	MsgCommandRecursionLimit Error = "Command recursion limit exceeded."
+	MsgEqualsNotSet          Error = "The Equals mark is not defined."
+	MsgMarkNotDefined        Error = "Mark Not Defined."
+	MsgNotWhileEditingCmd    Error = "Operation not allowed while editing frame COMMAND."
+	MsgPaging                Error = "Paging."
 )
 
 func iabs(n int) int {
@@ -1028,7 +1036,7 @@ func Execute(
 		}
 
 	case CmdSpanIndex:
-		cmdSuccess = Spans.Index()
+		cmdSuccess = SpanIndex(&Spans)
 
 	case CmdSpanAssign:
 		var request, request2 TPar

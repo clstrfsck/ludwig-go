@@ -346,15 +346,26 @@ alone), which become unexported as each package is cut.
 
 The order this suggests:
 
-1. Split `type.go`, `const.go` and `var.go` by owner, and move the
-   frame-option and span-index display out of `frame.go` and `span.go`,
-   all within the one package. No behaviour changes, and it makes every
-   later step's edges visible.
-2. Extract `internal/pattern` first. Its closure is `str`, `charset`, a
+1. **Done.** Split `type.go`, `const.go` and `var.go` by owner, within the
+   one package. `pattern_types.go`, `file_types.go`, `terminal_types.go`
+   and `command_types.go` hold each layer's declarations, and constants
+   used by one file now sit at the top of it. The three shared files went
+   from 971 lines to 625, and what is left in them is used by more than
+   one layer. `SpanList.Index`, the `SI` display, moved to `spanindex.go`.
+   `frame.go` turned out to need no split: almost nothing below the
+   commands calls it, so the whole file belongs with the commands.
+   Remaining cycles with the shared files are `Frame` and the globals in
+   `var.go`, which are the next steps' work. `text -> terminal` is down
+   from 165 references to 18, all incremental redraws.
+2. Extract `internal/pattern` next. Its closure is `str`, `charset`, a
    slice of `const`, and the frame and `TparGet1` uses above, so it is the
    smallest real package and tests the approach.
 3. Then `text` (`Str`, `Line`, `Group`, `Mark`, `Frame` storage) behind the
-   redraw interface, `terminal`, and `files`.
+   redraw interface, `terminal`, and `files`. The redraw interface is a
+   design step, not a move: the 18 remaining calls are interleaved with
+   the screen state they update (`Line.ScrRowNr`, `Frame.ScrOffset`,
+   `Screen.TopLine`), so what crosses the boundary has to be decided
+   rather than relocated.
 4. The interpreter and dispatcher split waits for Phase 7, which supplies
    the dispatch table it needs.
 

@@ -12,11 +12,7 @@
 
 package ludwig
 
-import (
-	"bufio"
-	"ludwig-go/internal/highlight"
-	"os"
-)
+import "ludwig-go/internal/highlight"
 
 // VerifyResponse represents user's response to a verify prompt
 type VerifyResponse int
@@ -26,18 +22,6 @@ const (
 	VerifyReplyNo
 	VerifyReplyAlways
 	VerifyReplyQuit
-)
-
-// ParseKind represents different parsing contexts
-type ParseKind int
-
-const (
-	ParseCommand ParseKind = iota
-	ParseInput
-	ParseOutput
-	ParseEdit
-	ParseStdin
-	ParseExecute
 )
 
 // FrameOptionsElts represents frame option flags
@@ -317,52 +301,11 @@ type TPar struct {
 	Con *TPar
 }
 
-// CodeHeader represents a code header structure
-type CodeHeader struct {
-	FLink *CodeHeader
-	BLink *CodeHeader
-	Ref   int
-	Code  int
-	Len   int
-}
-
-// File represents a file object
-type File struct {
-	// Fields for "FILE.PAS" only
-	Valid     bool
-	FirstLine *Line
-	LastLine  *Line
-	LineCount int
-
-	// Fields set by "FILESYS", read by "FILE"
-	OutputFlag bool
-	Eof        bool
-	Filename   string
-	LCounter   int
-
-	// Fields for "FILESYS" only
-	Memory         string
-	Tnm            string
-	Entab          bool
-	Create         bool
-	OsFile         *os.File
-	Reader         *bufio.Reader
-	Mode           int
-	PreviousFileId int64
-
-	// Fields for controlling version backup
-	Purge    bool
-	Versions int
-}
-
 // MarkArray represents an array of mark pointers
 type MarkArray [MaxMarkNumber + 1]*Mark
 
 // TabArray represents an array of tab stops
 type TabArray [MaxStrLenP + 1]bool
-
-// VerifyArray represents an array of verify flags
-type VerifyArray [MaxVerify + 1]bool
 
 // Frame represents a frame in the editor
 type Frame struct {
@@ -446,130 +389,6 @@ type Span struct {
 	MarkTwo *Mark
 	Name    string
 	Code    *CodeHeader
-}
-
-// PromptRegionAttrib represents prompt region attributes
-type PromptRegionAttrib struct {
-	LineNr int
-	Redraw *Line
-}
-
-// Transition represents a DFA transition
-type Transition struct {
-	TransitionAcceptSet CharSet
-	AcceptNextState     int
-	NextTransition      *Transition
-	StartFlag           bool
-}
-
-// NFAAttributes represents NFA attributes
-type NFAAttributes struct {
-	GeneratorSet [MaxNFAStateRange + 1]bool // bitset
-	EquivList    *StateElt
-	EquivSet     [MaxNFAStateRange + 1]bool // bitset
-}
-
-// StateElt represents a state element
-type StateElt struct {
-	StateElt int
-	NextElt  *StateElt
-}
-
-// DFAState represents a DFA state
-type DFAState struct {
-	Transitions      *Transition
-	Marked           bool
-	NFAAttributes    NFAAttributes
-	PatternStart     bool
-	FinalAccept      bool
-	LeftTransition   bool
-	RightTransition  bool
-	LeftContextCheck bool
-}
-
-// PatternDef represents a pattern definition
-type PatternDef struct {
-	Strng  Str
-	Length int
-}
-
-// DFATable is the compiled form of one search pattern.
-type DFATable struct {
-	States     [MaxDFAStateRange + 1]DFAState
-	StatesUsed int
-	Definition PatternDef
-}
-
-// NFATransition represents NFA transition
-type NFATransition struct {
-	Indefinite bool
-	Fail       bool
-	EpsilonOut bool
-	// Union-like structure - only one set is valid at a time
-	FirstOut  int // for epsilon transitions
-	SecondOut int // for epsilon transitions
-	NextState int // for non-epsilon transitions
-	AcceptSet CharSet
-}
-
-// NFATable represents an NFA table
-type NFATable [MaxNFAStateRange + 1]NFATransition
-
-// FileDefaults represents global file defaults
-type FileDefaults struct {
-	OldCmds      bool
-	Highlighting bool
-	Entab        bool
-	Space        int
-	Initial      string
-	Purge        bool
-	Versions     int
-	TabWidth     int
-}
-
-// Instruction represents a code instruction
-type Instruction struct {
-	Rep  LeadParam
-	Cnt  int
-	Op   Commands
-	Tpar *TPar
-	Code *CodeHeader
-	Lbl  int
-}
-
-// KeyBinding represents a command
-type KeyBinding struct {
-	Command Commands
-	Code    *CodeHeader
-	Tpar    *TPar
-}
-
-// TermInfo represents terminal information
-type TermInfo struct {
-	Name   string
-	Width  int
-	Height int
-}
-
-// KeyNameRecord represents a key name mapping
-type KeyNameRecord struct {
-	KeyName string
-	KeyCode int
-}
-
-// TParAttribute represents trailing parameter attributes
-type TParAttribute struct {
-	PromptName Prompt
-	TrimReply  bool
-	MlAllowed  bool
-}
-
-// CmdAttributes represents command attributes
-type CmdAttributes struct {
-	LpAllowed uint32 // bitset of allowed LeadParam values
-	EqAction  EqualAction
-	TpCount   int
-	TparInfo  [MaxTpCount + 1]TParAttribute
 }
 
 // HelpRecord represents a help record
