@@ -311,14 +311,14 @@ func execAdvance(s *execState) {
 	s.currentFrame.Dot = text.MarkCreate(newLine, 1, s.currentFrame.Dot)
 }
 
-func execBridge(s *execState) {
+func execNextBridge(s *execState) {
 	var request text.TPar
 	if s.cmdErr = TparGet1(s.currentFrame, s.tparam, s.command, &request); s.cmdErr == nil {
 		s.cmdSuccess = NextbridgeCommand(s.currentFrame, s.count, &request, s.command == CmdBridge)
 	}
 }
 
-func execCaseEdit(s *execState) {
+func execCaseDittoCommand(s *execState) {
 	s.cmdSuccess = CaseDittoCommand(s.currentFrame, s.command, s.rept, s.count, s.fromSpan)
 }
 
@@ -395,7 +395,7 @@ func execDeleteLine(s *execState) {
 	s.cmdSuccess = true
 }
 
-func execBacktab(s *execState) {
+func execArrowCommand(s *execState) {
 	if s.command == CmdReturn && EditMode == ModeInsert &&
 		s.currentFrame.Options.Has(text.OptNewLine) {
 		if s.currentFrame.Dot.Line.FLink == nil {
@@ -453,7 +453,7 @@ func execEqualEol(s *execState) {
 	}
 }
 
-func execEqualEop(s *execState) {
+func execEqualEopEof(s *execState) {
 	s.cmdSuccess = (s.currentFrame.Dot.Line.FLink == nil)
 	if s.command == CmdEqualEof {
 		if s.currentFrame.InputFile != 0 {
@@ -526,7 +526,7 @@ func execEqualString(s *execState) {
 	s.cmdSuccess = EqsGetRepEqs(s.currentFrame, s.rept, request)
 }
 
-func execDoLastCommand(s *execState) {
+func execStringCommand(s *execState) {
 	if s.currentFrame == s.ed.Cmd() {
 		Screen.Message(MsgNotWhileEditingCmd)
 		s.returned = true
@@ -578,7 +578,7 @@ func execDoLastCommand(s *execState) {
 	}
 }
 
-func execFileInput(s *execState) {
+func execFileCommand(s *execState) {
 	s.cmdSuccess = s.ed.Files().Command(s.currentFrame, s.command, s.rept, s.count, s.tparam, s.fromSpan)
 }
 
@@ -1062,7 +1062,7 @@ func execSetMarginRight(s *execState) {
 	s.cmdSuccess = true
 }
 
-func execSpanJump(s *execState) {
+func execSpanCommand(s *execState) {
 	var request text.TPar
 	if s.cmdErr = TparGet1(s.currentFrame, s.tparam, s.command, &request); s.cmdErr == nil {
 		newName := request.Str.Slice(1, request.Len)
@@ -1289,7 +1289,7 @@ func execUserUndo(s *execState) {
 	s.cmdSuccess = s.cmdErr == nil
 }
 
-func execWindowBackward(s *execState) {
+func execWindowCommand(s *execState) {
 	s.cmdSuccess = WindowCommand(s.currentFrame, s.command, s.rept, s.count, s.fromSpan)
 }
 
@@ -1303,123 +1303,10 @@ func execValidate(s *execState) {
 	s.cmdSuccess = s.cmdErr == nil
 }
 
-func execBlockDefine(s *execState) {
+func execBlockCommand(s *execState) {
 	Screen.Message(MsgNotImplemented)
 }
 
-// commandHandlers maps each command to the function that runs it.
+// commandHandlers maps each command to the function that runs it, filled
+// in from commands at package initialization.
 var commandHandlers [CmdNoSuch + 1]func(*execState)
-
-func init() {
-	commandHandlers = [CmdNoSuch + 1]func(*execState){
-		CmdAdvance:                execAdvance,
-		CmdBridge:                 execBridge,
-		CmdNext:                   execBridge,
-		CmdCaseEdit:               execCaseEdit,
-		CmdCaseLow:                execCaseEdit,
-		CmdCaseUp:                 execCaseEdit,
-		CmdDittoDown:              execCaseEdit,
-		CmdDittoUp:                execCaseEdit,
-		CmdDeleteChar:             execDeleteChar,
-		CmdDeleteLine:             execDeleteLine,
-		CmdBacktab:                execBacktab,
-		CmdDown:                   execBacktab,
-		CmdHome:                   execBacktab,
-		CmdLeft:                   execBacktab,
-		CmdReturn:                 execBacktab,
-		CmdRight:                  execBacktab,
-		CmdTab:                    execBacktab,
-		CmdUp:                     execBacktab,
-		CmdDump:                   execDump,
-		CmdEqualColumn:            execEqualColumn,
-		CmdEqualEol:               execEqualEol,
-		CmdEqualEop:               execEqualEop,
-		CmdEqualEof:               execEqualEop,
-		CmdEqualMark:              execEqualMark,
-		CmdEqualString:            execEqualString,
-		CmdDoLastCommand:          execDoLastCommand,
-		CmdExecuteString:          execDoLastCommand,
-		CmdFileInput:              execFileInput,
-		CmdFileOutput:             execFileInput,
-		CmdFileEdit:               execFileInput,
-		CmdFileRead:               execFileInput,
-		CmdFileWrite:              execFileInput,
-		CmdFileRewind:             execFileInput,
-		CmdFileKill:               execFileInput,
-		CmdFileSave:               execFileInput,
-		CmdFileGlobalInput:        execFileInput,
-		CmdFileGlobalOutput:       execFileInput,
-		CmdFileGlobalRewind:       execFileInput,
-		CmdFileGlobalKill:         execFileInput,
-		CmdFileExecute:            execFileExecute,
-		CmdFileTable:              execFileTable,
-		CmdFrameEdit:              execFrameEdit,
-		CmdFrameKill:              execFrameKill,
-		CmdFrameParameters:        execFrameParameters,
-		CmdFrameReturn:            execFrameReturn,
-		CmdGet:                    execGet,
-		CmdHelp:                   execHelp,
-		CmdInsertChar:             execInsertChar,
-		CmdInsertLine:             execInsertLine,
-		CmdInsertMode:             execInsertMode,
-		CmdInsertText:             execInsertText,
-		CmdInsertInvisible:        execInsertInvisible,
-		CmdJump:                   execJump,
-		CmdLineCentre:             execLineCentre,
-		CmdLineFill:               execLineFill,
-		CmdLineJustify:            execLineJustify,
-		CmdLineSquash:             execLineSquash,
-		CmdLineLeft:               execLineLeft,
-		CmdLineRight:              execLineRight,
-		CmdWordAdvance:            execWordAdvance,
-		CmdWordDelete:             execWordDelete,
-		CmdAdvanceParagraph:       execAdvanceParagraph,
-		CmdDeleteParagraph:        execDeleteParagraph,
-		CmdMark:                   execMark,
-		CmdNoop:                   execNoop,
-		CmdCommand:                execCommand,
-		CmdOvertypeMode:           execOvertypeMode,
-		CmdOvertypeText:           execOvertypeText,
-		CmdPage:                   execPage,
-		CmdOpSysCommand:           execOpSysCommand,
-		CmdPositionColumn:         execPositionColumn,
-		CmdPositionLine:           execPositionLine,
-		CmdQuit:                   execQuit,
-		CmdReplace:                execReplace,
-		CmdRubout:                 execRubout,
-		CmdSetMarginLeft:          execSetMarginLeft,
-		CmdSetMarginRight:         execSetMarginRight,
-		CmdSpanJump:               execSpanJump,
-		CmdSpanCompile:            execSpanJump,
-		CmdSpanCopy:               execSpanJump,
-		CmdSpanDefine:             execSpanJump,
-		CmdSpanExecute:            execSpanJump,
-		CmdSpanExecuteNoRecompile: execSpanJump,
-		CmdSpanTransfer:           execSpanJump,
-		CmdSpanIndex:              execSpanIndex,
-		CmdSpanAssign:             execSpanAssign,
-		CmdSplitLine:              execSplitLine,
-		CmdSwapLine:               execSwapLine,
-		CmdUserCommandIntroducer:  execUserCommandIntroducer,
-		CmdUserKey:                execUserKey,
-		CmdUserParent:             execUserParent,
-		CmdUserSubprocess:         execUserSubprocess,
-		CmdUserUndo:               execUserUndo,
-		CmdWindowBackward:         execWindowBackward,
-		CmdWindowEnd:              execWindowBackward,
-		CmdWindowForward:          execWindowBackward,
-		CmdWindowLeft:             execWindowBackward,
-		CmdWindowMiddle:           execWindowBackward,
-		CmdWindowNew:              execWindowBackward,
-		CmdWindowRight:            execWindowBackward,
-		CmdWindowScroll:           execWindowBackward,
-		CmdWindowSetHeight:        execWindowBackward,
-		CmdWindowTop:              execWindowBackward,
-		CmdWindowUpdate:           execWindowBackward,
-		CmdResizeWindow:           execResizeWindow,
-		CmdValidate:               execValidate,
-		CmdBlockDefine:            execBlockDefine,
-		CmdBlockTransfer:          execBlockDefine,
-		CmdBlockCopy:              execBlockDefine,
-	}
-}
