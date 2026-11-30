@@ -525,8 +525,8 @@ type FileDataType struct {
 	TabWidth     int
 }
 
-// CodeObject represents a code instruction
-type CodeObject struct {
+// Instruction represents a code instruction
+type Instruction struct {
 	Rep  LeadParam
 	Cnt  int
 	Op   Commands
