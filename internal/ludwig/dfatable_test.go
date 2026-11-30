@@ -8,7 +8,7 @@ import (
 )
 
 func TestPatternDFATableInitialize(t *testing.T) {
-	def := PatternDefType{Strng: *NewStrObjectFrom("abc"), Length: 3}
+	def := PatternDef{Strng: *NewStrObjectFrom("abc"), Length: 3}
 
 	t.Run("AllocatesWhenNil", func(t *testing.T) {
 		table := PatternDFATableInitialize(nil, def)
@@ -23,7 +23,7 @@ func TestPatternDFATableInitialize(t *testing.T) {
 		table.StatesUsed = 2
 		table.States[1].Transitions = &Transition{}
 
-		other := PatternDefType{Strng: *NewStrObjectFrom("xyz"), Length: 3}
+		other := PatternDef{Strng: *NewStrObjectFrom("xyz"), Length: 3}
 		got := PatternDFATableInitialize(table, other)
 
 		assert.Same(t, table, got, "an existing table should be reused")
@@ -35,7 +35,7 @@ func TestPatternDFATableInitialize(t *testing.T) {
 
 func TestPatternDFATableKill(t *testing.T) {
 	t.Run("ReleasesAndReturnsNil", func(t *testing.T) {
-		table := PatternDFATableInitialize(nil, PatternDefType{})
+		table := PatternDFATableInitialize(nil, PatternDef{})
 		table.StatesUsed = 1
 		table.States[0].Transitions = &Transition{}
 		table.States[0].NFAAttributes.EquivList = &StateElt{}

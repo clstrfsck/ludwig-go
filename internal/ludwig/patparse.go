@@ -200,7 +200,7 @@ func PatternParser(
 	patternFinalState *int,
 	leftContextEnd *int,
 	middleContextEnd *int,
-	patternDefinition *PatternDefType,
+	patternDefinition *PatternDef,
 	statesUsed *int,
 ) error {
 	var firstPatternEnd int

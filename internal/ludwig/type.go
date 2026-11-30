@@ -485,8 +485,8 @@ type DFAStateType struct {
 	LeftContextCheck bool
 }
 
-// PatternDefType represents a pattern definition
-type PatternDefType struct {
+// PatternDef represents a pattern definition
+type PatternDef struct {
 	Strng  Str
 	Length int
 }
@@ -495,7 +495,7 @@ type PatternDefType struct {
 type DFATable struct {
 	States     [MaxDFAStateRange + 1]DFAStateType
 	StatesUsed int
-	Definition PatternDefType
+	Definition PatternDef
 }
 
 // NFATransitionType represents NFA transition

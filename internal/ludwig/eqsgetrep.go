@@ -28,7 +28,7 @@ func eqsgetrepExactcase(target *TPar) bool {
 	return true
 }
 
-func eqsgetrepSamePatternDef(pattern1 *PatternDefType, pattern2 *PatternDefType) bool {
+func eqsgetrepSamePatternDef(pattern1 *PatternDef, pattern2 *PatternDef) bool {
 	if pattern1.Length != 0 && pattern2.Length != 0 && pattern1.Length == pattern2.Length {
 		for count := 1; count <= pattern1.Length; count++ {
 			if pattern1.Strng.Get(count) != pattern2.Strng.Get(count) {
@@ -44,7 +44,7 @@ func eqsgetrepSamePatternDef(pattern1 *PatternDefType, pattern2 *PatternDefType)
 // already holds the same pattern. It returns the table to use, which the
 // caller should assign back, and whether compilation succeeded.
 func eqsgetrepPatternBuild(frame *Frame, tpar TPar, table *DFATable) (*DFATable, bool) {
-	patternDefinition := PatternDefType{Strng: *NewBlankStrObject(MaxStrLen)}
+	patternDefinition := PatternDef{Strng: *NewBlankStrObject(MaxStrLen)}
 	var nfaTable NFATableType
 	var firstPatternStart int
 	var patternFinalState int

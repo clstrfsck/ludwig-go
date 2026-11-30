@@ -56,7 +56,7 @@ func (table *DFATable) clearStates() {
 
 // PatternDFATableInitialize returns table ready for patternDefinition,
 // reusing it if it is not nil and allocating one otherwise.
-func PatternDFATableInitialize(table *DFATable, patternDefinition PatternDefType) *DFATable {
+func PatternDFATableInitialize(table *DFATable, patternDefinition PatternDef) *DFATable {
 	if table != nil {
 		table.clearStates()
 		table.StatesUsed = 0
