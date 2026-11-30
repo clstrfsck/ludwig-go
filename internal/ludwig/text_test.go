@@ -3,6 +3,7 @@
 package ludwig
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -531,7 +532,7 @@ func TestTextSplitLine(t *testing.T) {
 
 		var equalsMark *MarkObject
 		equalsMark, result := TextSplitLine(mark, 1, equalsMark)
-		assert.True(t, result, "TextSplitLine should succeed")
+		assert.NoError(t, result, "TextSplitLine should succeed")
 		assert.NotNil(t, equalsMark, "Equals mark should be created")
 		assert.True(t, frame.TextModified, "Frame should be marked as modified")
 	})
@@ -560,7 +561,7 @@ func TestTextSplitLine(t *testing.T) {
 
 		var equalsMark *MarkObject
 		equalsMark, result := TextSplitLine(mark, 1, equalsMark)
-		assert.True(t, result, "TextSplitLine should succeed")
+		assert.NoError(t, result, "TextSplitLine should succeed")
 		assert.NotNil(t, equalsMark, "Equals mark should be created")
 	})
 
@@ -575,7 +576,7 @@ func TestTextSplitLine(t *testing.T) {
 
 		var equalsMark *MarkObject
 		_, result := TextSplitLine(mark, 1, equalsMark)
-		assert.False(t, result, "Should not be able to split null line")
+		assert.Error(t, result, "Should not be able to split null line")
 	})
 }
 
@@ -605,7 +606,7 @@ func TestTextMove(t *testing.T) {
 
 		var newStart, newEnd *MarkObject
 		newStart, newEnd, result := TextMove(true, 1, markOne, markTwo, dst, newStart, newEnd)
-		assert.True(t, result, "TextMove (copy) should succeed")
+		assert.NoError(t, result, "TextMove (copy) should succeed")
 		assert.NotNil(t, newStart, "newStart should be set")
 		assert.NotNil(t, newEnd, "newEnd should be set")
 	})
@@ -634,7 +635,7 @@ func TestTextMove(t *testing.T) {
 
 		var newStart, newEnd *MarkObject
 		newStart, newEnd, result := TextMove(false, 1, markOne, markTwo, dst, newStart, newEnd)
-		assert.True(t, result, "TextMove should succeed")
+		assert.NoError(t, result, "TextMove should succeed")
 		assert.NotNil(t, newStart, "newStart should be set")
 		assert.NotNil(t, newEnd, "newEnd should be set")
 		assert.True(t, frame.TextModified, "Frame should be marked as modified")
@@ -658,7 +659,7 @@ func TestTextMove(t *testing.T) {
 
 		var newStart, newEnd *MarkObject
 		newStart, newEnd, result := TextMove(true, 0, markOne, markTwo, dst, newStart, newEnd)
-		assert.True(t, result, "TextMove with count=0 should succeed")
+		assert.NoError(t, result, "TextMove with count=0 should succeed")
 		assert.Nil(t, newStart, "newStart should be unset when count is 0")
 		assert.Nil(t, newEnd, "newEnd should be unset when count is 0")
 	})
@@ -694,7 +695,7 @@ func TestTextMove(t *testing.T) {
 
 		var newStart, newEnd *MarkObject
 		newStart, newEnd, result := TextMove(true, 1, markOne, markTwo, dst, newStart, newEnd)
-		assert.True(t, result, "TextMove (copy) across lines should succeed")
+		assert.NoError(t, result, "TextMove (copy) across lines should succeed")
 		assert.NotNil(t, newStart, "newStart should be set")
 		assert.NotNil(t, newEnd, "newEnd should be set")
 
@@ -737,7 +738,7 @@ func TestTextMove(t *testing.T) {
 
 		var newStart, newEnd *MarkObject
 		newStart, newEnd, result := TextMove(false, 1, markOne, markTwo, dst, newStart, newEnd)
-		assert.True(t, result, "TextMove across lines should succeed")
+		assert.NoError(t, result, "TextMove across lines should succeed")
 		assert.NotNil(t, newStart, "newStart should be set")
 		assert.NotNil(t, newEnd, "newEnd should be set")
 		assert.True(t, frame.TextModified, "Frame should be marked as modified")
@@ -774,7 +775,7 @@ func TestTextMove(t *testing.T) {
 
 		var newStart, newEnd *MarkObject
 		newStart, newEnd, result := TextMove(true, 2, markOne, markTwo, dst, newStart, newEnd)
-		assert.True(t, result, "TextMove with count=2 should succeed")
+		assert.NoError(t, result, "TextMove with count=2 should succeed")
 		assert.NotNil(t, newStart, "newStart should be set")
 		assert.NotNil(t, newEnd, "newEnd should be set")
 	})
@@ -807,7 +808,7 @@ func TestTextInsertTpar(t *testing.T) {
 
 		var equalsMark *MarkObject
 		equalsMark, result := TextInsertTpar(tpar, mark, equalsMark)
-		assert.True(t, result, "TextInsertTpar should succeed")
+		assert.NoError(t, result, "TextInsertTpar should succeed")
 		assert.NotNil(t, equalsMark, "Equals mark should be created")
 
 		// Check content was inserted
@@ -837,7 +838,7 @@ func TestTextInsertTpar(t *testing.T) {
 
 		var equalsMark *MarkObject
 		equalsMark, result := TextInsertTpar(tpar, mark, equalsMark)
-		assert.True(t, result, "TextInsertTpar with empty tpar should succeed")
+		assert.NoError(t, result, "TextInsertTpar with empty tpar should succeed")
 		assert.NotNil(t, equalsMark, "Equals mark should be created")
 	})
 
@@ -892,7 +893,7 @@ func TestTextInsertTpar(t *testing.T) {
 
 		var equalsMark *MarkObject
 		equalsMark, result := TextInsertTpar(tpar1, mark, equalsMark)
-		assert.True(t, result, "TextInsertTpar with multi-line tpar should succeed")
+		assert.NoError(t, result, "TextInsertTpar with multi-line tpar should succeed")
 		assert.NotNil(t, equalsMark, "Equals mark should be created")
 		assert.True(t, frame.TextModified, "Frame should be marked as modified")
 
@@ -911,5 +912,57 @@ func TestTextInsertTpar(t *testing.T) {
 		assert.NotNil(t, currentLine.FLink, "Second line should have a next line")
 		currentLine = currentLine.FLink
 		assert.Equal(t, "Line3World", currentLine.Str.Slice(1, currentLine.Used), "Third line content should be 'Line3World'")
+	})
+}
+
+func TestTextErrors(t *testing.T) {
+	// These messages used to be printed inside text.go. They are now
+	// returned, so the caller decides when to show them.
+	t.Run("SplitNullLineFails", func(t *testing.T) {
+		frame, lines := contentLinesInFrame([]string{"abc"})
+		nullLine := lines[0].FLink
+		mark := MarkCreate(nullLine, 1, nil)
+		_ = frame
+
+		_, err := TextSplitLine(mark, 1, nil)
+
+		assert.ErrorIs(t, err, MsgCantSplitNullLine)
+	})
+
+	t.Run("SplitBeyondLineLimitFails", func(t *testing.T) {
+		frame, lines := contentLinesInFrame([]string{"abcdef"})
+		_ = frame
+		mark := MarkCreate(lines[0], 2, nil)
+
+		// Splitting so the tail starts near the line limit cannot fit.
+		_, err := TextSplitLine(mark, MaxStrLenP-1, nil)
+
+		assert.ErrorIs(t, err, MsgNoRoomOnLine)
+	})
+
+	t.Run("MoveTooLongFails", func(t *testing.T) {
+		frame, lines := contentLinesInFrame([]string{strings.Repeat("x", 200)})
+		_ = frame
+		one := MarkCreate(lines[0], 1, nil)
+		two := MarkCreate(lines[0], 201, nil)
+		dst := MarkCreate(lines[0], 201, nil)
+
+		// Copying 200 characters three times cannot fit on one line.
+		_, _, err := TextMove(true, 3, one, two, dst, nil, nil)
+
+		assert.ErrorIs(t, err, MsgNoRoomOnLine)
+	})
+
+	t.Run("InsertTparTooLongFails", func(t *testing.T) {
+		frame, lines := contentLinesInFrame([]string{"abc"})
+		_ = frame
+		mark := MarkCreate(lines[0], 1, nil)
+		long := strings.Repeat("x", MaxStrLen)
+		tpar := &TParObject{Dlm: TpdLit, Len: len(long), Str: NewStrObjectFrom(long)}
+		tpar.Con = &TParObject{Dlm: TpdLit, Len: len(long), Str: NewStrObjectFrom(long)}
+
+		_, err := TextInsertTpar(tpar, mark, nil)
+
+		assert.ErrorIs(t, err, MsgNoRoomOnLine)
 	})
 }

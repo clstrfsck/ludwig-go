@@ -54,9 +54,9 @@ func frameText(frame *FrameObject) []string {
 // does. TextInsertTpar on its own does not set TextModified.
 func insertText(t *testing.T, frame *FrameObject, s string) {
 	t.Helper()
-	var ok bool
-	frame.Marks[MarkEquals], ok = TextInsertTpar(literalTpar(s), frame.Dot, frame.Marks[MarkEquals])
-	require.True(t, ok, "insert %q", s)
+	var err error
+	frame.Marks[MarkEquals], err = TextInsertTpar(literalTpar(s), frame.Dot, frame.Marks[MarkEquals])
+	require.NoError(t, err, "insert %q", s)
 	frame.TextModified = true
 }
 

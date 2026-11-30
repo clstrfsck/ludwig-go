@@ -238,7 +238,8 @@ func NewwordDeleteWord(frame *FrameObject, frameOops *FrameObject, rept LeadPara
 	if frame != frameOops {
 		// Make sure oops_span is okay.
 		frameOops.Span.MarkTwo = MarkCreate(frameOops.LastGroup.LastLine, 1, frameOops.Span.MarkTwo)
-		frameOops.Marks[MarkEquals], frameOops.Dot, result = TextMove(
+		var moveErr error
+		frameOops.Marks[MarkEquals], frameOops.Dot, moveErr = TextMove(
 			false,                       // Don't copy, transfer
 			1,                           // One instance of
 			theOtherMark,                // starting pos.
@@ -247,6 +248,8 @@ func NewwordDeleteWord(frame *FrameObject, frameOops *FrameObject, rept LeadPara
 			frameOops.Marks[MarkEquals], // leave at start.
 			frameOops.Dot,               // leave at end.
 		)
+		Screen.Message(moveErr)
+		result = moveErr == nil
 	} else {
 		result = TextRemove(
 			theOtherMark, // starting pos.
@@ -254,7 +257,10 @@ func NewwordDeleteWord(frame *FrameObject, frameOops *FrameObject, rept LeadPara
 		)
 	}
 	if lineNr != newLineNr {
-		here, result = TextSplitLine(frame.Dot, oldDotCol, here)
+		var err error
+		here, err = TextSplitLine(frame.Dot, oldDotCol, here)
+		Screen.Message(err)
+		result = err == nil
 	}
 	return result
 }
@@ -445,8 +451,8 @@ func NewwordDeleteParagraph(frame *FrameObject, frameOops *FrameObject, rept Lea
 	if frame != frameOops {
 		// Make sure oops_span is okay.
 		frameOops.Span.MarkTwo = MarkCreate(frameOops.LastGroup.LastLine, 1, frameOops.Span.MarkTwo)
-		var ok bool
-		frameOops.Marks[MarkEquals], frameOops.Dot, ok = TextMove(
+		var moveErr error
+		frameOops.Marks[MarkEquals], frameOops.Dot, moveErr = TextMove(
 			false,                       // Don't copy, transfer
 			1,                           // One instance of
 			theOtherMark,                // starting pos.
@@ -455,7 +461,8 @@ func NewwordDeleteParagraph(frame *FrameObject, frameOops *FrameObject, rept Lea
 			frameOops.Marks[MarkEquals], // leave at start.
 			frameOops.Dot,               // leave at end.
 		)
-		return ok
+		Screen.Message(moveErr)
+		return moveErr == nil
 	} else {
 		return TextRemove(
 			theOtherMark, // starting pos.

@@ -540,8 +540,9 @@ outerLoop:
 			if !CharcmdDelete(frame, LeadParamPInt, length, true) {
 				return result
 			}
-			var ok bool
-			if frame.Marks[MarkEquals], ok = TextInsertTpar(&tpar2, frame.Dot, frame.Marks[MarkEquals]); !ok {
+			var err error
+			if frame.Marks[MarkEquals], err = TextInsertTpar(&tpar2, frame.Dot, frame.Marks[MarkEquals]); err != nil {
+				Screen.Message(err)
 				return result
 			}
 		}

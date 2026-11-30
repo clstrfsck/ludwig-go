@@ -65,8 +65,9 @@ func SwapLine(frame *FrameObject, rept LeadParam, count int) bool {
 	topMark = MarkCreate(thisLine, 1, topMark)
 	endMark = MarkCreate(nextLine, 1, endMark)
 	destMark = MarkCreate(destLine, 1, destMark)
-	var ok bool
-	if frame.Dot, topMark, ok = TextMove(false, 1, topMark, endMark, destMark, frame.Dot, topMark); !ok {
+	var err error
+	if frame.Dot, topMark, err = TextMove(false, 1, topMark, endMark, destMark, frame.Dot, topMark); err != nil {
+		Screen.Message(err)
 		return false
 	}
 	frame.TextModified = true

@@ -276,7 +276,7 @@ func Execute(
 			if currentFrame != ed.Oops() {
 				// Make sure oops_span is okay
 				ed.Oops().Span.MarkTwo = MarkCreate(ed.Oops().LastGroup.LastLine, 1, ed.Oops().Span.MarkTwo)
-				ed.Oops().Marks[MarkEquals], ed.Oops().Dot, cmdSuccess = TextMove(
+				ed.Oops().Marks[MarkEquals], ed.Oops().Dot, cmdErr = TextMove(
 					false,                       // Don't copy, transfer
 					1,                           // One instance of
 					theOtherMark,                // starting pos
@@ -285,6 +285,7 @@ func Execute(
 					ed.Oops().Marks[MarkEquals], // leave at start
 					ed.Oops().Dot,               // leave at end
 				)
+				cmdSuccess = cmdErr == nil
 				ed.Oops().TextModified = true
 				ed.Oops().Marks[MarkModified] = MarkCreate(
 					ed.Oops().Dot.Line,
@@ -472,8 +473,7 @@ func Execute(
 			}
 
 			// Insert the new tpar into frame COMMAND
-			var ok bool
-			if ed.Cmd().Marks[MarkEquals], ok = TextInsertTpar(&request, ed.Cmd().Dot, ed.Cmd().Marks[MarkEquals]); !ok {
+			if ed.Cmd().Marks[MarkEquals], cmdErr = TextInsertTpar(&request, ed.Cmd().Dot, ed.Cmd().Marks[MarkEquals]); cmdErr != nil {
 				return
 			}
 
@@ -649,8 +649,7 @@ func Execute(
 					}
 				} else {
 					for i := 1; i <= count; i++ {
-						var ok bool
-						if currentFrame.Marks[MarkEquals], ok = TextInsertTpar(&request, currentFrame.Dot, currentFrame.Marks[MarkEquals]); !ok {
+						if currentFrame.Marks[MarkEquals], cmdErr = TextInsertTpar(&request, currentFrame.Dot, currentFrame.Marks[MarkEquals]); cmdErr != nil {
 							return
 						}
 					}
@@ -974,7 +973,7 @@ func Execute(
 
 			case CmdSpanCopy, CmdSpanTransfer:
 				if newSpan, ok := SpanFind(newName); ok {
-					currentFrame.Marks[MarkEquals], currentFrame.Dot, cmdSuccess = TextMove(
+					currentFrame.Marks[MarkEquals], currentFrame.Dot, cmdErr = TextMove(
 						command == CmdSpanCopy,
 						count,
 						newSpan.MarkOne,
@@ -983,6 +982,7 @@ func Execute(
 						currentFrame.Marks[MarkEquals], // New_Start
 						currentFrame.Dot,               // New_End
 					)
+					cmdSuccess = cmdErr == nil
 					if command == CmdSpanTransfer && newSpan.Frame == nil && cmdSuccess {
 						newSpan.MarkOne = MarkCreate(
 							currentFrame.Marks[MarkEquals].Line,
@@ -1044,8 +1044,7 @@ func Execute(
 			} else {
 				// Make sure oops_span is okay
 				ed.Oops().Span.MarkTwo = MarkCreate(ed.Oops().LastGroup.LastLine, 1, ed.Oops().Span.MarkTwo)
-				var ok bool
-				if ed.Oops().Marks[MarkEquals], ed.Oops().Dot, ok = TextMove(
+				if ed.Oops().Marks[MarkEquals], ed.Oops().Dot, cmdErr = TextMove(
 					false, // Don't copy, transfer
 					1,     // One instance of
 					newSpan.MarkOne,
@@ -1053,7 +1052,7 @@ func Execute(
 					ed.Oops().Span.MarkTwo,      // destination
 					ed.Oops().Marks[MarkEquals], // leave at start
 					ed.Oops().Dot,               // leave at end
-				); !ok {
+				); cmdErr != nil {
 					return
 				}
 			}
@@ -1068,8 +1067,7 @@ func Execute(
 			}
 		}
 		// Now copy the tpar into the span
-		var ok bool
-		if newSpan.MarkOne, ok = TextInsertTpar(&request2, newSpan.MarkTwo, newSpan.MarkOne); !ok {
+		if newSpan.MarkOne, cmdErr = TextInsertTpar(&request2, newSpan.MarkTwo, newSpan.MarkOne); cmdErr != nil {
 			return
 		}
 		fr := newSpan.MarkTwo.Line.Group.Frame
@@ -1081,7 +1079,8 @@ func Execute(
 		if currentFrame.Dot.Line.FLink == nil {
 			TextRealizeNull(currentFrame.Dot.Line)
 		}
-		currentFrame.Marks[MarkEquals], cmdSuccess = TextSplitLine(currentFrame.Dot, 0, currentFrame.Marks[MarkEquals])
+		currentFrame.Marks[MarkEquals], cmdErr = TextSplitLine(currentFrame.Dot, 0, currentFrame.Marks[MarkEquals])
+		cmdSuccess = cmdErr == nil
 
 	case CmdSwapLine:
 		cmdSuccess = SwapLine(currentFrame, rept, count)

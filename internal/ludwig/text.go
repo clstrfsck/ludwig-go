@@ -215,21 +215,18 @@ func TextOvertype(
 }
 
 // TextInsertTpar inserts a trailing parameter at a mark position. It returns
-// equalsMark, created or moved to the start of the inserted text, and whether
-// the insertion succeeded. The returned mark should always be assigned back,
-// even on failure.
-func TextInsertTpar(tp *TParObject, beforeMark *MarkObject, equalsMark *MarkObject) (*MarkObject, bool) {
+// equalsMark, created or moved to the start of the inserted text. The
+// returned mark should always be assigned back, even on failure.
+func TextInsertTpar(tp *TParObject, beforeMark *MarkObject, equalsMark *MarkObject) (*MarkObject, error) {
 	// Check for the simple case
 	if tp.Con == nil {
 		if !TextInsert(true, 1, tp.Str, tp.Len, beforeMark) {
-			Screen.Message(MsgNoRoomOnLine)
-			return equalsMark, false
+			return equalsMark, MsgNoRoomOnLine
 		}
 		equalsMark = MarkCreate(beforeMark.Line, beforeMark.Col-tp.Len, equalsMark)
 	} else {
 		if beforeMark.Col+tp.Len > MaxStrLen {
-			Screen.Message(MsgNoRoomOnLine)
-			return equalsMark, false
+			return equalsMark, MsgNoRoomOnLine
 		}
 		lineCount := 0
 		tmpTp := tp.Con
@@ -238,19 +235,18 @@ func TextInsertTpar(tp *TParObject, beforeMark *MarkObject, equalsMark *MarkObje
 			tmpTp = tmpTp.Con
 		}
 		if tmpTp.Len+(beforeMark.Line.Used-beforeMark.Col) > MaxStrLen {
-			Screen.Message(MsgNoRoomOnLine)
-			return equalsMark, false
+			return equalsMark, MsgNoRoomOnLine
 		}
 		firstLine, lastLine := LinesCreate(lineCount)
 		if beforeMark.Line.FLink == nil {
 			TextRealizeNull(beforeMark.Line)
 		}
-		var ok bool
-		if equalsMark, ok = TextSplitLine(beforeMark, 1, equalsMark); !ok {
-			return equalsMark, false
+		var err error
+		if equalsMark, err = TextSplitLine(beforeMark, 1, equalsMark); err != nil {
+			return equalsMark, err
 		}
 		if !TextInsert(true, 1, tp.Str, tp.Len, equalsMark) {
-			return equalsMark, false
+			return equalsMark, ErrQuiet
 		}
 		equalsMark.Col -= tp.Len
 		tmpTp = tp.Con
@@ -270,10 +266,10 @@ func TextInsertTpar(tp *TParObject, beforeMark *MarkObject, equalsMark *MarkObje
 			LinesInject(firstLine, lastLine, beforeMark.Line)
 		}
 		if !TextInsert(true, 1, tmpTp.Str, tmpTp.Len, beforeMark) {
-			return equalsMark, false
+			return equalsMark, ErrQuiet
 		}
 	}
-	return equalsMark, true
+	return equalsMark, nil
 }
 
 // textIntraRemove removes text within a single line
@@ -690,8 +686,8 @@ func textInterMove(
 
 // TextMove moves or copies text between two marks to a destination. It
 // returns newStart and newEnd, created or moved to the start and end of the
-// text at the destination, and whether the move succeeded. The returned marks
-// should always be assigned back, even on failure.
+// text at the destination. The returned marks should always be assigned back,
+// even on failure.
 func TextMove(
 	copy bool,
 	count int,
@@ -700,7 +696,7 @@ func TextMove(
 	dst *MarkObject,
 	newStart *MarkObject,
 	newEnd *MarkObject,
-) (*MarkObject, *MarkObject, bool) {
+) (*MarkObject, *MarkObject, error) {
 	if count > 0 {
 		var cmdSuccess bool
 		if markOne.Line == markTwo.Line {
@@ -709,11 +705,10 @@ func TextMove(
 			newStart, newEnd, cmdSuccess = textInterMove(copy, count, markOne, markTwo, dst, newStart, newEnd)
 		}
 		if TtControlC {
-			return newStart, newEnd, false
+			return newStart, newEnd, ErrQuiet
 		}
 		if !cmdSuccess {
-			Screen.Message(MsgNoRoomOnLine)
-			return newStart, newEnd, false
+			return newStart, newEnd, MsgNoRoomOnLine
 		}
 		if !copy {
 			markTwo.Line.Group.Frame.TextModified = true
@@ -722,17 +717,15 @@ func TextMove(
 		newEnd.Line.Group.Frame.TextModified = true
 		newEnd.Line.Group.Frame.Marks[MarkModified] = MarkCreate(newEnd.Line, newEnd.Col, newEnd.Line.Group.Frame.Marks[MarkModified])
 	}
-	return newStart, newEnd, true
+	return newStart, newEnd, nil
 }
 
 // TextSplitLine splits a line at a mark position. It returns equalsMark,
-// created or moved to where the split happened, and whether the split
-// succeeded. The returned mark should always be assigned back, even on
-// failure.
-func TextSplitLine(beforeMark *MarkObject, newCol int, equalsMark *MarkObject) (*MarkObject, bool) {
+// created or moved to where the split happened. The returned mark should
+// always be assigned back, even on failure.
+func TextSplitLine(beforeMark *MarkObject, newCol int, equalsMark *MarkObject) (*MarkObject, error) {
 	if beforeMark.Line.FLink == nil {
-		Screen.Message(MsgCantSplitNullLine)
-		return equalsMark, false
+		return equalsMark, MsgCantSplitNullLine
 	}
 	if newCol == 0 {
 		newCol = TextReturnCol(beforeMark.Line, beforeMark.Col, true)
@@ -742,8 +735,7 @@ func TextSplitLine(beforeMark *MarkObject, newCol int, equalsMark *MarkObject) (
 		length = 0
 	} else {
 		if (newCol + length) > MaxStrLenP {
-			Screen.Message(MsgNoRoomOnLine)
-			return equalsMark, false
+			return equalsMark, MsgNoRoomOnLine
 		}
 	}
 
@@ -818,19 +810,19 @@ func TextSplitLine(beforeMark *MarkObject, newCol int, equalsMark *MarkObject) (
 				saveCol := beforeMark.Col
 				beforeMark.Col = 1
 				if !TextOvertype(true, 1, BlankString, newCol-1, beforeMark) {
-					return equalsMark, false
+					return equalsMark, ErrQuiet
 				}
 				beforeMark.Col = saveCol
 			}
 		} else {
 			if !TextInsert(true, 1, BlankString, shift, beforeMark) {
-				return equalsMark, false
+				return equalsMark, ErrQuiet
 			}
 			if newCol > 1 {
 				saveCol := beforeMark.Col
 				beforeMark.Col = 1
 				if !TextOvertype(true, 1, BlankString, newCol-1, beforeMark) {
-					return equalsMark, false
+					return equalsMark, ErrQuiet
 				}
 				beforeMark.Col = saveCol
 			}
@@ -839,5 +831,5 @@ func TextSplitLine(beforeMark *MarkObject, newCol int, equalsMark *MarkObject) (
 	beforeMark.Line.Group.Frame.Marks[MarkModified] = MarkCreate(beforeMark.Line, beforeMark.Col, beforeMark.Line.Group.Frame.Marks[MarkModified])
 	beforeMark.Line.Group.Frame.TextModified = true
 	equalsMark = MarkCreate(equalsLine, equalsCol, equalsMark)
-	return equalsMark, true
+	return equalsMark, nil
 }
