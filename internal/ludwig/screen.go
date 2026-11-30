@@ -47,10 +47,10 @@ type ScreenState struct {
 }
 
 // Slide types
-type slideType int
+type slideKind int
 
 const (
-	slideDont slideType = iota
+	slideDont slideKind = iota
 	slideLeft
 	slideRight
 	slideRedraw
@@ -154,7 +154,7 @@ func (ss *ScreenState) Redraw() {
 }
 
 // slideLine slides a line according to slide_dist and slide_state
-func (ss *ScreenState) slideLine(line *Line, slideDist int, slideState slideType) {
+func (ss *ScreenState) slideLine(line *Line, slideDist int, slideState slideKind) {
 	if line.FLink == nil {
 		return
 	}
@@ -198,7 +198,7 @@ func (ss *ScreenState) Slide(dist int) {
 	if ss.Frame != nil {
 		if dist != 0 {
 			ss.Frame.ScrOffset += dist
-			var s slideType
+			var s slideKind
 			if dist < 0 {
 				s = slideLeft
 				dist = -dist
