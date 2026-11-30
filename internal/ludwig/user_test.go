@@ -72,8 +72,8 @@ func TestUserCommandIntroducer(t *testing.T) {
 	// overtyping according to the keyboard mode.
 	cases := []struct {
 		name         string
-		mode         ModeType
-		previousMode ModeType
+		mode         KeyboardMode
+		previousMode KeyboardMode
 		want         string
 	}{
 		{"InsertMode", ModeInsert, ModeInsert, `\abc`},

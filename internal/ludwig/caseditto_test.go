@@ -606,8 +606,8 @@ func TestCaseDittoCommandValidation(t *testing.T) {
 			command   Commands
 			leadParam LeadParam
 			count     int
-			editMode  ModeType
-			prevMode  ModeType
+			editMode  KeyboardMode
+			prevMode  KeyboardMode
 		}{
 			{"DittoUp_Insert_Minus", CmdDittoUp, LeadParamMinus, -1, ModeInsert, ModeCommand},
 			{"DittoUp_Insert_NInt", CmdDittoUp, LeadParamNInt, -5, ModeInsert, ModeCommand},
@@ -675,8 +675,8 @@ func TestInsertModeRestrictions(t *testing.T) {
 		negativeParams := []LeadParam{LeadParamMinus, LeadParamNInt, LeadParamNIndef}
 		dittoCommands := []Commands{CmdDittoUp, CmdDittoDown}
 		insertModes := []struct {
-			edit ModeType
-			prev ModeType
+			edit KeyboardMode
+			prev KeyboardMode
 			desc string
 		}{
 			{ModeInsert, ModeCommand, "ModeInsert"},

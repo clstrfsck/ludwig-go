@@ -191,7 +191,7 @@ func TestSetParamMemory(t *testing.T) {
 func TestSetParamMode(t *testing.T) {
 	cases := []struct {
 		request string
-		want    ModeType
+		want    KeyboardMode
 	}{
 		{"K=I", ModeInsert},
 		{"K=O", ModeOvertype},

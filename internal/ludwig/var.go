@@ -14,11 +14,11 @@ package ludwig
 
 import "math/big"
 
-// ModeType represents the editor mode
-type ModeType int
+// KeyboardMode represents the editor mode
+type KeyboardMode int
 
 const (
-	ModeOvertype ModeType = iota
+	ModeOvertype KeyboardMode = iota
 	ModeInsert
 	ModeCommand
 )
@@ -49,8 +49,8 @@ var ExitAbort bool
 var VduFreeFlag bool
 var Hangup bool
 
-var EditMode ModeType
-var PreviousMode ModeType
+var EditMode KeyboardMode
+var PreviousMode KeyboardMode
 
 var Spans SpanList
 
