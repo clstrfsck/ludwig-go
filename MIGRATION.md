@@ -276,9 +276,10 @@ here too: `patparse`, `dfa`, `text`, `span`, `tpar` and the `EP` parser no
 longer call `Screen`, so they no longer depend on the terminal. A rough layering,
 lowest first:
 
-- `internal/text` — `Str`, `Line`, `Group`, `Mark`, `Frame` storage,
-  text insert/remove/move
-- `internal/pattern` — `patparse`, `dfa`, `recognize`
+- `internal/text` — **done.** `Str`, `TPar`, `Error`, the character
+  helpers, `Line`, `Group`, `Mark`, the frame's text part, and
+  insert/remove/move behind a `Display`
+- `internal/pattern` — **done.** `patparse`, `dfa`, `recognize`
 - `internal/terminal` — the `Terminal` interface, the ncurses implementation,
   the key mapping (`vdu.go`)
 - `internal/files` — `filesys`, `fyle`
@@ -379,12 +380,39 @@ The order this suggests:
      and `qualify` adds a package qualifier to references to symbols that
      have moved, resolving each with the type checker so that only real
      references change.
-3. Then `text` (`Line`, `Group`, `Mark`, `Frame` storage) behind the
-   redraw interface, `terminal`, and `files`. The redraw interface is a
-   design step, not a move: the 18 remaining calls are interleaved with
-   the screen state they update (`Line.ScrRowNr`, `Frame.ScrOffset`,
-   `Screen.TopLine`), so what crosses the boundary has to be decided
-   rather than relocated.
+3. **Done** for `text`; `terminal` and `files` remain. `internal/text`
+   now holds `Str`, `TPar`, `Error`, the character helpers, `Line`,
+   `Group`, `Mark`, the frame's text part and the text operations, and
+   `internal/ludwig` imports it. Three things had to be decided rather
+   than moved:
+   - **The redraw calls.** The text operations drew their own incremental
+     updates and read `Frame.ScrOffset`, `Frame.ScrWidth` and
+     `Screen.TopLine` to work out what was visible. They now report what
+     changed through a `text.Display` - characters inserted or deleted,
+     columns overwritten, a line truncated or redrawn, lines linked in or
+     about to be unlinked - and `ScreenState` implements it. The column
+     arithmetic moved to the screen unchanged. Recording every terminal
+     call over 400 random edit sequences gives byte-identical output.
+   - **`Frame`.** It held the editor's files, pattern tables, highlighter
+     and saved trailing parameters, which `internal/text` cannot import,
+     while lines and groups point back at it. `ludwig.Frame` now embeds
+     `*text.Frame`, which holds what the text operations use;
+     `text.Frame.Owner` is an `any` leading back, and `frameOf` asserts
+     it. Embedding keeps `frame.Dot` and the rest working unchanged.
+   - **The editor's globals.** `SetDisplay` installs the screen and
+     `Interrupted` reports `TtControlC`; both default to doing nothing,
+     which is what the tests want.
+
+   Names lose the prefix the package supplies: `TextInsert` is
+   `text.Insert`, `ChIsSpace` is `text.IsSpace`, `TextFrame` is
+   `text.Frame`. `MarkCreate` and `LinesInject` keep their names, which
+   read well qualified.
+
+   Note for later: `text.Interrupted` is wired to `TtControlC`, which
+   nothing has set true since the initial port - the Pascal signal
+   handler was not carried over - so the interrupt checks in the long
+   text operations, and the 45 elsewhere, are dormant. That is
+   pre-existing, not something this phase changed.
 4. The interpreter and dispatcher split waits for Phase 7, which supplies
    the dispatch table it needs.
 
