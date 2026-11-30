@@ -29,11 +29,11 @@ const (
 type varKind int
 
 const (
-	varTypeUnknown varKind = iota
-	varTypeTerminal
-	varTypeFrame
-	varTypeOpsys
-	varTypeLudwig
+	varUnknown varKind = iota
+	varTerminal
+	varFrame
+	varOpsys
+	varLudwig
 )
 
 // tparDuplicateCon duplicates the con chain of a tpar
@@ -215,7 +215,7 @@ func leftPadded(width int, value int) string {
 
 // findEnquiry handles environment and system enquiries
 func findEnquiry(frame *Frame, name string) (string, bool) {
-	variableType := varTypeUnknown
+	kind := varUnknown
 	var item strings.Builder
 	length := len(name)
 
@@ -232,17 +232,17 @@ func findEnquiry(frame *Frame, name string) (string, bool) {
 		itemStr := item.String()
 		switch itemStr {
 		case "TERMINAL":
-			variableType = varTypeTerminal
+			kind = varTerminal
 		case "FRAME":
-			variableType = varTypeFrame
+			kind = varFrame
 		case "ENV":
-			variableType = varTypeOpsys
+			kind = varOpsys
 		case "LUDWIG":
-			variableType = varTypeLudwig
+			kind = varLudwig
 		}
 		item.Reset()
 		for _, r = range name[i:] {
-			if variableType == varTypeOpsys {
+			if kind == varOpsys {
 				item.WriteRune(r)
 			} else {
 				item.WriteRune(unicode.ToUpper(r))
@@ -250,8 +250,8 @@ func findEnquiry(frame *Frame, name string) (string, bool) {
 		}
 		itemStr = item.String()
 
-		switch variableType {
-		case varTypeTerminal:
+		switch kind {
+		case varTerminal:
 			switch itemStr {
 			case "NAME":
 				return TerminalInfo.Name, true
@@ -263,7 +263,7 @@ func findEnquiry(frame *Frame, name string) (string, bool) {
 				return leftPadded(EnquiryNumLen, 0), true
 			}
 
-		case varTypeFrame:
+		case varFrame:
 			if frame == nil {
 				return "", false
 			}
@@ -290,14 +290,14 @@ func findEnquiry(frame *Frame, name string) (string, bool) {
 				}
 			}
 
-		case varTypeOpsys:
+		case varOpsys:
 			val, ok := os.LookupEnv(itemStr)
 			if len(val) > MaxStrLen {
 				val = val[:MaxStrLen]
 			}
 			return val, ok
 
-		case varTypeLudwig:
+		case varLudwig:
 			switch itemStr {
 			case "VERSION":
 				return LudwigVersion, true
@@ -325,7 +325,7 @@ func findEnquiry(frame *Frame, name string) (string, bool) {
 				}
 			}
 
-		case varTypeUnknown:
+		case varUnknown:
 			// Nothing to do
 		}
 	}

@@ -435,7 +435,7 @@ func openInputErr(err error, name string) {
 // FilesysParse parses command line arguments for file operations
 func FilesysParse(
 	argv []string,
-	parseType ParseKind,
+	parseKind ParseKind,
 	fileData *FileDefaults,
 	input *File,
 	output *File,
@@ -448,7 +448,7 @@ func FilesysParse(
 	const fileUsage = "usage: [-m file] [-t] [-T] [-b value] " +
 		"[-B value] [file [file]]"
 
-	if parseType == ParseStdin {
+	if parseKind == ParseStdin {
 		input.Valid = true
 		input.OsFile = os.Stdin
 		input.Reader = Screen.StdinReader
@@ -476,7 +476,7 @@ func FilesysParse(
 	var initialize string
 	var memory string
 
-	if parseType == ParseCommand {
+	if parseKind == ParseCommand {
 		home, err := os.UserHomeDir()
 		if err != nil {
 			if envHome, found := SysGetEnv("HOME"); found {
@@ -583,7 +583,7 @@ func FilesysParse(
 	}
 
 	if usageFlag || errors > 0 {
-		if parseType == ParseCommand {
+		if parseKind == ParseCommand {
 			Screen.MessageText(usage)
 		} else {
 			Screen.MessageText(fileUsage)
@@ -591,7 +591,7 @@ func FilesysParse(
 		return false
 	}
 
-	if parseType == ParseCommand {
+	if parseKind == ParseCommand {
 		fileData.Highlighting = highlighting
 		fileData.Entab = entab
 		fileData.Space = space
@@ -615,14 +615,14 @@ func FilesysParse(
 
 	if len(file) == 2 {
 		checkInput = true
-		if parseType == ParseInput || parseType == ParseOutput ||
-			parseType == ParseExecute || createFlag || readOnlyFlag {
+		if parseKind == ParseInput || parseKind == ParseOutput ||
+			parseKind == ParseExecute || createFlag || readOnlyFlag {
 			Screen.MessageText("Only one file name can be specified")
 			return false
 		}
 	}
 
-	switch parseType {
+	switch parseKind {
 	case ParseCommand, ParseEdit:
 		if len(file) > 0 {
 			input.Filename = file[0]
@@ -632,14 +632,14 @@ func FilesysParse(
 				input.Filename = filename
 				checkInput = true
 			} else {
-				if parseType == ParseCommand {
+				if parseKind == ParseCommand {
 					input.Filename = ""
 					return true
 				}
 				Screen.MessageText(fmt.Sprintf("Error opening memory file (%s)", memory))
 				return false
 			}
-		} else if parseType == ParseCommand {
+		} else if parseKind == ParseCommand {
 			input.Filename = ""
 			return true
 		} else {
@@ -675,7 +675,7 @@ func FilesysParse(
 			output.Create = false
 			if err := FilesysCreateOpen(input, nil, true); err == nil {
 				input.Valid = true
-			} else if checkInput || parseType == ParseEdit {
+			} else if checkInput || parseKind == ParseEdit {
 				openInputErr(err, input.Filename)
 				return false
 			}

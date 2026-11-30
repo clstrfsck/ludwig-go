@@ -17,19 +17,19 @@ package ludwig
 type commandKind int
 
 const (
-	caseCommandType commandKind = iota
-	dittoCommandType
-	unknownCommandType
+	caseCommand commandKind = iota
+	dittoCommand
+	unknownCommand
 )
 
-func getCommandType(command Commands) commandKind {
+func commandKindOf(command Commands) commandKind {
 	switch command {
 	case CmdCaseUp, CmdCaseLow, CmdCaseEdit:
-		return caseCommandType
+		return caseCommand
 	case CmdDittoUp, CmdDittoDown:
-		return dittoCommandType
+		return dittoCommand
 	default:
-		return unknownCommandType
+		return unknownCommand
 	}
 }
 
@@ -50,7 +50,7 @@ func CaseDittoCommand(frame *Frame, command Commands, rept LeadParam, count int,
 		frame.Dot.Line.Used,
 	)
 
-	cmdType := getCommandType(command)
+	kind := commandKindOf(command)
 	var otherLine *Line
 	switch command {
 	case CmdCaseUp, CmdCaseLow, CmdCaseEdit:
@@ -197,7 +197,7 @@ func CaseDittoCommand(frame *Frame, command Commands, rept LeadParam, count int,
 			command = CmdNoop
 		}
 
-		if cmdType == unknownCommandType || cmdType != getCommandType(command) {
+		if kind == unknownCommand || kind != commandKindOf(command) {
 			VduTakeBackKey(key)
 			break
 		}
