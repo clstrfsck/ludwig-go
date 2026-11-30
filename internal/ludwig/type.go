@@ -392,11 +392,11 @@ type Frame struct {
 	inputFile     *File
 	outputFile    *File
 	GetTpar       TPar
-	GetPatternPtr *DFATableObject
+	GetPatternPtr *DFATable
 	EqsTpar       TPar
-	EqsPatternPtr *DFATableObject
+	EqsPatternPtr *DFATable
 	Rep1Tpar      TPar
-	RepPatternPtr *DFATableObject
+	RepPatternPtr *DFATable
 	Rep2Tpar      TPar
 	VerifyTpar    TPar
 	Highlighter   *highlight.Highlighter
@@ -491,8 +491,8 @@ type PatternDefType struct {
 	Length int
 }
 
-// DFATableObject represents a DFA table
-type DFATableObject struct {
+// DFATable represents a DFA table
+type DFATable struct {
 	DFATable      [MaxDFAStateRange + 1]DFAStateType
 	DFAStatesUsed int
 	Definition    PatternDefType

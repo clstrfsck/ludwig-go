@@ -39,7 +39,7 @@ func transitionDrop(state *DFAStateType) {
 // should assign back:
 //
 //	frame.EqsPatternPtr = PatternDFATableKill(frame.EqsPatternPtr)
-func PatternDFATableKill(table *DFATableObject) *DFATableObject {
+func PatternDFATableKill(table *DFATable) *DFATable {
 	if table != nil {
 		table.clearStates()
 	}
@@ -47,7 +47,7 @@ func PatternDFATableKill(table *DFATableObject) *DFATableObject {
 }
 
 // clearStates releases the transitions and closures of every state in use.
-func (table *DFATableObject) clearStates() {
+func (table *DFATable) clearStates() {
 	for count := 0; count <= table.DFAStatesUsed; count++ {
 		transitionDrop(&table.DFATable[count])
 		closureKill(&table.DFATable[count].NFAAttributes)
@@ -56,12 +56,12 @@ func (table *DFATableObject) clearStates() {
 
 // PatternDFATableInitialize returns table ready for patternDefinition,
 // reusing it if it is not nil and allocating one otherwise.
-func PatternDFATableInitialize(table *DFATableObject, patternDefinition PatternDefType) *DFATableObject {
+func PatternDFATableInitialize(table *DFATable, patternDefinition PatternDefType) *DFATable {
 	if table != nil {
 		table.clearStates()
 		table.DFAStatesUsed = 0
 	} else {
-		table = &DFATableObject{}
+		table = &DFATable{}
 	}
 	table.Definition = patternDefinition
 	return table
@@ -272,7 +272,7 @@ func bitsetSetRange(set *big.Int, start int, end int) {
 // PatternDFAConvert converts an NFA to a DFA
 func PatternDFAConvert(
 	nfaTable *NFATableType,
-	dfaTablePointer *DFATableObject,
+	dfaTablePointer *DFATable,
 	nfaStart int,
 	nfaEnd *int,
 	middleContextStart int,

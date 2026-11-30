@@ -43,7 +43,7 @@ func eqsgetrepSamePatternDef(pattern1 *PatternDefType, pattern2 *PatternDefType)
 // eqsgetrepPatternBuild compiles tpar into a DFA table, reusing table if it
 // already holds the same pattern. It returns the table to use, which the
 // caller should assign back, and whether compilation succeeded.
-func eqsgetrepPatternBuild(frame *Frame, tpar TPar, table *DFATableObject) (*DFATableObject, bool) {
+func eqsgetrepPatternBuild(frame *Frame, tpar TPar, table *DFATable) (*DFATable, bool) {
 	patternDefinition := PatternDefType{Strng: *NewBlankStrObject(MaxStrLen)}
 	var nfaTable NFATableType
 	var firstPatternStart int
@@ -309,7 +309,7 @@ func eqsgetrepPatternGet(
 ) bool {
 	result := (count == 0)
 
-	var patternPtr *DFATableObject
+	var patternPtr *DFATable
 	if !replaceFlag {
 		var ok bool
 		if frame.GetPatternPtr, ok = eqsgetrepPatternBuild(frame, tpar, frame.GetPatternPtr); !ok {

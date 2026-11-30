@@ -100,7 +100,7 @@ func setIntersection(set1 *big.Int, set2 *big.Int) bool {
 
 // patternNextState determines the next state in the DFA
 func patternNextState(
-	dfaTablePointer *DFATableObject,
+	dfaTablePointer *DFATable,
 	ch byte,
 	inputSet *big.Int,
 	markFlag bool,
@@ -151,7 +151,7 @@ func patternNextState(
 // PatternRecognize performs pattern matching on a line
 func PatternRecognize(
 	frame *Frame,
-	dfaTablePointer *DFATableObject,
+	dfaTablePointer *DFATable,
 	line *Line,
 	startCol int,
 	markFlag *bool,
