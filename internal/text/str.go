@@ -1,7 +1,7 @@
 // Handles a variable-size string object with 1-based indexing.
 // Calls to methods will panic if indices are out of range.
 
-package ludwig
+package text
 
 import (
 	"bytes"

@@ -1,5 +1,7 @@
 package ludwig
 
+import "ludwig-go/internal/text"
+
 // Declarations for the command compiler and interpreter.
 
 const (
@@ -13,18 +15,18 @@ const (
 )
 
 const (
-	MsgCommentsIllegal      Error = "Immediate mode comments are not allowed."
-	MsgCompilerCodeOverflow Error = "Compiler code overflow, too many compiled spans."
-	MsgInvalidInteger       Error = "Trailing parameter integer is invalid."
-	MsgPromptsAreOneLine    Error = "A prompt string must be on one line."
-	MsgSpanMustBeOneLine    Error = "A span used as a trailing parameter for this command must be one line."
-	MsgSpanNamesAreOneLine  Error = "A span name must be on one line."
-	MsgUnknownItem          Error = "Unknown enquiry item."
-	MsgTparTooDeep          Error = "Trailing parameter translation has gone too deep."
-	MsgReservedTpd          Error = "Delimiter reserved for future use."
-	DbgCodePtrIsNil         Error = "Code ptr is nil."
-	DbgIllegalInstruction   Error = "Illegal Instruction."
-	DbgPcOutOfRange         Error = "PC is out of Range."
+	MsgCommentsIllegal      text.Error = "Immediate mode comments are not allowed."
+	MsgCompilerCodeOverflow text.Error = "Compiler code overflow, too many compiled spans."
+	MsgInvalidInteger       text.Error = "Trailing parameter integer is invalid."
+	MsgPromptsAreOneLine    text.Error = "A prompt string must be on one line."
+	MsgSpanMustBeOneLine    text.Error = "A span used as a trailing parameter for this command must be one line."
+	MsgSpanNamesAreOneLine  text.Error = "A span name must be on one line."
+	MsgUnknownItem          text.Error = "Unknown enquiry item."
+	MsgTparTooDeep          text.Error = "Trailing parameter translation has gone too deep."
+	MsgReservedTpd          text.Error = "Delimiter reserved for future use."
+	DbgCodePtrIsNil         text.Error = "Code ptr is nil."
+	DbgIllegalInstruction   text.Error = "Illegal Instruction."
+	DbgPcOutOfRange         text.Error = "PC is out of Range."
 )
 
 // CodeHeader represents a code header structure
@@ -44,7 +46,7 @@ type Instruction struct {
 	Rep  LeadParam
 	Cnt  int
 	Op   Commands
-	Tpar *TPar
+	Tpar *text.TPar
 	Code *CodeHeader
 	Lbl  int
 }
@@ -53,7 +55,7 @@ type Instruction struct {
 type KeyBinding struct {
 	Command Commands
 	Code    *CodeHeader
-	Tpar    *TPar
+	Tpar    *text.TPar
 }
 
 // CmdAttributes represents command attributes

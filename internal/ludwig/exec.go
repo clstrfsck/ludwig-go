@@ -14,16 +14,19 @@
 
 package ludwig
 
-import "math"
+import (
+	"ludwig-go/internal/text"
+	"math"
+)
 
 const MaxExecRecursion = 100
 
 const (
-	MsgCommandRecursionLimit Error = "Command recursion limit exceeded."
-	MsgEqualsNotSet          Error = "The Equals mark is not defined."
-	MsgMarkNotDefined        Error = "Mark Not Defined."
-	MsgNotWhileEditingCmd    Error = "Operation not allowed while editing frame COMMAND."
-	MsgPaging                Error = "Paging."
+	MsgCommandRecursionLimit text.Error = "Command recursion limit exceeded."
+	MsgEqualsNotSet          text.Error = "The Equals mark is not defined."
+	MsgMarkNotDefined        text.Error = "Mark Not Defined."
+	MsgNotWhileEditingCmd    text.Error = "Operation not allowed while editing frame COMMAND."
+	MsgPaging                text.Error = "Paging."
 )
 
 func iabs(n int) int {
@@ -143,7 +146,7 @@ func Execute(
 	command Commands,
 	rept LeadParam,
 	count int,
-	tparam *TPar,
+	tparam *text.TPar,
 	fromSpan bool,
 ) (currentFrame *Frame, cmdSuccess bool) {
 	currentFrame = frame
@@ -167,13 +170,13 @@ func Execute(
 	// Fix commands which use marks without using @ in the syntax
 	switch command {
 	case CmdMark:
-		if count == 0 || iabs(count) > MaxUserMarkNumber {
+		if count == 0 || iabs(count) > text.MaxUserMarkNumber {
 			Screen.Message(MsgIllegalMarkNumber)
 			return
 		}
 	case CmdSpanDefine:
 		if rept == LeadParamNone || rept == LeadParamPInt {
-			if count == 0 || count > MaxUserMarkNumber {
+			if count == 0 || count > text.MaxUserMarkNumber {
 				Screen.Message(MsgIllegalMarkNumber)
 				return
 			}
@@ -256,11 +259,11 @@ func Execute(
 			newLine = theMark.Line
 		}
 
-		currentFrame.Marks[MarkEquals] = MarkCreate(currentFrame.Dot.Line, currentFrame.Dot.Col, currentFrame.Marks[MarkEquals])
+		currentFrame.Marks[text.MarkEquals] = MarkCreate(currentFrame.Dot.Line, currentFrame.Dot.Col, currentFrame.Marks[text.MarkEquals])
 		currentFrame.Dot = MarkCreate(newLine, 1, currentFrame.Dot)
 
 	case CmdBridge, CmdNext:
-		var request TPar
+		var request text.TPar
 		if cmdErr = TparGet1(currentFrame, tparam, command, &request); cmdErr == nil {
 			cmdSuccess = NextbridgeCommand(currentFrame, count, &request, command == CmdBridge)
 		}
@@ -284,27 +287,27 @@ func Execute(
 			if currentFrame != ed.Oops() {
 				// Make sure oops_span is okay
 				ed.Oops().Span.MarkTwo = MarkCreate(ed.Oops().LastGroup.LastLine, 1, ed.Oops().Span.MarkTwo)
-				ed.Oops().Marks[MarkEquals], ed.Oops().Dot, cmdErr = TextMove(
-					false,                       // Don't copy, transfer
-					1,                           // One instance of
-					theOtherMark,                // starting pos
-					theMark,                     // ending pos
-					ed.Oops().Span.MarkTwo,      // destination
-					ed.Oops().Marks[MarkEquals], // leave at start
-					ed.Oops().Dot,               // leave at end
+				ed.Oops().Marks[text.MarkEquals], ed.Oops().Dot, cmdErr = TextMove(
+					false,                            // Don't copy, transfer
+					1,                                // One instance of
+					theOtherMark,                     // starting pos
+					theMark,                          // ending pos
+					ed.Oops().Span.MarkTwo,           // destination
+					ed.Oops().Marks[text.MarkEquals], // leave at start
+					ed.Oops().Dot,                    // leave at end
 				)
 				cmdSuccess = cmdErr == nil
 				ed.Oops().TextModified = true
-				ed.Oops().Marks[MarkModified] = MarkCreate(
+				ed.Oops().Marks[text.MarkModified] = MarkCreate(
 					ed.Oops().Dot.Line,
 					ed.Oops().Dot.Col,
-					ed.Oops().Marks[MarkModified],
+					ed.Oops().Marks[text.MarkModified],
 				)
 			} else {
 				cmdSuccess = TextRemove(theOtherMark, theMark)
 			}
 			currentFrame.TextModified = true
-			currentFrame.Marks[MarkModified] = MarkCreate(currentFrame.Dot.Line, currentFrame.Dot.Col, currentFrame.Marks[MarkModified])
+			currentFrame.Marks[text.MarkModified] = MarkCreate(currentFrame.Dot.Line, currentFrame.Dot.Col, currentFrame.Marks[text.MarkModified])
 		}
 
 	case CmdDeleteLine:
@@ -322,18 +325,18 @@ func Execute(
 			LinesExtract(firstLine, lastLine)
 			if currentFrame != ed.Oops() {
 				LinesInject(firstLine, lastLine, ed.Oops().LastGroup.LastLine)
-				ed.Oops().Marks[MarkEquals] = MarkCreate(firstLine, 1, ed.Oops().Marks[MarkEquals])
+				ed.Oops().Marks[text.MarkEquals] = MarkCreate(firstLine, 1, ed.Oops().Marks[text.MarkEquals])
 				ed.Oops().Dot = MarkCreate(ed.Oops().LastGroup.LastLine, 1, ed.Oops().Dot)
 				ed.Oops().TextModified = true
-				ed.Oops().Marks[MarkModified] = MarkCreate(
+				ed.Oops().Marks[text.MarkModified] = MarkCreate(
 					ed.Oops().Dot.Line,
 					ed.Oops().Dot.Col,
-					ed.Oops().Marks[MarkModified],
+					ed.Oops().Marks[text.MarkModified],
 				)
 			}
 			currentFrame.Dot.Col = dotCol
 			currentFrame.TextModified = true
-			currentFrame.Marks[MarkModified] = MarkCreate(currentFrame.Dot.Line, currentFrame.Dot.Col, currentFrame.Marks[MarkModified])
+			currentFrame.Marks[text.MarkModified] = MarkCreate(currentFrame.Dot.Line, currentFrame.Dot.Col, currentFrame.Marks[text.MarkModified])
 		}
 		cmdSuccess = true
 
@@ -363,7 +366,7 @@ func Execute(
 		cmdSuccess = false
 
 	case CmdEqualColumn:
-		var request TPar
+		var request text.TPar
 		if cmdErr = TparGet1(currentFrame, tparam, command, &request); cmdErr == nil {
 			if j, _, err := TparToInt(&request, 1); err == nil {
 				switch rept {
@@ -405,7 +408,7 @@ func Execute(
 		}
 
 	case CmdEqualMark:
-		var request TPar
+		var request text.TPar
 		if cmdErr = TparGet1(currentFrame, tparam, command, &request); cmdErr != nil {
 			return
 		}
@@ -443,7 +446,7 @@ func Execute(
 		}
 
 	case CmdEqualString:
-		var request TPar
+		var request text.TPar
 		if cmdErr = TparGet1(currentFrame, tparam, command, &request); cmdErr == nil {
 			if request.Len == 0 {
 				// If didn't specify, use default
@@ -464,7 +467,7 @@ func Execute(
 			return
 		}
 		if command == CmdExecuteString {
-			var request TPar
+			var request text.TPar
 			if cmdErr = TparGet1(currentFrame, tparam, command, &request); cmdErr != nil {
 				return
 			}
@@ -481,7 +484,7 @@ func Execute(
 			}
 
 			// Insert the new tpar into frame COMMAND
-			if ed.Cmd().Marks[MarkEquals], cmdErr = TextInsertTpar(&request, ed.Cmd().Dot, ed.Cmd().Marks[MarkEquals]); cmdErr != nil {
+			if ed.Cmd().Marks[text.MarkEquals], cmdErr = TextInsertTpar(&request, ed.Cmd().Dot, ed.Cmd().Marks[text.MarkEquals]); cmdErr != nil {
 				return
 			}
 
@@ -515,7 +518,7 @@ func Execute(
 			Screen.Message(MsgNotWhileEditingCmd)
 			return
 		}
-		var request TPar
+		var request text.TPar
 		if cmdErr = TparGet1(currentFrame, tparam, command, &request); cmdErr == nil {
 			newTparam := request
 			ed.Cmd().ReturnFrame = currentFrame
@@ -554,7 +557,7 @@ func Execute(
 		cmdSuccess = true
 
 	case CmdFrameEdit:
-		var request TPar
+		var request text.TPar
 		if cmdErr = TparGet1(currentFrame, tparam, command, &request); cmdErr == nil {
 			newName := request.Str.Slice(1, request.Len)
 			if newFrame, ok := FrameEdit(currentFrame, newName); ok {
@@ -566,7 +569,7 @@ func Execute(
 		}
 
 	case CmdFrameKill:
-		var request TPar
+		var request text.TPar
 		if cmdErr = TparGet1(currentFrame, tparam, command, &request); cmdErr == nil {
 			newName := request.Str.Slice(1, request.Len)
 			cmdErr = FrameKill(currentFrame, ed.Compiler(), newName)
@@ -588,7 +591,7 @@ func Execute(
 		cmdSuccess = true
 
 	case CmdGet:
-		var request TPar
+		var request text.TPar
 		if cmdErr = TparGet1(currentFrame, tparam, command, &request); cmdErr == nil {
 			if request.Len == 0 {
 				// If didn't specify, use default
@@ -608,7 +611,7 @@ func Execute(
 			Screen.Message(MsgInteractiveModeOnly)
 			return
 		}
-		var request TPar
+		var request text.TPar
 		if cmdErr = TparGet1(currentFrame, tparam, command, &request); cmdErr == nil {
 			HelpHelp(string(request.Str.Slice(1, request.Len)))
 			cmdSuccess = true // Never fails
@@ -622,15 +625,15 @@ func Execute(
 			firstLine, lastLine := LinesCreate(iabs(count))
 			LinesInject(firstLine, lastLine, currentFrame.Dot.Line)
 			if count > 0 {
-				currentFrame.Marks[MarkEquals] = MarkCreate(currentFrame.Dot.Line, currentFrame.Dot.Col, currentFrame.Marks[MarkEquals])
+				currentFrame.Marks[text.MarkEquals] = MarkCreate(currentFrame.Dot.Line, currentFrame.Dot.Col, currentFrame.Marks[text.MarkEquals])
 				currentFrame.Dot = MarkCreate(firstLine, currentFrame.Dot.Col, currentFrame.Dot)
 			} else {
-				currentFrame.Marks[MarkEquals] = MarkCreate(firstLine, currentFrame.Dot.Col, currentFrame.Marks[MarkEquals])
+				currentFrame.Marks[text.MarkEquals] = MarkCreate(firstLine, currentFrame.Dot.Col, currentFrame.Marks[text.MarkEquals])
 			}
 			currentFrame.TextModified = true
-			currentFrame.Marks[MarkModified] = MarkCreate(currentFrame.Dot.Line, currentFrame.Dot.Col, currentFrame.Marks[MarkModified])
+			currentFrame.Marks[text.MarkModified] = MarkCreate(currentFrame.Dot.Line, currentFrame.Dot.Col, currentFrame.Marks[text.MarkModified])
 		} else {
-			currentFrame.Marks[MarkEquals] = MarkCreate(currentFrame.Dot.Line, currentFrame.Dot.Col, currentFrame.Marks[MarkEquals])
+			currentFrame.Marks[text.MarkEquals] = MarkCreate(currentFrame.Dot.Line, currentFrame.Dot.Col, currentFrame.Marks[text.MarkEquals])
 		}
 		cmdSuccess = true
 
@@ -647,22 +650,22 @@ func Execute(
 				Screen.Message(MsgSyntaxError)
 			}
 		} else {
-			var request TPar
+			var request text.TPar
 			if cmdErr = TparGet1(currentFrame, tparam, command, &request); cmdErr == nil {
 				if request.Con == nil {
 					cmdSuccess = TextInsert(true, count, request.Str, request.Len, currentFrame.Dot)
 					if cmdSuccess && (count*request.Len != 0) {
 						currentFrame.TextModified = true
-						currentFrame.Marks[MarkModified] = MarkCreate(currentFrame.Dot.Line, currentFrame.Dot.Col, currentFrame.Marks[MarkModified])
+						currentFrame.Marks[text.MarkModified] = MarkCreate(currentFrame.Dot.Line, currentFrame.Dot.Col, currentFrame.Marks[text.MarkModified])
 					}
 				} else {
 					for i := 1; i <= count; i++ {
-						if currentFrame.Marks[MarkEquals], cmdErr = TextInsertTpar(&request, currentFrame.Dot, currentFrame.Marks[MarkEquals]); cmdErr != nil {
+						if currentFrame.Marks[text.MarkEquals], cmdErr = TextInsertTpar(&request, currentFrame.Dot, currentFrame.Marks[text.MarkEquals]); cmdErr != nil {
 							return
 						}
 					}
 					currentFrame.TextModified = true
-					currentFrame.Marks[MarkModified] = MarkCreate(currentFrame.Dot.Line, currentFrame.Dot.Col, currentFrame.Marks[MarkModified])
+					currentFrame.Marks[text.MarkModified] = MarkCreate(currentFrame.Dot.Line, currentFrame.Dot.Col, currentFrame.Marks[text.MarkModified])
 					cmdSuccess = true
 				}
 			}
@@ -674,9 +677,9 @@ func Execute(
 		}
 		var i int
 		if currentFrame.Dot.Col > currentFrame.Dot.Line.Used {
-			i = MaxStrLenP - currentFrame.Dot.Col
+			i = text.MaxStrLenP - currentFrame.Dot.Col
 		} else {
-			i = MaxStrLen - currentFrame.Dot.Line.Used
+			i = text.MaxStrLen - currentFrame.Dot.Line.Used
 		}
 		if rept == LeadParamPIndef {
 			count = i
@@ -707,13 +710,13 @@ func Execute(
 		cmdSuccess = TextInsert(true, 1, newStr, count, currentFrame.Dot)
 		if cmdSuccess && count != 0 {
 			currentFrame.TextModified = true
-			currentFrame.Marks[MarkModified] = MarkCreate(currentFrame.Dot.Line, currentFrame.Dot.Col, currentFrame.Marks[MarkModified])
+			currentFrame.Marks[text.MarkModified] = MarkCreate(currentFrame.Dot.Line, currentFrame.Dot.Col, currentFrame.Marks[text.MarkModified])
 		}
 
 	case CmdJump:
 		switch rept {
 		case LeadParamNone, LeadParamPlus, LeadParamPInt:
-			if currentFrame.Dot.Col+count > MaxStrLenP {
+			if currentFrame.Dot.Col+count > text.MaxStrLenP {
 				return
 			}
 		case LeadParamMinus, LeadParamNInt:
@@ -824,12 +827,12 @@ func Execute(
 				Screen.Message(MsgSyntaxError)
 			}
 		} else {
-			var request TPar
+			var request text.TPar
 			if cmdErr = TparGet1(currentFrame, tparam, command, &request); cmdErr == nil {
 				cmdSuccess = TextOvertype(true, count, request.Str, request.Len, currentFrame.Dot)
 				if cmdSuccess && (count*request.Len != 0) {
 					currentFrame.TextModified = true
-					currentFrame.Marks[MarkModified] = MarkCreate(currentFrame.Dot.Line, currentFrame.Dot.Col, currentFrame.Marks[MarkModified])
+					currentFrame.Marks[text.MarkModified] = MarkCreate(currentFrame.Dot.Line, currentFrame.Dot.Col, currentFrame.Marks[text.MarkModified])
 				}
 			}
 		}
@@ -848,7 +851,7 @@ func Execute(
 		}
 
 	case CmdOpSysCommand:
-		var request TPar
+		var request text.TPar
 		if cmdErr = TparGet1(currentFrame, tparam, command, &request); cmdErr == nil {
 			var firstLine, lastLine *Line
 			var ok bool
@@ -857,16 +860,16 @@ func Execute(
 			}
 			if firstLine != nil {
 				LinesInject(firstLine, lastLine, currentFrame.Dot.Line)
-				currentFrame.Marks[MarkEquals] = MarkCreate(firstLine, 1, currentFrame.Marks[MarkEquals])
+				currentFrame.Marks[text.MarkEquals] = MarkCreate(firstLine, 1, currentFrame.Marks[text.MarkEquals])
 				currentFrame.TextModified = true
-				currentFrame.Marks[MarkModified] = MarkCreate(lastLine.FLink, 1, currentFrame.Marks[MarkModified])
+				currentFrame.Marks[text.MarkModified] = MarkCreate(lastLine.FLink, 1, currentFrame.Marks[text.MarkModified])
 				currentFrame.Dot = MarkCreate(lastLine.FLink, 1, currentFrame.Dot)
 				cmdSuccess = true
 			}
 		}
 
 	case CmdPositionColumn:
-		if count > MaxStrLen {
+		if count > text.MaxStrLen {
 			return
 		}
 		currentFrame.Dot.Col = count
@@ -878,14 +881,14 @@ func Execute(
 			return
 		}
 		cmdSuccess = true
-		currentFrame.Marks[MarkEquals] = MarkCreate(currentFrame.Dot.Line, currentFrame.Dot.Col, currentFrame.Marks[MarkEquals])
+		currentFrame.Marks[text.MarkEquals] = MarkCreate(currentFrame.Dot.Line, currentFrame.Dot.Col, currentFrame.Marks[text.MarkEquals])
 		currentFrame.Dot = MarkCreate(newLine, 1, currentFrame.Dot)
 
 	case CmdQuit:
 		currentFrame, cmdSuccess = QuitCommand(currentFrame, ed.Files())
 
 	case CmdReplace:
-		var request, request2 TPar
+		var request, request2 text.TPar
 		if cmdErr = TparGet2(currentFrame, tparam, command, &request, &request2); cmdErr == nil {
 			if request.Len == 0 { // If didn't specify, use default
 				if currentFrame.Rep1Tpar.Len == 0 {
@@ -936,7 +939,7 @@ func Execute(
 
 	case CmdSpanJump, CmdSpanCompile, CmdSpanCopy, CmdSpanDefine,
 		CmdSpanExecute, CmdSpanExecuteNoRecompile, CmdSpanTransfer:
-		var request TPar
+		var request text.TPar
 		if cmdErr = TparGet1(currentFrame, tparam, command, &request); cmdErr == nil {
 			newName := request.Str.Slice(1, request.Len)
 			switch command {
@@ -965,7 +968,7 @@ func Execute(
 						newLine = newSpan.MarkTwo.Line
 					}
 					if newLine.Group.Frame == currentFrame {
-						currentFrame.Marks[MarkEquals] = MarkCreate(currentFrame.Dot.Line, currentFrame.Dot.Col, currentFrame.Marks[MarkEquals])
+						currentFrame.Marks[text.MarkEquals] = MarkCreate(currentFrame.Dot.Line, currentFrame.Dot.Col, currentFrame.Marks[text.MarkEquals])
 						currentFrame.Dot = MarkCreate(newLine, newCol, currentFrame.Dot)
 						cmdSuccess = true
 					} else {
@@ -973,8 +976,8 @@ func Execute(
 
 						if newFrame, ok := FrameEdit(currentFrame, fr.Span.Name); ok {
 							currentFrame = newFrame
-							if fr.Marks[MarkEquals] != nil {
-								fr.Marks[MarkEquals] = MarkDestroy(fr.Marks[MarkEquals])
+							if fr.Marks[text.MarkEquals] != nil {
+								fr.Marks[text.MarkEquals] = MarkDestroy(fr.Marks[text.MarkEquals])
 							}
 							fr.Dot = MarkCreate(newLine, newCol, fr.Dot)
 							cmdSuccess = true
@@ -986,20 +989,20 @@ func Execute(
 
 			case CmdSpanCopy, CmdSpanTransfer:
 				if newSpan, ok := Spans.Find(newName); ok {
-					currentFrame.Marks[MarkEquals], currentFrame.Dot, cmdErr = TextMove(
+					currentFrame.Marks[text.MarkEquals], currentFrame.Dot, cmdErr = TextMove(
 						command == CmdSpanCopy,
 						count,
 						newSpan.MarkOne,
 						newSpan.MarkTwo,
-						currentFrame.Dot,               // Dest
-						currentFrame.Marks[MarkEquals], // New_Start
-						currentFrame.Dot,               // New_End
+						currentFrame.Dot,                    // Dest
+						currentFrame.Marks[text.MarkEquals], // New_Start
+						currentFrame.Dot,                    // New_End
 					)
 					cmdSuccess = cmdErr == nil
 					if command == CmdSpanTransfer && newSpan.Frame == nil && cmdSuccess {
 						newSpan.MarkOne = MarkCreate(
-							currentFrame.Marks[MarkEquals].Line,
-							currentFrame.Marks[MarkEquals].Col,
+							currentFrame.Marks[text.MarkEquals].Line,
+							currentFrame.Marks[text.MarkEquals].Col,
 							newSpan.MarkOne,
 						)
 						newSpan.MarkTwo = MarkCreate(currentFrame.Dot.Line, currentFrame.Dot.Col, newSpan.MarkTwo)
@@ -1039,7 +1042,7 @@ func Execute(
 		cmdSuccess = SpanIndex(&Spans)
 
 	case CmdSpanAssign:
-		var request, request2 TPar
+		var request, request2 text.TPar
 		if cmdErr = TparGet2(currentFrame, tparam, command, &request, &request2); cmdErr != nil {
 			return
 		}
@@ -1057,14 +1060,14 @@ func Execute(
 			} else {
 				// Make sure oops_span is okay
 				ed.Oops().Span.MarkTwo = MarkCreate(ed.Oops().LastGroup.LastLine, 1, ed.Oops().Span.MarkTwo)
-				if ed.Oops().Marks[MarkEquals], ed.Oops().Dot, cmdErr = TextMove(
+				if ed.Oops().Marks[text.MarkEquals], ed.Oops().Dot, cmdErr = TextMove(
 					false, // Don't copy, transfer
 					1,     // One instance of
 					newSpan.MarkOne,
 					newSpan.MarkTwo,
-					ed.Oops().Span.MarkTwo,      // destination
-					ed.Oops().Marks[MarkEquals], // leave at start
-					ed.Oops().Dot,               // leave at end
+					ed.Oops().Span.MarkTwo,           // destination
+					ed.Oops().Marks[text.MarkEquals], // leave at start
+					ed.Oops().Dot,                    // leave at end
 				); cmdErr != nil {
 					return
 				}
@@ -1085,14 +1088,14 @@ func Execute(
 		}
 		fr := newSpan.MarkTwo.Line.Group.Frame
 		fr.TextModified = true
-		fr.Marks[MarkModified] = MarkCreate(newSpan.MarkTwo.Line, newSpan.MarkTwo.Col, fr.Marks[MarkModified])
+		fr.Marks[text.MarkModified] = MarkCreate(newSpan.MarkTwo.Line, newSpan.MarkTwo.Col, fr.Marks[text.MarkModified])
 		cmdSuccess = true
 
 	case CmdSplitLine:
 		if currentFrame.Dot.Line.FLink == nil {
 			currentFrame.Dot.Line.RealizeNull()
 		}
-		currentFrame.Marks[MarkEquals], cmdErr = TextSplitLine(currentFrame.Dot, 0, currentFrame.Marks[MarkEquals])
+		currentFrame.Marks[text.MarkEquals], cmdErr = TextSplitLine(currentFrame.Dot, 0, currentFrame.Marks[text.MarkEquals])
 		cmdSuccess = cmdErr == nil
 
 	case CmdSwapLine:
@@ -1112,7 +1115,7 @@ func Execute(
 			Screen.Message(MsgScreenModeOnly)
 			return
 		}
-		var request, request2 TPar
+		var request, request2 text.TPar
 		if cmdErr = TparGet2(currentFrame, tparam, command, &request, &request2); cmdErr == nil {
 			if request.Len == 0 {
 				cmdSuccess = false
@@ -1165,10 +1168,10 @@ func Execute(
 		switch CmdTable.Attributes[command].EqAction {
 		case EqOld:
 			eqSet = true
-			oldFrame.Marks[MarkEquals] = MarkCreate(oldDot.Line, oldDot.Col, oldFrame.Marks[MarkEquals])
+			oldFrame.Marks[text.MarkEquals] = MarkCreate(oldDot.Line, oldDot.Col, oldFrame.Marks[text.MarkEquals])
 		case EqDel:
 			eqSet = true
-			oldFrame.Marks[MarkEquals] = MarkDestroy(oldFrame.Marks[MarkEquals])
+			oldFrame.Marks[text.MarkEquals] = MarkDestroy(oldFrame.Marks[text.MarkEquals])
 		case EqNil:
 			eqSet = true
 		}

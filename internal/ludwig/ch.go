@@ -16,6 +16,7 @@ package ludwig
 
 import (
 	"cmp"
+	"ludwig-go/internal/text"
 	"unicode"
 )
 
@@ -24,10 +25,10 @@ import (
 // number of identical leading characters.
 // If exactcase is true, the comparison is case-sensitive.
 func ChCompareStr(
-	target *Str,
+	target *text.Str,
 	st1 int,
 	len1 int,
-	text *Str,
+	str *text.Str,
 	st2 int,
 	len2 int,
 	exactcase bool,
@@ -36,7 +37,7 @@ func ChCompareStr(
 	if exactcase {
 		// Exact case comparison
 		for i < len1 && i < len2 {
-			if target.Get(st1+i) != text.Get(st2+i) {
+			if target.Get(st1+i) != str.Get(st2+i) {
 				break
 			}
 			i++
@@ -45,7 +46,7 @@ func ChCompareStr(
 		// Case-insensitive comparison (uppercase text characters)
 		for i < len1 && i < len2 {
 			targetCh := target.Get(st1 + i)
-			textCh := ChToUpper(text.Get(st2 + i))
+			textCh := ChToUpper(str.Get(st2 + i))
 			if targetCh != textCh {
 				break
 			}
@@ -54,7 +55,7 @@ func ChCompareStr(
 	}
 	if i < len1 && i < len2 {
 		ch1 := target.Get(st1 + i)
-		ch2 := text.Get(st2 + i)
+		ch2 := str.Get(st2 + i)
 		if !exactcase {
 			ch2 = ChToUpper(ch2)
 		}
@@ -67,7 +68,7 @@ func ChCompareStr(
 
 // ChReverseStr reverses len bytes from src and stores them in dst.
 // If src and dst are the same, it reverses in place.
-func ChReverseStr(src *Str, dst *Str, len int) {
+func ChReverseStr(src *text.Str, dst *text.Str, len int) {
 	half := (len + 1) / 2
 	if half > 0 {
 		for i := range half {
@@ -79,49 +80,49 @@ func ChReverseStr(src *Str, dst *Str, len int) {
 }
 
 func ChIsPrintable(ch rune) bool {
-	if ch < 0 || ch > MaxSetRange {
+	if ch < 0 || ch > text.MaxSetRange {
 		return false
 	}
 	return unicode.IsPrint(ch)
 }
 
 func ChIsSpace(ch rune) bool {
-	if ch < 0 || ch > MaxSetRange {
+	if ch < 0 || ch > text.MaxSetRange {
 		return false
 	}
 	return unicode.IsSpace(ch)
 }
 
 func ChIsLetter(ch rune) bool {
-	if ch < 0 || ch > MaxSetRange {
+	if ch < 0 || ch > text.MaxSetRange {
 		return false
 	}
 	return unicode.IsLetter(ch)
 }
 
 func ChIsLower(ch rune) bool {
-	if ch < 0 || ch > MaxSetRange {
+	if ch < 0 || ch > text.MaxSetRange {
 		return false
 	}
 	return unicode.IsLower(ch)
 }
 
 func ChIsUpper(ch rune) bool {
-	if ch < 0 || ch > MaxSetRange {
+	if ch < 0 || ch > text.MaxSetRange {
 		return false
 	}
 	return unicode.IsUpper(ch)
 }
 
 func ChIsNumeric(ch rune) bool {
-	if ch < 0 || ch > MaxSetRange {
+	if ch < 0 || ch > text.MaxSetRange {
 		return false
 	}
 	return unicode.IsNumber(ch)
 }
 
 func ChIsPunctuation(ch rune) bool {
-	if ch < 0 || ch > MaxSetRange {
+	if ch < 0 || ch > text.MaxSetRange {
 		return false
 	}
 	// Broad definition of punctuation.
@@ -140,7 +141,7 @@ func ChIsWordElement(set int, ch rune) bool {
 }
 
 func ChKeyToUpper(key int) int {
-	if key >= 0 && key <= MaxSetRange {
+	if key >= 0 && key <= text.MaxSetRange {
 		return int(ChToUpper(byte(key)))
 	}
 	return key
@@ -162,17 +163,17 @@ func ChToLower(ch byte) byte {
 // If backwards is true, searches from the end of the text.
 // If exactcase is true, the search is case-sensitive.
 func ChSearchStr(
-	target *Str,
+	target *text.Str,
 	st1 int,
 	len1 int,
-	text *Str,
+	str *text.Str,
 	st2 int,
 	len2 int,
 	exactcase bool,
 	backwards bool,
 ) (foundLoc int, found bool) {
 	// Create a copy of the text segment to search
-	s := NewStrCopy(text, st2, len2, len2)
+	s := text.NewStrCopy(str, st2, len2, len2)
 
 	// Reverse if searching backwards
 	if backwards {

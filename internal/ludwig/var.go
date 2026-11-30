@@ -12,6 +12,8 @@
 
 package ludwig
 
+import "ludwig-go/internal/text"
+
 // KeyboardMode represents the editor mode
 type KeyboardMode int
 
@@ -49,7 +51,7 @@ var CmdTable CommandTable
 var ExecLevel int
 
 // Useful values - should not be mutated
-var BlankString = NewBlankStr(MaxStrLen)
+var BlankString = text.NewBlankStr(text.MaxStrLen)
 
 // Output file actions
 var FileData FileDefaults

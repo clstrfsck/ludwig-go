@@ -1,4 +1,4 @@
-package ludwig
+package text
 
 import (
 	"fmt"

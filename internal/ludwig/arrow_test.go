@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"ludwig-go/internal/text"
 )
 
 // TestIsArrowCommand tests the isArrowCommand function
@@ -122,7 +123,7 @@ func TestDoCmdRight(t *testing.T) {
 			Dot: &Mark{
 				Col: 10,
 			},
-			MarginRight: MaxStrLenP,
+			MarginRight: text.MaxStrLenP,
 		}
 
 		var newEql Mark
@@ -138,7 +139,7 @@ func TestDoCmdRight(t *testing.T) {
 			Dot: &Mark{
 				Col: 10,
 			},
-			MarginRight: MaxStrLenP,
+			MarginRight: text.MaxStrLenP,
 		}
 
 		var newEql Mark
@@ -151,16 +152,16 @@ func TestDoCmdRight(t *testing.T) {
 	t.Run("MoveRightBeyondBoundary", func(t *testing.T) {
 		frame := &Frame{
 			Dot: &Mark{
-				Col: MaxStrLenP - 2,
+				Col: text.MaxStrLenP - 2,
 			},
-			MarginRight: MaxStrLenP,
+			MarginRight: text.MaxStrLenP,
 		}
 
 		var newEql Mark
 		result := doCmdRight(frame, LeadParamNone, 5, &newEql)
 
 		assert.False(t, result, "Expected move right to fail at boundary")
-		assert.Equal(t, MaxStrLenP-2, frame.Dot.Col, "Expected column unchanged")
+		assert.Equal(t, text.MaxStrLenP-2, frame.Dot.Col, "Expected column unchanged")
 	})
 
 	t.Run("MoveRightToMargin", func(t *testing.T) {
@@ -208,7 +209,7 @@ func TestDoCmdTabBacktab(t *testing.T) {
 			},
 			TabStops:    tabStops,
 			MarginLeft:  1,
-			MarginRight: MaxStrLenP,
+			MarginRight: text.MaxStrLenP,
 		}
 
 		var newEql Mark
@@ -231,7 +232,7 @@ func TestDoCmdTabBacktab(t *testing.T) {
 			},
 			TabStops:    tabStops,
 			MarginLeft:  1,
-			MarginRight: MaxStrLenP,
+			MarginRight: text.MaxStrLenP,
 		}
 
 		var newEql Mark
@@ -253,7 +254,7 @@ func TestDoCmdTabBacktab(t *testing.T) {
 			},
 			TabStops:    tabStops,
 			MarginLeft:  1,
-			MarginRight: MaxStrLenP,
+			MarginRight: text.MaxStrLenP,
 		}
 
 		var newEql Mark
@@ -273,7 +274,7 @@ func TestDoCmdTabBacktab(t *testing.T) {
 			},
 			TabStops:    tabStops,
 			MarginLeft:  15,
-			MarginRight: MaxStrLenP,
+			MarginRight: text.MaxStrLenP,
 		}
 
 		var newEql Mark
@@ -309,18 +310,18 @@ func TestDoCmdTabBacktab(t *testing.T) {
 
 		frame := &Frame{
 			Dot: &Mark{
-				Col: MaxStrLenP - 2,
+				Col: text.MaxStrLenP - 2,
 			},
 			TabStops:    tabStops,
 			MarginLeft:  1,
-			MarginRight: MaxStrLenP + 10, // Beyond boundary
+			MarginRight: text.MaxStrLenP + 10, // Beyond boundary
 		}
 
 		var newEql Mark
 		result := doCmdTabBacktab(frame, 1, 1, &newEql)
 
 		assert.False(t, result, "Expected tab to fail at boundary")
-		assert.Equal(t, MaxStrLenP-2, frame.Dot.Col, "Expected column unchanged")
+		assert.Equal(t, text.MaxStrLenP-2, frame.Dot.Col, "Expected column unchanged")
 	})
 
 	t.Run("BacktabBeyondBoundary", func(t *testing.T) {
@@ -333,7 +334,7 @@ func TestDoCmdTabBacktab(t *testing.T) {
 			},
 			TabStops:    tabStops,
 			MarginLeft:  -5, // Beyond boundary
-			MarginRight: MaxStrLenP,
+			MarginRight: text.MaxStrLenP,
 		}
 
 		var newEql Mark

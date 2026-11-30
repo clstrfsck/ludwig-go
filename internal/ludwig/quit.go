@@ -14,10 +14,12 @@
 
 package ludwig
 
+import "ludwig-go/internal/text"
+
 const (
-	MsgAbort      Error = "Aborted. Output Files may be CORRUPTED"
-	MsgQuitting   Error = "Quitting."
-	MsgNotRenamed Error = "Output Files have '-lw*' appended to filename"
+	MsgAbort      text.Error = "Aborted. Output Files may be CORRUPTED"
+	MsgQuitting   text.Error = "Quitting."
+	MsgNotRenamed text.Error = "Output Files have '-lw*' appended to filename"
 
 	noOutputFileMsg = "This frame has no output file--are you sure you want to QUIT? "
 )
@@ -34,8 +36,8 @@ func QuitCommand(frame *Frame, fs *FileState) (*Frame, bool) {
 			// Show the user the unsaved frame, and leave them in it if they
 			// decline to quit.
 			modified.Dot = MarkCreate(
-				modified.Marks[MarkModified].Line,
-				modified.Marks[MarkModified].Col,
+				modified.Marks[text.MarkModified].Line,
+				modified.Marks[text.MarkModified].Col,
 				modified.Dot,
 			)
 			if LudwigMode == LudwigScreen {

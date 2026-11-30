@@ -14,6 +14,8 @@
 
 package ludwig
 
+import "ludwig-go/internal/text"
+
 var (
 	errNoFileOpen         = MsgNoFileOpen
 	errFileAlreadyOpen    = MsgFileAlreadyOpen
@@ -21,7 +23,7 @@ var (
 	errNotInputFile       = MsgNotInputFile
 	errNoMoreFilesAllowed = MsgNoMoreFilesAllowed
 	errNoOutput           = MsgNoOutput
-	errEmpty              = ErrQuiet
+	errEmpty              = text.ErrQuiet
 )
 
 const blankName = "                               "
@@ -119,9 +121,9 @@ func (fs *FileState) Table() {
 // FileFixEOP updates the end-of-page marker
 func FileFixEOP(eof bool, eopLine *Line) {
 	if eof {
-		eopLine.Str.FillCopyBytes([]byte("<End of File>  "), 1, MaxStrLen, ' ')
+		eopLine.Str.FillCopyBytes([]byte("<End of File>  "), 1, text.MaxStrLen, ' ')
 	} else {
-		eopLine.Str.FillCopyBytes([]byte("<Page Boundary>"), 1, MaxStrLen, ' ')
+		eopLine.Str.FillCopyBytes([]byte("<Page Boundary>"), 1, text.MaxStrLen, ' ')
 	}
 	if eopLine.ScrRowNr != 0 {
 		VduDim()
@@ -171,7 +173,7 @@ func FileCreateOpen(argv []string, parse ParseKind, inputfp *File, outputfp *Fil
 	}
 	if !ok {
 		// FilesysParse has already reported the reason.
-		return inputfp, outputfp, ErrQuiet
+		return inputfp, outputfp, text.ErrQuiet
 	}
 	return inputfp, outputfp, nil
 }
@@ -204,7 +206,7 @@ func FileRead(fp *File, count int, bestTry bool) (*Line, *Line, int, error) {
 
 	var line *Line
 	for count > fp.LineCount && !fp.Eof {
-		buffer := NewBlankStr(MaxStrLen)
+		buffer := text.NewBlankStr(text.MaxStrLen)
 		if outlen, ok := FilesysRead(fp, buffer); ok {
 			if outlen > 0 {
 				outlen = buffer.TrimmedLen(' ', outlen)
@@ -331,7 +333,7 @@ func (fs *FileState) Windthru(current *Frame, fromSpan bool) bool {
 		if current.InputFile != 0 {
 			if fs.Files[current.InputFile] != nil {
 				if !fs.Files[current.InputFile].Eof {
-					buffer := NewBlankStr(MaxStrLen)
+					buffer := text.NewBlankStr(text.MaxStrLen)
 					for {
 						outlen, ok := FilesysRead(fs.Files[current.InputFile], buffer)
 						if !ok {
@@ -492,8 +494,8 @@ func (fs *FileState) getFreeSlot(fileSlot int) (int, error) {
 	return slot, nil
 }
 
-func getFileName(frame *Frame, tparam *TPar, command Commands) (string, error) {
-	tpFileName := TPar{}
+func getFileName(frame *Frame, tparam *text.TPar, command Commands) (string, error) {
+	tpFileName := text.TPar{}
 	if err := TparGet1(frame, tparam, command, &tpFileName); err != nil {
 		return "", err
 	}
@@ -501,7 +503,7 @@ func getFileName(frame *Frame, tparam *TPar, command Commands) (string, error) {
 }
 
 // Command executes file commands.
-func (fs *FileState) Command(frame *Frame, command Commands, rept LeadParam, count int, tparam *TPar, fromSpan bool) bool {
+func (fs *FileState) Command(frame *Frame, command Commands, rept LeadParam, count int, tparam *text.TPar, fromSpan bool) bool {
 	savedCmd := command
 	if rept == LeadParamMinus && command != CmdFileWrite {
 		savedCmd = command
@@ -742,9 +744,9 @@ func (fs *FileState) Command(frame *Frame, command Commands, rept LeadParam, cou
 		}
 		if first != nil {
 			LinesInject(first, last, frame.Dot.Line)
-			frame.Marks[MarkEquals] = MarkCreate(first, 1, frame.Marks[MarkEquals])
+			frame.Marks[text.MarkEquals] = MarkCreate(first, 1, frame.Marks[text.MarkEquals])
 			frame.TextModified = true
-			frame.Marks[MarkModified] = MarkCreate(last.FLink, 1, frame.Marks[MarkModified])
+			frame.Marks[text.MarkModified] = MarkCreate(last.FLink, 1, frame.Marks[text.MarkModified])
 			frame.Dot = MarkCreate(last.FLink, 1, frame.Dot)
 		}
 

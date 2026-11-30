@@ -14,6 +14,8 @@
 
 package ludwig
 
+import "ludwig-go/internal/text"
+
 func isArrowCommand(command Commands) bool {
 	switch command {
 	case CmdReturn,
@@ -97,7 +99,7 @@ func ArrowCommand(frame *Frame, command Commands, rept LeadParam, count int, fro
 	} else {
 		// Define Equals.
 		if cmdStatus {
-			frame.Marks[MarkEquals] = MarkCreate(newEql.Line, newEql.Col, frame.Marks[MarkEquals])
+			frame.Marks[text.MarkEquals] = MarkCreate(newEql.Line, newEql.Col, frame.Marks[text.MarkEquals])
 			if (command == CmdDown) && (rept != LeadParamPIndef) &&
 				(frame.Dot.Line.FLink == nil) {
 				cmdStatus = false
@@ -161,7 +163,7 @@ func doCmdRight(frame *Frame, rept LeadParam, count int, newEql *Mark) bool {
 	*newEql = *frame.Dot
 	switch rept {
 	case LeadParamNone, LeadParamPlus, LeadParamPInt:
-		if frame.Dot.Col+count <= MaxStrLenP {
+		if frame.Dot.Col+count <= text.MaxStrLenP {
 			frame.Dot.Col += count
 			return true
 		}
@@ -180,14 +182,14 @@ func doCmdTabBacktab(frame *Frame, step, count int, newEql *Mark) bool {
 	for counter := 1; counter <= count; counter++ {
 		for {
 			newCol += step
-			if newCol <= 0 || newCol >= MaxStrLenP ||
+			if newCol <= 0 || newCol >= text.MaxStrLenP ||
 				frame.TabStops[newCol] ||
 				(newCol == frame.MarginLeft) ||
 				(newCol == frame.MarginRight) {
 				break
 			}
 		}
-		if (newCol <= 0) || (newCol >= MaxStrLenP) {
+		if (newCol <= 0) || (newCol >= text.MaxStrLenP) {
 			return false
 		}
 	}

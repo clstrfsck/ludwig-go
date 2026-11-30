@@ -8,6 +8,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"ludwig-go/internal/text"
 )
 
 // paramTest builds a frame to apply EP settings to. editorStructure restores
@@ -231,14 +232,14 @@ func TestSetParamTabs(t *testing.T) {
 
 	t.Run("SetTabAtLastColumnFails", func(t *testing.T) {
 		frame, _ := paramTest(t)
-		frame.Dot.Col = MaxStrLenP
+		frame.Dot.Col = text.MaxStrLenP
 
 		assert.ErrorIs(t, setParams(frame, "T=S"), MsgOutOfRangeTabValue)
 	})
 
 	t.Run("ClearTabAtLastColumnFails", func(t *testing.T) {
 		frame, _ := paramTest(t)
-		frame.Dot.Col = MaxStrLenP
+		frame.Dot.Col = text.MaxStrLenP
 
 		assert.ErrorIs(t, setParams(frame, "T=C"), MsgOutOfRangeTabValue)
 	})
@@ -263,7 +264,7 @@ func TestSetParamSyntax(t *testing.T) {
 	cases := []struct {
 		name    string
 		request string
-		want    Error
+		want    text.Error
 	}{
 		{"MissingEquals", "H12", MsgOptionsSyntaxError},
 		{"UnknownCode", "Z=1", MsgInvalidParameterCode},

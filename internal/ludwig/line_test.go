@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"ludwig-go/internal/text"
 )
 
 // Helper functions for test setup
@@ -335,21 +336,21 @@ func TestChangeLength(t *testing.T) {
 			requested int
 			expected  int
 		}{
-			{1, 10},                     // (1/10 + 1) * 10 = 10
-			{5, 10},                     // (5/10 + 1) * 10 = 10
-			{9, 10},                     // (9/10 + 1) * 10 = 10
-			{10, 20},                    // (10/10 + 1) * 10 = 20
-			{11, 20},                    // (11/10 + 1) * 10 = 20
-			{19, 20},                    // (19/10 + 1) * 10 = 20
-			{20, 30},                    // (20/10 + 1) * 10 = 30
-			{21, 30},                    // (21/10 + 1) * 10 = 30
-			{95, 100},                   // (95/10 + 1) * 10 = 100
-			{MaxStrLen - 20, 390},       // (380/10 + 1) * 10 = 390 (still below threshold)
-			{MaxStrLen - 11, 390},       // (389/10 + 1) * 10 = 390 (still below threshold)
-			{MaxStrLen - 10, MaxStrLen}, // >= MaxStrLen - 10, caps to MaxStrLen
-			{MaxStrLen - 5, MaxStrLen},  // >= MaxStrLen - 10
-			{MaxStrLen, MaxStrLen},
-			{MaxStrLen + 10, MaxStrLen}, // Should cap at MaxStrLen
+			{1, 10},                               // (1/10 + 1) * 10 = 10
+			{5, 10},                               // (5/10 + 1) * 10 = 10
+			{9, 10},                               // (9/10 + 1) * 10 = 10
+			{10, 20},                              // (10/10 + 1) * 10 = 20
+			{11, 20},                              // (11/10 + 1) * 10 = 20
+			{19, 20},                              // (19/10 + 1) * 10 = 20
+			{20, 30},                              // (20/10 + 1) * 10 = 30
+			{21, 30},                              // (21/10 + 1) * 10 = 30
+			{95, 100},                             // (95/10 + 1) * 10 = 100
+			{text.MaxStrLen - 20, 390},            // (380/10 + 1) * 10 = 390 (still below threshold)
+			{text.MaxStrLen - 11, 390},            // (389/10 + 1) * 10 = 390 (still below threshold)
+			{text.MaxStrLen - 10, text.MaxStrLen}, // >= MaxStrLen - 10, caps to MaxStrLen
+			{text.MaxStrLen - 5, text.MaxStrLen},  // >= MaxStrLen - 10
+			{text.MaxStrLen, text.MaxStrLen},
+			{text.MaxStrLen + 10, text.MaxStrLen}, // Should cap at MaxStrLen
 		}
 
 		for _, tc := range testCases {
@@ -361,7 +362,7 @@ func TestChangeLength(t *testing.T) {
 	t.Run("LineWithoutGroup", func(t *testing.T) {
 		// Line not attached to a group (no frame)
 		line := &Line{
-			Str: EmptyStr(),
+			Str: text.EmptyStr(),
 		}
 
 		line.ChangeLength(20)

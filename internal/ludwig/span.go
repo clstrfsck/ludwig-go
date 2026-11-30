@@ -14,7 +14,9 @@
 
 package ludwig
 
-const MsgFrameOfThatNameExists Error = "Frame of that Name Already Exists."
+import "ludwig-go/internal/text"
+
+const MsgFrameOfThatNameExists text.Error = "Frame of that Name Already Exists."
 
 // locate is Locate, but if the span found is a frame it also resets the
 // frame's two marks to cover the whole frame.

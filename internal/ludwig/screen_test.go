@@ -7,6 +7,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"ludwig-go/internal/text"
 )
 
 // screenFrame builds a frame whose lines hold the given content, sized to fit
@@ -255,7 +256,7 @@ func TestVduGetText(t *testing.T) {
 	t.Run("ReadsUpToLength", func(t *testing.T) {
 		ft := useFakeTerminal(t, 40, 3)
 		ft.TypeString("abc")
-		str := NewBlankStr(MaxStrLen)
+		str := text.NewBlankStr(text.MaxStrLen)
 
 		n := VduGetText(3, str)
 
@@ -267,7 +268,7 @@ func TestVduGetText(t *testing.T) {
 		ft := useFakeTerminal(t, 40, 3)
 		VduNewIntroducer('\\')
 		ft.TypeString("ab\\cd")
-		str := NewBlankStr(MaxStrLen)
+		str := text.NewBlankStr(text.MaxStrLen)
 
 		n := VduGetText(5, str)
 

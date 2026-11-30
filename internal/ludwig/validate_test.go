@@ -7,6 +7,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"ludwig-go/internal/text"
 )
 
 // editorStructure builds the frames Ludwig creates at start-up (OOPS,
@@ -61,7 +62,7 @@ func TestValidateCommand(t *testing.T) {
 	cases := []struct {
 		name   string
 		break_ func(frame *Frame, ed *Editor)
-		want   Error
+		want   text.Error
 	}{
 		{"NilCurrentFrame", nil, DbgInvalidFramePtr},
 		{"NoSpans", func(*Frame, *Editor) { Spans.first = nil }, DbgInvalidSpanPtr},

@@ -22,6 +22,7 @@ package ludwig
 import (
 	"bufio"
 	"fmt"
+	"ludwig-go/internal/text"
 	"strings"
 )
 
@@ -72,7 +73,7 @@ func spc(count int) string {
 
 // Message shows err to the user. A nil error, or ErrQuiet, shows nothing.
 func (ss *ScreenState) Message(err error) {
-	if err == nil || err == ErrQuiet {
+	if err == nil || err == text.ErrQuiet {
 		return
 	}
 	ss.MessageText(err.Error())
@@ -676,8 +677,8 @@ func (ss *ScreenState) Load(line *Line) {
 				switch dotCol {
 				case 1:
 					fmt.Println("<")
-				case MaxStrLenP:
-					fmt.Print(strings.Repeat(" ", MaxStrLen-1))
+				case text.MaxStrLenP:
+					fmt.Print(strings.Repeat(" ", text.MaxStrLen-1))
 					fmt.Println(">")
 				default:
 					fmt.Print(strings.Repeat(" ", dotCol-2))
@@ -722,10 +723,10 @@ func (ss *ScreenState) Load(line *Line) {
 				} else {
 					frame.ScrOffset = 0
 				}
-			} else if frame.ScrOffset+halfWidth+frame.ScrWidth < MaxStrLenP {
+			} else if frame.ScrOffset+halfWidth+frame.ScrWidth < text.MaxStrLenP {
 				frame.ScrOffset += halfWidth
 			} else {
-				frame.ScrOffset = MaxStrLenP - frame.ScrWidth
+				frame.ScrOffset = text.MaxStrLenP - frame.ScrWidth
 			}
 		}
 
@@ -773,9 +774,9 @@ func (ss *ScreenState) Position(newLine *Line, newCol int) {
 			slideDist = newCol - (offset + width)
 			if slideDist > 0 {
 				slideState = slideRedraw
-				if offset > MaxStrLenP-width/4 {
+				if offset > text.MaxStrLenP-width/4 {
 					slideState = slideRight
-					slideDist = MaxStrLenP - (offset + width)
+					slideDist = text.MaxStrLenP - (offset + width)
 				}
 			}
 		}
@@ -892,7 +893,7 @@ func (ss *ScreenState) Pause() {
 		} else {
 			VduDisplayCrLf()
 		}
-		VduGetInput(PAUSE_MSG, MaxStrLen)
+		VduGetInput(PAUSE_MSG, text.MaxStrLen)
 		if ss.TopLine != nil {
 			if ss.TopLine.ScrRowNr == 1 {
 				ss.DrawLine(ss.TopLine)
@@ -1097,7 +1098,7 @@ func (ss *ScreenState) GetLineP(
 	prompt string,
 	maxTp int,
 	thisTp int,
-) (*Str, int) {
+) (*text.Str, int) {
 	maxTp = iabs(maxTp)
 
 	if TtControlC {
@@ -1111,7 +1112,7 @@ func (ss *ScreenState) GetLineP(
 		for {
 			chunk, err := ss.StdinReader.ReadString('\n')
 			// We will discard everything >MaxStrLen later anyway
-			if sb.Len() < MaxStrLen {
+			if sb.Len() < text.MaxStrLen {
 				sb.WriteString(chunk)
 			}
 			if err == nil {
@@ -1127,17 +1128,17 @@ func (ss *ScreenState) GetLineP(
 			// ErrBufferFull: partial line, keep reading
 		}
 		line := strings.TrimRight(sb.String(), "\r\n")
-		if len(line) > MaxStrLen {
-			line = line[:MaxStrLen]
+		if len(line) > text.MaxStrLen {
+			line = line[:text.MaxStrLen]
 		}
-		return NewStrFrom(line), len(line)
+		return text.NewStrFrom(line), len(line)
 	}
 
 	ss.computePromptPosition(frame, thisTp, maxTp)
 	if PromptRegion[thisTp].LineNr != 0 {
 		VduMoveCurs(1, PromptRegion[thisTp].LineNr)
 	}
-	outbuf, outlen := VduGetInput(prompt, MaxStrLen)
+	outbuf, outlen := VduGetInput(prompt, text.MaxStrLen)
 
 	if TtControlC {
 		return nil, 0
@@ -1249,7 +1250,7 @@ func (ss *ScreenState) Verify(frame *Frame, prompt string) VerifyResponse {
 			ss.ClearMsgs(false)
 
 		case LudwigBatch, LudwigHardcopy:
-			var response *Str
+			var response *text.Str
 			var respLen int
 			if usePrompt {
 				response, respLen = ss.GetLineP(frame, prompt, 1, 1)

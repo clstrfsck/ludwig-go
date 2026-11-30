@@ -1,45 +1,48 @@
-package ludwig
+package pattern
 
-import "math/bits"
+import (
+	"ludwig-go/internal/text"
+	"math/bits"
+)
 
-// CharSet is a set of pattern elements: character codes, and the positional
-// markers below PatternAlphaStart such as PatternBegLine and the mark
+// charSet is a set of pattern elements: character codes, and the positional
+// markers below patternAlphaStart such as patternBegLine and the mark
 // positions. Every member is in 0..MaxSetRange, so the set is a fixed
 // four words and is comparable with ==.
-type CharSet [(MaxSetRange + 64) / 64]uint64
+type charSet [(text.MaxSetRange + 64) / 64]uint64
 
 // Add puts elt in the set. Elements outside 0..MaxSetRange are ignored.
-func (s *CharSet) Add(elt int) {
-	if elt < 0 || elt > MaxSetRange {
+func (s *charSet) Add(elt int) {
+	if elt < 0 || elt > text.MaxSetRange {
 		return
 	}
 	s[elt/64] |= 1 << (elt % 64)
 }
 
 // AddRange puts start..end in the set, clipped to 0..MaxSetRange.
-func (s *CharSet) AddRange(start, end int) {
+func (s *charSet) AddRange(start, end int) {
 	start = max(start, 0)
-	end = min(end, MaxSetRange)
+	end = min(end, text.MaxSetRange)
 	for elt := start; elt <= end; elt++ {
 		s[elt/64] |= 1 << (elt % 64)
 	}
 }
 
 // Has reports whether elt is in the set.
-func (s CharSet) Has(elt int) bool {
-	if elt < 0 || elt > MaxSetRange {
+func (s charSet) Has(elt int) bool {
+	if elt < 0 || elt > text.MaxSetRange {
 		return false
 	}
 	return s[elt/64]&(1<<(elt%64)) != 0
 }
 
 // Clear empties the set.
-func (s *CharSet) Clear() {
-	*s = CharSet{}
+func (s *charSet) Clear() {
+	*s = charSet{}
 }
 
 // Empty reports whether the set has no members.
-func (s CharSet) Empty() bool {
+func (s charSet) Empty() bool {
 	for _, w := range s {
 		if w != 0 {
 			return false
@@ -49,7 +52,7 @@ func (s CharSet) Empty() bool {
 }
 
 // Len returns the number of members.
-func (s CharSet) Len() int {
+func (s charSet) Len() int {
 	n := 0
 	for _, w := range s {
 		n += bits.OnesCount64(w)
@@ -58,7 +61,7 @@ func (s CharSet) Len() int {
 }
 
 // Union returns the members of either set.
-func (s CharSet) Union(other CharSet) CharSet {
+func (s charSet) Union(other charSet) charSet {
 	for i := range s {
 		s[i] |= other[i]
 	}
@@ -66,7 +69,7 @@ func (s CharSet) Union(other CharSet) CharSet {
 }
 
 // Intersection returns the members of both sets.
-func (s CharSet) Intersection(other CharSet) CharSet {
+func (s charSet) Intersection(other charSet) charSet {
 	for i := range s {
 		s[i] &= other[i]
 	}
@@ -74,7 +77,7 @@ func (s CharSet) Intersection(other CharSet) CharSet {
 }
 
 // Difference returns the members of s that are not in other.
-func (s CharSet) Difference(other CharSet) CharSet {
+func (s charSet) Difference(other charSet) charSet {
 	for i := range s {
 		s[i] &^= other[i]
 	}
@@ -82,7 +85,7 @@ func (s CharSet) Difference(other CharSet) CharSet {
 }
 
 // Intersects reports whether the sets have any member in common.
-func (s CharSet) Intersects(other CharSet) bool {
+func (s charSet) Intersects(other charSet) bool {
 	for i := range s {
 		if s[i]&other[i] != 0 {
 			return true
@@ -91,16 +94,16 @@ func (s CharSet) Intersects(other CharSet) bool {
 	return false
 }
 
-// SingletonCharSet returns the set holding just elt.
-func SingletonCharSet(elt int) CharSet {
-	var s CharSet
+// singletonCharSet returns the set holding just elt.
+func singletonCharSet(elt int) charSet {
+	var s charSet
 	s.Add(elt)
 	return s
 }
 
-// RangeCharSet returns the set holding start..end.
-func RangeCharSet(start, end int) CharSet {
-	var s CharSet
+// rangeCharSet returns the set holding start..end.
+func rangeCharSet(start, end int) charSet {
+	var s charSet
 	s.AddRange(start, end)
 	return s
 }
