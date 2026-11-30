@@ -22,23 +22,16 @@ func matchPattern(t *testing.T, pattern string, content string, startCol int) ma
 	tpar := TPar{Str: NewStrFrom(pattern), Len: len(pattern), Dlm: TpdSmart}
 	patternDefinition := PatternDef{Strng: *NewBlankStr(MaxStrLen)}
 	var nfaTable NFATable
-	var firstPatternStart, patternFinalState, leftContextEnd, middleContextEnd, statesUsed int
 
-	err := PatternParser(frame, &tpar, &nfaTable, &firstPatternStart, &patternFinalState,
-		&leftContextEnd, &middleContextEnd, &patternDefinition, &statesUsed)
+	nfa, err := PatternParser(frame, &tpar, &nfaTable, &patternDefinition)
 	assert.NoError(t, err, "parsing %q", pattern)
 
 	table := PatternDFATableInitialize(nil, patternDefinition)
-	var dfaStart, dfaEnd int
-	err = PatternDFAConvert(&nfaTable, table, firstPatternStart, &patternFinalState,
-		leftContextEnd, middleContextEnd, &dfaStart, &dfaEnd)
-	assert.NoError(t, err, "converting %q", pattern)
+	assert.NoError(t, PatternDFAConvert(&nfaTable, table, nfa), "converting %q", pattern)
 
 	markFlag := false
-	var result matchResult
-	result.found = PatternRecognize(frame, table, line, startCol, &markFlag,
-		&result.startPos, &result.finishPos)
-	return result
+	match, found := PatternRecognize(frame, table, line, startCol, &markFlag)
+	return matchResult{found: found, startPos: match.Start, finishPos: match.Finish}
 }
 
 func assertMatchAt(t *testing.T, pattern, content string, wantStart, wantFinish int) {

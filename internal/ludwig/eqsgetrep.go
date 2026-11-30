@@ -46,23 +46,8 @@ func eqsgetrepSamePatternDef(pattern1 *PatternDef, pattern2 *PatternDef) bool {
 func eqsgetrepPatternBuild(frame *Frame, tpar TPar, table *DFATable) (*DFATable, bool) {
 	patternDefinition := PatternDef{Strng: *NewBlankStr(MaxStrLen)}
 	var nfaTable NFATable
-	var firstPatternStart int
-	var patternFinalState int
-	var leftContextEnd int
-	var middleContextEnd int
-	var statesUsed int
-
-	if err := PatternParser(
-		frame,
-		&tpar,
-		&nfaTable,
-		&firstPatternStart,
-		&patternFinalState,
-		&leftContextEnd,
-		&middleContextEnd,
-		&patternDefinition,
-		&statesUsed,
-	); err != nil {
+	nfa, err := PatternParser(frame, &tpar, &nfaTable, &patternDefinition)
+	if err != nil {
 		Screen.Message(err)
 		return table, false
 	}
@@ -70,17 +55,7 @@ func eqsgetrepPatternBuild(frame *Frame, tpar TPar, table *DFATable) (*DFATable,
 		return table, true
 	}
 	table = PatternDFATableInitialize(table, patternDefinition)
-	var dfaStart, dfaEnd int
-	if err := PatternDFAConvert(
-		&nfaTable,
-		table,
-		firstPatternStart,
-		&patternFinalState,
-		leftContextEnd,
-		middleContextEnd,
-		&dfaStart,
-		&dfaEnd,
-	); err != nil {
+	if err := PatternDFAConvert(&nfaTable, table, nfa); err != nil {
 		Screen.Message(err)
 		return table, false
 	}
@@ -96,17 +71,8 @@ func EqsGetRepEqs(frame *Frame, rept LeadParam, tpar TPar) bool {
 			return false
 		}
 		markFlag := false
-		var startCol int
-		var endPos int
-		found := PatternRecognize(
-			frame,
-			frame.EqsPatternPtr,
-			frame.Dot.Line,
-			frame.Dot.Col,
-			&markFlag,
-			&startCol,
-			&endPos,
-		)
+		match, found := PatternRecognize(frame, frame.EqsPatternPtr, frame.Dot.Line, frame.Dot.Col, &markFlag)
+		startCol, endPos := match.Start, match.Finish
 		switch rept {
 		case LeadParamNone, LeadParamPlus:
 			success = (frame.Dot.Col == startCol) && found
@@ -338,17 +304,8 @@ func eqsgetrepPatternGet(
 
 outerLoop:
 	for count > 0 && !TtControlC {
-		var matchedStartCol int
-		var matchedFinishCol int
-		if PatternRecognize(
-			frame,
-			patternPtr,
-			line,
-			startCol,
-			&markFlag,
-			&matchedStartCol,
-			&matchedFinishCol,
-		) {
+		if match, found := PatternRecognize(frame, patternPtr, line, startCol, &markFlag); found {
+			matchedStartCol, matchedFinishCol := match.Start, match.Finish
 			if !((line == dotLine) && (matchedFinishCol >= dotCol) && backwards) {
 				count--
 				if count == 0 {

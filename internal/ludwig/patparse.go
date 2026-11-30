@@ -109,18 +109,26 @@ var (
 	}()
 )
 
-// PatternParser parses a pattern and builds an NFA table
+// PatternNFA locates a parsed pattern within its NFA table. A pattern has
+// left, middle and right contexts laid end to end: Start..LeftContextEnd,
+// LeftContextEnd..MiddleContextEnd and MiddleContextEnd..FinalState.
+type PatternNFA struct {
+	Start            int
+	LeftContextEnd   int
+	MiddleContextEnd int
+	FinalState       int
+	StatesUsed       int
+}
+
+// PatternParser parses pattern into nfaTable and records its canonical text
+// in patternDefinition, so callers can tell when a pattern is unchanged.
 func PatternParser(
 	frame *Frame,
 	pattern *TPar,
 	nfaTable *NFATable,
-	firstPatternStart *int,
-	patternFinalState *int,
-	leftContextEnd *int,
-	middleContextEnd *int,
 	patternDefinition *PatternDef,
-	statesUsed *int,
-) error {
+) (PatternNFA, error) {
+	var nfa PatternNFA
 	var firstPatternEnd int
 	var parseCount int
 	// parseErr is the first error found; the nested helpers cannot return
@@ -129,11 +137,11 @@ func PatternParser(
 
 	// patternNewNFA allocates a new NFA state
 	patternNewNFA := func() (int, bool) {
-		if *statesUsed < MaxNFAStateRange {
-			newNfa := *statesUsed
-			nfaTable[*statesUsed].Fail = false
-			nfaTable[*statesUsed].Indefinite = false
-			(*statesUsed)++
+		if nfa.StatesUsed < MaxNFAStateRange {
+			newNfa := nfa.StatesUsed
+			nfaTable[nfa.StatesUsed].Fail = false
+			nfaTable[nfa.StatesUsed].Indefinite = false
+			nfa.StatesUsed++
 			return newNfa, true
 		}
 		parseErr = MsgPatPatternTooComplex
@@ -143,11 +151,11 @@ func PatternParser(
 	// patternDuplicateNFA duplicates an NFA path
 	patternDuplicateNFA := func(copyThisStart, copyThisFinish, currentState int, duplicateFinish *int) bool {
 		offset := (currentState - copyThisStart) + 1
-		if (*statesUsed + offset) > MaxNFAStateRange {
+		if (nfa.StatesUsed + offset) > MaxNFAStateRange {
 			parseErr = MsgPatPatternTooComplex
 			return false
 		}
-		duplicateStart := *statesUsed
+		duplicateStart := nfa.StatesUsed
 
 		for aux := copyThisStart; aux <= copyThisFinish; aux++ {
 			auxState, ok := patternNewNFA()
@@ -180,7 +188,7 @@ func PatternParser(
 			nfaTable[currentState].EpsilonOut = true
 			nfaTable[currentState].FirstOut = duplicateStart
 		}
-		*duplicateFinish = *statesUsed - 1
+		*duplicateFinish = nfa.StatesUsed - 1
 		return true
 	}
 
@@ -871,61 +879,61 @@ func PatternParser(
 	nfaTable[PatternNull].FirstOut = PatternNull
 	nfaTable[PatternNull].SecondOut = PatternNull
 
-	*statesUsed = PatternNFAStart
+	nfa.StatesUsed = PatternNFAStart
 	firstStart, ok := patternNewNFA()
 	if !ok {
-		return parseErr
+		return PatternNFA{}, parseErr
 	}
-	*firstPatternStart = firstStart
+	nfa.Start = firstStart
 	parseCount = 0
 	var patCh byte
 	if patternGetch(&parseCount, &patCh, pattern) {
-		if !patternCompound(*firstPatternStart, &firstPatternEnd, &parseCount, pattern, &patCh, 1) {
-			return parseErr
+		if !patternCompound(nfa.Start, &firstPatternEnd, &parseCount, pattern, &patCh, 1) {
+			return PatternNFA{}, parseErr
 		}
 		if patCh == PatternComma {
 			if patternGetch(&parseCount, &patCh, pattern) {
 				if parseErr != nil {
-					return parseErr
+					return PatternNFA{}, parseErr
 				}
-				*leftContextEnd = firstPatternEnd
-				if !patternCompound(*leftContextEnd, middleContextEnd, &parseCount, pattern, &patCh, 1) {
-					return parseErr
+				nfa.LeftContextEnd = firstPatternEnd
+				if !patternCompound(nfa.LeftContextEnd, &nfa.MiddleContextEnd, &parseCount, pattern, &patCh, 1) {
+					return PatternNFA{}, parseErr
 				}
 			} else {
-				*middleContextEnd = firstPatternEnd
-				*patternFinalState = firstPatternEnd
+				nfa.MiddleContextEnd = firstPatternEnd
+				nfa.FinalState = firstPatternEnd
 			}
 		} else {
-			*leftContextEnd = *firstPatternStart
-			*patternFinalState = firstPatternEnd
-			*middleContextEnd = firstPatternEnd
+			nfa.LeftContextEnd = nfa.Start
+			nfa.FinalState = firstPatternEnd
+			nfa.MiddleContextEnd = firstPatternEnd
 		}
 		if patCh == PatternComma {
 			if patternGetch(&parseCount, &patCh, pattern) {
 				if parseErr != nil {
-					return parseErr
+					return PatternNFA{}, parseErr
 				}
-				if !patternCompound(*middleContextEnd, patternFinalState, &parseCount, pattern, &patCh, 1) {
-					return parseErr
+				if !patternCompound(nfa.MiddleContextEnd, &nfa.FinalState, &parseCount, pattern, &patCh, 1) {
+					return PatternNFA{}, parseErr
 				}
 			} else {
-				*patternFinalState = *middleContextEnd
+				nfa.FinalState = nfa.MiddleContextEnd
 			}
 		} else {
-			*patternFinalState = *middleContextEnd
+			nfa.FinalState = nfa.MiddleContextEnd
 		}
 	} else {
 		if parseErr == nil {
 			parseErr = MsgPatNullPattern
 		}
-		return parseErr
+		return PatternNFA{}, parseErr
 	}
 
-	nfaTable[*patternFinalState].EpsilonOut = true
-	nfaTable[*patternFinalState].FirstOut = PatternNull
-	nfaTable[*patternFinalState].SecondOut = PatternNull
+	nfaTable[nfa.FinalState].EpsilonOut = true
+	nfaTable[nfa.FinalState].FirstOut = PatternNull
+	nfaTable[nfa.FinalState].SecondOut = PatternNull
 
 	ExitAbort = false
-	return nil
+	return nfa, nil
 }

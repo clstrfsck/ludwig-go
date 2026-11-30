@@ -244,18 +244,14 @@ func bitsetIsEmpty(set [MaxNFAStateRange + 1]bool) bool {
 	return true
 }
 
-// PatternDFAConvert converts an NFA to a DFA
-func PatternDFAConvert(
-	nfaTable *NFATable,
-	dfaTablePointer *DFATable,
-	nfaStart int,
-	nfaEnd *int,
-	middleContextStart int,
-	rightContextStart int,
-	dfaStart *int,
-	dfaEnd *int,
-) error {
+// PatternDFAConvert builds in dfaTablePointer the DFA equivalent to the NFA
+// that PatternParser described with nfa, and marks the states the recognizer
+// needs to find the edges of the middle context.
+func PatternDFAConvert(nfaTable *NFATable, dfaTablePointer *DFATable, nfa PatternNFA) error {
+	nfaStart, nfaEnd := nfa.Start, nfa.FinalState
+	middleContextStart, rightContextStart := nfa.LeftContextEnd, nfa.MiddleContextEnd
 	var statesUsed int
+	var dfaStart int
 
 	// patternNewDFA creates a new DFA state
 	patternNewDFA := func(equivalentSet *NFAAttributes, stateCount *int) bool {
@@ -321,7 +317,7 @@ func PatternDFAConvert(
 
 	// unmarkedStates finds an unmarked state
 	unmarkedStates := func(unmarkedState *int) bool {
-		for i := *dfaStart; i <= statesUsed; i++ {
+		for i := dfaStart; i <= statesUsed; i++ {
 			if !dfaTablePointer.States[i].Marked {
 				*unmarkedState = i
 				return true
@@ -366,7 +362,7 @@ func PatternDFAConvert(
 	if !epsilonClosures(nfaTable, &transitionSet, &auxClosure) {
 		return MsgPatPatternTooComplex
 	}
-	if !patternNewDFA(&auxClosure, dfaStart) {
+	if !patternNewDFA(&auxClosure, &dfaStart) {
 		return MsgPatPatternTooComplex
 	}
 
@@ -498,7 +494,7 @@ func PatternDFAConvert(
 
 	// Find all final states
 	for auxCount := 0; auxCount <= statesUsed; auxCount++ {
-		if dfaTablePointer.States[auxCount].NFAAttributes.EquivSet[*nfaEnd] {
+		if dfaTablePointer.States[auxCount].NFAAttributes.EquivSet[nfaEnd] {
 			dfaTablePointer.States[auxCount].FinalAccept = true
 		}
 	}
@@ -598,7 +594,6 @@ func PatternDFAConvert(
 		}
 	}
 
-	*dfaEnd = statesUsed
 	dfaTablePointer.StatesUsed = statesUsed
 
 	ExitAbort = false
