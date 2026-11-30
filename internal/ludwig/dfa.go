@@ -253,44 +253,41 @@ func PatternDFAConvert(nfaTable *NFATable, dfaTablePointer *DFATable, nfa Patter
 	var statesUsed int
 	var dfaStart int
 
-	// patternNewDFA creates a new DFA state
-	patternNewDFA := func(equivalentSet *NFAAttributes, stateCount *int) bool {
-		if statesUsed < MaxDFAStateRange {
-			statesUsed++
-			dts := &dfaTablePointer.States[statesUsed]
-			dts.NFAAttributes = *equivalentSet
-			dts.NFAAttributes.EquivList = nil
-			for i := 0; i <= MaxNFAStateRange; i++ {
-				if equivalentSet.EquivSet[i] {
-					auxElt := &StateElt{}
-					auxElt.NextElt = dts.NFAAttributes.EquivList
-					auxElt.StateElt = i
-					dts.NFAAttributes.EquivList = auxElt
-				}
-			}
-			dts.Transitions = nil
-			dts.Marked = false
-			dts.PatternStart = false
-			dts.LeftTransition = false
-			dts.RightTransition = false
-			dts.LeftContextCheck = false
-			dts.FinalAccept = false
-		} else {
-			return false
+	// patternNewDFA creates a new DFA state, returning its position.
+	patternNewDFA := func(equivalentSet *NFAAttributes) (int, bool) {
+		if statesUsed >= MaxDFAStateRange {
+			return 0, false
 		}
-		*stateCount = statesUsed
-		return true
+		statesUsed++
+		dts := &dfaTablePointer.States[statesUsed]
+		dts.NFAAttributes = *equivalentSet
+		dts.NFAAttributes.EquivList = nil
+		for i := 0; i <= MaxNFAStateRange; i++ {
+			if equivalentSet.EquivSet[i] {
+				auxElt := &StateElt{}
+				auxElt.NextElt = dts.NFAAttributes.EquivList
+				auxElt.StateElt = i
+				dts.NFAAttributes.EquivList = auxElt
+			}
+		}
+		dts.Transitions = nil
+		dts.Marked = false
+		dts.PatternStart = false
+		dts.LeftTransition = false
+		dts.RightTransition = false
+		dts.LeftContextCheck = false
+		dts.FinalAccept = false
+		return statesUsed, true
 	}
 
 	// dfaSearch finds the position in DFA_table of a state with given NFA equivalent
-	dfaSearch := func(stateHead [MaxNFAStateRange + 1]bool, position *int) bool {
+	dfaSearch := func(stateHead [MaxNFAStateRange + 1]bool) (int, bool) {
 		for i := 0; i <= statesUsed; i++ {
 			if bitsetEqualsNFA(stateHead, dfaTablePointer.States[i].NFAAttributes.EquivSet) {
-				*position = i
-				return true
+				return i, true
 			}
 		}
-		return false
+		return 0, false
 	}
 
 	// patternAddDFA adds a DFA transition
@@ -299,9 +296,10 @@ func PatternDFAConvert(nfaTable *NFATable, dfaTablePointer *DFATable, nfa Patter
 		acceptSet CharSet,
 		fromState int,
 	) bool {
-		var position int
-		if !dfaSearch(transferState.EquivSet, &position) {
-			if !patternNewDFA(&transferState, &position) {
+		position, found := dfaSearch(transferState.EquivSet)
+		if !found {
+			var ok bool
+			if position, ok = patternNewDFA(&transferState); !ok {
 				return false
 			}
 		}
@@ -315,15 +313,14 @@ func PatternDFAConvert(nfaTable *NFATable, dfaTablePointer *DFATable, nfa Patter
 		return true
 	}
 
-	// unmarkedStates finds an unmarked state
-	unmarkedStates := func(unmarkedState *int) bool {
+	// unmarkedStates finds a state whose transitions are not built yet.
+	unmarkedStates := func() (int, bool) {
 		for i := dfaStart; i <= statesUsed; i++ {
 			if !dfaTablePointer.States[i].Marked {
-				*unmarkedState = i
-				return true
+				return i, true
 			}
 		}
-		return false
+		return 0, false
 	}
 
 	ExitAbort = true // true in case we blow the dfa table or something
@@ -362,12 +359,12 @@ func PatternDFAConvert(nfaTable *NFATable, dfaTablePointer *DFATable, nfa Patter
 	if !epsilonClosures(nfaTable, &transitionSet, &auxClosure) {
 		return MsgPatPatternTooComplex
 	}
-	if !patternNewDFA(&auxClosure, &dfaStart) {
+	var ok bool
+	if dfaStart, ok = patternNewDFA(&auxClosure); !ok {
 		return MsgPatPatternTooComplex
 	}
 
-	var currentState int
-	for unmarkedStates(&currentState) {
+	for currentState, more := unmarkedStates(); more; currentState, more = unmarkedStates() {
 		if TtControlC {
 			dfaTablePointer.Definition.Length = 0 // invalidate the table
 			return MsgPatPatternTooComplex

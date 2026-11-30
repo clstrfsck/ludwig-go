@@ -166,18 +166,18 @@ func PatternParser(
 	}
 
 	// patternDuplicateNFA duplicates an NFA path
-	patternDuplicateNFA := func(copyThisStart, copyThisFinish, currentState int, duplicateFinish *int) bool {
+	patternDuplicateNFA := func(copyThisStart, copyThisFinish, currentState int) (int, bool) {
 		offset := (currentState - copyThisStart) + 1
 		if (nfa.StatesUsed + offset) > MaxNFAStateRange {
 			parseErr = MsgPatPatternTooComplex
-			return false
+			return 0, false
 		}
 		duplicateStart := nfa.StatesUsed
 
 		for aux := copyThisStart; aux <= copyThisFinish; aux++ {
 			auxState, ok := patternNewNFA()
 			if !ok {
-				return false
+				return 0, false
 			}
 			nfaTable[auxState].Fail = nfaTable[aux].Fail
 			if !nfaTable[auxState].Fail {
@@ -205,8 +205,7 @@ func PatternParser(
 			nfaTable[currentState].EpsilonOut = true
 			nfaTable[currentState].FirstOut = duplicateStart
 		}
-		*duplicateFinish = nfa.StatesUsed - 1
-		return true
+		return nfa.StatesUsed - 1, true
 	}
 
 	// patternGetch reads the next character into sc.ch, copying it to the
@@ -351,7 +350,8 @@ func PatternParser(
 
 			for aux := 2; aux <= minCount; aux++ {
 				indefinitePatch = currentState
-				if !patternDuplicateNFA(beginState, endState, currentState, &currentState) {
+				var ok bool
+				if currentState, ok = patternDuplicateNFA(beginState, endState, currentState); !ok {
 					return false
 				}
 			}
@@ -363,7 +363,8 @@ func PatternParser(
 			for aux := minCount + 2; aux <= r.Max; aux++ {
 				nfaTable[currentState].SecondOut = divertPtr
 				divertPtr = currentState
-				if !patternDuplicateNFA(beginState, endState, currentState, &currentState) {
+				var ok bool
+				if currentState, ok = patternDuplicateNFA(beginState, endState, currentState); !ok {
 					return false
 				}
 			}
