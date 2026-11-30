@@ -14,6 +14,7 @@ package ludwig
 
 import (
 	"ludwig-go/internal/highlight"
+	"ludwig-go/internal/pattern"
 	"ludwig-go/internal/text"
 )
 
@@ -331,11 +332,11 @@ type Frame struct {
 	inputFile     *File
 	outputFile    *File
 	GetTpar       text.TPar
-	GetPatternPtr *DFATable
+	GetPatternPtr *pattern.Table
 	EqsTpar       text.TPar
-	EqsPatternPtr *DFATable
+	EqsPatternPtr *pattern.Table
 	Rep1Tpar      text.TPar
-	RepPatternPtr *DFATable
+	RepPatternPtr *pattern.Table
 	Rep2Tpar      text.TPar
 	VerifyTpar    text.TPar
 	Highlighter   *highlight.Highlighter

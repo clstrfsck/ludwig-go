@@ -85,3 +85,12 @@ func contentLinesInFrame(lines []string) (*Frame, []*Line) {
 
 	return frame, textLines
 }
+
+// createTestTpar returns a trailing parameter holding content.
+func createTestTpar(content string) *text.TPar {
+	return &text.TPar{
+		Str: text.NewStrFrom(content),
+		Len: len(content),
+		Dlm: text.TpdSmart,
+	}
+}

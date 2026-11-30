@@ -12,7 +12,7 @@
 //
 // Description:  Builds the deterministic FSA for the pattern recognizer.
 
-package ludwig
+package pattern
 
 import "ludwig-go/internal/text"
 
@@ -35,11 +35,11 @@ func transitionDrop(state *DFAState) {
 	state.Transitions = nil
 }
 
-// PatternDFATableKill releases a DFA table. It returns nil, which the caller
+// Release releases a DFA table. It returns nil, which the caller
 // should assign back:
 //
-//	frame.EqsPatternPtr = PatternDFATableKill(frame.EqsPatternPtr)
-func PatternDFATableKill(table *DFATable) *DFATable {
+//	frame.EqsPatternPtr = Release(frame.EqsPatternPtr)
+func Release(table *Table) *Table {
 	if table != nil {
 		table.clearStates()
 	}
@@ -47,21 +47,21 @@ func PatternDFATableKill(table *DFATable) *DFATable {
 }
 
 // clearStates releases the transitions and closures of every state in use.
-func (table *DFATable) clearStates() {
+func (table *Table) clearStates() {
 	for count := 0; count <= table.StatesUsed; count++ {
 		transitionDrop(&table.States[count])
 		closureKill(&table.States[count].NFAAttributes)
 	}
 }
 
-// PatternDFATableInitialize returns table ready for patternDefinition,
+// NewTable returns table ready for patternDefinition,
 // reusing it if it is not nil and allocating one otherwise.
-func PatternDFATableInitialize(table *DFATable, patternDefinition PatternDef) *DFATable {
+func NewTable(table *Table, patternDefinition Definition) *Table {
 	if table != nil {
 		table.clearStates()
 		table.StatesUsed = 0
 	} else {
-		table = &DFATable{}
+		table = &Table{}
 	}
 	table.Definition = patternDefinition
 	return table
@@ -246,15 +246,15 @@ func bitsetIsEmpty(set [MaxNFAStateRange + 1]bool) bool {
 	return true
 }
 
-// PatternDFAConvert builds in dfaTablePointer the DFA equivalent to the NFA
+// Convert builds in dfaTablePointer the DFA equivalent to the NFA
 // that PatternParser described with nfa, and marks the states the recognizer
 // needs to find the edges of the middle context. Conversion can take a
 // while on a complex pattern, so it abandons the table and fails if
 // interrupted reports that the user has pressed the interrupt key.
-func PatternDFAConvert(
+func Convert(
 	nfaTable *NFATable,
-	dfaTablePointer *DFATable,
-	nfa PatternNFA,
+	dfaTablePointer *Table,
+	nfa NFA,
 	interrupted func() bool,
 ) error {
 	nfaStart, nfaEnd := nfa.Start, nfa.FinalState

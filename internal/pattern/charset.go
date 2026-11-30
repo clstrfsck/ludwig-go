@@ -1,4 +1,4 @@
-package ludwig
+package pattern
 
 import (
 	"ludwig-go/internal/text"

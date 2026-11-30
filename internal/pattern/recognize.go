@@ -12,13 +12,13 @@
 //
 // Description:  The pattern matcher for EQS, GET and REPLACE.
 
-package ludwig
+package pattern
 
 import "ludwig-go/internal/text"
 
-// PatternLine is what the pattern matcher sees of a line: its text, and the
+// Line is what the pattern matcher sees of a line: its text, and the
 // columns of the positionals that patterns can test for.
-type PatternLine struct {
+type Line struct {
 	Text        string // the used part of the line; column 1 is Text[0]
 	MarginLeft  int
 	MarginRight int
@@ -29,7 +29,7 @@ type PatternLine struct {
 }
 
 // charAt returns the character at a 1-based column, a space past the end.
-func (l *PatternLine) charAt(col int) byte {
+func (l *Line) charAt(col int) byte {
 	if col >= 1 && col <= len(l.Text) {
 		return l.Text[col-1]
 	}
@@ -41,7 +41,7 @@ func (l *PatternLine) charAt(col int) byte {
 // whether the gap at the current column has already been reported and the
 // character is next.
 type patternInput struct {
-	line      *PatternLine
+	line      *Line
 	length    int
 	column    int
 	ch        byte
@@ -111,7 +111,7 @@ type patternCursor struct {
 	started bool
 }
 
-func (c *patternCursor) advance(dfaTablePointer *DFATable, ch byte, inputSet CharSet, markFlag bool) bool {
+func (c *patternCursor) advance(dfaTablePointer *Table, ch byte, inputSet CharSet, markFlag bool) bool {
 	found := false
 	transitionPointer := dfaTablePointer.States[c.state].Transitions
 	if markFlag { // look for transitions on positionals only
@@ -152,23 +152,23 @@ func (c *patternCursor) advance(dfaTablePointer *DFATable, ch byte, inputSet Cha
 	return found
 }
 
-// PatternMatch is the span a pattern matched: Start and Finish are the
+// Match is the span a pattern matched: Start and Finish are the
 // columns either side of the middle context, where Dot and Equals go.
-type PatternMatch struct {
+type Match struct {
 	Start  int
 	Finish int
 }
 
-// PatternRecognize looks for a match of the pattern in line, starting at
+// Recognize looks for a match of the pattern in line, starting at
 // startCol, and reports whether one was found. markFlag carries between
 // calls on the same line whether the positionals at the current column have
 // already been consumed.
-func PatternRecognize(
-	dfaTablePointer *DFATable,
-	line *PatternLine,
+func Recognize(
+	dfaTablePointer *Table,
+	line *Line,
 	startCol int,
 	markFlag *bool,
-) (PatternMatch, bool) {
+) (Match, bool) {
 	input := patternInput{
 		line:     line,
 		length:   len(line.Text),
@@ -176,7 +176,7 @@ func PatternRecognize(
 		markFlag: *markFlag,
 	}
 
-	match := PatternMatch{Start: startCol, Finish: startCol}
+	match := Match{Start: startCol, Finish: startCol}
 	cursor := patternCursor{state: PatternDFAStart, started: true}
 	found := false
 	fail := false

@@ -58,9 +58,6 @@ const (
 
 	MaxNrKeyNames = 1000
 	MaxParseTable = 300
-
-	// Regular expression state machine
-	MaxNFAStateRange = 200 // no of states in NFA
 )
 
 // Messages

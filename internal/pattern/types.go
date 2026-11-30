@@ -1,10 +1,11 @@
-package ludwig
+package pattern
 
 import "ludwig-go/internal/text"
 
 // Pattern matcher limits, NFA and DFA sentinel states, and the characters
 // of the pattern syntax.
 const (
+	MaxNFAStateRange = 200 // no of states in NFA
 	MaxDFAStateRange = 255 // no of states in DFA
 	PatternNull      = 0   // acts as nil in array ptrs
 	PatternNFAStart  = 1   // the first NFA state allocated
@@ -92,17 +93,17 @@ type DFAState struct {
 	LeftContextCheck bool
 }
 
-// PatternDef represents a pattern definition
-type PatternDef struct {
+// Definition represents a pattern definition
+type Definition struct {
 	Strng  text.Str
 	Length int
 }
 
-// DFATable is the compiled form of one search pattern.
-type DFATable struct {
+// Table is the compiled form of one search pattern.
+type Table struct {
 	States     [MaxDFAStateRange + 1]DFAState
 	StatesUsed int
-	Definition PatternDef
+	Definition Definition
 }
 
 // NFATransition represents NFA transition

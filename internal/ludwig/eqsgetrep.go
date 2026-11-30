@@ -14,7 +14,10 @@
 
 package ludwig
 
-import "ludwig-go/internal/text"
+import (
+	"ludwig-go/internal/pattern"
+	"ludwig-go/internal/text"
+)
 
 const (
 	thisOne        = "This one?"
@@ -30,7 +33,7 @@ func eqsgetrepExactcase(target *text.TPar) bool {
 	return true
 }
 
-func eqsgetrepSamePatternDef(pattern1 *PatternDef, pattern2 *PatternDef) bool {
+func eqsgetrepSamePatternDef(pattern1 *pattern.Definition, pattern2 *pattern.Definition) bool {
 	if pattern1.Length != 0 && pattern2.Length != 0 && pattern1.Length == pattern2.Length {
 		for count := 1; count <= pattern1.Length; count++ {
 			if pattern1.Strng.Get(count) != pattern2.Strng.Get(count) {
@@ -45,13 +48,13 @@ func eqsgetrepSamePatternDef(pattern1 *PatternDef, pattern2 *PatternDef) bool {
 // eqsgetrepPatternBuild compiles tpar into a DFA table, reusing table if it
 // already holds the same pattern. It returns the table to use, which the
 // caller should assign back, and whether compilation succeeded.
-func eqsgetrepPatternBuild(frame *Frame, tpar text.TPar, table *DFATable) (*DFATable, bool) {
+func eqsgetrepPatternBuild(frame *Frame, tpar text.TPar, table *pattern.Table) (*pattern.Table, bool) {
 	// A pattern that fails to compile leaves ExitAbort set, which stops a
 	// REPLACE loop in progress.
 	ExitAbort = true
-	patternDefinition := PatternDef{Strng: *text.NewBlankStr(text.MaxStrLen)}
-	var nfaTable NFATable
-	nfa, err := PatternParser(patternDeref(frame), &tpar, &nfaTable, &patternDefinition)
+	patternDefinition := pattern.Definition{Strng: *text.NewBlankStr(text.MaxStrLen)}
+	var nfaTable pattern.NFATable
+	nfa, err := pattern.Parse(patternDeref(frame), &tpar, &nfaTable, &patternDefinition)
 	if err != nil {
 		Screen.Message(err)
 		return table, false
@@ -60,9 +63,9 @@ func eqsgetrepPatternBuild(frame *Frame, tpar text.TPar, table *DFATable) (*DFAT
 	if table != nil && eqsgetrepSamePatternDef(&patternDefinition, &table.Definition) {
 		return table, true
 	}
-	table = PatternDFATableInitialize(table, patternDefinition)
+	table = pattern.NewTable(table, patternDefinition)
 	ExitAbort = true
-	if err := PatternDFAConvert(&nfaTable, table, nfa, func() bool { return TtControlC }); err != nil {
+	if err := pattern.Convert(&nfaTable, table, nfa, func() bool { return TtControlC }); err != nil {
 		Screen.Message(err)
 		return table, false
 	}
@@ -79,7 +82,7 @@ func EqsGetRepEqs(frame *Frame, rept LeadParam, tpar text.TPar) bool {
 			return false
 		}
 		markFlag := false
-		match, found := PatternRecognize(frame.EqsPatternPtr, patternLineOf(frame, frame.Dot.Line), frame.Dot.Col, &markFlag)
+		match, found := pattern.Recognize(frame.EqsPatternPtr, patternLineOf(frame, frame.Dot.Line), frame.Dot.Col, &markFlag)
 		startCol, endPos := match.Start, match.Finish
 		switch rept {
 		case LeadParamNone, LeadParamPlus:
@@ -283,7 +286,7 @@ func eqsgetrepPatternGet(
 ) bool {
 	result := (count == 0)
 
-	var patternPtr *DFATable
+	var patternPtr *pattern.Table
 	if !replaceFlag {
 		var ok bool
 		if frame.GetPatternPtr, ok = eqsgetrepPatternBuild(frame, tpar, frame.GetPatternPtr); !ok {
@@ -312,7 +315,7 @@ func eqsgetrepPatternGet(
 
 outerLoop:
 	for count > 0 && !TtControlC {
-		if match, found := PatternRecognize(patternPtr, patternLineOf(frame, line), startCol, &markFlag); found {
+		if match, found := pattern.Recognize(patternPtr, patternLineOf(frame, line), startCol, &markFlag); found {
 			matchedStartCol, matchedFinishCol := match.Start, match.Finish
 			if !((line == dotLine) && (matchedFinishCol >= dotCol) && backwards) {
 				count--
@@ -534,8 +537,8 @@ outerLoop:
 }
 
 // patternLineOf describes line, in frame, for the pattern matcher.
-func patternLineOf(frame *Frame, line *Line) *PatternLine {
-	pl := &PatternLine{
+func patternLineOf(frame *Frame, line *Line) *pattern.Line {
+	pl := &pattern.Line{
 		Text:        line.Str.Slice(1, line.Used),
 		MarginLeft:  frame.MarginLeft,
 		MarginRight: frame.MarginRight,
@@ -553,8 +556,8 @@ func patternLineOf(frame *Frame, line *Line) *PatternLine {
 
 // patternDeref resolves the spans and prompts in a pattern, in the context
 // of frame.
-func patternDeref(frame *Frame) PatternDereference {
-	return func(tpar *text.TPar, kind DerefKind, result *text.TPar) error {
+func patternDeref(frame *Frame) pattern.Dereference {
+	return func(tpar *text.TPar, kind pattern.DerefKind, result *text.TPar) error {
 		return TparGet1(frame, tpar, derefCommand[kind], result)
 	}
 }
@@ -562,7 +565,7 @@ func patternDeref(frame *Frame) PatternDereference {
 // derefCommand gives the command whose trailing-parameter attributes, such
 // as its prompt, apply to each kind of dereference.
 var derefCommand = [...]Commands{
-	DerefSet:     CmdNoop,
-	DerefPattern: CmdPatternDummyPattern,
-	DerefText:    CmdPatternDummyText,
+	pattern.DerefSet:     CmdNoop,
+	pattern.DerefPattern: CmdPatternDummyPattern,
+	pattern.DerefText:    CmdPatternDummyText,
 }

@@ -13,9 +13,13 @@
 // Description:  This is the parser for the pattern matcher for EQS, Get
 //               and Replace.
 
-package ludwig
+package pattern
 
-import "ludwig-go/internal/text"
+import (
+	"unicode"
+
+	"ludwig-go/internal/text"
+)
 
 // Predefined accept sets for pattern parsing
 var (
@@ -111,10 +115,10 @@ var (
 	}()
 )
 
-// PatternNFA locates a parsed pattern within its NFA table. A pattern has
+// NFA locates a parsed pattern within its NFA table. A pattern has
 // left, middle and right contexts laid end to end: Start..LeftContextEnd,
 // LeftContextEnd..MiddleContextEnd and MiddleContextEnd..FinalState.
-type PatternNFA struct {
+type NFA struct {
 	Start            int
 	LeftContextEnd   int
 	MiddleContextEnd int
@@ -154,22 +158,22 @@ const (
 	DerefText
 )
 
-// PatternDereference resolves a $span$ or &prompt& written inside a
+// Dereference resolves a $span$ or &prompt& written inside a
 // pattern, returning its contents. kind says how the result is read, which
 // decides the prompt shown for &prompt&.
-type PatternDereference func(tpar *text.TPar, kind DerefKind, result *text.TPar) error
+type Dereference func(tpar *text.TPar, kind DerefKind, result *text.TPar) error
 
-// PatternParser parses pattern into nfaTable and records its canonical text
+// Parse parses pattern into nfaTable and records its canonical text
 // in patternDefinition, so callers can tell when a pattern is unchanged.
 // deref, which must not be nil, resolves the spans and prompts a pattern
 // may contain.
-func PatternParser(
-	deref PatternDereference,
+func Parse(
+	deref Dereference,
 	pattern *text.TPar,
 	nfaTable *NFATable,
-	patternDefinition *PatternDef,
-) (PatternNFA, error) {
-	var nfa PatternNFA
+	patternDefinition *Definition,
+) (NFA, error) {
+	var nfa NFA
 	var firstPatternEnd int
 
 	// parseErr is the first error found; the nested helpers cannot return
@@ -613,10 +617,10 @@ func PatternParser(
 								nfaTable[currentState].EpsilonOut = false
 								if sc.ch >= 'a' && sc.ch <= 'z' {
 									nfaTable[currentState].AcceptSet = SingletonCharSet(int(sc.ch)).
-										Union(SingletonCharSet(int(ChToUpper(sc.ch))))
+										Union(SingletonCharSet(int(byte(unicode.ToUpper(rune(sc.ch))))))
 								} else if sc.ch >= 'A' && sc.ch <= 'Z' {
 									nfaTable[currentState].AcceptSet = SingletonCharSet(int(sc.ch)).
-										Union(SingletonCharSet(int(ChToLower(sc.ch))))
+										Union(SingletonCharSet(int(byte(unicode.ToLower(rune(sc.ch))))))
 								} else {
 									nfaTable[currentState].AcceptSet = SingletonCharSet(int(sc.ch))
 								}
@@ -813,7 +817,7 @@ func PatternParser(
 								nfaTable[currentState].AcceptSet.Add(PatternDotColumn)
 							}
 						} else {
-							upperCh := ChToUpper(sc.ch)
+							upperCh := byte(unicode.ToUpper(rune(sc.ch)))
 							switch upperCh {
 							case 'S':
 								nfaTable[currentState].AcceptSet = spaceSet
@@ -927,23 +931,23 @@ func PatternParser(
 	nfa.StatesUsed = PatternNFAStart
 	firstStart, ok := patternNewNFA()
 	if !ok {
-		return PatternNFA{}, parseErr
+		return NFA{}, parseErr
 	}
 	nfa.Start = firstStart
 	sc := patternScanner{text: pattern}
 	if patternGetch(&sc) {
 		var ok bool
 		if firstPatternEnd, ok = patternCompound(nfa.Start, &sc, 1); !ok {
-			return PatternNFA{}, parseErr
+			return NFA{}, parseErr
 		}
 		if sc.ch == PatternComma {
 			if patternGetch(&sc) {
 				if parseErr != nil {
-					return PatternNFA{}, parseErr
+					return NFA{}, parseErr
 				}
 				nfa.LeftContextEnd = firstPatternEnd
 				if nfa.MiddleContextEnd, ok = patternCompound(nfa.LeftContextEnd, &sc, 1); !ok {
-					return PatternNFA{}, parseErr
+					return NFA{}, parseErr
 				}
 			} else {
 				nfa.MiddleContextEnd = firstPatternEnd
@@ -957,10 +961,10 @@ func PatternParser(
 		if sc.ch == PatternComma {
 			if patternGetch(&sc) {
 				if parseErr != nil {
-					return PatternNFA{}, parseErr
+					return NFA{}, parseErr
 				}
 				if nfa.FinalState, ok = patternCompound(nfa.MiddleContextEnd, &sc, 1); !ok {
-					return PatternNFA{}, parseErr
+					return NFA{}, parseErr
 				}
 			} else {
 				nfa.FinalState = nfa.MiddleContextEnd
@@ -972,7 +976,7 @@ func PatternParser(
 		if parseErr == nil {
 			parseErr = MsgPatNullPattern
 		}
-		return PatternNFA{}, parseErr
+		return NFA{}, parseErr
 	}
 
 	nfaTable[nfa.FinalState].EpsilonOut = true

@@ -16,6 +16,7 @@ package ludwig
 
 import (
 	"fmt"
+	"ludwig-go/internal/pattern"
 	"ludwig-go/internal/text"
 	"strings"
 )
@@ -613,9 +614,9 @@ func FrameKill(frame *Frame, c *Compiler, frameName string) error {
 	thisFrame.FirstGroup = nil
 
 	// Step 4: Dispose of the frame header and any pattern tables attached
-	thisFrame.EqsPatternPtr = PatternDFATableKill(thisFrame.EqsPatternPtr)
-	thisFrame.GetPatternPtr = PatternDFATableKill(thisFrame.GetPatternPtr)
-	thisFrame.RepPatternPtr = PatternDFATableKill(thisFrame.RepPatternPtr)
+	thisFrame.EqsPatternPtr = pattern.Release(thisFrame.EqsPatternPtr)
+	thisFrame.GetPatternPtr = pattern.Release(thisFrame.GetPatternPtr)
+	thisFrame.RepPatternPtr = pattern.Release(thisFrame.RepPatternPtr)
 
 	return nil
 }

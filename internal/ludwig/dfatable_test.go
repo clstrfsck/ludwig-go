@@ -5,14 +5,15 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"ludwig-go/internal/pattern"
 	"ludwig-go/internal/text"
 )
 
 func TestPatternDFATableInitialize(t *testing.T) {
-	def := PatternDef{Strng: *text.NewStrFrom("abc"), Length: 3}
+	def := pattern.Definition{Strng: *text.NewStrFrom("abc"), Length: 3}
 
 	t.Run("AllocatesWhenNil", func(t *testing.T) {
-		table := PatternDFATableInitialize(nil, def)
+		table := pattern.NewTable(nil, def)
 
 		require.NotNil(t, table)
 		assert.Equal(t, def, table.Definition)
@@ -20,12 +21,12 @@ func TestPatternDFATableInitialize(t *testing.T) {
 	})
 
 	t.Run("ReusesAndClears", func(t *testing.T) {
-		table := PatternDFATableInitialize(nil, def)
+		table := pattern.NewTable(nil, def)
 		table.StatesUsed = 2
-		table.States[1].Transitions = &Transition{}
+		table.States[1].Transitions = &pattern.Transition{}
 
-		other := PatternDef{Strng: *text.NewStrFrom("xyz"), Length: 3}
-		got := PatternDFATableInitialize(table, other)
+		other := pattern.Definition{Strng: *text.NewStrFrom("xyz"), Length: 3}
+		got := pattern.NewTable(table, other)
 
 		assert.Same(t, table, got, "an existing table should be reused")
 		assert.Zero(t, got.StatesUsed, "state count should be reset")
@@ -36,12 +37,12 @@ func TestPatternDFATableInitialize(t *testing.T) {
 
 func TestPatternDFATableKill(t *testing.T) {
 	t.Run("ReleasesAndReturnsNil", func(t *testing.T) {
-		table := PatternDFATableInitialize(nil, PatternDef{})
+		table := pattern.NewTable(nil, pattern.Definition{})
 		table.StatesUsed = 1
-		table.States[0].Transitions = &Transition{}
-		table.States[0].NFAAttributes.EquivList = &StateElt{}
+		table.States[0].Transitions = &pattern.Transition{}
+		table.States[0].NFAAttributes.EquivList = &pattern.StateElt{}
 
-		got := PatternDFATableKill(table)
+		got := pattern.Release(table)
 
 		assert.Nil(t, got, "the result should be assigned back as nil")
 		assert.Nil(t, table.States[0].Transitions)
@@ -49,7 +50,7 @@ func TestPatternDFATableKill(t *testing.T) {
 	})
 
 	t.Run("NilIsIgnored", func(t *testing.T) {
-		assert.Nil(t, PatternDFATableKill(nil))
+		assert.Nil(t, pattern.Release(nil))
 	})
 }
 
