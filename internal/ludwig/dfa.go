@@ -29,35 +29,42 @@ func closureKill(closure *NFAAttributeType) {
 	closure.EquivList = nil
 }
 
-// transitionKill frees a transition list
-func transitionKill(p **TransitionObject) {
-	*p = nil
+// transitionDrop releases a transition list. Dropping the head is enough:
+// the rest of the list becomes unreachable.
+func transitionDrop(state *DFAStateType) {
+	state.Transitions = nil
 }
 
-// PatternDFATableKill destroys a DFA table and frees its memory
-func PatternDFATableKill(patternPtr **DFATableObject) {
-	if *patternPtr != nil {
-		for count := 0; count <= (*patternPtr).DFAStatesUsed; count++ {
-			transitionKill(&(*patternPtr).DFATable[count].Transitions)
-			closureKill(&(*patternPtr).DFATable[count].NFAAttributes)
-		}
-		*patternPtr = nil
+// PatternDFATableKill releases a DFA table. It returns nil, which the caller
+// should assign back:
+//
+//	frame.EqsPatternPtr = PatternDFATableKill(frame.EqsPatternPtr)
+func PatternDFATableKill(table *DFATableObject) *DFATableObject {
+	if table != nil {
+		table.clearStates()
+	}
+	return nil
+}
+
+// clearStates releases the transitions and closures of every state in use.
+func (table *DFATableObject) clearStates() {
+	for count := 0; count <= table.DFAStatesUsed; count++ {
+		transitionDrop(&table.DFATable[count])
+		closureKill(&table.DFATable[count].NFAAttributes)
 	}
 }
 
-// PatternDFATableInitialize initializes or reinitializes a DFA table
-func PatternDFATableInitialize(patternPtr **DFATableObject, patternDefinition PatternDefType) bool {
-	if *patternPtr != nil {
-		for count := 0; count <= (*patternPtr).DFAStatesUsed; count++ {
-			transitionKill(&(*patternPtr).DFATable[count].Transitions)
-			closureKill(&(*patternPtr).DFATable[count].NFAAttributes)
-		}
-		(*patternPtr).DFAStatesUsed = 0
+// PatternDFATableInitialize returns table ready for patternDefinition,
+// reusing it if it is not nil and allocating one otherwise.
+func PatternDFATableInitialize(table *DFATableObject, patternDefinition PatternDefType) *DFATableObject {
+	if table != nil {
+		table.clearStates()
+		table.DFAStatesUsed = 0
 	} else {
-		*patternPtr = &DFATableObject{}
+		table = &DFATableObject{}
 	}
-	(*patternPtr).Definition = patternDefinition
-	return true
+	table.Definition = patternDefinition
+	return table
 }
 
 // Helper functions for PatternDFAConvert

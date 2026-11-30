@@ -40,7 +40,10 @@ func eqsgetrepSamePatternDef(pattern1 *PatternDefType, pattern2 *PatternDefType)
 	return false
 }
 
-func eqsgetrepPatternBuild(frame *FrameObject, tpar TParObject, patternPtr **DFATableObject) bool {
+// eqsgetrepPatternBuild compiles tpar into a DFA table, reusing table if it
+// already holds the same pattern. It returns the table to use, which the
+// caller should assign back, and whether compilation succeeded.
+func eqsgetrepPatternBuild(frame *FrameObject, tpar TParObject, table *DFATableObject) (*DFATableObject, bool) {
 	patternDefinition := PatternDefType{Strng: *NewBlankStrObject(MaxStrLen)}
 	var nfaTable NFATableType
 	var firstPatternStart int
@@ -61,39 +64,35 @@ func eqsgetrepPatternBuild(frame *FrameObject, tpar TParObject, patternPtr **DFA
 		&statesUsed,
 	); err != nil {
 		Screen.Message(err)
-		return false
+		return table, false
 	}
-	alreadyBuilt := false
-	if *patternPtr != nil {
-		alreadyBuilt = eqsgetrepSamePatternDef(&patternDefinition, &(*patternPtr).Definition)
+	if table != nil && eqsgetrepSamePatternDef(&patternDefinition, &table.Definition) {
+		return table, true
 	}
-	if !alreadyBuilt {
-		if !PatternDFATableInitialize(patternPtr, patternDefinition) {
-			return false
-		}
-		var dfaStart, dfaEnd int
-		if err := PatternDFAConvert(
-			&nfaTable,
-			*patternPtr,
-			firstPatternStart,
-			&patternFinalState,
-			leftContextEnd,
-			middleContextEnd,
-			&dfaStart,
-			&dfaEnd,
-		); err != nil {
-			Screen.Message(err)
-			return false
-		}
+	table = PatternDFATableInitialize(table, patternDefinition)
+	var dfaStart, dfaEnd int
+	if err := PatternDFAConvert(
+		&nfaTable,
+		table,
+		firstPatternStart,
+		&patternFinalState,
+		leftContextEnd,
+		middleContextEnd,
+		&dfaStart,
+		&dfaEnd,
+	); err != nil {
+		Screen.Message(err)
+		return table, false
 	}
-	return true
+	return table, true
 }
 
 func EqsGetRepEqs(frame *FrameObject, rept LeadParam, tpar TParObject) bool {
 	success := false
 
 	if tpar.Dlm == TpdSmart {
-		if !eqsgetrepPatternBuild(frame, tpar, &frame.EqsPatternPtr) {
+		var ok bool
+		if frame.EqsPatternPtr, ok = eqsgetrepPatternBuild(frame, tpar, frame.EqsPatternPtr); !ok {
 			return false
 		}
 		markFlag := false
@@ -312,7 +311,8 @@ func eqsgetrepPatternGet(
 
 	var patternPtr *DFATableObject
 	if !replaceFlag {
-		if !eqsgetrepPatternBuild(frame, tpar, &frame.GetPatternPtr) {
+		var ok bool
+		if frame.GetPatternPtr, ok = eqsgetrepPatternBuild(frame, tpar, frame.GetPatternPtr); !ok {
 			return result
 		}
 		patternPtr = frame.GetPatternPtr
@@ -455,7 +455,8 @@ func EqsGetRepRep(
 	}()
 
 	if tpar.Dlm == TpdSmart {
-		if !eqsgetrepPatternBuild(frame, tpar, &frame.RepPatternPtr) {
+		var ok bool
+		if frame.RepPatternPtr, ok = eqsgetrepPatternBuild(frame, tpar, frame.RepPatternPtr); !ok {
 			return result
 		}
 	}
