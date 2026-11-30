@@ -46,7 +46,7 @@ func eqsgetrepSamePatternDef(pattern1 *PatternDef, pattern2 *PatternDef) bool {
 func eqsgetrepPatternBuild(frame *Frame, tpar TPar, table *DFATable) (*DFATable, bool) {
 	patternDefinition := PatternDef{Strng: *NewBlankStr(MaxStrLen)}
 	var nfaTable NFATable
-	nfa, err := PatternParser(frame, &tpar, &nfaTable, &patternDefinition)
+	nfa, err := PatternParser(patternDeref(frame), &tpar, &nfaTable, &patternDefinition)
 	if err != nil {
 		Screen.Message(err)
 		return table, false
@@ -541,4 +541,12 @@ func patternLineOf(frame *Frame, line *Line) *PatternLine {
 		}
 	}
 	return pl
+}
+
+// patternDeref resolves the spans and prompts in a pattern, in the context
+// of frame.
+func patternDeref(frame *Frame) PatternDereference {
+	return func(tpar *TPar, cmd Commands, result *TPar) error {
+		return TparGet1(frame, tpar, cmd, result)
+	}
 }

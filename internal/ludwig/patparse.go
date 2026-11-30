@@ -138,16 +138,24 @@ type patternScanner struct {
 	ch   byte
 }
 
+// PatternDereference resolves a $span$ or &prompt& written inside a
+// pattern, returning its contents. cmd says whether the result is read as a
+// pattern or as plain text.
+type PatternDereference func(tpar *TPar, cmd Commands, result *TPar) error
+
 // PatternParser parses pattern into nfaTable and records its canonical text
 // in patternDefinition, so callers can tell when a pattern is unchanged.
+// deref, which must not be nil, resolves the spans and prompts a pattern
+// may contain.
 func PatternParser(
-	frame *Frame,
+	deref PatternDereference,
 	pattern *TPar,
 	nfaTable *NFATable,
 	patternDefinition *PatternDef,
 ) (PatternNFA, error) {
 	var nfa PatternNFA
 	var firstPatternEnd int
+
 	// parseErr is the first error found; the nested helpers cannot return
 	// early, so they record it here.
 	var parseErr error
@@ -440,7 +448,7 @@ func PatternParser(
 				tparSort = CmdPatternDummyPattern
 				derefTpar.Len = aux
 				derefTpar.Dlm = delimiter
-				if err := TparGet1(frame, &derefTpar, tparSort, &derefSpan); err != nil {
+				if err := deref(&derefTpar, tparSort, &derefSpan); err != nil {
 					parseErr = err
 					return 0, false
 				}
@@ -529,7 +537,7 @@ func PatternParser(
 								tparSort = CmdPatternDummyText
 								derefTpar.Len = aux - 2
 								derefTpar.Dlm = delimiter
-								if err := TparGet1(frame, &derefTpar, tparSort, &derefSpan); err != nil {
+								if err := deref(&derefTpar, tparSort, &derefSpan); err != nil {
 									parseErr = err
 									return 0, false
 								}
@@ -710,7 +718,7 @@ func PatternParser(
 							}
 							patternDefinition.Length -= (aux + 1)
 							derefTpar.Len = aux
-							if err := TparGet1(frame, &derefTpar, tparSort, &derefSpan); err != nil {
+							if err := deref(&derefTpar, tparSort, &derefSpan); err != nil {
 								parseErr = err
 								return 0, false
 							}

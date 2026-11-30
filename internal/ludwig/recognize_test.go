@@ -23,7 +23,7 @@ func matchPattern(t *testing.T, pattern string, content string, startCol int) ma
 	patternDefinition := PatternDef{Strng: *NewBlankStr(MaxStrLen)}
 	var nfaTable NFATable
 
-	nfa, err := PatternParser(frame, &tpar, &nfaTable, &patternDefinition)
+	nfa, err := PatternParser(patternDeref(frame), &tpar, &nfaTable, &patternDefinition)
 	assert.NoError(t, err, "parsing %q", pattern)
 
 	table := PatternDFATableInitialize(nil, patternDefinition)
