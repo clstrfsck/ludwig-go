@@ -234,14 +234,14 @@ func doCmdReturn(frame *Frame, count int, newEql *Mark, eopLineNr int) (bool, in
 			return false, eopLineNr
 		}
 		if dotLine.FLink == nil {
-			TextRealizeNull(dotLine)
+			dotLine.RealizeNull()
 			eopLineNr++
 			dotLine = dotLine.BLink
 			if counter == 1 {
 				newEql.Line = dotLine
 			}
 		}
-		dotCol = TextReturnCol(dotLine, dotCol, false)
+		dotCol = dotLine.ReturnCol(dotCol, false)
 		dotLine = dotLine.FLink
 	}
 	frame.Dot = MarkCreate(dotLine, dotCol, frame.Dot)

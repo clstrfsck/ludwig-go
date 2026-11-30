@@ -333,7 +333,7 @@ func Execute(
 		if command == CmdReturn && EditMode == ModeInsert &&
 			currentFrame.Options.Has(OptNewLine) {
 			if currentFrame.Dot.Line.FLink == nil {
-				TextRealizeNull(currentFrame.Dot.Line)
+				currentFrame.Dot.Line.RealizeNull()
 				cmdSuccess = ArrowCommand(currentFrame, command, rept, count, fromSpan)
 			} else {
 				currentFrame, cmdSuccess = Execute(
@@ -1082,7 +1082,7 @@ func Execute(
 
 	case CmdSplitLine:
 		if currentFrame.Dot.Line.FLink == nil {
-			TextRealizeNull(currentFrame.Dot.Line)
+			currentFrame.Dot.Line.RealizeNull()
 		}
 		currentFrame.Marks[MarkEquals], cmdErr = TextSplitLine(currentFrame.Dot, 0, currentFrame.Marks[MarkEquals])
 		cmdSuccess = cmdErr == nil

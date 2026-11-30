@@ -14,8 +14,8 @@
 
 package ludwig
 
-// TextReturnCol calculates which column to place dot on after a return/split
-func TextReturnCol(curLine *Line, curCol int, splitting bool) int {
+// ReturnCol calculates which column to place dot on after a return or split
+func (curLine *Line) ReturnCol(curCol int, splitting bool) int {
 	newLine := curLine
 	var newCol int
 
@@ -57,8 +57,8 @@ func TextReturnCol(curLine *Line, curCol int, splitting bool) int {
 	return newCol
 }
 
-// TextRealizeNull converts a null line into a real line
-func TextRealizeNull(oldNull *Line) {
+// RealizeNull converts the null line into a real line
+func (oldNull *Line) RealizeNull() {
 	newNull, _ := LinesCreate(1)
 	LinesInject(newNull, newNull, oldNull)
 	MarksShift(oldNull, 1, MaxStrLenP, newNull, 1)
@@ -94,7 +94,7 @@ func TextInsert(
 			return false
 		}
 		if dstLine.FLink == nil {
-			TextRealizeNull(dstLine)
+			dstLine.RealizeNull()
 			dstLine = dstLine.BLink
 		}
 
@@ -171,7 +171,7 @@ func TextOvertype(
 			return false
 		}
 		if dstLine.FLink == nil {
-			TextRealizeNull(dst.Line)
+			dst.Line.RealizeNull()
 			dstLine = dstLine.BLink
 		}
 
@@ -239,7 +239,7 @@ func TextInsertTpar(tp *TPar, beforeMark *Mark, equalsMark *Mark) (*Mark, error)
 		}
 		firstLine, lastLine := LinesCreate(lineCount)
 		if beforeMark.Line.FLink == nil {
-			TextRealizeNull(beforeMark.Line)
+			beforeMark.Line.RealizeNull()
 		}
 		var err error
 		if equalsMark, err = TextSplitLine(beforeMark, 1, equalsMark); err != nil {
@@ -630,7 +630,7 @@ func textInterMove(
 	// Special case for NULL line
 	if dstLine.FLink == nil {
 		if (dstCol != 1) || (lastLineLength != 0) {
-			TextRealizeNull(dstLine)
+			dstLine.RealizeNull()
 			dstLine = dstLine.BLink
 		} else {
 			if firstLine != lastLine {
@@ -728,7 +728,7 @@ func TextSplitLine(beforeMark *Mark, newCol int, equalsMark *Mark) (*Mark, error
 		return equalsMark, MsgCantSplitNullLine
 	}
 	if newCol == 0 {
-		newCol = TextReturnCol(beforeMark.Line, beforeMark.Col, true)
+		newCol = beforeMark.Line.ReturnCol(beforeMark.Col, true)
 	}
 	length := beforeMark.Line.Used + 1 - beforeMark.Col
 	if length <= 0 {
