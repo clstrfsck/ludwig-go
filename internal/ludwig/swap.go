@@ -35,7 +35,7 @@ func SwapLine(frame *Frame, rept LeadParam, count int) error {
 		destMark = MarkDestroy(destMark)
 	}()
 
-	var destLine *LineHdrObject
+	var destLine *Line
 
 	switch rept {
 	case LeadParamNone, LeadParamPlus, LeadParamPInt:

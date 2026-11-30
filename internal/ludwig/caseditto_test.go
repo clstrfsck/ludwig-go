@@ -11,7 +11,7 @@ import (
 // Helper functions for CaseDittoCommand tests
 
 // setupTestFrame creates a minimal test frame with linked lines
-func setupTestFrame(lineCount int) (*Frame, []*LineHdrObject) {
+func setupTestFrame(lineCount int) (*Frame, []*Line) {
 	frame := &Frame{
 		SpaceLeft:    MaxSpace,
 		SpaceLimit:   MaxSpace,
@@ -29,11 +29,11 @@ func setupTestFrame(lineCount int) (*Frame, []*LineHdrObject) {
 		NrLines:     lineCount,
 	}
 
-	lines := make([]*LineHdrObject, lineCount)
+	lines := make([]*Line, lineCount)
 
 	// Create lines
 	for i := range lineCount {
-		lines[i] = &LineHdrObject{
+		lines[i] = &Line{
 			Group:    group,
 			OffsetNr: i,
 			Used:     0,
@@ -44,7 +44,7 @@ func setupTestFrame(lineCount int) (*Frame, []*LineHdrObject) {
 	}
 
 	// Create a null line (end marker)
-	nullLine := &LineHdrObject{
+	nullLine := &Line{
 		Group:    group,
 		OffsetNr: lineCount,
 		Used:     0,
@@ -90,14 +90,14 @@ func setupTestFrame(lineCount int) (*Frame, []*LineHdrObject) {
 }
 
 // setLineContent sets the content of a line
-func setLineContent(line *LineHdrObject, content string) {
+func setLineContent(line *Line, content string) {
 	line.Str.Assign(content)
 	line.Used = len(content)
 	line.Str.FillN(' ', line.Len()-line.Used, line.Used+1)
 }
 
 // getLineContent extracts the used content from a line
-func getLineContent(line *LineHdrObject) string {
+func getLineContent(line *Line) string {
 	if line == nil || line.Str == nil {
 		return ""
 	}

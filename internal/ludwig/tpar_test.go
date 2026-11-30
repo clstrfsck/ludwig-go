@@ -64,7 +64,7 @@ func TestTparToInt(t *testing.T) {
 func TestTparGet1(t *testing.T) {
 	t.Run("NoParameterIsQuiet", func(t *testing.T) {
 		frame, _ := contentLineInFrame("text")
-		var tran TParObject
+		var tran TPar
 
 		err := TparGet1(frame, nil, CmdSpanDefine, &tran)
 
@@ -73,7 +73,7 @@ func TestTparGet1(t *testing.T) {
 
 	t.Run("CopiesLiteralParameter", func(t *testing.T) {
 		frame, _ := contentLineInFrame("text")
-		var tran TParObject
+		var tran TPar
 
 		err := TparGet1(frame, literalTpar("SPANNAME"), CmdSpanDefine, &tran)
 
@@ -85,9 +85,9 @@ func TestTparGet1(t *testing.T) {
 		useFakeTerminal(t, 80, 24)
 		saveAndClearSpans(t)
 		frame, _ := contentLineInFrame("text")
-		var tran TParObject
+		var tran TPar
 		// A span delimiter asks for the named span's contents.
-		tpar := &TParObject{Dlm: TpdSpan, Len: 6, Str: NewStrObjectFrom("NOSUCH")}
+		tpar := &TPar{Dlm: TpdSpan, Len: 6, Str: NewStrObjectFrom("NOSUCH")}
 
 		err := TparGet1(frame, tpar, CmdSpanDefine, &tran)
 
@@ -98,8 +98,8 @@ func TestTparGet1(t *testing.T) {
 		useFakeTerminal(t, 80, 24)
 		LudwigMode = LudwigBatch
 		frame, _ := contentLineInFrame("text")
-		var tran TParObject
-		tpar := &TParObject{Dlm: TpdPrompt, Len: 3, Str: NewStrObjectFrom("Hm?")}
+		var tran TPar
+		tpar := &TPar{Dlm: TpdPrompt, Len: 3, Str: NewStrObjectFrom("Hm?")}
 
 		err := TparGet1(frame, tpar, CmdSpanDefine, &tran)
 

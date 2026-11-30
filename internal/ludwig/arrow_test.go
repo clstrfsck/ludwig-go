@@ -347,11 +347,11 @@ func TestDoCmdTabBacktab(t *testing.T) {
 // TestDoCmdHome tests the home command
 func TestDoCmdHome(t *testing.T) {
 	t.Run("HomeInScreenFrame", func(t *testing.T) {
-		topLine := &LineHdrObject{}
+		topLine := &Line{}
 
 		frame := &Frame{
 			Dot: &Mark{
-				Line: &LineHdrObject{},
+				Line: &Line{},
 				Col:  50,
 			},
 			ScrOffset: 10,
@@ -378,7 +378,7 @@ func TestDoCmdHome(t *testing.T) {
 	t.Run("HomeInNonScreenFrame", func(t *testing.T) {
 		frame := &Frame{
 			Dot: &Mark{
-				Line: &LineHdrObject{},
+				Line: &Line{},
 				Col:  50,
 			},
 		}

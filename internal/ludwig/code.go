@@ -163,7 +163,7 @@ func generate(
 	irep LeadParam,
 	icnt int,
 	iop Commands,
-	itpar *TParObject,
+	itpar *TPar,
 	ilbl int,
 	icode *CodeHeader,
 ) bool {
@@ -296,9 +296,9 @@ func scanLeadingParam(frame *Frame, ps *parseState) (*Frame, LeadParam, int, boo
 	return frame, repSym, repCount, true
 }
 
-func scanTrailingParam(frame *Frame, ps *parseState, command Commands, repSym LeadParam) (*Frame, *TParObject, bool) {
+func scanTrailingParam(frame *Frame, ps *parseState, command Commands, repSym LeadParam) (*Frame, *TPar, bool) {
 	tc := CmdTable.Attributes[command].TpCount
-	var result *TParObject
+	var result *TPar
 
 	// Some commands only take trailing parameters when repcount is +ve
 	if tc < 0 {
@@ -318,7 +318,7 @@ func scanTrailingParam(frame *Frame, ps *parseState, command Commands, repSym Le
 			return errorMsg(frame, ps, "Illegal parameter delimiter"), nil, false
 		}
 
-		var tpl *TParObject
+		var tpl *TPar
 		for tci := 1; tci <= tc; tci++ {
 			for {
 				parLength := 0
@@ -341,7 +341,7 @@ func scanTrailingParam(frame *Frame, ps *parseState, command Commands, repSym Le
 					return errorMsg(frame, ps, "Missing trailing delimiter"), nil, false
 				}
 
-				tp := &TParObject{
+				tp := &TPar{
 					Len: parLength,
 					Dlm: byte(parDelim),
 					Str: &parString,
@@ -517,7 +517,7 @@ func scanSimpleCommand(
 	repCount int,
 	fullScan bool,
 ) (*Frame, int, bool) {
-	var tparam *TParObject
+	var tparam *TPar
 	var lookupCode *CodeHeader
 	var pc1 int
 	// Check if leading parameter is allowed
@@ -548,13 +548,13 @@ func scanSimpleCommand(
 					return frame, pc1, false
 				}
 			} else {
-				tparam = &TParObject{
+				tparam = &TPar{
 					Str: EmptyStrObject(),
 					Dlm: TpdPrompt,
 				}
 				tmpTp := tparam
 				for i := 2; i <= CmdTable.Attributes[command].TpCount; i++ {
-					tmpTp.Nxt = &TParObject{
+					tmpTp.Nxt = &TPar{
 						Str: EmptyStrObject(),
 						Dlm: TpdPrompt,
 					}
@@ -664,7 +664,7 @@ func CodeInterpret(
 	const maxLevel = 100
 	labels := make([]labelsType, maxLevel+1)
 
-	request := TParObject{
+	request := TPar{
 		Nxt: nil,
 		Con: nil,
 	}

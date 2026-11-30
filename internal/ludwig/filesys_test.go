@@ -39,10 +39,10 @@ func readLine(fyle *FileObject) (string, int, bool) {
 	return buf.Slice(1, outlen), outlen, ok
 }
 
-// newTestStrObject creates a StrObject of size MaxStrLen with the given
+// newTestStrObject creates a Str of size MaxStrLen with the given
 // content at the start and spaces filling the rest, matching how line
 // buffers are allocated in the editor.
-func newTestStrObject(content string) *StrObject {
+func newTestStrObject(content string) *Str {
 	return NewStrObjectFrom(content)
 }
 

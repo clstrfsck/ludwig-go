@@ -16,7 +16,7 @@ package ludwig
 
 // LineEOPCreate creates a group containing only the EOP line
 func LineEOPCreate(inframe *Frame) *GroupObject {
-	newLine := &LineHdrObject{}
+	newLine := &Line{}
 	newGroup := &GroupObject{}
 
 	newLine.Group = newGroup
@@ -31,13 +31,13 @@ func LineEOPCreate(inframe *Frame) *GroupObject {
 }
 
 // LinesCreate creates a linked list of lines
-func LinesCreate(lineCount int) (*LineHdrObject, *LineHdrObject) {
-	var topLine *LineHdrObject
-	var prevLine *LineHdrObject
-	var thisLine *LineHdrObject
+func LinesCreate(lineCount int) (*Line, *Line) {
+	var topLine *Line
+	var prevLine *Line
+	var thisLine *Line
 
 	for lineNr := 1; lineNr <= lineCount; lineNr++ {
-		thisLine = &LineHdrObject{
+		thisLine = &Line{
 			BLink: prevLine,
 		}
 
@@ -55,7 +55,7 @@ func LinesCreate(lineCount int) (*LineHdrObject, *LineHdrObject) {
 }
 
 // LinesInject injects a linked list of lines into the data structure
-func LinesInject(firstLine *LineHdrObject, lastLine *LineHdrObject, beforeLine *LineHdrObject) {
+func LinesInject(firstLine *Line, lastLine *Line, beforeLine *Line) {
 	// Scan the lines to be inserted, counting lines and checking space used
 	var nrNewLines int
 	var space int
@@ -149,7 +149,7 @@ func LinesInject(firstLine *LineHdrObject, lastLine *LineHdrObject, beforeLine *
 
 	// Now put the data structure back together
 	nrLinesToAdjust := nrNewLines
-	var adjustLine *LineHdrObject
+	var adjustLine *Line
 
 	if nrNewLines > nrFreeLinesEnd {
 		adjustLine = endGroup.FirstLine
@@ -216,7 +216,7 @@ func LinesInject(firstLine *LineHdrObject, lastLine *LineHdrObject, beforeLine *
 }
 
 // LinesExtract extracts lines from the data structure
-func LinesExtract(firstLine *LineHdrObject, lastLine *LineHdrObject) {
+func LinesExtract(firstLine *Line, lastLine *Line) {
 	// Define some useful pointers
 	topLine := firstLine.BLink
 	endLine := lastLine.FLink
@@ -235,8 +235,8 @@ func LinesExtract(firstLine *LineHdrObject, lastLine *LineHdrObject) {
 	nrLinesToRemove := lastGroup.FirstLineNr + lastLine.OffsetNr - firstLineNr + 1
 
 	if thisFrame == Screen.Frame {
-		var firstScrLine *LineHdrObject
-		var lastScrLine *LineHdrObject
+		var firstScrLine *Line
+		var lastScrLine *Line
 
 		if firstLine.ScrRowNr != 0 {
 			firstScrLine = firstLine
@@ -344,8 +344,8 @@ func LinesExtract(firstLine *LineHdrObject, lastLine *LineHdrObject) {
 }
 
 // LineChangeLength changes the length of the allocated text of a line
-func LineChangeLength(line *LineHdrObject, newLength int) {
-	var newStr *StrObject
+func LineChangeLength(line *Line, newLength int) {
+	var newStr *Str
 
 	if newLength > 0 {
 		// Quantize the length to get some slack
@@ -371,12 +371,12 @@ func LineChangeLength(line *LineHdrObject, newLength int) {
 }
 
 // LineToNumber determines the line number of a given line
-func LineToNumber(line *LineHdrObject) int {
+func LineToNumber(line *Line) int {
 	return line.Group.FirstLineNr + line.OffsetNr
 }
 
 // LineFromNumber finds the line with a given line number in a given frame
-func LineFromNumber(frame *Frame, number int) *LineHdrObject {
+func LineFromNumber(frame *Frame, number int) *Line {
 	thisGroup := frame.LastGroup
 
 	if number >= thisGroup.FirstLineNr+thisGroup.NrLines || number < 1 {

@@ -117,7 +117,7 @@ func (fs *FileState) Table() {
 }
 
 // FileFixEOP updates the end-of-page marker
-func FileFixEOP(eof bool, eopLine *LineHdrObject) {
+func FileFixEOP(eof bool, eopLine *Line) {
 	if eof {
 		eopLine.Str.FillCopyBytes([]byte("<End of File>  "), 1, MaxStrLen, ' ')
 	} else {
@@ -197,12 +197,12 @@ func FileCloseDelete(fp *FileObject, delet bool, msgs bool) (*FileObject, bool) 
 }
 
 // FileRead reads a series of lines from input file.
-func FileRead(fp *FileObject, count int, bestTry bool) (*LineHdrObject, *LineHdrObject, int, error) {
+func FileRead(fp *FileObject, count int, bestTry bool) (*Line, *Line, int, error) {
 	if fp.OutputFlag {
 		return nil, nil, 0, MsgNotInputFile
 	}
 
-	var line *LineHdrObject
+	var line *Line
 	for count > fp.LineCount && !fp.Eof {
 		buffer := NewBlankStrObject(MaxStrLen)
 		if outlen, ok := FilesysRead(fp, buffer); ok {
@@ -236,7 +236,7 @@ func FileRead(fp *FileObject, count int, bestTry bool) (*LineHdrObject, *LineHdr
 	}
 
 	// Break off the required lines.
-	var first, last *LineHdrObject
+	var first, last *Line
 	if count == 0 {
 		first = nil
 		last = nil
@@ -275,7 +275,7 @@ func FileRead(fp *FileObject, count int, bestTry bool) (*LineHdrObject, *LineHdr
 }
 
 // FileWrite writes a series of lines to an output file.
-func FileWrite(firstLine *LineHdrObject, lastLine *LineHdrObject, fp *FileObject) bool {
+func FileWrite(firstLine *Line, lastLine *Line, fp *FileObject) bool {
 	for firstLine != nil {
 		if !FilesysWrite(fp, firstLine.Str, firstLine.Used) {
 			return false
@@ -492,8 +492,8 @@ func (fs *FileState) getFreeSlot(fileSlot int) (int, error) {
 	return slot, nil
 }
 
-func getFileName(frame *Frame, tparam *TParObject, command Commands) (string, error) {
-	tpFileName := TParObject{}
+func getFileName(frame *Frame, tparam *TPar, command Commands) (string, error) {
+	tpFileName := TPar{}
 	if err := TparGet1(frame, tparam, command, &tpFileName); err != nil {
 		return "", err
 	}
@@ -501,7 +501,7 @@ func getFileName(frame *Frame, tparam *TParObject, command Commands) (string, er
 }
 
 // Command executes file commands.
-func (fs *FileState) Command(frame *Frame, command Commands, rept LeadParam, count int, tparam *TParObject, fromSpan bool) bool {
+func (fs *FileState) Command(frame *Frame, command Commands, rept LeadParam, count int, tparam *TPar, fromSpan bool) bool {
 	savedCmd := command
 	if rept == LeadParamMinus && command != CmdFileWrite {
 		savedCmd = command
@@ -736,7 +736,7 @@ func (fs *FileState) Command(frame *Frame, command Commands, rept LeadParam, cou
 		if rept == LeadParamPIndef {
 			linesToRead = MaxInt
 		}
-		var first, last *LineHdrObject
+		var first, last *Line
 		if first, last, _, err = FileRead(fs.Files[fs.GlobalInput], linesToRead, rept == LeadParamPIndef); err != nil {
 			return false
 		}

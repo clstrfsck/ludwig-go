@@ -24,10 +24,10 @@ import (
 // number of identical leading characters.
 // If exactcase is true, the comparison is case-sensitive.
 func ChCompareStr(
-	target *StrObject,
+	target *Str,
 	st1 int,
 	len1 int,
-	text *StrObject,
+	text *Str,
 	st2 int,
 	len2 int,
 	exactcase bool,
@@ -67,7 +67,7 @@ func ChCompareStr(
 
 // ChReverseStr reverses len bytes from src and stores them in dst.
 // If src and dst are the same, it reverses in place.
-func ChReverseStr(src *StrObject, dst *StrObject, len int) {
+func ChReverseStr(src *Str, dst *Str, len int) {
 	half := (len + 1) / 2
 	if half > 0 {
 		for i := range half {
@@ -162,10 +162,10 @@ func ChToLower(ch byte) byte {
 // If backwards is true, searches from the end of the text.
 // If exactcase is true, the search is case-sensitive.
 func ChSearchStr(
-	target *StrObject,
+	target *Str,
 	st1 int,
 	len1 int,
-	text *StrObject,
+	text *Str,
 	st2 int,
 	len2 int,
 	exactcase bool,

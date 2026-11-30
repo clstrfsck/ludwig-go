@@ -15,7 +15,7 @@
 package ludwig
 
 // TextReturnCol calculates which column to place dot on after a return/split
-func TextReturnCol(curLine *LineHdrObject, curCol int, splitting bool) int {
+func TextReturnCol(curLine *Line, curCol int, splitting bool) int {
 	newLine := curLine
 	var newCol int
 
@@ -58,7 +58,7 @@ func TextReturnCol(curLine *LineHdrObject, curCol int, splitting bool) int {
 }
 
 // TextRealizeNull converts a null line into a real line
-func TextRealizeNull(oldNull *LineHdrObject) {
+func TextRealizeNull(oldNull *Line) {
 	newNull, _ := LinesCreate(1)
 	LinesInject(newNull, newNull, oldNull)
 	MarksShift(oldNull, 1, MaxStrLenP, newNull, 1)
@@ -74,7 +74,7 @@ func TextRealizeNull(oldNull *LineHdrObject) {
 func TextInsert(
 	updateScreen bool,
 	count int,
-	buf *StrObject,
+	buf *Str,
 	bufLen int,
 	dst *Mark,
 ) bool {
@@ -159,7 +159,7 @@ func TextInsert(
 func TextOvertype(
 	updateScreen bool,
 	count int,
-	buf *StrObject,
+	buf *Str,
 	bufLen int,
 	dst *Mark,
 ) bool {
@@ -217,7 +217,7 @@ func TextOvertype(
 // TextInsertTpar inserts a trailing parameter at a mark position. It returns
 // equalsMark, created or moved to the start of the inserted text. The
 // returned mark should always be assigned back, even on failure.
-func TextInsertTpar(tp *TParObject, beforeMark *Mark, equalsMark *Mark) (*Mark, error) {
+func TextInsertTpar(tp *TPar, beforeMark *Mark, equalsMark *Mark) (*Mark, error) {
 	// Check for the simple case
 	if tp.Con == nil {
 		if !TextInsert(true, 1, tp.Str, tp.Len, beforeMark) {
@@ -756,7 +756,7 @@ func TextSplitLine(beforeMark *Mark, newCol int, equalsMark *Mark) (*Mark, error
 
 	// Do the split
 	var equalsCol int
-	var equalsLine *LineHdrObject
+	var equalsLine *Line
 	if 2*length < cost {
 		// Move end to next (new) line
 		equalsCol = beforeMark.Col

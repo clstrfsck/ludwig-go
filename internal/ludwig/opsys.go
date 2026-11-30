@@ -16,9 +16,9 @@
 package ludwig
 
 // OpsysCommand executes a command in a subprocess and returns the output as lines
-func OpsysCommand(command *TParObject) (*LineHdrObject, *LineHdrObject, int, bool) {
-	var first *LineHdrObject
-	var last *LineHdrObject
+func OpsysCommand(command *TPar) (*Line, *Line, int, bool) {
+	var first *Line
+	var last *Line
 	var actualCnt int
 
 	var mbx FileObject

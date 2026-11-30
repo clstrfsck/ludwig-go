@@ -160,7 +160,7 @@ func startUp(ed *Editor, argv []string) (*Frame, bool) {
 		if LudwigMode == LudwigScreen {
 			VduFlush()
 		}
-		tparam := &TParObject{
+		tparam := &TPar{
 			Len: len(FileData.Initial),
 			Dlm: TpdExact,
 			Str: NewStrObjectFrom(FileData.Initial),

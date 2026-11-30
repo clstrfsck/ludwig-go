@@ -27,9 +27,9 @@ func createTestGroup(frame *Frame, firstLineNr int, nrLines int) *GroupObject {
 		NrLines:     nrLines,
 	}
 
-	var prevLine *LineHdrObject
+	var prevLine *Line
 	for i := range nrLines {
-		line := &LineHdrObject{
+		line := &Line{
 			Group:    group,
 			OffsetNr: i,
 			Used:     0,
@@ -73,7 +73,7 @@ func validateGroupStructure(t *testing.T, group *GroupObject, expectedFirstLineN
 	// Count lines and verify linkage
 	lineCount := 0
 	line := group.FirstLine
-	var prevLine *LineHdrObject
+	var prevLine *Line
 
 	for line != nil && lineCount < group.NrLines {
 		assert.Equal(t, group, line.Group, "Line %d: group pointer mismatch", lineCount)
@@ -360,7 +360,7 @@ func TestLineChangeLength(t *testing.T) {
 
 	t.Run("LineWithoutGroup", func(t *testing.T) {
 		// Line not attached to a group (no frame)
-		line := &LineHdrObject{
+		line := &Line{
 			Str: EmptyStrObject(),
 		}
 
@@ -411,7 +411,7 @@ func TestLinesCreate(t *testing.T) {
 
 		// Verify forward and backward linkage
 		line := firstLine
-		var prevLine *LineHdrObject
+		var prevLine *Line
 		count := 0
 
 		for line != nil {

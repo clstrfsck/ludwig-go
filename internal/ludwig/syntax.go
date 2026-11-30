@@ -203,7 +203,7 @@ type LudwigBuffer struct {
 	frame    *Frame
 	numLines int
 	curIdx   int
-	curLine  *LineHdrObject
+	curLine  *Line
 }
 
 // newLudwigBuffer creates a LudwigBuffer for frame. It counts lines in
@@ -221,7 +221,7 @@ func newLudwigBuffer(frame *Frame) *LudwigBuffer {
 
 // lineAt returns the line at 0-based index n. Sequential forward/backward
 // access is O(1) via the cursor; random access uses group metadata (O(groups)).
-func (b *LudwigBuffer) lineAt(n int) *LineHdrObject {
+func (b *LudwigBuffer) lineAt(n int) *Line {
 	if n < 0 || n >= b.numLines {
 		return nil
 	}
@@ -313,7 +313,7 @@ func SyntaxRehighlightFrom(frame *Frame, h *highlight.Highlighter, fromLine int)
 
 // SyntaxMarkLineDirty records that a line has been modified and needs re-highlighting.
 // The re-highlighting is deferred and applied by SyntaxApplyDirty before the next screen redraw.
-func SyntaxMarkLineDirty(frame *Frame, line *LineHdrObject) {
+func SyntaxMarkLineDirty(frame *Frame, line *Line) {
 	if frame.Highlighter == nil {
 		return
 	}
@@ -356,7 +356,7 @@ func SyntaxApplyDirty(frame *Frame) {
 
 // syntaxDrawLine renders line content with syntax highlighting.
 // offset and strlen are already computed by ScreenDrawLine.
-func syntaxDrawLine(line *LineHdrObject, offset, strlen int) {
+func syntaxDrawLine(line *Line, offset, strlen int) {
 	match := line.HlMatch
 
 	currentPair := defaultPair

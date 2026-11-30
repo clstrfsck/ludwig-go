@@ -16,7 +16,7 @@ package ludwig
 
 // Mark represents a mark in the editor
 type Mark struct {
-	Line *LineHdrObject
+	Line *Line
 	Col  int
 }
 
@@ -39,7 +39,7 @@ func removeFromMarks(markList *[]*Mark, mark *Mark) {
 // the caller's variable:
 //
 //	frame.Dot = MarkCreate(line, col, frame.Dot)
-func MarkCreate(inLine *LineHdrObject, column int, mark *Mark) *Mark {
+func MarkCreate(inLine *Line, column int, mark *Mark) *Mark {
 	if mark == nil {
 		mark = &Mark{
 			Line: inLine,
@@ -78,9 +78,9 @@ func MarkDestroy(mark *Mark) *Mark {
 
 // MarksSqueeze moves all marks between first and last positions to the last position.
 func MarksSqueeze(
-	firstLine *LineHdrObject,
+	firstLine *Line,
 	firstColumn int,
-	lastLine *LineHdrObject,
+	lastLine *Line,
 	lastColumn int,
 ) {
 	if firstLine == lastLine {
@@ -127,10 +127,10 @@ func MarksSqueeze(
 
 // MarksShift moves marks from source range to destination range.
 func MarksShift(
-	sourceLine *LineHdrObject,
+	sourceLine *Line,
 	sourceColumn int,
 	width int,
-	destLine *LineHdrObject,
+	destLine *Line,
 	destColumn int,
 ) {
 	sourceEnd := sourceColumn + width - 1

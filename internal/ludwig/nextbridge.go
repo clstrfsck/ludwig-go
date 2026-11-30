@@ -26,7 +26,7 @@ func (p Predicate) not() Predicate {
 // searchForward finds the first character for which contained returns true,
 // at or after (line, col), scanning forward.
 // Returns the matching (line, col), or (nil, 0) if not found.
-func searchForward(contained Predicate, line *LineHdrObject, col int) (*LineHdrObject, int) {
+func searchForward(contained Predicate, line *Line, col int) (*Line, int) {
 	for line != nil {
 		i := col
 		for i <= line.Used {
@@ -49,7 +49,7 @@ func searchForward(contained Predicate, line *LineHdrObject, col int) (*LineHdrO
 // searchBackward finds the first character for which contained returns true,
 // at or before (line, col), scanning backward.
 // Returns the matching (line, col), or (nil, 0) if not found.
-func searchBackward(contained Predicate, line *LineHdrObject, col int, bridge bool) (*LineHdrObject, int) {
+func searchBackward(contained Predicate, line *Line, col int, bridge bool) (*Line, int) {
 	for line != nil {
 		if line.Used < col {
 			if contained(' ') {
@@ -77,7 +77,7 @@ func searchBackward(contained Predicate, line *LineHdrObject, col int, bridge bo
 
 // NextbridgeCommand implements the NEXT and BRIDGE commands
 // NEXT searches for characters in the set, BRIDGE searches for characters NOT in the set
-func NextbridgeCommand(frame *Frame, count int, tpar *TParObject, bridge bool) bool {
+func NextbridgeCommand(frame *Frame, count int, tpar *TPar, bridge bool) bool {
 	// Form the character set
 	chars := make(map[rune]struct{})
 	runes := []rune(tpar.Str.Slice(1, tpar.Len))

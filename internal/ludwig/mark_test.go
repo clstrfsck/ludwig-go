@@ -11,8 +11,8 @@ import (
 // Helper functions for test setup
 
 // createTestLine creates a simple test line with text
-func createTestLine() *LineHdrObject {
-	line := &LineHdrObject{
+func createTestLine() *Line {
+	line := &Line{
 		Used:  MaxStrLen,
 		Marks: make([]*Mark, 0),
 	}
@@ -22,14 +22,14 @@ func createTestLine() *LineHdrObject {
 }
 
 // createLinkedLines creates a sequence of linked lines
-func createLinkedLines(count int) []*LineHdrObject {
+func createLinkedLines(count int) []*Line {
 	if count < 1 {
 		return nil
 	}
 
-	lines := make([]*LineHdrObject, count)
+	lines := make([]*Line, count)
 	for i := range count {
-		lines[i] = &LineHdrObject{
+		lines[i] = &Line{
 			Used:  MaxStrLen,
 			Marks: make([]*Mark, 0),
 		}

@@ -21,9 +21,9 @@ func onesCount(x *big.Int) int {
 	return count
 }
 
-// createTestTpar creates a TParObject for testing
-func createTestTpar(content string) *TParObject {
-	tpar := &TParObject{
+// createTestTpar creates a TPar for testing
+func createTestTpar(content string) *TPar {
+	tpar := &TPar{
 		Str: NewStrObjectFrom(content),
 		Len: len(content),
 		Dlm: TpdSmart,

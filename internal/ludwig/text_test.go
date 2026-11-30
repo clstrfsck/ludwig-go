@@ -12,7 +12,7 @@ import (
 // Helper functions for text tests
 
 // setupLinkedLines creates a chain of lines
-func setupLinkedLines(count int) (*Frame, []*LineHdrObject) {
+func setupLinkedLines(count int) (*Frame, []*Line) {
 	frame := &Frame{
 		SpaceLeft:    MaxSpace,
 		SpaceLimit:   MaxSpace,
@@ -30,9 +30,9 @@ func setupLinkedLines(count int) (*Frame, []*LineHdrObject) {
 		NrLines:     count,
 	}
 
-	lines := make([]*LineHdrObject, count)
+	lines := make([]*Line, count)
 	for i := range count {
-		lines[i] = &LineHdrObject{
+		lines[i] = &Line{
 			Group:    group,
 			OffsetNr: i,
 			Used:     0,
@@ -47,7 +47,7 @@ func setupLinkedLines(count int) (*Frame, []*LineHdrObject) {
 	}
 
 	// Add NULL line at the end
-	nullLine := &LineHdrObject{
+	nullLine := &Line{
 		Group:    group,
 		OffsetNr: count,
 		FLink:    nil,
@@ -93,7 +93,7 @@ func TestTextReturnCol(t *testing.T) {
 		frame.Options = 0 // No auto-indent
 
 		// Create next line
-		nextLine := &LineHdrObject{
+		nextLine := &Line{
 			Group:    frame.FirstGroup,
 			OffsetNr: 1,
 			Used:     10,
@@ -133,7 +133,7 @@ func TestTextRealizeNull(t *testing.T) {
 		frame, lines := setupLinkedLines(2)
 
 		// Create a null line
-		nullLine := &LineHdrObject{
+		nullLine := &Line{
 			Group:    lines[0].Group,
 			OffsetNr: 2,
 			FLink:    nil,
@@ -792,8 +792,8 @@ func TestTextInsertTpar(t *testing.T) {
 			Col:  1,
 		}
 
-		// Create a simple TParObject
-		tpar := &TParObject{
+		// Create a simple TPar
+		tpar := &TPar{
 			Len: 5,
 			Dlm: 0,
 			Str: NewBlankStrObject(5),
@@ -828,7 +828,7 @@ func TestTextInsertTpar(t *testing.T) {
 			Col:  1,
 		}
 
-		tpar := &TParObject{
+		tpar := &TPar{
 			Len: 0,
 			Dlm: 0,
 			Str: NewBlankStrObject(0),
@@ -853,9 +853,9 @@ func TestTextInsertTpar(t *testing.T) {
 		var mark *Mark
 		mark = MarkCreate(line, 7, mark) // Mark after space
 
-		// Create a multi-line TParObject chain
+		// Create a multi-line TPar chain
 		// First tpar (the head)
-		tpar1 := &TParObject{
+		tpar1 := &TPar{
 			Len: 6,
 			Dlm: 0,
 			Str: NewBlankStrObject(6),
@@ -866,7 +866,7 @@ func TestTextInsertTpar(t *testing.T) {
 		tpar1.Len = tpar1.Str.TrimmedLen(' ', MaxStrLen)
 
 		// Second tpar - middle line
-		tpar2 := &TParObject{
+		tpar2 := &TPar{
 			Len: 5,
 			Dlm: 0,
 			Str: NewBlankStrObject(5),
@@ -877,7 +877,7 @@ func TestTextInsertTpar(t *testing.T) {
 		tpar2.Len = tpar2.Str.TrimmedLen(' ', MaxStrLen)
 
 		// Third tpar - last line (the tail)
-		tpar3 := &TParObject{
+		tpar3 := &TPar{
 			Len: 5,
 			Dlm: 0,
 			Str: NewBlankStrObject(5),
@@ -958,8 +958,8 @@ func TestTextErrors(t *testing.T) {
 		_ = frame
 		mark := MarkCreate(lines[0], 1, nil)
 		long := strings.Repeat("x", MaxStrLen)
-		tpar := &TParObject{Dlm: TpdLit, Len: len(long), Str: NewStrObjectFrom(long)}
-		tpar.Con = &TParObject{Dlm: TpdLit, Len: len(long), Str: NewStrObjectFrom(long)}
+		tpar := &TPar{Dlm: TpdLit, Len: len(long), Str: NewStrObjectFrom(long)}
+		tpar.Con = &TPar{Dlm: TpdLit, Len: len(long), Str: NewStrObjectFrom(long)}
 
 		_, err := TextInsertTpar(tpar, mark, nil)
 

@@ -284,7 +284,7 @@ func VduGetKey() int {
 }
 
 // VduGetInput gets a line of input from the user with a prompt
-func VduGetInput(prompt string, getLen int) (*StrObject, int) {
+func VduGetInput(prompt string, getLen int) (*Str, int) {
 	VduBold()
 	VduDisplayStr(prompt, true)
 	VduNormal()
@@ -331,7 +331,7 @@ func VduInsertMode(turnOn bool) {
 }
 
 // VduGetText gets text input from the user
-func VduGetText(strLen int, str *StrObject) int {
+func VduGetText(strLen int, str *Str) int {
 	// Fill str with spaces
 	str.Fill(' ', 1, MaxStrLen)
 

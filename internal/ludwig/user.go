@@ -76,7 +76,7 @@ func UserKeyInitialize() {
 	}
 	if keyCode, found := UserKeyNameToCode("HELP"); found {
 		CmdTable.Keys[keyCode].Command = CmdHelp
-		tpar := &TParObject{
+		tpar := &TPar{
 			Str: EmptyStrObject(),
 			Dlm: TpdPrompt,
 		}
@@ -84,7 +84,7 @@ func UserKeyInitialize() {
 	}
 	if keyCode, found := UserKeyNameToCode("FIND"); found {
 		CmdTable.Keys[keyCode].Command = CmdGet
-		tpar := &TParObject{
+		tpar := &TPar{
 			Str: EmptyStrObject(),
 			Dlm: TpdPrompt,
 		}
@@ -142,7 +142,7 @@ func UserCommandIntroducer(frame *Frame) error {
 
 // UserKey assigns a key to a command string.
 // Note that frameHeap must not be nil.
-func UserKey(frame *Frame, c *Compiler, frameHeap *Frame, key *TParObject, strng *TParObject) (*Frame, error) {
+func UserKey(frame *Frame, c *Compiler, frameHeap *Frame, key *TPar, strng *TPar) (*Frame, error) {
 	var keyCode int
 
 	if key.Len == 1 {

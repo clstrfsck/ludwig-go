@@ -51,7 +51,7 @@ func CaseDittoCommand(frame *Frame, command Commands, rept LeadParam, count int,
 	)
 
 	cmdType := getCommandType(command)
-	var otherLine *LineHdrObject
+	var otherLine *Line
 	switch command {
 	case CmdCaseUp, CmdCaseLow, CmdCaseEdit:
 		otherLine = frame.Dot.Line
@@ -112,7 +112,7 @@ func CaseDittoCommand(frame *Frame, command Commands, rept LeadParam, count int,
 		// Carry out the command
 		if cmdValid {
 			i := otherLine.Used + 1 - firstCol
-			var newStr *StrObject
+			var newStr *Str
 			if i > 0 {
 				newStr = NewStrObjectCopy(otherLine.Str, firstCol, i, count)
 			} else {

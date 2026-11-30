@@ -25,12 +25,12 @@ const (
 )
 
 type tparParser struct {
-	request *TParObject
+	request *TPar
 	pos     int
 }
 
 // newTparParser returns a newly initialised parser
-func newTparParser(request *TParObject) *tparParser {
+func newTparParser(request *TPar) *tparParser {
 	return &tparParser{request: request, pos: 1}
 }
 
@@ -514,14 +514,14 @@ func FrameEdit(returnFrame *Frame, frameName string) (*Frame, bool) {
 	fptr.MarginBottom = Screen.Defaults.MarginBottom
 	fptr.TabStops = Screen.Defaults.TabStops
 	fptr.Options = Screen.Defaults.Options
-	fptr.GetTpar = TParObject{}
+	fptr.GetTpar = TPar{}
 	fptr.GetPatternPtr = nil
-	fptr.EqsTpar = TParObject{}
+	fptr.EqsTpar = TPar{}
 	fptr.EqsPatternPtr = nil
-	fptr.Rep1Tpar = TParObject{}
+	fptr.Rep1Tpar = TPar{}
 	fptr.RepPatternPtr = nil
-	fptr.Rep2Tpar = TParObject{}
-	fptr.VerifyTpar = TParObject{}
+	fptr.Rep2Tpar = TPar{}
+	fptr.VerifyTpar = TPar{}
 
 	LineChangeLength(gptr.LastLine, NameLen+len(endOfFile))
 	// Copy end-of-file message and frame name
@@ -709,7 +709,7 @@ func setOpt(frame *Frame, ch byte, seton bool, options *FrameOptions) error {
 }
 
 // setparam parses and sets frame parameters
-func setparam(frame *Frame, request *TParObject) error {
+func setparam(frame *Frame, request *TPar) error {
 	p := newTparParser(request)
 	ch := p.nextChar()
 	for ch != 0 {
@@ -817,8 +817,8 @@ func printMargins(m1 int, m2 int) {
 }
 
 // FrameParameter handles the frame parameters command
-func FrameParameter(frame *Frame, tpar *TParObject) error {
-	request := TParObject{}
+func FrameParameter(frame *Frame, tpar *TPar) error {
+	request := TPar{}
 	if err := TparGet1(frame, tpar, CmdFrameParameters, &request); err != nil {
 		return err
 	}

@@ -55,7 +55,7 @@ func TestPatternDFATableKill(t *testing.T) {
 func TestPatternBuildReusesTable(t *testing.T) {
 	useFakeTerminal(t, 80, 24)
 	frame, _ := contentLineInFrame("hello")
-	tpar := TParObject{Dlm: TpdSmart, Len: 3, Str: NewStrObjectFrom("'a'")}
+	tpar := TPar{Dlm: TpdSmart, Len: 3, Str: NewStrObjectFrom("'a'")}
 
 	first, ok := eqsgetrepPatternBuild(frame, tpar, nil)
 	require.True(t, ok)

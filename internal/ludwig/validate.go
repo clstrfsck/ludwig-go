@@ -82,8 +82,8 @@ func ValidateCommand(currentFrame *Frame, ed *Editor) error {
 			thisGroup := thisFrame.FirstGroup
 			var prevGroup *GroupObject
 			thisLine := thisFrame.FirstGroup.FirstLine
-			var prevLine *LineHdrObject
-			var endLine *LineHdrObject
+			var prevLine *Line
+			var endLine *Line
 			lineNr := 1
 
 			for thisGroup != endGroup {

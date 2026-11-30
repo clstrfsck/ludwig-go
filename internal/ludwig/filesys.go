@@ -242,7 +242,7 @@ func FilesysClose(fyle *FileObject, action int, msgs bool) error {
 // FilesysRead reads a line from a file.
 // Attempts to read MAX_STRLEN characters into buffer.
 // It returns the number of characters read and whether a line was read.
-func FilesysRead(fyle *FileObject, outputBuffer *StrObject) (int, bool) {
+func FilesysRead(fyle *FileObject, outputBuffer *Str) (int, bool) {
 	tabWidth := min(8, max(2, FileData.TabWidth))
 
 	outlen := 0
@@ -302,7 +302,7 @@ func FilesysRewind(fyle *FileObject) bool {
 
 // FilesysWrite writes a line to a file
 // Attempts to write bufsiz characters from buffer to the file
-func FilesysWrite(fyle *FileObject, buffer *StrObject, bufsiz int) bool {
+func FilesysWrite(fyle *FileObject, buffer *Str, bufsiz int) bool {
 	tabWidth := min(8, max(2, FileData.TabWidth))
 	if bufsiz > 0 {
 		offset := 0

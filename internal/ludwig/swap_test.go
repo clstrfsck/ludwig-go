@@ -11,7 +11,7 @@ import (
 // setupSwapFrame builds a frame suitable for SwapLine tests.
 // It uses setupLinkedLines (group.LastLine = nullLine) which is required for
 // LinesInject to work correctly, and initialises frame.Dot on lines[0].
-func setupSwapFrame(lineCount int) (*Frame, []*LineHdrObject) {
+func setupSwapFrame(lineCount int) (*Frame, []*Line) {
 	frame, lines := setupLinkedLines(lineCount)
 	frame.Dot = &Mark{
 		Line: lines[0],
@@ -22,7 +22,7 @@ func setupSwapFrame(lineCount int) (*Frame, []*LineHdrObject) {
 
 // collectLineContents walks the linked list from start, collecting content of
 // each real line. It stops at the null sentinel (the line with FLink==nil).
-func collectLineContents(start *LineHdrObject) []string {
+func collectLineContents(start *Line) []string {
 	var result []string
 	for line := start; line != nil && line.FLink != nil; line = line.FLink {
 		result = append(result, getLineContent(line))

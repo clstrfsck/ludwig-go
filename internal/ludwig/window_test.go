@@ -13,7 +13,7 @@ import (
 // windowFrame builds a frame of n numbered lines ("line 1", "line 2", ...)
 // in a terminal of the given size, loads it onto the screen, and returns it
 // with its lines. The window height is the full terminal height.
-func windowFrame(t *testing.T, n, width, height int) (*Frame, []*LineHdrObject, *fakeTerminal) {
+func windowFrame(t *testing.T, n, width, height int) (*Frame, []*Line, *fakeTerminal) {
 	t.Helper()
 	ft := useFakeTerminal(t, width, height)
 	content := make([]string, n)

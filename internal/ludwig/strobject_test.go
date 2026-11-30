@@ -1,4 +1,4 @@
-// Tests for StrObject functionality
+// Tests for Str functionality
 
 package ludwig
 
@@ -92,26 +92,26 @@ func TestAssign(t *testing.T) {
 	tests := []struct {
 		name     string
 		input    string
-		expected func(s *StrObject) bool
+		expected func(s *Str) bool
 	}{
 		{
 			name:  "short string",
 			input: "Hello",
-			expected: func(s *StrObject) bool {
+			expected: func(s *Str) bool {
 				return s.Slice(1, 5) == "Hello" && s.Get(6) == ' '
 			},
 		},
 		{
 			name:  "empty string",
 			input: "",
-			expected: func(s *StrObject) bool {
+			expected: func(s *Str) bool {
 				return s.Get(1) == ' '
 			},
 		},
 		{
 			name:  "string with spaces",
 			input: "Hello World",
-			expected: func(s *StrObject) bool {
+			expected: func(s *Str) bool {
 				return s.Slice(1, 11) == "Hello World"
 			},
 		},
@@ -298,7 +298,7 @@ func TestFillCopy(t *testing.T) {
 		dstIndex int
 		dstLen   int
 		fillVal  byte
-		verify   func(t *testing.T, s *StrObject)
+		verify   func(t *testing.T, s *Str)
 	}{
 		{
 			name:     "exact copy",
@@ -307,7 +307,7 @@ func TestFillCopy(t *testing.T) {
 			dstIndex: 10,
 			dstLen:   6,
 			fillVal:  '-',
-			verify: func(t *testing.T, s *StrObject) {
+			verify: func(t *testing.T, s *Str) {
 				assert.Equal(t, "Source", s.Slice(10, 6), "exact copy failed")
 			},
 		},
@@ -318,7 +318,7 @@ func TestFillCopy(t *testing.T) {
 			dstIndex: 20,
 			dstLen:   8,
 			fillVal:  '-',
-			verify: func(t *testing.T, s *StrObject) {
+			verify: func(t *testing.T, s *Str) {
 				expected := "Sour----"
 				assert.Equal(t, expected, s.Slice(20, 8), "copy with padding failed")
 			},
@@ -330,7 +330,7 @@ func TestFillCopy(t *testing.T) {
 			dstIndex: 30,
 			dstLen:   3,
 			fillVal:  '-',
-			verify: func(t *testing.T, s *StrObject) {
+			verify: func(t *testing.T, s *Str) {
 				assert.Equal(t, "Sou", s.Slice(30, 3), "copy truncated failed")
 			},
 		},

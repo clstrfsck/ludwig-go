@@ -20,7 +20,7 @@ const (
 )
 
 // eqsgetrepExactcase converts a target to exact case
-func eqsgetrepExactcase(target *TParObject) bool {
+func eqsgetrepExactcase(target *TPar) bool {
 	if target.Dlm != '"' {
 		target.Str.ApplyN(ChToUpper, target.Len, 1)
 		return false
@@ -43,7 +43,7 @@ func eqsgetrepSamePatternDef(pattern1 *PatternDefType, pattern2 *PatternDefType)
 // eqsgetrepPatternBuild compiles tpar into a DFA table, reusing table if it
 // already holds the same pattern. It returns the table to use, which the
 // caller should assign back, and whether compilation succeeded.
-func eqsgetrepPatternBuild(frame *Frame, tpar TParObject, table *DFATableObject) (*DFATableObject, bool) {
+func eqsgetrepPatternBuild(frame *Frame, tpar TPar, table *DFATableObject) (*DFATableObject, bool) {
 	patternDefinition := PatternDefType{Strng: *NewBlankStrObject(MaxStrLen)}
 	var nfaTable NFATableType
 	var firstPatternStart int
@@ -87,7 +87,7 @@ func eqsgetrepPatternBuild(frame *Frame, tpar TParObject, table *DFATableObject)
 	return table, true
 }
 
-func EqsGetRepEqs(frame *Frame, rept LeadParam, tpar TParObject) bool {
+func EqsGetRepEqs(frame *Frame, rept LeadParam, tpar TPar) bool {
 	success := false
 
 	if tpar.Dlm == TpdSmart {
@@ -164,7 +164,7 @@ func EqsGetRepEqs(frame *Frame, rept LeadParam, tpar TParObject) bool {
 	return success
 }
 
-func eqsgetrepDumbGet(frame *Frame, count int, tpar TParObject, fromSpan bool) bool {
+func eqsgetrepDumbGet(frame *Frame, count int, tpar TPar, fromSpan bool) bool {
 	result := (count == 0)
 
 	dotLine := frame.Dot.Line
@@ -303,7 +303,7 @@ outerLoop:
 func eqsgetrepPatternGet(
 	frame *Frame,
 	count int,
-	tpar TParObject,
+	tpar TPar,
 	fromSpan bool,
 	replaceFlag bool,
 ) bool {
@@ -421,7 +421,7 @@ outerLoop:
 	return result
 }
 
-func EqsGetRepGet(frame *Frame, count int, tpar TParObject, fromSpan bool) bool {
+func EqsGetRepGet(frame *Frame, count int, tpar TPar, fromSpan bool) bool {
 	if tpar.Dlm == TpdSmart {
 		return eqsgetrepPatternGet(frame, count, tpar, fromSpan, false)
 	}
@@ -432,8 +432,8 @@ func EqsGetRepRep(
 	frame *Frame,
 	rept LeadParam,
 	count int,
-	tpar TParObject,
-	tpar2 TParObject,
+	tpar TPar,
+	tpar2 TPar,
 	fromSpan bool,
 ) bool {
 	result := false

@@ -14,18 +14,18 @@ const (
 	MinIndex = 1
 )
 
-// StrObject represents a variable-size string object with 1-based indexing
-type StrObject struct {
+// Str represents a variable-size string object with 1-based indexing
+type Str struct {
 	array []byte
 }
 
 // Size returns the allocated size (max valid 1-based index)
-func (s *StrObject) Size() int {
+func (s *Str) Size() int {
 	return len(s.array)
 }
 
 // checkIndex validates that an index with optional offset is within valid range
-func (s *StrObject) checkIndex(index, offset int) {
+func (s *Str) checkIndex(index, offset int) {
 	if offset > math.MaxInt-index {
 		panic("index + offset overflow")
 	}
@@ -38,69 +38,69 @@ func (s *StrObject) checkIndex(index, offset int) {
 }
 
 // adjustIndex converts 1-based index to 0-based array index
-func (s *StrObject) adjustIndex(index, offset int) int {
+func (s *Str) adjustIndex(index, offset int) int {
 	s.checkIndex(index, offset)
 	return index + offset - MinIndex
 }
 
-// NewBlankStrObject creates a new StrObject of the given size filled with
+// NewBlankStrObject creates a new Str of the given size filled with
 // spaces
-func NewBlankStrObject(size int) *StrObject {
-	return &StrObject{array: bytes.Repeat([]byte{' '}, size)}
+func NewBlankStrObject(size int) *Str {
+	return &Str{array: bytes.Repeat([]byte{' '}, size)}
 }
 
-// NewStrObjectFrom creates a new StrObject from a string
-func NewStrObjectFrom(str string) *StrObject {
-	return &StrObject{
+// NewStrObjectFrom creates a new Str from a string
+func NewStrObjectFrom(str string) *Str {
+	return &Str{
 		array: []byte(str),
 	}
 }
 
-// NewStrObjectCopy creates a new StrObject by copying srcLen characters from
+// NewStrObjectCopy creates a new Str by copying srcLen characters from
 // src starting at srcIndex, and filling the rest of dstLen with spaces if
 // dstLen > srcLen
-func NewStrObjectCopy(src *StrObject, srcIndex int, srcLen int, dstLen int) *StrObject {
-	s := &StrObject{array: make([]byte, dstLen)}
+func NewStrObjectCopy(src *Str, srcIndex int, srcLen int, dstLen int) *Str {
+	s := &Str{array: make([]byte, dstLen)}
 	s.Copy(src, srcIndex, min(dstLen, srcLen), 1)
 	s.Fill(' ', srcLen+1, dstLen)
 	return s
 }
 
-// EmptyStrObject returns a StrObject with an empty, zero length string
-func EmptyStrObject() *StrObject {
+// EmptyStrObject returns a Str with an empty, zero length string
+func EmptyStrObject() *Str {
 	// We return a fresh object, but could consider a shared object.
-	return &StrObject{array: make([]byte, 0)}
+	return &Str{array: make([]byte, 0)}
 }
 
-// Clone creates a copy of the StrObject
-func (s *StrObject) Clone() *StrObject {
+// Clone creates a copy of the Str
+func (s *Str) Clone() *Str {
 	newArray := make([]byte, len(s.array))
 	copy(newArray, s.array)
-	return &StrObject{array: newArray}
+	return &Str{array: newArray}
 }
 
 // Get returns the character at the given 1-based index
-func (s *StrObject) Get(index int) byte {
+func (s *Str) Get(index int) byte {
 	idx := s.adjustIndex(index, 0)
 	return s.array[idx]
 }
 
 // Set sets the character at the given 1-based index
-func (s *StrObject) Set(index int, value byte) {
+func (s *Str) Set(index int, value byte) {
 	idx := s.adjustIndex(index, 0)
 	s.array[idx] = value
 }
 
 // Assign sets the content from a string, reallocating if necessary
-func (s *StrObject) Assign(str string) {
+func (s *Str) Assign(str string) {
 	if len(s.array) < len(str) {
 		s.array = make([]byte, len(str))
 	}
 	s.FillCopyBytes([]byte(str), 1, len(s.array), ' ')
 }
 
-// EqualAt compares n characters starting at srcOffset with another StrObject starting at dstOffset
-func (s *StrObject) EqualAt(other *StrObject, n, srcOffset, dstOffset int) bool {
+// EqualAt compares n characters starting at srcOffset with another Str starting at dstOffset
+func (s *Str) EqualAt(other *Str, n, srcOffset, dstOffset int) bool {
 	if n == 0 {
 		return true
 	}
@@ -112,7 +112,7 @@ func (s *StrObject) EqualAt(other *StrObject, n, srcOffset, dstOffset int) bool 
 }
 
 // ApplyN applies a function to n characters starting at start
-func (s *StrObject) ApplyN(f func(byte) byte, n, start int) {
+func (s *Str) ApplyN(f func(byte) byte, n, start int) {
 	if n <= 0 {
 		return
 	}
@@ -123,7 +123,7 @@ func (s *StrObject) ApplyN(f func(byte) byte, n, start int) {
 }
 
 // Copy copies count characters from src starting at srcOffset to this object at dstOffset
-func (s *StrObject) Copy(src *StrObject, srcOffset, count, dstOffset int) {
+func (s *Str) Copy(src *Str, srcOffset, count, dstOffset int) {
 	if count <= 0 {
 		return
 	}
@@ -133,7 +133,7 @@ func (s *StrObject) Copy(src *StrObject, srcOffset, count, dstOffset int) {
 }
 
 // CopyN copies count bytes from src to this object at dstOffset
-func (s *StrObject) CopyN(src []byte, count, dstOffset int) {
+func (s *Str) CopyN(src []byte, count, dstOffset int) {
 	if count <= 0 {
 		return
 	}
@@ -142,7 +142,7 @@ func (s *StrObject) CopyN(src []byte, count, dstOffset int) {
 }
 
 // Erase removes n characters starting at from
-func (s *StrObject) Erase(n, from int) {
+func (s *Str) Erase(n, from int) {
 	if n <= 0 {
 		return
 	}
@@ -152,7 +152,7 @@ func (s *StrObject) Erase(n, from int) {
 }
 
 // Fill fills the range [start, end] with value
-func (s *StrObject) Fill(value byte, start, end int) {
+func (s *Str) Fill(value byte, start, end int) {
 	if start <= end {
 		startIdx := s.adjustIndex(start, 0)
 		endIdx := s.adjustIndex(end, 0) + 1
@@ -163,13 +163,13 @@ func (s *StrObject) Fill(value byte, start, end int) {
 }
 
 // FillN fills n characters starting at start with value
-func (s *StrObject) FillN(value byte, n, start int) {
+func (s *Str) FillN(value byte, n, start int) {
 	s.Fill(value, start, start+n-1)
 }
 
 // FillCopy copies srcLen characters from src at srcIndex to dstLen positions at dstIndex,
 // filling remaining positions with value if dstLen > srcLen
-func (s *StrObject) FillCopy(src *StrObject, srcIndex, srcLen, dstIndex, dstLen int, value byte) {
+func (s *Str) FillCopy(src *Str, srcIndex, srcLen, dstIndex, dstLen int, value byte) {
 	if dstLen <= 0 {
 		return
 	}
@@ -188,7 +188,7 @@ func (s *StrObject) FillCopy(src *StrObject, srcIndex, srcLen, dstIndex, dstLen 
 // FillCopyBytes copies bytes from src to dstLen positions at dstIndex,
 // filling remaining positions with value if dstLen > len(src). dstLen is
 // clamped to the available space in the array starting at dstIndex.
-func (s *StrObject) FillCopyBytes(src []byte, dstIndex, dstLen int, value byte) {
+func (s *Str) FillCopyBytes(src []byte, dstIndex, dstLen int, value byte) {
 	dstLen = min(dstLen, len(s.array)-dstIndex+MinIndex)
 	if dstLen <= 0 {
 		return
@@ -205,7 +205,7 @@ func (s *StrObject) FillCopyBytes(src []byte, dstIndex, dstLen int, value byte) 
 }
 
 // Insert makes space for n characters at position at by shifting characters right
-func (s *StrObject) Insert(n, at int) {
+func (s *Str) Insert(n, at int) {
 	if n <= 0 {
 		return
 	}
@@ -214,14 +214,14 @@ func (s *StrObject) Insert(n, at int) {
 }
 
 // Len returns the maximum size of the underlying array
-func (s *StrObject) Len() int {
+func (s *Str) Len() int {
 	return len(s.array)
 }
 
 // TrimmedLen returns the position of the last character that is not equal to
 // value, searching backwards from the 'from' position.
 // Note that 'from' is adjusted to start within the array bounds.
-func (s *StrObject) TrimmedLen(value byte, from int) int {
+func (s *Str) TrimmedLen(value byte, from int) int {
 	from = min(from, len(s.array))
 	if from > 0 {
 		lastIdx := s.adjustIndex(from, 0)
@@ -235,7 +235,7 @@ func (s *StrObject) TrimmedLen(value byte, from int) int {
 }
 
 // Slice returns a view of length characters starting at index (1-based)
-func (s *StrObject) Slice(index, length int) string {
+func (s *Str) Slice(index, length int) string {
 	if length == 0 {
 		return ""
 	}
@@ -245,12 +245,12 @@ func (s *StrObject) Slice(index, length int) string {
 }
 
 // String returns the entire array as a string
-func (s *StrObject) String() string {
+func (s *Str) String() string {
 	return string(s.array)
 }
 
 // TrimmedString returns the string up to the last non-space character
-func (s *StrObject) TrimmedString() string {
+func (s *Str) TrimmedString() string {
 	length := s.TrimmedLen(' ', len(s.array))
 	if length == 0 {
 		return ""
@@ -258,23 +258,23 @@ func (s *StrObject) TrimmedString() string {
 	return string(s.array[:length])
 }
 
-// Compare compares this StrObject with another
-func (s *StrObject) Compare(other *StrObject) int {
+// Compare compares this Str with another
+func (s *Str) Compare(other *Str) int {
 	return bytes.Compare(s.array, other.array)
 }
 
-// Equal returns true if this StrObject is equal to another
-func (s *StrObject) Equal(other *StrObject) bool {
+// Equal returns true if this Str is equal to another
+func (s *Str) Equal(other *Str) bool {
 	return bytes.Equal(s.array, other.array)
 }
 
 // Bytes returns a copy of the underlying byte array
-func (s *StrObject) Bytes() []byte {
+func (s *Str) Bytes() []byte {
 	return append([]byte(nil), s.array...)
 }
 
 // Format implements fmt.Formatter for pretty printing
-func (s *StrObject) Format(f fmt.State, verb rune) {
+func (s *Str) Format(f fmt.State, verb rune) {
 	switch verb {
 	case 's', 'v':
 		length := s.TrimmedLen(' ', len(s.array))
@@ -282,6 +282,6 @@ func (s *StrObject) Format(f fmt.State, verb rune) {
 	case 'q':
 		fmt.Fprintf(f, "%q", s.array)
 	default:
-		fmt.Fprintf(f, "%%!%c(StrObject)", verb)
+		fmt.Fprintf(f, "%%!%c(Str)", verb)
 	}
 }

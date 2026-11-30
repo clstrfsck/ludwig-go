@@ -35,8 +35,8 @@ const (
 // ScreenState holds all screen display state
 type ScreenState struct {
 	Frame       *Frame
-	TopLine     *LineHdrObject
-	BotLine     *LineHdrObject
+	TopLine     *Line
+	BotLine     *Line
 	MsgRow      int
 	NeedsFix    bool
 	StdinReader *bufio.Reader
@@ -101,7 +101,7 @@ func (ss *ScreenState) MessageText(message string) {
 }
 
 // DrawLine draws a line if it is on the screen
-func (ss *ScreenState) DrawLine(line *LineHdrObject) {
+func (ss *ScreenState) DrawLine(line *Line) {
 	VduMoveCurs(1, line.ScrRowNr)
 	offset := ss.Frame.ScrOffset
 	var strlen int
@@ -154,7 +154,7 @@ func (ss *ScreenState) Redraw() {
 }
 
 // slideLine slides a line according to slide_dist and slide_state
-func (ss *ScreenState) slideLine(line *LineHdrObject, slideDist int, slideState slideType) {
+func (ss *ScreenState) slideLine(line *Line, slideDist int, slideState slideType) {
 	if line.FLink == nil {
 		return
 	}
@@ -349,7 +349,7 @@ func (ss *ScreenState) Scroll(count int, expand bool) {
 		if count+topLine.ScrRowNr > TerminalInfo.Height+1 {
 			// REDRAW
 			var frame *Frame
-			var tmpTopLine *LineHdrObject
+			var tmpTopLine *Line
 			if expand {
 				frame = ss.Frame
 				topLineNr -= count
@@ -491,7 +491,7 @@ func (ss *ScreenState) expand(initUpwards bool, initDownwards bool) {
 }
 
 // LinesExtract extracts lines from the screen
-func (ss *ScreenState) LinesExtract(firstLine *LineHdrObject, lastLine *LineHdrObject) {
+func (ss *ScreenState) LinesExtract(firstLine *Line, lastLine *Line) {
 	if lastLine != ss.BotLine {
 		// EXTRACTION NOT AT BOT-OF-SCR ACCOMPLISHED VIA TERMINAL H/W
 		VduMoveCurs(1, firstLine.ScrRowNr)
@@ -542,7 +542,7 @@ func (ss *ScreenState) LinesExtract(firstLine *LineHdrObject, lastLine *LineHdrO
 }
 
 // LinesInject injects lines into the screen
-func (ss *ScreenState) LinesInject(firstLine *LineHdrObject, count int, beforeLine *LineHdrObject) {
+func (ss *ScreenState) LinesInject(firstLine *Line, count int, beforeLine *Line) {
 	// HEURISTIC -- KEEP AS MANY LINES ON THE SCREEN AS POSSIBLE
 	freeSpaceBelow := TerminalInfo.Height - ss.BotLine.ScrRowNr
 	freeSpaceAbove := ss.TopLine.ScrRowNr - 1
@@ -643,7 +643,7 @@ func (ss *ScreenState) LinesInject(firstLine *LineHdrObject, count int, beforeLi
 }
 
 // Load loads a screen centered on the given line
-func (ss *ScreenState) Load(line *LineHdrObject) {
+func (ss *ScreenState) Load(line *Line) {
 	frame := line.Group.Frame
 
 	switch LudwigMode {
@@ -739,7 +739,7 @@ func (ss *ScreenState) Load(line *LineHdrObject) {
 }
 
 // Position positions the screen and cursor
-func (ss *ScreenState) Position(newLine *LineHdrObject, newCol int) {
+func (ss *ScreenState) Position(newLine *Line, newCol int) {
 	if newLine.Group.Frame != ss.Frame {
 		ss.Load(newLine)
 		return
@@ -973,7 +973,7 @@ func (ss *ScreenState) Resize(frame *Frame) {
 	)
 }
 
-func advance(line *LineHdrObject, count int) *LineHdrObject {
+func advance(line *Line, count int) *Line {
 	for count > 0 && line != nil {
 		line = line.FLink
 		count--
@@ -1097,7 +1097,7 @@ func (ss *ScreenState) GetLineP(
 	prompt string,
 	maxTp int,
 	thisTp int,
-) (*StrObject, int) {
+) (*Str, int) {
 	maxTp = iabs(maxTp)
 
 	if TtControlC {
@@ -1249,7 +1249,7 @@ func (ss *ScreenState) Verify(frame *Frame, prompt string) VerifyResponse {
 			ss.ClearMsgs(false)
 
 		case LudwigBatch, LudwigHardcopy:
-			var response *StrObject
+			var response *Str
 			var respLen int
 			if usePrompt {
 				response, respLen = ss.GetLineP(frame, prompt, 1, 1)

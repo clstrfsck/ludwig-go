@@ -306,13 +306,13 @@ const (
 
 // Data structures
 
-// TParObject represents trailing parameter for command
-type TParObject struct {
+// TPar represents trailing parameter for command
+type TPar struct {
 	Len int // strlen_range
 	Dlm byte
-	Str *StrObject
-	Nxt *TParObject
-	Con *TParObject
+	Str *Str
+	Nxt *TPar
+	Con *TPar
 }
 
 // CodeHeader represents a code header structure
@@ -328,8 +328,8 @@ type CodeHeader struct {
 type FileObject struct {
 	// Fields for "FILE.PAS" only
 	Valid     bool
-	FirstLine *LineHdrObject
-	LastLine  *LineHdrObject
+	FirstLine *Line
+	LastLine  *Line
 	LineCount int
 
 	// Fields set by "FILESYS", read by "FILE"
@@ -391,14 +391,14 @@ type Frame struct {
 	OutputFile    int
 	inputFile     *FileObject
 	outputFile    *FileObject
-	GetTpar       TParObject
+	GetTpar       TPar
 	GetPatternPtr *DFATableObject
-	EqsTpar       TParObject
+	EqsTpar       TPar
 	EqsPatternPtr *DFATableObject
-	Rep1Tpar      TParObject
+	Rep1Tpar      TPar
 	RepPatternPtr *DFATableObject
-	Rep2Tpar      TParObject
-	VerifyTpar    TParObject
+	Rep2Tpar      TPar
+	VerifyTpar    TPar
 	Highlighter   *highlight.Highlighter
 	DirtyLine     int
 }
@@ -408,27 +408,27 @@ type GroupObject struct {
 	FLink       *GroupObject
 	BLink       *GroupObject
 	Frame       *Frame
-	FirstLine   *LineHdrObject
-	LastLine    *LineHdrObject
+	FirstLine   *Line
+	LastLine    *Line
 	FirstLineNr int
 	NrLines     int
 }
 
-// LineHdrObject represents a line header
-type LineHdrObject struct {
-	FLink    *LineHdrObject
-	BLink    *LineHdrObject
+// Line represents a line header
+type Line struct {
+	FLink    *Line
+	BLink    *Line
 	Group    *GroupObject
 	OffsetNr int
 	Marks    []*Mark
-	Str      *StrObject
+	Str      *Str
 	Used     int
 	ScrRowNr int
 	HlState  highlight.State        // nil = unset
 	HlMatch  highlight.MatchEntries // nil = unset
 }
 
-func (l *LineHdrObject) Len() int {
+func (l *Line) Len() int {
 	if l.Str == nil {
 		return 0
 	}
@@ -449,7 +449,7 @@ type SpanObject struct {
 // PromptRegionAttrib represents prompt region attributes
 type PromptRegionAttrib struct {
 	LineNr int
-	Redraw *LineHdrObject
+	Redraw *Line
 }
 
 // TransitionObject represents a DFA transition
@@ -487,7 +487,7 @@ type DFAStateType struct {
 
 // PatternDefType represents a pattern definition
 type PatternDefType struct {
-	Strng  StrObject
+	Strng  Str
 	Length int
 }
 
@@ -530,7 +530,7 @@ type CodeObject struct {
 	Rep  LeadParam
 	Cnt  int
 	Op   Commands
-	Tpar *TParObject
+	Tpar *TPar
 	Code *CodeHeader
 	Lbl  int
 }
@@ -539,7 +539,7 @@ type CodeObject struct {
 type CommandObject struct {
 	Command Commands
 	Code    *CodeHeader
-	Tpar    *TParObject
+	Tpar    *TPar
 }
 
 // TerminalInfoType represents terminal information

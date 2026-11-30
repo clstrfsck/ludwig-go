@@ -11,7 +11,7 @@ import (
 // ---- WordLeft -----------------------------------------------------------
 
 func TestWordLeft(t *testing.T) {
-	setup := func(content ...string) (*Frame, []*LineHdrObject) {
+	setup := func(content ...string) (*Frame, []*Line) {
 		frame, lines := buildWordFrame(content)
 		frame.MarginLeft = 3
 		frame.MarginRight = 20
@@ -110,7 +110,7 @@ func TestWordLeft(t *testing.T) {
 // ---- WordRight ----------------------------------------------------------
 
 func TestWordRight(t *testing.T) {
-	setup := func(content ...string) (*Frame, []*LineHdrObject) {
+	setup := func(content ...string) (*Frame, []*Line) {
 		frame, lines := buildWordFrame(content)
 		frame.MarginLeft = 3
 		frame.MarginRight = 10
@@ -188,7 +188,7 @@ func TestWordRight(t *testing.T) {
 func TestWordCentre(t *testing.T) {
 	// MarginLeft=3, MarginRight=11
 	// formula: spaceToAdd = (11-3-(Used-startChar))/2 - (startChar-3)
-	setup := func(content ...string) (*Frame, []*LineHdrObject) {
+	setup := func(content ...string) (*Frame, []*Line) {
 		frame, lines := buildWordFrame(content)
 		frame.MarginLeft = 3
 		frame.MarginRight = 11
@@ -274,7 +274,7 @@ func TestWordCentre(t *testing.T) {
 // ---- WordJustify --------------------------------------------------------
 
 func TestWordJustify(t *testing.T) {
-	setup := func(content ...string) (*Frame, []*LineHdrObject) {
+	setup := func(content ...string) (*Frame, []*Line) {
 		frame, lines := buildWordFrame(content)
 		frame.MarginLeft = 3
 		frame.MarginRight = 20
