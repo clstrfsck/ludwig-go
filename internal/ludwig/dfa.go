@@ -335,7 +335,7 @@ func PatternDFAConvert(
 			}
 		}
 		dtf := &dfaTablePointer.DFATable[fromState]
-		auxTransition := &TransitionObject{}
+		auxTransition := &Transition{}
 		auxTransition.NextTransition = dtf.Transitions
 		dtf.Transitions = auxTransition
 		auxTransition.TransitionAcceptSet.Set(acceptSet)
@@ -500,7 +500,7 @@ func PatternDFAConvert(
 
 		// Form DFA using partitioned list
 		dtc2 := &dfaTablePointer.DFATable[currentState]
-		dtc2.Transitions = &TransitionObject{}
+		dtc2.Transitions = &Transition{}
 		dtc2.Transitions.AcceptNextState = PatternDFAKill
 		dtc2.Transitions.StartFlag = false
 		dtc2.Transitions.NextTransition = nil
@@ -548,7 +548,7 @@ func PatternDFAConvert(
 					&killTranPtr.TransitionAcceptSet,
 				)
 				if !bitsetIsEmptyAccept(auxTransitionSet) {
-					auxTranPtr := &TransitionObject{}
+					auxTranPtr := &Transition{}
 					auxTranPtr.TransitionAcceptSet.Set(auxTransitionSet)
 					auxTranPtr.AcceptNextState = incomingTranPtr.AcceptNextState
 					auxTranPtr.NextTransition = nil

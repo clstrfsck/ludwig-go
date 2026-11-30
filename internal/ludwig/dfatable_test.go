@@ -21,7 +21,7 @@ func TestPatternDFATableInitialize(t *testing.T) {
 	t.Run("ReusesAndClears", func(t *testing.T) {
 		table := PatternDFATableInitialize(nil, def)
 		table.DFAStatesUsed = 2
-		table.DFATable[1].Transitions = &TransitionObject{}
+		table.DFATable[1].Transitions = &Transition{}
 
 		other := PatternDefType{Strng: *NewStrObjectFrom("xyz"), Length: 3}
 		got := PatternDFATableInitialize(table, other)
@@ -37,7 +37,7 @@ func TestPatternDFATableKill(t *testing.T) {
 	t.Run("ReleasesAndReturnsNil", func(t *testing.T) {
 		table := PatternDFATableInitialize(nil, PatternDefType{})
 		table.DFAStatesUsed = 1
-		table.DFATable[0].Transitions = &TransitionObject{}
+		table.DFATable[0].Transitions = &Transition{}
 		table.DFATable[0].NFAAttributes.EquivList = &StateElt{}
 
 		got := PatternDFATableKill(table)

@@ -452,11 +452,11 @@ type PromptRegionAttrib struct {
 	Redraw *Line
 }
 
-// TransitionObject represents a DFA transition
-type TransitionObject struct {
+// Transition represents a DFA transition
+type Transition struct {
 	TransitionAcceptSet big.Int // bitset for accept set
 	AcceptNextState     int
-	NextTransition      *TransitionObject
+	NextTransition      *Transition
 	StartFlag           bool
 }
 
@@ -475,7 +475,7 @@ type StateElt struct {
 
 // DFAStateType represents a DFA state
 type DFAStateType struct {
-	Transitions      *TransitionObject
+	Transitions      *Transition
 	Marked           bool
 	NFAAttributes    NFAAttributeType
 	PatternStart     bool
