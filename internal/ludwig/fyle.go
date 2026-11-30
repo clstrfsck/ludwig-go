@@ -134,7 +134,7 @@ func FileFixEOP(eof bool, eopLine *Line) {
 // the input and output files, either of which is nil if not opened (or the
 // value passed in, if the parse type does not use it), and whether parsing
 // succeeded. The returned files should always be assigned back.
-func FileCreateOpen(argv []string, parse ParseType, inputfp *File, outputfp *File) (*File, *File, error) {
+func FileCreateOpen(argv []string, parse ParseKind, inputfp *File, outputfp *File) (*File, *File, error) {
 	switch parse {
 	case ParseCommand, ParseInput, ParseEdit, ParseStdin, ParseExecute:
 		if inputfp != nil {

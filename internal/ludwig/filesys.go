@@ -435,7 +435,7 @@ func openInputErr(err error, name string) {
 // FilesysParse parses command line arguments for file operations
 func FilesysParse(
 	argv []string,
-	parseType ParseType,
+	parseType ParseKind,
 	fileData *FileDefaults,
 	input *File,
 	output *File,

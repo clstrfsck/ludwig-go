@@ -29,11 +29,11 @@ const (
 	VerifyReplyQuit
 )
 
-// ParseType represents different parsing contexts
-type ParseType int
+// ParseKind represents different parsing contexts
+type ParseKind int
 
 const (
-	ParseCommand ParseType = iota
+	ParseCommand ParseKind = iota
 	ParseInput
 	ParseOutput
 	ParseEdit
