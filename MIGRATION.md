@@ -11,7 +11,7 @@ more detail (Phase 1 below).
 
 Before this plan, `goto`s and almost all panics had already gone, the
 `CurrentFrame` global had been removed, and screen state was wrapped in
-`ScreenState`. Phases 0, 1, 3 and 4 are done, and Phase 2 is done apart from
+`ScreenState`. Phases 0, 1, 2, 3 and 4 are done, and Phase 6 is done for
 the pattern matcher. The table shows where things stand; figures in brackets
 are from when the plan was written, for comparison.
 
@@ -19,9 +19,9 @@ are from when the plan was written, for comparison.
 |---|---|---|
 | One huge package, mostly exported, `main` dot-imports it | ~18k lines, 295 exported funcs (246), 144 methods (74) | `. "ludwig-go/internal/ludwig"` |
 | Module-name prefixes standing in for packages or receivers | `Vdu*`, `Sys*`, `Ch*`, `File*`, `Word*`… , left for Phase 5 to make packages | `TextInsert(...)` |
-| Pascal `var` parameters | Only the pattern matcher: 17 params in `recognize.go`, `patparse.go`, `dfa.go` (24) | `PatternRecognize(..., markFlag *bool, startPos, finishPos *int)` |
+| Pascal `var` parameters | **Resolved.** One remains, `PatternRecognize`'s `markFlag`, which GET carries between calls (24) | |
 | Errors as "print a message, return false" | **Resolved.** 103 bool-returning funcs remain, but they fail silently by design; 69 `Screen.Message` calls remain, all deliberate (see Phase 3) | |
-| Pascal sets built on `math/big` | `dfa.go`, `patparse.go`, `recognize.go` (unchanged) | `spaceSet big.Int` |
+| Pascal sets built on `math/big` | **Resolved.** `CharSet` in `charset.go`; no `math/big` outside tests | `spaceSet = SingletonCharSet(' ')` |
 | Fixed arrays indexed from 1, static limits | ~40 `[X + 1]` arrays; `MaxFiles`, `MaxCode`, DFA tables (unchanged) | `Files [MaxFiles + 1]*File` |
 | Hand-written linked lists | 364 `FLink`/`BLink` uses (564); spans behind `SpanList` | groups and lines, code headers |
 | Pascal banner and `Name:` headers | 41 files (39) | |
@@ -133,7 +133,7 @@ global. Phase 3 removes most of those calls, so revisit it then.
 After both, only the signal flags (`TtControlC`, `TtWinChanged`) need to stay
 global, as `atomic.Bool`.
 
-## Phase 2 — Signatures — **done apart from the pattern matcher**
+## Phase 2 — Signatures — **complete**
 
 Done: out-parameters are gone from marks (`MarkCreate`, `MarkDestroy`), text
 (`TextMove`, `TextInsertTpar`, `TextSplitLine`), `ExecComputeLineRange`,
@@ -155,10 +155,11 @@ suggested. Most of its pointers were not shared state at all: `pc2`, `pc3`,
 `pc4`, `tparam` and `lookupCode` were used only inside the function they were
 passed to, so they became plain locals.
 
-Remaining: the pattern matcher (`recognize.go`, `patparse.go`, `dfa.go`),
-whose functions take up to nine out-parameters and would be better returning
-a small result struct. It is left for Phase 6, which replaces the same files'
-`big.Int` sets, so the three files are reworked once rather than twice.
+The pattern matcher was done last, with Phase 6, so that `recognize.go`,
+`patparse.go` and `dfa.go` were reworked once rather than twice. See Phase 6
+for what replaced its out-parameters. The one that remains is
+`PatternRecognize`'s `markFlag`, which is genuinely in/out: GET carries it
+between calls on the same line.
 
 ## Phase 3 — Error handling — **complete**
 
@@ -290,10 +291,29 @@ Unexport everything that is not used across packages, and remove the dot
 import in `main`. A dependency check (e.g. sentrux `dsm`/`check_rules`) can
 make sure the layers stay acyclic.
 
-## Phase 6 — Data structures
+## Phase 6 — Data structures — **pattern matcher done**
 
-- Replace `big.Int` sets with a `type CharSet [4]uint64` that has
-  `Has`/`Add`/`Union`. Faster, and states what it means.
+Done, in `charset.go`, `recognize.go`, `patparse.go` and `dfa.go`:
+
+- `CharSet` is a fixed `[(MaxSetRange + 64) / 64]uint64` with
+  `Add`/`AddRange`/`Has`/`Union`/`Intersection`/`Difference`/`Intersects`. It
+  allocates nothing and is comparable with `==`, so the nine wrapper helpers
+  the `big.Int` sets needed are gone. `Prefixes`, the last `big.Int`, became
+  `Commands.IsPrefix`.
+- `PatternParser` returns a `PatternNFA` locating the parsed pattern, which
+  `PatternDFAConvert` takes by value; `PatternRecognize` returns a
+  `PatternMatch`. Inside, `patternInput` and `patternCursor` replace the
+  pointers threaded through the recognizer, `patternScanner` those threaded
+  through the parser, and `patternRepeat` the five that carried a repeat
+  count.
+- Both conversions were checked against the previous implementation by
+  differential testing: 180,000 recognizer cases and 50,000 parses, all
+  identical. `recognize_test.go` now drives parse, convert and recognize
+  together, so the unit tests catch changes to the set operations that
+  previously only the system tests noticed.
+
+Remaining:
+
 - Make `Str` 0-based inside and stop padding it to `MaxStrLen`. Keep a
   1-based accessor at the API edge if that is easier. Then merge the
   overlapping `Used`/`Len` fields.
@@ -330,11 +350,11 @@ make sure the layers stay acyclic.
 |---|---|---|---|
 | 0 Safety net | none | M | **Done** |
 | 1 Globals → `Editor` | 0 | M–L | **Done**; command table and span list left package-level by choice |
-| 2 Signatures | none, can run alongside 1 | S–M | **Done** except the pattern matcher (with Phase 6) |
+| 2 Signatures | none, can run alongside 1 | S–M | **Done** |
 | 3 Errors | 0, ideally 1 | L | **Done** |
 | 4 Methods/names | 2 | M | **Type renames done; package-bound methods deferred to 5** |
 | 5 Package split | 1, 4 | M | Proper encapsulation |
-| 6 Data structures | 5 for `text` | M | Speed and clarity |
+| 6 Data structures | 5 for `text` | M | **Pattern matcher done**; `Str`, fixed tables and the lists remain |
 | 7 Dispatch table | 1, 3 | S–M | |
 | 8 Polish | any time | S | |
 
@@ -355,8 +375,8 @@ make sure the layers stay acyclic.
 
 ## Where to start
 
-Phases 0, 1, 3 and 4 are done; Phase 2 is done apart from the pattern matcher.
-The open work, roughly in order of value:
+Phases 0–4 are done, and Phase 6 is done for the pattern matcher. The open
+work, roughly in order of value:
 
 - **Phase 5 (split the package)** is the biggest remaining step, and the one
   the deferred Phase 4 methods are waiting on: `Word*`, `File*`, `Tpar*`,
@@ -364,9 +384,9 @@ The open work, roughly in order of value:
   methods. Phase 3 helped: `patparse`, `dfa`, `text`, `span`, `tpar` and the
   `EP` parser no longer call `Screen`, so they no longer depend on the
   terminal.
-- **Phase 6 (data structures)**, starting with the pattern matcher, which
-  finishes Phase 2's last out-parameters and replaces the `big.Int` sets in
-  the same pass over `recognize.go`, `patparse.go` and `dfa.go`.
+- **Phase 6's remainder**: `Str` (0-based inside, merge `Used`/`Len`), the
+  fixed tables, and the span and `CodeHeader` lists. The pattern matcher part
+  is done; `text` still waits on Phase 5.
 - **Phase 7 (dispatch table)** and **Phase 8 (polish: banners, comments)** can
   follow at any time.
 - **Phase 1's remainder** (`CmdTable` and `Spans` onto `Editor`) is recorded
