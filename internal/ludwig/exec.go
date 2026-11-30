@@ -796,7 +796,7 @@ func Execute(
 					Screen.Message(MsgScreenModeOnly)
 					return
 				}
-				if !UserCommandIntroducer(currentFrame) {
+				if cmdErr = UserCommandIntroducer(currentFrame); cmdErr != nil {
 					return
 				}
 			}
@@ -1096,7 +1096,8 @@ func Execute(
 			Screen.Message(MsgScreenModeOnly)
 			return
 		}
-		cmdSuccess = UserCommandIntroducer(currentFrame)
+		cmdErr = UserCommandIntroducer(currentFrame)
+		cmdSuccess = cmdErr == nil
 
 	case CmdUserKey:
 		if LudwigMode != LudwigScreen {
@@ -1108,7 +1109,8 @@ func Execute(
 			if request.Len == 0 {
 				cmdSuccess = false
 			} else {
-				currentFrame, cmdSuccess = UserKey(currentFrame, ed.Compiler(), ed.Heap(), &request, &request2)
+				currentFrame, cmdErr = UserKey(currentFrame, ed.Compiler(), ed.Heap(), &request, &request2)
+				cmdSuccess = cmdErr == nil
 			}
 		}
 
@@ -1127,7 +1129,8 @@ func Execute(
 		cmdSuccess = UserSubprocess()
 
 	case CmdUserUndo:
-		cmdSuccess = UserUndo()
+		cmdErr = UserUndo()
+		cmdSuccess = cmdErr == nil
 
 	case CmdWindowBackward, CmdWindowEnd, CmdWindowForward, CmdWindowLeft,
 		CmdWindowMiddle, CmdWindowNew, CmdWindowRight, CmdWindowScroll,

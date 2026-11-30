@@ -108,10 +108,9 @@ func UserKeyInitialize() {
 }
 
 // UserCommandIntroducer enters command introducer into text in correct keyboard mode
-func UserCommandIntroducer(frame *FrameObject) bool {
+func UserCommandIntroducer(frame *FrameObject) error {
 	if !ChIsPrintable(rune(CommandIntroducer)) {
-		Screen.Message(MsgNonprintableIntroducer)
-		return false
+		return MsgNonprintableIntroducer
 	}
 
 	temp := NewBlankStrObject(MaxStrLen)
@@ -135,13 +134,15 @@ func UserCommandIntroducer(frame *FrameObject) bool {
 		frame.TextModified = true
 		frame.Marks[MarkModified] = MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[MarkModified])
 	}
-	return cmdSuccess
+	if !cmdSuccess {
+		return ErrQuiet
+	}
+	return nil
 }
 
 // UserKey assigns a key to a command string.
 // Note that frameHeap must not be nil.
-func UserKey(frame *FrameObject, c *Compiler, frameHeap *FrameObject, key *TParObject, strng *TParObject) (*FrameObject, bool) {
-	result := false
+func UserKey(frame *FrameObject, c *Compiler, frameHeap *FrameObject, key *TParObject, strng *TParObject) (*FrameObject, error) {
 	var keyCode int
 
 	if key.Len == 1 {
@@ -150,50 +151,48 @@ func UserKey(frame *FrameObject, c *Compiler, frameHeap *FrameObject, key *TParO
 		keyName := key.Str.Slice(1, key.Len)
 		var found bool
 		if keyCode, found = UserKeyNameToCode(keyName); !found {
-			Screen.Message(MsgUnrecognizedKeyName)
-			return frame, false
+			return frame, MsgUnrecognizedKeyName
 		}
 	}
 
 	// Create a span in frame "HEAP"
 	frameHeap.Span.MarkTwo = MarkCreate(frameHeap.LastGroup.LastLine, 1, frameHeap.Span.MarkTwo)
 	if err := SpanCreate(c, BlankFrameName, frameHeap.Span.MarkTwo, frameHeap.Span.MarkTwo); err != nil {
-		Screen.Message(err)
-		return frame, false
+		return frame, err
 	}
 
-	if keySpan, found := SpanFind(BlankFrameName); found {
-		success := false
-		var ok bool
-		var err error
-		keySpan.MarkOne, err = TextInsertTpar(strng, keySpan.MarkTwo, keySpan.MarkOne)
-		Screen.Message(err)
-		if err == nil {
-			frame, ok = CodeCompile(frame, c, keySpan, true)
-			if ok {
-				// discard code_ptr, if it exists, NOW!
-				CmdTable.Keys[keyCode].Code = c.Discard(CmdTable.Keys[keyCode].Code)
-				CmdTable.Keys[keyCode].Tpar = nil
-
-				code := keySpan.Code
-				if (code.Len == 2) && (c.At(code.Code).Rep == LeadParamNone) &&
-					!specialCommand(c.At(code.Code).Op) {
-					// simple command, put directly into lookup table
-					CmdTable.Keys[keyCode].Command = c.At(code.Code).Op
-					CmdTable.Keys[keyCode].Tpar = c.At(code.Code).Tpar
-					c.At(code.Code).Tpar = nil
-				} else {
-					CmdTable.Keys[keyCode].Command = CmdExtended
-					CmdTable.Keys[keyCode].Code = code
-					keySpan.Code = nil
-				}
-				success = true
-			}
-		}
-		SpanDestroy(c, keySpan)
-		result = success
+	keySpan, found := SpanFind(BlankFrameName)
+	if !found {
+		return frame, ErrQuiet
 	}
-	return frame, result
+	defer SpanDestroy(c, keySpan)
+
+	var err error
+	if keySpan.MarkOne, err = TextInsertTpar(strng, keySpan.MarkTwo, keySpan.MarkOne); err != nil {
+		return frame, err
+	}
+	// CodeCompile reports its own errors.
+	var ok bool
+	if frame, ok = CodeCompile(frame, c, keySpan, true); !ok {
+		return frame, ErrQuiet
+	}
+	// discard code_ptr, if it exists, NOW!
+	CmdTable.Keys[keyCode].Code = c.Discard(CmdTable.Keys[keyCode].Code)
+	CmdTable.Keys[keyCode].Tpar = nil
+
+	code := keySpan.Code
+	if (code.Len == 2) && (c.At(code.Code).Rep == LeadParamNone) &&
+		!specialCommand(c.At(code.Code).Op) {
+		// simple command, put directly into lookup table
+		CmdTable.Keys[keyCode].Command = c.At(code.Code).Op
+		CmdTable.Keys[keyCode].Tpar = c.At(code.Code).Tpar
+		c.At(code.Code).Tpar = nil
+	} else {
+		CmdTable.Keys[keyCode].Command = CmdExtended
+		CmdTable.Keys[keyCode].Code = code
+		keySpan.Code = nil
+	}
+	return frame, nil
 }
 
 // UserParent suspends Ludwig and returns to parent shell
@@ -207,7 +206,6 @@ func UserSubprocess() bool {
 }
 
 // UserUndo performs undo operation (not implemented)
-func UserUndo() bool {
-	Screen.Message(MsgNotImplemented)
-	return false
+func UserUndo() error {
+	return MsgNotImplemented
 }
