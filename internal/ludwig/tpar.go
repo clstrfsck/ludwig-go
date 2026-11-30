@@ -26,10 +26,10 @@ const (
 	SystemName    = "Go/Linux"
 )
 
-type varType int
+type varKind int
 
 const (
-	varTypeUnknown varType = iota
+	varTypeUnknown varKind = iota
 	varTypeTerminal
 	varTypeFrame
 	varTypeOpsys
