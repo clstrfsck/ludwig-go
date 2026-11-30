@@ -57,10 +57,10 @@ const (
 )
 
 // Scroll types
-type scrollType int
+type scrollKind int
 
 const (
-	scrollDont scrollType = iota
+	scrollDont scrollKind = iota
 	scrollForward
 	scrollBack
 	scrollRedraw
