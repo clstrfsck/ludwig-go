@@ -38,25 +38,25 @@ func removeBackupFiles(backupFile string, versions []int64, start, end int) {
 	}
 }
 
-// CreateOpen opens a file for input or creates a file for output
-func CreateOpen(fyle *File, rfyle *File, ordinaryOpen bool) error {
+// createOpen opens a file for input or creates a file for output
+func createOpen(fyle *File, rfyle *File, ordinaryOpen bool) error {
 	fyle.LCounter = 0
 	if !fyle.OutputFlag { // open file for reading
 		if fyle.Filename == "" {
 			return text.ErrQuiet
 		}
 		if !ordinaryOpen { // really executing a command
-			osFile := OpenCommand(fyle.Filename)
+			osFile := openCommand(fyle.Filename)
 			if osFile == nil {
 				return text.Error("Cannot create pipe")
 			}
 			fyle.OsFile = osFile
 			fyle.Reader = bufio.NewReader(fyle.OsFile)
 		} else {
-			if !ExpandFilename(&fyle.Filename) {
+			if !expandFilename(&fyle.Filename) {
 				return fmt.Errorf("Error in filename (%s)", fyle.Filename)
 			}
-			fs := Stat(fyle.Filename)
+			fs := stat(fyle.Filename)
 			if !fs.Valid || fs.IsDir {
 				return text.ErrQuiet
 			}
@@ -80,16 +80,16 @@ func CreateOpen(fyle *File, rfyle *File, ordinaryOpen bool) error {
 		}
 		if fyle.Filename == "" {
 			return text.ErrQuiet
-		} else if !ExpandFilename(&fyle.Filename) {
+		} else if !expandFilename(&fyle.Filename) {
 			return fmt.Errorf("Error in filename (%s)", fyle.Filename)
 		}
 		// if the file given is a directory create a filename using the input
 		// filename in the given directory
-		fs := Stat(fyle.Filename)
+		fs := stat(fyle.Filename)
 		if fs.Valid && fs.IsDir && related != "" {
 			// Get the filename from the related name
-			CopyFilename(related, &fyle.Filename)
-			fs = Stat(fyle.Filename)
+			copyFilename(related, &fyle.Filename)
+			fs = stat(fyle.Filename)
 		}
 		if fs.Valid {
 			// if we wanted to create a new file then complain
@@ -101,19 +101,19 @@ func CreateOpen(fyle *File, rfyle *File, ordinaryOpen bool) error {
 				return fmt.Errorf("File (%s) is a directory", fyle.Filename)
 			}
 			// check that we can write over the current version
-			if !FileWriteable(fyle.Filename) {
+			if !fileWriteable(fyle.Filename) {
 				return fmt.Errorf("Write access to file (%s) is denied", fyle.Filename)
 			}
 			fyle.Mode = fs.Mode
 			fyle.PreviousFileId = fs.Mtime
 		} else {
-			fyle.Mode = 0666 & FileMask()
+			fyle.Mode = 0666 & fileMask()
 			fyle.PreviousFileId = 0
 		}
 		// now create the temporary name
 		uniq := 0
 		fyle.Tnm = fyle.Filename + "-lw"
-		for FileExists(fyle.Tnm) {
+		for fileExists(fyle.Tnm) {
 			uniq++
 			fyle.Tnm = fyle.Filename + "-lw" + strconv.Itoa(uniq)
 		}
@@ -137,7 +137,7 @@ func CreateOpen(fyle *File, rfyle *File, ordinaryOpen bool) error {
 func Close(fyle *File, action int, msgs bool) error {
 	if !fyle.OutputFlag {
 		// reap any children
-		ReapChildren()
+		reapChildren()
 		// an ordinary input file, just close
 		if err := fyle.OsFile.Close(); err != nil {
 			return text.ErrQuiet
@@ -170,7 +170,7 @@ func Close(fyle *File, action int, msgs bool) error {
 
 	// check that another file hasn't been created while we were editing
 	// with the name we are going to use as the output name
-	fs := Stat(fyle.Filename)
+	fs := stat(fyle.Filename)
 	if fs.Valid && fs.Mtime != fyle.PreviousFileId {
 		showMessage(fmt.Sprintf("%s was modified by another process", fyle.Filename))
 	}
@@ -178,7 +178,7 @@ func Close(fyle *File, action int, msgs bool) error {
 	tname := fyle.Filename + "~"
 	var maxVnum int64 = 0
 	if fyle.Purge {
-		versions := ListBackups(tname)
+		versions := listBackups(tname)
 		if fyle.Versions <= 0 {
 			// Just remove all of them in this case
 			removeBackupFiles(tname, versions, 0, len(versions))
@@ -194,7 +194,7 @@ func Close(fyle *File, action int, msgs bool) error {
 			maxVnum = versions[len(versions)-1]
 		}
 	} else {
-		versions := ListBackups(tname)
+		versions := listBackups(tname)
 		if len(versions) > 0 && len(versions) >= fyle.Versions {
 			// Remove just one file
 			removeBackupFiles(tname, versions, 0, 1)
@@ -209,7 +209,7 @@ func Close(fyle *File, action int, msgs bool) error {
 	// or b. doing single backup and backup already done at least once
 	if fyle.Versions != 0 || (!fyle.Purge && maxVnum != 0) {
 		// does the real file already exist?
-		if FileExists(fyle.Filename) {
+		if fileExists(fyle.Filename) {
 			// try to rename current file to backup
 			temp := tname + strconv.FormatInt(maxVnum+1, 10)
 			_ = os.Rename(fyle.Filename, temp)
@@ -217,7 +217,7 @@ func Close(fyle *File, action int, msgs bool) error {
 	}
 
 	// now rename the temp file to the real thing
-	Chmod(fyle.Tnm, fyle.Mode&0777)
+	chmod(fyle.Tnm, fyle.Mode&0777)
 	if os.Rename(fyle.Tnm, fyle.Filename) != nil {
 		return fmt.Errorf("Cannot rename %s to %s", fyle.Tnm, fyle.Filename)
 	} else {
@@ -234,7 +234,7 @@ func Close(fyle *File, action int, msgs bool) error {
 		if !strings.HasPrefix(fyle.Filename, "/tmp/") &&
 			!strings.HasPrefix(fyle.Filename, "/usr/tmp/") &&
 			!strings.HasPrefix(fyle.Filename, "/var/tmp/") {
-			WriteFilename(fyle.Memory, fyle.Filename)
+			writeFilename(fyle.Memory, fyle.Filename)
 		}
 		return nil
 	}
@@ -292,7 +292,7 @@ func Read(fyle *File, outputBuffer *text.Str) (int, bool) {
 
 // Rewind rewinds file described by the fyle pointer
 func Rewind(fyle *File) bool {
-	if !Seek(fyle.OsFile, 0) {
+	if !seek(fyle.OsFile, 0) {
 		return false
 	}
 	fyle.Reader = bufio.NewReader(fyle.OsFile)
@@ -358,7 +358,7 @@ func Save(iFyle *File, oFyle *File, copyLines int) bool {
 	if iFyle != nil {
 		// remember things to be restored
 		inputEof = iFyle.Eof
-		inputPosition = Tell(oFyle.OsFile)
+		inputPosition = tell(oFyle.OsFile)
 
 		// copy unread portion of input file to output file
 		for {
@@ -396,7 +396,7 @@ func Save(iFyle *File, oFyle *File, copyLines int) bool {
 
 	// open a new output file
 	oFyle.Create = false
-	if CreateOpen(oFyle, nil, true) != nil {
+	if createOpen(oFyle, nil, true) != nil {
 		return false
 	}
 
@@ -416,7 +416,7 @@ func Save(iFyle *File, oFyle *File, copyLines int) bool {
 		_ = iFyle.OsFile.Close()
 	} else {
 		iFyle.Eof = inputEof
-		Seek(iFyle.OsFile, inputPosition)
+		seek(iFyle.OsFile, inputPosition)
 		iFyle.Reader = bufio.NewReader(iFyle.OsFile)
 	}
 	return true
@@ -480,7 +480,7 @@ func Parse(
 	if parseKind == ParseCommand {
 		home, err := os.UserHomeDir()
 		if err != nil {
-			if envHome, found := GetEnv("HOME"); found {
+			if envHome, found := getEnv("HOME"); found {
 				home = envHome
 			} else {
 				home = "."
@@ -628,8 +628,8 @@ func Parse(
 		if len(file) > 0 {
 			input.Filename = file[0]
 		} else if memory != "" {
-			filename, found := ReadFilename(memory)
-			if found && FileExists(filename) {
+			filename, found := readFilename(memory)
+			if found && fileExists(filename) {
 				input.Filename = filename
 				checkInput = true
 			} else {
@@ -660,27 +660,27 @@ func Parse(
 
 		if readOnlyFlag {
 			input.Create = false
-			if err := CreateOpen(input, nil, true); err != nil {
+			if err := createOpen(input, nil, true); err != nil {
 				openInputErr(err, input.Filename)
 				return false
 			}
 			input.Valid = true
 		} else if createFlag {
 			output.Create = true
-			if CreateOpen(output, nil, true) != nil {
+			if createOpen(output, nil, true) != nil {
 				return false
 			}
 			output.Valid = true
 		} else {
 			input.Create = false
 			output.Create = false
-			if err := CreateOpen(input, nil, true); err == nil {
+			if err := createOpen(input, nil, true); err == nil {
 				input.Valid = true
 			} else if checkInput || parseKind == ParseEdit {
 				openInputErr(err, input.Filename)
 				return false
 			}
-			if CreateOpen(output, input, true) == nil {
+			if createOpen(output, input, true) == nil {
 				output.Valid = true
 			} else {
 				return false
@@ -692,7 +692,7 @@ func Parse(
 		case len(file) == 1:
 			input.Filename = file[0]
 		case memory != "":
-			if filename, found := ReadFilename(memory); found {
+			if filename, found := readFilename(memory); found {
 				input.Filename = filename
 			} else {
 				showMessage(fmt.Sprintf("Error opening (%s) as input", memory))
@@ -706,7 +706,7 @@ func Parse(
 			openInputErr(nil, input.Filename)
 			return false
 		}
-		if err := CreateOpen(input, nil, true); err != nil {
+		if err := createOpen(input, nil, true); err != nil {
 			openInputErr(err, input.Filename)
 			return false
 		}
@@ -719,7 +719,7 @@ func Parse(
 			input.Filename = ""
 		}
 		input.Create = false
-		if input.Filename == "" || CreateOpen(input, nil, true) != nil {
+		if input.Filename == "" || createOpen(input, nil, true) != nil {
 			return false
 		}
 		input.Valid = true
@@ -737,7 +737,7 @@ func Parse(
 		output.Purge = purge
 		output.Versions = versions
 		output.Create = false
-		if output.Filename == "" || CreateOpen(output, input, true) != nil {
+		if output.Filename == "" || createOpen(output, input, true) != nil {
 			return false
 		}
 		output.Valid = true

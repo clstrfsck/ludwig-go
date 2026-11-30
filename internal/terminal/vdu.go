@@ -32,8 +32,8 @@ type TerminalAttr int
 
 const (
 	AttrNormal TerminalAttr = iota
-	AttrBold
-	AttrDim
+	attrBold
+	attrDim
 )
 
 // Terminal is the set of primitive operations Ludwig needs from a terminal.
@@ -119,18 +119,18 @@ type Terminal interface {
 // Constants
 const (
 	BS  = 8
-	NL  = 10
+	nL  = 10
 	CR  = 13
-	SPC = 32
-	DEL = 127
+	sPC = 32
+	dEL = 127
 
-	NumControlChars = 33
+	numControlChars = 33
 )
 
 // Key code ranges
 const (
-	MinNormalCode = 0
-	MaxNormalCode = text.OrdMaxChar
+	minNormalCode = 0
+	maxNormalCode = text.OrdMaxChar
 )
 
 // terminal is the terminal Ludwig is driving: ncurses, except in tests.
@@ -314,12 +314,12 @@ func GetInput(prompt string, getLen int) (*text.Str, int) {
 	outlen := 0
 	key := GetKey()
 
-	for getLen > 0 && key != CR && key != NL {
-		if outlen > 0 && (key == BS || key == DEL) {
+	for getLen > 0 && key != CR && key != nL {
+		if outlen > 0 && (key == BS || key == dEL) {
 			getLen += 1
 			outlen -= 1
 			terminal.PutChar(BS)
-			terminal.PutChar(SPC)
+			terminal.PutChar(sPC)
 			terminal.PutChar(BS)
 		} else {
 			if key < 0 || key > text.OrdMaxChar || isControlChar(key) {
@@ -390,12 +390,12 @@ func GetNewDimensions() (int, int) {
 
 // Bold turns on bold attribute
 func Bold() {
-	terminal.SetAttr(AttrBold)
+	terminal.SetAttr(attrBold)
 }
 
 // Dim turns on dim attribute
 func Dim() {
-	terminal.SetAttr(AttrDim)
+	terminal.SetAttr(attrDim)
 }
 
 // Normal turns off all attributes

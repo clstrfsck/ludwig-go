@@ -25,16 +25,14 @@ import (
 	"strconv"
 	"strings"
 	"syscall"
-
-	"golang.org/x/term"
 )
 
 const (
 	nl = "\n"
 )
 
-// FileStatus represents file status information
-type FileStatus struct {
+// fileStatus represents file status information
+type fileStatus struct {
 	Valid bool
 	Mode  int
 	Mtime int64
@@ -53,13 +51,8 @@ func Shell() bool {
 	return false
 }
 
-// IsTTY checks if stdin and stdout are connected to a terminal
-func IsTTY() bool {
-	return term.IsTerminal(int(os.Stdin.Fd())) && term.IsTerminal(int(os.Stdout.Fd()))
-}
-
-// GetEnv retrieves an environment variable
-func GetEnv(environ string) (string, bool) {
+// getEnv retrieves an environment variable
+func getEnv(environ string) (string, bool) {
 	return os.LookupEnv(environ)
 }
 
@@ -78,8 +71,8 @@ func ExitFailure() {
 	os.Exit(1)
 }
 
-// ExpandFilename expands ~ in filenames to user home directories
-func ExpandFilename(filename *string) bool {
+// expandFilename expands ~ in filenames to user home directories
+func expandFilename(filename *string) bool {
 	if *filename == "" {
 		return true
 	}
@@ -110,14 +103,14 @@ func ExpandFilename(filename *string) bool {
 	return *filename != ""
 }
 
-// CopyFilename extracts the filename from src_path and appends to dst_path
-func CopyFilename(srcPath string, dstPath *string) bool {
+// copyFilename extracts the filename from src_path and appends to dst_path
+func copyFilename(srcPath string, dstPath *string) bool {
 	*dstPath = filepath.Join(*dstPath, filepath.Base(srcPath))
 	return true
 }
 
-// OpenCommand opens a pipe to a command
-func OpenCommand(cmd string) *os.File {
+// openCommand opens a pipe to a command
+func openCommand(cmd string) *os.File {
 	command := exec.Command("sh", "-c", cmd)
 
 	stdout, err := command.StdoutPipe()
@@ -139,21 +132,21 @@ func OpenCommand(cmd string) *os.File {
 	return nil
 }
 
-// FileMask returns the current file creation mask
-func FileMask() int {
+// fileMask returns the current file creation mask
+func fileMask() int {
 	oldMask := syscall.Umask(0)
 	syscall.Umask(oldMask)
 	return ^oldMask
 }
 
-// FileExists checks if a file exists
-func FileExists(filename string) bool {
+// fileExists checks if a file exists
+func fileExists(filename string) bool {
 	_, err := os.Stat(filename)
 	return err == nil
 }
 
-// FileWriteable checks if a file is writeable
-func FileWriteable(filename string) bool {
+// fileWriteable checks if a file is writeable
+func fileWriteable(filename string) bool {
 	f, err := os.OpenFile(filename, os.O_WRONLY, 0)
 	if err != nil {
 		return false
@@ -162,8 +155,8 @@ func FileWriteable(filename string) bool {
 	return true
 }
 
-// WriteFilename writes a filename to a memory file
-func WriteFilename(memory string, filename string) bool {
+// writeFilename writes a filename to a memory file
+func writeFilename(memory string, filename string) bool {
 	if memory != "" {
 		f, err := os.OpenFile(memory, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0600)
 		if err != nil {
@@ -178,8 +171,8 @@ func WriteFilename(memory string, filename string) bool {
 	return false
 }
 
-// ReadFilename reads a filename from a memory file
-func ReadFilename(memory string) (string, bool) {
+// readFilename reads a filename from a memory file
+func readFilename(memory string) (string, bool) {
 	f, err := os.Open(memory)
 	if err != nil {
 		return "", false
@@ -194,8 +187,8 @@ func ReadFilename(memory string) (string, bool) {
 	return filename, filename != ""
 }
 
-// ReapChildren reaps zombie child processes
-func ReapChildren() {
+// reapChildren reaps zombie child processes
+func reapChildren() {
 	for {
 		var status syscall.WaitStatus
 		pid, err := syscall.Wait4(-1, &status, syscall.WNOHANG, nil)
@@ -205,19 +198,19 @@ func ReapChildren() {
 	}
 }
 
-// Chmod changes file permissions
-func Chmod(filename string, mask int) bool {
+// chmod changes file permissions
+func chmod(filename string, mask int) bool {
 	return os.Chmod(filename, os.FileMode(mask)) == nil
 }
 
-// Seek seeks to a position in a file
-func Seek(osFile *os.File, where int64) bool {
+// seek seeks to a position in a file
+func seek(osFile *os.File, where int64) bool {
 	_, err := osFile.Seek(where, 0) // SEEK_SET = 0
 	return err == nil
 }
 
-// Tell returns the current position in a file
-func Tell(osFile *os.File) int64 {
+// tell returns the current position in a file
+func tell(osFile *os.File) int64 {
 	pos, err := osFile.Seek(0, 1) // SEEK_CUR = 1
 	if err != nil {
 		return -1
@@ -225,9 +218,9 @@ func Tell(osFile *os.File) int64 {
 	return pos
 }
 
-// Stat returns file status information
-func Stat(filename string) FileStatus {
-	fs := FileStatus{
+// stat returns file status information
+func stat(filename string) fileStatus {
+	fs := fileStatus{
 		Valid: false,
 		Mode:  0600,
 		Mtime: -1,
@@ -246,8 +239,8 @@ func Stat(filename string) FileStatus {
 	return fs
 }
 
-// ListBackups lists backup versions of a file
-func ListBackups(backupName string) []int64 {
+// listBackups lists backup versions of a file
+func listBackups(backupName string) []int64 {
 	dir := filepath.Dir(backupName)
 	if dir == "" {
 		dir = "."

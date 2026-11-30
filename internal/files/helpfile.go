@@ -179,19 +179,6 @@ func readIndex() bool {
 	return true
 }
 
-// HelpClose closes the help file and clears the index
-func HelpClose() {
-	if helpSeeker != nil {
-		if closer, ok := helpSeeker.(io.Closer); ok {
-			closer.Close()
-		}
-		helpSeeker = nil
-		helpReader = nil
-	}
-	currentKey.key = ""
-	table = nil
-}
-
 // HelpOpen opens a help file (old or new version)
 func HelpOpen(oldVersion bool) bool {
 	if helpSeeker != nil { // we have done this before, don't do it again!

@@ -35,7 +35,7 @@ func Command(command *text.TPar) (*text.Line, *text.Line, int, bool) {
 		mbx.Filename = ""
 	}
 
-	if err := CreateOpen(&mbx, nil, false); err != nil {
+	if err := createOpen(&mbx, nil, false); err != nil {
 		showError(err)
 		return nil, nil, 0, false
 	}
