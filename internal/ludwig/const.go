@@ -86,9 +86,8 @@ const (
 	ExpandLim      = 130  // at least # of multi-letter commands + 1
 
 	// String lengths
-	NameLen     = 31   // Max length of a spn/frm name
-	FileNameLen = 1024 // Default length of file name (FILENAME_MAX varies by OS)
-	KeyLen      = 4    // Key length for HELP FILE
+	NameLen = 31 // Max length of a spn/frm name
+	KeyLen  = 4  // Key length for HELP FILE
 
 	// Keyboard interface
 	MaxSpecialKeys = 1000 // Taken from original XWin def
@@ -124,8 +123,6 @@ const (
 	MsgEqualsNotSet            Error = "The Equals mark is not defined."
 	MsgErrorOpeningKeysFile    Error = "Error opening keys definitions file."
 	MsgExecutingInitFile       Error = "Executing initialization file."
-	MsgFileAlreadyInUse        Error = "File already in use."
-	MsgFileAlreadyOpen         Error = "File already open."
 	MsgFrameHasFilesAttached   Error = "Frame Has Files Attached."
 	MsgFrameOfThatNameExists   Error = "Frame of that Name Already Exists."
 	MsgIllegalLeadingParam     Error = "Illegal leading parameter."
@@ -148,16 +145,11 @@ const (
 	MsgMarkNotDefined          Error = "Mark Not Defined."
 	MsgMissingTrailingDelim    Error = "Missing trailing delimiter."
 	MsgNoDefaultStr            Error = "No default for trailing parameter string."
-	MsgNoFileOpen              Error = "No file open."
-	MsgNoMoreFilesAllowed      Error = "No more files are allowed."
 	MsgNoRoomOnLine            Error = "Operation would cause a line to become too long."
 	MsgNoSuchFrame             Error = "No such frame."
 	MsgNoSuchSpan              Error = "No such span."
 	MsgNonprintableIntroducer  Error = "Command Introducer is not printable"
-	MsgNotEnoughInputLeft      Error = "Not enough input left to satisfy request."
 	MsgNotImplemented          Error = "Not implemented."
-	MsgNotInputFile            Error = "File is not an input file."
-	MsgNotOutputFile           Error = "File is not an output file."
 	MsgNotWhileEditingCmd      Error = "Operation not allowed while editing frame COMMAND."
 	MsgNotAllowedInInsertMode  Error = "Command not allowed in insert mode."
 	MsgOptionsSyntaxError      Error = "Syntax error in options."
@@ -180,14 +172,9 @@ const (
 	MsgReservedTpd             Error = "Delimiter reserved for future use."
 	MsgIntegerNotInRange       Error = "Integer not in range"
 	MsgModeError               Error = "Illegal Mode specification -- must be O,C or I"
-	MsgWritingFile             Error = "Writing File."
-	MsgLoadingFile             Error = "Loading File."
-	MsgSavingFile              Error = "Saving File."
 	MsgPaging                  Error = "Paging."
 	MsgSearching               Error = "Searching."
 	MsgQuitting                Error = "Quitting."
-	MsgNoOutput                Error = "This Frame has no Output File attached."
-	MsgNotModified             Error = "This Frame has not been modified."
 	MsgNotRenamed              Error = "Output Files have '-lw*' appended to filename"
 	MsgCantInvoke              Error = "Character cannot be invoked by a key"
 	MsgExceededDynamicMemory   Error = "Exceeded dynamic memory limit."

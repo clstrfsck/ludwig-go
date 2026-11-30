@@ -12,11 +12,7 @@
 
 package ludwig
 
-import (
-	"bufio"
-	"ludwig-go/internal/highlight"
-	"os"
-)
+import "ludwig-go/internal/highlight"
 
 // VerifyResponse represents user's response to a verify prompt
 type VerifyResponse int
@@ -26,18 +22,6 @@ const (
 	VerifyReplyNo
 	VerifyReplyAlways
 	VerifyReplyQuit
-)
-
-// ParseKind represents different parsing contexts
-type ParseKind int
-
-const (
-	ParseCommand ParseKind = iota
-	ParseInput
-	ParseOutput
-	ParseEdit
-	ParseStdin
-	ParseExecute
 )
 
 // FrameOptionsElts represents frame option flags
@@ -326,35 +310,6 @@ type CodeHeader struct {
 	Len   int
 }
 
-// File represents a file object
-type File struct {
-	// Fields for "FILE.PAS" only
-	Valid     bool
-	FirstLine *Line
-	LastLine  *Line
-	LineCount int
-
-	// Fields set by "FILESYS", read by "FILE"
-	OutputFlag bool
-	Eof        bool
-	Filename   string
-	LCounter   int
-
-	// Fields for "FILESYS" only
-	Memory         string
-	Tnm            string
-	Entab          bool
-	Create         bool
-	OsFile         *os.File
-	Reader         *bufio.Reader
-	Mode           int
-	PreviousFileId int64
-
-	// Fields for controlling version backup
-	Purge    bool
-	Versions int
-}
-
 // MarkArray represents an array of mark pointers
 type MarkArray [MaxMarkNumber + 1]*Mark
 
@@ -452,18 +407,6 @@ type Span struct {
 type PromptRegionAttrib struct {
 	LineNr int
 	Redraw *Line
-}
-
-// FileDefaults represents global file defaults
-type FileDefaults struct {
-	OldCmds      bool
-	Highlighting bool
-	Entab        bool
-	Space        int
-	Initial      string
-	Purge        bool
-	Versions     int
-	TabWidth     int
 }
 
 // Instruction represents a code instruction
