@@ -11,7 +11,7 @@ import (
 // Helper functions for test setup
 
 // createTestFrameWithEOP creates a frame with an EOP group
-func createTestFrameWithEOP() (*Frame, *GroupObject) {
+func createTestFrameWithEOP() (*Frame, *Group) {
 	frame, _ := emptyTestLineInFrame()
 	eopGroup := LineEOPCreate(frame)
 	frame.FirstGroup = eopGroup
@@ -20,8 +20,8 @@ func createTestFrameWithEOP() (*Frame, *GroupObject) {
 }
 
 // createTestGroup creates a group with specified number of lines
-func createTestGroup(frame *Frame, firstLineNr int, nrLines int) *GroupObject {
-	group := &GroupObject{
+func createTestGroup(frame *Frame, firstLineNr int, nrLines int) *Group {
+	group := &Group{
 		Frame:       frame,
 		FirstLineNr: firstLineNr,
 		NrLines:     nrLines,
@@ -53,7 +53,7 @@ func createTestGroup(frame *Frame, firstLineNr int, nrLines int) *GroupObject {
 }
 
 // linkGroups links two groups together
-func linkGroups(first, second *GroupObject) {
+func linkGroups(first, second *Group) {
 	if first != nil {
 		first.FLink = second
 	}
@@ -63,7 +63,7 @@ func linkGroups(first, second *GroupObject) {
 }
 
 // validateGroupStructure checks all invariants in a group
-func validateGroupStructure(t *testing.T, group *GroupObject, expectedFirstLineNr int) {
+func validateGroupStructure(t *testing.T, group *Group, expectedFirstLineNr int) {
 	t.Helper()
 
 	assert.NotNil(t, group, "Group is nil")
@@ -105,7 +105,7 @@ func validateFrameStructure(t *testing.T, frame *Frame) {
 
 	group := frame.FirstGroup
 	expectedLineNr := 1
-	var prevGroup *GroupObject
+	var prevGroup *Group
 
 	for group != nil {
 		assert.Equal(t, prevGroup, group.BLink, "Group BLink mismatch at line %d", expectedLineNr)

@@ -364,8 +364,8 @@ type VerifyArray [MaxVerify + 1]bool
 
 // Frame represents a frame in the editor
 type Frame struct {
-	FirstGroup   *GroupObject
-	LastGroup    *GroupObject
+	FirstGroup   *Group
+	LastGroup    *Group
 	Dot          *Mark
 	Marks        MarkArray
 	ScrHeight    int
@@ -403,10 +403,10 @@ type Frame struct {
 	DirtyLine     int
 }
 
-// GroupObject represents a group of lines
-type GroupObject struct {
-	FLink       *GroupObject
-	BLink       *GroupObject
+// Group represents a group of lines
+type Group struct {
+	FLink       *Group
+	BLink       *Group
 	Frame       *Frame
 	FirstLine   *Line
 	LastLine    *Line
@@ -418,7 +418,7 @@ type GroupObject struct {
 type Line struct {
 	FLink    *Line
 	BLink    *Line
-	Group    *GroupObject
+	Group    *Group
 	OffsetNr int
 	Marks    []*Mark
 	Str      *Str

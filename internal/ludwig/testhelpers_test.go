@@ -29,7 +29,7 @@ func contentLinesInFrame(lines []string) (*Frame, []*Line) {
 		MarginRight: MaxStrLen,
 	}
 
-	group := &GroupObject{
+	group := &Group{
 		Frame:       frame,
 		FirstLineNr: 1,
 		NrLines:     len(lines),

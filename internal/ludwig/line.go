@@ -15,9 +15,9 @@
 package ludwig
 
 // LineEOPCreate creates a group containing only the EOP line
-func LineEOPCreate(inframe *Frame) *GroupObject {
+func LineEOPCreate(inframe *Frame) *Group {
 	newLine := &Line{}
-	newGroup := &GroupObject{}
+	newGroup := &Group{}
 
 	newLine.Group = newGroup
 
@@ -95,15 +95,15 @@ func LinesInject(firstLine *Line, lastLine *Line, beforeLine *Line) {
 	lineNr := endGroup.FirstLineNr
 
 	// If insufficient free lines are available, insert some new groups
-	var adjustGroup *GroupObject
+	var adjustGroup *Group
 	if nrNewLines > nrFreeLines {
 		// Create a chain of new groups
 		nrNewGroups := (nrNewLines-nrFreeLines-1)/MaxGroupLines + 1
-		var firstGroup *GroupObject
-		var lastGroup *GroupObject
+		var firstGroup *Group
+		var lastGroup *Group
 
 		for groupNr := 1; groupNr <= nrNewGroups; groupNr++ {
-			thisGroup := &GroupObject{
+			thisGroup := &Group{
 				BLink:       lastGroup,
 				Frame:       thisFrame,
 				FirstLineNr: lineNr,
@@ -223,7 +223,7 @@ func LinesExtract(firstLine *Line, lastLine *Line) {
 
 	firstGroup := firstLine.Group
 	lastGroup := lastLine.Group
-	var topGroup *GroupObject
+	var topGroup *Group
 	if topLine != nil {
 		topGroup = topLine.Group
 	}

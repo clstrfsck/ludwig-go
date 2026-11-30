@@ -80,7 +80,7 @@ func ValidateCommand(currentFrame *Frame, ed *Editor) error {
 				return DbgLastNotAtEnd
 			}
 			thisGroup := thisFrame.FirstGroup
-			var prevGroup *GroupObject
+			var prevGroup *Group
 			thisLine := thisFrame.FirstGroup.FirstLine
 			var prevLine *Line
 			var endLine *Line

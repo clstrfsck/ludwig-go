@@ -23,7 +23,7 @@ func setupTestFrame(lineCount int) (*Frame, []*Line) {
 		Options:      0,
 	}
 
-	group := &GroupObject{
+	group := &Group{
 		Frame:       frame,
 		FirstLineNr: 1,
 		NrLines:     lineCount,

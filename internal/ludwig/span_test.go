@@ -11,14 +11,14 @@ import (
 // Helper functions for span tests
 
 // createTestSpanStructure creates a basic frame and span structure for testing
-func createTestSpanStructure() (*Frame, *GroupObject, *Line) {
+func createTestSpanStructure() (*Frame, *Group, *Line) {
 	frame := &Frame{
 		SpaceLeft:  MaxSpace,
 		SpaceLimit: MaxSpace,
 	}
 
 	// Create a group with some lines
-	group := &GroupObject{
+	group := &Group{
 		Frame:       frame,
 		FirstLineNr: 1,
 		NrLines:     5,
