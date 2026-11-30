@@ -460,8 +460,8 @@ type Transition struct {
 	StartFlag           bool
 }
 
-// NFAAttributeType represents NFA attributes
-type NFAAttributeType struct {
+// NFAAttributes represents NFA attributes
+type NFAAttributes struct {
 	GeneratorSet [MaxNFAStateRange + 1]bool // bitset
 	EquivList    *StateElt
 	EquivSet     [MaxNFAStateRange + 1]bool // bitset
@@ -477,7 +477,7 @@ type StateElt struct {
 type DFAStateType struct {
 	Transitions      *Transition
 	Marked           bool
-	NFAAttributes    NFAAttributeType
+	NFAAttributes    NFAAttributes
 	PatternStart     bool
 	FinalAccept      bool
 	LeftTransition   bool

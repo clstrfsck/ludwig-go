@@ -19,13 +19,13 @@ import "math/big"
 // acceptSetPartitionType represents a partition of an accept set
 type acceptSetPartitionType struct {
 	acceptSetPartition big.Int // bitset
-	nfaTransitionList  NFAAttributeType
+	nfaTransitionList  NFAAttributes
 	flink              *acceptSetPartitionType
 	blink              *acceptSetPartitionType
 }
 
 // closureKill frees the equiv_list in a closure
-func closureKill(closure *NFAAttributeType) {
+func closureKill(closure *NFAAttributes) {
 	closure.EquivList = nil
 }
 
@@ -72,8 +72,8 @@ func PatternDFATableInitialize(table *DFATable, patternDefinition PatternDef) *D
 // epsilonClosures computes the epsilon closure of a state set
 func epsilonClosures(
 	nfaTable *NFATableType,
-	stateSet *NFAAttributeType,
-	closure *NFAAttributeType,
+	stateSet *NFAAttributes,
+	closure *NFAAttributes,
 ) bool {
 	const maxStackSize = 50
 	stack := make([]int, maxStackSize+1)
@@ -147,7 +147,7 @@ func epsilonAndMask(
 	mask *[MaxNFAStateRange + 1]bool,
 	maxim bool,
 ) bool {
-	var transitionSet NFAAttributeType
+	var transitionSet NFAAttributes
 
 	auxEltPtr := &StateElt{}
 	auxEltPtr.NextElt = nil
@@ -283,7 +283,7 @@ func PatternDFAConvert(
 	var statesUsed int
 
 	// patternNewDFA creates a new DFA state
-	patternNewDFA := func(equivalentSet *NFAAttributeType, stateCount *int) bool {
+	patternNewDFA := func(equivalentSet *NFAAttributes, stateCount *int) bool {
 		if statesUsed < MaxDFAStateRange {
 			statesUsed++
 			dts := &dfaTablePointer.States[statesUsed]
@@ -324,7 +324,7 @@ func PatternDFAConvert(
 
 	// patternAddDFA adds a DFA transition
 	patternAddDFA := func(
-		transferState NFAAttributeType,
+		transferState NFAAttributes,
 		acceptSet *big.Int,
 		fromState int,
 	) bool {
@@ -384,10 +384,10 @@ func PatternDFAConvert(
 	auxElt := &StateElt{}
 	auxElt.NextElt = nil
 	auxElt.StateElt = nfaStart
-	var transitionSet NFAAttributeType
+	var transitionSet NFAAttributes
 	transitionSet.EquivList = auxElt
 	transitionSet.EquivSet[nfaStart] = true
-	var auxClosure NFAAttributeType
+	var auxClosure NFAAttributes
 	if !epsilonClosures(nfaTable, &transitionSet, &auxClosure) {
 		return MsgPatPatternTooComplex
 	}
@@ -507,7 +507,7 @@ func PatternDFAConvert(
 		dtc2.Transitions.TransitionAcceptSet.Set(&killSet)
 
 		for partitionPtr != nil {
-			var transferState NFAAttributeType
+			var transferState NFAAttributes
 			auxPartitionPtr := partitionPtr
 			if !epsilonClosures(nfaTable, &auxPartitionPtr.nfaTransitionList, &transferState) {
 				return MsgPatPatternTooComplex
