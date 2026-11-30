@@ -23,11 +23,11 @@ const (
 	ModeCommand
 )
 
-// LudwigModeType represents the Ludwig execution mode
-type LudwigModeType int
+// RunMode represents the Ludwig execution mode
+type RunMode int
 
 const (
-	LudwigBatch LudwigModeType = iota
+	LudwigBatch RunMode = iota
 	LudwigHardcopy
 	LudwigScreen
 )
@@ -54,7 +54,7 @@ var PreviousMode KeyboardMode
 
 var Spans SpanList
 
-var LudwigMode LudwigModeType
+var LudwigMode RunMode
 var CommandIntroducer int
 
 var PromptRegion [MaxTpCount + 1]PromptRegionAttrib
