@@ -38,32 +38,30 @@ func removeBackupFiles(backupFile string, versions []int64, start, end int) {
 }
 
 // FilesysCreateOpen opens a file for input or creates a file for output
-func FilesysCreateOpen(fyle *FileObject, rfyle *FileObject, ordinaryOpen bool) bool {
+func FilesysCreateOpen(fyle *FileObject, rfyle *FileObject, ordinaryOpen bool) error {
 	fyle.LCounter = 0
 	if !fyle.OutputFlag { // open file for reading
 		if fyle.Filename == "" {
-			return false
+			return ErrQuiet
 		}
 		if !ordinaryOpen { // really executing a command
 			osFile := SysOpenCommand(fyle.Filename)
 			if osFile == nil {
-				Screen.Message("Cannot create pipe")
-				return false
+				return Error("Cannot create pipe")
 			}
 			fyle.OsFile = osFile
 			fyle.Reader = bufio.NewReader(fyle.OsFile)
 		} else {
 			if !SysExpandFilename(&fyle.Filename) {
-				Screen.Message(fmt.Sprintf("Error in filename (%s)", fyle.Filename))
-				return false
+				return fmt.Errorf("Error in filename (%s)", fyle.Filename)
 			}
 			fs := SysFileStatus(fyle.Filename)
 			if !fs.Valid || fs.IsDir {
-				return false
+				return ErrQuiet
 			}
 			f, err := os.Open(fyle.Filename)
 			if err != nil || f == nil {
-				return false
+				return ErrQuiet
 			}
 			fyle.OsFile = f
 			fyle.Reader = bufio.NewReader(fyle.OsFile)
@@ -80,10 +78,9 @@ func FilesysCreateOpen(fyle *FileObject, rfyle *FileObject, ordinaryOpen bool) b
 			fyle.Filename = related
 		}
 		if fyle.Filename == "" {
-			return false
+			return ErrQuiet
 		} else if !SysExpandFilename(&fyle.Filename) {
-			Screen.Message(fmt.Sprintf("Error in filename (%s)", fyle.Filename))
-			return false
+			return fmt.Errorf("Error in filename (%s)", fyle.Filename)
 		}
 		// if the file given is a directory create a filename using the input
 		// filename in the given directory
@@ -96,18 +93,15 @@ func FilesysCreateOpen(fyle *FileObject, rfyle *FileObject, ordinaryOpen bool) b
 		if fs.Valid {
 			// if we wanted to create a new file then complain
 			if fyle.Create {
-				Screen.Message(fmt.Sprintf("File (%s) already exists", fyle.Filename))
-				return false
+				return fmt.Errorf("File (%s) already exists", fyle.Filename)
 			}
 			// check that the file we may overwrite is not a directory
 			if fs.IsDir {
-				Screen.Message(fmt.Sprintf("File (%s) is a directory", fyle.Filename))
-				return false
+				return fmt.Errorf("File (%s) is a directory", fyle.Filename)
 			}
 			// check that we can write over the current version
 			if !SysFileWriteable(fyle.Filename) {
-				Screen.Message(fmt.Sprintf("Write access to file (%s) is denied", fyle.Filename))
-				return false
+				return fmt.Errorf("Write access to file (%s) is denied", fyle.Filename)
 			}
 			fyle.Mode = fs.Mode
 			fyle.PreviousFileId = fs.Mtime
@@ -124,12 +118,11 @@ func FilesysCreateOpen(fyle *FileObject, rfyle *FileObject, ordinaryOpen bool) b
 		}
 		f, err := os.OpenFile(fyle.Tnm, os.O_RDWR|os.O_CREATE, 0600)
 		if err != nil || f == nil {
-			Screen.Message(fmt.Sprintf("Error opening (%s) as output", fyle.Tnm))
-			return false
+			return fmt.Errorf("Error opening (%s) as output", fyle.Tnm)
 		}
 		fyle.OsFile = f
 	}
-	return true
+	return nil
 }
 
 // FilesysClose closes a file
@@ -140,46 +133,45 @@ func FilesysCreateOpen(fyle *FileObject, rfyle *FileObject, ordinaryOpen bool) b
 //	2 : process the file as if closing it, but do not close it
 //
 // The msgs parameter indicates whether we want to be told about what is going on
-func FilesysClose(fyle *FileObject, action int, msgs bool) bool {
+func FilesysClose(fyle *FileObject, action int, msgs bool) error {
 	if !fyle.OutputFlag {
 		// reap any children
 		SysReapChildren()
 		// an ordinary input file, just close
-		if fyle.OsFile.Close() != nil {
-			return false
+		if err := fyle.OsFile.Close(); err != nil {
+			return ErrQuiet
 		}
 		if msgs {
 			plural := "s"
 			if fyle.LCounter == 1 {
 				plural = ""
 			}
-			Screen.Message(fmt.Sprintf("File %s closed (%d line%s read).",
+			Screen.MessageText(fmt.Sprintf("File %s closed (%d line%s read).",
 				fyle.Filename, fyle.LCounter, plural))
 		}
-		return true
+		return nil
 	}
 
 	// an output file to close
 	if action != 2 && fyle.OsFile.Close() != nil {
-		return false
+		return ErrQuiet
 	}
 	if action == 1 {
 		// remove the file
 		if os.Remove(fyle.Tnm) == nil {
 			if msgs {
-				Screen.Message(fmt.Sprintf("Output file %s deleted.", fyle.Tnm))
+				Screen.MessageText(fmt.Sprintf("Output file %s deleted.", fyle.Tnm))
 			}
-			return true
-		} else {
-			return false
+			return nil
 		}
+		return ErrQuiet
 	}
 
 	// check that another file hasn't been created while we were editing
 	// with the name we are going to use as the output name
 	fs := SysFileStatus(fyle.Filename)
 	if fs.Valid && fs.Mtime != fyle.PreviousFileId {
-		Screen.Message(fmt.Sprintf("%s was modified by another process", fyle.Filename))
+		Screen.MessageText(fmt.Sprintf("%s was modified by another process", fyle.Filename))
 	}
 
 	tname := fyle.Filename + "~"
@@ -226,15 +218,14 @@ func FilesysClose(fyle *FileObject, action int, msgs bool) bool {
 	// now rename the temp file to the real thing
 	SysChmod(fyle.Tnm, fyle.Mode&0777)
 	if os.Rename(fyle.Tnm, fyle.Filename) != nil {
-		Screen.Message(fmt.Sprintf("Cannot rename %s to %s", fyle.Tnm, fyle.Filename))
-		return false
+		return fmt.Errorf("Cannot rename %s to %s", fyle.Tnm, fyle.Filename)
 	} else {
 		if msgs {
 			plural := "s"
 			if fyle.LCounter == 1 {
 				plural = ""
 			}
-			Screen.Message(fmt.Sprintf("File %s created (%d line%s written).",
+			Screen.MessageText(fmt.Sprintf("File %s created (%d line%s written).",
 				fyle.Filename, fyle.LCounter, plural))
 		}
 		// Time to set the memory, if it's required and we aren't writing in
@@ -244,7 +235,7 @@ func FilesysClose(fyle *FileObject, action int, msgs bool) bool {
 			!strings.HasPrefix(fyle.Filename, "/var/tmp/") {
 			SysWriteFilename(fyle.Memory, fyle.Filename)
 		}
-		return true
+		return nil
 	}
 }
 
@@ -404,7 +395,7 @@ func FilesysSave(iFyle *FileObject, oFyle *FileObject, copyLines int) bool {
 
 	// open a new output file
 	oFyle.Create = false
-	if !FilesysCreateOpen(oFyle, nil, true) {
+	if FilesysCreateOpen(oFyle, nil, true) != nil {
 		return false
 	}
 
@@ -428,6 +419,17 @@ func FilesysSave(iFyle *FileObject, oFyle *FileObject, copyLines int) bool {
 		iFyle.Reader = bufio.NewReader(iFyle.OsFile)
 	}
 	return true
+}
+
+// openInputErr reports the failure to open name as input: the specific error
+// if FilesysCreateOpen gave one, otherwise a generic message, since it fails
+// silently for a file that does not exist.
+func openInputErr(err error, name string) {
+	if err != nil && err != ErrQuiet {
+		Screen.Message(err)
+		return
+	}
+	Screen.MessageText(fmt.Sprintf("Error opening (%s) as input", name))
 }
 
 // FilesysParse parses command line arguments for file operations
@@ -582,9 +584,9 @@ func FilesysParse(
 
 	if usageFlag || errors > 0 {
 		if parseType == ParseCommand {
-			Screen.Message(usage)
+			Screen.MessageText(usage)
 		} else {
-			Screen.Message(fileUsage)
+			Screen.MessageText(fileUsage)
 		}
 		return false
 	}
@@ -604,7 +606,7 @@ func FilesysParse(
 	var file []string
 	for filesCount := 0; optind < len(argv); filesCount++ {
 		if filesCount >= 2 {
-			Screen.Message("More than two files specified")
+			Screen.MessageText("More than two files specified")
 			return false
 		}
 		file = append(file, argv[optind])
@@ -615,7 +617,7 @@ func FilesysParse(
 		checkInput = true
 		if parseType == ParseInput || parseType == ParseOutput ||
 			parseType == ParseExecute || createFlag || readOnlyFlag {
-			Screen.Message("Only one file name can be specified")
+			Screen.MessageText("Only one file name can be specified")
 			return false
 		}
 	}
@@ -634,7 +636,7 @@ func FilesysParse(
 					input.Filename = ""
 					return true
 				}
-				Screen.Message(fmt.Sprintf("Error opening memory file (%s)", memory))
+				Screen.MessageText(fmt.Sprintf("Error opening memory file (%s)", memory))
 				return false
 			}
 		} else if parseType == ParseCommand {
@@ -657,27 +659,27 @@ func FilesysParse(
 
 		if readOnlyFlag {
 			input.Create = false
-			if !FilesysCreateOpen(input, nil, true) {
-				Screen.Message(fmt.Sprintf("Error opening (%s) as input", input.Filename))
+			if err := FilesysCreateOpen(input, nil, true); err != nil {
+				openInputErr(err, input.Filename)
 				return false
 			}
 			input.Valid = true
 		} else if createFlag {
 			output.Create = true
-			if !FilesysCreateOpen(output, nil, true) {
+			if FilesysCreateOpen(output, nil, true) != nil {
 				return false
 			}
 			output.Valid = true
 		} else {
 			input.Create = false
 			output.Create = false
-			if FilesysCreateOpen(input, nil, true) {
+			if err := FilesysCreateOpen(input, nil, true); err == nil {
 				input.Valid = true
 			} else if checkInput || parseType == ParseEdit {
-				Screen.Message(fmt.Sprintf("Error opening (%s) as input", input.Filename))
+				openInputErr(err, input.Filename)
 				return false
 			}
-			if FilesysCreateOpen(output, input, true) {
+			if FilesysCreateOpen(output, input, true) == nil {
 				output.Valid = true
 			} else {
 				return false
@@ -692,15 +694,19 @@ func FilesysParse(
 			if filename, found := SysReadFilename(memory); found {
 				input.Filename = filename
 			} else {
-				Screen.Message(fmt.Sprintf("Error opening (%s) as input", memory))
+				Screen.MessageText(fmt.Sprintf("Error opening (%s) as input", memory))
 				return false
 			}
 		default:
 			return false
 		}
 		input.Create = false
-		if input.Filename == "" || !FilesysCreateOpen(input, nil, true) {
-			Screen.Message(fmt.Sprintf("Error opening (%s) as input", input.Filename))
+		if input.Filename == "" {
+			openInputErr(nil, input.Filename)
+			return false
+		}
+		if err := FilesysCreateOpen(input, nil, true); err != nil {
+			openInputErr(err, input.Filename)
 			return false
 		}
 		input.Valid = true
@@ -712,7 +718,7 @@ func FilesysParse(
 			input.Filename = ""
 		}
 		input.Create = false
-		if input.Filename == "" || !FilesysCreateOpen(input, nil, true) {
+		if input.Filename == "" || FilesysCreateOpen(input, nil, true) != nil {
 			return false
 		}
 		input.Valid = true
@@ -730,7 +736,7 @@ func FilesysParse(
 		output.Purge = purge
 		output.Versions = versions
 		output.Create = false
-		if output.Filename == "" || !FilesysCreateOpen(output, input, true) {
+		if output.Filename == "" || FilesysCreateOpen(output, input, true) != nil {
 			return false
 		}
 		output.Valid = true

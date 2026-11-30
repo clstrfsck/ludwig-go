@@ -14,16 +14,14 @@
 
 package ludwig
 
-import "errors"
-
 var (
-	errNoFileOpen         = errors.New(MsgNoFileOpen)
-	errFileAlreadyOpen    = errors.New(MsgFileAlreadyOpen)
-	errNotOutputFile      = errors.New(MsgNotOutputFile)
-	errNotInputFile       = errors.New(MsgNotInputFile)
-	errNoMoreFilesAllowed = errors.New(MsgNoMoreFilesAllowed)
-	errNoOutput           = errors.New(MsgNoOutput)
-	errEmpty              = errors.New("")
+	errNoFileOpen         = MsgNoFileOpen
+	errFileAlreadyOpen    = MsgFileAlreadyOpen
+	errNotOutputFile      = MsgNotOutputFile
+	errNotInputFile       = MsgNotInputFile
+	errNoMoreFilesAllowed = MsgNoMoreFilesAllowed
+	errNoOutput           = MsgNoOutput
+	errEmpty              = ErrQuiet
 )
 
 const blankName = "                               "
@@ -136,12 +134,11 @@ func FileFixEOP(eof bool, eopLine *LineHdrObject) {
 // the input and output files, either of which is nil if not opened (or the
 // value passed in, if the parse type does not use it), and whether parsing
 // succeeded. The returned files should always be assigned back.
-func FileCreateOpen(argv []string, parse ParseType, inputfp *FileObject, outputfp *FileObject) (*FileObject, *FileObject, bool) {
+func FileCreateOpen(argv []string, parse ParseType, inputfp *FileObject, outputfp *FileObject) (*FileObject, *FileObject, error) {
 	switch parse {
 	case ParseCommand, ParseInput, ParseEdit, ParseStdin, ParseExecute:
 		if inputfp != nil {
-			Screen.Message(MsgFileAlreadyInUse)
-			return inputfp, outputfp, false
+			return inputfp, outputfp, MsgFileAlreadyInUse
 		}
 		inputfp = &FileObject{}
 		inputfp.Valid = false
@@ -155,8 +152,7 @@ func FileCreateOpen(argv []string, parse ParseType, inputfp *FileObject, outputf
 	switch parse {
 	case ParseCommand, ParseOutput, ParseEdit:
 		if outputfp != nil {
-			Screen.Message(MsgFileAlreadyInUse)
-			return inputfp, outputfp, false
+			return inputfp, outputfp, MsgFileAlreadyInUse
 		}
 		outputfp = &FileObject{}
 		outputfp.Valid = false
@@ -166,14 +162,18 @@ func FileCreateOpen(argv []string, parse ParseType, inputfp *FileObject, outputf
 		outputfp.OutputFlag = true
 	}
 
-	result := FilesysParse(argv, parse, &FileData, inputfp, outputfp)
+	ok := FilesysParse(argv, parse, &FileData, inputfp, outputfp)
 	if inputfp != nil && !inputfp.Valid {
 		inputfp = nil
 	}
 	if outputfp != nil && !outputfp.Valid {
 		outputfp = nil
 	}
-	return inputfp, outputfp, result
+	if !ok {
+		// FilesysParse has already reported the reason.
+		return inputfp, outputfp, ErrQuiet
+	}
+	return inputfp, outputfp, nil
 }
 
 // FileCloseDelete closes a file, if it is an output file it can optionally be
@@ -187,18 +187,19 @@ func FileCloseDelete(fp *FileObject, delet bool, msgs bool) (*FileObject, bool) 
 		if delet {
 			deletFlag = 1
 		}
-		if FilesysClose(fp, deletFlag, msgs) {
+		if err := FilesysClose(fp, deletFlag, msgs); err == nil {
 			return nil, true
+		} else {
+			Screen.Message(err)
 		}
 	}
 	return fp, false
 }
 
 // FileRead reads a series of lines from input file.
-func FileRead(fp *FileObject, count int, bestTry bool) (*LineHdrObject, *LineHdrObject, int, bool) {
+func FileRead(fp *FileObject, count int, bestTry bool) (*LineHdrObject, *LineHdrObject, int, error) {
 	if fp.OutputFlag {
-		Screen.Message(MsgNotInputFile)
-		return nil, nil, 0, false
+		return nil, nil, 0, MsgNotInputFile
 	}
 
 	var line *LineHdrObject
@@ -229,8 +230,7 @@ func FileRead(fp *FileObject, count int, bestTry bool) (*LineHdrObject, *LineHdr
 	// Check there are enough lines.
 	if fp.LineCount < count {
 		if !bestTry {
-			Screen.Message(MsgNotEnoughInputLeft)
-			return nil, nil, 0, false
+			return nil, nil, 0, MsgNotEnoughInputLeft
 		}
 		count = fp.LineCount
 	}
@@ -271,7 +271,7 @@ func FileRead(fp *FileObject, count int, bestTry bool) (*LineHdrObject, *LineHdr
 		fp.LineCount -= count
 	}
 
-	return first, last, count, true
+	return first, last, count, nil
 }
 
 // FileWrite writes a series of lines to an output file.
@@ -402,8 +402,9 @@ func (fs *FileState) Page(currentFrame *FrameObject) bool {
 	}
 	for (currentFrame.SpaceLeft*10 > currentFrame.SpaceLimit) && !TtControlC {
 		var i int
-		var ok bool
-		if firstLine, lastLine, i, ok = FileRead(fs.Files[currentFrame.InputFile], 50, true); !ok {
+		var err error
+		if firstLine, lastLine, i, err = FileRead(fs.Files[currentFrame.InputFile], 50, true); err != nil {
+			Screen.Message(err)
 			return false
 		}
 		currentFrame.InputCount += i
@@ -493,9 +494,8 @@ func (fs *FileState) getFreeSlot(fileSlot int) (int, error) {
 
 func getFileName(frame *FrameObject, tparam *TParObject, command Commands) (string, error) {
 	tpFileName := TParObject{}
-	if !TparGet1(frame, tparam, command, &tpFileName) {
-		// TparAnalyze has already output the message, so we return an empty one
-		return "", errEmpty
+	if err := TparGet1(frame, tparam, command, &tpFileName); err != nil {
+		return "", err
 	}
 	return tpFileName.Str.Slice(1, tpFileName.Len), nil
 }
@@ -513,7 +513,7 @@ func (fs *FileState) Command(frame *FrameObject, command Commands, rept LeadPara
 
 	defer func() {
 		if err != nil && err != errEmpty {
-			Screen.Message(err.Error())
+			Screen.Message(err)
 		}
 	}()
 
@@ -529,8 +529,7 @@ func (fs *FileState) Command(frame *FrameObject, command Commands, rept LeadPara
 		if fnm, err = getFileName(frame, tparam, command); err != nil {
 			return false
 		}
-		var ok bool
-		if fs.Files[fileSlot], _, ok = FileCreateOpen([]string{fnm}, ParseInput, fs.Files[fileSlot], nil); !ok {
+		if fs.Files[fileSlot], _, err = FileCreateOpen([]string{fnm}, ParseInput, fs.Files[fileSlot], nil); err != nil {
 			return false
 		}
 		fs.Attach(fileSlot, frame)
@@ -557,8 +556,7 @@ func (fs *FileState) Command(frame *FrameObject, command Commands, rept LeadPara
 			if fnm, err = getFileName(frame, tparam, command); err != nil {
 				return false
 			}
-			var ok bool
-			if fs.Files[fileSlot], _, ok = FileCreateOpen([]string{fnm}, ParseInput, fs.Files[fileSlot], nil); !ok {
+			if fs.Files[fileSlot], _, err = FileCreateOpen([]string{fnm}, ParseInput, fs.Files[fileSlot], nil); err != nil {
 				return false
 			}
 		}
@@ -582,8 +580,7 @@ func (fs *FileState) Command(frame *FrameObject, command Commands, rept LeadPara
 		if fnm, err = getFileName(frame, tparam, command); err != nil {
 			return false
 		}
-		var ok bool
-		if fs.Files[fileSlot], fs.Files[fileSlot2], ok = FileCreateOpen([]string{fnm}, ParseEdit, fs.Files[fileSlot], fs.Files[fileSlot2]); !ok {
+		if fs.Files[fileSlot], fs.Files[fileSlot2], err = FileCreateOpen([]string{fnm}, ParseEdit, fs.Files[fileSlot], fs.Files[fileSlot2]); err != nil {
 			return false
 		}
 		fs.Attach(fileSlot, frame)
@@ -610,8 +607,7 @@ func (fs *FileState) Command(frame *FrameObject, command Commands, rept LeadPara
 		if fnm, err = getFileName(frame, tparam, command); err != nil {
 			return false
 		}
-		var ok bool
-		if fs.Files[fileSlot], _, ok = FileCreateOpen([]string{fnm}, ParseExecute, fs.Files[fileSlot], nil); !ok {
+		if fs.Files[fileSlot], _, err = FileCreateOpen([]string{fnm}, ParseExecute, fs.Files[fileSlot], nil); err != nil {
 			return false
 		}
 		fs.Attach(fileSlot, frame)
@@ -619,6 +615,7 @@ func (fs *FileState) Command(frame *FrameObject, command Commands, rept LeadPara
 		if err = fs.freeFile(fileSlot); err != nil {
 			return false
 		}
+		var ok bool
 		if fs.Files[fileSlot], ok = FileCloseDelete(fs.Files[fileSlot], true, false); !ok {
 			return false
 		}
@@ -703,13 +700,11 @@ func (fs *FileState) Command(frame *FrameObject, command Commands, rept LeadPara
 			return false
 		}
 		if frame.InputFile != 0 {
-			var ok bool
-			if fs.Files[frame.InputFile], fs.Files[fileSlot], ok = FileCreateOpen([]string{fnm}, ParseOutput, fs.Files[frame.InputFile], fs.Files[fileSlot]); !ok {
+			if fs.Files[frame.InputFile], fs.Files[fileSlot], err = FileCreateOpen([]string{fnm}, ParseOutput, fs.Files[frame.InputFile], fs.Files[fileSlot]); err != nil {
 				return false
 			}
 		} else {
-			var ok bool
-			if _, fs.Files[fileSlot], ok = FileCreateOpen([]string{fnm}, ParseOutput, nil, fs.Files[fileSlot]); !ok {
+			if _, fs.Files[fileSlot], err = FileCreateOpen([]string{fnm}, ParseOutput, nil, fs.Files[fileSlot]); err != nil {
 				return false
 			}
 		}
@@ -727,8 +722,7 @@ func (fs *FileState) Command(frame *FrameObject, command Commands, rept LeadPara
 			if fnm, err = getFileName(frame, tparam, command); err != nil {
 				return false
 			}
-			var ok bool
-			if _, fs.Files[fileSlot], ok = FileCreateOpen([]string{fnm}, ParseOutput, nil, fs.Files[fileSlot]); !ok {
+			if _, fs.Files[fileSlot], err = FileCreateOpen([]string{fnm}, ParseOutput, nil, fs.Files[fileSlot]); err != nil {
 				return false
 			}
 		}
@@ -742,8 +736,8 @@ func (fs *FileState) Command(frame *FrameObject, command Commands, rept LeadPara
 		if rept == LeadParamPIndef {
 			linesToRead = MaxInt
 		}
-		first, last, _, ok := FileRead(fs.Files[fs.GlobalInput], linesToRead, rept == LeadParamPIndef)
-		if !ok {
+		var first, last *LineHdrObject
+		if first, last, _, err = FileRead(fs.Files[fs.GlobalInput], linesToRead, rept == LeadParamPIndef); err != nil {
 			return false
 		}
 		if first != nil {

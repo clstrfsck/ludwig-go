@@ -14,7 +14,7 @@
 package ludwig
 
 // SwapLine swaps the current line with another line
-func SwapLine(frame *FrameObject, rept LeadParam, count int) bool {
+func SwapLine(frame *FrameObject, rept LeadParam, count int) error {
 	// SW is implemented as a ST of the dot line to before the other line.
 
 	thisLine := frame.Dot.Line
@@ -22,7 +22,7 @@ func SwapLine(frame *FrameObject, rept LeadParam, count int) bool {
 	nextLine := thisLine.FLink
 
 	if nextLine == nil {
-		return false
+		return ErrQuiet
 	}
 
 	var topMark *MarkObject
@@ -43,7 +43,7 @@ func SwapLine(frame *FrameObject, rept LeadParam, count int) bool {
 		for i := 1; i <= count; i++ {
 			destLine = destLine.FLink
 			if destLine == nil {
-				return false
+				return ErrQuiet
 			}
 		}
 	case LeadParamMinus, LeadParamNInt:
@@ -51,7 +51,7 @@ func SwapLine(frame *FrameObject, rept LeadParam, count int) bool {
 		for i := -1; i >= count; i-- {
 			destLine = destLine.BLink
 			if destLine == nil {
-				return false
+				return ErrQuiet
 			}
 		}
 	case LeadParamPIndef:
@@ -65,12 +65,12 @@ func SwapLine(frame *FrameObject, rept LeadParam, count int) bool {
 	topMark = MarkCreate(thisLine, 1, topMark)
 	endMark = MarkCreate(nextLine, 1, endMark)
 	destMark = MarkCreate(destLine, 1, destMark)
-	var ok bool
-	if frame.Dot, topMark, ok = TextMove(false, 1, topMark, endMark, destMark, frame.Dot, topMark); !ok {
-		return false
+	var err error
+	if frame.Dot, topMark, err = TextMove(false, 1, topMark, endMark, destMark, frame.Dot, topMark); err != nil {
+		return err
 	}
 	frame.TextModified = true
 	frame.Dot.Col = dotCol
 	frame.Marks[MarkModified] = MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[MarkModified])
-	return true
+	return nil
 }

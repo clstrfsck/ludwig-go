@@ -410,9 +410,9 @@ func TestWordFill(t *testing.T) {
 		frame, lines := buildWordFrame([]string{"hello world"})
 		frame.MarginRight = 10
 
-		ok := WordFill(frame, LeadParamNone, 1)
+		err := WordFill(frame, LeadParamNone, 1)
 
-		assert.True(t, ok)
+		assert.NoError(t, err)
 		assert.Equal(t, "hello", getLineContent(lines[0]))
 		assert.Equal(t, "world", getLineContent(lines[0].FLink))
 	})
@@ -422,9 +422,9 @@ func TestWordFill(t *testing.T) {
 		frame, lines := buildWordFrame([]string{"hello", "hi"})
 		frame.MarginRight = 10
 
-		ok := WordFill(frame, LeadParamNone, 1)
+		err := WordFill(frame, LeadParamNone, 1)
 
-		assert.True(t, ok)
+		assert.NoError(t, err)
 		assert.Equal(t, "hello hi", getLineContent(lines[0]))
 	})
 
@@ -433,9 +433,9 @@ func TestWordFill(t *testing.T) {
 		frame, lines := buildWordFrame([]string{"hello"})
 		frame.MarginRight = 10
 
-		ok := WordFill(frame, LeadParamNone, 1)
+		err := WordFill(frame, LeadParamNone, 1)
 
-		assert.True(t, ok)
+		assert.NoError(t, err)
 		assert.Equal(t, "hello", getLineContent(lines[0]))
 	})
 
@@ -443,9 +443,9 @@ func TestWordFill(t *testing.T) {
 		frame, _ := buildWordFrame([]string{""})
 		frame.MarginRight = 10
 
-		ok := WordFill(frame, LeadParamNone, 1)
+		err := WordFill(frame, LeadParamNone, 1)
 
-		assert.False(t, ok)
+		assert.Error(t, err)
 	})
 
 	t.Run("CannotSplitSingleLongWordReturnsFalse", func(t *testing.T) {
@@ -453,9 +453,9 @@ func TestWordFill(t *testing.T) {
 		frame, _ := buildWordFrame([]string{"helloworld"})
 		frame.MarginRight = 5
 
-		ok := WordFill(frame, LeadParamNone, 1)
+		err := WordFill(frame, LeadParamNone, 1)
 
-		assert.False(t, ok)
+		assert.Error(t, err)
 	})
 
 	t.Run("PIndef_ProcessesUntilBlankLine", func(t *testing.T) {
@@ -463,9 +463,9 @@ func TestWordFill(t *testing.T) {
 		frame, lines := buildWordFrame([]string{"hello world", "foo"})
 		frame.MarginRight = 10
 
-		ok := WordFill(frame, LeadParamPIndef, 0)
+		err := WordFill(frame, LeadParamPIndef, 0)
 
-		assert.True(t, ok)
+		assert.NoError(t, err)
 		assert.Equal(t, "hello", getLineContent(lines[0]))
 	})
 }
@@ -480,9 +480,9 @@ func TestWordAdvanceWord(t *testing.T) {
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 1
 
-		ok := WordAdvanceWord(frame, LeadParamMarker, 1)
+		err := WordAdvanceWord(frame, LeadParamMarker, 1)
 
-		assert.False(t, ok)
+		assert.Error(t, err)
 	})
 
 	t.Run("ForwardOneWord_NoneParam", func(t *testing.T) {
@@ -491,9 +491,9 @@ func TestWordAdvanceWord(t *testing.T) {
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 1
 
-		ok := WordAdvanceWord(frame, LeadParamNone, 1)
+		err := WordAdvanceWord(frame, LeadParamNone, 1)
 
-		assert.True(t, ok)
+		assert.NoError(t, err)
 		assert.Equal(t, lines[0], frame.Dot.Line)
 		assert.Equal(t, 7, frame.Dot.Col)
 	})
@@ -504,9 +504,9 @@ func TestWordAdvanceWord(t *testing.T) {
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 1
 
-		ok := WordAdvanceWord(frame, LeadParamPInt, 2)
+		err := WordAdvanceWord(frame, LeadParamPInt, 2)
 
-		assert.True(t, ok)
+		assert.NoError(t, err)
 		assert.Equal(t, 13, frame.Dot.Col)
 	})
 
@@ -517,9 +517,9 @@ func TestWordAdvanceWord(t *testing.T) {
 		frame.Dot.Col = 1
 		eop := lines[0].FLink // EOP line (Used=0)
 
-		ok := WordAdvanceWord(frame, LeadParamPIndef, 0)
+		err := WordAdvanceWord(frame, LeadParamPIndef, 0)
 
-		assert.True(t, ok)
+		assert.NoError(t, err)
 		assert.Equal(t, eop, frame.Dot.Line)
 	})
 
@@ -529,9 +529,9 @@ func TestWordAdvanceWord(t *testing.T) {
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 8
 
-		ok := WordAdvanceWord(frame, LeadParamNIndef, 0)
+		err := WordAdvanceWord(frame, LeadParamNIndef, 0)
 
-		assert.True(t, ok)
+		assert.NoError(t, err)
 		assert.Equal(t, lines[0], frame.Dot.Line)
 		assert.Equal(t, 1, frame.Dot.Col)
 	})
@@ -542,9 +542,9 @@ func TestWordAdvanceWord(t *testing.T) {
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 8
 
-		ok := WordAdvanceWord(frame, LeadParamNInt, -1)
+		err := WordAdvanceWord(frame, LeadParamNInt, -1)
 
-		assert.True(t, ok)
+		assert.NoError(t, err)
 		assert.Equal(t, 1, frame.Dot.Col)
 	})
 
@@ -554,9 +554,9 @@ func TestWordAdvanceWord(t *testing.T) {
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 8 // in "world"
 
-		ok := WordAdvanceWord(frame, LeadParamPInt, 0)
+		err := WordAdvanceWord(frame, LeadParamPInt, 0)
 
-		assert.True(t, ok)
+		assert.NoError(t, err)
 		assert.Equal(t, 7, frame.Dot.Col) // start of "world"
 	})
 
@@ -566,9 +566,9 @@ func TestWordAdvanceWord(t *testing.T) {
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 1
 
-		ok := WordAdvanceWord(frame, LeadParamNone, 1)
+		err := WordAdvanceWord(frame, LeadParamNone, 1)
 
-		assert.False(t, ok)
+		assert.Error(t, err)
 	})
 
 	t.Run("BackwardFails_AtFirstWordWithNoBLink", func(t *testing.T) {
@@ -577,9 +577,9 @@ func TestWordAdvanceWord(t *testing.T) {
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 1
 
-		ok := WordAdvanceWord(frame, LeadParamNInt, -1)
+		err := WordAdvanceWord(frame, LeadParamNInt, -1)
 
-		assert.False(t, ok)
+		assert.Error(t, err)
 	})
 
 	t.Run("ForwardAcrossLines", func(t *testing.T) {
@@ -588,9 +588,9 @@ func TestWordAdvanceWord(t *testing.T) {
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 1
 
-		ok := WordAdvanceWord(frame, LeadParamNone, 1)
+		err := WordAdvanceWord(frame, LeadParamNone, 1)
 
-		assert.True(t, ok)
+		assert.NoError(t, err)
 		assert.Equal(t, lines[1], frame.Dot.Line)
 		assert.Equal(t, 1, frame.Dot.Col)
 	})
@@ -605,9 +605,9 @@ func TestWordDeleteWord(t *testing.T) {
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 1
 
-		ok := WordDeleteWord(frame, frame, LeadParamMarker, 1)
+		err := WordDeleteWord(frame, frame, LeadParamMarker, 1)
 
-		assert.False(t, ok)
+		assert.Error(t, err)
 	})
 
 	t.Run("DeleteOneWordForward", func(t *testing.T) {
@@ -616,9 +616,9 @@ func TestWordDeleteWord(t *testing.T) {
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 1
 
-		ok := WordDeleteWord(frame, frame, LeadParamNone, 1)
+		err := WordDeleteWord(frame, frame, LeadParamNone, 1)
 
-		assert.True(t, ok)
+		assert.NoError(t, err)
 		assert.Equal(t, "world", getLineContent(lines[0]))
 	})
 
@@ -628,9 +628,9 @@ func TestWordDeleteWord(t *testing.T) {
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 3
 
-		ok := WordDeleteWord(frame, frame, LeadParamNone, 1)
+		err := WordDeleteWord(frame, frame, LeadParamNone, 1)
 
-		assert.False(t, ok)
+		assert.Error(t, err)
 		assert.Equal(t, 3, frame.Dot.Col) // dot restored
 	})
 }

@@ -76,39 +76,34 @@ func TparDuplicate(fromTp *TParObject) *TParObject {
 }
 
 // TparToMark converts a tpar string to a mark number
-func TparToMark(strng *TParObject) (int, bool) {
+func TparToMark(strng *TParObject) (int, error) {
 	if strng.Len == 0 {
-		Screen.Message(MsgIllegalMarkNumber)
-		return -1, false
+		return -1, MsgIllegalMarkNumber
 	}
 	mch := strng.Str.Get(1)
 	if mch >= '0' && mch <= '9' {
-		mark, i, found := TparToInt(strng, 1)
-		if !found {
-			return -1, false
+		mark, i, err := TparToInt(strng, 1)
+		if err != nil {
+			return -1, err
 		}
 		if (i <= strng.Len) || ((mark < 1) || (mark > MaxUserMarkNumber)) {
-			Screen.Message(MsgIllegalMarkNumber)
-			return -1, false
+			return -1, MsgIllegalMarkNumber
 		}
-		return mark, true
-	} else {
-		if (strng.Len > 1) || (mch != '=' && mch != '%') {
-			Screen.Message(MsgIllegalMarkNumber)
-			return -1, false
-		}
-		if mch == '=' {
-			return MarkEquals, true
-		} else {
-			return MarkModified, true
-		}
+		return mark, nil
 	}
+	if (strng.Len > 1) || (mch != '=' && mch != '%') {
+		return -1, MsgIllegalMarkNumber
+	}
+	if mch == '=' {
+		return MarkEquals, nil
+	}
+	return MarkModified, nil
 }
 
 // TparToInt converts the digits starting at chpos in a tpar string to an
-// integer. It returns the number, the position of the first character after
-// the digits, and whether a valid number was found.
-func TparToInt(strng *TParObject, chpos int) (number int, next int, ok bool) {
+// integer. It returns the number and the position of the first character
+// after the digits.
+func TparToInt(strng *TParObject, chpos int) (number int, next int, err error) {
 	var ch byte
 	if chpos > strng.Len {
 		ch = '\x00'
@@ -116,8 +111,7 @@ func TparToInt(strng *TParObject, chpos int) (number int, next int, ok bool) {
 		ch = strng.Str.Get(chpos)
 	}
 	if ch < '0' || ch > '9' {
-		Screen.Message(MsgInvalidInteger)
-		return 0, chpos, false
+		return 0, chpos, MsgInvalidInteger
 	}
 	for {
 		digit := int(ch - '0')
@@ -125,8 +119,7 @@ func TparToInt(strng *TParObject, chpos int) (number int, next int, ok bool) {
 			number *= 10
 			number += digit
 		} else {
-			Screen.Message(MsgInvalidInteger)
-			return 0, chpos, false
+			return 0, chpos, MsgInvalidInteger
 		}
 		chpos++
 		if chpos > strng.Len {
@@ -138,14 +131,13 @@ func TparToInt(strng *TParObject, chpos int) (number int, next int, ok bool) {
 			break
 		}
 	}
-	return number, chpos, true
+	return number, chpos, nil
 }
 
 // tparSubstitute substitutes span content into tpar
-func tparSubstitute(tpar *TParObject, cmd Commands, thisTp int) bool {
+func tparSubstitute(tpar *TParObject, cmd Commands, thisTp int) error {
 	if tpar.Con != nil {
-		Screen.Message(MsgSpanNamesAreOneLine)
-		return false
+		return MsgSpanNamesAreOneLine
 	}
 	// Get the span name and uppercase it
 	name := strings.ToUpper(string(tpar.Str.Slice(1, tpar.Len)))
@@ -165,8 +157,7 @@ func tparSubstitute(tpar *TParObject, cmd Commands, thisTp int) bool {
 			}
 			tpar.Str.FillCopy(startMark.Line.Str, startMark.Col, srclen, 1, tpar.Len, ' ')
 		} else if !CmdTable.Attributes[cmd].TparInfo[thisTp].MlAllowed {
-			Screen.Message(MsgSpanMustBeOneLine)
-			return false
+			return MsgSpanMustBeOneLine
 		} else {
 			// Copy entire span into a tpar
 			if startMark.Col > startMark.Line.Used {
@@ -212,10 +203,9 @@ func tparSubstitute(tpar *TParObject, cmd Commands, thisTp int) bool {
 			tmpTp.Str.FillCopy(endMark.Line.Str, 1, endMark.Line.Used, 1, tmpTp.Len, ' ')
 		}
 	} else {
-		Screen.Message(MsgNoSuchSpan)
-		return false
+		return MsgNoSuchSpan
 	}
-	return true
+	return nil
 }
 
 // leftPadded returns a string padded on the left to the specified width
@@ -343,24 +333,22 @@ func findEnquiry(frame *FrameObject, name string) (string, bool) {
 }
 
 // tparEnquire performs environment enquiries
-func tparEnquire(frame *FrameObject, tpar *TParObject) bool {
+func tparEnquire(frame *FrameObject, tpar *TParObject) error {
 	tpar.Dlm = '\x00'
 	name := tpar.Str.Slice(1, tpar.Len)
 	if result, found := findEnquiry(frame, name); found {
 		tpar.Str.Assign(result)
 		tpar.Len = len(result)
-		return true
+		return nil
 	}
-	Screen.Message(MsgUnknownItem)
 	ExitAbort = true
-	return false
+	return MsgUnknownItem
 }
 
 // TparAnalyse analyses and processes trailing parameters
-func TparAnalyse(frame *FrameObject, cmd Commands, tran *TParObject, depth int, thisTp int) bool {
+func TparAnalyse(frame *FrameObject, cmd Commands, tran *TParObject, depth int, thisTp int) error {
 	if depth > MaxTparRecursion {
-		Screen.Message(MsgTparTooDeep)
-		return false
+		return MsgTparTooDeep
 	}
 	if tran.Dlm != TpdSmart && tran.Dlm != TpdExact && tran.Dlm != TpdLit {
 		ended := false
@@ -377,8 +365,8 @@ func TparAnalyse(frame *FrameObject, cmd Commands, tran *TParObject, depth int, 
 						tran.Len -= 2
 						// Erase first char
 						tran.Str.Erase(1, 1)
-						if !TparAnalyse(frame, cmd, tran, depth+1, thisTp) {
-							return false
+						if err := TparAnalyse(frame, cmd, tran, depth+1, thisTp); err != nil {
+							return err
 						}
 					}
 				}
@@ -397,25 +385,23 @@ func TparAnalyse(frame *FrameObject, cmd Commands, tran *TParObject, depth int, 
 						tran.Len--
 						tran.Str.Erase(1, 1)
 						tmpTp.Len--
-						if !TparAnalyse(frame, cmd, tran, depth+1, thisTp) {
-							return false
+						if err := TparAnalyse(frame, cmd, tran, depth+1, thisTp); err != nil {
+							return err
 						}
 					}
 				}
 			}
 			switch delim {
 			case TpdSpan:
-				if !tparSubstitute(tran, cmd, thisTp) {
-					return false
+				if err := tparSubstitute(tran, cmd, thisTp); err != nil {
+					return err
 				}
 			case TpdEnvironment:
 				if FileData.OldCmds {
-					Screen.Message(MsgReservedTpd)
-					return false
-				} else {
-					if !tparEnquire(frame, tran) {
-						return false
-					}
+					return MsgReservedTpd
+				}
+				if err := tparEnquire(frame, tran); err != nil {
+					return err
 				}
 			case TpdPrompt:
 				if LudwigMode != LudwigBatch {
@@ -444,8 +430,7 @@ func TparAnalyse(frame *FrameObject, cmd Commands, tran *TParObject, depth int, 
 						tran.Str, tran.Len = Screen.GetLineP(frame, prompt, CmdTable.Attributes[cmd].TpCount, thisTp)
 					} else {
 						if tran.Con != nil {
-							Screen.Message(MsgPromptsAreOneLine)
-							return false
+							return MsgPromptsAreOneLine
 						} else {
 							prompt := tran.Str.Slice(1, tran.Len)
 							tran.Str, tran.Len = Screen.GetLineP(frame, prompt, CmdTable.Attributes[cmd].TpCount, thisTp)
@@ -453,15 +438,17 @@ func TparAnalyse(frame *FrameObject, cmd Commands, tran *TParObject, depth int, 
 					}
 					tran.Dlm = '\x00'
 				} else {
-					Screen.Message(MsgInteractiveModeOnly)
-					return false
+					return MsgInteractiveModeOnly
 				}
 			default:
 				ended = true
 			}
 		}
 	}
-	return !TtControlC
+	if TtControlC {
+		return ErrQuiet
+	}
+	return nil
 }
 
 // trim trims leading spaces and uppercases a tpar
@@ -489,39 +476,36 @@ func trim(request *TParObject) {
 }
 
 // TparGet1 gets and processes the first trailing parameter
-func TparGet1(frame *FrameObject, tpar *TParObject, cmd Commands, tran *TParObject) bool {
+func TparGet1(frame *FrameObject, tpar *TParObject, cmd Commands, tran *TParObject) error {
 	if tpar == nil {
-		return false
+		return ErrQuiet
 	}
 	tparDuplicateCon(tpar, tran)
 
-	if TparAnalyse(frame, cmd, tran, 1, 1) {
-		if CmdTable.Attributes[cmd].TparInfo[1].TrimReply {
-			trim(tran)
-		}
-		return true
+	if err := TparAnalyse(frame, cmd, tran, 1, 1); err != nil {
+		return err
 	}
-	return false
+	if CmdTable.Attributes[cmd].TparInfo[1].TrimReply {
+		trim(tran)
+	}
+	return nil
 }
 
 // TparGet2 gets and processes two trailing parameters
-func TparGet2(frame *FrameObject, tpar *TParObject, cmd Commands, trn1 *TParObject, trn2 *TParObject) bool {
-	if tpar == nil {
-		return false
-	}
-	if tpar.Nxt == nil {
-		return false
+func TparGet2(frame *FrameObject, tpar *TParObject, cmd Commands, trn1 *TParObject, trn2 *TParObject) error {
+	if tpar == nil || tpar.Nxt == nil {
+		return ErrQuiet
 	}
 
 	tparDuplicateCon(tpar, trn1)
 	tparDuplicateCon(tpar.Nxt, trn2)
 
-	if !TparAnalyse(frame, cmd, trn1, 1, 1) {
-		return false
+	if err := TparAnalyse(frame, cmd, trn1, 1, 1); err != nil {
+		return err
 	}
 	if trn1.Len != 0 {
-		if !TparAnalyse(frame, cmd, trn2, 1, 2) {
-			return false
+		if err := TparAnalyse(frame, cmd, trn2, 1, 2); err != nil {
+			return err
 		}
 	}
 	if CmdTable.Attributes[cmd].TparInfo[1].TrimReply {
@@ -530,5 +514,5 @@ func TparGet2(frame *FrameObject, tpar *TParObject, cmd Commands, trn1 *TParObje
 	if CmdTable.Attributes[cmd].TparInfo[2].TrimReply {
 		trim(trn2)
 	}
-	return true
+	return nil
 }

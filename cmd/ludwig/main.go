@@ -53,8 +53,9 @@ func startUp(ed *Editor, argv []string) (*FrameObject, bool) {
 	}
 
 	// Open the files.
-	var ok bool
-	if ed.Files().Files[1], ed.Files().Files[2], ok = FileCreateOpen(argv[1:], ParseCommand, ed.Files().Files[1], ed.Files().Files[2]); !ok {
+	var err error
+	if ed.Files().Files[1], ed.Files().Files[2], err = FileCreateOpen(argv[1:], ParseCommand, ed.Files().Files[1], ed.Files().Files[2]); err != nil {
+		Screen.Message(err)
 		return nil, false
 	}
 	Screen.Defaults.SetRegularTabStops(FileData.TabWidth)
@@ -92,7 +93,8 @@ func startUp(ed *Editor, argv []string) (*FrameObject, bool) {
 	if !oopsOk {
 		return nil, false
 	}
-	if !FrameSetHeight(oopsFrame, Screen.Defaults.ScrHeight, true) {
+	if err := FrameSetHeight(oopsFrame, Screen.Defaults.ScrHeight, true); err != nil {
+		Screen.Message(err)
 		return nil, false
 	}
 	oopsFrame.SpaceLimit = MaxSpace     // Big !

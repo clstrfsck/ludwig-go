@@ -39,7 +39,7 @@ func TestSwapLine(t *testing.T) {
 		frame.Dot.Line = nullLine
 		frame.Dot.Col = 1
 
-		assert.False(t, SwapLine(frame, LeadParamNone, 1))
+		assert.Error(t, SwapLine(frame, LeadParamNone, 1))
 	})
 
 	t.Run("Returns false when forward count exceeds list", func(t *testing.T) {
@@ -48,7 +48,7 @@ func TestSwapLine(t *testing.T) {
 		frame.Dot.Line = lines[1]
 		frame.Dot.Col = 1
 
-		assert.False(t, SwapLine(frame, LeadParamNone, 1))
+		assert.Error(t, SwapLine(frame, LeadParamNone, 1))
 	})
 
 	t.Run("Returns false when backward count exceeds list", func(t *testing.T) {
@@ -57,7 +57,7 @@ func TestSwapLine(t *testing.T) {
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 1
 
-		assert.False(t, SwapLine(frame, LeadParamMinus, -1))
+		assert.Error(t, SwapLine(frame, LeadParamMinus, -1))
 	})
 
 	t.Run("Basic forward swap", func(t *testing.T) {
@@ -72,9 +72,9 @@ func TestSwapLine(t *testing.T) {
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 1
 
-		ok := SwapLine(frame, LeadParamNone, 1)
+		err := SwapLine(frame, LeadParamNone, 1)
 
-		assert.True(t, ok)
+		assert.NoError(t, err)
 		assert.True(t, frame.TextModified)
 		assert.Equal(t, []string{"beta", "alpha", "gamma", "delta"},
 			collectLineContents(frame.FirstGroup.FirstLine))
@@ -93,9 +93,9 @@ func TestSwapLine(t *testing.T) {
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 1
 
-		ok := SwapLine(frame, LeadParamPInt, 2)
+		err := SwapLine(frame, LeadParamPInt, 2)
 
-		assert.True(t, ok)
+		assert.NoError(t, err)
 		assert.Equal(t, []string{"beta", "gamma", "alpha", "delta", "epsilon"},
 			collectLineContents(frame.FirstGroup.FirstLine))
 	})
@@ -112,9 +112,9 @@ func TestSwapLine(t *testing.T) {
 		frame.Dot.Line = lines[2]
 		frame.Dot.Col = 1
 
-		ok := SwapLine(frame, LeadParamMinus, -1)
+		err := SwapLine(frame, LeadParamMinus, -1)
 
-		assert.True(t, ok)
+		assert.NoError(t, err)
 		assert.Equal(t, []string{"alpha", "gamma", "beta", "delta"},
 			collectLineContents(frame.FirstGroup.FirstLine))
 	})
@@ -132,9 +132,9 @@ func TestSwapLine(t *testing.T) {
 		frame.Dot.Line = lines[3]
 		frame.Dot.Col = 1
 
-		ok := SwapLine(frame, LeadParamNInt, -2)
+		err := SwapLine(frame, LeadParamNInt, -2)
 
-		assert.True(t, ok)
+		assert.NoError(t, err)
 		assert.Equal(t, []string{"alpha", "delta", "beta", "gamma", "epsilon"},
 			collectLineContents(frame.FirstGroup.FirstLine))
 	})
@@ -152,9 +152,9 @@ func TestSwapLine(t *testing.T) {
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 1
 
-		ok := SwapLine(frame, LeadParamPIndef, 0)
+		err := SwapLine(frame, LeadParamPIndef, 0)
 
-		assert.True(t, ok)
+		assert.NoError(t, err)
 		assert.Equal(t, []string{"second", "third", "fourth", "fifth", "first"},
 			collectLineContents(frame.FirstGroup.FirstLine))
 	})
@@ -172,9 +172,9 @@ func TestSwapLine(t *testing.T) {
 		frame.Dot.Line = lines[3]
 		frame.Dot.Col = 1
 
-		ok := SwapLine(frame, LeadParamNIndef, 0)
+		err := SwapLine(frame, LeadParamNIndef, 0)
 
-		assert.True(t, ok)
+		assert.NoError(t, err)
 		assert.Equal(t, []string{"fourth", "first", "second", "third", "fifth"},
 			collectLineContents(frame.FirstGroup.FirstLine))
 	})
@@ -194,9 +194,9 @@ func TestSwapLine(t *testing.T) {
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 1
 
-		ok := SwapLine(frame, LeadParamMarker, MarkEquals)
+		err := SwapLine(frame, LeadParamMarker, MarkEquals)
 
-		assert.True(t, ok)
+		assert.NoError(t, err)
 		assert.Equal(t, []string{"second", "third", "first", "fourth", "fifth"},
 			collectLineContents(frame.FirstGroup.FirstLine))
 	})
@@ -222,9 +222,9 @@ func TestSwapLine(t *testing.T) {
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 7
 
-		ok := SwapLine(frame, LeadParamNone, 1)
+		err := SwapLine(frame, LeadParamNone, 1)
 
-		assert.True(t, ok)
+		assert.NoError(t, err)
 		assert.Equal(t, 7, frame.Dot.Col, "dot column should be preserved after swap")
 	})
 
@@ -256,9 +256,9 @@ func TestSwapLine(t *testing.T) {
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 1
 
-		ok := SwapLine(frame, LeadParamNone, 1)
+		err := SwapLine(frame, LeadParamNone, 1)
 
-		assert.True(t, ok)
+		assert.NoError(t, err)
 		assert.NotNil(t, frame.Marks[MarkModified],
 			"MarkModified should be set after a successful swap")
 	})

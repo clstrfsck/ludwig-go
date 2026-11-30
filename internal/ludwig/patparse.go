@@ -202,10 +202,12 @@ func PatternParser(
 	middleContextEnd *int,
 	patternDefinition *PatternDefType,
 	statesUsed *int,
-) bool {
+) error {
 	var firstPatternEnd int
 	var parseCount int
-	var parseErr bool // Phase 0: shared error flag for patternGetch
+	// parseErr is the first error found; the nested helpers cannot return
+	// early, so they record it here.
+	var parseErr error
 
 	// patternNewNFA allocates a new NFA state
 	patternNewNFA := func() (int, bool) {
@@ -216,7 +218,7 @@ func PatternParser(
 			(*statesUsed)++
 			return newNfa, true
 		}
-		Screen.Message(MsgPatPatternTooComplex)
+		parseErr = MsgPatPatternTooComplex
 		return 0, false
 	}
 
@@ -224,7 +226,7 @@ func PatternParser(
 	patternDuplicateNFA := func(copyThisStart, copyThisFinish, currentState int, duplicateFinish *int) bool {
 		offset := (currentState - copyThisStart) + 1
 		if (*statesUsed + offset) > MaxNFAStateRange {
-			Screen.Message(MsgPatPatternTooComplex)
+			parseErr = MsgPatPatternTooComplex
 			return false
 		}
 		duplicateStart := *statesUsed
@@ -266,7 +268,7 @@ func PatternParser(
 
 	// patternGetch reads next character from pattern
 	patternGetch := func(parseCount *int, ch *byte, inString *TParObject) bool {
-		if parseErr {
+		if parseErr != nil {
 			return false
 		}
 		result := true
@@ -275,8 +277,7 @@ func PatternParser(
 			*ch = inString.Str.Get(*parseCount)
 			patternDefinition.Length++
 			if patternDefinition.Length > MaxStrLen {
-				Screen.Message(MsgPatPatternTooComplex)
-				parseErr = true
+				parseErr = MsgPatPatternTooComplex
 				return false
 			}
 			patternDefinition.Strng.Set(patternDefinition.Length, *ch)
@@ -339,8 +340,8 @@ func PatternParser(
 				*rangeEnd = *rangeStart
 			case PatternLRangeDelim:
 				if !patternGetch(parseCount, patCh, inString) {
-					if !parseErr {
-						Screen.Message(MsgPatNoMatchingDelim)
+					if parseErr == nil {
+						parseErr = MsgPatNoMatchingDelim
 					}
 					return false
 				}
@@ -348,7 +349,7 @@ func PatternParser(
 					(*parseCount)--
 					_ = patternGetnumb(parseCount, rangeStart, patCh, inString)
 					_ = patternGetch(parseCount, patCh, inString)
-					if parseErr {
+					if parseErr != nil {
 						return false
 					}
 				} else {
@@ -356,14 +357,14 @@ func PatternParser(
 				}
 				if *patCh == PatternComma {
 					if !patternGetch(parseCount, patCh, inString) {
-						if !parseErr {
-							Screen.Message(MsgPatNoMatchingDelim)
+						if parseErr == nil {
+							parseErr = MsgPatNoMatchingDelim
 						}
 						return false
 					}
 				} else {
-					if !parseErr {
-						Screen.Message(MsgPatErrorInRange)
+					if parseErr == nil {
+						parseErr = MsgPatErrorInRange
 					}
 					return false
 				}
@@ -371,7 +372,7 @@ func PatternParser(
 					(*parseCount)--
 					_ = patternGetnumb(parseCount, rangeEnd, patCh, inString)
 					_ = patternGetch(parseCount, patCh, inString)
-					if parseErr {
+					if parseErr != nil {
 						return false
 					}
 				} else {
@@ -379,7 +380,7 @@ func PatternParser(
 					*rangeEnd = 0
 				}
 				if *patCh != PatternRRangeDelim {
-					Screen.Message(MsgPatNoMatchingDelim)
+					parseErr = MsgPatNoMatchingDelim
 					return false
 				}
 			}
@@ -454,7 +455,7 @@ func PatternParser(
 		derefSpan.Con = nil
 
 		if depth > PatternMaxDepth {
-			Screen.Message(MsgPatPatternTooComplex)
+			parseErr = MsgPatPatternTooComplex
 			return false
 		}
 
@@ -464,13 +465,13 @@ func PatternParser(
 		for !endOfInput && (*patCh == PatternSpace) {
 			endOfInput = !patternGetch(parseCount, patCh, inString)
 		}
-		if parseErr {
+		if parseErr != nil {
 			return false
 		}
 
 		for (*patCh != PatternComma && *patCh != PatternRParen && *patCh != PatternBar) && !endOfInput {
 			if !syntaxSet[*patCh] {
-				Screen.Message(MsgPatIllegalSymbol)
+				parseErr = MsgPatIllegalSymbol
 				return false
 			}
 
@@ -480,8 +481,8 @@ func PatternParser(
 				derefTpar := TParObject{Str: NewBlankStrObject(MaxStrLen)}
 				aux = 0
 				if !patternGetch(parseCount, patCh, inString) {
-					if !parseErr {
-						Screen.Message(MsgPatNoMatchingDelim)
+					if parseErr == nil {
+						parseErr = MsgPatNoMatchingDelim
 					}
 					return false
 				}
@@ -489,8 +490,8 @@ func PatternParser(
 					aux++
 					derefTpar.Str.Set(aux, *patCh)
 					if !patternGetch(parseCount, patCh, inString) {
-						if !parseErr {
-							Screen.Message(MsgPatNoMatchingDelim)
+						if parseErr == nil {
+							parseErr = MsgPatNoMatchingDelim
 						}
 						return false
 					}
@@ -499,7 +500,8 @@ func PatternParser(
 				tparSort = CmdPatternDummyPattern
 				derefTpar.Len = aux
 				derefTpar.Dlm = delimiter
-				if !TparGet1(frame, &derefTpar, tparSort, &derefSpan) {
+				if err := TparGet1(frame, &derefTpar, tparSort, &derefSpan); err != nil {
+					parseErr = err
 					return false
 				}
 
@@ -518,10 +520,10 @@ func PatternParser(
 						return false
 					}
 					if (auxCount != derefSpan.Len) || (derefSpan.Str.Get(auxCount) == PatternComma) {
-						Screen.Message(MsgPatErrorInSpan)
+						parseErr = MsgPatErrorInSpan
 						return false
 					}
-				} else if parseErr {
+				} else if parseErr != nil {
 					return false
 				}
 
@@ -541,8 +543,8 @@ func PatternParser(
 						return false
 					}
 					if !patternGetch(parseCount, patCh, inString) {
-						if !parseErr {
-							Screen.Message(MsgPatPrematurePatternEnd)
+						if parseErr == nil {
+							parseErr = MsgPatPrematurePatternEnd
 						}
 						return false
 					}
@@ -554,8 +556,8 @@ func PatternParser(
 					auxCh1 = *patCh
 					auxCount = *parseCount
 					if !patternGetch(parseCount, patCh, inString) {
-						if !parseErr {
-							Screen.Message(MsgPatNoMatchingDelim)
+						if parseErr == nil {
+							parseErr = MsgPatNoMatchingDelim
 						}
 						return false
 					}
@@ -566,8 +568,8 @@ func PatternParser(
 						aux = 0
 						for {
 							if !patternGetch(parseCount, patCh, inString) {
-								if !parseErr {
-									Screen.Message(MsgPatNoMatchingDelim)
+								if parseErr == nil {
+									parseErr = MsgPatNoMatchingDelim
 								}
 								return false
 							}
@@ -583,7 +585,8 @@ func PatternParser(
 								tparSort = CmdPatternDummyText
 								derefTpar.Len = aux - 2
 								derefTpar.Dlm = delimiter
-								if !TparGet1(frame, &derefTpar, tparSort, &derefSpan) {
+								if err := TparGet1(frame, &derefTpar, tparSort, &derefSpan); err != nil {
+									parseErr = err
 									return false
 								}
 								// Insert quote at beginning: shift string right and add delimiters
@@ -598,7 +601,7 @@ func PatternParser(
 									if !patternPattern(currentState, &currentState, &auxCount, &derefSpan, &auxPatCh, depth+1) {
 										return false
 									}
-								} else if parseErr {
+								} else if parseErr != nil {
 									return false
 								}
 							} else {
@@ -630,8 +633,8 @@ func PatternParser(
 								nfaTable[currentState].NextState = nextState
 								currentState = nextState
 								if !patternGetch(parseCount, patCh, inString) {
-									if !parseErr {
-										Screen.Message(MsgPatNoMatchingDelim)
+									if parseErr == nil {
+										parseErr = MsgPatNoMatchingDelim
 									}
 									return false
 								}
@@ -662,8 +665,8 @@ func PatternParser(
 								nfaTable[currentState].NextState = nextState
 								currentState = nextState
 								if !patternGetch(parseCount, patCh, inString) {
-									if !parseErr {
-										Screen.Message(MsgPatNoMatchingDelim)
+									if parseErr == nil {
+										parseErr = MsgPatNoMatchingDelim
 									}
 									return false
 								}
@@ -673,7 +676,7 @@ func PatternParser(
 
 				case PatternLParen:
 					patternGetch(parseCount, patCh, inString)
-					if parseErr {
+					if parseErr != nil {
 						return false
 					}
 					if !patternCompound(currentState, &auxState, parseCount, inString, patCh, depth+1) {
@@ -681,14 +684,14 @@ func PatternParser(
 					}
 					currentState = auxState
 					if *patCh != PatternRParen {
-						Screen.Message(MsgPatNoMatchingDelim)
+						parseErr = MsgPatNoMatchingDelim
 						return false
 					}
 
 				case PatternMark:
 					if patternGetnumb(parseCount, &auxi, patCh, inString) {
 						if (auxi == 0) || (auxi > MaxUserMarkNumber) {
-							Screen.Message(MsgPatIllegalMarkNumber)
+							parseErr = MsgPatIllegalMarkNumber
 							return false
 						}
 						nfaTable[currentState].EpsilonOut = false
@@ -701,8 +704,8 @@ func PatternParser(
 						nfaTable[currentState].NextState = nextState
 						currentState = nextState
 					} else {
-						if !parseErr {
-							Screen.Message(MsgPatIllegalMarkNumber)
+						if parseErr == nil {
+							parseErr = MsgPatIllegalMarkNumber
 						}
 						return false
 					}
@@ -728,8 +731,8 @@ func PatternParser(
 					if *patCh == PatternNegate {
 						negate = true
 						if !patternGetch(parseCount, patCh, inString) {
-							if !parseErr {
-								Screen.Message(MsgPatPrematurePatternEnd)
+							if parseErr == nil {
+								parseErr = MsgPatPrematurePatternEnd
 							}
 							return false
 						}
@@ -739,8 +742,8 @@ func PatternParser(
 						auxSet := new(big.Int)
 						setClear(auxSet)
 						if !patternGetch(parseCount, patCh, inString) {
-							if !parseErr {
-								Screen.Message(MsgPatPrematurePatternEnd)
+							if parseErr == nil {
+								parseErr = MsgPatPrematurePatternEnd
 							}
 							return false
 						}
@@ -754,8 +757,8 @@ func PatternParser(
 								Dlm: delimiter,
 							}
 							if !patternGetch(parseCount, patCh, inString) {
-								if !parseErr {
-									Screen.Message(MsgPatPrematurePatternEnd)
+								if parseErr == nil {
+									parseErr = MsgPatPrematurePatternEnd
 								}
 								return false
 							}
@@ -764,22 +767,23 @@ func PatternParser(
 								aux++
 								derefTpar.Str.Set(aux, *patCh)
 								if !patternGetch(parseCount, patCh, inString) {
-									if !parseErr {
-										Screen.Message(MsgPatNoMatchingDelim)
+									if parseErr == nil {
+										parseErr = MsgPatNoMatchingDelim
 									}
 									return false
 								}
 							}
 							patternDefinition.Length -= (aux + 1)
 							derefTpar.Len = aux
-							if !TparGet1(frame, &derefTpar, tparSort, &derefSpan) {
+							if err := TparGet1(frame, &derefTpar, tparSort, &derefSpan); err != nil {
+								parseErr = err
 								return false
 							}
 						} else {
 							aux = 0
 							if !patternGetch(parseCount, patCh, inString) {
-								if !parseErr {
-									Screen.Message(MsgPatPrematurePatternEnd)
+								if parseErr == nil {
+									parseErr = MsgPatPrematurePatternEnd
 								}
 								return false
 							}
@@ -788,8 +792,8 @@ func PatternParser(
 								aux++
 								derefSpan.Str.Set(aux, *patCh)
 								if !patternGetch(parseCount, patCh, inString) {
-									if !parseErr {
-										Screen.Message(MsgPatNoMatchingDelim)
+									if parseErr == nil {
+										parseErr = MsgPatNoMatchingDelim
 									}
 									return false
 								}
@@ -834,7 +838,7 @@ func PatternParser(
 						nfaTable[currentState].EpsilonOut = false
 						if positionalsSet[*patCh] {
 							if negate {
-								Screen.Message(MsgPatIllegalParameter)
+								parseErr = MsgPatIllegalParameter
 								return false
 							}
 							setClear(&nfaTable[currentState].AcceptSet)
@@ -881,7 +885,7 @@ func PatternParser(
 						nfaTable[currentState].NextState = nextState
 						currentState = nextState
 					} else {
-						Screen.Message(MsgPatSetNotDefined)
+						parseErr = MsgPatSetNotDefined
 						return false
 					}
 				}
@@ -901,7 +905,7 @@ func PatternParser(
 					break
 				}
 			}
-			if parseErr {
+			if parseErr != nil {
 				return false
 			}
 		}
@@ -915,7 +919,7 @@ func PatternParser(
 		var currentEStart int
 
 		if depth > PatternMaxDepth {
-			Screen.Message(MsgPatPatternTooComplex)
+			parseErr = MsgPatPatternTooComplex
 			return false
 		}
 
@@ -934,7 +938,7 @@ func PatternParser(
 
 		if *patCh == PatternBar {
 			if patternGetch(parseCount, patCh, inString) {
-				if parseErr {
+				if parseErr != nil {
 					return false
 				}
 				secondOut, ok := patternNewNFA()
@@ -948,7 +952,7 @@ func PatternParser(
 				nfaTable[compoundFinish].EpsilonOut = true
 				nfaTable[compoundFinish].FirstOut = PatternNull
 				nfaTable[compoundFinish].SecondOut = *finish
-			} else if parseErr {
+			} else if parseErr != nil {
 				return false
 			} else {
 				nfaTable[currentEStart].SecondOut = *finish
@@ -967,23 +971,23 @@ func PatternParser(
 	*statesUsed = PatternNFAStart
 	firstStart, ok := patternNewNFA()
 	if !ok {
-		return false
+		return parseErr
 	}
 	*firstPatternStart = firstStart
 	parseCount = 0
 	var patCh byte
 	if patternGetch(&parseCount, &patCh, pattern) {
 		if !patternCompound(*firstPatternStart, &firstPatternEnd, &parseCount, pattern, &patCh, 1) {
-			return false
+			return parseErr
 		}
 		if patCh == PatternComma {
 			if patternGetch(&parseCount, &patCh, pattern) {
-				if parseErr {
-					return false
+				if parseErr != nil {
+					return parseErr
 				}
 				*leftContextEnd = firstPatternEnd
 				if !patternCompound(*leftContextEnd, middleContextEnd, &parseCount, pattern, &patCh, 1) {
-					return false
+					return parseErr
 				}
 			} else {
 				*middleContextEnd = firstPatternEnd
@@ -996,11 +1000,11 @@ func PatternParser(
 		}
 		if patCh == PatternComma {
 			if patternGetch(&parseCount, &patCh, pattern) {
-				if parseErr {
-					return false
+				if parseErr != nil {
+					return parseErr
 				}
 				if !patternCompound(*middleContextEnd, patternFinalState, &parseCount, pattern, &patCh, 1) {
-					return false
+					return parseErr
 				}
 			} else {
 				*patternFinalState = *middleContextEnd
@@ -1009,10 +1013,10 @@ func PatternParser(
 			*patternFinalState = *middleContextEnd
 		}
 	} else {
-		if !parseErr {
-			Screen.Message(MsgPatNullPattern)
+		if parseErr == nil {
+			parseErr = MsgPatNullPattern
 		}
-		return false
+		return parseErr
 	}
 
 	nfaTable[*patternFinalState].EpsilonOut = true
@@ -1020,5 +1024,5 @@ func PatternParser(
 	nfaTable[*patternFinalState].SecondOut = PatternNull
 
 	ExitAbort = false
-	return true
+	return nil
 }

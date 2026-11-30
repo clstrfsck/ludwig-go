@@ -180,7 +180,9 @@ func WindowCommand(frame *FrameObject, command Commands, rept LeadParam, count i
 		if rept == LeadParamNone {
 			count = TerminalInfo.Height
 		}
-		cmdSuccess = FrameSetHeight(frame, count, false)
+		err := FrameSetHeight(frame, count, false)
+		Screen.Message(err)
+		cmdSuccess = err == nil
 
 	case CmdWindowTop:
 		frame.Dot = MarkCreate(frame.FirstGroup.FirstLine, frame.Dot.Col, frame.Dot)

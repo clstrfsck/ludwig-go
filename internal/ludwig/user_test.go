@@ -89,35 +89,31 @@ func TestUserCommandIntroducer(t *testing.T) {
 			t.Cleanup(func() { EditMode, PreviousMode, CommandIntroducer = oldMode, oldPrevious, oldIntroducer })
 			EditMode, PreviousMode, CommandIntroducer = c.mode, c.previousMode, '\\'
 
-			ok := UserCommandIntroducer(frame)
+			err := UserCommandIntroducer(frame)
 
-			require.True(t, ok)
+			require.NoError(t, err)
 			assert.Equal(t, c.want, line.Str.Slice(1, line.Used))
 			assert.True(t, frame.TextModified, "the frame should be marked modified")
 		})
 	}
 
 	t.Run("NonprintableIntroducerFails", func(t *testing.T) {
-		ft := useFakeTerminal(t, 80, 24)
+		useFakeTerminal(t, 80, 24)
 		frame, line := contentLineInFrame("abc")
 		frame.Dot = MarkCreate(line, 1, frame.Dot)
 		oldIntroducer := CommandIntroducer
 		t.Cleanup(func() { CommandIntroducer = oldIntroducer })
 		CommandIntroducer = 1000 // a function key
 
-		ok := UserCommandIntroducer(frame)
+		err := UserCommandIntroducer(frame)
 
-		assert.False(t, ok)
-		assert.Equal(t, MsgNonprintableIntroducer, ft.Row(24))
+		assert.ErrorIs(t, err, MsgNonprintableIntroducer)
 		assert.Equal(t, "abc", line.Str.Slice(1, line.Used), "the text should be unchanged")
 	})
 }
 
 func TestUserUndo(t *testing.T) {
-	ft := useFakeTerminal(t, 80, 24)
-
-	assert.False(t, UserUndo())
-	assert.Equal(t, MsgNotImplemented, ft.Row(24))
+	assert.ErrorIs(t, UserUndo(), MsgNotImplemented)
 }
 
 func TestSpecialCommand(t *testing.T) {
@@ -125,4 +121,45 @@ func TestSpecialCommand(t *testing.T) {
 		assert.True(t, specialCommand(cmd), "command %d", cmd)
 	}
 	assert.False(t, specialCommand(CmdInsertText))
+}
+
+func TestUserKey(t *testing.T) {
+	// Only the paths that fail before compilation are covered here.
+	// Compiling a command string needs the state ValueInitializations
+	// builds, and calling that from a test resets globals the other tests
+	// share. The system tests cover UK end to end.
+	setup := func(t *testing.T) (*FrameObject, *Editor) {
+		t.Helper()
+		frame, ed, _ := editorStructure(t)
+		oldTable := CmdTable
+		t.Cleanup(func() { CmdTable = oldTable })
+		CmdTable.LoadKeysAndNames(false)
+		return frame, ed
+	}
+
+	t.Run("UnknownKeyNameFails", func(t *testing.T) {
+		frame, ed := setup(t)
+
+		_, err := UserKey(frame, ed.Compiler(), ed.Heap(), literalTpar("NO-SUCH-KEY"), literalTpar("zu"))
+
+		assert.ErrorIs(t, err, MsgUnrecognizedKeyName)
+	})
+
+	t.Run("UncompilableStringFails", func(t *testing.T) {
+		frame, ed := setup(t)
+
+		_, err := UserKey(frame, ed.Compiler(), ed.Heap(), literalTpar("\x17"), literalTpar("zu"))
+
+		assert.Error(t, err, "a command string that will not compile should fail")
+	})
+
+	t.Run("SpanIsNotLeftBehind", func(t *testing.T) {
+		frame, ed := setup(t)
+
+		// Even when compilation fails, the working span must be destroyed.
+		_, err := UserKey(frame, ed.Compiler(), ed.Heap(), literalTpar("\x17"), literalTpar("zu"))
+
+		require.Error(t, err)
+		assert.False(t, spanExists(BlankFrameName), "the working span should be destroyed")
+	})
 }

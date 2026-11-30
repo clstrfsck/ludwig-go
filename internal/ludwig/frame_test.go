@@ -28,9 +28,8 @@ func paramTest(t *testing.T) (*FrameObject, *fakeTerminal) {
 }
 
 // setParams applies an EP request to frame, as FrameParameter does.
-func setParams(frame *FrameObject, request string) bool {
-	tp := literalTpar(request)
-	return setparam(frame, tp)
+func setParams(frame *FrameObject, request string) error {
+	return setparam(frame, literalTpar(request))
 }
 
 func TestSetParamOptions(t *testing.T) {
@@ -38,7 +37,7 @@ func TestSetParamOptions(t *testing.T) {
 		frame, _ := paramTest(t)
 		frame.Options = 0
 
-		require.True(t, setParams(frame, "O=I"))
+		require.NoError(t, setParams(frame, "O=I"))
 
 		assert.True(t, frame.Options.Has(OptAutoIndent), "auto indent should be on")
 	})
@@ -47,7 +46,7 @@ func TestSetParamOptions(t *testing.T) {
 		frame, _ := paramTest(t)
 		frame.Options.Set(OptAutoWrap)
 
-		require.True(t, setParams(frame, "O=-W"))
+		require.NoError(t, setParams(frame, "O=-W"))
 
 		assert.False(t, frame.Options.Has(OptAutoWrap), "auto wrap should be off")
 	})
@@ -56,7 +55,7 @@ func TestSetParamOptions(t *testing.T) {
 		frame, _ := paramTest(t)
 		frame.Options = 0
 
-		require.True(t, setParams(frame, "O=(I,W,N)"))
+		require.NoError(t, setParams(frame, "O=(I,W,N)"))
 
 		assert.True(t, frame.Options.Has(OptAutoIndent))
 		assert.True(t, frame.Options.Has(OptAutoWrap))
@@ -68,24 +67,22 @@ func TestSetParamOptions(t *testing.T) {
 		frame.Options = 0
 		Screen.Defaults.Options = 0
 
-		require.True(t, setParams(frame, "$O=W"))
+		require.NoError(t, setParams(frame, "$O=W"))
 
 		assert.True(t, frame.Options.Has(OptAutoWrap), "frame option should be set")
 		assert.True(t, Screen.Defaults.Options.Has(OptAutoWrap), "default should be set too")
 	})
 
 	t.Run("UnknownOptionFails", func(t *testing.T) {
-		frame, ft := paramTest(t)
+		frame, _ := paramTest(t)
 
-		assert.False(t, setParams(frame, "O=Z"))
-		assert.Equal(t, MsgUnknownOption, ft.Row(24))
+		assert.ErrorIs(t, setParams(frame, "O=Z"), MsgUnknownOption)
 	})
 
 	t.Run("BadOptionListFails", func(t *testing.T) {
-		frame, ft := paramTest(t)
+		frame, _ := paramTest(t)
 
-		assert.False(t, setParams(frame, "O=(I;W)"))
-		assert.Equal(t, MsgSyntaxErrorInOptions, ft.Row(24))
+		assert.ErrorIs(t, setParams(frame, "O=(I;W)"), MsgSyntaxErrorInOptions)
 	})
 }
 
@@ -93,7 +90,7 @@ func TestSetParamSizeAndMargins(t *testing.T) {
 	t.Run("SetsHeight", func(t *testing.T) {
 		frame, _ := paramTest(t)
 
-		require.True(t, setParams(frame, "H=12"))
+		require.NoError(t, setParams(frame, "H=12"))
 
 		assert.Equal(t, 12, frame.ScrHeight)
 		assert.Equal(t, 2, frame.MarginTop, "margins should follow the height")
@@ -101,73 +98,67 @@ func TestSetParamSizeAndMargins(t *testing.T) {
 	})
 
 	t.Run("HeightTallerThanTerminalFails", func(t *testing.T) {
-		frame, ft := paramTest(t)
+		frame, _ := paramTest(t)
 
-		assert.False(t, setParams(frame, "H=99"))
-		assert.Equal(t, MsgInvalidScreenHeight, ft.Row(24))
+		assert.ErrorIs(t, setParams(frame, "H=99"), MsgInvalidScreenHeight)
 	})
 
 	t.Run("SetsWidth", func(t *testing.T) {
 		frame, _ := paramTest(t)
 
-		require.True(t, setParams(frame, "W=40"))
+		require.NoError(t, setParams(frame, "W=40"))
 
 		assert.Equal(t, 40, frame.ScrWidth)
 	})
 
 	t.Run("WidthTooNarrowFails", func(t *testing.T) {
-		frame, ft := paramTest(t)
+		frame, _ := paramTest(t)
 
-		assert.False(t, setParams(frame, "W=5"))
-		assert.Equal(t, MsgScreenWidthInvalid, ft.Row(24))
+		assert.ErrorIs(t, setParams(frame, "W=5"), MsgScreenWidthInvalid)
 	})
 
 	t.Run("SetsHorizontalMargins", func(t *testing.T) {
 		frame, _ := paramTest(t)
 
-		require.True(t, setParams(frame, "M=(5,60)"))
+		require.NoError(t, setParams(frame, "M=(5,60)"))
 
 		assert.Equal(t, 5, frame.MarginLeft)
 		assert.Equal(t, 60, frame.MarginRight)
 	})
 
 	t.Run("ReversedMarginsFail", func(t *testing.T) {
-		frame, ft := paramTest(t)
+		frame, _ := paramTest(t)
 
-		assert.False(t, setParams(frame, "M=(60,5)"))
-		assert.Equal(t, MsgLeftMarginGeRight, ft.Row(24))
+		assert.ErrorIs(t, setParams(frame, "M=(60,5)"), MsgLeftMarginGeRight)
 	})
 
 	t.Run("MarginOutOfRangeFails", func(t *testing.T) {
-		frame, ft := paramTest(t)
+		frame, _ := paramTest(t)
 
-		assert.False(t, setParams(frame, "M=(1,9999)"))
-		assert.Equal(t, MsgMarginOutOfRange, ft.Row(24))
+		assert.ErrorIs(t, setParams(frame, "M=(1,9999)"), MsgMarginOutOfRange)
 	})
 
 	t.Run("SetsVerticalMargins", func(t *testing.T) {
 		frame, _ := paramTest(t)
-		require.True(t, setParams(frame, "H=20"))
+		require.NoError(t, setParams(frame, "H=20"))
 
-		require.True(t, setParams(frame, "V=(3,4)"))
+		require.NoError(t, setParams(frame, "V=(3,4)"))
 
 		assert.Equal(t, 3, frame.MarginTop)
 		assert.Equal(t, 4, frame.MarginBottom)
 	})
 
 	t.Run("VerticalMarginsLargerThanWindowFail", func(t *testing.T) {
-		frame, ft := paramTest(t)
-		require.True(t, setParams(frame, "H=6"))
+		frame, _ := paramTest(t)
+		require.NoError(t, setParams(frame, "H=6"))
 
-		assert.False(t, setParams(frame, "V=(4,4)"))
-		assert.Equal(t, MsgMarginOutOfRange, ft.Row(24))
+		assert.ErrorIs(t, setParams(frame, "V=(4,4)"), MsgMarginOutOfRange)
 	})
 
 	t.Run("MarginSyntaxErrorFails", func(t *testing.T) {
-		frame, ft := paramTest(t)
+		frame, _ := paramTest(t)
 
-		assert.False(t, setParams(frame, "M=5,60"))
-		assert.Equal(t, MsgMarginSyntaxError, ft.Row(24))
+		assert.ErrorIs(t, setParams(frame, "M=5,60"), MsgMarginSyntaxError)
 	})
 }
 
@@ -175,7 +166,7 @@ func TestSetParamMemory(t *testing.T) {
 	t.Run("SetsSpaceLimit", func(t *testing.T) {
 		frame, _ := paramTest(t)
 
-		require.True(t, setParams(frame, "S=20000"))
+		require.NoError(t, setParams(frame, "S=20000"))
 
 		assert.Equal(t, 20000, frame.SpaceLimit)
 	})
@@ -183,7 +174,7 @@ func TestSetParamMemory(t *testing.T) {
 	t.Run("CappedAtMaxSpace", func(t *testing.T) {
 		frame, _ := paramTest(t)
 
-		require.True(t, setParams(frame, "S=99999999"))
+		require.NoError(t, setParams(frame, "S=99999999"))
 
 		assert.Equal(t, MaxSpace, frame.SpaceLimit)
 	})
@@ -191,7 +182,7 @@ func TestSetParamMemory(t *testing.T) {
 	t.Run("DollarSetsDefaultSpace", func(t *testing.T) {
 		frame, _ := paramTest(t)
 
-		require.True(t, setParams(frame, "$S=30000"))
+		require.NoError(t, setParams(frame, "$S=30000"))
 
 		assert.Equal(t, 30000, FileData.Space)
 	})
@@ -210,7 +201,7 @@ func TestSetParamMode(t *testing.T) {
 		t.Run(c.request, func(t *testing.T) {
 			frame, _ := paramTest(t)
 
-			require.True(t, setParams(frame, c.request))
+			require.NoError(t, setParams(frame, c.request))
 
 			assert.Equal(t, c.want, EditMode)
 		})
@@ -222,8 +213,8 @@ func TestSetParamMode(t *testing.T) {
 
 		// Ludwig reports the error but, as the comment in setMode notes,
 		// still succeeds and leaves the mode alone.
-		assert.True(t, setParams(frame, "K=Z"))
-		assert.Equal(t, MsgModeError, ft.Row(24))
+		assert.NoError(t, setParams(frame, "K=Z"))
+		assert.Equal(t, MsgModeError, ft.Shown())
 		assert.Equal(t, ModeInsert, EditMode, "mode should be unchanged")
 	})
 }
@@ -233,9 +224,23 @@ func TestSetParamTabs(t *testing.T) {
 		frame, _ := paramTest(t)
 		frame.TabStops = TabArray{}
 
-		require.True(t, setParams(frame, "T=D"))
+		require.NoError(t, setParams(frame, "T=D"))
 
 		assert.Equal(t, Screen.Defaults.RegularTabStops, frame.TabStops)
+	})
+
+	t.Run("SetTabAtLastColumnFails", func(t *testing.T) {
+		frame, _ := paramTest(t)
+		frame.Dot.Col = MaxStrLenP
+
+		assert.ErrorIs(t, setParams(frame, "T=S"), MsgOutOfRangeTabValue)
+	})
+
+	t.Run("ClearTabAtLastColumnFails", func(t *testing.T) {
+		frame, _ := paramTest(t)
+		frame.Dot.Col = MaxStrLenP
+
+		assert.ErrorIs(t, setParams(frame, "T=C"), MsgOutOfRangeTabValue)
 	})
 
 	t.Run("TemplateTabsFromDotLine", func(t *testing.T) {
@@ -243,7 +248,7 @@ func TestSetParamTabs(t *testing.T) {
 		insertText(t, frame, "ab  cd  ef")
 		frame.Dot = MarkCreate(frame.FirstGroup.FirstLine, 1, frame.Dot)
 
-		require.True(t, setParams(frame, "T=T"))
+		require.NoError(t, setParams(frame, "T=T"))
 
 		// A tab stop falls on each word start after a space.
 		assert.True(t, frame.TabStops[1], "column 1 starts a word")
@@ -258,7 +263,7 @@ func TestSetParamSyntax(t *testing.T) {
 	cases := []struct {
 		name    string
 		request string
-		want    string
+		want    Error
 	}{
 		{"MissingEquals", "H12", MsgOptionsSyntaxError},
 		{"UnknownCode", "Z=1", MsgInvalidParameterCode},
@@ -266,10 +271,9 @@ func TestSetParamSyntax(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			frame, ft := paramTest(t)
+			frame, _ := paramTest(t)
 
-			assert.False(t, setParams(frame, c.request))
-			assert.Equal(t, c.want, ft.Row(24))
+			assert.ErrorIs(t, setParams(frame, c.request), c.want)
 		})
 	}
 
@@ -277,7 +281,7 @@ func TestSetParamSyntax(t *testing.T) {
 		frame, _ := paramTest(t)
 		frame.Options = 0
 
-		require.True(t, setParams(frame, "H=10,W=40,O=I"))
+		require.NoError(t, setParams(frame, "H=10,W=40,O=I"))
 
 		assert.Equal(t, 10, frame.ScrHeight)
 		assert.Equal(t, 40, frame.ScrWidth)
@@ -289,32 +293,28 @@ func TestSetParamCommandIntroducer(t *testing.T) {
 	t.Run("SetsPunctuationIntroducer", func(t *testing.T) {
 		frame, _ := paramTest(t)
 
-		require.True(t, setParams(frame, "C=!"))
+		require.NoError(t, setParams(frame, "C=!"))
 
 		assert.Equal(t, int('!'), CommandIntroducer)
 	})
 
 	t.Run("RejectsNonPunctuation", func(t *testing.T) {
-		frame, ft := paramTest(t)
+		frame, _ := paramTest(t)
 
-		assert.False(t, setParams(frame, "C=a"))
-		assert.Equal(t, MsgInvalidCmdIntroducer, ft.Row(24))
+		assert.ErrorIs(t, setParams(frame, "C=a"), MsgInvalidCmdIntroducer)
 	})
 
 	t.Run("RejectsUnknownKeyName", func(t *testing.T) {
-		frame, ft := paramTest(t)
+		frame, _ := paramTest(t)
 
-		assert.False(t, setParams(frame, "C=NO-SUCH-KEY"))
-		assert.Equal(t, MsgUnrecognizedKeyName, ft.Row(24))
+		assert.ErrorIs(t, setParams(frame, "C=NO-SUCH-KEY"), MsgUnrecognizedKeyName)
 	})
 
 	t.Run("ScreenModeOnly", func(t *testing.T) {
 		frame, _ := paramTest(t)
 		LudwigMode = LudwigBatch
 
-		// In batch mode the message goes to standard output, not the
-		// screen, so only the result is checked here.
-		assert.False(t, setParams(frame, "C=!"))
+		assert.ErrorIs(t, setParams(frame, "C=!"), MsgScreenModeOnly)
 		assert.NotEqual(t, int('!'), CommandIntroducer, "introducer should be unchanged")
 	})
 }

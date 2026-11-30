@@ -54,6 +54,12 @@ func (t *fakeTerminal) Row(y int) string {
 	return strings.TrimRight(string(t.cells[y-1]), " ")
 }
 
+// Shown returns the message on the bottom row, as an Error, for comparing
+// with the Msg* and Dbg* constants.
+func (t *fakeTerminal) Shown() Error {
+	return Error(t.Row(t.height))
+}
+
 // Rows returns every screen row, trimmed as by Row.
 func (t *fakeTerminal) Rows() []string {
 	rows := make([]string, t.height)
