@@ -180,7 +180,7 @@ func WindowCommand(frame *Frame, command Commands, rept LeadParam, count int, fr
 		if rept == LeadParamNone {
 			count = TerminalInfo.Height
 		}
-		err := FrameSetHeight(frame, count, false)
+		err := frame.SetHeight(count, false)
 		Screen.Message(err)
 		cmdSuccess = err == nil
 

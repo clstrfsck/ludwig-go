@@ -609,8 +609,8 @@ func setmemory(frame *Frame, sz int, setInitial bool) error {
 	return nil
 }
 
-// FrameSetHeight sets the screen height for the specified frame
-func FrameSetHeight(frame *Frame, sh int, setInitial bool) error {
+// SetHeight sets the screen height for the frame
+func (frame *Frame) SetHeight(sh int, setInitial bool) error {
 	if sh >= 1 && sh <= TerminalInfo.Height {
 		if setInitial {
 			Screen.Defaults.ScrHeight = sh
@@ -733,7 +733,7 @@ func setparam(frame *Frame, request *TPar) error {
 		case 'H':
 			var height int
 			if height, err = p.toInt(); err == nil {
-				err = FrameSetHeight(frame, height, setInitial)
+				err = frame.SetHeight(height, setInitial)
 			}
 		case 'W':
 			var width int
@@ -816,8 +816,8 @@ func printMargins(m1 int, m2 int) {
 	ScreenWriteStr(0, fmt.Sprintf("%-14s", s))
 }
 
-// FrameParameter handles the frame parameters command
-func FrameParameter(frame *Frame, tpar *TPar) error {
+// Parameter handles the frame parameters (EP) command
+func (frame *Frame) Parameter(tpar *TPar) error {
 	request := TPar{}
 	if err := TparGet1(frame, tpar, CmdFrameParameters, &request); err != nil {
 		return err

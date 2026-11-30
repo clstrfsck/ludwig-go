@@ -566,7 +566,7 @@ func Execute(
 		}
 
 	case CmdFrameParameters:
-		cmdErr = FrameParameter(currentFrame, tparam)
+		cmdErr = currentFrame.Parameter(tparam)
 		cmdSuccess = cmdErr == nil
 
 	case CmdFrameReturn:
