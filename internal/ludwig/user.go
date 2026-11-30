@@ -14,6 +14,9 @@
 
 package ludwig
 
+// Frame names
+const BlankFrameName = ""
+
 // specialCommand checks if a command is a special command
 func specialCommand(cmd Commands) bool {
 	return cmd == CmdVerify || cmd == CmdExitAbort ||

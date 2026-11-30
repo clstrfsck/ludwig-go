@@ -20,6 +20,35 @@ import (
 )
 
 const (
+	// MaxSpace is the max chars allowed per frame
+	MaxSpace = 1000000
+
+	DefaultFrameName = "LUDWIG"
+)
+
+const (
+	MsgBadFormatInTabTable   Error = "Bad Format for list of Tab stops."
+	MsgFrameHasFilesAttached Error = "Frame Has Files Attached."
+	MsgInvalidCmdIntroducer  Error = "Invalid command introducer."
+	MsgInvalidScreenHeight   Error = "Invalid height for screen."
+	MsgInvalidTOption        Error = "Invalid Tab Option."
+	MsgInvalidRuler          Error = "Invalid Ruler."
+	MsgInvalidParameterCode  Error = "Invalid Parameter Code."
+	MsgMarginOutOfRange      Error = "Margin out of Range."
+	MsgMarginSyntaxError     Error = "Margin Syntax Error."
+	MsgNoSuchFrame           Error = "No such frame."
+	MsgOptionsSyntaxError    Error = "Syntax error in options."
+	MsgOutOfRangeTabValue    Error = "Invalid value for tab stop."
+	MsgScreenWidthInvalid    Error = "Invalid screen width specified."
+	MsgSpanOfThatNameExists  Error = "Span of that name already exists."
+	MsgSyntaxErrorInOptions  Error = "Syntax error in options."
+	MsgSyntaxErrorInParamCmd Error = "Syntax error in parameter command."
+	MsgUnknownOption         Error = "Not a valid option."
+	MsgModeError             Error = "Illegal Mode specification -- must be O,C or I"
+	MsgUnrecognizedKeyName   Error = "Unrecognized key name"
+)
+
+const (
 	endOfFile = "<End of File>   "
 	newValues = "  New Values: "
 )

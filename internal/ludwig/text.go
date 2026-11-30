@@ -14,6 +14,11 @@
 
 package ludwig
 
+const (
+	MsgCantSplitNullLine Error = "Can't split the Null line."
+	MsgNoRoomOnLine      Error = "Operation would cause a line to become too long."
+)
+
 // ReturnCol calculates which column to place dot on after a return or split
 func (curLine *Line) ReturnCol(curCol int, splitting bool) int {
 	newLine := curLine

@@ -14,6 +14,29 @@
 
 package ludwig
 
+const (
+	DbgFirstNotAtTop         Error = "First Not at Top."
+	DbgInvalidBlink          Error = "Incorrect blink."
+	DbgInvalidFramePtr       Error = "Invalid frame ptr."
+	DbgInvalidGroupPtr       Error = "Invalid group ptr."
+	DbgInvalidLineLength     Error = "Invalid line length."
+	DbgInvalidLineNr         Error = "Invalid line nr."
+	DbgInvalidLinePtr        Error = "Invalid line ptr."
+	DbgInvalidLineUsedLength Error = "Invalid line used length."
+	DbgInvalidNrLines        Error = "Invalid nr lines."
+	DbgInvalidOffsetNr       Error = "Invalid offset nr."
+	DbgInvalidScrParam       Error = "Invalid SCR Parameter."
+	DbgInvalidScrRowNr       Error = "Invalid scr row nr."
+	DbgInvalidSpanPtr        Error = "Invalid span ptr."
+	DbgLastNotAtEnd          Error = "Last not at end."
+	DbgLinePtrIsNil          Error = "Line ptr is nil."
+	DbgMarkInWrongFrame      Error = "Mark in wrong frame."
+	DbgMarkPtrIsNil          Error = "Mark ptr is nil."
+	DbgMarksFromDiffFrames   Error = "Marks from diff frames."
+	DbgNeededFrameNotFound   Error = "Frame C or OOPS is not in the span list"
+	DbgRefCountIsZero        Error = "Reference count is zero."
+)
+
 // ValidateCommand validates the data structure
 func ValidateCommand(currentFrame *Frame, ed *Editor) error {
 	/*

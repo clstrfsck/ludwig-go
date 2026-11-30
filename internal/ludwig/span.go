@@ -14,6 +14,8 @@
 
 package ludwig
 
+const MsgFrameOfThatNameExists Error = "Frame of that Name Already Exists."
+
 // locate is Locate, but if the span found is a frame it also resets the
 // frame's two marks to cover the whole frame.
 func (l *SpanList) locate(spanName string) (ptr, oldp *Span, found bool) {

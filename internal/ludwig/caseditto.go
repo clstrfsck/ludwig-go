@@ -14,6 +14,8 @@
 
 package ludwig
 
+const MsgNotAllowedInInsertMode Error = "Command not allowed in insert mode."
+
 type commandKind int
 
 const (

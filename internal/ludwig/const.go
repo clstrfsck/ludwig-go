@@ -44,9 +44,6 @@ const (
 	MarkEquals   = 0
 	MarkModified = 10
 
-	// MaxSpace is the max chars allowed per frame
-	MaxSpace = 1000000
-
 	// MaxRecSize is the max length rec. in inp file
 	MaxRecSize = 512
 
@@ -63,8 +60,7 @@ const (
 	// MaxVerify is the max nr of V commands in span
 	MaxVerify = 256
 
-	MaxTpCount       = 2
-	MaxExecRecursion = 100
+	MaxTpCount = 2
 
 	// MaxWordSets is the max nr of word element sets
 	MaxWordSets   = 2
@@ -89,78 +85,41 @@ const (
 	MaxSetRange      = OrdMaxChar // no of elts in accept sets
 )
 
-// Frame names
-const (
-	BlankFrameName   = ""
-	DefaultFrameName = "LUDWIG"
-)
-
 // Messages
 const (
 	MsgBlank                   Error = ""
-	MsgAbort                   Error = "Aborted. Output Files may be CORRUPTED"
-	MsgBadFormatInTabTable     Error = "Bad Format for list of Tab stops."
 	MsgCantKillFrame           Error = "Can't Kill Frame."
-	MsgCantSplitNullLine       Error = "Can't split the Null line."
 	MsgCommandNotValid         Error = "No Command starts with this character."
-	MsgCommandRecursionLimit   Error = "Command recursion limit exceeded."
 	MsgCopyrightAndLoadingFile Error = "Copyright (C) 1981, 1987,  University of Adelaide."
 	MsgCountTooLarge           Error = "Count too large."
 	MsgDecommitted             Error = "Warning - Decommitted feature."
 	MsgEmptySpan               Error = "Span is empty."
-	MsgEqualsNotSet            Error = "The Equals mark is not defined."
 	MsgErrorOpeningKeysFile    Error = "Error opening keys definitions file."
 	MsgExecutingInitFile       Error = "Executing initialization file."
-	MsgFrameHasFilesAttached   Error = "Frame Has Files Attached."
-	MsgFrameOfThatNameExists   Error = "Frame of that Name Already Exists."
 	MsgIllegalLeadingParam     Error = "Illegal leading parameter."
 	MsgIllegalMarkNumber       Error = "Illegal mark number."
 	MsgIllegalParamDelimiter   Error = "Illegal parameter delimiter."
 	MsgIncompat                Error = "Incompatible switches specified."
 	MsgInteractiveModeOnly     Error = "Allowed in interactive mode only."
-	MsgInvalidCmdIntroducer    Error = "Invalid command introducer."
 	MsgInvalidKeysFile         Error = "Invalid keys definition file."
-	MsgInvalidScreenHeight     Error = "Invalid height for screen."
 	MsgInvalidSlotNumber       Error = "Invalid file slot number."
-	MsgInvalidTOption          Error = "Invalid Tab Option."
-	MsgInvalidRuler            Error = "Invalid Ruler."
-	MsgInvalidParameterCode    Error = "Invalid Parameter Code."
 	MsgLeftMarginGeRight       Error = "Specified Left Margin is not less than Right Margin."
 	MsgLongInputLine           Error = "Long input line has been split."
-	MsgMarginOutOfRange        Error = "Margin out of Range."
-	MsgMarginSyntaxError       Error = "Margin Syntax Error."
-	MsgMarkNotDefined          Error = "Mark Not Defined."
 	MsgMissingTrailingDelim    Error = "Missing trailing delimiter."
 	MsgNoDefaultStr            Error = "No default for trailing parameter string."
-	MsgNoRoomOnLine            Error = "Operation would cause a line to become too long."
-	MsgNoSuchFrame             Error = "No such frame."
 	MsgNoSuchSpan              Error = "No such span."
 	MsgNonprintableIntroducer  Error = "Command Introducer is not printable"
 	MsgNotImplemented          Error = "Not implemented."
-	MsgNotWhileEditingCmd      Error = "Operation not allowed while editing frame COMMAND."
-	MsgNotAllowedInInsertMode  Error = "Command not allowed in insert mode."
-	MsgOptionsSyntaxError      Error = "Syntax error in options."
-	MsgOutOfRangeTabValue      Error = "Invalid value for tab stop."
 	MsgParameterTooLong        Error = "Parameter is too long."
 	MsgScreenModeOnly          Error = "Command allowed in screen mode only."
-	MsgScreenWidthInvalid      Error = "Invalid screen width specified."
-	MsgSpanOfThatNameExists    Error = "Span of that name already exists."
 	MsgEnquiryMustBeOneLine    Error = "An enquiry item must be on one line."
 	MsgSyntaxError             Error = "Syntax error."
-	MsgSyntaxErrorInOptions    Error = "Syntax error in options."
-	MsgSyntaxErrorInParamCmd   Error = "Syntax error in parameter command."
 	MsgTopMarginLssBottom      Error = "Top margin must be less than or equal to bottom margin."
-	MsgUnknownOption           Error = "Not a valid option."
 	MsgIntegerNotInRange       Error = "Integer not in range"
-	MsgModeError               Error = "Illegal Mode specification -- must be O,C or I"
-	MsgPaging                  Error = "Paging."
 	MsgSearching               Error = "Searching."
-	MsgQuitting                Error = "Quitting."
-	MsgNotRenamed              Error = "Output Files have '-lw*' appended to filename"
 	MsgCantInvoke              Error = "Character cannot be invoked by a key"
 	MsgExceededDynamicMemory   Error = "Exceeded dynamic memory limit."
 	MsgInconsistentQualifier   Error = "Use of this qualifier is inconsistent with file operation"
-	MsgUnrecognizedKeyName     Error = "Unrecognized key name"
 	MsgKeyNameTruncated        Error = "Key name too long, name truncated"
 	DbgInternalLogicError      Error = "Internal logic error."
 	DbgBadFile                 Error = "FILE and FILESYS definition of file_object disagree."
@@ -168,44 +127,24 @@ const (
 	DbgFailedToUnloadAllScr    Error = "Failed to unload all scr."
 	DbgFatalErrorSet           Error = "Fatal error set."
 	DbgFirstFollowsLast        Error = "First follows last."
-	DbgFirstNotAtTop           Error = "First Not at Top."
 	DbgFlinkOrBlinkNotNil      Error = "Flink or blink not nil."
 	DbgFrameCreationFailed     Error = "Frame creation failed."
 	DbgFramePtrIsNil           Error = "Frame ptr is nil."
 	DbgGroupHasLines           Error = "Group has lines."
 	DbgGroupPtrIsNil           Error = "Group ptr is nil."
-	DbgInvalidBlink            Error = "Incorrect blink."
 	DbgInvalidColumnNumber     Error = "Invalid column number."
 	DbgInvalidFlags            Error = "Invalid flags."
-	DbgInvalidFramePtr         Error = "Invalid frame ptr."
-	DbgInvalidGroupPtr         Error = "Invalid group ptr."
-	DbgInvalidLineLength       Error = "Invalid line length."
-	DbgInvalidLineNr           Error = "Invalid line nr."
-	DbgInvalidLinePtr          Error = "Invalid line ptr."
-	DbgInvalidLineUsedLength   Error = "Invalid line used length."
-	DbgInvalidNrLines          Error = "Invalid nr lines."
-	DbgInvalidOffsetNr         Error = "Invalid offset nr."
-	DbgInvalidScrParam         Error = "Invalid SCR Parameter."
-	DbgInvalidScrRowNr         Error = "Invalid scr row nr."
-	DbgInvalidSpanPtr          Error = "Invalid span ptr."
-	DbgLastNotAtEnd            Error = "Last not at end."
 	DbgLibraryRoutineFailure   Error = "Library routine call failed."
 	DbgLineFromNumberFailed    Error = "Line from number failed."
 	DbgLineHasMarks            Error = "Line has marks."
 	DbgLineIsEop               Error = "Line is eop."
 	DbgLineNotInScrFrame       Error = "Line not in scr frame."
 	DbgLineOnScreen            Error = "Line on screen."
-	DbgLinePtrIsNil            Error = "Line ptr is nil."
 	DbgLineToNumberFailed      Error = "Line to number failed."
 	DbgLinesFromDiffFrames     Error = "Lines from diff frames."
-	DbgMarkInWrongFrame        Error = "Mark in wrong frame."
 	DbgMarkMoveFailed          Error = "Mark move failed."
-	DbgMarkPtrIsNil            Error = "Mark ptr is nil."
-	DbgMarksFromDiffFrames     Error = "Marks from diff frames."
-	DbgNeededFrameNotFound     Error = "Frame C or OOPS is not in the span list"
 	DbgNotImmedCmd             Error = "Not immed cmd."
 	DbgNxtNotNil               Error = "Nxt should be nil here."
-	DbgRefCountIsZero          Error = "Reference count is zero."
 	DbgRepeatNegative          Error = "Repeat Negative."
 	DbgSpanNotDestroyed        Error = "Span not destroyed."
 	DbgTopLineNotDrawn         Error = "Top line not drawn."
