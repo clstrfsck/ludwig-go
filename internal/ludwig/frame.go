@@ -464,7 +464,7 @@ func FrameEdit(returnFrame *Frame, frameName string) (*Frame, bool) {
 		fname = DefaultFrameName
 	}
 
-	ptr, oldp, found := spanLocate(fname)
+	ptr, oldp, found := Spans.locate(fname)
 	if found {
 		if ptr.Frame != nil {
 			if ptr.Frame != returnFrame {
@@ -536,7 +536,7 @@ func FrameEdit(returnFrame *Frame, frameName string) (*Frame, bool) {
 // FrameKill destroys the specified frame.
 // You can't kill frame C or OOPS or the current frame.
 func FrameKill(frame *Frame, c *Compiler, frameName string) error {
-	sptr, found := SpanFind(frameName)
+	sptr, found := Spans.Find(frameName)
 	if !found || sptr.Frame == nil {
 		return MsgNoSuchFrame
 	}
@@ -557,14 +557,14 @@ func FrameKill(frame *Frame, c *Compiler, frameName string) error {
 				span.Frame.ReturnFrame = nil
 			}
 		} else if span.MarkOne.Line.Group.Frame == thisFrame {
-			if err := SpanDestroy(c, span); err != nil {
+			if err := Spans.Destroy(c, span); err != nil {
 				return err
 			}
 		}
 	}
 
 	thisFrame.Span.Frame = nil
-	if err := SpanDestroy(c, thisFrame.Span); err != nil {
+	if err := Spans.Destroy(c, thisFrame.Span); err != nil {
 		return err
 	}
 

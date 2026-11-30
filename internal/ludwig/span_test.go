@@ -67,15 +67,15 @@ func createTestSpan(name string, markOne, markTwo *Mark) *Span {
 	return span
 }
 
-// Tests for SpanFind
+// Tests for Find
 
 func TestSpanLocate(t *testing.T) {
 	saveAndClearSpans(t)
 
 	t.Run("EmptySpanList", func(t *testing.T) {
-		ptr, oldp, result := spanLocate("test")
+		ptr, oldp, result := Spans.locate("test")
 
-		assert.False(t, result, "SpanFind should return false for empty span list")
+		assert.False(t, result, "Find should return false for empty span list")
 		assert.Nil(t, ptr, "ptr should be nil")
 		assert.Nil(t, oldp, "oldp should be nil")
 	})
@@ -90,9 +90,9 @@ func TestSpanLocate(t *testing.T) {
 		span := createTestSpan("test", mark1, mark2)
 		Spans.first = span
 
-		ptr, oldp, result := spanLocate("test")
+		ptr, oldp, result := Spans.locate("test")
 
-		assert.True(t, result, "SpanFind should return true")
+		assert.True(t, result, "Find should return true")
 		assert.Equal(t, span, ptr, "ptr should point to the span")
 		assert.Nil(t, oldp, "oldp should be nil for first span")
 
@@ -111,11 +111,11 @@ func TestSpanLocate(t *testing.T) {
 		span := createTestSpan("test", mark1, mark2)
 		Spans.first = span
 
-		ptr, oldp, result := spanLocate("notfound")
+		ptr, oldp, result := Spans.locate("notfound")
 		assert.Equal(t, span, ptr, "ptr should be the span after the insertion point")
 		assert.Nil(t, oldp, "oldp should be nil when inserting at start")
 
-		assert.False(t, result, "SpanFind should return false for non-existent span")
+		assert.False(t, result, "Find should return false for non-existent span")
 
 		// Clean up
 		frame.FirstGroup = nil
@@ -142,9 +142,9 @@ func TestSpanLocate(t *testing.T) {
 
 		Spans.first = span1
 
-		ptr, oldp, result := spanLocate("beta")
+		ptr, oldp, result := Spans.locate("beta")
 
-		assert.True(t, result, "SpanFind should return true")
+		assert.True(t, result, "Find should return true")
 		assert.Equal(t, span2, ptr, "ptr should point to span2")
 		assert.Equal(t, span1, oldp, "oldp should point to span1")
 
@@ -168,9 +168,9 @@ func TestSpanLocate(t *testing.T) {
 
 		Spans.first = span1
 
-		ptr, oldp, result := spanLocate("beta")
+		ptr, oldp, result := Spans.locate("beta")
 
-		assert.True(t, result, "SpanFind should return true")
+		assert.True(t, result, "Find should return true")
 		assert.Equal(t, span2, ptr, "ptr should point to span2")
 		assert.Equal(t, span1, oldp, "oldp should point to span1")
 
@@ -194,9 +194,9 @@ func TestSpanLocate(t *testing.T) {
 
 		Spans.first = span1
 
-		ptr, oldp, result := spanLocate("zulu")
+		ptr, oldp, result := Spans.locate("zulu")
 
-		assert.False(t, result, "SpanFind should return false for name after all spans")
+		assert.False(t, result, "Find should return false for name after all spans")
 		assert.Nil(t, ptr, "ptr should be nil")
 		assert.Equal(t, span2, oldp, "oldp should point to last span in list")
 
@@ -219,9 +219,9 @@ func TestSpanLocate(t *testing.T) {
 
 		Spans.first = span
 
-		ptr, result := SpanFind("framespan")
+		ptr, result := Spans.Find("framespan")
 
-		assert.True(t, result, "SpanFind should return true for frame span")
+		assert.True(t, result, "Find should return true for frame span")
 		assert.Equal(t, span, ptr, "ptr should point to the span")
 		// When finding a frame span, it should reset the frame's marks
 		// The marks are recreated in place, so the pointers stay the same
@@ -235,7 +235,7 @@ func TestSpanLocate(t *testing.T) {
 	})
 }
 
-// Tests for SpanCreate
+// Tests for Create
 
 func TestSpanFind(t *testing.T) {
 	saveAndClearSpans(t)
@@ -250,9 +250,9 @@ func TestSpanFind(t *testing.T) {
 		span := createTestSpan("test", mark1, mark2)
 		Spans.first = span
 
-		ptr, found := SpanFind("test")
+		ptr, found := Spans.Find("test")
 
-		assert.True(t, found, "SpanFind should return true")
+		assert.True(t, found, "Find should return true")
 		assert.Equal(t, span, ptr, "ptr should point to the span")
 
 		// Clean up
@@ -269,9 +269,9 @@ func TestSpanFind(t *testing.T) {
 
 		Spans.first = createTestSpan("test", mark1, mark2)
 
-		ptr, found := SpanFind("zulu")
+		ptr, found := Spans.Find("zulu")
 
-		assert.False(t, found, "SpanFind should return false")
+		assert.False(t, found, "Find should return false")
 		assert.Nil(t, ptr, "ptr should be nil when not found")
 
 		// Clean up
@@ -294,7 +294,7 @@ func TestSpanCreate(t *testing.T) {
 		mark1 = MarkCreate(firstLine, 1, mark1)
 		mark2 = MarkCreate(firstLine, 10, mark2)
 
-		err := SpanCreate(NewCompiler(), "newspan", mark1, mark2)
+		err := Spans.Create(NewCompiler(), "newspan", mark1, mark2)
 
 		assert.NoError(t, err)
 		assert.NotNil(t, Spans.first, "Spans.first should not be nil")
@@ -316,7 +316,7 @@ func TestSpanCreate(t *testing.T) {
 		mark1 = MarkCreate(firstLine, 5, mark1)
 		mark2 = MarkCreate(firstLine, 15, mark2)
 
-		err := SpanCreate(NewCompiler(), "ordered", mark1, mark2)
+		err := Spans.Create(NewCompiler(), "ordered", mark1, mark2)
 
 		assert.NoError(t, err)
 		assert.Equal(t, 5, Spans.first.MarkOne.Col, "MarkOne col should be 5")
@@ -335,7 +335,7 @@ func TestSpanCreate(t *testing.T) {
 		mark1 = MarkCreate(firstLine, 15, mark1)
 		mark2 = MarkCreate(firstLine, 5, mark2)
 
-		err := SpanCreate(NewCompiler(), "reversed", mark1, mark2)
+		err := Spans.Create(NewCompiler(), "reversed", mark1, mark2)
 
 		assert.NoError(t, err)
 		// Marks should be swapped to maintain correct order
@@ -356,7 +356,7 @@ func TestSpanCreate(t *testing.T) {
 		secondLine := firstLine.FLink
 		mark2 = MarkCreate(secondLine, 5, mark2)
 
-		err := SpanCreate(NewCompiler(), "multiline", mark1, mark2)
+		err := Spans.Create(NewCompiler(), "multiline", mark1, mark2)
 
 		assert.NoError(t, err)
 		// Should keep marks in original order since first line < second line
@@ -377,7 +377,7 @@ func TestSpanCreate(t *testing.T) {
 		mark2 = MarkCreate(firstLine, 10, mark2)
 
 		// Create initial span
-		SpanCreate(NewCompiler(), "redefine", mark1, mark2)
+		Spans.Create(NewCompiler(), "redefine", mark1, mark2)
 
 		assert.NotNil(t, Spans.first, "Spans.first should not be nil")
 
@@ -387,7 +387,7 @@ func TestSpanCreate(t *testing.T) {
 		mark3 = MarkCreate(firstLine, 5, mark3)
 		mark4 = MarkCreate(firstLine, 15, mark4)
 
-		err := SpanCreate(NewCompiler(), "redefine", mark3, mark4)
+		err := Spans.Create(NewCompiler(), "redefine", mark3, mark4)
 
 		assert.NoError(t, err)
 		assert.Equal(t, originalSpan, Spans.first, "Should reuse the same span object")
@@ -417,7 +417,7 @@ func TestSpanCreate(t *testing.T) {
 		mark3 = MarkCreate(firstLine, 5, mark3)
 		mark4 = MarkCreate(firstLine, 15, mark4)
 
-		err := SpanCreate(NewCompiler(), "framespan", mark3, mark4)
+		err := Spans.Create(NewCompiler(), "framespan", mark3, mark4)
 
 		assert.ErrorIs(t, err, MsgFrameOfThatNameExists)
 
@@ -435,9 +435,9 @@ func TestSpanCreate(t *testing.T) {
 		mark2 = MarkCreate(firstLine, 10, mark2)
 
 		// Create spans in non-alphabetical order
-		SpanCreate(NewCompiler(), "charlie", mark1, mark2)
-		SpanCreate(NewCompiler(), "alpha", mark1, mark2)
-		SpanCreate(NewCompiler(), "bravo", mark1, mark2)
+		Spans.Create(NewCompiler(), "charlie", mark1, mark2)
+		Spans.Create(NewCompiler(), "alpha", mark1, mark2)
+		Spans.Create(NewCompiler(), "bravo", mark1, mark2)
 
 		// Verify alphabetical order
 		assert.Equal(t, "alpha", Spans.first.Name, "First span should be 'alpha'")
@@ -462,7 +462,7 @@ func TestSpanCreate(t *testing.T) {
 		mark1 = MarkCreate(firstLine, 10, mark1)
 		mark2 = MarkCreate(firstLine, 10, mark2)
 
-		err := SpanCreate(NewCompiler(), "equal", mark1, mark2)
+		err := Spans.Create(NewCompiler(), "equal", mark1, mark2)
 
 		assert.NoError(t, err)
 		// When marks are equal, order doesn't matter but should still succeed
@@ -476,11 +476,11 @@ func TestSpanCreate(t *testing.T) {
 	})
 }
 
-// Tests for SpanDestroy
+// Tests for Destroy
 
 // spanExists reports whether a span of the given name can be found.
 func spanExists(name string) bool {
-	_, found := SpanFind(name)
+	_, found := Spans.Find(name)
 	return found
 }
 
@@ -500,7 +500,7 @@ func TestSpanDestroy(t *testing.T) {
 		span := createTestSpan("test", mark1, mark2)
 		Spans.first = span
 
-		err := SpanDestroy(NewCompiler(), span)
+		err := Spans.Destroy(NewCompiler(), span)
 
 		assert.NoError(t, err)
 		assert.False(t, spanExists("test"), "span should not be found after destroy")
@@ -523,7 +523,7 @@ func TestSpanDestroy(t *testing.T) {
 		span.Frame = frame
 		Spans.first = span
 
-		err := SpanDestroy(NewCompiler(), span)
+		err := Spans.Destroy(NewCompiler(), span)
 
 		assert.ErrorIs(t, err, MsgCantKillFrame)
 		assert.True(t, spanExists(span.Name), "span should still be found when destruction fails")
@@ -553,7 +553,7 @@ func TestSpanDestroy(t *testing.T) {
 
 		Spans.first = span1
 
-		err := SpanDestroy(NewCompiler(), span1)
+		err := Spans.Destroy(NewCompiler(), span1)
 
 		assert.NoError(t, err)
 		assert.False(t, spanExists("alpha"), "span1 should not be found after destroy")
@@ -584,7 +584,7 @@ func TestSpanDestroy(t *testing.T) {
 
 		Spans.first = span1
 
-		err := SpanDestroy(NewCompiler(), span2)
+		err := Spans.Destroy(NewCompiler(), span2)
 
 		assert.NoError(t, err)
 		assert.False(t, spanExists("beta"), "span2 should not be found after destroy")
@@ -612,7 +612,7 @@ func TestSpanDestroy(t *testing.T) {
 
 		Spans.first = span1
 
-		err := SpanDestroy(NewCompiler(), span2)
+		err := Spans.Destroy(NewCompiler(), span2)
 
 		assert.NoError(t, err)
 		assert.False(t, spanExists("beta"), "span2 should not be found after destroy")
@@ -638,7 +638,7 @@ func TestSpanDestroy(t *testing.T) {
 		span.Code = code
 		Spans.first = span
 
-		err := SpanDestroy(NewCompiler(), span)
+		err := Spans.Destroy(NewCompiler(), span)
 
 		assert.NoError(t, err)
 		assert.Equal(t, 1, code.Ref, "the span's reference to the code should be dropped")
@@ -663,20 +663,20 @@ func TestSpanCreateFindDestroyIntegration(t *testing.T) {
 		mark2 = MarkCreate(firstLine, 10, mark2)
 
 		// Create a span
-		err := SpanCreate(NewCompiler(), "test", mark1, mark2)
+		err := Spans.Create(NewCompiler(), "test", mark1, mark2)
 		assert.NoError(t, err)
 
 		// Find it
-		ptr, result := SpanFind("test")
-		assert.True(t, result, "SpanFind failed")
+		ptr, result := Spans.Find("test")
+		assert.True(t, result, "Find failed")
 		assert.Equal(t, "test", ptr.Name, "Found wrong span")
 
 		// Destroy it
-		err = SpanDestroy(NewCompiler(), ptr)
+		err = Spans.Destroy(NewCompiler(), ptr)
 		assert.NoError(t, err)
 
 		// Verify it's gone
-		_, result = SpanFind("test")
+		_, result = Spans.Find("test")
 		assert.False(t, result, "Span should not be found after destruction")
 
 		// Clean up
@@ -692,16 +692,16 @@ func TestSpanCreateFindDestroyIntegration(t *testing.T) {
 		mark2 = MarkCreate(firstLine, 10, mark2)
 
 		// Create multiple spans
-		SpanCreate(NewCompiler(), "span1", mark1, mark2)
-		SpanCreate(NewCompiler(), "span2", mark1, mark2)
-		SpanCreate(NewCompiler(), "span3", mark1, mark2)
+		Spans.Create(NewCompiler(), "span1", mark1, mark2)
+		Spans.Create(NewCompiler(), "span2", mark1, mark2)
+		Spans.Create(NewCompiler(), "span3", mark1, mark2)
 
 		// Find and verify middle span
-		ptr, found := SpanFind("span2")
-		assert.True(t, found, "SpanFind span2 failed")
+		ptr, found := Spans.Find("span2")
+		assert.True(t, found, "Find span2 failed")
 
 		// Destroy middle span
-		assert.NoError(t, SpanDestroy(NewCompiler(), ptr))
+		assert.NoError(t, Spans.Destroy(NewCompiler(), ptr))
 
 		// Verify span1 and span3 still exist
 		assert.True(t, spanExists("span1"), "span1 should still exist")
@@ -724,20 +724,20 @@ func TestSpanCreateFindDestroyIntegration(t *testing.T) {
 		mark2 = MarkCreate(firstLine, 10, mark2)
 
 		// Create span
-		SpanCreate(NewCompiler(), "redef", mark1, mark2)
+		Spans.Create(NewCompiler(), "redef", mark1, mark2)
 
 		// Redefine it
 		mark3 = MarkCreate(firstLine, 5, mark3)
 		mark4 = MarkCreate(firstLine, 15, mark4)
-		SpanCreate(NewCompiler(), "redef", mark3, mark4)
+		Spans.Create(NewCompiler(), "redef", mark3, mark4)
 
 		// Verify redefinition
-		ptr, found := SpanFind("redef")
-		assert.True(t, found, "SpanFind failed")
+		ptr, found := Spans.Find("redef")
+		assert.True(t, found, "Find failed")
 		assert.Equal(t, 5, ptr.MarkOne.Col, "Mark not updated, expected col 5")
 
 		// Destroy it
-		assert.NoError(t, SpanDestroy(NewCompiler(), ptr))
+		assert.NoError(t, Spans.Destroy(NewCompiler(), ptr))
 
 		// Verify destruction
 		assert.False(t, spanExists("redef"), "Span should be destroyed")
@@ -763,7 +763,7 @@ func TestSpanListOrdering(t *testing.T) {
 		// Create spans in random order
 		names := []string{"zebra", "alpha", "mike", "charlie", "tango"}
 		for _, name := range names {
-			SpanCreate(NewCompiler(), name, mark1, mark2)
+			Spans.Create(NewCompiler(), name, mark1, mark2)
 		}
 
 		// Verify alphabetical order
@@ -791,10 +791,10 @@ func TestSpanListOrdering(t *testing.T) {
 		mark2 = MarkCreate(firstLine, 10, mark2)
 
 		// Create several spans
-		SpanCreate(NewCompiler(), "a", mark1, mark2)
-		SpanCreate(NewCompiler(), "b", mark1, mark2)
-		SpanCreate(NewCompiler(), "c", mark1, mark2)
-		SpanCreate(NewCompiler(), "d", mark1, mark2)
+		Spans.Create(NewCompiler(), "a", mark1, mark2)
+		Spans.Create(NewCompiler(), "b", mark1, mark2)
+		Spans.Create(NewCompiler(), "c", mark1, mark2)
+		Spans.Create(NewCompiler(), "d", mark1, mark2)
 
 		// Verify forward links
 		span := Spans.first
@@ -813,7 +813,7 @@ func TestSpanListOrdering(t *testing.T) {
 }
 
 func TestSpanCommandReportsErrorOnce(t *testing.T) {
-	// SpanCreate and SpanDestroy return their error; Execute shows it. This
+	// Create and Destroy return their error; Execute shows it. This
 	// checks it is shown, and only once.
 	t.Run("DestroyMissingSpan", func(t *testing.T) {
 		frame, ed, ft := editorStructure(t)

@@ -14,10 +14,10 @@
 
 package ludwig
 
-// spanLocate is Spans.Locate, but if the span found is a frame it also resets
-// the frame's two marks to cover the whole frame.
-func spanLocate(spanName string) (ptr, oldp *Span, found bool) {
-	ptr, oldp, found = Spans.Locate(spanName)
+// locate is Locate, but if the span found is a frame it also resets the
+// frame's two marks to cover the whole frame.
+func (l *SpanList) locate(spanName string) (ptr, oldp *Span, found bool) {
+	ptr, oldp, found = l.Locate(spanName)
 	if !found {
 		return ptr, oldp, false
 	}
@@ -28,26 +28,24 @@ func spanLocate(spanName string) (ptr, oldp *Span, found bool) {
 	return ptr, oldp, true
 }
 
-// SpanFind finds a span of the specified name, and returns it and true if
-// found, or nil and false if not.
-// If the span is a frame then reset the frame's two marks.
-func SpanFind(spanName string) (*Span, bool) {
-	ptr, _, found := spanLocate(spanName)
+// Find returns the span of the given name and true, or nil and false if
+// there is none. If it is a frame, the frame's two marks are reset.
+func (l *SpanList) Find(spanName string) (*Span, bool) {
+	ptr, _, found := l.locate(spanName)
 	if !found {
 		return nil, false
 	}
 	return ptr, true
 }
 
-// SpanCreate creates a span of the specified name over the specified range of
-// lines, redefining it if it already exists. It fails if a frame of that name
-// exists.
-func SpanCreate(c *Compiler, spanName string, firstMark *Mark, lastMark *Mark) error {
+// Create makes a span of the given name over the given range of lines,
+// redefining it if it already exists. It fails if a frame of that name exists.
+func (l *SpanList) Create(c *Compiler, spanName string, firstMark *Mark, lastMark *Mark) error {
 	var ptr *Span
 	var mrk1 *Mark
 	var mrk2 *Mark
 
-	p, oldp, found := spanLocate(spanName)
+	p, oldp, found := l.locate(spanName)
 	if found {
 		if p.Frame != nil {
 			return MsgFrameOfThatNameExists
@@ -60,7 +58,7 @@ func SpanCreate(c *Compiler, spanName string, firstMark *Mark, lastMark *Mark) e
 		mrk1 = nil
 		mrk2 = nil
 		ptr = &Span{Name: spanName}
-		Spans.Insert(ptr, oldp, p)
+		l.Insert(ptr, oldp, p)
 	}
 
 	mrk1 = MarkCreate(firstMark.Line, firstMark.Col, mrk1)
@@ -82,23 +80,23 @@ func SpanCreate(c *Compiler, spanName string, firstMark *Mark, lastMark *Mark) e
 	return nil
 }
 
-// SpanDestroy destroys the specified span. It fails if span is a frame.
-func SpanDestroy(c *Compiler, span *Span) error {
+// Destroy removes span from the list. It fails if span is a frame.
+func (l *SpanList) Destroy(c *Compiler, span *Span) error {
 	if span.Frame != nil {
 		return MsgCantKillFrame
 	}
 	span.Code = c.Discard(span.Code)
-	Spans.Remove(span)
+	l.Remove(span)
 	span.MarkOne = MarkDestroy(span.MarkOne)
 	span.MarkTwo = MarkDestroy(span.MarkTwo)
 	return nil
 }
 
-// SpanIndex displays the list of spans. This is the \SI command.
-func SpanIndex() bool {
+// Index displays the list of spans. This is the \SI command.
+func (l *SpanList) Index() bool {
 	Screen.Unload()
 	ScreenHome(true)
-	p := Spans.First()
+	p := l.First()
 	haveSpan := false
 	ScreenWriteln()
 	ScreenWriteStr(0, "Spans")
@@ -149,7 +147,7 @@ func SpanIndex() bool {
 	}
 	firstTime := true
 	oldCount := lineCount
-	p = Spans.First()
+	p = l.First()
 	lineCount = TerminalInfo.Height
 	for p != nil {
 		if p.Frame != nil {
