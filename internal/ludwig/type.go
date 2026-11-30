@@ -306,15 +306,6 @@ const (
 	PatternSetPrompt
 )
 
-// PatternParamKind represents pattern parameter types
-type PatternParamKind int
-
-const (
-	PatternFail PatternParamKind = iota
-	PatternRange
-	NullParam
-)
-
 // Data structures
 
 // TPar represents trailing parameter for command
