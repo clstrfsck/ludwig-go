@@ -186,110 +186,114 @@ func poke(c *Compiler, codeBase, location, newLabel int) {
 	c.At(codeBase + location).Lbl = newLabel
 }
 
-func getCount(frame *FrameObject, ps *parseState, repCount *int) (*FrameObject, bool) {
+// getCount reads the leading repeat count, defaulting to 1 when the next key
+// is not a digit.
+func getCount(frame *FrameObject, ps *parseState) (*FrameObject, int, bool) {
 	const maxRepCount = 65535
 
-	if ps.key >= '0' && ps.key <= '9' {
-		*repCount = 0
-		for {
-			digit := ps.key - '0'
-			if *repCount <= (maxRepCount-digit)/10 {
-				*repCount = *repCount*10 + digit
-			} else {
-				return errorMsg(frame, ps, "Count too large"), false
-			}
-			if !nextKey(ps) {
-				return frame, false
-			}
-			if ps.key < '0' || ps.key > '9' {
-				break
-			}
-		}
-	} else {
-		*repCount = 1
+	if ps.key < '0' || ps.key > '9' {
+		return frame, 1, true
 	}
-	return frame, true
+	repCount := 0
+	for {
+		digit := ps.key - '0'
+		if repCount > (maxRepCount-digit)/10 {
+			return errorMsg(frame, ps, "Count too large"), repCount, false
+		}
+		repCount = repCount*10 + digit
+		if !nextKey(ps) {
+			return frame, repCount, false
+		}
+		if ps.key < '0' || ps.key > '9' {
+			return frame, repCount, true
+		}
+	}
 }
 
-func scanLeadingParam(frame *FrameObject, ps *parseState, repSym *LeadParam, repCount *int) (*FrameObject, bool) {
+// scanLeadingParam reads the leading parameter, returning its kind and count.
+func scanLeadingParam(frame *FrameObject, ps *parseState) (*FrameObject, LeadParam, int, bool) {
+	var repSym LeadParam
+	var repCount int
 	var ok bool
 	switch ps.key {
 	case '0', '1', '2', '3', '4', '5', '6', '7', '8', '9':
-		*repSym = LeadParamPInt
-		return getCount(frame, ps, repCount)
+		repSym = LeadParamPInt
+		frame, repCount, ok = getCount(frame, ps)
+		return frame, repSym, repCount, ok
 
 	case '+':
 		if !nextKey(ps) {
-			return frame, false
+			return frame, repSym, repCount, false
 		}
-		*repSym = LeadParamPlus
-		*repCount = 1
+		repSym = LeadParamPlus
+		repCount = 1
 		if ps.key >= '0' && ps.key <= '9' {
-			*repSym = LeadParamPInt
-			return getCount(frame, ps, repCount)
+			repSym = LeadParamPInt
+			frame, repCount, ok = getCount(frame, ps)
+			return frame, repSym, repCount, ok
 		}
 
 	case '-':
 		if !nextKey(ps) {
-			return frame, false
+			return frame, repSym, repCount, false
 		}
-		*repSym = LeadParamMinus
-		*repCount = -1
+		repSym = LeadParamMinus
+		repCount = -1
 		if ps.key >= '0' && ps.key <= '9' {
-			*repSym = LeadParamNInt
-			frame, ok = getCount(frame, ps, repCount)
+			repSym = LeadParamNInt
+			frame, repCount, ok = getCount(frame, ps)
 			if !ok {
-				return frame, false
+				return frame, repSym, repCount, false
 			}
-			*repCount = -*repCount
+			repCount = -repCount
 		}
 
 	case '>', '.':
 		if !nextKey(ps) {
-			return frame, false
+			return frame, repSym, repCount, false
 		}
-		*repSym = LeadParamPIndef
-		*repCount = 0
+		repSym = LeadParamPIndef
+		repCount = 0
 
 	case '<', ',':
 		if !nextKey(ps) {
-			return frame, false
+			return frame, repSym, repCount, false
 		}
-		*repSym = LeadParamNIndef
-		*repCount = 0
+		repSym = LeadParamNIndef
+		repCount = 0
 
 	case '@':
 		if !nextKey(ps) {
-			return frame, false
+			return frame, repSym, repCount, false
 		}
-		*repSym = LeadParamMarker
-		frame, ok = getCount(frame, ps, repCount)
+		repSym = LeadParamMarker
+		frame, repCount, ok = getCount(frame, ps)
 		if !ok {
-			return frame, false
+			return frame, repSym, repCount, false
 		}
-		if (*repCount <= 0) || (*repCount > MaxUserMarkNumber) {
-			return errorMsg(frame, ps, "Illegal mark number"), false
+		if (repCount <= 0) || (repCount > MaxUserMarkNumber) {
+			return errorMsg(frame, ps, "Illegal mark number"), repSym, repCount, false
 		}
 
 	case '=':
 		if !nextKey(ps) {
-			return frame, false
+			return frame, repSym, repCount, false
 		}
-		*repSym = LeadParamMarker
-		*repCount = MarkEquals
+		repSym = LeadParamMarker
+		repCount = MarkEquals
 
 	case '%':
 		if !nextKey(ps) {
-			return frame, false
+			return frame, repSym, repCount, false
 		}
-		*repSym = LeadParamMarker
-		*repCount = MarkModified
+		repSym = LeadParamMarker
+		repCount = MarkModified
 
 	default:
-		*repSym = LeadParamNone
-		*repCount = 1
+		repSym = LeadParamNone
+		repCount = 1
 	}
-	return frame, true
+	return frame, repSym, repCount, true
 }
 
 func scanTrailingParam(frame *FrameObject, ps *parseState, command Commands, repSym LeadParam) (*FrameObject, *TParObject, bool) {
@@ -368,11 +372,7 @@ func scanTrailingParam(frame *FrameObject, ps *parseState, command Commands, rep
 }
 
 func scanCommand(frame *FrameObject, ps *parseState, fullScan bool) (*FrameObject, bool) {
-	var repCount int
-	var repSym LeadParam
-	var ok bool
-
-	frame, ok = scanLeadingParam(frame, ps, &repSym, &repCount)
+	frame, repSym, repCount, ok := scanLeadingParam(frame, ps)
 	if !ok {
 		return frame, false
 	}
@@ -403,15 +403,12 @@ func scanCommand(frame *FrameObject, ps *parseState, fullScan bool) (*FrameObjec
 
 	var pc1 int
 	if ps.key == '(' {
-		var pc2, pc3 int
-		frame, ok = scanCompoundCommand(frame, ps, repSym, repCount, &pc1, &pc2, &pc3)
+		frame, pc1, ok = scanCompoundCommand(frame, ps, repSym, repCount)
 		if !ok {
 			return frame, false
 		}
 	} else if command != CmdNoop {
-		var tparam *TParObject
-		var lookupCode *CodeHeader
-		frame, ok = scanSimpleCommand(frame, ps, command, repSym, &repCount, &tparam, &lookupCode, &pc1, fullScan)
+		frame, pc1, ok = scanSimpleCommand(frame, ps, command, repSym, repCount, fullScan)
 		if !ok {
 			return frame, false
 		}
@@ -420,13 +417,13 @@ func scanCommand(frame *FrameObject, ps *parseState, fullScan bool) (*FrameObjec
 	}
 
 	if fullScan {
-		var pc4 int
-		return scanExitHandler(frame, ps, pc1, &pc4, fullScan)
+		return scanExitHandler(frame, ps, pc1, fullScan)
 	}
 	return frame, true
 }
 
-func scanExitHandler(frame *FrameObject, ps *parseState, pc1 int, pc4 *int, fullScan bool) (*FrameObject, bool) {
+func scanExitHandler(frame *FrameObject, ps *parseState, pc1 int, fullScan bool) (*FrameObject, bool) {
+	var pc4 int
 	if !nextNonBl(ps) {
 		return frame, false
 	}
@@ -447,7 +444,7 @@ func scanExitHandler(frame *FrameObject, ps *parseState, pc1 int, pc4 *int, full
 			if !generate(ps, LeadParamNone, 0, CmdPcJump, nil, 0, nil) {
 				return frame, false
 			}
-			*pc4 = ps.pc
+			pc4 = ps.pc
 			poke(ps.compiler, ps.codeBase, pc1, ps.pc+1) // Set fail label for command
 			if !nextNonBl(ps) {
 				return frame, false
@@ -459,7 +456,7 @@ func scanExitHandler(frame *FrameObject, ps *parseState, pc1 int, pc4 *int, full
 					return frame, false
 				}
 			}
-			poke(ps.compiler, ps.codeBase, *pc4, ps.pc+1) // End of fail handler
+			poke(ps.compiler, ps.codeBase, pc4, ps.pc+1) // End of fail handler
 		} else {
 			poke(ps.compiler, ps.codeBase, pc1, ps.pc+1) // Set fail label
 		}
@@ -470,53 +467,59 @@ func scanExitHandler(frame *FrameObject, ps *parseState, pc1 int, pc4 *int, full
 	return frame, true
 }
 
-func scanCompoundCommand(frame *FrameObject, ps *parseState, repSym LeadParam, repCount int, pc1, pc2, pc3 *int) (*FrameObject, bool) {
+// scanCompoundCommand compiles a (...) group. It returns the code location
+// of the group's first instruction, for the caller's exit handler.
+func scanCompoundCommand(frame *FrameObject, ps *parseState, repSym LeadParam, repCount int) (*FrameObject, int, bool) {
+	var pc1, pc2, pc3 int
 	if repSym != LeadParamNone && repSym != LeadParamPlus && repSym != LeadParamPInt &&
 		repSym != LeadParamPIndef {
-		return errorMsg(frame, ps, "Illegal leading parameter"), false
+		return errorMsg(frame, ps, "Illegal leading parameter"), pc1, false
 	}
 	if !generate(ps, LeadParamNone, 0, CmdExitTo, nil, 0, nil) {
-		return frame, false
+		return frame, pc1, false
 	}
-	*pc2 = ps.pc
+	pc2 = ps.pc
 	if !generate(ps, LeadParamNone, 0, CmdFailTo, nil, 0, nil) {
-		return frame, false
+		return frame, pc1, false
 	}
-	*pc1 = ps.pc
-	*pc3 = ps.pc + 1
+	pc1 = ps.pc
+	pc3 = ps.pc + 1
 	if repSym != LeadParamPIndef {
 		if !generate(ps, LeadParamNone, repCount, CmdIterate, nil, 0, nil) {
-			return frame, false
+			return frame, pc1, false
 		}
 	}
 	if !nextNonBl(ps) {
-		return frame, false
+		return frame, pc1, false
 	}
 	for ps.key != ')' {
 		var ok bool
 		frame, ok = scanCommand(frame, ps, true)
 		if !ok {
-			return frame, false
+			return frame, pc1, false
 		}
 	}
-	if !generate(ps, LeadParamNone, 0, CmdPcJump, nil, *pc3, nil) {
-		return frame, false
+	if !generate(ps, LeadParamNone, 0, CmdPcJump, nil, pc3, nil) {
+		return frame, pc1, false
 	}
-	poke(ps.compiler, ps.codeBase, *pc2, ps.pc+1) // Fill in exit label
-	return frame, true
+	poke(ps.compiler, ps.codeBase, pc2, ps.pc+1) // Fill in exit label
+	return frame, pc1, true
 }
 
+// scanSimpleCommand compiles one command and its trailing parameters. It
+// returns the code location of the generated instruction, for the caller's
+// exit handler.
 func scanSimpleCommand(
 	frame *FrameObject,
 	ps *parseState,
 	command Commands,
 	repSym LeadParam,
-	repCount *int,
-	tparam **TParObject,
-	lookupCode **CodeHeader,
-	pc1 *int,
+	repCount int,
 	fullScan bool,
-) (*FrameObject, bool) {
+) (*FrameObject, int, bool) {
+	var tparam *TParObject
+	var lookupCode *CodeHeader
+	var pc1 int
 	// Check if leading parameter is allowed
 	lpAllowed := CmdTable.Attributes[command].LpAllowed
 	allowed := false
@@ -525,31 +528,31 @@ func scanSimpleCommand(
 		allowed = true
 	}
 	if !allowed {
-		return errorMsg(frame, ps, "Illegal leading parameter"), false
+		return errorMsg(frame, ps, "Illegal leading parameter"), pc1, false
 	}
 
 	if command == CmdVerify {
 		ps.verifyCount++
 		if ps.verifyCount > MaxVerify {
-			return errorMsg(frame, ps, "Too many verify commands in span"), false
+			return errorMsg(frame, ps, "Too many verify commands in span"), pc1, false
 		}
-		*repCount = ps.verifyCount
+		repCount = ps.verifyCount
 	}
 
-	*lookupCode = CmdTable.Keys[ps.key].Code
+	lookupCode = CmdTable.Keys[ps.key].Code
 	if CmdTable.Keys[ps.key].Tpar == nil {
 		if CmdTable.Attributes[command].TpCount != 0 {
 			if fullScan {
 				var found bool
-				if frame, *tparam, found = scanTrailingParam(frame, ps, command, repSym); !found {
-					return frame, false
+				if frame, tparam, found = scanTrailingParam(frame, ps, command, repSym); !found {
+					return frame, pc1, false
 				}
 			} else {
-				*tparam = &TParObject{
+				tparam = &TParObject{
 					Str: EmptyStrObject(),
 					Dlm: TpdPrompt,
 				}
-				tmpTp := *tparam
+				tmpTp := tparam
 				for i := 2; i <= CmdTable.Attributes[command].TpCount; i++ {
 					tmpTp.Nxt = &TParObject{
 						Str: EmptyStrObject(),
@@ -559,20 +562,20 @@ func scanSimpleCommand(
 				}
 			}
 		} else {
-			*tparam = nil
+			tparam = nil
 		}
 	} else {
-		*tparam = TparDuplicate(CmdTable.Keys[ps.key].Tpar)
+		tparam = TparDuplicate(CmdTable.Keys[ps.key].Tpar)
 	}
 
-	if *lookupCode != nil {
-		(*lookupCode).Ref++
+	if lookupCode != nil {
+		lookupCode.Ref++
 	}
-	if !generate(ps, repSym, *repCount, command, *tparam, 0, *lookupCode) {
-		return frame, false
+	if !generate(ps, repSym, repCount, command, tparam, 0, lookupCode) {
+		return frame, pc1, false
 	}
-	*pc1 = ps.pc
-	return frame, true
+	pc1 = ps.pc
+	return frame, pc1, true
 }
 
 // CodeCompile compiles a span into executable code
