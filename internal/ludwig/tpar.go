@@ -171,7 +171,7 @@ func tparSubstitute(tpar *TPar, cmd Commands, thisTp int) error {
 			startMark.Line = startMark.Line.FLink
 			for startMark.Line != endMark.Line {
 				tmpTp2 := &TPar{
-					Str: NewBlankStrObject(MaxStrLen),
+					Str: NewBlankStr(MaxStrLen),
 				}
 				if tmpTp == nil {
 					tpar.Con = tmpTp2
@@ -188,7 +188,7 @@ func tparSubstitute(tpar *TPar, cmd Commands, thisTp int) error {
 			}
 			// Create new tpar for last line
 			tmpTp2 := &TPar{
-				Str: NewBlankStrObject(MaxStrLen),
+				Str: NewBlankStr(MaxStrLen),
 			}
 			if tmpTp == nil {
 				tpar.Con = tmpTp2
@@ -416,13 +416,13 @@ func TparAnalyse(frame *Frame, cmd Commands, tran *TPar, depth int, thisTp int) 
 						}
 						switch verifyReply {
 						case VerifyReplyYes:
-							tran.Str = NewStrObjectFrom("Y")
+							tran.Str = NewStrFrom("Y")
 						case VerifyReplyNo:
-							tran.Str = NewStrObjectFrom("N")
+							tran.Str = NewStrFrom("N")
 						case VerifyReplyAlways:
-							tran.Str = NewStrObjectFrom("A")
+							tran.Str = NewStrFrom("A")
 						case VerifyReplyQuit:
-							tran.Str = NewStrObjectFrom("Q")
+							tran.Str = NewStrFrom("Q")
 						}
 						tran.Len = 1
 					} else if tran.Len == 0 {

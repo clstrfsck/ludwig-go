@@ -43,7 +43,7 @@ func OpsysCommand(command *TPar) (*Line, *Line, int, bool) {
 	}()
 
 	for !mbx.Eof {
-		result := NewBlankStrObject(MaxStrLen)
+		result := NewBlankStr(MaxStrLen)
 		if outlen, ok := FilesysRead(&mbx, result); ok {
 			line, _ := LinesCreate(1)
 			LineChangeLength(line, outlen)

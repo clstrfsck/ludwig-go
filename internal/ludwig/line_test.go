@@ -361,7 +361,7 @@ func TestLineChangeLength(t *testing.T) {
 	t.Run("LineWithoutGroup", func(t *testing.T) {
 		// Line not attached to a group (no frame)
 		line := &Line{
-			Str: EmptyStrObject(),
+			Str: EmptyStr(),
 		}
 
 		LineChangeLength(line, 20)

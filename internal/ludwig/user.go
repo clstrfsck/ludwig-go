@@ -77,7 +77,7 @@ func UserKeyInitialize() {
 	if keyCode, found := UserKeyNameToCode("HELP"); found {
 		CmdTable.Keys[keyCode].Command = CmdHelp
 		tpar := &TPar{
-			Str: EmptyStrObject(),
+			Str: EmptyStr(),
 			Dlm: TpdPrompt,
 		}
 		CmdTable.Keys[keyCode].Tpar = tpar
@@ -85,7 +85,7 @@ func UserKeyInitialize() {
 	if keyCode, found := UserKeyNameToCode("FIND"); found {
 		CmdTable.Keys[keyCode].Command = CmdGet
 		tpar := &TPar{
-			Str: EmptyStrObject(),
+			Str: EmptyStr(),
 			Dlm: TpdPrompt,
 		}
 		CmdTable.Keys[keyCode].Tpar = tpar
@@ -113,7 +113,7 @@ func UserCommandIntroducer(frame *Frame) error {
 		return MsgNonprintableIntroducer
 	}
 
-	temp := NewBlankStrObject(MaxStrLen)
+	temp := NewBlankStr(MaxStrLen)
 	temp.Set(1, byte(CommandIntroducer))
 	cmdSuccess := true
 

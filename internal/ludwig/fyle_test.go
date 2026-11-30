@@ -15,7 +15,7 @@ import (
 // literalTpar returns a trailing parameter holding s literally, as the user
 // would get by typing it between ' delimiters.
 func literalTpar(s string) *TPar {
-	return &TPar{Dlm: TpdLit, Len: len(s), Str: NewStrObjectFrom(s)}
+	return &TPar{Dlm: TpdLit, Len: len(s), Str: NewStrFrom(s)}
 }
 
 // fileTest sets up the start-up frames, with an empty file table, and a

@@ -37,7 +37,7 @@ func setupLinkedLines(count int) (*Frame, []*Line) {
 			OffsetNr: i,
 			Used:     0,
 			ScrRowNr: 0,
-			Str:      NewBlankStrObject(MaxStrLen),
+			Str:      NewBlankStr(MaxStrLen),
 		}
 
 		if i > 0 {
@@ -97,7 +97,7 @@ func TestTextReturnCol(t *testing.T) {
 			Group:    frame.FirstGroup,
 			OffsetNr: 1,
 			Used:     10,
-			Str:      NewBlankStrObject(MaxStrLen),
+			Str:      NewBlankStr(MaxStrLen),
 			BLink:    frame.FirstGroup.FirstLine,
 		}
 		frame.FirstGroup.FirstLine.FLink = nextLine
@@ -165,7 +165,7 @@ func TestTextInsert(t *testing.T) {
 		}
 
 		// Create a simple string to insert
-		insertStr := NewBlankStrObject(MaxStrLen)
+		insertStr := NewBlankStr(MaxStrLen)
 		insertStr.Set(1, 'H')
 		insertStr.Set(2, 'i')
 
@@ -184,7 +184,7 @@ func TestTextInsert(t *testing.T) {
 			Col:  4, // Insert before 'l'
 		}
 
-		insertStr := NewBlankStrObject(MaxStrLen)
+		insertStr := NewBlankStr(MaxStrLen)
 		insertStr.Set(1, 'X')
 		insertStr.Set(2, 'Y')
 
@@ -207,7 +207,7 @@ func TestTextInsert(t *testing.T) {
 			Col:  1,
 		}
 
-		insertStr := NewBlankStrObject(MaxStrLen)
+		insertStr := NewBlankStr(MaxStrLen)
 		insertStr.Set(1, 'A')
 
 		result := TextInsert(false, 3, insertStr, 1, mark)
@@ -226,7 +226,7 @@ func TestTextInsert(t *testing.T) {
 			Col:  1,
 		}
 
-		insertStr := NewBlankStrObject(MaxStrLen)
+		insertStr := NewBlankStr(MaxStrLen)
 
 		// Try to insert too much data
 		result := TextInsert(false, 1, insertStr, MaxStrLen+10, mark)
@@ -250,7 +250,7 @@ func TestTextInsert(t *testing.T) {
 			Col:  1,
 		}
 
-		insertStr := NewBlankStrObject(MaxStrLen)
+		insertStr := NewBlankStr(MaxStrLen)
 		insertStr.Set(1, 'X')
 
 		result := TextInsert(false, 1, insertStr, 1, mark)
@@ -269,7 +269,7 @@ func TestTextOvertype(t *testing.T) {
 			Col:  1,
 		}
 
-		overtypeStr := NewBlankStrObject(MaxStrLen)
+		overtypeStr := NewBlankStr(MaxStrLen)
 		overtypeStr.Set(1, 'A')
 		overtypeStr.Set(2, 'B')
 
@@ -289,7 +289,7 @@ func TestTextOvertype(t *testing.T) {
 			Col:  2,
 		}
 
-		overtypeStr := NewBlankStrObject(MaxStrLen)
+		overtypeStr := NewBlankStr(MaxStrLen)
 		overtypeStr.Set(1, 'X')
 		overtypeStr.Set(2, 'Y')
 
@@ -312,7 +312,7 @@ func TestTextOvertype(t *testing.T) {
 			Col:  1,
 		}
 
-		overtypeStr := NewBlankStrObject(MaxStrLen)
+		overtypeStr := NewBlankStr(MaxStrLen)
 		overtypeStr.Set(1, 'Z')
 
 		result := TextOvertype(false, 5, overtypeStr, 1, mark)
@@ -331,7 +331,7 @@ func TestTextOvertype(t *testing.T) {
 			Col:  MaxStrLen - 5,
 		}
 
-		overtypeStr := NewBlankStrObject(MaxStrLen)
+		overtypeStr := NewBlankStr(MaxStrLen)
 
 		result := TextOvertype(false, 1, overtypeStr, 20, mark)
 		assert.False(t, result, "TextOvertype should fail when exceeding MaxStrLen")
@@ -796,7 +796,7 @@ func TestTextInsertTpar(t *testing.T) {
 		tpar := &TPar{
 			Len: 5,
 			Dlm: 0,
-			Str: NewBlankStrObject(5),
+			Str: NewBlankStr(5),
 			Nxt: nil,
 			Con: nil,
 		}
@@ -831,7 +831,7 @@ func TestTextInsertTpar(t *testing.T) {
 		tpar := &TPar{
 			Len: 0,
 			Dlm: 0,
-			Str: NewBlankStrObject(0),
+			Str: NewBlankStr(0),
 			Nxt: nil,
 			Con: nil,
 		}
@@ -858,7 +858,7 @@ func TestTextInsertTpar(t *testing.T) {
 		tpar1 := &TPar{
 			Len: 6,
 			Dlm: 0,
-			Str: NewBlankStrObject(6),
+			Str: NewBlankStr(6),
 			Nxt: nil,
 			Con: nil,
 		}
@@ -869,7 +869,7 @@ func TestTextInsertTpar(t *testing.T) {
 		tpar2 := &TPar{
 			Len: 5,
 			Dlm: 0,
-			Str: NewBlankStrObject(5),
+			Str: NewBlankStr(5),
 			Nxt: nil,
 			Con: nil,
 		}
@@ -880,7 +880,7 @@ func TestTextInsertTpar(t *testing.T) {
 		tpar3 := &TPar{
 			Len: 5,
 			Dlm: 0,
-			Str: NewBlankStrObject(5),
+			Str: NewBlankStr(5),
 			Nxt: nil,
 			Con: nil,
 		}
@@ -958,8 +958,8 @@ func TestTextErrors(t *testing.T) {
 		_ = frame
 		mark := MarkCreate(lines[0], 1, nil)
 		long := strings.Repeat("x", MaxStrLen)
-		tpar := &TPar{Dlm: TpdLit, Len: len(long), Str: NewStrObjectFrom(long)}
-		tpar.Con = &TPar{Dlm: TpdLit, Len: len(long), Str: NewStrObjectFrom(long)}
+		tpar := &TPar{Dlm: TpdLit, Len: len(long), Str: NewStrFrom(long)}
+		tpar.Con = &TPar{Dlm: TpdLit, Len: len(long), Str: NewStrFrom(long)}
 
 		_, err := TextInsertTpar(tpar, mark, nil)
 

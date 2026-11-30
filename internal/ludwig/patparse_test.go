@@ -24,7 +24,7 @@ func onesCount(x *big.Int) int {
 // createTestTpar creates a TPar for testing
 func createTestTpar(content string) *TPar {
 	tpar := &TPar{
-		Str: NewStrObjectFrom(content),
+		Str: NewStrFrom(content),
 		Len: len(content),
 		Dlm: TpdSmart,
 	}
@@ -34,7 +34,7 @@ func createTestTpar(content string) *TPar {
 func setupParser() (*NFATable, *PatternDef) {
 	nfaTable := &NFATable{}
 	patternDef := &PatternDef{
-		Strng: *NewBlankStrObject(MaxStrLen),
+		Strng: *NewBlankStr(MaxStrLen),
 	}
 	return nfaTable, patternDef
 }

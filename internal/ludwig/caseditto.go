@@ -43,7 +43,7 @@ func CaseDittoCommand(frame *Frame, command Commands, rept LeadParam, count int,
 	// Remember current line
 	oldDotCol := frame.Dot.Col
 
-	oldStr := NewStrObjectCopy(
+	oldStr := NewStrCopy(
 		frame.Dot.Line.Str,
 		1,
 		frame.Dot.Line.Used,
@@ -114,9 +114,9 @@ func CaseDittoCommand(frame *Frame, command Commands, rept LeadParam, count int,
 			i := otherLine.Used + 1 - firstCol
 			var newStr *Str
 			if i > 0 {
-				newStr = NewStrObjectCopy(otherLine.Str, firstCol, i, count)
+				newStr = NewStrCopy(otherLine.Str, firstCol, i, count)
 			} else {
-				newStr = NewBlankStrObject(count)
+				newStr = NewBlankStr(count)
 			}
 
 			switch command {

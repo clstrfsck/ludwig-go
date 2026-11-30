@@ -80,7 +80,7 @@ func errorMsg(frame *Frame, ps *parseState, errText string) *Frame {
 			}
 			eLine, _ := LinesCreate(1)
 
-			str := NewBlankStrObject(MaxStrLen)
+			str := NewBlankStr(MaxStrLen)
 			i := ps.currentPoint.Col
 			str.Set(i, '!')
 			if i < MaxStrLen {
@@ -322,7 +322,7 @@ func scanTrailingParam(frame *Frame, ps *parseState, command Commands, repSym Le
 		for tci := 1; tci <= tc; tci++ {
 			for {
 				parLength := 0
-				parString := *NewBlankStrObject(MaxStrLen)
+				parString := *NewBlankStr(MaxStrLen)
 				for {
 					if !nextKey(ps) {
 						return frame, nil, false
@@ -549,13 +549,13 @@ func scanSimpleCommand(
 				}
 			} else {
 				tparam = &TPar{
-					Str: EmptyStrObject(),
+					Str: EmptyStr(),
 					Dlm: TpdPrompt,
 				}
 				tmpTp := tparam
 				for i := 2; i <= CmdTable.Attributes[command].TpCount; i++ {
 					tmpTp.Nxt = &TPar{
-						Str: EmptyStrObject(),
+						Str: EmptyStr(),
 						Dlm: TpdPrompt,
 					}
 					tmpTp = tmpTp.Nxt

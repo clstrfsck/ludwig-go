@@ -44,7 +44,7 @@ func eqsgetrepSamePatternDef(pattern1 *PatternDef, pattern2 *PatternDef) bool {
 // already holds the same pattern. It returns the table to use, which the
 // caller should assign back, and whether compilation succeeded.
 func eqsgetrepPatternBuild(frame *Frame, tpar TPar, table *DFATable) (*DFATable, bool) {
-	patternDefinition := PatternDef{Strng: *NewBlankStrObject(MaxStrLen)}
+	patternDefinition := PatternDef{Strng: *NewBlankStr(MaxStrLen)}
 	var nfaTable NFATable
 	var firstPatternStart int
 	var patternFinalState int
@@ -179,7 +179,7 @@ func eqsgetrepDumbGet(frame *Frame, count int, tpar TPar, fromSpan bool) bool {
 	} else {
 		tailSpace = false
 	}
-	newstr := NewBlankStrObject(MaxStrLen)
+	newstr := NewBlankStr(MaxStrLen)
 	var backwards bool
 	var startCol int
 	var length int

@@ -43,31 +43,31 @@ func (s *Str) adjustIndex(index, offset int) int {
 	return index + offset - MinIndex
 }
 
-// NewBlankStrObject creates a new Str of the given size filled with
+// NewBlankStr creates a new Str of the given size filled with
 // spaces
-func NewBlankStrObject(size int) *Str {
+func NewBlankStr(size int) *Str {
 	return &Str{array: bytes.Repeat([]byte{' '}, size)}
 }
 
-// NewStrObjectFrom creates a new Str from a string
-func NewStrObjectFrom(str string) *Str {
+// NewStrFrom creates a new Str from a string
+func NewStrFrom(str string) *Str {
 	return &Str{
 		array: []byte(str),
 	}
 }
 
-// NewStrObjectCopy creates a new Str by copying srcLen characters from
+// NewStrCopy creates a new Str by copying srcLen characters from
 // src starting at srcIndex, and filling the rest of dstLen with spaces if
 // dstLen > srcLen
-func NewStrObjectCopy(src *Str, srcIndex int, srcLen int, dstLen int) *Str {
+func NewStrCopy(src *Str, srcIndex int, srcLen int, dstLen int) *Str {
 	s := &Str{array: make([]byte, dstLen)}
 	s.Copy(src, srcIndex, min(dstLen, srcLen), 1)
 	s.Fill(' ', srcLen+1, dstLen)
 	return s
 }
 
-// EmptyStrObject returns a Str with an empty, zero length string
-func EmptyStrObject() *Str {
+// EmptyStr returns a Str with an empty, zero length string
+func EmptyStr() *Str {
 	// We return a fresh object, but could consider a shared object.
 	return &Str{array: make([]byte, 0)}
 }

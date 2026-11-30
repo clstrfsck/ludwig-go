@@ -1,5 +1,3 @@
-// Tests for Str functionality
-
 package ludwig
 
 import (
@@ -11,20 +9,20 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// TestNewBlankStrObject tests the NewBlankStrObject constructor
-func TestNewBlankStrObject(t *testing.T) {
+// TestNewBlankStr tests the NewBlankStr constructor
+func TestNewBlankStr(t *testing.T) {
 	t.Run("Blank object contains blanks", func(t *testing.T) {
-		s := NewBlankStrObject(MaxStrLen)
-		assert.NotNil(t, s, "NewBlankStrObject returned nil")
+		s := NewBlankStr(MaxStrLen)
+		assert.NotNil(t, s, "NewBlankStr returned nil")
 		for i := range MaxStrLen {
-			assert.Equal(t, byte(' '), s.array[i], "NewBlankStrObject(): array[%d] mismatch", i)
+			assert.Equal(t, byte(' '), s.array[i], "NewBlankStr(): array[%d] mismatch", i)
 		}
 	})
 }
 
 // TestClone tests the Clone method
 func TestClone(t *testing.T) {
-	original := NewBlankStrObject(MaxStrLen)
+	original := NewBlankStr(MaxStrLen)
 	original.Set(10, 'B')
 	original.Set(20, 'C')
 
@@ -40,7 +38,7 @@ func TestClone(t *testing.T) {
 
 // TestGetSet tests Get and Set methods
 func TestGetSet(t *testing.T) {
-	s := NewBlankStrObject(MaxStrLen)
+	s := NewBlankStr(MaxStrLen)
 
 	// Test valid indices (1-based)
 	testCases := []struct {
@@ -62,7 +60,7 @@ func TestGetSet(t *testing.T) {
 
 // TestGetSetPanics tests that Get/Set panic on invalid indices
 func TestGetSetPanics(t *testing.T) {
-	s := NewBlankStrObject(MaxStrLen)
+	s := NewBlankStr(MaxStrLen)
 
 	invalidIndices := []int{0, -1, MaxStrLen + 1, -100}
 
@@ -119,7 +117,7 @@ func TestAssign(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			s := NewBlankStrObject(MaxStrLen)
+			s := NewBlankStr(MaxStrLen)
 			s.Assign(tt.input)
 			assert.True(t, tt.expected(s), "Assign(%q) failed verification", tt.input)
 		})
@@ -128,10 +126,10 @@ func TestAssign(t *testing.T) {
 
 // TestEquals tests the Equals method
 func TestEquals(t *testing.T) {
-	s1 := NewBlankStrObject(MaxStrLen)
+	s1 := NewBlankStr(MaxStrLen)
 	s1.Assign("ABCDEFGH")
 
-	s2 := NewBlankStrObject(MaxStrLen)
+	s2 := NewBlankStr(MaxStrLen)
 	s2.Assign("ABCDXXGH")
 
 	tests := []struct {
@@ -158,7 +156,7 @@ func TestEquals(t *testing.T) {
 
 // TestApplyN tests the ApplyN method
 func TestApplyN(t *testing.T) {
-	s := NewBlankStrObject(MaxStrLen)
+	s := NewBlankStr(MaxStrLen)
 	s.Assign("hello")
 
 	// Convert to uppercase
@@ -179,10 +177,10 @@ func TestApplyN(t *testing.T) {
 
 // TestCopy tests the Copy method
 func TestCopy(t *testing.T) {
-	src := NewBlankStrObject(MaxStrLen)
+	src := NewBlankStr(MaxStrLen)
 	src.Assign("Source Text")
 
-	dst := NewBlankStrObject(MaxStrLen)
+	dst := NewBlankStr(MaxStrLen)
 	dst.Fill('X', 1, MaxStrLen)
 
 	// Copy 6 characters from position 1 to position 5
@@ -201,7 +199,7 @@ func TestCopy(t *testing.T) {
 
 // TestCopyN tests the CopyN method
 func TestCopyN(t *testing.T) {
-	s := NewBlankStrObject(MaxStrLen)
+	s := NewBlankStr(MaxStrLen)
 	src := []byte("Hello World")
 
 	s.CopyN(src, 5, 10)
@@ -214,7 +212,7 @@ func TestCopyN(t *testing.T) {
 
 // TestErase tests the Erase method
 func TestErase(t *testing.T) {
-	s := NewBlankStrObject(MaxStrLen)
+	s := NewBlankStr(MaxStrLen)
 	s.Assign("ABCDEFGHIJ")
 
 	// Erase 3 characters starting at position 4
@@ -234,7 +232,7 @@ func TestErase(t *testing.T) {
 
 // TestEraseFills tests that Erase fills the vacated space with blanks
 func TestEraseFills(t *testing.T) {
-	s := NewStrObjectFrom("ABCDEFGHIJ")
+	s := NewStrFrom("ABCDEFGHIJ")
 	s.Erase(3, 4)
 
 	assert.Equal(t, byte('A'), s.Get(1), "Erase affected preceding character")
@@ -252,7 +250,7 @@ func TestEraseFills(t *testing.T) {
 
 // TestFill tests the Fill method
 func TestFill(t *testing.T) {
-	s := NewBlankStrObject(MaxStrLen)
+	s := NewBlankStr(MaxStrLen)
 
 	s.Fill('X', 10, 20)
 
@@ -268,7 +266,7 @@ func TestFill(t *testing.T) {
 
 // TestFillN tests the FillN method
 func TestFillN(t *testing.T) {
-	s := NewBlankStrObject(MaxStrLen)
+	s := NewBlankStr(MaxStrLen)
 
 	s.FillN('Y', 10, 15)
 
@@ -286,10 +284,10 @@ func TestFillN(t *testing.T) {
 
 // TestFillCopy tests the FillCopy method
 func TestFillCopy(t *testing.T) {
-	src := NewBlankStrObject(MaxStrLen)
+	src := NewBlankStr(MaxStrLen)
 	src.Assign("Source")
 
-	dst := NewBlankStrObject(MaxStrLen)
+	dst := NewBlankStr(MaxStrLen)
 
 	tests := []struct {
 		name     string
@@ -338,7 +336,7 @@ func TestFillCopy(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			dst := NewBlankStrObject(MaxStrLen)
+			dst := NewBlankStr(MaxStrLen)
 			dst.FillCopy(src, tt.srcIndex, tt.srcLen, tt.dstIndex, tt.dstLen, tt.fillVal)
 			tt.verify(t, dst)
 		})
@@ -366,7 +364,7 @@ func TestFillCopyBytes(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			s := NewBlankStrObject(MaxStrLen)
+			s := NewBlankStr(MaxStrLen)
 			s.FillCopyBytes(src, tt.dstIndex, tt.dstLen, tt.fillVal)
 			got := s.Slice(tt.dstIndex, tt.dstLen)
 			assert.Equal(t, tt.expected, got, "FillCopyBytes() failed")
@@ -376,7 +374,7 @@ func TestFillCopyBytes(t *testing.T) {
 
 // TestInsert tests the Insert method
 func TestInsert(t *testing.T) {
-	s := NewBlankStrObject(MaxStrLen)
+	s := NewBlankStr(MaxStrLen)
 	s.Assign("ABCDEFGH")
 
 	// Insert 3 spaces at position 4
@@ -414,7 +412,7 @@ func TestLength(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			s := NewBlankStrObject(MaxStrLen)
+			s := NewBlankStr(MaxStrLen)
 			if tt.content != "" {
 				s.Assign(tt.content)
 			}
@@ -426,7 +424,7 @@ func TestLength(t *testing.T) {
 
 // TestSlice tests the Slice method
 func TestSlice(t *testing.T) {
-	s := NewBlankStrObject(MaxStrLen)
+	s := NewBlankStr(MaxStrLen)
 	s.Assign("Hello World")
 
 	tests := []struct {
@@ -451,7 +449,7 @@ func TestSlice(t *testing.T) {
 
 // TestString tests the String method
 func TestString(t *testing.T) {
-	s := NewBlankStrObject(MaxStrLen)
+	s := NewBlankStr(MaxStrLen)
 	s.Fill('X', 1, MaxStrLen)
 	str := s.String()
 	assert.Len(t, str, MaxStrLen, "String() length mismatch")
@@ -473,7 +471,7 @@ func TestTrimmedString(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			s := NewBlankStrObject(MaxStrLen)
+			s := NewBlankStr(MaxStrLen)
 			if tt.content != "" {
 				s.Assign(tt.content)
 			}
@@ -499,10 +497,10 @@ func TestCompare(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			s1 := NewBlankStrObject(MaxStrLen)
+			s1 := NewBlankStr(MaxStrLen)
 			s1.Assign(tt.content1)
 
-			s2 := NewBlankStrObject(MaxStrLen)
+			s2 := NewBlankStr(MaxStrLen)
 			s2.Assign(tt.content2)
 
 			got := s1.Compare(s2)
@@ -520,18 +518,18 @@ func TestCompare(t *testing.T) {
 
 // TestEqual tests the Equal method
 func TestEqual(t *testing.T) {
-	s1 := NewBlankStrObject(MaxStrLen)
-	s2 := NewBlankStrObject(MaxStrLen)
-	s3 := NewBlankStrObject(MaxStrLen)
+	s1 := NewBlankStr(MaxStrLen)
+	s2 := NewBlankStr(MaxStrLen)
+	s3 := NewBlankStr(MaxStrLen)
 	s3.Fill('X', 1, MaxStrLen)
 
 	assert.True(t, s1.Equal(s2), "Equal objects not detected as equal")
 	assert.False(t, s1.Equal(s3), "Different objects detected as equal")
 
 	// Test with same content through Assign
-	s4 := NewBlankStrObject(MaxStrLen)
+	s4 := NewBlankStr(MaxStrLen)
 	s4.Assign("Test")
-	s5 := NewBlankStrObject(MaxStrLen)
+	s5 := NewBlankStr(MaxStrLen)
 	s5.Assign("Test")
 
 	assert.True(t, s4.Equal(s5), "Objects with same assigned content not equal")
@@ -539,7 +537,7 @@ func TestEqual(t *testing.T) {
 
 // TestBytes tests the Bytes method
 func TestBytes(t *testing.T) {
-	s := NewBlankStrObject(MaxStrLen)
+	s := NewBlankStr(MaxStrLen)
 	b := s.Bytes()
 
 	assert.Len(t, b, MaxStrLen, "Bytes() length mismatch")
@@ -551,7 +549,7 @@ func TestBytes(t *testing.T) {
 
 // TestFormat tests the Format method
 func TestFormat(t *testing.T) {
-	s := NewBlankStrObject(MaxStrLen)
+	s := NewBlankStr(MaxStrLen)
 	s.Assign("Hello")
 
 	tests := []struct {
@@ -579,7 +577,7 @@ func TestCheckIndexOverflow(t *testing.T) {
 		}
 	}()
 
-	s := NewBlankStrObject(MaxStrLen)
+	s := NewBlankStr(MaxStrLen)
 	// This should cause an overflow panic
 	s.Get(math.MaxInt)
 }

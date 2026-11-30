@@ -67,7 +67,7 @@ var CmdTable CommandTable
 var ExecLevel int
 
 // Useful values - should not be mutated
-var BlankString = NewBlankStrObject(MaxStrLen)
+var BlankString = NewBlankStr(MaxStrLen)
 
 // Output file actions
 var FileData FileDefaults

@@ -1130,7 +1130,7 @@ func (ss *ScreenState) GetLineP(
 		if len(line) > MaxStrLen {
 			line = line[:MaxStrLen]
 		}
-		return NewStrObjectFrom(line), len(line)
+		return NewStrFrom(line), len(line)
 	}
 
 	ss.computePromptPosition(frame, thisTp, maxTp)

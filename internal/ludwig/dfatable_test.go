@@ -8,7 +8,7 @@ import (
 )
 
 func TestPatternDFATableInitialize(t *testing.T) {
-	def := PatternDef{Strng: *NewStrObjectFrom("abc"), Length: 3}
+	def := PatternDef{Strng: *NewStrFrom("abc"), Length: 3}
 
 	t.Run("AllocatesWhenNil", func(t *testing.T) {
 		table := PatternDFATableInitialize(nil, def)
@@ -23,7 +23,7 @@ func TestPatternDFATableInitialize(t *testing.T) {
 		table.StatesUsed = 2
 		table.States[1].Transitions = &Transition{}
 
-		other := PatternDef{Strng: *NewStrObjectFrom("xyz"), Length: 3}
+		other := PatternDef{Strng: *NewStrFrom("xyz"), Length: 3}
 		got := PatternDFATableInitialize(table, other)
 
 		assert.Same(t, table, got, "an existing table should be reused")
@@ -55,7 +55,7 @@ func TestPatternDFATableKill(t *testing.T) {
 func TestPatternBuildReusesTable(t *testing.T) {
 	useFakeTerminal(t, 80, 24)
 	frame, _ := contentLineInFrame("hello")
-	tpar := TPar{Dlm: TpdSmart, Len: 3, Str: NewStrObjectFrom("'a'")}
+	tpar := TPar{Dlm: TpdSmart, Len: 3, Str: NewStrFrom("'a'")}
 
 	first, ok := eqsgetrepPatternBuild(frame, tpar, nil)
 	require.True(t, ok)

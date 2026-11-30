@@ -356,7 +356,7 @@ func LineChangeLength(line *Line, newLength int) {
 		}
 
 		// Create a new str_object and copy the text from the old one
-		newStr = NewStrObjectCopy(line.Str, 1, line.Len(), newLength)
+		newStr = NewStrCopy(line.Str, 1, line.Len(), newLength)
 	} else {
 		newStr = nil
 	}

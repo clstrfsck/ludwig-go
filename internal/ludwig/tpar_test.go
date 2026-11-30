@@ -87,7 +87,7 @@ func TestTparGet1(t *testing.T) {
 		frame, _ := contentLineInFrame("text")
 		var tran TPar
 		// A span delimiter asks for the named span's contents.
-		tpar := &TPar{Dlm: TpdSpan, Len: 6, Str: NewStrObjectFrom("NOSUCH")}
+		tpar := &TPar{Dlm: TpdSpan, Len: 6, Str: NewStrFrom("NOSUCH")}
 
 		err := TparGet1(frame, tpar, CmdSpanDefine, &tran)
 
@@ -99,7 +99,7 @@ func TestTparGet1(t *testing.T) {
 		LudwigMode = LudwigBatch
 		frame, _ := contentLineInFrame("text")
 		var tran TPar
-		tpar := &TPar{Dlm: TpdPrompt, Len: 3, Str: NewStrObjectFrom("Hm?")}
+		tpar := &TPar{Dlm: TpdPrompt, Len: 3, Str: NewStrFrom("Hm?")}
 
 		err := TparGet1(frame, tpar, CmdSpanDefine, &tran)
 

@@ -313,7 +313,7 @@ func PatternParser(
 		var leadingParam PatternParamKind
 		var aux, auxCount, temporary int
 		var delimiter, auxCh1, auxCh2, auxPatCh byte
-		derefSpan := TPar{Str: NewBlankStrObject(MaxStrLen)}
+		derefSpan := TPar{Str: NewBlankStr(MaxStrLen)}
 		var tparSort Commands
 		var currentState, auxState, beginState int
 		var endOfInput, negate, noDereference bool
@@ -478,7 +478,7 @@ func PatternParser(
 			switch *patCh {
 			case TpdSpan, TpdPrompt:
 				delimiter = *patCh
-				derefTpar := TPar{Str: NewBlankStrObject(MaxStrLen)}
+				derefTpar := TPar{Str: NewBlankStr(MaxStrLen)}
 				aux = 0
 				if !patternGetch(parseCount, patCh, inString) {
 					if parseErr == nil {
@@ -564,7 +564,7 @@ func PatternParser(
 					if *patCh == TpdSpan || *patCh == TpdPrompt {
 						noDereference = false
 						delimiter = *patCh
-						derefTpar := TPar{Str: NewBlankStrObject(MaxStrLen)}
+						derefTpar := TPar{Str: NewBlankStr(MaxStrLen)}
 						aux = 0
 						for {
 							if !patternGetch(parseCount, patCh, inString) {
@@ -753,7 +753,7 @@ func PatternParser(
 
 						if delimiter == TpdSpan || delimiter == TpdPrompt {
 							derefTpar := TPar{
-								Str: NewBlankStrObject(MaxStrLen),
+								Str: NewBlankStr(MaxStrLen),
 								Dlm: delimiter,
 							}
 							if !patternGetch(parseCount, patCh, inString) {

@@ -369,7 +369,7 @@ func textInterRemove(markOne *Mark, markTwo *Mark) bool {
 	if markOne.Col <= textLen {
 		textLen = markOne.Col - 1
 	}
-	strng := NewBlankStrObject(MaxStrLen)
+	strng := NewBlankStr(MaxStrLen)
 	if markOne.Col > 1 {
 		strng.FillCopy(markOne.Line.Str, 1, textLen, 1, markOne.Col-1, ' ')
 	}
@@ -379,7 +379,7 @@ func textInterRemove(markOne *Mark, markTwo *Mark) bool {
 		markStart = MarkCreate(markTwo.Line, markOne.Col, markStart)
 		textIntraRemove(markStart, markTwo.Col-markStart.Col)
 	} else if delta > 0 {
-		strngTail := NewBlankStrObject(MaxStrLen)
+		strngTail := NewBlankStr(MaxStrLen)
 		strngTail.Copy(strng, markTwo.Col, delta, 1)
 		if !TextInsert(true, 1, strngTail, delta, markTwo) {
 			return false
@@ -426,7 +426,7 @@ func textIntraMove(
 	colTwo := markTwo.Col
 
 	fullLen := colTwo - colOne
-	textStr := NewBlankStrObject(MaxStrLen)
+	textStr := NewBlankStr(MaxStrLen)
 	if fullLen != 0 {
 		if fullLen*count > MaxStrLen {
 			return newStart, newEnd, false
@@ -496,7 +496,7 @@ func textInterMove(
 	newStart *Mark,
 	newEnd *Mark,
 ) (*Mark, *Mark, bool) {
-	textStr := NewBlankStrObject(MaxStrLen)
+	textStr := NewBlankStr(MaxStrLen)
 
 	lineOne := markOne.Line
 	colOne := markOne.Col

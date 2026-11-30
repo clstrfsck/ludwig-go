@@ -204,7 +204,7 @@ func FileRead(fp *File, count int, bestTry bool) (*Line, *Line, int, error) {
 
 	var line *Line
 	for count > fp.LineCount && !fp.Eof {
-		buffer := NewBlankStrObject(MaxStrLen)
+		buffer := NewBlankStr(MaxStrLen)
 		if outlen, ok := FilesysRead(fp, buffer); ok {
 			if outlen > 0 {
 				outlen = buffer.TrimmedLen(' ', outlen)
@@ -331,7 +331,7 @@ func (fs *FileState) Windthru(current *Frame, fromSpan bool) bool {
 		if current.InputFile != 0 {
 			if fs.Files[current.InputFile] != nil {
 				if !fs.Files[current.InputFile].Eof {
-					buffer := NewBlankStrObject(MaxStrLen)
+					buffer := NewBlankStr(MaxStrLen)
 					for {
 						outlen, ok := FilesysRead(fs.Files[current.InputFile], buffer)
 						if !ok {

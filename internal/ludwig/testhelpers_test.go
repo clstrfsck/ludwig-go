@@ -44,7 +44,7 @@ func contentLinesInFrame(lines []string) (*Frame, []*Line) {
 			Group:    group,
 			OffsetNr: i,
 			Used:     len(content),
-			Str:      NewBlankStrObject(MaxStrLen),
+			Str:      NewBlankStr(MaxStrLen),
 			Marks:    make([]*Mark, 0), // Initialize marks slice
 		}
 

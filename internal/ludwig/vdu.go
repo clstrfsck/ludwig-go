@@ -290,7 +290,7 @@ func VduGetInput(prompt string, getLen int) (*Str, int) {
 	VduNormal()
 
 	// Fill get with spaces
-	get := NewBlankStrObject(MaxStrLen)
+	get := NewBlankStr(MaxStrLen)
 
 	curX, _ := terminal.CursorPos()
 	width, _ := terminal.Size()

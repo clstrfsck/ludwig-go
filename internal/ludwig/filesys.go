@@ -351,7 +351,7 @@ func FilesysSave(iFyle *File, oFyle *File, copyLines int) bool {
 
 	var inputEof bool
 	var inputPosition int64
-	line := NewBlankStrObject(MaxStrLen)
+	line := NewBlankStr(MaxStrLen)
 	var lineLen int
 
 	if iFyle != nil {

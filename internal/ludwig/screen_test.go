@@ -255,7 +255,7 @@ func TestVduGetText(t *testing.T) {
 	t.Run("ReadsUpToLength", func(t *testing.T) {
 		ft := useFakeTerminal(t, 40, 3)
 		ft.TypeString("abc")
-		str := NewBlankStrObject(MaxStrLen)
+		str := NewBlankStr(MaxStrLen)
 
 		n := VduGetText(3, str)
 
@@ -267,7 +267,7 @@ func TestVduGetText(t *testing.T) {
 		ft := useFakeTerminal(t, 40, 3)
 		VduNewIntroducer('\\')
 		ft.TypeString("ab\\cd")
-		str := NewBlankStrObject(MaxStrLen)
+		str := NewBlankStr(MaxStrLen)
 
 		n := VduGetText(5, str)
 

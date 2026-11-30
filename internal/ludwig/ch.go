@@ -172,7 +172,7 @@ func ChSearchStr(
 	backwards bool,
 ) (foundLoc int, found bool) {
 	// Create a copy of the text segment to search
-	s := NewStrObjectCopy(text, st2, len2, len2)
+	s := NewStrCopy(text, st2, len2, len2)
 
 	// Reverse if searching backwards
 	if backwards {

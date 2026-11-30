@@ -90,7 +90,7 @@ outerLoop:
 				if EditMode == ModeInsert {
 					VduInsertMode(true)
 				}
-				inputBuf := NewBlankStrObject(MaxStrLen)
+				inputBuf := NewBlankStr(MaxStrLen)
 				inputLen = VduGetText(inputLen, inputBuf)
 				if EditMode == ModeInsert {
 					VduInsertMode(false)

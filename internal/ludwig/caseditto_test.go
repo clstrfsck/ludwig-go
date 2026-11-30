@@ -38,7 +38,7 @@ func setupTestFrame(lineCount int) (*Frame, []*Line) {
 			OffsetNr: i,
 			Used:     0,
 			ScrRowNr: 0, // Set to 0 to disable screen updates
-			Str:      NewBlankStrObject(MaxStrLen),
+			Str:      NewBlankStr(MaxStrLen),
 			Marks:    make([]*Mark, 0),
 		}
 	}
@@ -49,7 +49,7 @@ func setupTestFrame(lineCount int) (*Frame, []*Line) {
 		OffsetNr: lineCount,
 		Used:     0,
 		ScrRowNr: 0,
-		Str:      EmptyStrObject(),
+		Str:      EmptyStr(),
 		Marks:    make([]*Mark, 0),
 	}
 

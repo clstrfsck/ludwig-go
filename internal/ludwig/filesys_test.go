@@ -29,7 +29,7 @@ func newReadFyle(t *testing.T, content string) *File {
 
 // readLine reads one line via FilesysRead into a fresh MaxStrLen buffer.
 func readLine(fyle *File) (string, int, bool) {
-	buf := NewBlankStrObject(MaxStrLen)
+	buf := NewBlankStr(MaxStrLen)
 	oldTabs := FileData.TabWidth
 	defer func() {
 		FileData.TabWidth = oldTabs
@@ -39,17 +39,17 @@ func readLine(fyle *File) (string, int, bool) {
 	return buf.Slice(1, outlen), outlen, ok
 }
 
-// newTestStrObject creates a Str of size MaxStrLen with the given
+// newTestStr creates a Str of size MaxStrLen with the given
 // content at the start and spaces filling the rest, matching how line
 // buffers are allocated in the editor.
-func newTestStrObject(content string) *Str {
-	return NewStrObjectFrom(content)
+func newTestStr(content string) *Str {
+	return NewStrFrom(content)
 }
 
 func TestFilesysRead(t *testing.T) {
 	t.Run("empty file returns false and sets Eof", func(t *testing.T) {
 		fyle := newReadFyle(t, "")
-		buf := NewBlankStrObject(MaxStrLen)
+		buf := NewBlankStr(MaxStrLen)
 		outlen, ok := FilesysRead(fyle, buf)
 		assert.False(t, ok)
 		assert.True(t, fyle.Eof)
@@ -204,7 +204,7 @@ func TestFilesysWriteEntab(t *testing.T) {
 				OsFile: f,
 				Entab:  tc.entab,
 			}
-			buf := newTestStrObject(tc.input)
+			buf := newTestStr(tc.input)
 			ok := FilesysWrite(fyle, buf, tc.bufsiz)
 			assert.True(t, ok, "FilesysWrite should succeed")
 

@@ -10,8 +10,8 @@ import (
 // TestChCompareStr tests string comparison
 func TestChCompareStr(t *testing.T) {
 	t.Run("ExactMatch", func(t *testing.T) {
-		s1 := NewStrObjectFrom("HELLO")
-		s2 := NewStrObjectFrom("HELLO")
+		s1 := NewStrFrom("HELLO")
+		s2 := NewStrFrom("HELLO")
 
 		result, nchIdent := ChCompareStr(s1, 1, 5, s2, 1, 5, true)
 
@@ -20,8 +20,8 @@ func TestChCompareStr(t *testing.T) {
 	})
 
 	t.Run("FirstLessThanSecond", func(t *testing.T) {
-		s1 := NewStrObjectFrom("HELLO")
-		s2 := NewStrObjectFrom("WORLD")
+		s1 := NewStrFrom("HELLO")
+		s2 := NewStrFrom("WORLD")
 
 		result, nchIdent := ChCompareStr(s1, 1, 5, s2, 1, 5, false)
 
@@ -30,8 +30,8 @@ func TestChCompareStr(t *testing.T) {
 	})
 
 	t.Run("FirstGreaterThanSecond", func(t *testing.T) {
-		s1 := NewStrObjectFrom("WORLD")
-		s2 := NewStrObjectFrom("HELLO")
+		s1 := NewStrFrom("WORLD")
+		s2 := NewStrFrom("HELLO")
 
 		result, nchIdent := ChCompareStr(s1, 1, 5, s2, 1, 5, false)
 
@@ -40,8 +40,8 @@ func TestChCompareStr(t *testing.T) {
 	})
 
 	t.Run("PartialMatch", func(t *testing.T) {
-		s1 := NewStrObjectFrom("HELLO")
-		s2 := NewStrObjectFrom("HELP")
+		s1 := NewStrFrom("HELLO")
+		s2 := NewStrFrom("HELP")
 
 		result, nchIdent := ChCompareStr(s1, 1, 5, s2, 1, 4, false)
 
@@ -50,8 +50,8 @@ func TestChCompareStr(t *testing.T) {
 	})
 
 	t.Run("DifferentLengths", func(t *testing.T) {
-		s1 := NewStrObjectFrom("HELLO")
-		s2 := NewStrObjectFrom("HEL")
+		s1 := NewStrFrom("HELLO")
+		s2 := NewStrFrom("HEL")
 
 		result, nchIdent := ChCompareStr(s1, 1, 5, s2, 1, 3, false)
 
@@ -60,8 +60,8 @@ func TestChCompareStr(t *testing.T) {
 	})
 
 	t.Run("CaseInsensitiveMatch", func(t *testing.T) {
-		s1 := NewStrObjectFrom("HELLO")
-		s2 := NewStrObjectFrom("hello")
+		s1 := NewStrFrom("HELLO")
+		s2 := NewStrFrom("hello")
 
 		// exactcase=true means case-insensitive (confusing name but per code/comment)
 		result, nchIdent := ChCompareStr(s1, 1, 5, s2, 1, 5, false)
@@ -71,8 +71,8 @@ func TestChCompareStr(t *testing.T) {
 	})
 
 	t.Run("CaseInsensitiveDifferent", func(t *testing.T) {
-		s1 := NewStrObjectFrom("HELLO")
-		s2 := NewStrObjectFrom("world")
+		s1 := NewStrFrom("HELLO")
+		s2 := NewStrFrom("world")
 
 		result, _ := ChCompareStr(s1, 1, 5, s2, 1, 5, true)
 
@@ -80,8 +80,8 @@ func TestChCompareStr(t *testing.T) {
 	})
 
 	t.Run("EmptyStrings", func(t *testing.T) {
-		s1 := NewBlankStrObject(MaxStrLen)
-		s2 := NewBlankStrObject(MaxStrLen)
+		s1 := NewBlankStr(MaxStrLen)
+		s2 := NewBlankStr(MaxStrLen)
 
 		result, nchIdent := ChCompareStr(s1, 1, 0, s2, 1, 0, false)
 
@@ -93,8 +93,8 @@ func TestChCompareStr(t *testing.T) {
 // TestChReverseStr tests string reversal
 func TestChReverseStr(t *testing.T) {
 	t.Run("ReverseOddLength", func(t *testing.T) {
-		src := NewStrObjectFrom("HELLO")
-		dst := NewBlankStrObject(MaxStrLen)
+		src := NewStrFrom("HELLO")
+		dst := NewBlankStr(MaxStrLen)
 
 		ChReverseStr(src, dst, 5)
 
@@ -102,8 +102,8 @@ func TestChReverseStr(t *testing.T) {
 	})
 
 	t.Run("ReverseEvenLength", func(t *testing.T) {
-		src := NewStrObjectFrom("TEST")
-		dst := NewBlankStrObject(MaxStrLen)
+		src := NewStrFrom("TEST")
+		dst := NewBlankStr(MaxStrLen)
 
 		ChReverseStr(src, dst, 4)
 
@@ -111,8 +111,8 @@ func TestChReverseStr(t *testing.T) {
 	})
 
 	t.Run("ReverseSingleChar", func(t *testing.T) {
-		src := NewStrObjectFrom("A")
-		dst := NewBlankStrObject(MaxStrLen)
+		src := NewStrFrom("A")
+		dst := NewBlankStr(MaxStrLen)
 
 		ChReverseStr(src, dst, 1)
 
@@ -120,7 +120,7 @@ func TestChReverseStr(t *testing.T) {
 	})
 
 	t.Run("ReverseInPlace", func(t *testing.T) {
-		str := NewStrObjectFrom("ABCDE")
+		str := NewStrFrom("ABCDE")
 
 		ChReverseStr(str, str, 5)
 
@@ -128,8 +128,8 @@ func TestChReverseStr(t *testing.T) {
 	})
 
 	t.Run("ReverseZeroLength", func(t *testing.T) {
-		src := NewStrObjectFrom("HELLO")
-		dst := NewStrObjectFrom("XXXXX")
+		src := NewStrFrom("HELLO")
+		dst := NewStrFrom("XXXXX")
 
 		ChReverseStr(src, dst, 0)
 
@@ -167,8 +167,8 @@ func TestChToUpper(t *testing.T) {
 // TestChSearchStr tests string searching
 func TestChSearchStr(t *testing.T) {
 	t.Run("SearchForward", func(t *testing.T) {
-		target := NewStrObjectFrom("WORLD")
-		text := NewStrObjectFrom("HELLO WORLD TEST")
+		target := NewStrFrom("WORLD")
+		text := NewStrFrom("HELLO WORLD TEST")
 
 		foundLoc, found := ChSearchStr(target, 1, 5, text, 1, 16, true, false)
 
@@ -177,8 +177,8 @@ func TestChSearchStr(t *testing.T) {
 	})
 
 	t.Run("SearchReverse", func(t *testing.T) {
-		target := NewStrObjectFrom("DLROW") // "WORLD" reversed
-		text := NewStrObjectFrom("HELLO WORLD TEST")
+		target := NewStrFrom("DLROW") // "WORLD" reversed
+		text := NewStrFrom("HELLO WORLD TEST")
 
 		foundLoc, found := ChSearchStr(target, 1, 5, text, 1, 16, true, true)
 
@@ -187,8 +187,8 @@ func TestChSearchStr(t *testing.T) {
 	})
 
 	t.Run("SearchNotFound", func(t *testing.T) {
-		target := NewStrObjectFrom("XYZ")
-		text := NewStrObjectFrom("HELLO WORLD")
+		target := NewStrFrom("XYZ")
+		text := NewStrFrom("HELLO WORLD")
 
 		_, found := ChSearchStr(target, 1, 3, text, 1, 11, true, false)
 
@@ -196,8 +196,8 @@ func TestChSearchStr(t *testing.T) {
 	})
 
 	t.Run("SearchCaseInsensitive", func(t *testing.T) {
-		target := NewStrObjectFrom("WORLD")
-		text := NewStrObjectFrom("hello world test")
+		target := NewStrFrom("WORLD")
+		text := NewStrFrom("hello world test")
 
 		// exactcase=false for case-insensitive search (text is uppercased)
 		foundLoc, found := ChSearchStr(target, 1, 5, text, 1, 16, false, false)
@@ -207,8 +207,8 @@ func TestChSearchStr(t *testing.T) {
 	})
 
 	t.Run("SearchAtBeginning", func(t *testing.T) {
-		target := NewStrObjectFrom("HELLO")
-		text := NewStrObjectFrom("HELLO WORLD")
+		target := NewStrFrom("HELLO")
+		text := NewStrFrom("HELLO WORLD")
 
 		foundLoc, found := ChSearchStr(target, 1, 5, text, 1, 11, true, false)
 
@@ -217,8 +217,8 @@ func TestChSearchStr(t *testing.T) {
 	})
 
 	t.Run("SearchAtEnd", func(t *testing.T) {
-		target := NewStrObjectFrom("TEST")
-		text := NewStrObjectFrom("HELLO TEST")
+		target := NewStrFrom("TEST")
+		text := NewStrFrom("HELLO TEST")
 
 		foundLoc, found := ChSearchStr(target, 1, 4, text, 1, 10, false, false)
 
@@ -227,8 +227,8 @@ func TestChSearchStr(t *testing.T) {
 	})
 
 	t.Run("SearchSingleChar", func(t *testing.T) {
-		target := NewStrObjectFrom("W")
-		text := NewStrObjectFrom("HELLO WORLD")
+		target := NewStrFrom("W")
+		text := NewStrFrom("HELLO WORLD")
 
 		foundLoc, found := ChSearchStr(target, 1, 1, text, 1, 11, false, false)
 
@@ -237,8 +237,8 @@ func TestChSearchStr(t *testing.T) {
 	})
 
 	t.Run("SearchTargetLongerThanText", func(t *testing.T) {
-		target := NewStrObjectFrom("HELLO WORLD")
-		text := NewStrObjectFrom("HI")
+		target := NewStrFrom("HELLO WORLD")
+		text := NewStrFrom("HI")
 
 		_, found := ChSearchStr(target, 1, 11, text, 1, 2, false, false)
 
@@ -246,8 +246,8 @@ func TestChSearchStr(t *testing.T) {
 	})
 
 	t.Run("SearchMultipleOccurrences", func(t *testing.T) {
-		target := NewStrObjectFrom("L")
-		text := NewStrObjectFrom("HELLO")
+		target := NewStrFrom("L")
+		text := NewStrFrom("HELLO")
 
 		// Should find first occurrence
 		foundLoc, found := ChSearchStr(target, 1, 1, text, 1, 5, false, false)
@@ -257,8 +257,8 @@ func TestChSearchStr(t *testing.T) {
 	})
 
 	t.Run("SearchWithOffset", func(t *testing.T) {
-		target := NewStrObjectFrom("LO")
-		text := NewStrObjectFrom("HELLO")
+		target := NewStrFrom("LO")
+		text := NewStrFrom("HELLO")
 
 		foundLoc, found := ChSearchStr(target, 1, 2, text, 3, 3, false, false)
 

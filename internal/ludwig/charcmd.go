@@ -118,7 +118,7 @@ func joinLines(frame *Frame) bool {
 func CharcmdDelete(frame *Frame, rept LeadParam, count int, fromSpan bool) (result bool) {
 	cmdStatus := false
 	oldDotCol := frame.Dot.Col
-	oldStr := NewStrObjectCopy(
+	oldStr := NewStrCopy(
 		frame.Dot.Line.Str,
 		1,
 		frame.Dot.Line.Used,
@@ -276,7 +276,7 @@ func CharcmdRubout(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 	} else {
 		oldDotCol := frame.Dot.Col
 		dotUsed := frame.Dot.Line.Used
-		oldStr := NewStrObjectCopy(frame.Dot.Line.Str, 1, dotUsed, dotUsed)
+		oldStr := NewStrCopy(frame.Dot.Line.Str, 1, dotUsed, dotUsed)
 		var key int
 		var eqlCol int
 
