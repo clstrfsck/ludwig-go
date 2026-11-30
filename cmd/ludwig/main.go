@@ -92,7 +92,8 @@ func startUp(ed *Editor, argv []string) (*FrameObject, bool) {
 	if !oopsOk {
 		return nil, false
 	}
-	if !FrameSetHeight(oopsFrame, Screen.Defaults.ScrHeight, true) {
+	if err := FrameSetHeight(oopsFrame, Screen.Defaults.ScrHeight, true); err != nil {
+		Screen.Message(err)
 		return nil, false
 	}
 	oopsFrame.SpaceLimit = MaxSpace     // Big !

@@ -561,11 +561,13 @@ func Execute(
 		var request TParObject
 		if cmdErr = TparGet1(currentFrame, tparam, command, &request); cmdErr == nil {
 			newName := request.Str.Slice(1, request.Len)
-			cmdSuccess = FrameKill(currentFrame, ed.Compiler(), newName)
+			cmdErr = FrameKill(currentFrame, ed.Compiler(), newName)
+			cmdSuccess = cmdErr == nil
 		}
 
 	case CmdFrameParameters:
-		cmdSuccess = FrameParameter(currentFrame, tparam)
+		cmdErr = FrameParameter(currentFrame, tparam)
+		cmdSuccess = cmdErr == nil
 
 	case CmdFrameReturn:
 		for i := 1; i <= count; i++ {

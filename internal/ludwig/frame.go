@@ -51,16 +51,15 @@ func (p *tparParser) nextChar() byte {
 	return ch
 }
 
-// toInt returns the next int, true, or 0, false
-func (p *tparParser) toInt() (int, bool) {
+func (p *tparParser) toInt() (int, error) {
 	n, next, err := TparToInt(p.request, p.pos)
 	p.pos = next
-	return n, err == nil
+	return n, err
 }
 
 // setOptions sets options on frame and Screen.Defaults.Options if requested
-func (p *tparParser) setOptions(frame *FrameObject, setInitial bool) bool {
-	ok := false
+func (p *tparParser) setOptions(frame *FrameObject, setInitial bool) error {
+	var err error
 	ch := p.nextChar()
 	if ch == '(' {
 		for {
@@ -73,32 +72,30 @@ func (p *tparParser) setOptions(frame *FrameObject, setInitial bool) bool {
 			if setInitial {
 				setOpt(frame, ch, seton, &Screen.Defaults.Options)
 			}
-			ok = setOpt(frame, ch, seton, &frame.Options)
+			err = setOpt(frame, ch, seton, &frame.Options)
 			ch = p.nextChar()
 			if ch != ',' && ch != ')' {
-				Screen.Message(MsgSyntaxErrorInOptions)
-				return false
+				return MsgSyntaxErrorInOptions
 			}
-			if !ok || ch == ')' {
+			if err != nil || ch == ')' {
 				break
 			}
 		}
-	} else {
-		// single option
-		seton := true
-		if ch == '-' {
-			seton = false
-			ch = p.nextChar()
-		}
-		if setInitial {
-			setOpt(frame, ch, seton, &Screen.Defaults.Options)
-		}
-		ok = setOpt(frame, ch, seton, &frame.Options)
+		return err
 	}
-	return ok
+	// single option
+	seton := true
+	if ch == '-' {
+		seton = false
+		ch = p.nextChar()
+	}
+	if setInitial {
+		setOpt(frame, ch, seton, &Screen.Defaults.Options)
+	}
+	return setOpt(frame, ch, seton, &frame.Options)
 }
 
-func (p *tparParser) setMode() bool {
+func (p *tparParser) setMode() error {
 	ch := p.nextChar()
 	switch ch {
 	case 'I':
@@ -108,14 +105,15 @@ func (p *tparParser) setMode() bool {
 	case 'C':
 		EditMode = ModeCommand
 	default:
+		// The original reports the bad mode but leaves the mode alone and
+		// treats the command as successful, so the message is shown here
+		// rather than returned.
 		Screen.Message(MsgModeError)
-		// FIXME: Original always returns true, but this should probably fail.
-		// return false
 	}
-	return true
+	return nil
 }
 
-func (p *tparParser) setCmdIntr() bool {
+func (p *tparParser) setCmdIntr() error {
 	if LudwigMode == LudwigScreen {
 		var keyName strings.Builder
 		terminate := false
@@ -130,31 +128,25 @@ func (p *tparParser) setCmdIntr() bool {
 		keyNameStr := keyName.String()
 
 		if len(keyNameStr) == 1 {
-			if ChIsPunctuation(rune(keyNameStr[0])) {
-				CommandIntroducer = int(keyNameStr[0])
-				VduNewIntroducer(CommandIntroducer)
-				return true
+			if !ChIsPunctuation(rune(keyNameStr[0])) {
+				return MsgInvalidCmdIntroducer
 			}
-			Screen.Message(MsgInvalidCmdIntroducer)
-		} else if keyCode, found := UserKeyNameToCode(keyNameStr); found {
-			if _, found := KeyIntroducers[keyCode]; found {
-				Screen.Message(MsgInvalidCmdIntroducer)
-			} else {
-				CommandIntroducer = keyCode
-				VduNewIntroducer(CommandIntroducer)
-				return true
-			}
+			CommandIntroducer = int(keyNameStr[0])
+		} else if keyCode, found := UserKeyNameToCode(keyNameStr); !found {
+			return MsgUnrecognizedKeyName
+		} else if _, isIntroducer := KeyIntroducers[keyCode]; isIntroducer {
+			return MsgInvalidCmdIntroducer
 		} else {
-			Screen.Message(MsgUnrecognizedKeyName)
+			CommandIntroducer = keyCode
 		}
-	} else {
-		Screen.Message(MsgScreenModeOnly)
+		VduNewIntroducer(CommandIntroducer)
+		return nil
 	}
-	return false
+	return MsgScreenModeOnly
 }
 
 // setTabs sets tab stops for the current frame
-func (p *tparParser) setTabs(frame *FrameObject, setInitial bool) bool {
+func (p *tparParser) setTabs(frame *FrameObject, setInitial bool) error {
 	ch := p.nextChar()
 	switch ch {
 	case 'D': // default tabs
@@ -237,8 +229,7 @@ func (p *tparParser) setTabs(frame *FrameObject, setInitial bool) bool {
 		}
 		legal = legal && (lastMargin == lmRight)
 		if !legal {
-			Screen.Message(MsgInvalidRuler)
-			return false
+			return MsgInvalidRuler
 		}
 
 		i = 1
@@ -277,8 +268,7 @@ func (p *tparParser) setTabs(frame *FrameObject, setInitial bool) bool {
 
 	case 'S': // Set tab
 		if frame.Dot.Col == MaxStrLenP {
-			Screen.Message(MsgOutOfRangeTabValue)
-			return false
+			return MsgOutOfRangeTabValue
 		}
 		if setInitial {
 			Screen.Defaults.TabStops[frame.Dot.Col] = true
@@ -287,8 +277,7 @@ func (p *tparParser) setTabs(frame *FrameObject, setInitial bool) bool {
 
 	case 'C': // Clear tab
 		if frame.Dot.Col == MaxStrLenP {
-			Screen.Message(MsgOutOfRangeTabValue)
-			return false
+			return MsgOutOfRangeTabValue
 		}
 		if setInitial {
 			Screen.Defaults.TabStops[frame.Dot.Col] = false
@@ -296,7 +285,7 @@ func (p *tparParser) setTabs(frame *FrameObject, setInitial bool) bool {
 		frame.TabStops[frame.Dot.Col] = false
 
 	case 'W': // Regular width tabs
-		if w, found := p.toInt(); found && w > 1 {
+		if w, err := p.toInt(); err == nil && w > 1 {
 			var temptab TabArray
 			temptab[0] = true
 			temptab[MaxStrLenP] = true
@@ -309,8 +298,10 @@ func (p *tparParser) setTabs(frame *FrameObject, setInitial bool) bool {
 				Screen.Defaults.TabStops = temptab
 			}
 			frame.TabStops = temptab
+		} else if err != nil {
+			return err
 		} else {
-			return false
+			return ErrQuiet
 		}
 
 	case '(': // multi-columns specified
@@ -318,21 +309,17 @@ func (p *tparParser) setTabs(frame *FrameObject, setInitial bool) bool {
 		temptab[0] = true
 		temptab[MaxStrLenP] = true
 		for {
-			n, found := p.toInt()
-			if !found {
-				Screen.Message(MsgBadFormatInTabTable)
-				return false
+			n, err := p.toInt()
+			if err != nil {
+				return MsgBadFormatInTabTable
 			}
-			if n >= 1 && n <= MaxStrLen {
-				temptab[n] = true
-			} else {
-				Screen.Message(MsgOutOfRangeTabValue)
-				return false
+			if n < 1 || n > MaxStrLen {
+				return MsgOutOfRangeTabValue
 			}
+			temptab[n] = true
 			ch = p.nextChar()
 			if ch != ',' && ch != ')' {
-				Screen.Message(MsgBadFormatInTabTable)
-				return false
+				return MsgBadFormatInTabTable
 			}
 			if ch == ')' {
 				break
@@ -344,14 +331,13 @@ func (p *tparParser) setTabs(frame *FrameObject, setInitial bool) bool {
 		frame.TabStops = temptab
 
 	default:
-		Screen.Message(MsgInvalidTOption)
-		return false
+		return MsgInvalidTOption
 	}
-	return true
+	return nil
 }
 
 // setLRMargin sets the left and right margins
-func (p *tparParser) setLRMargin(frame *FrameObject, setInitial bool) bool {
+func (p *tparParser) setLRMargin(frame *FrameObject, setInitial bool) error {
 	var tl, tr int
 	if setInitial {
 		tl = Screen.Defaults.MarginLeft
@@ -360,9 +346,9 @@ func (p *tparParser) setLRMargin(frame *FrameObject, setInitial bool) bool {
 		tl = frame.MarginLeft
 		tr = frame.MarginRight
 	}
-	var ok bool
-	if tl, tr, ok = p.getMargins(frame, 1, MaxStrLen, tl, tr, true); !ok {
-		return false
+	var err error
+	if tl, tr, err = p.getMargins(frame, 1, MaxStrLen, tl, tr, true); err != nil {
+		return err
 	}
 	if tl < tr {
 		if setInitial {
@@ -372,14 +358,13 @@ func (p *tparParser) setLRMargin(frame *FrameObject, setInitial bool) bool {
 		frame.MarginLeft = tl
 		frame.MarginRight = tr
 	} else {
-		Screen.Message(MsgLeftMarginGeRight)
-		return false
+		return MsgLeftMarginGeRight
 	}
-	return true
+	return nil
 }
 
 // setTBMargin sets the top and bottom margins
-func (p *tparParser) setTBMargin(frame *FrameObject, setInitial bool) bool {
+func (p *tparParser) setTBMargin(frame *FrameObject, setInitial bool) error {
 	var tt, tb int
 	if setInitial {
 		tt = Screen.Defaults.MarginTop
@@ -388,13 +373,12 @@ func (p *tparParser) setTBMargin(frame *FrameObject, setInitial bool) bool {
 		tt = frame.MarginTop
 		tb = frame.MarginBottom
 	}
-	var ok bool
-	if tt, tb, ok = p.getMargins(frame, 0, frame.ScrHeight, tt, tb, false); !ok {
-		return false
+	var err error
+	if tt, tb, err = p.getMargins(frame, 0, frame.ScrHeight, tt, tb, false); err != nil {
+		return err
 	}
 	if tt+tb >= frame.ScrHeight {
-		Screen.Message(MsgMarginOutOfRange)
-		return false
+		return MsgMarginOutOfRange
 	}
 	if setInitial {
 		Screen.Defaults.MarginTop = tt
@@ -402,7 +386,7 @@ func (p *tparParser) setTBMargin(frame *FrameObject, setInitial bool) bool {
 	}
 	frame.MarginTop = tt
 	frame.MarginBottom = tb
-	return true
+	return nil
 }
 
 // getMargins gets left/right or top/bottom margins from the tpar. lower and
@@ -415,14 +399,13 @@ func (p *tparParser) getMargins(
 	lower int,
 	upper int,
 	lr bool,
-) (int, int, bool) {
+) (int, int, error) {
 	ch := p.nextChar()
 	if ch != '(' {
-		Screen.Message(MsgMarginSyntaxError)
-		return lower, upper, false
+		return lower, upper, MsgMarginSyntaxError
 	}
 	ch = p.nextChar()
-	var ok bool
+	var err error
 	if ch == '.' {
 		if lr {
 			lower = frame.Dot.Col
@@ -430,8 +413,8 @@ func (p *tparParser) getMargins(
 			lower = frame.Dot.Line.ScrRowNr
 		}
 		ch = p.nextChar()
-	} else if ch, lower, ok = p.getMar(ch, loBnd, hiBnd, lower); !ok {
-		return lower, upper, false
+	} else if ch, lower, err = p.getMar(ch, loBnd, hiBnd, lower); err != nil {
+		return lower, upper, err
 	}
 	if ch == ',' {
 		ch = p.nextChar()
@@ -442,35 +425,32 @@ func (p *tparParser) getMargins(
 				upper = frame.ScrHeight - frame.Dot.Line.ScrRowNr
 			}
 			ch = p.nextChar()
-		} else if ch, upper, ok = p.getMar(ch, loBnd, hiBnd, upper); !ok {
-			return lower, upper, false
+		} else if ch, upper, err = p.getMar(ch, loBnd, hiBnd, upper); err != nil {
+			return lower, upper, err
 		}
 	}
 	if ch != ')' {
-		Screen.Message(MsgMarginSyntaxError)
-		return lower, upper, false
+		return lower, upper, MsgMarginSyntaxError
 	}
-	return lower, upper, true
+	return lower, upper, nil
 }
 
 // getMar gets a margin value from the tpar, if ch starts a number. It returns
-// the next character, the margin (unchanged if ch is not a digit), and whether
-// parsing succeeded.
-func (p *tparParser) getMar(ch byte, loBnd int, hiBnd int, margin int) (byte, int, bool) {
+// the next character and the margin, unchanged if ch is not a digit.
+func (p *tparParser) getMar(ch byte, loBnd int, hiBnd int, margin int) (byte, int, error) {
 	if ch >= '0' && ch <= '9' {
 		p.pos--
-		m, found := p.toInt()
-		if !found {
-			return ch, margin, false
+		m, err := p.toInt()
+		if err != nil {
+			return ch, margin, err
 		}
 		if m < loBnd || m > hiBnd {
-			Screen.Message(MsgMarginOutOfRange)
-			return ch, margin, false
+			return ch, margin, MsgMarginOutOfRange
 		}
 		ch = p.nextChar()
 		margin = m
 	}
-	return ch, margin, true
+	return ch, margin, nil
 }
 
 // This implements the \ED command. If frameName is empty, DefaultFrameName is
@@ -555,26 +535,19 @@ func FrameEdit(returnFrame *FrameObject, frameName string) (*FrameObject, bool) 
 
 // FrameKill destroys the specified frame.
 // You can't kill frame C or OOPS or the current frame.
-func FrameKill(frame *FrameObject, c *Compiler, frameName string) bool {
+func FrameKill(frame *FrameObject, c *Compiler, frameName string) error {
 	sptr, found := SpanFind(frameName)
-	if !found {
-		Screen.Message(MsgNoSuchFrame)
-		return false
-	}
-	if sptr.Frame == nil {
-		Screen.Message(MsgNoSuchFrame)
-		return false
+	if !found || sptr.Frame == nil {
+		return MsgNoSuchFrame
 	}
 
 	thisFrame := sptr.Frame
 	if thisFrame == frame || thisFrame == Screen.Frame || thisFrame.Options.Has(OptSpecialFrame) {
-		Screen.Message(MsgCantKillFrame)
-		return false
+		return MsgCantKillFrame
 	}
 
 	if thisFrame.InputFile != 0 || thisFrame.OutputFile != 0 {
-		Screen.Message(MsgFrameHasFilesAttached)
-		return false
+		return MsgFrameHasFilesAttached
 	}
 
 	// Drop every ER back to this frame, and destroy every span into it.
@@ -585,16 +558,14 @@ func FrameKill(frame *FrameObject, c *Compiler, frameName string) bool {
 			}
 		} else if span.MarkOne.Line.Group.Frame == thisFrame {
 			if err := SpanDestroy(c, span); err != nil {
-				Screen.Message(err)
-				return false
+				return err
 			}
 		}
 	}
 
 	thisFrame.Span.Frame = nil
 	if err := SpanDestroy(c, thisFrame.Span); err != nil {
-		Screen.Message(err)
-		return false
+		return err
 	}
 
 	thisFrame.Dot = MarkDestroy(thisFrame.Dot)
@@ -616,11 +587,11 @@ func FrameKill(frame *FrameObject, c *Compiler, frameName string) bool {
 	PatternDFATableKill(&thisFrame.GetPatternPtr)
 	PatternDFATableKill(&thisFrame.RepPatternPtr)
 
-	return true
+	return nil
 }
 
 // setmemory sets the memory allocation for the specified frame
-func setmemory(frame *FrameObject, sz int, setInitial bool) bool {
+func setmemory(frame *FrameObject, sz int, setInitial bool) error {
 	if sz >= MaxSpace {
 		sz = MaxSpace
 	}
@@ -635,11 +606,11 @@ func setmemory(frame *FrameObject, sz int, setInitial bool) bool {
 	}
 	frame.SpaceLimit = sz
 	frame.SpaceLeft = sz - usedStorage
-	return true
+	return nil
 }
 
 // FrameSetHeight sets the screen height for the specified frame
-func FrameSetHeight(frame *FrameObject, sh int, setInitial bool) bool {
+func FrameSetHeight(frame *FrameObject, sh int, setInitial bool) error {
 	if sh >= 1 && sh <= TerminalInfo.Height {
 		if setInitial {
 			Screen.Defaults.ScrHeight = sh
@@ -654,23 +625,21 @@ func FrameSetHeight(frame *FrameObject, sh int, setInitial bool) bool {
 			Screen.Defaults.MarginBottom = band
 		}
 		frame.MarginBottom = band
-		return true
+		return nil
 	}
-	Screen.Message(MsgInvalidScreenHeight)
-	return false
+	return MsgInvalidScreenHeight
 }
 
 // setwidth sets the screen width for the current frame
-func setwidth(frame *FrameObject, wid int, setInitial bool) bool {
+func setwidth(frame *FrameObject, wid int, setInitial bool) error {
 	if wid >= 10 && wid <= TerminalInfo.Width {
 		if setInitial {
 			Screen.Defaults.ScrWidth = wid
 		}
 		frame.ScrWidth = wid
-		return true
+		return nil
 	}
-	Screen.Message(MsgScreenWidthInvalid)
-	return false
+	return MsgScreenWidthInvalid
 }
 
 // showOptions displays the current frame options
@@ -711,7 +680,7 @@ func showOptions(frame *FrameObject) {
 }
 
 // setOpt sets a single option
-func setOpt(frame *FrameObject, ch byte, seton bool, options *FrameOptions) bool {
+func setOpt(frame *FrameObject, ch byte, seton bool, options *FrameOptions) error {
 	switch ch {
 	case 'S':
 		showOptions(frame)
@@ -734,14 +703,13 @@ func setOpt(frame *FrameObject, ch byte, seton bool, options *FrameOptions) bool
 			options.Clear(OptNewLine)
 		}
 	default:
-		Screen.Message(MsgUnknownOption)
-		return false
+		return MsgUnknownOption
 	}
-	return true
+	return nil
 }
 
 // setparam parses and sets frame parameters
-func setparam(frame *FrameObject, request *TParObject) bool {
+func setparam(frame *FrameObject, request *TParObject) error {
 	p := newTparParser(request)
 	ch := p.nextChar()
 	for ch != 0 {
@@ -751,51 +719,50 @@ func setparam(frame *FrameObject, request *TParObject) bool {
 			ch = p.nextChar()
 		}
 		if p.nextChar() != '=' {
-			Screen.Message(MsgOptionsSyntaxError)
-			return false
+			return MsgOptionsSyntaxError
 		}
-		ok := false
+		var err error
 		switch ch {
 		case 'O':
-			ok = p.setOptions(frame, setInitial)
+			err = p.setOptions(frame, setInitial)
 		case 'S':
-			if mem, found := p.toInt(); found {
-				ok = setmemory(frame, mem, setInitial)
+			var mem int
+			if mem, err = p.toInt(); err == nil {
+				err = setmemory(frame, mem, setInitial)
 			}
 		case 'H':
-			if height, found := p.toInt(); found {
-				ok = FrameSetHeight(frame, height, setInitial)
+			var height int
+			if height, err = p.toInt(); err == nil {
+				err = FrameSetHeight(frame, height, setInitial)
 			}
 		case 'W':
-			if width, found := p.toInt(); found {
-				ok = setwidth(frame, width, setInitial)
+			var width int
+			if width, err = p.toInt(); err == nil {
+				err = setwidth(frame, width, setInitial)
 			}
 		case 'C':
-			ok = p.setCmdIntr()
+			err = p.setCmdIntr()
 		case 'T':
-			ok = p.setTabs(frame, setInitial)
+			err = p.setTabs(frame, setInitial)
 		case 'M':
-			ok = p.setLRMargin(frame, setInitial)
+			err = p.setLRMargin(frame, setInitial)
 		case 'V':
-			ok = p.setTBMargin(frame, setInitial)
+			err = p.setTBMargin(frame, setInitial)
 		case 'K':
-			ok = p.setMode()
+			err = p.setMode()
 		default:
-			Screen.Message(MsgInvalidParameterCode)
-			return false
+			return MsgInvalidParameterCode
 		}
-		if !ok {
-			return false
+		if err != nil {
+			return err
 		}
 		ch = p.nextChar()
-		if ch == ',' || ch == 0 {
-			ch = p.nextChar()
-		} else {
-			Screen.Message(MsgSyntaxErrorInParamCmd)
-			return false
+		if ch != ',' && ch != 0 {
+			return MsgSyntaxErrorInParamCmd
 		}
+		ch = p.nextChar()
 	}
-	return true
+	return nil
 }
 
 // displayOption displays a single option character, preceded by '(' if it
@@ -850,11 +817,10 @@ func printMargins(m1 int, m2 int) {
 }
 
 // FrameParameter handles the frame parameters command
-func FrameParameter(frame *FrameObject, tpar *TParObject) bool {
+func FrameParameter(frame *FrameObject, tpar *TParObject) error {
 	request := TParObject{}
 	if err := TparGet1(frame, tpar, CmdFrameParameters, &request); err != nil {
-		Screen.Message(err)
-		return false
+		return err
 	}
 	if request.Len > 0 {
 		return setparam(frame, &request)
@@ -962,7 +928,8 @@ func FrameParameter(frame *FrameObject, tpar *TParObject) bool {
 		request.Str, request.Len = Screen.GetLineP(frame, newValues, 1, 1)
 		if request.Len > 0 {
 			request.Str.ApplyN(ChToUpper, request.Len, 1)
-			if !setparam(frame, &request) {
+			if err := setparam(frame, &request); err != nil {
+				Screen.Message(err)
 				ScreenBeep()
 			}
 		}
@@ -970,5 +937,5 @@ func FrameParameter(frame *FrameObject, tpar *TParObject) bool {
 			break
 		}
 	}
-	return true
+	return nil
 }
