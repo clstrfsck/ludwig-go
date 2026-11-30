@@ -270,11 +270,11 @@ const (
 	EqOld                    // set mark to cursor posn. before cmd
 )
 
-// PromptType represents different prompt types
-type PromptType int
+// Prompt represents different prompt types
+type Prompt int
 
 const (
-	NoPrompt PromptType = iota
+	NoPrompt Prompt = iota
 	CharPrompt
 	GetPrompt
 	EqualPrompt
@@ -557,7 +557,7 @@ type KeyNameRecord struct {
 
 // TParAttribute represents trailing parameter attributes
 type TParAttribute struct {
-	PromptName PromptType
+	PromptName Prompt
 	TrimReply  bool
 	MlAllowed  bool
 }
