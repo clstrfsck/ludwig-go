@@ -90,6 +90,23 @@ func TestFileCommandInput(t *testing.T) {
 		assert.Equal(t, MsgFileAlreadyOpen, ft.Shown())
 	})
 
+	t.Run("MissingFileReportedOnce", func(t *testing.T) {
+		// FilesysParse reports the open error itself and FileCreateOpen returns
+		// ErrQuiet, so the message must not be shown a second time.
+		frame, fs, dir, ft := fileTest(t)
+
+		fs.Command(frame, CmdFileInput, LeadParamNone, 0, literalTpar(filepath.Join(dir, "missing")), true)
+
+		// The message wraps across rows, so join them: any second message
+		// would leave extra text behind the first.
+		var shown string
+		for _, row := range ft.Rows() {
+			shown += row
+		}
+		assert.Regexp(t, `^Error opening \(.*missing\) as input$`, shown,
+			"the open error should be the only message shown")
+	})
+
 	t.Run("MissingFileFails", func(t *testing.T) {
 		frame, fs, dir, _ := fileTest(t)
 

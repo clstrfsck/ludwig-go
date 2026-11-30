@@ -256,8 +256,9 @@ func executeImmedBatchHardcopy(frame *FrameObject, ed *Editor) {
 	}
 
 	// Open standard input as Ludwig command input file.
-	cmdFile, _, ok := FileCreateOpen(nil, ParseStdin, nil, nil)
-	if ok {
+	cmdFile, _, err := FileCreateOpen(nil, ParseStdin, nil, nil)
+	Screen.Message(err)
+	if err == nil {
 		for {
 			// Destroy all of cmd_span's contents.
 			if cmdSpan.MarkOne.Line != nil {
@@ -272,14 +273,15 @@ func executeImmedBatchHardcopy(frame *FrameObject, ed *Editor) {
 			}
 
 			// Read, compile, and execute the next lot of commands.
-			var ok bool
-			if cmdSpan.MarkOne.Line, cmdSpan.MarkTwo.Line, _, ok = FileRead(
+			var readErr error
+			if cmdSpan.MarkOne.Line, cmdSpan.MarkTwo.Line, _, readErr = FileRead(
 				cmdFile,
 				cmdCount,
 				true,
-			); ok {
+			); readErr == nil {
 				if cmdSpan.MarkOne.Line != nil {
 					cmdSpan.MarkTwo.Col = cmdSpan.MarkTwo.Line.Used + 1
+					var ok bool
 					frame, ok = CodeCompile(frame, ed.Compiler(), &cmdSpan, true)
 					if ok {
 						frame, ok = CodeInterpret(frame, ed, LeadParamNone, 1, cmdSpan.Code, true)
