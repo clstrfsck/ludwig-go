@@ -584,14 +584,16 @@ func FrameKill(frame *FrameObject, c *Compiler, frameName string) bool {
 				span.Frame.ReturnFrame = nil
 			}
 		} else if span.MarkOne.Line.Group.Frame == thisFrame {
-			if !SpanDestroy(c, span) {
+			if err := SpanDestroy(c, span); err != nil {
+				Screen.Message(err)
 				return false
 			}
 		}
 	}
 
 	thisFrame.Span.Frame = nil
-	if !SpanDestroy(c, thisFrame.Span) {
+	if err := SpanDestroy(c, thisFrame.Span); err != nil {
+		Screen.Message(err)
 		return false
 	}
 

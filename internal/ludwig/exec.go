@@ -139,8 +139,12 @@ func Execute(
 	fromSpan bool,
 ) (currentFrame *FrameObject, cmdSuccess bool) {
 	currentFrame = frame
+	// cmdErr is the error from a command that returns one. It is shown here,
+	// at the command boundary, rather than where it was detected.
+	var cmdErr error
 	ExecLevel++
 	defer func() {
+		Screen.Message(cmdErr)
 		ExecLevel--
 	}()
 
@@ -926,12 +930,14 @@ func Execute(
 			case CmdSpanDefine:
 				if rept == LeadParamMinus {
 					if newSpan, ok := SpanFind(newName); ok {
-						cmdSuccess = SpanDestroy(ed.Compiler(), newSpan)
+						cmdErr = SpanDestroy(ed.Compiler(), newSpan)
+						cmdSuccess = cmdErr == nil
 					} else {
-						Screen.Message(MsgNoSuchSpan)
+						cmdErr = MsgNoSuchSpan
 					}
 				} else {
-					cmdSuccess = SpanCreate(ed.Compiler(), newName, theMark, currentFrame.Dot)
+					cmdErr = SpanCreate(ed.Compiler(), newName, theMark, currentFrame.Dot)
+					cmdSuccess = cmdErr == nil
 				}
 
 			case CmdSpanJump:
@@ -1053,7 +1059,7 @@ func Execute(
 		} else {
 			// Create a span in frame "HEAP"
 			ed.Heap().Span.MarkTwo = MarkCreate(ed.Heap().LastGroup.LastLine, 1, ed.Heap().Span.MarkTwo)
-			if !SpanCreate(ed.Compiler(), newName, ed.Heap().Span.MarkTwo, ed.Heap().Span.MarkTwo) {
+			if cmdErr = SpanCreate(ed.Compiler(), newName, ed.Heap().Span.MarkTwo, ed.Heap().Span.MarkTwo); cmdErr != nil {
 				return
 			}
 			if newSpan, found = SpanFind(newName); !found {

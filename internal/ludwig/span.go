@@ -39,10 +39,10 @@ func SpanFind(spanName string) (*SpanObject, bool) {
 	return ptr, true
 }
 
-// SpanCreate creates a span of the specified name over the specified range of lines.
-// Checks first that a span of this name doesn't already exist. If it does, it re-defines it.
-// Fails if span already exists and is a frame.
-func SpanCreate(c *Compiler, spanName string, firstMark *MarkObject, lastMark *MarkObject) bool {
+// SpanCreate creates a span of the specified name over the specified range of
+// lines, redefining it if it already exists. It fails if a frame of that name
+// exists.
+func SpanCreate(c *Compiler, spanName string, firstMark *MarkObject, lastMark *MarkObject) error {
 	var ptr *SpanObject
 	var mrk1 *MarkObject
 	var mrk2 *MarkObject
@@ -50,8 +50,7 @@ func SpanCreate(c *Compiler, spanName string, firstMark *MarkObject, lastMark *M
 	p, oldp, found := spanLocate(spanName)
 	if found {
 		if p.Frame != nil {
-			Screen.Message(MsgFrameOfThatNameExists)
-			return false
+			return MsgFrameOfThatNameExists
 		}
 		ptr = p
 		ptr.Code = c.Discard(ptr.Code)
@@ -80,21 +79,19 @@ func SpanCreate(c *Compiler, spanName string, firstMark *MarkObject, lastMark *M
 		ptr.MarkOne = mrk2
 		ptr.MarkTwo = mrk1
 	}
-	return true
+	return nil
 }
 
-// SpanDestroy destroys the specified span.
-// Fails if span is a frame or if span is not destroyed.
-func SpanDestroy(c *Compiler, span *SpanObject) bool {
+// SpanDestroy destroys the specified span. It fails if span is a frame.
+func SpanDestroy(c *Compiler, span *SpanObject) error {
 	if span.Frame != nil {
-		Screen.Message(MsgCantKillFrame)
-		return false
+		return MsgCantKillFrame
 	}
 	span.Code = c.Discard(span.Code)
 	Spans.Remove(span)
 	span.MarkOne = MarkDestroy(span.MarkOne)
 	span.MarkTwo = MarkDestroy(span.MarkTwo)
-	return true
+	return nil
 }
 
 // SpanIndex displays the list of spans. This is the \SI command.

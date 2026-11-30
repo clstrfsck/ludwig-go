@@ -157,7 +157,8 @@ func UserKey(frame *FrameObject, c *Compiler, frameHeap *FrameObject, key *TParO
 
 	// Create a span in frame "HEAP"
 	frameHeap.Span.MarkTwo = MarkCreate(frameHeap.LastGroup.LastLine, 1, frameHeap.Span.MarkTwo)
-	if !SpanCreate(c, BlankFrameName, frameHeap.Span.MarkTwo, frameHeap.Span.MarkTwo) {
+	if err := SpanCreate(c, BlankFrameName, frameHeap.Span.MarkTwo, frameHeap.Span.MarkTwo); err != nil {
+		Screen.Message(err)
 		return frame, false
 	}
 
