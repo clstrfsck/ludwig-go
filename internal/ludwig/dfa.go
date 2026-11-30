@@ -79,7 +79,6 @@ func epsilonClosures(
 			stack[stackTop] = state
 			closure.EquivSet[state] = true
 		} else {
-			Screen.Message(MsgPatPatternTooComplex)
 			return false
 		}
 		return true
@@ -273,7 +272,7 @@ func PatternDFAConvert(
 	rightContextStart int,
 	dfaStart *int,
 	dfaEnd *int,
-) bool {
+) error {
 	var statesUsed int
 
 	// patternNewDFA creates a new DFA state
@@ -299,7 +298,6 @@ func PatternDFAConvert(
 			dts.LeftContextCheck = false
 			dts.FinalAccept = false
 		} else {
-			Screen.Message(MsgPatPatternTooComplex)
 			return false
 		}
 		*stateCount = statesUsed
@@ -384,17 +382,17 @@ func PatternDFAConvert(
 	transitionSet.EquivSet[nfaStart] = true
 	var auxClosure NFAAttributeType
 	if !epsilonClosures(nfaTable, &transitionSet, &auxClosure) {
-		return false
+		return MsgPatPatternTooComplex
 	}
 	if !patternNewDFA(&auxClosure, dfaStart) {
-		return false
+		return MsgPatPatternTooComplex
 	}
 
 	var currentState int
 	for unmarkedStates(&currentState) {
 		if TtControlC {
 			dfaTablePointer.Definition.Length = 0 // invalidate the table
-			return false
+			return MsgPatPatternTooComplex
 		}
 		var killSet big.Int
 		bitsetSetRange(&killSet, 0, MaxSetRange)
@@ -505,10 +503,10 @@ func PatternDFAConvert(
 			var transferState NFAAttributeType
 			auxPartitionPtr := partitionPtr
 			if !epsilonClosures(nfaTable, &auxPartitionPtr.nfaTransitionList, &transferState) {
-				return false
+				return MsgPatPatternTooComplex
 			}
 			if !patternAddDFA(transferState, &auxPartitionPtr.acceptSetPartition, currentState) {
-				return false
+				return MsgPatPatternTooComplex
 			}
 			partitionPtr = auxPartitionPtr.flink
 			auxPartitionPtr = nil
@@ -560,7 +558,7 @@ func PatternDFAConvert(
 	var closureSet [MaxNFAStateRange + 1]bool
 	var mask [MaxNFAStateRange + 1]bool
 	if !epsilonAndMask(nfaTable, middleContextStart, &closureSet, &mask, true) {
-		return false
+		return MsgPatPatternTooComplex
 	}
 	for auxCount := PatternDFAStart; auxCount <= statesUsed; auxCount++ {
 		dtac := &dfaTablePointer.DFATable[auxCount]
@@ -611,7 +609,7 @@ func PatternDFAConvert(
 
 	// Find all end of middle context states
 	if !epsilonAndMask(nfaTable, rightContextStart, &closureSet, &mask, true) {
-		return false
+		return MsgPatPatternTooComplex
 	}
 	for auxCount := 0; auxCount <= statesUsed; auxCount++ {
 		dtac := &dfaTablePointer.DFATable[auxCount]
@@ -625,5 +623,5 @@ func PatternDFAConvert(
 	dfaTablePointer.DFAStatesUsed = statesUsed
 
 	ExitAbort = false
-	return true
+	return nil
 }

@@ -49,7 +49,7 @@ func eqsgetrepPatternBuild(frame *FrameObject, tpar TParObject, patternPtr **DFA
 	var middleContextEnd int
 	var statesUsed int
 
-	if PatternParser(
+	if err := PatternParser(
 		frame,
 		&tpar,
 		&nfaTable,
@@ -59,33 +59,32 @@ func eqsgetrepPatternBuild(frame *FrameObject, tpar TParObject, patternPtr **DFA
 		&middleContextEnd,
 		&patternDefinition,
 		&statesUsed,
-	) {
-		var alreadyBuilt bool
-		if *patternPtr != nil {
-			alreadyBuilt = eqsgetrepSamePatternDef(&patternDefinition, &(*patternPtr).Definition)
-		} else {
-			alreadyBuilt = false
-		}
-		if !alreadyBuilt {
-			if !PatternDFATableInitialize(patternPtr, patternDefinition) {
-				return false
-			}
-			var dfaStart, dfaEnd int
-			if !PatternDFAConvert(
-				&nfaTable,
-				*patternPtr,
-				firstPatternStart,
-				&patternFinalState,
-				leftContextEnd,
-				middleContextEnd,
-				&dfaStart,
-				&dfaEnd,
-			) {
-				return false
-			}
-		}
-	} else {
+	); err != nil {
+		Screen.Message(err)
 		return false
+	}
+	alreadyBuilt := false
+	if *patternPtr != nil {
+		alreadyBuilt = eqsgetrepSamePatternDef(&patternDefinition, &(*patternPtr).Definition)
+	}
+	if !alreadyBuilt {
+		if !PatternDFATableInitialize(patternPtr, patternDefinition) {
+			return false
+		}
+		var dfaStart, dfaEnd int
+		if err := PatternDFAConvert(
+			&nfaTable,
+			*patternPtr,
+			firstPatternStart,
+			&patternFinalState,
+			leftContextEnd,
+			middleContextEnd,
+			&dfaStart,
+			&dfaEnd,
+		); err != nil {
+			Screen.Message(err)
+			return false
+		}
 	}
 	return true
 }

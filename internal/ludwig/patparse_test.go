@@ -361,9 +361,9 @@ func TestPatternParser(t *testing.T) {
 
 		var firstStart, finalState, leftEnd, middleEnd, statesUsed int
 
-		result := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
+		err := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
 
-		assert.False(t, result, "Empty pattern should fail")
+		assert.Error(t, err, "Empty pattern should fail")
 	})
 
 	t.Run("SimpleLiteralPattern", func(t *testing.T) {
@@ -372,9 +372,9 @@ func TestPatternParser(t *testing.T) {
 
 		var firstStart, finalState, leftEnd, middleEnd, statesUsed int
 
-		result := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
+		err := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
 
-		assert.True(t, result, "Simple literal pattern should succeed")
+		assert.NoError(t, err, "Simple literal pattern should succeed")
 		assert.Greater(t, statesUsed, PatternNFAStart, "Should have allocated NFA states")
 		assert.Greater(t, patternDef.Length, 0, "Pattern definition should have content")
 	})
@@ -385,9 +385,9 @@ func TestPatternParser(t *testing.T) {
 
 		var firstStart, finalState, leftEnd, middleEnd, statesUsed int
 
-		result := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
+		err := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
 
-		assert.True(t, result, "Exact case pattern should succeed")
+		assert.NoError(t, err, "Exact case pattern should succeed")
 	})
 
 	t.Run("CharacterClassSpace", func(t *testing.T) {
@@ -396,9 +396,9 @@ func TestPatternParser(t *testing.T) {
 
 		var firstStart, finalState, leftEnd, middleEnd, statesUsed int
 
-		result := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
+		err := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
 
-		assert.True(t, result, "Space character class should succeed")
+		assert.NoError(t, err, "Space character class should succeed")
 		// Verify the accept set contains space
 		foundSpace := false
 		for i := PatternNFAStart; i < statesUsed; i++ {
@@ -416,9 +416,9 @@ func TestPatternParser(t *testing.T) {
 
 		var firstStart, finalState, leftEnd, middleEnd, statesUsed int
 
-		result := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
+		err := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
 
-		assert.True(t, result, "Lowercase character class should succeed")
+		assert.NoError(t, err, "Lowercase character class should succeed")
 	})
 
 	t.Run("CharacterClassUppercase", func(t *testing.T) {
@@ -427,9 +427,9 @@ func TestPatternParser(t *testing.T) {
 
 		var firstStart, finalState, leftEnd, middleEnd, statesUsed int
 
-		result := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
+		err := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
 
-		assert.True(t, result, "Uppercase character class should succeed")
+		assert.NoError(t, err, "Uppercase character class should succeed")
 	})
 
 	t.Run("CharacterClassAlpha", func(t *testing.T) {
@@ -438,9 +438,9 @@ func TestPatternParser(t *testing.T) {
 
 		var firstStart, finalState, leftEnd, middleEnd, statesUsed int
 
-		result := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
+		err := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
 
-		assert.True(t, result, "Alpha character class should succeed")
+		assert.NoError(t, err, "Alpha character class should succeed")
 	})
 
 	t.Run("CharacterClassNumeric", func(t *testing.T) {
@@ -449,9 +449,9 @@ func TestPatternParser(t *testing.T) {
 
 		var firstStart, finalState, leftEnd, middleEnd, statesUsed int
 
-		result := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
+		err := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
 
-		assert.True(t, result, "Numeric character class should succeed")
+		assert.NoError(t, err, "Numeric character class should succeed")
 	})
 
 	t.Run("CharacterClassPunctuation", func(t *testing.T) {
@@ -460,9 +460,9 @@ func TestPatternParser(t *testing.T) {
 
 		var firstStart, finalState, leftEnd, middleEnd, statesUsed int
 
-		result := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
+		err := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
 
-		assert.True(t, result, "Punctuation character class should succeed")
+		assert.NoError(t, err, "Punctuation character class should succeed")
 	})
 
 	t.Run("NegatedCharacterClass", func(t *testing.T) {
@@ -471,9 +471,9 @@ func TestPatternParser(t *testing.T) {
 
 		var firstStart, finalState, leftEnd, middleEnd, statesUsed int
 
-		result := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
+		err := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
 
-		assert.True(t, result, "Negated character class should succeed")
+		assert.NoError(t, err, "Negated character class should succeed")
 	})
 
 	t.Run("KleeneStarRepetition", func(t *testing.T) {
@@ -483,9 +483,9 @@ func TestPatternParser(t *testing.T) {
 
 		var firstStart, finalState, leftEnd, middleEnd, statesUsed int
 
-		result := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
+		err := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
 
-		assert.True(t, result, "Kleene star should succeed")
+		assert.NoError(t, err, "Kleene star should succeed")
 	})
 
 	t.Run("KleenePlusRepetition", func(t *testing.T) {
@@ -495,9 +495,9 @@ func TestPatternParser(t *testing.T) {
 
 		var firstStart, finalState, leftEnd, middleEnd, statesUsed int
 
-		result := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
+		err := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
 
-		assert.True(t, result, "Kleene plus should succeed")
+		assert.NoError(t, err, "Kleene plus should succeed")
 	})
 
 	t.Run("ExactCountRepetition", func(t *testing.T) {
@@ -507,9 +507,9 @@ func TestPatternParser(t *testing.T) {
 
 		var firstStart, finalState, leftEnd, middleEnd, statesUsed int
 
-		result := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
+		err := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
 
-		assert.True(t, result, "Exact count repetition should succeed")
+		assert.NoError(t, err, "Exact count repetition should succeed")
 	})
 
 	t.Run("RangeRepetition", func(t *testing.T) {
@@ -519,9 +519,9 @@ func TestPatternParser(t *testing.T) {
 
 		var firstStart, finalState, leftEnd, middleEnd, statesUsed int
 
-		result := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
+		err := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
 
-		assert.True(t, result, "Range repetition should succeed")
+		assert.NoError(t, err, "Range repetition should succeed")
 	})
 
 	t.Run("OpenEndedRange", func(t *testing.T) {
@@ -531,9 +531,9 @@ func TestPatternParser(t *testing.T) {
 
 		var firstStart, finalState, leftEnd, middleEnd, statesUsed int
 
-		result := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
+		err := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
 
-		assert.True(t, result, "Open-ended range should succeed")
+		assert.NoError(t, err, "Open-ended range should succeed")
 	})
 
 	t.Run("BeginningOfLinePositional", func(t *testing.T) {
@@ -542,9 +542,9 @@ func TestPatternParser(t *testing.T) {
 
 		var firstStart, finalState, leftEnd, middleEnd, statesUsed int
 
-		result := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
+		err := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
 
-		assert.True(t, result, "Beginning of line positional should succeed")
+		assert.NoError(t, err, "Beginning of line positional should succeed")
 	})
 
 	t.Run("EndOfLinePositional", func(t *testing.T) {
@@ -553,9 +553,9 @@ func TestPatternParser(t *testing.T) {
 
 		var firstStart, finalState, leftEnd, middleEnd, statesUsed int
 
-		result := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
+		err := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
 
-		assert.True(t, result, "End of line positional should succeed")
+		assert.NoError(t, err, "End of line positional should succeed")
 	})
 
 	t.Run("LeftMarginPositional", func(t *testing.T) {
@@ -564,9 +564,9 @@ func TestPatternParser(t *testing.T) {
 
 		var firstStart, finalState, leftEnd, middleEnd, statesUsed int
 
-		result := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
+		err := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
 
-		assert.True(t, result, "Left margin positional should succeed")
+		assert.NoError(t, err, "Left margin positional should succeed")
 	})
 
 	t.Run("RightMarginPositional", func(t *testing.T) {
@@ -575,9 +575,9 @@ func TestPatternParser(t *testing.T) {
 
 		var firstStart, finalState, leftEnd, middleEnd, statesUsed int
 
-		result := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
+		err := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
 
-		assert.True(t, result, "Right margin positional should succeed")
+		assert.NoError(t, err, "Right margin positional should succeed")
 	})
 
 	t.Run("DotColumnPositional", func(t *testing.T) {
@@ -586,9 +586,9 @@ func TestPatternParser(t *testing.T) {
 
 		var firstStart, finalState, leftEnd, middleEnd, statesUsed int
 
-		result := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
+		err := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
 
-		assert.True(t, result, "Dot column positional should succeed")
+		assert.NoError(t, err, "Dot column positional should succeed")
 	})
 
 	t.Run("AlternationPattern", func(t *testing.T) {
@@ -597,9 +597,9 @@ func TestPatternParser(t *testing.T) {
 
 		var firstStart, finalState, leftEnd, middleEnd, statesUsed int
 
-		result := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
+		err := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
 
-		assert.True(t, result, "Alternation pattern should succeed")
+		assert.NoError(t, err, "Alternation pattern should succeed")
 	})
 
 	t.Run("GroupedPattern", func(t *testing.T) {
@@ -608,9 +608,9 @@ func TestPatternParser(t *testing.T) {
 
 		var firstStart, finalState, leftEnd, middleEnd, statesUsed int
 
-		result := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
+		err := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
 
-		assert.True(t, result, "Grouped pattern should succeed")
+		assert.NoError(t, err, "Grouped pattern should succeed")
 	})
 
 	t.Run("ComplexPattern", func(t *testing.T) {
@@ -621,9 +621,9 @@ func TestPatternParser(t *testing.T) {
 
 		var firstStart, finalState, leftEnd, middleEnd, statesUsed int
 
-		result := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
+		err := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
 
-		assert.True(t, result, "Complex pattern should succeed")
+		assert.NoError(t, err, "Complex pattern should succeed")
 	})
 
 	t.Run("ContextPattern", func(t *testing.T) {
@@ -633,9 +633,9 @@ func TestPatternParser(t *testing.T) {
 
 		var firstStart, finalState, leftEnd, middleEnd, statesUsed int
 
-		result := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
+		err := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
 
-		assert.True(t, result, "Context pattern should succeed")
+		assert.NoError(t, err, "Context pattern should succeed")
 		assert.NotEqual(t, leftEnd, firstStart, "leftEnd should be different from start")
 		assert.NotEqual(t, middleEnd, leftEnd, "middleEnd should be different from leftEnd")
 	})
@@ -647,9 +647,9 @@ func TestPatternParser(t *testing.T) {
 
 		var firstStart, finalState, leftEnd, middleEnd, statesUsed int
 
-		result := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
+		err := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
 
-		assert.False(t, result, "Invalid character should fail")
+		assert.Error(t, err, "Invalid character should fail")
 	})
 }
 
@@ -662,9 +662,9 @@ func TestPatternParserEdgeCases(t *testing.T) {
 
 		var firstStart, finalState, leftEnd, middleEnd, statesUsed int
 
-		result := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
+		err := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
 
-		assert.True(t, result, "Pattern with spaces should succeed")
+		assert.NoError(t, err, "Pattern with spaces should succeed")
 	})
 
 	t.Run("NestedGroups", func(t *testing.T) {
@@ -673,9 +673,9 @@ func TestPatternParserEdgeCases(t *testing.T) {
 
 		var firstStart, finalState, leftEnd, middleEnd, statesUsed int
 
-		result := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
+		err := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
 
-		assert.True(t, result, "Nested groups should succeed")
+		assert.NoError(t, err, "Nested groups should succeed")
 	})
 
 	t.Run("MultipleAlternations", func(t *testing.T) {
@@ -684,9 +684,9 @@ func TestPatternParserEdgeCases(t *testing.T) {
 
 		var firstStart, finalState, leftEnd, middleEnd, statesUsed int
 
-		result := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
+		err := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
 
-		assert.True(t, result, "Multiple alternations should succeed")
+		assert.NoError(t, err, "Multiple alternations should succeed")
 	})
 
 	t.Run("ZeroRepetitionRange", func(t *testing.T) {
@@ -696,9 +696,9 @@ func TestPatternParserEdgeCases(t *testing.T) {
 
 		var firstStart, finalState, leftEnd, middleEnd, statesUsed int
 
-		result := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
+		err := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
 
-		assert.True(t, result, "Zero repetition range should succeed")
+		assert.NoError(t, err, "Zero repetition range should succeed")
 	})
 
 	t.Run("SingleRepetitionRange", func(t *testing.T) {
@@ -708,9 +708,9 @@ func TestPatternParserEdgeCases(t *testing.T) {
 
 		var firstStart, finalState, leftEnd, middleEnd, statesUsed int
 
-		result := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
+		err := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
 
-		assert.True(t, result, "Single repetition range should succeed")
+		assert.NoError(t, err, "Single repetition range should succeed")
 	})
 
 	t.Run("CombinedCharacterClasses", func(t *testing.T) {
@@ -719,9 +719,9 @@ func TestPatternParserEdgeCases(t *testing.T) {
 
 		var firstStart, finalState, leftEnd, middleEnd, statesUsed int
 
-		result := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
+		err := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
 
-		assert.True(t, result, "Combined character classes should succeed")
+		assert.NoError(t, err, "Combined character classes should succeed")
 	})
 
 	t.Run("UppercaseCharacterClasses", func(t *testing.T) {
@@ -731,9 +731,9 @@ func TestPatternParserEdgeCases(t *testing.T) {
 
 		var firstStart, finalState, leftEnd, middleEnd, statesUsed int
 
-		result := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
+		err := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
 
-		assert.True(t, result, "Uppercase character classes should succeed")
+		assert.NoError(t, err, "Uppercase character classes should succeed")
 	})
 }
 
@@ -749,9 +749,9 @@ func TestPatternParserIntegration(t *testing.T) {
 
 		var firstStart, finalState, leftEnd, middleEnd, statesUsed int
 
-		result := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
+		err := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
 
-		assert.True(t, result, "Email-like pattern should succeed")
+		assert.NoError(t, err, "Email-like pattern should succeed")
 	})
 
 	t.Run("WordPattern", func(t *testing.T) {
@@ -762,9 +762,9 @@ func TestPatternParserIntegration(t *testing.T) {
 
 		var firstStart, finalState, leftEnd, middleEnd, statesUsed int
 
-		result := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
+		err := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
 
-		assert.True(t, result, "Word pattern with anchors should succeed")
+		assert.NoError(t, err, "Word pattern with anchors should succeed")
 	})
 
 	t.Run("NumberPattern", func(t *testing.T) {
@@ -775,9 +775,9 @@ func TestPatternParserIntegration(t *testing.T) {
 
 		var firstStart, finalState, leftEnd, middleEnd, statesUsed int
 
-		result := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
+		err := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
 
-		assert.True(t, result, "Number pattern should succeed")
+		assert.NoError(t, err, "Number pattern should succeed")
 	})
 
 	t.Run("WhitespacePattern", func(t *testing.T) {
@@ -788,16 +788,16 @@ func TestPatternParserIntegration(t *testing.T) {
 
 		var firstStart, finalState, leftEnd, middleEnd, statesUsed int
 
-		result := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
+		err := PatternParser(nil, pattern, nfaTable, &firstStart, &finalState, &leftEnd, &middleEnd, patternDef, &statesUsed)
 
-		assert.True(t, result, "Whitespace pattern should succeed")
+		assert.NoError(t, err, "Whitespace pattern should succeed")
 	})
 }
 
 // Tests for error paths introduced during panic removal
 
 func TestPatternParserErrorPaths(t *testing.T) {
-	runParser := func(content string) bool {
+	runParser := func(content string) error {
 		nfaTable, patternDef := setupParser()
 		pattern := createTestTpar(content)
 		var firstStart, finalState, leftEnd, middleEnd, statesUsed int
@@ -806,112 +806,116 @@ func TestPatternParserErrorPaths(t *testing.T) {
 
 	// --- Error cases ---
 
+	t.Run("EmptyPattern", func(t *testing.T) {
+		assert.ErrorIs(t, runParser(""), MsgPatNullPattern)
+	})
+
 	t.Run("UnmatchedSingleQuote", func(t *testing.T) {
-		assert.False(t, runParser("'abc"), "Unclosed ' should fail")
+		assert.ErrorIs(t, runParser("'abc"), MsgPatNoMatchingDelim)
 	})
 
 	t.Run("UnmatchedDoubleQuote", func(t *testing.T) {
-		assert.False(t, runParser(`"abc`), "Unclosed \" should fail")
+		assert.ErrorIs(t, runParser(`"abc`), MsgPatNoMatchingDelim)
 	})
 
 	t.Run("UnclosedGroup", func(t *testing.T) {
-		assert.False(t, runParser("('abc'"), "Missing ) should fail")
+		assert.ErrorIs(t, runParser("('abc'"), MsgPatNoMatchingDelim)
 	})
 
 	t.Run("MarkNumberZero", func(t *testing.T) {
 		// @0 is illegal: marks are 1-9
-		assert.False(t, runParser("@0"), "@0 should fail")
+		assert.ErrorIs(t, runParser("@0"), MsgPatIllegalMarkNumber)
 	})
 
 	t.Run("MarkNumberTooLarge", func(t *testing.T) {
 		// @10 is > MaxUserMarkNumber (9)
-		assert.False(t, runParser("@10"), "@10 should fail")
+		assert.ErrorIs(t, runParser("@10"), MsgPatIllegalMarkNumber)
 	})
 
 	t.Run("MarkNoDigit", func(t *testing.T) {
 		// @ followed by non-digit
-		assert.False(t, runParser("@z"), "@z should fail")
+		assert.ErrorIs(t, runParser("@z"), MsgPatIllegalMarkNumber)
 	})
 
 	t.Run("MarkAlone", func(t *testing.T) {
 		// @ at end of input
-		assert.False(t, runParser("@"), "@ alone should fail")
+		assert.ErrorIs(t, runParser("@"), MsgPatIllegalMarkNumber)
 	})
 
 	t.Run("NegatedPositional", func(t *testing.T) {
 		// Positionals cannot be negated
-		assert.False(t, runParser("-<"), "-< should fail")
+		assert.ErrorIs(t, runParser("-<"), MsgPatIllegalParameter)
 	})
 
 	t.Run("NegateAtEndOfInput", func(t *testing.T) {
 		// - with nothing following
-		assert.False(t, runParser("-"), "- alone should fail")
+		assert.ErrorIs(t, runParser("-"), MsgPatPrematurePatternEnd)
 	})
 
 	t.Run("RangeMissingComma", func(t *testing.T) {
 		// [2a] is not a valid range — missing comma
-		assert.False(t, runParser("[2a]n"), "[2a]n should fail")
+		assert.Error(t, runParser("[2a]n"), "[2a]n should fail")
 	})
 
 	t.Run("RangeMissingCloseBracket", func(t *testing.T) {
 		// [2,5 with no closing ]
-		assert.False(t, runParser("[2,5n"), "[2,5n should fail")
+		assert.Error(t, runParser("[2,5n"), "[2,5n should fail")
 	})
 
 	t.Run("RangeAlone", func(t *testing.T) {
 		// [ at end of input
-		assert.False(t, runParser("["), "[ alone should fail")
+		assert.Error(t, runParser("["), "[ alone should fail")
 	})
 
 	t.Run("DefineSetAlone", func(t *testing.T) {
 		// D at end of input — premature end before opening delimiter
-		assert.False(t, runParser("D"), "D alone should fail")
+		assert.Error(t, runParser("D"), "D alone should fail")
 	})
 
 	t.Run("DefineSetUnclosed", func(t *testing.T) {
 		// D'abc — missing closing '
-		assert.False(t, runParser("D'abc"), "D'abc should fail")
+		assert.Error(t, runParser("D'abc"), "D'abc should fail")
 	})
 
 	t.Run("TenLevelsOfNesting", func(t *testing.T) {
 		// 10 levels of () — depth 22 > PatternMaxDepth (20)
-		assert.False(t, runParser("((((((((((a))))))))))"), "10 levels of nesting should fail (depth > 20)")
+		assert.Error(t, runParser("((((((((((a))))))))))"), "10 levels of nesting should fail (depth > 20)")
 	})
 
 	// --- Valid cases not yet covered ---
 
 	t.Run("MarkOne", func(t *testing.T) {
 		// @1 matches mark number 1
-		assert.True(t, runParser("@1"), "@1 should succeed")
+		assert.NoError(t, runParser("@1"), "@1 should succeed")
 	})
 
 	t.Run("EqualsPositional", func(t *testing.T) {
 		// = matches the equals mark position
-		assert.True(t, runParser("="), "= should succeed")
+		assert.NoError(t, runParser("="), "= should succeed")
 	})
 
 	t.Run("ModifiedPositional", func(t *testing.T) {
 		// % matches the modified mark position
-		assert.True(t, runParser("%"), "% should succeed")
+		assert.NoError(t, runParser("%"), "% should succeed")
 	})
 
 	t.Run("DefineSet", func(t *testing.T) {
 		// D'abc' defines the set {a,b,c}
-		assert.True(t, runParser("D'abc'"), "D'abc' should succeed")
+		assert.NoError(t, runParser("D'abc'"), "D'abc' should succeed")
 	})
 
 	t.Run("NegatedDefineSet", func(t *testing.T) {
 		// -D'abc' matches any char not in {a,b,c}
-		assert.True(t, runParser("-D'abc'"), "-D'abc' should succeed")
+		assert.NoError(t, runParser("-D'abc'"), "-D'abc' should succeed")
 	})
 
 	t.Run("DefineSetWithRange", func(t *testing.T) {
 		// D'a..z' defines the set a-z via range syntax
-		assert.True(t, runParser("D'a..z'"), "D'a..z' should succeed")
+		assert.NoError(t, runParser("D'a..z'"), "D'a..z' should succeed")
 	})
 
 	t.Run("NineLevelsOfNesting", func(t *testing.T) {
 		// 9 levels of () — innermost patternPattern at depth 20 (== PatternMaxDepth, passes)
-		assert.True(t, runParser("(((((((((a)))))))))"), "9 levels of nesting should succeed")
+		assert.NoError(t, runParser("(((((((((a)))))))))"), "9 levels of nesting should succeed")
 	})
 }
