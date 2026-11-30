@@ -11,26 +11,28 @@ more detail (Phase 1 below).
 
 Before this plan, `goto`s and almost all panics had already gone, the
 `CurrentFrame` global had been removed, and screen state was wrapped in
-`ScreenState`. Phases 0 and 2 and most of Phase 1 have since been done. The
+`ScreenState`. Phases 0, 1 and 3 are done, and Phase 2 is mostly done. The
 table shows where things stand; figures in brackets are from when the plan
 was written, for comparison.
 
 | Pattern | Now (when the plan was written) | Example |
 |---|---|---|
-| One huge package, mostly exported, `main` dot-imports it | ~18k lines, 284 exported funcs (246), 112 methods (74) | `. "ludwig-go/internal/ludwig"` |
+| One huge package, mostly exported, `main` dot-imports it | ~18k lines, 292 exported funcs (246), 128 methods (74) | `. "ludwig-go/internal/ludwig"` |
 | Module-name prefixes standing in for packages or receivers | `Vdu*`, `Sys*`, `Ch*`, `File*`, `Text*`… | `TextInsert(...)` |
-| Pascal `var` parameters | 8 funcs, plus a few in `code.go` and the pattern matcher (24) | `scanLeadingParam(..., repSym *LeadParam, repCount *int)` |
-| Errors as "print a message, return false" | 114 bool-returning funcs, 196 `Screen.Message` calls, 97 `Msg*` constants (unchanged) | |
+| Pascal `var` parameters | 8 funcs, in `code.go` and the pattern matcher (24) | `scanLeadingParam(..., repSym *LeadParam, repCount *int)` |
+| Errors as "print a message, return false" | **Resolved.** 103 bool-returning funcs remain, but they fail silently by design; 69 `Screen.Message` calls remain, all deliberate (see Phase 3) | |
 | Pascal sets built on `math/big` | `dfa.go`, `patparse.go`, `recognize.go` (unchanged) | `spaceSet big.Int` |
 | Fixed arrays indexed from 1, static limits | ~40 `[X + 1]` arrays; `MaxFiles`, `MaxCode`, DFA tables (unchanged) | `Files [MaxFiles + 1]*FileObject` |
-| Hand-written linked lists | 580 `FLink`/`BLink` uses (564); spans now behind `SpanList` | groups and lines, code headers |
+| Hand-written linked lists | 364 `FLink`/`BLink` uses (564); spans behind `SpanList` | groups and lines, code headers |
 | Pascal banner and `Name:` headers | 41 files (39) | |
-| Tests | 41.5% unit, 66.8% combined with system tests (25.6% unit) | |
+| Tests | 44.7% unit, 68.2% combined with system tests (25.6% unit) | |
 
-The exported-function and method counts went up because Phase 0 and Phase 1
-added types with methods (`Terminal`, `Compiler`, `CommandTable`,
-`SpanList`, `FrameDefaults`). The original 522 counted every function,
-exported or not.
+Two counts need explaining. The exported-function and method totals went up
+because Phases 0 to 3 added types with methods (`Terminal`, `Compiler`,
+`CommandTable`, `SpanList`, `FrameDefaults`, `FileState`, `Error`); the
+original figure of 522 counted every function, not just exported ones. The
+`FLink`/`BLink` count fell by a third mainly because `SpanList` replaced five
+hand-written list walks and the pointer surgery in three functions.
 
 ---
 
@@ -159,27 +161,76 @@ Remaining:
   `eqsgetrepPatternBuild`, which take `**T` to clear the caller's pointer.
   `Compiler.Discard` shows the pattern: return the pointer to assign back.
 
-## Phase 3 — Error handling (the biggest change to meaning)
+## Phase 3 — Error handling — **complete**
 
-- Turn the `Msg*` constants into sentinel errors
-  (`var ErrNoSuchSpan = errors.New("No such span.")`), or into one
-  `type EditorError` carrying a code.
-- Change `bool` + `Screen.Message` into returned `error`, working from leaf
-  files upward. Display the message **once** at the command boundary
-  (`Execute`/the main loop). That also takes the screen dependency out of
-  most of the core.
-- Be careful where Ludwig distinguishes "failed quietly" from "failed with a
-  message" — exit-on-fail and `ExitAbort` depend on that. This may need a
-  "fail with no message" error value, or keeping the `bool` in those few
-  places.
-- `fyle.go` already has `checkSlot*` functions returning `error`; use them as
-  the pattern.
+The `Msg*` and `Dbg*` constants are values of an `Error` type, which
+satisfies `error`, so they can be returned instead of printed. Messages
+built at run time use `fmt.Errorf`. `Screen.Message` takes an `error` and
+ignores `nil`; `Screen.MessageText` shows a string that is not an error.
+`ErrQuiet` is a command that failed with nothing to say.
+
+Converted, leaf-first, one file or chain per commit: spans, `ValidateCommand`,
+the trailing-parameter chain (`TparGet1`/`TparAnalyse` and below), the `EP`
+parameter parser, the file open/read/close functions, `filesys`, the text
+insert/split/move functions, the word and paragraph commands, the user
+commands, and the pattern parser with the DFA builder. Those files no longer
+print anything; `Execute` collects the error in `cmdErr` and shows it once.
+
+### Scope, narrowed after measuring
+
+The plan said to convert `bool` + `Screen.Message` everywhere. Of 142
+bool-returning functions only 38 ever printed a message; the rest fail
+silently on purpose. `EQS`, `NEXT` and the arrow and word commands return
+false as an ordinary outcome that drives `[...:...]` command alternation, so
+turning that into an error would misrepresent it. Only the functions with a
+message to move were converted.
+
+### The 69 remaining calls are deliberate
+
+| Kind | Calls | Why they stay |
+|---|---|---|
+| Inside `Execute` | 27 | This *is* the command boundary: mark validation, mode and recursion checks. Returning them would mean returning to itself. |
+| `Screen.Message(err)` at a caller | 12 | The intended end state: a converted function's error, shown once. |
+| Status notices | 15 | "Loading File.", "Writing File.", "File %s closed (N lines read).", "Quitting." Progress output, some on success paths. |
+| Isolated single messages | 8 | `caseditto`, `FrameEdit`, `CodeInterpret`, `findEnquiry` and similar. Converting each adds plumbing without removing duplication. |
+| Start-up usage errors | 7 | Printed by `FilesysParse` before the screen exists. |
+
+So the goal is met: no function prints an error and returns false. It is not
+"zero `Screen.Message` calls", and the remainder should not be read as
+unfinished work.
+
+### What this cost and caught
+
+Two real mistakes, both found by tests rather than review:
+
+- Replacing `FilesysParse`'s generic "Error opening (%s) as input" with the
+  returned error looked like removing a duplicate. It was not:
+  `FilesysCreateOpen` fails silently for a missing file, so that message was
+  the only report, and a typo'd filename went quiet. `openInputErr` now
+  prefers the specific error and falls back to the generic one.
+- `setupInitialValues` replacing the whole `ScreenState` wiped the default
+  tab stops (found in Phase 1, same class of error).
+
+The lesson for later phases: a message that looks redundant beside a new
+error may be the only one that ever appears. Check the silent paths.
+
+Mutation testing (delete a check, see whether a test fails) found four
+genuinely untested error paths, in `EP T=S`/`T=C`, `EP C=` in batch mode,
+`TextMove`'s line-length error, and the null-pattern message. All are now
+covered.
+
+`CodeCompile` could not be unit-tested for a successful key binding: it needs
+the key table, command attributes and `Prefixes` set that only start-up
+builds, and calling `ValueInitializations` from a test resets globals the
+other tests share. That is an argument for finishing the `Editor` work.
 
 ## Phase 4 — Methods and names
 
 - Make free functions into receiver methods and drop the prefixes:
   `LineToNumber(l)` → `l.Number()`, `TextInsert(...)` → `frame.Insert(...)`,
-  `SpanFind` → `files.Span(name)`.
+  `SpanFind` → `Spans.Find(name)`. Phase 1 and Phase 3 already did this where
+  state moved onto a type: `FileCommand` became `FileState.Command`,
+  `CodeDiscard` became `Compiler.Discard`.
 - Drop the `Object`/`Type` suffixes: `FrameObject` → `Frame`,
   `LineHdrObject` → `Line`, `MarkObject` → `Mark`, `TParObject` → `TPar`,
   `FileDataType` → `FileDefaults`.
@@ -189,7 +240,9 @@ Remaining:
 
 ## Phase 5 — Split the package
 
-Depends on Phase 1; otherwise globals create import cycles. A rough layering,
+Depends on Phase 1; otherwise globals create import cycles. Phase 3 helps
+here too: `patparse`, `dfa`, `text`, `span`, `tpar` and the `EP` parser no
+longer call `Screen`, so they no longer depend on the terminal. A rough layering,
 lowest first:
 
 - `internal/text` — `StrObject`, `Line`, `Group`, `Mark`, `Frame` storage,
@@ -248,7 +301,7 @@ make sure the layers stay acyclic.
 | 0 Safety net | none | M | **Done** |
 | 1 Globals → `Editor` | 0 | M–L | **Done**; command table and span list left package-level by choice |
 | 2 Signatures | none, can run alongside 1 | S–M | **Mostly done**; parser and pattern code remain |
-| 3 Errors | 0, ideally 1 | L | Biggest gain in readability |
+| 3 Errors | 0, ideally 1 | L | **Done** |
 | 4 Methods/names | 2 | M | Code starts to read like Go |
 | 5 Package split | 1, 4 | M | Proper encapsulation |
 | 6 Data structures | 5 for `text` | M | Speed and clarity |
@@ -272,5 +325,15 @@ make sure the layers stay acyclic.
 
 ## Where to start
 
-Phase 3 is unblocked: the `Terminal` interface makes `Screen.Message`
-testable, and the file and frame error paths it changes have tests.
+Phases 0, 1, 2 (mostly) and 3 are done. The open work, roughly in order of
+value:
+
+- **Phase 4 (methods and names)** is now the biggest readability gain, and
+  Phase 2 left the code ready for it.
+- **Phase 2's remainder**: the `code.go` parser state, and the pattern
+  matcher's out-parameters. The latter is best done together with Phase 6's
+  `big.Int` replacement, since both touch `patparse.go` and `dfa.go`.
+- **Phase 1's remainder** (`CmdTable` and `Spans` onto `Editor`) is recorded
+  as not planned; see ENCAPSULATION.md. Phase 3 removed most of the
+  `Screen.Message` calls that made moving `Screen` expensive, so that part is
+  worth re-measuring.
