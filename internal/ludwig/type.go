@@ -510,8 +510,8 @@ type NFATransitionType struct {
 	AcceptSet big.Int // bitset for non-epsilon transitions
 }
 
-// NFATableType represents an NFA table
-type NFATableType [MaxNFAStateRange + 1]NFATransitionType
+// NFATable represents an NFA table
+type NFATable [MaxNFAStateRange + 1]NFATransitionType
 
 // FileDataType represents global file defaults
 type FileDataType struct {

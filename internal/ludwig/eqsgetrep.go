@@ -45,7 +45,7 @@ func eqsgetrepSamePatternDef(pattern1 *PatternDef, pattern2 *PatternDef) bool {
 // caller should assign back, and whether compilation succeeded.
 func eqsgetrepPatternBuild(frame *Frame, tpar TPar, table *DFATable) (*DFATable, bool) {
 	patternDefinition := PatternDef{Strng: *NewBlankStrObject(MaxStrLen)}
-	var nfaTable NFATableType
+	var nfaTable NFATable
 	var firstPatternStart int
 	var patternFinalState int
 	var leftContextEnd int

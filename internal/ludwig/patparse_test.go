@@ -31,8 +31,8 @@ func createTestTpar(content string) *TPar {
 	return tpar
 }
 
-func setupParser() (*NFATableType, *PatternDef) {
-	nfaTable := &NFATableType{}
+func setupParser() (*NFATable, *PatternDef) {
+	nfaTable := &NFATable{}
 	patternDef := &PatternDef{
 		Strng: *NewBlankStrObject(MaxStrLen),
 	}

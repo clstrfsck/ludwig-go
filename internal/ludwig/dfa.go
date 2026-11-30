@@ -71,7 +71,7 @@ func PatternDFATableInitialize(table *DFATable, patternDefinition PatternDef) *D
 
 // epsilonClosures computes the epsilon closure of a state set
 func epsilonClosures(
-	nfaTable *NFATableType,
+	nfaTable *NFATable,
 	stateSet *NFAAttributes,
 	closure *NFAAttributes,
 ) bool {
@@ -141,7 +141,7 @@ func epsilonClosures(
 
 // epsilonAndMask computes epsilon closure and mask for a state
 func epsilonAndMask(
-	nfaTable *NFATableType,
+	nfaTable *NFATable,
 	state int,
 	closureSet *[MaxNFAStateRange + 1]bool,
 	mask *[MaxNFAStateRange + 1]bool,
@@ -271,7 +271,7 @@ func bitsetSetRange(set *big.Int, start int, end int) {
 
 // PatternDFAConvert converts an NFA to a DFA
 func PatternDFAConvert(
-	nfaTable *NFATableType,
+	nfaTable *NFATable,
 	dfaTablePointer *DFATable,
 	nfaStart int,
 	nfaEnd *int,

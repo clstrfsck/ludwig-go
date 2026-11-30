@@ -195,7 +195,7 @@ func setClear(set *big.Int) {
 func PatternParser(
 	frame *Frame,
 	pattern *TPar,
-	nfaTable *NFATableType,
+	nfaTable *NFATable,
 	firstPatternStart *int,
 	patternFinalState *int,
 	leftContextEnd *int,
