@@ -24,44 +24,51 @@
 .\"  ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 .\"  CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 .\"  SOFTWARE.
-.TH Ludwig l "7 June 1989"
+.TH LUDWIG 1 "2026-11-30" "ludwig-go"
 .SH NAME
 ludwig \- an interactive, screen-oriented text editor.
 .SH SYNTAX
 .B ludwig
 [
-.B \-o
-] [
-.B \-O
-] [
-.B \-c
-] [
-.B \-r
-] [
-.B \-i
-file
-] [
-.B \-I
-] [
-.B \-s
-value
-] [
-.B \-m
-file
-] [
-.B \-M
-] [
-.B \-t
-] [
-.B \-T
-] [
 .B \-b
 value
 ] [
 .B \-B
 value
 ] [
+.B \-c
+] [
+.B \-h
+] [
+.B \-H
+] [
+.B \-i
+file
+] [
+.B \-I
+] [
+.B \-m
+file
+] [
+.B \-M
+] [
+.B \-o
+] [
+.B \-O
+] [
+.B \-r
+] [
+.B \-s
+value
+] [
+.B \-t
+] [
+.B \-T
+] [
 .B \-u
+] [
+.B \-w
+value
 ] [
 file
 [
@@ -81,45 +88,6 @@ terminals and in shell scripts, but it is primarily an
 interactive screen editor.
 .SH OPTIONS
 .TP
-.B \-o
-Use the old command language.  This is the default action.
-.TP
-.B \-O
-Use the new command language introduced with Ludwig V4.1.  Further
-information may be obtained from section 7 of the interactive help
-facility of the new version of Ludwig.
-.TP
-.B \-c
-Create an output file, checking that it doesn't exist already.
-.TP
-.B \-r
-Open the file without an output file, i.e. in read\-only mode.
-.TP
-.B \-i file
-Specify a file to be executed after the default frame LUDWIG has been
-loaded but before editing may commence, the default file is ~/.ludwigrc.
-.TP
-.B \-I
-Do not perform any initialization.
-.TP
-.B \-s value
-The number of characters of text allowed in the default frame. The default
-value, if this option is not used, is 500000.
-.TP
-.B \-m file
-Use the first line in the named file as the name of the file to edit.
-Ludwig will update this file with the path of the current output file,
-by default this file is ~/.lud_memory.
-.TP
-.B \-M
-Don't use, or set, the ludwig filename memory.
-.TP
-.B \-t
-Entab all output files by default.
-.TP
-.B \-T
-Disable entabbing of output files, this is the default action.
-.TP
 .B \-b value
 Create backup copies of the output files, such that if more than
 .I value
@@ -134,17 +102,96 @@ option except that at most
 .I value
 versions of the file are kept. All extra versions are deleted.
 .TP
+.B \-c
+Create an output file, checking that it doesn't exist already.
+.TP
+.B \-h
+Enable syntax highlighting.  The language is detected from the file name
+or its first line, and colours are chosen to suit either an 8\-colour or a
+256\-colour terminal.  Syntax highlighting is specific to this Go version of
+Ludwig and is disabled by default.
+.TP
+.B \-H
+Disable syntax highlighting.  This is the default action.
+.TP
+.B \-i file
+Specify a file to be executed after the default frame LUDWIG has been
+loaded but before editing may commence, the default file is ~/.ludwigrc.
+.TP
+.B \-I
+Do not perform any initialization.
+.TP
+.B \-m file
+Use the first line in the named file as the name of the file to edit.
+Ludwig will update this file with the path of the current output file,
+by default this file is ~/.lud_memory.
+.TP
+.B \-M
+Don't use, or set, the ludwig filename memory.
+.TP
+.B \-o
+Use the old command language.  This is the default action.
+.TP
+.B \-O
+Use the new command language introduced with Ludwig V4.1.  Further
+information may be obtained from section 7 of the interactive help
+facility of the new version of Ludwig.
+.TP
+.B \-r
+Open the file without an output file, i.e. in read\-only mode.
+.TP
+.B \-s value
+The number of characters of text allowed in the default frame. The default
+value, if this option is not used, is 500000.
+.TP
+.B \-t
+Entab all output files by default.
+.TP
+.B \-T
+Disable entabbing of output files, this is the default action.
+.TP
 .B \-u
 Display a brief usage message as reminder of the various options available.
+.TP
+.B \-w value
+Set the tab stop width, between 2 and 8, used when converting between tabs
+and spaces in input and output files and for the default tab stops.  The
+default width is 8.  This option is specific to this Go version of Ludwig.
 .SH NOTES
-Ludwig uses a terminal description that identifies the ``function keys''
-available on the keyboard called TERMDESC. Ludwig accesses the terminal
-descriptions either through the translation of the environment variable
-TERMDESC, or if this does not exist Ludwig looks in the directory
-/usr/local/lib/termdesc. If the user wishes to have his/her own terminal
-descriptions then they should define TERMDESC to be the path to a
-directory containing binary terminal descriptions. Binary descriptions
-are created by using the ``termdesc-parser'' program.
+This version of Ludwig uses
+.I ncurses
+and its
+.I terminfo
+database for screen handling and function keys, so it works with any
+terminal described there.  The terminal type is taken from the
+.B TERM
+environment variable.
+.SH ENVIRONMENT
+.TP
+.B TERM
+The terminal type, looked up in the
+.I terminfo
+database.
+.TP
+.B LUD_HELPFILE
+Path to the help index for the old command language.  If unset, the help
+index built into the executable is used, falling back to
+.IR /usr/local/help/ludwighlp.idx .
+.TP
+.B LUD_NEWHELPFILE
+As
+.BR LUD_HELPFILE ,
+but for the new command language
+.RI ( /usr/local/help/ludwignewhlp.idx ).
+.SH FILES
+.TP
+.I ~/.ludwigrc
+Default initialization file executed at start\-up; see
+.BR \-i .
+.TP
+.I ~/.lud_memory
+Default file holding the remembered filename; see
+.BR \-m .
 .SH SEE ALSO
 ``The Ludwig User Guide'', available from
 .br
