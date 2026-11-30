@@ -154,7 +154,7 @@ func SetupSyntaxHighlighting(frame *Frame) {
 	inputFile := frame.InputFileObj()
 	if frame.Highlighter != nil {
 		lastLine := frame.LastGroup.LastLine
-		if LineToNumber(lastLine) < inputFile.LCounter+1 {
+		if lastLine.Number() < inputFile.LCounter+1 {
 			SyntaxHighlightFrame(frame, frame.Highlighter)
 			return
 		}

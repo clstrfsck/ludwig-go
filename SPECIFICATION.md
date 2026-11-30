@@ -37,7 +37,7 @@ The underlying editor data structure is an indexed skip list of lines.
 Frame
   └─ Group* (doubly-linked list)
        └─ Line* (doubly-linked list within group)
-            ├─ StrObject (text content)
+            ├─ Str (text content)
             └─ Mark* (list of attached marks)
 ```
 
@@ -73,16 +73,16 @@ within the frame. Each group tracks its first line number for fast line-number l
 
 A line is a single text line, doubly-linked within its group. Each line contains:
 
-- A `StrObject` holding the text content (space-padded)
+- A `Str` holding the text content (space-padded)
 - A `Used` field indicating the last non-space column
 - A list of marks attached to this line
 - A screen row number (for display tracking)
 
 The last line in a frame is always a **null line** (the end-of-page marker), displayed as
 `<End of File>` of `<End of Page>` depending on how much of the file has been loaded.
-It has no `StrObject` (nil).
+It has no `Str` (nil).
 
-### 3.5 StrObject (Text Storage)
+### 3.5 Str (Text Storage)
 
 A variable-size byte array with **1-based indexing**. Allocated in quantized chunks.
 Unused positions are space-padded. Maximum line length is **400 characters**.

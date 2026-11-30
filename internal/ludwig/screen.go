@@ -255,7 +255,7 @@ func (ss *ScreenState) Scroll(count int, expand bool) {
 		// FORWARD DIRECTION
 		var botLineNr int
 		if expand {
-			botLineNr = LineToNumber(botLine)
+			botLineNr = botLine.Number()
 			eopLineNr := ss.Frame.LastGroup.FirstLineNr + ss.Frame.LastGroup.LastLine.OffsetNr
 			remainingLines := eopLineNr - botLineNr
 			if remainingLines < count {
@@ -283,7 +283,7 @@ func (ss *ScreenState) Scroll(count int, expand bool) {
 			if expand {
 				frame = ss.Frame
 				botLineNr += count
-				botLine = LineFromNumber(ss.Frame, botLineNr)
+				botLine = ss.Frame.LineFromNumber(botLineNr)
 			}
 			ss.Unload()
 			if expand {
@@ -324,7 +324,7 @@ func (ss *ScreenState) Scroll(count int, expand bool) {
 		count = -count
 		var topLineNr int
 		if expand {
-			topLineNr = LineToNumber(topLine)
+			topLineNr = topLine.Number()
 			remainingLines := topLineNr - 1
 			if remainingLines < count {
 				count = remainingLines
@@ -353,7 +353,7 @@ func (ss *ScreenState) Scroll(count int, expand bool) {
 			if expand {
 				frame = ss.Frame
 				topLineNr -= count
-				tmpTopLine = LineFromNumber(ss.Frame, topLineNr)
+				tmpTopLine = ss.Frame.LineFromNumber(topLineNr)
 			}
 			ss.Unload()
 			if expand {
@@ -459,7 +459,7 @@ func (ss *ScreenState) expand(initUpwards bool, initDownwards bool) {
 			}
 		}
 		if initUpwards && linesOnScr < height {
-			nrLines := LineToNumber(ss.TopLine)
+			nrLines := ss.TopLine.Number()
 			if nrLines >= height-linesOnScr {
 				nrLines = height - linesOnScr
 			}
@@ -698,7 +698,7 @@ func (ss *ScreenState) Load(line *Line) {
 		}
 
 		newRow := frame.ScrDotLine
-		lineNr := LineToNumber(line)
+		lineNr := line.Number()
 		eopLineNr := frame.LastGroup.FirstLineNr + frame.LastGroup.NrLines - 1
 		if (eopLineNr - lineNr) < (TerminalInfo.Height - newRow) {
 			newRow = TerminalInfo.Height - (eopLineNr - lineNr)
@@ -788,9 +788,9 @@ func (ss *ScreenState) Position(newLine *Line, newCol int) {
 				(newLine.ScrRowNr-ss.TopLine.ScrRowNr < topMargin && ss.TopLine.BLink != nil) ||
 				(ss.BotLine.ScrRowNr-newLine.ScrRowNr < botMargin && ss.BotLine.FLink != nil)) {
 
-			botLineNr := LineToNumber(botLine)
-			newLineNr := LineToNumber(newLine)
-			topLineNr := LineToNumber(topLine)
+			botLineNr := botLine.Number()
+			newLineNr := newLine.Number()
+			topLineNr := topLine.Number()
 
 			scrollState = scrollRedraw
 			if newLineNr < topLineNr ||

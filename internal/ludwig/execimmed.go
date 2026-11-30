@@ -79,7 +79,7 @@ outerLoop:
 					VduTakeBackKey(key)
 					if ChIsPrintable(rune(key)) && key != CommandIntroducer {
 						// If printing char, realize NULL, re-fix cursor.
-						TextRealizeNull(frame.Dot.Line)
+						frame.Dot.Line.RealizeNull()
 					}
 
 					// MAKE SURE THE USER CAN SEE THE CURRENT DOT POSITION.

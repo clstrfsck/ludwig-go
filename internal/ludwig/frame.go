@@ -180,7 +180,7 @@ func (p *tparParser) setTabs(frame *Frame, setInitial bool) error {
 
 	case 'I': // insert tabs
 		firstLine, lastLine := LinesCreate(1)
-		LineChangeLength(firstLine, MaxStrLen)
+		firstLine.ChangeLength(MaxStrLen)
 		if setInitial {
 			for i := 1; i <= MaxStrLen; i++ {
 				if Screen.Defaults.TabStops[i] {
@@ -464,7 +464,7 @@ func FrameEdit(returnFrame *Frame, frameName string) (*Frame, bool) {
 		fname = DefaultFrameName
 	}
 
-	ptr, oldp, found := spanLocate(fname)
+	ptr, oldp, found := Spans.locate(fname)
 	if found {
 		if ptr.Frame != nil {
 			if ptr.Frame != returnFrame {
@@ -523,7 +523,7 @@ func FrameEdit(returnFrame *Frame, frameName string) (*Frame, bool) {
 	fptr.Rep2Tpar = TPar{}
 	fptr.VerifyTpar = TPar{}
 
-	LineChangeLength(gptr.LastLine, NameLen+len(endOfFile))
+	gptr.LastLine.ChangeLength(NameLen + len(endOfFile))
 	// Copy end-of-file message and frame name
 	lineLen := gptr.LastLine.Len()
 	gptr.LastLine.Str.FillCopyBytes([]byte(endOfFile), 1, lineLen, ' ')
@@ -536,7 +536,7 @@ func FrameEdit(returnFrame *Frame, frameName string) (*Frame, bool) {
 // FrameKill destroys the specified frame.
 // You can't kill frame C or OOPS or the current frame.
 func FrameKill(frame *Frame, c *Compiler, frameName string) error {
-	sptr, found := SpanFind(frameName)
+	sptr, found := Spans.Find(frameName)
 	if !found || sptr.Frame == nil {
 		return MsgNoSuchFrame
 	}
@@ -557,14 +557,14 @@ func FrameKill(frame *Frame, c *Compiler, frameName string) error {
 				span.Frame.ReturnFrame = nil
 			}
 		} else if span.MarkOne.Line.Group.Frame == thisFrame {
-			if err := SpanDestroy(c, span); err != nil {
+			if err := Spans.Destroy(c, span); err != nil {
 				return err
 			}
 		}
 	}
 
 	thisFrame.Span.Frame = nil
-	if err := SpanDestroy(c, thisFrame.Span); err != nil {
+	if err := Spans.Destroy(c, thisFrame.Span); err != nil {
 		return err
 	}
 
@@ -609,8 +609,8 @@ func setmemory(frame *Frame, sz int, setInitial bool) error {
 	return nil
 }
 
-// FrameSetHeight sets the screen height for the specified frame
-func FrameSetHeight(frame *Frame, sh int, setInitial bool) error {
+// SetHeight sets the screen height for the frame
+func (frame *Frame) SetHeight(sh int, setInitial bool) error {
 	if sh >= 1 && sh <= TerminalInfo.Height {
 		if setInitial {
 			Screen.Defaults.ScrHeight = sh
@@ -733,7 +733,7 @@ func setparam(frame *Frame, request *TPar) error {
 		case 'H':
 			var height int
 			if height, err = p.toInt(); err == nil {
-				err = FrameSetHeight(frame, height, setInitial)
+				err = frame.SetHeight(height, setInitial)
 			}
 		case 'W':
 			var width int
@@ -816,8 +816,8 @@ func printMargins(m1 int, m2 int) {
 	ScreenWriteStr(0, fmt.Sprintf("%-14s", s))
 }
 
-// FrameParameter handles the frame parameters command
-func FrameParameter(frame *Frame, tpar *TPar) error {
+// Parameter handles the frame parameters (EP) command
+func (frame *Frame) Parameter(tpar *TPar) error {
 	request := TPar{}
 	if err := TparGet1(frame, tpar, CmdFrameParameters, &request); err != nil {
 		return err
@@ -844,14 +844,14 @@ func FrameParameter(frame *Frame, tpar *TPar) error {
 		ScreenWriteInt(frame.SpaceLeft, 9)
 		ScreenWritelnClel()
 		ScreenWriteStr(3, "The number of lines in this frame    =")
-		temp := LineToNumber(frame.LastGroup.LastLine) - 1
+		temp := frame.LastGroup.LastLine.Number() - 1
 		ScreenWriteInt(temp, 9)
 		ScreenWritelnClel()
 		ScreenWriteStr(3, "Lines read from input file so far    =")
 		ScreenWriteInt(frame.InputCount, 9)
 		ScreenWritelnClel()
 		ScreenWriteStr(3, "Current Line number in this frame    =")
-		temp = LineToNumber(frame.Dot.Line)
+		temp = frame.Dot.Line.Number()
 		ScreenWriteInt(temp, 9)
 		ScreenWritelnClel()
 		ScreenWritelnClel()

@@ -343,8 +343,8 @@ func LinesExtract(firstLine *Line, lastLine *Line) {
 	}
 }
 
-// LineChangeLength changes the length of the allocated text of a line
-func LineChangeLength(line *Line, newLength int) {
+// ChangeLength changes the length of the allocated text of a line
+func (line *Line) ChangeLength(newLength int) {
 	var newStr *Str
 
 	if newLength > 0 {
@@ -370,13 +370,13 @@ func LineChangeLength(line *Line, newLength int) {
 	line.Str = newStr
 }
 
-// LineToNumber determines the line number of a given line
-func LineToNumber(line *Line) int {
+// Number returns the 1-based number of the line within its frame.
+func (line *Line) Number() int {
 	return line.Group.FirstLineNr + line.OffsetNr
 }
 
-// LineFromNumber finds the line with a given line number in a given frame
-func LineFromNumber(frame *Frame, number int) *Line {
+// LineFromNumber returns the line with the given 1-based number, or nil
+func (frame *Frame) LineFromNumber(number int) *Line {
 	thisGroup := frame.LastGroup
 
 	if number >= thisGroup.FirstLineNr+thisGroup.NrLines || number < 1 {

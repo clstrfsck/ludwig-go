@@ -93,7 +93,7 @@ func startUp(ed *Editor, argv []string) (*Frame, bool) {
 	if !oopsOk {
 		return nil, false
 	}
-	if err := FrameSetHeight(oopsFrame, Screen.Defaults.ScrHeight, true); err != nil {
+	if err := oopsFrame.SetHeight(Screen.Defaults.ScrHeight, true); err != nil {
 		Screen.Message(err)
 		return nil, false
 	}

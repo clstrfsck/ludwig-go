@@ -26,7 +26,7 @@ func windowFrame(t *testing.T, n, width, height int) (*Frame, []*Line, *fakeTerm
 
 // dotLineNr returns the 1-based number of the line Dot is on.
 func dotLineNr(frame *Frame) int {
-	return LineToNumber(frame.Dot.Line)
+	return frame.Dot.Line.Number()
 }
 
 func TestWindowTopAndEnd(t *testing.T) {

@@ -784,8 +784,8 @@ func WordDeleteWord(frame *Frame, frameOops *Frame, rept LeadParam, count int) e
 	// Wipe out everything from dot to here
 	oldDotCol := frame.Dot.Col
 	theOtherMark = MarkCreate(frame.Dot.Line, frame.Dot.Col, theOtherMark)
-	lineNr := LineToNumber(frame.Dot.Line)
-	newLineNr := LineToNumber(here.Line)
+	lineNr := frame.Dot.Line.Number()
+	newLineNr := here.Line.Number()
 	if (lineNr > newLineNr) ||
 		((lineNr == newLineNr) && (frame.Dot.Col > here.Col)) {
 		// Reverse mark pointers

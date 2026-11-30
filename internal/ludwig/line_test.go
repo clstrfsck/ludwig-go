@@ -123,14 +123,14 @@ func validateFrameStructure(t *testing.T, frame *Frame) {
 	assert.Equal(t, prevGroup, frame.LastGroup, "Frame LastGroup mismatch")
 }
 
-// Tests for LineToNumber
+// Tests for Line.Number
 
-func TestLineToNumber(t *testing.T) {
+func TestLineNumber(t *testing.T) {
 	t.Run("FirstLineInGroup", func(t *testing.T) {
 		frame, _ := emptyTestLineInFrame()
 		group := createTestGroup(frame, 1, 5)
 
-		lineNr := LineToNumber(group.FirstLine)
+		lineNr := group.FirstLine.Number()
 
 		assert.Equal(t, 1, lineNr, "Expected line number 1")
 	})
@@ -139,7 +139,7 @@ func TestLineToNumber(t *testing.T) {
 		frame, _ := emptyTestLineInFrame()
 		group := createTestGroup(frame, 10, 5)
 
-		lineNr := LineToNumber(group.LastLine)
+		lineNr := group.LastLine.Number()
 
 		assert.Equal(t, 14, lineNr, "Expected line number 14")
 	})
@@ -154,7 +154,7 @@ func TestLineToNumber(t *testing.T) {
 			line = line.FLink
 		}
 
-		lineNr := LineToNumber(line)
+		lineNr := line.Number()
 
 		assert.Equal(t, 105, lineNr, "Expected line number 105")
 	})
@@ -165,13 +165,13 @@ func TestLineToNumber(t *testing.T) {
 		group2 := createTestGroup(frame, 11, 10)
 		linkGroups(group1, group2)
 
-		lineNr := LineToNumber(group2.FirstLine)
+		lineNr := group2.FirstLine.Number()
 
 		assert.Equal(t, 11, lineNr, "Expected line number 11")
 	})
 }
 
-// Tests for LineFromNumber
+// Tests for Frame.LineFromNumber
 
 func TestLineFromNumber(t *testing.T) {
 	t.Run("FirstLine", func(t *testing.T) {
@@ -180,7 +180,7 @@ func TestLineFromNumber(t *testing.T) {
 		frame.FirstGroup = group
 		frame.LastGroup = group
 
-		line := LineFromNumber(frame, 1)
+		line := frame.LineFromNumber(1)
 
 		assert.Equal(t, group.FirstLine, line, "Did not return first line")
 	})
@@ -191,7 +191,7 @@ func TestLineFromNumber(t *testing.T) {
 		frame.FirstGroup = group
 		frame.LastGroup = group
 
-		line := LineFromNumber(frame, 10)
+		line := frame.LineFromNumber(10)
 
 		assert.Equal(t, group.LastLine, line, "Did not return last line")
 	})
@@ -202,7 +202,7 @@ func TestLineFromNumber(t *testing.T) {
 		frame.FirstGroup = group
 		frame.LastGroup = group
 
-		line := LineFromNumber(frame, 5)
+		line := frame.LineFromNumber(5)
 
 		assert.Equal(t, 4, line.OffsetNr, "Expected offset 4")
 	})
@@ -215,7 +215,7 @@ func TestLineFromNumber(t *testing.T) {
 		frame.FirstGroup = group1
 		frame.LastGroup = group2
 
-		line := LineFromNumber(frame, 15)
+		line := frame.LineFromNumber(15)
 
 		assert.Equal(t, group2, line.Group, "Line not in second group")
 		assert.Equal(t, 4, line.OffsetNr, "Expected offset 4")
@@ -227,7 +227,7 @@ func TestLineFromNumber(t *testing.T) {
 		frame.FirstGroup = group
 		frame.LastGroup = group
 
-		line := LineFromNumber(frame, 20)
+		line := frame.LineFromNumber(20)
 
 		assert.Nil(t, line, "Expected nil for out-of-range line number")
 	})
@@ -242,16 +242,16 @@ func TestLineFromNumber(t *testing.T) {
 		frame.FirstGroup = group1
 		frame.LastGroup = group3
 
-		line := LineFromNumber(frame, 60)
+		line := frame.LineFromNumber(60)
 
 		assert.Equal(t, group3, line.Group, "Line not in third group")
 		assert.Equal(t, 9, line.OffsetNr, "Expected offset 9")
 	})
 }
 
-// Tests for LineChangeLength
+// Tests for Line.ChangeLength
 
-func TestLineChangeLength(t *testing.T) {
+func TestChangeLength(t *testing.T) {
 	t.Run("ExpandFromZero", func(t *testing.T) {
 		frame, _ := emptyTestLineInFrame()
 		group := createTestGroup(frame, 1, 1)
@@ -259,7 +259,7 @@ func TestLineChangeLength(t *testing.T) {
 
 		originalSpace := frame.SpaceLeft
 
-		LineChangeLength(line, 15)
+		line.ChangeLength(15)
 
 		assert.NotNil(t, line.Str, "Str should not be nil")
 		// Should be quantized to 20
@@ -273,11 +273,11 @@ func TestLineChangeLength(t *testing.T) {
 		line := group.FirstLine
 
 		// Set initial length
-		LineChangeLength(line, 10)
+		line.ChangeLength(10)
 		space1 := frame.SpaceLeft
 
 		// Expand to 25
-		LineChangeLength(line, 25)
+		line.ChangeLength(25)
 
 		// Should be quantized to 30
 		assert.Equal(t, 30, line.Len(), "Expected length 30 (quantized)")
@@ -292,12 +292,12 @@ func TestLineChangeLength(t *testing.T) {
 		line := group.FirstLine
 
 		// Set initial length
-		LineChangeLength(line, 100)
+		line.ChangeLength(100)
 		oldLen := line.Len() // Will be 110 (quantized from 100)
 		space1 := frame.SpaceLeft
 
 		// Shrink to 20
-		LineChangeLength(line, 20)
+		line.ChangeLength(20)
 
 		// Should be quantized to 30 (20/10 + 1) * 10 = 30
 		assert.Equal(t, 30, line.Len(), "Expected length 30 (quantized)")
@@ -312,11 +312,11 @@ func TestLineChangeLength(t *testing.T) {
 		line := group.FirstLine
 
 		// Set initial length
-		LineChangeLength(line, 50)
+		line.ChangeLength(50)
 		space1 := frame.SpaceLeft
 
 		// Set to zero
-		LineChangeLength(line, 0)
+		line.ChangeLength(0)
 
 		assert.Nil(t, line.Str, "Str should be nil when length is 0")
 		assert.Equal(t, 0, line.Len(), "Expected length 0")
@@ -353,8 +353,8 @@ func TestLineChangeLength(t *testing.T) {
 		}
 
 		for _, tc := range testCases {
-			LineChangeLength(line, tc.requested)
-			assert.Equal(t, tc.expected, line.Len(), "LineChangeLength(%d): expected %d", tc.requested, tc.expected)
+			line.ChangeLength(tc.requested)
+			assert.Equal(t, tc.expected, line.Len(), "ChangeLength(%d): expected %d", tc.requested, tc.expected)
 		}
 	})
 
@@ -364,7 +364,7 @@ func TestLineChangeLength(t *testing.T) {
 			Str: EmptyStr(),
 		}
 
-		LineChangeLength(line, 20)
+		line.ChangeLength(20)
 
 		// Should be quantized to 30
 		assert.Equal(t, 30, line.Len(), "Expected length 30 (quantized)")
@@ -509,7 +509,7 @@ func TestLinesInject_Basic(t *testing.T) {
 		// Set some content on lines for space tracking
 		line := firstLine
 		for range 3 {
-			LineChangeLength(line, 10)
+			line.ChangeLength(10)
 			line.Used = 10
 			line = line.FLink
 		}
@@ -522,10 +522,10 @@ func TestLinesInject_Basic(t *testing.T) {
 		validateFrameStructure(t, frame)
 
 		// Check line numbers
-		lineNr := LineToNumber(firstLine)
+		lineNr := firstLine.Number()
 		assert.Equal(t, 1, lineNr, "First injected line should be line 1")
 
-		lineNr = LineToNumber(beforeLine)
+		lineNr = beforeLine.Number()
 		assert.Equal(t, 4, lineNr, "EOP line should now be line 4")
 
 		// Check space was updated
@@ -695,7 +695,7 @@ func TestLinesExtract_Basic(t *testing.T) {
 		}
 
 		// Add some content so space is tracked
-		LineChangeLength(extractLine, 10)
+		extractLine.ChangeLength(10)
 		originalSpace := frame.SpaceLeft
 
 		LinesExtract(extractLine, extractLine)

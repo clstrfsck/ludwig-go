@@ -89,6 +89,11 @@ tasks:
     cmds:
       - ./scripts/coverage-all.sh {{.CLI_ARGS}}
 
+  generate:
+    desc: Regenerate the stringer String() methods
+    cmds:
+      - go generate ./...
+
   lint:
     desc: Check formatting, and run go vet and staticcheck
     cmds:

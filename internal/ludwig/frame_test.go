@@ -27,7 +27,7 @@ func paramTest(t *testing.T) (*Frame, *fakeTerminal) {
 	return frame, ft
 }
 
-// setParams applies an EP request to frame, as FrameParameter does.
+// setParams applies an EP request to frame, as Frame.Parameter does.
 func setParams(frame *Frame, request string) error {
 	return setparam(frame, literalTpar(request))
 }

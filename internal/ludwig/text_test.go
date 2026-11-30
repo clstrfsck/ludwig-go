@@ -69,13 +69,13 @@ func setupLinkedLines(count int) (*Frame, []*Line) {
 	return frame, lines
 }
 
-// TestTextReturnCol tests the TextReturnCol function
-func TestTextReturnCol(t *testing.T) {
+// TestReturnCol tests Line.ReturnCol
+func TestReturnCol(t *testing.T) {
 	t.Run("ColumnBeforeMarginLeft", func(t *testing.T) {
 		frame, _ := emptyTestLineInFrame()
 		frame.MarginLeft = 10
 
-		newCol := TextReturnCol(frame.FirstGroup.FirstLine, 5, false)
+		newCol := frame.FirstGroup.FirstLine.ReturnCol(5, false)
 		assert.Equal(t, 1, newCol, "Expected column 1 when curCol < MarginLeft")
 	})
 
@@ -83,7 +83,7 @@ func TestTextReturnCol(t *testing.T) {
 		frame, _ := emptyTestLineInFrame()
 		frame.MarginLeft = 10
 
-		newCol := TextReturnCol(frame.FirstGroup.FirstLine, 15, false)
+		newCol := frame.FirstGroup.FirstLine.ReturnCol(15, false)
 		assert.Equal(t, 10, newCol, "Expected column to be MarginLeft")
 	})
 
@@ -105,7 +105,7 @@ func TestTextReturnCol(t *testing.T) {
 		// Set some content with leading spaces
 		nextLine.Str.Set(5, 'A')
 
-		newCol := TextReturnCol(frame.FirstGroup.FirstLine, 10, false)
+		newCol := frame.FirstGroup.FirstLine.ReturnCol(10, false)
 		assert.Equal(t, 5, newCol, "Expected MarginLeft without auto-indent")
 	})
 
@@ -122,13 +122,13 @@ func TestTextReturnCol(t *testing.T) {
 		frame.FirstGroup.FirstLine.Used = 5
 
 		// The function should find the first non-space character
-		newCol := TextReturnCol(frame.FirstGroup.FirstLine, 10, false)
+		newCol := frame.FirstGroup.FirstLine.ReturnCol(10, false)
 		assert.Equal(t, 5, newCol, "Expected auto-indent to column 5")
 	})
 }
 
-// TestTextRealizeNull tests the TextRealizeNull function
-func TestTextRealizeNull(t *testing.T) {
+// TestRealizeNull tests Line.RealizeNull
+func TestRealizeNull(t *testing.T) {
 	t.Run("RealizeNullLine", func(t *testing.T) {
 		frame, lines := setupLinkedLines(2)
 
@@ -142,14 +142,14 @@ func TestTextRealizeNull(t *testing.T) {
 		}
 		lines[1].FLink = nullLine
 
-		// Create a dot mark (required for TextRealizeNull)
+		// Create a dot mark (required for RealizeNull)
 		dot := &Mark{
 			Line: nullLine,
 			Col:  1,
 		}
 		frame.Dot = dot
 
-		TextRealizeNull(nullLine)
+		nullLine.RealizeNull()
 		assert.True(t, frame.TextModified, "Frame should be marked as modified")
 	})
 }
@@ -244,7 +244,7 @@ func TestTextInsert(t *testing.T) {
 			Col:  1,
 		}
 
-		// Create dot for frame (needed for TextRealizeNull)
+		// Create dot for frame (needed for RealizeNull)
 		frame.Dot = &Mark{
 			Line: nullLine,
 			Col:  1,

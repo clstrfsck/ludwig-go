@@ -92,7 +92,7 @@ func errorMsg(frame *Frame, ps *parseState, errText string) *Frame {
 				str.Set(i, errText[0])
 				errText = errText[1:]
 			}
-			LineChangeLength(eLine, i)
+			eLine.ChangeLength(i)
 			// "i" can't be zero here, so e_line->str != nullptr
 			eLine.Str.Copy(str, 1, i, 1)
 			eLine.Used = str.TrimmedLen(' ', i)

@@ -157,15 +157,15 @@ func UserKey(frame *Frame, c *Compiler, frameHeap *Frame, key *TPar, strng *TPar
 
 	// Create a span in frame "HEAP"
 	frameHeap.Span.MarkTwo = MarkCreate(frameHeap.LastGroup.LastLine, 1, frameHeap.Span.MarkTwo)
-	if err := SpanCreate(c, BlankFrameName, frameHeap.Span.MarkTwo, frameHeap.Span.MarkTwo); err != nil {
+	if err := Spans.Create(c, BlankFrameName, frameHeap.Span.MarkTwo, frameHeap.Span.MarkTwo); err != nil {
 		return frame, err
 	}
 
-	keySpan, found := SpanFind(BlankFrameName)
+	keySpan, found := Spans.Find(BlankFrameName)
 	if !found {
 		return frame, ErrQuiet
 	}
-	defer SpanDestroy(c, keySpan)
+	defer Spans.Destroy(c, keySpan)
 
 	var err error
 	if keySpan.MarkOne, err = TextInsertTpar(strng, keySpan.MarkTwo, keySpan.MarkOne); err != nil {

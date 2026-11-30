@@ -57,8 +57,8 @@ func ExecComputeLineRange(
 				return nil, nil, false
 			}
 		} else {
-			lineNr := LineToNumber(firstLine)
-			lastLine = LineFromNumber(frame, lineNr+count-1)
+			lineNr := firstLine.Number()
+			lastLine = frame.LineFromNumber(lineNr + count - 1)
 			if lastLine == nil {
 				return nil, nil, false
 			}
@@ -81,12 +81,12 @@ func ExecComputeLineRange(
 				}
 			}
 		} else {
-			lineNr := LineToNumber(lastLine)
+			lineNr := lastLine.Number()
 			if count > lineNr {
 				return nil, nil, false
 			}
 			lineNr = lineNr - count + 1
-			firstLine = LineFromNumber(frame, lineNr)
+			firstLine = frame.LineFromNumber(lineNr)
 		}
 
 	case LeadParamPIndef:
@@ -114,8 +114,8 @@ func ExecComputeLineRange(
 		} else if markLine.BLink == firstLine {
 			lastLine = firstLine
 		} else { // DO IT THE HARD WAY!
-			markLineNr := LineToNumber(markLine)
-			lineNr := LineToNumber(frame.Dot.Line)
+			markLineNr := markLine.Number()
+			lineNr := frame.Dot.Line.Number()
 			if markLineNr < lineNr {
 				firstLine = markLine
 				lastLine = lastLine.BLink
@@ -204,8 +204,8 @@ func Execute(
 					}
 				}
 			} else {
-				lineNr := LineToNumber(newLine)
-				newLine = LineFromNumber(currentFrame, lineNr+count)
+				lineNr := newLine.Number()
+				newLine = currentFrame.LineFromNumber(lineNr + count)
 				if newLine == nil {
 					return
 				}
@@ -227,11 +227,11 @@ func Execute(
 					}
 				}
 			} else {
-				lineNr := LineToNumber(newLine)
+				lineNr := newLine.Number()
 				if count >= lineNr {
 					return
 				}
-				newLine = LineFromNumber(currentFrame, lineNr-count)
+				newLine = currentFrame.LineFromNumber(lineNr - count)
 				if newLine == nil {
 					return
 				}
@@ -265,8 +265,8 @@ func Execute(
 			cmdSuccess = CharcmdDelete(currentFrame, rept, count, fromSpan)
 		} else {
 			theOtherMark := currentFrame.Dot
-			lineNr := LineToNumber(currentFrame.Dot.Line)
-			line2Nr := LineToNumber(theMark.Line)
+			lineNr := currentFrame.Dot.Line.Number()
+			line2Nr := theMark.Line.Number()
 			if lineNr > line2Nr || (lineNr == line2Nr && currentFrame.Dot.Col > theMark.Col) {
 				// Reverse mark pointers to get theOtherMark first
 				anotherMark := theMark
@@ -333,7 +333,7 @@ func Execute(
 		if command == CmdReturn && EditMode == ModeInsert &&
 			currentFrame.Options.Has(OptNewLine) {
 			if currentFrame.Dot.Line.FLink == nil {
-				TextRealizeNull(currentFrame.Dot.Line)
+				currentFrame.Dot.Line.RealizeNull()
 				cmdSuccess = ArrowCommand(currentFrame, command, rept, count, fromSpan)
 			} else {
 				currentFrame, cmdSuccess = Execute(
@@ -423,8 +423,8 @@ func Execute(
 						cmdSuccess = (currentFrame.Dot.Col <= currentFrame.Marks[j].Col)
 					}
 				} else {
-					lineNr := LineToNumber(currentFrame.Dot.Line)
-					line2Nr := LineToNumber(currentFrame.Marks[j].Line)
+					lineNr := currentFrame.Dot.Line.Number()
+					line2Nr := currentFrame.Marks[j].Line.Number()
 					if rept == LeadParamPIndef {
 						cmdSuccess = (lineNr >= line2Nr)
 					} else {
@@ -481,7 +481,7 @@ func Execute(
 		}
 
 		// Recompile and execute frame COMMAND
-		if _, ok := SpanFind(ed.Cmd().Span.Name); ok {
+		if _, ok := Spans.Find(ed.Cmd().Span.Name); ok {
 			var ok bool
 			currentFrame, ok = CodeCompile(currentFrame, ed.Compiler(), ed.Cmd().Span, true)
 			if !ok {
@@ -522,7 +522,7 @@ func Execute(
 			if ed.Files().Command(currentFrame, CmdFileExecute, LeadParamNone, 0, &newTparam, false) {
 				currentFrame = currentFrame.ReturnFrame
 				// Recompile and execute frame COMMAND
-				if _, ok := SpanFind(ed.Cmd().Span.Name); ok {
+				if _, ok := Spans.Find(ed.Cmd().Span.Name); ok {
 					var ok bool
 					currentFrame, ok = CodeCompile(currentFrame, ed.Compiler(), ed.Cmd().Span, true)
 					if ok {
@@ -566,7 +566,7 @@ func Execute(
 		}
 
 	case CmdFrameParameters:
-		cmdErr = FrameParameter(currentFrame, tparam)
+		cmdErr = currentFrame.Parameter(tparam)
 		cmdSuccess = cmdErr == nil
 
 	case CmdFrameReturn:
@@ -865,7 +865,7 @@ func Execute(
 		cmdSuccess = true
 
 	case CmdPositionLine:
-		newLine := LineFromNumber(currentFrame, count)
+		newLine := currentFrame.LineFromNumber(count)
 		if newLine == nil {
 			return
 		}
@@ -934,19 +934,19 @@ func Execute(
 			switch command {
 			case CmdSpanDefine:
 				if rept == LeadParamMinus {
-					if newSpan, ok := SpanFind(newName); ok {
-						cmdErr = SpanDestroy(ed.Compiler(), newSpan)
+					if newSpan, ok := Spans.Find(newName); ok {
+						cmdErr = Spans.Destroy(ed.Compiler(), newSpan)
 						cmdSuccess = cmdErr == nil
 					} else {
 						cmdErr = MsgNoSuchSpan
 					}
 				} else {
-					cmdErr = SpanCreate(ed.Compiler(), newName, theMark, currentFrame.Dot)
+					cmdErr = Spans.Create(ed.Compiler(), newName, theMark, currentFrame.Dot)
 					cmdSuccess = cmdErr == nil
 				}
 
 			case CmdSpanJump:
-				if newSpan, ok := SpanFind(newName); ok {
+				if newSpan, ok := Spans.Find(newName); ok {
 					var newCol int
 					var newLine *Line
 					if rept == LeadParamMinus {
@@ -977,7 +977,7 @@ func Execute(
 				}
 
 			case CmdSpanCopy, CmdSpanTransfer:
-				if newSpan, ok := SpanFind(newName); ok {
+				if newSpan, ok := Spans.Find(newName); ok {
 					currentFrame.Marks[MarkEquals], currentFrame.Dot, cmdErr = TextMove(
 						command == CmdSpanCopy,
 						count,
@@ -1001,7 +1001,7 @@ func Execute(
 				}
 
 			case CmdSpanCompile, CmdSpanExecute, CmdSpanExecuteNoRecompile:
-				if newSpan, ok := SpanFind(newName); ok {
+				if newSpan, ok := Spans.Find(newName); ok {
 					if newSpan.Code == nil || command != CmdSpanExecuteNoRecompile {
 						var ok bool
 						currentFrame, ok = CodeCompile(currentFrame, ed.Compiler(), newSpan, true)
@@ -1028,7 +1028,7 @@ func Execute(
 		}
 
 	case CmdSpanIndex:
-		cmdSuccess = SpanIndex()
+		cmdSuccess = Spans.Index()
 
 	case CmdSpanAssign:
 		var request, request2 TPar
@@ -1039,7 +1039,7 @@ func Execute(
 			return
 		}
 		newName := request.Str.Slice(1, request.Len)
-		newSpan, found := SpanFind(newName)
+		newSpan, found := Spans.Find(newName)
 		if found {
 			// Grunge the old one
 			if newSpan == ed.Oops().Span {
@@ -1064,10 +1064,10 @@ func Execute(
 		} else {
 			// Create a span in frame "HEAP"
 			ed.Heap().Span.MarkTwo = MarkCreate(ed.Heap().LastGroup.LastLine, 1, ed.Heap().Span.MarkTwo)
-			if cmdErr = SpanCreate(ed.Compiler(), newName, ed.Heap().Span.MarkTwo, ed.Heap().Span.MarkTwo); cmdErr != nil {
+			if cmdErr = Spans.Create(ed.Compiler(), newName, ed.Heap().Span.MarkTwo, ed.Heap().Span.MarkTwo); cmdErr != nil {
 				return
 			}
-			if newSpan, found = SpanFind(newName); !found {
+			if newSpan, found = Spans.Find(newName); !found {
 				return
 			}
 		}
@@ -1082,7 +1082,7 @@ func Execute(
 
 	case CmdSplitLine:
 		if currentFrame.Dot.Line.FLink == nil {
-			TextRealizeNull(currentFrame.Dot.Line)
+			currentFrame.Dot.Line.RealizeNull()
 		}
 		currentFrame.Marks[MarkEquals], cmdErr = TextSplitLine(currentFrame.Dot, 0, currentFrame.Marks[MarkEquals])
 		cmdSuccess = cmdErr == nil

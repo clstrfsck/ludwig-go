@@ -210,7 +210,7 @@ func FileRead(fp *File, count int, bestTry bool) (*Line, *Line, int, error) {
 				outlen = buffer.TrimmedLen(' ', outlen)
 			}
 			line, _ = LinesCreate(1)
-			LineChangeLength(line, outlen)
+			line.ChangeLength(outlen)
 			line.Str.FillCopy(buffer, 1, outlen, 1, line.Len(), ' ')
 			line.Used = outlen
 			line.BLink = fp.LastLine
@@ -836,7 +836,7 @@ func (fs *FileState) Command(frame *Frame, command Commands, rept LeadParam, cou
 		if last == nil {
 			nrLines = 0
 		} else {
-			nrLines = LineToNumber(last)
+			nrLines = last.Number()
 		}
 		frame.InputCount = fs.Files[frame.OutputFile].LCounter + nrLines
 		if frame.InputFile != 0 {

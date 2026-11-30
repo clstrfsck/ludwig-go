@@ -141,7 +141,7 @@ func tparSubstitute(tpar *TPar, cmd Commands, thisTp int) error {
 	}
 	// Get the span name and uppercase it
 	name := strings.ToUpper(string(tpar.Str.Slice(1, tpar.Len)))
-	if span, ok := SpanFind(name); ok {
+	if span, ok := Spans.Find(name); ok {
 		tpar.Dlm = '\x00'
 		startMark := *span.MarkOne
 		endMark := *span.MarkTwo

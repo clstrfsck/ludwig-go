@@ -51,7 +51,7 @@ func TestValidateCommand(t *testing.T) {
 
 	t.Run("ValidAfterDefiningSpan", func(t *testing.T) {
 		frame, ed, _ := editorStructure(t)
-		require.NoError(t, SpanCreate(ed.Compiler(), "S", frame.Dot, frame.Dot))
+		require.NoError(t, Spans.Create(ed.Compiler(), "S", frame.Dot, frame.Dot))
 
 		assert.NoError(t, ValidateCommand(frame, ed))
 	})
