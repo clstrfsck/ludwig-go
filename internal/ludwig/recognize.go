@@ -14,55 +14,47 @@
 
 package ludwig
 
-import "math/big"
-
-func emptySet() *big.Int {
-	return big.NewInt(0)
-
-}
-
 // patternGetInputElt gets the next input element for pattern matching
 func patternGetInputElt(
 	frame *Frame,
 	line *Line,
 	ch *byte,
-	inputSet *big.Int,
+	inputSet *CharSet,
 	column *int,
 	length int,
 	markFlag *bool,
 	endOfLine *bool,
 ) {
-	// Clear the input set
-	inputSet.SetInt64(0)
+	inputSet.Clear()
 
 	if length == 0 {
 		*ch = PatternSpace // not 100% correct but OK
-		setAdd(inputSet, PatternBegLine)
-		setAdd(inputSet, PatternEndLine)
+		inputSet.Add(PatternBegLine)
+		inputSet.Add(PatternEndLine)
 		*markFlag = true
 		*endOfLine = true
 	} else {
 		markFound := false
 		if !*markFlag { // the last time through was not a mark so look for them this time
 			if *column == 1 {
-				setAdd(inputSet, PatternBegLine)
+				inputSet.Add(PatternBegLine)
 				markFound = true
 			}
 			if *column > length {
-				setAdd(inputSet, PatternEndLine)
+				inputSet.Add(PatternEndLine)
 				*endOfLine = true
 				markFound = true
 			}
 			if *column == frame.MarginLeft {
-				setAdd(inputSet, PatternLeftMargin)
+				inputSet.Add(PatternLeftMargin)
 				markFound = true
 			}
 			if *column == frame.MarginRight {
-				setAdd(inputSet, PatternRightMargin)
+				inputSet.Add(PatternRightMargin)
 				markFound = true
 			}
 			if *column == frame.Dot.Col {
-				setAdd(inputSet, PatternDotColumn)
+				inputSet.Add(PatternDotColumn)
 				markFound = true
 			}
 			if len(line.Marks) > 0 { // if any marks on this line
@@ -71,7 +63,7 @@ func patternGetInputElt(
 					if frame.Marks[markNo] != nil {
 						if (frame.Marks[markNo].Line == line) &&
 							(frame.Marks[markNo].Col == *column) {
-							setAdd(inputSet, byte(markNo+PatternMarksStart))
+							inputSet.Add(markNo + PatternMarksStart)
 							markFound = true
 						}
 					}
@@ -92,17 +84,11 @@ func patternGetInputElt(
 	}
 }
 
-// setIntersection returns true if the two sets have any common elements
-func setIntersection(set1 *big.Int, set2 *big.Int) bool {
-	s := new(big.Int)
-	return s.And(set1, set2).Sign() != 0
-}
-
 // patternNextState determines the next state in the DFA
 func patternNextState(
 	dfaTablePointer *DFATable,
 	ch byte,
-	inputSet *big.Int,
+	inputSet CharSet,
 	markFlag bool,
 	state *int,
 	started *bool,
@@ -112,7 +98,7 @@ func patternNextState(
 	if markFlag { // look for transitions on positionals only
 		auxState := PatternDFAKill
 		for transitionPointer != nil && !found {
-			if setIntersection(&transitionPointer.TransitionAcceptSet, inputSet) {
+			if transitionPointer.TransitionAcceptSet.Intersects(inputSet) {
 				found = true
 				if transitionPointer.StartFlag && !*started {
 					auxState = PatternDFAKill
@@ -131,7 +117,7 @@ func patternNextState(
 	} else {
 		// look for transitions on characters
 		for transitionPointer != nil && !found {
-			if transitionPointer.TransitionAcceptSet.Bit(int(ch)) != 0 {
+			if transitionPointer.TransitionAcceptSet.Has(int(ch)) {
 				found = true
 				if transitionPointer.StartFlag && !*started {
 					*state = PatternDFAKill
@@ -167,7 +153,7 @@ func PatternRecognize(
 	started := true
 	endOfLine := false
 	leftFlag := false
-	var positionalSet big.Int
+	var positionalSet CharSet
 	var ch byte
 
 	for {
@@ -176,7 +162,7 @@ func PatternRecognize(
 				frame, line, &ch, &positionalSet, &lineCounter, line.Used, markFlag, &endOfLine,
 			)
 			if patternNextState(
-				dfaTablePointer, ch, &positionalSet, *markFlag, &state, &started,
+				dfaTablePointer, ch, positionalSet, *markFlag, &state, &started,
 			) {
 				if state == PatternDFAKill {
 					state = PatternDFAStart
@@ -210,7 +196,7 @@ func PatternRecognize(
 					frame, line, &ch, &positionalSet, &lineCounter, line.Used, markFlag, &endOfLine,
 				)
 				if patternNextState(
-					dfaTablePointer, ch, &positionalSet, *markFlag, &state, &started,
+					dfaTablePointer, ch, positionalSet, *markFlag, &state, &started,
 				) {
 					if state == PatternDFAKill {
 						found = true
@@ -237,7 +223,7 @@ func PatternRecognize(
 
 	if !found { // must also be end of line push through the white space at end of line
 		flag := dfaTablePointer.States[state].FinalAccept
-		if patternNextState(dfaTablePointer, ' ', emptySet(), false, &state, &started) {
+		if patternNextState(dfaTablePointer, ' ', CharSet{}, false, &state, &started) {
 			// note end of line positional will already have been processed
 			if (state == PatternDFAKill) && flag {
 				found = true

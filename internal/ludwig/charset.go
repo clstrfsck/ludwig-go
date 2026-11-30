@@ -4,8 +4,8 @@ import "math/bits"
 
 // CharSet is a set of pattern elements: character codes, and the positional
 // markers below PatternAlphaStart such as PatternBegLine and the mark
-// positions. Every member is in 0..MaxSetRange, so the set is four words
-// rather than a math/big allocation, and is comparable with ==.
+// positions. Every member is in 0..MaxSetRange, so the set is a fixed
+// four words and is comparable with ==.
 type CharSet [(MaxSetRange + 64) / 64]uint64
 
 // Add puts elt in the set. Elements outside 0..MaxSetRange are ignored.

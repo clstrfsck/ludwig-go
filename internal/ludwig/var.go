@@ -12,8 +12,6 @@
 
 package ludwig
 
-import "math/big"
-
 // KeyboardMode represents the editor mode
 type KeyboardMode int
 
@@ -62,7 +60,6 @@ var PromptRegion [MaxTpCount + 1]PromptRegionAttrib
 var Screen ScreenState
 
 // Variables used in interpreting a command
-var Prefixes big.Int
 var CmdTable CommandTable
 var ExecLevel int
 

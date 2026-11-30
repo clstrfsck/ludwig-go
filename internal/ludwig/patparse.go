@@ -15,10 +15,6 @@
 
 package ludwig
 
-import (
-	"math/big"
-)
-
 // Predefined accept sets for pattern parsing
 var (
 	quotedSet = func() [MaxSetRange + 1]bool {
@@ -96,100 +92,22 @@ var (
 		return s
 	}()
 
-	spaceSet       big.Int
-	printableSet   big.Int
-	alphaSet       big.Int
-	lowerSet       big.Int
-	upperSet       big.Int
-	numericSet     big.Int
-	punctuationSet big.Int
+	// These retain Ludwig's original ASCII meanings for compatibility rather
+	// than Unicode character classes.
+	spaceSet       = SingletonCharSet(' ')
+	lowerSet       = RangeCharSet('a', 'z')
+	upperSet       = RangeCharSet('A', 'Z')
+	alphaSet       = lowerSet.Union(upperSet)
+	numericSet     = RangeCharSet('0', '9')
+	printableSet   = RangeCharSet(' ', '~')
+	punctuationSet = func() CharSet {
+		var s CharSet
+		for _, ch := range "!\"'(),.:;?`" {
+			s.Add(int(ch))
+		}
+		return s
+	}()
 )
-
-func init() {
-
-	// Initialize character sets for pattern matching.
-	// We are retaining the Ludwig original meanings of these ASCII sets for
-	// compatibility.  At some point it would be good to redefine these to be
-	// consistent with Unicode character classes, but that would be a breaking
-	// change.
-
-	// SpaceSet: ' '
-	spaceSet.SetBit(&spaceSet, ' ', 1)
-
-	// LowerSet: 'a'..'z'
-	for i := byte('a'); i <= byte('z'); i++ {
-		lowerSet.SetBit(&lowerSet, int(i), 1)
-	}
-
-	// UpperSet: 'A'..'Z'
-	for i := byte('A'); i <= byte('Z'); i++ {
-		upperSet.SetBit(&upperSet, int(i), 1)
-	}
-
-	// AlphaSet: union of LowerSet and UpperSet
-	alphaSet.Or(&alphaSet, &lowerSet)
-	alphaSet.Or(&alphaSet, &upperSet)
-
-	// NumericSet: '0'..'9'
-	for i := byte('0'); i <= byte('9'); i++ {
-		numericSet.SetBit(&numericSet, int(i), 1)
-	}
-
-	// PrintableSet: 32..126 (space to tilde)
-	for i := 32; i <= 126; i++ {
-		printableSet.SetBit(&printableSet, i, 1)
-	}
-
-	// PunctuationSet: '!','"','''','(',')',',','.',':',';','?','`'
-	punctChars := []byte{33, 34, 39, 40, 41, 44, 46, 58, 59, 63, 96}
-	for _, ch := range punctChars {
-		punctuationSet.SetBit(&punctuationSet, int(ch), 1)
-	}
-}
-
-// Helper function to set union
-func setUnion(a, b *big.Int) *big.Int {
-	s := new(big.Int)
-	return s.Or(a, b)
-}
-
-// Helper function to set difference (remove b from a)
-func setRemove(a, b *big.Int) *big.Int {
-	s := new(big.Int)
-	return s.AndNot(a, b)
-}
-
-// Helper function to create a set from a single character
-func singletonSet(ch byte) *big.Int {
-	s := new(big.Int)
-	return s.SetBit(s, int(ch), 1)
-}
-
-// Helper function to create a set from a range of characters
-func rangeSet(start, end byte) *big.Int {
-	s := new(big.Int)
-	for i := int(start); i <= int(end); i++ {
-		s.SetBit(s, i, 1)
-	}
-	return s
-}
-
-// Helper function to add an element to a set
-func setAdd(set *big.Int, ch byte) {
-	set.SetBit(set, int(ch), 1)
-}
-
-// Helper function to add a range to a set
-func setAddRange(set *big.Int, start, end byte) {
-	for i := int(start); i <= int(end); i++ {
-		set.SetBit(set, i, 1)
-	}
-}
-
-// Helper function to clear a set
-func setClear(set *big.Int) {
-	set.SetInt64(0)
-}
 
 // PatternParser parses a pattern and builds an NFA table
 func PatternParser(
@@ -256,7 +174,7 @@ func PatternParser(
 					} else {
 						nfaTable[auxState].NextState = nfaTable[aux].NextState + offset
 					}
-					nfaTable[auxState].AcceptSet.Set(&nfaTable[aux].AcceptSet)
+					nfaTable[auxState].AcceptSet = nfaTable[aux].AcceptSet
 				}
 			}
 			nfaTable[currentState].EpsilonOut = true
@@ -624,8 +542,7 @@ func PatternParser(
 						if auxCh1 == TpdExact {
 							for *patCh != TpdExact {
 								nfaTable[currentState].EpsilonOut = false
-								sset := singletonSet(*patCh)
-								nfaTable[currentState].AcceptSet.Set(sset)
+								nfaTable[currentState].AcceptSet = SingletonCharSet(int(*patCh))
 								nextState, ok := patternNewNFA()
 								if !ok {
 									return false
@@ -643,20 +560,13 @@ func PatternParser(
 							for *patCh != TpdLit {
 								nfaTable[currentState].EpsilonOut = false
 								if *patCh >= 'a' && *patCh <= 'z' {
-									uset := setUnion(
-										singletonSet(*patCh),
-										singletonSet(ChToUpper(*patCh)),
-									)
-									nfaTable[currentState].AcceptSet.Set(uset)
+									nfaTable[currentState].AcceptSet = SingletonCharSet(int(*patCh)).
+										Union(SingletonCharSet(int(ChToUpper(*patCh))))
 								} else if *patCh >= 'A' && *patCh <= 'Z' {
-									uset := setUnion(
-										singletonSet(*patCh),
-										singletonSet(ChToLower(*patCh)),
-									)
-									nfaTable[currentState].AcceptSet.Set(uset)
+									nfaTable[currentState].AcceptSet = SingletonCharSet(int(*patCh)).
+										Union(SingletonCharSet(int(ChToLower(*patCh))))
 								} else {
-									sset := singletonSet(*patCh)
-									nfaTable[currentState].AcceptSet.Set(sset)
+									nfaTable[currentState].AcceptSet = SingletonCharSet(int(*patCh))
 								}
 								nextState, ok := patternNewNFA()
 								if !ok {
@@ -695,8 +605,7 @@ func PatternParser(
 							return false
 						}
 						nfaTable[currentState].EpsilonOut = false
-						sset := singletonSet(byte(auxi + PatternMarksStart))
-						nfaTable[currentState].AcceptSet.Set(sset)
+						nfaTable[currentState].AcceptSet = SingletonCharSet(auxi + PatternMarksStart)
 						nextState, ok := patternNewNFA()
 						if !ok {
 							return false
@@ -713,11 +622,9 @@ func PatternParser(
 				case PatternEquals, PatternModified:
 					nfaTable[currentState].EpsilonOut = false
 					if *patCh == PatternEquals {
-						sset := singletonSet(PatternMarksEquals)
-						nfaTable[currentState].AcceptSet.Set(sset)
+						nfaTable[currentState].AcceptSet = SingletonCharSet(PatternMarksEquals)
 					} else {
-						sset := singletonSet(PatternMarksModified)
-						nfaTable[currentState].AcceptSet.Set(sset)
+						nfaTable[currentState].AcceptSet = SingletonCharSet(PatternMarksModified)
 					}
 					nextState, ok := patternNewNFA()
 					if !ok {
@@ -739,8 +646,7 @@ func PatternParser(
 					}
 
 					if (*patCh == PatternDefineSetU) || (*patCh == PatternDefineSetL) {
-						auxSet := new(big.Int)
-						setClear(auxSet)
+						var auxSet CharSet
 						if !patternGetch(parseCount, patCh, inString) {
 							if parseErr == nil {
 								parseErr = MsgPatPrematurePatternEnd
@@ -801,7 +707,7 @@ func PatternParser(
 							derefSpan.Len = aux
 						}
 
-						setClear(auxSet)
+						auxSet.Clear()
 						aux = 1
 						for aux <= derefSpan.Len {
 							auxCh1 = derefSpan.Str.Get(aux)
@@ -813,7 +719,7 @@ func PatternParser(
 									aux += 3
 								}
 							}
-							setAddRange(auxSet, auxCh1, auxCh2)
+							auxSet.AddRange(int(auxCh1), int(auxCh2))
 						}
 
 						for auxCount = 1; auxCount <= derefSpan.Len; auxCount++ {
@@ -822,11 +728,10 @@ func PatternParser(
 						patternDefinition.Length = temporary + derefSpan.Len + 1
 						patternDefinition.Strng.Set(patternDefinition.Length, 0)
 						if negate {
-							fullSet := rangeSet(PatternAlphaStart, MaxSetRange)
-							auxSet = setRemove(fullSet, auxSet)
+							auxSet = RangeCharSet(PatternAlphaStart, MaxSetRange).Difference(auxSet)
 						}
 						nfaTable[currentState].EpsilonOut = false
-						nfaTable[currentState].AcceptSet.Set(auxSet)
+						nfaTable[currentState].AcceptSet = auxSet
 						nextState, ok := patternNewNFA()
 						if !ok {
 							return false
@@ -841,41 +746,39 @@ func PatternParser(
 								parseErr = MsgPatIllegalParameter
 								return false
 							}
-							setClear(&nfaTable[currentState].AcceptSet)
+							nfaTable[currentState].AcceptSet.Clear()
 							switch *patCh {
 							case '<':
-								setAdd(&nfaTable[currentState].AcceptSet, PatternBegLine)
+								nfaTable[currentState].AcceptSet.Add(PatternBegLine)
 							case '>':
-								setAdd(&nfaTable[currentState].AcceptSet, PatternEndLine)
+								nfaTable[currentState].AcceptSet.Add(PatternEndLine)
 							case '{':
-								setAdd(&nfaTable[currentState].AcceptSet, PatternLeftMargin)
+								nfaTable[currentState].AcceptSet.Add(PatternLeftMargin)
 							case '}':
-								setAdd(&nfaTable[currentState].AcceptSet, PatternRightMargin)
+								nfaTable[currentState].AcceptSet.Add(PatternRightMargin)
 							case '^':
-								setAdd(&nfaTable[currentState].AcceptSet, PatternDotColumn)
+								nfaTable[currentState].AcceptSet.Add(PatternDotColumn)
 							}
 						} else {
 							upperCh := ChToUpper(*patCh)
 							switch upperCh {
 							case 'S':
-								nfaTable[currentState].AcceptSet.Set(&spaceSet)
+								nfaTable[currentState].AcceptSet = spaceSet
 							case 'C':
-								nfaTable[currentState].AcceptSet.Set(&printableSet)
+								nfaTable[currentState].AcceptSet = printableSet
 							case 'A':
-								nfaTable[currentState].AcceptSet.Set(&alphaSet)
+								nfaTable[currentState].AcceptSet = alphaSet
 							case 'L':
-								nfaTable[currentState].AcceptSet.Set(&lowerSet)
+								nfaTable[currentState].AcceptSet = lowerSet
 							case 'U':
-								nfaTable[currentState].AcceptSet.Set(&upperSet)
+								nfaTable[currentState].AcceptSet = upperSet
 							case 'N':
-								nfaTable[currentState].AcceptSet.Set(&numericSet)
+								nfaTable[currentState].AcceptSet = numericSet
 							case 'P':
-								nfaTable[currentState].AcceptSet.Set(&punctuationSet)
+								nfaTable[currentState].AcceptSet = punctuationSet
 							}
 							if negate {
-								fullSet := rangeSet(PatternAlphaStart, MaxSetRange)
-								rset := setRemove(fullSet, &nfaTable[currentState].AcceptSet)
-								nfaTable[currentState].AcceptSet.Set(rset)
+								nfaTable[currentState].AcceptSet = RangeCharSet(PatternAlphaStart, MaxSetRange).Difference(nfaTable[currentState].AcceptSet)
 							}
 						}
 						nextState, ok := patternNewNFA()

@@ -75,9 +75,10 @@ func TestCharSetValueSemantics(t *testing.T) {
 }
 
 func TestCharSetEquality(t *testing.T) {
-	assert.Equal(t, RangeCharSet(3, 7), RangeCharSet(3, 7))
-	assert.True(t, RangeCharSet(3, 7) == RangeCharSet(3, 7), "CharSet is comparable with ==")
-	assert.False(t, RangeCharSet(3, 7) == RangeCharSet(3, 8))
+	a, same, wider := RangeCharSet(3, 7), RangeCharSet(3, 7), RangeCharSet(3, 8)
+	assert.Equal(t, a, same)
+	assert.True(t, a == same, "CharSet is comparable with ==")
+	assert.False(t, a == wider)
 }
 
 // TestCharSetMatchesBigInt checks CharSet against the math/big code it
