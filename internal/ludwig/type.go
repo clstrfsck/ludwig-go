@@ -473,8 +473,8 @@ type StateElt struct {
 	NextElt  *StateElt
 }
 
-// DFAStateType represents a DFA state
-type DFAStateType struct {
+// DFAState represents a DFA state
+type DFAState struct {
 	Transitions      *Transition
 	Marked           bool
 	NFAAttributes    NFAAttributes
@@ -493,7 +493,7 @@ type PatternDef struct {
 
 // DFATable is the compiled form of one search pattern.
 type DFATable struct {
-	States     [MaxDFAStateRange + 1]DFAStateType
+	States     [MaxDFAStateRange + 1]DFAState
 	StatesUsed int
 	Definition PatternDef
 }

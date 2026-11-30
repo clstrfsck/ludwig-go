@@ -31,7 +31,7 @@ func closureKill(closure *NFAAttributes) {
 
 // transitionDrop releases a transition list. Dropping the head is enough:
 // the rest of the list becomes unreachable.
-func transitionDrop(state *DFAStateType) {
+func transitionDrop(state *DFAState) {
 	state.Transitions = nil
 }
 
