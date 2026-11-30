@@ -46,12 +46,6 @@ func setupInitialValues() {
 	}
 	Screen.Defaults.SetRegularTabStops(8)
 
-	// Set up sets for prefixes
-	// NOTE - this matches prefix commands
-	for cmd := CmdPrefixAst; cmd <= CmdPrefixTilde; cmd++ {
-		Prefixes.SetBit(&Prefixes, int(cmd), 1)
-	}
-
 	// Initialize default prompts
 	CmdTable.Prompts[NoPrompt] = "        "
 	CmdTable.Prompts[CharPrompt] = "Charset:"

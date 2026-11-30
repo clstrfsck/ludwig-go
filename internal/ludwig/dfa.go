@@ -14,11 +14,9 @@
 
 package ludwig
 
-import "math/big"
-
 // acceptSetPartition represents a partition of an accept set
 type acceptSetPartition struct {
-	acceptSetPartition big.Int // bitset
+	acceptSetPartition CharSet
 	nfaTransitionList  NFAAttributes
 	flink              *acceptSetPartition
 	blink              *acceptSetPartition
@@ -220,10 +218,6 @@ func bitsetClear(set *[MaxNFAStateRange + 1]bool) {
 	}
 }
 
-func bitsetEquals(set1 *big.Int, set2 *big.Int) bool {
-	return set1.Cmp(set2) == 0
-}
-
 func bitsetEqualsNFA(set1 [MaxNFAStateRange + 1]bool, set2 [MaxNFAStateRange + 1]bool) bool {
 	for i := range set1 {
 		if set1[i] != set2[i] {
@@ -250,87 +244,62 @@ func bitsetIsEmpty(set [MaxNFAStateRange + 1]bool) bool {
 	return true
 }
 
-func bitsetIntersection(set1 *big.Int, set2 *big.Int) *big.Int {
-	s := new(big.Int)
-	return s.And(set1, set2)
-}
-
-func bitsetIsEmptyAccept(set *big.Int) bool {
-	return set.Sign() == 0
-}
-
-func bitsetRemove(set1 *big.Int, set2 *big.Int) {
-	set1.AndNot(set1, set2)
-}
-
-func bitsetSetRange(set *big.Int, start int, end int) {
-	for i := start; i <= end && i <= MaxSetRange; i++ {
-		set.SetBit(set, i, 1)
-	}
-}
-
-// PatternDFAConvert converts an NFA to a DFA
-func PatternDFAConvert(
-	nfaTable *NFATable,
-	dfaTablePointer *DFATable,
-	nfaStart int,
-	nfaEnd *int,
-	middleContextStart int,
-	rightContextStart int,
-	dfaStart *int,
-	dfaEnd *int,
-) error {
+// PatternDFAConvert builds in dfaTablePointer the DFA equivalent to the NFA
+// that PatternParser described with nfa, and marks the states the recognizer
+// needs to find the edges of the middle context.
+func PatternDFAConvert(nfaTable *NFATable, dfaTablePointer *DFATable, nfa PatternNFA) error {
+	nfaStart, nfaEnd := nfa.Start, nfa.FinalState
+	middleContextStart, rightContextStart := nfa.LeftContextEnd, nfa.MiddleContextEnd
 	var statesUsed int
+	var dfaStart int
 
-	// patternNewDFA creates a new DFA state
-	patternNewDFA := func(equivalentSet *NFAAttributes, stateCount *int) bool {
-		if statesUsed < MaxDFAStateRange {
-			statesUsed++
-			dts := &dfaTablePointer.States[statesUsed]
-			dts.NFAAttributes = *equivalentSet
-			dts.NFAAttributes.EquivList = nil
-			for i := 0; i <= MaxNFAStateRange; i++ {
-				if equivalentSet.EquivSet[i] {
-					auxElt := &StateElt{}
-					auxElt.NextElt = dts.NFAAttributes.EquivList
-					auxElt.StateElt = i
-					dts.NFAAttributes.EquivList = auxElt
-				}
-			}
-			dts.Transitions = nil
-			dts.Marked = false
-			dts.PatternStart = false
-			dts.LeftTransition = false
-			dts.RightTransition = false
-			dts.LeftContextCheck = false
-			dts.FinalAccept = false
-		} else {
-			return false
+	// patternNewDFA creates a new DFA state, returning its position.
+	patternNewDFA := func(equivalentSet *NFAAttributes) (int, bool) {
+		if statesUsed >= MaxDFAStateRange {
+			return 0, false
 		}
-		*stateCount = statesUsed
-		return true
+		statesUsed++
+		dts := &dfaTablePointer.States[statesUsed]
+		dts.NFAAttributes = *equivalentSet
+		dts.NFAAttributes.EquivList = nil
+		for i := 0; i <= MaxNFAStateRange; i++ {
+			if equivalentSet.EquivSet[i] {
+				auxElt := &StateElt{}
+				auxElt.NextElt = dts.NFAAttributes.EquivList
+				auxElt.StateElt = i
+				dts.NFAAttributes.EquivList = auxElt
+			}
+		}
+		dts.Transitions = nil
+		dts.Marked = false
+		dts.PatternStart = false
+		dts.LeftTransition = false
+		dts.RightTransition = false
+		dts.LeftContextCheck = false
+		dts.FinalAccept = false
+		return statesUsed, true
 	}
 
 	// dfaSearch finds the position in DFA_table of a state with given NFA equivalent
-	dfaSearch := func(stateHead [MaxNFAStateRange + 1]bool, position *int) bool {
+	dfaSearch := func(stateHead [MaxNFAStateRange + 1]bool) (int, bool) {
 		for i := 0; i <= statesUsed; i++ {
 			if bitsetEqualsNFA(stateHead, dfaTablePointer.States[i].NFAAttributes.EquivSet) {
-				*position = i
-				return true
+				return i, true
 			}
 		}
-		return false
+		return 0, false
 	}
 
 	// patternAddDFA adds a DFA transition
 	patternAddDFA := func(
 		transferState NFAAttributes,
-		acceptSet *big.Int,
+		acceptSet CharSet,
 		fromState int,
 	) bool {
-		var position int
-		if !dfaSearch(transferState.EquivSet, &position) {
-			if !patternNewDFA(&transferState, &position) {
+		position, found := dfaSearch(transferState.EquivSet)
+		if !found {
+			var ok bool
+			if position, ok = patternNewDFA(&transferState); !ok {
 				return false
 			}
 		}
@@ -338,21 +307,20 @@ func PatternDFAConvert(
 		auxTransition := &Transition{}
 		auxTransition.NextTransition = dtf.Transitions
 		dtf.Transitions = auxTransition
-		auxTransition.TransitionAcceptSet.Set(acceptSet)
+		auxTransition.TransitionAcceptSet = acceptSet
 		auxTransition.AcceptNextState = position
 		auxTransition.StartFlag = false
 		return true
 	}
 
-	// unmarkedStates finds an unmarked state
-	unmarkedStates := func(unmarkedState *int) bool {
-		for i := *dfaStart; i <= statesUsed; i++ {
+	// unmarkedStates finds a state whose transitions are not built yet.
+	unmarkedStates := func() (int, bool) {
+		for i := dfaStart; i <= statesUsed; i++ {
 			if !dfaTablePointer.States[i].Marked {
-				*unmarkedState = i
-				return true
+				return i, true
 			}
 		}
-		return false
+		return 0, false
 	}
 
 	ExitAbort = true // true in case we blow the dfa table or something
@@ -391,18 +359,17 @@ func PatternDFAConvert(
 	if !epsilonClosures(nfaTable, &transitionSet, &auxClosure) {
 		return MsgPatPatternTooComplex
 	}
-	if !patternNewDFA(&auxClosure, dfaStart) {
+	var ok bool
+	if dfaStart, ok = patternNewDFA(&auxClosure); !ok {
 		return MsgPatPatternTooComplex
 	}
 
-	var currentState int
-	for unmarkedStates(&currentState) {
+	for currentState, more := unmarkedStates(); more; currentState, more = unmarkedStates() {
 		if TtControlC {
 			dfaTablePointer.Definition.Length = 0 // invalidate the table
 			return MsgPatPatternTooComplex
 		}
-		var killSet big.Int
-		bitsetSetRange(&killSet, 0, MaxSetRange)
+		killSet := RangeCharSet(0, MaxSetRange)
 		var partitionPtr *acceptSetPartition
 		dtc := &dfaTablePointer.States[currentState]
 		dtc.Marked = true
@@ -413,8 +380,8 @@ func PatternDFAConvert(
 			if !nta.EpsilonOut {
 				auxPartitionPtr := partitionPtr
 				partitionPtr = &acceptSetPartition{}
-				partitionPtr.acceptSetPartition.Set(&nta.AcceptSet)
-				bitsetRemove(&killSet, &nta.AcceptSet)
+				partitionPtr.acceptSetPartition = nta.AcceptSet
+				killSet = killSet.Difference(nta.AcceptSet)
 				partitionPtr.flink = auxPartitionPtr
 				partitionPtr.blink = nil
 				if partitionPtr.flink != nil {
@@ -437,10 +404,7 @@ func PatternDFAConvert(
 				}
 				auxPartitionPtr := followerPtr
 				for auxPartitionPtr != nil {
-					if bitsetEquals(
-						&currentPartitionPtr.acceptSetPartition,
-						&auxPartitionPtr.acceptSetPartition,
-					) {
+					if currentPartitionPtr.acceptSetPartition == auxPartitionPtr.acceptSetPartition {
 						// merge entries
 						auxStatePtr := currentPartitionPtr.nfaTransitionList.EquivList
 						for auxStatePtr.NextElt != nil {
@@ -458,27 +422,26 @@ func PatternDFAConvert(
 						auxPartitionPtr = auxPartitionPtr.flink
 					} else {
 						// form partition
-						intersectionSet := bitsetIntersection(
-							&currentPartitionPtr.acceptSetPartition,
-							&auxPartitionPtr.acceptSetPartition,
+						intersectionSet := currentPartitionPtr.acceptSetPartition.Intersection(
+							auxPartitionPtr.acceptSetPartition,
 						)
-						if !bitsetIsEmptyAccept(intersectionSet) {
-							if bitsetEquals(intersectionSet, &currentPartitionPtr.acceptSetPartition) {
+						if !intersectionSet.Empty() {
+							if intersectionSet == currentPartitionPtr.acceptSetPartition {
 								currentPartitionPtr.nfaTransitionList.EquivList = transitionListAppend(
 									currentPartitionPtr.nfaTransitionList.EquivList,
 									auxPartitionPtr.nfaTransitionList.EquivList,
 								)
-								bitsetRemove(&auxPartitionPtr.acceptSetPartition, intersectionSet)
-							} else if bitsetEquals(intersectionSet, &auxPartitionPtr.acceptSetPartition) {
+								auxPartitionPtr.acceptSetPartition = auxPartitionPtr.acceptSetPartition.Difference(intersectionSet)
+							} else if intersectionSet == auxPartitionPtr.acceptSetPartition {
 								auxPartitionPtr.nfaTransitionList.EquivList = transitionListAppend(
 									auxPartitionPtr.nfaTransitionList.EquivList,
 									currentPartitionPtr.nfaTransitionList.EquivList,
 								)
-								bitsetRemove(&currentPartitionPtr.acceptSetPartition, intersectionSet)
+								currentPartitionPtr.acceptSetPartition = currentPartitionPtr.acceptSetPartition.Difference(intersectionSet)
 							} else {
 								// need to do a full partition
 								insertPartition := &acceptSetPartition{}
-								insertPartition.acceptSetPartition.Set(intersectionSet)
+								insertPartition.acceptSetPartition = intersectionSet
 								insertPartition.flink = followerPtr
 								insertPartition.blink = followerPtr.blink
 								insertPartition.flink.blink = insertPartition
@@ -487,8 +450,8 @@ func PatternDFAConvert(
 									currentPartitionPtr.nfaTransitionList.EquivList,
 									auxPartitionPtr.nfaTransitionList.EquivList,
 								)
-								bitsetRemove(&currentPartitionPtr.acceptSetPartition, intersectionSet)
-								bitsetRemove(&auxPartitionPtr.acceptSetPartition, intersectionSet)
+								currentPartitionPtr.acceptSetPartition = currentPartitionPtr.acceptSetPartition.Difference(intersectionSet)
+								auxPartitionPtr.acceptSetPartition = auxPartitionPtr.acceptSetPartition.Difference(intersectionSet)
 							}
 						}
 						auxPartitionPtr = auxPartitionPtr.flink
@@ -504,7 +467,10 @@ func PatternDFAConvert(
 		dtc2.Transitions.AcceptNextState = PatternDFAKill
 		dtc2.Transitions.StartFlag = false
 		dtc2.Transitions.NextTransition = nil
-		dtc2.Transitions.TransitionAcceptSet.Set(&killSet)
+		// The kill transition is created first and patternAddDFA prepends the
+		// real transitions, so it is searched last and only catches input no
+		// partition accepts.
+		dtc2.Transitions.TransitionAcceptSet = killSet
 
 		for partitionPtr != nil {
 			var transferState NFAAttributes
@@ -512,7 +478,7 @@ func PatternDFAConvert(
 			if !epsilonClosures(nfaTable, &auxPartitionPtr.nfaTransitionList, &transferState) {
 				return MsgPatPatternTooComplex
 			}
-			if !patternAddDFA(transferState, &auxPartitionPtr.acceptSetPartition, currentState) {
+			if !patternAddDFA(transferState, auxPartitionPtr.acceptSetPartition, currentState) {
 				return MsgPatPatternTooComplex
 			}
 			partitionPtr = auxPartitionPtr.flink
@@ -525,7 +491,7 @@ func PatternDFAConvert(
 
 	// Find all final states
 	for auxCount := 0; auxCount <= statesUsed; auxCount++ {
-		if dfaTablePointer.States[auxCount].NFAAttributes.EquivSet[*nfaEnd] {
+		if dfaTablePointer.States[auxCount].NFAAttributes.EquivSet[nfaEnd] {
 			dfaTablePointer.States[auxCount].FinalAccept = true
 		}
 	}
@@ -543,17 +509,16 @@ func PatternDFAConvert(
 				killTranPtr = killTranPtr.NextTransition
 			}
 			if killTranPtr != nil {
-				auxTransitionSet := bitsetIntersection(
-					&incomingTranPtr.TransitionAcceptSet,
-					&killTranPtr.TransitionAcceptSet,
+				auxTransitionSet := incomingTranPtr.TransitionAcceptSet.Intersection(
+					killTranPtr.TransitionAcceptSet,
 				)
-				if !bitsetIsEmptyAccept(auxTransitionSet) {
+				if !auxTransitionSet.Empty() {
 					auxTranPtr := &Transition{}
-					auxTranPtr.TransitionAcceptSet.Set(auxTransitionSet)
+					auxTranPtr.TransitionAcceptSet = auxTransitionSet
 					auxTranPtr.AcceptNextState = incomingTranPtr.AcceptNextState
 					auxTranPtr.NextTransition = nil
 					auxTranPtr.StartFlag = true
-					bitsetRemove(&killTranPtr.TransitionAcceptSet, &auxTranPtr.TransitionAcceptSet)
+					killTranPtr.TransitionAcceptSet = killTranPtr.TransitionAcceptSet.Difference(auxTranPtr.TransitionAcceptSet)
 					killTranPtr.NextTransition = auxTranPtr
 				}
 			}
@@ -626,7 +591,6 @@ func PatternDFAConvert(
 		}
 	}
 
-	*dfaEnd = statesUsed
 	dfaTablePointer.StatesUsed = statesUsed
 
 	ExitAbort = false

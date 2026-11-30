@@ -15,7 +15,6 @@ package ludwig
 import (
 	"bufio"
 	"ludwig-go/internal/highlight"
-	"math/big"
 	"os"
 )
 
@@ -58,6 +57,12 @@ type FrameOptions uint32
 //
 //go:generate go tool -modfile=../../tools/stringer/go.mod stringer -type=Commands -output=commands_string.go .
 type Commands int
+
+// IsPrefix reports whether c is a prefix key, one that waits for a further
+// key to complete the command.
+func (c Commands) IsPrefix() bool {
+	return c >= CmdPrefixAst && c <= CmdPrefixTilde
+}
 
 const (
 	CmdNoop Commands = iota
@@ -301,15 +306,6 @@ const (
 	PatternSetPrompt
 )
 
-// PatternParamKind represents pattern parameter types
-type PatternParamKind int
-
-const (
-	PatternFail PatternParamKind = iota
-	PatternRange
-	NullParam
-)
-
 // Data structures
 
 // TPar represents trailing parameter for command
@@ -460,7 +456,7 @@ type PromptRegionAttrib struct {
 
 // Transition represents a DFA transition
 type Transition struct {
-	TransitionAcceptSet big.Int // bitset for accept set
+	TransitionAcceptSet CharSet
 	AcceptNextState     int
 	NextTransition      *Transition
 	StartFlag           bool
@@ -510,10 +506,10 @@ type NFATransition struct {
 	Fail       bool
 	EpsilonOut bool
 	// Union-like structure - only one set is valid at a time
-	FirstOut  int     // for epsilon transitions
-	SecondOut int     // for epsilon transitions
-	NextState int     // for non-epsilon transitions
-	AcceptSet big.Int // bitset for non-epsilon transitions
+	FirstOut  int // for epsilon transitions
+	SecondOut int // for epsilon transitions
+	NextState int // for non-epsilon transitions
+	AcceptSet CharSet
 }
 
 // NFATable represents an NFA table

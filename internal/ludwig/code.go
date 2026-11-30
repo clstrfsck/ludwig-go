@@ -382,7 +382,7 @@ func scanCommand(frame *Frame, ps *parseState, fullScan bool) (*Frame, bool) {
 	}
 
 	command := CmdTable.Keys[ps.key].Command
-	for Prefixes.Bit(int(command)) != 0 {
+	for command.IsPrefix() {
 		if !nextKey(ps) {
 			return frame, false
 		}
