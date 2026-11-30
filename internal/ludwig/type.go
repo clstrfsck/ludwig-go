@@ -55,6 +55,8 @@ const (
 type FrameOptions uint32
 
 // Commands represents all available Ludwig commands
+//
+//go:generate go tool -modfile=../../tools/stringer/go.mod stringer -type=Commands -output=commands_string.go .
 type Commands int
 
 const (
@@ -248,6 +250,8 @@ const (
 )
 
 // LeadParam represents leading parameter types
+//
+//go:generate go tool -modfile=../../tools/stringer/go.mod stringer -type=LeadParam -output=leadparam_string.go .
 type LeadParam int
 
 const (
@@ -271,6 +275,8 @@ const (
 )
 
 // Prompt represents different prompt types
+//
+//go:generate go tool -modfile=../../tools/stringer/go.mod stringer -type=Prompt -output=prompt_string.go .
 type Prompt int
 
 const (
