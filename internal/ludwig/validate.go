@@ -193,7 +193,7 @@ func ValidateCommand(currentFrame *Frame, ed *Editor) error {
 			if thisFrame.Dot.Line.Group.Frame != thisFrame {
 				return DbgMarkInWrongFrame
 			}
-			for markNr := 0; markNr <= MaxMarkNumber; markNr++ {
+			for markNr := 0; markNr <= text.MaxMarkNumber; markNr++ {
 				if thisFrame.Marks[markNr] != nil {
 					if thisFrame.Marks[markNr].Line.Group.Frame != thisFrame {
 						return DbgMarkInWrongFrame

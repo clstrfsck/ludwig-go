@@ -77,8 +77,8 @@ func errorMsg(frame *Frame, ps *parseState, errText string) *Frame {
 				return frame
 			}
 			frame = newFrame
-			if frame.Marks[MarkEquals] != nil {
-				frame.Marks[MarkEquals] = MarkDestroy(frame.Marks[MarkEquals])
+			if frame.Marks[text.MarkEquals] != nil {
+				frame.Marks[text.MarkEquals] = MarkDestroy(frame.Marks[text.MarkEquals])
 			}
 			eLine, _ := LinesCreate(1)
 
@@ -273,7 +273,7 @@ func scanLeadingParam(frame *Frame, ps *parseState) (*Frame, LeadParam, int, boo
 		if !ok {
 			return frame, repSym, repCount, false
 		}
-		if (repCount <= 0) || (repCount > MaxUserMarkNumber) {
+		if (repCount <= 0) || (repCount > text.MaxUserMarkNumber) {
 			return errorMsg(frame, ps, "Illegal mark number"), repSym, repCount, false
 		}
 
@@ -282,14 +282,14 @@ func scanLeadingParam(frame *Frame, ps *parseState) (*Frame, LeadParam, int, boo
 			return frame, repSym, repCount, false
 		}
 		repSym = LeadParamMarker
-		repCount = MarkEquals
+		repCount = text.MarkEquals
 
 	case '%':
 		if !nextKey(ps) {
 			return frame, repSym, repCount, false
 		}
 		repSym = LeadParamMarker
-		repCount = MarkModified
+		repCount = text.MarkModified
 
 	default:
 		repSym = LeadParamNone

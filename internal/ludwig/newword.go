@@ -241,14 +241,14 @@ func NewwordDeleteWord(frame *Frame, frameOops *Frame, rept LeadParam, count int
 	if frame != frameOops {
 		// Make sure oops_span is okay.
 		frameOops.Span.MarkTwo = MarkCreate(frameOops.LastGroup.LastLine, 1, frameOops.Span.MarkTwo)
-		frameOops.Marks[MarkEquals], frameOops.Dot, moveErr = TextMove(
-			false,                       // Don't copy, transfer
-			1,                           // One instance of
-			theOtherMark,                // starting pos.
-			here,                        // ending pos.
-			frameOops.Span.MarkTwo,      // destination.
-			frameOops.Marks[MarkEquals], // leave at start.
-			frameOops.Dot,               // leave at end.
+		frameOops.Marks[text.MarkEquals], frameOops.Dot, moveErr = TextMove(
+			false,                            // Don't copy, transfer
+			1,                                // One instance of
+			theOtherMark,                     // starting pos.
+			here,                             // ending pos.
+			frameOops.Span.MarkTwo,           // destination.
+			frameOops.Marks[text.MarkEquals], // leave at start.
+			frameOops.Dot,                    // leave at end.
 		)
 		result = moveErr == nil
 	} else {
@@ -456,14 +456,14 @@ func NewwordDeleteParagraph(frame *Frame, frameOops *Frame, rept LeadParam, coun
 		// Make sure oops_span is okay.
 		frameOops.Span.MarkTwo = MarkCreate(frameOops.LastGroup.LastLine, 1, frameOops.Span.MarkTwo)
 		var moveErr error
-		frameOops.Marks[MarkEquals], frameOops.Dot, moveErr = TextMove(
-			false,                       // Don't copy, transfer
-			1,                           // One instance of
-			theOtherMark,                // starting pos.
-			here,                        // ending pos.
-			frameOops.Span.MarkTwo,      // destination.
-			frameOops.Marks[MarkEquals], // leave at start.
-			frameOops.Dot,               // leave at end.
+		frameOops.Marks[text.MarkEquals], frameOops.Dot, moveErr = TextMove(
+			false,                            // Don't copy, transfer
+			1,                                // One instance of
+			theOtherMark,                     // starting pos.
+			here,                             // ending pos.
+			frameOops.Span.MarkTwo,           // destination.
+			frameOops.Marks[text.MarkEquals], // leave at start.
+			frameOops.Dot,                    // leave at end.
 		)
 		return moveErr
 	} else if !TextRemove(

@@ -73,6 +73,6 @@ func SwapLine(frame *Frame, rept LeadParam, count int) error {
 	}
 	frame.TextModified = true
 	frame.Dot.Col = dotCol
-	frame.Marks[MarkModified] = MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[MarkModified])
+	frame.Marks[text.MarkModified] = MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
 	return nil
 }

@@ -140,10 +140,24 @@ type patternScanner struct {
 	ch   byte
 }
 
+// DerefKind says how the contents of a dereferenced span or prompt are read.
+type DerefKind int
+
+const (
+	// DerefSet is a span or prompt written as the contents of a D set
+	// definition, before any pattern or text dereference in the same
+	// element has been seen.
+	DerefSet DerefKind = iota
+	// DerefPattern is a span or prompt read as a pattern.
+	DerefPattern
+	// DerefText is a span or prompt read as a quoted string.
+	DerefText
+)
+
 // PatternDereference resolves a $span$ or &prompt& written inside a
-// pattern, returning its contents. cmd says whether the result is read as a
-// pattern or as plain text.
-type PatternDereference func(tpar *text.TPar, cmd Commands, result *text.TPar) error
+// pattern, returning its contents. kind says how the result is read, which
+// decides the prompt shown for &prompt&.
+type PatternDereference func(tpar *text.TPar, kind DerefKind, result *text.TPar) error
 
 // PatternParser parses pattern into nfaTable and records its canonical text
 // in patternDefinition, so callers can tell when a pattern is unchanged.
@@ -264,7 +278,7 @@ func PatternParser(
 		var aux, auxCount, temporary int
 		var delimiter, auxCh1, auxCh2 byte
 		derefSpan := text.TPar{Str: text.NewBlankStr(text.MaxStrLen)}
-		var tparSort Commands
+		var tparSort DerefKind
 		var currentState, beginState int
 		var endOfInput, negate, noDereference bool
 
@@ -447,7 +461,7 @@ func PatternParser(
 					}
 				}
 				patternDefinition.Length = patternDefinition.Length - (aux + 2)
-				tparSort = CmdPatternDummyPattern
+				tparSort = DerefPattern
 				derefTpar.Len = aux
 				derefTpar.Dlm = delimiter
 				if err := deref(&derefTpar, tparSort, &derefSpan); err != nil {
@@ -536,7 +550,7 @@ func PatternParser(
 						if aux >= 2 {
 							if derefTpar.Str.Get(aux-1) == delimiter {
 								patternDefinition.Length -= (aux + 2)
-								tparSort = CmdPatternDummyText
+								tparSort = DerefText
 								derefTpar.Len = aux - 2
 								derefTpar.Dlm = delimiter
 								if err := deref(&derefTpar, tparSort, &derefSpan); err != nil {
@@ -639,7 +653,7 @@ func PatternParser(
 
 				case PatternMark:
 					if auxi, ok := patternGetnumb(sc); ok {
-						if (auxi == 0) || (auxi > MaxUserMarkNumber) {
+						if (auxi == 0) || (auxi > text.MaxUserMarkNumber) {
 							parseErr = MsgPatIllegalMarkNumber
 							return 0, false
 						}

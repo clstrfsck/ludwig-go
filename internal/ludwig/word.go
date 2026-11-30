@@ -235,7 +235,7 @@ func WordFill(frame *Frame, rept LeadParam, count int) error {
 			frame.Dot = MarkCreate(frame.Dot.Line.FLink, frame.MarginLeft, frame.Dot)
 		}
 		frame.TextModified = true
-		frame.Marks[MarkModified] = MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[MarkModified])
+		frame.Marks[text.MarkModified] = MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
 	}
 	if count > 0 && rept != LeadParamPIndef {
 		return text.ErrQuiet
@@ -310,7 +310,7 @@ func WordCentre(frame *Frame, rept LeadParam, count int) bool {
 		count--
 		frame.Dot = MarkCreate(frame.Dot.Line.FLink, frame.MarginLeft, frame.Dot)
 		frame.TextModified = true
-		frame.Marks[MarkModified] = MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[MarkModified])
+		frame.Marks[text.MarkModified] = MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
 	}
 	return (count <= 0) || (rept == LeadParamPIndef)
 }
@@ -405,7 +405,7 @@ func WordJustify(frame *Frame, rept LeadParam, count int) bool {
 		count--
 		frame.Dot = MarkCreate(frame.Dot.Line.FLink, frame.MarginLeft, frame.Dot)
 		frame.TextModified = true
-		frame.Marks[MarkModified] = MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[MarkModified])
+		frame.Marks[text.MarkModified] = MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
 	}
 	return (count <= 0) || (rept == LeadParamPIndef)
 }
@@ -479,7 +479,7 @@ func WordSqueeze(frame *Frame, rept LeadParam, count int) bool {
 		count -= 1
 		frame.Dot = MarkCreate(frame.Dot.Line.FLink, frame.MarginLeft, frame.Dot)
 		frame.TextModified = true
-		frame.Marks[MarkModified] = MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[MarkModified])
+		frame.Marks[text.MarkModified] = MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
 	}
 	return (count <= 0) || (rept == LeadParamPIndef)
 }
@@ -548,7 +548,7 @@ func WordRight(frame *Frame, rept LeadParam, count int) bool {
 		count--
 		frame.Dot = MarkCreate(frame.Dot.Line.FLink, frame.MarginLeft, frame.Dot)
 		frame.TextModified = true
-		frame.Marks[MarkModified] = MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[MarkModified])
+		frame.Marks[text.MarkModified] = MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
 	}
 	return (count <= 0) || (rept == LeadParamPIndef)
 }
@@ -617,7 +617,7 @@ func WordLeft(frame *Frame, rept LeadParam, count int) bool {
 		count--
 		frame.Dot = MarkCreate(frame.Dot.Line.FLink, frame.MarginLeft, frame.Dot)
 		frame.TextModified = true
-		frame.Marks[MarkModified] = MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[MarkModified])
+		frame.Marks[text.MarkModified] = MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
 	}
 	return (count <= 0) || (rept == LeadParamPIndef)
 }
@@ -800,13 +800,13 @@ func WordDeleteWord(frame *Frame, frameOops *Frame, rept LeadParam, count int) e
 	if frame != frameOops {
 		// Make sure oops_span is okay
 		frameOops.Span.MarkTwo = MarkCreate(frameOops.LastGroup.LastLine, 1, frameOops.Span.MarkTwo)
-		frameOops.Marks[MarkEquals], frameOops.Dot, moveErr = TextMove(
+		frameOops.Marks[text.MarkEquals], frameOops.Dot, moveErr = TextMove(
 			false,
 			1,
 			theOtherMark,
 			here,
 			frameOops.Span.MarkTwo,
-			frameOops.Marks[MarkEquals],
+			frameOops.Marks[text.MarkEquals],
 			frameOops.Dot,
 		)
 		result = moveErr == nil

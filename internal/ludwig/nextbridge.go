@@ -129,7 +129,7 @@ func NextbridgeCommand(frame *Frame, count int, tpar *text.TPar, bridge bool) bo
 			}
 		}
 		newCol--
-		frame.Marks[MarkEquals] = MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[MarkEquals])
+		frame.Marks[text.MarkEquals] = MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkEquals])
 	} else if count < 0 {
 		newCol = frame.Dot.Col - 1
 		if !bridge {
@@ -147,9 +147,9 @@ func NextbridgeCommand(frame *Frame, count int, tpar *text.TPar, bridge bool) bo
 			}
 		}
 		newCol += 2
-		frame.Marks[MarkEquals] = MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[MarkEquals])
+		frame.Marks[text.MarkEquals] = MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkEquals])
 	} else {
-		frame.Marks[MarkEquals] = MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[MarkEquals])
+		frame.Marks[text.MarkEquals] = MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkEquals])
 		return true
 	}
 

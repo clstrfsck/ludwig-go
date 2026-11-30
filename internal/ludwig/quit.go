@@ -36,8 +36,8 @@ func QuitCommand(frame *Frame, fs *FileState) (*Frame, bool) {
 			// Show the user the unsaved frame, and leave them in it if they
 			// decline to quit.
 			modified.Dot = MarkCreate(
-				modified.Marks[MarkModified].Line,
-				modified.Marks[MarkModified].Col,
+				modified.Marks[text.MarkModified].Line,
+				modified.Marks[text.MarkModified].Col,
 				modified.Dot,
 			)
 			if LudwigMode == LudwigScreen {

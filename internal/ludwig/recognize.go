@@ -14,6 +14,8 @@
 
 package ludwig
 
+import "ludwig-go/internal/text"
+
 // PatternLine is what the pattern matcher sees of a line: its text, and the
 // columns of the positionals that patterns can test for.
 type PatternLine struct {
@@ -23,7 +25,7 @@ type PatternLine struct {
 	DotCol      int
 	// MarkCols holds, for each mark number with a mark on this line, the
 	// mark's column, or 0 where that mark is elsewhere or unset.
-	MarkCols [MaxMarkNumber + 1]int
+	MarkCols [text.MaxMarkNumber + 1]int
 }
 
 // charAt returns the character at a 1-based column, a space past the end.

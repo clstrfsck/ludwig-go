@@ -296,7 +296,7 @@ const (
 // Data structures
 
 // MarkArray represents an array of mark pointers
-type MarkArray [MaxMarkNumber + 1]*Mark
+type MarkArray [text.MaxMarkNumber + 1]*Mark
 
 // TabArray represents an array of tab stops
 type TabArray [text.MaxStrLenP + 1]bool

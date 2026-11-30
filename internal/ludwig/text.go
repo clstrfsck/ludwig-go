@@ -70,10 +70,10 @@ func (oldNull *Line) RealizeNull() {
 	LinesInject(newNull, newNull, oldNull)
 	MarksShift(oldNull, 1, text.MaxStrLenP, newNull, 1)
 	newNull.Group.Frame.TextModified = true
-	newNull.Group.Frame.Marks[MarkModified] = MarkCreate(
+	newNull.Group.Frame.Marks[text.MarkModified] = MarkCreate(
 		newNull.Group.Frame.Dot.Line,
 		newNull.Group.Frame.Dot.Col,
-		newNull.Group.Frame.Marks[MarkModified],
+		newNull.Group.Frame.Marks[text.MarkModified],
 	)
 }
 
@@ -719,10 +719,10 @@ func TextMove(
 		}
 		if !copy {
 			markTwo.Line.Group.Frame.TextModified = true
-			markTwo.Line.Group.Frame.Marks[MarkModified] = MarkCreate(markTwo.Line, markTwo.Col, markTwo.Line.Group.Frame.Marks[MarkModified])
+			markTwo.Line.Group.Frame.Marks[text.MarkModified] = MarkCreate(markTwo.Line, markTwo.Col, markTwo.Line.Group.Frame.Marks[text.MarkModified])
 		}
 		newEnd.Line.Group.Frame.TextModified = true
-		newEnd.Line.Group.Frame.Marks[MarkModified] = MarkCreate(newEnd.Line, newEnd.Col, newEnd.Line.Group.Frame.Marks[MarkModified])
+		newEnd.Line.Group.Frame.Marks[text.MarkModified] = MarkCreate(newEnd.Line, newEnd.Col, newEnd.Line.Group.Frame.Marks[text.MarkModified])
 	}
 	return newStart, newEnd, nil
 }
@@ -835,7 +835,7 @@ func TextSplitLine(beforeMark *Mark, newCol int, equalsMark *Mark) (*Mark, error
 			}
 		}
 	}
-	beforeMark.Line.Group.Frame.Marks[MarkModified] = MarkCreate(beforeMark.Line, beforeMark.Col, beforeMark.Line.Group.Frame.Marks[MarkModified])
+	beforeMark.Line.Group.Frame.Marks[text.MarkModified] = MarkCreate(beforeMark.Line, beforeMark.Col, beforeMark.Line.Group.Frame.Marks[text.MarkModified])
 	beforeMark.Line.Group.Frame.TextModified = true
 	equalsMark = MarkCreate(equalsLine, equalsCol, equalsMark)
 	return equalsMark, nil

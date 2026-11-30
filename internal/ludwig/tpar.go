@@ -87,7 +87,7 @@ func TparToMark(strng *text.TPar) (int, error) {
 		if err != nil {
 			return -1, err
 		}
-		if (i <= strng.Len) || ((mark < 1) || (mark > MaxUserMarkNumber)) {
+		if (i <= strng.Len) || ((mark < 1) || (mark > text.MaxUserMarkNumber)) {
 			return -1, MsgIllegalMarkNumber
 		}
 		return mark, nil
@@ -96,9 +96,9 @@ func TparToMark(strng *text.TPar) (int, error) {
 		return -1, MsgIllegalMarkNumber
 	}
 	if mch == '=' {
-		return MarkEquals, nil
+		return text.MarkEquals, nil
 	}
-	return MarkModified, nil
+	return text.MarkModified, nil
 }
 
 // TparToInt converts the digits starting at chpos in a tpar string to an

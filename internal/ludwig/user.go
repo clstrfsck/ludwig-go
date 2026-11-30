@@ -140,7 +140,7 @@ func UserCommandIntroducer(frame *Frame) error {
 
 	if cmdSuccess {
 		frame.TextModified = true
-		frame.Marks[MarkModified] = MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[MarkModified])
+		frame.Marks[text.MarkModified] = MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
 	}
 	if !cmdSuccess {
 		return text.ErrQuiet

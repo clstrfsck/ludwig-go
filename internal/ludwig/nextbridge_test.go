@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"ludwig-go/internal/text"
 )
 
 // makeCharSet builds a Predicate from the given characters.
@@ -160,9 +161,9 @@ func TestNextbridgeCommand(t *testing.T) {
 		ok := NextbridgeCommand(frame, 0, createTestTpar("x"), false)
 
 		assert.True(t, ok)
-		assert.NotNil(t, frame.Marks[MarkEquals])
-		assert.Equal(t, lines[0], frame.Marks[MarkEquals].Line)
-		assert.Equal(t, 3, frame.Marks[MarkEquals].Col)
+		assert.NotNil(t, frame.Marks[text.MarkEquals])
+		assert.Equal(t, lines[0], frame.Marks[text.MarkEquals].Line)
+		assert.Equal(t, 3, frame.Marks[text.MarkEquals].Col)
 	})
 
 	t.Run("Count one forward moves dot to matching char", func(t *testing.T) {
@@ -255,8 +256,8 @@ func TestNextbridgeCommand(t *testing.T) {
 		ok := NextbridgeCommand(frame, 1, createTestTpar(" "), false)
 
 		assert.True(t, ok)
-		assert.NotNil(t, frame.Marks[MarkEquals])
-		assert.Equal(t, 1, frame.Marks[MarkEquals].Col)
+		assert.NotNil(t, frame.Marks[text.MarkEquals])
+		assert.Equal(t, 1, frame.Marks[text.MarkEquals].Col)
 		assert.Equal(t, 6, frame.Dot.Col)
 	})
 }

@@ -16,9 +16,9 @@ func TestTparToMark(t *testing.T) {
 		err  text.Error
 	}{
 		{"UserMark", "3", 3, ""},
-		{"HighestUserMark", "9", MaxUserMarkNumber, ""},
-		{"Equals", "=", MarkEquals, ""},
-		{"Modified", "%", MarkModified, ""},
+		{"HighestUserMark", "9", text.MaxUserMarkNumber, ""},
+		{"Equals", "=", text.MarkEquals, ""},
+		{"Modified", "%", text.MarkModified, ""},
 		{"Empty", "", -1, MsgIllegalMarkNumber},
 		{"Zero", "0", -1, MsgIllegalMarkNumber},
 		{"TooHigh", "10", -1, MsgIllegalMarkNumber},

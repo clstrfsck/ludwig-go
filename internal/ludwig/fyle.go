@@ -744,9 +744,9 @@ func (fs *FileState) Command(frame *Frame, command Commands, rept LeadParam, cou
 		}
 		if first != nil {
 			LinesInject(first, last, frame.Dot.Line)
-			frame.Marks[MarkEquals] = MarkCreate(first, 1, frame.Marks[MarkEquals])
+			frame.Marks[text.MarkEquals] = MarkCreate(first, 1, frame.Marks[text.MarkEquals])
 			frame.TextModified = true
-			frame.Marks[MarkModified] = MarkCreate(last.FLink, 1, frame.Marks[MarkModified])
+			frame.Marks[text.MarkModified] = MarkCreate(last.FLink, 1, frame.Marks[text.MarkModified])
 			frame.Dot = MarkCreate(last.FLink, 1, frame.Dot)
 		}
 

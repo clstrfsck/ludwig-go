@@ -233,7 +233,7 @@ func (p *tparParser) setTabs(frame *Frame, setInitial bool) error {
 		LinesInject(firstLine, lastLine, frame.Dot.Line)
 		frame.Dot = MarkCreate(firstLine, frame.Dot.Col, frame.Dot)
 		frame.TextModified = true
-		frame.Marks[MarkModified] = MarkCreate(firstLine, frame.Dot.Col, frame.Marks[MarkModified])
+		frame.Marks[text.MarkModified] = MarkCreate(firstLine, frame.Dot.Col, frame.Marks[text.MarkModified])
 
 	case 'R': // Template Ruler
 		i := 1
@@ -599,7 +599,7 @@ func FrameKill(frame *Frame, c *Compiler, frameName string) error {
 	}
 
 	thisFrame.Dot = MarkDestroy(thisFrame.Dot)
-	for i := 0; i <= MaxMarkNumber; i++ {
+	for i := 0; i <= text.MaxMarkNumber; i++ {
 		thisFrame.Marks[i] = MarkDestroy(thisFrame.Marks[i])
 	}
 

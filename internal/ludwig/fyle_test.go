@@ -56,7 +56,7 @@ func frameText(frame *Frame) []string {
 func insertText(t *testing.T, frame *Frame, s string) {
 	t.Helper()
 	var err error
-	frame.Marks[MarkEquals], err = TextInsertTpar(literalTpar(s), frame.Dot, frame.Marks[MarkEquals])
+	frame.Marks[text.MarkEquals], err = TextInsertTpar(literalTpar(s), frame.Dot, frame.Marks[text.MarkEquals])
 	require.NoError(t, err, "insert %q", s)
 	frame.TextModified = true
 }

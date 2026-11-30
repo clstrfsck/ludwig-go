@@ -14,8 +14,9 @@
 package ludwig
 
 import (
-	"ludwig-go/internal/text"
 	"math"
+
+	"ludwig-go/internal/text"
 )
 
 const (
@@ -36,13 +37,6 @@ const (
 
 	// MaxLines is the maximum lines per frame
 	MaxLines = MaxInt
-
-	MaxMarkNumber     = 10
-	MinUserMarkNumber = 1
-	MaxUserMarkNumber = 9
-
-	MarkEquals   = 0
-	MarkModified = 10
 
 	// MaxRecSize is the max length rec. in inp file
 	MaxRecSize = 512

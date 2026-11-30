@@ -99,7 +99,7 @@ func ArrowCommand(frame *Frame, command Commands, rept LeadParam, count int, fro
 	} else {
 		// Define Equals.
 		if cmdStatus {
-			frame.Marks[MarkEquals] = MarkCreate(newEql.Line, newEql.Col, frame.Marks[MarkEquals])
+			frame.Marks[text.MarkEquals] = MarkCreate(newEql.Line, newEql.Col, frame.Marks[text.MarkEquals])
 			if (command == CmdDown) && (rept != LeadParamPIndef) &&
 				(frame.Dot.Line.FLink == nil) {
 				cmdStatus = false

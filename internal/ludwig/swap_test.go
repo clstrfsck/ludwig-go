@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"ludwig-go/internal/text"
 )
 
 // setupSwapFrame builds a frame suitable for SwapLine tests.
@@ -190,11 +191,11 @@ func TestSwapLine(t *testing.T) {
 		setLineContent(lines[2], "third")
 		setLineContent(lines[3], "fourth")
 		setLineContent(lines[4], "fifth")
-		frame.Marks[MarkEquals] = MarkCreate(lines[3], 1, frame.Marks[MarkEquals])
+		frame.Marks[text.MarkEquals] = MarkCreate(lines[3], 1, frame.Marks[text.MarkEquals])
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 1
 
-		err := SwapLine(frame, LeadParamMarker, MarkEquals)
+		err := SwapLine(frame, LeadParamMarker, text.MarkEquals)
 
 		assert.NoError(t, err)
 		assert.Equal(t, []string{"second", "third", "first", "fourth", "fifth"},
@@ -259,7 +260,7 @@ func TestSwapLine(t *testing.T) {
 		err := SwapLine(frame, LeadParamNone, 1)
 
 		assert.NoError(t, err)
-		assert.NotNil(t, frame.Marks[MarkModified],
+		assert.NotNil(t, frame.Marks[text.MarkModified],
 			"MarkModified should be set after a successful swap")
 	})
 }

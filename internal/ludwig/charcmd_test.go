@@ -102,8 +102,8 @@ func TestCharcmdInsert(t *testing.T) {
 		result := CharcmdInsert(frame, LeadParamNone, 1, true)
 
 		assert.True(t, result, "Expected insert to succeed")
-		assert.NotNil(t, frame.Marks[MarkModified], "Expected modified mark to be created")
-		assert.Equal(t, frame.Dot.Line, frame.Marks[MarkModified].Line)
+		assert.NotNil(t, frame.Marks[text.MarkModified], "Expected modified mark to be created")
+		assert.Equal(t, frame.Dot.Line, frame.Marks[text.MarkModified].Line)
 	})
 
 	t.Run("InsertCreatesEqualsMark", func(t *testing.T) {
@@ -114,7 +114,7 @@ func TestCharcmdInsert(t *testing.T) {
 		result := CharcmdInsert(frame, LeadParamNone, 2, true)
 
 		assert.True(t, result, "Expected insert to succeed")
-		assert.NotNil(t, frame.Marks[MarkEquals], "Expected equals mark to be created")
+		assert.NotNil(t, frame.Marks[text.MarkEquals], "Expected equals mark to be created")
 	})
 }
 
@@ -230,20 +230,20 @@ func TestCharcmdDelete(t *testing.T) {
 
 		assert.True(t, result, "Expected delete to succeed")
 		assert.True(t, frame.TextModified, "Expected frame to be marked as modified")
-		assert.NotNil(t, frame.Marks[MarkModified], "Expected modified mark to be created")
+		assert.NotNil(t, frame.Marks[text.MarkModified], "Expected modified mark to be created")
 	})
 
 	t.Run("DeleteClearsEqualsMark", func(t *testing.T) {
 		frame, _ := contentLineInFrame("test")
 
 		// Create an equals mark
-		frame.Marks[MarkEquals] = MarkCreate(frame.Dot.Line, 3, frame.Marks[MarkEquals])
+		frame.Marks[text.MarkEquals] = MarkCreate(frame.Dot.Line, 3, frame.Marks[text.MarkEquals])
 		frame.Dot.Col = 2
 
 		result := CharcmdDelete(frame, LeadParamNone, 1, true)
 
 		assert.True(t, result, "Expected delete to succeed")
-		assert.Nil(t, frame.Marks[MarkEquals], "Expected equals mark to be destroyed")
+		assert.Nil(t, frame.Marks[text.MarkEquals], "Expected equals mark to be destroyed")
 	})
 }
 
@@ -355,8 +355,8 @@ func TestCharcmdRubout(t *testing.T) {
 
 		assert.True(t, result, "Expected rubout to succeed")
 		assert.True(t, frame.TextModified, "Expected frame to be marked as modified")
-		assert.NotNil(t, frame.Marks[MarkModified], "Expected modified mark to be created")
-		assert.NotNil(t, frame.Marks[MarkEquals], "Expected equals mark to be created")
+		assert.NotNil(t, frame.Marks[text.MarkModified], "Expected modified mark to be created")
+		assert.NotNil(t, frame.Marks[text.MarkEquals], "Expected equals mark to be created")
 	})
 
 	t.Run("RuboutWithPIndefinite", func(t *testing.T) {
@@ -438,7 +438,7 @@ func TestJoinLines(t *testing.T) {
 		result := joinLines(frame)
 
 		assert.True(t, result, "Expected join to succeed")
-		assert.NotNil(t, frame.Marks[MarkModified], "Expected modified mark to be created")
+		assert.NotNil(t, frame.Marks[text.MarkModified], "Expected modified mark to be created")
 	})
 
 	t.Run("JoinWithEmptyLine", func(t *testing.T) {
