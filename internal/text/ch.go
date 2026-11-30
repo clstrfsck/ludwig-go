@@ -12,23 +12,22 @@
 //
 // Description:  Character array handling routines.
 
-package ludwig
+package text
 
 import (
 	"cmp"
-	"ludwig-go/internal/text"
 	"unicode"
 )
 
-// ChCompareStr compares two string regions and returns their ordering:
+// CompareStr compares two string regions and returns their ordering:
 // -1 if target < text, 0 if equal, 1 if target > text. It also returns the
 // number of identical leading characters.
 // If exactcase is true, the comparison is case-sensitive.
-func ChCompareStr(
-	target *text.Str,
+func CompareStr(
+	target *Str,
 	st1 int,
 	len1 int,
-	str *text.Str,
+	str *Str,
 	st2 int,
 	len2 int,
 	exactcase bool,
@@ -46,7 +45,7 @@ func ChCompareStr(
 		// Case-insensitive comparison (uppercase text characters)
 		for i < len1 && i < len2 {
 			targetCh := target.Get(st1 + i)
-			textCh := ChToUpper(str.Get(st2 + i))
+			textCh := ToUpper(str.Get(st2 + i))
 			if targetCh != textCh {
 				break
 			}
@@ -57,7 +56,7 @@ func ChCompareStr(
 		ch1 := target.Get(st1 + i)
 		ch2 := str.Get(st2 + i)
 		if !exactcase {
-			ch2 = ChToUpper(ch2)
+			ch2 = ToUpper(ch2)
 		}
 		diff = cmp.Compare(int(ch1), int(ch2))
 	} else {
@@ -66,9 +65,9 @@ func ChCompareStr(
 	return diff, i
 }
 
-// ChReverseStr reverses len bytes from src and stores them in dst.
+// ReverseStr reverses len bytes from src and stores them in dst.
 // If src and dst are the same, it reverses in place.
-func ChReverseStr(src *text.Str, dst *text.Str, len int) {
+func ReverseStr(src *Str, dst *Str, len int) {
 	half := (len + 1) / 2
 	if half > 0 {
 		for i := range half {
@@ -79,111 +78,111 @@ func ChReverseStr(src *text.Str, dst *text.Str, len int) {
 	}
 }
 
-func ChIsPrintable(ch rune) bool {
-	if ch < 0 || ch > text.MaxSetRange {
+func IsPrintable(ch rune) bool {
+	if ch < 0 || ch > MaxSetRange {
 		return false
 	}
 	return unicode.IsPrint(ch)
 }
 
-func ChIsSpace(ch rune) bool {
-	if ch < 0 || ch > text.MaxSetRange {
+func IsSpace(ch rune) bool {
+	if ch < 0 || ch > MaxSetRange {
 		return false
 	}
 	return unicode.IsSpace(ch)
 }
 
-func ChIsLetter(ch rune) bool {
-	if ch < 0 || ch > text.MaxSetRange {
+func IsLetter(ch rune) bool {
+	if ch < 0 || ch > MaxSetRange {
 		return false
 	}
 	return unicode.IsLetter(ch)
 }
 
-func ChIsLower(ch rune) bool {
-	if ch < 0 || ch > text.MaxSetRange {
+func IsLower(ch rune) bool {
+	if ch < 0 || ch > MaxSetRange {
 		return false
 	}
 	return unicode.IsLower(ch)
 }
 
-func ChIsUpper(ch rune) bool {
-	if ch < 0 || ch > text.MaxSetRange {
+func IsUpper(ch rune) bool {
+	if ch < 0 || ch > MaxSetRange {
 		return false
 	}
 	return unicode.IsUpper(ch)
 }
 
-func ChIsNumeric(ch rune) bool {
-	if ch < 0 || ch > text.MaxSetRange {
+func IsNumeric(ch rune) bool {
+	if ch < 0 || ch > MaxSetRange {
 		return false
 	}
 	return unicode.IsNumber(ch)
 }
 
-func ChIsPunctuation(ch rune) bool {
-	if ch < 0 || ch > text.MaxSetRange {
+func IsPunctuation(ch rune) bool {
+	if ch < 0 || ch > MaxSetRange {
 		return false
 	}
 	// Broad definition of punctuation.
-	return ChIsPrintable(ch) && !ChIsLetter(ch) && !ChIsNumeric(ch) && !ChIsSpace(ch)
+	return IsPrintable(ch) && !IsLetter(ch) && !IsNumeric(ch) && !IsSpace(ch)
 }
 
-func ChIsWordElement(set int, ch rune) bool {
+func IsWordElement(set int, ch rune) bool {
 	switch set {
 	case 0:
-		return ChIsSpace(ch)
+		return IsSpace(ch)
 	case 1:
-		return ChIsPrintable(ch) && !ChIsSpace(ch)
+		return IsPrintable(ch) && !IsSpace(ch)
 	default:
 		return false
 	}
 }
 
-func ChKeyToUpper(key int) int {
-	if key >= 0 && key <= text.MaxSetRange {
-		return int(ChToUpper(byte(key)))
+func KeyToUpper(key int) int {
+	if key >= 0 && key <= MaxSetRange {
+		return int(ToUpper(byte(key)))
 	}
 	return key
 }
 
-// ChToUpper converts a character to uppercase.
-func ChToUpper(ch byte) byte {
+// ToUpper converts a character to uppercase.
+func ToUpper(ch byte) byte {
 	return byte(unicode.ToUpper(rune(ch)))
 }
 
-// ChToLower converts a character to lowercase.
-func ChToLower(ch byte) byte {
+// ToLower converts a character to lowercase.
+func ToLower(ch byte) byte {
 	return byte(unicode.ToLower(rune(ch)))
 }
 
-// ChSearchStr searches for a target string within a text string.
+// SearchStr searches for a target string within a text string.
 // It returns the location found (a 0-based offset into the text) and
 // whether the target was found.
 // If backwards is true, searches from the end of the text.
 // If exactcase is true, the search is case-sensitive.
-func ChSearchStr(
-	target *text.Str,
+func SearchStr(
+	target *Str,
 	st1 int,
 	len1 int,
-	str *text.Str,
+	str *Str,
 	st2 int,
 	len2 int,
 	exactcase bool,
 	backwards bool,
 ) (foundLoc int, found bool) {
 	// Create a copy of the text segment to search
-	s := text.NewStrCopy(str, st2, len2, len2)
+	s := NewStrCopy(str, st2, len2, len2)
 
 	// Reverse if searching backwards
 	if backwards {
-		ChReverseStr(s, s, len2)
+		ReverseStr(s, s, len2)
 		foundLoc = len2
 	}
 
 	// Convert to uppercase if case-insensitive search
 	if !exactcase {
-		s.ApplyN(ChToUpper, len2, 1)
+		s.ApplyN(ToUpper, len2, 1)
 	}
 
 	// Search for the target

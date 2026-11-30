@@ -1,5 +1,7 @@
 package ludwig
 
+import "ludwig-go/internal/text"
+
 // Terminal state and key mapping declarations.
 
 // RunMode represents the Ludwig execution mode
@@ -26,7 +28,7 @@ const KeyLen = 4
 // PromptRegionAttrib represents prompt region attributes
 type PromptRegionAttrib struct {
 	LineNr int
-	Redraw *Line
+	Redraw *text.Line
 }
 
 // TermInfo represents terminal information

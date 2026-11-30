@@ -28,19 +28,6 @@ const (
 	VerifyReplyQuit
 )
 
-// FrameOptionsElts represents frame option flags
-type FrameOptionsElts int
-
-const (
-	OptAutoIndent FrameOptionsElts = iota
-	OptAutoWrap
-	OptNewLine
-	OptSpecialFrame // OOPS,COMMAND,HEAP
-)
-
-// FrameOptions is a set of frame options (bitset)
-type FrameOptions uint32
-
 // Commands represents all available Ludwig commands
 //
 //go:generate go tool -modfile=../../tools/stringer/go.mod stringer -type=Commands -output=commands_string.go .
@@ -296,34 +283,20 @@ const (
 
 // Data structures
 
-// MarkArray represents an array of mark pointers
-type MarkArray [text.MaxMarkNumber + 1]*Mark
-
 // TabArray represents an array of tab stops
 type TabArray [text.MaxStrLenP + 1]bool
 
 // Frame represents a frame in the editor
 type Frame struct {
-	FirstGroup   *Group
-	LastGroup    *Group
-	Dot          *Mark
-	Marks        MarkArray
+	*text.Frame
 	ScrHeight    int
-	ScrWidth     int
-	ScrOffset    int
 	ScrDotLine   int
 	Span         *Span
 	ReturnFrame  *Frame
 	InputCount   int
-	SpaceLimit   int
-	SpaceLeft    int
-	TextModified bool
-	MarginLeft   int
-	MarginRight  int
 	MarginTop    int
 	MarginBottom int
 	TabStops     TabArray
-	Options      FrameOptions
 	// InputFile and OutputFile are slots in FileState, 0 for no file.
 	// inputFile and outputFile are the files in those slots, kept in step
 	// by FileState.Attach and FileState.Detach.
@@ -343,36 +316,20 @@ type Frame struct {
 	DirtyLine     int
 }
 
-// Group represents a group of lines
-type Group struct {
-	FLink       *Group
-	BLink       *Group
-	Frame       *Frame
-	FirstLine   *Line
-	LastLine    *Line
-	FirstLineNr int
-	NrLines     int
-}
-
-// Line represents a line header
-type Line struct {
-	FLink    *Line
-	BLink    *Line
-	Group    *Group
-	OffsetNr int
-	Marks    []*Mark
-	Str      *text.Str
-	Used     int
-	ScrRowNr int
-	HlState  highlight.State        // nil = unset
-	HlMatch  highlight.MatchEntries // nil = unset
-}
-
-func (l *Line) Len() int {
-	if l.Str == nil {
-		return 0
+// frameOf returns the editor frame that owns a text frame, which is how
+// code holding a line reaches the rest of the frame.
+func frameOf(tf *text.Frame) *Frame {
+	if tf == nil {
+		return nil
 	}
-	return l.Str.Len()
+	return tf.Owner.(*Frame)
+}
+
+// NewFrame returns an empty frame with its text part attached.
+func NewFrame() *Frame {
+	f := &Frame{Frame: &text.Frame{}}
+	f.Owner = f
+	return f
 }
 
 // Span represents a span
@@ -380,8 +337,8 @@ type Span struct {
 	FLink   *Span
 	BLink   *Span
 	Frame   *Frame
-	MarkOne *Mark
-	MarkTwo *Mark
+	MarkOne *text.Mark
+	MarkTwo *text.Mark
 	Name    string
 	Code    *CodeHeader
 }
@@ -390,21 +347,4 @@ type Span struct {
 type HelpRecord struct {
 	Key string
 	Txt string
-}
-
-// Helper functions for FrameOptions bitset operations
-func (f FrameOptions) Has(opt FrameOptionsElts) bool {
-	return f&(1<<uint(opt)) != 0
-}
-
-func (f *FrameOptions) Set(opt FrameOptionsElts) {
-	*f |= (1 << uint(opt))
-}
-
-func (f *FrameOptions) Clear(opt FrameOptionsElts) {
-	*f &^= (1 << uint(opt))
-}
-
-func (f *FrameOptions) Toggle(opt FrameOptionsElts) {
-	*f ^= (1 << uint(opt))
 }

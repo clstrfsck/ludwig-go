@@ -12,21 +12,23 @@ import (
 // Helper functions for span tests
 
 // createTestSpanStructure creates a basic frame and span structure for testing
-func createTestSpanStructure() (*Frame, *Group, *Line) {
-	frame := &Frame{
-		SpaceLeft:  MaxSpace,
-		SpaceLimit: MaxSpace,
-	}
+func createTestSpanStructure() (*Frame, *text.Group, *text.Line) {
+	frame := ownFrame(&Frame{
+		Frame: &text.Frame{
+			SpaceLeft:  MaxSpace,
+			SpaceLimit: MaxSpace,
+		},
+	})
 
 	// Create a group with some lines
-	group := &Group{
-		Frame:       frame,
+	group := &text.Group{
+		Frame:       frame.Frame,
 		FirstLineNr: 1,
 		NrLines:     5,
 	}
 
 	// Create lines
-	firstLine, lastLine := LinesCreate(5)
+	firstLine, lastLine := text.LinesCreate(5)
 
 	// Link lines to group
 	line := firstLine
@@ -57,7 +59,7 @@ func saveAndClearSpans(t *testing.T) {
 }
 
 // createTestSpan creates a span with the given name and marks
-func createTestSpan(name string, markOne, markTwo *Mark) *Span {
+func createTestSpan(name string, markOne, markTwo *text.Mark) *Span {
 	span := &Span{
 		Name:    name,
 		MarkOne: markOne,
@@ -84,9 +86,9 @@ func TestSpanLocate(t *testing.T) {
 	t.Run("FindSingleSpan", func(t *testing.T) {
 		frame, _, firstLine := createTestSpanStructure()
 
-		var mark1, mark2 *Mark
-		mark1 = MarkCreate(firstLine, 1, mark1)
-		mark2 = MarkCreate(firstLine, 10, mark2)
+		var mark1, mark2 *text.Mark
+		mark1 = text.MarkCreate(firstLine, 1, mark1)
+		mark2 = text.MarkCreate(firstLine, 10, mark2)
 
 		span := createTestSpan("test", mark1, mark2)
 		Spans.first = span
@@ -105,9 +107,9 @@ func TestSpanLocate(t *testing.T) {
 	t.Run("SpanNotFound", func(t *testing.T) {
 		frame, _, firstLine := createTestSpanStructure()
 
-		var mark1, mark2 *Mark
-		mark1 = MarkCreate(firstLine, 1, mark1)
-		mark2 = MarkCreate(firstLine, 10, mark2)
+		var mark1, mark2 *text.Mark
+		mark1 = text.MarkCreate(firstLine, 1, mark1)
+		mark2 = text.MarkCreate(firstLine, 10, mark2)
 
 		span := createTestSpan("test", mark1, mark2)
 		Spans.first = span
@@ -126,9 +128,9 @@ func TestSpanLocate(t *testing.T) {
 	t.Run("FindInMiddleOfList", func(t *testing.T) {
 		frame, _, firstLine := createTestSpanStructure()
 
-		var mark1, mark2 *Mark
-		mark1 = MarkCreate(firstLine, 1, mark1)
-		mark2 = MarkCreate(firstLine, 10, mark2)
+		var mark1, mark2 *text.Mark
+		mark1 = text.MarkCreate(firstLine, 1, mark1)
+		mark2 = text.MarkCreate(firstLine, 10, mark2)
 
 		// Create spans in alphabetical order
 		span1 := createTestSpan("alpha", mark1, mark2)
@@ -157,9 +159,9 @@ func TestSpanLocate(t *testing.T) {
 	t.Run("FindLastInList", func(t *testing.T) {
 		frame, _, firstLine := createTestSpanStructure()
 
-		var mark1, mark2 *Mark
-		mark1 = MarkCreate(firstLine, 1, mark1)
-		mark2 = MarkCreate(firstLine, 10, mark2)
+		var mark1, mark2 *text.Mark
+		mark1 = text.MarkCreate(firstLine, 1, mark1)
+		mark2 = text.MarkCreate(firstLine, 10, mark2)
 
 		span1 := createTestSpan("alpha", mark1, mark2)
 		span2 := createTestSpan("beta", mark1, mark2)
@@ -183,9 +185,9 @@ func TestSpanLocate(t *testing.T) {
 	t.Run("SearchPastEnd", func(t *testing.T) {
 		frame, _, firstLine := createTestSpanStructure()
 
-		var mark1, mark2 *Mark
-		mark1 = MarkCreate(firstLine, 1, mark1)
-		mark2 = MarkCreate(firstLine, 10, mark2)
+		var mark1, mark2 *text.Mark
+		mark1 = text.MarkCreate(firstLine, 1, mark1)
+		mark2 = text.MarkCreate(firstLine, 10, mark2)
 
 		span1 := createTestSpan("alpha", mark1, mark2)
 		span2 := createTestSpan("beta", mark1, mark2)
@@ -209,10 +211,10 @@ func TestSpanLocate(t *testing.T) {
 	t.Run("FindFrameSpan", func(t *testing.T) {
 		frame, group, firstLine := createTestSpanStructure()
 
-		var mark1, mark2 *Mark
-		mark1 = MarkCreate(firstLine, 1, mark1)
+		var mark1, mark2 *text.Mark
+		mark1 = text.MarkCreate(firstLine, 1, mark1)
 		lastLine := group.LastLine
-		mark2 = MarkCreate(lastLine, 1, mark2)
+		mark2 = text.MarkCreate(lastLine, 1, mark2)
 
 		// Create a frame span
 		span := createTestSpan("framespan", mark1, mark2)
@@ -244,9 +246,9 @@ func TestSpanFind(t *testing.T) {
 	t.Run("Found", func(t *testing.T) {
 		frame, _, firstLine := createTestSpanStructure()
 
-		var mark1, mark2 *Mark
-		mark1 = MarkCreate(firstLine, 1, mark1)
-		mark2 = MarkCreate(firstLine, 10, mark2)
+		var mark1, mark2 *text.Mark
+		mark1 = text.MarkCreate(firstLine, 1, mark1)
+		mark2 = text.MarkCreate(firstLine, 10, mark2)
 
 		span := createTestSpan("test", mark1, mark2)
 		Spans.first = span
@@ -264,9 +266,9 @@ func TestSpanFind(t *testing.T) {
 	t.Run("NotFound", func(t *testing.T) {
 		frame, _, firstLine := createTestSpanStructure()
 
-		var mark1, mark2 *Mark
-		mark1 = MarkCreate(firstLine, 1, mark1)
-		mark2 = MarkCreate(firstLine, 10, mark2)
+		var mark1, mark2 *text.Mark
+		mark1 = text.MarkCreate(firstLine, 1, mark1)
+		mark2 = text.MarkCreate(firstLine, 10, mark2)
 
 		Spans.first = createTestSpan("test", mark1, mark2)
 
@@ -291,9 +293,9 @@ func TestSpanCreate(t *testing.T) {
 	t.Run("CreateNewSpan", func(t *testing.T) {
 		frame, _, firstLine := createTestSpanStructure()
 
-		var mark1, mark2 *Mark
-		mark1 = MarkCreate(firstLine, 1, mark1)
-		mark2 = MarkCreate(firstLine, 10, mark2)
+		var mark1, mark2 *text.Mark
+		mark1 = text.MarkCreate(firstLine, 1, mark1)
+		mark2 = text.MarkCreate(firstLine, 10, mark2)
 
 		err := Spans.Create(NewCompiler(), "newspan", mark1, mark2)
 
@@ -313,9 +315,9 @@ func TestSpanCreate(t *testing.T) {
 	t.Run("CreateSpanWithCorrectOrder", func(t *testing.T) {
 		frame, _, firstLine := createTestSpanStructure()
 
-		var mark1, mark2 *Mark
-		mark1 = MarkCreate(firstLine, 5, mark1)
-		mark2 = MarkCreate(firstLine, 15, mark2)
+		var mark1, mark2 *text.Mark
+		mark1 = text.MarkCreate(firstLine, 5, mark1)
+		mark2 = text.MarkCreate(firstLine, 15, mark2)
 
 		err := Spans.Create(NewCompiler(), "ordered", mark1, mark2)
 
@@ -332,9 +334,9 @@ func TestSpanCreate(t *testing.T) {
 	t.Run("CreateSpanWithReverseOrder", func(t *testing.T) {
 		frame, _, firstLine := createTestSpanStructure()
 
-		var mark1, mark2 *Mark
-		mark1 = MarkCreate(firstLine, 15, mark1)
-		mark2 = MarkCreate(firstLine, 5, mark2)
+		var mark1, mark2 *text.Mark
+		mark1 = text.MarkCreate(firstLine, 15, mark1)
+		mark2 = text.MarkCreate(firstLine, 5, mark2)
 
 		err := Spans.Create(NewCompiler(), "reversed", mark1, mark2)
 
@@ -352,10 +354,10 @@ func TestSpanCreate(t *testing.T) {
 	t.Run("CreateSpanAcrossLines", func(t *testing.T) {
 		frame, _, firstLine := createTestSpanStructure()
 
-		var mark1, mark2 *Mark
-		mark1 = MarkCreate(firstLine, 10, mark1)
+		var mark1, mark2 *text.Mark
+		mark1 = text.MarkCreate(firstLine, 10, mark1)
 		secondLine := firstLine.FLink
-		mark2 = MarkCreate(secondLine, 5, mark2)
+		mark2 = text.MarkCreate(secondLine, 5, mark2)
 
 		err := Spans.Create(NewCompiler(), "multiline", mark1, mark2)
 
@@ -373,9 +375,9 @@ func TestSpanCreate(t *testing.T) {
 	t.Run("RedefineExistingSpan", func(t *testing.T) {
 		frame, _, firstLine := createTestSpanStructure()
 
-		var mark1, mark2, mark3, mark4 *Mark
-		mark1 = MarkCreate(firstLine, 1, mark1)
-		mark2 = MarkCreate(firstLine, 10, mark2)
+		var mark1, mark2, mark3, mark4 *text.Mark
+		mark1 = text.MarkCreate(firstLine, 1, mark1)
+		mark2 = text.MarkCreate(firstLine, 10, mark2)
 
 		// Create initial span
 		Spans.Create(NewCompiler(), "redefine", mark1, mark2)
@@ -385,8 +387,8 @@ func TestSpanCreate(t *testing.T) {
 		originalSpan := Spans.first
 
 		// Redefine with new marks
-		mark3 = MarkCreate(firstLine, 5, mark3)
-		mark4 = MarkCreate(firstLine, 15, mark4)
+		mark3 = text.MarkCreate(firstLine, 5, mark3)
+		mark4 = text.MarkCreate(firstLine, 15, mark4)
 
 		err := Spans.Create(NewCompiler(), "redefine", mark3, mark4)
 
@@ -404,10 +406,10 @@ func TestSpanCreate(t *testing.T) {
 	t.Run("CannotRedefineFrame", func(t *testing.T) {
 		frame, group, firstLine := createTestSpanStructure()
 
-		var mark1, mark2, mark3, mark4 *Mark
-		mark1 = MarkCreate(firstLine, 1, mark1)
+		var mark1, mark2, mark3, mark4 *text.Mark
+		mark1 = text.MarkCreate(firstLine, 1, mark1)
 		lastLine := group.LastLine
-		mark2 = MarkCreate(lastLine, 1, mark2)
+		mark2 = text.MarkCreate(lastLine, 1, mark2)
 
 		// Create a frame span
 		span := createTestSpan("framespan", mark1, mark2)
@@ -415,8 +417,8 @@ func TestSpanCreate(t *testing.T) {
 		Spans.first = span
 
 		// Try to redefine it
-		mark3 = MarkCreate(firstLine, 5, mark3)
-		mark4 = MarkCreate(firstLine, 15, mark4)
+		mark3 = text.MarkCreate(firstLine, 5, mark3)
+		mark4 = text.MarkCreate(firstLine, 15, mark4)
 
 		err := Spans.Create(NewCompiler(), "framespan", mark3, mark4)
 
@@ -431,9 +433,9 @@ func TestSpanCreate(t *testing.T) {
 	t.Run("InsertSpanInAlphabeticalOrder", func(t *testing.T) {
 		frame, _, firstLine := createTestSpanStructure()
 
-		var mark1, mark2 *Mark
-		mark1 = MarkCreate(firstLine, 1, mark1)
-		mark2 = MarkCreate(firstLine, 10, mark2)
+		var mark1, mark2 *text.Mark
+		mark1 = text.MarkCreate(firstLine, 1, mark1)
+		mark2 = text.MarkCreate(firstLine, 10, mark2)
 
 		// Create spans in non-alphabetical order
 		Spans.Create(NewCompiler(), "charlie", mark1, mark2)
@@ -459,9 +461,9 @@ func TestSpanCreate(t *testing.T) {
 	t.Run("CreateSpanSameLineEqualMarks", func(t *testing.T) {
 		frame, _, firstLine := createTestSpanStructure()
 
-		var mark1, mark2 *Mark
-		mark1 = MarkCreate(firstLine, 10, mark1)
-		mark2 = MarkCreate(firstLine, 10, mark2)
+		var mark1, mark2 *text.Mark
+		mark1 = text.MarkCreate(firstLine, 10, mark1)
+		mark2 = text.MarkCreate(firstLine, 10, mark2)
 
 		err := Spans.Create(NewCompiler(), "equal", mark1, mark2)
 
@@ -494,9 +496,9 @@ func TestSpanDestroy(t *testing.T) {
 	t.Run("DestroySingleSpan", func(t *testing.T) {
 		frame, _, firstLine := createTestSpanStructure()
 
-		var mark1, mark2 *Mark
-		mark1 = MarkCreate(firstLine, 1, mark1)
-		mark2 = MarkCreate(firstLine, 10, mark2)
+		var mark1, mark2 *text.Mark
+		mark1 = text.MarkCreate(firstLine, 1, mark1)
+		mark2 = text.MarkCreate(firstLine, 10, mark2)
 
 		span := createTestSpan("test", mark1, mark2)
 		Spans.first = span
@@ -515,10 +517,10 @@ func TestSpanDestroy(t *testing.T) {
 	t.Run("CannotDestroyFrame", func(t *testing.T) {
 		frame, group, firstLine := createTestSpanStructure()
 
-		var mark1, mark2 *Mark
-		mark1 = MarkCreate(firstLine, 1, mark1)
+		var mark1, mark2 *text.Mark
+		mark1 = text.MarkCreate(firstLine, 1, mark1)
 		lastLine := group.LastLine
-		mark2 = MarkCreate(lastLine, 1, mark2)
+		mark2 = text.MarkCreate(lastLine, 1, mark2)
 
 		span := createTestSpan("framespan", mark1, mark2)
 		span.Frame = frame
@@ -539,9 +541,9 @@ func TestSpanDestroy(t *testing.T) {
 	t.Run("DestroyFirstSpanInList", func(t *testing.T) {
 		frame, _, firstLine := createTestSpanStructure()
 
-		var mark1, mark2 *Mark
-		mark1 = MarkCreate(firstLine, 1, mark1)
-		mark2 = MarkCreate(firstLine, 10, mark2)
+		var mark1, mark2 *text.Mark
+		mark1 = text.MarkCreate(firstLine, 1, mark1)
+		mark2 = text.MarkCreate(firstLine, 10, mark2)
 
 		span1 := createTestSpan("alpha", mark1, mark2)
 		span2 := createTestSpan("beta", mark1, mark2)
@@ -570,9 +572,9 @@ func TestSpanDestroy(t *testing.T) {
 	t.Run("DestroyMiddleSpanInList", func(t *testing.T) {
 		frame, _, firstLine := createTestSpanStructure()
 
-		var mark1, mark2 *Mark
-		mark1 = MarkCreate(firstLine, 1, mark1)
-		mark2 = MarkCreate(firstLine, 10, mark2)
+		var mark1, mark2 *text.Mark
+		mark1 = text.MarkCreate(firstLine, 1, mark1)
+		mark2 = text.MarkCreate(firstLine, 10, mark2)
 
 		span1 := createTestSpan("alpha", mark1, mark2)
 		span2 := createTestSpan("beta", mark1, mark2)
@@ -601,9 +603,9 @@ func TestSpanDestroy(t *testing.T) {
 	t.Run("DestroyLastSpanInList", func(t *testing.T) {
 		frame, _, firstLine := createTestSpanStructure()
 
-		var mark1, mark2 *Mark
-		mark1 = MarkCreate(firstLine, 1, mark1)
-		mark2 = MarkCreate(firstLine, 10, mark2)
+		var mark1, mark2 *text.Mark
+		mark1 = text.MarkCreate(firstLine, 1, mark1)
+		mark2 = text.MarkCreate(firstLine, 10, mark2)
 
 		span1 := createTestSpan("alpha", mark1, mark2)
 		span2 := createTestSpan("beta", mark1, mark2)
@@ -628,9 +630,9 @@ func TestSpanDestroy(t *testing.T) {
 	t.Run("DestroySpanWithCode", func(t *testing.T) {
 		frame, _, firstLine := createTestSpanStructure()
 
-		var mark1, mark2 *Mark
-		mark1 = MarkCreate(firstLine, 1, mark1)
-		mark2 = MarkCreate(firstLine, 10, mark2)
+		var mark1, mark2 *text.Mark
+		mark1 = text.MarkCreate(firstLine, 1, mark1)
+		mark2 = text.MarkCreate(firstLine, 10, mark2)
 
 		span := createTestSpan("withcode", mark1, mark2)
 		// Attach code that something else also refers to, so destroying the
@@ -659,9 +661,9 @@ func TestSpanCreateFindDestroyIntegration(t *testing.T) {
 	t.Run("CreateFindAndDestroy", func(t *testing.T) {
 		frame, _, firstLine := createTestSpanStructure()
 
-		var mark1, mark2 *Mark
-		mark1 = MarkCreate(firstLine, 1, mark1)
-		mark2 = MarkCreate(firstLine, 10, mark2)
+		var mark1, mark2 *text.Mark
+		mark1 = text.MarkCreate(firstLine, 1, mark1)
+		mark2 = text.MarkCreate(firstLine, 10, mark2)
 
 		// Create a span
 		err := Spans.Create(NewCompiler(), "test", mark1, mark2)
@@ -688,9 +690,9 @@ func TestSpanCreateFindDestroyIntegration(t *testing.T) {
 	t.Run("MultipleSpanOperations", func(t *testing.T) {
 		frame, _, firstLine := createTestSpanStructure()
 
-		var mark1, mark2 *Mark
-		mark1 = MarkCreate(firstLine, 1, mark1)
-		mark2 = MarkCreate(firstLine, 10, mark2)
+		var mark1, mark2 *text.Mark
+		mark1 = text.MarkCreate(firstLine, 1, mark1)
+		mark2 = text.MarkCreate(firstLine, 10, mark2)
 
 		// Create multiple spans
 		Spans.Create(NewCompiler(), "span1", mark1, mark2)
@@ -720,16 +722,16 @@ func TestSpanCreateFindDestroyIntegration(t *testing.T) {
 	t.Run("RedefineAndDestroy", func(t *testing.T) {
 		frame, _, firstLine := createTestSpanStructure()
 
-		var mark1, mark2, mark3, mark4 *Mark
-		mark1 = MarkCreate(firstLine, 1, mark1)
-		mark2 = MarkCreate(firstLine, 10, mark2)
+		var mark1, mark2, mark3, mark4 *text.Mark
+		mark1 = text.MarkCreate(firstLine, 1, mark1)
+		mark2 = text.MarkCreate(firstLine, 10, mark2)
 
 		// Create span
 		Spans.Create(NewCompiler(), "redef", mark1, mark2)
 
 		// Redefine it
-		mark3 = MarkCreate(firstLine, 5, mark3)
-		mark4 = MarkCreate(firstLine, 15, mark4)
+		mark3 = text.MarkCreate(firstLine, 5, mark3)
+		mark4 = text.MarkCreate(firstLine, 15, mark4)
 		Spans.Create(NewCompiler(), "redef", mark3, mark4)
 
 		// Verify redefinition
@@ -757,9 +759,9 @@ func TestSpanListOrdering(t *testing.T) {
 	t.Run("MaintainAlphabeticalOrder", func(t *testing.T) {
 		frame, _, firstLine := createTestSpanStructure()
 
-		var mark1, mark2 *Mark
-		mark1 = MarkCreate(firstLine, 1, mark1)
-		mark2 = MarkCreate(firstLine, 10, mark2)
+		var mark1, mark2 *text.Mark
+		mark1 = text.MarkCreate(firstLine, 1, mark1)
+		mark2 = text.MarkCreate(firstLine, 10, mark2)
 
 		// Create spans in random order
 		names := []string{"zebra", "alpha", "mike", "charlie", "tango"}
@@ -787,9 +789,9 @@ func TestSpanListOrdering(t *testing.T) {
 	t.Run("VerifyBidirectionalLinks", func(t *testing.T) {
 		frame, _, firstLine := createTestSpanStructure()
 
-		var mark1, mark2 *Mark
-		mark1 = MarkCreate(firstLine, 1, mark1)
-		mark2 = MarkCreate(firstLine, 10, mark2)
+		var mark1, mark2 *text.Mark
+		mark1 = text.MarkCreate(firstLine, 1, mark1)
+		mark2 = text.MarkCreate(firstLine, 10, mark2)
 
 		// Create several spans
 		Spans.Create(NewCompiler(), "a", mark1, mark2)
@@ -829,7 +831,7 @@ func TestSpanCommandReportsErrorOnce(t *testing.T) {
 	t.Run("RedefineFrameAsSpan", func(t *testing.T) {
 		frame, ed, ft := editorStructure(t)
 		// SD takes its other end from mark 1.
-		frame.Marks[1] = MarkCreate(frame.Dot.Line, 1, frame.Marks[1])
+		frame.Marks[1] = text.MarkCreate(frame.Dot.Line, 1, frame.Marks[1])
 
 		_, ok := Execute(frame, ed, CmdSpanDefine, LeadParamMarker, 1, literalTpar("HEAP"), true)
 

@@ -39,8 +39,8 @@ const (
 type File struct {
 	// Fields for "FILE.PAS" only
 	Valid     bool
-	FirstLine *Line
-	LastLine  *Line
+	FirstLine *text.Line
+	LastLine  *text.Line
 	LineCount int
 
 	// Fields set by "FILESYS", read by "FILE"

@@ -1,12 +1,11 @@
 // Tests for functions in mark.go
 
-package ludwig
+package text
 
 import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"ludwig-go/internal/text"
 )
 
 // Helper functions for test setup
@@ -14,7 +13,7 @@ import (
 // createTestLine creates a simple test line with text
 func createTestLine() *Line {
 	line := &Line{
-		Used:  text.MaxStrLen,
+		Used:  MaxStrLen,
 		Marks: make([]*Mark, 0),
 	}
 	line.FLink = line
@@ -31,7 +30,7 @@ func createLinkedLines(count int) []*Line {
 	lines := make([]*Line, count)
 	for i := range count {
 		lines[i] = &Line{
-			Used:  text.MaxStrLen,
+			Used:  MaxStrLen,
 			Marks: make([]*Mark, 0),
 		}
 	}
@@ -346,9 +345,9 @@ func TestMarksShift(t *testing.T) {
 		mark = MarkCreate(line, 10, mark)
 
 		// Try to shift way beyond MaxStrLenP
-		MarksShift(line, 10, 10, line, text.MaxStrLenP+100)
+		MarksShift(line, 10, 10, line, MaxStrLenP+100)
 
-		assert.Equal(t, text.MaxStrLenP, mark.Col, "mark should be clamped to MaxStrLenP")
+		assert.Equal(t, MaxStrLenP, mark.Col, "mark should be clamped to MaxStrLenP")
 	})
 
 	t.Run("ShiftWithNoMarksInRange", func(t *testing.T) {

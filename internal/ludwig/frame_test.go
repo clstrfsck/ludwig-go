@@ -40,16 +40,16 @@ func TestSetParamOptions(t *testing.T) {
 
 		require.NoError(t, setParams(frame, "O=I"))
 
-		assert.True(t, frame.Options.Has(OptAutoIndent), "auto indent should be on")
+		assert.True(t, frame.Options.Has(text.OptAutoIndent), "auto indent should be on")
 	})
 
 	t.Run("ClearsOptionWithMinus", func(t *testing.T) {
 		frame, _ := paramTest(t)
-		frame.Options.Set(OptAutoWrap)
+		frame.Options.Set(text.OptAutoWrap)
 
 		require.NoError(t, setParams(frame, "O=-W"))
 
-		assert.False(t, frame.Options.Has(OptAutoWrap), "auto wrap should be off")
+		assert.False(t, frame.Options.Has(text.OptAutoWrap), "auto wrap should be off")
 	})
 
 	t.Run("SetsSeveralOptions", func(t *testing.T) {
@@ -58,9 +58,9 @@ func TestSetParamOptions(t *testing.T) {
 
 		require.NoError(t, setParams(frame, "O=(I,W,N)"))
 
-		assert.True(t, frame.Options.Has(OptAutoIndent))
-		assert.True(t, frame.Options.Has(OptAutoWrap))
-		assert.True(t, frame.Options.Has(OptNewLine))
+		assert.True(t, frame.Options.Has(text.OptAutoIndent))
+		assert.True(t, frame.Options.Has(text.OptAutoWrap))
+		assert.True(t, frame.Options.Has(text.OptNewLine))
 	})
 
 	t.Run("DollarAlsoSetsDefault", func(t *testing.T) {
@@ -70,8 +70,8 @@ func TestSetParamOptions(t *testing.T) {
 
 		require.NoError(t, setParams(frame, "$O=W"))
 
-		assert.True(t, frame.Options.Has(OptAutoWrap), "frame option should be set")
-		assert.True(t, Screen.Defaults.Options.Has(OptAutoWrap), "default should be set too")
+		assert.True(t, frame.Options.Has(text.OptAutoWrap), "frame option should be set")
+		assert.True(t, Screen.Defaults.Options.Has(text.OptAutoWrap), "default should be set too")
 	})
 
 	t.Run("UnknownOptionFails", func(t *testing.T) {
@@ -247,7 +247,7 @@ func TestSetParamTabs(t *testing.T) {
 	t.Run("TemplateTabsFromDotLine", func(t *testing.T) {
 		frame, _ := paramTest(t)
 		insertText(t, frame, "ab  cd  ef")
-		frame.Dot = MarkCreate(frame.FirstGroup.FirstLine, 1, frame.Dot)
+		frame.Dot = text.MarkCreate(frame.FirstGroup.FirstLine, 1, frame.Dot)
 
 		require.NoError(t, setParams(frame, "T=T"))
 
@@ -286,7 +286,7 @@ func TestSetParamSyntax(t *testing.T) {
 
 		assert.Equal(t, 10, frame.ScrHeight)
 		assert.Equal(t, 40, frame.ScrWidth)
-		assert.True(t, frame.Options.Has(OptAutoIndent))
+		assert.True(t, frame.Options.Has(text.OptAutoIndent))
 	})
 }
 

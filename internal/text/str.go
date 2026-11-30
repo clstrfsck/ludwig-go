@@ -10,8 +10,8 @@ import (
 )
 
 const (
-	// MinIndex is the minimum index (1-based indexing)
-	MinIndex = 1
+	// minIndex is the minimum index (1-based indexing)
+	minIndex = 1
 )
 
 // Str represents a variable-size string object with 1-based indexing
@@ -32,7 +32,7 @@ func (s *Str) checkIndex(index, offset int) {
 
 	combinedIndex := index + offset
 
-	if combinedIndex < MinIndex || combinedIndex > len(s.array) {
+	if combinedIndex < minIndex || combinedIndex > len(s.array) {
 		panic("index out of range")
 	}
 }
@@ -40,7 +40,7 @@ func (s *Str) checkIndex(index, offset int) {
 // adjustIndex converts 1-based index to 0-based array index
 func (s *Str) adjustIndex(index, offset int) int {
 	s.checkIndex(index, offset)
-	return index + offset - MinIndex
+	return index + offset - minIndex
 }
 
 // NewBlankStr creates a new Str of the given size filled with
@@ -189,7 +189,7 @@ func (s *Str) FillCopy(src *Str, srcIndex, srcLen, dstIndex, dstLen int, value b
 // filling remaining positions with value if dstLen > len(src). dstLen is
 // clamped to the available space in the array starting at dstIndex.
 func (s *Str) FillCopyBytes(src []byte, dstIndex, dstLen int, value byte) {
-	dstLen = min(dstLen, len(s.array)-dstIndex+MinIndex)
+	dstLen = min(dstLen, len(s.array)-dstIndex+minIndex)
 	if dstLen <= 0 {
 		return
 	}

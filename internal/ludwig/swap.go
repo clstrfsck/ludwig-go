@@ -27,17 +27,17 @@ func SwapLine(frame *Frame, rept LeadParam, count int) error {
 		return text.ErrQuiet
 	}
 
-	var topMark *Mark
-	var endMark *Mark
-	var destMark *Mark
+	var topMark *text.Mark
+	var endMark *text.Mark
+	var destMark *text.Mark
 
 	defer func() {
-		topMark = MarkDestroy(topMark)
-		endMark = MarkDestroy(endMark)
-		destMark = MarkDestroy(destMark)
+		topMark = text.MarkDestroy(topMark)
+		endMark = text.MarkDestroy(endMark)
+		destMark = text.MarkDestroy(destMark)
 	}()
 
-	var destLine *Line
+	var destLine *text.Line
 
 	switch rept {
 	case LeadParamNone, LeadParamPlus, LeadParamPInt:
@@ -64,15 +64,15 @@ func SwapLine(frame *Frame, rept LeadParam, count int) error {
 		destLine = frame.Marks[count].Line
 	}
 
-	topMark = MarkCreate(thisLine, 1, topMark)
-	endMark = MarkCreate(nextLine, 1, endMark)
-	destMark = MarkCreate(destLine, 1, destMark)
+	topMark = text.MarkCreate(thisLine, 1, topMark)
+	endMark = text.MarkCreate(nextLine, 1, endMark)
+	destMark = text.MarkCreate(destLine, 1, destMark)
 	var err error
-	if frame.Dot, topMark, err = TextMove(false, 1, topMark, endMark, destMark, frame.Dot, topMark); err != nil {
+	if frame.Dot, topMark, err = text.Move(false, 1, topMark, endMark, destMark, frame.Dot, topMark); err != nil {
 		return err
 	}
 	frame.TextModified = true
 	frame.Dot.Col = dotCol
-	frame.Marks[text.MarkModified] = MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
+	frame.Marks[text.MarkModified] = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
 	return nil
 }
