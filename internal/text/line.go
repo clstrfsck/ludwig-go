@@ -12,9 +12,7 @@
 //
 // Description:  Line manipulation commands.
 
-package ludwig
-
-import "ludwig-go/internal/text"
+package text
 
 // LineEOPCreate creates a group containing only the EOP line
 func LineEOPCreate(inframe *Frame) *Group {
@@ -211,10 +209,7 @@ func LinesInject(firstLine *Line, lastLine *Line, beforeLine *Line) {
 
 	thisFrame.SpaceLeft -= space
 
-	// Update the screen
-	if beforeLine.ScrRowNr != 0 && beforeLine != Screen.TopLine {
-		Screen.LinesInject(firstLine, nrNewLines, beforeLine)
-	}
+	display.LinesInserted(firstLine, nrNewLines, beforeLine)
 }
 
 // LinesExtract extracts lines from the data structure
@@ -236,26 +231,7 @@ func LinesExtract(firstLine *Line, lastLine *Line) {
 	firstLineNr := firstGroup.FirstLineNr + firstLineOffsetNr
 	nrLinesToRemove := lastGroup.FirstLineNr + lastLine.OffsetNr - firstLineNr + 1
 
-	if thisFrame == Screen.Frame {
-		var firstScrLine *Line
-		var lastScrLine *Line
-
-		if firstLine.ScrRowNr != 0 {
-			firstScrLine = firstLine
-		} else if firstLineNr < Screen.TopLine.Group.FirstLineNr+Screen.TopLine.OffsetNr {
-			firstScrLine = Screen.TopLine
-		}
-
-		if lastLine.ScrRowNr != 0 {
-			lastScrLine = lastLine
-		} else if lastLine.Group.FirstLineNr+lastLine.OffsetNr > Screen.BotLine.Group.FirstLineNr+Screen.BotLine.OffsetNr {
-			lastScrLine = Screen.BotLine
-		}
-
-		if firstScrLine != nil && lastScrLine != nil {
-			Screen.LinesExtract(firstScrLine, lastScrLine)
-		}
-	}
+	display.LinesRemoved(thisFrame, firstLine, lastLine)
 
 	// Unlink the lines
 	if topLine != nil {
@@ -347,18 +323,18 @@ func LinesExtract(firstLine *Line, lastLine *Line) {
 
 // ChangeLength changes the length of the allocated text of a line
 func (line *Line) ChangeLength(newLength int) {
-	var newStr *text.Str
+	var newStr *Str
 
 	if newLength > 0 {
 		// Quantize the length to get some slack
-		if newLength < text.MaxStrLen-10 {
+		if newLength < MaxStrLen-10 {
 			newLength = (newLength/10 + 1) * 10
 		} else {
-			newLength = text.MaxStrLen
+			newLength = MaxStrLen
 		}
 
 		// Create a new str_object and copy the text from the old one
-		newStr = text.NewStrCopy(line.Str, 1, line.Len(), newLength)
+		newStr = NewStrCopy(line.Str, 1, line.Len(), newLength)
 	} else {
 		newStr = nil
 	}

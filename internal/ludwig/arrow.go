@@ -34,7 +34,7 @@ func isArrowCommand(command Commands) bool {
 // ArrowCommand handles arrow key, TAB, and BACKTAB commands
 func ArrowCommand(frame *Frame, command Commands, rept LeadParam, count int, fromSpan bool) bool {
 	cmdStatus := false
-	var newEql Mark
+	var newEql text.Mark
 	oldDot := *frame.Dot
 	eopLineNr := frame.LastGroup.FirstLineNr + frame.LastGroup.LastLine.OffsetNr
 
@@ -95,11 +95,11 @@ func ArrowCommand(frame *Frame, command Commands, rept LeadParam, count int, fro
 	}
 
 	if TtControlC {
-		frame.Dot = MarkCreate(oldDot.Line, oldDot.Col, frame.Dot)
+		frame.Dot = text.MarkCreate(oldDot.Line, oldDot.Col, frame.Dot)
 	} else {
 		// Define Equals.
 		if cmdStatus {
-			frame.Marks[text.MarkEquals] = MarkCreate(newEql.Line, newEql.Col, frame.Marks[text.MarkEquals])
+			frame.Marks[text.MarkEquals] = text.MarkCreate(newEql.Line, newEql.Col, frame.Marks[text.MarkEquals])
 			if (command == CmdDown) && (rept != LeadParamPIndef) &&
 				(frame.Dot.Line.FLink == nil) {
 				cmdStatus = false
@@ -109,13 +109,13 @@ func ArrowCommand(frame *Frame, command Commands, rept LeadParam, count int, fro
 	return cmdStatus || !fromSpan
 }
 
-func doCmdDown(frame *Frame, rept LeadParam, count int, newEql *Mark, eopLineNr int) bool {
+func doCmdDown(frame *Frame, rept LeadParam, count int, newEql *text.Mark, eopLineNr int) bool {
 	dotLine := frame.Dot.Line
 	lineNr := dotLine.Number()
 	switch rept {
 	case LeadParamNone, LeadParamPlus, LeadParamPInt:
 		if lineNr+count <= eopLineNr {
-			if count < MaxGroupLines/2 {
+			if count < text.MaxGroupLines/2 {
 				for counter := 1; dotLine != nil && counter <= count; counter++ {
 					dotLine = dotLine.FLink
 				}
@@ -130,19 +130,19 @@ func doCmdDown(frame *Frame, rept LeadParam, count int, newEql *Mark, eopLineNr 
 		return false
 	}
 	*newEql = *frame.Dot
-	frame.Dot = MarkCreate(dotLine, frame.Dot.Col, frame.Dot)
+	frame.Dot = text.MarkCreate(dotLine, frame.Dot.Col, frame.Dot)
 	return true
 }
 
-func doCmdHome(frame *Frame, newEql *Mark) bool {
+func doCmdHome(frame *Frame, newEql *text.Mark) bool {
 	*newEql = *frame.Dot
 	if frame == Screen.Frame {
-		frame.Dot = MarkCreate(Screen.TopLine, frame.ScrOffset+1, frame.Dot)
+		frame.Dot = text.MarkCreate(Screen.TopLine, frame.ScrOffset+1, frame.Dot)
 	}
 	return true
 }
 
-func doCmdLeft(frame *Frame, rept LeadParam, count int, newEql *Mark) bool {
+func doCmdLeft(frame *Frame, rept LeadParam, count int, newEql *text.Mark) bool {
 	*newEql = *frame.Dot
 	switch rept {
 	case LeadParamNone, LeadParamPlus, LeadParamPInt:
@@ -159,7 +159,7 @@ func doCmdLeft(frame *Frame, rept LeadParam, count int, newEql *Mark) bool {
 	return false
 }
 
-func doCmdRight(frame *Frame, rept LeadParam, count int, newEql *Mark) bool {
+func doCmdRight(frame *Frame, rept LeadParam, count int, newEql *text.Mark) bool {
 	*newEql = *frame.Dot
 	switch rept {
 	case LeadParamNone, LeadParamPlus, LeadParamPInt:
@@ -176,7 +176,7 @@ func doCmdRight(frame *Frame, rept LeadParam, count int, newEql *Mark) bool {
 	return false
 }
 
-func doCmdTabBacktab(frame *Frame, step, count int, newEql *Mark) bool {
+func doCmdTabBacktab(frame *Frame, step, count int, newEql *text.Mark) bool {
 	*newEql = *frame.Dot
 	newCol := frame.Dot.Col
 	for counter := 1; counter <= count; counter++ {
@@ -197,13 +197,13 @@ func doCmdTabBacktab(frame *Frame, step, count int, newEql *Mark) bool {
 	return true
 }
 
-func doCmdUp(frame *Frame, rept LeadParam, count int, newEql *Mark) bool {
+func doCmdUp(frame *Frame, rept LeadParam, count int, newEql *text.Mark) bool {
 	dotLine := frame.Dot.Line
 	lineNr := dotLine.Number()
 	switch rept {
 	case LeadParamNone, LeadParamPlus, LeadParamPInt:
 		if lineNr-count > 0 {
-			if count < MaxGroupLines/2 {
+			if count < text.MaxGroupLines/2 {
 				for counter := 1; counter <= count; counter++ {
 					dotLine = dotLine.BLink
 				}
@@ -220,14 +220,14 @@ func doCmdUp(frame *Frame, rept LeadParam, count int, newEql *Mark) bool {
 		return false
 	}
 	*newEql = *frame.Dot
-	frame.Dot = MarkCreate(dotLine, frame.Dot.Col, frame.Dot)
+	frame.Dot = text.MarkCreate(dotLine, frame.Dot.Col, frame.Dot)
 	return true
 }
 
 // doCmdReturn moves Dot down count lines, realizing the null line if
 // necessary. It returns whether the command succeeded and the updated
 // line number of the end-of-page line.
-func doCmdReturn(frame *Frame, count int, newEql *Mark, eopLineNr int) (bool, int) {
+func doCmdReturn(frame *Frame, count int, newEql *text.Mark, eopLineNr int) (bool, int) {
 	*newEql = *frame.Dot
 	dotLine := frame.Dot.Line
 	dotCol := frame.Dot.Col
@@ -246,6 +246,6 @@ func doCmdReturn(frame *Frame, count int, newEql *Mark, eopLineNr int) (bool, in
 		dotCol = dotLine.ReturnCol(dotCol, false)
 		dotLine = dotLine.FLink
 	}
-	frame.Dot = MarkCreate(dotLine, dotCol, frame.Dot)
+	frame.Dot = text.MarkCreate(dotLine, dotCol, frame.Dot)
 	return true, eopLineNr
 }

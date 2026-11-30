@@ -26,8 +26,8 @@ func (l *SpanList) locate(spanName string) (ptr, oldp *Span, found bool) {
 		return ptr, oldp, false
 	}
 	if ptr.Frame != nil {
-		ptr.MarkOne = MarkCreate(ptr.Frame.FirstGroup.FirstLine, 1, ptr.MarkOne)
-		ptr.MarkTwo = MarkCreate(ptr.Frame.LastGroup.LastLine, 1, ptr.MarkTwo)
+		ptr.MarkOne = text.MarkCreate(ptr.Frame.FirstGroup.FirstLine, 1, ptr.MarkOne)
+		ptr.MarkTwo = text.MarkCreate(ptr.Frame.LastGroup.LastLine, 1, ptr.MarkTwo)
 	}
 	return ptr, oldp, true
 }
@@ -44,10 +44,10 @@ func (l *SpanList) Find(spanName string) (*Span, bool) {
 
 // Create makes a span of the given name over the given range of lines,
 // redefining it if it already exists. It fails if a frame of that name exists.
-func (l *SpanList) Create(c *Compiler, spanName string, firstMark *Mark, lastMark *Mark) error {
+func (l *SpanList) Create(c *Compiler, spanName string, firstMark *text.Mark, lastMark *text.Mark) error {
 	var ptr *Span
-	var mrk1 *Mark
-	var mrk2 *Mark
+	var mrk1 *text.Mark
+	var mrk2 *text.Mark
 
 	p, oldp, found := l.locate(spanName)
 	if found {
@@ -65,8 +65,8 @@ func (l *SpanList) Create(c *Compiler, spanName string, firstMark *Mark, lastMar
 		l.Insert(ptr, oldp, p)
 	}
 
-	mrk1 = MarkCreate(firstMark.Line, firstMark.Col, mrk1)
-	mrk2 = MarkCreate(lastMark.Line, lastMark.Col, mrk2)
+	mrk1 = text.MarkCreate(firstMark.Line, firstMark.Col, mrk1)
+	mrk2 = text.MarkCreate(lastMark.Line, lastMark.Col, mrk2)
 
 	lineNrFirst := mrk1.Line.Number()
 	lineNrLast := mrk2.Line.Number()
@@ -91,7 +91,7 @@ func (l *SpanList) Destroy(c *Compiler, span *Span) error {
 	}
 	span.Code = c.Discard(span.Code)
 	l.Remove(span)
-	span.MarkOne = MarkDestroy(span.MarkOne)
-	span.MarkTwo = MarkDestroy(span.MarkTwo)
+	span.MarkOne = text.MarkDestroy(span.MarkOne)
+	span.MarkTwo = text.MarkDestroy(span.MarkTwo)
 	return nil
 }

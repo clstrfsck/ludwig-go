@@ -18,6 +18,7 @@ import (
 	"strings"
 
 	"ludwig-go/internal/highlight"
+	"ludwig-go/internal/text"
 )
 
 // syntaxColorTable maps highlight Group IDs to ncurses color pair numbers
@@ -203,7 +204,7 @@ type LudwigBuffer struct {
 	frame    *Frame
 	numLines int
 	curIdx   int
-	curLine  *Line
+	curLine  *text.Line
 }
 
 // newLudwigBuffer creates a LudwigBuffer for frame. It counts lines in
@@ -221,7 +222,7 @@ func newLudwigBuffer(frame *Frame) *LudwigBuffer {
 
 // lineAt returns the line at 0-based index n. Sequential forward/backward
 // access is O(1) via the cursor; random access uses group metadata (O(groups)).
-func (b *LudwigBuffer) lineAt(n int) *Line {
+func (b *LudwigBuffer) lineAt(n int) *text.Line {
 	if n < 0 || n >= b.numLines {
 		return nil
 	}
@@ -244,7 +245,7 @@ func (b *LudwigBuffer) lineAt(n int) *Line {
 		}
 	}
 	// General case: locate the group that owns 1-based line n+1, then walk
-	// within it. Groups hold at most MaxGroupLines lines each, so the
+	// within it. Groups hold at most text.MaxGroupLines lines each, so the
 	// inner walk is bounded and fast in practice.
 	oneBasedN := n + 1
 	for g := b.frame.FirstGroup; g != nil; g = g.FLink {
@@ -313,7 +314,7 @@ func SyntaxRehighlightFrom(frame *Frame, h *highlight.Highlighter, fromLine int)
 
 // SyntaxMarkLineDirty records that a line has been modified and needs re-highlighting.
 // The re-highlighting is deferred and applied by SyntaxApplyDirty before the next screen redraw.
-func SyntaxMarkLineDirty(frame *Frame, line *Line) {
+func SyntaxMarkLineDirty(frame *Frame, line *text.Line) {
 	if frame.Highlighter == nil {
 		return
 	}
@@ -356,7 +357,7 @@ func SyntaxApplyDirty(frame *Frame) {
 
 // syntaxDrawLine renders line content with syntax highlighting.
 // offset and strlen are already computed by ScreenDrawLine.
-func syntaxDrawLine(line *Line, offset, strlen int) {
+func syntaxDrawLine(line *text.Line, offset, strlen int) {
 	match := line.HlMatch
 
 	currentPair := defaultPair

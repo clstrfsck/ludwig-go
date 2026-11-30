@@ -2,14 +2,9 @@ package ludwig
 
 import "ludwig-go/internal/text"
 
-// emptyTestLineInFrame creates a test line within a frame with a group
-func emptyTestLineInFrame() (*Frame, *Line) {
-	return contentLineInFrame("")
-}
-
 // contentLineInFrame creates a frame containing a single content line plus the
 // trailing NULL/sentinel line
-func contentLineInFrame(content string) (*Frame, *Line) {
+func contentLineInFrame(content string) (*Frame, *text.Line) {
 	frame, lines := contentLinesInFrame([]string{content})
 	return frame, lines[0]
 }
@@ -19,35 +14,37 @@ func contentLineInFrame(content string) (*Frame, *Line) {
 // line. The group's NrLines field counts only the real content lines
 // (len(lines)); the extra sentinel line (with FLink == nil) is added at
 // the end of the linked list to match the editor's internal layout.
-func contentLinesInFrame(lines []string) (*Frame, []*Line) {
+func contentLinesInFrame(lines []string) (*Frame, []*text.Line) {
 	if len(lines) == 0 {
 		panic("Must have at least one line")
 	}
-	frame := &Frame{
-		SpaceLeft:   MaxSpace,
-		SpaceLimit:  MaxSpace,
-		ScrWidth:    80,
-		MarginLeft:  1,
-		MarginRight: text.MaxStrLen,
-	}
+	frame := ownFrame(&Frame{
+		Frame: &text.Frame{
+			SpaceLeft:   MaxSpace,
+			SpaceLimit:  MaxSpace,
+			ScrWidth:    80,
+			MarginLeft:  1,
+			MarginRight: text.MaxStrLen,
+		},
+	})
 
-	group := &Group{
-		Frame:       frame,
+	group := &text.Group{
+		Frame:       frame.Frame,
 		FirstLineNr: 1,
 		NrLines:     len(lines),
 	}
 
-	var prevLine *Line
-	var firstLine *Line
-	var textLines []*Line = make([]*Line, len(lines))
+	var prevLine *text.Line
+	var firstLine *text.Line
+	var textLines []*text.Line = make([]*text.Line, len(lines))
 
 	for i, content := range lines {
-		line := &Line{
+		line := &text.Line{
 			Group:    group,
 			OffsetNr: i,
 			Used:     len(content),
 			Str:      text.NewBlankStr(text.MaxStrLen),
-			Marks:    make([]*Mark, 0), // Initialize marks slice
+			Marks:    make([]*text.Mark, 0), // Initialize marks slice
 		}
 
 		textLines[i] = line
@@ -65,11 +62,11 @@ func contentLinesInFrame(lines []string) (*Frame, []*Line) {
 	}
 
 	// Add NULL line at the end
-	nullLine := &Line{
+	nullLine := &text.Line{
 		Group:    group,
 		OffsetNr: len(lines),
 		BLink:    prevLine,
-		Marks:    make([]*Mark, 0),
+		Marks:    make([]*text.Mark, 0),
 	}
 	if prevLine != nil {
 		prevLine.FLink = nullLine
@@ -81,7 +78,7 @@ func contentLinesInFrame(lines []string) (*Frame, []*Line) {
 	frame.LastGroup = group
 
 	// Create dot mark using MarkCreate
-	frame.Dot = MarkCreate(firstLine, 1, frame.Dot)
+	frame.Dot = text.MarkCreate(firstLine, 1, frame.Dot)
 
 	return frame, textLines
 }
@@ -93,4 +90,10 @@ func createTestTpar(content string) *text.TPar {
 		Len: len(content),
 		Dlm: text.TpdSmart,
 	}
+}
+
+// ownFrame points the frame's text part back at the frame, as NewFrame does.
+func ownFrame(f *Frame) *Frame {
+	f.Owner = f
+	return f
 }

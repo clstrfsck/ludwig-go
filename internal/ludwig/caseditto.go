@@ -55,7 +55,7 @@ func CaseDittoCommand(frame *Frame, command Commands, rept LeadParam, count int,
 	)
 
 	kind := commandKindOf(command)
-	var otherLine *Line
+	var otherLine *text.Line
 	switch command {
 	case CmdCaseUp, CmdCaseLow, CmdCaseEdit:
 		otherLine = frame.Dot.Line
@@ -125,10 +125,10 @@ func CaseDittoCommand(frame *Frame, command Commands, rept LeadParam, count int,
 
 			switch command {
 			case CmdCaseUp:
-				newStr.ApplyN(ChToUpper, count, 1)
+				newStr.ApplyN(text.ToUpper, count, 1)
 
 			case CmdCaseLow:
-				newStr.ApplyN(ChToLower, count, 1)
+				newStr.ApplyN(text.ToLower, count, 1)
 
 			case CmdCaseEdit:
 				var ch byte
@@ -138,10 +138,10 @@ func CaseDittoCommand(frame *Frame, command Commands, rept LeadParam, count int,
 					ch = ' '
 				}
 				for j := 1; j <= count; j++ {
-					if ChIsLetter(rune(ch)) {
-						ch = ChToLower(newStr.Get(j))
+					if text.IsLetter(rune(ch)) {
+						ch = text.ToLower(newStr.Get(j))
 					} else {
-						ch = ChToUpper(newStr.Get(j))
+						ch = text.ToUpper(newStr.Get(j))
 					}
 					newStr.Set(j, ch)
 				}
@@ -152,11 +152,11 @@ func CaseDittoCommand(frame *Frame, command Commands, rept LeadParam, count int,
 
 			frame.Dot.Col = firstCol
 			if insert {
-				if !TextInsert(true, 1, newStr, count, frame.Dot) {
+				if !text.Insert(true, 1, newStr, count, frame.Dot) {
 					break
 				}
 			} else {
-				if !TextOvertype(true, 1, newStr, count, frame.Dot) {
+				if !text.Overtype(true, 1, newStr, count, frame.Dot) {
 					break
 				}
 			}
@@ -178,7 +178,7 @@ func CaseDittoCommand(frame *Frame, command Commands, rept LeadParam, count int,
 			break
 		}
 
-		keyUp := ChKeyToUpper(key)
+		keyUp := text.KeyToUpper(key)
 
 		switch rept {
 		case LeadParamNone, LeadParamPlus, LeadParamPInt, LeadParamPIndef:
@@ -210,12 +210,12 @@ func CaseDittoCommand(frame *Frame, command Commands, rept LeadParam, count int,
 	if TtControlC {
 		cmdStatus = false
 		frame.Dot.Col = 1
-		TextOvertype(false, 1, oldStr, oldStr.Len(), frame.Dot)
+		text.Overtype(false, 1, oldStr, oldStr.Len(), frame.Dot)
 		frame.Dot.Col = oldDotCol
 	} else if cmdStatus {
 		frame.TextModified = true
-		frame.Marks[text.MarkModified] = MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
-		frame.Marks[text.MarkEquals] = MarkCreate(
+		frame.Marks[text.MarkModified] = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
+		frame.Marks[text.MarkEquals] = text.MarkCreate(
 			frame.Dot.Line,
 			oldDotCol,
 			frame.Marks[text.MarkEquals],

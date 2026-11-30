@@ -8,12 +8,13 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"ludwig-go/internal/text"
 )
 
 // windowFrame builds a frame of n numbered lines ("line 1", "line 2", ...)
 // in a terminal of the given size, loads it onto the screen, and returns it
 // with its lines. The window height is the full terminal height.
-func windowFrame(t *testing.T, n, width, height int) (*Frame, []*Line, *fakeTerminal) {
+func windowFrame(t *testing.T, n, width, height int) (*Frame, []*text.Line, *fakeTerminal) {
 	t.Helper()
 	ft := useFakeTerminal(t, width, height)
 	content := make([]string, n)
@@ -32,7 +33,7 @@ func dotLineNr(frame *Frame) int {
 func TestWindowTopAndEnd(t *testing.T) {
 	t.Run("TopMovesToFirstLine", func(t *testing.T) {
 		frame, lines, _ := windowFrame(t, 5, 20, 4)
-		frame.Dot = MarkCreate(lines[3], 3, frame.Dot)
+		frame.Dot = text.MarkCreate(lines[3], 3, frame.Dot)
 
 		ok := WindowCommand(frame, CmdWindowTop, LeadParamNone, 1, true)
 
@@ -82,7 +83,7 @@ func TestWindowForwardAndBackward(t *testing.T) {
 
 	t.Run("BackwardMovesByWindowHeight", func(t *testing.T) {
 		frame, lines, _ := windowFrame(t, 20, 20, 4)
-		frame.Dot = MarkCreate(lines[9], 1, frame.Dot)
+		frame.Dot = text.MarkCreate(lines[9], 1, frame.Dot)
 
 		ok := WindowCommand(frame, CmdWindowBackward, LeadParamNone, 1, true)
 
@@ -92,7 +93,7 @@ func TestWindowForwardAndBackward(t *testing.T) {
 
 	t.Run("BackwardPastStartStopsAtFirstLine", func(t *testing.T) {
 		frame, lines, _ := windowFrame(t, 20, 20, 4)
-		frame.Dot = MarkCreate(lines[2], 2, frame.Dot)
+		frame.Dot = text.MarkCreate(lines[2], 2, frame.Dot)
 
 		ok := WindowCommand(frame, CmdWindowBackward, LeadParamNone, 1, true)
 

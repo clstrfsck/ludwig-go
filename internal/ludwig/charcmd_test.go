@@ -208,7 +208,7 @@ func TestCharcmdDelete(t *testing.T) {
 
 	t.Run("DeleteAtStartBackward", func(t *testing.T) {
 		frame, _ := contentLinesInFrame([]string{"first", "second"})
-		frame.Options.Set(OptNewLine)
+		frame.Options.Set(text.OptNewLine)
 
 		// Second line, first column
 		frame.Dot.Line = frame.FirstGroup.FirstLine.FLink
@@ -237,7 +237,7 @@ func TestCharcmdDelete(t *testing.T) {
 		frame, _ := contentLineInFrame("test")
 
 		// Create an equals mark
-		frame.Marks[text.MarkEquals] = MarkCreate(frame.Dot.Line, 3, frame.Marks[text.MarkEquals])
+		frame.Marks[text.MarkEquals] = text.MarkCreate(frame.Dot.Line, 3, frame.Marks[text.MarkEquals])
 		frame.Dot.Col = 2
 
 		result := CharcmdDelete(frame, LeadParamNone, 1, true)
@@ -384,7 +384,7 @@ func TestJoinLines(t *testing.T) {
 		frame, _ := contentLinesInFrame([]string{"hello", "world"})
 
 		// Set options to enable newline mode
-		frame.Options.Set(OptNewLine)
+		frame.Options.Set(text.OptNewLine)
 
 		// Position at start of second line
 		secondLine := frame.Dot.Line.FLink
@@ -404,7 +404,7 @@ func TestJoinLines(t *testing.T) {
 		frame, _ := contentLinesInFrame([]string{"hello", "world"})
 
 		// Explicitly clear newline option
-		frame.Options.Clear(OptNewLine)
+		frame.Options.Clear(text.OptNewLine)
 
 		secondLine := frame.Dot.Line.FLink
 		frame.Dot.Line = secondLine
@@ -418,7 +418,7 @@ func TestJoinLines(t *testing.T) {
 	t.Run("JoinFailsAtFirstLine", func(t *testing.T) {
 		frame, _ := contentLinesInFrame([]string{"hello", "world"})
 
-		frame.Options.Set(OptNewLine)
+		frame.Options.Set(text.OptNewLine)
 		frame.Dot.Col = 1
 
 		result := joinLines(frame)
@@ -429,7 +429,7 @@ func TestJoinLines(t *testing.T) {
 	t.Run("JoinCreatesModifiedMark", func(t *testing.T) {
 		frame, _ := contentLinesInFrame([]string{"line1", "line2"})
 
-		frame.Options.Set(OptNewLine)
+		frame.Options.Set(text.OptNewLine)
 
 		secondLine := frame.Dot.Line.FLink
 		frame.Dot.Line = secondLine
@@ -444,7 +444,7 @@ func TestJoinLines(t *testing.T) {
 	t.Run("JoinWithEmptyLine", func(t *testing.T) {
 		frame, _ := contentLinesInFrame([]string{"hello", ""})
 
-		frame.Options.Set(OptNewLine)
+		frame.Options.Set(text.OptNewLine)
 
 		// Position at start of empty second line
 		secondLine := frame.Dot.Line.FLink
@@ -464,7 +464,7 @@ func TestJoinLines(t *testing.T) {
 	t.Run("JoinVerifiesContentMerge", func(t *testing.T) {
 		frame, _ := contentLinesInFrame([]string{"foo", "bar"})
 
-		frame.Options.Set(OptNewLine)
+		frame.Options.Set(text.OptNewLine)
 
 		secondLine := frame.Dot.Line.FLink
 		frame.Dot.Line = secondLine

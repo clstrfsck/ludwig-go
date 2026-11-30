@@ -100,19 +100,19 @@ func startUp(ed *Editor, argv []string) (*Frame, bool) {
 	}
 	oopsFrame.SpaceLimit = MaxSpace     // Big !
 	oopsFrame.SpaceLeft = MaxSpace - 50 // Big ! - space for <eop> line !!
-	oopsFrame.Options.Set(OptSpecialFrame)
+	oopsFrame.Options.Set(text.OptSpecialFrame)
 
 	cmdFrame, cmdOk := FrameEdit(nil, frameNameCmd)
 	if !cmdOk {
 		return nil, false
 	}
-	cmdFrame.Options.Set(OptSpecialFrame)
+	cmdFrame.Options.Set(text.OptSpecialFrame)
 
 	heapFrame, heapOk := FrameEdit(nil, frameNameHeap)
 	if !heapOk {
 		return nil, false
 	}
-	heapFrame.Options.Set(OptSpecialFrame)
+	heapFrame.Options.Set(text.OptSpecialFrame)
 
 	currentFrame, currentFrameOk := FrameEdit(nil, DefaultFrameName)
 	if !currentFrameOk {

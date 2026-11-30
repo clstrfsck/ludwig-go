@@ -105,17 +105,17 @@ func ValidateCommand(currentFrame *Frame, ed *Editor) error {
 				return DbgLastNotAtEnd
 			}
 			thisGroup := thisFrame.FirstGroup
-			var prevGroup *Group
+			var prevGroup *text.Group
 			thisLine := thisFrame.FirstGroup.FirstLine
-			var prevLine *Line
-			var endLine *Line
+			var prevLine *text.Line
+			var endLine *text.Line
 			lineNr := 1
 
 			for thisGroup != endGroup {
 				if thisGroup.BLink != prevGroup {
 					return DbgInvalidBlink
 				}
-				if thisGroup.Frame != thisFrame {
+				if frameOf(thisGroup.Frame) != thisFrame {
 					return DbgInvalidFramePtr
 				}
 				if thisGroup.FirstLine == nil || thisGroup.LastLine == nil {
@@ -190,12 +190,12 @@ func ValidateCommand(currentFrame *Frame, ed *Editor) error {
 			if thisFrame.Dot == nil {
 				return DbgMarkPtrIsNil
 			}
-			if thisFrame.Dot.Line.Group.Frame != thisFrame {
+			if frameOf(thisFrame.Dot.Line.Group.Frame) != thisFrame {
 				return DbgMarkInWrongFrame
 			}
 			for markNr := 0; markNr <= text.MaxMarkNumber; markNr++ {
 				if thisFrame.Marks[markNr] != nil {
-					if thisFrame.Marks[markNr].Line.Group.Frame != thisFrame {
+					if frameOf(thisFrame.Marks[markNr].Line.Group.Frame) != thisFrame {
 						return DbgMarkInWrongFrame
 					}
 				}
@@ -212,8 +212,8 @@ func ValidateCommand(currentFrame *Frame, ed *Editor) error {
 			if thisFrame.MarginLeft >= thisFrame.MarginRight {
 				return MsgLeftMarginGeRight
 			}
-			if thisSpan.MarkOne.Line.Group.Frame != thisFrame ||
-				thisSpan.MarkTwo.Line.Group.Frame != thisFrame {
+			if frameOf(thisSpan.MarkOne.Line.Group.Frame) != thisFrame ||
+				frameOf(thisSpan.MarkTwo.Line.Group.Frame) != thisFrame {
 				return DbgMarkInWrongFrame
 			}
 		} else if thisSpan.MarkOne.Line.Group.Frame != thisSpan.MarkTwo.Line.Group.Frame {

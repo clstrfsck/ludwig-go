@@ -53,7 +53,7 @@ outerLoop:
 						skipExec = true
 						break
 					}
-					if ChIsPrintable(rune(key)) && key != CommandIntroducer {
+					if text.IsPrintable(rune(key)) && key != CommandIntroducer {
 						cmdSuccess = false
 						skipExec = true
 						break
@@ -80,7 +80,7 @@ outerLoop:
 						break
 					}
 					VduTakeBackKey(key)
-					if ChIsPrintable(rune(key)) && key != CommandIntroducer {
+					if text.IsPrintable(rune(key)) && key != CommandIntroducer {
 						// If printing char, realize NULL, re-fix cursor.
 						frame.Dot.Line.RealizeNull()
 					}
@@ -108,14 +108,14 @@ outerLoop:
 				}
 
 				if EditMode == ModeOvertype {
-					cmdSuccess = TextOvertype(false, 1, inputBuf, inputLen, frame.Dot)
+					cmdSuccess = text.Overtype(false, 1, inputBuf, inputLen, frame.Dot)
 				} else {
-					cmdSuccess = TextInsert(false, 1, inputBuf, inputLen, frame.Dot)
+					cmdSuccess = text.Insert(false, 1, inputBuf, inputLen, frame.Dot)
 				}
 				if cmdSuccess {
 					frame.TextModified = true
-					frame.Marks[text.MarkModified] = MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
-					frame.Marks[text.MarkEquals] = MarkCreate(frame.Dot.Line, frame.Dot.Col-inputLen, frame.Marks[text.MarkEquals])
+					frame.Marks[text.MarkModified] = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
+					frame.Marks[text.MarkEquals] = text.MarkCreate(frame.Dot.Line, frame.Dot.Col-inputLen, frame.Marks[text.MarkEquals])
 				} else {
 					// IF, FOR SOME REASON, THAT FAILED, CORRECT THE VDU IMAGE OF
 					// THE LINE. THIS IS BECAUSE VDU_GET_TEXT HAS CORRUPTED IT.
@@ -132,14 +132,14 @@ outerLoop:
 					)
 				} else {
 					// AT THE RIGHT MARGIN.
-					if frame.Options.Has(OptAutoWrap) {
+					if frame.Options.Has(text.OptAutoWrap) {
 						// Take care of Wrap Option.
 						key = VduGetKey()
 						if TtControlC {
 							skipExec = true
 							break
 						}
-						if ChIsPrintable(rune(key)) && key != CommandIntroducer {
+						if text.IsPrintable(rune(key)) && key != CommandIntroducer {
 							col1 := frame.MarginRight
 							if key != ' ' {
 								for frame.Dot.Line.Str.Get(col1) != ' ' &&
@@ -157,7 +157,7 @@ outerLoop:
 								VduTakeBackKey(key)
 							}
 							frame.Dot.Col = col1 + 1
-							frame.Marks[text.MarkEquals], _ = TextSplitLine(frame.Dot, 0, frame.Marks[text.MarkEquals])
+							frame.Marks[text.MarkEquals], _ = text.SplitLine(frame.Dot, 0, frame.Marks[text.MarkEquals])
 							frame.Dot.Col += frame.MarginRight - col1
 							continue outerLoop
 						}
@@ -246,10 +246,10 @@ func executeImmedBatchHardcopy(frame *Frame, ed *Editor) {
 		Name: defaultSpanName,
 	}
 	// Allocate marks for the command span
-	cmdSpan.MarkOne = &Mark{}
+	cmdSpan.MarkOne = &text.Mark{}
 	cmdSpan.MarkOne.Line = nil
 	cmdSpan.MarkOne.Col = 1
-	cmdSpan.MarkTwo = &Mark{}
+	cmdSpan.MarkTwo = &text.Mark{}
 	cmdSpan.MarkTwo.Line = nil
 	var cmdCount int
 	if LudwigMode == LudwigHardcopy {

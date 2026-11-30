@@ -12,13 +12,13 @@ import (
 
 // screenFrame builds a frame whose lines hold the given content, sized to fit
 // a terminal of the given width and height.
-func screenFrame(t *testing.T, width, height int, lines []string) (*Frame, []*Line) {
+func screenFrame(t *testing.T, width, height int, lines []string) (*Frame, []*text.Line) {
 	t.Helper()
 	frame, textLines := contentLinesInFrame(lines)
 	frame.ScrWidth = width
 	frame.ScrHeight = height
 	frame.ScrDotLine = 1
-	frame.Dot = MarkCreate(textLines[0], 1, frame.Dot)
+	frame.Dot = text.MarkCreate(textLines[0], 1, frame.Dot)
 	return frame, textLines
 }
 
@@ -144,7 +144,7 @@ func TestScreenVerify(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			ft := useFakeTerminal(t, 20, 6)
 			_, lines := screenFrame(t, 20, 6, []string{"text"})
-			frame := lines[0].Group.Frame
+			frame := frameOf(lines[0].Group.Frame)
 			Screen.Load(lines[0])
 			ft.Type(c.keys...)
 
@@ -158,7 +158,7 @@ func TestScreenVerify(t *testing.T) {
 	t.Run("RestoresFrameHeightAndMargins", func(t *testing.T) {
 		ft := useFakeTerminal(t, 20, 10)
 		_, lines := screenFrame(t, 20, 10, []string{"text"})
-		frame := lines[0].Group.Frame
+		frame := frameOf(lines[0].Group.Frame)
 		frame.MarginTop = 2
 		frame.MarginBottom = 3
 		Screen.Load(lines[0])

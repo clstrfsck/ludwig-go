@@ -1,9 +1,11 @@
 package ludwig
 
+import "ludwig-go/internal/text"
+
 // FrameDefaults are the settings a new frame starts with. The EP command
 // changes them when a setting is prefixed with "$".
 type FrameDefaults struct {
-	Marks        MarkArray
+	Marks        text.MarkArray
 	ScrHeight    int
 	ScrWidth     int
 	ScrOffset    int
@@ -12,7 +14,7 @@ type FrameDefaults struct {
 	MarginTop    int
 	MarginBottom int
 	TabStops     TabArray
-	Options      FrameOptions
+	Options      text.FrameOptions
 
 	// RegularTabStops are the evenly spaced tab stops that EP T=D restores.
 	RegularTabStops TabArray
