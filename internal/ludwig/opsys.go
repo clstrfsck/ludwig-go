@@ -33,7 +33,8 @@ func OpsysCommand(command *TParObject) (*LineHdrObject, *LineHdrObject, int, boo
 		mbx.Filename = ""
 	}
 
-	if !FilesysCreateOpen(&mbx, nil, false) {
+	if err := FilesysCreateOpen(&mbx, nil, false); err != nil {
+		Screen.Message(err)
 		return nil, nil, 0, false
 	}
 

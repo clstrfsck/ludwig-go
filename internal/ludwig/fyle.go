@@ -187,8 +187,10 @@ func FileCloseDelete(fp *FileObject, delet bool, msgs bool) (*FileObject, bool) 
 		if delet {
 			deletFlag = 1
 		}
-		if FilesysClose(fp, deletFlag, msgs) {
+		if err := FilesysClose(fp, deletFlag, msgs); err == nil {
 			return nil, true
+		} else {
+			Screen.Message(err)
 		}
 	}
 	return fp, false
