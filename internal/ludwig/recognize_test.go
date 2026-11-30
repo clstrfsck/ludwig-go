@@ -30,7 +30,7 @@ func matchPattern(t *testing.T, pattern string, content string, startCol int) ma
 	assert.NoError(t, PatternDFAConvert(&nfaTable, table, nfa), "converting %q", pattern)
 
 	markFlag := false
-	match, found := PatternRecognize(frame, table, line, startCol, &markFlag)
+	match, found := PatternRecognize(table, patternLineOf(frame, line), startCol, &markFlag)
 	return matchResult{found: found, startPos: match.Start, finishPos: match.Finish}
 }
 

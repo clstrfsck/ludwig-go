@@ -71,7 +71,7 @@ func EqsGetRepEqs(frame *Frame, rept LeadParam, tpar TPar) bool {
 			return false
 		}
 		markFlag := false
-		match, found := PatternRecognize(frame, frame.EqsPatternPtr, frame.Dot.Line, frame.Dot.Col, &markFlag)
+		match, found := PatternRecognize(frame.EqsPatternPtr, patternLineOf(frame, frame.Dot.Line), frame.Dot.Col, &markFlag)
 		startCol, endPos := match.Start, match.Finish
 		switch rept {
 		case LeadParamNone, LeadParamPlus:
@@ -304,7 +304,7 @@ func eqsgetrepPatternGet(
 
 outerLoop:
 	for count > 0 && !TtControlC {
-		if match, found := PatternRecognize(frame, patternPtr, line, startCol, &markFlag); found {
+		if match, found := PatternRecognize(patternPtr, patternLineOf(frame, line), startCol, &markFlag); found {
 			matchedStartCol, matchedFinishCol := match.Start, match.Finish
 			if !((line == dotLine) && (matchedFinishCol >= dotCol) && backwards) {
 				count--
@@ -523,4 +523,22 @@ outerLoop:
 	}
 	result = (count == 0) || rept == LeadParamPIndef || rept == LeadParamNIndef
 	return result
+}
+
+// patternLineOf describes line, in frame, for the pattern matcher.
+func patternLineOf(frame *Frame, line *Line) *PatternLine {
+	pl := &PatternLine{
+		Text:        line.Str.Slice(1, line.Used),
+		MarginLeft:  frame.MarginLeft,
+		MarginRight: frame.MarginRight,
+		DotCol:      frame.Dot.Col,
+	}
+	if len(line.Marks) > 0 {
+		for markNo, mark := range frame.Marks {
+			if mark != nil && mark.Line == line {
+				pl.MarkCols[markNo] = mark.Col
+			}
+		}
+	}
+	return pl
 }

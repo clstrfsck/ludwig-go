@@ -14,13 +14,32 @@
 
 package ludwig
 
+// PatternLine is what the pattern matcher sees of a line: its text, and the
+// columns of the positionals that patterns can test for.
+type PatternLine struct {
+	Text        string // the used part of the line; column 1 is Text[0]
+	MarginLeft  int
+	MarginRight int
+	DotCol      int
+	// MarkCols holds, for each mark number with a mark on this line, the
+	// mark's column, or 0 where that mark is elsewhere or unset.
+	MarkCols [MaxMarkNumber + 1]int
+}
+
+// charAt returns the character at a 1-based column, a space past the end.
+func (l *PatternLine) charAt(col int) byte {
+	if col >= 1 && col <= len(l.Text) {
+		return l.Text[col-1]
+	}
+	return ' '
+}
+
 // patternInput walks a line one element at a time. An element is either a
 // character or the positionals in the gap to its left, so markFlag records
 // whether the gap at the current column has already been reported and the
 // character is next.
 type patternInput struct {
-	frame     *Frame
-	line      *Line
+	line      *PatternLine
 	length    int
 	column    int
 	ch        byte
@@ -52,25 +71,22 @@ func (in *patternInput) next() {
 			in.endOfLine = true
 			markFound = true
 		}
-		if in.column == in.frame.MarginLeft {
+		if in.column == in.line.MarginLeft {
 			in.set.Add(PatternLeftMargin)
 			markFound = true
 		}
-		if in.column == in.frame.MarginRight {
+		if in.column == in.line.MarginRight {
 			in.set.Add(PatternRightMargin)
 			markFound = true
 		}
-		if in.column == in.frame.Dot.Col {
+		if in.column == in.line.DotCol {
 			in.set.Add(PatternDotColumn)
 			markFound = true
 		}
-		if len(in.line.Marks) > 0 {
-			for markNo := 0; markNo <= MaxMarkNumber; markNo++ {
-				mark := in.frame.Marks[markNo]
-				if mark != nil && mark.Line == in.line && mark.Col == in.column {
-					in.set.Add(markNo + PatternMarksStart)
-					markFound = true
-				}
+		for markNo, col := range in.line.MarkCols {
+			if col != 0 && col == in.column {
+				in.set.Add(markNo + PatternMarksStart)
+				markFound = true
 			}
 		}
 		in.markFlag = markFound
@@ -78,7 +94,7 @@ func (in *patternInput) next() {
 
 	if !markFound {
 		in.markFlag = false
-		in.ch = in.line.Str.Get(in.column)
+		in.ch = in.line.charAt(in.column)
 		if in.column <= in.length {
 			in.column++
 		}
@@ -146,16 +162,14 @@ type PatternMatch struct {
 // calls on the same line whether the positionals at the current column have
 // already been consumed.
 func PatternRecognize(
-	frame *Frame,
 	dfaTablePointer *DFATable,
-	line *Line,
+	line *PatternLine,
 	startCol int,
 	markFlag *bool,
 ) (PatternMatch, bool) {
 	input := patternInput{
-		frame:    frame,
 		line:     line,
-		length:   line.Used,
+		length:   len(line.Text),
 		column:   startCol,
 		markFlag: *markFlag,
 	}
@@ -233,10 +247,10 @@ func PatternRecognize(
 			}
 			dfaState := &dfaTablePointer.States[cursor.state]
 			if dfaState.RightTransition {
-				match.Finish = line.Used + 1
+				match.Finish = len(line.Text) + 1
 			}
 			if dfaState.LeftTransition {
-				match.Start = line.Used + 1
+				match.Start = len(line.Text) + 1
 			}
 			if dfaState.FinalAccept {
 				// does not need to be pushed to the kill state
