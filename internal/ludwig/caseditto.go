@@ -14,15 +14,15 @@
 
 package ludwig
 
-type commandType int
+type commandKind int
 
 const (
-	caseCommandType commandType = iota
+	caseCommandType commandKind = iota
 	dittoCommandType
 	unknownCommandType
 )
 
-func getCommandType(command Commands) commandType {
+func getCommandType(command Commands) commandKind {
 	switch command {
 	case CmdCaseUp, CmdCaseLow, CmdCaseEdit:
 		return caseCommandType
