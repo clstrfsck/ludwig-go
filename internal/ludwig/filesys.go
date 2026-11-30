@@ -436,7 +436,7 @@ func openInputErr(err error, name string) {
 func FilesysParse(
 	argv []string,
 	parseType ParseType,
-	fileData *FileDataType,
+	fileData *FileDefaults,
 	input *File,
 	output *File,
 ) bool {

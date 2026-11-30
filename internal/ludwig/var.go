@@ -70,7 +70,7 @@ var ExecLevel int
 var BlankString = NewBlankStrObject(MaxStrLen)
 
 // Output file actions
-var FileData FileDataType
+var FileData FileDefaults
 
 // Info about the terminal
 var TerminalInfo TerminalInfoType

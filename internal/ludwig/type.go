@@ -513,8 +513,8 @@ type NFATransitionType struct {
 // NFATable represents an NFA table
 type NFATable [MaxNFAStateRange + 1]NFATransitionType
 
-// FileDataType represents global file defaults
-type FileDataType struct {
+// FileDefaults represents global file defaults
+type FileDefaults struct {
 	OldCmds      bool
 	Highlighting bool
 	Entab        bool
