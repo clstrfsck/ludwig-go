@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// newReadFyle creates a FileObject backed by a temp file containing content.
+// newReadFyle creates a File backed by a temp file containing content.
 func newReadFyle(t *testing.T, content string) *File {
 	t.Helper()
 	f, err := os.CreateTemp("", "filesys-read-test-*")
