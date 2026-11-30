@@ -6,13 +6,14 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"ludwig-go/internal/text"
 )
 
 // buildWordFrame creates a frame containing the given line contents.
 // Non-empty strings are written as line content; empty strings become
 // blank lines (Used=0). The frame's Dot is placed on lines[0] at col 1.
 // The returned lines slice gives direct access to each Line.
-func buildWordFrame(contents []string) (*Frame, []*Line) {
+func buildWordFrame(contents []string) (*Frame, []*text.Line) {
 	n := len(contents)
 	frame, lines := setupTestFrame(n)
 
@@ -40,9 +41,9 @@ func buildWordFrame(contents []string) (*Frame, []*Line) {
 }
 
 // newDotMark creates and registers a Mark at the given line/col.
-func newDotMark(line *Line, col int) *Mark {
-	var m *Mark
-	m = MarkCreate(line, col, m)
+func newDotMark(line *text.Line, col int) *text.Mark {
+	var m *text.Mark
+	m = text.MarkCreate(line, col, m)
 	return m
 }
 
@@ -56,7 +57,7 @@ func TestCurrentWord(t *testing.T) {
 	t.Run("DotInMiddleOfWord", func(t *testing.T) {
 		_, lines := buildWordFrame([]string{line})
 		dot := newDotMark(lines[0], 8) // 'o' in "world"
-		defer func() { dot = MarkDestroy(dot) }()
+		defer func() { dot = text.MarkDestroy(dot) }()
 
 		ok := currentWord(dot)
 
@@ -67,7 +68,7 @@ func TestCurrentWord(t *testing.T) {
 	t.Run("DotAtWordStart", func(t *testing.T) {
 		_, lines := buildWordFrame([]string{line})
 		dot := newDotMark(lines[0], 7) // 'w' start of "world"
-		defer func() { dot = MarkDestroy(dot) }()
+		defer func() { dot = text.MarkDestroy(dot) }()
 
 		ok := currentWord(dot)
 
@@ -78,7 +79,7 @@ func TestCurrentWord(t *testing.T) {
 	t.Run("DotAtFirstWordStart", func(t *testing.T) {
 		_, lines := buildWordFrame([]string{line})
 		dot := newDotMark(lines[0], 1)
-		defer func() { dot = MarkDestroy(dot) }()
+		defer func() { dot = text.MarkDestroy(dot) }()
 
 		ok := currentWord(dot)
 
@@ -91,7 +92,7 @@ func TestCurrentWord(t *testing.T) {
 		// currentWord moves backward past the space and finds start of "hello"
 		_, lines := buildWordFrame([]string{line})
 		dot := newDotMark(lines[0], 6)
-		defer func() { dot = MarkDestroy(dot) }()
+		defer func() { dot = text.MarkDestroy(dot) }()
 
 		ok := currentWord(dot)
 
@@ -103,7 +104,7 @@ func TestCurrentWord(t *testing.T) {
 		// col = Used+1 → clamped to Used then word-start found
 		_, lines := buildWordFrame([]string{"hello"})
 		dot := newDotMark(lines[0], 6) // Used=5, col=6=Used+1
-		defer func() { dot = MarkDestroy(dot) }()
+		defer func() { dot = text.MarkDestroy(dot) }()
 
 		ok := currentWord(dot)
 
@@ -115,7 +116,7 @@ func TestCurrentWord(t *testing.T) {
 		// col > Used+1 and FLink (null line) has Used=0 → false
 		_, lines := buildWordFrame([]string{"hello"})
 		dot := newDotMark(lines[0], 8) // Used=5, col=8 > Used+2=7
-		defer func() { dot = MarkDestroy(dot) }()
+		defer func() { dot = text.MarkDestroy(dot) }()
 
 		ok := currentWord(dot)
 
@@ -126,7 +127,7 @@ func TestCurrentWord(t *testing.T) {
 		// Used=0 → dot.Col clamped to 0 → false
 		_, lines := buildWordFrame([]string{""})
 		dot := newDotMark(lines[0], 1)
-		defer func() { dot = MarkDestroy(dot) }()
+		defer func() { dot = text.MarkDestroy(dot) }()
 
 		ok := currentWord(dot)
 
@@ -138,7 +139,7 @@ func TestCurrentWord(t *testing.T) {
 		_, lines := buildWordFrame([]string{"  abc"})
 		lines[0].BLink = nil           // ensure no predecessor
 		dot := newDotMark(lines[0], 1) // col 1 = ' '
-		defer func() { dot = MarkDestroy(dot) }()
+		defer func() { dot = text.MarkDestroy(dot) }()
 
 		ok := currentWord(dot)
 
@@ -150,7 +151,7 @@ func TestCurrentWord(t *testing.T) {
 		_, lines := buildWordFrame([]string{"", "  abc"})
 		// lines[1] has Used=5 and starts with spaces
 		dot := newDotMark(lines[1], 1) // col 1 = ' '
-		defer func() { dot = MarkDestroy(dot) }()
+		defer func() { dot = text.MarkDestroy(dot) }()
 
 		ok := currentWord(dot)
 
@@ -163,7 +164,7 @@ func TestCurrentWord(t *testing.T) {
 		// "foo bar": f=1 o=2 o=3 _=4 b=5 a=6 r=7
 		_, lines := buildWordFrame([]string{"foo bar", "  "})
 		dot := newDotMark(lines[1], 1) // col 1 = ' ' on line 1
-		defer func() { dot = MarkDestroy(dot) }()
+		defer func() { dot = text.MarkDestroy(dot) }()
 
 		ok := currentWord(dot)
 
@@ -181,7 +182,7 @@ func TestNextWord(t *testing.T) {
 	t.Run("AdvancesFromStartOfWord", func(t *testing.T) {
 		_, lines := buildWordFrame([]string{"hello world"})
 		dot := newDotMark(lines[0], 1) // 'h'
-		defer func() { dot = MarkDestroy(dot) }()
+		defer func() { dot = text.MarkDestroy(dot) }()
 
 		ok := nextWord(dot)
 
@@ -192,7 +193,7 @@ func TestNextWord(t *testing.T) {
 	t.Run("AdvancesFromMiddleOfWord", func(t *testing.T) {
 		_, lines := buildWordFrame([]string{"hello world"})
 		dot := newDotMark(lines[0], 3) // 'l' in "hello"
-		defer func() { dot = MarkDestroy(dot) }()
+		defer func() { dot = text.MarkDestroy(dot) }()
 
 		ok := nextWord(dot)
 
@@ -203,7 +204,7 @@ func TestNextWord(t *testing.T) {
 	t.Run("AdvancesToWordOnNextLine", func(t *testing.T) {
 		_, lines := buildWordFrame([]string{"hello", "world"})
 		dot := newDotMark(lines[0], 3) // 'l' in "hello"
-		defer func() { dot = MarkDestroy(dot) }()
+		defer func() { dot = text.MarkDestroy(dot) }()
 
 		ok := nextWord(dot)
 
@@ -215,7 +216,7 @@ func TestNextWord(t *testing.T) {
 	t.Run("FailsOnBlankLine", func(t *testing.T) {
 		_, lines := buildWordFrame([]string{""})
 		dot := newDotMark(lines[0], 1)
-		defer func() { dot = MarkDestroy(dot) }()
+		defer func() { dot = text.MarkDestroy(dot) }()
 
 		ok := nextWord(dot)
 
@@ -226,7 +227,7 @@ func TestNextWord(t *testing.T) {
 		// Single word; FLink is null (Used=0) → false
 		_, lines := buildWordFrame([]string{"hello"})
 		dot := newDotMark(lines[0], 3) // 'l'
-		defer func() { dot = MarkDestroy(dot) }()
+		defer func() { dot = text.MarkDestroy(dot) }()
 
 		ok := nextWord(dot)
 
@@ -237,7 +238,7 @@ func TestNextWord(t *testing.T) {
 		// Last word before blank line (paragraph end) → false
 		_, lines := buildWordFrame([]string{"hello world", ""})
 		dot := newDotMark(lines[0], 7) // 'w' start of "world"
-		defer func() { dot = MarkDestroy(dot) }()
+		defer func() { dot = text.MarkDestroy(dot) }()
 
 		ok := nextWord(dot)
 
@@ -248,7 +249,7 @@ func TestNextWord(t *testing.T) {
 		// dot.Col > Used → clamped to Used, then advance; FLink blank → false
 		_, lines := buildWordFrame([]string{"hello world"})
 		dot := newDotMark(lines[0], 20) // past end
-		defer func() { dot = MarkDestroy(dot) }()
+		defer func() { dot = text.MarkDestroy(dot) }()
 
 		ok := nextWord(dot)
 
@@ -264,7 +265,7 @@ func TestPreviousWord(t *testing.T) {
 	t.Run("GoesToPreviousWordSameLine", func(t *testing.T) {
 		_, lines := buildWordFrame([]string{"hello world foo"})
 		dot := newDotMark(lines[0], 9) // 'r' in "world"
-		defer func() { dot = MarkDestroy(dot) }()
+		defer func() { dot = text.MarkDestroy(dot) }()
 
 		ok := previousWord(dot)
 
@@ -276,7 +277,7 @@ func TestPreviousWord(t *testing.T) {
 		// At start of "world"; previousWord → start of "hello"
 		_, lines := buildWordFrame([]string{"hello world"})
 		dot := newDotMark(lines[0], 7) // 'w'
-		defer func() { dot = MarkDestroy(dot) }()
+		defer func() { dot = text.MarkDestroy(dot) }()
 
 		ok := previousWord(dot)
 
@@ -288,7 +289,7 @@ func TestPreviousWord(t *testing.T) {
 		// currentWord finds start of "hello", BLink is nil → false
 		_, lines := buildWordFrame([]string{"hello world"})
 		dot := newDotMark(lines[0], 3) // 'l' in "hello"
-		defer func() { dot = MarkDestroy(dot) }()
+		defer func() { dot = text.MarkDestroy(dot) }()
 
 		ok := previousWord(dot)
 
@@ -299,7 +300,7 @@ func TestPreviousWord(t *testing.T) {
 		// Paragraph boundary: BLink.Used == 0 → false
 		_, lines := buildWordFrame([]string{"", "hello world"})
 		dot := newDotMark(lines[1], 3)
-		defer func() { dot = MarkDestroy(dot) }()
+		defer func() { dot = text.MarkDestroy(dot) }()
 
 		ok := previousWord(dot)
 
@@ -311,7 +312,7 @@ func TestPreviousWord(t *testing.T) {
 		// "foo bar": f=1 o=2 o=3 _=4 b=5 a=6 r=7
 		_, lines := buildWordFrame([]string{"foo bar", "hello"})
 		dot := newDotMark(lines[1], 1) // 'h' at col 1
-		defer func() { dot = MarkDestroy(dot) }()
+		defer func() { dot = text.MarkDestroy(dot) }()
 
 		ok := previousWord(dot)
 
@@ -423,8 +424,8 @@ func TestNewwordAdvanceWord(t *testing.T) {
 		frame, lines := buildWordFrame([]string{"hello world"})
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 1
-		frame.Marks[1] = MarkCreate(lines[0], 9, frame.Marks[1]) // mark 1 at 'r' in "world"
-		defer func() { frame.Marks[1] = MarkDestroy(frame.Marks[1]) }()
+		frame.Marks[1] = text.MarkCreate(lines[0], 9, frame.Marks[1]) // mark 1 at 'r' in "world"
+		defer func() { frame.Marks[1] = text.MarkDestroy(frame.Marks[1]) }()
 
 		ok := NewwordAdvanceWord(frame, LeadParamMarker, 1)
 
@@ -459,14 +460,14 @@ func TestNewwordAdvanceWord(t *testing.T) {
 
 func TestCurrentParagraph(t *testing.T) {
 	// Structure: para1 (line0), blank (line1), para2 (line2)
-	setup := func() (*Frame, []*Line) {
+	setup := func() (*Frame, []*text.Line) {
 		return buildWordFrame([]string{"hello world", "", "foo bar"})
 	}
 
 	t.Run("AlreadyAtParaStart", func(t *testing.T) {
 		_, lines := setup()
 		dot := newDotMark(lines[0], 1)
-		defer func() { dot = MarkDestroy(dot) }()
+		defer func() { dot = text.MarkDestroy(dot) }()
 
 		ok := currentParagraph(dot)
 
@@ -478,7 +479,7 @@ func TestCurrentParagraph(t *testing.T) {
 	t.Run("MiddleOfFirstParagraph", func(t *testing.T) {
 		_, lines := setup()
 		dot := newDotMark(lines[0], 5) // 'o' in "hello"
-		defer func() { dot = MarkDestroy(dot) }()
+		defer func() { dot = text.MarkDestroy(dot) }()
 
 		ok := currentParagraph(dot)
 
@@ -490,7 +491,7 @@ func TestCurrentParagraph(t *testing.T) {
 	t.Run("SecondParagraphGoesToItsStart", func(t *testing.T) {
 		_, lines := setup()
 		dot := newDotMark(lines[2], 5) // 'b' in "foo bar"
-		defer func() { dot = MarkDestroy(dot) }()
+		defer func() { dot = text.MarkDestroy(dot) }()
 
 		ok := currentParagraph(dot)
 
@@ -504,7 +505,7 @@ func TestCurrentParagraph(t *testing.T) {
 		// paragraph by currentParagraph
 		_, lines := setup()
 		dot := newDotMark(lines[1], 1) // blank separator line
-		defer func() { dot = MarkDestroy(dot) }()
+		defer func() { dot = text.MarkDestroy(dot) }()
 
 		ok := currentParagraph(dot)
 
@@ -517,7 +518,7 @@ func TestCurrentParagraph(t *testing.T) {
 		// Blank line at very top (BLink is nil) → false
 		_, lines := buildWordFrame([]string{"", "hello world"})
 		dot := newDotMark(lines[0], 1)
-		defer func() { dot = MarkDestroy(dot) }()
+		defer func() { dot = text.MarkDestroy(dot) }()
 
 		ok := currentParagraph(dot)
 
@@ -529,14 +530,14 @@ func TestCurrentParagraph(t *testing.T) {
 
 func TestNextParagraph(t *testing.T) {
 	// Structure: para1 (line0), blank (line1), para2 (line2)
-	setup := func() (*Frame, []*Line) {
+	setup := func() (*Frame, []*text.Line) {
 		return buildWordFrame([]string{"hello world", "", "foo bar"})
 	}
 
 	t.Run("AdvancesToNextParagraph", func(t *testing.T) {
 		_, lines := setup()
 		dot := newDotMark(lines[0], 1)
-		defer func() { dot = MarkDestroy(dot) }()
+		defer func() { dot = text.MarkDestroy(dot) }()
 
 		ok := nextParagraph(dot)
 
@@ -548,7 +549,7 @@ func TestNextParagraph(t *testing.T) {
 	t.Run("AdvancesFromMiddleOfParagraph", func(t *testing.T) {
 		_, lines := setup()
 		dot := newDotMark(lines[0], 5) // 'o' in "hello"
-		defer func() { dot = MarkDestroy(dot) }()
+		defer func() { dot = text.MarkDestroy(dot) }()
 
 		ok := nextParagraph(dot)
 
@@ -561,7 +562,7 @@ func TestNextParagraph(t *testing.T) {
 		// Already at the last paragraph → no next → false
 		_, lines := setup()
 		dot := newDotMark(lines[2], 1)
-		defer func() { dot = MarkDestroy(dot) }()
+		defer func() { dot = text.MarkDestroy(dot) }()
 
 		ok := nextParagraph(dot)
 
@@ -571,7 +572,7 @@ func TestNextParagraph(t *testing.T) {
 	t.Run("FailsOnSingleParagraph", func(t *testing.T) {
 		_, lines := buildWordFrame([]string{"hello world"})
 		dot := newDotMark(lines[0], 1)
-		defer func() { dot = MarkDestroy(dot) }()
+		defer func() { dot = text.MarkDestroy(dot) }()
 
 		ok := nextParagraph(dot)
 
@@ -583,7 +584,7 @@ func TestNextParagraph(t *testing.T) {
 
 func TestNewwordAdvanceParagraph(t *testing.T) {
 	// Structure: para1 (line0), blank (line1), para2 (line2)
-	setup := func() (*Frame, []*Line) {
+	setup := func() (*Frame, []*text.Line) {
 		return buildWordFrame([]string{"hello world", "", "foo bar"})
 	}
 
@@ -702,8 +703,8 @@ func TestNewwordAdvanceParagraph(t *testing.T) {
 		frame, lines := setup()
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 1
-		frame.Marks[1] = MarkCreate(lines[2], 3, frame.Marks[1]) // mark 1 in para2
-		defer func() { frame.Marks[1] = MarkDestroy(frame.Marks[1]) }()
+		frame.Marks[1] = text.MarkCreate(lines[2], 3, frame.Marks[1]) // mark 1 in para2
+		defer func() { frame.Marks[1] = text.MarkDestroy(frame.Marks[1]) }()
 
 		ok := NewwordAdvanceParagraph(frame, LeadParamMarker, 1)
 

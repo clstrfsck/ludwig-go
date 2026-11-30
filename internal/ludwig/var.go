@@ -57,6 +57,8 @@ var BlankString = text.NewBlankStr(text.MaxStrLen)
 var FileData FileDefaults
 
 func init() {
+	text.SetDisplay(&Screen)
+	text.Interrupted = func() bool { return TtControlC }
 	Screen.Defaults.SetRegularTabStops(8)
 	KeyIntroducers = make(map[int]struct{})
 }

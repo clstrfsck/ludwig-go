@@ -12,12 +12,10 @@
 //
 // Description:  Line manipulation commands.
 
-package ludwig
-
-import "ludwig-go/internal/text"
+package text
 
 // LineEOPCreate creates a group containing only the EOP line
-func LineEOPCreate(inframe *TextFrame) *Group {
+func LineEOPCreate(inframe *Frame) *Group {
 	newLine := &Line{}
 	newGroup := &Group{}
 
@@ -325,18 +323,18 @@ func LinesExtract(firstLine *Line, lastLine *Line) {
 
 // ChangeLength changes the length of the allocated text of a line
 func (line *Line) ChangeLength(newLength int) {
-	var newStr *text.Str
+	var newStr *Str
 
 	if newLength > 0 {
 		// Quantize the length to get some slack
-		if newLength < text.MaxStrLen-10 {
+		if newLength < MaxStrLen-10 {
 			newLength = (newLength/10 + 1) * 10
 		} else {
-			newLength = text.MaxStrLen
+			newLength = MaxStrLen
 		}
 
 		// Create a new str_object and copy the text from the old one
-		newStr = text.NewStrCopy(line.Str, 1, line.Len(), newLength)
+		newStr = NewStrCopy(line.Str, 1, line.Len(), newLength)
 	} else {
 		newStr = nil
 	}

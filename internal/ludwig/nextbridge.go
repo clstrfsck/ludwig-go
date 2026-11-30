@@ -28,7 +28,7 @@ func (p Predicate) not() Predicate {
 // searchForward finds the first character for which contained returns true,
 // at or after (line, col), scanning forward.
 // Returns the matching (line, col), or (nil, 0) if not found.
-func searchForward(contained Predicate, line *Line, col int) (*Line, int) {
+func searchForward(contained Predicate, line *text.Line, col int) (*text.Line, int) {
 	for line != nil {
 		i := col
 		for i <= line.Used {
@@ -51,7 +51,7 @@ func searchForward(contained Predicate, line *Line, col int) (*Line, int) {
 // searchBackward finds the first character for which contained returns true,
 // at or before (line, col), scanning backward.
 // Returns the matching (line, col), or (nil, 0) if not found.
-func searchBackward(contained Predicate, line *Line, col int, bridge bool) (*Line, int) {
+func searchBackward(contained Predicate, line *text.Line, col int, bridge bool) (*text.Line, int) {
 	for line != nil {
 		if line.Used < col {
 			if contained(' ') {
@@ -129,7 +129,7 @@ func NextbridgeCommand(frame *Frame, count int, tpar *text.TPar, bridge bool) bo
 			}
 		}
 		newCol--
-		frame.Marks[text.MarkEquals] = MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkEquals])
+		frame.Marks[text.MarkEquals] = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkEquals])
 	} else if count < 0 {
 		newCol = frame.Dot.Col - 1
 		if !bridge {
@@ -147,13 +147,13 @@ func NextbridgeCommand(frame *Frame, count int, tpar *text.TPar, bridge bool) bo
 			}
 		}
 		newCol += 2
-		frame.Marks[text.MarkEquals] = MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkEquals])
+		frame.Marks[text.MarkEquals] = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkEquals])
 	} else {
-		frame.Marks[text.MarkEquals] = MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkEquals])
+		frame.Marks[text.MarkEquals] = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkEquals])
 		return true
 	}
 
 	// Found it, move dot to new point
-	frame.Dot = MarkCreate(newLine, newCol, frame.Dot)
+	frame.Dot = text.MarkCreate(newLine, newCol, frame.Dot)
 	return true
 }

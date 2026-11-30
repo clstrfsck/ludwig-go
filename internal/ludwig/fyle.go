@@ -119,7 +119,7 @@ func (fs *FileState) Table() {
 }
 
 // FileFixEOP updates the end-of-page marker
-func FileFixEOP(eof bool, eopLine *Line) {
+func FileFixEOP(eof bool, eopLine *text.Line) {
 	if eof {
 		eopLine.Str.FillCopyBytes([]byte("<End of File>  "), 1, text.MaxStrLen, ' ')
 	} else {
@@ -199,19 +199,19 @@ func FileCloseDelete(fp *File, delet bool, msgs bool) (*File, bool) {
 }
 
 // FileRead reads a series of lines from input file.
-func FileRead(fp *File, count int, bestTry bool) (*Line, *Line, int, error) {
+func FileRead(fp *File, count int, bestTry bool) (*text.Line, *text.Line, int, error) {
 	if fp.OutputFlag {
 		return nil, nil, 0, MsgNotInputFile
 	}
 
-	var line *Line
+	var line *text.Line
 	for count > fp.LineCount && !fp.Eof {
 		buffer := text.NewBlankStr(text.MaxStrLen)
 		if outlen, ok := FilesysRead(fp, buffer); ok {
 			if outlen > 0 {
 				outlen = buffer.TrimmedLen(' ', outlen)
 			}
-			line, _ = LinesCreate(1)
+			line, _ = text.LinesCreate(1)
 			line.ChangeLength(outlen)
 			line.Str.FillCopy(buffer, 1, outlen, 1, line.Len(), ' ')
 			line.Used = outlen
@@ -238,7 +238,7 @@ func FileRead(fp *File, count int, bestTry bool) (*Line, *Line, int, error) {
 	}
 
 	// Break off the required lines.
-	var first, last *Line
+	var first, last *text.Line
 	if count == 0 {
 		first = nil
 		last = nil
@@ -277,7 +277,7 @@ func FileRead(fp *File, count int, bestTry bool) (*Line, *Line, int, error) {
 }
 
 // FileWrite writes a series of lines to an output file.
-func FileWrite(firstLine *Line, lastLine *Line, fp *File) bool {
+func FileWrite(firstLine *text.Line, lastLine *text.Line, fp *File) bool {
 	for firstLine != nil {
 		if !FilesysWrite(fp, firstLine.Str, firstLine.Used) {
 			return false
@@ -319,8 +319,8 @@ func (fs *FileState) Windthru(current *Frame, fromSpan bool) bool {
 				return false
 			}
 		}
-		MarksSqueeze(firstLine, 1, lastLine.FLink, 1)
-		LinesExtract(firstLine, lastLine)
+		text.MarksSqueeze(firstLine, 1, lastLine.FLink, 1)
+		text.LinesExtract(firstLine, lastLine)
 		if current.InputFile != 0 {
 			if fs.Files[current.InputFile] != nil {
 				fs.Files[current.InputFile].LineCount = 0
@@ -387,8 +387,8 @@ func (fs *FileState) Page(currentFrame *Frame) bool {
 		if lastLine.FLink == nil {
 			return false
 		}
-		MarksSqueeze(firstLine, 1, lastLine.FLink, 1)
-		LinesExtract(firstLine, lastLine)
+		text.MarksSqueeze(firstLine, 1, lastLine.FLink, 1)
+		text.LinesExtract(firstLine, lastLine)
 	}
 
 	defer func() {
@@ -414,11 +414,11 @@ func (fs *FileState) Page(currentFrame *Frame) bool {
 		if firstLine == nil {
 			return true
 		}
-		LinesInject(firstLine, lastLine, currentFrame.LastGroup.LastLine)
+		text.LinesInject(firstLine, lastLine, currentFrame.LastGroup.LastLine)
 
 		// If dot was on the null line, shift it onto the first line
 		if currentFrame.Dot.Line.FLink == nil {
-			currentFrame.Dot = MarkCreate(firstLine, currentFrame.Dot.Col, currentFrame.Dot)
+			currentFrame.Dot = text.MarkCreate(firstLine, currentFrame.Dot.Col, currentFrame.Dot)
 		}
 	}
 	return true
@@ -738,16 +738,16 @@ func (fs *FileState) Command(frame *Frame, command Commands, rept LeadParam, cou
 		if rept == LeadParamPIndef {
 			linesToRead = MaxInt
 		}
-		var first, last *Line
+		var first, last *text.Line
 		if first, last, _, err = FileRead(fs.Files[fs.GlobalInput], linesToRead, rept == LeadParamPIndef); err != nil {
 			return false
 		}
 		if first != nil {
-			LinesInject(first, last, frame.Dot.Line)
-			frame.Marks[text.MarkEquals] = MarkCreate(first, 1, frame.Marks[text.MarkEquals])
+			text.LinesInject(first, last, frame.Dot.Line)
+			frame.Marks[text.MarkEquals] = text.MarkCreate(first, 1, frame.Marks[text.MarkEquals])
 			frame.TextModified = true
-			frame.Marks[text.MarkModified] = MarkCreate(last.FLink, 1, frame.Marks[text.MarkModified])
-			frame.Dot = MarkCreate(last.FLink, 1, frame.Dot)
+			frame.Marks[text.MarkModified] = text.MarkCreate(last.FLink, 1, frame.Marks[text.MarkModified])
+			frame.Dot = text.MarkCreate(last.FLink, 1, frame.Dot)
 		}
 
 	case CmdFileWrite:

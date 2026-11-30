@@ -95,7 +95,7 @@ func EqsGetRepEqs(frame *Frame, rept LeadParam, tpar text.TPar) bool {
 			success = (endPos >= frame.Dot.Line.Used) && found
 		}
 		if success && rept != LeadParamMinus {
-			frame.Marks[text.MarkEquals] = MarkCreate(frame.Dot.Line, endPos, frame.Marks[text.MarkEquals])
+			frame.Marks[text.MarkEquals] = text.MarkCreate(frame.Dot.Line, endPos, frame.Marks[text.MarkEquals])
 		}
 	} else {
 		exactcase := eqsgetrepExactcase(&tpar)
@@ -131,7 +131,7 @@ func EqsGetRepEqs(frame *Frame, rept LeadParam, tpar text.TPar) bool {
 			success = (result >= 0)
 		}
 		if success && rept != LeadParamMinus {
-			frame.Marks[text.MarkEquals] = MarkCreate(
+			frame.Marks[text.MarkEquals] = text.MarkCreate(
 				frame.Dot.Line,
 				frame.Dot.Col+nchIdent,
 				frame.Marks[text.MarkEquals],
@@ -226,7 +226,7 @@ outerLoop:
 				}
 				count--
 				if count == 0 {
-					frame.Dot = MarkCreate(line, startCol, frame.Dot)
+					frame.Dot = text.MarkCreate(line, startCol, frame.Dot)
 					verified := true
 					if !fromSpan {
 						switch Screen.Verify(frame, thisOne) {
@@ -234,7 +234,7 @@ outerLoop:
 							// accepted
 						case VerifyReplyQuit, VerifyReplyNo:
 							count = 1
-							frame.Dot = MarkCreate(dotLine, dotCol, frame.Dot)
+							frame.Dot = text.MarkCreate(dotLine, dotCol, frame.Dot)
 							verified = false
 							if ExitAbort {
 								break outerLoop
@@ -243,9 +243,9 @@ outerLoop:
 					}
 					if verified {
 						if backwards {
-							frame.Marks[text.MarkEquals] = MarkCreate(line, startCol+tpar.Len, frame.Marks[text.MarkEquals])
+							frame.Marks[text.MarkEquals] = text.MarkCreate(line, startCol+tpar.Len, frame.Marks[text.MarkEquals])
 						} else {
-							frame.Marks[text.MarkEquals] = MarkCreate(line, startCol-tpar.Len, frame.Marks[text.MarkEquals])
+							frame.Marks[text.MarkEquals] = text.MarkCreate(line, startCol-tpar.Len, frame.Marks[text.MarkEquals])
 						}
 						result = true
 						break outerLoop
@@ -321,9 +321,9 @@ outerLoop:
 				count--
 				if count == 0 {
 					if backwards {
-						frame.Dot = MarkCreate(line, matchedStartCol, frame.Dot)
+						frame.Dot = text.MarkCreate(line, matchedStartCol, frame.Dot)
 					} else {
-						frame.Dot = MarkCreate(line, matchedFinishCol, frame.Dot)
+						frame.Dot = text.MarkCreate(line, matchedFinishCol, frame.Dot)
 					}
 					verified := true
 					if !fromSpan {
@@ -332,7 +332,7 @@ outerLoop:
 							// accepted
 						case VerifyReplyQuit, VerifyReplyNo:
 							count = 1
-							frame.Dot = MarkCreate(dotLine, dotCol, frame.Dot)
+							frame.Dot = text.MarkCreate(dotLine, dotCol, frame.Dot)
 							verified = false
 							if ExitAbort {
 								break outerLoop
@@ -341,9 +341,9 @@ outerLoop:
 					}
 					if verified {
 						if backwards {
-							frame.Marks[text.MarkEquals] = MarkCreate(line, matchedFinishCol, frame.Marks[text.MarkEquals])
+							frame.Marks[text.MarkEquals] = text.MarkCreate(line, matchedFinishCol, frame.Marks[text.MarkEquals])
 						} else {
-							frame.Marks[text.MarkEquals] = MarkCreate(line, matchedStartCol, frame.Marks[text.MarkEquals])
+							frame.Marks[text.MarkEquals] = text.MarkCreate(line, matchedStartCol, frame.Marks[text.MarkEquals])
 						}
 						result = true
 						break outerLoop
@@ -406,20 +406,20 @@ func EqsGetRepRep(
 ) bool {
 	result := false
 
-	var oldDot *Mark
-	var oldEquals *Mark
+	var oldDot *text.Mark
+	var oldEquals *text.Mark
 
-	oldDot = MarkCreate(frame.Dot.Line, frame.Dot.Col, oldDot)
+	oldDot = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, oldDot)
 	if frame.Marks[text.MarkEquals] != nil {
-		oldEquals = MarkCreate(
+		oldEquals = text.MarkCreate(
 			frame.Marks[text.MarkEquals].Line,
 			frame.Marks[text.MarkEquals].Col,
 			oldEquals,
 		)
 	}
 	defer func() {
-		oldDot = MarkDestroy(oldDot)
-		oldEquals = MarkDestroy(oldEquals)
+		oldDot = text.MarkDestroy(oldDot)
+		oldEquals = text.MarkDestroy(oldEquals)
 	}()
 
 	if tpar.Dlm == text.TpdSmart {
@@ -495,13 +495,13 @@ outerLoop:
 				}
 				frame.Dot.Col = startCol
 			}
-			if !TextOvertype(true, 1, tpar2.Str, tpar2.Len, frame.Dot) {
+			if !text.Overtype(true, 1, tpar2.Str, tpar2.Len, frame.Dot) {
 				return result
 			}
 			if getcount > 0 {
-				frame.Marks[text.MarkEquals] = MarkCreate(frame.Dot.Line, startCol, frame.Marks[text.MarkEquals])
+				frame.Marks[text.MarkEquals] = text.MarkCreate(frame.Dot.Line, startCol, frame.Marks[text.MarkEquals])
 			} else {
-				frame.Marks[text.MarkEquals] = MarkCreate(frame.Dot.Line, startCol+tpar2.Len, frame.Marks[text.MarkEquals])
+				frame.Marks[text.MarkEquals] = text.MarkCreate(frame.Dot.Line, startCol+tpar2.Len, frame.Marks[text.MarkEquals])
 				frame.Dot.Col = startCol
 			}
 		} else {
@@ -509,35 +509,35 @@ outerLoop:
 				return result
 			}
 			var err error
-			if frame.Marks[text.MarkEquals], err = TextInsertTpar(&tpar2, frame.Dot, frame.Marks[text.MarkEquals]); err != nil {
+			if frame.Marks[text.MarkEquals], err = text.InsertTpar(&tpar2, frame.Dot, frame.Marks[text.MarkEquals]); err != nil {
 				Screen.Message(err)
 				return result
 			}
 		}
-		oldDot = MarkCreate(frame.Dot.Line, frame.Dot.Col, oldDot)
-		oldEquals = MarkCreate(
+		oldDot = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, oldDot)
+		oldEquals = text.MarkCreate(
 			frame.Marks[text.MarkEquals].Line,
 			frame.Marks[text.MarkEquals].Col,
 			oldEquals,
 		)
 		frame.TextModified = true
-		frame.Marks[text.MarkModified] = MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
+		frame.Marks[text.MarkModified] = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
 		count--
 	}
 
 	// Restore dot and equals to their last-saved positions (typically the final replacement)
-	frame.Dot = MarkCreate(oldDot.Line, oldDot.Col, frame.Dot)
+	frame.Dot = text.MarkCreate(oldDot.Line, oldDot.Col, frame.Dot)
 	if oldEquals != nil {
-		frame.Marks[text.MarkEquals] = MarkCreate(oldEquals.Line, oldEquals.Col, frame.Marks[text.MarkEquals])
+		frame.Marks[text.MarkEquals] = text.MarkCreate(oldEquals.Line, oldEquals.Col, frame.Marks[text.MarkEquals])
 	} else {
-		frame.Marks[text.MarkEquals] = MarkDestroy(frame.Marks[text.MarkEquals])
+		frame.Marks[text.MarkEquals] = text.MarkDestroy(frame.Marks[text.MarkEquals])
 	}
 	result = (count == 0) || rept == LeadParamPIndef || rept == LeadParamNIndef
 	return result
 }
 
 // patternLineOf describes line, in frame, for the pattern matcher.
-func patternLineOf(frame *Frame, line *Line) *pattern.Line {
+func patternLineOf(frame *Frame, line *text.Line) *pattern.Line {
 	pl := &pattern.Line{
 		Text:        line.Str.Slice(1, line.Used),
 		MarginLeft:  frame.MarginLeft,

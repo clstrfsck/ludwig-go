@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"ludwig-go/internal/text"
 )
 
 // spanListOf builds a list holding spans with the given names, in the order
@@ -138,7 +139,7 @@ func TestSpanListAllAllowsRemovingCurrent(t *testing.T) {
 func TestSpanListFrames(t *testing.T) {
 	l, spans := spanListOf("a", "b", "c")
 	spans[1].Frame = ownFrame(&Frame{
-		TextFrame: &TextFrame{},
+		Frame: &text.Frame{},
 	})
 
 	var got []string

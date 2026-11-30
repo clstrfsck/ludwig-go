@@ -12,9 +12,9 @@ import (
 // Helper functions for CaseDittoCommand tests
 
 // setupTestFrame creates a minimal test frame with linked lines
-func setupTestFrame(lineCount int) (*Frame, []*Line) {
+func setupTestFrame(lineCount int) (*Frame, []*text.Line) {
 	frame := ownFrame(&Frame{
-		TextFrame: &TextFrame{
+		Frame: &text.Frame{
 			SpaceLeft:    MaxSpace,
 			SpaceLimit:   MaxSpace,
 			ScrWidth:     80,
@@ -26,34 +26,34 @@ func setupTestFrame(lineCount int) (*Frame, []*Line) {
 		},
 	})
 
-	group := &Group{
-		Frame:       frame.TextFrame,
+	group := &text.Group{
+		Frame:       frame.Frame,
 		FirstLineNr: 1,
 		NrLines:     lineCount,
 	}
 
-	lines := make([]*Line, lineCount)
+	lines := make([]*text.Line, lineCount)
 
 	// Create lines
 	for i := range lineCount {
-		lines[i] = &Line{
+		lines[i] = &text.Line{
 			Group:    group,
 			OffsetNr: i,
 			Used:     0,
 			ScrRowNr: 0, // Set to 0 to disable screen updates
 			Str:      text.NewBlankStr(text.MaxStrLen),
-			Marks:    make([]*Mark, 0),
+			Marks:    make([]*text.Mark, 0),
 		}
 	}
 
 	// Create a null line (end marker)
-	nullLine := &Line{
+	nullLine := &text.Line{
 		Group:    group,
 		OffsetNr: lineCount,
 		Used:     0,
 		ScrRowNr: 0,
 		Str:      text.EmptyStr(),
-		Marks:    make([]*Mark, 0),
+		Marks:    make([]*text.Mark, 0),
 	}
 
 	// Link lines bidirectionally
@@ -84,7 +84,7 @@ func setupTestFrame(lineCount int) (*Frame, []*Line) {
 
 	// Create dot mark on the middle line (or first line if only one)
 	dotLine := lines[lineCount/2]
-	frame.Dot = &Mark{
+	frame.Dot = &text.Mark{
 		Line: dotLine,
 		Col:  1,
 	}
@@ -93,14 +93,14 @@ func setupTestFrame(lineCount int) (*Frame, []*Line) {
 }
 
 // setLineContent sets the content of a line
-func setLineContent(line *Line, content string) {
+func setLineContent(line *text.Line, content string) {
 	line.Str.Assign(content)
 	line.Used = len(content)
 	line.Str.FillN(' ', line.Len()-line.Used, line.Used+1)
 }
 
 // getLineContent extracts the used content from a line
-func getLineContent(line *Line) string {
+func getLineContent(line *text.Line) string {
 	if line == nil || line.Str == nil {
 		return ""
 	}

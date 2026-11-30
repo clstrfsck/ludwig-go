@@ -33,7 +33,7 @@ func editorStructure(t *testing.T) (*Frame, *Editor, *fakeTerminal) {
 		frames[name] = f
 	}
 	for _, name := range []string{"OOPS", "COMMAND", "HEAP"} {
-		frames[name].Options.Set(OptSpecialFrame)
+		frames[name].Options.Set(text.OptSpecialFrame)
 	}
 	ed := NewEditor()
 	ed.SetFrames(frames["COMMAND"], frames["HEAP"], frames["OOPS"])
@@ -84,7 +84,7 @@ func TestValidateCommand(t *testing.T) {
 		}, DbgInvalidLineUsedLength},
 		{"MarkPointsAtWrongLine", func(frame *Frame, _ *Editor) {
 			line := frame.FirstGroup.FirstLine
-			line.Marks = append(line.Marks, &Mark{Line: &Line{}})
+			line.Marks = append(line.Marks, &text.Mark{Line: &text.Line{}})
 		}, DbgInvalidLinePtr},
 		{"MarginsReversed", func(frame *Frame, _ *Editor) {
 			frame.MarginLeft, frame.MarginRight = 10, 5

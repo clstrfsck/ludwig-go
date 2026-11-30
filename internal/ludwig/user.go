@@ -127,20 +127,20 @@ func UserCommandIntroducer(frame *Frame) error {
 
 	switch EditMode {
 	case ModeInsert:
-		cmdSuccess = TextInsert(true, 1, temp, 1, frame.Dot)
+		cmdSuccess = text.Insert(true, 1, temp, 1, frame.Dot)
 	case ModeCommand:
 		if PreviousMode == ModeInsert {
-			cmdSuccess = TextInsert(true, 1, temp, 1, frame.Dot)
+			cmdSuccess = text.Insert(true, 1, temp, 1, frame.Dot)
 		} else {
-			cmdSuccess = TextOvertype(true, 1, temp, 1, frame.Dot)
+			cmdSuccess = text.Overtype(true, 1, temp, 1, frame.Dot)
 		}
 	case ModeOvertype:
-		cmdSuccess = TextOvertype(true, 1, temp, 1, frame.Dot)
+		cmdSuccess = text.Overtype(true, 1, temp, 1, frame.Dot)
 	}
 
 	if cmdSuccess {
 		frame.TextModified = true
-		frame.Marks[text.MarkModified] = MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
+		frame.Marks[text.MarkModified] = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
 	}
 	if !cmdSuccess {
 		return text.ErrQuiet
@@ -164,7 +164,7 @@ func UserKey(frame *Frame, c *Compiler, frameHeap *Frame, key *text.TPar, strng 
 	}
 
 	// Create a span in frame "HEAP"
-	frameHeap.Span.MarkTwo = MarkCreate(frameHeap.LastGroup.LastLine, 1, frameHeap.Span.MarkTwo)
+	frameHeap.Span.MarkTwo = text.MarkCreate(frameHeap.LastGroup.LastLine, 1, frameHeap.Span.MarkTwo)
 	if err := Spans.Create(c, BlankFrameName, frameHeap.Span.MarkTwo, frameHeap.Span.MarkTwo); err != nil {
 		return frame, err
 	}
@@ -176,7 +176,7 @@ func UserKey(frame *Frame, c *Compiler, frameHeap *Frame, key *text.TPar, strng 
 	defer Spans.Destroy(c, keySpan)
 
 	var err error
-	if keySpan.MarkOne, err = TextInsertTpar(strng, keySpan.MarkTwo, keySpan.MarkOne); err != nil {
+	if keySpan.MarkOne, err = text.InsertTpar(strng, keySpan.MarkTwo, keySpan.MarkOne); err != nil {
 		return frame, err
 	}
 	// CodeCompile reports its own errors.

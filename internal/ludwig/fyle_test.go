@@ -56,7 +56,7 @@ func frameText(frame *Frame) []string {
 func insertText(t *testing.T, frame *Frame, s string) {
 	t.Helper()
 	var err error
-	frame.Marks[text.MarkEquals], err = TextInsertTpar(literalTpar(s), frame.Dot, frame.Marks[text.MarkEquals])
+	frame.Marks[text.MarkEquals], err = text.InsertTpar(literalTpar(s), frame.Dot, frame.Marks[text.MarkEquals])
 	require.NoError(t, err, "insert %q", s)
 	frame.TextModified = true
 }
@@ -227,7 +227,7 @@ func TestFileCommandGlobalReadWrite(t *testing.T) {
 		frame, fs, dir, _ := fileTest(t)
 		path := filepath.Join(dir, "gout.txt")
 		insertText(t, frame, "line")
-		frame.Dot = MarkCreate(frame.FirstGroup.FirstLine, 1, frame.Dot)
+		frame.Dot = text.MarkCreate(frame.FirstGroup.FirstLine, 1, frame.Dot)
 		require.True(t, fs.Command(frame, CmdFileGlobalOutput, LeadParamNone, 0, literalTpar(path), true))
 
 		require.True(t, fs.Command(frame, CmdFileWrite, LeadParamNone, 1, nil, true))

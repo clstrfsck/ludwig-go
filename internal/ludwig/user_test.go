@@ -10,6 +10,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"ludwig-go/internal/text"
 )
 
 func TestUserKeyNames(t *testing.T) {
@@ -84,7 +85,7 @@ func TestUserCommandIntroducer(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			frame, line := contentLineInFrame("abc")
-			frame.Dot = MarkCreate(line, 1, frame.Dot)
+			frame.Dot = text.MarkCreate(line, 1, frame.Dot)
 			oldMode, oldPrevious, oldIntroducer := EditMode, PreviousMode, CommandIntroducer
 			t.Cleanup(func() { EditMode, PreviousMode, CommandIntroducer = oldMode, oldPrevious, oldIntroducer })
 			EditMode, PreviousMode, CommandIntroducer = c.mode, c.previousMode, '\\'
@@ -100,7 +101,7 @@ func TestUserCommandIntroducer(t *testing.T) {
 	t.Run("NonprintableIntroducerFails", func(t *testing.T) {
 		useFakeTerminal(t, 80, 24)
 		frame, line := contentLineInFrame("abc")
-		frame.Dot = MarkCreate(line, 1, frame.Dot)
+		frame.Dot = text.MarkCreate(line, 1, frame.Dot)
 		oldIntroducer := CommandIntroducer
 		t.Cleanup(func() { CommandIntroducer = oldIntroducer })
 		CommandIntroducer = 1000 // a function key

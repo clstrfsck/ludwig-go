@@ -1,34 +1,31 @@
 // Test file for functions in text.go
 
-package ludwig
+package text
 
 import (
 	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"ludwig-go/internal/text"
 )
 
 // Helper functions for text tests
 
 // setupLinkedLines creates a chain of lines
 func setupLinkedLines(count int) (*Frame, []*Line) {
-	frame := ownFrame(&Frame{
-		TextFrame: &TextFrame{
-			SpaceLeft:    MaxSpace,
-			SpaceLimit:   MaxSpace,
-			ScrWidth:     80,
-			ScrOffset:    0,
-			MarginLeft:   1,
-			MarginRight:  text.MaxStrLen,
-			TextModified: false,
-			Options:      0,
-		},
-	})
+	frame := &Frame{
+		SpaceLeft:    maxTestSpace,
+		SpaceLimit:   maxTestSpace,
+		ScrWidth:     80,
+		ScrOffset:    0,
+		MarginLeft:   1,
+		MarginRight:  MaxStrLen,
+		TextModified: false,
+		Options:      0,
+	}
 
 	group := &Group{
-		Frame:       frame.TextFrame,
+		Frame:       frame,
 		FirstLineNr: 1,
 		NrLines:     count,
 	}
@@ -40,7 +37,7 @@ func setupLinkedLines(count int) (*Frame, []*Line) {
 			OffsetNr: i,
 			Used:     0,
 			ScrRowNr: 0,
-			Str:      text.NewBlankStr(text.MaxStrLen),
+			Str:      NewBlankStr(MaxStrLen),
 		}
 
 		if i > 0 {
@@ -75,7 +72,7 @@ func setupLinkedLines(count int) (*Frame, []*Line) {
 // TestReturnCol tests Line.ReturnCol
 func TestReturnCol(t *testing.T) {
 	t.Run("ColumnBeforeMarginLeft", func(t *testing.T) {
-		frame, _ := emptyTestLineInFrame()
+		frame, _ := emptyTestFrame()
 		frame.MarginLeft = 10
 
 		newCol := frame.FirstGroup.FirstLine.ReturnCol(5, false)
@@ -83,7 +80,7 @@ func TestReturnCol(t *testing.T) {
 	})
 
 	t.Run("ColumnAtOrAfterMarginLeft", func(t *testing.T) {
-		frame, _ := emptyTestLineInFrame()
+		frame, _ := emptyTestFrame()
 		frame.MarginLeft = 10
 
 		newCol := frame.FirstGroup.FirstLine.ReturnCol(15, false)
@@ -91,7 +88,7 @@ func TestReturnCol(t *testing.T) {
 	})
 
 	t.Run("AutoIndentDisabled", func(t *testing.T) {
-		frame, _ := emptyTestLineInFrame()
+		frame, _ := emptyTestFrame()
 		frame.MarginLeft = 5
 		frame.Options = 0 // No auto-indent
 
@@ -100,7 +97,7 @@ func TestReturnCol(t *testing.T) {
 			Group:    frame.FirstGroup,
 			OffsetNr: 1,
 			Used:     10,
-			Str:      text.NewBlankStr(text.MaxStrLen),
+			Str:      NewBlankStr(MaxStrLen),
 			BLink:    frame.FirstGroup.FirstLine,
 		}
 		frame.FirstGroup.FirstLine.FLink = nextLine
@@ -113,7 +110,7 @@ func TestReturnCol(t *testing.T) {
 	})
 
 	t.Run("AutoIndentEnabled", func(t *testing.T) {
-		frame, _ := emptyTestLineInFrame()
+		frame, _ := emptyTestFrame()
 		frame.MarginLeft = 1
 		frame.Options.Set(OptAutoIndent)
 
@@ -160,7 +157,7 @@ func TestRealizeNull(t *testing.T) {
 // TestTextInsert tests the TextInsert function
 func TestTextInsert(t *testing.T) {
 	t.Run("InsertIntoEmptyLine", func(t *testing.T) {
-		frame, _ := emptyTestLineInFrame()
+		frame, _ := emptyTestFrame()
 
 		mark := &Mark{
 			Line: frame.FirstGroup.FirstLine,
@@ -168,11 +165,11 @@ func TestTextInsert(t *testing.T) {
 		}
 
 		// Create a simple string to insert
-		insertStr := text.NewBlankStr(text.MaxStrLen)
+		insertStr := NewBlankStr(MaxStrLen)
 		insertStr.Set(1, 'H')
 		insertStr.Set(2, 'i')
 
-		result := TextInsert(false, 1, insertStr, 2, mark)
+		result := Insert(false, 1, insertStr, 2, mark)
 		assert.True(t, result, "TextInsert should succeed")
 		assert.Equal(t, byte('H'), frame.FirstGroup.FirstLine.Str.Get(1), "First character should be 'H'")
 		assert.Equal(t, byte('i'), frame.FirstGroup.FirstLine.Str.Get(2), "Second character should be 'i'")
@@ -180,18 +177,18 @@ func TestTextInsert(t *testing.T) {
 	})
 
 	t.Run("InsertInMiddleOfLine", func(t *testing.T) {
-		frame, _ := contentLineInFrame("Hello")
+		frame, _ := contentFrame("Hello")
 
 		mark := &Mark{
 			Line: frame.FirstGroup.FirstLine,
 			Col:  4, // Insert before 'l'
 		}
 
-		insertStr := text.NewBlankStr(text.MaxStrLen)
+		insertStr := NewBlankStr(MaxStrLen)
 		insertStr.Set(1, 'X')
 		insertStr.Set(2, 'Y')
 
-		result := TextInsert(false, 1, insertStr, 2, mark)
+		result := Insert(false, 1, insertStr, 2, mark)
 		assert.True(t, result, "TextInsert should succeed")
 		assert.Equal(t, byte('H'), frame.FirstGroup.FirstLine.Str.Get(1))
 		assert.Equal(t, byte('e'), frame.FirstGroup.FirstLine.Str.Get(2))
@@ -203,17 +200,17 @@ func TestTextInsert(t *testing.T) {
 	})
 
 	t.Run("InsertMultipleCopies", func(t *testing.T) {
-		frame, _ := emptyTestLineInFrame()
+		frame, _ := emptyTestFrame()
 
 		mark := &Mark{
 			Line: frame.FirstGroup.FirstLine,
 			Col:  1,
 		}
 
-		insertStr := text.NewBlankStr(text.MaxStrLen)
+		insertStr := NewBlankStr(MaxStrLen)
 		insertStr.Set(1, 'A')
 
-		result := TextInsert(false, 3, insertStr, 1, mark)
+		result := Insert(false, 3, insertStr, 1, mark)
 		assert.True(t, result, "TextInsert should succeed")
 		assert.Equal(t, byte('A'), frame.FirstGroup.FirstLine.Str.Get(1))
 		assert.Equal(t, byte('A'), frame.FirstGroup.FirstLine.Str.Get(2))
@@ -222,17 +219,17 @@ func TestTextInsert(t *testing.T) {
 	})
 
 	t.Run("InsertExceedsMaxLength", func(t *testing.T) {
-		frame, _ := emptyTestLineInFrame()
+		frame, _ := emptyTestFrame()
 
 		mark := &Mark{
 			Line: frame.FirstGroup.FirstLine,
 			Col:  1,
 		}
 
-		insertStr := text.NewBlankStr(text.MaxStrLen)
+		insertStr := NewBlankStr(MaxStrLen)
 
 		// Try to insert too much data
-		result := TextInsert(false, 1, insertStr, text.MaxStrLen+10, mark)
+		result := Insert(false, 1, insertStr, MaxStrLen+10, mark)
 		assert.False(t, result, "TextInsert should fail when exceeding MaxStrLen")
 	})
 
@@ -253,10 +250,10 @@ func TestTextInsert(t *testing.T) {
 			Col:  1,
 		}
 
-		insertStr := text.NewBlankStr(text.MaxStrLen)
+		insertStr := NewBlankStr(MaxStrLen)
 		insertStr.Set(1, 'X')
 
-		result := TextInsert(false, 1, insertStr, 1, mark)
+		result := Insert(false, 1, insertStr, 1, mark)
 		// This will realize the null line first
 		assert.True(t, result, "TextInsert at null line should succeed")
 	})
@@ -265,18 +262,18 @@ func TestTextInsert(t *testing.T) {
 // TestTextOvertype tests the TextOvertype function
 func TestTextOvertype(t *testing.T) {
 	t.Run("OvertypeEmptyLine", func(t *testing.T) {
-		frame, _ := emptyTestLineInFrame()
+		frame, _ := emptyTestFrame()
 
 		mark := &Mark{
 			Line: frame.FirstGroup.FirstLine,
 			Col:  1,
 		}
 
-		overtypeStr := text.NewBlankStr(text.MaxStrLen)
+		overtypeStr := NewBlankStr(MaxStrLen)
 		overtypeStr.Set(1, 'A')
 		overtypeStr.Set(2, 'B')
 
-		result := TextOvertype(false, 1, overtypeStr, 2, mark)
+		result := Overtype(false, 1, overtypeStr, 2, mark)
 		assert.True(t, result, "TextOvertype should succeed")
 		assert.Equal(t, byte('A'), frame.FirstGroup.FirstLine.Str.Get(1))
 		assert.Equal(t, byte('B'), frame.FirstGroup.FirstLine.Str.Get(2))
@@ -285,18 +282,18 @@ func TestTextOvertype(t *testing.T) {
 	})
 
 	t.Run("OvertypeExistingContent", func(t *testing.T) {
-		_, line := contentLineInFrame("Hello")
+		_, line := contentFrame("Hello")
 
 		mark := &Mark{
 			Line: line,
 			Col:  2,
 		}
 
-		overtypeStr := text.NewBlankStr(text.MaxStrLen)
+		overtypeStr := NewBlankStr(MaxStrLen)
 		overtypeStr.Set(1, 'X')
 		overtypeStr.Set(2, 'Y')
 
-		result := TextOvertype(false, 1, overtypeStr, 2, mark)
+		result := Overtype(false, 1, overtypeStr, 2, mark)
 		assert.True(t, result, "TextOvertype should succeed")
 		assert.Equal(t, byte('H'), line.Str.Get(1))
 		assert.Equal(t, byte('X'), line.Str.Get(2))
@@ -307,7 +304,7 @@ func TestTextOvertype(t *testing.T) {
 	})
 
 	t.Run("OvertypeMultipleCopies", func(t *testing.T) {
-		frame, _ := emptyTestLineInFrame()
+		frame, _ := emptyTestFrame()
 		line := frame.FirstGroup.FirstLine
 
 		mark := &Mark{
@@ -315,10 +312,10 @@ func TestTextOvertype(t *testing.T) {
 			Col:  1,
 		}
 
-		overtypeStr := text.NewBlankStr(text.MaxStrLen)
+		overtypeStr := NewBlankStr(MaxStrLen)
 		overtypeStr.Set(1, 'Z')
 
-		result := TextOvertype(false, 5, overtypeStr, 1, mark)
+		result := Overtype(false, 5, overtypeStr, 1, mark)
 		assert.True(t, result, "TextOvertype should succeed")
 		for i := 1; i <= 5; i++ {
 			assert.Equal(t, byte('Z'), line.Str.Get(i), "Character %d should be 'Z'", i)
@@ -327,16 +324,16 @@ func TestTextOvertype(t *testing.T) {
 	})
 
 	t.Run("OvertypeExceedsMaxLength", func(t *testing.T) {
-		_, line := emptyTestLineInFrame()
+		_, line := emptyTestFrame()
 
 		mark := &Mark{
 			Line: line,
-			Col:  text.MaxStrLen - 5,
+			Col:  MaxStrLen - 5,
 		}
 
-		overtypeStr := text.NewBlankStr(text.MaxStrLen)
+		overtypeStr := NewBlankStr(MaxStrLen)
 
-		result := TextOvertype(false, 1, overtypeStr, 20, mark)
+		result := Overtype(false, 1, overtypeStr, 20, mark)
 		assert.False(t, result, "TextOvertype should fail when exceeding MaxStrLen")
 	})
 }
@@ -344,7 +341,7 @@ func TestTextOvertype(t *testing.T) {
 // TestTextRemove tests the TextRemove function
 func TestTextRemove(t *testing.T) {
 	t.Run("RemoveWithinSingleLine", func(t *testing.T) {
-		_, line := contentLineInFrame("Hello World")
+		_, line := contentFrame("Hello World")
 
 		markOne := &Mark{
 			Line: line,
@@ -355,7 +352,7 @@ func TestTextRemove(t *testing.T) {
 			Col:  12, // After "Hello World"
 		}
 
-		result := TextRemove(markOne, markTwo)
+		result := Remove(markOne, markTwo)
 		assert.True(t, result, "TextRemove should succeed")
 
 		// Should have "Hello " left, but trailing spaces are trimmed
@@ -369,7 +366,7 @@ func TestTextRemove(t *testing.T) {
 	})
 
 	t.Run("RemoveFromStartOfLine", func(t *testing.T) {
-		_, line := contentLineInFrame("Test")
+		_, line := contentFrame("Test")
 
 		markOne := &Mark{
 			Line: line,
@@ -380,7 +377,7 @@ func TestTextRemove(t *testing.T) {
 			Col:  3,
 		}
 
-		result := TextRemove(markOne, markTwo)
+		result := Remove(markOne, markTwo)
 		assert.True(t, result, "TextRemove should succeed")
 
 		// Should have "st" left
@@ -390,7 +387,7 @@ func TestTextRemove(t *testing.T) {
 	})
 
 	t.Run("RemoveEntireLine", func(t *testing.T) {
-		_, line := contentLineInFrame("Test")
+		_, line := contentFrame("Test")
 
 		markOne := &Mark{
 			Line: line,
@@ -401,7 +398,7 @@ func TestTextRemove(t *testing.T) {
 			Col:  5,
 		}
 
-		result := TextRemove(markOne, markTwo)
+		result := Remove(markOne, markTwo)
 		assert.True(t, result, "TextRemove should succeed")
 		assert.Equal(t, 0, line.Used, "Line should be empty")
 	})
@@ -427,7 +424,7 @@ func TestTextRemove(t *testing.T) {
 			Col:  7, // After "Third "
 		}
 
-		result := TextRemove(markOne, markTwo)
+		result := Remove(markOne, markTwo)
 		assert.True(t, result, "TextRemove across lines should succeed")
 
 		// After inter-line remove, the result is in markTwo.Line (lines[2])
@@ -471,7 +468,7 @@ func TestTextRemove(t *testing.T) {
 			Col:  7, // After "Second"
 		}
 
-		result := TextRemove(markOne, markTwo)
+		result := Remove(markOne, markTwo)
 		assert.True(t, result, "TextRemove from start should succeed")
 
 		// Result should be in markTwo.Line (lines[1]) and should be empty
@@ -501,7 +498,7 @@ func TestTextRemove(t *testing.T) {
 			Col:  1, // Before "CCC"
 		}
 
-		result := TextRemove(markOne, markTwo)
+		result := Remove(markOne, markTwo)
 		assert.True(t, result, "TextRemove of middle line should succeed")
 
 		// The result is in markTwo.Line (lines[2])
@@ -534,7 +531,7 @@ func TestTextSplitLine(t *testing.T) {
 		}
 
 		var equalsMark *Mark
-		equalsMark, result := TextSplitLine(mark, 1, equalsMark)
+		equalsMark, result := SplitLine(mark, 1, equalsMark)
 		assert.NoError(t, result, "TextSplitLine should succeed")
 		assert.NotNil(t, equalsMark, "Equals mark should be created")
 		assert.True(t, frame.TextModified, "Frame should be marked as modified")
@@ -563,7 +560,7 @@ func TestTextSplitLine(t *testing.T) {
 		}
 
 		var equalsMark *Mark
-		equalsMark, result := TextSplitLine(mark, 1, equalsMark)
+		equalsMark, result := SplitLine(mark, 1, equalsMark)
 		assert.NoError(t, result, "TextSplitLine should succeed")
 		assert.NotNil(t, equalsMark, "Equals mark should be created")
 	})
@@ -578,7 +575,7 @@ func TestTextSplitLine(t *testing.T) {
 		}
 
 		var equalsMark *Mark
-		_, result := TextSplitLine(mark, 1, equalsMark)
+		_, result := SplitLine(mark, 1, equalsMark)
 		assert.Error(t, result, "Should not be able to split null line")
 	})
 }
@@ -586,7 +583,7 @@ func TestTextSplitLine(t *testing.T) {
 // TestTextMove tests the TextMove function
 func TestTextMove(t *testing.T) {
 	t.Run("CopySingleLine", func(t *testing.T) {
-		frame, line := contentLineInFrame("Hello")
+		frame, line := contentFrame("Hello")
 
 		markOne := &Mark{
 			Line: line,
@@ -608,14 +605,14 @@ func TestTextMove(t *testing.T) {
 		}
 
 		var newStart, newEnd *Mark
-		newStart, newEnd, result := TextMove(true, 1, markOne, markTwo, dst, newStart, newEnd)
+		newStart, newEnd, result := Move(true, 1, markOne, markTwo, dst, newStart, newEnd)
 		assert.NoError(t, result, "TextMove (copy) should succeed")
 		assert.NotNil(t, newStart, "newStart should be set")
 		assert.NotNil(t, newEnd, "newEnd should be set")
 	})
 
 	t.Run("MoveWithinSameLine", func(t *testing.T) {
-		frame, line := contentLineInFrame("Hello World")
+		frame, line := contentFrame("Hello World")
 
 		markOne := &Mark{
 			Line: line,
@@ -637,7 +634,7 @@ func TestTextMove(t *testing.T) {
 		}
 
 		var newStart, newEnd *Mark
-		newStart, newEnd, result := TextMove(false, 1, markOne, markTwo, dst, newStart, newEnd)
+		newStart, newEnd, result := Move(false, 1, markOne, markTwo, dst, newStart, newEnd)
 		assert.NoError(t, result, "TextMove should succeed")
 		assert.NotNil(t, newStart, "newStart should be set")
 		assert.NotNil(t, newEnd, "newEnd should be set")
@@ -645,7 +642,7 @@ func TestTextMove(t *testing.T) {
 	})
 
 	t.Run("CopyZeroCount", func(t *testing.T) {
-		_, line := contentLineInFrame("Test")
+		_, line := contentFrame("Test")
 
 		markOne := &Mark{
 			Line: line,
@@ -661,7 +658,7 @@ func TestTextMove(t *testing.T) {
 		}
 
 		var newStart, newEnd *Mark
-		newStart, newEnd, result := TextMove(true, 0, markOne, markTwo, dst, newStart, newEnd)
+		newStart, newEnd, result := Move(true, 0, markOne, markTwo, dst, newStart, newEnd)
 		assert.NoError(t, result, "TextMove with count=0 should succeed")
 		assert.Nil(t, newStart, "newStart should be unset when count is 0")
 		assert.Nil(t, newEnd, "newEnd should be unset when count is 0")
@@ -697,7 +694,7 @@ func TestTextMove(t *testing.T) {
 		}
 
 		var newStart, newEnd *Mark
-		newStart, newEnd, result := TextMove(true, 1, markOne, markTwo, dst, newStart, newEnd)
+		newStart, newEnd, result := Move(true, 1, markOne, markTwo, dst, newStart, newEnd)
 		assert.NoError(t, result, "TextMove (copy) across lines should succeed")
 		assert.NotNil(t, newStart, "newStart should be set")
 		assert.NotNil(t, newEnd, "newEnd should be set")
@@ -740,7 +737,7 @@ func TestTextMove(t *testing.T) {
 		}
 
 		var newStart, newEnd *Mark
-		newStart, newEnd, result := TextMove(false, 1, markOne, markTwo, dst, newStart, newEnd)
+		newStart, newEnd, result := Move(false, 1, markOne, markTwo, dst, newStart, newEnd)
 		assert.NoError(t, result, "TextMove across lines should succeed")
 		assert.NotNil(t, newStart, "newStart should be set")
 		assert.NotNil(t, newEnd, "newEnd should be set")
@@ -777,7 +774,7 @@ func TestTextMove(t *testing.T) {
 		}
 
 		var newStart, newEnd *Mark
-		newStart, newEnd, result := TextMove(true, 2, markOne, markTwo, dst, newStart, newEnd)
+		newStart, newEnd, result := Move(true, 2, markOne, markTwo, dst, newStart, newEnd)
 		assert.NoError(t, result, "TextMove with count=2 should succeed")
 		assert.NotNil(t, newStart, "newStart should be set")
 		assert.NotNil(t, newEnd, "newEnd should be set")
@@ -787,7 +784,7 @@ func TestTextMove(t *testing.T) {
 // TestTextInsertTpar tests the TextInsertTpar function
 func TestTextInsertTpar(t *testing.T) {
 	t.Run("InsertSimpleTpar", func(t *testing.T) {
-		frame, _ := emptyTestLineInFrame()
+		frame, _ := emptyTestFrame()
 		line := frame.FirstGroup.FirstLine
 
 		mark := &Mark{
@@ -796,10 +793,10 @@ func TestTextInsertTpar(t *testing.T) {
 		}
 
 		// Create a simple TPar
-		tpar := &text.TPar{
+		tpar := &TPar{
 			Len: 5,
 			Dlm: 0,
-			Str: text.NewBlankStr(5),
+			Str: NewBlankStr(5),
 			Nxt: nil,
 			Con: nil,
 		}
@@ -810,7 +807,7 @@ func TestTextInsertTpar(t *testing.T) {
 		tpar.Str.Set(5, 'o')
 
 		var equalsMark *Mark
-		equalsMark, result := TextInsertTpar(tpar, mark, equalsMark)
+		equalsMark, result := InsertTpar(tpar, mark, equalsMark)
 		assert.NoError(t, result, "TextInsertTpar should succeed")
 		assert.NotNil(t, equalsMark, "Equals mark should be created")
 
@@ -823,7 +820,7 @@ func TestTextInsertTpar(t *testing.T) {
 	})
 
 	t.Run("InsertEmptyTpar", func(t *testing.T) {
-		frame, _ := emptyTestLineInFrame()
+		frame, _ := emptyTestFrame()
 		line := frame.FirstGroup.FirstLine
 
 		mark := &Mark{
@@ -831,71 +828,71 @@ func TestTextInsertTpar(t *testing.T) {
 			Col:  1,
 		}
 
-		tpar := &text.TPar{
+		tpar := &TPar{
 			Len: 0,
 			Dlm: 0,
-			Str: text.NewBlankStr(0),
+			Str: NewBlankStr(0),
 			Nxt: nil,
 			Con: nil,
 		}
 
 		var equalsMark *Mark
-		equalsMark, result := TextInsertTpar(tpar, mark, equalsMark)
+		equalsMark, result := InsertTpar(tpar, mark, equalsMark)
 		assert.NoError(t, result, "TextInsertTpar with empty tpar should succeed")
 		assert.NotNil(t, equalsMark, "Equals mark should be created")
 	})
 
 	t.Run("InsertMultiLineTpar", func(t *testing.T) {
-		frame, _ := emptyTestLineInFrame()
+		frame, _ := emptyTestFrame()
 		line := frame.FirstGroup.FirstLine
 
 		// Set some initial content on the line
 		line.Str.Assign("Hello World")
-		line.Used = line.Str.TrimmedLen(' ', text.MaxStrLen)
+		line.Used = line.Str.TrimmedLen(' ', MaxStrLen)
 
 		var mark *Mark
 		mark = MarkCreate(line, 7, mark) // Mark after space
 
 		// Create a multi-line TPar chain
 		// First tpar (the head)
-		tpar1 := &text.TPar{
+		tpar1 := &TPar{
 			Len: 6,
 			Dlm: 0,
-			Str: text.NewBlankStr(6),
+			Str: NewBlankStr(6),
 			Nxt: nil,
 			Con: nil,
 		}
 		tpar1.Str.Assign("Line1")
-		tpar1.Len = tpar1.Str.TrimmedLen(' ', text.MaxStrLen)
+		tpar1.Len = tpar1.Str.TrimmedLen(' ', MaxStrLen)
 
 		// Second tpar - middle line
-		tpar2 := &text.TPar{
+		tpar2 := &TPar{
 			Len: 5,
 			Dlm: 0,
-			Str: text.NewBlankStr(5),
+			Str: NewBlankStr(5),
 			Nxt: nil,
 			Con: nil,
 		}
 		tpar2.Str.Assign("Line2")
-		tpar2.Len = tpar2.Str.TrimmedLen(' ', text.MaxStrLen)
+		tpar2.Len = tpar2.Str.TrimmedLen(' ', MaxStrLen)
 
 		// Third tpar - last line (the tail)
-		tpar3 := &text.TPar{
+		tpar3 := &TPar{
 			Len: 5,
 			Dlm: 0,
-			Str: text.NewBlankStr(5),
+			Str: NewBlankStr(5),
 			Nxt: nil,
 			Con: nil,
 		}
 		tpar3.Str.Assign("Line3")
-		tpar3.Len = tpar3.Str.TrimmedLen(' ', text.MaxStrLen)
+		tpar3.Len = tpar3.Str.TrimmedLen(' ', MaxStrLen)
 
 		// Link them: tpar1.Con -> tpar2, tpar2.Con -> tpar3
 		tpar1.Con = tpar2
 		tpar2.Con = tpar3
 
 		var equalsMark *Mark
-		equalsMark, result := TextInsertTpar(tpar1, mark, equalsMark)
+		equalsMark, result := InsertTpar(tpar1, mark, equalsMark)
 		assert.NoError(t, result, "TextInsertTpar with multi-line tpar should succeed")
 		assert.NotNil(t, equalsMark, "Equals mark should be created")
 		assert.True(t, frame.TextModified, "Frame should be marked as modified")
@@ -922,49 +919,49 @@ func TestTextErrors(t *testing.T) {
 	// These messages used to be printed inside text.go. They are now
 	// returned, so the caller decides when to show them.
 	t.Run("SplitNullLineFails", func(t *testing.T) {
-		frame, lines := contentLinesInFrame([]string{"abc"})
+		frame, lines := contentLinesFrame([]string{"abc"})
 		nullLine := lines[0].FLink
 		mark := MarkCreate(nullLine, 1, nil)
 		_ = frame
 
-		_, err := TextSplitLine(mark, 1, nil)
+		_, err := SplitLine(mark, 1, nil)
 
 		assert.ErrorIs(t, err, MsgCantSplitNullLine)
 	})
 
 	t.Run("SplitBeyondLineLimitFails", func(t *testing.T) {
-		frame, lines := contentLinesInFrame([]string{"abcdef"})
+		frame, lines := contentLinesFrame([]string{"abcdef"})
 		_ = frame
 		mark := MarkCreate(lines[0], 2, nil)
 
 		// Splitting so the tail starts near the line limit cannot fit.
-		_, err := TextSplitLine(mark, text.MaxStrLenP-1, nil)
+		_, err := SplitLine(mark, MaxStrLenP-1, nil)
 
 		assert.ErrorIs(t, err, MsgNoRoomOnLine)
 	})
 
 	t.Run("MoveTooLongFails", func(t *testing.T) {
-		frame, lines := contentLinesInFrame([]string{strings.Repeat("x", 200)})
+		frame, lines := contentLinesFrame([]string{strings.Repeat("x", 200)})
 		_ = frame
 		one := MarkCreate(lines[0], 1, nil)
 		two := MarkCreate(lines[0], 201, nil)
 		dst := MarkCreate(lines[0], 201, nil)
 
 		// Copying 200 characters three times cannot fit on one line.
-		_, _, err := TextMove(true, 3, one, two, dst, nil, nil)
+		_, _, err := Move(true, 3, one, two, dst, nil, nil)
 
 		assert.ErrorIs(t, err, MsgNoRoomOnLine)
 	})
 
 	t.Run("InsertTparTooLongFails", func(t *testing.T) {
-		frame, lines := contentLinesInFrame([]string{"abc"})
+		frame, lines := contentLinesFrame([]string{"abc"})
 		_ = frame
 		mark := MarkCreate(lines[0], 1, nil)
-		long := strings.Repeat("x", text.MaxStrLen)
-		tpar := &text.TPar{Dlm: text.TpdLit, Len: len(long), Str: text.NewStrFrom(long)}
-		tpar.Con = &text.TPar{Dlm: text.TpdLit, Len: len(long), Str: text.NewStrFrom(long)}
+		long := strings.Repeat("x", MaxStrLen)
+		tpar := &TPar{Dlm: TpdLit, Len: len(long), Str: NewStrFrom(long)}
+		tpar.Con = &TPar{Dlm: TpdLit, Len: len(long), Str: NewStrFrom(long)}
 
-		_, err := TextInsertTpar(tpar, mark, nil)
+		_, err := InsertTpar(tpar, mark, nil)
 
 		assert.ErrorIs(t, err, MsgNoRoomOnLine)
 	})

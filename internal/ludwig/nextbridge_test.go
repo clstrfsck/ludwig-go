@@ -156,7 +156,7 @@ func TestNextbridgeCommand(t *testing.T) {
 	t.Run("Count zero sets MarkEquals and returns true", func(t *testing.T) {
 		frame, lines := setupTestFrame(1)
 		setLineContent(lines[0], "hello")
-		frame.Dot = &Mark{Line: lines[0], Col: 3}
+		frame.Dot = &text.Mark{Line: lines[0], Col: 3}
 
 		ok := NextbridgeCommand(frame, 0, createTestTpar("x"), false)
 
@@ -170,7 +170,7 @@ func TestNextbridgeCommand(t *testing.T) {
 		// "hello world": space at col 6
 		frame, lines := setupTestFrame(1)
 		setLineContent(lines[0], "hello world")
-		frame.Dot = &Mark{Line: lines[0], Col: 1}
+		frame.Dot = &text.Mark{Line: lines[0], Col: 1}
 
 		ok := NextbridgeCommand(frame, 1, createTestTpar(" "), false)
 
@@ -182,7 +182,7 @@ func TestNextbridgeCommand(t *testing.T) {
 		// "hello world test": spaces at col 6 and col 12
 		frame, lines := setupTestFrame(1)
 		setLineContent(lines[0], "hello world test")
-		frame.Dot = &Mark{Line: lines[0], Col: 1}
+		frame.Dot = &text.Mark{Line: lines[0], Col: 1}
 
 		ok := NextbridgeCommand(frame, 2, createTestTpar(" "), false)
 
@@ -193,7 +193,7 @@ func TestNextbridgeCommand(t *testing.T) {
 	t.Run("Count one forward not found returns false", func(t *testing.T) {
 		frame, lines := setupTestFrame(1)
 		setLineContent(lines[0], "hello")
-		frame.Dot = &Mark{Line: lines[0], Col: 1}
+		frame.Dot = &text.Mark{Line: lines[0], Col: 1}
 
 		ok := NextbridgeCommand(frame, 1, createTestTpar("x"), false)
 
@@ -205,7 +205,7 @@ func TestNextbridgeCommand(t *testing.T) {
 		// finds space at col 6, lands at col 7 ('w' = start of word)
 		frame, lines := setupTestFrame(1)
 		setLineContent(lines[0], "hello world")
-		frame.Dot = &Mark{Line: lines[0], Col: 8}
+		frame.Dot = &text.Mark{Line: lines[0], Col: 8}
 
 		ok := NextbridgeCommand(frame, -1, createTestTpar(" "), false)
 
@@ -216,7 +216,7 @@ func TestNextbridgeCommand(t *testing.T) {
 	t.Run("Count one backward not found returns false", func(t *testing.T) {
 		frame, lines := setupTestFrame(1)
 		setLineContent(lines[0], "hello")
-		frame.Dot = &Mark{Line: lines[0], Col: 3}
+		frame.Dot = &text.Mark{Line: lines[0], Col: 3}
 
 		ok := NextbridgeCommand(frame, -1, createTestTpar("x"), false)
 
@@ -228,7 +228,7 @@ func TestNextbridgeCommand(t *testing.T) {
 		// "hello", dot at col 2 ('e'): 'e' is vowel (skip), 'l' at col 3 is consonant (match)
 		frame, lines := setupTestFrame(1)
 		setLineContent(lines[0], "hello")
-		frame.Dot = &Mark{Line: lines[0], Col: 2}
+		frame.Dot = &text.Mark{Line: lines[0], Col: 2}
 
 		ok := NextbridgeCommand(frame, 1, createTestTpar("aeiou"), true)
 
@@ -240,7 +240,7 @@ func TestNextbridgeCommand(t *testing.T) {
 		// "HELLO world": first lowercase is 'w' at col 7
 		frame, lines := setupTestFrame(1)
 		setLineContent(lines[0], "HELLO world")
-		frame.Dot = &Mark{Line: lines[0], Col: 1}
+		frame.Dot = &text.Mark{Line: lines[0], Col: 1}
 
 		ok := NextbridgeCommand(frame, 1, createTestTpar("a..z"), false)
 
@@ -251,7 +251,7 @@ func TestNextbridgeCommand(t *testing.T) {
 	t.Run("MarkEquals records dot position before move", func(t *testing.T) {
 		frame, lines := setupTestFrame(1)
 		setLineContent(lines[0], "hello world")
-		frame.Dot = &Mark{Line: lines[0], Col: 1}
+		frame.Dot = &text.Mark{Line: lines[0], Col: 1}
 
 		ok := NextbridgeCommand(frame, 1, createTestTpar(" "), false)
 

@@ -9,21 +9,15 @@ import (
 	"ludwig-go/internal/text"
 )
 
-// setupSwapFrame builds a frame suitable for SwapLine tests.
-// It uses setupLinkedLines (group.LastLine = nullLine) which is required for
-// LinesInject to work correctly, and initialises frame.Dot on lines[0].
-func setupSwapFrame(lineCount int) (*Frame, []*Line) {
-	frame, lines := setupLinkedLines(lineCount)
-	frame.Dot = &Mark{
-		Line: lines[0],
-		Col:  1,
-	}
-	return frame, lines
+// setupSwapFrame builds a frame of lineCount empty lines ending in the null
+// line, which LinesInject needs, with Dot on the first line.
+func setupSwapFrame(lineCount int) (*Frame, []*text.Line) {
+	return contentLinesInFrame(make([]string, lineCount))
 }
 
 // collectLineContents walks the linked list from start, collecting content of
 // each real line. It stops at the null sentinel (the line with FLink==nil).
-func collectLineContents(start *Line) []string {
+func collectLineContents(start *text.Line) []string {
 	var result []string
 	for line := start; line != nil && line.FLink != nil; line = line.FLink {
 		result = append(result, getLineContent(line))
@@ -191,7 +185,7 @@ func TestSwapLine(t *testing.T) {
 		setLineContent(lines[2], "third")
 		setLineContent(lines[3], "fourth")
 		setLineContent(lines[4], "fifth")
-		frame.Marks[text.MarkEquals] = MarkCreate(lines[3], 1, frame.Marks[text.MarkEquals])
+		frame.Marks[text.MarkEquals] = text.MarkCreate(lines[3], 1, frame.Marks[text.MarkEquals])
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 1
 

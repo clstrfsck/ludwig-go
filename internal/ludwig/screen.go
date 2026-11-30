@@ -36,8 +36,8 @@ const (
 // ScreenState holds all screen display state
 type ScreenState struct {
 	Frame       *Frame
-	TopLine     *Line
-	BotLine     *Line
+	TopLine     *text.Line
+	BotLine     *text.Line
 	MsgRow      int
 	NeedsFix    bool
 	StdinReader *bufio.Reader
@@ -102,7 +102,7 @@ func (ss *ScreenState) MessageText(message string) {
 }
 
 // DrawLine draws a line if it is on the screen
-func (ss *ScreenState) DrawLine(line *Line) {
+func (ss *ScreenState) DrawLine(line *text.Line) {
 	VduMoveCurs(1, line.ScrRowNr)
 	offset := ss.Frame.ScrOffset
 	var strlen int
@@ -155,7 +155,7 @@ func (ss *ScreenState) Redraw() {
 }
 
 // slideLine slides a line according to slide_dist and slide_state
-func (ss *ScreenState) slideLine(line *Line, slideDist int, slideState slideKind) {
+func (ss *ScreenState) slideLine(line *text.Line, slideDist int, slideState slideKind) {
 	if line.FLink == nil {
 		return
 	}
@@ -350,7 +350,7 @@ func (ss *ScreenState) Scroll(count int, expand bool) {
 		if count+topLine.ScrRowNr > TerminalInfo.Height+1 {
 			// REDRAW
 			var frame *Frame
-			var tmpTopLine *Line
+			var tmpTopLine *text.Line
 			if expand {
 				frame = ss.Frame
 				topLineNr -= count
@@ -492,7 +492,7 @@ func (ss *ScreenState) expand(initUpwards bool, initDownwards bool) {
 }
 
 // LinesExtract extracts lines from the screen
-func (ss *ScreenState) LinesExtract(firstLine *Line, lastLine *Line) {
+func (ss *ScreenState) LinesExtract(firstLine *text.Line, lastLine *text.Line) {
 	if lastLine != ss.BotLine {
 		// EXTRACTION NOT AT BOT-OF-SCR ACCOMPLISHED VIA TERMINAL H/W
 		VduMoveCurs(1, firstLine.ScrRowNr)
@@ -543,7 +543,7 @@ func (ss *ScreenState) LinesExtract(firstLine *Line, lastLine *Line) {
 }
 
 // LinesInject injects lines into the screen
-func (ss *ScreenState) LinesInject(firstLine *Line, count int, beforeLine *Line) {
+func (ss *ScreenState) LinesInject(firstLine *text.Line, count int, beforeLine *text.Line) {
 	// HEURISTIC -- KEEP AS MANY LINES ON THE SCREEN AS POSSIBLE
 	freeSpaceBelow := TerminalInfo.Height - ss.BotLine.ScrRowNr
 	freeSpaceAbove := ss.TopLine.ScrRowNr - 1
@@ -644,8 +644,8 @@ func (ss *ScreenState) LinesInject(firstLine *Line, count int, beforeLine *Line)
 }
 
 // Load loads a screen centered on the given line
-func (ss *ScreenState) Load(line *Line) {
-	frame := line.Group.Frame.Owner
+func (ss *ScreenState) Load(line *text.Line) {
+	frame := frameOf(line.Group.Frame)
 
 	switch LudwigMode {
 	case LudwigBatch:
@@ -740,8 +740,8 @@ func (ss *ScreenState) Load(line *Line) {
 }
 
 // Position positions the screen and cursor
-func (ss *ScreenState) Position(newLine *Line, newCol int) {
-	if newLine.Group.Frame.Owner != ss.Frame {
+func (ss *ScreenState) Position(newLine *text.Line, newCol int) {
+	if frameOf(newLine.Group.Frame) != ss.Frame {
 		ss.Load(newLine)
 		return
 	}
@@ -974,7 +974,7 @@ func (ss *ScreenState) Resize(frame *Frame) {
 	)
 }
 
-func advance(line *Line, count int) *Line {
+func advance(line *text.Line, count int) *text.Line {
 	for count > 0 && line != nil {
 		line = line.FLink
 		count--
@@ -1471,8 +1471,8 @@ func ScreenHelpPrompt(prompt string) string {
 }
 
 // CharsInserted redraws line after count characters were inserted at col.
-func (ss *ScreenState) CharsInserted(line *Line, col, count int) {
-	frame := line.Group.Frame.Owner
+func (ss *ScreenState) CharsInserted(line *text.Line, col, count int) {
+	frame := frameOf(line.Group.Frame)
 	scrCol := col - frame.ScrOffset
 	if scrCol > frame.ScrWidth {
 		return
@@ -1502,8 +1502,8 @@ func (ss *ScreenState) CharsInserted(line *Line, col, count int) {
 }
 
 // LineChanged redraws columns firstCol to lastCol of line.
-func (ss *ScreenState) LineChanged(line *Line, firstCol, lastCol int) {
-	frame := line.Group.Frame.Owner
+func (ss *ScreenState) LineChanged(line *text.Line, firstCol, lastCol int) {
+	frame := frameOf(line.Group.Frame)
 	firstColOnScr := firstCol
 	if firstColOnScr <= frame.ScrOffset {
 		firstColOnScr = frame.ScrOffset + 1
@@ -1521,8 +1521,8 @@ func (ss *ScreenState) LineChanged(line *Line, firstCol, lastCol int) {
 
 // CharsDeleted redraws line after count characters were removed at col,
 // dragging the characters already on screen into place where it can.
-func (ss *ScreenState) CharsDeleted(line *Line, col, count, oldUsed int) {
-	frame := line.Group.Frame.Owner
+func (ss *ScreenState) CharsDeleted(line *text.Line, col, count, oldUsed int) {
+	frame := frameOf(line.Group.Frame)
 	offsetPWidth := frame.ScrOffset + frame.ScrWidth
 	if col > offsetPWidth {
 		return
@@ -1554,8 +1554,8 @@ func (ss *ScreenState) CharsDeleted(line *Line, col, count, oldUsed int) {
 }
 
 // LineTruncated clears the screen after the end of line.
-func (ss *ScreenState) LineTruncated(line *Line) {
-	frame := line.Group.Frame.Owner
+func (ss *ScreenState) LineTruncated(line *text.Line) {
+	frame := frameOf(line.Group.Frame)
 	if line.Used <= frame.ScrOffset {
 		VduMoveCurs(1, line.ScrRowNr)
 		VduClearEOL()
@@ -1566,13 +1566,13 @@ func (ss *ScreenState) LineTruncated(line *Line) {
 }
 
 // LineRedrawn draws the whole of line again.
-func (ss *ScreenState) LineRedrawn(line *Line) {
+func (ss *ScreenState) LineRedrawn(line *text.Line) {
 	ss.DrawLine(line)
 }
 
 // LinesInserted shows lines inserted before beforeLine, unless they go
 // before the top of the screen.
-func (ss *ScreenState) LinesInserted(firstLine *Line, count int, beforeLine *Line) {
+func (ss *ScreenState) LinesInserted(firstLine *text.Line, count int, beforeLine *text.Line) {
 	if beforeLine.ScrRowNr != 0 && beforeLine != ss.TopLine {
 		ss.LinesInject(firstLine, count, beforeLine)
 	}
@@ -1580,12 +1580,12 @@ func (ss *ScreenState) LinesInserted(firstLine *Line, count int, beforeLine *Lin
 
 // LinesRemoved takes off the screen whichever of firstLine to lastLine are
 // on it, if frame is the one displayed.
-func (ss *ScreenState) LinesRemoved(frame *TextFrame, firstLine, lastLine *Line) {
-	if frame.Owner != ss.Frame {
+func (ss *ScreenState) LinesRemoved(frame *text.Frame, firstLine, lastLine *text.Line) {
+	if frameOf(frame) != ss.Frame {
 		return
 	}
 	firstLineNr := firstLine.Group.FirstLineNr + firstLine.OffsetNr
-	var firstScrLine, lastScrLine *Line
+	var firstScrLine, lastScrLine *text.Line
 	if firstLine.ScrRowNr != 0 {
 		firstScrLine = firstLine
 	} else if firstLineNr < ss.TopLine.Group.FirstLineNr+ss.TopLine.OffsetNr {
@@ -1602,6 +1602,6 @@ func (ss *ScreenState) LinesRemoved(frame *TextFrame, firstLine, lastLine *Line)
 }
 
 // TextDirtied records that line needs its syntax highlighting recomputed.
-func (ss *ScreenState) TextDirtied(frame *TextFrame, line *Line) {
-	SyntaxMarkLineDirty(frame.Owner, line)
+func (ss *ScreenState) TextDirtied(frame *text.Frame, line *text.Line) {
+	SyntaxMarkLineDirty(frameOf(frame), line)
 }

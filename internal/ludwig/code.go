@@ -23,9 +23,9 @@ type parseState struct {
 	eoln         bool
 	pc           int
 	codeBase     int
-	currentPoint Mark
-	startPoint   Mark
-	endPoint     Mark
+	currentPoint text.Mark
+	startPoint   text.Mark
+	endPoint     text.Mark
 	verifyCount  int
 	fromSpan     bool
 }
@@ -72,15 +72,15 @@ func errorMsg(frame *Frame, ps *parseState, errText string) *Frame {
 
 		// Insert the error message into the span
 		if LudwigMode == LudwigScreen {
-			newFrame, ok := FrameEdit(frame, ps.currentPoint.Line.Group.Frame.Owner.Span.Name)
+			newFrame, ok := FrameEdit(frame, frameOf(ps.currentPoint.Line.Group.Frame).Span.Name)
 			if !ok {
 				return frame
 			}
 			frame = newFrame
 			if frame.Marks[text.MarkEquals] != nil {
-				frame.Marks[text.MarkEquals] = MarkDestroy(frame.Marks[text.MarkEquals])
+				frame.Marks[text.MarkEquals] = text.MarkDestroy(frame.Marks[text.MarkEquals])
 			}
-			eLine, _ := LinesCreate(1)
+			eLine, _ := text.LinesCreate(1)
 
 			str := text.NewBlankStr(text.MaxStrLen)
 			i := ps.currentPoint.Col
@@ -98,8 +98,8 @@ func errorMsg(frame *Frame, ps *parseState, errText string) *Frame {
 			// "i" can't be zero here, so e_line->str != nullptr
 			eLine.Str.Copy(str, 1, i, 1)
 			eLine.Used = str.TrimmedLen(' ', i)
-			LinesInject(eLine, eLine, ps.currentPoint.Line)
-			frame.Dot = MarkCreate(eLine, ps.currentPoint.Col, frame.Dot)
+			text.LinesInject(eLine, eLine, ps.currentPoint.Line)
+			frame.Dot = text.MarkCreate(eLine, ps.currentPoint.Col, frame.Dot)
 		}
 	}
 	return frame

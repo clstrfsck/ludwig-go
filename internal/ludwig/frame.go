@@ -210,7 +210,7 @@ func (p *tparParser) setTabs(frame *Frame, setInitial bool) error {
 		}
 
 	case 'I': // insert tabs
-		firstLine, lastLine := LinesCreate(1)
+		firstLine, lastLine := text.LinesCreate(1)
 		firstLine.ChangeLength(text.MaxStrLen)
 		if setInitial {
 			for i := 1; i <= text.MaxStrLen; i++ {
@@ -231,10 +231,10 @@ func (p *tparParser) setTabs(frame *Frame, setInitial bool) error {
 		}
 		// Calculate used length
 		firstLine.Used = firstLine.Str.TrimmedLen(' ', text.MaxStrLen)
-		LinesInject(firstLine, lastLine, frame.Dot.Line)
-		frame.Dot = MarkCreate(firstLine, frame.Dot.Col, frame.Dot)
+		text.LinesInject(firstLine, lastLine, frame.Dot.Line)
+		frame.Dot = text.MarkCreate(firstLine, frame.Dot.Col, frame.Dot)
 		frame.TextModified = true
-		frame.Marks[text.MarkModified] = MarkCreate(firstLine, frame.Dot.Col, frame.Marks[text.MarkModified])
+		frame.Marks[text.MarkModified] = text.MarkCreate(firstLine, frame.Dot.Col, frame.Marks[text.MarkModified])
 
 	case 'R': // Template Ruler
 		i := 1
@@ -293,8 +293,8 @@ func (p *tparParser) setTabs(frame *Frame, setInitial bool) error {
 
 		firstLine := frame.Dot.Line
 		dotCol := frame.Dot.Col
-		MarksSqueeze(firstLine, 1, firstLine.FLink, 1)
-		LinesExtract(firstLine, firstLine)
+		text.MarksSqueeze(firstLine, 1, firstLine.FLink, 1)
+		text.LinesExtract(firstLine, firstLine)
 		frame.Dot.Col = dotCol
 
 	case 'S': // Set tab
@@ -511,7 +511,7 @@ func FrameEdit(returnFrame *Frame, frameName string) (*Frame, bool) {
 	fptr := NewFrame()
 	sptr := &Span{}
 
-	gptr := LineEOPCreate(fptr.TextFrame)
+	gptr := text.LineEOPCreate(fptr.Frame)
 
 	Spans.Insert(sptr, oldp, ptr)
 	sptr.Name = fname
@@ -520,10 +520,10 @@ func FrameEdit(returnFrame *Frame, frameName string) (*Frame, bool) {
 	sptr.MarkTwo = nil
 	sptr.Code = nil
 
-	sptr.MarkOne = MarkCreate(gptr.FirstLine, 1, sptr.MarkOne)
-	sptr.MarkTwo = MarkCreate(gptr.LastLine, 1, sptr.MarkTwo)
+	sptr.MarkOne = text.MarkCreate(gptr.FirstLine, 1, sptr.MarkOne)
+	sptr.MarkTwo = text.MarkCreate(gptr.LastLine, 1, sptr.MarkTwo)
 	fptr.Dot = nil
-	fptr.Dot = MarkCreate(gptr.FirstLine, Screen.Defaults.MarginLeft, fptr.Dot)
+	fptr.Dot = text.MarkCreate(gptr.FirstLine, Screen.Defaults.MarginLeft, fptr.Dot)
 
 	// Initialize frame object
 	fptr.FirstGroup = gptr
@@ -573,7 +573,7 @@ func FrameKill(frame *Frame, c *Compiler, frameName string) error {
 	}
 
 	thisFrame := sptr.Frame
-	if thisFrame == frame || thisFrame == Screen.Frame || thisFrame.Options.Has(OptSpecialFrame) {
+	if thisFrame == frame || thisFrame == Screen.Frame || thisFrame.Options.Has(text.OptSpecialFrame) {
 		return MsgCantKillFrame
 	}
 
@@ -587,7 +587,7 @@ func FrameKill(frame *Frame, c *Compiler, frameName string) error {
 			if span.Frame.ReturnFrame == thisFrame {
 				span.Frame.ReturnFrame = nil
 			}
-		} else if span.MarkOne.Line.Group.Frame.Owner == thisFrame {
+		} else if frameOf(span.MarkOne.Line.Group.Frame) == thisFrame {
 			if err := Spans.Destroy(c, span); err != nil {
 				return err
 			}
@@ -599,15 +599,15 @@ func FrameKill(frame *Frame, c *Compiler, frameName string) error {
 		return err
 	}
 
-	thisFrame.Dot = MarkDestroy(thisFrame.Dot)
+	thisFrame.Dot = text.MarkDestroy(thisFrame.Dot)
 	for i := 0; i <= text.MaxMarkNumber; i++ {
-		thisFrame.Marks[i] = MarkDestroy(thisFrame.Marks[i])
+		thisFrame.Marks[i] = text.MarkDestroy(thisFrame.Marks[i])
 	}
 
 	ptr2 := thisFrame.LastGroup.LastLine.BLink
 	if ptr2 != nil {
 		ptr1 := thisFrame.FirstGroup.FirstLine
-		LinesExtract(ptr1, ptr2)
+		text.LinesExtract(ptr1, ptr2)
 	}
 
 	// Step 3b: Destroy the <eop> line
@@ -685,21 +685,21 @@ func showOptions(frame *Frame) {
 	ScreenWriteStr(4, "Show current options  S")
 	ScreenWriteln()
 	ScreenWriteStr(4, "Auto-indenting        I       ")
-	if frame.Options.Has(OptAutoIndent) {
+	if frame.Options.Has(text.OptAutoIndent) {
 		ScreenWriteStr(0, "On")
 	} else {
 		ScreenWriteStr(0, "Off")
 	}
 	ScreenWriteln()
 	ScreenWriteStr(4, "New Line              N       ")
-	if frame.Options.Has(OptNewLine) {
+	if frame.Options.Has(text.OptNewLine) {
 		ScreenWriteStr(0, "On")
 	} else {
 		ScreenWriteStr(0, "Off")
 	}
 	ScreenWriteln()
 	ScreenWriteStr(4, "Wrap at Right Margin  W       ")
-	if frame.Options.Has(OptAutoWrap) {
+	if frame.Options.Has(text.OptAutoWrap) {
 		ScreenWriteStr(0, "On")
 	} else {
 		ScreenWriteStr(0, "Off")
@@ -711,27 +711,27 @@ func showOptions(frame *Frame) {
 }
 
 // setOpt sets a single option
-func setOpt(frame *Frame, ch byte, seton bool, options *FrameOptions) error {
+func setOpt(frame *Frame, ch byte, seton bool, options *text.FrameOptions) error {
 	switch ch {
 	case 'S':
 		showOptions(frame)
 	case 'I':
 		if seton {
-			options.Set(OptAutoIndent)
+			options.Set(text.OptAutoIndent)
 		} else {
-			options.Clear(OptAutoIndent)
+			options.Clear(text.OptAutoIndent)
 		}
 	case 'W':
 		if seton {
-			options.Set(OptAutoWrap)
+			options.Set(text.OptAutoWrap)
 		} else {
-			options.Clear(OptAutoWrap)
+			options.Clear(text.OptAutoWrap)
 		}
 	case 'N':
 		if seton {
-			options.Set(OptNewLine)
+			options.Set(text.OptNewLine)
 		} else {
-			options.Clear(OptNewLine)
+			options.Clear(text.OptNewLine)
 		}
 	default:
 		return MsgUnknownOption
@@ -808,21 +808,21 @@ func displayOption(ch byte, first bool) {
 }
 
 // printOptions prints the frame options
-func printOptions(options FrameOptions) {
+func printOptions(options text.FrameOptions) {
 	count := 1
 	first := true
 	ScreenWriteCh(0, ' ')
-	if options.Has(OptAutoIndent) {
+	if options.Has(text.OptAutoIndent) {
 		displayOption('I', first)
 		first = false
 		count += 2
 	}
-	if options.Has(OptAutoWrap) {
+	if options.Has(text.OptAutoWrap) {
 		displayOption('W', first)
 		first = false
 		count += 2
 	}
-	if options.Has(OptNewLine) {
+	if options.Has(text.OptNewLine) {
 		displayOption('N', first)
 		first = false
 		count += 2

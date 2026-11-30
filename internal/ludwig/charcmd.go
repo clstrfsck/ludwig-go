@@ -40,14 +40,14 @@ func CharcmdInsert(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 		if TtControlC {
 			cmdStatus = false
 			frame.Dot.Col = oldDotCol
-			var tempMark *Mark
-			tempMark = MarkCreate(frame.Dot.Line, frame.Dot.Col+inserted, tempMark)
-			TextRemove(frame.Dot, tempMark)
-			MarkDestroy(tempMark)
+			var tempMark *text.Mark
+			tempMark = text.MarkCreate(frame.Dot.Line, frame.Dot.Col+inserted, tempMark)
+			text.Remove(frame.Dot, tempMark)
+			text.MarkDestroy(tempMark)
 		} else if cmdStatus {
 			frame.TextModified = true
-			frame.Marks[text.MarkModified] = MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
-			frame.Marks[text.MarkEquals] = MarkCreate(frame.Dot.Line, eqlCol, frame.Marks[text.MarkEquals])
+			frame.Marks[text.MarkModified] = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
+			frame.Marks[text.MarkEquals] = text.MarkCreate(frame.Dot.Line, eqlCol, frame.Marks[text.MarkEquals])
 		}
 		result = cmdStatus || !fromSpan
 	}()
@@ -57,7 +57,7 @@ func CharcmdInsert(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 		if cmdValid {
 			maximum -= count
 			inserted += count
-			if !TextInsert(true, 1, BlankString, count, frame.Dot) {
+			if !text.Insert(true, 1, BlankString, count, frame.Dot) {
 				return
 			}
 			if rept == LeadParamNInt {
@@ -98,19 +98,19 @@ func CharcmdInsert(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 
 func joinLines(frame *Frame) bool {
 	// Only join lines if we are in the newline mode and there is a previous line to join to
-	if !frame.Options.Has(OptNewLine) {
+	if !frame.Options.Has(text.OptNewLine) {
 		return false
 	}
 	bLine := frame.Dot.Line.BLink
 	if bLine == nil {
 		return false
 	}
-	var theOtherMark *Mark
-	theOtherMark = MarkCreate(bLine, bLine.Used+1, theOtherMark)
-	defer func() { theOtherMark = MarkDestroy(theOtherMark) }()
-	if TextRemove(theOtherMark, frame.Dot) {
+	var theOtherMark *text.Mark
+	theOtherMark = text.MarkCreate(bLine, bLine.Used+1, theOtherMark)
+	defer func() { theOtherMark = text.MarkDestroy(theOtherMark) }()
+	if text.Remove(theOtherMark, frame.Dot) {
 		frame.TextModified = true
-		frame.Marks[text.MarkModified] = MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
+		frame.Marks[text.MarkModified] = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
 		return true
 	}
 	return false
@@ -133,7 +133,7 @@ func CharcmdDelete(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 		if TtControlC {
 			cmdStatus = false
 			frame.Dot.Col = 1
-			TextOvertype(false, 1, oldStr, oldStr.Len(), frame.Dot)
+			text.Overtype(false, 1, oldStr, oldStr.Len(), frame.Dot)
 			frame.Dot.Col = oldDotCol
 		} else if cmdStatus {
 			oldDotCol = frame.Dot.Col
@@ -142,8 +142,8 @@ func CharcmdDelete(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 				deleted = count
 			}
 			line := frame.Dot.Line
-			MarksSqueeze(line, oldDotCol, line, oldDotCol+deleted)
-			MarksShift(
+			text.MarksSqueeze(line, oldDotCol, line, oldDotCol+deleted)
+			text.MarksShift(
 				line,
 				oldDotCol+deleted,
 				text.MaxStrLenP-(oldDotCol+deleted)+1,
@@ -151,9 +151,9 @@ func CharcmdDelete(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 				oldDotCol,
 			)
 			frame.TextModified = true
-			frame.Marks[text.MarkModified] = MarkCreate(line, frame.Dot.Col, frame.Marks[text.MarkModified])
+			frame.Marks[text.MarkModified] = text.MarkCreate(line, frame.Dot.Col, frame.Marks[text.MarkModified])
 			if frame.Marks[text.MarkEquals] != nil {
-				frame.Marks[text.MarkEquals] = MarkDestroy(frame.Marks[text.MarkEquals])
+				frame.Marks[text.MarkEquals] = text.MarkDestroy(frame.Marks[text.MarkEquals])
 			}
 		}
 		result = cmdStatus || !fromSpan
@@ -174,7 +174,7 @@ func CharcmdDelete(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 			if count < dotCol {
 				frame.Dot.Col -= count
 			} else if !fromSpan && count == 1 && dotCol == 1 && joinLines(frame) {
-				frame.Marks[text.MarkEquals] = MarkDestroy(frame.Marks[text.MarkEquals])
+				frame.Marks[text.MarkEquals] = text.MarkDestroy(frame.Marks[text.MarkEquals])
 				return
 			} else {
 				cmdValid = false
@@ -286,12 +286,12 @@ func CharcmdRubout(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 			if TtControlC {
 				cmdStatus = false
 				frame.Dot.Col = 1
-				TextOvertype(false, 1, oldStr, dotUsed, frame.Dot)
+				text.Overtype(false, 1, oldStr, dotUsed, frame.Dot)
 				frame.Dot.Col = oldDotCol
 			} else if cmdStatus {
 				frame.TextModified = true
-				frame.Marks[text.MarkModified] = MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
-				frame.Marks[text.MarkEquals] = MarkCreate(frame.Dot.Line, eqlCol, frame.Marks[text.MarkEquals])
+				frame.Marks[text.MarkModified] = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
+				frame.Marks[text.MarkEquals] = text.MarkCreate(frame.Dot.Line, eqlCol, frame.Marks[text.MarkEquals])
 			}
 			result = cmdStatus || !fromSpan
 		}()
@@ -304,7 +304,7 @@ func CharcmdRubout(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 			if cmdValid {
 				eqlCol = frame.Dot.Col
 				frame.Dot.Col -= count
-				if !TextOvertype(true, 1, BlankString, count, frame.Dot) {
+				if !text.Overtype(true, 1, BlankString, count, frame.Dot) {
 					return
 				}
 				frame.Dot.Col -= count

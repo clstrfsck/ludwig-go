@@ -31,10 +31,6 @@ const (
 	// MaxFiles is the maximum number of files
 	MaxFiles = 100
 
-	// MaxGroupLines is the maximum lines per group
-	MaxGroupLines      = 64
-	MaxGroupLineOffset = MaxGroupLines - 1
-
 	// MaxLines is the maximum lines per frame
 	MaxLines = MaxInt
 
