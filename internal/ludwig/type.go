@@ -295,11 +295,11 @@ const (
 	PatternSetPrompt
 )
 
-// ParameterType represents pattern parameter types
-type ParameterType int
+// PatternParamKind represents pattern parameter types
+type PatternParamKind int
 
 const (
-	PatternFail ParameterType = iota
+	PatternFail PatternParamKind = iota
 	PatternRange
 	NullParam
 )

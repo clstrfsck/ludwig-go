@@ -310,7 +310,7 @@ func PatternParser(
 
 	// patternPattern is the main pattern parsing function
 	patternPattern = func(first int, finish *int, parseCount *int, inString *TPar, patCh *byte, depth int) bool {
-		var leadingParam ParameterType
+		var leadingParam PatternParamKind
 		var aux, auxCount, temporary int
 		var delimiter, auxCh1, auxCh2, auxPatCh byte
 		derefSpan := TPar{Str: NewBlankStrObject(MaxStrLen)}
@@ -322,7 +322,7 @@ func PatternParser(
 		var rangeIndefinite bool
 
 		// patternRangeDelimgen processes range delimiters
-		patternRangeDelimgen := func(rangePatch, rangeStart, rangeEnd *int, rangeIndefinite *bool, leadingParam *ParameterType) bool {
+		patternRangeDelimgen := func(rangePatch, rangeStart, rangeEnd *int, rangeIndefinite *bool, leadingParam *PatternParamKind) bool {
 			*rangeIndefinite = false
 			*leadingParam = PatternRange
 			switch *patCh {
