@@ -13,9 +13,7 @@
 
 package ludwig
 
-import (
-	"math"
-)
+import "math"
 
 const (
 	// Version of Ludwig
@@ -62,13 +60,9 @@ const (
 	// MaxScrCols is the max nr of cols on screen
 	MaxScrCols = 255
 
-	// MaxCode is the length of code array
-	MaxCode = 4000
-
 	// MaxVerify is the max nr of V commands in span
 	MaxVerify = 256
 
-	MaxTparRecursion = 100
 	MaxTpCount       = 2
 	MaxExecRecursion = 100
 
@@ -83,16 +77,12 @@ const (
 	TpdSpan        = '$'  // span substitution
 	TpdPrompt      = '&'  // get parameter from user terminal
 	TpdEnvironment = '?'  // environment enquiry
-	ExpandLim      = 130  // at least # of multi-letter commands + 1
 
 	// String lengths
 	NameLen = 31 // Max length of a spn/frm name
-	KeyLen  = 4  // Key length for HELP FILE
 
-	// Keyboard interface
-	MaxSpecialKeys = 1000 // Taken from original XWin def
-	MaxNrKeyNames  = 1000
-	MaxParseTable  = 300
+	MaxNrKeyNames = 1000
+	MaxParseTable = 300
 
 	// Regular expression state machine
 	MaxNFAStateRange = 200        // no of states in NFA
@@ -114,8 +104,6 @@ const (
 	MsgCantSplitNullLine       Error = "Can't split the Null line."
 	MsgCommandNotValid         Error = "No Command starts with this character."
 	MsgCommandRecursionLimit   Error = "Command recursion limit exceeded."
-	MsgCommentsIllegal         Error = "Immediate mode comments are not allowed."
-	MsgCompilerCodeOverflow    Error = "Compiler code overflow, too many compiled spans."
 	MsgCopyrightAndLoadingFile Error = "Copyright (C) 1981, 1987,  University of Adelaide."
 	MsgCountTooLarge           Error = "Count too large."
 	MsgDecommitted             Error = "Warning - Decommitted feature."
@@ -131,7 +119,6 @@ const (
 	MsgIncompat                Error = "Incompatible switches specified."
 	MsgInteractiveModeOnly     Error = "Allowed in interactive mode only."
 	MsgInvalidCmdIntroducer    Error = "Invalid command introducer."
-	MsgInvalidInteger          Error = "Trailing parameter integer is invalid."
 	MsgInvalidKeysFile         Error = "Invalid keys definition file."
 	MsgInvalidScreenHeight     Error = "Invalid height for screen."
 	MsgInvalidSlotNumber       Error = "Invalid file slot number."
@@ -155,21 +142,15 @@ const (
 	MsgOptionsSyntaxError      Error = "Syntax error in options."
 	MsgOutOfRangeTabValue      Error = "Invalid value for tab stop."
 	MsgParameterTooLong        Error = "Parameter is too long."
-	MsgPromptsAreOneLine       Error = "A prompt string must be on one line."
 	MsgScreenModeOnly          Error = "Command allowed in screen mode only."
 	MsgScreenWidthInvalid      Error = "Invalid screen width specified."
-	MsgSpanMustBeOneLine       Error = "A span used as a trailing parameter for this command must be one line."
-	MsgSpanNamesAreOneLine     Error = "A span name must be on one line."
 	MsgSpanOfThatNameExists    Error = "Span of that name already exists."
 	MsgEnquiryMustBeOneLine    Error = "An enquiry item must be on one line."
-	MsgUnknownItem             Error = "Unknown enquiry item."
 	MsgSyntaxError             Error = "Syntax error."
 	MsgSyntaxErrorInOptions    Error = "Syntax error in options."
 	MsgSyntaxErrorInParamCmd   Error = "Syntax error in parameter command."
 	MsgTopMarginLssBottom      Error = "Top margin must be less than or equal to bottom margin."
-	MsgTparTooDeep             Error = "Trailing parameter translation has gone too deep."
 	MsgUnknownOption           Error = "Not a valid option."
-	MsgReservedTpd             Error = "Delimiter reserved for future use."
 	MsgIntegerNotInRange       Error = "Integer not in range"
 	MsgModeError               Error = "Illegal Mode specification -- must be O,C or I"
 	MsgPaging                  Error = "Paging."
@@ -184,7 +165,6 @@ const (
 	DbgInternalLogicError      Error = "Internal logic error."
 	DbgBadFile                 Error = "FILE and FILESYS definition of file_object disagree."
 	DbgCantMarkScrBotLine      Error = "Can't mark scr bot line."
-	DbgCodePtrIsNil            Error = "Code ptr is nil."
 	DbgFailedToUnloadAllScr    Error = "Failed to unload all scr."
 	DbgFatalErrorSet           Error = "Fatal error set."
 	DbgFirstFollowsLast        Error = "First follows last."
@@ -194,7 +174,6 @@ const (
 	DbgFramePtrIsNil           Error = "Frame ptr is nil."
 	DbgGroupHasLines           Error = "Group has lines."
 	DbgGroupPtrIsNil           Error = "Group ptr is nil."
-	DbgIllegalInstruction      Error = "Illegal Instruction."
 	DbgInvalidBlink            Error = "Incorrect blink."
 	DbgInvalidColumnNumber     Error = "Invalid column number."
 	DbgInvalidFlags            Error = "Invalid flags."
@@ -226,7 +205,6 @@ const (
 	DbgNeededFrameNotFound     Error = "Frame C or OOPS is not in the span list"
 	DbgNotImmedCmd             Error = "Not immed cmd."
 	DbgNxtNotNil               Error = "Nxt should be nil here."
-	DbgPcOutOfRange            Error = "PC is out of Range."
 	DbgRefCountIsZero          Error = "Reference count is zero."
 	DbgRepeatNegative          Error = "Repeat Negative."
 	DbgSpanNotDestroyed        Error = "Span not destroyed."

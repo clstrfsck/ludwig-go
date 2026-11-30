@@ -301,23 +301,11 @@ type TPar struct {
 	Con *TPar
 }
 
-// CodeHeader represents a code header structure
-type CodeHeader struct {
-	FLink *CodeHeader
-	BLink *CodeHeader
-	Ref   int
-	Code  int
-	Len   int
-}
-
 // MarkArray represents an array of mark pointers
 type MarkArray [MaxMarkNumber + 1]*Mark
 
 // TabArray represents an array of tab stops
 type TabArray [MaxStrLenP + 1]bool
-
-// VerifyArray represents an array of verify flags
-type VerifyArray [MaxVerify + 1]bool
 
 // Frame represents a frame in the editor
 type Frame struct {
@@ -403,55 +391,11 @@ type Span struct {
 	Code    *CodeHeader
 }
 
-// PromptRegionAttrib represents prompt region attributes
-type PromptRegionAttrib struct {
-	LineNr int
-	Redraw *Line
-}
-
-// Instruction represents a code instruction
-type Instruction struct {
-	Rep  LeadParam
-	Cnt  int
-	Op   Commands
-	Tpar *TPar
-	Code *CodeHeader
-	Lbl  int
-}
-
-// KeyBinding represents a command
-type KeyBinding struct {
-	Command Commands
-	Code    *CodeHeader
-	Tpar    *TPar
-}
-
-// TermInfo represents terminal information
-type TermInfo struct {
-	Name   string
-	Width  int
-	Height int
-}
-
-// KeyNameRecord represents a key name mapping
-type KeyNameRecord struct {
-	KeyName string
-	KeyCode int
-}
-
 // TParAttribute represents trailing parameter attributes
 type TParAttribute struct {
 	PromptName Prompt
 	TrimReply  bool
 	MlAllowed  bool
-}
-
-// CmdAttributes represents command attributes
-type CmdAttributes struct {
-	LpAllowed uint32 // bitset of allowed LeadParam values
-	EqAction  EqualAction
-	TpCount   int
-	TparInfo  [MaxTpCount + 1]TParAttribute
 }
 
 // HelpRecord represents a help record
