@@ -13,7 +13,7 @@ type CommandTable struct {
 	Expansions     [ExpandLim + 1]CommandExpansion
 	ExpansionStart [CmdNoSuch + 1]int
 
-	Attributes [CmdNoSuch + 1]CmdAttribRec
+	Attributes [CmdNoSuch + 1]CmdAttributes
 	Prompts    [PatternSetPrompt + 1]string
 }
 

@@ -562,8 +562,8 @@ type TParAttribute struct {
 	MlAllowed  bool
 }
 
-// CmdAttribRec represents command attributes
-type CmdAttribRec struct {
+// CmdAttributes represents command attributes
+type CmdAttributes struct {
 	LpAllowed uint32 // bitset of allowed LeadParam values
 	EqAction  EqualAction
 	TpCount   int
