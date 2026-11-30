@@ -8,6 +8,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
 )
 
@@ -313,7 +314,7 @@ func TestSetParamCommandIntroducer(t *testing.T) {
 
 	t.Run("ScreenModeOnly", func(t *testing.T) {
 		frame, _ := paramTest(t)
-		LudwigMode = LudwigBatch
+		terminal.LudwigMode = terminal.LudwigBatch
 
 		assert.ErrorIs(t, setParams(frame, "C=!"), MsgScreenModeOnly)
 		assert.NotEqual(t, int('!'), CommandIntroducer, "introducer should be unchanged")

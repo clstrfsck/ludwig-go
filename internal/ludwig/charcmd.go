@@ -14,7 +14,10 @@
 
 package ludwig
 
-import "ludwig-go/internal/text"
+import (
+	"ludwig-go/internal/terminal"
+	"ludwig-go/internal/text"
+)
 
 // CharcmdInsert handles character insertion commands
 func CharcmdInsert(frame *Frame, rept LeadParam, count int, fromSpan bool) (result bool) {
@@ -74,9 +77,9 @@ func CharcmdInsert(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 		if cmdValid {
 			Screen.Fixup(frame)
 		} else {
-			VduBeep()
+			terminal.Beep()
 		}
-		key = VduGetKey()
+		key = terminal.GetKey()
 		if TtControlC {
 			return
 		}
@@ -92,7 +95,7 @@ func CharcmdInsert(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 			break
 		}
 	}
-	VduTakeBackKey(key)
+	terminal.TakeBackKey(key)
 	return
 }
 
@@ -207,23 +210,23 @@ func CharcmdDelete(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 				if scrCol <= 0 {
 					scrCol = 1
 				}
-				VduMoveCurs(scrCol, frame.Dot.Line.ScrRowNr)
+				terminal.MoveCurs(scrCol, frame.Dot.Line.ScrRowNr)
 				length = frame.ScrWidth + 1 - scrCol
 				if count < length {
 					length = count
-					VduDeleteChars(count)
+					terminal.DeleteChars(count)
 				} else {
-					VduClearEOL()
+					terminal.ClearEOL()
 				}
 				firstCol := frame.ScrOffset + frame.ScrWidth + 1 - length
 				if firstCol <= frame.Dot.Line.Used {
-					VduMoveCurs(
+					terminal.MoveCurs(
 						frame.ScrWidth+1-length, frame.Dot.Line.ScrRowNr,
 					)
 					if length > frame.Dot.Line.Used+1-firstCol {
 						length = frame.Dot.Line.Used + 1 - firstCol
 					}
-					VduDisplayStr(frame.Dot.Line.Str.Slice(firstCol, length), true)
+					terminal.DisplayStr(frame.Dot.Line.Str.Slice(firstCol, length), true)
 				}
 			}
 			deleted += count
@@ -236,9 +239,9 @@ func CharcmdDelete(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 		if cmdValid {
 			Screen.Fixup(frame)
 		} else {
-			VduBeep()
+			terminal.Beep()
 		}
-		key = VduGetKey()
+		key = terminal.GetKey()
 		if TtControlC {
 			return
 		}
@@ -260,7 +263,7 @@ func CharcmdDelete(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 			break
 		}
 	}
-	VduTakeBackKey(key)
+	terminal.TakeBackKey(key)
 	return
 }
 
@@ -316,9 +319,9 @@ func CharcmdRubout(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 			if cmdValid {
 				Screen.Fixup(frame)
 			} else {
-				VduBeep()
+				terminal.Beep()
 			}
-			key = VduGetKey()
+			key = terminal.GetKey()
 			if TtControlC {
 				return
 			}
@@ -334,7 +337,7 @@ func CharcmdRubout(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 				break
 			}
 		}
-		VduTakeBackKey(key)
+		terminal.TakeBackKey(key)
 		return
 	}
 }

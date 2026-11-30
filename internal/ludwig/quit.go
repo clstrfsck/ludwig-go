@@ -14,7 +14,10 @@
 
 package ludwig
 
-import "ludwig-go/internal/text"
+import (
+	"ludwig-go/internal/terminal"
+	"ludwig-go/internal/text"
+)
 
 const (
 	MsgAbort      text.Error = "Aborted. Output Files may be CORRUPTED"
@@ -26,7 +29,7 @@ const (
 
 // QuitCommand handles the quit command
 func QuitCommand(frame *Frame, fs *FileState) (*Frame, bool) {
-	if LudwigMode != LudwigBatch {
+	if terminal.LudwigMode != terminal.LudwigBatch {
 	spanLoop:
 		for span := range Spans.Frames() {
 			modified := span.Frame
@@ -40,7 +43,7 @@ func QuitCommand(frame *Frame, fs *FileState) (*Frame, bool) {
 				modified.Marks[text.MarkModified].Col,
 				modified.Dot,
 			)
-			if LudwigMode == LudwigScreen {
+			if terminal.LudwigMode == terminal.LudwigScreen {
 				Screen.Fixup(modified)
 			}
 			ScreenBeep()
@@ -54,11 +57,11 @@ func QuitCommand(frame *Frame, fs *FileState) (*Frame, bool) {
 		}
 	}
 	Screen.Unload()
-	if LudwigMode != LudwigBatch {
+	if terminal.LudwigMode != terminal.LudwigBatch {
 		Screen.Message(MsgQuitting)
 	}
-	if LudwigMode == LudwigScreen {
-		VduFlush()
+	if terminal.LudwigMode == terminal.LudwigScreen {
+		terminal.Flush()
 	}
 	LudwigAborted = false
 	QuitCloseFiles(fs)
@@ -125,9 +128,9 @@ func QuitCloseFiles(fs *FileState) {
 
 	// Now free up the VDU, thus re-setting anything we have changed
 	if !VduFreeFlag { // Has it been called already?
-		VduFree()
+		terminal.Free()
 		VduFreeFlag = true // Well it has now
-		LudwigMode = LudwigBatch
+		terminal.LudwigMode = terminal.LudwigBatch
 	}
 	if LudwigAborted {
 		Screen.Message(MsgNotRenamed)

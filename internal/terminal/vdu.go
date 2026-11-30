@@ -23,7 +23,7 @@
 //               Those built out of several primitives are implemented
 //               here, so that tests exercise them.
 
-package ludwig
+package terminal
 
 import "ludwig-go/internal/text"
 
@@ -136,6 +136,14 @@ const (
 // terminal is the terminal Ludwig is driving: ncurses, except in tests.
 var terminal Terminal = &ncursesTerminal{}
 
+// Use makes t the terminal Ludwig drives and returns the one it replaces.
+// Tests use it to install a fake terminal.
+func Use(t Terminal) Terminal {
+	old := terminal
+	terminal = t
+	return old
+}
+
 // Global variables
 var (
 	terminators  map[int]bool
@@ -150,45 +158,46 @@ func isControlChar(key int) bool {
 	return (key >= 0 && key <= 31) || key == 127
 }
 
-// VduInit initializes the VDU system
-func VduInit(terminalInfo *TermInfo) (map[string]int, bool) {
-	info, colors, ok := terminal.Start(FileData.Highlighting)
+// Init opens the terminal, filling in terminalInfo, and returns the syntax
+// highlighting color map when highlighting is wanted.
+func Init(terminalInfo *TermInfo, highlighting bool) (map[string]int, bool) {
+	info, colors, ok := terminal.Start(highlighting)
 	*terminalInfo = info
 	if !ok {
 		return nil, false
 	}
-	VduClearScr()
+	ClearScr()
 	return colors, true
 }
 
-// VduFree cleans up the VDU system
-func VduFree() {
+// Free cleans up the VDU system
+func Free() {
 	terminal.Stop()
 }
 
-// VduMoveCurs moves the cursor to the specified position (1-based)
-func VduMoveCurs(x, y int) {
+// MoveCurs moves the cursor to the specified position (1-based)
+func MoveCurs(x, y int) {
 	terminal.MoveCursor(x, y)
 }
 
-// VduFlush refreshes the screen
-func VduFlush() {
+// Flush refreshes the screen
+func Flush() {
 	terminal.Flush()
 }
 
-// VduBeep produces a beep or flash
-func VduBeep() {
+// Beep produces a beep or flash
+func Beep() {
 	terminal.Beep()
 }
 
-// VduClearEOL clears from cursor to end of line
-func VduClearEOL() {
+// ClearEOL clears from cursor to end of line
+func ClearEOL() {
 	terminal.ClearToEOL()
 }
 
-// VduDisplayStr displays a string with optional clear to end of line.
+// DisplayStr displays a string with optional clear to end of line.
 // The string is truncated to what fits on the rest of the line.
-func VduDisplayStr(str string, clearToEol bool) {
+func DisplayStr(str string, clearToEol bool) {
 	width, _ := terminal.Size()
 	curX, _ := terminal.CursorPos()
 	maxlen := width + 1 - curX
@@ -203,58 +212,58 @@ func VduDisplayStr(str string, clearToEol bool) {
 	terminal.Print(str[:slen])
 
 	if !hitMargin && clearToEol {
-		VduClearEOL()
+		ClearEOL()
 	}
 }
 
-// VduDisplayCh displays a single character
-func VduDisplayCh(ch byte) {
+// DisplayCh displays a single character
+func DisplayCh(ch byte) {
 	terminal.PutChar(ch)
 }
 
-// VduClearScr clears the entire screen
-func VduClearScr() {
+// ClearScr clears the entire screen
+func ClearScr() {
 	terminal.ClearScreen()
 }
 
-// VduClearEOS clears from cursor to end of screen
-func VduClearEOS() {
+// ClearEOS clears from cursor to end of screen
+func ClearEOS() {
 	terminal.ClearToEOS()
 }
 
-// VduScrollUp scrolls the screen up by n lines
-func VduScrollUp(n int) {
+// ScrollUp scrolls the screen up by n lines
+func ScrollUp(n int) {
 	terminal.Scroll(n)
 }
 
-// VduDeleteLines deletes n lines at current position
-func VduDeleteLines(n int) {
+// DeleteLines deletes n lines at current position
+func DeleteLines(n int) {
 	terminal.DeleteLines(n)
 }
 
-// VduInsertLines inserts n lines at current position
-func VduInsertLines(n int) {
+// InsertLines inserts n lines at current position
+func InsertLines(n int) {
 	terminal.InsertLines(n)
 }
 
-// VduInsertChars inserts n characters at current position
-func VduInsertChars(n int) {
+// InsertChars inserts n characters at current position
+func InsertChars(n int) {
 	terminal.InsertChars(n)
 }
 
-// VduDeleteChars deletes n characters at current position
-func VduDeleteChars(n int) {
+// DeleteChars deletes n characters at current position
+func DeleteChars(n int) {
 	terminal.DeleteChars(n)
 }
 
-// VduDisplayCrLf displays a carriage return / line feed, scrolling if the
+// DisplayCrLf displays a carriage return / line feed, scrolling if the
 // cursor is on the bottom line.
-func VduDisplayCrLf() {
+func DisplayCrLf() {
 	_, y := terminal.CursorPos()
 	_, height := terminal.Size()
 
 	if y == height {
-		VduScrollUp(1)
+		ScrollUp(1)
 	} else {
 		y++
 	}
@@ -263,13 +272,13 @@ func VduDisplayCrLf() {
 	terminal.Flush()
 }
 
-// VduTakeBackKey pushes a key back to the input queue
-func VduTakeBackKey(key int) {
+// TakeBackKey pushes a key back to the input queue
+func TakeBackKey(key int) {
 	terminal.UngetKey(key)
 }
 
-// VduNewIntroducer sets up terminators for input
-func VduNewIntroducer(key int) {
+// NewIntroducer sets up terminators for input
+func NewIntroducer(key int) {
 	terminators = make(map[int]bool)
 	for k := range 32 {
 		terminators[k] = true
@@ -280,16 +289,16 @@ func VduNewIntroducer(key int) {
 	}
 }
 
-// VduGetKey gets a single key from the user
-func VduGetKey() int {
+// GetKey gets a single key from the user
+func GetKey() int {
 	return terminal.GetKey()
 }
 
-// VduGetInput gets a line of input from the user with a prompt
-func VduGetInput(prompt string, getLen int) (*text.Str, int) {
-	VduBold()
-	VduDisplayStr(prompt, true)
-	VduNormal()
+// GetInput gets a line of input from the user with a prompt
+func GetInput(prompt string, getLen int) (*text.Str, int) {
+	Bold()
+	DisplayStr(prompt, true)
+	Normal()
 
 	// Fill get with spaces
 	get := text.NewBlankStr(text.MaxStrLen)
@@ -303,7 +312,7 @@ func VduGetInput(prompt string, getLen int) (*text.Str, int) {
 	}
 
 	outlen := 0
-	key := VduGetKey()
+	key := GetKey()
 
 	for getLen > 0 && key != CR && key != NL {
 		if outlen > 0 && (key == BS || key == DEL) {
@@ -314,7 +323,7 @@ func VduGetInput(prompt string, getLen int) (*text.Str, int) {
 			terminal.PutChar(BS)
 		} else {
 			if key < 0 || key > text.OrdMaxChar || isControlChar(key) {
-				VduBeep()
+				Beep()
 			} else {
 				getLen -= 1
 				outlen += 1
@@ -322,18 +331,18 @@ func VduGetInput(prompt string, getLen int) (*text.Str, int) {
 				terminal.PutChar(byte(key))
 			}
 		}
-		key = VduGetKey()
+		key = GetKey()
 	}
 	return get, outlen
 }
 
-// VduInsertMode sets insert mode on or off
-func VduInsertMode(turnOn bool) {
+// InsertMode sets insert mode on or off
+func InsertMode(turnOn bool) {
 	inInsertMode = turnOn
 }
 
-// VduGetText gets text input from the user
-func VduGetText(strLen int, str *text.Str) int {
+// GetText gets text input from the user
+func GetText(strLen int, str *text.Str) int {
 	// Fill str with spaces
 	str.Fill(' ', 1, text.MaxStrLen)
 
@@ -347,13 +356,13 @@ func VduGetText(strLen int, str *text.Str) int {
 	}
 
 	for strLen > 0 {
-		key := VduGetKey()
+		key := GetKey()
 		if key < 0 || key > text.OrdMaxChar || terminators[key] {
-			VduTakeBackKey(key)
+			TakeBackKey(key)
 			strLen = 0
 		} else {
 			if inInsertMode {
-				VduInsertChars(1)
+				InsertChars(1)
 			}
 			terminal.PutChar(byte(key))
 			terminal.Flush()
@@ -365,41 +374,41 @@ func VduGetText(strLen int, str *text.Str) int {
 	return result
 }
 
-// VduKeyboardInit clears keyIntroducers and returns the terminal's key name
+// KeyboardInit clears keyIntroducers and returns the terminal's key name
 // list.
-func VduKeyboardInit(keyIntroducers map[int]struct{}) []KeyNameRecord {
+func KeyboardInit(keyIntroducers map[int]struct{}) []KeyNameRecord {
 	for k := range keyIntroducers {
 		delete(keyIntroducers, k)
 	}
 	return terminal.KeyNames()
 }
 
-// VduGetNewDimensions gets the new screen dimensions after resize
-func VduGetNewDimensions() (int, int) {
+// GetNewDimensions gets the new screen dimensions after resize
+func GetNewDimensions() (int, int) {
 	return terminal.NewSize()
 }
 
-// VduBold turns on bold attribute
-func VduBold() {
+// Bold turns on bold attribute
+func Bold() {
 	terminal.SetAttr(AttrBold)
 }
 
-// VduDim turns on dim attribute
-func VduDim() {
+// Dim turns on dim attribute
+func Dim() {
 	terminal.SetAttr(AttrDim)
 }
 
-// VduNormal turns off all attributes
-func VduNormal() {
+// Normal turns off all attributes
+func Normal() {
 	terminal.SetAttr(AttrNormal)
 }
 
-// VduColorOn selects a syntax highlighting color pair
-func VduColorOn(pair int) {
+// ColorOn selects a syntax highlighting color pair
+func ColorOn(pair int) {
 	terminal.ColorOn(pair)
 }
 
-// VduColorOff deselects a syntax highlighting color pair
-func VduColorOff(pair int) {
+// ColorOff deselects a syntax highlighting color pair
+func ColorOff(pair int) {
 	terminal.ColorOff(pair)
 }

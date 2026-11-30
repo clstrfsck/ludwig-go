@@ -16,6 +16,7 @@ package ludwig
 
 import (
 	"fmt"
+	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
 )
 
@@ -48,7 +49,7 @@ outerLoop:
 			for {
 				// Check for boundaries where text cannot be accepted.
 				if jammed || frame.Dot.Col == text.MaxStrLenP {
-					key = VduGetKey()
+					key = terminal.GetKey()
 					if TtControlC {
 						skipExec = true
 						break
@@ -58,7 +59,7 @@ outerLoop:
 						skipExec = true
 						break
 					}
-					VduTakeBackKey(key)
+					terminal.TakeBackKey(key)
 					break
 				}
 
@@ -74,12 +75,12 @@ outerLoop:
 
 				// WATCH OUT FOR NULL LINE.
 				if frame.Dot.Line.FLink == nil {
-					key = VduGetKey()
+					key = terminal.GetKey()
 					if TtControlC {
 						skipExec = true
 						break
 					}
-					VduTakeBackKey(key)
+					terminal.TakeBackKey(key)
 					if text.IsPrintable(rune(key)) && key != CommandIntroducer {
 						// If printing char, realize NULL, re-fix cursor.
 						frame.Dot.Line.RealizeNull()
@@ -91,13 +92,13 @@ outerLoop:
 
 				// GET THE ECHOING TEXT
 				if EditMode == ModeInsert {
-					VduInsertMode(true)
+					terminal.InsertMode(true)
 				}
 				inputBuf := text.NewBlankStr(text.MaxStrLen)
-				inputLen = VduGetText(inputLen, inputBuf)
+				inputLen = terminal.GetText(inputLen, inputBuf)
 				if EditMode == ModeInsert {
-					VduInsertMode(false)
-					VduFlush() // Make sure in mode IS off!
+					terminal.InsertMode(false)
+					terminal.Flush() // Make sure in mode IS off!
 				}
 				if TtControlC {
 					skipExec = true
@@ -126,7 +127,7 @@ outerLoop:
 				if frame.Dot.Col != frame.MarginRight+1 {
 					// FOLLOW THE DOT.
 					Screen.Position(frame.Dot.Line, frame.Dot.Col)
-					VduMoveCurs(
+					terminal.MoveCurs(
 						frame.Dot.Col-frame.ScrOffset,
 						frame.Dot.Line.ScrRowNr,
 					)
@@ -134,7 +135,7 @@ outerLoop:
 					// AT THE RIGHT MARGIN.
 					if frame.Options.Has(text.OptAutoWrap) {
 						// Take care of Wrap Option.
-						key = VduGetKey()
+						key = terminal.GetKey()
 						if TtControlC {
 							skipExec = true
 							break
@@ -154,18 +155,18 @@ outerLoop:
 								if col2 == frame.MarginLeft { // Line has only one word
 									col1 = frame.MarginRight // Split at right margin
 								}
-								VduTakeBackKey(key)
+								terminal.TakeBackKey(key)
 							}
 							frame.Dot.Col = col1 + 1
 							frame.Marks[text.MarkEquals], _ = text.SplitLine(frame.Dot, 0, frame.Marks[text.MarkEquals])
 							frame.Dot.Col += frame.MarginRight - col1
 							continue outerLoop
 						}
-						VduTakeBackKey(key)
+						terminal.TakeBackKey(key)
 					} else {
-						VduBeep()
+						terminal.Beep()
 						frame.Dot.Col--
-						VduMoveCurs(
+						terminal.MoveCurs(
 							frame.Dot.Col-frame.ScrOffset,
 							frame.Dot.Line.ScrRowNr,
 						)
@@ -175,7 +176,7 @@ outerLoop:
 			} // of overtyping loop
 
 			if !skipExec {
-				key = VduGetKey() // key is a terminator
+				key = terminal.GetKey() // key is a terminator
 				if TtControlC {
 					skipExec = true
 				}
@@ -232,8 +233,8 @@ outerLoop:
 				Screen.Unload()
 			}
 		} else if !cmdSuccess {
-			VduBeep()  // Complain.
-			VduFlush() // Make sure they hear the complaint.
+			terminal.Beep()  // Complain.
+			terminal.Flush() // Make sure they hear the complaint.
 		} else {
 			jammed = false
 		}
@@ -252,7 +253,7 @@ func executeImmedBatchHardcopy(frame *Frame, ed *Editor) {
 	cmdSpan.MarkTwo = &text.Mark{}
 	cmdSpan.MarkTwo.Line = nil
 	var cmdCount int
-	if LudwigMode == LudwigHardcopy {
+	if terminal.LudwigMode == terminal.LudwigHardcopy {
 		cmdCount = 1
 	} else {
 		cmdCount = MaxInt
@@ -270,7 +271,7 @@ func executeImmedBatchHardcopy(frame *Frame, ed *Editor) {
 			}
 
 			// If necessary, prompt.
-			if LudwigMode == LudwigHardcopy {
+			if terminal.LudwigMode == terminal.LudwigHardcopy {
 				Screen.Load(frame.Dot.Line)
 				fmt.Println("COMMAND: ")
 			}
@@ -309,11 +310,11 @@ func executeImmedBatchHardcopy(frame *Frame, ed *Editor) {
 func ExecuteImmed(frame *Frame, ed *Editor) {
 	// Vector off to the appropriate main execution mode. Each mode behaves
 	// slightly differently at this level.
-	switch LudwigMode {
-	case LudwigScreen:
+	switch terminal.LudwigMode {
+	case terminal.LudwigScreen:
 		executeImmedScreen(frame, ed)
 
-	case LudwigHardcopy, LudwigBatch:
+	case terminal.LudwigHardcopy, terminal.LudwigBatch:
 		executeImmedBatchHardcopy(frame, ed)
 	}
 }

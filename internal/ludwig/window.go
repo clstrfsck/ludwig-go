@@ -14,7 +14,10 @@
 
 package ludwig
 
-import "ludwig-go/internal/text"
+import (
+	"ludwig-go/internal/terminal"
+	"ludwig-go/internal/text"
+)
 
 // WindowCommand implements all window-related commands
 func WindowCommand(frame *Frame, command Commands, rept LeadParam, count int, fromSpan bool) bool {
@@ -151,14 +154,14 @@ func WindowCommand(frame *Frame, command Commands, rept LeadParam, count int, fr
 					(frame.ScrOffset < frame.Dot.Col) &&
 					(frame.Dot.Col <= frame.ScrOffset+frame.ScrWidth) {
 					if !cmdSuccess {
-						VduBeep()
+						terminal.Beep()
 						cmdSuccess = true
 					}
-					VduMoveCurs(
+					terminal.MoveCurs(
 						frame.Dot.Col-frame.ScrOffset,
 						frame.Dot.Line.ScrRowNr,
 					)
-					key = VduGetKey()
+					key = terminal.GetKey()
 					if TtControlC {
 						key = 0
 					} else if CmdTable.Keys[key].Command == CmdUp {
@@ -168,7 +171,7 @@ func WindowCommand(frame *Frame, command Commands, rept LeadParam, count int, fr
 						rept = LeadParamNInt
 						count = -1
 					} else {
-						VduTakeBackKey(key)
+						terminal.TakeBackKey(key)
 						key = 0
 					}
 				}
@@ -180,7 +183,7 @@ func WindowCommand(frame *Frame, command Commands, rept LeadParam, count int, fr
 
 	case CmdWindowSetHeight:
 		if rept == LeadParamNone {
-			count = TerminalInfo.Height
+			count = terminal.TerminalInfo.Height
 		}
 		err := frame.SetHeight(count, false)
 		Screen.Message(err)
@@ -192,7 +195,7 @@ func WindowCommand(frame *Frame, command Commands, rept LeadParam, count int, fr
 
 	case CmdWindowUpdate:
 		cmdSuccess = true
-		if LudwigMode == LudwigScreen {
+		if terminal.LudwigMode == terminal.LudwigScreen {
 			Screen.Fixup(frame)
 		}
 

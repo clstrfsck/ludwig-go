@@ -14,7 +14,10 @@
 
 package ludwig
 
-import "ludwig-go/internal/text"
+import (
+	"ludwig-go/internal/terminal"
+	"ludwig-go/internal/text"
+)
 
 const MsgNotAllowedInInsertMode text.Error = "Command not allowed in insert mode."
 
@@ -171,9 +174,9 @@ func CaseDittoCommand(frame *Frame, command Commands, rept LeadParam, count int,
 		if cmdValid {
 			Screen.Fixup(frame)
 		} else {
-			VduBeep()
+			terminal.Beep()
 		}
-		key := VduGetKey()
+		key := terminal.GetKey()
 		if TtControlC {
 			break
 		}
@@ -202,7 +205,7 @@ func CaseDittoCommand(frame *Frame, command Commands, rept LeadParam, count int,
 		}
 
 		if kind == unknownCommand || kind != commandKindOf(command) {
-			VduTakeBackKey(key)
+			terminal.TakeBackKey(key)
 			break
 		}
 	}

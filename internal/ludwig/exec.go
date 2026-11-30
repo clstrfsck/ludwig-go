@@ -15,6 +15,7 @@
 package ludwig
 
 import (
+	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
 	"math"
 )
@@ -607,7 +608,7 @@ func Execute(
 		}
 
 	case CmdHelp:
-		if LudwigMode == LudwigBatch {
+		if terminal.LudwigMode == terminal.LudwigBatch {
 			Screen.Message(MsgInteractiveModeOnly)
 			return
 		}
@@ -672,7 +673,7 @@ func Execute(
 		}
 
 	case CmdInsertInvisible:
-		if LudwigMode != LudwigScreen {
+		if terminal.LudwigMode != terminal.LudwigScreen {
 			return
 		}
 		var i int
@@ -690,7 +691,7 @@ func Execute(
 		newStr := BlankString.Clone()
 		i = 0
 		for i < count {
-			key := VduGetKey()
+			key := terminal.GetKey()
 			if TtControlC {
 				return
 			}
@@ -704,7 +705,7 @@ func Execute(
 					i = count
 				}
 			} else {
-				VduBeep()
+				terminal.Beep()
 			}
 		}
 		cmdSuccess = text.Insert(true, 1, newStr, count, currentFrame.Dot)
@@ -803,7 +804,7 @@ func Execute(
 			if EditMode == ModeCommand {
 				EditMode = PreviousMode
 			} else {
-				if LudwigMode != LudwigScreen {
+				if terminal.LudwigMode != terminal.LudwigScreen {
 					Screen.Message(MsgScreenModeOnly)
 					return
 				}
@@ -840,8 +841,8 @@ func Execute(
 	case CmdPage:
 		if !fromSpan {
 			Screen.Message(MsgPaging)
-			if LudwigMode == LudwigScreen {
-				VduFlush()
+			if terminal.LudwigMode == terminal.LudwigScreen {
+				terminal.Flush()
 			}
 		}
 		cmdSuccess = ed.Files().Page(currentFrame)
@@ -1103,7 +1104,7 @@ func Execute(
 		cmdSuccess = cmdErr == nil
 
 	case CmdUserCommandIntroducer:
-		if LudwigMode != LudwigScreen {
+		if terminal.LudwigMode != terminal.LudwigScreen {
 			Screen.Message(MsgScreenModeOnly)
 			return
 		}
@@ -1111,7 +1112,7 @@ func Execute(
 		cmdSuccess = cmdErr == nil
 
 	case CmdUserKey:
-		if LudwigMode != LudwigScreen {
+		if terminal.LudwigMode != terminal.LudwigScreen {
 			Screen.Message(MsgScreenModeOnly)
 			return
 		}
@@ -1126,14 +1127,14 @@ func Execute(
 		}
 
 	case CmdUserParent:
-		if LudwigMode == LudwigBatch {
+		if terminal.LudwigMode == terminal.LudwigBatch {
 			Screen.Message(MsgInteractiveModeOnly)
 			return
 		}
 		cmdSuccess = UserParent()
 
 	case CmdUserSubprocess:
-		if LudwigMode == LudwigBatch {
+		if terminal.LudwigMode == terminal.LudwigBatch {
 			Screen.Message(MsgInteractiveModeOnly)
 			return
 		}

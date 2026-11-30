@@ -14,7 +14,10 @@
 
 package ludwig
 
-import "ludwig-go/internal/text"
+import (
+	"ludwig-go/internal/terminal"
+	"ludwig-go/internal/text"
+)
 
 var (
 	errNoFileOpen         = MsgNoFileOpen
@@ -106,8 +109,8 @@ func (fs *FileState) Table() {
 			}
 
 			var room int
-			if LudwigMode == LudwigScreen {
-				room = TerminalInfo.Width - 18 - 1
+			if terminal.LudwigMode == terminal.LudwigScreen {
+				room = terminal.TerminalInfo.Width - 18 - 1
 			} else {
 				room = FileNameLen
 			}
@@ -126,9 +129,9 @@ func FileFixEOP(eof bool, eopLine *text.Line) {
 		eopLine.Str.FillCopyBytes([]byte("<Page Boundary>"), 1, text.MaxStrLen, ' ')
 	}
 	if eopLine.ScrRowNr != 0 {
-		VduDim()
+		terminal.Dim()
 		Screen.DrawLine(eopLine)
-		VduNormal()
+		terminal.Normal()
 	}
 }
 
@@ -300,8 +303,8 @@ func (fs *FileState) Windthru(current *Frame, fromSpan bool) bool {
 	}
 	if current.TextModified && !fromSpan {
 		Screen.Message(MsgWritingFile)
-		if LudwigMode == LudwigScreen {
-			VduFlush()
+		if terminal.LudwigMode == terminal.LudwigScreen {
+			terminal.Flush()
 		}
 	}
 	defer func() {
@@ -537,8 +540,8 @@ func (fs *FileState) Command(frame *Frame, command Commands, rept LeadParam, cou
 		fs.Attach(fileSlot, frame)
 		if !fromSpan {
 			Screen.Message(MsgLoadingFile)
-			if LudwigMode == LudwigScreen {
-				VduFlush()
+			if terminal.LudwigMode == terminal.LudwigScreen {
+				terminal.Flush()
 			}
 		}
 		fs.Page(frame)
@@ -589,8 +592,8 @@ func (fs *FileState) Command(frame *Frame, command Commands, rept LeadParam, cou
 		fs.Attach(fileSlot2, frame)
 		if !fromSpan {
 			Screen.Message(MsgLoadingFile)
-			if LudwigMode == LudwigScreen {
-				VduFlush()
+			if terminal.LudwigMode == terminal.LudwigScreen {
+				terminal.Flush()
 			}
 		}
 		fs.Page(frame)
@@ -756,8 +759,8 @@ func (fs *FileState) Command(frame *Frame, command Commands, rept LeadParam, cou
 		}
 		if !fromSpan {
 			Screen.Message(MsgWritingFile)
-			if LudwigMode == LudwigScreen {
-				VduFlush()
+			if terminal.LudwigMode == terminal.LudwigScreen {
+				terminal.Flush()
 			}
 		}
 		first, last, ok := ExecComputeLineRange(frame, rept, int(count))
@@ -782,8 +785,8 @@ func (fs *FileState) Command(frame *Frame, command Commands, rept LeadParam, cou
 		}
 		if !fromSpan {
 			Screen.Message(MsgLoadingFile)
-			if LudwigMode == LudwigScreen {
-				VduFlush()
+			if terminal.LudwigMode == terminal.LudwigScreen {
+				terminal.Flush()
 			}
 		}
 		fs.Page(frame)
@@ -807,16 +810,16 @@ func (fs *FileState) Command(frame *Frame, command Commands, rept LeadParam, cou
 		if !frame.TextModified {
 			if !fromSpan {
 				Screen.Message(MsgNotModified)
-				if LudwigMode == LudwigScreen {
-					VduFlush()
+				if terminal.LudwigMode == terminal.LudwigScreen {
+					terminal.Flush()
 				}
 			}
 			return true
 		}
 		if !fromSpan {
 			Screen.Message(MsgSavingFile)
-			if LudwigMode == LudwigScreen {
-				VduFlush()
+			if terminal.LudwigMode == terminal.LudwigScreen {
+				terminal.Flush()
 			}
 		}
 		linesWritten := fs.Files[frame.OutputFile].LCounter

@@ -14,13 +14,16 @@
 
 package ludwig
 
-import "ludwig-go/internal/text"
+import (
+	"ludwig-go/internal/terminal"
+	"ludwig-go/internal/text"
+)
 
 // Frame names
 const BlankFrameName = ""
 
 // KeyNameList maps key names to key codes, filled in by UserKeyInitialize.
-var KeyNameList []KeyNameRecord
+var KeyNameList []terminal.KeyNameRecord
 
 // specialCommand checks if a command is a special command
 func specialCommand(cmd Commands) bool {
@@ -50,7 +53,7 @@ func UserKeyNameToCode(keyName string) (int, bool) {
 
 // UserKeyInitialize initializes terminal-defined key map table
 func UserKeyInitialize() {
-	KeyNameList = VduKeyboardInit(KeyIntroducers)
+	KeyNameList = terminal.KeyboardInit(KeyIntroducers)
 
 	if keyCode, found := UserKeyNameToCode("UP-ARROW"); found {
 		CmdTable.Keys[keyCode].Command = CmdUp

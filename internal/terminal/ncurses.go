@@ -12,12 +12,14 @@
 //
 // Description:  The ncurses implementation of the Terminal interface.
 
-package ludwig
+package terminal
 
 import (
 	"os"
 	"strconv"
 	"time"
+
+	"golang.org/x/term"
 
 	"ludwig-go/internal/highlight"
 	nc "ludwig-go/internal/ncurses"
@@ -68,7 +70,7 @@ func (t *ncursesTerminal) Start(highlighting bool) (TermInfo, map[string]int, bo
 	if v, err := strconv.Atoi(os.Getenv("LUD_REFRESH_DELAY")); err == nil && v > 0 {
 		t.refreshDelay = v
 	}
-	if !SysIsTTY() {
+	if !term.IsTerminal(int(os.Stdin.Fd())) || !term.IsTerminal(int(os.Stdout.Fd())) {
 		return info, nil, false
 	}
 	stdscr, err := nc.Init()

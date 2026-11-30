@@ -1,22 +1,23 @@
-// A fake Terminal for tests: an in-memory screen that records what Ludwig
+// A fake terminal.Terminal for tests: an in-memory screen that records what Ludwig
 // draws, and a queue of keys to feed it.
 
 package ludwig
 
 import (
+	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
 	"strings"
 	"testing"
 )
 
-// fakeTerminal is an in-memory Terminal. The screen is a grid of bytes;
+// fakeTerminal is an in-memory terminal.Terminal. The screen is a grid of bytes;
 // attributes and colors are not recorded, except that the current
 // attribute is kept so tests can check it is restored.
 type fakeTerminal struct {
 	width, height int
 	cells         [][]byte
 	x, y          int // 1-based cursor position
-	attr          TerminalAttr
+	attr          terminal.TerminalAttr
 	keys          []int // keys GetKey will return, in order
 	beeps         int
 	flushes       int
@@ -35,16 +36,17 @@ func useFakeTerminal(tb testing.TB, width, height int) *fakeTerminal {
 	tb.Helper()
 	ft := newFakeTerminal(width, height)
 
-	oldTerminal, oldInfo, oldMode := terminal, TerminalInfo, LudwigMode
+	oldInfo, oldMode := terminal.TerminalInfo, terminal.LudwigMode
 	oldScreen, oldHangup := Screen, Hangup
+	oldTerminal := terminal.Use(ft)
 	tb.Cleanup(func() {
-		terminal, TerminalInfo, LudwigMode = oldTerminal, oldInfo, oldMode
+		terminal.Use(oldTerminal)
+		terminal.TerminalInfo, terminal.LudwigMode = oldInfo, oldMode
 		Screen, Hangup = oldScreen, oldHangup
 	})
 
-	terminal = ft
-	TerminalInfo = TermInfo{Name: "fake", Width: width, Height: height}
-	LudwigMode = LudwigScreen
+	terminal.TerminalInfo = terminal.TermInfo{Name: "fake", Width: width, Height: height}
+	terminal.LudwigMode = terminal.LudwigScreen
 	Hangup = false
 	Screen = ScreenState{MsgRow: height + 1}
 	return ft
@@ -86,9 +88,9 @@ func (t *fakeTerminal) blankRow() []byte {
 	return []byte(strings.Repeat(" ", t.width))
 }
 
-func (t *fakeTerminal) Start(bool) (TermInfo, map[string]int, bool) {
+func (t *fakeTerminal) Start(bool) (terminal.TermInfo, map[string]int, bool) {
 	t.started = true
-	return TermInfo{Name: "fake", Width: t.width, Height: t.height}, nil, true
+	return terminal.TermInfo{Name: "fake", Width: t.width, Height: t.height}, nil, true
 }
 
 func (t *fakeTerminal) Stop() { t.started = false }
@@ -117,7 +119,7 @@ func (t *fakeTerminal) Print(str string) {
 }
 
 func (t *fakeTerminal) PutChar(ch byte) {
-	if ch == BS {
+	if ch == terminal.BS {
 		if t.x > 1 {
 			t.x--
 		}
@@ -193,7 +195,7 @@ func (t *fakeTerminal) DeleteChars(n int) {
 	}
 }
 
-func (t *fakeTerminal) SetAttr(attr TerminalAttr) { t.attr = attr }
+func (t *fakeTerminal) SetAttr(attr terminal.TerminalAttr) { t.attr = attr }
 
 func (t *fakeTerminal) ColorOn(int)  {}
 func (t *fakeTerminal) ColorOff(int) {}
@@ -214,6 +216,6 @@ func (t *fakeTerminal) UngetKey(key int) {
 	t.keys = append([]int{key}, t.keys...)
 }
 
-func (t *fakeTerminal) KeyNames() []KeyNameRecord {
-	return []KeyNameRecord{{}, {KeyName: "UP-ARROW", KeyCode: 1000}, {KeyName: "DOWN-ARROW", KeyCode: 1001}}
+func (t *fakeTerminal) KeyNames() []terminal.KeyNameRecord {
+	return []terminal.KeyNameRecord{{}, {KeyName: "UP-ARROW", KeyCode: 1000}, {KeyName: "DOWN-ARROW", KeyCode: 1001}}
 }

@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
 )
 
@@ -97,7 +98,7 @@ func TestTparGet1(t *testing.T) {
 
 	t.Run("PromptNotAllowedInBatchMode", func(t *testing.T) {
 		useFakeTerminal(t, 80, 24)
-		LudwigMode = LudwigBatch
+		terminal.LudwigMode = terminal.LudwigBatch
 		frame, _ := contentLineInFrame("text")
 		var tran text.TPar
 		tpar := &text.TPar{Dlm: text.TpdPrompt, Len: 3, Str: text.NewStrFrom("Hm?")}

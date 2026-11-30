@@ -16,6 +16,7 @@ package ludwig
 
 import (
 	"bufio"
+	"ludwig-go/internal/terminal"
 	"os"
 )
 
@@ -28,7 +29,7 @@ func setupInitialValues() {
 	PreviousMode = ModeInsert
 
 	Spans.Clear()
-	LudwigMode = LudwigBatch
+	terminal.LudwigMode = terminal.LudwigBatch
 	CommandIntroducer = '\\'
 	Screen = ScreenState{
 		StdinReader: bufio.NewReader(os.Stdin),

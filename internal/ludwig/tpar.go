@@ -16,6 +16,7 @@ package ludwig
 
 import (
 	"fmt"
+	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
 	"os"
 	"strings"
@@ -255,11 +256,11 @@ func findEnquiry(frame *Frame, name string) (string, bool) {
 		case varTerminal:
 			switch itemStr {
 			case "NAME":
-				return TerminalInfo.Name, true
+				return terminal.TerminalInfo.Name, true
 			case "HEIGHT":
-				return leftPadded(EnquiryNumLen, TerminalInfo.Height), true
+				return leftPadded(EnquiryNumLen, terminal.TerminalInfo.Height), true
 			case "WIDTH":
-				return leftPadded(EnquiryNumLen, TerminalInfo.Width), true
+				return leftPadded(EnquiryNumLen, terminal.TerminalInfo.Width), true
 			case "SPEED":
 				return leftPadded(EnquiryNumLen, 0), true
 			}
@@ -405,7 +406,7 @@ func TparAnalyse(frame *Frame, cmd Commands, tran *text.TPar, depth int, thisTp 
 					return err
 				}
 			case text.TpdPrompt:
-				if LudwigMode != LudwigBatch {
+				if terminal.LudwigMode != terminal.LudwigBatch {
 					if cmd == CmdVerify {
 						var verifyReply VerifyResponse
 						if tran.Len == 0 {

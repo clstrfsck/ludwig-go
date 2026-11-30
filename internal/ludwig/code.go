@@ -14,7 +14,10 @@
 
 package ludwig
 
-import "ludwig-go/internal/text"
+import (
+	"ludwig-go/internal/terminal"
+	"ludwig-go/internal/text"
+)
 
 type parseState struct {
 	compiler     *Compiler
@@ -71,7 +74,7 @@ func errorMsg(frame *Frame, ps *parseState, errText string) *Frame {
 		}
 
 		// Insert the error message into the span
-		if LudwigMode == LudwigScreen {
+		if terminal.LudwigMode == terminal.LudwigScreen {
 			newFrame, ok := FrameEdit(frame, frameOf(ps.currentPoint.Line.Group.Frame).Span.Name)
 			if !ok {
 				return frame
@@ -108,7 +111,7 @@ func errorMsg(frame *Frame, ps *parseState, errText string) *Frame {
 func nextKey(ps *parseState) bool {
 	ps.eoln = false
 	if !ps.fromSpan {
-		ps.key = VduGetKey()
+		ps.key = terminal.GetKey()
 		if TtControlC {
 			return false
 		}
@@ -774,7 +777,7 @@ func CodeInterpret(
 
 				case CmdVerify:
 					if !verifyAlways[currCnt] {
-						if LudwigMode == LudwigBatch {
+						if terminal.LudwigMode == terminal.LudwigBatch {
 							ExitAbort = true
 							interpStatus = failForever
 							pc = 0

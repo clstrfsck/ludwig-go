@@ -7,6 +7,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
 )
 
@@ -29,7 +30,7 @@ func TestScreenMessage(t *testing.T) {
 		Screen.MessageText("Hello.")
 
 		assert.Equal(t, "Hello.", ft.Row(5), "message should be on the bottom line")
-		assert.Equal(t, AttrNormal, ft.attr, "attribute should be restored")
+		assert.Equal(t, terminal.AttrNormal, ft.attr, "attribute should be restored")
 	})
 
 	t.Run("WrapsOntoSuccessiveLines", func(t *testing.T) {
@@ -176,8 +177,8 @@ func TestVduDisplayStr(t *testing.T) {
 	t.Run("TruncatesAtRightMargin", func(t *testing.T) {
 		ft := useFakeTerminal(t, 10, 3)
 
-		VduMoveCurs(6, 1)
-		VduDisplayStr("abcdefgh", false)
+		terminal.MoveCurs(6, 1)
+		terminal.DisplayStr("abcdefgh", false)
 
 		assert.Equal(t, "     abcde", ft.Row(1), "output should stop at the right margin")
 	})
@@ -187,8 +188,8 @@ func TestVduDisplayStr(t *testing.T) {
 		ft.MoveCursor(1, 1)
 		ft.Print("XXXXXXXXXX")
 
-		VduMoveCurs(1, 1)
-		VduDisplayStr("ab", true)
+		terminal.MoveCurs(1, 1)
+		terminal.DisplayStr("ab", true)
 
 		assert.Equal(t, "ab", ft.Row(1), "the rest of the line should be cleared")
 	})
@@ -196,8 +197,8 @@ func TestVduDisplayStr(t *testing.T) {
 	t.Run("DoesNotClearWhenOutputHitMargin", func(t *testing.T) {
 		ft := useFakeTerminal(t, 5, 3)
 
-		VduMoveCurs(1, 1)
-		VduDisplayStr("abcde", true)
+		terminal.MoveCurs(1, 1)
+		terminal.DisplayStr("abcde", true)
 
 		assert.Equal(t, "abcde", ft.Row(1))
 	})
@@ -207,9 +208,9 @@ func TestVduGetInput(t *testing.T) {
 	t.Run("ReadsUntilReturn", func(t *testing.T) {
 		ft := useFakeTerminal(t, 40, 3)
 		ft.TypeString("abc")
-		ft.Type(CR)
+		ft.Type(terminal.CR)
 
-		str, outlen := VduGetInput("> ", 10)
+		str, outlen := terminal.GetInput("> ", 10)
 
 		require.Equal(t, 3, outlen)
 		assert.Equal(t, "abc", str.Slice(1, outlen))
@@ -219,11 +220,11 @@ func TestVduGetInput(t *testing.T) {
 	t.Run("BackspaceRemovesCharacter", func(t *testing.T) {
 		ft := useFakeTerminal(t, 40, 3)
 		ft.TypeString("ab")
-		ft.Type(BS)
+		ft.Type(terminal.BS)
 		ft.TypeString("c")
-		ft.Type(CR)
+		ft.Type(terminal.CR)
 
-		str, outlen := VduGetInput("", 10)
+		str, outlen := terminal.GetInput("", 10)
 
 		require.Equal(t, 2, outlen)
 		assert.Equal(t, "ac", str.Slice(1, outlen))
@@ -233,9 +234,9 @@ func TestVduGetInput(t *testing.T) {
 		ft := useFakeTerminal(t, 40, 3)
 		ft.Type(1) // CONTROL-A
 		ft.TypeString("a")
-		ft.Type(CR)
+		ft.Type(terminal.CR)
 
-		str, outlen := VduGetInput("", 10)
+		str, outlen := terminal.GetInput("", 10)
 
 		assert.Equal(t, 1, ft.beeps, "a control character should beep")
 		require.Equal(t, 1, outlen)
@@ -246,7 +247,7 @@ func TestVduGetInput(t *testing.T) {
 		ft := useFakeTerminal(t, 40, 3)
 		ft.TypeString("abcde")
 
-		_, outlen := VduGetInput("", 3)
+		_, outlen := terminal.GetInput("", 3)
 
 		assert.Equal(t, 3, outlen, "no more than getLen characters should be read")
 	})
@@ -258,7 +259,7 @@ func TestVduGetText(t *testing.T) {
 		ft.TypeString("abc")
 		str := text.NewBlankStr(text.MaxStrLen)
 
-		n := VduGetText(3, str)
+		n := terminal.GetText(3, str)
 
 		require.Equal(t, 3, n)
 		assert.Equal(t, "abc", str.Slice(1, n))
@@ -266,24 +267,24 @@ func TestVduGetText(t *testing.T) {
 
 	t.Run("StopsAtTerminator", func(t *testing.T) {
 		ft := useFakeTerminal(t, 40, 3)
-		VduNewIntroducer('\\')
+		terminal.NewIntroducer('\\')
 		ft.TypeString("ab\\cd")
 		str := text.NewBlankStr(text.MaxStrLen)
 
-		n := VduGetText(5, str)
+		n := terminal.GetText(5, str)
 
 		require.Equal(t, 2, n, "reading should stop at the introducer")
 		assert.Equal(t, "ab", str.Slice(1, n))
-		assert.Equal(t, '\\', rune(VduGetKey()), "the terminator should be pushed back")
+		assert.Equal(t, '\\', rune(terminal.GetKey()), "the terminator should be pushed back")
 	})
 }
 
 func TestVduDisplayCrLf(t *testing.T) {
 	t.Run("MovesToNextLine", func(t *testing.T) {
 		ft := useFakeTerminal(t, 10, 3)
-		VduMoveCurs(5, 1)
+		terminal.MoveCurs(5, 1)
 
-		VduDisplayCrLf()
+		terminal.DisplayCrLf()
 
 		x, y := ft.CursorPos()
 		assert.Equal(t, 1, x, "cursor should go to the first column")
@@ -294,9 +295,9 @@ func TestVduDisplayCrLf(t *testing.T) {
 		ft := useFakeTerminal(t, 10, 3)
 		ft.MoveCursor(1, 1)
 		ft.Print("top")
-		VduMoveCurs(1, 3)
+		terminal.MoveCurs(1, 3)
 
-		VduDisplayCrLf()
+		terminal.DisplayCrLf()
 
 		_, y := ft.CursorPos()
 		assert.Equal(t, 3, y, "cursor should stay on the bottom line")
