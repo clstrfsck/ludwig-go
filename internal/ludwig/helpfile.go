@@ -38,8 +38,8 @@ const (
 	skipMax           = 81 // No good reason for this value, but it's a lot of blank lines
 )
 
-// keyType represents an entry in the help index
-type keyType struct {
+// keyName represents an entry in the help index
+type keyName struct {
 	startPos int64
 	endPos   int64
 	key      string
@@ -48,8 +48,8 @@ type keyType struct {
 var (
 	helpSeeker io.ReadSeeker
 	helpReader *bufio.Reader
-	table      map[string]keyType
-	currentKey keyType
+	table      map[string]keyName
+	currentKey keyName
 )
 
 // helpOpenFile opens a help file
@@ -105,7 +105,7 @@ func readIndex() bool {
 	}
 
 	// Read in indexSize keys
-	table = make(map[string]keyType)
+	table = make(map[string]keyName)
 	for range indexSize {
 		indexLine, err := helpReader.ReadString('\n')
 		if err != nil {
@@ -117,7 +117,7 @@ func readIndex() bool {
 			return false
 		}
 
-		var k keyType
+		var k keyName
 		k.key = fields[0]
 		k.startPos, err = strconv.ParseInt(fields[1], 10, 64)
 		if err != nil {
@@ -135,7 +135,7 @@ func readIndex() bool {
 	// in the index as it must be created on the fly while creating the
 	// index file. Hence it's entry appears after the index but before the
 	// bulk of the entries.
-	var contents keyType
+	var contents keyName
 	contents.key = "0"
 	currentPos, err := helpSeeker.Seek(0, io.SeekCurrent)
 	if err != nil {
