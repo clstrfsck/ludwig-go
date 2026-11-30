@@ -1036,7 +1036,7 @@ func Execute(
 		}
 
 	case CmdSpanIndex:
-		cmdSuccess = Spans.Index()
+		cmdSuccess = SpanIndex(&Spans)
 
 	case CmdSpanAssign:
 		var request, request2 TPar

@@ -7,5 +7,5 @@ pattern: pattern_types.go patparse.go dfa.go recognize.go
 terminal: terminal_types.go vdu.go vduncurses.go screen.go
 files: file_types.go filesys.go fyle.go filestate.go helpfile.go opsys.go sys.go
 command: command_types.go tpar.go code.go compiler.go execimmed.go commandtable.go commandtable_load.go commandexpansions.go value.go editor.go
-cmds: frame.go arrow.go caseditto.go charcmd.go eqsgetrep.go newword.go nextbridge.go swap.go word.go window.go validate.go help.go quit.go user.go
+cmds: frame.go spanindex.go arrow.go caseditto.go charcmd.go eqsgetrep.go newword.go nextbridge.go swap.go word.go window.go validate.go help.go quit.go user.go
 dispatch: exec.go syntax.go
