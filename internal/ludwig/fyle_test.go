@@ -20,7 +20,7 @@ func literalTpar(s string) *TParObject {
 
 // fileTest sets up the start-up frames, with an empty file table, and a
 // temporary directory to work in.
-func fileTest(t *testing.T) (*FrameObject, *FileState, string, *fakeTerminal) {
+func fileTest(t *testing.T) (*Frame, *FileState, string, *fakeTerminal) {
 	t.Helper()
 	frame, ed, ft := editorStructure(t)
 	fs := ed.Files()
@@ -42,7 +42,7 @@ func fileTest(t *testing.T) (*FrameObject, *FileState, string, *fakeTerminal) {
 }
 
 // frameText returns the lines of frame, excluding the null line.
-func frameText(frame *FrameObject) []string {
+func frameText(frame *Frame) []string {
 	var out []string
 	for line := frame.FirstGroup.FirstLine; line.FLink != nil; line = line.FLink {
 		out = append(out, line.Str.Slice(1, line.Used))
@@ -52,7 +52,7 @@ func frameText(frame *FrameObject) []string {
 
 // insertText inserts s at Dot and marks the frame modified, as the I command
 // does. TextInsertTpar on its own does not set TextModified.
-func insertText(t *testing.T, frame *FrameObject, s string) {
+func insertText(t *testing.T, frame *Frame, s string) {
 	t.Helper()
 	var err error
 	frame.Marks[MarkEquals], err = TextInsertTpar(literalTpar(s), frame.Dot, frame.Marks[MarkEquals])
@@ -272,7 +272,7 @@ func TestFileCommandRewind(t *testing.T) {
 }
 
 // requireFilesInStep checks that frame's file pointers match its slots.
-func requireFilesInStep(t *testing.T, fs *FileState, frame *FrameObject) {
+func requireFilesInStep(t *testing.T, fs *FileState, frame *Frame) {
 	t.Helper()
 	require.Same(t, fs.Files[frame.InputFile], frame.InputFileObj(), "input file should match slot %d", frame.InputFile)
 	require.Same(t, fs.Files[frame.OutputFile], frame.OutputFileObj(), "output file should match slot %d", frame.OutputFile)

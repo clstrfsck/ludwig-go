@@ -15,7 +15,7 @@
 package ludwig
 
 // WindowCommand implements all window-related commands
-func WindowCommand(frame *FrameObject, command Commands, rept LeadParam, count int, fromSpan bool) bool {
+func WindowCommand(frame *Frame, command Commands, rept LeadParam, count int, fromSpan bool) bool {
 	cmdSuccess := false
 
 	switch command {

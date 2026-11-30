@@ -108,7 +108,7 @@ func UserKeyInitialize() {
 }
 
 // UserCommandIntroducer enters command introducer into text in correct keyboard mode
-func UserCommandIntroducer(frame *FrameObject) error {
+func UserCommandIntroducer(frame *Frame) error {
 	if !ChIsPrintable(rune(CommandIntroducer)) {
 		return MsgNonprintableIntroducer
 	}
@@ -142,7 +142,7 @@ func UserCommandIntroducer(frame *FrameObject) error {
 
 // UserKey assigns a key to a command string.
 // Note that frameHeap must not be nil.
-func UserKey(frame *FrameObject, c *Compiler, frameHeap *FrameObject, key *TParObject, strng *TParObject) (*FrameObject, error) {
+func UserKey(frame *Frame, c *Compiler, frameHeap *Frame, key *TParObject, strng *TParObject) (*Frame, error) {
 	var keyCode int
 
 	if key.Len == 1 {

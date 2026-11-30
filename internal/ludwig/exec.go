@@ -35,7 +35,7 @@ func iabs(n int) int {
 // The range returned WILL NOT include the null line.
 // It is assumed that the mark (if any) has been checked for validity.
 func ExecComputeLineRange(
-	frame *FrameObject,
+	frame *Frame,
 	rept LeadParam,
 	count int,
 ) (firstLine, lastLine *LineHdrObject, ok bool) {
@@ -130,14 +130,14 @@ func ExecComputeLineRange(
 
 // Execute executes a command with the specified parameters
 func Execute(
-	frame *FrameObject,
+	frame *Frame,
 	ed *Editor,
 	command Commands,
 	rept LeadParam,
 	count int,
 	tparam *TParObject,
 	fromSpan bool,
-) (currentFrame *FrameObject, cmdSuccess bool) {
+) (currentFrame *Frame, cmdSuccess bool) {
 	currentFrame = frame
 	// cmdErr is the error from a command that returns one. It is shown here,
 	// at the command boundary, rather than where it was detected.

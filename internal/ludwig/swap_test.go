@@ -11,7 +11,7 @@ import (
 // setupSwapFrame builds a frame suitable for SwapLine tests.
 // It uses setupLinkedLines (group.LastLine = nullLine) which is required for
 // LinesInject to work correctly, and initialises frame.Dot on lines[0].
-func setupSwapFrame(lineCount int) (*FrameObject, []*LineHdrObject) {
+func setupSwapFrame(lineCount int) (*Frame, []*LineHdrObject) {
 	frame, lines := setupLinkedLines(lineCount)
 	frame.Dot = &MarkObject{
 		Line: lines[0],

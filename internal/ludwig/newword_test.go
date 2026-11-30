@@ -12,7 +12,7 @@ import (
 // Non-empty strings are written as line content; empty strings become
 // blank lines (Used=0). The frame's Dot is placed on lines[0] at col 1.
 // The returned lines slice gives direct access to each LineHdrObject.
-func buildWordFrame(contents []string) (*FrameObject, []*LineHdrObject) {
+func buildWordFrame(contents []string) (*Frame, []*LineHdrObject) {
 	n := len(contents)
 	frame, lines := setupTestFrame(n)
 
@@ -459,7 +459,7 @@ func TestNewwordAdvanceWord(t *testing.T) {
 
 func TestCurrentParagraph(t *testing.T) {
 	// Structure: para1 (line0), blank (line1), para2 (line2)
-	setup := func() (*FrameObject, []*LineHdrObject) {
+	setup := func() (*Frame, []*LineHdrObject) {
 		return buildWordFrame([]string{"hello world", "", "foo bar"})
 	}
 
@@ -529,7 +529,7 @@ func TestCurrentParagraph(t *testing.T) {
 
 func TestNextParagraph(t *testing.T) {
 	// Structure: para1 (line0), blank (line1), para2 (line2)
-	setup := func() (*FrameObject, []*LineHdrObject) {
+	setup := func() (*Frame, []*LineHdrObject) {
 		return buildWordFrame([]string{"hello world", "", "foo bar"})
 	}
 
@@ -583,7 +583,7 @@ func TestNextParagraph(t *testing.T) {
 
 func TestNewwordAdvanceParagraph(t *testing.T) {
 	// Structure: para1 (line0), blank (line1), para2 (line2)
-	setup := func() (*FrameObject, []*LineHdrObject) {
+	setup := func() (*Frame, []*LineHdrObject) {
 		return buildWordFrame([]string{"hello world", "", "foo bar"})
 	}
 

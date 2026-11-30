@@ -13,7 +13,7 @@ import (
 // windowFrame builds a frame of n numbered lines ("line 1", "line 2", ...)
 // in a terminal of the given size, loads it onto the screen, and returns it
 // with its lines. The window height is the full terminal height.
-func windowFrame(t *testing.T, n, width, height int) (*FrameObject, []*LineHdrObject, *fakeTerminal) {
+func windowFrame(t *testing.T, n, width, height int) (*Frame, []*LineHdrObject, *fakeTerminal) {
 	t.Helper()
 	ft := useFakeTerminal(t, width, height)
 	content := make([]string, n)
@@ -25,7 +25,7 @@ func windowFrame(t *testing.T, n, width, height int) (*FrameObject, []*LineHdrOb
 }
 
 // dotLineNr returns the 1-based number of the line Dot is on.
-func dotLineNr(frame *FrameObject) int {
+func dotLineNr(frame *Frame) int {
 	return LineToNumber(frame.Dot.Line)
 }
 

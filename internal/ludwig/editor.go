@@ -18,9 +18,9 @@
 package ludwig
 
 type Editor struct {
-	cmd      *FrameObject
-	heap     *FrameObject
-	oops     *FrameObject
+	cmd      *Frame
+	heap     *Frame
+	oops     *Frame
 	compiler *Compiler
 	files    FileState
 }
@@ -32,7 +32,7 @@ func NewEditor() *Editor {
 	return &Editor{compiler: NewCompiler()}
 }
 
-func (ed *Editor) SetFrames(cmdFrame *FrameObject, heapFrame *FrameObject, oopsFrame *FrameObject) {
+func (ed *Editor) SetFrames(cmdFrame *Frame, heapFrame *Frame, oopsFrame *Frame) {
 	ed.cmd = cmdFrame
 	ed.heap = heapFrame
 	ed.oops = oopsFrame
@@ -46,14 +46,14 @@ func (ed *Editor) Files() *FileState {
 	return &ed.files
 }
 
-func (ed *Editor) Cmd() *FrameObject {
+func (ed *Editor) Cmd() *Frame {
 	return ed.cmd
 }
 
-func (ed *Editor) Heap() *FrameObject {
+func (ed *Editor) Heap() *Frame {
 	return ed.heap
 }
 
-func (ed *Editor) Oops() *FrameObject {
+func (ed *Editor) Oops() *Frame {
 	return ed.oops
 }

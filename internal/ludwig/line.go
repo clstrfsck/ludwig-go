@@ -15,7 +15,7 @@
 package ludwig
 
 // LineEOPCreate creates a group containing only the EOP line
-func LineEOPCreate(inframe *FrameObject) *GroupObject {
+func LineEOPCreate(inframe *Frame) *GroupObject {
 	newLine := &LineHdrObject{}
 	newGroup := &GroupObject{}
 
@@ -376,7 +376,7 @@ func LineToNumber(line *LineHdrObject) int {
 }
 
 // LineFromNumber finds the line with a given line number in a given frame
-func LineFromNumber(frame *FrameObject, number int) *LineHdrObject {
+func LineFromNumber(frame *Frame, number int) *LineHdrObject {
 	thisGroup := frame.LastGroup
 
 	if number >= thisGroup.FirstLineNr+thisGroup.NrLines || number < 1 {

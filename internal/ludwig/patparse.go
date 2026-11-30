@@ -193,7 +193,7 @@ func setClear(set *big.Int) {
 
 // PatternParser parses a pattern and builds an NFA table
 func PatternParser(
-	frame *FrameObject,
+	frame *Frame,
 	pattern *TParObject,
 	nfaTable *NFATableType,
 	firstPatternStart *int,

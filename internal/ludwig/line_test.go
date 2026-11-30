@@ -11,7 +11,7 @@ import (
 // Helper functions for test setup
 
 // createTestFrameWithEOP creates a frame with an EOP group
-func createTestFrameWithEOP() (*FrameObject, *GroupObject) {
+func createTestFrameWithEOP() (*Frame, *GroupObject) {
 	frame, _ := emptyTestLineInFrame()
 	eopGroup := LineEOPCreate(frame)
 	frame.FirstGroup = eopGroup
@@ -20,7 +20,7 @@ func createTestFrameWithEOP() (*FrameObject, *GroupObject) {
 }
 
 // createTestGroup creates a group with specified number of lines
-func createTestGroup(frame *FrameObject, firstLineNr int, nrLines int) *GroupObject {
+func createTestGroup(frame *Frame, firstLineNr int, nrLines int) *GroupObject {
 	group := &GroupObject{
 		Frame:       frame,
 		FirstLineNr: firstLineNr,
@@ -96,7 +96,7 @@ func validateGroupStructure(t *testing.T, group *GroupObject, expectedFirstLineN
 }
 
 // validateFrameStructure validates all groups in a frame
-func validateFrameStructure(t *testing.T, frame *FrameObject) {
+func validateFrameStructure(t *testing.T, frame *Frame) {
 	t.Helper()
 
 	if frame.FirstGroup == nil {

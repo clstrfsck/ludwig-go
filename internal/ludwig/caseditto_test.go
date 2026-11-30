@@ -11,8 +11,8 @@ import (
 // Helper functions for CaseDittoCommand tests
 
 // setupTestFrame creates a minimal test frame with linked lines
-func setupTestFrame(lineCount int) (*FrameObject, []*LineHdrObject) {
-	frame := &FrameObject{
+func setupTestFrame(lineCount int) (*Frame, []*LineHdrObject) {
+	frame := &Frame{
 		SpaceLeft:    MaxSpace,
 		SpaceLimit:   MaxSpace,
 		ScrWidth:     80,

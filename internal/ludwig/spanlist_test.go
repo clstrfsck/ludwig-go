@@ -137,7 +137,7 @@ func TestSpanListAllAllowsRemovingCurrent(t *testing.T) {
 
 func TestSpanListFrames(t *testing.T) {
 	l, spans := spanListOf("a", "b", "c")
-	spans[1].Frame = &FrameObject{}
+	spans[1].Frame = &Frame{}
 
 	var got []string
 	for s := range l.Frames() {

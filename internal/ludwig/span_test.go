@@ -11,8 +11,8 @@ import (
 // Helper functions for span tests
 
 // createTestSpanStructure creates a basic frame and span structure for testing
-func createTestSpanStructure() (*FrameObject, *GroupObject, *LineHdrObject) {
-	frame := &FrameObject{
+func createTestSpanStructure() (*Frame, *GroupObject, *LineHdrObject) {
+	frame := &Frame{
 		SpaceLeft:  MaxSpace,
 		SpaceLimit: MaxSpace,
 	}

@@ -14,7 +14,7 @@
 package ludwig
 
 // SwapLine swaps the current line with another line
-func SwapLine(frame *FrameObject, rept LeadParam, count int) error {
+func SwapLine(frame *Frame, rept LeadParam, count int) error {
 	// SW is implemented as a ST of the dot line to before the other line.
 
 	thisLine := frame.Dot.Line

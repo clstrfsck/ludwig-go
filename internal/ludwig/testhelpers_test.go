@@ -1,13 +1,13 @@
 package ludwig
 
 // emptyTestLineInFrame creates a test line within a frame with a group
-func emptyTestLineInFrame() (*FrameObject, *LineHdrObject) {
+func emptyTestLineInFrame() (*Frame, *LineHdrObject) {
 	return contentLineInFrame("")
 }
 
 // contentLineInFrame creates a frame containing a single content line plus the
 // trailing NULL/sentinel line
-func contentLineInFrame(content string) (*FrameObject, *LineHdrObject) {
+func contentLineInFrame(content string) (*Frame, *LineHdrObject) {
 	frame, lines := contentLinesInFrame([]string{content})
 	return frame, lines[0]
 }
@@ -17,11 +17,11 @@ func contentLineInFrame(content string) (*FrameObject, *LineHdrObject) {
 // line. The group's NrLines field counts only the real content lines
 // (len(lines)); the extra sentinel line (with FLink == nil) is added at
 // the end of the linked list to match the editor's internal layout.
-func contentLinesInFrame(lines []string) (*FrameObject, []*LineHdrObject) {
+func contentLinesInFrame(lines []string) (*Frame, []*LineHdrObject) {
 	if len(lines) == 0 {
 		panic("Must have at least one line")
 	}
-	frame := &FrameObject{
+	frame := &Frame{
 		SpaceLeft:   MaxSpace,
 		SpaceLimit:  MaxSpace,
 		ScrWidth:    80,

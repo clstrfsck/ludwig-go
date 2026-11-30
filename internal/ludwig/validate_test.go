@@ -12,7 +12,7 @@ import (
 // editorStructure builds the frames Ludwig creates at start-up (OOPS,
 // COMMAND, HEAP and LUDWIG) with FrameEdit, and returns the LUDWIG frame and
 // the special frames. Globals it touches are restored when the test ends.
-func editorStructure(t *testing.T) (*FrameObject, *Editor, *fakeTerminal) {
+func editorStructure(t *testing.T) (*Frame, *Editor, *fakeTerminal) {
 	t.Helper()
 	saveAndClearSpans(t)
 	ft := useFakeTerminal(t, 80, 24)
@@ -25,7 +25,7 @@ func editorStructure(t *testing.T) (*FrameObject, *Editor, *fakeTerminal) {
 	Screen.Defaults.MarginLeft, Screen.Defaults.MarginRight = 1, 80
 	FileData.Space = MaxSpace
 
-	frames := map[string]*FrameObject{}
+	frames := map[string]*Frame{}
 	for _, name := range []string{"OOPS", "COMMAND", "HEAP", DefaultFrameName} {
 		f, ok := FrameEdit(nil, name)
 		require.True(t, ok, "FrameEdit(%s)", name)
@@ -60,38 +60,38 @@ func TestValidateCommand(t *testing.T) {
 	// returned.
 	cases := []struct {
 		name   string
-		break_ func(frame *FrameObject, ed *Editor)
+		break_ func(frame *Frame, ed *Editor)
 		want   Error
 	}{
 		{"NilCurrentFrame", nil, DbgInvalidFramePtr},
-		{"NoSpans", func(*FrameObject, *Editor) { Spans.first = nil }, DbgInvalidSpanPtr},
-		{"BadSpanBackLink", func(*FrameObject, *Editor) {
+		{"NoSpans", func(*Frame, *Editor) { Spans.first = nil }, DbgInvalidSpanPtr},
+		{"BadSpanBackLink", func(*Frame, *Editor) {
 			Spans.first.FLink.BLink = nil
 		}, DbgInvalidBlink},
-		{"NilSpanMark", func(*FrameObject, *Editor) {
+		{"NilSpanMark", func(*Frame, *Editor) {
 			Spans.first.MarkOne = nil
 		}, DbgMarkPtrIsNil},
-		{"BadLineOffset", func(frame *FrameObject, _ *Editor) {
+		{"BadLineOffset", func(frame *Frame, _ *Editor) {
 			frame.FirstGroup.FirstLine.OffsetNr = 5
 		}, DbgInvalidOffsetNr},
-		{"BadGroupLineCount", func(frame *FrameObject, _ *Editor) {
+		{"BadGroupLineCount", func(frame *Frame, _ *Editor) {
 			frame.FirstGroup.NrLines = 7
 		}, DbgInvalidNrLines},
-		{"UsedLongerThanLine", func(frame *FrameObject, _ *Editor) {
+		{"UsedLongerThanLine", func(frame *Frame, _ *Editor) {
 			line := frame.FirstGroup.FirstLine
 			line.Used = line.Len() + 1
 		}, DbgInvalidLineUsedLength},
-		{"MarkPointsAtWrongLine", func(frame *FrameObject, _ *Editor) {
+		{"MarkPointsAtWrongLine", func(frame *Frame, _ *Editor) {
 			line := frame.FirstGroup.FirstLine
 			line.Marks = append(line.Marks, &MarkObject{Line: &LineHdrObject{}})
 		}, DbgInvalidLinePtr},
-		{"MarginsReversed", func(frame *FrameObject, _ *Editor) {
+		{"MarginsReversed", func(frame *Frame, _ *Editor) {
 			frame.MarginLeft, frame.MarginRight = 10, 5
 		}, MsgLeftMarginGeRight},
-		{"WindowTallerThanTerminal", func(frame *FrameObject, _ *Editor) {
+		{"WindowTallerThanTerminal", func(frame *Frame, _ *Editor) {
 			frame.ScrHeight = TerminalInfo.Height + 1
 		}, DbgInvalidScrParam},
-		{"SpecialFrameMissing", func(_ *FrameObject, ed *Editor) {
+		{"SpecialFrameMissing", func(_ *Frame, ed *Editor) {
 			Spans.Remove(ed.Heap().Span)
 		}, DbgNeededFrameNotFound},
 	}

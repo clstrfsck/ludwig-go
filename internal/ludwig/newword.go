@@ -118,7 +118,7 @@ func previousWord(dot *MarkObject) bool {
 }
 
 // NewwordAdvanceWord advances cursor by word count
-func NewwordAdvanceWord(frame *FrameObject, rept LeadParam, count int) bool {
+func NewwordAdvanceWord(frame *Frame, rept LeadParam, count int) bool {
 	var newDot *MarkObject
 	newDot = MarkCreate(frame.Dot.Line, frame.Dot.Col, newDot)
 	defer func() { newDot = MarkDestroy(newDot) }()
@@ -200,7 +200,7 @@ func NewwordAdvanceWord(frame *FrameObject, rept LeadParam, count int) bool {
 
 // NewwordDeleteWord deletes words (same words as advance word advances over)
 // Note that frameOops must not be nil.
-func NewwordDeleteWord(frame *FrameObject, frameOops *FrameObject, rept LeadParam, count int) error {
+func NewwordDeleteWord(frame *Frame, frameOops *Frame, rept LeadParam, count int) error {
 	result := false
 	var moveErr error
 	var oldPos *MarkObject
@@ -344,7 +344,7 @@ func nextParagraph(dot *MarkObject) bool {
 }
 
 // NewwordAdvanceParagraph advances cursor by paragraph count
-func NewwordAdvanceParagraph(frame *FrameObject, rept LeadParam, count int) bool {
+func NewwordAdvanceParagraph(frame *Frame, rept LeadParam, count int) bool {
 	var newDot *MarkObject
 	newDot = MarkCreate(frame.Dot.Line, frame.Dot.Col, newDot)
 	defer func() { newDot = MarkDestroy(newDot) }()
@@ -417,7 +417,7 @@ func NewwordAdvanceParagraph(frame *FrameObject, rept LeadParam, count int) bool
 
 // NewwordDeleteParagraph deletes paragraphs.
 // Note that frameOops must not be nil.
-func NewwordDeleteParagraph(frame *FrameObject, frameOops *FrameObject, rept LeadParam, count int) error {
+func NewwordDeleteParagraph(frame *Frame, frameOops *Frame, rept LeadParam, count int) error {
 	var oldPos *MarkObject
 	var here *MarkObject
 	var theOtherMark *MarkObject

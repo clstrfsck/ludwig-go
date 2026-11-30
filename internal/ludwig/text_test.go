@@ -12,8 +12,8 @@ import (
 // Helper functions for text tests
 
 // setupLinkedLines creates a chain of lines
-func setupLinkedLines(count int) (*FrameObject, []*LineHdrObject) {
-	frame := &FrameObject{
+func setupLinkedLines(count int) (*Frame, []*LineHdrObject) {
+	frame := &Frame{
 		SpaceLeft:    MaxSpace,
 		SpaceLimit:   MaxSpace,
 		ScrWidth:     80,

@@ -15,7 +15,7 @@
 package ludwig
 
 // WordFill fills/wraps text within margins
-func WordFill(frame *FrameObject, rept LeadParam, count int) error {
+func WordFill(frame *Frame, rept LeadParam, count int) error {
 	var here *MarkObject
 	var there *MarkObject
 	defer func() {
@@ -242,7 +242,7 @@ func WordFill(frame *FrameObject, rept LeadParam, count int) error {
 }
 
 // WordCentre centers text between margins
-func WordCentre(frame *FrameObject, rept LeadParam, count int) bool {
+func WordCentre(frame *Frame, rept LeadParam, count int) bool {
 	var here *MarkObject
 	var there *MarkObject
 
@@ -314,7 +314,7 @@ func WordCentre(frame *FrameObject, rept LeadParam, count int) bool {
 }
 
 // WordJustify space-justifies text between margins
-func WordJustify(frame *FrameObject, rept LeadParam, count int) bool {
+func WordJustify(frame *Frame, rept LeadParam, count int) bool {
 	var here *MarkObject
 	defer func() { here = MarkDestroy(here) }()
 
@@ -409,7 +409,7 @@ func WordJustify(frame *FrameObject, rept LeadParam, count int) bool {
 }
 
 // WordSqueeze removes multiple spaces from lines
-func WordSqueeze(frame *FrameObject, rept LeadParam, count int) bool {
+func WordSqueeze(frame *Frame, rept LeadParam, count int) bool {
 	var here *MarkObject
 	var there *MarkObject
 
@@ -483,7 +483,7 @@ func WordSqueeze(frame *FrameObject, rept LeadParam, count int) bool {
 }
 
 // WordRight right-aligns text
-func WordRight(frame *FrameObject, rept LeadParam, count int) bool {
+func WordRight(frame *Frame, rept LeadParam, count int) bool {
 	var here *MarkObject
 	var there *MarkObject
 	defer func() {
@@ -552,7 +552,7 @@ func WordRight(frame *FrameObject, rept LeadParam, count int) bool {
 }
 
 // WordLeft left-aligns text
-func WordLeft(frame *FrameObject, rept LeadParam, count int) bool {
+func WordLeft(frame *Frame, rept LeadParam, count int) bool {
 	var here *MarkObject
 	var there *MarkObject
 	defer func() {
@@ -621,7 +621,7 @@ func WordLeft(frame *FrameObject, rept LeadParam, count int) bool {
 }
 
 // WordAdvanceWord advances cursor to start of a word
-func WordAdvanceWord(frame *FrameObject, rept LeadParam, count int) error {
+func WordAdvanceWord(frame *Frame, rept LeadParam, count int) error {
 	thisLine := frame.Dot.Line
 	pos := frame.Dot.Col
 
@@ -757,7 +757,7 @@ func WordAdvanceWord(frame *FrameObject, rept LeadParam, count int) error {
 
 // WordDeleteWord deletes words at cursor.
 // Note that frameOops must not be nil.
-func WordDeleteWord(frame *FrameObject, frameOops *FrameObject, rept LeadParam, count int) error {
+func WordDeleteWord(frame *Frame, frameOops *Frame, rept LeadParam, count int) error {
 	var oldPos *MarkObject
 	var here *MarkObject
 	var theOtherMark *MarkObject

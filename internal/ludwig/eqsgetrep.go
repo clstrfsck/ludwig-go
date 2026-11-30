@@ -43,7 +43,7 @@ func eqsgetrepSamePatternDef(pattern1 *PatternDefType, pattern2 *PatternDefType)
 // eqsgetrepPatternBuild compiles tpar into a DFA table, reusing table if it
 // already holds the same pattern. It returns the table to use, which the
 // caller should assign back, and whether compilation succeeded.
-func eqsgetrepPatternBuild(frame *FrameObject, tpar TParObject, table *DFATableObject) (*DFATableObject, bool) {
+func eqsgetrepPatternBuild(frame *Frame, tpar TParObject, table *DFATableObject) (*DFATableObject, bool) {
 	patternDefinition := PatternDefType{Strng: *NewBlankStrObject(MaxStrLen)}
 	var nfaTable NFATableType
 	var firstPatternStart int
@@ -87,7 +87,7 @@ func eqsgetrepPatternBuild(frame *FrameObject, tpar TParObject, table *DFATableO
 	return table, true
 }
 
-func EqsGetRepEqs(frame *FrameObject, rept LeadParam, tpar TParObject) bool {
+func EqsGetRepEqs(frame *Frame, rept LeadParam, tpar TParObject) bool {
 	success := false
 
 	if tpar.Dlm == TpdSmart {
@@ -164,7 +164,7 @@ func EqsGetRepEqs(frame *FrameObject, rept LeadParam, tpar TParObject) bool {
 	return success
 }
 
-func eqsgetrepDumbGet(frame *FrameObject, count int, tpar TParObject, fromSpan bool) bool {
+func eqsgetrepDumbGet(frame *Frame, count int, tpar TParObject, fromSpan bool) bool {
 	result := (count == 0)
 
 	dotLine := frame.Dot.Line
@@ -301,7 +301,7 @@ outerLoop:
 }
 
 func eqsgetrepPatternGet(
-	frame *FrameObject,
+	frame *Frame,
 	count int,
 	tpar TParObject,
 	fromSpan bool,
@@ -421,7 +421,7 @@ outerLoop:
 	return result
 }
 
-func EqsGetRepGet(frame *FrameObject, count int, tpar TParObject, fromSpan bool) bool {
+func EqsGetRepGet(frame *Frame, count int, tpar TParObject, fromSpan bool) bool {
 	if tpar.Dlm == TpdSmart {
 		return eqsgetrepPatternGet(frame, count, tpar, fromSpan, false)
 	}
@@ -429,7 +429,7 @@ func EqsGetRepGet(frame *FrameObject, count int, tpar TParObject, fromSpan bool)
 }
 
 func EqsGetRepRep(
-	frame *FrameObject,
+	frame *Frame,
 	rept LeadParam,
 	count int,
 	tpar TParObject,

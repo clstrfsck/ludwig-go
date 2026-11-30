@@ -362,8 +362,8 @@ type TabArray [MaxStrLenP + 1]bool
 // VerifyArray represents an array of verify flags
 type VerifyArray [MaxVerify + 1]bool
 
-// FrameObject represents a frame in the editor
-type FrameObject struct {
+// Frame represents a frame in the editor
+type Frame struct {
 	FirstGroup   *GroupObject
 	LastGroup    *GroupObject
 	Dot          *MarkObject
@@ -373,7 +373,7 @@ type FrameObject struct {
 	ScrOffset    int
 	ScrDotLine   int
 	Span         *SpanObject
-	ReturnFrame  *FrameObject
+	ReturnFrame  *Frame
 	InputCount   int
 	SpaceLimit   int
 	SpaceLeft    int
@@ -407,7 +407,7 @@ type FrameObject struct {
 type GroupObject struct {
 	FLink       *GroupObject
 	BLink       *GroupObject
-	Frame       *FrameObject
+	Frame       *Frame
 	FirstLine   *LineHdrObject
 	LastLine    *LineHdrObject
 	FirstLineNr int
@@ -439,7 +439,7 @@ func (l *LineHdrObject) Len() int {
 type SpanObject struct {
 	FLink   *SpanObject
 	BLink   *SpanObject
-	Frame   *FrameObject
+	Frame   *Frame
 	MarkOne *MarkObject
 	MarkTwo *MarkObject
 	Name    string

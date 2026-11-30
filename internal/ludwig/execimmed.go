@@ -21,7 +21,7 @@ const (
 	defaultSpanName = "L. Wittgenstein und Sohn."
 )
 
-func executeImmedScreen(frame *FrameObject, ed *Editor) {
+func executeImmedScreen(frame *Frame, ed *Editor) {
 	cmdSpan := SpanObject{
 		Name: defaultSpanName,
 	}
@@ -238,7 +238,7 @@ outerLoop:
 	}
 }
 
-func executeImmedBatchHardcopy(frame *FrameObject, ed *Editor) {
+func executeImmedBatchHardcopy(frame *Frame, ed *Editor) {
 	cmdSpan := SpanObject{
 		Name: defaultSpanName,
 	}
@@ -303,7 +303,7 @@ func executeImmedBatchHardcopy(frame *FrameObject, ed *Editor) {
 }
 
 // ExecuteImmed is the main execution loop for Ludwig
-func ExecuteImmed(frame *FrameObject, ed *Editor) {
+func ExecuteImmed(frame *Frame, ed *Editor) {
 	// Vector off to the appropriate main execution mode. Each mode behaves
 	// slightly differently at this level.
 	switch LudwigMode {

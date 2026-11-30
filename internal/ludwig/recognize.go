@@ -23,7 +23,7 @@ func emptySet() *big.Int {
 
 // patternGetInputElt gets the next input element for pattern matching
 func patternGetInputElt(
-	frame *FrameObject,
+	frame *Frame,
 	line *LineHdrObject,
 	ch *byte,
 	inputSet *big.Int,
@@ -150,7 +150,7 @@ func patternNextState(
 
 // PatternRecognize performs pattern matching on a line
 func PatternRecognize(
-	frame *FrameObject,
+	frame *Frame,
 	dfaTablePointer *DFATableObject,
 	line *LineHdrObject,
 	startCol int,

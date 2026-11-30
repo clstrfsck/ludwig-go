@@ -11,7 +11,7 @@ import (
 
 // screenFrame builds a frame whose lines hold the given content, sized to fit
 // a terminal of the given width and height.
-func screenFrame(t *testing.T, width, height int, lines []string) (*FrameObject, []*LineHdrObject) {
+func screenFrame(t *testing.T, width, height int, lines []string) (*Frame, []*LineHdrObject) {
 	t.Helper()
 	frame, textLines := contentLinesInFrame(lines)
 	frame.ScrWidth = width

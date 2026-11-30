@@ -77,7 +77,7 @@ func searchBackward(contained Predicate, line *LineHdrObject, col int, bridge bo
 
 // NextbridgeCommand implements the NEXT and BRIDGE commands
 // NEXT searches for characters in the set, BRIDGE searches for characters NOT in the set
-func NextbridgeCommand(frame *FrameObject, count int, tpar *TParObject, bridge bool) bool {
+func NextbridgeCommand(frame *Frame, count int, tpar *TParObject, bridge bool) bool {
 	// Form the character set
 	chars := make(map[rune]struct{})
 	runes := []rune(tpar.Str.Slice(1, tpar.Len))

@@ -289,7 +289,7 @@ func FileWrite(firstLine *LineHdrObject, lastLine *LineHdrObject, fp *FileObject
 }
 
 // Windthru writes all the remaining input file to the output file.
-func (fs *FileState) Windthru(current *FrameObject, fromSpan bool) bool {
+func (fs *FileState) Windthru(current *Frame, fromSpan bool) bool {
 	if current.OutputFile == 0 {
 		return false
 	}
@@ -368,7 +368,7 @@ func FileRewind(fp *FileObject) bool {
 
 // Page handles paging operations. If writing the paged-out lines fails it
 // sets ExitAbort.
-func (fs *FileState) Page(currentFrame *FrameObject) bool {
+func (fs *FileState) Page(currentFrame *Frame) bool {
 	firstLine, lastLine, ok := ExecComputeLineRange(currentFrame, LeadParamNIndef, 0)
 	if !ok {
 		Screen.Message(DbgInternalLogicError)
@@ -492,7 +492,7 @@ func (fs *FileState) getFreeSlot(fileSlot int) (int, error) {
 	return slot, nil
 }
 
-func getFileName(frame *FrameObject, tparam *TParObject, command Commands) (string, error) {
+func getFileName(frame *Frame, tparam *TParObject, command Commands) (string, error) {
 	tpFileName := TParObject{}
 	if err := TparGet1(frame, tparam, command, &tpFileName); err != nil {
 		return "", err
@@ -501,7 +501,7 @@ func getFileName(frame *FrameObject, tparam *TParObject, command Commands) (stri
 }
 
 // Command executes file commands.
-func (fs *FileState) Command(frame *FrameObject, command Commands, rept LeadParam, count int, tparam *TParObject, fromSpan bool) bool {
+func (fs *FileState) Command(frame *Frame, command Commands, rept LeadParam, count int, tparam *TParObject, fromSpan bool) bool {
 	savedCmd := command
 	if rept == LeadParamMinus && command != CmdFileWrite {
 		savedCmd = command

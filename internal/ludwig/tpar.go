@@ -214,7 +214,7 @@ func leftPadded(width int, value int) string {
 }
 
 // findEnquiry handles environment and system enquiries
-func findEnquiry(frame *FrameObject, name string) (string, bool) {
+func findEnquiry(frame *Frame, name string) (string, bool) {
 	variableType := varTypeUnknown
 	var item strings.Builder
 	length := len(name)
@@ -333,7 +333,7 @@ func findEnquiry(frame *FrameObject, name string) (string, bool) {
 }
 
 // tparEnquire performs environment enquiries
-func tparEnquire(frame *FrameObject, tpar *TParObject) error {
+func tparEnquire(frame *Frame, tpar *TParObject) error {
 	tpar.Dlm = '\x00'
 	name := tpar.Str.Slice(1, tpar.Len)
 	if result, found := findEnquiry(frame, name); found {
@@ -346,7 +346,7 @@ func tparEnquire(frame *FrameObject, tpar *TParObject) error {
 }
 
 // TparAnalyse analyses and processes trailing parameters
-func TparAnalyse(frame *FrameObject, cmd Commands, tran *TParObject, depth int, thisTp int) error {
+func TparAnalyse(frame *Frame, cmd Commands, tran *TParObject, depth int, thisTp int) error {
 	if depth > MaxTparRecursion {
 		return MsgTparTooDeep
 	}
@@ -476,7 +476,7 @@ func trim(request *TParObject) {
 }
 
 // TparGet1 gets and processes the first trailing parameter
-func TparGet1(frame *FrameObject, tpar *TParObject, cmd Commands, tran *TParObject) error {
+func TparGet1(frame *Frame, tpar *TParObject, cmd Commands, tran *TParObject) error {
 	if tpar == nil {
 		return ErrQuiet
 	}
@@ -492,7 +492,7 @@ func TparGet1(frame *FrameObject, tpar *TParObject, cmd Commands, tran *TParObje
 }
 
 // TparGet2 gets and processes two trailing parameters
-func TparGet2(frame *FrameObject, tpar *TParObject, cmd Commands, trn1 *TParObject, trn2 *TParObject) error {
+func TparGet2(frame *Frame, tpar *TParObject, cmd Commands, trn1 *TParObject, trn2 *TParObject) error {
 	if tpar == nil || tpar.Nxt == nil {
 		return ErrQuiet
 	}

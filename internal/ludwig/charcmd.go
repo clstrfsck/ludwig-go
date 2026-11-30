@@ -15,7 +15,7 @@
 package ludwig
 
 // CharcmdInsert handles character insertion commands
-func CharcmdInsert(frame *FrameObject, rept LeadParam, count int, fromSpan bool) (result bool) {
+func CharcmdInsert(frame *Frame, rept LeadParam, count int, fromSpan bool) (result bool) {
 	cmdStatus := false
 	if rept == LeadParamMinus {
 		rept = LeadParamNInt
@@ -94,7 +94,7 @@ func CharcmdInsert(frame *FrameObject, rept LeadParam, count int, fromSpan bool)
 	return
 }
 
-func joinLines(frame *FrameObject) bool {
+func joinLines(frame *Frame) bool {
 	// Only join lines if we are in the newline mode and there is a previous line to join to
 	if !frame.Options.Has(OptNewLine) {
 		return false
@@ -115,7 +115,7 @@ func joinLines(frame *FrameObject) bool {
 }
 
 // CharcmdDelete handles character deletion commands
-func CharcmdDelete(frame *FrameObject, rept LeadParam, count int, fromSpan bool) (result bool) {
+func CharcmdDelete(frame *Frame, rept LeadParam, count int, fromSpan bool) (result bool) {
 	cmdStatus := false
 	oldDotCol := frame.Dot.Col
 	oldStr := NewStrObjectCopy(
@@ -263,7 +263,7 @@ func CharcmdDelete(frame *FrameObject, rept LeadParam, count int, fromSpan bool)
 }
 
 // CharcmdRubout handles rubout commands
-func CharcmdRubout(frame *FrameObject, rept LeadParam, count int, fromSpan bool) (result bool) {
+func CharcmdRubout(frame *Frame, rept LeadParam, count int, fromSpan bool) (result bool) {
 	var cmdStatus bool
 	if EditMode == ModeInsert {
 		if rept == LeadParamPIndef {

@@ -39,7 +39,7 @@ func TestIsArrowCommand(t *testing.T) {
 func TestDoCmdLeft(t *testing.T) {
 	t.Run("MoveLeftByOne", func(t *testing.T) {
 		// Setup a minimal frame
-		frame := &FrameObject{
+		frame := &Frame{
 			Dot: &MarkObject{
 				Col: 10,
 			},
@@ -55,7 +55,7 @@ func TestDoCmdLeft(t *testing.T) {
 	})
 
 	t.Run("MoveLeftByCount", func(t *testing.T) {
-		frame := &FrameObject{
+		frame := &Frame{
 			Dot: &MarkObject{
 				Col: 10,
 			},
@@ -70,7 +70,7 @@ func TestDoCmdLeft(t *testing.T) {
 	})
 
 	t.Run("MoveLeftBeyondBoundary", func(t *testing.T) {
-		frame := &FrameObject{
+		frame := &Frame{
 			Dot: &MarkObject{
 				Col: 3,
 			},
@@ -85,7 +85,7 @@ func TestDoCmdLeft(t *testing.T) {
 	})
 
 	t.Run("MoveLeftToMargin", func(t *testing.T) {
-		frame := &FrameObject{
+		frame := &Frame{
 			Dot: &MarkObject{
 				Col: 20,
 			},
@@ -100,7 +100,7 @@ func TestDoCmdLeft(t *testing.T) {
 	})
 
 	t.Run("AlreadyAtMargin", func(t *testing.T) {
-		frame := &FrameObject{
+		frame := &Frame{
 			Dot: &MarkObject{
 				Col: 5,
 			},
@@ -118,7 +118,7 @@ func TestDoCmdLeft(t *testing.T) {
 // TestDoCmdRight tests the right arrow command logic
 func TestDoCmdRight(t *testing.T) {
 	t.Run("MoveRightByOne", func(t *testing.T) {
-		frame := &FrameObject{
+		frame := &Frame{
 			Dot: &MarkObject{
 				Col: 10,
 			},
@@ -134,7 +134,7 @@ func TestDoCmdRight(t *testing.T) {
 	})
 
 	t.Run("MoveRightByCount", func(t *testing.T) {
-		frame := &FrameObject{
+		frame := &Frame{
 			Dot: &MarkObject{
 				Col: 10,
 			},
@@ -149,7 +149,7 @@ func TestDoCmdRight(t *testing.T) {
 	})
 
 	t.Run("MoveRightBeyondBoundary", func(t *testing.T) {
-		frame := &FrameObject{
+		frame := &Frame{
 			Dot: &MarkObject{
 				Col: MaxStrLenP - 2,
 			},
@@ -164,7 +164,7 @@ func TestDoCmdRight(t *testing.T) {
 	})
 
 	t.Run("MoveRightToMargin", func(t *testing.T) {
-		frame := &FrameObject{
+		frame := &Frame{
 			Dot: &MarkObject{
 				Col: 10,
 			},
@@ -179,7 +179,7 @@ func TestDoCmdRight(t *testing.T) {
 	})
 
 	t.Run("AlreadyBeyondMargin", func(t *testing.T) {
-		frame := &FrameObject{
+		frame := &Frame{
 			Dot: &MarkObject{
 				Col: 90,
 			},
@@ -202,7 +202,7 @@ func TestDoCmdTabBacktab(t *testing.T) {
 		tabStops[20] = true
 		tabStops[30] = true
 
-		frame := &FrameObject{
+		frame := &Frame{
 			Dot: &MarkObject{
 				Col: 5,
 			},
@@ -225,7 +225,7 @@ func TestDoCmdTabBacktab(t *testing.T) {
 		tabStops[20] = true
 		tabStops[30] = true
 
-		frame := &FrameObject{
+		frame := &Frame{
 			Dot: &MarkObject{
 				Col: 5,
 			},
@@ -247,7 +247,7 @@ func TestDoCmdTabBacktab(t *testing.T) {
 		tabStops[20] = true
 		tabStops[30] = true
 
-		frame := &FrameObject{
+		frame := &Frame{
 			Dot: &MarkObject{
 				Col: 25,
 			},
@@ -267,7 +267,7 @@ func TestDoCmdTabBacktab(t *testing.T) {
 		var tabStops TabArray
 		// No explicit tab stops
 
-		frame := &FrameObject{
+		frame := &Frame{
 			Dot: &MarkObject{
 				Col: 5,
 			},
@@ -287,7 +287,7 @@ func TestDoCmdTabBacktab(t *testing.T) {
 		var tabStops TabArray
 		// No explicit tab stops between current and margin
 
-		frame := &FrameObject{
+		frame := &Frame{
 			Dot: &MarkObject{
 				Col: 70,
 			},
@@ -307,7 +307,7 @@ func TestDoCmdTabBacktab(t *testing.T) {
 		var tabStops TabArray
 		// No tab stops or margins that would stop before boundary
 
-		frame := &FrameObject{
+		frame := &Frame{
 			Dot: &MarkObject{
 				Col: MaxStrLenP - 2,
 			},
@@ -327,7 +327,7 @@ func TestDoCmdTabBacktab(t *testing.T) {
 		var tabStops TabArray
 		// No tab stops or margins that would stop before boundary
 
-		frame := &FrameObject{
+		frame := &Frame{
 			Dot: &MarkObject{
 				Col: 2,
 			},
@@ -349,7 +349,7 @@ func TestDoCmdHome(t *testing.T) {
 	t.Run("HomeInScreenFrame", func(t *testing.T) {
 		topLine := &LineHdrObject{}
 
-		frame := &FrameObject{
+		frame := &Frame{
 			Dot: &MarkObject{
 				Line: &LineHdrObject{},
 				Col:  50,
@@ -376,14 +376,14 @@ func TestDoCmdHome(t *testing.T) {
 	})
 
 	t.Run("HomeInNonScreenFrame", func(t *testing.T) {
-		frame := &FrameObject{
+		frame := &Frame{
 			Dot: &MarkObject{
 				Line: &LineHdrObject{},
 				Col:  50,
 			},
 		}
 
-		otherFrame := &FrameObject{}
+		otherFrame := &Frame{}
 		savedFrame := Screen.Frame
 		Screen.Frame = otherFrame // Different from frame
 

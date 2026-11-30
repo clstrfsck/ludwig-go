@@ -34,7 +34,7 @@ func getCommandType(command Commands) commandType {
 }
 
 // CaseDittoCommand handles case change and ditto commands
-func CaseDittoCommand(frame *FrameObject, command Commands, rept LeadParam, count int, fromSpan bool) bool {
+func CaseDittoCommand(frame *Frame, command Commands, rept LeadParam, count int, fromSpan bool) bool {
 	cmdStatus := false
 	insert := (command == CmdDittoUp || command == CmdDittoDown) &&
 		((EditMode == ModeInsert) ||

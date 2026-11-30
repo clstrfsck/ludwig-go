@@ -15,7 +15,7 @@
 package ludwig
 
 // ValidateCommand validates the data structure
-func ValidateCommand(currentFrame *FrameObject, ed *Editor) error {
+func ValidateCommand(currentFrame *Frame, ed *Editor) error {
 	/*
 	  Purpose  : Validate the data structure.
 	  Inputs   : none.
