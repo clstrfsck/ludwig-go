@@ -583,9 +583,9 @@ func FrameKill(frame *FrameObject, c *Compiler, frameName string) error {
 	thisFrame.FirstGroup = nil
 
 	// Step 4: Dispose of the frame header and any pattern tables attached
-	PatternDFATableKill(&thisFrame.EqsPatternPtr)
-	PatternDFATableKill(&thisFrame.GetPatternPtr)
-	PatternDFATableKill(&thisFrame.RepPatternPtr)
+	thisFrame.EqsPatternPtr = PatternDFATableKill(thisFrame.EqsPatternPtr)
+	thisFrame.GetPatternPtr = PatternDFATableKill(thisFrame.GetPatternPtr)
+	thisFrame.RepPatternPtr = PatternDFATableKill(thisFrame.RepPatternPtr)
 
 	return nil
 }
