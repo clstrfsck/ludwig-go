@@ -224,21 +224,52 @@ the key table, command attributes and `Prefixes` set that only start-up
 builds, and calling `ValueInitializations` from a test resets globals the
 other tests share. That is an argument for finishing the `Editor` work.
 
-## Phase 4 — Methods and names
+## Phase 4 — Methods and names — **type renames done; methods partly done**
 
-- Make free functions into receiver methods and drop the prefixes:
-  `LineToNumber(l)` → `l.Number()`, `TextInsert(...)` → `frame.Insert(...)`,
-  `SpanFind` → `Spans.Find(name)`. Phase 1 and Phase 3 already did this where
-  state moved onto a type: `FileCommand` became `FileState.Command`,
-  `CodeDiscard` became `Compiler.Discard`.
-- Drop the `Object`/`Type` suffixes: `FrameObject` → `Frame`,
-  `LineHdrObject` → `Line`, `MarkObject` → `Mark`, `TParObject` → `TPar`,
-  `FileDataType` → `FileDefaults`.
-- Generate `String()` methods for `Commands`, `LeadParam` and `PromptType`
-  with `stringer`; they help with debugging and dumps.
-- Use `gopls rename` so each change is a single safe commit.
+Done:
 
-## Phase 5 — Split the package
+- The `Object`/`Type`/`Rec` suffixes are gone. `FrameObject` → `Frame`,
+  `MarkObject` → `Mark`, `TParObject` → `TPar`, `LineHdrObject` → `Line`,
+  `StrObject` → `Str`, and the rest. A few could not just drop the suffix:
+  `CodeObject` → `Instruction` and `CommandObject` → `KeyBinding` (the bare
+  names clashed), and `TerminalInfoType` → `TermInfo` (the variable owns
+  `TerminalInfo`). The int enums were renamed for sense: `ModeType` →
+  `KeyboardMode`, `LudwigModeType` → `RunMode`, `ParseType` → `ParseKind`.
+  Each was a `gopls rename` with a build, vet and test check.
+- Functions whose first argument was a natural, lasting receiver became
+  methods: `LineToNumber` → `Line.Number`, `LineChangeLength` →
+  `Line.ChangeLength`, `LineFromNumber` → `Frame.LineFromNumber`,
+  `TextReturnCol`/`TextRealizeNull` → `Line.ReturnCol`/`RealizeNull`, the
+  `Span*` operations → `SpanList` methods, and `FrameSetHeight`/`FrameParameter`
+  → `Frame.SetHeight`/`Parameter`. This is on top of Phase 1 and Phase 3,
+  which already did `FileCommand` → `FileState.Command` and `CodeDiscard` →
+  `Compiler.Discard`.
+
+Deliberately **not** converted to methods, left for Phase 5:
+
+- `Word*`, `Newword*` — the word and paragraph commands. `frame` is the
+  receiver, but `frame.Fill`, `frame.Centre`, `frame.Squeeze` lose the
+  grouping the `Word` prefix gives. Better as a `word` package, where the
+  prefix becomes the package name.
+- `File*`, `Filesys*` — two senses of "file" (editor command versus OS I/O)
+  that Phase 5 splits into a `files` package.
+- `Tpar*`, `Code*`, `Pattern*` — these take `frame` or a parser-state value
+  that is not really their subject, and belong to the `command` and `pattern`
+  packages.
+- `Vdu*`, `Sys*`, `Ch*`, `Screen*` — already effectively packages in waiting
+  (`terminal`, `sys`, and so on).
+
+The rule used: convert to a method only when the receiver is lasting and the
+prefix is not carrying a grouping that a package will carry better. Dropping a
+prefix onto a receiver now, only to move the function into a package named for
+that same prefix later, is churn.
+
+Still to do:
+
+- `String()` methods for `Commands`, `LeadParam` and `Prompt` with
+  `stringer`, for debugging and dumps.
+
+## Phase 5 — Split the package## Phase 5 — Split the package
 
 Depends on Phase 1; otherwise globals create import cycles. Phase 3 helps
 here too: `patparse`, `dfa`, `text`, `span`, `tpar` and the `EP` parser no
@@ -302,7 +333,7 @@ make sure the layers stay acyclic.
 | 1 Globals → `Editor` | 0 | M–L | **Done**; command table and span list left package-level by choice |
 | 2 Signatures | none, can run alongside 1 | S–M | **Mostly done**; parser and pattern code remain |
 | 3 Errors | 0, ideally 1 | L | **Done** |
-| 4 Methods/names | 2 | M | Code starts to read like Go |
+| 4 Methods/names | 2 | M | **Type renames done; package-bound methods deferred to 5** |
 | 5 Package split | 1, 4 | M | Proper encapsulation |
 | 6 Data structures | 5 for `text` | M | Speed and clarity |
 | 7 Dispatch table | 1, 3 | S–M | |
