@@ -11,6 +11,7 @@
 //	symbols  symbols used outside their layer, optionally only -layer's
 //	home     for -file, which layer uses each of its declarations most
 //	owned    for -file, the declarations that only one other layer uses
+//	needs    for -layer, the symbols it uses from outside itself
 //	unused   exported symbols used only within their own layer
 //	files    references between individual files
 package main
@@ -37,7 +38,7 @@ type symbol struct {
 func main() {
 	dir := flag.String("dir", ".", "package directory")
 	layerFile := flag.String("layers", "", "file of 'layer: file.go file.go' lines")
-	mode := flag.String("mode", "layers", "layers, files, symbols, edges, home, or unused")
+	mode := flag.String("mode", "layers", "layers, files, symbols, edges, home, owned, needs, or unused")
 	homeFile := flag.String("file", "", "file to analyse for mode=home")
 	layer := flag.String("layer", "", "restrict symbols/unused output to this layer")
 	flag.Parse()
@@ -161,6 +162,8 @@ func main() {
 		reportFiles(refs)
 	case "home":
 		reportHome(symbols, uses, layers, *homeFile)
+	case "needs":
+		reportNeeds(symbols, uses, layers, *layer)
 	case "owned":
 		reportOwned(symbols, uses, layers, *homeFile)
 	case "edges":
@@ -556,4 +559,37 @@ func firstOther(users map[string]bool, home string) (string, bool) {
 		}
 	}
 	return "", false
+}
+
+// reportNeeds lists every symbol defined outside layer that files in layer
+// use, which is the API a package made from layer would import.
+func reportNeeds(symbols map[string]symbol, uses map[string]map[string]int, layers map[string]string, layer string) {
+	type row struct {
+		name, kind, file string
+		n                int
+	}
+	var rows []row
+	for name, sym := range symbols {
+		if layerOf(layers, sym.file) == layer {
+			continue
+		}
+		n := 0
+		for f, c := range uses[name] {
+			if layerOf(layers, f) == layer {
+				n += c
+			}
+		}
+		if n > 0 {
+			rows = append(rows, row{name, sym.kind, sym.file, n})
+		}
+	}
+	sort.Slice(rows, func(i, j int) bool {
+		if rows[i].file != rows[j].file {
+			return rows[i].file < rows[j].file
+		}
+		return rows[i].name < rows[j].name
+	})
+	for _, r := range rows {
+		fmt.Printf("%-16s %-28s %-7s %d\n", r.file, r.name, r.kind, r.n)
+	}
 }

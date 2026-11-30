@@ -12,19 +12,40 @@
 //
 // Description:  The pattern matcher for EQS, GET and REPLACE.
 
-package ludwig
+package pattern
+
+import "ludwig-go/internal/text"
+
+// Line is what the pattern matcher sees of a line: its text, and the
+// columns of the positionals that patterns can test for.
+type Line struct {
+	Text        string // the used part of the line; column 1 is Text[0]
+	MarginLeft  int
+	MarginRight int
+	DotCol      int
+	// MarkCols holds, for each mark number with a mark on this line, the
+	// mark's column, or 0 where that mark is elsewhere or unset.
+	MarkCols [text.MaxMarkNumber + 1]int
+}
+
+// charAt returns the character at a 1-based column, a space past the end.
+func (l *Line) charAt(col int) byte {
+	if col >= 1 && col <= len(l.Text) {
+		return l.Text[col-1]
+	}
+	return ' '
+}
 
 // patternInput walks a line one element at a time. An element is either a
 // character or the positionals in the gap to its left, so markFlag records
 // whether the gap at the current column has already been reported and the
 // character is next.
 type patternInput struct {
-	frame     *Frame
 	line      *Line
 	length    int
 	column    int
 	ch        byte
-	set       CharSet
+	set       charSet
 	markFlag  bool
 	endOfLine bool
 }
@@ -33,9 +54,9 @@ func (in *patternInput) next() {
 	in.set.Clear()
 
 	if in.length == 0 {
-		in.ch = PatternSpace // not 100% correct but OK
-		in.set.Add(PatternBegLine)
-		in.set.Add(PatternEndLine)
+		in.ch = patternSpace // not 100% correct but OK
+		in.set.Add(patternBegLine)
+		in.set.Add(patternEndLine)
 		in.markFlag = true
 		in.endOfLine = true
 		return
@@ -44,33 +65,30 @@ func (in *patternInput) next() {
 	markFound := false
 	if !in.markFlag {
 		if in.column == 1 {
-			in.set.Add(PatternBegLine)
+			in.set.Add(patternBegLine)
 			markFound = true
 		}
 		if in.column > in.length {
-			in.set.Add(PatternEndLine)
+			in.set.Add(patternEndLine)
 			in.endOfLine = true
 			markFound = true
 		}
-		if in.column == in.frame.MarginLeft {
-			in.set.Add(PatternLeftMargin)
+		if in.column == in.line.MarginLeft {
+			in.set.Add(patternLeftMargin)
 			markFound = true
 		}
-		if in.column == in.frame.MarginRight {
-			in.set.Add(PatternRightMargin)
+		if in.column == in.line.MarginRight {
+			in.set.Add(patternRightMargin)
 			markFound = true
 		}
-		if in.column == in.frame.Dot.Col {
-			in.set.Add(PatternDotColumn)
+		if in.column == in.line.DotCol {
+			in.set.Add(patternDotColumn)
 			markFound = true
 		}
-		if len(in.line.Marks) > 0 {
-			for markNo := 0; markNo <= MaxMarkNumber; markNo++ {
-				mark := in.frame.Marks[markNo]
-				if mark != nil && mark.Line == in.line && mark.Col == in.column {
-					in.set.Add(markNo + PatternMarksStart)
-					markFound = true
-				}
+		for markNo, col := range in.line.MarkCols {
+			if col != 0 && col == in.column {
+				in.set.Add(markNo + patternMarksStart)
+				markFound = true
 			}
 		}
 		in.markFlag = markFound
@@ -78,7 +96,7 @@ func (in *patternInput) next() {
 
 	if !markFound {
 		in.markFlag = false
-		in.ch = in.line.Str.Get(in.column)
+		in.ch = in.line.charAt(in.column)
 		if in.column <= in.length {
 			in.column++
 		}
@@ -93,16 +111,16 @@ type patternCursor struct {
 	started bool
 }
 
-func (c *patternCursor) advance(dfaTablePointer *DFATable, ch byte, inputSet CharSet, markFlag bool) bool {
+func (c *patternCursor) advance(dfaTablePointer *Table, ch byte, inputSet charSet, markFlag bool) bool {
 	found := false
 	transitionPointer := dfaTablePointer.States[c.state].Transitions
 	if markFlag { // look for transitions on positionals only
-		auxState := PatternDFAKill
+		auxState := patternDFAKill
 		for transitionPointer != nil && !found {
 			if transitionPointer.TransitionAcceptSet.Intersects(inputSet) {
 				found = true
 				if transitionPointer.StartFlag && !c.started {
-					auxState = PatternDFAKill
+					auxState = patternDFAKill
 				} else {
 					auxState = transitionPointer.AcceptNextState
 				}
@@ -110,7 +128,7 @@ func (c *patternCursor) advance(dfaTablePointer *DFATable, ch byte, inputSet Cha
 				transitionPointer = transitionPointer.NextTransition
 			}
 		}
-		if auxState == PatternDFAKill {
+		if auxState == patternDFAKill {
 			found = false
 		} else {
 			c.state = auxState
@@ -120,7 +138,7 @@ func (c *patternCursor) advance(dfaTablePointer *DFATable, ch byte, inputSet Cha
 			if transitionPointer.TransitionAcceptSet.Has(int(ch)) {
 				found = true
 				if transitionPointer.StartFlag && !c.started {
-					c.state = PatternDFAKill
+					c.state = patternDFAKill
 				} else {
 					c.state = transitionPointer.AcceptNextState
 				}
@@ -130,38 +148,36 @@ func (c *patternCursor) advance(dfaTablePointer *DFATable, ch byte, inputSet Cha
 		}
 	}
 	c.started = (c.started && dfaTablePointer.States[c.state].PatternStart) ||
-		(c.state == PatternDFAFail) || (c.state == PatternDFAKill)
+		(c.state == patternDFAFail) || (c.state == patternDFAKill)
 	return found
 }
 
-// PatternMatch is the span a pattern matched: Start and Finish are the
+// Match is the span a pattern matched: Start and Finish are the
 // columns either side of the middle context, where Dot and Equals go.
-type PatternMatch struct {
+type Match struct {
 	Start  int
 	Finish int
 }
 
-// PatternRecognize looks for a match of the pattern in line, starting at
+// Recognize looks for a match of the pattern in line, starting at
 // startCol, and reports whether one was found. markFlag carries between
 // calls on the same line whether the positionals at the current column have
 // already been consumed.
-func PatternRecognize(
-	frame *Frame,
-	dfaTablePointer *DFATable,
+func Recognize(
+	dfaTablePointer *Table,
 	line *Line,
 	startCol int,
 	markFlag *bool,
-) (PatternMatch, bool) {
+) (Match, bool) {
 	input := patternInput{
-		frame:    frame,
 		line:     line,
-		length:   line.Used,
+		length:   len(line.Text),
 		column:   startCol,
 		markFlag: *markFlag,
 	}
 
-	match := PatternMatch{Start: startCol, Finish: startCol}
-	cursor := patternCursor{state: PatternDFAStart, started: true}
+	match := Match{Start: startCol, Finish: startCol}
+	cursor := patternCursor{state: patternDFAStart, started: true}
 	found := false
 	fail := false
 	leftFlag := false
@@ -170,13 +186,13 @@ func PatternRecognize(
 		for {
 			input.next()
 			if cursor.advance(dfaTablePointer, input.ch, input.set, input.markFlag) {
-				if cursor.state == PatternDFAKill {
-					cursor.state = PatternDFAStart
-				} else if cursor.state == PatternDFAFail {
+				if cursor.state == patternDFAKill {
+					cursor.state = patternDFAStart
+				} else if cursor.state == patternDFAFail {
 					fail = true
 					startCol++
 					input.column = startCol + 1
-					cursor.state = PatternDFAStart
+					cursor.state = patternDFAStart
 				}
 				dfaState := &dfaTablePointer.States[cursor.state]
 				if dfaState.LeftTransition {
@@ -201,13 +217,13 @@ func PatternRecognize(
 			for {
 				input.next()
 				if cursor.advance(dfaTablePointer, input.ch, input.set, input.markFlag) {
-					if cursor.state == PatternDFAKill {
+					if cursor.state == patternDFAKill {
 						found = true
-					} else if cursor.state == PatternDFAFail {
+					} else if cursor.state == patternDFAFail {
 						fail = true
 						startCol++
 						input.column = startCol + 1
-						cursor.state = PatternDFAStart
+						cursor.state = patternDFAStart
 					}
 					if dfaTablePointer.States[cursor.state].RightTransition {
 						match.Finish = input.column
@@ -226,17 +242,17 @@ func PatternRecognize(
 
 	if !found { // must also be end of line push through the white space at end of line
 		flag := dfaTablePointer.States[cursor.state].FinalAccept
-		if cursor.advance(dfaTablePointer, ' ', CharSet{}, false) {
+		if cursor.advance(dfaTablePointer, ' ', charSet{}, false) {
 			// note end of line positional will already have been processed
-			if (cursor.state == PatternDFAKill) && flag {
+			if (cursor.state == patternDFAKill) && flag {
 				found = true
 			}
 			dfaState := &dfaTablePointer.States[cursor.state]
 			if dfaState.RightTransition {
-				match.Finish = line.Used + 1
+				match.Finish = len(line.Text) + 1
 			}
 			if dfaState.LeftTransition {
-				match.Start = line.Used + 1
+				match.Start = len(line.Text) + 1
 			}
 			if dfaState.FinalAccept {
 				// does not need to be pushed to the kill state

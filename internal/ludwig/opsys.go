@@ -15,8 +15,10 @@
 
 package ludwig
 
+import "ludwig-go/internal/text"
+
 // OpsysCommand executes a command in a subprocess and returns the output as lines
-func OpsysCommand(command *TPar) (*Line, *Line, int, bool) {
+func OpsysCommand(command *text.TPar) (*Line, *Line, int, bool) {
 	var first *Line
 	var last *Line
 	var actualCnt int
@@ -43,7 +45,7 @@ func OpsysCommand(command *TPar) (*Line, *Line, int, bool) {
 	}()
 
 	for !mbx.Eof {
-		result := NewBlankStr(MaxStrLen)
+		result := text.NewBlankStr(text.MaxStrLen)
 		if outlen, ok := FilesysRead(&mbx, result); ok {
 			line, _ := LinesCreate(1)
 			line.ChangeLength(outlen)

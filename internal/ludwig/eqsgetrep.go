@@ -14,13 +14,18 @@
 
 package ludwig
 
+import (
+	"ludwig-go/internal/pattern"
+	"ludwig-go/internal/text"
+)
+
 const (
 	thisOne        = "This one?"
 	replaceThisOne = "Replace this one?"
 )
 
 // eqsgetrepExactcase converts a target to exact case
-func eqsgetrepExactcase(target *TPar) bool {
+func eqsgetrepExactcase(target *text.TPar) bool {
 	if target.Dlm != '"' {
 		target.Str.ApplyN(ChToUpper, target.Len, 1)
 		return false
@@ -28,7 +33,7 @@ func eqsgetrepExactcase(target *TPar) bool {
 	return true
 }
 
-func eqsgetrepSamePatternDef(pattern1 *PatternDef, pattern2 *PatternDef) bool {
+func eqsgetrepSamePatternDef(pattern1 *pattern.Definition, pattern2 *pattern.Definition) bool {
 	if pattern1.Length != 0 && pattern2.Length != 0 && pattern1.Length == pattern2.Length {
 		for count := 1; count <= pattern1.Length; count++ {
 			if pattern1.Strng.Get(count) != pattern2.Strng.Get(count) {
@@ -43,35 +48,41 @@ func eqsgetrepSamePatternDef(pattern1 *PatternDef, pattern2 *PatternDef) bool {
 // eqsgetrepPatternBuild compiles tpar into a DFA table, reusing table if it
 // already holds the same pattern. It returns the table to use, which the
 // caller should assign back, and whether compilation succeeded.
-func eqsgetrepPatternBuild(frame *Frame, tpar TPar, table *DFATable) (*DFATable, bool) {
-	patternDefinition := PatternDef{Strng: *NewBlankStr(MaxStrLen)}
-	var nfaTable NFATable
-	nfa, err := PatternParser(frame, &tpar, &nfaTable, &patternDefinition)
+func eqsgetrepPatternBuild(frame *Frame, tpar text.TPar, table *pattern.Table) (*pattern.Table, bool) {
+	// A pattern that fails to compile leaves ExitAbort set, which stops a
+	// REPLACE loop in progress.
+	ExitAbort = true
+	patternDefinition := pattern.Definition{Strng: *text.NewBlankStr(text.MaxStrLen)}
+	var nfaTable pattern.NFATable
+	nfa, err := pattern.Parse(patternDeref(frame), &tpar, &nfaTable, &patternDefinition)
 	if err != nil {
 		Screen.Message(err)
 		return table, false
 	}
+	ExitAbort = false
 	if table != nil && eqsgetrepSamePatternDef(&patternDefinition, &table.Definition) {
 		return table, true
 	}
-	table = PatternDFATableInitialize(table, patternDefinition)
-	if err := PatternDFAConvert(&nfaTable, table, nfa); err != nil {
+	table = pattern.NewTable(table, patternDefinition)
+	ExitAbort = true
+	if err := pattern.Convert(&nfaTable, table, nfa, func() bool { return TtControlC }); err != nil {
 		Screen.Message(err)
 		return table, false
 	}
+	ExitAbort = false
 	return table, true
 }
 
-func EqsGetRepEqs(frame *Frame, rept LeadParam, tpar TPar) bool {
+func EqsGetRepEqs(frame *Frame, rept LeadParam, tpar text.TPar) bool {
 	success := false
 
-	if tpar.Dlm == TpdSmart {
+	if tpar.Dlm == text.TpdSmart {
 		var ok bool
 		if frame.EqsPatternPtr, ok = eqsgetrepPatternBuild(frame, tpar, frame.EqsPatternPtr); !ok {
 			return false
 		}
 		markFlag := false
-		match, found := PatternRecognize(frame, frame.EqsPatternPtr, frame.Dot.Line, frame.Dot.Col, &markFlag)
+		match, found := pattern.Recognize(frame.EqsPatternPtr, patternLineOf(frame, frame.Dot.Line), frame.Dot.Col, &markFlag)
 		startCol, endPos := match.Start, match.Finish
 		switch rept {
 		case LeadParamNone, LeadParamPlus:
@@ -84,7 +95,7 @@ func EqsGetRepEqs(frame *Frame, rept LeadParam, tpar TPar) bool {
 			success = (endPos >= frame.Dot.Line.Used) && found
 		}
 		if success && rept != LeadParamMinus {
-			frame.Marks[MarkEquals] = MarkCreate(frame.Dot.Line, endPos, frame.Marks[MarkEquals])
+			frame.Marks[text.MarkEquals] = MarkCreate(frame.Dot.Line, endPos, frame.Marks[text.MarkEquals])
 		}
 	} else {
 		exactcase := eqsgetrepExactcase(&tpar)
@@ -120,17 +131,17 @@ func EqsGetRepEqs(frame *Frame, rept LeadParam, tpar TPar) bool {
 			success = (result >= 0)
 		}
 		if success && rept != LeadParamMinus {
-			frame.Marks[MarkEquals] = MarkCreate(
+			frame.Marks[text.MarkEquals] = MarkCreate(
 				frame.Dot.Line,
 				frame.Dot.Col+nchIdent,
-				frame.Marks[MarkEquals],
+				frame.Marks[text.MarkEquals],
 			)
 		}
 	}
 	return success
 }
 
-func eqsgetrepDumbGet(frame *Frame, count int, tpar TPar, fromSpan bool) bool {
+func eqsgetrepDumbGet(frame *Frame, count int, tpar text.TPar, fromSpan bool) bool {
 	result := (count == 0)
 
 	dotLine := frame.Dot.Line
@@ -145,7 +156,7 @@ func eqsgetrepDumbGet(frame *Frame, count int, tpar TPar, fromSpan bool) bool {
 	} else {
 		tailSpace = false
 	}
-	newstr := NewBlankStr(MaxStrLen)
+	newstr := text.NewBlankStr(text.MaxStrLen)
 	var backwards bool
 	var startCol int
 	var length int
@@ -191,7 +202,7 @@ outerLoop:
 				if startCol+offset+newlen <= line.Used {
 					tailChar = line.Str.Get(startCol + offset + newlen)
 				} else if startCol+offset+newlen == line.Used+1 {
-					if line.Used+1 == MaxStrLenP {
+					if line.Used+1 == text.MaxStrLenP {
 						tailChar = 0
 					} else {
 						tailChar = ' '
@@ -232,9 +243,9 @@ outerLoop:
 					}
 					if verified {
 						if backwards {
-							frame.Marks[MarkEquals] = MarkCreate(line, startCol+tpar.Len, frame.Marks[MarkEquals])
+							frame.Marks[text.MarkEquals] = MarkCreate(line, startCol+tpar.Len, frame.Marks[text.MarkEquals])
 						} else {
-							frame.Marks[MarkEquals] = MarkCreate(line, startCol-tpar.Len, frame.Marks[MarkEquals])
+							frame.Marks[text.MarkEquals] = MarkCreate(line, startCol-tpar.Len, frame.Marks[text.MarkEquals])
 						}
 						result = true
 						break outerLoop
@@ -269,13 +280,13 @@ outerLoop:
 func eqsgetrepPatternGet(
 	frame *Frame,
 	count int,
-	tpar TPar,
+	tpar text.TPar,
 	fromSpan bool,
 	replaceFlag bool,
 ) bool {
 	result := (count == 0)
 
-	var patternPtr *DFATable
+	var patternPtr *pattern.Table
 	if !replaceFlag {
 		var ok bool
 		if frame.GetPatternPtr, ok = eqsgetrepPatternBuild(frame, tpar, frame.GetPatternPtr); !ok {
@@ -304,7 +315,7 @@ func eqsgetrepPatternGet(
 
 outerLoop:
 	for count > 0 && !TtControlC {
-		if match, found := PatternRecognize(frame, patternPtr, line, startCol, &markFlag); found {
+		if match, found := pattern.Recognize(patternPtr, patternLineOf(frame, line), startCol, &markFlag); found {
 			matchedStartCol, matchedFinishCol := match.Start, match.Finish
 			if !((line == dotLine) && (matchedFinishCol >= dotCol) && backwards) {
 				count--
@@ -330,9 +341,9 @@ outerLoop:
 					}
 					if verified {
 						if backwards {
-							frame.Marks[MarkEquals] = MarkCreate(line, matchedFinishCol, frame.Marks[MarkEquals])
+							frame.Marks[text.MarkEquals] = MarkCreate(line, matchedFinishCol, frame.Marks[text.MarkEquals])
 						} else {
-							frame.Marks[MarkEquals] = MarkCreate(line, matchedStartCol, frame.Marks[MarkEquals])
+							frame.Marks[text.MarkEquals] = MarkCreate(line, matchedStartCol, frame.Marks[text.MarkEquals])
 						}
 						result = true
 						break outerLoop
@@ -378,8 +389,8 @@ outerLoop:
 	return result
 }
 
-func EqsGetRepGet(frame *Frame, count int, tpar TPar, fromSpan bool) bool {
-	if tpar.Dlm == TpdSmart {
+func EqsGetRepGet(frame *Frame, count int, tpar text.TPar, fromSpan bool) bool {
+	if tpar.Dlm == text.TpdSmart {
 		return eqsgetrepPatternGet(frame, count, tpar, fromSpan, false)
 	}
 	return eqsgetrepDumbGet(frame, count, tpar, fromSpan)
@@ -389,8 +400,8 @@ func EqsGetRepRep(
 	frame *Frame,
 	rept LeadParam,
 	count int,
-	tpar TPar,
-	tpar2 TPar,
+	tpar text.TPar,
+	tpar2 text.TPar,
 	fromSpan bool,
 ) bool {
 	result := false
@@ -399,10 +410,10 @@ func EqsGetRepRep(
 	var oldEquals *Mark
 
 	oldDot = MarkCreate(frame.Dot.Line, frame.Dot.Col, oldDot)
-	if frame.Marks[MarkEquals] != nil {
+	if frame.Marks[text.MarkEquals] != nil {
 		oldEquals = MarkCreate(
-			frame.Marks[MarkEquals].Line,
-			frame.Marks[MarkEquals].Col,
+			frame.Marks[text.MarkEquals].Line,
+			frame.Marks[text.MarkEquals].Col,
 			oldEquals,
 		)
 	}
@@ -411,7 +422,7 @@ func EqsGetRepRep(
 		oldEquals = MarkDestroy(oldEquals)
 	}()
 
-	if tpar.Dlm == TpdSmart {
+	if tpar.Dlm == text.TpdSmart {
 		var ok bool
 		if frame.RepPatternPtr, ok = eqsgetrepPatternBuild(frame, tpar, frame.RepPatternPtr); !ok {
 			return result
@@ -435,7 +446,7 @@ outerLoop:
 			if TtControlC || ExitAbort {
 				break outerLoop
 			}
-			if tpar.Dlm == TpdSmart {
+			if tpar.Dlm == text.TpdSmart {
 				if !eqsgetrepPatternGet(frame, getcount, tpar, true, true) {
 					break outerLoop
 				}
@@ -460,10 +471,10 @@ outerLoop:
 			}
 		}
 
-		length := frame.Marks[MarkEquals].Col - frame.Dot.Col
+		length := frame.Marks[text.MarkEquals].Col - frame.Dot.Col
 		if length < 0 {
-			frame.Dot.Col = frame.Marks[MarkEquals].Col
-			frame.Marks[MarkEquals].Col = frame.Dot.Col - length
+			frame.Dot.Col = frame.Marks[text.MarkEquals].Col
+			frame.Marks[text.MarkEquals].Col = frame.Dot.Col - length
 			length = -length
 		}
 		if tpar2.Con == nil {
@@ -488,9 +499,9 @@ outerLoop:
 				return result
 			}
 			if getcount > 0 {
-				frame.Marks[MarkEquals] = MarkCreate(frame.Dot.Line, startCol, frame.Marks[MarkEquals])
+				frame.Marks[text.MarkEquals] = MarkCreate(frame.Dot.Line, startCol, frame.Marks[text.MarkEquals])
 			} else {
-				frame.Marks[MarkEquals] = MarkCreate(frame.Dot.Line, startCol+tpar2.Len, frame.Marks[MarkEquals])
+				frame.Marks[text.MarkEquals] = MarkCreate(frame.Dot.Line, startCol+tpar2.Len, frame.Marks[text.MarkEquals])
 				frame.Dot.Col = startCol
 			}
 		} else {
@@ -498,29 +509,63 @@ outerLoop:
 				return result
 			}
 			var err error
-			if frame.Marks[MarkEquals], err = TextInsertTpar(&tpar2, frame.Dot, frame.Marks[MarkEquals]); err != nil {
+			if frame.Marks[text.MarkEquals], err = TextInsertTpar(&tpar2, frame.Dot, frame.Marks[text.MarkEquals]); err != nil {
 				Screen.Message(err)
 				return result
 			}
 		}
 		oldDot = MarkCreate(frame.Dot.Line, frame.Dot.Col, oldDot)
 		oldEquals = MarkCreate(
-			frame.Marks[MarkEquals].Line,
-			frame.Marks[MarkEquals].Col,
+			frame.Marks[text.MarkEquals].Line,
+			frame.Marks[text.MarkEquals].Col,
 			oldEquals,
 		)
 		frame.TextModified = true
-		frame.Marks[MarkModified] = MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[MarkModified])
+		frame.Marks[text.MarkModified] = MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
 		count--
 	}
 
 	// Restore dot and equals to their last-saved positions (typically the final replacement)
 	frame.Dot = MarkCreate(oldDot.Line, oldDot.Col, frame.Dot)
 	if oldEquals != nil {
-		frame.Marks[MarkEquals] = MarkCreate(oldEquals.Line, oldEquals.Col, frame.Marks[MarkEquals])
+		frame.Marks[text.MarkEquals] = MarkCreate(oldEquals.Line, oldEquals.Col, frame.Marks[text.MarkEquals])
 	} else {
-		frame.Marks[MarkEquals] = MarkDestroy(frame.Marks[MarkEquals])
+		frame.Marks[text.MarkEquals] = MarkDestroy(frame.Marks[text.MarkEquals])
 	}
 	result = (count == 0) || rept == LeadParamPIndef || rept == LeadParamNIndef
 	return result
+}
+
+// patternLineOf describes line, in frame, for the pattern matcher.
+func patternLineOf(frame *Frame, line *Line) *pattern.Line {
+	pl := &pattern.Line{
+		Text:        line.Str.Slice(1, line.Used),
+		MarginLeft:  frame.MarginLeft,
+		MarginRight: frame.MarginRight,
+		DotCol:      frame.Dot.Col,
+	}
+	if len(line.Marks) > 0 {
+		for markNo, mark := range frame.Marks {
+			if mark != nil && mark.Line == line {
+				pl.MarkCols[markNo] = mark.Col
+			}
+		}
+	}
+	return pl
+}
+
+// patternDeref resolves the spans and prompts in a pattern, in the context
+// of frame.
+func patternDeref(frame *Frame) pattern.Dereference {
+	return func(tpar *text.TPar, kind pattern.DerefKind, result *text.TPar) error {
+		return TparGet1(frame, tpar, derefCommand[kind], result)
+	}
+}
+
+// derefCommand gives the command whose trailing-parameter attributes, such
+// as its prompt, apply to each kind of dereference.
+var derefCommand = [...]Commands{
+	pattern.DerefSet:     CmdNoop,
+	pattern.DerefPattern: CmdPatternDummyPattern,
+	pattern.DerefText:    CmdPatternDummyText,
 }

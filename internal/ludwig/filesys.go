@@ -17,6 +17,7 @@ package ludwig
 import (
 	"bufio"
 	"fmt"
+	"ludwig-go/internal/text"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -42,12 +43,12 @@ func FilesysCreateOpen(fyle *File, rfyle *File, ordinaryOpen bool) error {
 	fyle.LCounter = 0
 	if !fyle.OutputFlag { // open file for reading
 		if fyle.Filename == "" {
-			return ErrQuiet
+			return text.ErrQuiet
 		}
 		if !ordinaryOpen { // really executing a command
 			osFile := SysOpenCommand(fyle.Filename)
 			if osFile == nil {
-				return Error("Cannot create pipe")
+				return text.Error("Cannot create pipe")
 			}
 			fyle.OsFile = osFile
 			fyle.Reader = bufio.NewReader(fyle.OsFile)
@@ -57,11 +58,11 @@ func FilesysCreateOpen(fyle *File, rfyle *File, ordinaryOpen bool) error {
 			}
 			fs := SysFileStatus(fyle.Filename)
 			if !fs.Valid || fs.IsDir {
-				return ErrQuiet
+				return text.ErrQuiet
 			}
 			f, err := os.Open(fyle.Filename)
 			if err != nil || f == nil {
-				return ErrQuiet
+				return text.ErrQuiet
 			}
 			fyle.OsFile = f
 			fyle.Reader = bufio.NewReader(fyle.OsFile)
@@ -78,7 +79,7 @@ func FilesysCreateOpen(fyle *File, rfyle *File, ordinaryOpen bool) error {
 			fyle.Filename = related
 		}
 		if fyle.Filename == "" {
-			return ErrQuiet
+			return text.ErrQuiet
 		} else if !SysExpandFilename(&fyle.Filename) {
 			return fmt.Errorf("Error in filename (%s)", fyle.Filename)
 		}
@@ -139,7 +140,7 @@ func FilesysClose(fyle *File, action int, msgs bool) error {
 		SysReapChildren()
 		// an ordinary input file, just close
 		if err := fyle.OsFile.Close(); err != nil {
-			return ErrQuiet
+			return text.ErrQuiet
 		}
 		if msgs {
 			plural := "s"
@@ -154,7 +155,7 @@ func FilesysClose(fyle *File, action int, msgs bool) error {
 
 	// an output file to close
 	if action != 2 && fyle.OsFile.Close() != nil {
-		return ErrQuiet
+		return text.ErrQuiet
 	}
 	if action == 1 {
 		// remove the file
@@ -164,7 +165,7 @@ func FilesysClose(fyle *File, action int, msgs bool) error {
 			}
 			return nil
 		}
-		return ErrQuiet
+		return text.ErrQuiet
 	}
 
 	// check that another file hasn't been created while we were editing
@@ -242,7 +243,7 @@ func FilesysClose(fyle *File, action int, msgs bool) error {
 // FilesysRead reads a line from a file.
 // Attempts to read MAX_STRLEN characters into buffer.
 // It returns the number of characters read and whether a line was read.
-func FilesysRead(fyle *File, outputBuffer *Str) (int, bool) {
+func FilesysRead(fyle *File, outputBuffer *text.Str) (int, bool) {
 	tabWidth := min(8, max(2, FileData.TabWidth))
 
 	outlen := 0
@@ -260,8 +261,8 @@ func FilesysRead(fyle *File, outputBuffer *Str) (int, bool) {
 		}
 		if r == '\t' {
 			exp := tabWidth - (outlen % tabWidth)
-			if outlen+exp > MaxStrLen {
-				exp = MaxStrLen - outlen
+			if outlen+exp > text.MaxStrLen {
+				exp = text.MaxStrLen - outlen
 			}
 			for ; exp > 0; exp-- {
 				outlen++
@@ -270,7 +271,7 @@ func FilesysRead(fyle *File, outputBuffer *Str) (int, bool) {
 		} else if unicode.IsPrint(r) {
 			runeBytes := []byte(string(r)) // encodes r back to UTF-8
 			runeLen := len(runeBytes)
-			if outlen+runeLen > MaxStrLen {
+			if outlen+runeLen > text.MaxStrLen {
 				// Rune does not fit: unread so it can be processed on the next call.
 				_ = fyle.Reader.UnreadRune()
 				break
@@ -281,7 +282,7 @@ func FilesysRead(fyle *File, outputBuffer *Str) (int, bool) {
 			}
 		}
 		// other control characters are ignored
-		if outlen >= MaxStrLen {
+		if outlen >= text.MaxStrLen {
 			break
 		}
 	}
@@ -302,7 +303,7 @@ func FilesysRewind(fyle *File) bool {
 
 // FilesysWrite writes a line to a file
 // Attempts to write bufsiz characters from buffer to the file
-func FilesysWrite(fyle *File, buffer *Str, bufsiz int) bool {
+func FilesysWrite(fyle *File, buffer *text.Str, bufsiz int) bool {
 	tabWidth := min(8, max(2, FileData.TabWidth))
 	if bufsiz > 0 {
 		offset := 0
@@ -351,7 +352,7 @@ func FilesysSave(iFyle *File, oFyle *File, copyLines int) bool {
 
 	var inputEof bool
 	var inputPosition int64
-	line := NewBlankStr(MaxStrLen)
+	line := text.NewBlankStr(text.MaxStrLen)
 	var lineLen int
 
 	if iFyle != nil {
@@ -425,7 +426,7 @@ func FilesysSave(iFyle *File, oFyle *File, copyLines int) bool {
 // if FilesysCreateOpen gave one, otherwise a generic message, since it fails
 // silently for a file that does not exist.
 func openInputErr(err error, name string) {
-	if err != nil && err != ErrQuiet {
+	if err != nil && err != text.ErrQuiet {
 		Screen.Message(err)
 		return
 	}

@@ -25,6 +25,8 @@
 
 package ludwig
 
+import "ludwig-go/internal/text"
+
 // TerminalAttr is a display attribute passed to Terminal.SetAttr.
 type TerminalAttr int
 
@@ -128,7 +130,7 @@ const (
 // Key code ranges
 const (
 	MinNormalCode = 0
-	MaxNormalCode = OrdMaxChar
+	MaxNormalCode = text.OrdMaxChar
 )
 
 // terminal is the terminal Ludwig is driving: ncurses, except in tests.
@@ -284,17 +286,17 @@ func VduGetKey() int {
 }
 
 // VduGetInput gets a line of input from the user with a prompt
-func VduGetInput(prompt string, getLen int) (*Str, int) {
+func VduGetInput(prompt string, getLen int) (*text.Str, int) {
 	VduBold()
 	VduDisplayStr(prompt, true)
 	VduNormal()
 
 	// Fill get with spaces
-	get := NewBlankStr(MaxStrLen)
+	get := text.NewBlankStr(text.MaxStrLen)
 
 	curX, _ := terminal.CursorPos()
 	width, _ := terminal.Size()
-	maxlen := min(MaxStrLen, width+1-curX)
+	maxlen := min(text.MaxStrLen, width+1-curX)
 
 	if getLen > maxlen {
 		getLen = maxlen
@@ -311,7 +313,7 @@ func VduGetInput(prompt string, getLen int) (*Str, int) {
 			terminal.PutChar(SPC)
 			terminal.PutChar(BS)
 		} else {
-			if key < 0 || key > OrdMaxChar || isControlChar(key) {
+			if key < 0 || key > text.OrdMaxChar || isControlChar(key) {
 				VduBeep()
 			} else {
 				getLen -= 1
@@ -331,9 +333,9 @@ func VduInsertMode(turnOn bool) {
 }
 
 // VduGetText gets text input from the user
-func VduGetText(strLen int, str *Str) int {
+func VduGetText(strLen int, str *text.Str) int {
 	// Fill str with spaces
-	str.Fill(' ', 1, MaxStrLen)
+	str.Fill(' ', 1, text.MaxStrLen)
 
 	result := 0
 	curX, _ := terminal.CursorPos()
@@ -346,7 +348,7 @@ func VduGetText(strLen int, str *Str) int {
 
 	for strLen > 0 {
 		key := VduGetKey()
-		if key < 0 || key > OrdMaxChar || terminators[key] {
+		if key < 0 || key > text.OrdMaxChar || terminators[key] {
 			VduTakeBackKey(key)
 			strLen = 0
 		} else {

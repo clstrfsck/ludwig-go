@@ -1,4 +1,4 @@
-package ludwig
+package text
 
 // Error is a Ludwig error: a message to show the user, as a value that can
 // be returned instead of printed where it is detected.

@@ -13,6 +13,8 @@
 
 package ludwig
 
+import "ludwig-go/internal/text"
+
 // SwapLine swaps the current line with another line
 func SwapLine(frame *Frame, rept LeadParam, count int) error {
 	// SW is implemented as a ST of the dot line to before the other line.
@@ -22,7 +24,7 @@ func SwapLine(frame *Frame, rept LeadParam, count int) error {
 	nextLine := thisLine.FLink
 
 	if nextLine == nil {
-		return ErrQuiet
+		return text.ErrQuiet
 	}
 
 	var topMark *Mark
@@ -43,7 +45,7 @@ func SwapLine(frame *Frame, rept LeadParam, count int) error {
 		for i := 1; i <= count; i++ {
 			destLine = destLine.FLink
 			if destLine == nil {
-				return ErrQuiet
+				return text.ErrQuiet
 			}
 		}
 	case LeadParamMinus, LeadParamNInt:
@@ -51,7 +53,7 @@ func SwapLine(frame *Frame, rept LeadParam, count int) error {
 		for i := -1; i >= count; i-- {
 			destLine = destLine.BLink
 			if destLine == nil {
-				return ErrQuiet
+				return text.ErrQuiet
 			}
 		}
 	case LeadParamPIndef:
@@ -71,6 +73,6 @@ func SwapLine(frame *Frame, rept LeadParam, count int) error {
 	}
 	frame.TextModified = true
 	frame.Dot.Col = dotCol
-	frame.Marks[MarkModified] = MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[MarkModified])
+	frame.Marks[text.MarkModified] = MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
 	return nil
 }

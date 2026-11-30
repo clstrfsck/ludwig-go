@@ -14,7 +14,9 @@
 
 package ludwig
 
-const MsgNotAllowedInInsertMode Error = "Command not allowed in insert mode."
+import "ludwig-go/internal/text"
+
+const MsgNotAllowedInInsertMode text.Error = "Command not allowed in insert mode."
 
 type commandKind int
 
@@ -45,7 +47,7 @@ func CaseDittoCommand(frame *Frame, command Commands, rept LeadParam, count int,
 	// Remember current line
 	oldDotCol := frame.Dot.Col
 
-	oldStr := NewStrCopy(
+	oldStr := text.NewStrCopy(
 		frame.Dot.Line.Str,
 		1,
 		frame.Dot.Line.Used,
@@ -114,11 +116,11 @@ func CaseDittoCommand(frame *Frame, command Commands, rept LeadParam, count int,
 		// Carry out the command
 		if cmdValid {
 			i := otherLine.Used + 1 - firstCol
-			var newStr *Str
+			var newStr *text.Str
 			if i > 0 {
-				newStr = NewStrCopy(otherLine.Str, firstCol, i, count)
+				newStr = text.NewStrCopy(otherLine.Str, firstCol, i, count)
 			} else {
-				newStr = NewBlankStr(count)
+				newStr = text.NewBlankStr(count)
 			}
 
 			switch command {
@@ -212,11 +214,11 @@ func CaseDittoCommand(frame *Frame, command Commands, rept LeadParam, count int,
 		frame.Dot.Col = oldDotCol
 	} else if cmdStatus {
 		frame.TextModified = true
-		frame.Marks[MarkModified] = MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[MarkModified])
-		frame.Marks[MarkEquals] = MarkCreate(
+		frame.Marks[text.MarkModified] = MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
+		frame.Marks[text.MarkEquals] = MarkCreate(
 			frame.Dot.Line,
 			oldDotCol,
-			frame.Marks[MarkEquals],
+			frame.Marks[text.MarkEquals],
 		)
 	}
 	return cmdStatus || !fromSpan

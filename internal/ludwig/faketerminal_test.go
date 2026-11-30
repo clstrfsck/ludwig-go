@@ -4,6 +4,7 @@
 package ludwig
 
 import (
+	"ludwig-go/internal/text"
 	"strings"
 	"testing"
 )
@@ -56,8 +57,8 @@ func (t *fakeTerminal) Row(y int) string {
 
 // Shown returns the message on the bottom row, as an Error, for comparing
 // with the Msg* and Dbg* constants.
-func (t *fakeTerminal) Shown() Error {
-	return Error(t.Row(t.height))
+func (t *fakeTerminal) Shown() text.Error {
+	return text.Error(t.Row(t.height))
 }
 
 // Rows returns every screen row, trimmed as by Row.

@@ -14,6 +14,8 @@
 
 package ludwig
 
+import "ludwig-go/internal/text"
+
 // WindowCommand implements all window-related commands
 func WindowCommand(frame *Frame, command Commands, rept LeadParam, count int, fromSpan bool) bool {
 	cmdSuccess := false
@@ -118,8 +120,8 @@ func WindowCommand(frame *Frame, command Commands, rept LeadParam, count int, fr
 			if rept == LeadParamNone {
 				count = frame.ScrWidth / 2
 			}
-			if MaxStrLenP < (frame.ScrOffset+frame.ScrWidth)+count {
-				count = MaxStrLenP - (frame.ScrOffset + frame.ScrWidth)
+			if text.MaxStrLenP < (frame.ScrOffset+frame.ScrWidth)+count {
+				count = text.MaxStrLenP - (frame.ScrOffset + frame.ScrWidth)
 			}
 			Screen.Slide(count)
 			if frame.Dot.Col <= frame.ScrOffset {

@@ -1,9 +1,10 @@
-package ludwig
+package pattern
 
 import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"ludwig-go/internal/text"
 )
 
 type matchResult struct {
@@ -13,24 +14,22 @@ type matchResult struct {
 }
 
 // matchPattern runs the whole pattern pipeline - parse, DFA conversion and
-// recognition - over content, the way EQS and GET do.
+// recognition - over content, the way EQS and GET do, with Dot at column 1.
 func matchPattern(t *testing.T, pattern string, content string, startCol int) matchResult {
 	t.Helper()
-	frame, line := contentLineInFrame(content)
-	frame.Dot = MarkCreate(line, 1, frame.Dot)
-
-	tpar := TPar{Str: NewStrFrom(pattern), Len: len(pattern), Dlm: TpdSmart}
-	patternDefinition := PatternDef{Strng: *NewBlankStr(MaxStrLen)}
+	tpar := text.TPar{Str: text.NewStrFrom(pattern), Len: len(pattern), Dlm: text.TpdSmart}
+	definition := Definition{Strng: *text.NewBlankStr(text.MaxStrLen)}
 	var nfaTable NFATable
 
-	nfa, err := PatternParser(frame, &tpar, &nfaTable, &patternDefinition)
+	nfa, err := Parse(noDeref, &tpar, &nfaTable, &definition)
 	assert.NoError(t, err, "parsing %q", pattern)
 
-	table := PatternDFATableInitialize(nil, patternDefinition)
-	assert.NoError(t, PatternDFAConvert(&nfaTable, table, nfa), "converting %q", pattern)
+	table := NewTable(nil, definition)
+	assert.NoError(t, Convert(&nfaTable, table, nfa, func() bool { return false }), "converting %q", pattern)
 
+	line := &Line{Text: content, MarginLeft: 1, MarginRight: text.MaxStrLen, DotCol: 1}
 	markFlag := false
-	match, found := PatternRecognize(frame, table, line, startCol, &markFlag)
+	match, found := Recognize(table, line, startCol, &markFlag)
 	return matchResult{found: found, startPos: match.Start, finishPos: match.Finish}
 }
 

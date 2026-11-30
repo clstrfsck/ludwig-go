@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"ludwig-go/internal/text"
 )
 
 // Helper functions for CaseDittoCommand tests
@@ -18,7 +19,7 @@ func setupTestFrame(lineCount int) (*Frame, []*Line) {
 		ScrWidth:     80,
 		ScrOffset:    0,
 		MarginLeft:   1,
-		MarginRight:  MaxStrLen,
+		MarginRight:  text.MaxStrLen,
 		TextModified: false,
 		Options:      0,
 	}
@@ -38,7 +39,7 @@ func setupTestFrame(lineCount int) (*Frame, []*Line) {
 			OffsetNr: i,
 			Used:     0,
 			ScrRowNr: 0, // Set to 0 to disable screen updates
-			Str:      NewBlankStr(MaxStrLen),
+			Str:      text.NewBlankStr(text.MaxStrLen),
 			Marks:    make([]*Mark, 0),
 		}
 	}
@@ -49,7 +50,7 @@ func setupTestFrame(lineCount int) (*Frame, []*Line) {
 		OffsetNr: lineCount,
 		Used:     0,
 		ScrRowNr: 0,
-		Str:      EmptyStr(),
+		Str:      text.EmptyStr(),
 		Marks:    make([]*Mark, 0),
 	}
 

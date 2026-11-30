@@ -357,10 +357,29 @@ The order this suggests:
    Remaining cycles with the shared files are `Frame` and the globals in
    `var.go`, which are the next steps' work. `text -> terminal` is down
    from 165 references to 18, all incremental redraws.
-2. Extract `internal/pattern` next. Its closure is `str`, `charset`, a
-   slice of `const`, and the frame and `TparGet1` uses above, so it is the
-   smallest real package and tests the approach.
-3. Then `text` (`Str`, `Line`, `Group`, `Mark`, `Frame` storage) behind the
+2. **Done.** `internal/text` and `internal/pattern` are real packages.
+   - `internal/text` holds `Str`, `TPar`, `Error`, the string limits, the
+     `Tpd*` delimiters and the mark numbers: the types every layer passes
+     around, which depend on nothing else. It is where `Line`, `Group`,
+     `Mark` and `Frame` storage go in step 3.
+   - `internal/pattern` depends only on `internal/text`. Getting there
+     meant cutting its ties to the rest of the editor first, each checked
+     against the previous behaviour: `Recognize` takes a `pattern.Line`
+     (the line's text and the columns of its positionals) instead of a
+     frame and line; `Parse` takes a `Dereference` callback instead of a
+     frame it only handed to `TparGet1`, and a `DerefKind` instead of a
+     `Commands` value; `ExitAbort` is set by the caller,
+     `eqsgetrepPatternBuild`, rather than the matcher; and `Convert` takes
+     an `interrupted` callback instead of polling `TtControlC`.
+   - Its API is five functions, `Parse`, `Convert`, `Recognize`,
+     `NewTable` and `Release`, and the eight types they use. Everything
+     else is unexported.
+   - The moves were done with two tools in `tools/`: `declmove` moves
+     declarations between files with their comments and fixes imports,
+     and `qualify` adds a package qualifier to references to symbols that
+     have moved, resolving each with the type checker so that only real
+     references change.
+3. Then `text` (`Line`, `Group`, `Mark`, `Frame` storage) behind the
    redraw interface, `terminal`, and `files`. The redraw interface is a
    design step, not a move: the 18 remaining calls are interleaved with
    the screen state they update (`Line.ScrRowNr`, `Frame.ScrOffset`,
