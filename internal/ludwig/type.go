@@ -535,8 +535,8 @@ type Instruction struct {
 	Lbl  int
 }
 
-// CommandObject represents a command
-type CommandObject struct {
+// KeyBinding represents a command
+type KeyBinding struct {
 	Command Commands
 	Code    *CodeHeader
 	Tpar    *TPar

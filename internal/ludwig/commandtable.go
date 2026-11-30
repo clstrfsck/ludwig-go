@@ -5,7 +5,7 @@ package ludwig
 // changed afterwards when the user rebinds a key.
 type CommandTable struct {
 	// Keys maps a key code to the command it runs.
-	Keys [OrdMaxChar + MaxSpecialKeys + 1]CommandObject
+	Keys [OrdMaxChar + MaxSpecialKeys + 1]KeyBinding
 
 	// Expansions lists the second characters of two-character command
 	// names, grouped by prefix. ExpansionStart[prefix] is the index of that
