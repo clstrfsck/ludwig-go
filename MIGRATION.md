@@ -11,20 +11,21 @@ more detail (Phase 1 below).
 
 Before this plan, `goto`s and almost all panics had already gone, the
 `CurrentFrame` global had been removed, and screen state was wrapped in
-`ScreenState`. Phases 0, 1 and 3 are done, and Phase 2 is mostly done. The
-table shows where things stand; figures in brackets are from when the plan
-was written, for comparison.
+`ScreenState`. Phases 0, 1, 3 and 4 are done, and Phase 2 is done apart from
+the pattern matcher. The table shows where things stand; figures in brackets
+are from when the plan was written, for comparison.
 
 | Pattern | Now (when the plan was written) | Example |
 |---|---|---|
-| One huge package, mostly exported, `main` dot-imports it | ~18k lines, 292 exported funcs (246), 128 methods (74) | `. "ludwig-go/internal/ludwig"` |
-| Module-name prefixes standing in for packages or receivers | `Vdu*`, `Sys*`, `Ch*`, `File*`, `Text*`… | `TextInsert(...)` |
-| Pascal `var` parameters | 8 funcs, in `code.go` and the pattern matcher (24) | `scanLeadingParam(..., repSym *LeadParam, repCount *int)` |
+| One huge package, mostly exported, `main` dot-imports it | ~18k lines, 295 exported funcs (246), 144 methods (74) | `. "ludwig-go/internal/ludwig"` |
+| Module-name prefixes standing in for packages or receivers | `Vdu*`, `Sys*`, `Ch*`, `File*`, `Word*`… , left for Phase 5 to make packages | `TextInsert(...)` |
+| Pascal `var` parameters | Only the pattern matcher: 17 params in `recognize.go`, `patparse.go`, `dfa.go` (24) | `PatternRecognize(..., markFlag *bool, startPos, finishPos *int)` |
 | Errors as "print a message, return false" | **Resolved.** 103 bool-returning funcs remain, but they fail silently by design; 69 `Screen.Message` calls remain, all deliberate (see Phase 3) | |
 | Pascal sets built on `math/big` | `dfa.go`, `patparse.go`, `recognize.go` (unchanged) | `spaceSet big.Int` |
-| Fixed arrays indexed from 1, static limits | ~40 `[X + 1]` arrays; `MaxFiles`, `MaxCode`, DFA tables (unchanged) | `Files [MaxFiles + 1]*FileObject` |
+| Fixed arrays indexed from 1, static limits | ~40 `[X + 1]` arrays; `MaxFiles`, `MaxCode`, DFA tables (unchanged) | `Files [MaxFiles + 1]*File` |
 | Hand-written linked lists | 364 `FLink`/`BLink` uses (564); spans behind `SpanList` | groups and lines, code headers |
 | Pascal banner and `Name:` headers | 41 files (39) | |
+| Naming | `Object`/`Type` suffixes gone; types are `Frame`, `Line`, `Mark`, `Str` | `Line.Number()`, `Spans.Find(name)` |
 | Tests | 44.7% unit, 68.2% combined with system tests (25.6% unit) | |
 
 Two counts need explaining. The exported-function and method totals went up
@@ -45,7 +46,7 @@ hand-written list walks and the pointer surgery in three functions.
    400-character line limit and the message texts are part of its spec. They
    can become checks and translations at the edges instead of shaping how
    data is stored, but they stay.
-3. **Work bottom-up.** Fix the signatures of leaf code (`StrObject`, marks,
+3. **Work bottom-up.** Fix the signatures of leaf code (`Str`, marks,
    lines, text) before the code that calls it (exec, code, the main loop).
 
 ---
@@ -132,34 +133,32 @@ global. Phase 3 removes most of those calls, so revisit it then.
 After both, only the signal flags (`TtControlC`, `TtWinChanged`) need to stay
 global, as `atomic.Bool`.
 
-## Phase 2 — Signatures — **mostly complete**
+## Phase 2 — Signatures — **done apart from the pattern matcher**
 
 Done: out-parameters are gone from marks (`MarkCreate`, `MarkDestroy`), text
 (`TextMove`, `TextInsertTpar`, `TextSplitLine`), `ExecComputeLineRange`,
-`doCmdReturn`, spans (`SpanFind`, `SpanDestroy`), files (`FileCreateOpen`,
-`FileCloseDelete`, `FileRewind`, `FilePage`, `FilesysRead`) and the small
-helpers in `ch.go`, `tpar.go`, `frame.go` and `vdu.go`. The convention used
-throughout is to pass the existing value in and return the updated one:
+`doCmdReturn`, spans, files (`FileCreateOpen`, `FileCloseDelete`, `FileRewind`,
+`FilesysRead`), the small helpers in `ch.go`, `tpar.go`, `frame.go` and
+`vdu.go`, the command compiler in `code.go`, and the DFA table functions
+(`PatternDFATableKill`, `PatternDFATableInitialize`, `eqsgetrepPatternBuild`).
+The convention used throughout is to pass the existing value in and return
+the updated one:
 
 ```go
 m = MarkCreate(line, col, m)
 first, last, ok := ExecComputeLineRange(frame, rept, count)
-Files[slot], ok = FileCloseDelete(Files[slot], false, true)
+frame.EqsPatternPtr = PatternDFATableKill(frame.EqsPatternPtr)
 ```
 
-Remaining:
+The `code.go` compiler did not need the `parseState` fields the plan
+suggested. Most of its pointers were not shared state at all: `pc2`, `pc3`,
+`pc4`, `tparam` and `lookupCode` were used only inside the function they were
+passed to, so they became plain locals.
 
-- `code.go` parsing (`getCount`, `scanLeadingParam`, `scanExitHandler`,
-  `scanCompoundCommand`, `scanSimpleCommand`). These use `*int` for parser
-  state that is read and updated, so fields on `parseState` may suit them
-  better than return values.
-- The pattern matcher (`dfa.go`, `patparse.go`, `recognize.go`), where
-  several functions have four or five out-parameters and would be better
-  returning a small result struct. This overlaps with replacing `big.Int` in
-  Phase 6.
-- `transitionKill`, `PatternDFATableKill`, `PatternDFATableInitialize` and
-  `eqsgetrepPatternBuild`, which take `**T` to clear the caller's pointer.
-  `Compiler.Discard` shows the pattern: return the pointer to assign back.
+Remaining: the pattern matcher (`recognize.go`, `patparse.go`, `dfa.go`),
+whose functions take up to nine out-parameters and would be better returning
+a small result struct. It is left for Phase 6, which replaces the same files'
+`big.Int` sets, so the three files are reworked once rather than twice.
 
 ## Phase 3 — Error handling — **complete**
 
@@ -224,7 +223,7 @@ the key table, command attributes and `Prefixes` set that only start-up
 builds, and calling `ValueInitializations` from a test resets globals the
 other tests share. That is an argument for finishing the `Editor` work.
 
-## Phase 4 — Methods and names — **type renames done; methods partly done**
+## Phase 4 — Methods and names — **done** (package-bound methods deferred to Phase 5)
 
 Done:
 
@@ -269,14 +268,14 @@ Still to do:
 - `String()` methods for `Commands`, `LeadParam` and `Prompt` with
   `stringer`, for debugging and dumps.
 
-## Phase 5 — Split the package## Phase 5 — Split the package
+## Phase 5 — Split the package
 
 Depends on Phase 1; otherwise globals create import cycles. Phase 3 helps
 here too: `patparse`, `dfa`, `text`, `span`, `tpar` and the `EP` parser no
 longer call `Screen`, so they no longer depend on the terminal. A rough layering,
 lowest first:
 
-- `internal/text` — `StrObject`, `Line`, `Group`, `Mark`, `Frame` storage,
+- `internal/text` — `Str`, `Line`, `Group`, `Mark`, `Frame` storage,
   text insert/remove/move
 - `internal/pattern` — `patparse`, `dfa`, `recognize`
 - `internal/terminal` — the `Terminal` interface, the ncurses implementation,
@@ -295,7 +294,7 @@ make sure the layers stay acyclic.
 
 - Replace `big.Int` sets with a `type CharSet [4]uint64` that has
   `Has`/`Add`/`Union`. Faster, and states what it means.
-- Make `StrObject` 0-based inside and stop padding it to `MaxStrLen`. Keep a
+- Make `Str` 0-based inside and stop padding it to `MaxStrLen`. Keep a
   1-based accessor at the API edge if that is easier. Then merge the
   overlapping `Used`/`Len` fields.
 - Turn fixed tables into slices or maps: `Files` becomes a slice or map of
@@ -331,7 +330,7 @@ make sure the layers stay acyclic.
 |---|---|---|---|
 | 0 Safety net | none | M | **Done** |
 | 1 Globals → `Editor` | 0 | M–L | **Done**; command table and span list left package-level by choice |
-| 2 Signatures | none, can run alongside 1 | S–M | **Mostly done**; parser and pattern code remain |
+| 2 Signatures | none, can run alongside 1 | S–M | **Done** except the pattern matcher (with Phase 6) |
 | 3 Errors | 0, ideally 1 | L | **Done** |
 | 4 Methods/names | 2 | M | **Type renames done; package-bound methods deferred to 5** |
 | 5 Package split | 1, 4 | M | Proper encapsulation |
@@ -356,14 +355,20 @@ make sure the layers stay acyclic.
 
 ## Where to start
 
-Phases 0, 1, 2 (mostly) and 3 are done. The open work, roughly in order of
-value:
+Phases 0, 1, 3 and 4 are done; Phase 2 is done apart from the pattern matcher.
+The open work, roughly in order of value:
 
-- **Phase 4 (methods and names)** is now the biggest readability gain, and
-  Phase 2 left the code ready for it.
-- **Phase 2's remainder**: the `code.go` parser state, and the pattern
-  matcher's out-parameters. The latter is best done together with Phase 6's
-  `big.Int` replacement, since both touch `patparse.go` and `dfa.go`.
+- **Phase 5 (split the package)** is the biggest remaining step, and the one
+  the deferred Phase 4 methods are waiting on: `Word*`, `File*`, `Tpar*`,
+  `Code*` and `Pattern*` become `word.*`, `files.*` and so on rather than
+  methods. Phase 3 helped: `patparse`, `dfa`, `text`, `span`, `tpar` and the
+  `EP` parser no longer call `Screen`, so they no longer depend on the
+  terminal.
+- **Phase 6 (data structures)**, starting with the pattern matcher, which
+  finishes Phase 2's last out-parameters and replaces the `big.Int` sets in
+  the same pass over `recognize.go`, `patparse.go` and `dfa.go`.
+- **Phase 7 (dispatch table)** and **Phase 8 (polish: banners, comments)** can
+  follow at any time.
 - **Phase 1's remainder** (`CmdTable` and `Spans` onto `Editor`) is recorded
   as not planned; see ENCAPSULATION.md. Phase 3 removed most of the
   `Screen.Message` calls that made moving `Screen` expensive, so that part is
