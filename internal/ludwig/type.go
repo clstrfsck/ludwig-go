@@ -491,11 +491,11 @@ type PatternDefType struct {
 	Length int
 }
 
-// DFATable represents a DFA table
+// DFATable is the compiled form of one search pattern.
 type DFATable struct {
-	DFATable      [MaxDFAStateRange + 1]DFAStateType
-	DFAStatesUsed int
-	Definition    PatternDefType
+	States     [MaxDFAStateRange + 1]DFAStateType
+	StatesUsed int
+	Definition PatternDefType
 }
 
 // NFATransitionType represents NFA transition
