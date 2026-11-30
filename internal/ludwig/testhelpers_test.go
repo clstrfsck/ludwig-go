@@ -23,16 +23,18 @@ func contentLinesInFrame(lines []string) (*Frame, []*Line) {
 	if len(lines) == 0 {
 		panic("Must have at least one line")
 	}
-	frame := &Frame{
-		SpaceLeft:   MaxSpace,
-		SpaceLimit:  MaxSpace,
-		ScrWidth:    80,
-		MarginLeft:  1,
-		MarginRight: text.MaxStrLen,
-	}
+	frame := ownFrame(&Frame{
+		TextFrame: &TextFrame{
+			SpaceLeft:   MaxSpace,
+			SpaceLimit:  MaxSpace,
+			ScrWidth:    80,
+			MarginLeft:  1,
+			MarginRight: text.MaxStrLen,
+		},
+	})
 
 	group := &Group{
-		Frame:       frame,
+		Frame:       frame.TextFrame,
 		FirstLineNr: 1,
 		NrLines:     len(lines),
 	}
@@ -93,4 +95,10 @@ func createTestTpar(content string) *text.TPar {
 		Len: len(content),
 		Dlm: text.TpdSmart,
 	}
+}
+
+// ownFrame points the frame's text part back at the frame, as NewFrame does.
+func ownFrame(f *Frame) *Frame {
+	f.Owner = f
+	return f
 }

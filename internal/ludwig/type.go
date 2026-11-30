@@ -304,26 +304,15 @@ type TabArray [text.MaxStrLenP + 1]bool
 
 // Frame represents a frame in the editor
 type Frame struct {
-	FirstGroup   *Group
-	LastGroup    *Group
-	Dot          *Mark
-	Marks        MarkArray
+	*TextFrame
 	ScrHeight    int
-	ScrWidth     int
-	ScrOffset    int
 	ScrDotLine   int
 	Span         *Span
 	ReturnFrame  *Frame
 	InputCount   int
-	SpaceLimit   int
-	SpaceLeft    int
-	TextModified bool
-	MarginLeft   int
-	MarginRight  int
 	MarginTop    int
 	MarginBottom int
 	TabStops     TabArray
-	Options      FrameOptions
 	// InputFile and OutputFile are slots in FileState, 0 for no file.
 	// inputFile and outputFile are the files in those slots, kept in step
 	// by FileState.Attach and FileState.Detach.
@@ -343,11 +332,38 @@ type Frame struct {
 	DirtyLine     int
 }
 
+// TextFrame is the part of a frame that the text operations work on: its
+// lines, marks and the layout they need to report changes to the display.
+// Owner is the Frame that embeds it, so code holding a line can find the
+// editor's frame through line.Group.Frame.Owner.
+type TextFrame struct {
+	FirstGroup   *Group
+	LastGroup    *Group
+	Dot          *Mark
+	Marks        MarkArray
+	ScrWidth     int
+	ScrOffset    int
+	SpaceLimit   int
+	SpaceLeft    int
+	TextModified bool
+	MarginLeft   int
+	MarginRight  int
+	Options      FrameOptions
+	Owner        *Frame
+}
+
+// NewFrame returns an empty frame with its text part attached.
+func NewFrame() *Frame {
+	f := &Frame{TextFrame: &TextFrame{}}
+	f.Owner = f
+	return f
+}
+
 // Group represents a group of lines
 type Group struct {
 	FLink       *Group
 	BLink       *Group
-	Frame       *Frame
+	Frame       *TextFrame
 	FirstLine   *Line
 	LastLine    *Line
 	FirstLineNr int

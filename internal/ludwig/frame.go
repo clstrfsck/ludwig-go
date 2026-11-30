@@ -508,10 +508,10 @@ func FrameEdit(returnFrame *Frame, frameName string) (*Frame, bool) {
 	}
 
 	// No Span/Frame of that name exists, create one.
-	fptr := &Frame{}
+	fptr := NewFrame()
 	sptr := &Span{}
 
-	gptr := LineEOPCreate(fptr)
+	gptr := LineEOPCreate(fptr.TextFrame)
 
 	Spans.Insert(sptr, oldp, ptr)
 	sptr.Name = fname
@@ -587,7 +587,7 @@ func FrameKill(frame *Frame, c *Compiler, frameName string) error {
 			if span.Frame.ReturnFrame == thisFrame {
 				span.Frame.ReturnFrame = nil
 			}
-		} else if span.MarkOne.Line.Group.Frame == thisFrame {
+		} else if span.MarkOne.Line.Group.Frame.Owner == thisFrame {
 			if err := Spans.Destroy(c, span); err != nil {
 				return err
 			}

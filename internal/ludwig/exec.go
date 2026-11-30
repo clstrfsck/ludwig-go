@@ -967,12 +967,12 @@ func Execute(
 						newCol = newSpan.MarkTwo.Col
 						newLine = newSpan.MarkTwo.Line
 					}
-					if newLine.Group.Frame == currentFrame {
+					if newLine.Group.Frame.Owner == currentFrame {
 						currentFrame.Marks[text.MarkEquals] = MarkCreate(currentFrame.Dot.Line, currentFrame.Dot.Col, currentFrame.Marks[text.MarkEquals])
 						currentFrame.Dot = MarkCreate(newLine, newCol, currentFrame.Dot)
 						cmdSuccess = true
 					} else {
-						fr := newLine.Group.Frame
+						fr := newLine.Group.Frame.Owner
 
 						if newFrame, ok := FrameEdit(currentFrame, fr.Span.Name); ok {
 							currentFrame = newFrame
@@ -1086,7 +1086,7 @@ func Execute(
 		if newSpan.MarkOne, cmdErr = TextInsertTpar(&request2, newSpan.MarkTwo, newSpan.MarkOne); cmdErr != nil {
 			return
 		}
-		fr := newSpan.MarkTwo.Line.Group.Frame
+		fr := newSpan.MarkTwo.Line.Group.Frame.Owner
 		fr.TextModified = true
 		fr.Marks[text.MarkModified] = MarkCreate(newSpan.MarkTwo.Line, newSpan.MarkTwo.Col, fr.Marks[text.MarkModified])
 		cmdSuccess = true

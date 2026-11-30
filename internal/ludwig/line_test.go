@@ -14,7 +14,7 @@ import (
 // createTestFrameWithEOP creates a frame with an EOP group
 func createTestFrameWithEOP() (*Frame, *Group) {
 	frame, _ := emptyTestLineInFrame()
-	eopGroup := LineEOPCreate(frame)
+	eopGroup := LineEOPCreate(frame.TextFrame)
 	frame.FirstGroup = eopGroup
 	frame.LastGroup = eopGroup
 	return frame, eopGroup
@@ -23,7 +23,7 @@ func createTestFrameWithEOP() (*Frame, *Group) {
 // createTestGroup creates a group with specified number of lines
 func createTestGroup(frame *Frame, firstLineNr int, nrLines int) *Group {
 	group := &Group{
-		Frame:       frame,
+		Frame:       frame.TextFrame,
 		FirstLineNr: firstLineNr,
 		NrLines:     nrLines,
 	}
@@ -455,10 +455,10 @@ func TestLinesCreate(t *testing.T) {
 func TestLineEOPCreate(t *testing.T) {
 	t.Run("CreateEOPGroup", func(t *testing.T) {
 		frame, _ := emptyTestLineInFrame()
-		group := LineEOPCreate(frame)
+		group := LineEOPCreate(frame.TextFrame)
 
 		assert.NotNil(t, group, "group is nil")
-		assert.Equal(t, frame, group.Frame, "Group frame mismatch")
+		assert.Same(t, frame.TextFrame, group.Frame, "Group frame mismatch")
 		assert.NotNil(t, group.FirstLine, "FirstLine is nil")
 		assert.NotNil(t, group.LastLine, "LastLine is nil")
 		assert.Equal(t, group.LastLine, group.FirstLine, "FirstLine should equal LastLine for EOP")
@@ -468,7 +468,7 @@ func TestLineEOPCreate(t *testing.T) {
 
 	t.Run("VerifyEOPLineInitialization", func(t *testing.T) {
 		frame, _ := emptyTestLineInFrame()
-		group := LineEOPCreate(frame)
+		group := LineEOPCreate(frame.TextFrame)
 
 		line := group.FirstLine
 		assert.Nil(t, line.FLink, "EOP line FLink should be nil")
@@ -755,7 +755,7 @@ func TestLinesExtract_Basic(t *testing.T) {
 		frame, _ := emptyTestLineInFrame()
 		group := createTestGroup(frame, 1, 10)
 		// Add an EOP group after the main group
-		eopGroup := LineEOPCreate(frame)
+		eopGroup := LineEOPCreate(frame.TextFrame)
 		eopGroup.FirstLineNr = 11
 
 		linkGroups(group, eopGroup)
@@ -840,7 +840,7 @@ func TestLinesExtract_MultipleGroups(t *testing.T) {
 		group2.FirstLine.BLink = group1.LastLine
 
 		// Add an EOP group at the end
-		eopGroup := LineEOPCreate(frame)
+		eopGroup := LineEOPCreate(frame.TextFrame)
 		eopGroup.FirstLineNr = 41
 		linkGroups(group2, eopGroup)
 		group2.LastLine.FLink = eopGroup.FirstLine
@@ -890,7 +890,7 @@ func TestLinesExtract_MultipleGroups(t *testing.T) {
 		group3.FirstLine.BLink = group2.LastLine
 
 		// Add EOP after group3
-		eopGroup := LineEOPCreate(frame)
+		eopGroup := LineEOPCreate(frame.TextFrame)
 		eopGroup.FirstLineNr = 31
 		linkGroups(group3, eopGroup)
 		group3.LastLine.FLink = eopGroup.FirstLine

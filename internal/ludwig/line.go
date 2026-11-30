@@ -17,7 +17,7 @@ package ludwig
 import "ludwig-go/internal/text"
 
 // LineEOPCreate creates a group containing only the EOP line
-func LineEOPCreate(inframe *Frame) *Group {
+func LineEOPCreate(inframe *TextFrame) *Group {
 	newLine := &Line{}
 	newGroup := &Group{}
 

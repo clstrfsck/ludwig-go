@@ -41,10 +41,10 @@ type Display interface {
 	LinesInserted(firstLine *Line, count int, beforeLine *Line)
 	// LinesRemoved says that firstLine to lastLine of frame, which are still
 	// linked, are about to be unlinked.
-	LinesRemoved(frame *Frame, firstLine, lastLine *Line)
+	LinesRemoved(frame *TextFrame, firstLine, lastLine *Line)
 	// TextDirtied says that line's contents changed, for syntax
 	// highlighting, whether or not the line is on screen.
-	TextDirtied(frame *Frame, line *Line)
+	TextDirtied(frame *TextFrame, line *Line)
 }
 
 // display receives the text operations' reports. The editor sets it to the

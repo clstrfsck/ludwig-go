@@ -13,19 +13,21 @@ import (
 
 // setupTestFrame creates a minimal test frame with linked lines
 func setupTestFrame(lineCount int) (*Frame, []*Line) {
-	frame := &Frame{
-		SpaceLeft:    MaxSpace,
-		SpaceLimit:   MaxSpace,
-		ScrWidth:     80,
-		ScrOffset:    0,
-		MarginLeft:   1,
-		MarginRight:  text.MaxStrLen,
-		TextModified: false,
-		Options:      0,
-	}
+	frame := ownFrame(&Frame{
+		TextFrame: &TextFrame{
+			SpaceLeft:    MaxSpace,
+			SpaceLimit:   MaxSpace,
+			ScrWidth:     80,
+			ScrOffset:    0,
+			MarginLeft:   1,
+			MarginRight:  text.MaxStrLen,
+			TextModified: false,
+			Options:      0,
+		},
+	})
 
 	group := &Group{
-		Frame:       frame,
+		Frame:       frame.TextFrame,
 		FirstLineNr: 1,
 		NrLines:     lineCount,
 	}

@@ -14,19 +14,21 @@ import (
 
 // setupLinkedLines creates a chain of lines
 func setupLinkedLines(count int) (*Frame, []*Line) {
-	frame := &Frame{
-		SpaceLeft:    MaxSpace,
-		SpaceLimit:   MaxSpace,
-		ScrWidth:     80,
-		ScrOffset:    0,
-		MarginLeft:   1,
-		MarginRight:  text.MaxStrLen,
-		TextModified: false,
-		Options:      0,
-	}
+	frame := ownFrame(&Frame{
+		TextFrame: &TextFrame{
+			SpaceLeft:    MaxSpace,
+			SpaceLimit:   MaxSpace,
+			ScrWidth:     80,
+			ScrOffset:    0,
+			MarginLeft:   1,
+			MarginRight:  text.MaxStrLen,
+			TextModified: false,
+			Options:      0,
+		},
+	})
 
 	group := &Group{
-		Frame:       frame,
+		Frame:       frame.TextFrame,
 		FirstLineNr: 1,
 		NrLines:     count,
 	}

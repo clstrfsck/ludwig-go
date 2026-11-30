@@ -645,7 +645,7 @@ func (ss *ScreenState) LinesInject(firstLine *Line, count int, beforeLine *Line)
 
 // Load loads a screen centered on the given line
 func (ss *ScreenState) Load(line *Line) {
-	frame := line.Group.Frame
+	frame := line.Group.Frame.Owner
 
 	switch LudwigMode {
 	case LudwigBatch:
@@ -741,7 +741,7 @@ func (ss *ScreenState) Load(line *Line) {
 
 // Position positions the screen and cursor
 func (ss *ScreenState) Position(newLine *Line, newCol int) {
-	if newLine.Group.Frame != ss.Frame {
+	if newLine.Group.Frame.Owner != ss.Frame {
 		ss.Load(newLine)
 		return
 	}
@@ -1472,7 +1472,7 @@ func ScreenHelpPrompt(prompt string) string {
 
 // CharsInserted redraws line after count characters were inserted at col.
 func (ss *ScreenState) CharsInserted(line *Line, col, count int) {
-	frame := line.Group.Frame
+	frame := line.Group.Frame.Owner
 	scrCol := col - frame.ScrOffset
 	if scrCol > frame.ScrWidth {
 		return
@@ -1503,7 +1503,7 @@ func (ss *ScreenState) CharsInserted(line *Line, col, count int) {
 
 // LineChanged redraws columns firstCol to lastCol of line.
 func (ss *ScreenState) LineChanged(line *Line, firstCol, lastCol int) {
-	frame := line.Group.Frame
+	frame := line.Group.Frame.Owner
 	firstColOnScr := firstCol
 	if firstColOnScr <= frame.ScrOffset {
 		firstColOnScr = frame.ScrOffset + 1
@@ -1522,7 +1522,7 @@ func (ss *ScreenState) LineChanged(line *Line, firstCol, lastCol int) {
 // CharsDeleted redraws line after count characters were removed at col,
 // dragging the characters already on screen into place where it can.
 func (ss *ScreenState) CharsDeleted(line *Line, col, count, oldUsed int) {
-	frame := line.Group.Frame
+	frame := line.Group.Frame.Owner
 	offsetPWidth := frame.ScrOffset + frame.ScrWidth
 	if col > offsetPWidth {
 		return
@@ -1555,7 +1555,7 @@ func (ss *ScreenState) CharsDeleted(line *Line, col, count, oldUsed int) {
 
 // LineTruncated clears the screen after the end of line.
 func (ss *ScreenState) LineTruncated(line *Line) {
-	frame := line.Group.Frame
+	frame := line.Group.Frame.Owner
 	if line.Used <= frame.ScrOffset {
 		VduMoveCurs(1, line.ScrRowNr)
 		VduClearEOL()
@@ -1580,8 +1580,8 @@ func (ss *ScreenState) LinesInserted(firstLine *Line, count int, beforeLine *Lin
 
 // LinesRemoved takes off the screen whichever of firstLine to lastLine are
 // on it, if frame is the one displayed.
-func (ss *ScreenState) LinesRemoved(frame *Frame, firstLine, lastLine *Line) {
-	if frame != ss.Frame {
+func (ss *ScreenState) LinesRemoved(frame *TextFrame, firstLine, lastLine *Line) {
+	if frame.Owner != ss.Frame {
 		return
 	}
 	firstLineNr := firstLine.Group.FirstLineNr + firstLine.OffsetNr
@@ -1602,6 +1602,6 @@ func (ss *ScreenState) LinesRemoved(frame *Frame, firstLine, lastLine *Line) {
 }
 
 // TextDirtied records that line needs its syntax highlighting recomputed.
-func (ss *ScreenState) TextDirtied(frame *Frame, line *Line) {
-	SyntaxMarkLineDirty(frame, line)
+func (ss *ScreenState) TextDirtied(frame *TextFrame, line *Line) {
+	SyntaxMarkLineDirty(frame.Owner, line)
 }

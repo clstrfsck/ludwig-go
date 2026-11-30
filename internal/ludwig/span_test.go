@@ -13,14 +13,16 @@ import (
 
 // createTestSpanStructure creates a basic frame and span structure for testing
 func createTestSpanStructure() (*Frame, *Group, *Line) {
-	frame := &Frame{
-		SpaceLeft:  MaxSpace,
-		SpaceLimit: MaxSpace,
-	}
+	frame := ownFrame(&Frame{
+		TextFrame: &TextFrame{
+			SpaceLeft:  MaxSpace,
+			SpaceLimit: MaxSpace,
+		},
+	})
 
 	// Create a group with some lines
 	group := &Group{
-		Frame:       frame,
+		Frame:       frame.TextFrame,
 		FirstLineNr: 1,
 		NrLines:     5,
 	}
