@@ -38,7 +38,7 @@ func TestPatternDFATableKill(t *testing.T) {
 		table := PatternDFATableInitialize(nil, PatternDefType{})
 		table.DFAStatesUsed = 1
 		table.DFATable[0].Transitions = &TransitionObject{}
-		table.DFATable[0].NFAAttributes.EquivList = &StateEltObject{}
+		table.DFATable[0].NFAAttributes.EquivList = &StateElt{}
 
 		got := PatternDFATableKill(table)
 

@@ -149,7 +149,7 @@ func epsilonAndMask(
 ) bool {
 	var transitionSet NFAAttributeType
 
-	auxEltPtr := &StateEltObject{}
+	auxEltPtr := &StateElt{}
 	auxEltPtr.NextElt = nil
 	auxEltPtr.StateElt = state
 	transitionSet.EquivList = auxEltPtr
@@ -181,18 +181,18 @@ func epsilonAndMask(
 }
 
 // transitionListMerge makes a copy of 2 lists and concatenates them
-func transitionListMerge(list1 *StateEltObject, list2 *StateEltObject) *StateEltObject {
-	var aux1 *StateEltObject
+func transitionListMerge(list1 *StateElt, list2 *StateElt) *StateElt {
+	var aux1 *StateElt
 	for list1 != nil {
 		aux2 := aux1
-		aux1 = &StateEltObject{}
+		aux1 = &StateElt{}
 		aux1.StateElt = list1.StateElt
 		aux1.NextElt = aux2
 		list1 = list1.NextElt
 	}
 	for list2 != nil {
 		aux2 := aux1
-		aux1 = &StateEltObject{}
+		aux1 = &StateElt{}
 		aux1.StateElt = list2.StateElt
 		aux1.NextElt = aux2
 		list2 = list2.NextElt
@@ -201,11 +201,11 @@ func transitionListMerge(list1 *StateEltObject, list2 *StateEltObject) *StateElt
 }
 
 // transitionListAppend makes a copy of list2 and concatenates it to list1
-func transitionListAppend(list1 *StateEltObject, list2 *StateEltObject) *StateEltObject {
+func transitionListAppend(list1 *StateElt, list2 *StateElt) *StateElt {
 	aux1 := list1
 	for list2 != nil {
 		aux2 := aux1
-		aux1 = &StateEltObject{}
+		aux1 = &StateElt{}
 		aux1.StateElt = list2.StateElt
 		aux1.NextElt = aux2
 		list2 = list2.NextElt
@@ -291,7 +291,7 @@ func PatternDFAConvert(
 			dts.NFAAttributes.EquivList = nil
 			for i := 0; i <= MaxNFAStateRange; i++ {
 				if equivalentSet.EquivSet[i] {
-					auxElt := &StateEltObject{}
+					auxElt := &StateElt{}
 					auxElt.NextElt = dts.NFAAttributes.EquivList
 					auxElt.StateElt = i
 					dts.NFAAttributes.EquivList = auxElt
@@ -381,7 +381,7 @@ func PatternDFAConvert(
 
 	// Build initial state
 	statesUsed = 1
-	auxElt := &StateEltObject{}
+	auxElt := &StateElt{}
 	auxElt.NextElt = nil
 	auxElt.StateElt = nfaStart
 	var transitionSet NFAAttributeType
@@ -420,7 +420,7 @@ func PatternDFAConvert(
 				if partitionPtr.flink != nil {
 					partitionPtr.flink.blink = partitionPtr
 				}
-				partitionPtr.nfaTransitionList.EquivList = &StateEltObject{}
+				partitionPtr.nfaTransitionList.EquivList = &StateElt{}
 				partitionPtr.nfaTransitionList.EquivList.NextElt = nil
 				partitionPtr.nfaTransitionList.EquivList.StateElt = nta.NextState
 			}

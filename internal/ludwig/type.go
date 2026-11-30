@@ -463,14 +463,14 @@ type TransitionObject struct {
 // NFAAttributeType represents NFA attributes
 type NFAAttributeType struct {
 	GeneratorSet [MaxNFAStateRange + 1]bool // bitset
-	EquivList    *StateEltObject
+	EquivList    *StateElt
 	EquivSet     [MaxNFAStateRange + 1]bool // bitset
 }
 
-// StateEltObject represents a state element
-type StateEltObject struct {
+// StateElt represents a state element
+type StateElt struct {
 	StateElt int
-	NextElt  *StateEltObject
+	NextElt  *StateElt
 }
 
 // DFAStateType represents a DFA state
