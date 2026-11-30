@@ -246,8 +246,15 @@ func bitsetIsEmpty(set [MaxNFAStateRange + 1]bool) bool {
 
 // PatternDFAConvert builds in dfaTablePointer the DFA equivalent to the NFA
 // that PatternParser described with nfa, and marks the states the recognizer
-// needs to find the edges of the middle context.
-func PatternDFAConvert(nfaTable *NFATable, dfaTablePointer *DFATable, nfa PatternNFA) error {
+// needs to find the edges of the middle context. Conversion can take a
+// while on a complex pattern, so it abandons the table and fails if
+// interrupted reports that the user has pressed the interrupt key.
+func PatternDFAConvert(
+	nfaTable *NFATable,
+	dfaTablePointer *DFATable,
+	nfa PatternNFA,
+	interrupted func() bool,
+) error {
 	nfaStart, nfaEnd := nfa.Start, nfa.FinalState
 	middleContextStart, rightContextStart := nfa.LeftContextEnd, nfa.MiddleContextEnd
 	var statesUsed int
@@ -323,8 +330,6 @@ func PatternDFAConvert(nfaTable *NFATable, dfaTablePointer *DFATable, nfa Patter
 		return 0, false
 	}
 
-	ExitAbort = true // true in case we blow the dfa table or something
-
 	// Initialize DFA kill state
 	dtk := &dfaTablePointer.States[PatternDFAKill]
 	dtk.Transitions = nil
@@ -365,7 +370,7 @@ func PatternDFAConvert(nfaTable *NFATable, dfaTablePointer *DFATable, nfa Patter
 	}
 
 	for currentState, more := unmarkedStates(); more; currentState, more = unmarkedStates() {
-		if TtControlC {
+		if interrupted() {
 			dfaTablePointer.Definition.Length = 0 // invalidate the table
 			return MsgPatPatternTooComplex
 		}
@@ -593,6 +598,5 @@ func PatternDFAConvert(nfaTable *NFATable, dfaTablePointer *DFATable, nfa Patter
 
 	dfaTablePointer.StatesUsed = statesUsed
 
-	ExitAbort = false
 	return nil
 }

@@ -27,7 +27,7 @@ func matchPattern(t *testing.T, pattern string, content string, startCol int) ma
 	assert.NoError(t, err, "parsing %q", pattern)
 
 	table := PatternDFATableInitialize(nil, patternDefinition)
-	assert.NoError(t, PatternDFAConvert(&nfaTable, table, nfa), "converting %q", pattern)
+	assert.NoError(t, PatternDFAConvert(&nfaTable, table, nfa, func() bool { return false }), "converting %q", pattern)
 
 	markFlag := false
 	match, found := PatternRecognize(table, patternLineOf(frame, line), startCol, &markFlag)

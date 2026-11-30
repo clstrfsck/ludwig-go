@@ -902,7 +902,6 @@ func PatternParser(
 		return finish, true
 	}
 
-	ExitAbort = true
 	patternDefinition.Length = 0
 
 	nfaTable[PatternNull].EpsilonOut = true
@@ -964,6 +963,5 @@ func PatternParser(
 	nfaTable[nfa.FinalState].FirstOut = PatternNull
 	nfaTable[nfa.FinalState].SecondOut = PatternNull
 
-	ExitAbort = false
 	return nfa, nil
 }

@@ -44,6 +44,9 @@ func eqsgetrepSamePatternDef(pattern1 *PatternDef, pattern2 *PatternDef) bool {
 // already holds the same pattern. It returns the table to use, which the
 // caller should assign back, and whether compilation succeeded.
 func eqsgetrepPatternBuild(frame *Frame, tpar TPar, table *DFATable) (*DFATable, bool) {
+	// A pattern that fails to compile leaves ExitAbort set, which stops a
+	// REPLACE loop in progress.
+	ExitAbort = true
 	patternDefinition := PatternDef{Strng: *NewBlankStr(MaxStrLen)}
 	var nfaTable NFATable
 	nfa, err := PatternParser(patternDeref(frame), &tpar, &nfaTable, &patternDefinition)
@@ -51,14 +54,17 @@ func eqsgetrepPatternBuild(frame *Frame, tpar TPar, table *DFATable) (*DFATable,
 		Screen.Message(err)
 		return table, false
 	}
+	ExitAbort = false
 	if table != nil && eqsgetrepSamePatternDef(&patternDefinition, &table.Definition) {
 		return table, true
 	}
 	table = PatternDFATableInitialize(table, patternDefinition)
-	if err := PatternDFAConvert(&nfaTable, table, nfa); err != nil {
+	ExitAbort = true
+	if err := PatternDFAConvert(&nfaTable, table, nfa, func() bool { return TtControlC }); err != nil {
 		Screen.Message(err)
 		return table, false
 	}
+	ExitAbort = false
 	return table, true
 }
 
