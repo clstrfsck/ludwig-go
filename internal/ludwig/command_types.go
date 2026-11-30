@@ -63,3 +63,15 @@ type CmdAttributes struct {
 	TpCount   int
 	TparInfo  [MaxTpCount + 1]TParAttribute
 }
+
+// TParAttribute represents trailing parameter attributes
+type TParAttribute struct {
+	PromptName Prompt
+	TrimReply  bool
+	MlAllowed  bool
+}
+
+const (
+	// MaxVerify is the max nr of V commands in span
+	MaxVerify = 256
+)

@@ -17,6 +17,9 @@ package ludwig
 // Frame names
 const BlankFrameName = ""
 
+// KeyNameList maps key names to key codes, filled in by UserKeyInitialize.
+var KeyNameList []KeyNameRecord
+
 // specialCommand checks if a command is a special command
 func specialCommand(cmd Commands) bool {
 	return cmd == CmdVerify || cmd == CmdExitAbort ||

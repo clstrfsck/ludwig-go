@@ -391,13 +391,6 @@ type Span struct {
 	Code    *CodeHeader
 }
 
-// TParAttribute represents trailing parameter attributes
-type TParAttribute struct {
-	PromptName Prompt
-	TrimReply  bool
-	MlAllowed  bool
-}
-
 // HelpRecord represents a help record
 type HelpRecord struct {
 	Key string

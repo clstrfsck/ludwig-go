@@ -57,9 +57,6 @@ const (
 	// MaxScrCols is the max nr of cols on screen
 	MaxScrCols = 255
 
-	// MaxVerify is the max nr of V commands in span
-	MaxVerify = 256
-
 	MaxTpCount = 2
 
 	// MaxWordSets is the max nr of word element sets

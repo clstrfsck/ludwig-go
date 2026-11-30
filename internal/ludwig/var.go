@@ -27,8 +27,6 @@ const (
 var ProgramDirectory string
 var TtControlC bool
 
-// Keyboard interface
-var KeyNameList []KeyNameRecord
 var KeyIntroducers map[int]struct{}
 
 // Global variables
