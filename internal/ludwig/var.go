@@ -73,7 +73,7 @@ var BlankString = NewBlankStrObject(MaxStrLen)
 var FileData FileDefaults
 
 // Info about the terminal
-var TerminalInfo TerminalInfoType
+var TerminalInfo TermInfo
 
 func init() {
 	Screen.Defaults.SetRegularTabStops(8)

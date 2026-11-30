@@ -39,8 +39,8 @@ const (
 type Terminal interface {
 	// Start opens the terminal. It returns the terminal's name and size, the
 	// syntax highlighting color map, and whether the terminal was opened.
-	// If it was not, the TerminalInfoType still holds usable defaults.
-	Start(highlighting bool) (TerminalInfoType, map[string]int, bool)
+	// If it was not, the TermInfo still holds usable defaults.
+	Start(highlighting bool) (TermInfo, map[string]int, bool)
 
 	// Stop closes the terminal and restores it for normal use.
 	Stop()
@@ -149,7 +149,7 @@ func isControlChar(key int) bool {
 }
 
 // VduInit initializes the VDU system
-func VduInit(terminalInfo *TerminalInfoType) (map[string]int, bool) {
+func VduInit(terminalInfo *TermInfo) (map[string]int, bool) {
 	info, colors, ok := terminal.Start(FileData.Highlighting)
 	*terminalInfo = info
 	if !ok {

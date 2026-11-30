@@ -542,8 +542,8 @@ type KeyBinding struct {
 	Tpar    *TPar
 }
 
-// TerminalInfoType represents terminal information
-type TerminalInfoType struct {
+// TermInfo represents terminal information
+type TermInfo struct {
 	Name   string
 	Width  int
 	Height int
