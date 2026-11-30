@@ -9,7 +9,7 @@ import (
 )
 
 func TestCharSetBasics(t *testing.T) {
-	var s CharSet
+	var s charSet
 	assert.True(t, s.Empty())
 
 	s.Add(0)
@@ -29,7 +29,7 @@ func TestCharSetBasics(t *testing.T) {
 }
 
 func TestCharSetOutOfRange(t *testing.T) {
-	var s CharSet
+	var s charSet
 	s.Add(-1)
 	s.Add(text.MaxSetRange + 1)
 	assert.True(t, s.Empty(), "out-of-range elements are ignored")
@@ -41,7 +41,7 @@ func TestCharSetOutOfRange(t *testing.T) {
 }
 
 func TestCharSetAddRangeCrossesWords(t *testing.T) {
-	var s CharSet
+	var s charSet
 	s.AddRange(60, 70)
 	assert.Equal(t, 11, s.Len())
 	assert.True(t, s.Has(60))
@@ -53,15 +53,15 @@ func TestCharSetAddRangeCrossesWords(t *testing.T) {
 }
 
 func TestCharSetAlgebra(t *testing.T) {
-	a := RangeCharSet(10, 20)
-	b := RangeCharSet(15, 25)
+	a := rangeCharSet(10, 20)
+	b := rangeCharSet(15, 25)
 
-	assert.Equal(t, RangeCharSet(10, 25), a.Union(b))
-	assert.Equal(t, RangeCharSet(15, 20), a.Intersection(b))
-	assert.Equal(t, RangeCharSet(10, 14), a.Difference(b))
+	assert.Equal(t, rangeCharSet(10, 25), a.Union(b))
+	assert.Equal(t, rangeCharSet(15, 20), a.Intersection(b))
+	assert.Equal(t, rangeCharSet(10, 14), a.Difference(b))
 	assert.True(t, a.Intersects(b))
 
-	c := RangeCharSet(30, 40)
+	c := rangeCharSet(30, 40)
 	assert.False(t, a.Intersects(c))
 	assert.True(t, a.Intersection(c).Empty())
 }
@@ -69,20 +69,20 @@ func TestCharSetAlgebra(t *testing.T) {
 func TestCharSetValueSemantics(t *testing.T) {
 	// Union and friends return a new set and leave the receiver alone, as the
 	// big.Int code they replace did by allocating a fresh result.
-	a := SingletonCharSet(5)
-	b := SingletonCharSet(6)
+	a := singletonCharSet(5)
+	b := singletonCharSet(6)
 	_ = a.Union(b)
-	assert.Equal(t, SingletonCharSet(5), a, "Union must not modify its receiver")
+	assert.Equal(t, singletonCharSet(5), a, "Union must not modify its receiver")
 }
 
 func TestCharSetEquality(t *testing.T) {
-	a, same, wider := RangeCharSet(3, 7), RangeCharSet(3, 7), RangeCharSet(3, 8)
+	a, same, wider := rangeCharSet(3, 7), rangeCharSet(3, 7), rangeCharSet(3, 8)
 	assert.Equal(t, a, same)
 	assert.True(t, a == same, "CharSet is comparable with ==")
 	assert.False(t, a == wider)
 }
 
-// TestCharSetMatchesBigInt checks CharSet against the math/big code it
+// TestCharSetMatchesBigInt checks charSet against the math/big code it
 // replaces, over every element and a spread of ranges.
 func TestCharSetMatchesBigInt(t *testing.T) {
 	ranges := [][2]int{{0, 0}, {0, 31}, {32, 126}, {48, 57}, {63, 64}, {100, 255}, {0, text.MaxSetRange}}
@@ -95,7 +95,7 @@ func TestCharSetMatchesBigInt(t *testing.T) {
 			for i := rb[0]; i <= rb[1]; i++ {
 				bigB.SetBit(&bigB, i, 1)
 			}
-			a, b := RangeCharSet(ra[0], ra[1]), RangeCharSet(rb[0], rb[1])
+			a, b := rangeCharSet(ra[0], ra[1]), rangeCharSet(rb[0], rb[1])
 
 			var or, and, andNot big.Int
 			or.Or(&bigA, &bigB)

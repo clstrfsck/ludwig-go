@@ -104,9 +104,9 @@ func TestStaticAcceptSets(t *testing.T) {
 	})
 
 	t.Run("DelimitedSet", func(t *testing.T) {
-		assert.True(t, delimitedSet[PatternKStar], "* should be in delimitedSet")
-		assert.True(t, delimitedSet[PatternPlus], "+ should be in delimitedSet")
-		assert.True(t, delimitedSet[PatternLRangeDelim], "[ should be in delimitedSet")
+		assert.True(t, delimitedSet[patternKStar], "* should be in delimitedSet")
+		assert.True(t, delimitedSet[patternPlus], "+ should be in delimitedSet")
+		assert.True(t, delimitedSet[patternLRangeDelim], "[ should be in delimitedSet")
 		for ch := byte('0'); ch <= byte('9'); ch++ {
 			assert.True(t, delimitedSet[ch], "'%c' should be in delimitedSet", ch)
 		}
@@ -138,9 +138,9 @@ func TestStaticAcceptSets(t *testing.T) {
 
 	t.Run("SyntaxSet", func(t *testing.T) {
 		// Test a few key syntax characters
-		assert.True(t, syntaxSet[PatternLParen], "'(' should be in syntaxSet")
-		assert.True(t, syntaxSet[PatternKStar], "'*' should be in syntaxSet")
-		assert.True(t, syntaxSet[PatternPlus], "'+' should be in syntaxSet")
+		assert.True(t, syntaxSet[patternLParen], "'(' should be in syntaxSet")
+		assert.True(t, syntaxSet[patternKStar], "'*' should be in syntaxSet")
+		assert.True(t, syntaxSet[patternPlus], "'+' should be in syntaxSet")
 		assert.True(t, syntaxSet['a'], "'a' should be in syntaxSet")
 		assert.True(t, syntaxSet['0'], "'0' should be in syntaxSet")
 		assert.True(t, syntaxSet['<'], "'<' should be in syntaxSet")
@@ -167,7 +167,7 @@ func TestPatternParser(t *testing.T) {
 		nfa, err := Parse(noDeref, pattern, nfaTable, patternDef)
 
 		assert.NoError(t, err, "Simple literal pattern should succeed")
-		assert.Greater(t, nfa.StatesUsed, PatternNFAStart, "Should have allocated NFA states")
+		assert.Greater(t, nfa.statesUsed, patternNFAStart, "Should have allocated NFA states")
 		assert.Greater(t, patternDef.Length, 0, "Pattern definition should have content")
 	})
 
@@ -189,7 +189,7 @@ func TestPatternParser(t *testing.T) {
 		assert.NoError(t, err, "Space character class should succeed")
 		// Verify the accept set contains space
 		foundSpace := false
-		for i := PatternNFAStart; i < nfa.StatesUsed; i++ {
+		for i := patternNFAStart; i < nfa.statesUsed; i++ {
 			if !nfaTable[i].EpsilonOut && nfaTable[i].AcceptSet.Has(' ') {
 				foundSpace = true
 				break
@@ -384,8 +384,8 @@ func TestPatternParser(t *testing.T) {
 		nfa, err := Parse(noDeref, pattern, nfaTable, patternDef)
 
 		assert.NoError(t, err, "Context pattern should succeed")
-		assert.NotEqual(t, nfa.LeftContextEnd, nfa.Start, "leftEnd should be different from start")
-		assert.NotEqual(t, nfa.MiddleContextEnd, nfa.LeftContextEnd, "middleEnd should be different from leftEnd")
+		assert.NotEqual(t, nfa.leftContextEnd, nfa.start, "leftEnd should be different from start")
+		assert.NotEqual(t, nfa.middleContextEnd, nfa.leftContextEnd, "middleEnd should be different from leftEnd")
 	})
 
 	t.Run("InvalidCharacterInPattern", func(t *testing.T) {
@@ -531,49 +531,49 @@ func TestPatternParserErrorPaths(t *testing.T) {
 	// --- Error cases ---
 
 	t.Run("EmptyPattern", func(t *testing.T) {
-		assert.ErrorIs(t, runParser(""), MsgPatNullPattern)
+		assert.ErrorIs(t, runParser(""), msgPatNullPattern)
 	})
 
 	t.Run("UnmatchedSingleQuote", func(t *testing.T) {
-		assert.ErrorIs(t, runParser("'abc"), MsgPatNoMatchingDelim)
+		assert.ErrorIs(t, runParser("'abc"), msgPatNoMatchingDelim)
 	})
 
 	t.Run("UnmatchedDoubleQuote", func(t *testing.T) {
-		assert.ErrorIs(t, runParser(`"abc`), MsgPatNoMatchingDelim)
+		assert.ErrorIs(t, runParser(`"abc`), msgPatNoMatchingDelim)
 	})
 
 	t.Run("UnclosedGroup", func(t *testing.T) {
-		assert.ErrorIs(t, runParser("('abc'"), MsgPatNoMatchingDelim)
+		assert.ErrorIs(t, runParser("('abc'"), msgPatNoMatchingDelim)
 	})
 
 	t.Run("MarkNumberZero", func(t *testing.T) {
 		// @0 is illegal: marks are 1-9
-		assert.ErrorIs(t, runParser("@0"), MsgPatIllegalMarkNumber)
+		assert.ErrorIs(t, runParser("@0"), msgPatIllegalMarkNumber)
 	})
 
 	t.Run("MarkNumberTooLarge", func(t *testing.T) {
 		// @10 is > MaxUserMarkNumber (9)
-		assert.ErrorIs(t, runParser("@10"), MsgPatIllegalMarkNumber)
+		assert.ErrorIs(t, runParser("@10"), msgPatIllegalMarkNumber)
 	})
 
 	t.Run("MarkNoDigit", func(t *testing.T) {
 		// @ followed by non-digit
-		assert.ErrorIs(t, runParser("@z"), MsgPatIllegalMarkNumber)
+		assert.ErrorIs(t, runParser("@z"), msgPatIllegalMarkNumber)
 	})
 
 	t.Run("MarkAlone", func(t *testing.T) {
 		// @ at end of input
-		assert.ErrorIs(t, runParser("@"), MsgPatIllegalMarkNumber)
+		assert.ErrorIs(t, runParser("@"), msgPatIllegalMarkNumber)
 	})
 
 	t.Run("NegatedPositional", func(t *testing.T) {
 		// Positionals cannot be negated
-		assert.ErrorIs(t, runParser("-<"), MsgPatIllegalParameter)
+		assert.ErrorIs(t, runParser("-<"), msgPatIllegalParameter)
 	})
 
 	t.Run("NegateAtEndOfInput", func(t *testing.T) {
 		// - with nothing following
-		assert.ErrorIs(t, runParser("-"), MsgPatPrematurePatternEnd)
+		assert.ErrorIs(t, runParser("-"), msgPatPrematurePatternEnd)
 	})
 
 	t.Run("RangeMissingComma", func(t *testing.T) {

@@ -5,87 +5,87 @@ import "ludwig-go/internal/text"
 // Pattern matcher limits, NFA and DFA sentinel states, and the characters
 // of the pattern syntax.
 const (
-	MaxNFAStateRange = 200 // no of states in NFA
-	MaxDFAStateRange = 255 // no of states in DFA
-	PatternNull      = 0   // acts as nil in array ptrs
-	PatternNFAStart  = 1   // the first NFA state allocated
-	PatternDFAKill   = 0   // the dfa killer state
-	PatternDFAFail   = 0   // To keep old versions happy
-	PatternDFAStart  = 2   // The DFA starting state
-	PatternMaxDepth  = 20  // maximum recursion depth in parser
+	maxNFAStateRange = 200 // no of states in NFA
+	maxDFAStateRange = 255 // no of states in DFA
+	patternNull      = 0   // acts as nil in array ptrs
+	patternNFAStart  = 1   // the first NFA state allocated
+	patternDFAKill   = 0   // the dfa killer state
+	patternDFAFail   = 0   // To keep old versions happy
+	patternDFAStart  = 2   // The DFA starting state
+	patternMaxDepth  = 20  // maximum recursion depth in parser
 
 	// Symbols used in pattern specification
-	PatternKStar       = '*' // Kleene star
-	PatternComma       = ',' // The context Delimiter
-	PatternRParen      = ')'
-	PatternLParen      = '('
-	PatternDefineSetU  = 'D' // These two used as a pair
-	PatternDefineSetL  = 'd' // The define a char set symbol
-	PatternMark        = '@' // match the numbered mark
-	PatternEquals      = '=' // match the Equals mark
-	PatternModified    = '%' // match the Modified mark
-	PatternPlus        = '+' // Kleene Plus
-	PatternNegate      = '-' // To negate a char set
-	PatternBar         = '|' // Alternation ( OR )
-	PatternLRangeDelim = '[' // For specification of a range of
-	PatternRRangeDelim = ']' // repetitions
-	PatternSpace       = ' '
+	patternKStar       = '*' // Kleene star
+	patternComma       = ',' // The context Delimiter
+	patternRParen      = ')'
+	patternLParen      = '('
+	patternDefineSetU  = 'D' // These two used as a pair
+	patternDefineSetL  = 'd' // The define a char set symbol
+	patternMark        = '@' // match the numbered mark
+	patternEquals      = '=' // match the Equals mark
+	patternModified    = '%' // match the Modified mark
+	patternPlus        = '+' // Kleene Plus
+	patternNegate      = '-' // To negate a char set
+	patternBar         = '|' // Alternation ( OR )
+	patternLRangeDelim = '[' // For specification of a range of
+	patternRRangeDelim = ']' // repetitions
+	patternSpace       = ' '
 
 	// set locations for line end specifiers
-	PatternBegLine     = 0 // the < ( beg. of line ) specifier
-	PatternEndLine     = 1 // the > ( end of line  ) specifier
-	PatternLeftMargin  = 3 // the { ( left margin  ) specifier
-	PatternRightMargin = 4 // the } ( right margin ) specifier
-	PatternDotColumn   = 5 // the ^ ( dot's column ) specifier
+	patternBegLine     = 0 // the < ( beg. of line ) specifier
+	patternEndLine     = 1 // the > ( end of line  ) specifier
+	patternLeftMargin  = 3 // the { ( left margin  ) specifier
+	patternRightMargin = 4 // the } ( right margin ) specifier
+	patternDotColumn   = 5 // the ^ ( dot's column ) specifier
 
-	PatternMarksStart    = 19 // mark 1 = 20, 2 = 21, etc
-	PatternMarksModified = 29 // marks_start + mark_modified
-	PatternMarksEquals   = 19 // marks_start + mark_equals
+	patternMarksStart    = 19 // mark 1 = 20, 2 = 21, etc
+	patternMarksModified = 29 // marks_start + mark_modified
+	patternMarksEquals   = 19 // marks_start + mark_equals
 
-	PatternAlphaStart = 32 // IE. ASCII
+	patternAlphaStart = 32 // IE. ASCII
 )
 
 // Pattern matcher messages
 const (
-	MsgPatNoMatchingDelim     text.Error = "Pattern - No matching delimiter in pattern."
-	MsgPatIllegalParameter    text.Error = "Pattern - Illegal parameter in pattern."
-	MsgPatIllegalMarkNumber   text.Error = "Pattern - Illegal mark number in pattern."
-	MsgPatPrematurePatternEnd text.Error = "Pattern - Premature pattern end."
-	MsgPatSetNotDefined       text.Error = "Pattern - Set not defined."
-	MsgPatIllegalSymbol       text.Error = "Pattern - Illegal symbol in pattern."
-	MsgPatNullPattern         text.Error = "Pattern - Null pattern."
-	MsgPatPatternTooComplex   text.Error = "Pattern - Pattern too complex."
-	MsgPatErrorInSpan         text.Error = "Pattern - Error in dereferenced span."
-	MsgPatErrorInRange        text.Error = "Pattern - Error in range specification."
-	MsgPatSyntaxError         text.Error = "Pattern - Syntax error in pattern."
+	msgPatNoMatchingDelim     text.Error = "Pattern - No matching delimiter in pattern."
+	msgPatIllegalParameter    text.Error = "Pattern - Illegal parameter in pattern."
+	msgPatIllegalMarkNumber   text.Error = "Pattern - Illegal mark number in pattern."
+	msgPatPrematurePatternEnd text.Error = "Pattern - Premature pattern end."
+	msgPatSetNotDefined       text.Error = "Pattern - Set not defined."
+	msgPatIllegalSymbol       text.Error = "Pattern - Illegal symbol in pattern."
+	msgPatNullPattern         text.Error = "Pattern - Null pattern."
+	msgPatPatternTooComplex   text.Error = "Pattern - Pattern too complex."
+	msgPatErrorInSpan         text.Error = "Pattern - Error in dereferenced span."
+	msgPatErrorInRange        text.Error = "Pattern - Error in range specification."
+	msgPatSyntaxError         text.Error = "Pattern - Syntax error in pattern."
 )
 
-// Transition represents a DFA transition
-type Transition struct {
-	TransitionAcceptSet CharSet
+// transition represents a DFA transition
+type transition struct {
+	TransitionAcceptSet charSet
 	AcceptNextState     int
-	NextTransition      *Transition
+	NextTransition      *transition
 	StartFlag           bool
 }
 
-// NFAAttributes represents NFA attributes
-type NFAAttributes struct {
-	GeneratorSet [MaxNFAStateRange + 1]bool // bitset
-	EquivList    *StateElt
-	EquivSet     [MaxNFAStateRange + 1]bool // bitset
+// nfaAttributes represents NFA attributes
+type nfaAttributes struct {
+	GeneratorSet [maxNFAStateRange + 1]bool // bitset
+	EquivList    *stateElt
+	EquivSet     [maxNFAStateRange + 1]bool // bitset
 }
 
-// StateElt represents a state element
-type StateElt struct {
+// stateElt represents a state element
+type stateElt struct {
 	StateElt int
-	NextElt  *StateElt
+	NextElt  *stateElt
 }
 
-// DFAState represents a DFA state
-type DFAState struct {
-	Transitions      *Transition
+// dfaState represents a DFA state
+type dfaState struct {
+	Transitions      *transition
 	Marked           bool
-	NFAAttributes    NFAAttributes
+	NFAAttributes    nfaAttributes
 	PatternStart     bool
 	FinalAccept      bool
 	LeftTransition   bool
@@ -101,13 +101,13 @@ type Definition struct {
 
 // Table is the compiled form of one search pattern.
 type Table struct {
-	States     [MaxDFAStateRange + 1]DFAState
+	States     [maxDFAStateRange + 1]dfaState
 	StatesUsed int
 	Definition Definition
 }
 
-// NFATransition represents NFA transition
-type NFATransition struct {
+// nfaTransition represents NFA transition
+type nfaTransition struct {
 	Indefinite bool
 	Fail       bool
 	EpsilonOut bool
@@ -115,8 +115,8 @@ type NFATransition struct {
 	FirstOut  int // for epsilon transitions
 	SecondOut int // for epsilon transitions
 	NextState int // for non-epsilon transitions
-	AcceptSet CharSet
+	AcceptSet charSet
 }
 
 // NFATable represents an NFA table
-type NFATable [MaxNFAStateRange + 1]NFATransition
+type NFATable [maxNFAStateRange + 1]nfaTransition
