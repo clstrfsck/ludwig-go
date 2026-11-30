@@ -163,7 +163,7 @@ func startUp(ed *Editor, argv []string) (*Frame, bool) {
 		tparam := &TPar{
 			Len: len(FileData.Initial),
 			Dlm: TpdExact,
-			Str: NewStrObjectFrom(FileData.Initial),
+			Str: NewStrFrom(FileData.Initial),
 		}
 		var ok bool
 		if currentFrame, ok = Execute(
