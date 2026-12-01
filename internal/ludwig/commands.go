@@ -1,0 +1,208 @@
+/**********************************************************************}
+{                                                                      }
+{            L      U   U   DDDD   W      W  IIIII   GGGG              }
+{            L      U   U   D   D   W    W     I    G                  }
+{            L      U   U   D   D   W ww W     I    G   GG             }
+{            L      U   U   D   D    W  W      I    G    G             }
+{            LLLLL   UUU    DDDD     W  W    IIIII   GGGG              }
+{                                                                      }
+{**********************************************************************/
+
+// Name:         COMMANDS
+//
+// Description:  What each command accepts and the function that runs it.
+
+package ludwig
+
+// commandSpec defines one command: the leading parameters it accepts, what
+// it does to the Equals mark when it succeeds, its trailing parameters, and
+// the handler Execute calls. Commands that the interpreter carries out
+// itself, such as XA and VERIFY, have no handler.
+type commandSpec struct {
+	lead   []LeadParam
+	equals EqualAction
+	tpars  []tparSpec
+	run    func(*execState)
+}
+
+// tparSpec describes one trailing parameter: the prompt used when it is
+// asked for, whether the reply has its trailing spaces removed, and whether
+// it may span several lines.
+type tparSpec struct {
+	prompt    Prompt
+	trim      bool
+	multiLine bool
+}
+
+// allLeadParams is every leading parameter, for commands that accept any.
+var allLeadParams = []LeadParam{
+	LeadParamNone,
+	LeadParamPlus,
+	LeadParamMinus,
+	LeadParamPInt,
+	LeadParamNInt,
+	LeadParamPIndef,
+	LeadParamNIndef,
+	LeadParamMarker,
+}
+
+// The leading parameter sets most commands accept.
+var (
+	noLead       = []LeadParam{LeadParamNone}                                                                                                // no leading parameter
+	forwardCount = []LeadParam{LeadParamNone, LeadParamPlus, LeadParamPInt}                                                                  // a count forwards
+	forwardOrAll = []LeadParam{LeadParamNone, LeadParamPlus, LeadParamPInt, LeadParamPIndef}                                                 // a count forwards, or > for as far as possible
+	plusOrMinus  = []LeadParam{LeadParamNone, LeadParamPlus, LeadParamMinus}                                                                 // + or - only, with no count
+	signedCount  = []LeadParam{LeadParamNone, LeadParamPlus, LeadParamMinus, LeadParamPInt, LeadParamNInt}                                   // a count in either direction
+	signedOrAll  = []LeadParam{LeadParamNone, LeadParamPlus, LeadParamMinus, LeadParamPInt, LeadParamNInt, LeadParamPIndef, LeadParamNIndef} // a count in either direction, or > or < for as far as possible
+	signedOrEnd  = []LeadParam{LeadParamNone, LeadParamPlus, LeadParamMinus, LeadParamPIndef, LeadParamNIndef}                               // + or -, or > or <, with no count
+)
+
+// commands is the definition of every command.
+var commands = map[Commands]commandSpec{
+	CmdNoop:                   {lead: allLeadParams, run: execNoop},
+	CmdUp:                     {lead: forwardOrAll, run: execArrowCommand},
+	CmdDown:                   {lead: forwardOrAll, run: execArrowCommand},
+	CmdRight:                  {lead: forwardOrAll, run: execArrowCommand},
+	CmdLeft:                   {lead: forwardOrAll, run: execArrowCommand},
+	CmdHome:                   {lead: noLead, run: execArrowCommand},
+	CmdReturn:                 {lead: forwardCount, run: execArrowCommand},
+	CmdTab:                    {lead: forwardCount, run: execArrowCommand},
+	CmdBacktab:                {lead: forwardCount, run: execArrowCommand},
+	CmdRubout:                 {lead: forwardOrAll, run: execRubout},
+	CmdJump:                   {lead: allLeadParams, equals: EqOld, run: execJump},
+	CmdAdvance:                {lead: allLeadParams, run: execAdvance},
+	CmdPositionColumn:         {lead: forwardCount, equals: EqOld, run: execPositionColumn},
+	CmdPositionLine:           {lead: forwardCount, run: execPositionLine},
+	CmdOpSysCommand:           {lead: noLead, tpars: []tparSpec{{prompt: CmdPrompt}}, run: execOpSysCommand},
+	CmdWindowForward:          {lead: forwardCount, equals: EqOld, run: execWindowCommand},
+	CmdWindowBackward:         {lead: forwardCount, equals: EqOld, run: execWindowCommand},
+	CmdWindowRight:            {lead: forwardCount, equals: EqOld, run: execWindowCommand},
+	CmdWindowLeft:             {lead: forwardCount, equals: EqOld, run: execWindowCommand},
+	CmdWindowScroll:           {lead: signedOrAll, equals: EqOld, run: execWindowCommand},
+	CmdWindowTop:              {lead: noLead, equals: EqOld, run: execWindowCommand},
+	CmdWindowEnd:              {lead: noLead, equals: EqOld, run: execWindowCommand},
+	CmdWindowNew:              {lead: noLead, run: execWindowCommand},
+	CmdWindowMiddle:           {lead: noLead, run: execWindowCommand},
+	CmdWindowSetHeight:        {lead: forwardCount, run: execWindowCommand},
+	CmdWindowUpdate:           {lead: noLead, run: execWindowCommand},
+	CmdGet:                    {lead: signedCount, tpars: []tparSpec{{prompt: GetPrompt}}, run: execGet},
+	CmdNext:                   {lead: signedCount, tpars: []tparSpec{{prompt: CharPrompt}}, run: execNextBridge},
+	CmdBridge:                 {lead: plusOrMinus, tpars: []tparSpec{{prompt: CharPrompt}}, run: execNextBridge},
+	CmdReplace:                {lead: signedOrAll, tpars: []tparSpec{{prompt: ReplacePrompt}, {prompt: ByPrompt, multiLine: true}}, run: execReplace},
+	CmdEqualString:            {lead: signedOrEnd, tpars: []tparSpec{{prompt: EqualPrompt}}, run: execEqualString},
+	CmdEqualColumn:            {lead: signedOrEnd, tpars: []tparSpec{{prompt: ColumnPrompt, trim: true}}, run: execEqualColumn},
+	CmdEqualMark:              {lead: signedOrEnd, tpars: []tparSpec{{prompt: MarkPrompt, trim: true}}, run: execEqualMark},
+	CmdEqualEol:               {lead: signedOrEnd, run: execEqualEol},
+	CmdEqualEop:               {lead: plusOrMinus, run: execEqualEopEof},
+	CmdEqualEof:               {lead: plusOrMinus, run: execEqualEopEof},
+	CmdOvertypeMode:           {lead: noLead, equals: EqOld, run: execOvertypeMode},
+	CmdInsertMode:             {lead: noLead, equals: EqOld, run: execInsertMode},
+	CmdOvertypeText:           {lead: forwardCount, equals: EqOld, tpars: []tparSpec{{prompt: TextPrompt}}, run: execOvertypeText},
+	CmdInsertText:             {lead: forwardCount, equals: EqOld, tpars: []tparSpec{{prompt: TextPrompt, multiLine: true}}, run: execInsertText},
+	CmdTypeText:               {lead: forwardCount, equals: EqOld, tpars: []tparSpec{{prompt: TextPrompt, multiLine: true}}},
+	CmdInsertLine:             {lead: signedCount, run: execInsertLine},
+	CmdInsertChar:             {lead: signedCount, run: execInsertChar},
+	CmdInsertInvisible:        {lead: forwardOrAll, equals: EqOld, run: execInsertInvisible},
+	CmdDeleteLine:             {lead: allLeadParams, equals: EqDel, run: execDeleteLine},
+	CmdDeleteChar:             {lead: allLeadParams, run: execDeleteChar},
+	CmdSwapLine:               {lead: allLeadParams, equals: EqDel, run: execSwapLine},
+	CmdSplitLine:              {lead: noLead, run: execSplitLine},
+	CmdDittoUp:                {lead: signedOrAll, run: execCaseDittoCommand},
+	CmdDittoDown:              {lead: signedOrAll, run: execCaseDittoCommand},
+	CmdCaseUp:                 {lead: signedOrAll, run: execCaseDittoCommand},
+	CmdCaseLow:                {lead: signedOrAll, run: execCaseDittoCommand},
+	CmdCaseEdit:               {lead: signedOrAll, run: execCaseDittoCommand},
+	CmdSetMarginLeft:          {lead: plusOrMinus, run: execSetMarginLeft},
+	CmdSetMarginRight:         {lead: plusOrMinus, run: execSetMarginRight},
+	CmdLineFill:               {lead: forwardOrAll, equals: EqOld, run: execLineFill},
+	CmdLineJustify:            {lead: forwardOrAll, equals: EqOld, run: execLineJustify},
+	CmdLineSquash:             {lead: forwardOrAll, equals: EqOld, run: execLineSquash},
+	CmdLineCentre:             {lead: forwardOrAll, equals: EqOld, run: execLineCentre},
+	CmdLineLeft:               {lead: forwardOrAll, equals: EqOld, run: execLineLeft},
+	CmdLineRight:              {lead: forwardOrAll, equals: EqOld, run: execLineRight},
+	CmdWordAdvance:            {lead: allLeadParams, equals: EqOld, run: execWordAdvance},
+	CmdWordDelete:             {lead: allLeadParams, run: execWordDelete},
+	CmdAdvanceParagraph:       {lead: allLeadParams, equals: EqOld, run: execAdvanceParagraph},
+	CmdDeleteParagraph:        {lead: allLeadParams, run: execDeleteParagraph},
+	CmdSpanDefine:             {lead: []LeadParam{LeadParamNone, LeadParamPlus, LeadParamMinus, LeadParamPInt, LeadParamMarker}, tpars: []tparSpec{{prompt: SpanPrompt, trim: true}}, run: execSpanCommand},
+	CmdSpanTransfer:           {lead: noLead, tpars: []tparSpec{{prompt: SpanPrompt, trim: true}}, run: execSpanCommand},
+	CmdSpanCopy:               {lead: forwardCount, tpars: []tparSpec{{prompt: SpanPrompt, trim: true}}, run: execSpanCommand},
+	CmdSpanCompile:            {lead: noLead, tpars: []tparSpec{{prompt: SpanPrompt, trim: true}}, run: execSpanCommand},
+	CmdSpanJump:               {lead: plusOrMinus, tpars: []tparSpec{{prompt: SpanPrompt, trim: true}}, run: execSpanCommand},
+	CmdSpanIndex:              {lead: noLead, run: execSpanIndex},
+	CmdSpanAssign:             {lead: []LeadParam{LeadParamNone, LeadParamPlus, LeadParamMinus, LeadParamPInt, LeadParamNInt, LeadParamPIndef}, tpars: []tparSpec{{prompt: SpanPrompt, trim: true}, {prompt: TextPrompt, multiLine: true}}, run: execSpanAssign},
+	CmdBlockDefine:            {lead: []LeadParam{LeadParamNone, LeadParamPlus, LeadParamMinus, LeadParamPInt, LeadParamMarker}, tpars: []tparSpec{{prompt: NoPrompt}}, run: execBlockCommand},
+	CmdBlockTransfer:          {lead: noLead, tpars: []tparSpec{{prompt: NoPrompt}}, run: execBlockCommand},
+	CmdBlockCopy:              {lead: forwardCount, tpars: []tparSpec{{prompt: NoPrompt}}, run: execBlockCommand},
+	CmdFrameKill:              {lead: noLead, tpars: []tparSpec{{prompt: FramePrompt, trim: true}}, run: execFrameKill},
+	CmdFrameEdit:              {lead: noLead, tpars: []tparSpec{{prompt: FramePrompt, trim: true}}, run: execFrameEdit},
+	CmdFrameReturn:            {lead: forwardCount, run: execFrameReturn},
+	CmdSpanExecute:            {lead: forwardOrAll, tpars: []tparSpec{{prompt: SpanPrompt, trim: true}}, run: execSpanCommand},
+	CmdSpanExecuteNoRecompile: {lead: forwardOrAll, tpars: []tparSpec{{prompt: SpanPrompt, trim: true}}, run: execSpanCommand},
+	CmdFrameParameters:        {lead: noLead, tpars: []tparSpec{{prompt: ParamPrompt, trim: true}}, run: execFrameParameters},
+	CmdFileInput:              {lead: plusOrMinus, tpars: []tparSpec{{prompt: FilePrompt}}, run: execFileCommand},
+	CmdFileOutput:             {lead: plusOrMinus, tpars: []tparSpec{{prompt: FilePrompt}}, run: execFileCommand},
+	CmdFileEdit:               {lead: plusOrMinus, tpars: []tparSpec{{prompt: FilePrompt}}, run: execFileCommand},
+	CmdFileRead:               {lead: forwardOrAll, run: execFileCommand},
+	CmdFileWrite:              {lead: allLeadParams, run: execFileCommand},
+	CmdFileClose:              {lead: noLead},
+	CmdFileRewind:             {lead: noLead, run: execFileCommand},
+	CmdFileKill:               {lead: noLead, run: execFileCommand},
+	CmdFileExecute:            {lead: forwardOrAll, tpars: []tparSpec{{prompt: FilePrompt}}, run: execFileExecute},
+	CmdFileSave:               {lead: noLead, run: execFileCommand},
+	CmdFileTable:              {lead: noLead, run: execFileTable},
+	CmdFileGlobalInput:        {lead: plusOrMinus, tpars: []tparSpec{{prompt: FilePrompt}}, run: execFileCommand},
+	CmdFileGlobalOutput:       {lead: plusOrMinus, tpars: []tparSpec{{prompt: FilePrompt}}, run: execFileCommand},
+	CmdFileGlobalRewind:       {lead: noLead, run: execFileCommand},
+	CmdFileGlobalKill:         {lead: noLead, run: execFileCommand},
+	CmdUserCommandIntroducer:  {lead: noLead, equals: EqOld, run: execUserCommandIntroducer},
+	CmdUserKey:                {lead: noLead, tpars: []tparSpec{{prompt: KeyPrompt, trim: true}, {prompt: CmdPrompt, multiLine: true}}, run: execUserKey},
+	CmdUserParent:             {lead: noLead, run: execUserParent},
+	CmdUserSubprocess:         {lead: noLead, run: execUserSubprocess},
+	CmdUserUndo:               {lead: noLead, run: execUserUndo},
+	CmdHelp:                   {lead: noLead, tpars: []tparSpec{{prompt: TopicPrompt, trim: true}}, run: execHelp},
+	CmdVerify:                 {lead: noLead, tpars: []tparSpec{{prompt: VerifyPrompt, trim: true}}},
+	CmdCommand:                {lead: plusOrMinus, run: execCommand},
+	CmdMark:                   {lead: signedCount, run: execMark},
+	CmdPage:                   {lead: noLead, run: execPage},
+	CmdQuit:                   {lead: noLead, run: execQuit},
+	CmdDump:                   {lead: noLead, run: execDump},
+	CmdValidate:               {lead: noLead, run: execValidate},
+	CmdExecuteString:          {lead: forwardOrAll, tpars: []tparSpec{{prompt: CmdPrompt, multiLine: true}}, run: execStringCommand},
+	CmdDoLastCommand:          {lead: forwardOrAll, run: execStringCommand},
+	CmdExtended:               {lead: forwardOrAll},
+	CmdExitAbort:              {lead: noLead},
+	CmdExitFail:               {lead: forwardOrAll},
+	CmdExitSuccess:            {lead: forwardOrAll},
+	CmdPatternDummyPattern:    {lead: []LeadParam{}, tpars: []tparSpec{{prompt: PatternPrompt}}},
+	CmdPatternDummyText:       {lead: []LeadParam{}, tpars: []tparSpec{{prompt: TextPrompt}}},
+	CmdResizeWindow:           {lead: noLead, run: execResizeWindow},
+}
+
+func init() {
+	for cmd, spec := range commands {
+		commandHandlers[cmd] = spec.run
+	}
+}
+
+// loadCommandSpecs fills in the command attributes from commands. The
+// handler table is filled in at package initialization, since it never
+// changes.
+func loadCommandSpecs() {
+	for cmd, spec := range commands {
+		attr := &CmdTable.Attributes[cmd]
+		attr.LpAllowed = 0
+		for _, lp := range spec.lead {
+			attr.LpAllowed |= 1 << uint(lp)
+		}
+		attr.EqAction = spec.equals
+		attr.TpCount = len(spec.tpars)
+		for i, tp := range spec.tpars {
+			attr.TparInfo[i+1] = TParAttribute{
+				PromptName: tp.prompt,
+				TrimReply:  tp.trim,
+				MlAllowed:  tp.multiLine,
+			}
+		}
+	}
+}
