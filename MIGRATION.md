@@ -603,12 +603,28 @@ Remaining:
   and dumping each command's attributes from the old and new tables gives
   identical results.
 
-## Phase 8 — Polish
+## Phase 8 — Polish — **headers and package docs done**
 
-- Remove the banner blocks; move the `Name:/Description:` text into `doc.go`
-  package comments.
-- Make comments godoc-style and tighten lint rules (`revive`, `errname`,
-  `exhaustive` for the enum switches).
+The file headers are a Pascal port artifact: a nine-line `LUDWIG` ASCII
+banner (its `{`/`}` are Pascal comment delimiters, left in when the wrapper
+became `/* */`) above a `Name:`/`Description:` module header, on most files.
+
+- **Done.** The banner blocks are gone from the 55 files that had them, about
+  650 lines. They carried no copyright or author text — the MIT notice lives
+  in `LICENSE.md` and `CONTRIBUTORS.md` — so nothing was lost.
+- **Done.** The `Name:` line is dropped, since it only restated the file name,
+  and the `Description:` prose is **kept** as a plain comment above the `package` clause. The
+  original plan said to fold these into `doc.go` package comments; that does
+  not fit, because Go has one doc comment per package and there are ~51
+  per-file descriptions (about 35 in `internal/ludwig` alone), so most of the
+  text would have to be dropped. A plain comment above `package` keeps it
+  where it belongs.
+- **Done.** Each package has a `doc.go` (6, not 51) describing its role, its
+  main entry points and where its boundary runs; `internal/ncurses` already
+  had a `// Package` comment. `internal/highlight`'s records that it is
+  adopted from the micro editor and should stay close to upstream.
+- Still to do: make the remaining comments godoc-style and tighten lint rules
+  (`revive`, `errname`, `exhaustive` for the enum switches).
 
 ---
 
@@ -624,7 +640,7 @@ Remaining:
 | 5 Package split | 1, 4 | M | Proper encapsulation |
 | 6 Data structures | 5 for `text` | M | **Pattern matcher, line links and fixed tables done**; `Str` padding/`Used` and the span/code lists remain |
 | 7 Dispatch table | 1, 3 | S–M | **Done** |
-| 8 Polish | any time | S | |
+| 8 Polish | any time | S | **Headers and package docs done**; godoc-style comments and lint rules remain |
 
 ---
 
@@ -653,7 +669,9 @@ for the pattern matcher. The open work, roughly in order of value:
 - **Phase 6's remainder**: `Str` padding and `Used` (see Phase 6 for why it
   is not mechanical), and the span and `CodeHeader` lists. The pattern
   matcher, the line/group links and the fixed tables are done.
-- **Phase 8 (polish: banners, comments)** can follow at any time.
+- **Phase 8's remainder** (godoc-style comments, `revive`/`errname`/
+  `exhaustive`) can follow at any time; the banners and package docs are
+  done.
 - **Phase 1's remainder** (`CmdTable` and `Spans` onto `Editor`) is recorded
   as not planned; see ENCAPSULATION.md. Phase 3 removed most of the
   `Screen.Message` calls that made moving `Screen` expensive, so that part is

@@ -1,21 +1,7 @@
-/**********************************************************************}
-{                                                                      }
-{            L      U   U   DDDD   W      W  IIIII   GGGG              }
-{            L      U   U   D   D   W    W     I    G                  }
-{            L      U   U   D   D   W ww W     I    G   GG             }
-{            L      U   U   D   D    W  W      I    G    G             }
-{            LLLLL   UUU    DDDD     W  W    IIIII   GGGG              }
-{                                                                      }
-{**********************************************************************/
-
-// Name:         SCREEN
-//
-// Description:  Map a range of lines onto the screen, or unmap the
-//               screen.
-//               Maintain that mapping.
-//               Also SCREEN supports the HARDCOPY/BATCH mode of editing,
-//               by providing methods of outputting lines and error
-//               messages under these circumstances as well.
+// Map a range of lines onto the screen, or unmap the screen. Maintain that
+// mapping. Also SCREEN supports the HARDCOPY/BATCH mode of editing, by
+// providing methods of outputting lines and error messages under these
+// circumstances as well.
 
 package ludwig
 
