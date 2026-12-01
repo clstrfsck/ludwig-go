@@ -1,9 +1,10 @@
 # Migration Plan: Towards Idiomatic Go
 
 This document describes a staged plan for migrating ludwig-go from its
-mechanical Pascal port towards idiomatic Go. It complements
-`ENCAPSULATION.md`, which covers the next round of global-variable work in
-more detail (Phase 1 below).
+mechanical Pascal port towards idiomatic Go. The staged work is finished;
+see "Where to start" at the end for the few things left and why each is
+open, blocked or not planned. It complements `ENCAPSULATION.md`, which
+measured the global-variable work in more detail (Phase 1 below).
 
 ---
 
@@ -11,29 +12,30 @@ more detail (Phase 1 below).
 
 Before this plan, `goto`s and almost all panics had already gone, the
 `CurrentFrame` global had been removed, and screen state was wrapped in
-`ScreenState`. Phases 0, 1, 2, 3 and 4 are done, and Phase 6 is done for
-the pattern matcher. The table shows where things stand; figures in brackets
-are from when the plan was written, for comparison.
+`ScreenState`. Phases 0, 1, 2, 3, 4, 7 and 8 are done; Phase 5 is done up to
+step 4 and Phase 6 except for `Str`. The table shows where things stand;
+figures in brackets are from when the plan was written, for comparison.
 
 | Pattern | Now (when the plan was written) | Example |
 |---|---|---|
-| One huge package, mostly exported, `main` dot-imports it | ~18k lines, 295 exported funcs (246), 144 methods (74) | `. "ludwig-go/internal/ludwig"` |
-| Module-name prefixes standing in for packages or receivers | `Vdu*`, `Sys*`, `Ch*`, `File*`, `Word*`… , left for Phase 5 to make packages | `TextInsert(...)` |
-| Pascal `var` parameters | **Resolved.** One remains, `PatternRecognize`'s `markFlag`, which GET carries between calls (24) | |
-| Errors as "print a message, return false" | **Resolved.** 103 bool-returning funcs remain, but they fail silently by design; 69 `Screen.Message` calls remain, all deliberate (see Phase 3) | |
+| One huge package, mostly exported, `main` dot-imports it | Six packages; `internal/ludwig` is 12.3k lines (~18k) with 80 exported functions and 68 methods (295 and 144). `main` still dot-imports it, which the rest of the split would remove | `. "ludwig-go/internal/ludwig"` |
+| Module-name prefixes standing in for packages or receivers | **Mostly resolved.** `Vdu*`, `Sys*` and `Ch*` are gone, replaced by the `terminal`, `files` and `text` packages. 27 `File*`, `Word*`, `Newword*`, `Tpar*` and `Code*` functions remain, awaiting the layers they belong to | `text.Insert(...)` |
+| Pascal `var` parameters | **Resolved.** One remains, `Recognize`'s `markFlag`, which GET carries between calls (24) | |
+| Errors as "print a message, return false" | **Resolved.** The bool-returning functions that remain fail silently by design. One `Screen.Message` call is left, in the screen handler itself; the rest go through the `ShowMessage` hook (69) | |
 | Pascal sets built on `math/big` | **Resolved.** `CharSet` in `charset.go`; no `math/big` outside tests | `spaceSet = SingletonCharSet(' ')` |
-| Fixed arrays indexed from 1, static limits | ~40 `[X + 1]` arrays; `MaxFiles`, `MaxCode`, DFA tables (unchanged) | `Files [MaxFiles + 1]*File` |
-| Hand-written linked lists | Line and group links confined to `internal/text` behind `Next`/`Prev` and iterators (564 uses outside it when the plan was written); spans behind `SpanList` | code headers |
-| Pascal banner and `Name:` headers | 41 files (39) | |
+| Fixed arrays indexed from 1, static limits | 39 `[X + 1]` arrays remain, each deliberate; the DFA tables and the code array are now slices sized to what they hold | `Files [MaxFiles + 1]*File` |
+| Hand-written linked lists | **Resolved** for lines and groups: the links are unexported inside `internal/text`, behind `Next`/`Prev` and iterators (564 uses outside it). Spans are behind `SpanList`; the code-header list is unchanged | `for l := range frame.Lines()` |
+| Pascal banner and `Name:` headers | **Resolved.** None left (41 files, 39 when written); each package has a `doc.go` | |
 | Naming | `Object`/`Type` suffixes gone; types are `Frame`, `Line`, `Mark`, `Str` | `Line.Number()`, `Spans.Find(name)` |
-| Tests | 44.7% unit, 68.2% combined with system tests (25.6% unit) | |
+| Tests | 49.7% unit, 68.0% combined with system tests (25.6% unit, 68.2% combined) | |
 
-Two counts need explaining. The exported-function and method totals went up
-because Phases 0 to 3 added types with methods (`Terminal`, `Compiler`,
-`CommandTable`, `SpanList`, `FrameDefaults`, `FileState`, `Error`); the
-original figure of 522 counted every function, not just exported ones. The
-`FLink`/`BLink` count fell by a third mainly because `SpanList` replaced five
-hand-written list walks and the pointer surgery in three functions.
+Two of these counts need explaining. The exported counts fell because the
+code moved to six packages and each unexported what only it used; the
+functions did not go away, and `internal/text`, `pattern`, `terminal`,
+`files` and `highlight` hold 8.2k lines between them that this row no longer
+counts. The linked-list row claims no uses outside `internal/text` in the
+sense that matters: the fields are unexported there, so no other package can
+walk the links by hand even though it still holds lines and marks.
 
 ---
 
@@ -224,7 +226,7 @@ the key table, command attributes and `Prefixes` set that only start-up
 builds, and calling `ValueInitializations` from a test resets globals the
 other tests share. That is an argument for finishing the `Editor` work.
 
-## Phase 4 — Methods and names — **done** (package-bound methods deferred to Phase 5)
+## Phase 4 — Methods and names — **complete** (package-bound methods deferred to Phase 5)
 
 Done:
 
@@ -264,12 +266,13 @@ prefix is not carrying a grouping that a package will carry better. Dropping a
 prefix onto a receiver now, only to move the function into a package named for
 that same prefix later, is churn.
 
-Still to do:
+Done since:
 
-- `String()` methods for `Commands`, `LeadParam` and `Prompt` with
-  `stringer`, for debugging and dumps.
+- `String()` methods for `Commands`, `LeadParam` and `Prompt`, generated by
+  `stringer` into `commands_string.go`, `leadparam_string.go` and
+  `prompt_string.go`, for debugging and dumps.
 
-## Phase 5 — Split the package
+## Phase 5 — Split the package — **steps 1–3 done; step 4 not planned**
 
 Depends on Phase 1; otherwise globals create import cycles. Phase 3 helps
 here too: `patparse`, `dfa`, `text`, `span`, `tpar` and the `EP` parser no
@@ -446,7 +449,7 @@ The order this suggests:
    handler was not carried over - so the interrupt checks in the long
    text operations, and the 45 elsewhere, are dormant. That is
    pre-existing, not something this phase changed.
-4. **The dispatcher is decoupled; the rest is gated on the globals.**
+4. **The dispatcher is decoupled; the rest is not planned.**
    Phase 7 supplied the dispatch table, and the nine references the
    commands made back into `exec.go` are gone: `iabs` became `text.Abs`,
    `ExecComputeLineRange` became `frame.go`'s `ComputeLineRange`, the
@@ -457,16 +460,17 @@ The order this suggests:
    command layer names it.
 
    Splitting what is left into packages is **not** blocked by code
-   shape any more; it is blocked by four package-level variables that
-   every layer reads: `Screen` (214 references before the changes
-   below, 88 after), `CmdTable` (81), `Spans` (28) and `FileData` (19).
-   Any package boundary drawn through `internal/ludwig` cuts through
-   all four, so they would have to become state threaded to their
-   readers first. ENCAPSULATION.md measured that
-   for `CmdTable` and `Spans`: about 32 and 47 functions, with roughly
-   300 test call sites between them, because they are reached through
-   `TparGet1`, span lookup, `Screen.Fixup` and the compiler's parser. It
-   recorded the work as not planned, and that judgement still holds.
+   shape any more; it is blocked by five package-level variables that
+   every layer reads. Today's counts, every identifier in the non-test
+   files of `internal/ludwig` and `cmd/ludwig`, are `Screen` 89,
+   `CmdTable` 84, `Defaults` 74, `Spans` 32 and `FileData` 27. Any
+   package boundary drawn through `internal/ludwig` cuts through all
+   five, so they would have to become state threaded to their readers
+   first. ENCAPSULATION.md measured that for `CmdTable` and `Spans`:
+   about 32 and 47 functions, with roughly 300 test call sites between
+   them, because they are reached through `TparGet1`, span lookup,
+   `Screen.Fixup` and the compiler's parser. It recorded the work as not
+   planned, and that judgement still holds.
 
    `Screen` turned out to be smaller than its count. Of its 214
    references, 127 were not about the screen:
@@ -491,6 +495,16 @@ The order this suggests:
    `Load`, `Unload`, `Frame`, `TopLine`, `Verify` and the redraws, mostly
    in `window.go`, `fyle.go`, `frame.go`, `execimmed.go` and `main.go`.
 
+   That makes `Screen` the same shape as the other four, so it was
+   measured the same way and **declined for the same reason**. The 87
+   are read by 30 functions in 17 files, but 23 of those have no
+   `Editor` to carry the screen: they are the command entry points,
+   `ArrowCommand`, `CharcmdInsert`, `WindowCommand`, `TparAnalyse` and
+   the like, which ENCAPSULATION.md priced and declined for `CmdTable`
+   and `Spans`. Each would need a new parameter, and so would its
+   callers. Moving `Defaults` and the messages took the cheap part of
+   that work; what is left is the expensive part.
+
    So the remaining cycles are all *within* `internal/ludwig`, and each
    is small and understood:
 
@@ -513,12 +527,20 @@ The order this suggests:
    | `command` ↔ `cmds` | 3 | `code.go`/`execimmed.go`/`value.go` call `FrameEdit`, `QuitCloseFiles`, `loadCommandSpecs` |
    | `command` ↔ `dispatch` | 1 | `NewEditor` installs `Execute` |
 
-   None of these is the obstacle, though: the four globals are. Each
+   None of these is the obstacle, though: the five globals are. Each
    would have to be threaded to its readers before any of these layers
    could become a package, which is the work ENCAPSULATION.md priced and
    declined.
 
-## Phase 6 — Data structures — **pattern matcher and line links done**
+   **Step 4 is therefore not planned.** `internal/ludwig` stays one
+   package, holding the screen handler, the compiler and interpreter, the
+   commands and the dispatcher, with the layering inside it kept honest
+   by `task deps` rather than by package boundaries. Revisit it only if
+   one of the five can be made to stop being read from the command entry
+   points, the way frames getting their own file pointers once shrank
+   the file table's readers from almost every command to 14.
+
+## Phase 6 — Data structures — **done except `Str`**
 
 Done, in `charset.go`, `recognize.go`, `patparse.go` and `dfa.go`:
 
@@ -576,8 +598,20 @@ Remaining:
   condition-driven distance (word wrap, scrolling, arrow keys) and read
   better as `Next()`/`Prev()`, and `ValidateCommand` keeps explicit walks
   because checking the links is its job.
-- The span and `CodeHeader` doubly-linked lists can probably become a map
-  plus slices, with the GC taking over the manual `Ref` counting.
+- **Not planned:** the span and `CodeHeader` doubly-linked lists. The plan
+  said they could probably become a map plus slices, with the GC taking
+  over the manual `Ref` counting. Looked at closely, neither pays:
+  - The span list is already behind `SpanList`, with `Insert`, `Remove`,
+    `Locate` and the `All` and `Frames` iterators, so no caller walks it by
+    hand. What is left is a sorted list of a few dozen names, for which a
+    map would add nothing but a sort on each `SI` listing.
+  - `Ref` is not memory management the GC could take over. It counts how
+    many spans and key bindings share one run of compiled code, and
+    `Compiler.Discard` uses it to decide when to remove that run from the
+    code array and shift every later run down, adjusting each header's
+    offset through the list. Dropping the count would mean compacting
+    some other way, which is a redesign of the compiler's storage rather
+    than a data-structure tidy-up.
 
 ## Phase 7 — Command dispatch — **complete**
 
@@ -660,9 +694,9 @@ became `/* */`) above a `Name:`/`Description:` module header, on most files.
 | 1 Globals → `Editor` | 0 | M–L | **Done**; command table and span list left package-level by choice |
 | 2 Signatures | none, can run alongside 1 | S–M | **Done** |
 | 3 Errors | 0, ideally 1 | L | **Done** |
-| 4 Methods/names | 2 | M | **Type renames done; package-bound methods deferred to 5** |
-| 5 Package split | 1, 4 | M | Proper encapsulation |
-| 6 Data structures | 5 for `text` | M | **Pattern matcher, line links and fixed tables done**; `Str` padding/`Used` and the span/code lists remain |
+| 4 Methods/names | 2 | M | **Done**; package-bound methods deferred to 5, which is not planned |
+| 5 Package split | 1, 4 | M | **Steps 1–3 done**: six packages, acyclic. Step 4 not planned; see Phase 5 |
+| 6 Data structures | 5 for `text` | M | **Done except `Str`**; the span and code lists are not planned |
 | 7 Dispatch table | 1, 3 | S–M | **Done** |
 | 8 Polish | any time | S | **Headers, package docs and lint rules done**; godoc-style comments remain |
 
@@ -683,20 +717,66 @@ became `/* */`) above a `Name:`/`Description:` module header, on most files.
 
 ## Where to start
 
-Phases 0–4 and 7 are done, Phase 5 is done up to step 4, and Phase 6 is done
-for the pattern matcher. The open work, roughly in order of value:
+The staged refactor is finished. Phases 0, 1, 2, 3, 4, 7 and 8 are done,
+Phase 5 is done up to step 4, and Phase 6 except for `Str`. What is left is
+not a queue of work: it is one open decision, one piece of polish that is
+blocked, and three items recorded as not planned.
 
-- **Phase 5 step 4**: split what is left in `internal/ludwig` - the
-  screen handler, the compiler and interpreter, the commands and the
-  dispatcher - which the dispatch table has now unblocked. See step 4
-  above for the nine references to untangle.
-- **Phase 6's remainder**: `Str` padding and `Used` (see Phase 6 for why it
-  is not mechanical), and the span and `CodeHeader` lists. The pattern
-  matcher, the line/group links and the fixed tables are done.
-- **Phase 8's remainder** is godoc-style comments, gated on the package
-  split: re-enabling revive's `exported` rule measures it. The banners,
-  package docs and lint rules are done.
-- **Phase 1's remainder** (`CmdTable` and `Spans` onto `Editor`) is recorded
-  as not planned; see ENCAPSULATION.md. Phase 3 removed most of the
-  `Screen.Message` calls that made moving `Screen` expensive, so that part is
-  worth re-measuring.
+Open, and needing a decision rather than effort:
+
+- **`Str` padding and `Line.Used`.** The last Phase 6 item. `Str` is
+  already 0-based inside, and `Used` and `Str.Len()` do not overlap in the
+  way the plan assumed, so this is not the mechanical change it was written
+  as. Merging them, or no longer padding scratch strings to `MaxStrLen`,
+  changes behaviour at about 263 sites, and should be judged against
+  `SPECIFICATION.md` as a deliberate change. See Phase 6.
+
+Blocked, and worth doing when it is not:
+
+- **Godoc-style comments**, the rest of Phase 8. 75 exported names in
+  `internal/ludwig` have no doc comment, or one in the wrong form, which is
+  why revive's `exported`
+  rule is off in `revive.toml`. Most of those names would stop being
+  exported if the package were split, so documenting them now is work that
+  the split would throw away. Re-enabling the rule measures what is left.
+
+Not planned, each measured and declined. Do not re-derive these:
+
+- **Phase 5 step 4**, splitting `internal/ludwig` further. Blocked by five
+  globals that the command entry points read directly; see Phase 5 step 4
+  for the counts and the reason.
+- **Phase 1's remainder**, `CmdTable` and `Spans` onto `Editor`. See
+  ENCAPSULATION.md. `Screen` has now been measured the same way and
+  declined for the same reason, after `Defaults` and the messages were
+  moved off it.
+- **The span and `CodeHeader` lists**, the other Phase 6 item. See Phase 6
+  for why a map does not pay and why `Ref` is not something the GC can take
+  over.
+
+The ground rules still apply to anything done here, and `task check` -
+lint, unit tests and the 407 system tests - is what decides whether
+behaviour still matches.
+
+---
+
+## Beyond the refactor
+
+Two things found while finishing the phases are worth recording, because
+they are functional gaps rather than style:
+
+- **The interrupt key.** Fixed. The editor polls an interrupt flag in 38
+  places, but nothing set it, so a command that did not terminate could only
+  be escaped by killing the process. This was not a porting slip: the
+  published Pascal source has the same gap, because its ncurses VDU calls
+  `raw()` and never installs a handler. The older termcap VDU in
+  `ludwig-orig` showed the behaviour that was lost, and it is now restored -
+  `terminal.CatchInterrupts` for a command that is running, and clearing the
+  driver's signal characters around each key read for one typed at the
+  prompt. The second part matters because Go installs its signal handlers
+  with `SA_RESTART`, so a signal does not end a blocking read.
+- **`files.Shell`**, the `US` command, is a stub returning false with a
+  `TODO`. `unix_shell` in `ludwig-orig` shows what it did: fork, clear the
+  screen and hand the terminal back, exec `$SHELL` (or `/bin/sh`) in the
+  child, ignore SIGINT, SIGQUIT and SIGTERM while waiting for it, then
+  restore those handlers, re-initialise the terminal and redraw. So the
+  same source is available for this as it was for the interrupt key.

@@ -134,10 +134,20 @@ Phase 5 split `text`, `pattern`, `terminal` and `files` out into their own
 packages, and that is where it stopped. Those four depended on the editor
 through narrow hooks (`text.SetDisplay`, `files.ShowMessage` and so on),
 which made them cheap to cut. What is left in `internal/ludwig` is held
-together by four package-level variables that every remaining layer reads:
-`Screen` (188 references), `CmdTable` (81), `Spans` (28) and `FileData`
-(19). Phase 3 did shrink `Screen`'s share, but 59 `Screen.Message` calls
-remain and `Screen.Defaults` alone is read 73 times. The estimate above
+together by package-level variables that every remaining layer reads.
+
+`Screen` was then measured the same way as `CmdTable` and `Spans`. Of its
+214 references, 127 were not about the screen at all: 66 were the frame
+defaults, which now live in their own `Defaults`, and 61 were messages,
+which now go through the `ShowMessage` hook. That left 87 genuine screen
+operations, read by 30 functions. 23 of those are command entry points
+with no `Editor` to carry the screen, the same functions that made
+`CmdTable` and `Spans` too costly, so `Screen` was declined for the same
+reason.
+
+Today the blockers are `Screen` 89, `CmdTable` 84, `Defaults` 74, `Spans`
+32 and `FileData` 27 references, counting every identifier in the
+non-test files of `internal/ludwig` and `cmd/ludwig`. The estimate above
 for `CmdTable` and `Spans` still applies. Splitting `internal/ludwig`
-further means threading these first, so it is recorded as a separate
-decision rather than a next step.
+further means threading these first, which is recorded as not planned in
+MIGRATION.md, Phase 5 step 4.
