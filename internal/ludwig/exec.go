@@ -2,7 +2,10 @@
 
 package ludwig
 
-import "ludwig-go/internal/text"
+import (
+	"ludwig-go/internal/terminal"
+	"ludwig-go/internal/text"
+)
 
 const MaxExecRecursion = 100
 
@@ -32,7 +35,7 @@ func Execute(
 		ExecLevel--
 	}()
 
-	if TtControlC {
+	if terminal.Interrupted() {
 		return
 	}
 	if ExecLevel == MaxExecRecursion {

@@ -3,8 +3,10 @@
 package ludwig
 
 import (
-	"ludwig-go/internal/files"
 	"strings"
+
+	"ludwig-go/internal/files"
+	"ludwig-go/internal/terminal"
 )
 
 const (
@@ -59,7 +61,7 @@ func HelpHelp(selection string) {
 		for continu {
 			if len(buf.Txt) >= 2 && buf.Txt[0] == '\\' && buf.Txt[1] == '%' {
 				reply := askUser("<space> for more, <return> to exit : ")
-				if TtControlC {
+				if terminal.Interrupted() {
 					reply = ""
 				}
 				if reply == "" || reply[0] != ' ' {
@@ -78,7 +80,7 @@ func HelpHelp(selection string) {
 				}
 			}
 
-			if TtControlC {
+			if terminal.Interrupted() {
 				continu = false
 			}
 		}
@@ -88,7 +90,7 @@ func HelpHelp(selection string) {
 			if topic != "" && topic[0] == ' ' {
 				topic = helpIndex
 			}
-			if TtControlC {
+			if terminal.Interrupted() {
 				topic = ""
 			}
 		}

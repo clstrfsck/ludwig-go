@@ -39,7 +39,7 @@ outerLoop:
 				// Check for boundaries where text cannot be accepted.
 				if jammed || frame.Dot.Col == text.MaxStrLenP {
 					key = terminal.GetKey()
-					if TtControlC {
+					if terminal.Interrupted() {
 						skipExec = true
 						break
 					}
@@ -65,7 +65,7 @@ outerLoop:
 				// WATCH OUT FOR NULL LINE.
 				if frame.Dot.Line.Next() == nil {
 					key = terminal.GetKey()
-					if TtControlC {
+					if terminal.Interrupted() {
 						skipExec = true
 						break
 					}
@@ -89,7 +89,7 @@ outerLoop:
 					terminal.InsertMode(false)
 					terminal.Flush() // Make sure in mode IS off!
 				}
-				if TtControlC {
+				if terminal.Interrupted() {
 					skipExec = true
 					break
 				}
@@ -125,7 +125,7 @@ outerLoop:
 					if frame.Options.Has(text.OptAutoWrap) {
 						// Take care of Wrap Option.
 						key = terminal.GetKey()
-						if TtControlC {
+						if terminal.Interrupted() {
 							skipExec = true
 							break
 						}
@@ -166,7 +166,7 @@ outerLoop:
 
 			if !skipExec {
 				key = terminal.GetKey() // key is a terminator
-				if TtControlC {
+				if terminal.Interrupted() {
 					skipExec = true
 				}
 			}
@@ -213,8 +213,8 @@ outerLoop:
 			}
 		}
 
-		if TtControlC {
-			TtControlC = false
+		if terminal.Interrupted() {
+			terminal.ClearInterrupt()
 			if frame.Dot.Line.ScrRowNr != 0 {
 				Screen.Redraw()
 			} else {
@@ -282,7 +282,7 @@ func executeImmedBatchHardcopy(frame *Frame, ed *Editor) {
 						}
 					}
 					ExitAbort = false
-					TtControlC = false
+					terminal.ClearInterrupt()
 				}
 			}
 			if cmdFile.EOF {

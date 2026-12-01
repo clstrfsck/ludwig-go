@@ -45,6 +45,9 @@ func useFakeTerminal(tb testing.TB, width, height int) *fakeTerminal {
 		terminal.TerminalInfo, terminal.LudwigMode = oldInfo, oldMode
 		Screen, Defaults, Hangup = oldScreen, oldDefaults, oldHangup
 		ShowMessageText = oldShow
+		// Running out of keys raises an interrupt; clear it so it does not
+		// leak into the next test.
+		terminal.ClearInterrupt()
 	})
 
 	terminal.TerminalInfo = terminal.TermInfo{Name: "fake", Width: width, Height: height}
@@ -208,7 +211,7 @@ func (t *fakeTerminal) ColorOff(int) {}
 // CONTROL-C, so that code waiting for input stops rather than hangs.
 func (t *fakeTerminal) GetKey() int {
 	if len(t.keys) == 0 {
-		TtControlC = true
+		terminal.Interrupt()
 		return 3
 	}
 	k := t.keys[0]

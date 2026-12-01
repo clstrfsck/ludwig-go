@@ -151,7 +151,7 @@ func TestScreenVerify(t *testing.T) {
 
 			got := Screen.Verify(frame, "Sure? ")
 
-			require.False(t, TtControlC, "test should not have run out of keys")
+			require.False(t, terminal.Interrupted(), "test should not have run out of keys")
 			assert.Equal(t, c.want, got)
 		})
 	}

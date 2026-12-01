@@ -997,7 +997,7 @@ func (ss *ScreenState) Fixup(frame *Frame) {
 				)
 				key := terminal.GetKey()
 				ss.ClearMsgs(false)
-				if TtControlC {
+				if terminal.Interrupted() {
 					return
 				}
 				terminal.TakeBackKey(key)
@@ -1085,7 +1085,7 @@ func (ss *ScreenState) GetLineP(
 ) (*text.Str, int) {
 	maxTp = text.Abs(maxTp)
 
-	if TtControlC {
+	if terminal.Interrupted() {
 		return nil, 0
 	}
 
@@ -1124,7 +1124,7 @@ func (ss *ScreenState) GetLineP(
 	}
 	outbuf, outlen := terminal.GetInput(prompt, text.MaxStrLen)
 
-	if TtControlC {
+	if terminal.Interrupted() {
 		return nil, 0
 	}
 
@@ -1254,7 +1254,7 @@ func (ss *ScreenState) Verify(frame *Frame, prompt string) VerifyResponse {
 			}
 		}
 
-		if TtControlC {
+		if terminal.Interrupted() {
 			break
 		}
 

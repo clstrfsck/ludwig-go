@@ -44,11 +44,6 @@ func getEnv(environ string) (string, bool) {
 	return os.LookupEnv(environ)
 }
 
-// InitSig initializes signal handlers
-func InitSig() {
-	// Nothing yet
-}
-
 // ExitSuccess exits with success status
 func ExitSuccess() {
 	os.Exit(0)

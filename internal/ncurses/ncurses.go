@@ -124,6 +124,16 @@ func Raw(enable bool) {
 	}
 }
 
+// CBreak sets cbreak mode, which delivers keys as they are typed but leaves
+// the terminal driver handling the interrupt, quit and suspend characters.
+func CBreak(enable bool) {
+	if enable {
+		C.cbreak()
+	} else {
+		C.nocbreak()
+	}
+}
+
 // Echo sets echo mode
 func Echo(enable bool) {
 	if enable {

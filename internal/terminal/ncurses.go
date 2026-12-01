@@ -26,6 +26,9 @@ type ncursesTerminal struct {
 	stdscr       *nc.Window
 	setup        bool
 	refreshDelay int
+	// stopInterrupts stops catching SIGINT, so that once the terminal is
+	// closed the interrupt character kills the editor again.
+	stopInterrupts func()
 }
 
 // massageKey converts ncurses key codes to Ludwig key codes
@@ -66,7 +69,13 @@ func (t *ncursesTerminal) Start(highlighting bool) (TermInfo, map[string]int, bo
 	}
 	t.stdscr = stdscr
 	t.setup = true
-	nc.Raw(true)
+	// cbreak rather than raw, so the terminal driver still turns the
+	// interrupt character into SIGINT. CatchInterrupts turns that into the
+	// interrupt flag, which is how a long-running command is abandoned.
+	// CTRL/C, CTRL/S and CTRL/Q are unbound by default, and CTRL/Z is bound
+	// to UP, which suspends the editor itself.
+	nc.CBreak(true)
+	t.stopInterrupts = CatchInterrupts()
 	nc.Echo(false)
 	nc.NewLines(false)
 	nc.CursSet(0)
@@ -102,6 +111,10 @@ func (t *ncursesTerminal) Stop() {
 		t.Flush()
 		nc.EndWin()
 		highlight.ColorReset()
+		if t.stopInterrupts != nil {
+			t.stopInterrupts()
+			t.stopInterrupts = nil
+		}
 	}
 }
 
@@ -205,12 +218,24 @@ func (t *ncursesTerminal) ColorOff(pair int) {
 }
 
 func (t *ncursesTerminal) GetKey() int {
+	// An interrupt already waiting means the editor should not sit waiting
+	// for a key: the command that was interrupted is being abandoned.
+	if Interrupted() {
+		return 0
+	}
 	nc.CursSet(1)
 	t.Flush()
 	var rawKey nc.Key
 	for {
 		rawKey = t.stdscr.GetChar()
-		if rawKey != 0 {
+		// SIGINT makes ncurses abandon the read and return an error, so the
+		// interrupt that arrived mid-read is noticed here rather than
+		// looping for another key.
+		if Interrupted() {
+			nc.CursSet(0)
+			return 0
+		}
+		if rawKey != 0 && rawKey != nc.ERR {
 			break
 		}
 	}

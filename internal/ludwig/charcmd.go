@@ -28,7 +28,7 @@ func CharcmdInsert(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 	var key int
 
 	defer func() {
-		if TtControlC {
+		if terminal.Interrupted() {
 			cmdStatus = false
 			frame.Dot.Col = oldDotCol
 			var tempMark *text.Mark
@@ -68,7 +68,7 @@ func CharcmdInsert(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 			terminal.Beep()
 		}
 		key = terminal.GetKey()
-		if TtControlC {
+		if terminal.Interrupted() {
 			return
 		}
 		rept = LeadParamNone
@@ -121,7 +121,7 @@ func CharcmdDelete(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 	var key int
 
 	defer func() {
-		if TtControlC {
+		if terminal.Interrupted() {
 			cmdStatus = false
 			frame.Dot.Col = 1
 			text.Overtype(false, 1, oldStr, oldStr.Len(), frame.Dot)
@@ -230,7 +230,7 @@ func CharcmdDelete(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 			terminal.Beep()
 		}
 		key = terminal.GetKey()
-		if TtControlC {
+		if terminal.Interrupted() {
 			return
 		}
 		rept = LeadParamNone
@@ -274,7 +274,7 @@ func CharcmdRubout(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 	var eqlCol int
 
 	defer func() {
-		if TtControlC {
+		if terminal.Interrupted() {
 			cmdStatus = false
 			frame.Dot.Col = 1
 			text.Overtype(false, 1, oldStr, dotUsed, frame.Dot)
@@ -310,7 +310,7 @@ func CharcmdRubout(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 			terminal.Beep()
 		}
 		key = terminal.GetKey()
-		if TtControlC {
+		if terminal.Interrupted() {
 			return
 		}
 		rept = LeadParamNone

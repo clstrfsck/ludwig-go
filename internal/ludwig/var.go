@@ -20,7 +20,6 @@ const (
 
 // Version and configuration
 var ProgramDirectory string
-var TtControlC bool
 
 var KeyIntroducers map[int]struct{}
 

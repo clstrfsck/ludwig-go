@@ -23,7 +23,7 @@ func progWindup(ed *Editor, setHangup bool) {
 	Screen.Frame = nil
 	Screen.TopLine = nil
 	Screen.BotLine = nil
-	TtControlC = false
+	terminal.ClearInterrupt()
 	ExitAbort = false
 
 	// WIND OUT EVERYTHING FOR THE USER -- Gee that's nice of us!
@@ -190,7 +190,6 @@ func main() {
 			panic(r) // Re-panic to show stack trace
 		}
 	}()
-	files.InitSig()
 	ValueInitializations()
 	// Parse command line, get files attached, etc.
 	if currentFrame, ok := startUp(ed, os.Args); ok {

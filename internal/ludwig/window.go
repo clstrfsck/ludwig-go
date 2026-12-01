@@ -150,7 +150,7 @@ func WindowCommand(frame *Frame, command Commands, rept LeadParam, count int, fr
 						frame.Dot.Line.ScrRowNr,
 					)
 					key = terminal.GetKey()
-					if TtControlC {
+					if terminal.Interrupted() {
 						key = 0
 					} else if CmdTable.Keys[key].Command == CmdUp {
 						rept = LeadParamPInt
