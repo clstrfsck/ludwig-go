@@ -2,8 +2,7 @@
 // and interpreter, the dispatcher and the screen handler.
 //
 // It sits above [ludwig-go/internal/text], [ludwig-go/internal/pattern],
-// [ludwig-go/internal/terminal] and [ludwig-go/internal/files], and holds
-// what Phase 5 of MIGRATION.md has not split out yet.
+// [ludwig-go/internal/terminal] and [ludwig-go/internal/files].
 //
 // A [Frame] is a window onto text: it embeds a [text.Frame] for the text
 // and adds what the commands need, such as its files, its compiled search
