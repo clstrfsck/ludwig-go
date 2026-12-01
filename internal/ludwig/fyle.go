@@ -74,7 +74,7 @@ func (fs *FileState) Table() {
 				ScreenWriteStrWidth(0, "FFI", 3)
 			}
 
-			if fs.Files[fileSlot].Eof {
+			if fs.Files[fileSlot].EOF {
 				ScreenWriteStrWidth(1, "EOF", 3)
 			} else {
 				ScreenWriteStrWidth(1, "   ", 3)
@@ -136,7 +136,7 @@ func FileCreateOpen(argv []string, parse files.ParseKind, inputfp *files.File, o
 		inputfp = &files.File{}
 		inputfp.Valid = false
 		inputfp.OutputFlag = false
-		inputfp.Eof = false
+		inputfp.EOF = false
 	}
 
 	switch parse {
@@ -189,7 +189,7 @@ func FileRead(fp *files.File, count int, bestTry bool) (*text.Line, *text.Line, 
 		return nil, nil, 0, files.MsgNotInputFile
 	}
 
-	for count > fp.Pending.Count && !fp.Eof {
+	for count > fp.Pending.Count && !fp.EOF {
 		buffer := text.NewBlankStr(text.MaxStrLen)
 		if outlen, ok := files.Read(fp, buffer); ok {
 			if outlen > 0 {
@@ -200,9 +200,10 @@ func FileRead(fp *files.File, count int, bestTry bool) (*text.Line, *text.Line, 
 			line.Str.FillCopy(buffer, 1, outlen, 1, line.Len(), ' ')
 			line.Used = outlen
 			fp.Pending.Append(line)
-		} else if !fp.Eof {
-			// Something drastically wrong with the input!
-			// As a TEMPORARY measure, ignore.
+		} else if !fp.EOF { //revive:disable-line:empty-block
+			// Unreachable in practice: files.Read sets EOF on every failure.
+			// The Pascal original ignored a failed read here, and this keeps
+			// that, rather than inventing an error path nothing exercises.
 		}
 	}
 
@@ -269,7 +270,7 @@ func (fs *FileState) Windthru(current *Frame, fromSpan bool) bool {
 	if current.TextModified {
 		if current.InputFile != 0 {
 			if fs.Files[current.InputFile] != nil {
-				if !fs.Files[current.InputFile].Eof {
+				if !fs.Files[current.InputFile].EOF {
 					buffer := text.NewBlankStr(text.MaxStrLen)
 					for {
 						outlen, ok := files.Read(fs.Files[current.InputFile], buffer)
@@ -285,7 +286,7 @@ func (fs *FileState) Windthru(current *Frame, fromSpan bool) bool {
 						}
 					}
 				}
-				result = fs.Files[current.InputFile].Eof
+				result = fs.Files[current.InputFile].EOF
 			}
 		}
 	}
@@ -329,7 +330,7 @@ func (fs *FileState) Page(currentFrame *Frame) bool {
 	defer func() {
 		SetupSyntaxHighlighting(currentFrame)
 		if currentFrame.InputFile != 0 {
-			FileFixEOP(fs.Files[currentFrame.InputFile].Eof, currentFrame.LastGroup.LastLine)
+			FileFixEOP(fs.Files[currentFrame.InputFile].EOF, currentFrame.LastGroup.LastLine)
 		}
 	}()
 

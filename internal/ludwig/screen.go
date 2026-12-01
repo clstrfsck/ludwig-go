@@ -17,9 +17,9 @@ import (
 
 // Constants
 const (
-	PAUSE_MSG   = "Pausing until RETURN pressed: "
-	YNAQM_MSG   = "Reply Y(es),N(o),A(lways),Q(uit),M(ore)"
-	YNAQM_CHARS = " YNAQM123456789"
+	pauseMsg   = "Pausing until RETURN pressed: "
+	ynaqmMsg   = "Reply Y(es),N(o),A(lways),Q(uit),M(ore)"
+	ynaqmChars = " YNAQM123456789"
 )
 
 // ScreenState holds all screen display state
@@ -877,7 +877,7 @@ func (ss *ScreenState) Pause() {
 		} else {
 			terminal.DisplayCrLf()
 		}
-		terminal.GetInput(PAUSE_MSG, text.MaxStrLen)
+		terminal.GetInput(pauseMsg, text.MaxStrLen)
 		if ss.TopLine != nil {
 			if ss.TopLine.ScrRowNr == 1 {
 				ss.DrawLine(ss.TopLine)
@@ -1153,8 +1153,9 @@ func (ss *ScreenState) FreeBottomLine() {
 	}
 	ss.NeedsFix = true
 	// IF BOTTOM LINE FREE.
-	if (ss.MsgRow > terminal.TerminalInfo.Height) && (ss.BotLine.ScrRowNr < terminal.TerminalInfo.Height) {
-		// Nothing
+	// The bottom line is already free, so nothing needs clearing, but MsgRow
+	// must still move up after the chain; an early return would skip that.
+	if (ss.MsgRow > terminal.TerminalInfo.Height) && (ss.BotLine.ScrRowNr < terminal.TerminalInfo.Height) { //revive:disable-line:empty-block
 	} else if ss.BotLine.ScrRowNr+2 < ss.MsgRow {
 		// IF ROOM BELOW BOT LINE.
 		// +2 because of <eos> line.
@@ -1217,7 +1218,7 @@ func (ss *ScreenState) Verify(frame *Frame, prompt string) VerifyResponse {
 			if usePrompt {
 				ss.MessageText(prompt)
 			} else {
-				ss.MessageText(YNAQM_MSG)
+				ss.MessageText(ynaqmMsg)
 			}
 			terminal.Normal()
 			terminal.MoveCurs(
@@ -1239,7 +1240,7 @@ func (ss *ScreenState) Verify(frame *Frame, prompt string) VerifyResponse {
 			if usePrompt {
 				response, respLen = ss.GetLineP(frame, prompt, 1, 1)
 			} else {
-				response, respLen = ss.GetLineP(frame, YNAQM_MSG, 1, 1)
+				response, respLen = ss.GetLineP(frame, ynaqmMsg, 1, 1)
 			}
 			if respLen == 0 {
 				key = 'N'
@@ -1258,7 +1259,7 @@ func (ss *ScreenState) Verify(frame *Frame, prompt string) VerifyResponse {
 		}
 
 		more = false
-		if strings.IndexByte(YNAQM_CHARS, byte(key)) != -1 {
+		if strings.IndexByte(ynaqmChars, byte(key)) != -1 {
 			switch key {
 			case ' ', 'Y':
 				verify = VerifyReplyYes

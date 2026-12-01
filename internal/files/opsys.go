@@ -27,7 +27,7 @@ func Command(command *text.TPar) (*text.Line, *text.Line, int, bool) {
 		Close(&mbx, 0, false)
 	}()
 
-	for !mbx.Eof {
+	for !mbx.EOF {
 		result := text.NewBlankStr(text.MaxStrLen)
 		if outlen, ok := Read(&mbx, result); ok {
 			line, _ := text.LinesCreate(1)
@@ -35,7 +35,7 @@ func Command(command *text.TPar) (*text.Line, *text.Line, int, bool) {
 			line.Str.FillCopy(result, 1, outlen, 1, line.Len(), ' ')
 			line.Used = outlen
 			output.Append(line)
-		} else if !mbx.Eof { // Something terrible has happened!
+		} else if !mbx.EOF { // Something terrible has happened!
 			return nil, nil, 0, false
 		}
 	}

@@ -1,6 +1,6 @@
-// LUDWIG startup and shutdown. Organize the timing of the session, and the
-// other general details.
-
+// Command ludwig is the Ludwig text editor. It handles start-up and
+// shutdown, organising the timing of the session and the other general
+// details, and hands the editing itself to internal/ludwig.
 package main
 
 import (

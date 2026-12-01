@@ -45,7 +45,7 @@ type File struct {
 
 	// Fields set by "FILESYS", read by "FILE"
 	OutputFlag bool
-	Eof        bool
+	EOF        bool
 	Filename   string
 	LCounter   int
 
@@ -57,7 +57,7 @@ type File struct {
 	OsFile         *os.File
 	Reader         *bufio.Reader
 	Mode           int
-	PreviousFileId int64
+	PreviousFileID int64
 
 	// Fields for controlling version backup
 	Purge    bool

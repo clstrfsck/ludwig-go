@@ -1,6 +1,6 @@
-// This program converts a sequential Ludwig help file into an indexed file
-// for fast access.
-
+// Command ludwighlpbld converts a sequential Ludwig help file into an
+// indexed file for fast access. The build runs it to produce the help
+// indexes that the editor embeds.
 package main
 
 import (

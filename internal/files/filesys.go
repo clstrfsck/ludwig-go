@@ -55,9 +55,9 @@ func createOpen(fyle *File, rfyle *File, ordinaryOpen bool) error {
 			fyle.OsFile = f
 			fyle.Reader = bufio.NewReader(fyle.OsFile)
 			fyle.Mode = fs.Mode
-			fyle.PreviousFileId = fs.Mtime
+			fyle.PreviousFileID = fs.Mtime
 		}
-		fyle.Eof = false
+		fyle.EOF = false
 	} else { // otherwise open new file for output
 		var related string
 		if rfyle != nil {
@@ -93,10 +93,10 @@ func createOpen(fyle *File, rfyle *File, ordinaryOpen bool) error {
 				return fmt.Errorf("Write access to file (%s) is denied", fyle.Filename)
 			}
 			fyle.Mode = fs.Mode
-			fyle.PreviousFileId = fs.Mtime
+			fyle.PreviousFileID = fs.Mtime
 		} else {
 			fyle.Mode = 0666 & fileMask()
-			fyle.PreviousFileId = 0
+			fyle.PreviousFileID = 0
 		}
 		// now create the temporary name
 		uniq := 0
@@ -159,7 +159,7 @@ func Close(fyle *File, action int, msgs bool) error {
 	// check that another file hasn't been created while we were editing
 	// with the name we are going to use as the output name
 	fs := stat(fyle.Filename)
-	if fs.Valid && fs.Mtime != fyle.PreviousFileId {
+	if fs.Valid && fs.Mtime != fyle.PreviousFileID {
 		showMessage(fmt.Sprintf("%s was modified by another process", fyle.Filename))
 	}
 
@@ -237,7 +237,7 @@ func Read(fyle *File, outputBuffer *text.Str) (int, bool) {
 	for {
 		r, _, err := fyle.Reader.ReadRune()
 		if err != nil {
-			fyle.Eof = true
+			fyle.EOF = true
 			if outlen > 0 {
 				break
 			}
@@ -283,7 +283,7 @@ func Rewind(fyle *File) bool {
 		return false
 	}
 	fyle.Reader = bufio.NewReader(fyle.OsFile)
-	fyle.Eof = false
+	fyle.EOF = false
 	fyle.LCounter = 0
 	return true
 }
@@ -337,14 +337,14 @@ func Write(fyle *File, buffer *text.Str, bufsiz int) bool {
 func Save(iFyle *File, oFyle *File, copyLines int) bool {
 	var fyle File
 
-	var inputEof bool
+	var inputEOF bool
 	var inputPosition int64
 	line := text.NewBlankStr(text.MaxStrLen)
 	var lineLen int
 
 	if iFyle != nil {
 		// remember things to be restored
-		inputEof = iFyle.Eof
+		inputEOF = iFyle.EOF
 		inputPosition = tell(oFyle.OsFile)
 
 		// copy unread portion of input file to output file
@@ -354,7 +354,7 @@ func Save(iFyle *File, oFyle *File, copyLines int) bool {
 				break
 			}
 			Write(oFyle, line, lineLen)
-			if iFyle.Eof {
+			if iFyle.EOF {
 				break
 			}
 		}
@@ -400,7 +400,7 @@ func Save(iFyle *File, oFyle *File, copyLines int) bool {
 	if iFyle == &fyle {
 		_ = iFyle.OsFile.Close()
 	} else {
-		iFyle.Eof = inputEof
+		iFyle.EOF = inputEOF
 		seek(iFyle.OsFile, inputPosition)
 		iFyle.Reader = bufio.NewReader(iFyle.OsFile)
 	}
@@ -438,7 +438,7 @@ func Parse(
 		input.Valid = true
 		input.OsFile = os.Stdin
 		input.Reader = Stdin
-		input.Eof = false
+		input.EOF = false
 		input.LCounter = 0
 		return true
 	}

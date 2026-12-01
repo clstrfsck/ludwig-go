@@ -285,7 +285,7 @@ func executeImmedBatchHardcopy(frame *Frame, ed *Editor) {
 					TtControlC = false
 				}
 			}
-			if cmdFile.Eof {
+			if cmdFile.EOF {
 				break
 			}
 		}

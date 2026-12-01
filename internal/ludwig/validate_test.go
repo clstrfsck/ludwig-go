@@ -61,9 +61,9 @@ func TestValidateCommand(t *testing.T) {
 	// Each case breaks the structure in one way, and checks the error
 	// returned.
 	cases := []struct {
-		name   string
-		break_ func(frame *Frame, ed *Editor)
-		want   text.Error
+		name    string
+		breakIt func(frame *Frame, ed *Editor)
+		want    text.Error
 	}{
 		{"NilCurrentFrame", nil, DbgInvalidFramePtr},
 		{"NoSpans", func(*Frame, *Editor) { Spans.first = nil }, DbgInvalidSpanPtr},
@@ -100,10 +100,10 @@ func TestValidateCommand(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			frame, ed, _ := editorStructure(t)
-			if c.break_ == nil {
+			if c.breakIt == nil {
 				frame = nil
 			} else {
-				c.break_(frame, ed)
+				c.breakIt(frame, ed)
 			}
 
 			err := ValidateCommand(frame, ed)

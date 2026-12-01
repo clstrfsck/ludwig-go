@@ -779,15 +779,16 @@ func CodeInterpret(
 							} else {
 								frame.VerifyTpar = request
 							}
-							if request.Str.Get(1) == 'Y' {
-								// do nothing
-							} else if request.Str.Get(1) == 'A' {
+							switch request.Str.Get(1) {
+							case 'Y':
+								// Nothing
+							case 'A':
 								verifyAlways[currCnt] = true
-							} else if request.Str.Get(1) == 'Q' {
+							case 'Q':
 								ExitAbort = true
 								interpStatus = failForever
 								pc = 0
-							} else {
+							default:
 								interpStatus = failure
 								pc = currLbl
 							}

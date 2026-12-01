@@ -53,5 +53,13 @@ warningCode = 1
 
 # internal/ncurses mirrors the C library's names (A_BOLD, KEY_MAX), so that
 # the wrapper can be read against ncurses' own documentation.
+#
+# Eof is allowed because it belongs to a set: the EOL, EOP and EOF commands
+# (end of line, page and file) are CmdEqualEol, CmdEqualEop and CmdEqualEof,
+# and only EOF is a recognised initialism, so renaming that one alone would
+# break the family's symmetry.
 [rule.var-naming]
-  Arguments = [[], [], [{ upperCaseConst = true }]]
+  # internal/ncurses mirrors the C library's names throughout, including the
+  # KEY_MAX variable, which is set from the C macro at start-up.
+  Exclude = ["internal/ncurses/ncurses.go"]
+  Arguments = [["EOF"], []]
