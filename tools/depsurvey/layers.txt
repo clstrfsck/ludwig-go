@@ -1,7 +1,7 @@
-# Proposed Phase 5 layers within internal/ludwig, lowest first. Each line is
-# "layer: file ...". internal/text and internal/pattern are already separate
-# packages below all of these. frame.go is under cmds because most of it is
-# the EK/EO commands.
+# Proposed layers within internal/ludwig, lowest first. Each line is
+# "layer: file ...". internal/text, internal/pattern, internal/terminal and
+# internal/files are already separate packages below all of these. frame.go
+# is under cmds because most of it is the EK/EO commands.
 base: const.go type.go var.go commands_string.go leadparam_string.go prompt_string.go defaults.go
 spans: spanlist.go span.go
 terminal: screen.go

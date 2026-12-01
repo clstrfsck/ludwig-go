@@ -10,17 +10,17 @@ const (
 )
 
 // ReturnCol calculates which column to place dot on after a return or split
-func (curLine *Line) ReturnCol(curCol int, splitting bool) int {
-	newLine := curLine
+func (line *Line) ReturnCol(curCol int, splitting bool) int {
+	newLine := line
 	var newCol int
 
-	if curCol >= curLine.Group.Frame.MarginLeft {
-		newCol = curLine.Group.Frame.MarginLeft
+	if curCol >= line.Group.Frame.MarginLeft {
+		newCol = line.Group.Frame.MarginLeft
 	} else {
 		newCol = 1
 	}
 
-	if curLine.Group.Frame.Options.Has(OptAutoIndent) && (newLine.flink != nil) {
+	if line.Group.Frame.Options.Has(OptAutoIndent) && (newLine.flink != nil) {
 		str1 := newLine.Str
 		used1 := newLine.Used
 		str2 := newLine.Str
@@ -53,10 +53,10 @@ func (curLine *Line) ReturnCol(curCol int, splitting bool) int {
 }
 
 // RealizeNull converts the null line into a real line
-func (oldNull *Line) RealizeNull() {
+func (line *Line) RealizeNull() {
 	newNull, _ := LinesCreate(1)
-	LinesInject(newNull, newNull, oldNull)
-	MarksShift(oldNull, 1, MaxStrLenP, newNull, 1)
+	LinesInject(newNull, newNull, line)
+	MarksShift(line, 1, MaxStrLenP, newNull, 1)
 	newNull.Group.Frame.TextModified = true
 	newNull.Group.Frame.Marks[MarkModified] = MarkCreate(
 		newNull.Group.Frame.Dot.Line,
@@ -335,7 +335,7 @@ func Remove(markOne *Mark, markTwo *Mark) bool {
 
 // textIntraMove moves/copies text within a single line
 func textIntraMove(
-	copy bool,
+	copying bool,
 	count int,
 	markOne *Mark,
 	markTwo *Mark,
@@ -370,7 +370,7 @@ func textIntraMove(
 			}
 		}
 	}
-	if !copy {
+	if !copying {
 		dstCol := dst.Col
 		dstUsed := dst.Line.Used
 		if markOne.Line == dst.Line {
@@ -409,7 +409,7 @@ func textIntraMove(
 
 // textInterMove moves/copies text spanning multiple lines
 func textInterMove(
-	copy bool,
+	copying bool,
 	count int,
 	markOne *Mark,
 	markTwo *Mark,
@@ -429,7 +429,7 @@ func textInterMove(
 	// Predict dst.Col and dst.Line.Used just before insertion
 	dstCol := dst.Col
 	dstUsed := dst.Line.Used
-	if !copy && dst.Line.Group.Frame == lineOne.Group.Frame {
+	if !copying && dst.Line.Group.Frame == lineOne.Group.Frame {
 		lineDstNr := dst.Line.Number()
 		if (lineOneNr <= lineDstNr) && (lineDstNr <= lineTwoNr) {
 			if (lineTwoNr == lineDstNr) && (dstCol >= colTwo) {
@@ -459,7 +459,7 @@ func textInterMove(
 
 	// Create extra lines required
 	linesRequired := count * (lineTwoNr - lineOneNr)
-	if !copy {
+	if !copying {
 		linesRequired -= lineTwoNr - lineOneNr - 1
 	}
 	firstLine, lastLine := LinesCreate(linesRequired)
@@ -479,7 +479,7 @@ func textInterMove(
 		}
 		nextSrcLine := lineOne.flink
 		if i == 0 {
-			if !copy && (lineTwoNr-lineOneNr > 1) {
+			if !copying && (lineTwoNr-lineOneNr > 1) {
 				firstNicked := lineOne.flink
 				lastNicked := lineTwo.blink
 				MarksSqueeze(firstNicked, 1, lastNicked.flink, 1)
@@ -529,7 +529,7 @@ func textInterMove(
 	}
 
 	// Remove original if necessary
-	if !copy && !textInterRemove(markOne, markTwo) {
+	if !copying && !textInterRemove(markOne, markTwo) {
 		return newStart, newEnd, false
 	}
 
@@ -610,7 +610,7 @@ func textInterMove(
 // text at the destination. The returned marks should always be assigned back,
 // even on failure.
 func Move(
-	copy bool,
+	copying bool,
 	count int,
 	markOne *Mark,
 	markTwo *Mark,
@@ -621,9 +621,9 @@ func Move(
 	if count > 0 {
 		var cmdSuccess bool
 		if markOne.Line == markTwo.Line {
-			newStart, newEnd, cmdSuccess = textIntraMove(copy, count, markOne, markTwo, dst, newStart, newEnd)
+			newStart, newEnd, cmdSuccess = textIntraMove(copying, count, markOne, markTwo, dst, newStart, newEnd)
 		} else {
-			newStart, newEnd, cmdSuccess = textInterMove(copy, count, markOne, markTwo, dst, newStart, newEnd)
+			newStart, newEnd, cmdSuccess = textInterMove(copying, count, markOne, markTwo, dst, newStart, newEnd)
 		}
 		if Interrupted() {
 			return newStart, newEnd, ErrQuiet
@@ -631,7 +631,7 @@ func Move(
 		if !cmdSuccess {
 			return newStart, newEnd, MsgNoRoomOnLine
 		}
-		if !copy {
+		if !copying {
 			markTwo.Line.Group.Frame.TextModified = true
 			markTwo.Line.Group.Frame.Marks[MarkModified] = MarkCreate(markTwo.Line, markTwo.Col, markTwo.Line.Group.Frame.Marks[MarkModified])
 		}

@@ -55,9 +55,9 @@ func createOpen(fyle *File, rfyle *File, ordinaryOpen bool) error {
 			fyle.OsFile = f
 			fyle.Reader = bufio.NewReader(fyle.OsFile)
 			fyle.Mode = fs.Mode
-			fyle.PreviousFileId = fs.Mtime
+			fyle.PreviousFileID = fs.Mtime
 		}
-		fyle.Eof = false
+		fyle.EOF = false
 	} else { // otherwise open new file for output
 		var related string
 		if rfyle != nil {
@@ -93,10 +93,10 @@ func createOpen(fyle *File, rfyle *File, ordinaryOpen bool) error {
 				return fmt.Errorf("Write access to file (%s) is denied", fyle.Filename)
 			}
 			fyle.Mode = fs.Mode
-			fyle.PreviousFileId = fs.Mtime
+			fyle.PreviousFileID = fs.Mtime
 		} else {
 			fyle.Mode = 0666 & fileMask()
-			fyle.PreviousFileId = 0
+			fyle.PreviousFileID = 0
 		}
 		// now create the temporary name
 		uniq := 0
@@ -159,12 +159,12 @@ func Close(fyle *File, action int, msgs bool) error {
 	// check that another file hasn't been created while we were editing
 	// with the name we are going to use as the output name
 	fs := stat(fyle.Filename)
-	if fs.Valid && fs.Mtime != fyle.PreviousFileId {
+	if fs.Valid && fs.Mtime != fyle.PreviousFileID {
 		showMessage(fmt.Sprintf("%s was modified by another process", fyle.Filename))
 	}
 
 	tname := fyle.Filename + "~"
-	var maxVnum int64 = 0
+	var maxVnum int64
 	if fyle.Purge {
 		versions := listBackups(tname)
 		if fyle.Versions <= 0 {
@@ -208,24 +208,23 @@ func Close(fyle *File, action int, msgs bool) error {
 	chmod(fyle.Tnm, fyle.Mode&0777)
 	if os.Rename(fyle.Tnm, fyle.Filename) != nil {
 		return fmt.Errorf("Cannot rename %s to %s", fyle.Tnm, fyle.Filename)
-	} else {
-		if msgs {
-			plural := "s"
-			if fyle.LCounter == 1 {
-				plural = ""
-			}
-			showMessage(fmt.Sprintf("File %s created (%d line%s written).",
-				fyle.Filename, fyle.LCounter, plural))
-		}
-		// Time to set the memory, if it's required and we aren't writing in
-		// one of the global tmp directories
-		if !strings.HasPrefix(fyle.Filename, "/tmp/") &&
-			!strings.HasPrefix(fyle.Filename, "/usr/tmp/") &&
-			!strings.HasPrefix(fyle.Filename, "/var/tmp/") {
-			writeFilename(fyle.Memory, fyle.Filename)
-		}
-		return nil
 	}
+	if msgs {
+		plural := "s"
+		if fyle.LCounter == 1 {
+			plural = ""
+		}
+		showMessage(fmt.Sprintf("File %s created (%d line%s written).",
+			fyle.Filename, fyle.LCounter, plural))
+	}
+	// Time to set the memory, if it's required and we aren't writing in
+	// one of the global tmp directories
+	if !strings.HasPrefix(fyle.Filename, "/tmp/") &&
+		!strings.HasPrefix(fyle.Filename, "/usr/tmp/") &&
+		!strings.HasPrefix(fyle.Filename, "/var/tmp/") {
+		writeFilename(fyle.Memory, fyle.Filename)
+	}
+	return nil
 }
 
 // Read reads a line from a file.
@@ -238,7 +237,7 @@ func Read(fyle *File, outputBuffer *text.Str) (int, bool) {
 	for {
 		r, _, err := fyle.Reader.ReadRune()
 		if err != nil {
-			fyle.Eof = true
+			fyle.EOF = true
 			if outlen > 0 {
 				break
 			}
@@ -284,7 +283,7 @@ func Rewind(fyle *File) bool {
 		return false
 	}
 	fyle.Reader = bufio.NewReader(fyle.OsFile)
-	fyle.Eof = false
+	fyle.EOF = false
 	fyle.LCounter = 0
 	return true
 }
@@ -338,14 +337,14 @@ func Write(fyle *File, buffer *text.Str, bufsiz int) bool {
 func Save(iFyle *File, oFyle *File, copyLines int) bool {
 	var fyle File
 
-	var inputEof bool
+	var inputEOF bool
 	var inputPosition int64
 	line := text.NewBlankStr(text.MaxStrLen)
 	var lineLen int
 
 	if iFyle != nil {
 		// remember things to be restored
-		inputEof = iFyle.Eof
+		inputEOF = iFyle.EOF
 		inputPosition = tell(oFyle.OsFile)
 
 		// copy unread portion of input file to output file
@@ -355,7 +354,7 @@ func Save(iFyle *File, oFyle *File, copyLines int) bool {
 				break
 			}
 			Write(oFyle, line, lineLen)
-			if iFyle.Eof {
+			if iFyle.EOF {
 				break
 			}
 		}
@@ -401,7 +400,7 @@ func Save(iFyle *File, oFyle *File, copyLines int) bool {
 	if iFyle == &fyle {
 		_ = iFyle.OsFile.Close()
 	} else {
-		iFyle.Eof = inputEof
+		iFyle.EOF = inputEOF
 		seek(iFyle.OsFile, inputPosition)
 		iFyle.Reader = bufio.NewReader(iFyle.OsFile)
 	}
@@ -439,7 +438,7 @@ func Parse(
 		input.Valid = true
 		input.OsFile = os.Stdin
 		input.Reader = Stdin
-		input.Eof = false
+		input.EOF = false
 		input.LCounter = 0
 		return true
 	}

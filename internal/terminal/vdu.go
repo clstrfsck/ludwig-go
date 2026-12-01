@@ -304,8 +304,8 @@ func GetInput(prompt string, getLen int) (*text.Str, int) {
 
 	for getLen > 0 && key != CR && key != nL {
 		if outlen > 0 && (key == BS || key == dEL) {
-			getLen += 1
-			outlen -= 1
+			getLen++
+			outlen--
 			terminal.PutChar(BS)
 			terminal.PutChar(sPC)
 			terminal.PutChar(BS)
@@ -313,8 +313,8 @@ func GetInput(prompt string, getLen int) (*text.Str, int) {
 			if key < 0 || key > text.OrdMaxChar || isControlChar(key) {
 				Beep()
 			} else {
-				getLen -= 1
-				outlen += 1
+				getLen--
+				outlen++
 				get.Set(outlen, byte(key))
 				terminal.PutChar(byte(key))
 			}
@@ -354,9 +354,9 @@ func GetText(strLen int, str *text.Str) int {
 			}
 			terminal.PutChar(byte(key))
 			terminal.Flush()
-			result += 1
+			result++
 			str.Set(result, byte(key))
-			strLen -= 1
+			strLen--
 		}
 	}
 	return result

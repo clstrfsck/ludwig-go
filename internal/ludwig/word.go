@@ -436,7 +436,7 @@ func WordSqueeze(frame *Frame, rept LeadParam, count int) bool {
 		}
 		startChar := 1
 		for frame.Dot.Line.Str.Get(startChar) == ' ' {
-			startChar += 1
+			startChar++
 		}
 		for {
 			for frame.Dot.Line.Str.Get(startChar) != ' ' &&
@@ -464,7 +464,7 @@ func WordSqueeze(frame *Frame, rept LeadParam, count int) bool {
 			}
 		}
 
-		count -= 1
+		count--
 		frame.Dot = text.MarkCreate(frame.Dot.Line.Next(), frame.MarginLeft, frame.Dot)
 		frame.TextModified = true
 		frame.Marks[text.MarkModified] = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])

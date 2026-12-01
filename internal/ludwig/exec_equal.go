@@ -39,7 +39,7 @@ func execEqualEopEof(s *execState) {
 	s.cmdSuccess = (s.currentFrame.Dot.Line.Next() == nil)
 	if s.command == CmdEqualEof {
 		if s.currentFrame.InputFile != 0 {
-			if !s.currentFrame.InputFileObj().Eof {
+			if !s.currentFrame.InputFileObj().EOF {
 				s.cmdSuccess = false
 			}
 		}

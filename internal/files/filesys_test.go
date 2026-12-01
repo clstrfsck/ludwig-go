@@ -49,7 +49,7 @@ func TestFilesysRead(t *testing.T) {
 		buf := text.NewBlankStr(text.MaxStrLen)
 		outlen, ok := Read(fyle, buf)
 		assert.False(t, ok)
-		assert.True(t, fyle.Eof)
+		assert.True(t, fyle.EOF)
 		assert.Equal(t, 0, outlen)
 	})
 
@@ -59,7 +59,7 @@ func TestFilesysRead(t *testing.T) {
 		assert.True(t, ok)
 		assert.Equal(t, "hello", line)
 		assert.Equal(t, 5, outlen)
-		assert.True(t, fyle.Eof)
+		assert.True(t, fyle.EOF)
 		// next read returns false
 		_, _, ok2 := readLine(fyle)
 		assert.False(t, ok2)

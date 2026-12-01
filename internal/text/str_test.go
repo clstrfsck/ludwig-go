@@ -383,11 +383,8 @@ func TestInsert(t *testing.T) {
 
 	// After insert, original position 4 ('D') should be at position 7
 	// Position 4,5,6 should be undefined (from shifted content)
-	if s.Get(7) == 'D' {
-		// Correct behavior - D moved from 4 to 7
-	} else {
-		assert.Fail(t, "Insert did not shift correctly", "D should be at position 7, got %q", s.TrimmedString())
-	}
+	assert.Equal(t, byte('D'), s.Get(7),
+		"Insert should have shifted D from position 4 to 7, got %q", s.TrimmedString())
 
 	// Test zero count
 	before := s.Clone()

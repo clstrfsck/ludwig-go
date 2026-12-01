@@ -54,7 +54,7 @@ var (
 	syntaxDefs    []*highlight.Def
 	syntaxHeaders []*highlight.Header
 	syntaxEnabled bool
-	defaultPair   int = 0
+	defaultPair   int
 )
 
 // SyntaxInit loads all embedded syntax definitions

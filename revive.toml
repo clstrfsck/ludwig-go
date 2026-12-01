@@ -1,0 +1,65 @@
+# revive configuration. See https://revive.run/docs
+#
+# A config file replaces revive's defaults rather than adding to them, so
+# every rule is listed here. This is revive's default set, with the changes
+# noted below for decisions already made in this port. Re-enable or tighten
+# them as changes remove the reason.
+
+ignoreGeneratedHeader = false
+severity = "warning"
+confidence = 0.8
+errorCode = 1
+warningCode = 1
+
+[rule.blank-imports]
+[rule.context-as-argument]
+[rule.context-keys-type]
+[rule.empty-block]
+[rule.error-naming]
+[rule.error-return]
+[rule.errorf]
+[rule.increment-decrement]
+[rule.indent-error-flow]
+[rule.package-comments]
+[rule.range]
+[rule.receiver-naming]
+[rule.redefines-builtin-id]
+[rule.superfluous-else]
+[rule.time-naming]
+[rule.unexported-return]
+[rule.unreachable-code]
+[rule.unused-parameter]
+[rule.var-declaration]
+
+# Most of what internal/ludwig exports is only used inside it, and will be
+# unexported as the editor package is split up. Documenting names that are
+# about to stop being part of any API is wasted effort, so this stays off
+# until the split settles.
+[rule.exported]
+  Disabled = true
+
+# cmd/ludwig dot-imports internal/ludwig, which staticcheck's ST1001 is also
+# told to allow. It goes away when the editor package is split up and main
+# no longer needs the whole API unqualified.
+[rule.dot-imports]
+  Disabled = true
+
+# Error strings are Ludwig's user-visible messages (capitalised, with
+# trailing full stops), which are part of the spec, so they cannot take Go's
+# lowercase, no-punctuation form. staticcheck's ST1005 is off for the same
+# reason.
+[rule.error-strings]
+  Disabled = true
+
+# internal/ncurses mirrors the C library's names (A_BOLD, KEY_MAX), so that
+# the wrapper can be read against ncurses' own documentation.
+#
+# Eof is allowed because it belongs to a set: the EOL, EOP and EOF commands
+# (end of line, page and file) are CmdEqualEol, CmdEqualEop and CmdEqualEof,
+# and only EOF is a recognised initialism, so renaming that one alone would
+# break the family's symmetry.
+[rule.var-naming]
+  # internal/ncurses mirrors the C library's names throughout, including the
+  # KEY_MAX variable, which is set from the C macro at start-up.
+  Exclude = ["internal/ncurses/ncurses.go"]
+  Arguments = [["EOF"], []]

@@ -137,7 +137,7 @@ func main() {
 		}
 	}
 
-	layers, order := readLayers(*layerFile, symbols)
+	layers, order := readLayers(*layerFile)
 
 	refs := map[string]map[string]int{}
 	uses := map[string]map[string]int{}
@@ -184,7 +184,7 @@ func bump(m map[string]map[string]int, a, b string) {
 	m[a][b]++
 }
 
-func readLayers(path string, symbols map[string]symbol) (map[string]string, []string) {
+func readLayers(path string) (map[string]string, []string) {
 	layers := map[string]string{}
 	var order []string
 	if path == "" {

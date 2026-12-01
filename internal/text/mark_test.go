@@ -58,8 +58,7 @@ func createLinkedLines(count int) []*Line {
 func TestRemoveFromMarks(t *testing.T) {
 	t.Run("RemoveFromNilList", func(t *testing.T) {
 		mark := &Mark{}
-		removeFromMarks(nil, mark)
-		// Should not panic
+		assert.NotPanics(t, func() { removeFromMarks(nil, mark) })
 	})
 
 	t.Run("RemoveFromEmptyList", func(t *testing.T) {

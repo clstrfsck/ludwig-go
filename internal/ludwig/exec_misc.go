@@ -186,6 +186,6 @@ func execValidate(s *execState) {
 	s.cmdSuccess = s.cmdErr == nil
 }
 
-func execBlockCommand(s *execState) {
+func execBlockCommand(*execState) {
 	ShowMessage(MsgNotImplemented)
 }
