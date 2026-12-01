@@ -19,7 +19,8 @@ package ludwig
 // Compiler holds the compiled code for an editing session.
 type Compiler struct {
 	// Slots are 1-based, so code[0] is unused and top is the last slot used.
-	code [MaxCode + 1]Instruction
+	// The slice grows as spans are compiled, up to MaxCode slots.
+	code []Instruction
 	top  int
 	// list is a circular list sentinel, not a code header in its own right.
 	list *CodeHeader
@@ -32,8 +33,12 @@ func NewCompiler() *Compiler {
 	return &Compiler{list: sentinel}
 }
 
-// At returns the instruction at the given 1-based slot.
+// At returns the instruction at the given 1-based slot, growing the code
+// slice to reach it. The caller checks the slot against MaxCode first.
 func (c *Compiler) At(slot int) *Instruction {
+	if slot >= len(c.code) {
+		c.code = append(c.code, make([]Instruction, slot+1-len(c.code))...)
+	}
 	return &c.code[slot]
 }
 

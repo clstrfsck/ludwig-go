@@ -38,9 +38,23 @@ func TestNewCompiler(t *testing.T) {
 	c := NewCompiler()
 
 	assert.Equal(t, 0, c.top, "a new compiler should hold no code")
+	assert.Empty(t, c.code, "a new compiler should allocate no code slots")
 	require.NotNil(t, c.list)
 	assert.Same(t, c.list, c.list.FLink, "the header list should be empty")
 	assert.Same(t, c.list, c.list.BLink, "the header list should be empty")
+}
+
+func TestCompilerAtGrows(t *testing.T) {
+	c := NewCompiler()
+
+	c.At(1).Op = CmdUp
+	assert.GreaterOrEqual(t, len(c.code), 2, "At should grow the slice to reach the slot")
+
+	c.At(500).Op = CmdDown
+	assert.GreaterOrEqual(t, len(c.code), 501)
+	assert.Equal(t, CmdUp, c.At(1).Op, "growing must not disturb earlier slots")
+	assert.Equal(t, CmdDown, c.At(500).Op)
+	assert.Less(t, len(c.code), MaxCode, "the slice grows to the slot, not the full limit")
 }
 
 func TestCompilerDiscard(t *testing.T) {
