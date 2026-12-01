@@ -65,7 +65,7 @@ func CaseDittoCommand(frame *Frame, command Commands, rept LeadParam, count int,
 	case CmdDittoUp, CmdDittoDown:
 		if insert && (rept == LeadParamMinus || rept == LeadParamNInt ||
 			rept == LeadParamNIndef) {
-			Screen.Message(MsgNotAllowedInInsertMode)
+			ShowMessage(MsgNotAllowedInInsertMode)
 			return false
 		}
 	}

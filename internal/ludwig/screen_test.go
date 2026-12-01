@@ -27,7 +27,7 @@ func TestScreenMessage(t *testing.T) {
 	t.Run("ShownOnBottomLine", func(t *testing.T) {
 		ft := useFakeTerminal(t, 20, 5)
 
-		Screen.MessageText("Hello.")
+		ShowMessageText("Hello.")
 
 		assert.Equal(t, "Hello.", ft.Row(5), "message should be on the bottom line")
 		assert.Equal(t, terminal.AttrNormal, ft.attr, "attribute should be restored")
@@ -38,7 +38,7 @@ func TestScreenMessage(t *testing.T) {
 
 		// 23 characters into a 10-column terminal: 9 per line, since
 		// Message leaves the last column alone.
-		Screen.MessageText("abcdefghijklmnopqrstuvw")
+		ShowMessageText("abcdefghijklmnopqrstuvw")
 
 		assert.Equal(t, []string{"", "", "abcdefghi", "jklmnopqr", "stuvw"}, ft.Rows())
 	})
@@ -47,7 +47,7 @@ func TestScreenMessage(t *testing.T) {
 		ft := useFakeTerminal(t, 20, 5)
 		Hangup = true
 
-		Screen.MessageText("Not shown.")
+		ShowMessageText("Not shown.")
 
 		assert.Equal(t, []string{"", "", "", "", ""}, ft.Rows(), "nothing should be drawn")
 	})

@@ -109,7 +109,7 @@ func execEqualString(s *execState) {
 			// If didn't specify, use default
 			request = s.currentFrame.EqsTpar
 			if request.Len == 0 {
-				Screen.Message(MsgNoDefaultStr)
+				ShowMessage(MsgNoDefaultStr)
 				s.returned = true
 				return
 			}

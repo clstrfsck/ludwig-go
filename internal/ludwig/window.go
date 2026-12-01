@@ -186,7 +186,7 @@ func WindowCommand(frame *Frame, command Commands, rept LeadParam, count int, fr
 			count = terminal.TerminalInfo.Height
 		}
 		err := frame.SetHeight(count, false)
-		Screen.Message(err)
+		ShowMessage(err)
 		cmdSuccess = err == nil
 
 	case CmdWindowTop:

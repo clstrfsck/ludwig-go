@@ -80,14 +80,6 @@ func spc(count int) string {
 	return strings.Repeat(" ", count)
 }
 
-// Message shows err to the user. A nil error, or ErrQuiet, shows nothing.
-func (ss *ScreenState) Message(err error) {
-	if err == nil || err == text.ErrQuiet {
-		return
-	}
-	ss.MessageText(err.Error())
-}
-
 // MessageText shows a message that is built at run time, such as one that
 // includes a file name.
 func (ss *ScreenState) MessageText(message string) {

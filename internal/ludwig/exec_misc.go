@@ -27,7 +27,7 @@ func execDump(s *execState) {
 
 func execStringCommand(s *execState) {
 	if s.currentFrame == s.ed.Cmd() {
-		Screen.Message(MsgNotWhileEditingCmd)
+		ShowMessage(MsgNotWhileEditingCmd)
 		s.returned = true
 		return
 	}
@@ -79,7 +79,7 @@ func execStringCommand(s *execState) {
 
 func execHelp(s *execState) {
 	if terminal.LudwigMode == terminal.LudwigBatch {
-		Screen.Message(MsgInteractiveModeOnly)
+		ShowMessage(MsgInteractiveModeOnly)
 		s.returned = true
 		return
 	}
@@ -106,7 +106,7 @@ func execCommand(s *execState) {
 			EditMode = PreviousMode
 		} else {
 			if terminal.LudwigMode != terminal.LudwigScreen {
-				Screen.Message(MsgScreenModeOnly)
+				ShowMessage(MsgScreenModeOnly)
 				s.returned = true
 				return
 			}
@@ -145,7 +145,7 @@ func execQuit(s *execState) {
 
 func execUserCommandIntroducer(s *execState) {
 	if terminal.LudwigMode != terminal.LudwigScreen {
-		Screen.Message(MsgScreenModeOnly)
+		ShowMessage(MsgScreenModeOnly)
 		s.returned = true
 		return
 	}
@@ -155,7 +155,7 @@ func execUserCommandIntroducer(s *execState) {
 
 func execUserKey(s *execState) {
 	if terminal.LudwigMode != terminal.LudwigScreen {
-		Screen.Message(MsgScreenModeOnly)
+		ShowMessage(MsgScreenModeOnly)
 		s.returned = true
 		return
 	}
@@ -172,7 +172,7 @@ func execUserKey(s *execState) {
 
 func execUserParent(s *execState) {
 	if terminal.LudwigMode == terminal.LudwigBatch {
-		Screen.Message(MsgInteractiveModeOnly)
+		ShowMessage(MsgInteractiveModeOnly)
 		s.returned = true
 		return
 	}
@@ -181,7 +181,7 @@ func execUserParent(s *execState) {
 
 func execUserSubprocess(s *execState) {
 	if terminal.LudwigMode == terminal.LudwigBatch {
-		Screen.Message(MsgInteractiveModeOnly)
+		ShowMessage(MsgInteractiveModeOnly)
 		s.returned = true
 		return
 	}
@@ -199,5 +199,5 @@ func execValidate(s *execState) {
 }
 
 func execBlockCommand(s *execState) {
-	Screen.Message(MsgNotImplemented)
+	ShowMessage(MsgNotImplemented)
 }
