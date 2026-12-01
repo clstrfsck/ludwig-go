@@ -314,7 +314,10 @@ func GetInput(prompt string, getLen int) (*text.Str, int) {
 	outlen := 0
 	key := GetKey()
 
-	for getLen > 0 && key != CR && key != nL {
+	// GetKey returns at once while an interrupt is pending, so the loop
+	// must stop on one rather than wait for a terminator; the caller sees
+	// the interrupt and abandons the prompt.
+	for getLen > 0 && key != CR && key != nL && !Interrupted() {
 		if outlen > 0 && (key == BS || key == dEL) {
 			getLen++
 			outlen--
@@ -357,6 +360,9 @@ func GetText(strLen int, str *text.Str) int {
 
 	for strLen > 0 {
 		key := GetKey()
+		if Interrupted() {
+			break
+		}
 		if key < 0 || key > text.OrdMaxChar || terminators[key] {
 			TakeBackKey(key)
 			strLen = 0
