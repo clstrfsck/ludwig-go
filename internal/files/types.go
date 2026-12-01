@@ -38,10 +38,10 @@ const (
 // File represents a file object
 type File struct {
 	// Fields for "FILE.PAS" only
-	Valid     bool
-	FirstLine *text.Line
-	LastLine  *text.Line
-	LineCount int
+	Valid bool
+	// Pending holds lines read ahead from an input file that have not yet
+	// been taken into a frame.
+	Pending text.LineChain
 
 	// Fields set by "FILESYS", read by "FILE"
 	OutputFlag bool

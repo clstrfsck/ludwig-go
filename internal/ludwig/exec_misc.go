@@ -43,9 +43,9 @@ func execStringCommand(s *execState) {
 
 		// Zap frame COMMAND's current contents
 		firstLine := s.ed.Cmd().FirstGroup.FirstLine
-		lastLine := s.ed.Cmd().LastGroup.LastLine.BLink
+		lastLine := s.ed.Cmd().LastGroup.LastLine.Prev()
 		if lastLine != nil {
-			text.MarksSqueeze(firstLine, 1, lastLine.FLink, 1)
+			text.MarksSqueeze(firstLine, 1, lastLine.Next(), 1)
 			text.LinesExtract(firstLine, lastLine)
 		}
 
@@ -132,8 +132,8 @@ func execOpSysCommand(s *execState) {
 			text.LinesInject(firstLine, lastLine, s.currentFrame.Dot.Line)
 			s.currentFrame.Marks[text.MarkEquals] = text.MarkCreate(firstLine, 1, s.currentFrame.Marks[text.MarkEquals])
 			s.currentFrame.TextModified = true
-			s.currentFrame.Marks[text.MarkModified] = text.MarkCreate(lastLine.FLink, 1, s.currentFrame.Marks[text.MarkModified])
-			s.currentFrame.Dot = text.MarkCreate(lastLine.FLink, 1, s.currentFrame.Dot)
+			s.currentFrame.Marks[text.MarkModified] = text.MarkCreate(lastLine.Next(), 1, s.currentFrame.Marks[text.MarkModified])
+			s.currentFrame.Dot = text.MarkCreate(lastLine.Next(), 1, s.currentFrame.Dot)
 			s.cmdSuccess = true
 		}
 	}

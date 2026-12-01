@@ -73,9 +73,9 @@ func CaseDittoCommand(frame *Frame, command Commands, rept LeadParam, count int,
 	for {
 		switch command {
 		case CmdDittoUp:
-			otherLine = frame.Dot.Line.BLink
+			otherLine = frame.Dot.Line.Prev()
 		case CmdDittoDown:
-			otherLine = frame.Dot.Line.FLink
+			otherLine = frame.Dot.Line.Next()
 		}
 
 		cmdValid := true

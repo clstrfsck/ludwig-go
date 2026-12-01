@@ -120,7 +120,7 @@ func MarksSqueeze(
 			}
 		}
 		currentLine.Marks = marks
-		currentLine = currentLine.FLink
+		currentLine = currentLine.flink
 		firstColumn = 1
 	}
 }

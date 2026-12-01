@@ -19,11 +19,6 @@ type Str struct {
 	array []byte
 }
 
-// Size returns the allocated size (max valid 1-based index)
-func (s *Str) Size() int {
-	return len(s.array)
-}
-
 // checkIndex validates that an index with optional offset is within valid range
 func (s *Str) checkIndex(index, offset int) {
 	if offset > math.MaxInt-index {
@@ -213,7 +208,8 @@ func (s *Str) Insert(n, at int) {
 	copy(s.array[atIdx+n:], s.array[atIdx:len(s.array)-n])
 }
 
-// Len returns the maximum size of the underlying array
+// Len returns the allocated size, which is also the largest valid 1-based
+// index. For a line this is its buffer, not its text; see Line.Used.
 func (s *Str) Len() int {
 	return len(s.array)
 }

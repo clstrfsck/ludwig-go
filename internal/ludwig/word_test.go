@@ -415,7 +415,7 @@ func TestWordFill(t *testing.T) {
 
 		assert.NoError(t, err)
 		assert.Equal(t, "hello", getLineContent(lines[0]))
-		assert.Equal(t, "world", getLineContent(lines[0].FLink))
+		assert.Equal(t, "world", getLineContent(lines[0].Next()))
 	})
 
 	t.Run("PullsWordFromNextLineWhenSpaceAvailable", func(t *testing.T) {
@@ -516,7 +516,7 @@ func TestWordAdvanceWord(t *testing.T) {
 		frame, lines := buildWordFrame([]string{"hello world"})
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 1
-		eop := lines[0].FLink // EOP line (Used=0)
+		eop := lines[0].Next() // EOP line (Used=0)
 
 		err := WordAdvanceWord(frame, LeadParamPIndef, 0)
 

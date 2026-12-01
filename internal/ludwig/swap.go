@@ -21,7 +21,7 @@ func SwapLine(frame *Frame, rept LeadParam, count int) error {
 
 	thisLine := frame.Dot.Line
 	dotCol := frame.Dot.Col
-	nextLine := thisLine.FLink
+	nextLine := thisLine.Next()
 
 	if nextLine == nil {
 		return text.ErrQuiet
@@ -43,7 +43,7 @@ func SwapLine(frame *Frame, rept LeadParam, count int) error {
 	case LeadParamNone, LeadParamPlus, LeadParamPInt:
 		destLine = nextLine
 		for i := 1; i <= count; i++ {
-			destLine = destLine.FLink
+			destLine = destLine.Next()
 			if destLine == nil {
 				return text.ErrQuiet
 			}
@@ -51,7 +51,7 @@ func SwapLine(frame *Frame, rept LeadParam, count int) error {
 	case LeadParamMinus, LeadParamNInt:
 		destLine = thisLine
 		for i := -1; i >= count; i-- {
-			destLine = destLine.BLink
+			destLine = destLine.Prev()
 			if destLine == nil {
 				return text.ErrQuiet
 			}

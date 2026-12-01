@@ -38,7 +38,7 @@ func LinesCreate(lineCount int) (*Line, *Line) {
 
 	for lineNr := 1; lineNr <= lineCount; lineNr++ {
 		thisLine = &Line{
-			BLink: prevLine,
+			blink: prevLine,
 		}
 
 		if topLine == nil {
@@ -46,7 +46,7 @@ func LinesCreate(lineCount int) (*Line, *Line) {
 		}
 
 		if prevLine != nil {
-			prevLine.FLink = thisLine
+			prevLine.flink = thisLine
 		}
 		prevLine = thisLine
 	}
@@ -64,7 +64,7 @@ func LinesInject(firstLine *Line, lastLine *Line, beforeLine *Line) {
 	for thisLine != nil {
 		space += thisLine.Len()
 		nrNewLines++
-		thisLine = thisLine.FLink
+		thisLine = thisLine.flink
 	}
 
 	/* Define some useful pointers
@@ -78,9 +78,9 @@ func LinesInject(firstLine *Line, lastLine *Line, beforeLine *Line) {
 	 *     | this_frame  |<--| end_group   |<--| before_line |
 	 *     +-------------+   +-------------+   +-------------+
 	 */
-	topLine := beforeLine.BLink
+	topLine := beforeLine.blink
 	endGroup := beforeLine.Group
-	topGroup := endGroup.BLink
+	topGroup := endGroup.blink
 	thisFrame := endGroup.Frame
 
 	// Determine number of free lines available in end_group and top_group
@@ -104,7 +104,7 @@ func LinesInject(firstLine *Line, lastLine *Line, beforeLine *Line) {
 
 		for groupNr := 1; groupNr <= nrNewGroups; groupNr++ {
 			thisGroup := &Group{
-				BLink:       lastGroup,
+				blink:       lastGroup,
 				Frame:       thisFrame,
 				FirstLineNr: lineNr,
 			}
@@ -114,22 +114,22 @@ func LinesInject(firstLine *Line, lastLine *Line, beforeLine *Line) {
 			}
 
 			if lastGroup != nil {
-				lastGroup.FLink = thisGroup
+				lastGroup.flink = thisGroup
 			}
 			lastGroup = thisGroup
 		}
 
 		// Link new groups into data structure between top_group and end_group
-		lastGroup.FLink = endGroup
-		endGroup.BLink = lastGroup
+		lastGroup.flink = endGroup
+		endGroup.blink = lastGroup
 		if topGroup != nil {
-			topGroup.FLink = firstGroup
+			topGroup.flink = firstGroup
 			adjustGroup = topGroup
 		} else {
 			thisFrame.FirstGroup = firstGroup
 			adjustGroup = firstGroup
 		}
-		firstGroup.BLink = topGroup
+		firstGroup.blink = topGroup
 	} else if nrNewLines > nrFreeLinesEnd {
 		adjustGroup = topGroup
 	} else {
@@ -137,15 +137,15 @@ func LinesInject(firstLine *Line, lastLine *Line, beforeLine *Line) {
 	}
 
 	// Insert lines into data structure between top_line and before_line
-	lastLine.FLink = beforeLine
-	beforeLine.BLink = lastLine
+	lastLine.flink = beforeLine
+	beforeLine.blink = lastLine
 	if beforeLine.OffsetNr == 0 {
 		endGroup.FirstLine = firstLine
 	}
 	if topLine != nil {
-		topLine.FLink = firstLine
+		topLine.flink = firstLine
 	}
-	firstLine.BLink = topLine
+	firstLine.blink = topLine
 
 	// Now put the data structure back together
 	nrLinesToAdjust := nrNewLines
@@ -172,23 +172,23 @@ func LinesInject(firstLine *Line, lastLine *Line, beforeLine *Line) {
 		for offset := adjustGroup.NrLines; offset < adjustGroup.NrLines+nrLinesToAdjustHere; offset++ {
 			adjustLine.Group = adjustGroup
 			adjustLine.OffsetNr = offset
-			adjustLine = adjustLine.FLink
+			adjustLine = adjustLine.flink
 		}
 
-		adjustGroup.LastLine = adjustLine.BLink
+		adjustGroup.LastLine = adjustLine.blink
 		adjustGroup.NrLines += nrLinesToAdjustHere
 		lineNr = adjustGroup.FirstLineNr + adjustGroup.NrLines
 		nrLinesToAdjust -= nrLinesToAdjustHere
-		adjustGroup = adjustGroup.FLink
+		adjustGroup = adjustGroup.flink
 	}
 
-	nextGroupFirstLine := endGroupLastLine.FLink
+	nextGroupFirstLine := endGroupLastLine.flink
 	offset := endGroup.NrLines
 
 	for {
 		adjustLine.OffsetNr = offset
 		offset++
-		adjustLine = adjustLine.FLink
+		adjustLine = adjustLine.flink
 		if adjustLine == nextGroupFirstLine {
 			break
 		}
@@ -201,10 +201,10 @@ func LinesInject(firstLine *Line, lastLine *Line, beforeLine *Line) {
 	}
 	endGroup.NrLines = offset
 
-	adjustGroup = endGroup.FLink
+	adjustGroup = endGroup.flink
 	for adjustGroup != nil {
 		adjustGroup.FirstLineNr = adjustGroup.FirstLineNr + nrNewLines
-		adjustGroup = adjustGroup.FLink
+		adjustGroup = adjustGroup.flink
 	}
 
 	thisFrame.SpaceLeft -= space
@@ -215,8 +215,8 @@ func LinesInject(firstLine *Line, lastLine *Line, beforeLine *Line) {
 // LinesExtract extracts lines from the data structure
 func LinesExtract(firstLine *Line, lastLine *Line) {
 	// Define some useful pointers
-	topLine := firstLine.BLink
-	endLine := lastLine.FLink
+	topLine := firstLine.blink
+	endLine := lastLine.flink
 
 	firstGroup := firstLine.Group
 	lastGroup := lastLine.Group
@@ -235,18 +235,18 @@ func LinesExtract(firstLine *Line, lastLine *Line) {
 
 	// Unlink the lines
 	if topLine != nil {
-		topLine.FLink = endLine
+		topLine.flink = endLine
 	}
-	firstLine.BLink = nil
-	lastLine.FLink = nil
-	endLine.BLink = topLine
+	firstLine.blink = nil
+	lastLine.flink = nil
+	endLine.blink = topLine
 
 	// Determine the space being released by removing these lines
 	var space int
 	thisLine := firstLine
 	for lineNr := 1; lineNr <= nrLinesToRemove; lineNr++ {
 		space += thisLine.Len()
-		thisLine = thisLine.FLink
+		thisLine = thisLine.flink
 	}
 	thisFrame.SpaceLeft += space
 
@@ -260,10 +260,10 @@ func LinesExtract(firstLine *Line, lastLine *Line) {
 	}
 
 	// Adjust groups below end_group
-	thisGroup := endGroup.FLink
+	thisGroup := endGroup.flink
 	for thisGroup != nil {
 		thisGroup.FirstLineNr -= nrLinesToRemove
-		thisGroup = thisGroup.FLink
+		thisGroup = thisGroup.flink
 	}
 
 	// Adjust first_group..last_group for removed lines
@@ -271,7 +271,7 @@ func LinesExtract(firstLine *Line, lastLine *Line) {
 		nrLinesToRemove -= firstGroup.NrLines - firstLineOffsetNr
 		firstGroup.NrLines = firstLineOffsetNr
 		if firstGroup != lastGroup {
-			firstGroup = firstGroup.FLink
+			firstGroup = firstGroup.flink
 		}
 	}
 
@@ -279,7 +279,7 @@ func LinesExtract(firstLine *Line, lastLine *Line) {
 	for nrLinesToRemove > 0 {
 		nrLinesToRemove = nrLinesToRemove - thisGroup.NrLines
 		thisGroup.NrLines = 0
-		thisGroup = thisGroup.FLink
+		thisGroup = thisGroup.flink
 	}
 
 	// Adjust end_group for remaining lines
@@ -296,28 +296,28 @@ func LinesExtract(firstLine *Line, lastLine *Line) {
 		thisLine = endLine
 		for ; offset < endGroup.NrLines; offset++ {
 			thisLine.OffsetNr = offset
-			thisLine = thisLine.FLink
+			thisLine = thisLine.flink
 		}
 	}
 
 	// Dispose of empty groups
 	if firstGroup.NrLines == 0 {
 		lastGroup = firstGroup
-		endGroup = lastGroup.FLink
+		endGroup = lastGroup.flink
 		for endGroup.NrLines == 0 {
 			lastGroup = endGroup
-			endGroup = endGroup.FLink
+			endGroup = endGroup.flink
 		}
 
-		topGroup = firstGroup.BLink
+		topGroup = firstGroup.blink
 		if topGroup != nil {
-			topGroup.FLink = endGroup
+			topGroup.flink = endGroup
 		} else {
 			thisFrame.FirstGroup = endGroup
 		}
-		firstGroup.BLink = nil
-		lastGroup.FLink = nil
-		endGroup.BLink = topGroup
+		firstGroup.blink = nil
+		lastGroup.flink = nil
+		endGroup.blink = topGroup
 	}
 }
 
@@ -361,7 +361,7 @@ func (frame *Frame) LineFromNumber(number int) *Line {
 		return nil
 	}
 	for thisGroup.FirstLineNr > number {
-		thisGroup = thisGroup.BLink
+		thisGroup = thisGroup.blink
 		if thisGroup == nil {
 			return nil
 		}
@@ -369,7 +369,7 @@ func (frame *Frame) LineFromNumber(number int) *Line {
 
 	thisLine := thisGroup.FirstLine
 	for lineNr := 1; lineNr <= number-thisGroup.FirstLineNr; lineNr++ {
-		thisLine = thisLine.FLink
+		thisLine = thisLine.flink
 		if thisLine == nil {
 			return nil
 		}

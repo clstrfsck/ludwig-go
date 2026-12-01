@@ -211,7 +211,7 @@ func TestCharcmdDelete(t *testing.T) {
 		frame.Options.Set(text.OptNewLine)
 
 		// Second line, first column
-		frame.Dot.Line = frame.FirstGroup.FirstLine.FLink
+		frame.Dot.Line = frame.FirstGroup.FirstLine.Next()
 		frame.Dot.Col = 1
 
 		// Try to delete backward from start - should fail or join lines
@@ -387,7 +387,7 @@ func TestJoinLines(t *testing.T) {
 		frame.Options.Set(text.OptNewLine)
 
 		// Position at start of second line
-		secondLine := frame.Dot.Line.FLink
+		secondLine := frame.Dot.Line.Next()
 		frame.Dot.Line = secondLine
 		frame.Dot.Col = 1
 
@@ -406,7 +406,7 @@ func TestJoinLines(t *testing.T) {
 		// Explicitly clear newline option
 		frame.Options.Clear(text.OptNewLine)
 
-		secondLine := frame.Dot.Line.FLink
+		secondLine := frame.Dot.Line.Next()
 		frame.Dot.Line = secondLine
 		frame.Dot.Col = 1
 
@@ -431,7 +431,7 @@ func TestJoinLines(t *testing.T) {
 
 		frame.Options.Set(text.OptNewLine)
 
-		secondLine := frame.Dot.Line.FLink
+		secondLine := frame.Dot.Line.Next()
 		frame.Dot.Line = secondLine
 		frame.Dot.Col = 1
 
@@ -447,7 +447,7 @@ func TestJoinLines(t *testing.T) {
 		frame.Options.Set(text.OptNewLine)
 
 		// Position at start of empty second line
-		secondLine := frame.Dot.Line.FLink
+		secondLine := frame.Dot.Line.Next()
 		frame.Dot.Line = secondLine
 		frame.Dot.Col = 1
 
@@ -466,7 +466,7 @@ func TestJoinLines(t *testing.T) {
 
 		frame.Options.Set(text.OptNewLine)
 
-		secondLine := frame.Dot.Line.FLink
+		secondLine := frame.Dot.Line.Next()
 		frame.Dot.Line = secondLine
 		frame.Dot.Col = 1
 

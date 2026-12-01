@@ -55,8 +55,8 @@ func contentLinesFrame(lines []string) (*Frame, []*Line) {
 		line.Str.Assign(content)
 
 		if prevLine != nil {
-			prevLine.FLink = line
-			line.BLink = prevLine
+			prevLine.flink = line
+			line.blink = prevLine
 		} else {
 			firstLine = line
 		}
@@ -66,11 +66,11 @@ func contentLinesFrame(lines []string) (*Frame, []*Line) {
 	nullLine := &Line{
 		Group:    group,
 		OffsetNr: len(lines),
-		BLink:    prevLine,
+		blink:    prevLine,
 		Marks:    make([]*Mark, 0),
 	}
 	if prevLine != nil {
-		prevLine.FLink = nullLine
+		prevLine.flink = nullLine
 	}
 
 	group.FirstLine = firstLine

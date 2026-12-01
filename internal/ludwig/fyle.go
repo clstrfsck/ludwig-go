@@ -148,9 +148,6 @@ func FileCreateOpen(argv []string, parse files.ParseKind, inputfp *files.File, o
 		}
 		inputfp = &files.File{}
 		inputfp.Valid = false
-		inputfp.FirstLine = nil
-		inputfp.LastLine = nil
-		inputfp.LineCount = 0
 		inputfp.OutputFlag = false
 		inputfp.Eof = false
 	}
@@ -162,9 +159,6 @@ func FileCreateOpen(argv []string, parse files.ParseKind, inputfp *files.File, o
 		}
 		outputfp = &files.File{}
 		outputfp.Valid = false
-		outputfp.FirstLine = nil
-		outputfp.LastLine = nil
-		outputfp.LineCount = 0
 		outputfp.OutputFlag = true
 	}
 
@@ -208,88 +202,40 @@ func FileRead(fp *files.File, count int, bestTry bool) (*text.Line, *text.Line, 
 		return nil, nil, 0, files.MsgNotInputFile
 	}
 
-	var line *text.Line
-	for count > fp.LineCount && !fp.Eof {
+	for count > fp.Pending.Count && !fp.Eof {
 		buffer := text.NewBlankStr(text.MaxStrLen)
 		if outlen, ok := files.Read(fp, buffer); ok {
 			if outlen > 0 {
 				outlen = buffer.TrimmedLen(' ', outlen)
 			}
-			line, _ = text.LinesCreate(1)
+			line, _ := text.LinesCreate(1)
 			line.ChangeLength(outlen)
 			line.Str.FillCopy(buffer, 1, outlen, 1, line.Len(), ' ')
 			line.Used = outlen
-			line.BLink = fp.LastLine
-			if fp.LastLine != nil {
-				fp.LastLine.FLink = line
-			} else {
-				fp.FirstLine = line
-			}
-			fp.LastLine = line
-			fp.LineCount++
+			fp.Pending.Append(line)
 		} else if !fp.Eof {
 			// Something drastically wrong with the input!
 			// As a TEMPORARY measure, ignore.
 		}
 	}
 
-	// Check there are enough lines.
-	if fp.LineCount < count {
+	if fp.Pending.Count < count {
 		if !bestTry {
 			return nil, nil, 0, files.MsgNotEnoughInputLeft
 		}
-		count = fp.LineCount
+		count = fp.Pending.Count
 	}
 
-	// Break off the required lines.
-	var first, last *text.Line
-	if count == 0 {
-		first = nil
-		last = nil
-	} else if fp.LineCount == count {
-		// Give caller the whole list.
-		first = fp.FirstLine
-		last = fp.LastLine
-		fp.FirstLine = nil
-		fp.LastLine = nil
-		fp.LineCount = 0
-	} else {
-		// Give caller the first 'count' lines in the list.
-		// Find last line to be removed.
-		if count < fp.LineCount/2 {
-			line = fp.FirstLine
-			for i := 2; i <= count; i++ {
-				line = line.FLink
-			}
-		} else {
-			line = fp.LastLine
-			for i := fp.LineCount; i > count; i-- {
-				line = line.BLink
-			}
-		}
-
-		// Remove lines from list.
-		first = fp.FirstLine
-		last = line
-		fp.FirstLine = line.FLink
-		line.FLink = nil
-		fp.FirstLine.BLink = nil
-		fp.LineCount -= count
-	}
-
-	return first, last, count, nil
+	taken := fp.Pending.TakeFirst(count)
+	return taken.First, taken.Last, taken.Count, nil
 }
 
 // FileWrite writes a series of lines to an output file.
 func FileWrite(firstLine *text.Line, lastLine *text.Line, fp *files.File) bool {
-	for firstLine != nil {
-		if !files.Write(fp, firstLine.Str, firstLine.Used) {
+	for line := range text.LinesBetween(firstLine, lastLine) {
+		if !files.Write(fp, line.Str, line.Used) {
 			return false
 		}
-		if firstLine == lastLine {
-			return true
-		}
-		firstLine = firstLine.FLink
 	}
 	return true
 }
@@ -315,7 +261,7 @@ func (fs *FileState) Windthru(current *Frame, fromSpan bool) bool {
 	}()
 
 	firstLine := current.FirstGroup.FirstLine
-	lastLine := current.LastGroup.LastLine.BLink
+	lastLine := current.LastGroup.LastLine.Prev()
 
 	if firstLine != nil && lastLine != nil {
 		if current.TextModified {
@@ -323,11 +269,11 @@ func (fs *FileState) Windthru(current *Frame, fromSpan bool) bool {
 				return false
 			}
 		}
-		text.MarksSqueeze(firstLine, 1, lastLine.FLink, 1)
+		text.MarksSqueeze(firstLine, 1, lastLine.Next(), 1)
 		text.LinesExtract(firstLine, lastLine)
 		if current.InputFile != 0 {
 			if fs.Files[current.InputFile] != nil {
-				fs.Files[current.InputFile].LineCount = 0
+				fs.Files[current.InputFile].Pending.Count = 0
 			}
 		}
 	}
@@ -362,10 +308,8 @@ func (fs *FileState) Windthru(current *Frame, fromSpan bool) bool {
 // FileRewind rewinds a file.
 func FileRewind(fp *files.File) bool {
 	if fp != nil {
-		if fp.FirstLine != nil {
-			fp.FirstLine = nil
-			fp.LastLine = nil
-			fp.LineCount = 0
+		if fp.Pending.First != nil {
+			fp.Pending = text.LineChain{}
 		}
 	}
 	files.Rewind(fp)
@@ -388,10 +332,10 @@ func (fs *FileState) Page(currentFrame *Frame) bool {
 			ExitAbort = true
 			return false
 		}
-		if lastLine.FLink == nil {
+		if lastLine.Next() == nil {
 			return false
 		}
-		text.MarksSqueeze(firstLine, 1, lastLine.FLink, 1)
+		text.MarksSqueeze(firstLine, 1, lastLine.Next(), 1)
 		text.LinesExtract(firstLine, lastLine)
 	}
 
@@ -421,7 +365,7 @@ func (fs *FileState) Page(currentFrame *Frame) bool {
 		text.LinesInject(firstLine, lastLine, currentFrame.LastGroup.LastLine)
 
 		// If dot was on the null line, shift it onto the first line
-		if currentFrame.Dot.Line.FLink == nil {
+		if currentFrame.Dot.Line.Next() == nil {
 			currentFrame.Dot = text.MarkCreate(firstLine, currentFrame.Dot.Col, currentFrame.Dot)
 		}
 	}
@@ -750,8 +694,8 @@ func (fs *FileState) Command(frame *Frame, command Commands, rept LeadParam, cou
 			text.LinesInject(first, last, frame.Dot.Line)
 			frame.Marks[text.MarkEquals] = text.MarkCreate(first, 1, frame.Marks[text.MarkEquals])
 			frame.TextModified = true
-			frame.Marks[text.MarkModified] = text.MarkCreate(last.FLink, 1, frame.Marks[text.MarkModified])
-			frame.Dot = text.MarkCreate(last.FLink, 1, frame.Dot)
+			frame.Marks[text.MarkModified] = text.MarkCreate(last.Next(), 1, frame.Marks[text.MarkModified])
+			frame.Dot = text.MarkCreate(last.Next(), 1, frame.Dot)
 		}
 
 	case CmdFileWrite:
@@ -825,7 +769,7 @@ func (fs *FileState) Command(frame *Frame, command Commands, rept LeadParam, cou
 		}
 		linesWritten := fs.Files[frame.OutputFile].LCounter
 		first := frame.FirstGroup.FirstLine
-		last := frame.LastGroup.LastLine.BLink
+		last := frame.LastGroup.LastLine.Prev()
 		if last != nil {
 			if !FileWrite(first, last, fs.Files[frame.OutputFile]) {
 				return false

@@ -58,7 +58,7 @@ func errorMsg(frame *Frame, ps *parseState, errText string) *Frame {
 			if ps.currentPoint.Col > 1 {
 				ps.currentPoint.Col--
 			} else {
-				ps.currentPoint.Line = ps.currentPoint.Line.BLink
+				ps.currentPoint.Line = ps.currentPoint.Line.Prev()
 				ps.currentPoint.Col = ps.currentPoint.Line.Used + 1
 				if ps.currentPoint.Col > 1 {
 					ps.currentPoint.Col--
@@ -126,7 +126,7 @@ func nextKey(ps *parseState) bool {
 			} else if ps.currentPoint.Line != ps.endPoint.Line {
 				ps.key = ' '
 				ps.eoln = true
-				ps.currentPoint.Line = ps.currentPoint.Line.FLink
+				ps.currentPoint.Line = ps.currentPoint.Line.Next()
 				ps.currentPoint.Col = 1
 			} else {
 				ps.key = 0 // finished the span

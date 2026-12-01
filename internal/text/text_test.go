@@ -41,8 +41,8 @@ func setupLinkedLines(count int) (*Frame, []*Line) {
 		}
 
 		if i > 0 {
-			lines[i].BLink = lines[i-1]
-			lines[i-1].FLink = lines[i]
+			lines[i].blink = lines[i-1]
+			lines[i-1].flink = lines[i]
 		}
 	}
 
@@ -50,11 +50,11 @@ func setupLinkedLines(count int) (*Frame, []*Line) {
 	nullLine := &Line{
 		Group:    group,
 		OffsetNr: count,
-		FLink:    nil,
-		BLink:    lines[count-1],
+		flink:    nil,
+		blink:    lines[count-1],
 		Str:      nil,
 	}
-	lines[count-1].FLink = nullLine
+	lines[count-1].flink = nullLine
 
 	group.FirstLine = lines[0]
 	group.LastLine = nullLine
@@ -98,9 +98,9 @@ func TestReturnCol(t *testing.T) {
 			OffsetNr: 1,
 			Used:     10,
 			Str:      NewBlankStr(MaxStrLen),
-			BLink:    frame.FirstGroup.FirstLine,
+			blink:    frame.FirstGroup.FirstLine,
 		}
-		frame.FirstGroup.FirstLine.FLink = nextLine
+		frame.FirstGroup.FirstLine.flink = nextLine
 
 		// Set some content with leading spaces
 		nextLine.Str.Set(5, 'A')
@@ -136,11 +136,11 @@ func TestRealizeNull(t *testing.T) {
 		nullLine := &Line{
 			Group:    lines[0].Group,
 			OffsetNr: 2,
-			FLink:    nil,
-			BLink:    lines[1],
+			flink:    nil,
+			blink:    lines[1],
 			Str:      nil,
 		}
-		lines[1].FLink = nullLine
+		lines[1].flink = nullLine
 
 		// Create a dot mark (required for RealizeNull)
 		dot := &Mark{
@@ -237,7 +237,7 @@ func TestTextInsert(t *testing.T) {
 		frame, lines := setupLinkedLines(2)
 
 		// Get the null line at the end
-		nullLine := lines[1].FLink
+		nullLine := lines[1].flink
 
 		mark := &Mark{
 			Line: nullLine,
@@ -567,7 +567,7 @@ func TestTextSplitLine(t *testing.T) {
 
 	t.Run("CannotSplitNullLine", func(t *testing.T) {
 		_, lines := setupLinkedLines(2)
-		nullLine := lines[1].FLink
+		nullLine := lines[1].flink
 
 		mark := &Mark{
 			Line: nullLine,
@@ -900,17 +900,17 @@ func TestTextInsertTpar(t *testing.T) {
 		// Verify multi-line insertion succeeded
 		firstLine := equalsMark.Line
 		assert.NotNil(t, firstLine, "First line should exist")
-		assert.NotNil(t, firstLine.FLink, "Should have created new lines")
+		assert.NotNil(t, firstLine.flink, "Should have created new lines")
 		assert.Greater(t, firstLine.Used, 0, "First line should have content")
 
 		// Collect all line contents for verification
 		currentLine := firstLine
 		assert.Equal(t, "Hello Line1", currentLine.Str.Slice(1, firstLine.Used), "First line content should be 'Hello Line1'")
-		assert.NotNil(t, currentLine.FLink, "First line should have a next line")
-		currentLine = currentLine.FLink
+		assert.NotNil(t, currentLine.flink, "First line should have a next line")
+		currentLine = currentLine.flink
 		assert.Equal(t, "Line2", currentLine.Str.Slice(1, currentLine.Used), "Second line content should be 'Line2'")
-		assert.NotNil(t, currentLine.FLink, "Second line should have a next line")
-		currentLine = currentLine.FLink
+		assert.NotNil(t, currentLine.flink, "Second line should have a next line")
+		currentLine = currentLine.flink
 		assert.Equal(t, "Line3World", currentLine.Str.Slice(1, currentLine.Used), "Third line content should be 'Line3World'")
 	})
 }
@@ -920,7 +920,7 @@ func TestTextErrors(t *testing.T) {
 	// returned, so the caller decides when to show them.
 	t.Run("SplitNullLineFails", func(t *testing.T) {
 		frame, lines := contentLinesFrame([]string{"abc"})
-		nullLine := lines[0].FLink
+		nullLine := lines[0].flink
 		mark := MarkCreate(nullLine, 1, nil)
 		_ = frame
 

@@ -16,8 +16,8 @@ func createTestLine() *Line {
 		Used:  MaxStrLen,
 		Marks: make([]*Mark, 0),
 	}
-	line.FLink = line
-	line.BLink = line
+	line.flink = line
+	line.blink = line
 	return line
 }
 
@@ -38,15 +38,15 @@ func createLinkedLines(count int) []*Line {
 	// Link them together
 	for i := range count {
 		if i == 0 {
-			lines[i].BLink = lines[count-1]
+			lines[i].blink = lines[count-1]
 		} else {
-			lines[i].BLink = lines[i-1]
+			lines[i].blink = lines[i-1]
 		}
 
 		if i == count-1 {
-			lines[i].FLink = lines[0]
+			lines[i].flink = lines[0]
 		} else {
-			lines[i].FLink = lines[i+1]
+			lines[i].flink = lines[i+1]
 		}
 	}
 
