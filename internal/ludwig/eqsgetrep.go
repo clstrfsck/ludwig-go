@@ -56,7 +56,7 @@ func eqsgetrepPatternBuild(frame *Frame, tpar text.TPar, table *pattern.Table) (
 	var nfaTable pattern.NFATable
 	nfa, err := pattern.Parse(patternDeref(frame), &tpar, &nfaTable, &patternDefinition)
 	if err != nil {
-		Screen.Message(err)
+		ShowMessage(err)
 		return table, false
 	}
 	ExitAbort = false
@@ -66,7 +66,7 @@ func eqsgetrepPatternBuild(frame *Frame, tpar text.TPar, table *pattern.Table) (
 	table = pattern.NewTable(table, patternDefinition)
 	ExitAbort = true
 	if err := pattern.Convert(&nfaTable, table, nfa, func() bool { return TtControlC }); err != nil {
-		Screen.Message(err)
+		ShowMessage(err)
 		return table, false
 	}
 	ExitAbort = false
@@ -510,7 +510,7 @@ outerLoop:
 			}
 			var err error
 			if frame.Marks[text.MarkEquals], err = text.InsertTpar(&tpar2, frame.Dot, frame.Marks[text.MarkEquals]); err != nil {
-				Screen.Message(err)
+				ShowMessage(err)
 				return result
 			}
 		}

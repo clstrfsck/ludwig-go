@@ -50,7 +50,7 @@ func startUp(ed *Editor, argv []string) (*Frame, bool) {
 
 	for _, arg := range argv {
 		if len(arg) > files.FileNameLen {
-			Screen.Message(MsgParameterTooLong)
+			ShowMessage(MsgParameterTooLong)
 			return nil, false
 		}
 	}
@@ -58,7 +58,7 @@ func startUp(ed *Editor, argv []string) (*Frame, bool) {
 	// Open the files.
 	var err error
 	if ed.Files().Files[1], ed.Files().Files[2], err = FileCreateOpen(argv[1:], files.ParseCommand, ed.Files().Files[1], ed.Files().Files[2]); err != nil {
-		Screen.Message(err)
+		ShowMessage(err)
 		return nil, false
 	}
 	Defaults.SetRegularTabStops(FileData.TabWidth)
@@ -97,7 +97,7 @@ func startUp(ed *Editor, argv []string) (*Frame, bool) {
 		return nil, false
 	}
 	if err := oopsFrame.SetHeight(Defaults.ScrHeight, true); err != nil {
-		Screen.Message(err)
+		ShowMessage(err)
 		return nil, false
 	}
 	oopsFrame.SpaceLimit = MaxSpace     // Big !
@@ -142,7 +142,7 @@ func startUp(ed *Editor, argv []string) (*Frame, bool) {
 	// Load the input file.
 
 	if terminal.LudwigMode != terminal.LudwigBatch {
-		Screen.Message(MsgCopyrightAndLoadingFile)
+		ShowMessage(MsgCopyrightAndLoadingFile)
 		if terminal.LudwigMode == terminal.LudwigScreen {
 			terminal.Flush()
 		}

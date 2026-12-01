@@ -240,7 +240,7 @@ func (p *tparParser) setMode() error {
 		// The original reports the bad mode but leaves the mode alone and
 		// treats the command as successful, so the message is shown here
 		// rather than returned.
-		Screen.Message(MsgModeError)
+		ShowMessage(MsgModeError)
 	}
 	return nil
 }
@@ -604,7 +604,7 @@ func FrameEdit(returnFrame *Frame, frameName string) (*Frame, bool) {
 			}
 			return ptr.Frame, true
 		}
-		Screen.Message(MsgSpanOfThatNameExists)
+		ShowMessage(MsgSpanOfThatNameExists)
 		return nil, false
 	}
 
@@ -1061,7 +1061,7 @@ func (frame *Frame) Parameter(tpar *text.TPar) error {
 		if request.Len > 0 {
 			request.Str.ApplyN(text.ToUpper, request.Len, 1)
 			if err := setparam(frame, &request); err != nil {
-				Screen.Message(err)
+				ShowMessage(err)
 				ScreenBeep()
 			}
 		}

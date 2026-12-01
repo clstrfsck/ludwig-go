@@ -123,7 +123,7 @@ func execGet(s *execState) {
 			// If didn't specify, use default
 			request = s.currentFrame.GetTpar
 			if request.Len == 0 {
-				Screen.Message(MsgNoDefaultStr)
+				ShowMessage(MsgNoDefaultStr)
 				s.returned = true
 				return
 			}
@@ -173,7 +173,7 @@ func execMark(s *execState) {
 
 func execPage(s *execState) {
 	if !s.fromSpan {
-		Screen.Message(MsgPaging)
+		ShowMessage(MsgPaging)
 		if terminal.LudwigMode == terminal.LudwigScreen {
 			terminal.Flush()
 		}
@@ -210,7 +210,7 @@ func execReplace(s *execState) {
 	if s.cmdErr = TparGet2(s.currentFrame, s.tparam, s.command, &request, &request2); s.cmdErr == nil {
 		if request.Len == 0 { // If didn't specify, use default
 			if s.currentFrame.Rep1Tpar.Len == 0 {
-				Screen.Message(MsgNoDefaultStr)
+				ShowMessage(MsgNoDefaultStr)
 				s.returned = true
 				return
 			}

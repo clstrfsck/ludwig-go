@@ -22,7 +22,7 @@ func execFileCommand(s *execState) {
 
 func execFileExecute(s *execState) {
 	if s.currentFrame == s.ed.Cmd() {
-		Screen.Message(MsgNotWhileEditingCmd)
+		ShowMessage(MsgNotWhileEditingCmd)
 		s.returned = true
 		return
 	}
@@ -151,7 +151,7 @@ func execSpanCommand(s *execState) {
 					}
 				}
 			} else {
-				Screen.Message(MsgNoSuchSpan)
+				ShowMessage(MsgNoSuchSpan)
 			}
 
 		case CmdSpanCopy, CmdSpanTransfer:
@@ -175,7 +175,7 @@ func execSpanCommand(s *execState) {
 					newSpan.MarkTwo = text.MarkCreate(s.currentFrame.Dot.Line, s.currentFrame.Dot.Col, newSpan.MarkTwo)
 				}
 			} else {
-				Screen.Message(MsgNoSuchSpan)
+				ShowMessage(MsgNoSuchSpan)
 			}
 
 		case CmdSpanCompile, CmdSpanExecute, CmdSpanExecuteNoRecompile:
@@ -201,7 +201,7 @@ func execSpanCommand(s *execState) {
 					)
 				}
 			} else {
-				Screen.Message(MsgNoSuchSpan)
+				ShowMessage(MsgNoSuchSpan)
 			}
 		}
 	}

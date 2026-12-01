@@ -307,7 +307,7 @@ func findEnquiry(frame *Frame, name string) (string, bool) {
 				return SystemName, true
 			case "COMMAND_INTRODUCER":
 				if !text.IsPrintable(rune(CommandIntroducer)) {
-					Screen.Message(MsgNonprintableIntroducer)
+					ShowMessage(MsgNonprintableIntroducer)
 					return "", true
 				} else {
 					return string(rune(CommandIntroducer)), true

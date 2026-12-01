@@ -23,7 +23,10 @@ import (
 // where to report file messages, the tab width, what shows the text, and how
 // to tell whether the user has interrupted.
 func init() {
-	files.ShowMessage = Screen.MessageText
+	// Both go through ShowMessageText, so a test that replaces it catches
+	// the editor's and the file package's messages alike.
+	ShowMessageText = Screen.MessageText
+	files.ShowMessage = func(message string) { ShowMessageText(message) }
 	files.TabWidth = func() int { return FileData.TabWidth }
 	text.SetDisplay(&Screen)
 	text.Interrupted = func() bool { return TtControlC }

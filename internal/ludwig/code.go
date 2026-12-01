@@ -594,7 +594,7 @@ func CodeCompile(frame *Frame, c *Compiler, span *Span, fromSpan bool) (*Frame, 
 	defer func() {
 		if ps.status != "" {
 			ExitAbort = true
-			Screen.Message(ps.status)
+			ShowMessage(ps.status)
 		}
 	}()
 
@@ -699,7 +699,7 @@ func CodeInterpret(
 
 		for pc != 0 {
 			if pc > codeHead.Len {
-				Screen.Message(DbgPcOutOfRange)
+				ShowMessage(DbgPcOutOfRange)
 				return frame, false
 			}
 
@@ -770,7 +770,7 @@ func CodeInterpret(
 
 				case CmdExtended:
 					if currCode == nil {
-						Screen.Message(DbgCodePtrIsNil)
+						ShowMessage(DbgCodePtrIsNil)
 						return frame, false
 					}
 					frame, _ = CodeInterpret(frame, ed, currRep, currCnt, currCode, true)
@@ -785,7 +785,7 @@ func CodeInterpret(
 							if request.Len == 0 {
 								request = frame.VerifyTpar
 								if request.Len == 0 {
-									Screen.Message(MsgNoDefaultStr)
+									ShowMessage(MsgNoDefaultStr)
 									return frame, false
 								}
 							} else {
@@ -807,7 +807,7 @@ func CodeInterpret(
 					}
 
 				case CmdNoop:
-					Screen.Message(DbgIllegalInstruction)
+					ShowMessage(DbgIllegalInstruction)
 					return frame, false
 				}
 			} else {

@@ -190,7 +190,7 @@ func FileCloseDelete(fp *files.File, delet bool, msgs bool) (*files.File, bool) 
 		if err := files.Close(fp, deletFlag, msgs); err == nil {
 			return nil, true
 		} else {
-			Screen.Message(err)
+			ShowMessage(err)
 		}
 	}
 	return fp, false
@@ -249,7 +249,7 @@ func (fs *FileState) Windthru(current *Frame, fromSpan bool) bool {
 		return false
 	}
 	if current.TextModified && !fromSpan {
-		Screen.Message(files.MsgWritingFile)
+		ShowMessage(files.MsgWritingFile)
 		if terminal.LudwigMode == terminal.LudwigScreen {
 			terminal.Flush()
 		}
@@ -321,7 +321,7 @@ func FileRewind(fp *files.File) bool {
 func (fs *FileState) Page(currentFrame *Frame) bool {
 	firstLine, lastLine, ok := ComputeLineRange(currentFrame, LeadParamNIndef, 0)
 	if !ok {
-		Screen.Message(DbgInternalLogicError)
+		ShowMessage(DbgInternalLogicError)
 		return false
 	}
 
@@ -354,7 +354,7 @@ func (fs *FileState) Page(currentFrame *Frame) bool {
 		var i int
 		var err error
 		if firstLine, lastLine, i, err = FileRead(fs.Files[currentFrame.InputFile], 50, true); err != nil {
-			Screen.Message(err)
+			ShowMessage(err)
 			return false
 		}
 		currentFrame.InputCount += i
@@ -463,7 +463,7 @@ func (fs *FileState) Command(frame *Frame, command Commands, rept LeadParam, cou
 
 	defer func() {
 		if err != nil && err != errEmpty {
-			Screen.Message(err)
+			ShowMessage(err)
 		}
 	}()
 
@@ -484,7 +484,7 @@ func (fs *FileState) Command(frame *Frame, command Commands, rept LeadParam, cou
 		}
 		fs.Attach(fileSlot, frame)
 		if !fromSpan {
-			Screen.Message(files.MsgLoadingFile)
+			ShowMessage(files.MsgLoadingFile)
 			if terminal.LudwigMode == terminal.LudwigScreen {
 				terminal.Flush()
 			}
@@ -536,7 +536,7 @@ func (fs *FileState) Command(frame *Frame, command Commands, rept LeadParam, cou
 		fs.Attach(fileSlot, frame)
 		fs.Attach(fileSlot2, frame)
 		if !fromSpan {
-			Screen.Message(files.MsgLoadingFile)
+			ShowMessage(files.MsgLoadingFile)
 			if terminal.LudwigMode == terminal.LudwigScreen {
 				terminal.Flush()
 			}
@@ -703,7 +703,7 @@ func (fs *FileState) Command(frame *Frame, command Commands, rept LeadParam, cou
 			return false
 		}
 		if !fromSpan {
-			Screen.Message(files.MsgWritingFile)
+			ShowMessage(files.MsgWritingFile)
 			if terminal.LudwigMode == terminal.LudwigScreen {
 				terminal.Flush()
 			}
@@ -729,7 +729,7 @@ func (fs *FileState) Command(frame *Frame, command Commands, rept LeadParam, cou
 			return false
 		}
 		if !fromSpan {
-			Screen.Message(files.MsgLoadingFile)
+			ShowMessage(files.MsgLoadingFile)
 			if terminal.LudwigMode == terminal.LudwigScreen {
 				terminal.Flush()
 			}
@@ -754,7 +754,7 @@ func (fs *FileState) Command(frame *Frame, command Commands, rept LeadParam, cou
 		}
 		if !frame.TextModified {
 			if !fromSpan {
-				Screen.Message(files.MsgNotModified)
+				ShowMessage(files.MsgNotModified)
 				if terminal.LudwigMode == terminal.LudwigScreen {
 					terminal.Flush()
 				}
@@ -762,7 +762,7 @@ func (fs *FileState) Command(frame *Frame, command Commands, rept LeadParam, cou
 			return true
 		}
 		if !fromSpan {
-			Screen.Message(files.MsgSavingFile)
+			ShowMessage(files.MsgSavingFile)
 			if terminal.LudwigMode == terminal.LudwigScreen {
 				terminal.Flush()
 			}
