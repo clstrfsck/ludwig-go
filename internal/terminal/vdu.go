@@ -113,10 +113,10 @@ type Terminal interface {
 // Constants
 const (
 	BS  = 8
-	nL  = 10
+	NL  = 10
 	CR  = 13
-	sPC = 32
-	dEL = 127
+	SPC = 32
+	DEL = 127
 
 	numControlChars = 33
 )
@@ -314,12 +314,15 @@ func GetInput(prompt string, getLen int) (*text.Str, int) {
 	outlen := 0
 	key := GetKey()
 
-	for getLen > 0 && key != CR && key != nL {
-		if outlen > 0 && (key == BS || key == dEL) {
+	// GetKey returns at once while an interrupt is pending, so the loop
+	// must stop on one rather than wait for a terminator; the caller sees
+	// the interrupt and abandons the prompt.
+	for getLen > 0 && key != CR && key != NL && !Interrupted() {
+		if outlen > 0 && (key == BS || key == DEL) {
 			getLen++
 			outlen--
 			terminal.PutChar(BS)
-			terminal.PutChar(sPC)
+			terminal.PutChar(SPC)
 			terminal.PutChar(BS)
 		} else {
 			if key < 0 || key > text.OrdMaxChar || isControlChar(key) {
@@ -357,6 +360,9 @@ func GetText(strLen int, str *text.Str) int {
 
 	for strLen > 0 {
 		key := GetKey()
+		if Interrupted() {
+			break
+		}
 		if key < 0 || key > text.OrdMaxChar || terminators[key] {
 			TakeBackKey(key)
 			strLen = 0

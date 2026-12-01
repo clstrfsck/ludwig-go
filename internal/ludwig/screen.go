@@ -1431,6 +1431,12 @@ func ScreenHelpPrompt(prompt string) string {
 		terminated := false
 		for !terminated {
 			key := terminal.GetKey()
+			// GetKey returns at once while an interrupt is pending, so this
+			// loop would spin if it waited for a terminator; the caller
+			// sees the interrupt and abandons the help.
+			if terminal.Interrupted() {
+				break
+			}
 			if key == 13 {
 				terminated = true
 			} else if key == 127 {

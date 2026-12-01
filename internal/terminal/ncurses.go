@@ -37,7 +37,7 @@ func massageKey(keyCode int) int {
 		return keyCode
 	} else if keyCode >= minCursesKey && keyCode <= maxCursesKey {
 		if keyCode == nc.KEY_BACKSPACE {
-			return dEL
+			return DEL
 		}
 		return keyCode
 	}
@@ -305,7 +305,7 @@ func (t *ncursesTerminal) KeyNames() []KeyNameRecord {
 			kl[i].KeyName = "CONTROL-" + string(rune('@'+i-1))
 		}
 	}
-	kl[33].KeyCode = dEL
+	kl[33].KeyCode = DEL
 	kl[33].KeyName = "DELETE"
 
 	// Initialize ncurses key names
