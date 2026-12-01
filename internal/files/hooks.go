@@ -18,6 +18,12 @@ var ShowMessage = func(string) {}
 // editor's own prompting so that neither buffers input the other needs.
 var Stdin = bufio.NewReader(os.Stdin)
 
+// LendTerminal hands the terminal to another program and returns a function
+// that takes it back, for Shell to run an interactive shell in. The editor
+// sets it to lend out the screen; until then it does nothing, which is what
+// the tests and the batch modes want.
+var LendTerminal = func() (reclaim func()) { return func() {} }
+
 // TabWidth returns the tab stop width used when entabbing and detabbing
 // files, clamped to 2..8 when used. The editor sets it to read the width
 // the user chose.

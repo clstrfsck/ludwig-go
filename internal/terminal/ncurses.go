@@ -119,6 +119,31 @@ func (t *ncursesTerminal) Stop() {
 	}
 }
 
+// Lend hands the terminal back to the shell: it records the editor's modes,
+// moves below the last line so the child's output does not overwrite the
+// frame, and leaves curses. reset_prog_mode on the way back restores the
+// modes without reopening the screen, and the interrupt handler is dropped
+// for the duration so that an interrupt meant for the child does not reach
+// the editor.
+func (t *ncursesTerminal) Lend() (reclaim func()) {
+	if !t.setup {
+		return func() {}
+	}
+	if t.stopInterrupts != nil {
+		t.stopInterrupts()
+		t.stopInterrupts = nil
+	}
+	nc.SaveProgMode()
+	_, height := t.Size()
+	t.MoveCursor(1, height)
+	t.Flush()
+	nc.EndWin()
+	return func() {
+		nc.RestoreProgMode()
+		t.stopInterrupts = CatchInterrupts()
+	}
+}
+
 func (t *ncursesTerminal) MoveCursor(x, y int) {
 	t.stdscr.Move(y-1, x-1)
 }
