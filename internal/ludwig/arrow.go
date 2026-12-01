@@ -78,7 +78,7 @@ func ArrowCommand(frame *Frame, command Commands, rept LeadParam, count int, fro
 		}
 		Screen.Fixup(frame)
 		if !cmdValid || ((command == CmdDown) && (rept != LeadParamPIndef) &&
-			(frame.Dot.Line.FLink == nil)) {
+			(frame.Dot.Line.Next() == nil)) {
 			terminal.Beep()
 		}
 		key = terminal.GetKey()
@@ -104,7 +104,7 @@ func ArrowCommand(frame *Frame, command Commands, rept LeadParam, count int, fro
 		if cmdStatus {
 			frame.Marks[text.MarkEquals] = text.MarkCreate(newEql.Line, newEql.Col, frame.Marks[text.MarkEquals])
 			if (command == CmdDown) && (rept != LeadParamPIndef) &&
-				(frame.Dot.Line.FLink == nil) {
+				(frame.Dot.Line.Next() == nil) {
 				cmdStatus = false
 			}
 		}
@@ -120,7 +120,7 @@ func doCmdDown(frame *Frame, rept LeadParam, count int, newEql *text.Mark, eopLi
 		if lineNr+count <= eopLineNr {
 			if count < text.MaxGroupLines/2 {
 				for counter := 1; dotLine != nil && counter <= count; counter++ {
-					dotLine = dotLine.FLink
+					dotLine = dotLine.Next()
 				}
 			} else {
 				dotLine = frame.LineFromNumber(lineNr + count)
@@ -208,7 +208,7 @@ func doCmdUp(frame *Frame, rept LeadParam, count int, newEql *text.Mark) bool {
 		if lineNr-count > 0 {
 			if count < text.MaxGroupLines/2 {
 				for counter := 1; counter <= count; counter++ {
-					dotLine = dotLine.BLink
+					dotLine = dotLine.Prev()
 				}
 			} else {
 				dotLine = frame.LineFromNumber(lineNr - count)
@@ -238,16 +238,16 @@ func doCmdReturn(frame *Frame, count int, newEql *text.Mark, eopLineNr int) (boo
 		if TtControlC {
 			return false, eopLineNr
 		}
-		if dotLine.FLink == nil {
+		if dotLine.Next() == nil {
 			dotLine.RealizeNull()
 			eopLineNr++
-			dotLine = dotLine.BLink
+			dotLine = dotLine.Prev()
 			if counter == 1 {
 				newEql.Line = dotLine
 			}
 		}
 		dotCol = dotLine.ReturnCol(dotCol, false)
-		dotLine = dotLine.FLink
+		dotLine = dotLine.Next()
 	}
 	frame.Dot = text.MarkCreate(dotLine, dotCol, frame.Dot)
 	return true, eopLineNr

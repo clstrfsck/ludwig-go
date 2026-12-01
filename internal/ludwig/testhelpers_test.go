@@ -12,7 +12,7 @@ func contentLineInFrame(content string) (*Frame, *text.Line) {
 // contentLinesInFrame creates a frame with a single group whose content
 // consists of the provided lines, followed by a trailing NULL/sentinel
 // line. The group's NrLines field counts only the real content lines
-// (len(lines)); the extra sentinel line (with FLink == nil) is added at
+// (len(lines)); the extra sentinel line (the one with no successor) is added at
 // the end of the linked list to match the editor's internal layout.
 func contentLinesInFrame(lines []string) (*Frame, []*text.Line) {
 	if len(lines) == 0 {
@@ -34,8 +34,7 @@ func contentLinesInFrame(lines []string) (*Frame, []*text.Line) {
 		NrLines:     len(lines),
 	}
 
-	var prevLine *text.Line
-	var firstLine *text.Line
+	var chain text.LineChain
 	var textLines []*text.Line = make([]*text.Line, len(lines))
 
 	for i, content := range lines {
@@ -52,33 +51,24 @@ func contentLinesInFrame(lines []string) (*Frame, []*text.Line) {
 		// Copy content
 		line.Str.Assign(content)
 
-		if prevLine != nil {
-			prevLine.FLink = line
-			line.BLink = prevLine
-		} else {
-			firstLine = line
-		}
-		prevLine = line
+		chain.Append(line)
 	}
 
 	// Add NULL line at the end
 	nullLine := &text.Line{
 		Group:    group,
 		OffsetNr: len(lines),
-		BLink:    prevLine,
 		Marks:    make([]*text.Mark, 0),
 	}
-	if prevLine != nil {
-		prevLine.FLink = nullLine
-	}
+	chain.Append(nullLine)
 
-	group.FirstLine = firstLine
+	group.FirstLine = chain.First
 	group.LastLine = nullLine
 	frame.FirstGroup = group
 	frame.LastGroup = group
 
 	// Create dot mark using MarkCreate
-	frame.Dot = text.MarkCreate(firstLine, 1, frame.Dot)
+	frame.Dot = text.MarkCreate(chain.First, 1, frame.Dot)
 
 	return frame, textLines
 }

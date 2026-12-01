@@ -37,7 +37,7 @@ func WordFill(frame *Frame, rept LeadParam, count int) error {
 		lineCount := count
 		thisLine := frame.Dot.Line
 		for (lineCount > 0) && (thisLine.Used > 0) {
-			thisLine = thisLine.FLink
+			thisLine = thisLine.Next()
 			lineCount--
 			if thisLine == nil {
 				return text.ErrQuiet
@@ -48,12 +48,12 @@ func WordFill(frame *Frame, rept LeadParam, count int) error {
 		}
 	}
 	for (count > 0) && (frame.Dot.Line.Used > 0) {
-		if frame.Dot.Line.FLink == nil {
+		if frame.Dot.Line.Next() == nil {
 			return text.ErrQuiet
 		}
 		// Adjust the current line to the margins
-		if frame.Dot.Line.BLink != nil {
-			if frame.Dot.Line.BLink.Used != 0 {
+		if frame.Dot.Line.Prev() != nil {
+			if frame.Dot.Line.Prev().Used != 0 {
 				// Not the first line of a paragraph, adjust to left margin
 				startChar := 1
 				for (frame.Dot.Line.Str.Get(startChar) == ' ') &&
@@ -135,26 +135,26 @@ func WordFill(frame *Frame, rept LeadParam, count int) error {
 				// 1. Figure out how many chars we can fit in
 				spaceToAdd := frame.MarginRight - frame.Dot.Line.Used - 1
 				// 2. See if we can find a word to fit
-				if (spaceToAdd > 0) && (frame.Dot.Line.FLink.Used != 0) {
+				if (spaceToAdd > 0) && (frame.Dot.Line.Next().Used != 0) {
 					startChar := 1
-					for frame.Dot.Line.FLink.Str.Get(startChar) == ' ' {
+					for frame.Dot.Line.Next().Str.Get(startChar) == ' ' {
 						startChar++
 					}
 					endChar := startChar
 					oldEnd := endChar
-					for endChar <= frame.Dot.Line.FLink.Used {
-						for frame.Dot.Line.FLink.Str.Get(endChar) == ' ' {
+					for endChar <= frame.Dot.Line.Next().Used {
+						for frame.Dot.Line.Next().Str.Get(endChar) == ' ' {
 							endChar++
 						}
-						for (frame.Dot.Line.FLink.Str.Get(endChar) != ' ') &&
-							(endChar < frame.Dot.Line.FLink.Used) {
+						for (frame.Dot.Line.Next().Str.Get(endChar) != ' ') &&
+							(endChar < frame.Dot.Line.Next().Used) {
 							endChar++
 						}
-						if endChar == frame.Dot.Line.FLink.Used {
+						if endChar == frame.Dot.Line.Next().Used {
 							endChar++
 						}
 						if spaceToAdd < (endChar - startChar) {
-							endChar = frame.Dot.Line.FLink.Used + 1
+							endChar = frame.Dot.Line.Next().Used + 1
 						} else {
 							oldEnd = endChar
 						}
@@ -163,10 +163,10 @@ func WordFill(frame *Frame, rept LeadParam, count int) error {
 						// It will fit
 						var oldHere *text.Mark
 						var oldThere *text.Mark
-						here = text.MarkCreate(frame.Dot.Line.FLink, startChar, here)
-						oldHere = text.MarkCreate(frame.Dot.Line.FLink, startChar, oldHere)
-						there = text.MarkCreate(frame.Dot.Line.FLink, oldEnd, there)
-						oldThere = text.MarkCreate(frame.Dot.Line.FLink, oldEnd, oldThere)
+						here = text.MarkCreate(frame.Dot.Line.Next(), startChar, here)
+						oldHere = text.MarkCreate(frame.Dot.Line.Next(), startChar, oldHere)
+						there = text.MarkCreate(frame.Dot.Line.Next(), oldEnd, there)
+						oldThere = text.MarkCreate(frame.Dot.Line.Next(), oldEnd, oldThere)
 						frame.Dot.Col = frame.Dot.Line.Used + 2
 						// Copy the text
 						var moveErr error
@@ -176,10 +176,10 @@ func WordFill(frame *Frame, rept LeadParam, count int) error {
 							return moveErr
 						}
 						// Copy the marks
-						text.MarksShift(frame.Dot.Line.FLink, oldHere.Col, oldThere.Col-oldHere.Col, here.Line, here.Col)
+						text.MarksShift(frame.Dot.Line.Next(), oldHere.Col, oldThere.Col-oldHere.Col, here.Line, here.Col)
 						// Wipe out the old text
-						oldHere = text.MarkCreate(frame.Dot.Line.FLink, 1, oldHere)
-						oldThere = text.MarkCreate(frame.Dot.Line.FLink, oldEnd, oldThere)
+						oldHere = text.MarkCreate(frame.Dot.Line.Next(), 1, oldHere)
+						oldThere = text.MarkCreate(frame.Dot.Line.Next(), oldEnd, oldThere)
 						if !text.Remove(oldHere, oldThere) {
 							text.MarkDestroy(oldHere)
 							text.MarkDestroy(oldThere)
@@ -188,9 +188,9 @@ func WordFill(frame *Frame, rept LeadParam, count int) error {
 						text.MarkDestroy(oldHere)
 						text.MarkDestroy(oldThere)
 						// If next line is now empty, delete it
-						if frame.Dot.Line.FLink.Used == 0 {
-							thisLine := frame.Dot.Line.FLink
-							text.MarksSqueeze(frame.Dot.Line.FLink, 1, frame.Dot.Line.FLink.FLink, 1)
+						if frame.Dot.Line.Next().Used == 0 {
+							thisLine := frame.Dot.Line.Next()
+							text.MarksSqueeze(frame.Dot.Line.Next(), 1, frame.Dot.Line.Next().Next(), 1)
 							text.LinesExtract(thisLine, thisLine)
 							count--
 							if count > 0 {
@@ -200,12 +200,12 @@ func WordFill(frame *Frame, rept LeadParam, count int) error {
 						}
 					}
 					// Make sure first char in next line is at left margin
-					if (count > 0) && (frame.Dot.Line.FLink.Used != 0) {
+					if (count > 0) && (frame.Dot.Line.Next().Used != 0) {
 						startChar := 1
-						for frame.Dot.Line.FLink.Str.Get(startChar) == ' ' {
+						for frame.Dot.Line.Next().Str.Get(startChar) == ' ' {
 							startChar++
 						}
-						there = text.MarkCreate(frame.Dot.Line.FLink, startChar, there)
+						there = text.MarkCreate(frame.Dot.Line.Next(), startChar, there)
 						if startChar < frame.MarginLeft {
 							// Must insert some chars
 							if !text.Insert(
@@ -218,7 +218,7 @@ func WordFill(frame *Frame, rept LeadParam, count int) error {
 								return text.ErrQuiet
 							}
 						} else {
-							here = text.MarkCreate(frame.Dot.Line.FLink, frame.MarginLeft, here)
+							here = text.MarkCreate(frame.Dot.Line.Next(), frame.MarginLeft, here)
 							if !text.Remove(here, there) {
 								return text.ErrQuiet
 							}
@@ -232,7 +232,7 @@ func WordFill(frame *Frame, rept LeadParam, count int) error {
 		}
 		count--
 		if !leaveDotAlone {
-			frame.Dot = text.MarkCreate(frame.Dot.Line.FLink, frame.MarginLeft, frame.Dot)
+			frame.Dot = text.MarkCreate(frame.Dot.Line.Next(), frame.MarginLeft, frame.Dot)
 		}
 		frame.TextModified = true
 		frame.Marks[text.MarkModified] = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
@@ -264,7 +264,7 @@ func WordCentre(frame *Frame, rept LeadParam, count int) bool {
 		lineCount := count
 		thisLine := frame.Dot.Line
 		for (lineCount > 0) && (thisLine.Used > 0) {
-			thisLine = thisLine.FLink
+			thisLine = thisLine.Next()
 			lineCount--
 			if thisLine == nil {
 				return false
@@ -275,7 +275,7 @@ func WordCentre(frame *Frame, rept LeadParam, count int) bool {
 		}
 	}
 	for (count > 0) && (frame.Dot.Line.Used > 0) {
-		if frame.Dot.Line.FLink == nil {
+		if frame.Dot.Line.Next() == nil {
 			return false
 		}
 		if (frame.Dot.Line.Used < frame.MarginLeft) ||
@@ -308,7 +308,7 @@ func WordCentre(frame *Frame, rept LeadParam, count int) bool {
 			there = text.MarkDestroy(there)
 		}
 		count--
-		frame.Dot = text.MarkCreate(frame.Dot.Line.FLink, frame.MarginLeft, frame.Dot)
+		frame.Dot = text.MarkCreate(frame.Dot.Line.Next(), frame.MarginLeft, frame.Dot)
 		frame.TextModified = true
 		frame.Marks[text.MarkModified] = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
 	}
@@ -331,7 +331,7 @@ func WordJustify(frame *Frame, rept LeadParam, count int) bool {
 		lineCount := count
 		thisLine := frame.Dot.Line
 		for (lineCount > 0) && (thisLine.Used > 0) {
-			thisLine = thisLine.FLink
+			thisLine = thisLine.Next()
 			lineCount--
 			if thisLine == nil {
 				return false
@@ -342,10 +342,10 @@ func WordJustify(frame *Frame, rept LeadParam, count int) bool {
 		}
 	}
 	for (count > 0) && (frame.Dot.Line.Used > 0) {
-		if frame.Dot.Line.FLink == nil {
+		if frame.Dot.Line.Next() == nil {
 			return false
 		}
-		if frame.Dot.Line.FLink.Used != 0 {
+		if frame.Dot.Line.Next().Used != 0 {
 			if frame.Dot.Line.Used > frame.MarginRight {
 				return false
 			}
@@ -403,7 +403,7 @@ func WordJustify(frame *Frame, rept LeadParam, count int) bool {
 			}
 		}
 		count--
-		frame.Dot = text.MarkCreate(frame.Dot.Line.FLink, frame.MarginLeft, frame.Dot)
+		frame.Dot = text.MarkCreate(frame.Dot.Line.Next(), frame.MarginLeft, frame.Dot)
 		frame.TextModified = true
 		frame.Marks[text.MarkModified] = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
 	}
@@ -431,7 +431,7 @@ func WordSqueeze(frame *Frame, rept LeadParam, count int) bool {
 		lineCount := count
 		thisLine := frame.Dot.Line
 		for (lineCount > 0) && (thisLine.Used > 0) {
-			thisLine = thisLine.FLink
+			thisLine = thisLine.Next()
 			lineCount--
 			if thisLine == nil {
 				return false
@@ -442,7 +442,7 @@ func WordSqueeze(frame *Frame, rept LeadParam, count int) bool {
 		}
 	}
 	for (count > 0) && (frame.Dot.Line.Used > 0) {
-		if frame.Dot.Line.FLink == nil {
+		if frame.Dot.Line.Next() == nil {
 			// on EOP line so abort
 			return false
 		}
@@ -477,7 +477,7 @@ func WordSqueeze(frame *Frame, rept LeadParam, count int) bool {
 		}
 
 		count -= 1
-		frame.Dot = text.MarkCreate(frame.Dot.Line.FLink, frame.MarginLeft, frame.Dot)
+		frame.Dot = text.MarkCreate(frame.Dot.Line.Next(), frame.MarginLeft, frame.Dot)
 		frame.TextModified = true
 		frame.Marks[text.MarkModified] = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
 	}
@@ -504,7 +504,7 @@ func WordRight(frame *Frame, rept LeadParam, count int) bool {
 		lineCount := count
 		thisLine := frame.Dot.Line
 		for (lineCount > 0) && (thisLine.Used > 0) {
-			thisLine = thisLine.FLink
+			thisLine = thisLine.Next()
 			lineCount--
 			if thisLine == nil {
 				return false
@@ -515,7 +515,7 @@ func WordRight(frame *Frame, rept LeadParam, count int) bool {
 		}
 	}
 	for (count > 0) && (frame.Dot.Line.Used > 0) {
-		if frame.Dot.Line.FLink == nil {
+		if frame.Dot.Line.Next() == nil {
 			return false
 		}
 		if (frame.Dot.Line.Used < frame.MarginLeft) ||
@@ -546,7 +546,7 @@ func WordRight(frame *Frame, rept LeadParam, count int) bool {
 			there = text.MarkDestroy(there)
 		}
 		count--
-		frame.Dot = text.MarkCreate(frame.Dot.Line.FLink, frame.MarginLeft, frame.Dot)
+		frame.Dot = text.MarkCreate(frame.Dot.Line.Next(), frame.MarginLeft, frame.Dot)
 		frame.TextModified = true
 		frame.Marks[text.MarkModified] = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
 	}
@@ -573,7 +573,7 @@ func WordLeft(frame *Frame, rept LeadParam, count int) bool {
 		lineCount := count
 		thisLine := frame.Dot.Line
 		for (lineCount > 0) && (thisLine.Used > 0) {
-			thisLine = thisLine.FLink
+			thisLine = thisLine.Next()
 			lineCount--
 			if thisLine == nil {
 				return false
@@ -584,7 +584,7 @@ func WordLeft(frame *Frame, rept LeadParam, count int) bool {
 		}
 	}
 	for (count > 0) && (frame.Dot.Line.Used > 0) {
-		if frame.Dot.Line.FLink == nil {
+		if frame.Dot.Line.Next() == nil {
 			return false
 		}
 		if (frame.Dot.Line.Used < frame.MarginLeft) ||
@@ -615,7 +615,7 @@ func WordLeft(frame *Frame, rept LeadParam, count int) bool {
 			}
 		}
 		count--
-		frame.Dot = text.MarkCreate(frame.Dot.Line.FLink, frame.MarginLeft, frame.Dot)
+		frame.Dot = text.MarkCreate(frame.Dot.Line.Next(), frame.MarginLeft, frame.Dot)
 		frame.TextModified = true
 		frame.Marks[text.MarkModified] = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
 	}
@@ -635,8 +635,8 @@ func WordAdvanceWord(frame *Frame, rept LeadParam, count int) error {
 		// Handle PINDEF case
 		if rept == LeadParamPIndef {
 			// Get to blank line between paragraphs
-			for (thisLine.Used != 0) && (thisLine.FLink != nil) {
-				thisLine = thisLine.FLink
+			for (thisLine.Used != 0) && (thisLine.Next() != nil) {
+				thisLine = thisLine.Next()
 			}
 			pos = 1
 			count = 1
@@ -661,13 +661,13 @@ func WordAdvanceWord(frame *Frame, rept LeadParam, count int) error {
 				pos = 1
 				// Get next line with something on it
 				for {
-					if thisLine.FLink == nil {
+					if thisLine.Next() == nil {
 						if rept == LeadParamPIndef {
 							break outerLoop
 						}
 						return text.ErrQuiet
 					}
-					thisLine = thisLine.FLink
+					thisLine = thisLine.Next()
 					if !(thisLine.Used <= 0) {
 						break
 					}
@@ -681,20 +681,20 @@ func WordAdvanceWord(frame *Frame, rept LeadParam, count int) error {
 		frame.Dot = text.MarkCreate(thisLine, pos, frame.Dot)
 	} else if rept == LeadParamNIndef {
 		// Find non-blank line in paragraph
-		for (thisLine.Used == 0) && (thisLine.BLink != nil) {
-			thisLine = thisLine.BLink
+		for (thisLine.Used == 0) && (thisLine.Prev() != nil) {
+			thisLine = thisLine.Prev()
 		}
 		// Find blank line separating this para from previous
-		for (thisLine.Used != 0) && (thisLine.BLink != nil) {
-			thisLine = thisLine.BLink
+		for (thisLine.Used != 0) && (thisLine.Prev() != nil) {
+			thisLine = thisLine.Prev()
 		}
 		// Find first non-blank
 		pos = 1
 		for thisLine.Used == 0 {
-			if thisLine.FLink == nil {
+			if thisLine.Next() == nil {
 				return text.ErrQuiet
 			}
-			thisLine = thisLine.FLink
+			thisLine = thisLine.Next()
 		}
 		for thisLine.Str.Get(pos) == ' ' {
 			pos++
@@ -708,12 +708,12 @@ func WordAdvanceWord(frame *Frame, rept LeadParam, count int) error {
 		}
 		for {
 			// If at start of line or on eop-line, go back
-			if (pos == 0) || (thisLine.FLink == nil) {
+			if (pos == 0) || (thisLine.Next() == nil) {
 				for {
-					if thisLine.BLink == nil {
+					if thisLine.Prev() == nil {
 						return text.ErrQuiet
 					}
-					thisLine = thisLine.BLink
+					thisLine = thisLine.Prev()
 					pos = thisLine.Used
 					if pos > 0 {
 						break
@@ -726,10 +726,10 @@ func WordAdvanceWord(frame *Frame, rept LeadParam, count int) error {
 			}
 			if (pos == 1) && (thisLine.Str.Get(1) == ' ') {
 				for {
-					if thisLine.BLink == nil {
+					if thisLine.Prev() == nil {
 						return text.ErrQuiet
 					}
-					thisLine = thisLine.BLink
+					thisLine = thisLine.Prev()
 					pos = thisLine.Used
 					if !(pos <= 0) {
 						break

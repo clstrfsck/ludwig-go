@@ -36,8 +36,8 @@ func createTestGroup(frame *Frame, firstLineNr int, nrLines int) *Group {
 		}
 
 		if prevLine != nil {
-			prevLine.FLink = line
-			line.BLink = prevLine
+			prevLine.flink = line
+			line.blink = prevLine
 		} else {
 			group.FirstLine = line
 		}
@@ -55,10 +55,10 @@ func createTestGroup(frame *Frame, firstLineNr int, nrLines int) *Group {
 // linkGroups links two groups together
 func linkGroups(first, second *Group) {
 	if first != nil {
-		first.FLink = second
+		first.flink = second
 	}
 	if second != nil {
-		second.BLink = first
+		second.blink = first
 	}
 }
 
@@ -80,14 +80,14 @@ func validateGroupStructure(t *testing.T, group *Group, expectedFirstLineNr int)
 		assert.Equal(t, lineCount, line.OffsetNr, "Line %d: OffsetNr mismatch", lineCount)
 		// Only check BLink if not the first line in the entire structure
 		if lineCount > 0 {
-			assert.Equal(t, prevLine, line.BLink, "Line %d: BLink mismatch", lineCount)
+			assert.Equal(t, prevLine, line.blink, "Line %d: BLink mismatch", lineCount)
 		}
 		if prevLine != nil {
-			assert.Equal(t, line, prevLine.FLink, "Line %d: previous FLink mismatch", lineCount)
+			assert.Equal(t, line, prevLine.flink, "Line %d: previous FLink mismatch", lineCount)
 		}
 
 		prevLine = line
-		line = line.FLink
+		line = line.flink
 		lineCount++
 	}
 
@@ -108,16 +108,16 @@ func validateFrameStructure(t *testing.T, frame *Frame) {
 	var prevGroup *Group
 
 	for group != nil {
-		assert.Equal(t, prevGroup, group.BLink, "Group BLink mismatch at line %d", expectedLineNr)
+		assert.Equal(t, prevGroup, group.blink, "Group BLink mismatch at line %d", expectedLineNr)
 		if prevGroup != nil {
-			assert.Equal(t, group, prevGroup.FLink, "Previous group FLink mismatch at line %d", expectedLineNr)
+			assert.Equal(t, group, prevGroup.flink, "Previous group FLink mismatch at line %d", expectedLineNr)
 		}
 
 		validateGroupStructure(t, group, expectedLineNr)
 		expectedLineNr += group.NrLines
 
 		prevGroup = group
-		group = group.FLink
+		group = group.flink
 	}
 
 	assert.Equal(t, prevGroup, frame.LastGroup, "Frame LastGroup mismatch")
@@ -151,7 +151,7 @@ func TestLineNumber(t *testing.T) {
 		// Get the middle line (offset 5, which is line 105)
 		line := group.FirstLine
 		for range 5 {
-			line = line.FLink
+			line = line.flink
 		}
 
 		lineNr := line.Number()
@@ -381,8 +381,8 @@ func TestLinesCreate(t *testing.T) {
 		assert.NotNil(t, firstLine, "firstLine is nil")
 		assert.NotNil(t, lastLine, "lastLine is nil")
 		assert.Equal(t, lastLine, firstLine, "For single line, firstLine should equal lastLine")
-		assert.Nil(t, firstLine.FLink, "Single line FLink should be nil")
-		assert.Nil(t, firstLine.BLink, "Single line BLink should be nil")
+		assert.Nil(t, firstLine.flink, "Single line FLink should be nil")
+		assert.Nil(t, firstLine.blink, "Single line BLink should be nil")
 	})
 
 	t.Run("CreateMultipleLines", func(t *testing.T) {
@@ -396,11 +396,11 @@ func TestLinesCreate(t *testing.T) {
 		line := firstLine
 		for line != nil {
 			count++
-			if line.FLink == nil {
+			if line.flink == nil {
 				assert.Equal(t, lastLine, line, "Last line in chain doesn't match lastLine")
 				break
 			}
-			line = line.FLink
+			line = line.flink
 		}
 
 		assert.Equal(t, 5, count, "Expected 5 lines")
@@ -415,9 +415,9 @@ func TestLinesCreate(t *testing.T) {
 		count := 0
 
 		for line != nil {
-			assert.Equal(t, prevLine, line.BLink, "Line %d: BLink mismatch", count)
+			assert.Equal(t, prevLine, line.blink, "Line %d: BLink mismatch", count)
 			prevLine = line
-			line = line.FLink
+			line = line.flink
 			count++
 		}
 
@@ -444,7 +444,7 @@ func TestLinesCreate(t *testing.T) {
 			assert.Equal(t, 0, line.Len(), "Line Len should be 0")
 			assert.Equal(t, 0, line.Used, "Line Used should be 0")
 			assert.Equal(t, 0, line.ScrRowNr, "Line ScrRowNr should be 0")
-			line = line.FLink
+			line = line.flink
 		}
 	})
 }
@@ -470,8 +470,8 @@ func TestLineEOPCreate(t *testing.T) {
 		group := LineEOPCreate(frame)
 
 		line := group.FirstLine
-		assert.Nil(t, line.FLink, "EOP line FLink should be nil")
-		assert.Nil(t, line.BLink, "EOP line BLink should be nil")
+		assert.Nil(t, line.flink, "EOP line FLink should be nil")
+		assert.Nil(t, line.blink, "EOP line BLink should be nil")
 		assert.Equal(t, group, line.Group, "EOP line Group mismatch")
 		assert.Equal(t, 0, line.OffsetNr, "EOP line OffsetNr should be 0")
 		assert.Nil(t, line.Marks, "EOP line Marks should be nil")
@@ -496,7 +496,7 @@ func TestLinesInject_Basic(t *testing.T) {
 		for range 3 {
 			line.ChangeLength(10)
 			line.Used = 10
-			line = line.FLink
+			line = line.flink
 		}
 
 		originalSpace := frame.SpaceLeft
@@ -529,8 +529,8 @@ func TestLinesInject_Basic(t *testing.T) {
 		validateFrameStructure(t, frame)
 
 		// Verify the line is properly linked
-		assert.Equal(t, firstLine, beforeLine.BLink, "beforeLine.BLink should be firstLine")
-		assert.Equal(t, beforeLine, firstLine.FLink, "firstLine.FLink should be beforeLine")
+		assert.Equal(t, firstLine, beforeLine.blink, "beforeLine.BLink should be firstLine")
+		assert.Equal(t, beforeLine, firstLine.flink, "firstLine.FLink should be beforeLine")
 	})
 
 	t.Run("InjectWithinGroupCapacity", func(t *testing.T) {
@@ -542,7 +542,7 @@ func TestLinesInject_Basic(t *testing.T) {
 		// Get a line in the middle to inject before
 		beforeLine := group.FirstLine
 		for range 5 {
-			beforeLine = beforeLine.FLink
+			beforeLine = beforeLine.flink
 		}
 
 		originalGroupCount := 1
@@ -559,7 +559,7 @@ func TestLinesInject_Basic(t *testing.T) {
 		g := frame.FirstGroup
 		for g != nil {
 			groupCount++
-			g = g.FLink
+			g = g.flink
 		}
 
 		// We started with 10 lines and added 5, total 15 which fits in one group
@@ -572,7 +572,7 @@ func TestLinesInject_Basic(t *testing.T) {
 		g = frame.FirstGroup
 		for g != nil {
 			totalLines += g.NrLines
-			g = g.FLink
+			g = g.flink
 		}
 		expectedTotal := originalNrLines + 5
 		assert.Equal(t, expectedTotal, totalLines, "Total lines: expected %d", expectedTotal)
@@ -599,7 +599,7 @@ func TestLinesInject_RequiringNewGroups(t *testing.T) {
 		for g != nil {
 			totalLines += g.NrLines
 			groupCount++
-			g = g.FLink
+			g = g.flink
 		}
 
 		expectedTotal := lineCount + 1 // +1 for EOP
@@ -626,7 +626,7 @@ func TestLinesInject_RequiringNewGroups(t *testing.T) {
 		g := frame.FirstGroup
 		for g != nil {
 			groupCount++
-			g = g.FLink
+			g = g.flink
 		}
 
 		// Should have at least 3 groups (2 full + EOP group)
@@ -646,7 +646,7 @@ func TestLinesExtract_Basic(t *testing.T) {
 		// Extract the middle line (offset 5)
 		extractLine := group.FirstLine
 		for range 5 {
-			extractLine = extractLine.FLink
+			extractLine = extractLine.flink
 		}
 
 		// Add some content so space is tracked
@@ -661,8 +661,8 @@ func TestLinesExtract_Basic(t *testing.T) {
 		assert.Equal(t, 9, group.NrLines, "Expected 9 lines in group")
 
 		// Verify extracted line is unlinked
-		assert.Nil(t, extractLine.FLink, "Extracted line FLink should be nil")
-		assert.Nil(t, extractLine.BLink, "Extracted line BLink should be nil")
+		assert.Nil(t, extractLine.flink, "Extracted line FLink should be nil")
+		assert.Nil(t, extractLine.blink, "Extracted line BLink should be nil")
 
 		// Space should be freed
 		assert.Greater(t, frame.SpaceLeft, originalSpace, "SpaceLeft should have increased: was %d", originalSpace)
@@ -677,9 +677,9 @@ func TestLinesExtract_Basic(t *testing.T) {
 		// Extract lines 3-5 (offsets 2-4)
 		firstLine := group.FirstLine
 		for range 2 {
-			firstLine = firstLine.FLink
+			firstLine = firstLine.flink
 		}
-		lastLine := firstLine.FLink.FLink
+		lastLine := firstLine.flink.flink
 
 		LinesExtract(firstLine, lastLine)
 
@@ -714,8 +714,8 @@ func TestLinesExtract_Basic(t *testing.T) {
 
 		linkGroups(group, eopGroup)
 		// Link the last line of group to the EOP line
-		group.LastLine.FLink = eopGroup.FirstLine
-		eopGroup.FirstLine.BLink = group.LastLine
+		group.LastLine.flink = eopGroup.FirstLine
+		eopGroup.FirstLine.blink = group.LastLine
 
 		frame.FirstGroup = group
 		frame.LastGroup = eopGroup
@@ -729,7 +729,7 @@ func TestLinesExtract_Basic(t *testing.T) {
 		assert.Equal(t, 9, group.NrLines, "Expected 9 lines")
 		assert.NotEqual(t, lastLine, group.LastLine, "LastLine should have changed")
 		// Verify the group's last line now links to EOP
-		assert.Equal(t, eopGroup.FirstLine, group.LastLine.FLink, "Group's last line should link to EOP")
+		assert.Equal(t, eopGroup.FirstLine, group.LastLine.flink, "Group's last line should link to EOP")
 	})
 
 	t.Run("ExtractAllLinesInGroup", func(t *testing.T) {
@@ -741,10 +741,10 @@ func TestLinesExtract_Basic(t *testing.T) {
 		linkGroups(group2, group3)
 
 		// Link lines between groups
-		group1.LastLine.FLink = group2.FirstLine
-		group2.FirstLine.BLink = group1.LastLine
-		group2.LastLine.FLink = group3.FirstLine
-		group3.FirstLine.BLink = group2.LastLine
+		group1.LastLine.flink = group2.FirstLine
+		group2.FirstLine.blink = group1.LastLine
+		group2.LastLine.flink = group3.FirstLine
+		group3.FirstLine.blink = group2.LastLine
 
 		frame.FirstGroup = group1
 		frame.LastGroup = group3
@@ -757,13 +757,13 @@ func TestLinesExtract_Basic(t *testing.T) {
 		validateFrameStructure(t, frame)
 
 		// group2 should be removed
-		assert.Equal(t, group3, frame.FirstGroup.FLink, "group2 should have been removed")
+		assert.Equal(t, group3, frame.FirstGroup.flink, "group2 should have been removed")
 
 		// Verify line numbering in remaining groups
 		assert.Equal(t, 11, group3.FirstLineNr, "group3 FirstLineNr should be 11")
 
 		// Verify group1 now links directly to group3
-		assert.Equal(t, group3.FirstLine, group1.LastLine.FLink, "group1 should now link directly to group3")
+		assert.Equal(t, group3.FirstLine, group1.LastLine.flink, "group1 should now link directly to group3")
 	})
 }
 
@@ -775,15 +775,15 @@ func TestLinesExtract_MultipleGroups(t *testing.T) {
 		linkGroups(group1, group2)
 
 		// Link lines between groups
-		group1.LastLine.FLink = group2.FirstLine
-		group2.FirstLine.BLink = group1.LastLine
+		group1.LastLine.flink = group2.FirstLine
+		group2.FirstLine.blink = group1.LastLine
 
 		// Add an EOP group at the end
 		eopGroup := LineEOPCreate(frame)
 		eopGroup.FirstLineNr = 41
 		linkGroups(group2, eopGroup)
-		group2.LastLine.FLink = eopGroup.FirstLine
-		eopGroup.FirstLine.BLink = group2.LastLine
+		group2.LastLine.flink = eopGroup.FirstLine
+		eopGroup.FirstLine.blink = group2.LastLine
 
 		frame.FirstGroup = group1
 		frame.LastGroup = eopGroup
@@ -791,11 +791,11 @@ func TestLinesExtract_MultipleGroups(t *testing.T) {
 		// Extract from line 15 to line 25 (spans both groups)
 		firstLine := group1.FirstLine
 		for range 14 {
-			firstLine = firstLine.FLink
+			firstLine = firstLine.flink
 		}
 		lastLine := group2.FirstLine
 		for range 4 {
-			lastLine = lastLine.FLink
+			lastLine = lastLine.flink
 		}
 
 		LinesExtract(firstLine, lastLine)
@@ -807,7 +807,7 @@ func TestLinesExtract_MultipleGroups(t *testing.T) {
 		g := frame.FirstGroup
 		for g != nil {
 			totalLines += g.NrLines
-			g = g.FLink
+			g = g.flink
 		}
 
 		expectedTotal := 40 - 11 + 1 // Started with 40, removed 11 lines (15-25 inclusive), plus 1 EOP
@@ -823,17 +823,17 @@ func TestLinesExtract_MultipleGroups(t *testing.T) {
 		linkGroups(group2, group3)
 
 		// Link lines between groups
-		group1.LastLine.FLink = group2.FirstLine
-		group2.FirstLine.BLink = group1.LastLine
-		group2.LastLine.FLink = group3.FirstLine
-		group3.FirstLine.BLink = group2.LastLine
+		group1.LastLine.flink = group2.FirstLine
+		group2.FirstLine.blink = group1.LastLine
+		group2.LastLine.flink = group3.FirstLine
+		group3.FirstLine.blink = group2.LastLine
 
 		// Add EOP after group3
 		eopGroup := LineEOPCreate(frame)
 		eopGroup.FirstLineNr = 31
 		linkGroups(group3, eopGroup)
-		group3.LastLine.FLink = eopGroup.FirstLine
-		eopGroup.FirstLine.BLink = group3.LastLine
+		group3.LastLine.flink = eopGroup.FirstLine
+		eopGroup.FirstLine.blink = group3.LastLine
 
 		frame.FirstGroup = group1
 		frame.LastGroup = eopGroup
@@ -851,7 +851,7 @@ func TestLinesExtract_MultipleGroups(t *testing.T) {
 		g := frame.FirstGroup
 		for g != nil {
 			groupCount++
-			g = g.FLink
+			g = g.flink
 		}
 
 		assert.Equal(t, 3, groupCount, "Expected 3 groups after removing empty group")
@@ -909,7 +909,7 @@ func TestLinesInjectExtractIntegration(t *testing.T) {
 		extractFirst := first1
 		extractLast := first1
 		for range 4 {
-			extractLast = extractLast.FLink
+			extractLast = extractLast.flink
 		}
 		LinesExtract(extractFirst, extractLast)
 
@@ -920,7 +920,7 @@ func TestLinesInjectExtractIntegration(t *testing.T) {
 		g := frame.FirstGroup
 		for g != nil {
 			totalLines += g.NrLines
-			g = g.FLink
+			g = g.flink
 		}
 
 		expectedTotal := 5 + 5 + 1 // 5 from op2, 5 remaining from op1, 1 EOP

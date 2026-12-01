@@ -42,12 +42,12 @@ func ComputeLineRange(
 			firstLine = nil
 		} else if count <= 20 { // TRY TO OPTIMIZE COMMON CASE
 			for lineNr := 1; lineNr < count; lineNr++ {
-				lastLine = lastLine.FLink
+				lastLine = lastLine.Next()
 				if lastLine == nil {
 					return nil, nil, false
 				}
 			}
-			if lastLine.FLink == nil {
+			if lastLine.Next() == nil {
 				return nil, nil, false
 			}
 		} else {
@@ -56,20 +56,20 @@ func ComputeLineRange(
 			if lastLine == nil {
 				return nil, nil, false
 			}
-			if lastLine.FLink == nil {
+			if lastLine.Next() == nil {
 				return nil, nil, false
 			}
 		}
 
 	case LeadParamMinus, LeadParamNInt:
 		count = -count
-		lastLine = frame.Dot.Line.BLink
+		lastLine = frame.Dot.Line.Prev()
 		if lastLine == nil {
 			return nil, nil, false
 		}
 		if count <= 20 {
 			for lineNr := 1; lineNr <= count; lineNr++ {
-				firstLine = firstLine.BLink
+				firstLine = firstLine.Prev()
 				if firstLine == nil {
 					return nil, nil, false
 				}
@@ -84,14 +84,14 @@ func ComputeLineRange(
 		}
 
 	case LeadParamPIndef:
-		if frame.Dot.Line.FLink == nil {
+		if frame.Dot.Line.Next() == nil {
 			firstLine = nil
 		} else {
-			lastLine = frame.LastGroup.LastLine.BLink
+			lastLine = frame.LastGroup.LastLine.Prev()
 		}
 
 	case LeadParamNIndef:
-		lastLine = frame.Dot.Line.BLink
+		lastLine = frame.Dot.Line.Prev()
 		if lastLine == nil {
 			firstLine = nil
 		} else {
@@ -102,19 +102,19 @@ func ComputeLineRange(
 		markLine := frame.Marks[count].Line
 		if markLine == firstLine { // TRY TO OPTIMIZE MOST COMMON CASES
 			firstLine = nil
-		} else if markLine.FLink == firstLine {
+		} else if markLine.Next() == firstLine {
 			firstLine = markLine
 			lastLine = markLine
-		} else if markLine.BLink == firstLine {
+		} else if markLine.Prev() == firstLine {
 			lastLine = firstLine
 		} else { // DO IT THE HARD WAY!
 			markLineNr := markLine.Number()
 			lineNr := frame.Dot.Line.Number()
 			if markLineNr < lineNr {
 				firstLine = markLine
-				lastLine = lastLine.BLink
+				lastLine = lastLine.Prev()
 			} else {
-				lastLine = markLine.BLink
+				lastLine = markLine.Prev()
 			}
 		}
 	}
@@ -394,7 +394,7 @@ func (p *tparParser) setTabs(frame *Frame, setInitial bool) error {
 
 		firstLine := frame.Dot.Line
 		dotCol := frame.Dot.Col
-		text.MarksSqueeze(firstLine, 1, firstLine.FLink, 1)
+		text.MarksSqueeze(firstLine, 1, firstLine.Next(), 1)
 		text.LinesExtract(firstLine, firstLine)
 		frame.Dot.Col = dotCol
 
@@ -705,7 +705,7 @@ func FrameKill(frame *Frame, c *Compiler, frameName string) error {
 		thisFrame.Marks[i] = text.MarkDestroy(thisFrame.Marks[i])
 	}
 
-	ptr2 := thisFrame.LastGroup.LastLine.BLink
+	ptr2 := thisFrame.LastGroup.LastLine.Prev()
 	if ptr2 != nil {
 		ptr1 := thisFrame.FirstGroup.FirstLine
 		text.LinesExtract(ptr1, ptr2)

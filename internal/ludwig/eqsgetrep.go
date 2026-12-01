@@ -263,9 +263,9 @@ outerLoop:
 			}
 		} else {
 			if backwards {
-				line = line.BLink
+				line = line.Prev()
 			} else {
-				line = line.FLink
+				line = line.Next()
 			}
 			if line == nil {
 				break
@@ -355,9 +355,9 @@ outerLoop:
 				}
 				if startCol > line.Used {
 					if backwards {
-						line = line.BLink
+						line = line.Prev()
 					} else {
-						line = line.FLink
+						line = line.Next()
 					}
 					if line == nil {
 						break
@@ -366,7 +366,7 @@ outerLoop:
 					startCol = 1
 				}
 			} else {
-				line = line.BLink
+				line = line.Prev()
 				if line == nil {
 					break
 				}
@@ -375,9 +375,9 @@ outerLoop:
 			}
 		} else {
 			if backwards {
-				line = line.BLink
+				line = line.Prev()
 			} else {
-				line = line.FLink
+				line = line.Next()
 			}
 			if line == nil {
 				break

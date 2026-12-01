@@ -32,15 +32,15 @@ func (curLine *Line) ReturnCol(curCol int, splitting bool) int {
 		newCol = 1
 	}
 
-	if curLine.Group.Frame.Options.Has(OptAutoIndent) && (newLine.FLink != nil) {
+	if curLine.Group.Frame.Options.Has(OptAutoIndent) && (newLine.flink != nil) {
 		str1 := newLine.Str
 		used1 := newLine.Used
 		str2 := newLine.Str
 		used2 := newLine.Used
 
-		if (newLine.FLink.FLink != nil) && !splitting {
-			str2 = newLine.FLink.Str
-			used2 = newLine.FLink.Used
+		if (newLine.flink.flink != nil) && !splitting {
+			str2 = newLine.flink.Str
+			used2 = newLine.flink.Used
 		}
 
 		for {
@@ -100,9 +100,9 @@ func Insert(
 		if finalLen > MaxStrLen {
 			return false
 		}
-		if dstLine.FLink == nil {
+		if dstLine.flink == nil {
 			dstLine.RealizeNull()
-			dstLine = dstLine.BLink
+			dstLine = dstLine.blink
 		}
 
 		if finalLen > dstLine.Len() {
@@ -151,9 +151,9 @@ func Overtype(
 		if finalLen > MaxStrLen {
 			return false
 		}
-		if dstLine.FLink == nil {
+		if dstLine.flink == nil {
 			dst.Line.RealizeNull()
-			dstLine = dstLine.BLink
+			dstLine = dstLine.blink
 		}
 
 		if finalLen > dstLine.Len() {
@@ -205,7 +205,7 @@ func InsertTpar(tp *TPar, beforeMark *Mark, equalsMark *Mark) (*Mark, error) {
 			return equalsMark, MsgNoRoomOnLine
 		}
 		firstLine, lastLine := LinesCreate(lineCount)
-		if beforeMark.Line.FLink == nil {
+		if beforeMark.Line.flink == nil {
 			beforeMark.Line.RealizeNull()
 		}
 		var err error
@@ -227,7 +227,7 @@ func InsertTpar(tp *TPar, beforeMark *Mark, equalsMark *Mark) (*Mark, error) {
 				tmpLine.Used = tmpLine.Str.TrimmedLen(' ', tmpTp.Len)
 			}
 			tmpTp = tmpTp.Con
-			tmpLine = tmpLine.FLink
+			tmpLine = tmpLine.flink
 		}
 		if lineCount != 0 {
 			LinesInject(firstLine, lastLine, beforeMark.Line)
@@ -280,16 +280,16 @@ func textIntraRemove(markOne *Mark, size int) {
 
 // textInterRemove removes text spanning multiple lines
 func textInterRemove(markOne *Mark, markTwo *Mark) bool {
-	if (markTwo.Line.FLink == nil) && (markOne.Col != 1) {
+	if (markTwo.Line.flink == nil) && (markOne.Col != 1) {
 		lineOne := markOne.Line
 		colOne := markOne.Col
-		extrOne := lineOne.FLink
+		extrOne := lineOne.flink
 		extrTwo := markTwo.Line
 		textIntraRemove(markOne, MaxStrLenP-markOne.Col)
 		MarksSqueeze(lineOne, colOne, markTwo.Line, markTwo.Col)
 		MarksShift(markTwo.Line, markTwo.Col, MaxStrLenP+1-markTwo.Col, lineOne, colOne)
 		if extrOne != extrTwo {
-			LinesExtract(extrOne, extrTwo.BLink)
+			LinesExtract(extrOne, extrTwo.blink)
 		}
 		return true
 	}
@@ -327,7 +327,7 @@ func textInterRemove(markOne *Mark, markTwo *Mark) bool {
 	}
 	colOne := markOne.Col
 	extrOne := markOne.Line
-	extrTwo := markTwo.Line.BLink
+	extrTwo := markTwo.Line.blink
 	MarksSqueeze(extrOne, colOne, markTwo.Line, markTwo.Col)
 	if colOne > 1 {
 		MarksShift(extrOne, 1, colOne-1, markTwo.Line, 1)
@@ -489,19 +489,19 @@ func textInterMove(
 		if Interrupted() {
 			return newStart, newEnd, false
 		}
-		nextSrcLine := lineOne.FLink
+		nextSrcLine := lineOne.flink
 		if i == 0 {
 			if !copy && (lineTwoNr-lineOneNr > 1) {
-				firstNicked := lineOne.FLink
-				lastNicked := lineTwo.BLink
-				MarksSqueeze(firstNicked, 1, lastNicked.FLink, 1)
+				firstNicked := lineOne.flink
+				lastNicked := lineTwo.blink
+				MarksSqueeze(firstNicked, 1, lastNicked.flink, 1)
 				LinesExtract(firstNicked, lastNicked)
-				lastNicked.FLink = nextDstLine
-				firstNicked.BLink = nextDstLine.BLink
-				if firstNicked.BLink != nil {
-					firstNicked.BLink.FLink = firstNicked
+				lastNicked.flink = nextDstLine
+				firstNicked.blink = nextDstLine.blink
+				if firstNicked.blink != nil {
+					firstNicked.blink.flink = firstNicked
 				}
-				nextDstLine.BLink = lastNicked
+				nextDstLine.blink = lastNicked
 				if nextDstLine == firstLine {
 					firstLine = firstNicked
 				}
@@ -514,8 +514,8 @@ func textInterMove(
 			nextDstLine.ChangeLength(nextSrcLine.Used)
 			nextDstLine.Str.Copy(nextSrcLine.Str, 1, nextSrcLine.Used, 1)
 			nextDstLine.Used = nextSrcLine.Used
-			nextSrcLine = nextSrcLine.FLink
-			nextDstLine = nextDstLine.FLink
+			nextSrcLine = nextSrcLine.flink
+			nextDstLine = nextDstLine.flink
 		}
 
 		// Copy the last line
@@ -537,7 +537,7 @@ func textInterMove(
 		} else {
 			nextDstLine.Used = colTwo - 1
 		}
-		nextDstLine = nextDstLine.FLink
+		nextDstLine = nextDstLine.flink
 	}
 
 	// Remove original if necessary
@@ -561,18 +561,18 @@ func textInterMove(
 	}
 
 	// Special case for NULL line
-	if dstLine.FLink == nil {
+	if dstLine.flink == nil {
 		if (dstCol != 1) || (lastLineLength != 0) {
 			dstLine.RealizeNull()
-			dstLine = dstLine.BLink
+			dstLine = dstLine.blink
 		} else {
 			if firstLine != lastLine {
 				firstNicked := lastLine
-				lastLine = lastLine.BLink
-				lastLine.FLink = nil
-				firstNicked.BLink = nil
-				firstNicked.FLink = firstLine
-				firstLine.BLink = firstNicked
+				lastLine = lastLine.blink
+				lastLine.flink = nil
+				firstNicked.blink = nil
+				firstNicked.flink = firstLine
+				firstLine.blink = firstNicked
 				firstLine = firstNicked
 			}
 
@@ -592,7 +592,7 @@ func textInterMove(
 		}
 	}
 
-	LinesInject(firstLine, lastLine, dstLine.FLink)
+	LinesInject(firstLine, lastLine, dstLine.flink)
 	MarksShift(dstLine, dstCol, MaxStrLenP+1-dstCol, lastLine, colTwo)
 	firstLine = nil
 	if textLen > 0 {
@@ -657,7 +657,7 @@ func Move(
 // created or moved to where the split happened. The returned mark should
 // always be assigned back, even on failure.
 func SplitLine(beforeMark *Mark, newCol int, equalsMark *Mark) (*Mark, error) {
-	if beforeMark.Line.FLink == nil {
+	if beforeMark.Line.flink == nil {
 		return equalsMark, MsgCantSplitNullLine
 	}
 	if newCol == 0 {
@@ -706,7 +706,7 @@ func SplitLine(beforeMark *Mark, newCol int, equalsMark *Mark) (*Mark, error) {
 				display.LineTruncated(beforeMark.Line)
 			}
 		}
-		LinesInject(newLine, newLine, beforeMark.Line.FLink)
+		LinesInject(newLine, newLine, beforeMark.Line.flink)
 		MarksShift(beforeMark.Line, beforeMark.Col, MaxStrLenP+1-beforeMark.Col, newLine, newCol)
 	} else {
 		// Move front up and adjust rest

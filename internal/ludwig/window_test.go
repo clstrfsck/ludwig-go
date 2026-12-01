@@ -49,7 +49,7 @@ func TestWindowTopAndEnd(t *testing.T) {
 
 		require.True(t, ok)
 		assert.Same(t, frame.LastGroup.LastLine, frame.Dot.Line, "dot should be on the null line")
-		assert.Nil(t, frame.Dot.Line.FLink)
+		assert.Nil(t, frame.Dot.Line.Next())
 	})
 }
 

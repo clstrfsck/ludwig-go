@@ -121,7 +121,7 @@ func (ss *ScreenState) DrawLine(line *text.Line) {
 	var strlen int
 
 	eopLine := false
-	if line.FLink != nil {
+	if line.Next() != nil {
 		strlen = line.Used - offset
 	} else {
 		strlen = line.Len()
@@ -161,7 +161,7 @@ func (ss *ScreenState) Redraw() {
 		line := ss.TopLine
 		for line != ss.BotLine {
 			ss.DrawLine(line)
-			line = line.FLink
+			line = line.Next()
 		}
 		ss.DrawLine(line)
 	}
@@ -169,7 +169,7 @@ func (ss *ScreenState) Redraw() {
 
 // slideLine slides a line according to slide_dist and slide_state
 func (ss *ScreenState) slideLine(line *text.Line, slideDist int, slideState slideKind) {
-	if line.FLink == nil {
+	if line.Next() == nil {
 		return
 	}
 
@@ -225,7 +225,7 @@ func (ss *ScreenState) Slide(dist int) {
 				if l == ss.BotLine {
 					l = nil
 				} else {
-					l = l.FLink
+					l = l.Next()
 				}
 			}
 		}
@@ -247,7 +247,7 @@ func (ss *ScreenState) Unload() {
 		ss.NeedsFix = false
 		ss.TopLine.ScrRowNr = 0
 		for ss.TopLine != ss.BotLine {
-			ss.TopLine = ss.TopLine.FLink
+			ss.TopLine = ss.TopLine.Next()
 			ss.TopLine.ScrRowNr = 0
 		}
 		ss.Frame = nil
@@ -279,7 +279,7 @@ func (ss *ScreenState) Scroll(count int, expand bool) {
 			freeLines := min(terminal.TerminalInfo.Height-botLineRow, count)
 			if count-freeLines <= botLineRow {
 				for rowNr := botLineRow + 1; rowNr <= botLineRow+freeLines; rowNr++ {
-					botLine = botLine.FLink
+					botLine = botLine.Next()
 					botLine.ScrRowNr = rowNr
 					ss.DrawLine(botLine)
 				}
@@ -320,17 +320,17 @@ func (ss *ScreenState) Scroll(count int, expand bool) {
 			}
 
 			if expand {
-				botLine.FLink.ScrRowNr = botLine.ScrRowNr
-				ss.DrawLine(botLine.FLink)
-				botLine = botLine.FLink
+				botLine.Next().ScrRowNr = botLine.ScrRowNr
+				ss.DrawLine(botLine.Next())
+				botLine = botLine.Next()
 			} else {
 				botLine.ScrRowNr--
 			}
 
 			topLine.ScrRowNr--
 			if topLine.ScrRowNr == 0 {
-				topLine.FLink.ScrRowNr = 1
-				topLine = topLine.FLink
+				topLine.Next().ScrRowNr = 1
+				topLine = topLine.Next()
 			}
 		}
 	} else {
@@ -348,7 +348,7 @@ func (ss *ScreenState) Scroll(count int, expand bool) {
 
 			if topLineRow+count-freeLines <= terminal.TerminalInfo.Height+1 {
 				for rowNr := topLineRow - 1; rowNr >= topLineRow-freeLines; rowNr-- {
-					topLine = topLine.BLink
+					topLine = topLine.Prev()
 					topLine.ScrRowNr = rowNr
 					ss.DrawLine(topLine)
 				}
@@ -391,17 +391,17 @@ func (ss *ScreenState) Scroll(count int, expand bool) {
 			}
 
 			if expand {
-				topLine.BLink.ScrRowNr = topLine.ScrRowNr
-				ss.DrawLine(topLine.BLink)
-				topLine = topLine.BLink
+				topLine.Prev().ScrRowNr = topLine.ScrRowNr
+				ss.DrawLine(topLine.Prev())
+				topLine = topLine.Prev()
 			} else {
 				topLine.ScrRowNr--
 			}
 
 			if botLine.ScrRowNr == terminal.TerminalInfo.Height {
 				botLine.ScrRowNr = 0
-				botLine.BLink.ScrRowNr = terminal.TerminalInfo.Height
-				botLine = botLine.BLink
+				botLine.Prev().ScrRowNr = terminal.TerminalInfo.Height
+				botLine = botLine.Prev()
 			} else {
 				botLine.ScrRowNr++
 			}
@@ -415,7 +415,7 @@ func (ss *ScreenState) Scroll(count int, expand bool) {
 	rowNr := topLine.ScrRowNr
 	for topLine != botLine {
 		topLine.ScrRowNr = rowNr
-		topLine = topLine.FLink
+		topLine = topLine.Next()
 		rowNr++
 	}
 }
@@ -435,11 +435,11 @@ func (ss *ScreenState) expand(initUpwards bool, initDownwards bool) {
 		if downwards {
 			downwards = false
 			curRow := botLine.ScrRowNr
-			if botLine.FLink != nil {
+			if botLine.Next() != nil {
 				if curRow < terminal.TerminalInfo.Height {
 					downwards = true
 					linesOnScr++
-					botLine = botLine.FLink
+					botLine = botLine.Next()
 					botLine.ScrRowNr = curRow + 1
 					ss.DrawLine(botLine)
 				}
@@ -450,10 +450,10 @@ func (ss *ScreenState) expand(initUpwards bool, initDownwards bool) {
 			upwards = false
 			curRow := topLine.ScrRowNr
 			if curRow > 1 {
-				if topLine.BLink != nil {
+				if topLine.Prev() != nil {
 					upwards = true
 					linesOnScr += 1
-					topLine = topLine.BLink
+					topLine = topLine.Prev()
 					topLine.ScrRowNr = curRow - 1
 					ss.DrawLine(topLine)
 				}
@@ -467,7 +467,7 @@ func (ss *ScreenState) expand(initUpwards bool, initDownwards bool) {
 	// If just expanding wasn't enough then try scrolling to get the lines.
 	if linesOnScr < height {
 		if initDownwards {
-			if botLine.FLink != nil {
+			if botLine.Next() != nil {
 				ss.Scroll(height-linesOnScr, true)
 				linesOnScr = ss.BotLine.ScrRowNr + 1 - ss.TopLine.ScrRowNr
 			}
@@ -482,7 +482,7 @@ func (ss *ScreenState) expand(initUpwards bool, initDownwards bool) {
 	}
 
 	// Redraw the <TOP> and <BOTTOM> markers.
-	if ss.BotLine.FLink != nil {
+	if ss.BotLine.Next() != nil {
 		curRow := ss.BotLine.ScrRowNr
 		if curRow < terminal.TerminalInfo.Height {
 			curRow += 1
@@ -515,22 +515,22 @@ func (ss *ScreenState) LinesExtract(firstLine *text.Line, lastLine *text.Line) {
 			ss.MsgRow -= count
 		}
 
-		lineLimit := lastLine.FLink
+		lineLimit := lastLine.Next()
 		if firstLine == ss.TopLine {
 			ss.TopLine = lineLimit
 		}
 		count = lineLimit.ScrRowNr - firstLine.ScrRowNr
 		for {
 			firstLine.ScrRowNr = 0
-			firstLine = firstLine.FLink
+			firstLine = firstLine.Next()
 			if firstLine == lineLimit {
 				break
 			}
 		}
-		lineLimit = ss.BotLine.FLink
+		lineLimit = ss.BotLine.Next()
 		for {
 			firstLine.ScrRowNr -= count
-			firstLine = firstLine.FLink
+			firstLine = firstLine.Next()
 			if firstLine == lineLimit {
 				break
 			}
@@ -541,10 +541,10 @@ func (ss *ScreenState) LinesExtract(firstLine *text.Line, lastLine *text.Line) {
 	if firstLine == ss.TopLine {
 		ss.Unload()
 	} else {
-		lineLimit := firstLine.BLink
+		lineLimit := firstLine.Prev()
 		for {
 			ss.BotLine.ScrRowNr = 0
-			ss.BotLine = ss.BotLine.BLink
+			ss.BotLine = ss.BotLine.Prev()
 			if ss.BotLine == lineLimit {
 				break
 			}
@@ -578,7 +578,7 @@ func (ss *ScreenState) LinesInject(firstLine *text.Line, count int, beforeLine *
 			for {
 				line.ScrRowNr = rowNr
 				rowNr++
-				line = line.FLink
+				line = line.Next()
 				if line == firstLine {
 					break
 				}
@@ -593,7 +593,7 @@ func (ss *ScreenState) LinesInject(firstLine *text.Line, count int, beforeLine *
 	if beforeLine == ss.TopLine && freeSpaceAbove > 0 && count+1 <= terminal.TerminalInfo.Height {
 		rowNr := ss.TopLine.ScrRowNr - 1
 		for rowNr > 1 && count > 0 {
-			ss.TopLine = ss.TopLine.BLink
+			ss.TopLine = ss.TopLine.Prev()
 			ss.TopLine.ScrRowNr = rowNr
 			ss.DrawLine(ss.TopLine)
 			rowNr--
@@ -624,7 +624,7 @@ func (ss *ScreenState) LinesInject(firstLine *text.Line, count int, beforeLine *
 				break
 			}
 			line.ScrRowNr = 0
-			line = line.BLink
+			line = line.Prev()
 		}
 
 		if line.ScrRowNr != 0 {
@@ -639,7 +639,7 @@ func (ss *ScreenState) LinesInject(firstLine *text.Line, count int, beforeLine *
 					line.ScrRowNr = rowNr
 				}
 				rowNr--
-				line = line.BLink
+				line = line.Prev()
 				if line == firstLine {
 					break
 				}
@@ -666,8 +666,8 @@ func (ss *ScreenState) Load(line *text.Line) {
 
 	case terminal.LudwigHardcopy:
 		newRow := frame.ScrHeight / 2
-		for newRow > 0 && line.BLink != nil {
-			line = line.BLink
+		for newRow > 0 && line.Prev() != nil {
+			line = line.Prev()
 			newRow--
 		}
 		dotLine := frame.Dot.Line
@@ -678,7 +678,7 @@ func (ss *ScreenState) Load(line *text.Line) {
 				fmt.Println("WINDOW:")
 			}
 			buflen := line.Used
-			if line.FLink == nil {
+			if line.Next() == nil {
 				buflen = line.Len()
 			}
 			if buflen > 0 && line.Str != nil {
@@ -699,7 +699,7 @@ func (ss *ScreenState) Load(line *text.Line) {
 				}
 			}
 			newRow++
-			line = line.FLink
+			line = line.Next()
 		}
 
 	case terminal.LudwigScreen:
@@ -766,8 +766,8 @@ func (ss *ScreenState) Position(newLine *text.Line, newCol int) {
 
 	// Check if position is already on screen between margins
 	if newLine.ScrRowNr == 0 ||
-		(newLine.ScrRowNr-ss.TopLine.ScrRowNr < topMargin && ss.TopLine.BLink != nil) ||
-		(ss.BotLine.ScrRowNr-newLine.ScrRowNr < botMargin && ss.BotLine.FLink != nil) ||
+		(newLine.ScrRowNr-ss.TopLine.ScrRowNr < topMargin && ss.TopLine.Prev() != nil) ||
+		(ss.BotLine.ScrRowNr-newLine.ScrRowNr < botMargin && ss.BotLine.Next() != nil) ||
 		newCol <= offset || newCol > offset+width {
 
 		height := ss.Frame.ScrHeight
@@ -799,8 +799,8 @@ func (ss *ScreenState) Position(newLine *text.Line, newCol int) {
 		var scrollDist int
 		if slideState != slideRedraw &&
 			(newLine.ScrRowNr == 0 ||
-				(newLine.ScrRowNr-ss.TopLine.ScrRowNr < topMargin && ss.TopLine.BLink != nil) ||
-				(ss.BotLine.ScrRowNr-newLine.ScrRowNr < botMargin && ss.BotLine.FLink != nil)) {
+				(newLine.ScrRowNr-ss.TopLine.ScrRowNr < topMargin && ss.TopLine.Prev() != nil) ||
+				(ss.BotLine.ScrRowNr-newLine.ScrRowNr < botMargin && ss.BotLine.Next() != nil)) {
 
 			botLineNr := botLine.Number()
 			newLineNr := newLine.Number()
@@ -858,7 +858,7 @@ func (ss *ScreenState) Position(newLine *text.Line, newCol int) {
 							ss.slideLine(line, slideDist, slideState)
 						}
 						if line != botLine {
-							line = line.FLink
+							line = line.Next()
 						} else {
 							line = nil
 						}
@@ -879,7 +879,7 @@ func (ss *ScreenState) Position(newLine *text.Line, newCol int) {
 							ss.slideLine(line, slideDist, slideState)
 						}
 						if line != topLine {
-							line = line.BLink
+							line = line.Prev()
 						} else {
 							line = nil
 						}
@@ -989,7 +989,7 @@ func (ss *ScreenState) Resize(frame *Frame) {
 
 func advance(line *text.Line, count int) *text.Line {
 	for count > 0 && line != nil {
-		line = line.FLink
+		line = line.Next()
 		count--
 	}
 	return line
@@ -1008,9 +1008,9 @@ func (ss *ScreenState) Fixup(frame *Frame) {
 		} else {
 			needsReposition := frame.Dot.Line.ScrRowNr == 0 ||
 				(frame.Dot.Line.ScrRowNr-ss.TopLine.ScrRowNr < frame.MarginTop &&
-					ss.TopLine.BLink != nil) ||
+					ss.TopLine.Prev() != nil) ||
 				(terminal.TerminalInfo.Height-frame.Dot.Line.ScrRowNr < frame.MarginBottom &&
-					advance(ss.BotLine.FLink, terminal.TerminalInfo.Height-ss.BotLine.ScrRowNr) != nil) ||
+					advance(ss.BotLine.Next(), terminal.TerminalInfo.Height-ss.BotLine.ScrRowNr) != nil) ||
 				frame.Dot.Col <= frame.ScrOffset ||
 				frame.Dot.Col > frame.ScrOffset+frame.ScrWidth
 
@@ -1071,7 +1071,7 @@ func (ss *ScreenState) computePromptPosition(frame *Frame, thisTp, maxTp int) {
 	// Find the screen line that will be overwritten by this prompt row.
 	tmpLine := ss.TopLine
 	for index := ss.TopLine.ScrRowNr; index <= thisTp-1; index++ {
-		tmpLine = tmpLine.FLink
+		tmpLine = tmpLine.Next()
 	}
 	PromptRegion[thisTp].Redraw = tmpLine
 
@@ -1083,7 +1083,7 @@ func (ss *ScreenState) computePromptPosition(frame *Frame, thisTp, maxTp int) {
 	// to avoid obscuring it.
 	tmpLine = ss.BotLine
 	for index := terminal.TerminalInfo.Height - ss.BotLine.ScrRowNr; index <= maxTp-thisTp-1; index++ {
-		tmpLine = tmpLine.BLink
+		tmpLine = tmpLine.Prev()
 	}
 	if terminal.TerminalInfo.Height-ss.BotLine.ScrRowNr > maxTp-thisTp {
 		tmpLine = nil
@@ -1211,7 +1211,7 @@ func (ss *ScreenState) FreeBottomLine() {
 		} else {
 			// CONTRACT SCREEN 1 LINE.
 			ss.BotLine.ScrRowNr = 0
-			ss.BotLine = ss.BotLine.BLink
+			ss.BotLine = ss.BotLine.Prev()
 			terminal.MoveCurs(1, ss.MsgRow-1)
 			terminal.DeleteLines(1)
 		}

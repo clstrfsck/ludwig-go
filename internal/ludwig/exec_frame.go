@@ -33,9 +33,9 @@ func execFileExecute(s *execState) {
 		s.currentFrame = s.ed.Cmd()
 		// Zap frame COMMAND's current contents
 		firstLine := s.ed.Cmd().FirstGroup.FirstLine
-		lastLine := s.ed.Cmd().LastGroup.LastLine.BLink
+		lastLine := s.ed.Cmd().LastGroup.LastLine.Prev()
 		if lastLine != nil {
-			text.MarksSqueeze(firstLine, 1, lastLine.FLink, 1)
+			text.MarksSqueeze(firstLine, 1, lastLine.Next(), 1)
 			text.LinesExtract(firstLine, lastLine)
 		}
 		if s.ed.Files().Command(s.currentFrame, CmdFileExecute, LeadParamNone, 0, &newTparam, false) {

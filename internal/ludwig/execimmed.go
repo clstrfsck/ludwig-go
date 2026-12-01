@@ -75,7 +75,7 @@ outerLoop:
 				}
 
 				// WATCH OUT FOR NULL LINE.
-				if frame.Dot.Line.FLink == nil {
+				if frame.Dot.Line.Next() == nil {
 					key = terminal.GetKey()
 					if TtControlC {
 						skipExec = true

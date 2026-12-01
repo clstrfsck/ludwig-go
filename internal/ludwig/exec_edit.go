@@ -72,11 +72,11 @@ func execDeleteLine(s *execState) {
 	}
 	if firstLine != nil {
 		dotCol := s.currentFrame.Dot.Col
-		if lastLine.FLink == nil {
+		if lastLine.Next() == nil {
 			s.returned = true
 			return
 		}
-		text.MarksSqueeze(firstLine, 1, lastLine.FLink, 1)
+		text.MarksSqueeze(firstLine, 1, lastLine.Next(), 1)
 		text.LinesExtract(firstLine, lastLine)
 		if s.currentFrame != s.ed.Oops() {
 			text.LinesInject(firstLine, lastLine, s.ed.Oops().LastGroup.LastLine)
@@ -312,7 +312,7 @@ func execSetMarginRight(s *execState) {
 }
 
 func execSplitLine(s *execState) {
-	if s.currentFrame.Dot.Line.FLink == nil {
+	if s.currentFrame.Dot.Line.Next() == nil {
 		s.currentFrame.Dot.Line.RealizeNull()
 	}
 	s.currentFrame.Marks[text.MarkEquals], s.cmdErr = text.SplitLine(s.currentFrame.Dot, 0, s.currentFrame.Marks[text.MarkEquals])

@@ -19,7 +19,7 @@ func setupSwapFrame(lineCount int) (*Frame, []*text.Line) {
 // each real line. It stops at the null sentinel (the line with FLink==nil).
 func collectLineContents(start *text.Line) []string {
 	var result []string
-	for line := start; line != nil && line.FLink != nil; line = line.FLink {
+	for line := start; line != nil && line.Next() != nil; line = line.Next() {
 		result = append(result, getLineContent(line))
 	}
 	return result
@@ -30,7 +30,7 @@ func TestSwapLine(t *testing.T) {
 	t.Run("Returns false when no next line", func(t *testing.T) {
 		// Dot on the null sentinel line (FLink==nil) — nothing to swap with
 		frame, lines := setupSwapFrame(2)
-		nullLine := lines[1].FLink
+		nullLine := lines[1].Next()
 		frame.Dot.Line = nullLine
 		frame.Dot.Col = 1
 

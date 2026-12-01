@@ -33,7 +33,7 @@ func WindowCommand(frame *Frame, command Commands, rept LeadParam, count int, fr
 		} else {
 			newLine := frame.Dot.Line
 			for i := 1; i <= frame.ScrHeight*count; i++ {
-				newLine = newLine.BLink
+				newLine = newLine.Prev()
 			}
 			if count == 1 {
 				line := frame.Dot.Line
@@ -68,7 +68,7 @@ func WindowCommand(frame *Frame, command Commands, rept LeadParam, count int, fr
 		} else {
 			newLine := dot.Line
 			for i := 1; i <= frame.ScrHeight*count; i++ {
-				newLine = newLine.FLink
+				newLine = newLine.Next()
 			}
 			if count == 1 {
 				line := dot.Line
