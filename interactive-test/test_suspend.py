@@ -1,0 +1,24 @@
+"""Suspending the editor with the suspend character (CTRL/Z).
+
+The key reader switches the terminal's signal characters off while it waits
+for a key, so CTRL/Z arrives as an ordinary key. Its default binding, UP,
+suspends the editor, so suspending must still work.
+"""
+
+import pexpect
+
+
+def test_suspend_key_suspends_and_resumes(job_control_shell):
+    shell = job_control_shell()
+
+    shell.sendcontrol("z")
+    stopped = shell.expect([r"Stopped|stopped|Suspended", pexpect.TIMEOUT], timeout=5)
+    assert stopped == 0, "CTRL/Z should suspend the editor"
+
+    shell.expect(r"PROMPT\$ ", timeout=5)
+    shell.sendline("fg")
+    shell.expect(pexpect.TIMEOUT, timeout=1.5)
+
+    shell.send("\\Q\r")
+    back = shell.expect([r"PROMPT\$ ", pexpect.TIMEOUT], timeout=6)
+    assert back == 0, "after fg the editor should respond and quit to the shell"

@@ -1,0 +1,18 @@
+[project]
+name = "ludwig-interactive-test"
+version = "0.1.0"
+description = "Interactive tests for the Go port of Ludwig: signals, prompts and terminal handover"
+requires-python = ">=3.12"
+dependencies = [
+    "pexpect==4.9.0",
+    "pyte==0.8.2",
+    "pytest==9.0.2",
+    "pytest-timeout==2.4.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["."]
+# Interactive tests drive a real pty, so a hung editor must fail rather than
+# block the run for ever.
+timeout = 60
+addopts = "-q"
