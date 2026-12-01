@@ -20,6 +20,10 @@ type FrameDefaults struct {
 	RegularTabStops TabArray
 }
 
+// Defaults are the settings new frames start with. ScreenState.Resize
+// updates the size and margins to match a new terminal size.
+var Defaults FrameDefaults
+
 // SetRegularTabStops sets tab stops every width columns, for both the
 // regular and the current default tab stops. width is clamped to 2..8.
 func (d *FrameDefaults) SetRegularTabStops(width int) {

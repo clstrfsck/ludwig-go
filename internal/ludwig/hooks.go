@@ -27,6 +27,6 @@ func init() {
 	files.TabWidth = func() int { return FileData.TabWidth }
 	text.SetDisplay(&Screen)
 	text.Interrupted = func() bool { return TtControlC }
-	Screen.Defaults.SetRegularTabStops(8)
+	Defaults.SetRegularTabStops(8)
 	KeyIntroducers = make(map[int]struct{})
 }

@@ -61,7 +61,7 @@ func startUp(ed *Editor, argv []string) (*Frame, bool) {
 		Screen.Message(err)
 		return nil, false
 	}
-	Screen.Defaults.SetRegularTabStops(FileData.TabWidth)
+	Defaults.SetRegularTabStops(FileData.TabWidth)
 
 	CmdTable.LoadKeysAndNames(FileData.OldCmds)
 
@@ -69,9 +69,9 @@ func startUp(ed *Editor, argv []string) (*Frame, bool) {
 	// in BATCH mode.
 	terminal.LudwigMode = terminal.LudwigBatch
 	if colors, ok := terminal.Init(&terminal.TerminalInfo, FileData.Highlighting); ok {
-		Screen.Defaults.ScrWidth = terminal.TerminalInfo.Width
-		Screen.Defaults.ScrHeight = terminal.TerminalInfo.Height
-		Screen.Defaults.MarginRight = terminal.TerminalInfo.Width
+		Defaults.ScrWidth = terminal.TerminalInfo.Width
+		Defaults.ScrHeight = terminal.TerminalInfo.Height
+		Defaults.MarginRight = terminal.TerminalInfo.Width
 		//        if (trmflags_v_hard & tt_capabilities) {
 		//            ludwig_mode = ludwig_mode_type::ludwig_hardcopy;
 		//        } else
@@ -96,7 +96,7 @@ func startUp(ed *Editor, argv []string) (*Frame, bool) {
 	if !oopsOk {
 		return nil, false
 	}
-	if err := oopsFrame.SetHeight(Screen.Defaults.ScrHeight, true); err != nil {
+	if err := oopsFrame.SetHeight(Defaults.ScrHeight, true); err != nil {
 		Screen.Message(err)
 		return nil, false
 	}

@@ -285,7 +285,7 @@ func execRubout(s *execState) {
 
 func execSetMarginLeft(s *execState) {
 	if s.rept == LeadParamMinus {
-		s.currentFrame.MarginLeft = Screen.Defaults.MarginLeft
+		s.currentFrame.MarginLeft = Defaults.MarginLeft
 	} else {
 		if s.currentFrame.Dot.Col >= s.currentFrame.MarginRight {
 			Screen.Message(MsgLeftMarginGeRight)
@@ -299,7 +299,7 @@ func execSetMarginLeft(s *execState) {
 
 func execSetMarginRight(s *execState) {
 	if s.rept == LeadParamMinus {
-		s.currentFrame.MarginRight = Screen.Defaults.MarginRight
+		s.currentFrame.MarginRight = Defaults.MarginRight
 	} else {
 		if s.currentFrame.Dot.Col <= s.currentFrame.MarginLeft {
 			Screen.Message(MsgLeftMarginGeRight)
