@@ -99,9 +99,12 @@ type Definition struct {
 	Length int
 }
 
-// Table is the compiled form of one search pattern.
+// Table is the compiled form of one search pattern. States is sized to the
+// states actually used once conversion finishes; during conversion it holds
+// the full maxDFAStateRange+1 capacity so that scratch pointers into it stay
+// valid.
 type Table struct {
-	States     [maxDFAStateRange + 1]dfaState
+	States     []dfaState
 	StatesUsed int
 	Definition Definition
 }

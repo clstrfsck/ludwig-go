@@ -28,7 +28,7 @@ func execAdvance(s *execState) {
 		if s.count < 20 {
 			for s.count > 0 {
 				s.count--
-				newLine = newLine.FLink
+				newLine = newLine.Next()
 				if newLine == nil {
 					s.returned = true
 					return
@@ -43,7 +43,7 @@ func execAdvance(s *execState) {
 			}
 		}
 		// if flink is nil we are on eop-line, so fail
-		if newLine.FLink == nil {
+		if newLine.Next() == nil {
 			s.returned = true
 			return
 		}
@@ -54,7 +54,7 @@ func execAdvance(s *execState) {
 		if s.count < 20 {
 			for s.count > 0 {
 				s.count--
-				newLine = newLine.BLink
+				newLine = newLine.Prev()
 				if newLine == nil {
 					s.returned = true
 					return
@@ -98,7 +98,7 @@ func execNextBridge(s *execState) {
 func execArrowCommand(s *execState) {
 	if s.command == CmdReturn && EditMode == ModeInsert &&
 		s.currentFrame.Options.Has(text.OptNewLine) {
-		if s.currentFrame.Dot.Line.FLink == nil {
+		if s.currentFrame.Dot.Line.Next() == nil {
 			s.currentFrame.Dot.Line.RealizeNull()
 			s.cmdSuccess = ArrowCommand(s.currentFrame, s.command, s.rept, s.count, s.fromSpan)
 		} else {

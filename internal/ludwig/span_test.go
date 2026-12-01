@@ -38,7 +38,7 @@ func createTestSpanStructure() (*Frame, *text.Group, *text.Line) {
 		line.ChangeLength(50)
 		line.Used = 20
 		if i < 5 {
-			line = line.FLink
+			line = line.Next()
 		}
 	}
 
@@ -356,7 +356,7 @@ func TestSpanCreate(t *testing.T) {
 
 		var mark1, mark2 *text.Mark
 		mark1 = text.MarkCreate(firstLine, 10, mark1)
-		secondLine := firstLine.FLink
+		secondLine := firstLine.Next()
 		mark2 = text.MarkCreate(secondLine, 5, mark2)
 
 		err := Spans.Create(NewCompiler(), "multiline", mark1, mark2)

@@ -14,7 +14,11 @@
 
 package pattern
 
-import "ludwig-go/internal/text"
+import (
+	"slices"
+
+	"ludwig-go/internal/text"
+)
 
 // acceptSetPartition represents a partition of an accept set
 type acceptSetPartition struct {
@@ -48,14 +52,15 @@ func Release(table *Table) *Table {
 
 // clearStates releases the transitions and closures of every state in use.
 func (table *Table) clearStates() {
-	for count := 0; count <= table.StatesUsed; count++ {
+	for count := 0; count <= table.StatesUsed && count < len(table.States); count++ {
 		transitionDrop(&table.States[count])
 		closureKill(&table.States[count].NFAAttributes)
 	}
 }
 
 // NewTable returns table ready for patternDefinition,
-// reusing it if it is not nil and allocating one otherwise.
+// reusing it if it is not nil and allocating one otherwise. States is sized
+// to the full state range so that Convert can take scratch pointers into it.
 func NewTable(table *Table, patternDefinition Definition) *Table {
 	if table != nil {
 		table.clearStates()
@@ -63,6 +68,7 @@ func NewTable(table *Table, patternDefinition Definition) *Table {
 	} else {
 		table = &Table{}
 	}
+	table.States = make([]dfaState, maxDFAStateRange+1)
 	table.Definition = patternDefinition
 	return table
 }
@@ -598,6 +604,8 @@ func Convert(
 	}
 
 	dfaTablePointer.StatesUsed = statesUsed
+	// Copy rather than reslice, so the full-range backing array is freed.
+	dfaTablePointer.States = slices.Clone(dfaTablePointer.States[:statesUsed+1])
 
 	return nil
 }

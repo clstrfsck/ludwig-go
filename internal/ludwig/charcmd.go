@@ -104,7 +104,7 @@ func joinLines(frame *Frame) bool {
 	if !frame.Options.Has(text.OptNewLine) {
 		return false
 	}
-	bLine := frame.Dot.Line.BLink
+	bLine := frame.Dot.Line.Prev()
 	if bLine == nil {
 		return false
 	}

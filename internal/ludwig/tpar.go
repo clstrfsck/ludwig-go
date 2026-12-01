@@ -170,7 +170,7 @@ func tparSubstitute(tpar *text.TPar, cmd Commands, thisTp int) error {
 			tpar.Str.Copy(startMark.Line.Str, startMark.Col, tpar.Len, 1)
 			// Anything between the start and end marks?
 			var tmpTp *text.TPar
-			startMark.Line = startMark.Line.FLink
+			startMark.Line = startMark.Line.Next()
 			for startMark.Line != endMark.Line {
 				tmpTp2 := &text.TPar{
 					Str: text.NewBlankStr(text.MaxStrLen),
@@ -186,7 +186,7 @@ func tparSubstitute(tpar *text.TPar, cmd Commands, thisTp int) error {
 				tmpTp.Con = nil
 				tmpTp.Len = startMark.Line.Used
 				tmpTp.Str.Copy(startMark.Line.Str, 1, tmpTp.Len, 1)
-				startMark.Line = startMark.Line.FLink
+				startMark.Line = startMark.Line.Next()
 			}
 			// Create new tpar for last line
 			tmpTp2 := &text.TPar{

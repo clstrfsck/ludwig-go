@@ -29,8 +29,8 @@ type Frame struct {
 
 // Group represents a group of lines
 type Group struct {
-	FLink       *Group
-	BLink       *Group
+	flink       *Group
+	blink       *Group
 	Frame       *Frame
 	FirstLine   *Line
 	LastLine    *Line
@@ -40,8 +40,8 @@ type Group struct {
 
 // Line represents a line header
 type Line struct {
-	FLink    *Line
-	BLink    *Line
+	flink    *Line
+	blink    *Line
 	Group    *Group
 	OffsetNr int
 	Marks    []*Mark
@@ -58,4 +58,105 @@ func (l *Line) Len() int {
 		return 0
 	}
 	return l.Str.Len()
+}
+
+// Next returns the line after l, or nil if l is the last in its frame. The
+// last line of a frame is its end-of-page sentinel, so Next is nil only
+// there.
+func (l *Line) Next() *Line {
+	return l.flink
+}
+
+// Prev returns the line before l, or nil if l is the first in its frame.
+func (l *Line) Prev() *Line {
+	return l.blink
+}
+
+// Next returns the group after g, or nil if g is the last in its frame.
+func (g *Group) Next() *Group {
+	return g.flink
+}
+
+// Prev returns the group before g, or nil if g is the first in its frame.
+func (g *Group) Prev() *Group {
+	return g.blink
+}
+
+// FirstLine returns the frame's first line, or nil if the frame has no
+// groups, which happens only while it is being destroyed.
+func (f *Frame) FirstLine() *Line {
+	if f.FirstGroup == nil {
+		return nil
+	}
+	return f.FirstGroup.FirstLine
+}
+
+// LastLine returns the frame's last line, its end-of-page sentinel, or nil
+// if the frame has no groups.
+func (f *Frame) LastLine() *Line {
+	if f.LastGroup == nil {
+		return nil
+	}
+	return f.LastGroup.LastLine
+}
+
+// Lines iterates over every line in the frame from the first, including the
+// end-of-page sentinel last. The successor is read before the body runs, so
+// the body may unlink the line it is given.
+func (f *Frame) Lines() func(func(*Line) bool) {
+	return func(yield func(*Line) bool) {
+		for line := f.FirstLine(); line != nil; {
+			next := line.flink
+			if !yield(line) {
+				return
+			}
+			line = next
+		}
+	}
+}
+
+// LinesFrom iterates forwards from line to the end of the frame, on the same
+// terms as Lines.
+func LinesFrom(line *Line) func(func(*Line) bool) {
+	return func(yield func(*Line) bool) {
+		for line != nil {
+			next := line.flink
+			if !yield(line) {
+				return
+			}
+			line = next
+		}
+	}
+}
+
+// LinesBetween iterates forwards from first up to and including last, on the
+// same terms as Lines. It stops at the end of the frame if last is not
+// reached, so passing a last that does not follow first walks to the end.
+func LinesBetween(first, last *Line) func(func(*Line) bool) {
+	return func(yield func(*Line) bool) {
+		for line := first; line != nil; {
+			next := line.flink
+			if !yield(line) {
+				return
+			}
+			if line == last {
+				return
+			}
+			line = next
+		}
+	}
+}
+
+// Groups iterates over the frame's groups from the first, on the same terms
+// as Lines.
+func (f *Frame) Groups() func(func(*Group) bool) {
+	return func(yield func(*Group) bool) {
+		for group := f.FirstGroup; group != nil; {
+			next := group.flink
+			if !yield(group) {
+				return
+			}
+			group = next
+		}
+	}
 }

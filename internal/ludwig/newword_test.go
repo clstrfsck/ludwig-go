@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"ludwig-go/internal/text"
 )
 
@@ -23,8 +24,8 @@ func buildWordFrame(contents []string) (*Frame, []*text.Line) {
 	// after the last real line, so we reattach it here.
 	if frame != nil && frame.LastGroup != nil && frame.LastGroup.LastLine != nil {
 		lastReal := frame.LastGroup.LastLine
-		if lastReal.FLink != nil {
-			eop := lastReal.FLink
+		if lastReal.Next() != nil {
+			eop := lastReal.Next()
 			frame.LastGroup.LastLine = eop
 			// Ensure the EOP line is associated with the group, if applicable.
 			eop.Group = frame.LastGroup
@@ -137,7 +138,7 @@ func TestCurrentWord(t *testing.T) {
 	t.Run("LeadingSpacesBLinkNil", func(t *testing.T) {
 		// dot at col 1 which is a space, BLink is nil → false
 		_, lines := buildWordFrame([]string{"  abc"})
-		lines[0].BLink = nil           // ensure no predecessor
+		require.Nil(t, lines[0].Prev())
 		dot := newDotMark(lines[0], 1) // col 1 = ' '
 		defer func() { dot = text.MarkDestroy(dot) }()
 

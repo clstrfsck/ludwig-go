@@ -42,7 +42,7 @@ func searchForward(contained Predicate, line *text.Line, col int) (*text.Line, i
 		if contained(' ') && i == line.Used+1 {
 			return line, i
 		}
-		line = line.FLink
+		line = line.Next()
 		col = 1
 	}
 	return nil, 0
@@ -65,8 +65,8 @@ func searchBackward(contained Predicate, line *text.Line, col int, bridge bool) 
 				return line, j
 			}
 		}
-		if line.BLink != nil {
-			line = line.BLink
+		if line.Prev() != nil {
+			line = line.Prev()
 			col = line.Used + 1
 		} else if bridge {
 			return line, col // This is safe since only -1BR is allowed

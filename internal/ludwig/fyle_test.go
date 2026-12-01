@@ -46,7 +46,7 @@ func fileTest(t *testing.T) (*Frame, *FileState, string, *fakeTerminal) {
 // frameText returns the lines of frame, excluding the null line.
 func frameText(frame *Frame) []string {
 	var out []string
-	for line := frame.FirstGroup.FirstLine; line.FLink != nil; line = line.FLink {
+	for line := frame.FirstGroup.FirstLine; line.Next() != nil; line = line.Next() {
 		out = append(out, line.Str.Slice(1, line.Used))
 	}
 	return out

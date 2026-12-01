@@ -56,21 +56,11 @@ func setupTestFrame(lineCount int) (*Frame, []*text.Line) {
 		Marks:    make([]*text.Mark, 0),
 	}
 
-	// Link lines bidirectionally
-	for i := range lineCount {
-		if i > 0 {
-			lines[i].BLink = lines[i-1]
-		}
-		if i < lineCount-1 {
-			lines[i].FLink = lines[i+1]
-		}
+	var chain text.LineChain
+	for _, line := range lines {
+		chain.Append(line)
 	}
-
-	// Link the last line to the null line
-	if lineCount > 0 {
-		lines[lineCount-1].FLink = nullLine
-		nullLine.BLink = lines[lineCount-1]
-	}
+	chain.Append(nullLine)
 
 	group.FirstLine = lines[0]
 	group.LastLine = lines[lineCount-1]

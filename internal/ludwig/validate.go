@@ -100,10 +100,10 @@ func ValidateCommand(currentFrame *Frame, ed *Editor) error {
 			if thisFrame.FirstGroup == nil || thisFrame.LastGroup == nil {
 				return DbgInvalidGroupPtr
 			}
-			if thisFrame.FirstGroup.BLink != nil {
+			if thisFrame.FirstGroup.Prev() != nil {
 				return DbgFirstNotAtTop
 			}
-			endGroup := thisFrame.LastGroup.FLink
+			endGroup := thisFrame.LastGroup.Next()
 			if endGroup != nil {
 				return DbgLastNotAtEnd
 			}
@@ -115,7 +115,7 @@ func ValidateCommand(currentFrame *Frame, ed *Editor) error {
 			lineNr := 1
 
 			for thisGroup != endGroup {
-				if thisGroup.BLink != prevGroup {
+				if thisGroup.Prev() != prevGroup {
 					return DbgInvalidBlink
 				}
 				if frameOf(thisGroup.Frame) != thisFrame {
@@ -128,10 +128,10 @@ func ValidateCommand(currentFrame *Frame, ed *Editor) error {
 					return DbgFirstNotAtTop
 				}
 				lineCount := 0
-				endLine = thisGroup.LastLine.FLink
+				endLine = thisGroup.LastLine.Next()
 
 				for thisLine != endLine {
-					if thisLine.BLink != prevLine {
+					if thisLine.Prev() != prevLine {
 						return DbgInvalidBlink
 					}
 					if thisLine.Group != thisGroup {
@@ -167,7 +167,7 @@ func ValidateCommand(currentFrame *Frame, ed *Editor) error {
 					}
 					lineCount++
 					prevLine = thisLine
-					thisLine = thisLine.FLink
+					thisLine = thisLine.Next()
 				}
 
 				if thisGroup.LastLine != prevLine {
@@ -181,10 +181,10 @@ func ValidateCommand(currentFrame *Frame, ed *Editor) error {
 				}
 				lineNr = lineNr + thisGroup.NrLines
 				prevGroup = thisGroup
-				thisGroup = thisGroup.FLink
+				thisGroup = thisGroup.Next()
 			}
 
-			if thisFrame.FirstGroup.FirstLine.BLink != nil {
+			if thisFrame.FirstGroup.FirstLine.Prev() != nil {
 				return DbgFirstNotAtTop
 			}
 			if endLine != nil {

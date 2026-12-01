@@ -19,15 +19,10 @@ import "ludwig-go/internal/text"
 
 // Command executes a command in a subprocess and returns the output as lines
 func Command(command *text.TPar) (*text.Line, *text.Line, int, bool) {
-	var first *text.Line
-	var last *text.Line
-	var actualCnt int
+	var output text.LineChain
 
 	var mbx File
 	mbx.Valid = false
-	mbx.FirstLine = nil
-	mbx.LastLine = nil
-	mbx.LineCount = 0
 	mbx.OutputFlag = false
 	if command.Len <= FileNameLen {
 		mbx.Filename = command.Str.Slice(1, command.Len)
@@ -51,17 +46,10 @@ func Command(command *text.TPar) (*text.Line, *text.Line, int, bool) {
 			line.ChangeLength(outlen)
 			line.Str.FillCopy(result, 1, outlen, 1, line.Len(), ' ')
 			line.Used = outlen
-			line.BLink = last
-			if last != nil {
-				(*last).FLink = line
-			} else {
-				first = line
-			}
-			last = line
-			actualCnt += 1
+			output.Append(line)
 		} else if !mbx.Eof { // Something terrible has happened!
 			return nil, nil, 0, false
 		}
 	}
-	return first, last, actualCnt, true
+	return output.First, output.Last, output.Count, true
 }

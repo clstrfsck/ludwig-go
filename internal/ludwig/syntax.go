@@ -191,7 +191,7 @@ func clearFrameHighlighting(frame *Frame) {
 	if frame == nil {
 		return
 	}
-	for line := frame.FirstGroup.FirstLine; line != nil; line = line.FLink {
+	for line := range frame.Lines() {
 		line.HlMatch = nil
 		line.HlState = nil
 	}
@@ -212,17 +212,17 @@ type LudwigBuffer struct {
 // O(groups) time rather than walking every line.
 func newLudwigBuffer(frame *Frame) *LudwigBuffer {
 	total := 0
-	for g := frame.FirstGroup; g != nil; g = g.FLink {
+	for g := range frame.Groups() {
 		total += g.NrLines
 	}
 	if total > 0 {
-		total-- // non-empty frame: subtract 1 to exclude the EOP sentinel (last line with FLink==nil)
+		total-- // exclude the end-of-page sentinel
 	}
 	return &LudwigBuffer{frame: frame, numLines: total, curIdx: -1}
 }
 
 // lineAt returns the line at 0-based index n. Sequential forward/backward
-// access is O(1) via the cursor; random access uses group metadata (O(groups)).
+// access is O(1) via the cursor; random access goes through LineFromNumber.
 func (b *LudwigBuffer) lineAt(n int) *text.Line {
 	if n < 0 || n >= b.numLines {
 		return nil
@@ -234,35 +234,22 @@ func (b *LudwigBuffer) lineAt(n int) *text.Line {
 	if b.curIdx >= 0 && b.curLine != nil {
 		switch n {
 		case b.curIdx + 1:
-			if line := b.curLine.FLink; line != nil {
+			if line := b.curLine.Next(); line != nil {
 				b.curIdx, b.curLine = n, line
 				return line
 			}
 		case b.curIdx - 1:
-			if line := b.curLine.BLink; line != nil {
+			if line := b.curLine.Prev(); line != nil {
 				b.curIdx, b.curLine = n, line
 				return line
 			}
 		}
 	}
-	// General case: locate the group that owns 1-based line n+1, then walk
-	// within it. Groups hold at most text.MaxGroupLines lines each, so the
-	// inner walk is bounded and fast in practice.
-	oneBasedN := n + 1
-	for g := b.frame.FirstGroup; g != nil; g = g.FLink {
-		if oneBasedN >= g.FirstLineNr && oneBasedN < g.FirstLineNr+g.NrLines {
-			offset := oneBasedN - g.FirstLineNr
-			line := g.FirstLine
-			for range offset {
-				if line = line.FLink; line == nil {
-					return nil
-				}
-			}
-			b.curIdx, b.curLine = n, line
-			return line
-		}
+	line := b.frame.LineFromNumber(n + 1)
+	if line != nil {
+		b.curIdx, b.curLine = n, line
 	}
-	return nil
+	return line
 }
 
 func (b *LudwigBuffer) LineBytes(n int) []byte {
@@ -341,8 +328,8 @@ func SyntaxApplyDirty(frame *Frame) {
 		if Screen.Frame == frame && Screen.TopLine != nil {
 			scrTopLineNum := Screen.TopLine.Group.FirstLineNr + Screen.TopLine.OffsetNr
 			line := Screen.TopLine
-			for idx+1 > scrTopLineNum && line.FLink != nil {
-				line = line.FLink
+			for idx+1 > scrTopLineNum && line.Next() != nil {
+				line = line.Next()
 				scrTopLineNum++
 			}
 			for line != nil {
@@ -350,7 +337,7 @@ func SyntaxApplyDirty(frame *Frame) {
 				if line == Screen.BotLine {
 					break
 				}
-				line = line.FLink
+				line = line.Next()
 			}
 		}
 	}
