@@ -100,7 +100,7 @@ func nextKey(ps *parseState) bool {
 	ps.eoln = false
 	if !ps.fromSpan {
 		ps.key = terminal.GetKey()
-		if TtControlC {
+		if terminal.Interrupted() {
 			return false
 		}
 	} else {
@@ -813,7 +813,7 @@ func CodeInterpret(
 				}
 			}
 
-			if TtControlC {
+			if terminal.Interrupted() {
 				interpStatus = failForever
 				pc = 0
 			}

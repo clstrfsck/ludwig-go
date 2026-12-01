@@ -70,7 +70,7 @@ func ArrowCommand(frame *Frame, command Commands, rept LeadParam, count int, fro
 			terminal.Beep()
 		}
 		key = terminal.GetKey()
-		if TtControlC {
+		if terminal.Interrupted() {
 			break
 		}
 		rept = LeadParamNone
@@ -85,7 +85,7 @@ func ArrowCommand(frame *Frame, command Commands, rept LeadParam, count int, fro
 		}
 	}
 
-	if TtControlC {
+	if terminal.Interrupted() {
 		frame.Dot = text.MarkCreate(oldDot.Line, oldDot.Col, frame.Dot)
 	} else {
 		// Define Equals.
@@ -223,7 +223,7 @@ func doCmdReturn(frame *Frame, count int, newEql *text.Mark, eopLineNr int) (boo
 	dotLine := frame.Dot.Line
 	dotCol := frame.Dot.Col
 	for counter := 1; counter <= count; counter++ {
-		if TtControlC {
+		if terminal.Interrupted() {
 			return false, eopLineNr
 		}
 		if dotLine.Next() == nil {

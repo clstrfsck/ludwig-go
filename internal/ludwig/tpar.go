@@ -335,7 +335,7 @@ func TparAnalyse(frame *Frame, cmd Commands, tran *text.TPar, depth int, thisTp 
 	}
 	if tran.Dlm != text.TpdSmart && tran.Dlm != text.TpdExact && tran.Dlm != text.TpdLit {
 		ended := false
-		for !ended && !TtControlC {
+		for !ended && !terminal.Interrupted() {
 			delim := tran.Dlm // Save copy of delimiter
 			if tran.Con == nil {
 				if tran.Len > 1 {
@@ -427,7 +427,7 @@ func TparAnalyse(frame *Frame, cmd Commands, tran *text.TPar, depth int, thisTp 
 			}
 		}
 	}
-	if TtControlC {
+	if terminal.Interrupted() {
 		return text.ErrQuiet
 	}
 	return nil

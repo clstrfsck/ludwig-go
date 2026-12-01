@@ -4,6 +4,7 @@ package ludwig
 
 import (
 	"ludwig-go/internal/files"
+	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
 )
 
@@ -17,7 +18,7 @@ func init() {
 	files.ShowMessage = func(message string) { ShowMessageText(message) }
 	files.TabWidth = func() int { return FileData.TabWidth }
 	text.SetDisplay(&Screen)
-	text.Interrupted = func() bool { return TtControlC }
+	text.Interrupted = terminal.Interrupted
 	Defaults.SetRegularTabStops(8)
 	KeyIntroducers = make(map[int]struct{})
 }

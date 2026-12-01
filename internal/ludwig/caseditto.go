@@ -165,7 +165,7 @@ func CaseDittoCommand(frame *Frame, command Commands, rept LeadParam, count int,
 			terminal.Beep()
 		}
 		key := terminal.GetKey()
-		if TtControlC {
+		if terminal.Interrupted() {
 			break
 		}
 
@@ -198,7 +198,7 @@ func CaseDittoCommand(frame *Frame, command Commands, rept LeadParam, count int,
 		}
 	}
 
-	if TtControlC {
+	if terminal.Interrupted() {
 		cmdStatus = false
 		frame.Dot.Col = 1
 		text.Overtype(false, 1, oldStr, oldStr.Len(), frame.Dot)

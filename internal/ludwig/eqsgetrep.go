@@ -4,6 +4,7 @@ package ludwig
 
 import (
 	"ludwig-go/internal/pattern"
+	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
 )
 
@@ -53,7 +54,7 @@ func eqsgetrepPatternBuild(frame *Frame, tpar text.TPar, table *pattern.Table) (
 	}
 	table = pattern.NewTable(table, patternDefinition)
 	ExitAbort = true
-	if err := pattern.Convert(&nfaTable, table, nfa, func() bool { return TtControlC }); err != nil {
+	if err := pattern.Convert(&nfaTable, table, nfa, func() bool { return terminal.Interrupted() }); err != nil {
 		ShowMessage(err)
 		return table, false
 	}
@@ -166,7 +167,7 @@ func eqsgetrepDumbGet(frame *Frame, count int, tpar text.TPar, fromSpan bool) bo
 	}
 
 outerLoop:
-	for count > 0 && !TtControlC {
+	for count > 0 && !terminal.Interrupted() {
 		var found bool
 		var offset int
 		if length == 0 {
@@ -302,7 +303,7 @@ func eqsgetrepPatternGet(
 	}
 
 outerLoop:
-	for count > 0 && !TtControlC {
+	for count > 0 && !terminal.Interrupted() {
 		if match, found := pattern.Recognize(patternPtr, patternLineOf(frame, line), startCol, &markFlag); found {
 			matchedStartCol, matchedFinishCol := match.Start, match.Finish
 			if !((line == dotLine) && (matchedFinishCol >= dotCol) && backwards) {
@@ -431,7 +432,7 @@ outerLoop:
 		var okay bool
 		for {
 			okay = true
-			if TtControlC || ExitAbort {
+			if terminal.Interrupted() || ExitAbort {
 				break outerLoop
 			}
 			if tpar.Dlm == text.TpdSmart {
@@ -441,7 +442,7 @@ outerLoop:
 			} else if !eqsgetrepDumbGet(frame, getcount, tpar, true) {
 				break outerLoop
 			}
-			if TtControlC || ExitAbort {
+			if terminal.Interrupted() || ExitAbort {
 				break outerLoop
 			}
 			if !fromSpan {

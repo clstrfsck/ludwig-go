@@ -338,7 +338,7 @@ func (fs *FileState) Page(currentFrame *Frame) bool {
 	if currentFrame.InputFile == 0 {
 		return true
 	}
-	for (currentFrame.SpaceLeft*10 > currentFrame.SpaceLimit) && !TtControlC {
+	for (currentFrame.SpaceLeft*10 > currentFrame.SpaceLimit) && !terminal.Interrupted() {
 		var i int
 		var err error
 		if firstLine, lastLine, i, err = FileRead(fs.Files[currentFrame.InputFile], 50, true); err != nil {

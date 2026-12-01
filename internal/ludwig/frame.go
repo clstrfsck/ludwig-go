@@ -1053,7 +1053,7 @@ func (frame *Frame) Parameter(tpar *text.TPar) error {
 				ScreenBeep()
 			}
 		}
-		if TtControlC || request.Len == 0 {
+		if terminal.Interrupted() || request.Len == 0 {
 			break
 		}
 	}

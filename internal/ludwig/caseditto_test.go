@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
 )
 
@@ -115,7 +116,7 @@ func TestCaseDittoCommand(t *testing.T) {
 		frame, lines := setupTestFrame(2)
 		EditMode = ModeInsert
 		PreviousMode = ModeCommand
-		TtControlC = false
+		terminal.ClearInterrupt()
 
 		setLineContent(lines[0], "test line")
 		frame.Dot.Line = lines[0]
@@ -129,7 +130,7 @@ func TestCaseDittoCommand(t *testing.T) {
 	t.Run("InsertMode_NotAllowedWithNInt", func(t *testing.T) {
 		frame, lines := setupTestFrame(2)
 		EditMode = ModeInsert
-		TtControlC = false
+		terminal.ClearInterrupt()
 
 		setLineContent(lines[0], "test line")
 		frame.Dot.Line = lines[0]
@@ -142,7 +143,7 @@ func TestCaseDittoCommand(t *testing.T) {
 	t.Run("InsertMode_NotAllowedWithNIndef", func(t *testing.T) {
 		frame, lines := setupTestFrame(2)
 		EditMode = ModeInsert
-		TtControlC = false
+		terminal.ClearInterrupt()
 
 		setLineContent(lines[0], "test line")
 		frame.Dot.Line = lines[0]
@@ -155,7 +156,7 @@ func TestCaseDittoCommand(t *testing.T) {
 	t.Run("InsertMode_AllowedWithPositiveParams", func(t *testing.T) {
 		frame, lines := setupTestFrame(2)
 		EditMode = ModeInsert
-		TtControlC = false
+		terminal.ClearInterrupt()
 
 		setLineContent(lines[0], "UPPER LINE")
 		setLineContent(lines[1], "lower")
@@ -168,7 +169,7 @@ func TestCaseDittoCommand(t *testing.T) {
 
 	t.Run("DittoInsertModeDetection", func(t *testing.T) {
 		frame, lines := setupTestFrame(2)
-		TtControlC = false
+		terminal.ClearInterrupt()
 
 		setLineContent(lines[0], "UPPER")
 		setLineContent(lines[1], "lower")
@@ -200,7 +201,7 @@ func TestCaseDittoCommand_CaseCommands(t *testing.T) {
 	t.Run("CaseUp_CommandSetup", func(t *testing.T) {
 		frame, lines := setupTestFrame(1)
 		EditMode = ModeCommand
-		TtControlC = false
+		terminal.ClearInterrupt()
 
 		setLineContent(lines[0], "hello world")
 		frame.Dot.Line = lines[0]
@@ -218,7 +219,7 @@ func TestCaseDittoCommand_CaseCommands(t *testing.T) {
 	t.Run("CaseLow_CommandSetup", func(t *testing.T) {
 		frame, lines := setupTestFrame(1)
 		EditMode = ModeCommand
-		TtControlC = false
+		terminal.ClearInterrupt()
 
 		setLineContent(lines[0], "HELLO WORLD")
 		frame.Dot.Line = lines[0]
@@ -236,7 +237,7 @@ func TestCaseDittoCommand_CaseCommands(t *testing.T) {
 	t.Run("CaseEdit_CommandSetup", func(t *testing.T) {
 		frame, lines := setupTestFrame(1)
 		EditMode = ModeCommand
-		TtControlC = false
+		terminal.ClearInterrupt()
 
 		setLineContent(lines[0], "HeLLo WoRLd")
 		frame.Dot.Line = lines[0]
@@ -253,7 +254,7 @@ func TestCaseDittoCommand_CaseCommands(t *testing.T) {
 	t.Run("CaseUp_WithCount", func(t *testing.T) {
 		frame, lines := setupTestFrame(1)
 		EditMode = ModeCommand
-		TtControlC = false
+		terminal.ClearInterrupt()
 
 		setLineContent(lines[0], "lowercase text here")
 		frame.Dot.Line = lines[0]
@@ -269,7 +270,7 @@ func TestCaseDittoCommand_CaseCommands(t *testing.T) {
 	t.Run("CaseLow_WithOffset", func(t *testing.T) {
 		frame, lines := setupTestFrame(1)
 		EditMode = ModeCommand
-		TtControlC = false
+		terminal.ClearInterrupt()
 
 		setLineContent(lines[0], "UPPERCASE TEXT")
 		frame.Dot.Line = lines[0]
@@ -286,7 +287,7 @@ func TestCaseDittoCommand_CaseCommands(t *testing.T) {
 	t.Run("CaseEdit_AlternatingCase", func(t *testing.T) {
 		frame, lines := setupTestFrame(1)
 		EditMode = ModeCommand
-		TtControlC = false
+		terminal.ClearInterrupt()
 
 		setLineContent(lines[0], "MiXeD CaSe text")
 		frame.Dot.Line = lines[0]
@@ -315,7 +316,7 @@ func TestCaseDittoCommand_SuccessfulDittoCases(t *testing.T) {
 	t.Run("DittoUp_ValidLineAbove", func(t *testing.T) {
 		frame, lines := setupTestFrame(3)
 		EditMode = ModeCommand
-		TtControlC = false
+		terminal.ClearInterrupt()
 
 		setLineContent(lines[0], "SOURCE LINE")
 		setLineContent(lines[1], "target line")
@@ -333,7 +334,7 @@ func TestCaseDittoCommand_SuccessfulDittoCases(t *testing.T) {
 	t.Run("DittoDown_ValidLineBelow", func(t *testing.T) {
 		frame, lines := setupTestFrame(3)
 		EditMode = ModeCommand
-		TtControlC = false
+		terminal.ClearInterrupt()
 
 		setLineContent(lines[1], "target line")
 		setLineContent(lines[2], "SOURCE LINE")
@@ -351,7 +352,7 @@ func TestCaseDittoCommand_SuccessfulDittoCases(t *testing.T) {
 	t.Run("DittoUp_WithLeadParamPlus", func(t *testing.T) {
 		frame, lines := setupTestFrame(3)
 		EditMode = ModeCommand
-		TtControlC = false
+		terminal.ClearInterrupt()
 
 		setLineContent(lines[0], "ABCDEFGHIJ")
 		setLineContent(lines[1], "1234567890")
@@ -368,7 +369,7 @@ func TestCaseDittoCommand_SuccessfulDittoCases(t *testing.T) {
 	t.Run("DittoDown_WithLeadParamPInt", func(t *testing.T) {
 		frame, lines := setupTestFrame(3)
 		EditMode = ModeCommand
-		TtControlC = false
+		terminal.ClearInterrupt()
 
 		setLineContent(lines[1], "current")
 		setLineContent(lines[2], "BELOW LINE TEXT")
@@ -385,7 +386,7 @@ func TestCaseDittoCommand_SuccessfulDittoCases(t *testing.T) {
 	t.Run("DittoUp_WithLeadParamPIndef", func(t *testing.T) {
 		frame, lines := setupTestFrame(3)
 		EditMode = ModeCommand
-		TtControlC = false
+		terminal.ClearInterrupt()
 
 		setLineContent(lines[0], "COMPLETE LINE")
 		setLineContent(lines[1], "short")
@@ -404,7 +405,7 @@ func TestCaseDittoCommand_SuccessfulDittoCases(t *testing.T) {
 	t.Run("DittoDown_FromMiddleOfLine", func(t *testing.T) {
 		frame, lines := setupTestFrame(3)
 		EditMode = ModeCommand
-		TtControlC = false
+		terminal.ClearInterrupt()
 
 		setLineContent(lines[1], "1234567890")
 		setLineContent(lines[2], "ABCDEFGHIJ")
@@ -434,7 +435,7 @@ func TestCaseDittoCommand_ParameterCalculations(t *testing.T) {
 	t.Run("LeadParamNone_DefaultCount", func(t *testing.T) {
 		frame, lines := setupTestFrame(2)
 		EditMode = ModeCommand
-		TtControlC = false
+		terminal.ClearInterrupt()
 
 		setLineContent(lines[0], "SOURCE")
 		setLineContent(lines[1], "target")
@@ -452,7 +453,7 @@ func TestCaseDittoCommand_ParameterCalculations(t *testing.T) {
 	t.Run("LeadParamPlus_PositiveCount", func(t *testing.T) {
 		frame, lines := setupTestFrame(2)
 		EditMode = ModeCommand
-		TtControlC = false
+		terminal.ClearInterrupt()
 
 		setLineContent(lines[0], "UPPERCASE")
 		frame.Dot.Line = lines[0]
@@ -468,7 +469,7 @@ func TestCaseDittoCommand_ParameterCalculations(t *testing.T) {
 	t.Run("ZeroCount_Handling", func(t *testing.T) {
 		frame, lines := setupTestFrame(2)
 		EditMode = ModeCommand
-		TtControlC = false
+		terminal.ClearInterrupt()
 
 		setLineContent(lines[0], "SOURCE")
 		setLineContent(lines[1], "target")
@@ -483,7 +484,7 @@ func TestCaseDittoCommand_ParameterCalculations(t *testing.T) {
 	t.Run("DittoUp_EmptySourceLine", func(t *testing.T) {
 		frame, lines := setupTestFrame(2)
 		EditMode = ModeCommand
-		TtControlC = false
+		terminal.ClearInterrupt()
 
 		lines[0].Used = 0 // Empty source line
 		setLineContent(lines[1], "target")
@@ -498,7 +499,7 @@ func TestCaseDittoCommand_ParameterCalculations(t *testing.T) {
 	t.Run("LeadParamMinus_BackwardCopy", func(t *testing.T) {
 		frame, lines := setupTestFrame(2)
 		EditMode = ModeCommand
-		TtControlC = false
+		terminal.ClearInterrupt()
 
 		setLineContent(lines[0], "ABCDEFGHIJ")
 		setLineContent(lines[1], "1234567890")
@@ -522,7 +523,7 @@ func TestCaseDittoCommand_ParameterCalculations(t *testing.T) {
 	t.Run("LeadParamNInt_BackwardCopy", func(t *testing.T) {
 		frame, lines := setupTestFrame(3)
 		EditMode = ModeCommand
-		TtControlC = false
+		terminal.ClearInterrupt()
 
 		setLineContent(lines[1], "abcdefghij")
 		setLineContent(lines[2], "ZYXWVUTSRQ")
@@ -546,7 +547,7 @@ func TestCaseDittoCommand_ParameterCalculations(t *testing.T) {
 	t.Run("LeadParamNIndef_CopyFromStart", func(t *testing.T) {
 		frame, lines := setupTestFrame(2)
 		EditMode = ModeCommand
-		TtControlC = false
+		terminal.ClearInterrupt()
 
 		setLineContent(lines[0], "PREFIXSUFFIX")
 		setLineContent(lines[1], "lowercase text")
@@ -566,7 +567,7 @@ func TestCaseDittoCommand_ParameterCalculations(t *testing.T) {
 	t.Run("LeadParamMinus_AtStartOfLine", func(t *testing.T) {
 		frame, lines := setupTestFrame(2)
 		EditMode = ModeCommand
-		TtControlC = false
+		terminal.ClearInterrupt()
 
 		setLineContent(lines[0], "SOURCE")
 		setLineContent(lines[1], "target")
@@ -589,7 +590,7 @@ func TestCaseDittoCommandValidation(t *testing.T) {
 
 	t.Run("DittoInInsertMode_RejectsNegativeLeadParams", func(t *testing.T) {
 		frame, lines := setupTestFrame(2)
-		TtControlC = false
+		terminal.ClearInterrupt()
 		setLineContent(lines[0], "test")
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 1
@@ -628,7 +629,7 @@ func TestCaseDittoCommandValidation(t *testing.T) {
 		// by checking the validation that rejects invalid commands
 		frame, lines := setupTestFrame(1)
 		EditMode = ModeCommand
-		TtControlC = false
+		terminal.ClearInterrupt()
 		setLineContent(lines[0], "test")
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 1
@@ -659,7 +660,7 @@ func TestInsertModeRestrictions(t *testing.T) {
 
 	t.Run("AllNegativeParamCombinations", func(t *testing.T) {
 		frame, lines := setupTestFrame(2)
-		TtControlC = false
+		terminal.ClearInterrupt()
 		setLineContent(lines[0], "above")
 		setLineContent(lines[1], "current")
 		frame.Dot.Line = lines[1]

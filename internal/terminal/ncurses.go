@@ -26,6 +26,9 @@ type ncursesTerminal struct {
 	stdscr       *nc.Window
 	setup        bool
 	refreshDelay int
+	// stopInterrupts stops catching SIGINT, so that once the terminal is
+	// closed the interrupt character kills the editor again.
+	stopInterrupts func()
 }
 
 // massageKey converts ncurses key codes to Ludwig key codes
@@ -66,7 +69,14 @@ func (t *ncursesTerminal) Start(highlighting bool) (TermInfo, map[string]int, bo
 	}
 	t.stdscr = stdscr
 	t.setup = true
-	nc.Raw(true)
+	// Between keystrokes the terminal stays in cbreak, so an interrupt typed
+	// while a long command is running arrives as SIGINT and CatchInterrupts
+	// records it. GetKey drops to raw for the read itself, so that a key
+	// typed at the prompt is seen as a key rather than a signal, which a
+	// blocking read would not notice.
+	readControlChars()
+	nc.CBreak(true)
+	t.stopInterrupts = CatchInterrupts()
 	nc.Echo(false)
 	nc.NewLines(false)
 	nc.CursSet(0)
@@ -102,6 +112,10 @@ func (t *ncursesTerminal) Stop() {
 		t.Flush()
 		nc.EndWin()
 		highlight.ColorReset()
+		if t.stopInterrupts != nil {
+			t.stopInterrupts()
+			t.stopInterrupts = nil
+		}
 	}
 }
 
@@ -205,14 +219,36 @@ func (t *ncursesTerminal) ColorOff(pair int) {
 }
 
 func (t *ncursesTerminal) GetKey() int {
+	// An interrupt already waiting means the editor should not sit waiting
+	// for a key: the command that was interrupted is being abandoned.
+	if Interrupted() {
+		return 0
+	}
 	nc.CursSet(1)
 	t.Flush()
+
+	// Read with the driver's signal characters switched off, so that the
+	// interrupt and suspend characters arrive as ordinary keys. A signal
+	// will not do for a key typed at the prompt: Go installs its handlers
+	// with SA_RESTART, so the kernel resumes the read the signal
+	// interrupted and wgetch keeps waiting until the user presses another
+	// key, which is what left the screen stale. They are switched back on
+	// straight afterwards, so an interrupt typed while a long command runs
+	// still arrives as SIGINT and stops it.
+	restore := disableSignalChars()
 	var rawKey nc.Key
 	for {
 		rawKey = t.stdscr.GetChar()
-		if rawKey != 0 {
+		if rawKey != 0 && rawKey != nc.ERR {
 			break
 		}
+	}
+	restore()
+
+	if int(rawKey) == interruptChar {
+		Interrupt()
+		nc.CursSet(0)
+		return 0
 	}
 
 	if rawKey == nc.KEY_RESIZE {

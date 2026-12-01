@@ -165,7 +165,7 @@ func execInsertInvisible(s *execState) {
 	i = 0
 	for i < s.count {
 		key := terminal.GetKey()
-		if TtControlC {
+		if terminal.Interrupted() {
 			s.returned = true
 			return
 		}
