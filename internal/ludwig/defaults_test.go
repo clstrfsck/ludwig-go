@@ -28,11 +28,11 @@ func TestSetRegularTabStops(t *testing.T) {
 }
 
 func TestSetupInitialValuesKeepsTabStops(t *testing.T) {
-	saved := Screen
-	t.Cleanup(func() { Screen = saved })
+	saved := Defaults
+	t.Cleanup(func() { Defaults = saved })
 
 	setupInitialValues()
 
-	assert.True(t, Screen.Defaults.TabStops[9], "a new frame should get a tab stop at column 9")
-	assert.Equal(t, Screen.Defaults.RegularTabStops, Screen.Defaults.TabStops)
+	assert.True(t, Defaults.TabStops[9], "a new frame should get a tab stop at column 9")
+	assert.Equal(t, Defaults.RegularTabStops, Defaults.TabStops)
 }
