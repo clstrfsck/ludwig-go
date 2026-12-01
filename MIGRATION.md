@@ -458,29 +458,36 @@ The order this suggests:
 
    Splitting what is left into packages is **not** blocked by code
    shape any more; it is blocked by four package-level variables that
-   every layer reads: `Screen` (188 references), `CmdTable` (81),
-   `Spans` (28) and `FileData` (19). Any package boundary drawn through
-   `internal/ludwig` cuts through all four, so they would have to become
-   state threaded to their readers first. ENCAPSULATION.md measured that
+   every layer reads: `Screen` (214 references before the changes
+   below, 88 after), `CmdTable` (81), `Spans` (28) and `FileData` (19).
+   Any package boundary drawn through `internal/ludwig` cuts through
+   all four, so they would have to become state threaded to their
+   readers first. ENCAPSULATION.md measured that
    for `CmdTable` and `Spans`: about 32 and 47 functions, with roughly
    300 test call sites between them, because they are reached through
    `TparGet1`, span lookup, `Screen.Fixup` and the compiler's parser. It
    recorded the work as not planned, and that judgement still holds.
 
-   `Screen` turned out to be smaller than its count. Two thirds of its
-   188 references were not about the screen:
+   `Screen` turned out to be smaller than its count. Of its 214
+   references, 127 were not about the screen:
 
    | Was | Refs | Now |
    |---|---|---|
-   | `Screen.Defaults` | 73 | `Defaults`, a package-level `FrameDefaults` |
-   | `Screen.Message`, `MessageText` | 63 | `ShowMessage`, `ShowMessageText`, a hook start-up points at the screen |
-   | Screen state and drawing | 88 | unchanged, in 19 files |
+   | `Screen.Defaults` | 66 | `Defaults`, a package-level `FrameDefaults` |
+   | `Screen.Message`, `MessageText` | 61 | `ShowMessage`, `ShowMessageText`, a hook start-up points at the screen |
+   | Screen state and drawing | 87 | unchanged |
+   | **Total** | **214** | **88** in 19 files: the 87, plus the one line in `hooks.go` that installs the hook |
+
+   Counts are every `Screen` identifier in the non-test files of
+   `internal/ludwig` and `cmd/ludwig`, measured the same way at each
+   step. The figure of 188 given here before does not match this
+   method, so it has been replaced.
 
    `Defaults` is still a global, so it only moves the frame-default
    readers away from the screen. The message hook does more: like
    `files.ShowMessage` and `text.SetDisplay`, it lets a lower package
    report without naming the screen, and `files.ShowMessage` now forwards
-   through it. The 88 that are left are real screen work: `Fixup`,
+   through it. The 87 that are left are real screen work: `Fixup`,
    `Load`, `Unload`, `Frame`, `TopLine`, `Verify` and the redraws, mostly
    in `window.go`, `fyle.go`, `frame.go`, `execimmed.go` and `main.go`.
 
