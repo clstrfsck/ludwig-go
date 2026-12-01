@@ -25,3 +25,6 @@ type CommandExpansion struct {
 	Extn    byte
 	Command Commands
 }
+
+// Variables used in interpreting a command
+var CmdTable CommandTable

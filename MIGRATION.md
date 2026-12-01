@@ -446,16 +446,53 @@ The order this suggests:
    handler was not carried over - so the interrupt checks in the long
    text operations, and the 45 elsewhere, are dormant. That is
    pre-existing, not something this phase changed.
-4. The interpreter and dispatcher split. Phase 7 supplied the dispatch
-   table this was waiting on, and the direction of the dependency has
-   flipped: `exec.go` now refers to the commands only through
-   `commandHandlers`, while the commands reach back to it nine times -
-   `iabs` three times, two messages, `ExecComputeLineRange`, and the
-   recursive calls to `Execute` from `CmdExecuteString` and the span
-   commands. The first few are moves; the recursion is the interpreter
-   and the commands calling each other by design, and wants an
-   `Editor`-held function value so that the commands package can call
-   back without importing the dispatcher.
+4. **The dispatcher is decoupled; the rest is gated on the globals.**
+   Phase 7 supplied the dispatch table, and the nine references the
+   commands made back into `exec.go` are gone: `iabs` became `text.Abs`,
+   `ExecComputeLineRange` became `frame.go`'s `ComputeLineRange`, the
+   two handler messages joined `execstate.go`, the handler table's init
+   moved beside the table, and the recursion goes through an `execute`
+   function value on `Editor`, so a command runs another with
+   `ed.Execute`. `exec.go` is the dispatcher alone, and nothing in the
+   command layer names it.
+
+   Splitting what is left into packages is **not** blocked by code
+   shape any more; it is blocked by four package-level variables that
+   every layer reads: `Screen` (188 references), `CmdTable` (81),
+   `Spans` (28) and `FileData` (19). Any package boundary drawn through
+   `internal/ludwig` cuts through all four, so they would have to become
+   state threaded to their readers first. ENCAPSULATION.md measured that
+   for `CmdTable` and `Spans`: about 32 and 47 functions, with roughly
+   300 test call sites between them, because they are reached through
+   `TparGet1`, span lookup, `Screen.Fixup` and the compiler's parser. It
+   recorded the work as not planned, and that judgement still holds.
+
+   So the remaining cycles are all *within* `internal/ludwig`, and each
+   is small and understood:
+
+   The globals were declared together in `var.go`, which made the base
+   files look as though they depended on the layers above. Each is now
+   declared beside the code that owns it - `Spans` in `spanlist.go`,
+   `Screen` in `screen.go`, `CmdTable` in `commandtable.go` - and the
+   start-up wiring that gives `internal/text` and `internal/files` their
+   hooks moved from `var.go` to `hooks.go`. That removed two of the three
+   cycles the base files were in, without threading anything.
+
+   What is left, all small and understood:
+
+   | Cycle | Upward references | What they are |
+   |---|---|---|
+   | `base` ↔ `command` | 1 | `type.go` names `CodeHeader` |
+   | `spans` ↔ `command` | 4 | `span.go` discards compiled code |
+   | `terminal` ↔ `dispatch` | 3 | `screen.go` calls the syntax glue |
+   | `files` ↔ `command`/`cmds`/`dispatch` | 4 | `fyle.go` calls `TparGet1`, `ComputeLineRange`, `SetupSyntaxHighlighting` |
+   | `command` ↔ `cmds` | 3 | `code.go`/`execimmed.go`/`value.go` call `FrameEdit`, `QuitCloseFiles`, `loadCommandSpecs` |
+   | `command` ↔ `dispatch` | 1 | `NewEditor` installs `Execute` |
+
+   None of these is the obstacle, though: the four globals are. Each
+   would have to be threaded to its readers before any of these layers
+   could become a package, which is the work ENCAPSULATION.md priced and
+   declined.
 
 ## Phase 6 — Data structures — **pattern matcher done**
 
