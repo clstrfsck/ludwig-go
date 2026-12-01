@@ -189,7 +189,7 @@ func (p *tparParser) toInt() (int, error) {
 	return n, err
 }
 
-// setOptions sets options on frame and Screen.Defaults.Options if requested
+// setOptions sets options on frame and Defaults.Options if requested
 func (p *tparParser) setOptions(frame *Frame, setInitial bool) error {
 	var err error
 	ch := p.nextChar()
@@ -202,7 +202,7 @@ func (p *tparParser) setOptions(frame *Frame, setInitial bool) error {
 				ch = p.nextChar()
 			}
 			if setInitial {
-				setOpt(frame, ch, seton, &Screen.Defaults.Options)
+				setOpt(frame, ch, seton, &Defaults.Options)
 			}
 			err = setOpt(frame, ch, seton, &frame.Options)
 			ch = p.nextChar()
@@ -222,7 +222,7 @@ func (p *tparParser) setOptions(frame *Frame, setInitial bool) error {
 		ch = p.nextChar()
 	}
 	if setInitial {
-		setOpt(frame, ch, seton, &Screen.Defaults.Options)
+		setOpt(frame, ch, seton, &Defaults.Options)
 	}
 	return setOpt(frame, ch, seton, &frame.Options)
 }
@@ -283,15 +283,15 @@ func (p *tparParser) setTabs(frame *Frame, setInitial bool) error {
 	switch ch {
 	case 'D': // default tabs
 		if setInitial {
-			Screen.Defaults.TabStops = Screen.Defaults.RegularTabStops
+			Defaults.TabStops = Defaults.RegularTabStops
 		}
-		frame.TabStops = Screen.Defaults.RegularTabStops
+		frame.TabStops = Defaults.RegularTabStops
 
 	case 'T': // template match
 		if frame.Dot.Line.Used > 0 {
 			ts := frame.Dot.Line.Str.Get(1) != ' '
 			if setInitial {
-				Screen.Defaults.TabStops[1] = ts
+				Defaults.TabStops[1] = ts
 			}
 			frame.TabStops[1] = ts
 		}
@@ -299,13 +299,13 @@ func (p *tparParser) setTabs(frame *Frame, setInitial bool) error {
 			chi := frame.Dot.Line.Str.Get(i)
 			chim1 := frame.Dot.Line.Str.Get(i - 1)
 			if setInitial {
-				Screen.Defaults.TabStops[i] = (chi != ' ') && (chim1 == ' ')
+				Defaults.TabStops[i] = (chi != ' ') && (chim1 == ' ')
 			}
 			frame.TabStops[i] = (chi != ' ') && (chim1 == ' ')
 		}
 		for i := frame.Dot.Line.Used; i <= text.MaxStrLen; i++ {
 			if setInitial {
-				Screen.Defaults.TabStops[i] = false
+				Defaults.TabStops[i] = false
 			}
 			frame.TabStops[i] = false
 		}
@@ -315,12 +315,12 @@ func (p *tparParser) setTabs(frame *Frame, setInitial bool) error {
 		firstLine.ChangeLength(text.MaxStrLen)
 		if setInitial {
 			for i := 1; i <= text.MaxStrLen; i++ {
-				if Screen.Defaults.TabStops[i] {
+				if Defaults.TabStops[i] {
 					firstLine.Str.Set(i, 'T')
 				}
 			}
-			firstLine.Str.Set(Screen.Defaults.MarginLeft, 'L')
-			firstLine.Str.Set(Screen.Defaults.MarginRight, 'R')
+			firstLine.Str.Set(Defaults.MarginLeft, 'L')
+			firstLine.Str.Set(Defaults.MarginRight, 'R')
 		} else {
 			for i := 1; i < text.MaxStrLen; i++ {
 				if frame.TabStops[i] {
@@ -368,18 +368,18 @@ func (p *tparParser) setTabs(frame *Frame, setInitial bool) error {
 		for i <= frame.Dot.Line.Used {
 			chi := text.ToUpper(frame.Dot.Line.Str.Get(i))
 			if setInitial {
-				Screen.Defaults.TabStops[i] = (chi != ' ')
+				Defaults.TabStops[i] = (chi != ' ')
 			}
 			frame.TabStops[i] = (chi != ' ')
 			switch chi {
 			case 'L':
 				if setInitial {
-					Screen.Defaults.MarginLeft = i
+					Defaults.MarginLeft = i
 				}
 				frame.MarginLeft = i
 			case 'R':
 				if setInitial {
-					Screen.Defaults.MarginRight = i
+					Defaults.MarginRight = i
 				}
 				frame.MarginRight = i
 			}
@@ -387,7 +387,7 @@ func (p *tparParser) setTabs(frame *Frame, setInitial bool) error {
 		}
 		for j := frame.Dot.Line.Used + 1; j <= text.MaxStrLen; j++ {
 			if setInitial {
-				Screen.Defaults.TabStops[j] = false
+				Defaults.TabStops[j] = false
 			}
 			frame.TabStops[j] = false
 		}
@@ -403,7 +403,7 @@ func (p *tparParser) setTabs(frame *Frame, setInitial bool) error {
 			return MsgOutOfRangeTabValue
 		}
 		if setInitial {
-			Screen.Defaults.TabStops[frame.Dot.Col] = true
+			Defaults.TabStops[frame.Dot.Col] = true
 		}
 		frame.TabStops[frame.Dot.Col] = true
 
@@ -412,7 +412,7 @@ func (p *tparParser) setTabs(frame *Frame, setInitial bool) error {
 			return MsgOutOfRangeTabValue
 		}
 		if setInitial {
-			Screen.Defaults.TabStops[frame.Dot.Col] = false
+			Defaults.TabStops[frame.Dot.Col] = false
 		}
 		frame.TabStops[frame.Dot.Col] = false
 
@@ -427,7 +427,7 @@ func (p *tparParser) setTabs(frame *Frame, setInitial bool) error {
 				}
 			}
 			if setInitial {
-				Screen.Defaults.TabStops = temptab
+				Defaults.TabStops = temptab
 			}
 			frame.TabStops = temptab
 		} else if err != nil {
@@ -458,7 +458,7 @@ func (p *tparParser) setTabs(frame *Frame, setInitial bool) error {
 			}
 		}
 		if setInitial {
-			Screen.Defaults.TabStops = temptab
+			Defaults.TabStops = temptab
 		}
 		frame.TabStops = temptab
 
@@ -472,8 +472,8 @@ func (p *tparParser) setTabs(frame *Frame, setInitial bool) error {
 func (p *tparParser) setLRMargin(frame *Frame, setInitial bool) error {
 	var tl, tr int
 	if setInitial {
-		tl = Screen.Defaults.MarginLeft
-		tr = Screen.Defaults.MarginRight
+		tl = Defaults.MarginLeft
+		tr = Defaults.MarginRight
 	} else {
 		tl = frame.MarginLeft
 		tr = frame.MarginRight
@@ -484,8 +484,8 @@ func (p *tparParser) setLRMargin(frame *Frame, setInitial bool) error {
 	}
 	if tl < tr {
 		if setInitial {
-			Screen.Defaults.MarginLeft = tl
-			Screen.Defaults.MarginRight = tr
+			Defaults.MarginLeft = tl
+			Defaults.MarginRight = tr
 		}
 		frame.MarginLeft = tl
 		frame.MarginRight = tr
@@ -499,8 +499,8 @@ func (p *tparParser) setLRMargin(frame *Frame, setInitial bool) error {
 func (p *tparParser) setTBMargin(frame *Frame, setInitial bool) error {
 	var tt, tb int
 	if setInitial {
-		tt = Screen.Defaults.MarginTop
-		tb = Screen.Defaults.MarginBottom
+		tt = Defaults.MarginTop
+		tb = Defaults.MarginBottom
 	} else {
 		tt = frame.MarginTop
 		tb = frame.MarginBottom
@@ -513,8 +513,8 @@ func (p *tparParser) setTBMargin(frame *Frame, setInitial bool) error {
 		return MsgMarginOutOfRange
 	}
 	if setInitial {
-		Screen.Defaults.MarginTop = tt
-		Screen.Defaults.MarginBottom = tb
+		Defaults.MarginTop = tt
+		Defaults.MarginBottom = tb
 	}
 	frame.MarginTop = tt
 	frame.MarginBottom = tb
@@ -624,15 +624,15 @@ func FrameEdit(returnFrame *Frame, frameName string) (*Frame, bool) {
 	sptr.MarkOne = text.MarkCreate(gptr.FirstLine, 1, sptr.MarkOne)
 	sptr.MarkTwo = text.MarkCreate(gptr.LastLine, 1, sptr.MarkTwo)
 	fptr.Dot = nil
-	fptr.Dot = text.MarkCreate(gptr.FirstLine, Screen.Defaults.MarginLeft, fptr.Dot)
+	fptr.Dot = text.MarkCreate(gptr.FirstLine, Defaults.MarginLeft, fptr.Dot)
 
 	// Initialize frame object
 	fptr.FirstGroup = gptr
 	fptr.LastGroup = gptr
-	fptr.Marks = Screen.Defaults.Marks
-	fptr.ScrHeight = Screen.Defaults.ScrHeight
-	fptr.ScrWidth = Screen.Defaults.ScrWidth
-	fptr.ScrOffset = Screen.Defaults.ScrOffset
+	fptr.Marks = Defaults.Marks
+	fptr.ScrHeight = Defaults.ScrHeight
+	fptr.ScrWidth = Defaults.ScrWidth
+	fptr.ScrOffset = Defaults.ScrOffset
 	fptr.ScrDotLine = 1
 	fptr.Span = sptr
 	fptr.ReturnFrame = returnFrame
@@ -640,12 +640,12 @@ func FrameEdit(returnFrame *Frame, frameName string) (*Frame, bool) {
 	fptr.SpaceLimit = FileData.Space
 	fptr.SpaceLeft = FileData.Space
 	fptr.TextModified = false
-	fptr.MarginLeft = Screen.Defaults.MarginLeft
-	fptr.MarginRight = Screen.Defaults.MarginRight
-	fptr.MarginTop = Screen.Defaults.MarginTop
-	fptr.MarginBottom = Screen.Defaults.MarginBottom
-	fptr.TabStops = Screen.Defaults.TabStops
-	fptr.Options = Screen.Defaults.Options
+	fptr.MarginLeft = Defaults.MarginLeft
+	fptr.MarginRight = Defaults.MarginRight
+	fptr.MarginTop = Defaults.MarginTop
+	fptr.MarginBottom = Defaults.MarginBottom
+	fptr.TabStops = Defaults.TabStops
+	fptr.Options = Defaults.Options
 	fptr.GetTpar = text.TPar{}
 	fptr.GetPatternPtr = nil
 	fptr.EqsTpar = text.TPar{}
@@ -745,16 +745,16 @@ func setmemory(frame *Frame, sz int, setInitial bool) error {
 func (frame *Frame) SetHeight(sh int, setInitial bool) error {
 	if sh >= 1 && sh <= terminal.TerminalInfo.Height {
 		if setInitial {
-			Screen.Defaults.ScrHeight = sh
+			Defaults.ScrHeight = sh
 		}
 		frame.ScrHeight = sh
 		band := sh / 6
 		if setInitial {
-			Screen.Defaults.MarginTop = band
+			Defaults.MarginTop = band
 		}
 		frame.MarginTop = band
 		if setInitial {
-			Screen.Defaults.MarginBottom = band
+			Defaults.MarginBottom = band
 		}
 		frame.MarginBottom = band
 		return nil
@@ -766,7 +766,7 @@ func (frame *Frame) SetHeight(sh int, setInitial bool) error {
 func setwidth(frame *Frame, wid int, setInitial bool) error {
 	if wid >= 10 && wid <= terminal.TerminalInfo.Width {
 		if setInitial {
-			Screen.Defaults.ScrWidth = wid
+			Defaults.ScrWidth = wid
 		}
 		frame.ScrWidth = wid
 		return nil
@@ -988,7 +988,7 @@ func (frame *Frame) Parameter(tpar *text.TPar) error {
 		ScreenWritelnClel()
 		ScreenWritelnClel()
 		ScreenWriteStr(9, "Parameters")
-		ScreenWriteStr(41, "Screen.Defaults")
+		ScreenWriteStr(41, "Defaults")
 		ScreenWritelnClel()
 		ScreenWriteStr(9, "----------")
 		ScreenWriteStr(41, "--------")
@@ -1020,27 +1020,27 @@ func (frame *Frame) Parameter(tpar *text.TPar) error {
 		ScreenWriteStr(3, "Screen height  (lines displayed)   H =")
 		ScreenWriteInt(frame.ScrHeight, 9)
 		ScreenWriteStr(5, "  --  ")
-		ScreenWriteInt(Screen.Defaults.ScrHeight, 9)
+		ScreenWriteInt(Defaults.ScrHeight, 9)
 		ScreenWritelnClel()
 		ScreenWriteStr(3, "Screen width   (characters)        W =")
 		ScreenWriteInt(frame.ScrWidth, 9)
 		ScreenWriteStr(5, "  --  ")
-		ScreenWriteInt(Screen.Defaults.ScrWidth, 9)
+		ScreenWriteInt(Defaults.ScrWidth, 9)
 		ScreenWritelnClel()
 		ScreenWriteStr(3, "Editing options                    O =")
 		printOptions(frame.Options)
 		ScreenWriteStr(0, "  --  ")
-		printOptions(Screen.Defaults.Options)
+		printOptions(Defaults.Options)
 		ScreenWritelnClel()
 		ScreenWriteStr(3, "Horizontal margins                 M =")
 		printMargins(frame.MarginLeft, frame.MarginRight)
 		ScreenWriteStr(0, "  --  ")
-		printMargins(Screen.Defaults.MarginLeft, Screen.Defaults.MarginRight)
+		printMargins(Defaults.MarginLeft, Defaults.MarginRight)
 		ScreenWritelnClel()
 		ScreenWriteStr(3, "Vertical margins                   V =")
 		printMargins(frame.MarginTop, frame.MarginBottom)
 		ScreenWriteStr(0, "  --  ")
-		printMargins(Screen.Defaults.MarginTop, Screen.Defaults.MarginBottom)
+		printMargins(Defaults.MarginTop, Defaults.MarginBottom)
 		ScreenWritelnClel()
 		ScreenWriteStr(3, "Tab settings                       T =")
 		ScreenWritelnClel()
