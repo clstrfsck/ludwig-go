@@ -517,12 +517,25 @@ Done, in `charset.go`, `recognize.go`, `patparse.go` and `dfa.go`:
 
 Remaining:
 
-- Make `Str` 0-based inside and stop padding it to `MaxStrLen`. Keep a
-  1-based accessor at the API edge if that is easier. Then merge the
-  overlapping `Used`/`Len` fields.
-- Turn fixed tables into slices or maps: `Files` becomes a slice or map of
-  slots, `CompilerCode` a growable slice, DFA and NFA tables slices sized per
-  pattern.
+- `Str` is already 0-based inside: it wraps a `[]byte`, and `adjustIndex`
+  translates the 1-based API at the edge. What is left is not mechanical.
+  `Line.Used` and `Str.Len()` do not overlap. `Len()` is the allocated
+  buffer, rounded up to a multiple of ten by `ChangeLength`, and `Used` is
+  the trimmed text inside it. Much of the code reads spaces beyond `Used`,
+  writes past it and then re-trims. Merging the two, or no longer padding
+  scratch buffers to `MaxStrLen`, means giving `Str` "reads past the end
+  are spaces" semantics and checking every caller that relies on the
+  padding. That is a behaviour-level change across about 265 sites.
+- **Fixed tables — done where it pays.** `pattern.Table.States` is a slice:
+  `NewTable` allocates the full state range, because `Convert` holds scratch
+  pointers into it while adding states, and `Convert` copies the states used
+  into a right-sized slice at the end, so a compiled pattern keeps what it
+  needs instead of about 112KB (a one-character pattern keeps 3 states of
+  256). `Compiler.code` is a slice that `At` grows on demand, instead of
+  192KB held all session; `MaxCode` stays as the limit, so the overflow
+  message is unchanged. Two were left as they are, on purpose: the NFA table
+  is a stack local freed once its pattern is converted, and `FileState`'s
+  slot tables are 1.6KB of pointers with user-visible slot numbers.
 - **Keep the group/line skip list — done.** It is a real data structure, not
   a Pascal leftover. `Line` and `Group` expose `Next`/`Prev`, `Frame` exposes
   `FirstLine`, `LastLine` and the `Lines`, `LinesFrom`, `LinesBetween` and
@@ -585,7 +598,7 @@ Remaining:
 | 3 Errors | 0, ideally 1 | L | **Done** |
 | 4 Methods/names | 2 | M | **Type renames done; package-bound methods deferred to 5** |
 | 5 Package split | 1, 4 | M | Proper encapsulation |
-| 6 Data structures | 5 for `text` | M | **Pattern matcher and line links done**; `Str`, fixed tables and the span/code lists remain |
+| 6 Data structures | 5 for `text` | M | **Pattern matcher, line links and fixed tables done**; `Str` padding/`Used` and the span/code lists remain |
 | 7 Dispatch table | 1, 3 | S–M | **Done** |
 | 8 Polish | any time | S | |
 
@@ -613,9 +626,9 @@ for the pattern matcher. The open work, roughly in order of value:
   screen handler, the compiler and interpreter, the commands and the
   dispatcher - which the dispatch table has now unblocked. See step 4
   above for the nine references to untangle.
-- **Phase 6's remainder**: `Str` (0-based inside, merge `Used`/`Len`), the
-  fixed tables, and the span and `CodeHeader` lists. The pattern matcher and
-  the line/group links are done.
+- **Phase 6's remainder**: `Str` padding and `Used` (see Phase 6 for why it
+  is not mechanical), and the span and `CodeHeader` lists. The pattern
+  matcher, the line/group links and the fixed tables are done.
 - **Phase 8 (polish: banners, comments)** can follow at any time.
 - **Phase 1's remainder** (`CmdTable` and `Spans` onto `Editor`) is recorded
   as not planned; see ENCAPSULATION.md. Phase 3 removed most of the
