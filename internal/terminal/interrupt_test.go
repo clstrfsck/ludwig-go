@@ -45,3 +45,18 @@ func TestCatchInterruptsStopIsIdempotent(t *testing.T) {
 	assert.NotPanics(t, func() { stop() },
 		"Free may run after the terminal is already closed")
 }
+
+func TestInterruptCharDefault(t *testing.T) {
+	// GetKey compares the key it read against this, so a wrong default would
+	// stop CTRL/C being recognised on a terminal that cannot be queried.
+	assert.Equal(t, 3, interruptChar, "the interrupt character defaults to CTRL/C")
+}
+
+func TestDisableSignalCharsRestores(t *testing.T) {
+	// The tests run with standard input redirected, so the ioctls fail and
+	// the helper must leave the terminal alone and still return a usable
+	// restore function rather than panicking.
+	restore := disableSignalChars()
+	require.NotNil(t, restore)
+	assert.NotPanics(t, restore)
+}

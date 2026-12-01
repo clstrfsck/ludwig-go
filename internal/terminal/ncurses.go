@@ -69,11 +69,12 @@ func (t *ncursesTerminal) Start(highlighting bool) (TermInfo, map[string]int, bo
 	}
 	t.stdscr = stdscr
 	t.setup = true
-	// cbreak rather than raw, so the terminal driver still turns the
-	// interrupt character into SIGINT. CatchInterrupts turns that into the
-	// interrupt flag, which is how a long-running command is abandoned.
-	// CTRL/C, CTRL/S and CTRL/Q are unbound by default, and CTRL/Z is bound
-	// to UP, which suspends the editor itself.
+	// Between keystrokes the terminal stays in cbreak, so an interrupt typed
+	// while a long command is running arrives as SIGINT and CatchInterrupts
+	// records it. GetKey drops to raw for the read itself, so that a key
+	// typed at the prompt is seen as a key rather than a signal, which a
+	// blocking read would not notice.
+	readControlChars()
 	nc.CBreak(true)
 	t.stopInterrupts = CatchInterrupts()
 	nc.Echo(false)
@@ -225,19 +226,29 @@ func (t *ncursesTerminal) GetKey() int {
 	}
 	nc.CursSet(1)
 	t.Flush()
+
+	// Read with the driver's signal characters switched off, so that the
+	// interrupt and suspend characters arrive as ordinary keys. A signal
+	// will not do for a key typed at the prompt: Go installs its handlers
+	// with SA_RESTART, so the kernel resumes the read the signal
+	// interrupted and wgetch keeps waiting until the user presses another
+	// key, which is what left the screen stale. They are switched back on
+	// straight afterwards, so an interrupt typed while a long command runs
+	// still arrives as SIGINT and stops it.
+	restore := disableSignalChars()
 	var rawKey nc.Key
 	for {
 		rawKey = t.stdscr.GetChar()
-		// SIGINT makes ncurses abandon the read and return an error, so the
-		// interrupt that arrived mid-read is noticed here rather than
-		// looping for another key.
-		if Interrupted() {
-			nc.CursSet(0)
-			return 0
-		}
 		if rawKey != 0 && rawKey != nc.ERR {
 			break
 		}
+	}
+	restore()
+
+	if int(rawKey) == interruptChar {
+		Interrupt()
+		nc.CursSet(0)
+		return 0
 	}
 
 	if rawKey == nc.KEY_RESIZE {
