@@ -7,5 +7,5 @@ spans: spanlist.go span.go
 terminal: screen.go
 files: fyle.go filestate.go
 command: command_types.go tpar.go code.go compiler.go execimmed.go commandtable.go commandtable_load.go commandexpansions.go value.go editor.go
-cmds: exec_move.go exec_edit.go exec_equal.go exec_frame.go exec_misc.go execstate.go commands.go frame.go spanindex.go arrow.go caseditto.go charcmd.go eqsgetrep.go newword.go nextbridge.go swap.go word.go window.go validate.go help.go quit.go user.go
-dispatch: exec.go syntax.go
+cmds: commands.go exec_move.go exec_edit.go exec_equal.go exec_frame.go exec_misc.go execstate.go frame.go spanindex.go arrow.go caseditto.go charcmd.go eqsgetrep.go newword.go nextbridge.go swap.go word.go window.go validate.go help.go quit.go user.go
+dispatch: exec.go syntax.go hooks.go

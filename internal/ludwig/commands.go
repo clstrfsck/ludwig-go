@@ -179,12 +179,6 @@ var commands = map[Commands]commandSpec{
 	CmdResizeWindow:           {lead: noLead, run: execResizeWindow},
 }
 
-func init() {
-	for cmd, spec := range commands {
-		commandHandlers[cmd] = spec.run
-	}
-}
-
 // loadCommandSpecs fills in the command attributes from commands. The
 // handler table is filled in at package initialization, since it never
 // changes.

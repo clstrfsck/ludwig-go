@@ -82,3 +82,5 @@ func (l *SpanList) Remove(span *Span) {
 func (l *SpanList) Clear() {
 	l.first = nil
 }
+
+var Spans SpanList

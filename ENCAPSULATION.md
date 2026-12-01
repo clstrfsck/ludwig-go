@@ -127,3 +127,17 @@ global still holds: about 200 `Screen.Message` calls would need an `Editor`.
 MIGRATION.md Phase 3 removes most of them, by returning errors and showing
 them once at the command boundary. After that, moving `Screen` is a much
 smaller change, so it is best decided then.
+
+### State after Phase 5
+
+Phase 5 split `text`, `pattern`, `terminal` and `files` out into their own
+packages, and that is where it stopped. Those four depended on the editor
+through narrow hooks (`text.SetDisplay`, `files.ShowMessage` and so on),
+which made them cheap to cut. What is left in `internal/ludwig` is held
+together by four package-level variables that every remaining layer reads:
+`Screen` (188 references), `CmdTable` (81), `Spans` (28) and `FileData`
+(19). Phase 3 did shrink `Screen`'s share, but 59 `Screen.Message` calls
+remain and `Screen.Defaults` alone is read 73 times. The estimate above
+for `CmdTable` and `Spans` still applies. Splitting `internal/ludwig`
+further means threading these first, so it is recorded as a separate
+decision rather than a next step.

@@ -308,7 +308,7 @@ func eqsgetrepPatternGet(
 	} else {
 		startCol = dotCol
 	}
-	count = iabs(count)
+	count = text.Abs(count)
 	if startCol > line.Used {
 		startCol = line.Used + 1
 	}

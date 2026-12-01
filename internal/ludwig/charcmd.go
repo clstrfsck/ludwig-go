@@ -25,7 +25,7 @@ func CharcmdInsert(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 	if rept == LeadParamMinus {
 		rept = LeadParamNInt
 	}
-	count = iabs(count)
+	count = text.Abs(count)
 
 	oldDotCol := frame.Dot.Col
 	var maximum int
