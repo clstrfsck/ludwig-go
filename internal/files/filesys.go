@@ -164,7 +164,7 @@ func Close(fyle *File, action int, msgs bool) error {
 	}
 
 	tname := fyle.Filename + "~"
-	var maxVnum int64 = 0
+	var maxVnum int64
 	if fyle.Purge {
 		versions := listBackups(tname)
 		if fyle.Versions <= 0 {

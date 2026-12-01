@@ -95,11 +95,14 @@ tasks:
       - go generate ./...
 
   lint:
-    desc: Check formatting, and run go vet and staticcheck
+    desc: Check formatting, and run go vet, staticcheck and revive
     cmds:
       - test -z "$(gofmt -l cmd internal)" || (echo "Files need gofmt:"; gofmt -l cmd internal; exit 1)
       - go vet ./...
       - go tool -modfile=tools/go.mod staticcheck ./...
+      # internal/highlight is adopted from the micro editor and kept close to
+      # upstream, so it is not held to this port's style rules.
+      - go tool -modfile=tools/go.mod revive -config revive.toml -set_exit_status -exclude internal/highlight/... ./...
 
   deps:
     desc: Report references between the proposed Phase 5 layers (tools/depsurvey/layers.txt)

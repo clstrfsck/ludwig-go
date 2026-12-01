@@ -451,7 +451,7 @@ func trim(request *text.TPar) {
 			if i > request.Len || request.Str.Get(i) != ' ' {
 				break
 			}
-			i += 1
+			i++
 		}
 		request.Len -= i - 1
 		if request.Len > 0 {

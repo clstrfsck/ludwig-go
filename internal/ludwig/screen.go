@@ -423,7 +423,7 @@ func (ss *ScreenState) expand(initUpwards bool, initDownwards bool) {
 			if curRow > 1 {
 				if topLine.Prev() != nil {
 					upwards = true
-					linesOnScr += 1
+					linesOnScr++
 					topLine = topLine.Prev()
 					topLine.ScrRowNr = curRow - 1
 					ss.DrawLine(topLine)
@@ -456,13 +456,13 @@ func (ss *ScreenState) expand(initUpwards bool, initDownwards bool) {
 	if ss.BotLine.Next() != nil {
 		curRow := ss.BotLine.ScrRowNr
 		if curRow < terminal.TerminalInfo.Height {
-			curRow += 1
+			curRow++
 			terminal.MoveCurs(1, curRow)
 			terminal.Bold()
 			terminal.DisplayStr("<BOTTOM>", true)
 			terminal.Normal()
 			if curRow == ss.MsgRow {
-				ss.MsgRow += 1
+				ss.MsgRow++
 			}
 		}
 	}
@@ -1187,7 +1187,7 @@ func (ss *ScreenState) FreeBottomLine() {
 			terminal.DeleteLines(1)
 		}
 	}
-	ss.MsgRow -= 1
+	ss.MsgRow--
 }
 
 // Verify gets verification from user

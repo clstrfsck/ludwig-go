@@ -47,7 +47,7 @@ func searchBackward(contained Predicate, line *text.Line, col int, bridge bool) 
 			}
 			col = line.Used
 		}
-		for j := col; j >= 1; j -= 1 {
+		for j := col; j >= 1; j-- {
 			// TODO: Proper rune extraction
 			if contained(rune(line.Str.Get(j))) {
 				return line, j
@@ -81,7 +81,7 @@ func NextbridgeCommand(frame *Frame, count int, tpar *text.TPar, bridge bool) bo
 			i += 3
 		}
 		// Add range ch1..ch2 to set
-		for ch := ch1; ch <= ch2; ch += 1 {
+		for ch := ch1; ch <= ch2; ch++ {
 			chars[rune(ch)] = struct{}{}
 		}
 	}
