@@ -38,11 +38,13 @@ func useFakeTerminal(tb testing.TB, width, height int) *fakeTerminal {
 
 	oldInfo, oldMode := terminal.TerminalInfo, terminal.LudwigMode
 	oldScreen, oldDefaults, oldHangup := Screen, Defaults, Hangup
+	oldShow := ShowMessageText
 	oldTerminal := terminal.Use(ft)
 	tb.Cleanup(func() {
 		terminal.Use(oldTerminal)
 		terminal.TerminalInfo, terminal.LudwigMode = oldInfo, oldMode
 		Screen, Defaults, Hangup = oldScreen, oldDefaults, oldHangup
+		ShowMessageText = oldShow
 	})
 
 	terminal.TerminalInfo = terminal.TermInfo{Name: "fake", Width: width, Height: height}
@@ -50,6 +52,7 @@ func useFakeTerminal(tb testing.TB, width, height int) *fakeTerminal {
 	Hangup = false
 	Screen = ScreenState{MsgRow: height + 1}
 	Defaults = FrameDefaults{}
+	ShowMessageText = Screen.MessageText
 	return ft
 }
 

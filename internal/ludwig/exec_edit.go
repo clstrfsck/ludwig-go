@@ -129,7 +129,7 @@ func execInsertText(s *execState) {
 			EditMode = ModeInsert
 			s.cmdSuccess = true
 		} else {
-			Screen.Message(MsgSyntaxError)
+			ShowMessage(MsgSyntaxError)
 		}
 	} else {
 		var request text.TPar
@@ -265,7 +265,7 @@ func execOvertypeText(s *execState) {
 			EditMode = ModeOvertype
 			s.cmdSuccess = true
 		} else {
-			Screen.Message(MsgSyntaxError)
+			ShowMessage(MsgSyntaxError)
 		}
 	} else {
 		var request text.TPar
@@ -288,7 +288,7 @@ func execSetMarginLeft(s *execState) {
 		s.currentFrame.MarginLeft = Defaults.MarginLeft
 	} else {
 		if s.currentFrame.Dot.Col >= s.currentFrame.MarginRight {
-			Screen.Message(MsgLeftMarginGeRight)
+			ShowMessage(MsgLeftMarginGeRight)
 			s.returned = true
 			return
 		}
@@ -302,7 +302,7 @@ func execSetMarginRight(s *execState) {
 		s.currentFrame.MarginRight = Defaults.MarginRight
 	} else {
 		if s.currentFrame.Dot.Col <= s.currentFrame.MarginLeft {
-			Screen.Message(MsgLeftMarginGeRight)
+			ShowMessage(MsgLeftMarginGeRight)
 			s.returned = true
 			return
 		}

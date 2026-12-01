@@ -40,7 +40,7 @@ func Execute(
 	var cmdErr error
 	ExecLevel++
 	defer func() {
-		Screen.Message(cmdErr)
+		ShowMessage(cmdErr)
 		ExecLevel--
 	}()
 
@@ -48,7 +48,7 @@ func Execute(
 		return
 	}
 	if ExecLevel == MaxExecRecursion {
-		Screen.Message(MsgCommandRecursionLimit)
+		ShowMessage(MsgCommandRecursionLimit)
 		return
 	}
 
@@ -56,13 +56,13 @@ func Execute(
 	switch command {
 	case CmdMark:
 		if count == 0 || text.Abs(count) > text.MaxUserMarkNumber {
-			Screen.Message(MsgIllegalMarkNumber)
+			ShowMessage(MsgIllegalMarkNumber)
 			return
 		}
 	case CmdSpanDefine:
 		if rept == LeadParamNone || rept == LeadParamPInt {
 			if count == 0 || count > text.MaxUserMarkNumber {
-				Screen.Message(MsgIllegalMarkNumber)
+				ShowMessage(MsgIllegalMarkNumber)
 				return
 			}
 			rept = LeadParamMarker
@@ -74,7 +74,7 @@ func Execute(
 	if rept == LeadParamMarker {
 		theMark = currentFrame.Marks[count]
 		if theMark == nil {
-			Screen.Message(MsgMarkNotDefined)
+			ShowMessage(MsgMarkNotDefined)
 			return
 		}
 	}
@@ -86,7 +86,7 @@ func Execute(
 	// Execute the command
 	handler := commandHandlers[command]
 	if handler == nil {
-		Screen.Message(DbgInternalLogicError)
+		ShowMessage(DbgInternalLogicError)
 	} else {
 		s := &execState{
 			ed:           ed,
@@ -119,7 +119,7 @@ func Execute(
 			eqSet = true
 		}
 		if !eqSet {
-			Screen.Message(MsgEqualsNotSet)
+			ShowMessage(MsgEqualsNotSet)
 		}
 	}
 	return

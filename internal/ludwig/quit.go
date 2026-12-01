@@ -59,7 +59,7 @@ func QuitCommand(frame *Frame, fs *FileState) (*Frame, bool) {
 	}
 	Screen.Unload()
 	if terminal.LudwigMode != terminal.LudwigBatch {
-		Screen.Message(MsgQuitting)
+		ShowMessage(MsgQuitting)
 	}
 	if terminal.LudwigMode == terminal.LudwigScreen {
 		terminal.Flush()
@@ -134,7 +134,7 @@ func QuitCloseFiles(fs *FileState) {
 		terminal.LudwigMode = terminal.LudwigBatch
 	}
 	if LudwigAborted {
-		Screen.Message(MsgNotRenamed)
-		Screen.Message(MsgAbort)
+		ShowMessage(MsgNotRenamed)
+		ShowMessage(MsgAbort)
 	}
 }
