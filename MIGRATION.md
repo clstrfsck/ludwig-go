@@ -467,6 +467,23 @@ The order this suggests:
    `TparGet1`, span lookup, `Screen.Fixup` and the compiler's parser. It
    recorded the work as not planned, and that judgement still holds.
 
+   `Screen` turned out to be smaller than its count. Two thirds of its
+   188 references were not about the screen:
+
+   | Was | Refs | Now |
+   |---|---|---|
+   | `Screen.Defaults` | 73 | `Defaults`, a package-level `FrameDefaults` |
+   | `Screen.Message`, `MessageText` | 63 | `ShowMessage`, `ShowMessageText`, a hook start-up points at the screen |
+   | Screen state and drawing | 88 | unchanged, in 19 files |
+
+   `Defaults` is still a global, so it only moves the frame-default
+   readers away from the screen. The message hook does more: like
+   `files.ShowMessage` and `text.SetDisplay`, it lets a lower package
+   report without naming the screen, and `files.ShowMessage` now forwards
+   through it. The 88 that are left are real screen work: `Fixup`,
+   `Load`, `Unload`, `Frame`, `TopLine`, `Verify` and the redraws, mostly
+   in `window.go`, `fyle.go`, `frame.go`, `execimmed.go` and `main.go`.
+
    So the remaining cycles are all *within* `internal/ludwig`, and each
    is small and understood:
 
