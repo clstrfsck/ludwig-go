@@ -17,6 +17,8 @@ func TestNewTable(t *testing.T) {
 		require.NotNil(t, table)
 		assert.Equal(t, def, table.Definition)
 		assert.Zero(t, table.StatesUsed)
+		assert.Len(t, table.States, maxDFAStateRange+1,
+			"a fresh table holds the full state range for Convert to fill")
 	})
 
 	t.Run("ReusesAndClears", func(t *testing.T) {
@@ -51,4 +53,27 @@ func TestRelease(t *testing.T) {
 	t.Run("NilIsIgnored", func(t *testing.T) {
 		assert.Nil(t, Release(nil))
 	})
+}
+
+func TestConvertSizesTableToPattern(t *testing.T) {
+	for _, pat := range []string{"'a'", "'hello'", "*'x'", "('ab'|'cd')*'e'"} {
+		tpar := text.TPar{Str: text.NewStrFrom(pat), Len: len(pat), Dlm: text.TpdSmart}
+		definition := Definition{Strng: *text.NewBlankStr(text.MaxStrLen)}
+		var nfaTable NFATable
+		nfa, err := Parse(noDeref, &tpar, &nfaTable, &definition)
+		require.NoError(t, err, "parsing %q", pat)
+
+		table := NewTable(nil, definition)
+		require.NoError(t, Convert(&nfaTable, table, nfa, func() bool { return false }), "converting %q", pat)
+
+		assert.Len(t, table.States, table.StatesUsed+1,
+			"%q: States should hold exactly the states used", pat)
+		assert.Less(t, cap(table.States), maxDFAStateRange,
+			"%q: the full-range backing array should not be retained", pat)
+		assert.Less(t, table.StatesUsed, maxDFAStateRange, "%q", pat)
+
+		// Reusing the table for a new pattern restores the full range.
+		reused := NewTable(table, definition)
+		assert.Len(t, reused.States, maxDFAStateRange+1, "%q: reuse restores capacity", pat)
+	}
 }
