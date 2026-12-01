@@ -12,7 +12,7 @@ import (
 // ShowMessage reports a message about file activity, such as a file being
 // closed or an error opening one. The editor sets it to show the message to
 // the user; until then messages are discarded.
-var ShowMessage = func(message string) {}
+var ShowMessage = func(string) {}
 
 // Stdin is where input from standard input is read, shared with the
 // editor's own prompting so that neither buffers input the other needs.

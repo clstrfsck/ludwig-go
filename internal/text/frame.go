@@ -53,23 +53,23 @@ type Line struct {
 }
 
 // Len returns the length of the line's buffer, 0 if it has none.
-func (l *Line) Len() int {
-	if l.Str == nil {
+func (line *Line) Len() int {
+	if line.Str == nil {
 		return 0
 	}
-	return l.Str.Len()
+	return line.Str.Len()
 }
 
 // Next returns the line after l, or nil if l is the last in its frame. The
 // last line of a frame is its end-of-page sentinel, so Next is nil only
 // there.
-func (l *Line) Next() *Line {
-	return l.flink
+func (line *Line) Next() *Line {
+	return line.flink
 }
 
 // Prev returns the line before l, or nil if l is the first in its frame.
-func (l *Line) Prev() *Line {
-	return l.blink
+func (line *Line) Prev() *Line {
+	return line.blink
 }
 
 // Next returns the group after g, or nil if g is the last in its frame.

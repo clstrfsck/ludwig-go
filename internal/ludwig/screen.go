@@ -1318,10 +1318,10 @@ func ScreenBeep() {
 }
 
 // ScreenHome moves cursor to home position
-func ScreenHome(clear bool) {
+func ScreenHome(clearScreen bool) {
 	if terminal.LudwigMode == terminal.LudwigScreen {
 		terminal.MoveCurs(1, 1)
-		if clear {
+		if clearScreen {
 			terminal.ClearScr()
 		}
 		terminal.Flush()

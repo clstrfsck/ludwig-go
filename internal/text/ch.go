@@ -53,15 +53,15 @@ func CompareStr(
 	return diff, i
 }
 
-// ReverseStr reverses len bytes from src and stores them in dst.
+// ReverseStr reverses n bytes from src and stores them in dst.
 // If src and dst are the same, it reverses in place.
-func ReverseStr(src *Str, dst *Str, len int) {
-	half := (len + 1) / 2
+func ReverseStr(src *Str, dst *Str, n int) {
+	half := (n + 1) / 2
 	if half > 0 {
 		for i := range half {
 			ch := src.Get(i + 1)
-			dst.Set(i+1, src.Get(len-i))
-			dst.Set(len-i, ch)
+			dst.Set(i+1, src.Get(n-i))
+			dst.Set(n-i, ch)
 		}
 	}
 }
