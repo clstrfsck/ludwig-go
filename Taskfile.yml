@@ -115,6 +115,13 @@ tasks:
     cmds:
       - ./system-test/run-system-test.sh --showlocals
 
+  interactive-test:
+    desc: Run the interactive tests (pseudo-terminal, signals); not part of check
+    deps: [build]
+    dir: interactive-test
+    cmds:
+      - uv run pytest {{.CLI_ARGS}}
+
   check:
     desc: Run all checks
     cmds:

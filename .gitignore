@@ -10,3 +10,8 @@ internal/files/data/
 .coverage/
 coverage.out
 coverage-all.out
+
+# Interactive test environment, created by uv
+interactive-test/.venv/
+interactive-test/.pytest_cache/
+interactive-test/__pycache__/

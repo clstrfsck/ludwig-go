@@ -1,0 +1,61 @@
+# Interactive tests
+
+These tests drive Ludwig through a pseudo-terminal and read what it draws.
+They cover what the system tests in `system-test/` cannot: signals, the
+prompts that read keys one at a time, and handing the terminal to another
+program.
+
+They are specific to the Go port. The behaviour they check either did not
+work in the published Pascal (the interrupt key) or is a stub there (the `US`
+subshell command), so they are kept here rather than in the shared
+`system-test` suite, which must still run against the Pascal port.
+
+## Running
+
+```sh
+task interactive-test
+```
+
+This builds the editor and runs the suite with [uv], which creates the
+environment from `pyproject.toml` and `uv.lock` on first use. Extra arguments
+go to pytest:
+
+```sh
+task interactive-test -- -v -k subshell
+```
+
+The editor is found under `bin/`, or set `LUDWIG_EXE` to test another build.
+
+The suite is not part of `task check`. Pseudo-terminal tests depend on timing
+in a way the system tests do not, so a slow machine can make one fail without
+anything being wrong, and that should not block a commit.
+
+## What is covered
+
+| File | Checks |
+|---|---|
+| `test_interrupt.py` | CTRL/C redraws the line at once; CTRL/C and SIGINT both stop a runaway command |
+| `test_prompt_interrupt.py` | CTRL/C at each kind of key-reading prompt returns to the editor instead of spinning |
+| `test_subshell.py` | `US` runs `$SHELL` with a real terminal, redraws afterwards, and leaves CTRL/C to the shell |
+| `test_suspend.py` | CTRL/Z suspends the editor and it resumes with `fg` |
+
+## Writing tests
+
+Use the `editor` fixture, which starts Ludwig on a small file and returns an
+`Editor` (see `conftest.py`). Two things matter:
+
+- **Keep reading the output.** If nothing reads the pseudo-terminal, its
+  buffer fills and the editor blocks writing to it, which looks exactly like
+  a hang. Every waiting method on `Editor` reads as it waits, so use those
+  rather than `time.sleep` on its own.
+- **Check that you reached the state you meant to test.** Assert the prompt
+  is on screen before interrupting it, for instance. A sequence that misses
+  its prompt otherwise passes without testing anything.
+
+Suspending needs a shell between the test and the editor, because the kernel
+discards a stop signal sent to a process that pexpect spawns directly. The
+`job_control_shell` fixture provides one, choosing a shell that is known to
+suspend its foreground job on a pseudo-terminal: Homebrew's bash 5 on macOS
+does not, even for `sleep`, and the test is skipped if no shell works.
+
+[uv]: https://docs.astral.sh/uv/

@@ -1,0 +1,273 @@
+"""Shared fixtures for the interactive tests.
+
+These tests drive Ludwig through a pseudo-terminal and read what it draws,
+so they cover the things the system tests cannot: signals, the prompts that
+read keys one at a time, and handing the terminal to another program.
+
+They are specific to the Go port. The behaviour they check either did not
+work in the published Pascal (the interrupt key) or is a stub there (the US
+subshell command), so they are kept out of the shared system-test suite.
+"""
+
+import os
+import shutil
+import subprocess
+import time
+from pathlib import Path
+
+import pexpect
+import pyte
+import pytest
+
+LUDWIG_ENVS = ["LUDWIG_EXE", "LUDWIG_PATH"]
+SEARCH_SUFFIXES = ["bin/ludwig-debug", "bin/ludwig"]
+
+COLUMNS = 80
+ROWS = 24
+
+
+def _find_ludwig() -> Path:
+    for name in LUDWIG_ENVS:
+        if value := os.getenv(name):
+            path = Path(os.path.expandvars(value)).expanduser().resolve()
+            if not path.is_file() or not os.access(path, os.X_OK):
+                raise FileNotFoundError(f"{name} is not an executable: {path}")
+            return path
+    root = Path(__file__).parent.parent
+    for suffix in SEARCH_SUFFIXES:
+        candidate = root / suffix
+        if candidate.is_file() and os.access(candidate, os.X_OK):
+            return candidate.resolve()
+    raise FileNotFoundError(
+        f"Ludwig executable not found under {root}; run 'task build' or set "
+        f"one of {LUDWIG_ENVS}."
+    )
+
+
+@pytest.fixture(scope="session")
+def ludwig_exe() -> Path:
+    return _find_ludwig()
+
+
+class Editor:
+    """A running Ludwig, its pseudo-terminal, and what is on its screen.
+
+    Output must be read continuously or the pseudo-terminal's buffer fills
+    and the editor blocks writing to it, which looks exactly like a hang.
+    Every method that waits does so by reading, so tests do not have to.
+    """
+
+    def __init__(self, exe: Path, workdir: Path, args, env):
+        self.workdir = workdir
+        self.screen = pyte.Screen(COLUMNS, ROWS)
+        self.stream = pyte.ByteStream(self.screen)
+        # Raw output since the last expect, for finding text that scrolls
+        # off or is overdrawn before the screen can be read.
+        self.output = b""
+        self.child = pexpect.spawn(
+            str(exe),
+            list(args),
+            cwd=str(workdir),
+            env=env,
+            timeout=10,
+            dimensions=(ROWS, COLUMNS),
+        )
+        # Wait for the frame to be drawn. Reading output is the only way to
+        # know the editor is ready, and settle feeds everything it reads to
+        # the screen, so nothing is lost the way expect's before/after can
+        # lose it.
+        self.settle_until(lambda: self.rows() != [], seconds=5)
+        self.settle()
+
+    def settle(self, seconds: float = 0.6) -> None:
+        """Read output for a while, so the screen catches up."""
+        end = time.time() + seconds
+        while time.time() < end:
+            try:
+                chunk = self.child.read_nonblocking(65536, timeout=0.05)
+                self.stream.feed(chunk)
+                self.output += chunk
+            except pexpect.TIMEOUT:
+                pass
+            except pexpect.EOF:
+                return
+
+    def settle_until(self, ready, seconds: float = 5) -> bool:
+        """Read output until ready() is true, or the time runs out."""
+        end = time.time() + seconds
+        while time.time() < end:
+            self.settle(0.1)
+            if ready():
+                return True
+        return False
+
+    def expect(self, text: str, timeout: float = 5) -> bool:
+        """Read output until text has appeared in it, or the time runs out.
+
+        This reads through settle, like every other wait, so all output
+        reaches the screen. pexpect's own expect keeps only the text either
+        side of the match, which loses whatever is drawn after it.
+        """
+        self.output = b""
+        wanted = text.encode()
+        end = time.time() + timeout
+        while time.time() < end:
+            self.settle(0.1)
+            if wanted in self.output:
+                return True
+        return False
+
+    def send(self, keys: str) -> None:
+        """Send keys one at a time, as someone typing would."""
+        for ch in keys:
+            self.child.send(ch)
+            time.sleep(0.02)
+        self.settle(0.4)
+
+    def command(self, text: str) -> None:
+        """Type a Ludwig command: the introducer, the command, then RETURN."""
+        self.send("\\" + text + "\r")
+
+    def interrupt_key(self) -> None:
+        """Type the interrupt character, as a user at the keyboard would."""
+        self.child.sendcontrol("c")
+        self.settle(0.8)
+
+    def interrupt_signal(self) -> None:
+        """Send SIGINT from outside, as another program would."""
+        os.kill(self.child.pid, 2)
+        self.settle(0.8)
+
+    def suspend_key(self) -> None:
+        self.child.sendcontrol("z")
+        self.settle(0.8)
+
+    def row(self, n: int) -> str:
+        return self.screen.display[n].rstrip()
+
+    def rows(self) -> list[str]:
+        """The non-blank screen rows, in order."""
+        return [r.rstrip() for r in self.screen.display if r.strip()]
+
+    def cpu_percent(self) -> float:
+        out = subprocess.run(
+            ["ps", "-o", "%cpu=", "-p", str(self.child.pid)],
+            capture_output=True, text=True,
+        ).stdout.strip()
+        return float(out) if out else 0.0
+
+    def is_running(self) -> bool:
+        return self.child.isalive()
+
+    def children(self) -> list[str]:
+        """The commands of this editor's descendant processes."""
+        out = subprocess.run(
+            ["ps", "-A", "-o", "pid=,ppid=,comm="], capture_output=True, text=True
+        ).stdout
+        rows = [line.split(None, 2) for line in out.splitlines() if line.split()]
+        wanted = {str(self.child.pid)}
+        changed = True
+        while changed:
+            changed = False
+            for pid, ppid, _ in rows:
+                if ppid in wanted and pid not in wanted:
+                    wanted.add(pid)
+                    changed = True
+        return [cmd.strip() for pid, _, cmd in rows if pid in wanted]
+
+    def quits_cleanly(self) -> bool:
+        """Whether the editor still responds well enough to quit."""
+        self.command("Q")
+        try:
+            self.child.expect(pexpect.EOF, timeout=6)
+        except (pexpect.TIMEOUT, pexpect.EOF):
+            pass
+        return not self.child.isalive()
+
+    def close(self) -> None:
+        if self.child.isalive():
+            self.child.terminate(force=True)
+
+
+@pytest.fixture
+def editor(ludwig_exe, tmp_path):
+    """Start Ludwig on a small file, in screen mode, on a pseudo-terminal."""
+    started = []
+
+    def start(content: str = "alpha\nbeta\ngamma\n", args=None, env=None):
+        (tmp_path / "f.txt").write_text(content)
+        full_env = {"TERM": "xterm", "SHELL": "/bin/sh"}
+        full_env.update(env or {})
+        ed = Editor(
+            ludwig_exe, tmp_path, args or ["-M", "-I", "f.txt"], full_env
+        )
+        started.append(ed)
+        return ed
+
+    yield start
+    for ed in started:
+        ed.close()
+
+
+def _job_control_shell() -> str:
+    """A shell whose job control works on this pseudo-terminal.
+
+    Not every build does. Homebrew's bash 5 on macOS does not suspend its
+    foreground job under a pexpect pseudo-terminal - not even sleep or vi -
+    so a test using it would report a Ludwig bug that is not there. Each
+    candidate is tried on a plain sleep first, and the suite skips if none
+    works.
+    """
+    for candidate in ("/bin/bash", "/bin/sh", shutil.which("bash")):
+        if candidate and Path(candidate).exists() and _suspends_sleep(candidate):
+            return candidate
+    pytest.skip("no shell on this machine suspends its foreground job on a pty")
+
+
+def _suspends_sleep(shell: str) -> bool:
+    probe = pexpect.spawn(
+        shell, ["--norc", "-i"], timeout=8,
+        env={"TERM": "dumb", "PS1": "PROMPT$ "}, dimensions=(ROWS, COLUMNS),
+        encoding="utf-8",
+    )
+    try:
+        probe.expect(r"PROMPT\$ ")
+        probe.sendline("sleep 30")
+        time.sleep(0.8)
+        probe.sendcontrol("z")
+        return probe.expect([r"Stopped|stopped|Suspended", pexpect.TIMEOUT], timeout=4) == 0
+    except (pexpect.TIMEOUT, pexpect.EOF):
+        return False
+    finally:
+        probe.terminate(force=True)
+
+
+@pytest.fixture
+def job_control_shell(ludwig_exe, tmp_path):
+    """Run Ludwig under an interactive shell, so job control can be seen.
+
+    A process that pexpect spawns directly is a session leader, and the
+    kernel discards SIGTSTP sent to an orphaned process group, so suspending
+    cannot be observed without a shell between the test and the editor.
+    """
+    bash = _job_control_shell()
+    children = []
+
+    def start(content: str = "alpha\nbeta\n"):
+        (tmp_path / "f.txt").write_text(content)
+        shell = pexpect.spawn(
+            bash, ["--norc", "-i"], cwd=str(tmp_path), timeout=10,
+            env={"TERM": "xterm", "PS1": "PROMPT$ "},
+            dimensions=(ROWS, COLUMNS), encoding="utf-8",
+        )
+        shell.expect(r"PROMPT\$ ")
+        shell.sendline(f"{ludwig_exe} -M -I f.txt")
+        time.sleep(1.5)
+        children.append(shell)
+        return shell
+
+    yield start
+    for shell in children:
+        if shell.isalive():
+            shell.sendline("kill -9 %1 2>/dev/null; exit")
+            shell.terminate(force=True)
