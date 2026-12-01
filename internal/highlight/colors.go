@@ -1,18 +1,5 @@
-/**********************************************************************}
-{                                                                      }
-{            L      U   U   DDDD   W      W  IIIII   GGGG              }
-{            L      U   U   D   D   W    W     I    G                  }
-{            L      U   U   D   D   W ww W     I    G   GG             }
-{            L      U   U   D   D    W  W      I    G    G             }
-{            LLLLL   UUU    DDDD     W  W    IIIII   GGGG              }
-{                                                                      }
-{**********************************************************************/
-
-// Name:         COLORS
-//
-// Description:  This module handles color management for the ncurses version
-//               of Ludwig, including mapping syntax groups to ncurses color
-//               pairs.
+// This module handles color management for the ncurses version of Ludwig,
+// including mapping syntax groups to ncurses color pairs.
 
 package highlight
 

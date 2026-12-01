@@ -1,18 +1,6 @@
-/**********************************************************************}
-{                                                                      }
-{            L      U   U   DDDD   W      W  IIIII   GGGG              }
-{            L      U   U   D   D   W    W     I    G                  }
-{            L      U   U   D   D   W ww W     I    G   GG             }
-{            L      U   U   D   D    W  W      I    G    G             }
-{            LLLLL   UUU    DDDD     W  W    IIIII   GGGG              }
-{                                                                      }
-{**********************************************************************/
+// This module does all the complex control of the VDU type screens that
+// Ludwig demands.
 
-// Name:         VDU
-//
-// Description:  This module does all the complex control of the VDU type
-//               screens that Ludwig demands.
-//
 //               The terminal primitives are behind the Terminal interface,
 //               so that screen handling can be tested without a real
 //               terminal. ncursesTerminal (vduncurses.go) is the real

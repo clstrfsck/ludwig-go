@@ -1,17 +1,4 @@
-/**********************************************************************}
-{                                                                      }
-{            L      U   U   DDDD   W      W  IIIII   GGGG              }
-{            L      U   U   D   D   W    W     I    G                  }
-{            L      U   U   D   D   W ww W     I    G   GG             }
-{            L      U   U   D   D    W  W      I    G    G             }
-{            LLLLL   UUU    DDDD     W  W    IIIII   GGGG              }
-{                                                                      }
-{**********************************************************************/
-
-// Name:         PATPARSE
-//
-// Description:  This is the parser for the pattern matcher for EQS, Get
-//               and Replace.
+// This is the parser for the pattern matcher for EQS, Get and Replace.
 
 package pattern
 

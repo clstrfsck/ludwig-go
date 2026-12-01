@@ -605,8 +605,21 @@ Remaining:
 
 ## Phase 8 — Polish
 
-- Remove the banner blocks; move the `Name:/Description:` text into `doc.go`
-  package comments.
+The file headers are a Pascal port artifact: a nine-line `LUDWIG` ASCII
+banner (its `{`/`}` are Pascal comment delimiters, left in when the wrapper
+became `/* */`) above a `Name:`/`Description:` module header, on most files.
+
+- Remove the banner blocks. They carry no copyright or author text — the MIT
+  notice lives in `LICENSE.md` and `CONTRIBUTORS.md` — so nothing is lost.
+- Drop the `Name:` line, which only restates the file name, but **keep the
+  `Description:` prose** as a plain comment above the `package` clause. The
+  original plan said to fold these into `doc.go` package comments; that does
+  not fit, because Go has one doc comment per package and there are ~51
+  per-file descriptions (about 35 in `internal/ludwig` alone), so most of the
+  text would have to be dropped. A plain comment above `package` keeps it
+  where it belongs.
+- Add a real `doc.go` per package (6, not 51), describing the package's role.
+  `internal/ncurses` already carries a `// Package` comment.
 - Make comments godoc-style and tighten lint rules (`revive`, `errname`,
   `exhaustive` for the enum switches).
 

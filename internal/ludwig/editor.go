@@ -1,19 +1,6 @@
-/**********************************************************************}
-{                                                                      }
-{            L      U   U   DDDD   W      W  IIIII   GGGG              }
-{            L      U   U   D   D   W    W     I    G                  }
-{            L      U   U   D   D   W ww W     I    G   GG             }
-{            L      U   U   D   D    W  W      I    G    G             }
-{            LLLLL   UUU    DDDD     W  W    IIIII   GGGG              }
-{                                                                      }
-{**********************************************************************/
-
-// Name:         EDITOR
-//
-// Description:  The state of an editing session: the automatically defined
-//               frames, and the state that used to live in package-level
-//               variables. Created at start-up and passed to the command
-//               execution functions.
+// The state of an editing session: the automatically defined frames, and
+// the state that used to live in package-level variables. Created at
+// start-up and passed to the command execution functions.
 
 package ludwig
 
