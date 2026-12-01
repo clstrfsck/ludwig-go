@@ -1112,7 +1112,7 @@ func (ss *ScreenState) GetLineP(
 	maxTp int,
 	thisTp int,
 ) (*text.Str, int) {
-	maxTp = iabs(maxTp)
+	maxTp = text.Abs(maxTp)
 
 	if TtControlC {
 		return nil, 0
@@ -1618,3 +1618,5 @@ func (ss *ScreenState) LinesRemoved(frame *text.Frame, firstLine, lastLine *text
 func (ss *ScreenState) TextDirtied(frame *text.Frame, line *text.Line) {
 	SyntaxMarkLineDirty(frameOf(frame), line)
 }
+
+var Screen ScreenState

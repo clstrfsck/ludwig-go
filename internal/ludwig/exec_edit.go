@@ -65,7 +65,7 @@ func execDeleteChar(s *execState) {
 
 func execDeleteLine(s *execState) {
 	// Establish which lines to kill, this is common to K and FW cmds
-	firstLine, lastLine, ok := ExecComputeLineRange(s.currentFrame, s.rept, s.count)
+	firstLine, lastLine, ok := ComputeLineRange(s.currentFrame, s.rept, s.count)
 	if !ok {
 		s.returned = true
 		return
@@ -102,7 +102,7 @@ func execInsertChar(s *execState) {
 
 func execInsertLine(s *execState) {
 	if s.count != 0 {
-		firstLine, lastLine := text.LinesCreate(iabs(s.count))
+		firstLine, lastLine := text.LinesCreate(text.Abs(s.count))
 		text.LinesInject(firstLine, lastLine, s.currentFrame.Dot.Line)
 		if s.count > 0 {
 			s.currentFrame.Marks[text.MarkEquals] = text.MarkCreate(s.currentFrame.Dot.Line, s.currentFrame.Dot.Col, s.currentFrame.Marks[text.MarkEquals])

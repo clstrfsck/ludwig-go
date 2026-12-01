@@ -813,7 +813,7 @@ func CodeInterpret(
 			} else {
 				// Call execute command
 				var ok bool
-				frame, ok = Execute(frame, ed, currOp, currRep, currCnt, currTpar, fromSpan)
+				frame, ok = ed.Execute(frame, currOp, currRep, currCnt, currTpar, fromSpan)
 				if !ok {
 					interpStatus = failure
 					pc = currLbl

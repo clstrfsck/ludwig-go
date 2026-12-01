@@ -45,3 +45,8 @@ type execState struct {
 	// which skips the Equals mark update that a normal completion does.
 	returned bool
 }
+
+const (
+	MsgNotWhileEditingCmd text.Error = "Operation not allowed while editing frame COMMAND."
+	MsgPaging             text.Error = "Paging."
+)

@@ -43,14 +43,8 @@ var Hangup bool
 var EditMode KeyboardMode
 var PreviousMode KeyboardMode
 
-var Spans SpanList
-
 var CommandIntroducer int
 
-var Screen ScreenState
-
-// Variables used in interpreting a command
-var CmdTable CommandTable
 var ExecLevel int
 
 // Useful values - should not be mutated
@@ -58,12 +52,3 @@ var BlankString = text.NewBlankStr(text.MaxStrLen)
 
 // Output file actions
 var FileData files.FileDefaults
-
-func init() {
-	files.ShowMessage = Screen.MessageText
-	files.TabWidth = func() int { return FileData.TabWidth }
-	text.SetDisplay(&Screen)
-	text.Interrupted = func() bool { return TtControlC }
-	Screen.Defaults.SetRegularTabStops(8)
-	KeyIntroducers = make(map[int]struct{})
-}
