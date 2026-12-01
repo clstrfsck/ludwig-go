@@ -17,19 +17,50 @@
 
 package ludwig
 
+import "ludwig-go/internal/text"
+
 type Editor struct {
 	cmd      *Frame
 	heap     *Frame
 	oops     *Frame
 	compiler *Compiler
 	files    FileState
+
+	// execute runs one command. The commands and the interpreter use it to
+	// run another command, which is how they reach the dispatcher without
+	// depending on it.
+	execute ExecuteFunc
 }
+
+// ExecuteFunc runs one command on a frame, returning the frame the editor is
+// left in and whether the command succeeded.
+type ExecuteFunc func(
+	frame *Frame,
+	ed *Editor,
+	command Commands,
+	rept LeadParam,
+	count int,
+	tparam *text.TPar,
+	fromSpan bool,
+) (*Frame, bool)
 
 // NewEditor creates an editor with no frames: creating the automatically
 // defined frames needs the compiler this returns, so they are recorded
 // afterwards with SetFrames.
 func NewEditor() *Editor {
-	return &Editor{compiler: NewCompiler()}
+	return &Editor{compiler: NewCompiler(), execute: Execute}
+}
+
+// Execute runs one command, as Execute does.
+func (ed *Editor) Execute(
+	frame *Frame,
+	command Commands,
+	rept LeadParam,
+	count int,
+	tparam *text.TPar,
+	fromSpan bool,
+) (*Frame, bool) {
+	return ed.execute(frame, ed, command, rept, count, tparam, fromSpan)
 }
 
 func (ed *Editor) SetFrames(cmdFrame *Frame, heapFrame *Frame, oopsFrame *Frame) {

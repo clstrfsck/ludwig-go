@@ -102,9 +102,8 @@ func execArrowCommand(s *execState) {
 			s.currentFrame.Dot.Line.RealizeNull()
 			s.cmdSuccess = ArrowCommand(s.currentFrame, s.command, s.rept, s.count, s.fromSpan)
 		} else {
-			s.currentFrame, s.cmdSuccess = Execute(
+			s.currentFrame, s.cmdSuccess = s.ed.Execute(
 				s.currentFrame,
-				s.ed,
 				CmdSplitLine,
 				s.rept,
 				s.count,

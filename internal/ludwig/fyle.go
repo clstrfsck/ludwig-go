@@ -375,7 +375,7 @@ func FileRewind(fp *files.File) bool {
 // Page handles paging operations. If writing the paged-out lines fails it
 // sets ExitAbort.
 func (fs *FileState) Page(currentFrame *Frame) bool {
-	firstLine, lastLine, ok := ExecComputeLineRange(currentFrame, LeadParamNIndef, 0)
+	firstLine, lastLine, ok := ComputeLineRange(currentFrame, LeadParamNIndef, 0)
 	if !ok {
 		Screen.Message(DbgInternalLogicError)
 		return false
@@ -764,7 +764,7 @@ func (fs *FileState) Command(frame *Frame, command Commands, rept LeadParam, cou
 				terminal.Flush()
 			}
 		}
-		first, last, ok := ExecComputeLineRange(frame, rept, int(count))
+		first, last, ok := ComputeLineRange(frame, rept, int(count))
 		if !ok {
 			return false
 		}

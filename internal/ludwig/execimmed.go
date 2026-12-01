@@ -213,9 +213,8 @@ outerLoop:
 						true,
 					)
 				} else {
-					frame, cmdSuccess = Execute(
+					frame, cmdSuccess = ed.Execute(
 						frame,
-						ed,
 						CmdTable.Keys[key].Command,
 						LeadParamNone,
 						1,

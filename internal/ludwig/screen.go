@@ -1112,7 +1112,7 @@ func (ss *ScreenState) GetLineP(
 	maxTp int,
 	thisTp int,
 ) (*text.Str, int) {
-	maxTp = iabs(maxTp)
+	maxTp = text.Abs(maxTp)
 
 	if TtControlC {
 		return nil, 0

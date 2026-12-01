@@ -14,11 +14,7 @@
 
 package ludwig
 
-import (
-	"math"
-
-	"ludwig-go/internal/text"
-)
+import "ludwig-go/internal/text"
 
 const MaxExecRecursion = 100
 
@@ -26,119 +22,7 @@ const (
 	MsgCommandRecursionLimit text.Error = "Command recursion limit exceeded."
 	MsgEqualsNotSet          text.Error = "The Equals mark is not defined."
 	MsgMarkNotDefined        text.Error = "Mark Not Defined."
-	MsgNotWhileEditingCmd    text.Error = "Operation not allowed while editing frame COMMAND."
-	MsgPaging                text.Error = "Paging."
 )
-
-func iabs(n int) int {
-	if n < 0 {
-		if n == math.MinInt {
-			// Going to assume this is close enough
-			return math.MaxInt
-		}
-		return -n
-	}
-	return n
-}
-
-// ExecComputeLineRange returns the range of lines specified by the REPT/COUNT pair.
-// The final result is false if the range does not exist.
-// firstLine is nil if the range is empty.
-// The range returned WILL NOT include the null line.
-// It is assumed that the mark (if any) has been checked for validity.
-func ExecComputeLineRange(
-	frame *Frame,
-	rept LeadParam,
-	count int,
-) (firstLine, lastLine *text.Line, ok bool) {
-	firstLine = frame.Dot.Line
-	lastLine = frame.Dot.Line
-
-	switch rept {
-	case LeadParamNone, LeadParamPlus, LeadParamPInt:
-		if count == 0 {
-			firstLine = nil
-		} else if count <= 20 { // TRY TO OPTIMIZE COMMON CASE
-			for lineNr := 1; lineNr < count; lineNr++ {
-				lastLine = lastLine.FLink
-				if lastLine == nil {
-					return nil, nil, false
-				}
-			}
-			if lastLine.FLink == nil {
-				return nil, nil, false
-			}
-		} else {
-			lineNr := firstLine.Number()
-			lastLine = frame.LineFromNumber(lineNr + count - 1)
-			if lastLine == nil {
-				return nil, nil, false
-			}
-			if lastLine.FLink == nil {
-				return nil, nil, false
-			}
-		}
-
-	case LeadParamMinus, LeadParamNInt:
-		count = -count
-		lastLine = frame.Dot.Line.BLink
-		if lastLine == nil {
-			return nil, nil, false
-		}
-		if count <= 20 {
-			for lineNr := 1; lineNr <= count; lineNr++ {
-				firstLine = firstLine.BLink
-				if firstLine == nil {
-					return nil, nil, false
-				}
-			}
-		} else {
-			lineNr := lastLine.Number()
-			if count > lineNr {
-				return nil, nil, false
-			}
-			lineNr = lineNr - count + 1
-			firstLine = frame.LineFromNumber(lineNr)
-		}
-
-	case LeadParamPIndef:
-		if frame.Dot.Line.FLink == nil {
-			firstLine = nil
-		} else {
-			lastLine = frame.LastGroup.LastLine.BLink
-		}
-
-	case LeadParamNIndef:
-		lastLine = frame.Dot.Line.BLink
-		if lastLine == nil {
-			firstLine = nil
-		} else {
-			firstLine = frame.FirstGroup.FirstLine
-		}
-
-	case LeadParamMarker:
-		markLine := frame.Marks[count].Line
-		if markLine == firstLine { // TRY TO OPTIMIZE MOST COMMON CASES
-			firstLine = nil
-		} else if markLine.FLink == firstLine {
-			firstLine = markLine
-			lastLine = markLine
-		} else if markLine.BLink == firstLine {
-			lastLine = firstLine
-		} else { // DO IT THE HARD WAY!
-			markLineNr := markLine.Number()
-			lineNr := frame.Dot.Line.Number()
-			if markLineNr < lineNr {
-				firstLine = markLine
-				lastLine = lastLine.BLink
-			} else {
-				lastLine = markLine.BLink
-			}
-		}
-	}
-
-	return firstLine, lastLine, true
-}
 
 // Execute executes a command with the specified parameters
 func Execute(
@@ -171,7 +55,7 @@ func Execute(
 	// Fix commands which use marks without using @ in the syntax
 	switch command {
 	case CmdMark:
-		if count == 0 || iabs(count) > text.MaxUserMarkNumber {
+		if count == 0 || text.Abs(count) > text.MaxUserMarkNumber {
 			Screen.Message(MsgIllegalMarkNumber)
 			return
 		}
@@ -242,5 +126,11 @@ func Execute(
 }
 
 // commandHandlers maps each command to the function that runs it, filled
-// in from commands at package initialization.
+// in from the command definitions at package initialization.
 var commandHandlers [CmdNoSuch + 1]func(*execState)
+
+func init() {
+	for cmd, spec := range commands {
+		commandHandlers[cmd] = spec.run
+	}
+}
