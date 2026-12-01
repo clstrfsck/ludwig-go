@@ -603,7 +603,7 @@ Remaining:
   and dumping each command's attributes from the old and new tables gives
   identical results.
 
-## Phase 8 — Polish — **headers and package docs done**
+## Phase 8 — Polish — **headers, package docs and lint rules done**
 
 The file headers are a Pascal port artifact: a nine-line `LUDWIG` ASCII
 banner (its `{`/`}` are Pascal comment delimiters, left in when the wrapper
@@ -623,8 +623,32 @@ became `/* */`) above a `Name:`/`Description:` module header, on most files.
   main entry points and where its boundary runs; `internal/ncurses` already
   had a `// Package` comment. `internal/highlight`'s records that it is
   adopted from the micro editor and should stay close to upstream.
-- Still to do: make the remaining comments godoc-style and tighten lint rules
-  (`revive`, `errname`, `exhaustive` for the enum switches).
+- **Done.** `revive` runs in `task lint`, configured by `revive.toml`. A
+  config file replaces revive's defaults rather than extending them, so the
+  file lists the whole default rule set and turns off three: `exported`
+  (most of what `internal/ludwig` exports is used only inside it and will be
+  unexported as the package is split), and `dot-imports` and `error-strings`,
+  both already waived in `staticcheck.conf` for the same reasons.
+  `internal/highlight` is excluded, being upstream micro-editor code.
+  Clearing its 201 findings fixed `x += 1`, `else` after `return`,
+  parameters shadowing `copy`/`len`/`clear`, inconsistent `Line` receivers,
+  unused parameters, `Eof`/`PreviousFileId` naming and the Pascal-shouted
+  message constants. Two empty blocks that are deliberate carry a
+  `disable-line` directive and a reason.
+- `errname` and `exhaustive` were measured and **declined**, for reasons
+  worth not rediscovering:
+  - `errname` fails with an internal error ("package without types was
+    imported") on every package here, so it cannot run as invoked. Its rule
+    would also fight the `Msg*`/`Dbg*` naming of the error constants.
+  - `exhaustive` reports 34 switches, 29 if a `default` counts as
+    exhaustive, and found no bug. 24 are over `Commands` (151 values) and
+    `LeadParam`, where handling a subset is the point, because the dispatch
+    table routes the rest. The small enums were checked by hand; the
+    likeliest, `quit.go`'s missing `VerifyReplyYes`, is correct, since "yes"
+    means quit this frame and go on to the next.
+- Still to do: make the remaining comments godoc-style. The `exported` rule
+  above is the measure of that work, and is the thing to re-enable once the
+  package split settles.
 
 ---
 
@@ -640,7 +664,7 @@ became `/* */`) above a `Name:`/`Description:` module header, on most files.
 | 5 Package split | 1, 4 | M | Proper encapsulation |
 | 6 Data structures | 5 for `text` | M | **Pattern matcher, line links and fixed tables done**; `Str` padding/`Used` and the span/code lists remain |
 | 7 Dispatch table | 1, 3 | S–M | **Done** |
-| 8 Polish | any time | S | **Headers and package docs done**; godoc-style comments and lint rules remain |
+| 8 Polish | any time | S | **Headers, package docs and lint rules done**; godoc-style comments remain |
 
 ---
 
@@ -669,9 +693,9 @@ for the pattern matcher. The open work, roughly in order of value:
 - **Phase 6's remainder**: `Str` padding and `Used` (see Phase 6 for why it
   is not mechanical), and the span and `CodeHeader` lists. The pattern
   matcher, the line/group links and the fixed tables are done.
-- **Phase 8's remainder** (godoc-style comments, `revive`/`errname`/
-  `exhaustive`) can follow at any time; the banners and package docs are
-  done.
+- **Phase 8's remainder** is godoc-style comments, gated on the package
+  split: re-enabling revive's `exported` rule measures it. The banners,
+  package docs and lint rules are done.
 - **Phase 1's remainder** (`CmdTable` and `Spans` onto `Editor`) is recorded
   as not planned; see ENCAPSULATION.md. Phase 3 removed most of the
   `Screen.Message` calls that made moving `Screen` expensive, so that part is

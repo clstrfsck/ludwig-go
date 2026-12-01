@@ -105,7 +105,7 @@ tasks:
       - go tool -modfile=tools/go.mod revive -config revive.toml -set_exit_status -exclude internal/highlight/... ./...
 
   deps:
-    desc: Report references between the proposed Phase 5 layers (tools/depsurvey/layers.txt)
+    desc: Report references between the proposed layers of internal/ludwig (tools/depsurvey/layers.txt)
     cmds:
       - go run -C tools/depsurvey . -dir ../../internal/ludwig -layers layers.txt {{.CLI_ARGS}}
 
