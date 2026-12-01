@@ -36,9 +36,8 @@ func FileName(fp *files.File, maxLen int) string {
 	}
 	if tailLen == 0 {
 		return fp.Filename[:headLen]
-	} else {
-		return fp.Filename[:headLen] + "---" + fp.Filename[len(fp.Filename)-tailLen:]
 	}
+	return fp.Filename[:headLen] + "---" + fp.Filename[len(fp.Filename)-tailLen:]
 }
 
 // Table lists the current files.
@@ -175,11 +174,11 @@ func FileCloseDelete(fp *files.File, delet bool, msgs bool) (*files.File, bool) 
 		if delet {
 			deletFlag = 1
 		}
-		if err := files.Close(fp, deletFlag, msgs); err == nil {
+		err := files.Close(fp, deletFlag, msgs)
+		if err == nil {
 			return nil, true
-		} else {
-			ShowMessage(err)
 		}
+		ShowMessage(err)
 	}
 	return fp, false
 }
@@ -364,9 +363,8 @@ func checkSlotAllocation(slot int, mustBeAllocated bool) error {
 	if (slot == 0) == mustBeAllocated {
 		if mustBeAllocated {
 			return errNoFileOpen
-		} else {
-			return errFileAlreadyOpen
 		}
+		return errFileAlreadyOpen
 	}
 	return nil
 }
@@ -378,9 +376,8 @@ func (fs *FileState) checkSlotUsage(slot int, mustBeInUse bool) error {
 	if (fs.Files[slot] == nil) == mustBeInUse {
 		if mustBeInUse {
 			return errNoFileOpen
-		} else {
-			return errFileAlreadyOpen
 		}
+		return errFileAlreadyOpen
 	}
 	return nil
 }
@@ -392,9 +389,8 @@ func (fs *FileState) checkSlotDirection(slot int, mustBeOutput bool) error {
 	if fs.Files[slot].OutputFlag != mustBeOutput {
 		if mustBeOutput {
 			return errNotOutputFile
-		} else {
-			return errNotInputFile
 		}
+		return errNotInputFile
 	}
 	return nil
 }

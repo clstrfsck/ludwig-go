@@ -208,24 +208,23 @@ func Close(fyle *File, action int, msgs bool) error {
 	chmod(fyle.Tnm, fyle.Mode&0777)
 	if os.Rename(fyle.Tnm, fyle.Filename) != nil {
 		return fmt.Errorf("Cannot rename %s to %s", fyle.Tnm, fyle.Filename)
-	} else {
-		if msgs {
-			plural := "s"
-			if fyle.LCounter == 1 {
-				plural = ""
-			}
-			showMessage(fmt.Sprintf("File %s created (%d line%s written).",
-				fyle.Filename, fyle.LCounter, plural))
-		}
-		// Time to set the memory, if it's required and we aren't writing in
-		// one of the global tmp directories
-		if !strings.HasPrefix(fyle.Filename, "/tmp/") &&
-			!strings.HasPrefix(fyle.Filename, "/usr/tmp/") &&
-			!strings.HasPrefix(fyle.Filename, "/var/tmp/") {
-			writeFilename(fyle.Memory, fyle.Filename)
-		}
-		return nil
 	}
+	if msgs {
+		plural := "s"
+		if fyle.LCounter == 1 {
+			plural = ""
+		}
+		showMessage(fmt.Sprintf("File %s created (%d line%s written).",
+			fyle.Filename, fyle.LCounter, plural))
+	}
+	// Time to set the memory, if it's required and we aren't writing in
+	// one of the global tmp directories
+	if !strings.HasPrefix(fyle.Filename, "/tmp/") &&
+		!strings.HasPrefix(fyle.Filename, "/usr/tmp/") &&
+		!strings.HasPrefix(fyle.Filename, "/var/tmp/") {
+		writeFilename(fyle.Memory, fyle.Filename)
+	}
+	return nil
 }
 
 // Read reads a line from a file.

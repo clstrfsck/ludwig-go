@@ -60,9 +60,8 @@ func TparDuplicate(fromTp *text.TPar) *text.TPar {
 			fromTp = fromTp.Nxt
 		}
 		return toTp
-	} else {
-		return nil
 	}
+	return nil
 }
 
 // TparToMark converts a tpar string to a mark number
@@ -263,21 +262,18 @@ func findEnquiry(frame *Frame, name string) (string, bool) {
 			case "INPUTFILE":
 				if frame.InputFile == 0 {
 					return "", true
-				} else {
-					return frame.InputFileObj().Filename, true
 				}
+				return frame.InputFileObj().Filename, true
 			case "OUTPUTFILE":
 				if frame.OutputFile == 0 {
 					return "", true
-				} else {
-					return frame.OutputFileObj().Filename, true
 				}
+				return frame.OutputFileObj().Filename, true
 			case "MODIFIED":
 				if frame.TextModified {
 					return "Y", true
-				} else {
-					return "N", true
 				}
+				return "N", true
 			}
 
 		case varOpsys:
@@ -297,22 +293,19 @@ func findEnquiry(frame *Frame, name string) (string, bool) {
 				if !text.IsPrintable(rune(CommandIntroducer)) {
 					ShowMessage(MsgNonprintableIntroducer)
 					return "", true
-				} else {
-					return string(rune(CommandIntroducer)), true
 				}
+				return string(rune(CommandIntroducer)), true
 			case "INSERT_MODE":
 				if (EditMode == ModeInsert) || ((EditMode == ModeCommand) && (PreviousMode == ModeInsert)) {
 					return "Y", true
-				} else {
-					return "N", true
 				}
+				return "N", true
 			case "OVERTYPE_MODE":
 				if (EditMode == ModeOvertype) ||
 					((EditMode == ModeCommand) && (PreviousMode == ModeOvertype)) {
 					return "Y", true
-				} else {
-					return "N", true
 				}
+				return "N", true
 			}
 
 		case varUnknown:
@@ -421,10 +414,9 @@ func TparAnalyse(frame *Frame, cmd Commands, tran *text.TPar, depth int, thisTp 
 					} else {
 						if tran.Con != nil {
 							return MsgPromptsAreOneLine
-						} else {
-							prompt := tran.Str.Slice(1, tran.Len)
-							tran.Str, tran.Len = Screen.GetLineP(frame, prompt, CmdTable.Attributes[cmd].TpCount, thisTp)
 						}
+						prompt := tran.Str.Slice(1, tran.Len)
+						tran.Str, tran.Len = Screen.GetLineP(frame, prompt, CmdTable.Attributes[cmd].TpCount, thisTp)
 					}
 					tran.Dlm = '\x00'
 				} else {

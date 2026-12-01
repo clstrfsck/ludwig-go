@@ -266,66 +266,65 @@ func CharcmdRubout(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 		}
 		cmdStatus = CharcmdDelete(frame, rept, -count, fromSpan)
 		return cmdStatus || !fromSpan
-	} else {
-		oldDotCol := frame.Dot.Col
-		dotUsed := frame.Dot.Line.Used
-		oldStr := text.NewStrCopy(frame.Dot.Line.Str, 1, dotUsed, dotUsed)
-		var key int
-		var eqlCol int
-
-		defer func() {
-			if TtControlC {
-				cmdStatus = false
-				frame.Dot.Col = 1
-				text.Overtype(false, 1, oldStr, dotUsed, frame.Dot)
-				frame.Dot.Col = oldDotCol
-			} else if cmdStatus {
-				frame.TextModified = true
-				frame.Marks[text.MarkModified] = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
-				frame.Marks[text.MarkEquals] = text.MarkCreate(frame.Dot.Line, eqlCol, frame.Marks[text.MarkEquals])
-			}
-			result = cmdStatus || !fromSpan
-		}()
-
-		for {
-			if rept == LeadParamPIndef {
-				count = frame.Dot.Col - 1
-			}
-			cmdValid := (count <= frame.Dot.Col-1)
-			if cmdValid {
-				eqlCol = frame.Dot.Col
-				frame.Dot.Col -= count
-				if !text.Overtype(true, 1, BlankString, count, frame.Dot) {
-					return
-				}
-				frame.Dot.Col -= count
-				cmdStatus = true
-			}
-			if fromSpan {
-				return
-			}
-			if cmdValid {
-				Screen.Fixup(frame)
-			} else {
-				terminal.Beep()
-			}
-			key = terminal.GetKey()
-			if TtControlC {
-				return
-			}
-			rept = LeadParamNone
-			count = 1
-			var cmd Commands
-			if text.IsPrintable(rune(key)) {
-				cmd = CmdNoop
-			} else {
-				cmd = CmdTable.Keys[key].Command
-			}
-			if cmd != CmdRubout {
-				break
-			}
-		}
-		terminal.TakeBackKey(key)
-		return
 	}
+	oldDotCol := frame.Dot.Col
+	dotUsed := frame.Dot.Line.Used
+	oldStr := text.NewStrCopy(frame.Dot.Line.Str, 1, dotUsed, dotUsed)
+	var key int
+	var eqlCol int
+
+	defer func() {
+		if TtControlC {
+			cmdStatus = false
+			frame.Dot.Col = 1
+			text.Overtype(false, 1, oldStr, dotUsed, frame.Dot)
+			frame.Dot.Col = oldDotCol
+		} else if cmdStatus {
+			frame.TextModified = true
+			frame.Marks[text.MarkModified] = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
+			frame.Marks[text.MarkEquals] = text.MarkCreate(frame.Dot.Line, eqlCol, frame.Marks[text.MarkEquals])
+		}
+		result = cmdStatus || !fromSpan
+	}()
+
+	for {
+		if rept == LeadParamPIndef {
+			count = frame.Dot.Col - 1
+		}
+		cmdValid := (count <= frame.Dot.Col-1)
+		if cmdValid {
+			eqlCol = frame.Dot.Col
+			frame.Dot.Col -= count
+			if !text.Overtype(true, 1, BlankString, count, frame.Dot) {
+				return
+			}
+			frame.Dot.Col -= count
+			cmdStatus = true
+		}
+		if fromSpan {
+			return
+		}
+		if cmdValid {
+			Screen.Fixup(frame)
+		} else {
+			terminal.Beep()
+		}
+		key = terminal.GetKey()
+		if TtControlC {
+			return
+		}
+		rept = LeadParamNone
+		count = 1
+		var cmd Commands
+		if text.IsPrintable(rune(key)) {
+			cmd = CmdNoop
+		} else {
+			cmd = CmdTable.Keys[key].Command
+		}
+		if cmd != CmdRubout {
+			break
+		}
+	}
+	terminal.TakeBackKey(key)
+	return
 }
