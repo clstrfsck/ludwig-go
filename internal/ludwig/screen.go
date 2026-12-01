@@ -158,12 +158,9 @@ func (ss *ScreenState) Redraw() {
 		terminal.ClearScr()
 		ss.MsgRow = terminal.TerminalInfo.Height + 1
 		ss.NeedsFix = false
-		line := ss.TopLine
-		for line != ss.BotLine {
+		for line := range text.LinesBetween(ss.TopLine, ss.BotLine) {
 			ss.DrawLine(line)
-			line = line.Next()
 		}
-		ss.DrawLine(line)
 	}
 }
 

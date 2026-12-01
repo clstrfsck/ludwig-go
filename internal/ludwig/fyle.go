@@ -232,14 +232,10 @@ func FileRead(fp *files.File, count int, bestTry bool) (*text.Line, *text.Line, 
 
 // FileWrite writes a series of lines to an output file.
 func FileWrite(firstLine *text.Line, lastLine *text.Line, fp *files.File) bool {
-	for firstLine != nil {
-		if !files.Write(fp, firstLine.Str, firstLine.Used) {
+	for line := range text.LinesBetween(firstLine, lastLine) {
+		if !files.Write(fp, line.Str, line.Used) {
 			return false
 		}
-		if firstLine == lastLine {
-			return true
-		}
-		firstLine = firstLine.Next()
 	}
 	return true
 }

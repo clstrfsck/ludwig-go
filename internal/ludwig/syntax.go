@@ -191,7 +191,7 @@ func clearFrameHighlighting(frame *Frame) {
 	if frame == nil {
 		return
 	}
-	for line := frame.FirstGroup.FirstLine; line != nil; line = line.Next() {
+	for line := range frame.Lines() {
 		line.HlMatch = nil
 		line.HlState = nil
 	}
@@ -212,17 +212,17 @@ type LudwigBuffer struct {
 // O(groups) time rather than walking every line.
 func newLudwigBuffer(frame *Frame) *LudwigBuffer {
 	total := 0
-	for g := frame.FirstGroup; g != nil; g = g.Next() {
+	for g := range frame.Groups() {
 		total += g.NrLines
 	}
 	if total > 0 {
-		total-- // non-empty frame: subtract 1 to exclude the EOP sentinel (last line with FLink==nil)
+		total-- // exclude the end-of-page sentinel
 	}
 	return &LudwigBuffer{frame: frame, numLines: total, curIdx: -1}
 }
 
 // lineAt returns the line at 0-based index n. Sequential forward/backward
-// access is O(1) via the cursor; random access uses group metadata (O(groups)).
+// access is O(1) via the cursor; random access goes through LineFromNumber.
 func (b *LudwigBuffer) lineAt(n int) *text.Line {
 	if n < 0 || n >= b.numLines {
 		return nil
@@ -245,24 +245,11 @@ func (b *LudwigBuffer) lineAt(n int) *text.Line {
 			}
 		}
 	}
-	// General case: locate the group that owns 1-based line n+1, then walk
-	// within it. Groups hold at most text.MaxGroupLines lines each, so the
-	// inner walk is bounded and fast in practice.
-	oneBasedN := n + 1
-	for g := b.frame.FirstGroup; g != nil; g = g.Next() {
-		if oneBasedN >= g.FirstLineNr && oneBasedN < g.FirstLineNr+g.NrLines {
-			offset := oneBasedN - g.FirstLineNr
-			line := g.FirstLine
-			for range offset {
-				if line = line.Next(); line == nil {
-					return nil
-				}
-			}
-			b.curIdx, b.curLine = n, line
-			return line
-		}
+	line := b.frame.LineFromNumber(n + 1)
+	if line != nil {
+		b.curIdx, b.curLine = n, line
 	}
-	return nil
+	return line
 }
 
 func (b *LudwigBuffer) LineBytes(n int) []byte {
