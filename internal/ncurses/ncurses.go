@@ -115,6 +115,17 @@ func EndWin() {
 	C.endwin()
 }
 
+// SaveProgMode records the current terminal modes as the program's, so that
+// RestoreProgMode can return to them after the terminal has been lent out.
+func SaveProgMode() {
+	C.def_prog_mode()
+}
+
+// RestoreProgMode returns the terminal to the modes SaveProgMode recorded.
+func RestoreProgMode() {
+	C.reset_prog_mode()
+}
+
 // Raw sets raw mode
 func Raw(enable bool) {
 	if enable {

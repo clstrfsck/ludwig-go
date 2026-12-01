@@ -35,6 +35,12 @@ type Terminal interface {
 	// Stop closes the terminal and restores it for normal use.
 	Stop()
 
+	// Lend gives the terminal back to the shell for another program to use,
+	// and returns a function that takes it back. The editor must redraw
+	// afterwards: whatever ran in the meantime will have left its own
+	// output on the screen.
+	Lend() (reclaim func())
+
 	// MoveCursor moves the cursor to the 1-based position (x, y).
 	MoveCursor(x, y int)
 
@@ -161,6 +167,12 @@ func Init(terminalInfo *TermInfo, highlighting bool) (map[string]int, bool) {
 // Free cleans up the VDU system
 func Free() {
 	terminal.Stop()
+}
+
+// Lend gives the terminal back to the shell so another program can use it,
+// and returns a function that takes it back. The caller redraws afterwards.
+func Lend() (reclaim func()) {
+	return terminal.Lend()
 }
 
 // MoveCurs moves the cursor to the specified position (1-based)

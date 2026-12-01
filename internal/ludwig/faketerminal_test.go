@@ -22,6 +22,8 @@ type fakeTerminal struct {
 	beeps         int
 	flushes       int
 	started       bool
+	lent          int  // times the terminal was lent out
+	lentNow       bool // whether it is lent out at the moment
 }
 
 func newFakeTerminal(width, height int) *fakeTerminal {
@@ -101,6 +103,22 @@ func (t *fakeTerminal) Start(bool) (terminal.TermInfo, map[string]int, bool) {
 }
 
 func (t *fakeTerminal) Stop() { t.started = false }
+
+// Lend records that the terminal was handed to another program, and scribbles
+// on the screen the way that program's output would, so a test can check the
+// editor redraws on the way back.
+func (t *fakeTerminal) Lend() (reclaim func()) {
+	t.lent++
+	t.lentNow = true
+	return func() {
+		t.lentNow = false
+		for y := range t.cells {
+			for x := range t.cells[y] {
+				t.cells[y][x] = '#'
+			}
+		}
+	}
+}
 
 func (t *fakeTerminal) MoveCursor(x, y int) {
 	t.x = min(max(x, 1), t.width)

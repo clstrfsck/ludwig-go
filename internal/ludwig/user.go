@@ -200,9 +200,15 @@ func UserParent() bool {
 	return files.Suspend()
 }
 
-// UserSubprocess spawns a subshell
+// UserSubprocess runs an interactive shell, then redraws, since whatever
+// ran in the shell has left its own output on the screen.
 func UserSubprocess() bool {
-	return files.Shell()
+	ok := files.Shell()
+	if terminal.LudwigMode == terminal.LudwigScreen {
+		Screen.Redraw()
+		terminal.Flush()
+	}
+	return ok
 }
 
 // UserUndo performs undo operation (not implemented)

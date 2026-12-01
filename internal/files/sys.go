@@ -4,9 +4,12 @@ package files
 
 import (
 	"bufio"
+	"errors"
+	"fmt"
 	"io"
 	"os"
 	"os/exec"
+	"os/signal"
 	"os/user"
 	"path/filepath"
 	"slices"
@@ -33,10 +36,52 @@ func Suspend() bool {
 	return syscall.Kill(pid, syscall.SIGTSTP) == nil
 }
 
-// Shell launches a shell
+// Shell runs an interactive shell, with the terminal handed over to it, and
+// returns whether it ran. $SHELL is used if set, /bin/sh otherwise.
+//
+// While the shell has the terminal, the editor catches and discards the
+// signals the terminal driver sends to the foreground job, so that a CTRL/C
+// meant for a command in the shell does not also stop the editor.
 func Shell() bool {
-	// TODO: Should really make this work
-	return false
+	shell, ok := getEnv("SHELL")
+	if !ok || shell == "" {
+		shell = "/bin/sh"
+	}
+
+	reclaim := LendTerminal()
+	defer reclaim()
+
+	ignored := ignoreJobSignals()
+	defer ignored()
+
+	cmd := exec.Command(shell)
+	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
+	if err := cmd.Run(); err != nil {
+		// A shell that exits non-zero has still run, which is all this
+		// reports; only a shell that could not be started is a failure.
+		var exitErr *exec.ExitError
+		if !errors.As(err, &exitErr) {
+			showMessage(fmt.Sprintf("Cannot run %s: %s", shell, err))
+			return false
+		}
+	}
+	return true
+}
+
+// ignoreJobSignals stops the editor acting on the signals the terminal
+// driver sends to the foreground job, and returns a function that restores
+// the previous behaviour.
+//
+// It installs a handler rather than calling signal.Ignore, because an
+// ignored (SIG_IGN) disposition is inherited across exec: the shell, and in
+// turn a command it runs, would start with the interrupt ignored, so a
+// CTRL/C could not stop it. A handler is reset to the default in the child,
+// so the shell gets the usual interrupt behaviour while the editor does not
+// die from the same CTRL/C.
+func ignoreJobSignals() (restore func()) {
+	ch := make(chan os.Signal, 1)
+	signal.Notify(ch, syscall.SIGINT, syscall.SIGQUIT, syscall.SIGTERM)
+	return func() { signal.Stop(ch) }
 }
 
 // getEnv retrieves an environment variable
