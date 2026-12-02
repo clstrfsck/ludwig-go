@@ -180,6 +180,11 @@ version into Go.  There are a couple of noteworthy differences:
 
 ## History
 
+[`docs/architecture.md`](docs/architecture.md) has five diagrams of the
+internals: the package layers, how the lower layers call back up into the
+editor, how a frame stores its text, how a keystroke becomes a command, and
+how an interrupt reaches a command that is already running.
+
 The port began as a direct translation of the Pascal and has since been
 reworked towards idiomatic Go.  The plan for that work, and the record of what
 was measured and deliberately not done, are archived in

@@ -1,0 +1,222 @@
+# Ludwig architecture
+
+Five diagrams, each showing one mechanism: how the packages depend on each
+other, how the lower layers call back up without importing the editor, how
+text is stored, how a keystroke becomes a command, and how an interrupt
+reaches a command that is already running.
+
+Names are the real types and functions. For why the editor is shaped this
+way, and what was deliberately left alone, see [`archive/`](archive/).
+
+---
+
+## 1. Packages and their dependencies
+
+Seven packages under `internal/`, plus the two commands under `cmd/`.
+Imports only ever point one way, so the graph is acyclic. `internal/ludwig`
+is the editor itself; `internal/text` is the base whose types every other
+editing layer passes around.
+
+```mermaid
+graph TD
+    CMD["cmd/ludwig<br/><small>start-up, shutdown</small>"]
+    LUD["internal/ludwig<br/><small>the editor · 12.3k lines</small>"]
+    PAT["pattern<br/><small>search · 2.1k</small>"]
+    FIL["files<br/><small>file I/O · 1.5k</small>"]
+    TRM["terminal<br/><small>screen, keys · 1.0k</small>"]
+    HL["highlight<br/><small>syntax colour · 1.3k</small>"]
+    TXT["text<br/><small>lines, marks, edits · 2.2k</small>"]
+    NC["ncurses<br/><small>cgo wrapper · 0.4k</small>"]
+
+    CMD --> LUD
+    LUD --> PAT
+    LUD --> FIL
+    LUD --> TRM
+    LUD --> HL
+    LUD ==> TXT
+    PAT --> TXT
+    FIL --> TXT
+    TRM --> TXT
+    TRM --> HL
+    TXT --> HL
+    TRM --> NC
+    HL --> NC
+
+    classDef key fill:#e2f1e8,stroke:#1f7a4d,stroke-width:2px,color:#1c2420
+    class LUD,TXT key
+```
+
+Every arrow is an import. The thick edge is the one that matters most: the
+editor and every service hand text around as `text`'s types (`Line`, `Mark`,
+`Str`). `text` imports `highlight` only because a `Line` caches its own
+highlighting state. Line counts are non-test Go.
+
+---
+
+## 2. How the lower layers call back up
+
+Imports run downward, but `text` has to tell the screen what to redraw, and
+`files` has to show messages and hand the terminal to a subshell. Neither may
+import the editor — that would be a cycle. Instead each package exposes a
+variable holding a function, with a harmless default, and the editor fills
+them in once at start-up in `hooks.go`.
+
+```mermaid
+graph TD
+    LUD["internal/ludwig<br/><small>hooks.go · init()</small>"]
+
+    subgraph base["lower packages"]
+        TXT["text<br/><small>SetDisplay(d Display)</small><br/><small>var Interrupted</small><br/><small>default: draws nothing</small>"]
+        FIL["files<br/><small>var ShowMessage, TabWidth</small><br/><small>var LendTerminal, Stdin</small><br/><small>default: discards messages</small>"]
+    end
+
+    LUD -. "assigns once, at start-up" .-> TXT
+    LUD -. "assigns once, at start-up" .-> FIL
+    TXT ==> |"calls: redraw, interrupted?"| LUD
+    FIL ==> |"calls: message, lend terminal"| LUD
+
+    classDef key fill:#e2f1e8,stroke:#1f7a4d,stroke-width:2px,color:#1c2420
+    class LUD key
+```
+
+The dotted arrows run once: `init()` points `text.SetDisplay` at the screen
+and `files.LendTerminal` at the terminal. The thick arrows run during
+editing. Because each variable defaults to doing nothing useful, `text` and
+`files` are unit-testable with no editor present — which is also what the
+batch modes rely on.
+
+---
+
+## 3. How a frame stores its text
+
+A frame's lines are a doubly-linked list cut into *groups* of at most
+`MaxGroupLines` (64) lines. Each group records the number of its first line,
+so finding line *n* walks the groups rather than every line. A mark is a line
+pointer and a column, and each line keeps a list of the marks on it so that
+an edit can move them.
+
+```mermaid
+graph LR
+    FR["Frame<br/><small>Dot, Marks[0..10]</small>"]
+    G1["Group<br/><small>lines 1–64</small>"]
+    G2["Group<br/><small>lines 65–97</small>"]
+    L1["line 1"]
+    L2["line 2"]
+    L65["line 65"]
+    EOF["&lt;End of File&gt;<br/><small>sentinel</small>"]
+    DOT["Mark (Dot)<br/><small>Line, Col</small>"]
+
+    FR --> |FirstGroup| G1
+    G1 <--> |"Next / Prev"| G2
+    G1 --> |FirstLine| L1
+    G2 --> |FirstLine| L65
+    L1 <--> L2
+    L2 -.-> |"…"| L65
+    L65 -.-> |"…"| EOF
+    FR --> |Dot| DOT
+    DOT ==> |"points at"| L2
+    L2 --> |"Line.Marks lists it"| DOT
+
+    classDef key fill:#e2f1e8,stroke:#1f7a4d,stroke-width:2px,color:#1c2420
+    class DOT key
+```
+
+A position is a line pointer plus a column, and the line knows which marks
+sit on it. When text moves, the edit walks that line's own `Marks` and shifts
+them — which is why lines are long-lived objects rather than offsets into a
+buffer, and why a gap buffer or piece table would not drop in behind this.
+
+The links themselves are unexported; callers use `Next`, `Prev` and the
+`Frame.Lines` iterator. A run of lines that belongs to no frame, such as
+lines read ahead from a file, is a `text.LineChain`.
+
+---
+
+## 4. From a keystroke to a command
+
+`ExecuteImmed` is the main loop. A key is either typed text, which goes
+straight into the line, or the start of a command. A single-key command runs
+at once through the dispatch table; a command typed after the introducer
+(`\`) is compiled first, then interpreted.
+
+```mermaid
+flowchart TD
+    LOOP["ExecuteImmed<br/><small>main loop · GetKey()</small>"]
+
+    TEXT["typed text<br/><small>GetText()</small>"]
+    KEY["single-key command<br/><small>CmdTable.Keys[key]</small>"]
+    LINE["&bsol; command line<br/><small>codeCompile()</small>"]
+
+    EDIT["text.Insert / Overtype"]
+    INTERP["codeInterpret<br/><small>runs each instruction</small>"]
+    EXEC["Editor.Execute<br/><small>commandHandlers[cmd]</small>"]
+    HAND["handler<br/><small>e.g. arrowCommand</small>"]
+
+    LOOP --> |printable| TEXT
+    LOOP --> |"bound key"| KEY
+    LOOP --> |"introducer &bsol;"| LINE
+    TEXT --> EDIT
+    LINE --> |instructions| INTERP
+    KEY --> EXEC
+    INTERP ==> |"per instruction"| EXEC
+    EXEC --> HAND
+    HAND ==> |"runs another command"| EXEC
+    HAND --> |"Screen.Fixup, then next key"| LOOP
+    EDIT --> |"reports change via Display"| LOOP
+
+    classDef key fill:#e2f1e8,stroke:#1f7a4d,stroke-width:2px,color:#1c2420
+    class LOOP,EXEC key
+```
+
+Three routes in, one dispatcher. Everything that is a command reaches
+`Editor.Execute`, which looks it up in `commandHandlers` and calls one
+function. The thick edges are recursion: a handler, or an interpreted span,
+runs further commands through the same dispatcher — that is how spans,
+repeat counts and `[...:...]` alternation work. Typed text skips dispatch and
+edits the line directly, reporting the change through `Display` (§2).
+
+---
+
+## 5. How an interrupt reaches the editor
+
+CTRL/C has to stop a command whether the editor is busy running one or idle
+waiting for a key, and those need different routes. While a key is being
+read, the terminal's signal characters are switched off, so CTRL/C arrives as
+an ordinary key. The rest of the time it arrives as a signal. Both set the
+same flag.
+
+```mermaid
+flowchart TD
+    USER["user types CTRL/C"]
+
+    IDLE["editor idle, waiting for a key"]
+    BUSY["a command is running"]
+
+    GK["GetKey<br/><small>ISIG off · reads key 3</small>"]
+    SIG["CatchInterrupts<br/><small>ISIG on · SIGINT handler</small>"]
+
+    FLAG["interrupt flag<br/><small>atomic.Bool</small>"]
+    USE["long loops and prompts check it;<br/>the main loop clears it and redraws"]
+
+    USER --> |"as a key"| IDLE
+    USER --> |"as SIGINT"| BUSY
+    IDLE --> GK
+    BUSY --> SIG
+    GK ==> |"Interrupt()"| FLAG
+    SIG ==> |"Interrupt()"| FLAG
+    FLAG --> USE
+
+    classDef key fill:#e2f1e8,stroke:#1f7a4d,stroke-width:2px,color:#1c2420
+    class FLAG key
+```
+
+Two routes, one flag. A signal cannot end a blocking read here: Go installs
+its handlers with `SA_RESTART`, so the kernel resumes the interrupted read
+and `wgetch` keeps waiting until the next keystroke. A key typed at the
+prompt must therefore be caught as a key. A command that is busy never reads
+a key, so it must be caught as a signal. `GetKey` switches between the two
+around each read.
+
+This was missing from the published Pascal source, whose ncurses screen code
+never caught the interrupt at all; the behaviour is restored from an older
+Unix version of Ludwig.
