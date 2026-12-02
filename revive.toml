@@ -18,6 +18,7 @@ warningCode = 1
 [rule.error-naming]
 [rule.error-return]
 [rule.errorf]
+[rule.exported]
 [rule.increment-decrement]
 [rule.indent-error-flow]
 [rule.package-comments]
@@ -30,13 +31,6 @@ warningCode = 1
 [rule.unreachable-code]
 [rule.unused-parameter]
 [rule.var-declaration]
-
-# Most of what internal/ludwig exports is only used inside it, and will be
-# unexported as the editor package is split up. Documenting names that are
-# about to stop being part of any API is wasted effort, so this stays off
-# until the split settles.
-[rule.exported]
-  Disabled = true
 
 [rule.dot-imports]
 

@@ -637,7 +637,7 @@ Remaining:
   and dumping each command's attributes from the old and new tables gives
   identical results.
 
-## Phase 8 — Polish — **headers, package docs and lint rules done**
+## Phase 8 — Polish — **complete**
 
 The file headers are a Pascal port artifact: a nine-line `LUDWIG` ASCII
 banner (its `{`/`}` are Pascal comment delimiters, left in when the wrapper
@@ -680,9 +680,12 @@ became `/* */`) above a `Name:`/`Description:` module header, on most files.
     table routes the rest. The small enums were checked by hand; the
     likeliest, `quit.go`'s missing `VerifyReplyYes`, is correct, since "yes"
     means quit this frame and go on to the next.
-- Still to do: make the remaining comments godoc-style. The `exported` rule
-  above is the measure of that work, and is the thing to re-enable once the
-  package split settles.
+- **Done.** The exported names carry godoc-style doc comments, and revive's
+  `exported` rule is on in `revive.toml`, so the surface stays documented.
+  The `Cmd*`, `Msg*`/`Dbg*`, `LeadParam` and `Prompt` families take one
+  block comment each rather than a line per constant, since they are a set
+  rather than individual API. Turning the rule on also surfaced
+  `terminal.TerminalAttr`, which stuttered and is now `terminal.Attr`.
 
 ---
 
@@ -698,7 +701,7 @@ became `/* */`) above a `Name:`/`Description:` module header, on most files.
 | 5 Package split | 1, 4 | M | **Steps 1–3 done**: six packages, acyclic. Step 4 not planned; see Phase 5 |
 | 6 Data structures | 5 for `text` | M | **Done except `Str`**; the span and code lists are not planned |
 | 7 Dispatch table | 1, 3 | S–M | **Done** |
-| 8 Polish | any time | S | **Headers, package docs and lint rules done**; godoc-style comments remain |
+| 8 Polish | any time | S | **Done** |
 
 ---
 
@@ -719,8 +722,8 @@ became `/* */`) above a `Name:`/`Description:` module header, on most files.
 
 The staged refactor is finished. Phases 0, 1, 2, 3, 4, 7 and 8 are done,
 Phase 5 is done up to step 4, and Phase 6 except for `Str`. What is left is
-not a queue of work: it is one open decision, one piece of polish that is
-blocked, and three items recorded as not planned.
+not a queue of work: it is one open decision and three items recorded as
+not planned.
 
 Open, and needing a decision rather than effort:
 
@@ -730,15 +733,6 @@ Open, and needing a decision rather than effort:
   as. Merging them, or no longer padding scratch strings to `MaxStrLen`,
   changes behaviour at about 263 sites, and should be judged against
   `SPECIFICATION.md` as a deliberate change. See Phase 6.
-
-Blocked, and worth doing when it is not:
-
-- **Godoc-style comments**, the rest of Phase 8. 75 exported names in
-  `internal/ludwig` have no doc comment, or one in the wrong form, which is
-  why revive's `exported`
-  rule is off in `revive.toml`. Most of those names would stop being
-  exported if the package were split, so documenting them now is work that
-  the split would throw away. Re-enabling the rule measures what is left.
 
 Not planned, each measured and declined. Do not re-derive these:
 

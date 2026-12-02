@@ -9,6 +9,7 @@ import (
 
 const maxExecRecursion = 100
 
+// Messages from the dispatcher.
 const (
 	MsgCommandRecursionLimit text.Error = "Command recursion limit exceeded."
 	MsgEqualsNotSet          text.Error = "The Equals mark is not defined."

@@ -15,11 +15,12 @@ package terminal
 
 import "ludwig-go/internal/text"
 
-// TerminalAttr is a display attribute passed to Terminal.SetAttr.
-type TerminalAttr int
+// Attr is a display attribute passed to Terminal.SetAttr.
+type Attr int
 
+// The display attributes: normal, bold and dim.
 const (
-	AttrNormal TerminalAttr = iota
+	AttrNormal Attr = iota
 	attrBold
 	attrDim
 )
@@ -91,7 +92,7 @@ type Terminal interface {
 	DeleteChars(n int)
 
 	// SetAttr selects the attribute that subsequent output is written with.
-	SetAttr(attr TerminalAttr)
+	SetAttr(attr Attr)
 
 	// ColorOn selects a syntax highlighting color pair.
 	ColorOn(pair int)

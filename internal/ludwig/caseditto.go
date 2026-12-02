@@ -7,6 +7,7 @@ import (
 	"ludwig-go/internal/text"
 )
 
+// MsgNotAllowedInInsertMode is shown when a command cannot run in insert mode.
 const MsgNotAllowedInInsertMode text.Error = "Command not allowed in insert mode."
 
 type commandKind int

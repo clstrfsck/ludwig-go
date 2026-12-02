@@ -221,7 +221,7 @@ func (t *ncursesTerminal) DeleteChars(n int) {
 	}
 }
 
-func (t *ncursesTerminal) SetAttr(attr TerminalAttr) {
+func (t *ncursesTerminal) SetAttr(attr Attr) {
 	switch attr {
 	case attrBold:
 		t.stdscr.AttrOn(nc.A_BOLD)
