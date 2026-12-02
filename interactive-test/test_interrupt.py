@@ -34,11 +34,10 @@ def _runaway(ed):
 def test_interrupt_key_stops_a_runaway_command(editor):
     ed = editor()
     _runaway(ed)
-    assert ed.cpu_percent() > 40, "the loop should be running"
+    assert ed.cpu_busy() > 0.5, "the loop should be running"
 
     ed.interrupt_key()
-    time.sleep(1.0)
-    assert ed.cpu_percent() < 10, "the interrupt should stop the loop"
+    assert ed.cpu_busy() < 0.2, "the interrupt should stop the loop"
     assert ed.is_running()
     assert ed.quits_cleanly()
 
@@ -46,10 +45,9 @@ def test_interrupt_key_stops_a_runaway_command(editor):
 def test_interrupt_signal_stops_a_runaway_command(editor):
     ed = editor()
     _runaway(ed)
-    assert ed.cpu_percent() > 40
+    assert ed.cpu_busy() > 0.5
 
     ed.interrupt_signal()
-    time.sleep(1.0)
-    assert ed.cpu_percent() < 10, "SIGINT should stop the loop too"
+    assert ed.cpu_busy() < 0.2, "SIGINT should stop the loop too"
     assert ed.is_running(), "the editor must survive the signal, not die from it"
     assert ed.quits_cleanly()

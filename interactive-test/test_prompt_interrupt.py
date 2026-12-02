@@ -10,8 +10,6 @@ The checks are about recovery rather than what is on the screen: the editor
 must stop working, stay alive, and still take commands.
 """
 
-import time
-
 import pytest
 
 # Each case is the keys that reach a prompt, and text the prompt shows, so
@@ -45,9 +43,7 @@ def test_interrupt_at_prompt_returns_to_the_editor(editor, keys, shown):
     assert any(shown in r for r in ed.rows()), f"should be at the {shown!r} prompt"
 
     ed.interrupt_key()
-    time.sleep(0.8)
-
-    assert ed.cpu_percent() < 10, "the prompt should not be spinning"
+    assert ed.cpu_busy() < 0.2, "the prompt should not be spinning"
     assert ed.is_running(), "the editor should still be alive"
     assert ed.quits_cleanly(), "the editor should still accept commands"
 
@@ -60,8 +56,6 @@ def test_help_index_interrupt_leaves_the_file_on_screen(editor):
     assert any("Help for Ludwig" in r for r in ed.rows()), "the index should be shown"
 
     ed.interrupt_key()
-    time.sleep(0.8)
-
-    assert ed.cpu_percent() < 10
+    assert ed.cpu_busy() < 0.2
     assert ed.row(0) == "alpha", "the file should be redrawn"
     assert ed.quits_cleanly()

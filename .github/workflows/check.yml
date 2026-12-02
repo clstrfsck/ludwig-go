@@ -41,3 +41,34 @@ jobs:
 
       - name: Report combined coverage
         run: task coverage-all -- -q
+
+  # The interactive tests drive Ludwig through a pseudo-terminal, so they
+  # depend on timing in a way the system tests do not. They run as their own
+  # job, and continue-on-error keeps a flake on a shared runner from failing
+  # the whole workflow: the result is reported but not enforced. Make this
+  # job required once it has shown itself to be stable here.
+  interactive-test:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+
+      - name: Install Task
+        uses: go-task/setup-task@v2
+
+      - name: Install ncurses
+        run: sudo apt-get install -y libncurses-dev
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.4.1
+        with:
+          enable-cache: true
+          cache-dependency-glob: interactive-test/uv.lock
+
+      - name: Run interactive tests
+        run: task interactive-test -- -v
