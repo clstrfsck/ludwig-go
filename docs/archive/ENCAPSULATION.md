@@ -1,5 +1,10 @@
 # Encapsulation Improvement Plan for ludwig-go
 
+> **Archived.** This plan is complete and kept as a historical record, not
+> a list of work. It explains why the code is shaped as it is, and why
+> several things were measured and deliberately not done. Paths and counts
+> reflect the code at the time each section was written.
+
 ## Background
 
 Phases 1–6 of the previous encapsulation work have been completed:

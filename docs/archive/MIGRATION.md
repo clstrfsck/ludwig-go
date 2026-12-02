@@ -1,10 +1,15 @@
 # Migration Plan: Towards Idiomatic Go
 
-This document describes a staged plan for migrating ludwig-go from its
-mechanical Pascal port towards idiomatic Go. The staged work is finished;
-see "Where to start" at the end for the few things left and why each is
-open, blocked or not planned. It complements `ENCAPSULATION.md`, which
-measured the global-variable work in more detail (Phase 1 below).
+> **Archived.** This plan is complete and kept as a historical record, not
+> a list of work. It explains why the code is shaped as it is, and why
+> several things were measured and deliberately not done. Paths and counts
+> reflect the code at the time each section was written.
+
+This document describes the staged plan that migrated ludwig-go from its
+mechanical Pascal port towards idiomatic Go. Every phase is done or
+recorded as not planned; see "Where to start" at the end for what was
+declined and why. It complements `ENCAPSULATION.md`, which measured the
+global-variable work in more detail (Phase 1 below).
 
 ---
 
@@ -380,11 +385,11 @@ The order this suggests:
    - Its API is five functions, `Parse`, `Convert`, `Recognize`,
      `NewTable` and `Release`, and the eight types they use. Everything
      else is unexported.
-   - The moves were done with two tools in `tools/`: `declmove` moves
-     declarations between files with their comments and fixes imports,
-     and `qualify` adds a package qualifier to references to symbols that
-     have moved, resolving each with the type checker so that only real
-     references change.
+   - The moves were done with two throwaway tools, `declmove` (which moved
+     declarations between files with their comments and fixed imports) and
+     `qualify` (which added a package qualifier to references to symbols
+     that had moved, resolving each with the type checker so that only real
+     references changed). Both were removed once the split was finished.
 3. **Done.** `internal/text`, `internal/terminal` and `internal/files`
    are packages, and the package graph is acyclic: `text` is the base,
    `pattern`, `terminal` and `files` sit above it, and `internal/ludwig`
@@ -606,10 +611,11 @@ Done, in `charset.go`, `recognize.go`, `patparse.go` and `dfa.go`:
   line chain that was not a frame's — the file read-ahead buffer carried on
   `files.File` as `FirstLine`/`LastLine`/`LineCount` — is now
   `text.LineChain` with `Append` and `TakeFirst`. The call-site rewrite used
-  `tools/fieldmethod`, which resolves each selection with the type checker and
-  matches the field object the named type declares, so promoted fields through
-  the embedded `text.Frame` are rewritten while `Span` and `CodeHeader`, whose
-  links share the names, are left alone. Only the full walks became
+  a throwaway tool, `fieldmethod`, which resolved each selection with the
+  type checker and matched the field object the named type declared, so
+  promoted fields through the embedded `text.Frame` were rewritten while
+  `Span` and `CodeHeader`, whose links share the names, were left alone. It
+  was removed once the rewrite was done. Only the full walks became
   `range` loops; most of the ~250 call sites step a counted or
   condition-driven distance (word wrap, scrolling, arrow keys) and read
   better as `Next()`/`Prev()`, and `ValidateCommand` keeps explicit walks
