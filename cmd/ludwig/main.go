@@ -7,116 +7,116 @@ import (
 	"os"
 
 	"ludwig-go/internal/files"
-	. "ludwig-go/internal/ludwig"
+	"ludwig-go/internal/ludwig"
 	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
 )
 
-func progWindup(ed *Editor, setHangup bool) {
-	Hangup = setHangup
+func progWindup(ed *ludwig.Editor, setHangup bool) {
+	ludwig.Hangup = setHangup
 
 	// DISABLE EVERYTHING TO DO WITH VDU'S AND INTERACTIVE USERS.
 	// THIS IS BECAUSE VDU_FREE MUST HAVE BEEN INVOKED BEFORE
 	// THIS EXIT HANDLER WAS, HENCE THE VDU IS NO LONGER AVAIL.
 
 	terminal.LudwigMode = terminal.LudwigBatch
-	Screen.Frame = nil
-	Screen.TopLine = nil
-	Screen.BotLine = nil
+	ludwig.Screen.Frame = nil
+	ludwig.Screen.TopLine = nil
+	ludwig.Screen.BotLine = nil
 	terminal.ClearInterrupt()
-	ExitAbort = false
+	ludwig.ExitAbort = false
 
 	// WIND OUT EVERYTHING FOR THE USER -- Gee that's nice of us!
 
-	QuitCloseFiles(ed.Files())
+	ludwig.QuitCloseFiles(ed.Files())
 }
 
-func startUp(ed *Editor, argv []string) (*Frame, bool) {
+func startUp(ed *ludwig.Editor, argv []string) (*ludwig.Frame, bool) {
 	const frameNameCmd = "COMMAND"
 	const frameNameHeap = "HEAP"
 	const frameNameOops = "OOPS"
 
 	for _, arg := range argv {
 		if len(arg) > files.FileNameLen {
-			ShowMessage(MsgParameterTooLong)
+			ludwig.ShowMessage(ludwig.MsgParameterTooLong)
 			return nil, false
 		}
 	}
 
 	// Open the files.
 	var err error
-	if ed.Files().Files[1], ed.Files().Files[2], err = FileCreateOpen(argv[1:], files.ParseCommand, ed.Files().Files[1], ed.Files().Files[2]); err != nil {
-		ShowMessage(err)
+	if ed.Files().Files[1], ed.Files().Files[2], err = ludwig.FileCreateOpen(argv[1:], files.ParseCommand, ed.Files().Files[1], ed.Files().Files[2]); err != nil {
+		ludwig.ShowMessage(err)
 		return nil, false
 	}
-	Defaults.SetRegularTabStops(FileData.TabWidth)
+	ludwig.Defaults.SetRegularTabStops(ludwig.FileData.TabWidth)
 
-	CmdTable.LoadKeysAndNames(FileData.OldCmds)
+	ludwig.CmdTable.LoadKeysAndNames(ludwig.FileData.OldCmds)
 
 	// Try to get started on the terminal.  If this fails assume carry on
 	// in BATCH mode.
 	terminal.LudwigMode = terminal.LudwigBatch
-	if colors, ok := terminal.Init(&terminal.TerminalInfo, FileData.Highlighting); ok {
-		Defaults.ScrWidth = terminal.TerminalInfo.Width
-		Defaults.ScrHeight = terminal.TerminalInfo.Height
-		Defaults.MarginRight = terminal.TerminalInfo.Width
+	if colors, ok := terminal.Init(&terminal.TerminalInfo, ludwig.FileData.Highlighting); ok {
+		ludwig.Defaults.ScrWidth = terminal.TerminalInfo.Width
+		ludwig.Defaults.ScrHeight = terminal.TerminalInfo.Height
+		ludwig.Defaults.MarginRight = terminal.TerminalInfo.Width
 		//        if (trmflags_v_hard & tt_capabilities) {
 		//            ludwig_mode = ludwig_mode_type::ludwig_hardcopy;
 		//        } else
 		{
 			terminal.LudwigMode = terminal.LudwigScreen
-			terminal.NewIntroducer(CommandIntroducer)
+			terminal.NewIntroducer(ludwig.CommandIntroducer)
 		}
 		if colors != nil {
-			SyntaxInit(colors)
+			ludwig.SyntaxInit(colors)
 		}
 	}
 	// Set the scr_msg_row as one more than the terminal height (which may
 	// be zero). This avoids any need for special checks about Ludwig being
 	// in Screen mode before clearing messages.
 
-	Screen.MsgRow = terminal.TerminalInfo.Height + 1
+	ludwig.Screen.MsgRow = terminal.TerminalInfo.Height + 1
 
 	// Create the automatically defined frames: COMMAND, HEAP, OOPS and LUDWIG.
 	// Save pointers to frames for use in later frame routines.
 
-	oopsFrame, oopsOk := FrameEdit(nil, frameNameOops)
+	oopsFrame, oopsOk := ludwig.FrameEdit(nil, frameNameOops)
 	if !oopsOk {
 		return nil, false
 	}
-	if err := oopsFrame.SetHeight(Defaults.ScrHeight, true); err != nil {
-		ShowMessage(err)
+	if err := oopsFrame.SetHeight(ludwig.Defaults.ScrHeight, true); err != nil {
+		ludwig.ShowMessage(err)
 		return nil, false
 	}
-	oopsFrame.SpaceLimit = MaxSpace     // Big !
-	oopsFrame.SpaceLeft = MaxSpace - 50 // Big ! - space for <eop> line !!
+	oopsFrame.SpaceLimit = ludwig.MaxSpace     // Big !
+	oopsFrame.SpaceLeft = ludwig.MaxSpace - 50 // Big ! - space for <eop> line !!
 	oopsFrame.Options.Set(text.OptSpecialFrame)
 
-	cmdFrame, cmdOk := FrameEdit(nil, frameNameCmd)
+	cmdFrame, cmdOk := ludwig.FrameEdit(nil, frameNameCmd)
 	if !cmdOk {
 		return nil, false
 	}
 	cmdFrame.Options.Set(text.OptSpecialFrame)
 
-	heapFrame, heapOk := FrameEdit(nil, frameNameHeap)
+	heapFrame, heapOk := ludwig.FrameEdit(nil, frameNameHeap)
 	if !heapOk {
 		return nil, false
 	}
 	heapFrame.Options.Set(text.OptSpecialFrame)
 
-	currentFrame, currentFrameOk := FrameEdit(nil, DefaultFrameName)
+	currentFrame, currentFrameOk := ludwig.FrameEdit(nil, ludwig.DefaultFrameName)
 	if !currentFrameOk {
 		return nil, false
 	}
 
 	if terminal.LudwigMode == terminal.LudwigScreen {
-		Screen.Fixup(currentFrame)
+		ludwig.Screen.Fixup(currentFrame)
 	}
 
 	// Load the key definitions.
 
 	if terminal.LudwigMode == terminal.LudwigScreen {
-		UserKeyInitialize()
+		ludwig.UserKeyInitialize()
 	}
 
 	// Hook our input and output files into the current frame.
@@ -130,7 +130,7 @@ func startUp(ed *Editor, argv []string) (*Frame, bool) {
 	// Load the input file.
 
 	if terminal.LudwigMode != terminal.LudwigBatch {
-		ShowMessage(MsgCopyrightAndLoadingFile)
+		ludwig.ShowMessage(ludwig.MsgCopyrightAndLoadingFile)
 		if terminal.LudwigMode == terminal.LudwigScreen {
 			terminal.Flush()
 		}
@@ -139,50 +139,50 @@ func startUp(ed *Editor, argv []string) (*Frame, bool) {
 		return nil, false
 	}
 	if terminal.LudwigMode != terminal.LudwigBatch {
-		Screen.ClearMsgs(false)
+		ludwig.Screen.ClearMsgs(false)
 	}
 	if terminal.LudwigMode == terminal.LudwigScreen {
-		Screen.Fixup(currentFrame)
+		ludwig.Screen.Fixup(currentFrame)
 	}
 
 	// Execute the user's initialization string.
 	ed.SetFrames(cmdFrame, heapFrame, oopsFrame)
-	if FileData.Initial != "" {
+	if ludwig.FileData.Initial != "" {
 		if terminal.LudwigMode == terminal.LudwigScreen {
 			terminal.Flush()
 		}
 		tparam := &text.TPar{
-			Len: len(FileData.Initial),
+			Len: len(ludwig.FileData.Initial),
 			Dlm: text.TpdExact,
-			Str: text.NewStrFrom(FileData.Initial),
+			Str: text.NewStrFrom(ludwig.FileData.Initial),
 		}
 		var ok bool
-		if currentFrame, ok = Execute(
+		if currentFrame, ok = ludwig.Execute(
 			currentFrame,
 			ed,
-			CmdFileExecute,
-			LeadParamNone,
+			ludwig.CmdFileExecute,
+			ludwig.LeadParamNone,
 			1,
 			tparam,
 			true,
 		); !ok {
-			if ExitAbort {
+			if ludwig.ExitAbort {
 				// something is wrong, but let the user continue anyway!
 				if terminal.LudwigMode != terminal.LudwigBatch {
-					ScreenBeep()
+					ludwig.ScreenBeep()
 				}
-				ExitAbort = false
+				ludwig.ExitAbort = false
 			}
 		}
 	}
 
 	// Set the Abort Flag now.  This will suppress spurious start-up messages
-	LudwigAborted = true
+	ludwig.LudwigAborted = true
 	return currentFrame, true
 }
 
 func main() {
-	ed := NewEditor()
+	ed := ludwig.NewEditor()
 	defer func() {
 		if r := recover(); r != nil {
 			terminal.Free() // Try to get us back to a sane state on-screen
@@ -190,13 +190,13 @@ func main() {
 			panic(r) // Re-panic to show stack trace
 		}
 	}()
-	ValueInitializations()
+	ludwig.ValueInitializations()
 	// Parse command line, get files attached, etc.
 	if currentFrame, ok := startUp(ed, os.Args); ok {
-		ExecuteImmed(currentFrame, ed)
+		ludwig.ExecuteImmed(currentFrame, ed)
 		files.ExitSuccess()
 	}
-	if LudwigAborted {
+	if ludwig.LudwigAborted {
 		files.ExitFailure()
 	}
 	files.ExitSuccess()

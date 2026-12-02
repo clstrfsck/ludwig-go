@@ -38,11 +38,7 @@ warningCode = 1
 [rule.exported]
   Disabled = true
 
-# cmd/ludwig dot-imports internal/ludwig, which staticcheck's ST1001 is also
-# told to allow. It goes away when the editor package is split up and main
-# no longer needs the whole API unqualified.
 [rule.dot-imports]
-  Disabled = true
 
 # Error strings are Ludwig's user-visible messages (capitalised, with
 # trailing full stops), which are part of the spec, so they cannot take Go's
