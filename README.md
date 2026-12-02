@@ -169,3 +169,20 @@ version into Go.  There are a couple of noteworthy differences:
   For example, if you use option `-w 4`, tabs in input files will be converted
   to four spaces and vice-versa when writing entabbed files.  The default tabs
   will also be set to be spaced at the interval specified.
+- The interrupt key (normally CTRL/C) works.  It stops a command that would
+  otherwise run for ever, and abandons a prompt.  The published Pascal source
+  had lost this: its ncurses screen code never caught the interrupt, so the
+  only way out of a runaway command was to kill the editor.  The behaviour is
+  restored from an older Unix version of Ludwig.
+- The `US` command runs an interactive shell, `$SHELL` or `/bin/sh`, and
+  returns to the editor when it exits.  In the published Pascal source this
+  was a stub; it is likewise restored from the older Unix version.
+
+## History
+
+The port began as a direct translation of the Pascal and has since been
+reworked towards idiomatic Go.  The plan for that work, and the record of what
+was measured and deliberately not done, are archived in
+[`docs/archive/`](docs/archive/): `MIGRATION.md` for the overall plan and
+`ENCAPSULATION.md` for the global-variable work.  They explain why the code is
+shaped as it is, and are worth reading before restructuring it further.
