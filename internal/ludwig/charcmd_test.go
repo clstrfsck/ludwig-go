@@ -17,7 +17,7 @@ func TestCharcmdInsert(t *testing.T) {
 
 		frame.Dot.Col = 3 // After "he"
 
-		result := CharcmdInsert(frame, LeadParamNone, 1, true)
+		result := charcmdInsert(frame, LeadParamNone, 1, true)
 
 		assert.True(t, result, "Expected insert to succeed")
 		assert.Equal(t, 6, line.Used, "Expected line length to be 6")
@@ -32,7 +32,7 @@ func TestCharcmdInsert(t *testing.T) {
 
 		frame.Dot.Col = 3 // After "he"
 
-		result := CharcmdInsert(frame, LeadParamPInt, 3, true)
+		result := charcmdInsert(frame, LeadParamPInt, 3, true)
 
 		assert.True(t, result, "Expected insert to succeed")
 		assert.Equal(t, 8, line.Used, "Expected line length to increase by 3")
@@ -45,7 +45,7 @@ func TestCharcmdInsert(t *testing.T) {
 
 		frame.Dot.Col = 1
 
-		result := CharcmdInsert(frame, LeadParamPInt, 2, true)
+		result := charcmdInsert(frame, LeadParamPInt, 2, true)
 
 		assert.True(t, result, "Expected insert to succeed")
 		assert.Equal(t, 7, line.Used, "Expected line length to increase")
@@ -58,7 +58,7 @@ func TestCharcmdInsert(t *testing.T) {
 		frame.Dot.Col = 3
 
 		// Negative count should be converted to positive
-		result := CharcmdInsert(frame, LeadParamMinus, -2, true)
+		result := charcmdInsert(frame, LeadParamMinus, -2, true)
 
 		assert.True(t, result, "Expected insert to succeed")
 		assert.Equal(t, 6, line.Used, "Expected line length to increase")
@@ -75,7 +75,7 @@ func TestCharcmdInsert(t *testing.T) {
 		frame.Dot.Col = text.MaxStrLen - 4
 
 		// Try to insert more than we have space for
-		result := CharcmdInsert(frame, LeadParamPInt, 10, true)
+		result := charcmdInsert(frame, LeadParamPInt, 10, true)
 
 		// Should fail when exceeding MaxStrLen
 		assert.False(t, result, "Expected insert to fail when exceeding MaxStrLen")
@@ -86,7 +86,7 @@ func TestCharcmdInsert(t *testing.T) {
 
 		frame.Dot.Col = 3
 
-		result := CharcmdInsert(frame, LeadParamNInt, 2, true)
+		result := charcmdInsert(frame, LeadParamNInt, 2, true)
 
 		assert.True(t, result, "Expected insert to succeed")
 		assert.Equal(t, 6, line.Used, "Expected line length to increase")
@@ -99,7 +99,7 @@ func TestCharcmdInsert(t *testing.T) {
 
 		frame.Dot.Col = 2
 
-		result := CharcmdInsert(frame, LeadParamNone, 1, true)
+		result := charcmdInsert(frame, LeadParamNone, 1, true)
 
 		assert.True(t, result, "Expected insert to succeed")
 		assert.NotNil(t, frame.Marks[text.MarkModified], "Expected modified mark to be created")
@@ -111,7 +111,7 @@ func TestCharcmdInsert(t *testing.T) {
 
 		frame.Dot.Col = 2
 
-		result := CharcmdInsert(frame, LeadParamNone, 2, true)
+		result := charcmdInsert(frame, LeadParamNone, 2, true)
 
 		assert.True(t, result, "Expected insert to succeed")
 		assert.NotNil(t, frame.Marks[text.MarkEquals], "Expected equals mark to be created")
@@ -126,7 +126,7 @@ func TestCharcmdDelete(t *testing.T) {
 
 		frame.Dot.Col = 2 // At 'e'
 
-		result := CharcmdDelete(frame, LeadParamNone, 1, true)
+		result := charcmdDelete(frame, LeadParamNone, 1, true)
 
 		assert.True(t, result, "Expected delete to succeed")
 		assert.Equal(t, 4, line.Used, "Expected line length to decrease by 1")
@@ -140,7 +140,7 @@ func TestCharcmdDelete(t *testing.T) {
 
 		frame.Dot.Col = 3 // At 's'
 
-		result := CharcmdDelete(frame, LeadParamPInt, 3, true)
+		result := charcmdDelete(frame, LeadParamPInt, 3, true)
 
 		assert.True(t, result, "Expected delete to succeed")
 		assert.Equal(t, 4, line.Used, "Expected line length to decrease by 3")
@@ -154,7 +154,7 @@ func TestCharcmdDelete(t *testing.T) {
 		frame.Dot.Col = 4 // At 'l'
 
 		// Test backward delete - note: behavior with LeadParamNInt seems problematic
-		result := CharcmdDelete(frame, LeadParamNInt, -2, true)
+		result := charcmdDelete(frame, LeadParamNInt, -2, true)
 
 		assert.True(t, result, "Expected delete to succeed")
 		// assert.Equal(t, 3, line.Used, "Expected line length to decrease")
@@ -168,7 +168,7 @@ func TestCharcmdDelete(t *testing.T) {
 
 		frame.Dot.Col = 3
 
-		result := CharcmdDelete(frame, LeadParamPIndef, 0, true)
+		result := charcmdDelete(frame, LeadParamPIndef, 0, true)
 
 		assert.True(t, result, "Expected delete to succeed")
 		assert.Equal(t, 2, line.Used, "Expected only first 2 chars to remain")
@@ -181,7 +181,7 @@ func TestCharcmdDelete(t *testing.T) {
 
 		frame.Dot.Col = 5
 
-		result := CharcmdDelete(frame, LeadParamNIndef, 0, true)
+		result := charcmdDelete(frame, LeadParamNIndef, 0, true)
 
 		assert.True(t, result, "Expected delete to succeed")
 		assert.Equal(t, 1, frame.Dot.Col, "Expected cursor at start")
@@ -196,7 +196,7 @@ func TestCharcmdDelete(t *testing.T) {
 		frame.Dot.Col = 2
 
 		// Delete forward with count that might exceed line - let's see what happens
-		result := CharcmdDelete(frame, LeadParamPInt, 10, true)
+		result := charcmdDelete(frame, LeadParamPInt, 10, true)
 
 		// The function will try to delete, behavior depends on impl details
 		// Check if it completed without crashing
@@ -215,7 +215,7 @@ func TestCharcmdDelete(t *testing.T) {
 		frame.Dot.Col = 1
 
 		// Try to delete backward from start - should fail or join lines
-		result := CharcmdDelete(frame, LeadParamNInt, -1, false)
+		result := charcmdDelete(frame, LeadParamNInt, -1, false)
 
 		assert.True(t, result, "Expected delete to succeed")
 		assert.Equal(t, getLineContent(frame.FirstGroup.FirstLine), "firstsecond", "Expected lines to be joined")
@@ -226,7 +226,7 @@ func TestCharcmdDelete(t *testing.T) {
 
 		frame.Dot.Col = 2
 
-		result := CharcmdDelete(frame, LeadParamNone, 1, true)
+		result := charcmdDelete(frame, LeadParamNone, 1, true)
 
 		assert.True(t, result, "Expected delete to succeed")
 		assert.True(t, frame.TextModified, "Expected frame to be marked as modified")
@@ -240,7 +240,7 @@ func TestCharcmdDelete(t *testing.T) {
 		frame.Marks[text.MarkEquals] = text.MarkCreate(frame.Dot.Line, 3, frame.Marks[text.MarkEquals])
 		frame.Dot.Col = 2
 
-		result := CharcmdDelete(frame, LeadParamNone, 1, true)
+		result := charcmdDelete(frame, LeadParamNone, 1, true)
 
 		assert.True(t, result, "Expected delete to succeed")
 		assert.Nil(t, frame.Marks[text.MarkEquals], "Expected equals mark to be destroyed")
@@ -252,15 +252,15 @@ func TestCharcmdDelete(t *testing.T) {
 func TestCharcmdRubout(t *testing.T) {
 	t.Run("RuboutInInsertMode", func(t *testing.T) {
 		frame, line := contentLineInFrame("hello")
-		oldMode := EditMode
-		EditMode = ModeInsert
+		oldMode := editMode
+		editMode = modeInsert
 		defer func() {
-			EditMode = oldMode
+			editMode = oldMode
 		}()
 
 		frame.Dot.Col = 4
 
-		result := CharcmdRubout(frame, LeadParamNone, 1, true)
+		result := charcmdRubout(frame, LeadParamNone, 1, true)
 
 		assert.True(t, result, "Expected rubout to succeed")
 		assert.Equal(t, 4, line.Used, "Expected line length to decrease")
@@ -271,15 +271,15 @@ func TestCharcmdRubout(t *testing.T) {
 
 	t.Run("RuboutInOverwriteModeSingleChar", func(t *testing.T) {
 		frame, line := contentLineInFrame("hello")
-		oldMode := EditMode
-		EditMode = ModeOvertype
+		oldMode := editMode
+		editMode = modeOvertype
 		defer func() {
-			EditMode = oldMode
+			editMode = oldMode
 		}()
 
 		frame.Dot.Col = 4
 
-		result := CharcmdRubout(frame, LeadParamNone, 1, true)
+		result := charcmdRubout(frame, LeadParamNone, 1, true)
 
 		assert.True(t, result, "Expected rubout to succeed")
 		assert.Equal(t, 3, frame.Dot.Col, "Expected cursor to move backward")
@@ -290,15 +290,15 @@ func TestCharcmdRubout(t *testing.T) {
 
 	t.Run("RuboutInOverwriteModeMultiple", func(t *testing.T) {
 		frame, line := contentLineInFrame("testing")
-		oldMode := EditMode
-		EditMode = ModeOvertype
+		oldMode := editMode
+		editMode = modeOvertype
 		defer func() {
-			EditMode = oldMode
+			editMode = oldMode
 		}()
 
 		frame.Dot.Col = 5
 
-		result := CharcmdRubout(frame, LeadParamNone, 3, true)
+		result := charcmdRubout(frame, LeadParamNone, 3, true)
 
 		assert.True(t, result, "Expected rubout to succeed")
 		// assert.Equal(t, 2, frame.Dot.Col, "Expected cursor to move backward by 3")
@@ -309,15 +309,15 @@ func TestCharcmdRubout(t *testing.T) {
 
 	t.Run("RuboutAtStartOfLine", func(t *testing.T) {
 		frame, line := contentLineInFrame("test")
-		oldMode := EditMode
-		EditMode = ModeOvertype
+		oldMode := editMode
+		editMode = modeOvertype
 		defer func() {
-			EditMode = oldMode
+			editMode = oldMode
 		}()
 
 		frame.Dot.Col = 1
 
-		result := CharcmdRubout(frame, LeadParamNone, 1, true)
+		result := charcmdRubout(frame, LeadParamNone, 1, true)
 
 		// Should fail at start of line
 		assert.False(t, result, "Expected rubout to fail at start of line")
@@ -326,15 +326,15 @@ func TestCharcmdRubout(t *testing.T) {
 
 	t.Run("RuboutInInsertModeConvertsToDelete", func(t *testing.T) {
 		frame, _ := contentLineInFrame("world")
-		oldMode := EditMode
-		EditMode = ModeInsert
+		oldMode := editMode
+		editMode = modeInsert
 		defer func() {
-			EditMode = oldMode
+			editMode = oldMode
 		}()
 
 		frame.Dot.Col = 3
 
-		result := CharcmdRubout(frame, LeadParamNone, 2, true)
+		result := charcmdRubout(frame, LeadParamNone, 2, true)
 
 		assert.True(t, result, "Expected rubout to succeed")
 		assert.Equal(t, 1, frame.Dot.Col, "Expected cursor to move to position 1")
@@ -343,15 +343,15 @@ func TestCharcmdRubout(t *testing.T) {
 
 	t.Run("RuboutInOverwriteModeCreatesMarks", func(t *testing.T) {
 		frame, _ := contentLineInFrame("hello")
-		oldMode := EditMode
-		EditMode = ModeOvertype
+		oldMode := editMode
+		editMode = modeOvertype
 		defer func() {
-			EditMode = oldMode
+			editMode = oldMode
 		}()
 
 		frame.Dot.Col = 3
 
-		result := CharcmdRubout(frame, LeadParamNone, 1, true)
+		result := charcmdRubout(frame, LeadParamNone, 1, true)
 
 		assert.True(t, result, "Expected rubout to succeed")
 		assert.True(t, frame.TextModified, "Expected frame to be marked as modified")
@@ -361,15 +361,15 @@ func TestCharcmdRubout(t *testing.T) {
 
 	t.Run("RuboutWithPIndefinite", func(t *testing.T) {
 		frame, _ := contentLineInFrame("testing")
-		oldMode := EditMode
-		EditMode = ModeOvertype
+		oldMode := editMode
+		editMode = modeOvertype
 		defer func() {
-			EditMode = oldMode
+			editMode = oldMode
 		}()
 
 		frame.Dot.Col = 5
 
-		result := CharcmdRubout(frame, LeadParamPIndef, 0, true)
+		result := charcmdRubout(frame, LeadParamPIndef, 0, true)
 
 		assert.True(t, result, "Expected rubout to succeed")
 		// Should rubout all characters before current position

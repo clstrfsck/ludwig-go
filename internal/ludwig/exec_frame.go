@@ -5,40 +5,40 @@ package ludwig
 import "ludwig-go/internal/text"
 
 func execFileCommand(s *execState) {
-	s.cmdSuccess = s.ed.Files().Command(s.currentFrame, s.command, s.rept, s.count, s.tparam, s.fromSpan)
+	s.cmdSuccess = s.ed.Files().command(s.currentFrame, s.command, s.rept, s.count, s.tparam, s.fromSpan)
 }
 
 func execFileExecute(s *execState) {
-	if s.currentFrame == s.ed.Cmd() {
+	if s.currentFrame == s.ed.cmdFrame() {
 		ShowMessage(MsgNotWhileEditingCmd)
 		s.returned = true
 		return
 	}
 	var request text.TPar
-	if s.cmdErr = TparGet1(s.currentFrame, s.tparam, s.command, &request); s.cmdErr == nil {
+	if s.cmdErr = tparGet1(s.currentFrame, s.tparam, s.command, &request); s.cmdErr == nil {
 		newTparam := request
-		s.ed.Cmd().ReturnFrame = s.currentFrame
-		s.currentFrame = s.ed.Cmd()
+		s.ed.cmdFrame().ReturnFrame = s.currentFrame
+		s.currentFrame = s.ed.cmdFrame()
 		// Zap frame COMMAND's current contents
-		firstLine := s.ed.Cmd().FirstGroup.FirstLine
-		lastLine := s.ed.Cmd().LastGroup.LastLine.Prev()
+		firstLine := s.ed.cmdFrame().FirstGroup.FirstLine
+		lastLine := s.ed.cmdFrame().LastGroup.LastLine.Prev()
 		if lastLine != nil {
 			text.MarksSqueeze(firstLine, 1, lastLine.Next(), 1)
 			text.LinesExtract(firstLine, lastLine)
 		}
-		if s.ed.Files().Command(s.currentFrame, CmdFileExecute, LeadParamNone, 0, &newTparam, false) {
+		if s.ed.Files().command(s.currentFrame, CmdFileExecute, LeadParamNone, 0, &newTparam, false) {
 			s.currentFrame = s.currentFrame.ReturnFrame
 			// Recompile and execute frame COMMAND
-			if _, ok := Spans.Find(s.ed.Cmd().Span.Name); ok {
+			if _, ok := spans.find(s.ed.cmdFrame().Span.Name); ok {
 				var ok bool
-				s.currentFrame, ok = CodeCompile(s.currentFrame, s.ed.Compiler(), s.ed.Cmd().Span, true)
+				s.currentFrame, ok = codeCompile(s.currentFrame, s.ed.codeStore(), s.ed.cmdFrame().Span, true)
 				if ok {
-					s.currentFrame, s.cmdSuccess = CodeInterpret(
+					s.currentFrame, s.cmdSuccess = codeInterpret(
 						s.currentFrame,
 						s.ed,
 						s.rept,
 						s.count,
-						s.ed.Cmd().Span.Code,
+						s.ed.cmdFrame().Span.Code,
 						true,
 					)
 				}
@@ -50,13 +50,13 @@ func execFileExecute(s *execState) {
 }
 
 func execFileTable(s *execState) {
-	s.ed.Files().Table()
+	s.ed.Files().table()
 	s.cmdSuccess = true
 }
 
 func execFrameEdit(s *execState) {
 	var request text.TPar
-	if s.cmdErr = TparGet1(s.currentFrame, s.tparam, s.command, &request); s.cmdErr == nil {
+	if s.cmdErr = tparGet1(s.currentFrame, s.tparam, s.command, &request); s.cmdErr == nil {
 		newName := request.Str.Slice(1, request.Len)
 		if newFrame, ok := FrameEdit(s.currentFrame, newName); ok {
 			s.currentFrame = newFrame
@@ -69,15 +69,15 @@ func execFrameEdit(s *execState) {
 
 func execFrameKill(s *execState) {
 	var request text.TPar
-	if s.cmdErr = TparGet1(s.currentFrame, s.tparam, s.command, &request); s.cmdErr == nil {
+	if s.cmdErr = tparGet1(s.currentFrame, s.tparam, s.command, &request); s.cmdErr == nil {
 		newName := request.Str.Slice(1, request.Len)
-		s.cmdErr = FrameKill(s.currentFrame, s.ed.Compiler(), newName)
+		s.cmdErr = frameKill(s.currentFrame, s.ed.codeStore(), newName)
 		s.cmdSuccess = s.cmdErr == nil
 	}
 }
 
 func execFrameParameters(s *execState) {
-	s.cmdErr = s.currentFrame.Parameter(s.tparam)
+	s.cmdErr = s.currentFrame.parameter(s.tparam)
 	s.cmdSuccess = s.cmdErr == nil
 }
 
@@ -95,24 +95,24 @@ func execFrameReturn(s *execState) {
 
 func execSpanCommand(s *execState) {
 	var request text.TPar
-	if s.cmdErr = TparGet1(s.currentFrame, s.tparam, s.command, &request); s.cmdErr == nil {
+	if s.cmdErr = tparGet1(s.currentFrame, s.tparam, s.command, &request); s.cmdErr == nil {
 		newName := request.Str.Slice(1, request.Len)
 		switch s.command {
 		case CmdSpanDefine:
 			if s.rept == LeadParamMinus {
-				if newSpan, ok := Spans.Find(newName); ok {
-					s.cmdErr = Spans.Destroy(s.ed.Compiler(), newSpan)
+				if newSpan, ok := spans.find(newName); ok {
+					s.cmdErr = spans.destroy(s.ed.codeStore(), newSpan)
 					s.cmdSuccess = s.cmdErr == nil
 				} else {
 					s.cmdErr = MsgNoSuchSpan
 				}
 			} else {
-				s.cmdErr = Spans.Create(s.ed.Compiler(), newName, s.theMark, s.currentFrame.Dot)
+				s.cmdErr = spans.create(s.ed.codeStore(), newName, s.theMark, s.currentFrame.Dot)
 				s.cmdSuccess = s.cmdErr == nil
 			}
 
 		case CmdSpanJump:
-			if newSpan, ok := Spans.Find(newName); ok {
+			if newSpan, ok := spans.find(newName); ok {
 				var newCol int
 				var newLine *text.Line
 				if s.rept == LeadParamMinus {
@@ -143,7 +143,7 @@ func execSpanCommand(s *execState) {
 			}
 
 		case CmdSpanCopy, CmdSpanTransfer:
-			if newSpan, ok := Spans.Find(newName); ok {
+			if newSpan, ok := spans.find(newName); ok {
 				s.currentFrame.Marks[text.MarkEquals], s.currentFrame.Dot, s.cmdErr = text.Move(
 					s.command == CmdSpanCopy,
 					s.count,
@@ -167,10 +167,10 @@ func execSpanCommand(s *execState) {
 			}
 
 		case CmdSpanCompile, CmdSpanExecute, CmdSpanExecuteNoRecompile:
-			if newSpan, ok := Spans.Find(newName); ok {
+			if newSpan, ok := spans.find(newName); ok {
 				if newSpan.Code == nil || s.command != CmdSpanExecuteNoRecompile {
 					var ok bool
-					s.currentFrame, ok = CodeCompile(s.currentFrame, s.ed.Compiler(), newSpan, true)
+					s.currentFrame, ok = codeCompile(s.currentFrame, s.ed.codeStore(), newSpan, true)
 					if !ok {
 						s.returned = true
 						return
@@ -179,7 +179,7 @@ func execSpanCommand(s *execState) {
 				if s.command == CmdSpanCompile {
 					s.cmdSuccess = true
 				} else {
-					s.currentFrame, s.cmdSuccess = CodeInterpret(
+					s.currentFrame, s.cmdSuccess = codeInterpret(
 						s.currentFrame,
 						s.ed,
 						s.rept,
@@ -196,12 +196,12 @@ func execSpanCommand(s *execState) {
 }
 
 func execSpanIndex(s *execState) {
-	s.cmdSuccess = SpanIndex(&Spans)
+	s.cmdSuccess = spanIndex(&spans)
 }
 
 func execSpanAssign(s *execState) {
 	var request, request2 text.TPar
-	if s.cmdErr = TparGet2(s.currentFrame, s.tparam, s.command, &request, &request2); s.cmdErr != nil {
+	if s.cmdErr = tparGet2(s.currentFrame, s.tparam, s.command, &request, &request2); s.cmdErr != nil {
 		s.returned = true
 		return
 	}
@@ -210,25 +210,25 @@ func execSpanAssign(s *execState) {
 		return
 	}
 	newName := request.Str.Slice(1, request.Len)
-	newSpan, found := Spans.Find(newName)
+	newSpan, found := spans.find(newName)
 	if found {
 		// Grunge the old one
-		if newSpan == s.ed.Oops().Span {
-			if !text.Remove(s.ed.Oops().Span.MarkOne, s.ed.Oops().Span.MarkTwo) {
+		if newSpan == s.ed.oopsFrame().Span {
+			if !text.Remove(s.ed.oopsFrame().Span.MarkOne, s.ed.oopsFrame().Span.MarkTwo) {
 				s.returned = true
 				return
 			}
 		} else {
 			// Make sure oops_span is okay
-			s.ed.Oops().Span.MarkTwo = text.MarkCreate(s.ed.Oops().LastGroup.LastLine, 1, s.ed.Oops().Span.MarkTwo)
-			if s.ed.Oops().Marks[text.MarkEquals], s.ed.Oops().Dot, s.cmdErr = text.Move(
+			s.ed.oopsFrame().Span.MarkTwo = text.MarkCreate(s.ed.oopsFrame().LastGroup.LastLine, 1, s.ed.oopsFrame().Span.MarkTwo)
+			if s.ed.oopsFrame().Marks[text.MarkEquals], s.ed.oopsFrame().Dot, s.cmdErr = text.Move(
 				false, // Don't copy, transfer
 				1,     // One instance of
 				newSpan.MarkOne,
 				newSpan.MarkTwo,
-				s.ed.Oops().Span.MarkTwo,           // destination
-				s.ed.Oops().Marks[text.MarkEquals], // leave at start
-				s.ed.Oops().Dot,                    // leave at end
+				s.ed.oopsFrame().Span.MarkTwo,           // destination
+				s.ed.oopsFrame().Marks[text.MarkEquals], // leave at start
+				s.ed.oopsFrame().Dot,                    // leave at end
 			); s.cmdErr != nil {
 				s.returned = true
 				return
@@ -236,12 +236,12 @@ func execSpanAssign(s *execState) {
 		}
 	} else {
 		// Create a span in frame "HEAP"
-		s.ed.Heap().Span.MarkTwo = text.MarkCreate(s.ed.Heap().LastGroup.LastLine, 1, s.ed.Heap().Span.MarkTwo)
-		if s.cmdErr = Spans.Create(s.ed.Compiler(), newName, s.ed.Heap().Span.MarkTwo, s.ed.Heap().Span.MarkTwo); s.cmdErr != nil {
+		s.ed.heapFrame().Span.MarkTwo = text.MarkCreate(s.ed.heapFrame().LastGroup.LastLine, 1, s.ed.heapFrame().Span.MarkTwo)
+		if s.cmdErr = spans.create(s.ed.codeStore(), newName, s.ed.heapFrame().Span.MarkTwo, s.ed.heapFrame().Span.MarkTwo); s.cmdErr != nil {
 			s.returned = true
 			return
 		}
-		if newSpan, found = Spans.Find(newName); !found {
+		if newSpan, found = spans.find(newName); !found {
 			s.returned = true
 			return
 		}

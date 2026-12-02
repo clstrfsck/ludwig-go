@@ -35,7 +35,7 @@ func TestPromptsStopOnInterrupt(t *testing.T) {
 		ft := useFakeTerminal(t, 40, 10)
 		ft.TypeString("AB") // no terminator follows
 		var reply string
-		returnsWithin(t, func() { reply = ScreenHelpPrompt("Topic : ") })
+		returnsWithin(t, func() { reply = screenHelpPrompt("Topic : ") })
 		assert.True(t, terminal.Interrupted())
 		assert.Equal(t, "AB", reply, "keys typed before the interrupt are kept")
 	})

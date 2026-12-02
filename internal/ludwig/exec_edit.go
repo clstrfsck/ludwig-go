@@ -8,12 +8,12 @@ import (
 )
 
 func execCaseDittoCommand(s *execState) {
-	s.cmdSuccess = CaseDittoCommand(s.currentFrame, s.command, s.rept, s.count, s.fromSpan)
+	s.cmdSuccess = caseDittoCommand(s.currentFrame, s.command, s.rept, s.count, s.fromSpan)
 }
 
 func execDeleteChar(s *execState) {
 	if s.rept != LeadParamMarker {
-		s.cmdSuccess = CharcmdDelete(s.currentFrame, s.rept, s.count, s.fromSpan)
+		s.cmdSuccess = charcmdDelete(s.currentFrame, s.rept, s.count, s.fromSpan)
 	} else {
 		theOtherMark := s.currentFrame.Dot
 		lineNr := s.currentFrame.Dot.Line.Number()
@@ -24,24 +24,24 @@ func execDeleteChar(s *execState) {
 			s.theMark = theOtherMark
 			theOtherMark = anotherMark
 		}
-		if s.currentFrame != s.ed.Oops() {
+		if s.currentFrame != s.ed.oopsFrame() {
 			// Make sure oops_span is okay
-			s.ed.Oops().Span.MarkTwo = text.MarkCreate(s.ed.Oops().LastGroup.LastLine, 1, s.ed.Oops().Span.MarkTwo)
-			s.ed.Oops().Marks[text.MarkEquals], s.ed.Oops().Dot, s.cmdErr = text.Move(
-				false,                              // Don't copy, transfer
-				1,                                  // One instance of
-				theOtherMark,                       // starting pos
-				s.theMark,                          // ending pos
-				s.ed.Oops().Span.MarkTwo,           // destination
-				s.ed.Oops().Marks[text.MarkEquals], // leave at start
-				s.ed.Oops().Dot,                    // leave at end
+			s.ed.oopsFrame().Span.MarkTwo = text.MarkCreate(s.ed.oopsFrame().LastGroup.LastLine, 1, s.ed.oopsFrame().Span.MarkTwo)
+			s.ed.oopsFrame().Marks[text.MarkEquals], s.ed.oopsFrame().Dot, s.cmdErr = text.Move(
+				false,                                   // Don't copy, transfer
+				1,                                       // One instance of
+				theOtherMark,                            // starting pos
+				s.theMark,                               // ending pos
+				s.ed.oopsFrame().Span.MarkTwo,           // destination
+				s.ed.oopsFrame().Marks[text.MarkEquals], // leave at start
+				s.ed.oopsFrame().Dot,                    // leave at end
 			)
 			s.cmdSuccess = s.cmdErr == nil
-			s.ed.Oops().TextModified = true
-			s.ed.Oops().Marks[text.MarkModified] = text.MarkCreate(
-				s.ed.Oops().Dot.Line,
-				s.ed.Oops().Dot.Col,
-				s.ed.Oops().Marks[text.MarkModified],
+			s.ed.oopsFrame().TextModified = true
+			s.ed.oopsFrame().Marks[text.MarkModified] = text.MarkCreate(
+				s.ed.oopsFrame().Dot.Line,
+				s.ed.oopsFrame().Dot.Col,
+				s.ed.oopsFrame().Marks[text.MarkModified],
 			)
 		} else {
 			s.cmdSuccess = text.Remove(theOtherMark, s.theMark)
@@ -53,7 +53,7 @@ func execDeleteChar(s *execState) {
 
 func execDeleteLine(s *execState) {
 	// Establish which lines to kill, this is common to K and FW cmds
-	firstLine, lastLine, ok := ComputeLineRange(s.currentFrame, s.rept, s.count)
+	firstLine, lastLine, ok := computeLineRange(s.currentFrame, s.rept, s.count)
 	if !ok {
 		s.returned = true
 		return
@@ -66,15 +66,15 @@ func execDeleteLine(s *execState) {
 		}
 		text.MarksSqueeze(firstLine, 1, lastLine.Next(), 1)
 		text.LinesExtract(firstLine, lastLine)
-		if s.currentFrame != s.ed.Oops() {
-			text.LinesInject(firstLine, lastLine, s.ed.Oops().LastGroup.LastLine)
-			s.ed.Oops().Marks[text.MarkEquals] = text.MarkCreate(firstLine, 1, s.ed.Oops().Marks[text.MarkEquals])
-			s.ed.Oops().Dot = text.MarkCreate(s.ed.Oops().LastGroup.LastLine, 1, s.ed.Oops().Dot)
-			s.ed.Oops().TextModified = true
-			s.ed.Oops().Marks[text.MarkModified] = text.MarkCreate(
-				s.ed.Oops().Dot.Line,
-				s.ed.Oops().Dot.Col,
-				s.ed.Oops().Marks[text.MarkModified],
+		if s.currentFrame != s.ed.oopsFrame() {
+			text.LinesInject(firstLine, lastLine, s.ed.oopsFrame().LastGroup.LastLine)
+			s.ed.oopsFrame().Marks[text.MarkEquals] = text.MarkCreate(firstLine, 1, s.ed.oopsFrame().Marks[text.MarkEquals])
+			s.ed.oopsFrame().Dot = text.MarkCreate(s.ed.oopsFrame().LastGroup.LastLine, 1, s.ed.oopsFrame().Dot)
+			s.ed.oopsFrame().TextModified = true
+			s.ed.oopsFrame().Marks[text.MarkModified] = text.MarkCreate(
+				s.ed.oopsFrame().Dot.Line,
+				s.ed.oopsFrame().Dot.Col,
+				s.ed.oopsFrame().Marks[text.MarkModified],
 			)
 		}
 		s.currentFrame.Dot.Col = dotCol
@@ -85,7 +85,7 @@ func execDeleteLine(s *execState) {
 }
 
 func execInsertChar(s *execState) {
-	s.cmdSuccess = CharcmdInsert(s.currentFrame, s.rept, s.count, s.fromSpan)
+	s.cmdSuccess = charcmdInsert(s.currentFrame, s.rept, s.count, s.fromSpan)
 }
 
 func execInsertLine(s *execState) {
@@ -107,21 +107,21 @@ func execInsertLine(s *execState) {
 }
 
 func execInsertMode(s *execState) {
-	EditMode = ModeInsert
+	editMode = modeInsert
 	s.cmdSuccess = true
 }
 
 func execInsertText(s *execState) {
 	if FileData.OldCmds && !s.fromSpan {
 		if s.rept == LeadParamNone {
-			EditMode = ModeInsert
+			editMode = modeInsert
 			s.cmdSuccess = true
 		} else {
 			ShowMessage(MsgSyntaxError)
 		}
 	} else {
 		var request text.TPar
-		if s.cmdErr = TparGet1(s.currentFrame, s.tparam, s.command, &request); s.cmdErr == nil {
+		if s.cmdErr = tparGet1(s.currentFrame, s.tparam, s.command, &request); s.cmdErr == nil {
 			if request.Con == nil {
 				s.cmdSuccess = text.Insert(true, s.count, request.Str, request.Len, s.currentFrame.Dot)
 				if s.cmdSuccess && (s.count*request.Len != 0) {
@@ -161,7 +161,7 @@ func execInsertInvisible(s *execState) {
 		s.returned = true
 		return
 	}
-	newStr := BlankString.Clone()
+	newStr := blankString.Clone()
 	i = 0
 	for i < s.count {
 		key := terminal.GetKey()
@@ -190,74 +190,74 @@ func execInsertInvisible(s *execState) {
 }
 
 func execLineCentre(s *execState) {
-	s.cmdSuccess = WordCentre(s.currentFrame, s.rept, s.count)
+	s.cmdSuccess = wordCentre(s.currentFrame, s.rept, s.count)
 }
 
 func execLineFill(s *execState) {
-	s.cmdErr = WordFill(s.currentFrame, s.rept, s.count)
+	s.cmdErr = wordFill(s.currentFrame, s.rept, s.count)
 	s.cmdSuccess = s.cmdErr == nil
 }
 
 func execLineJustify(s *execState) {
-	s.cmdSuccess = WordJustify(s.currentFrame, s.rept, s.count)
+	s.cmdSuccess = wordJustify(s.currentFrame, s.rept, s.count)
 }
 
 func execLineSquash(s *execState) {
-	s.cmdSuccess = WordSqueeze(s.currentFrame, s.rept, s.count)
+	s.cmdSuccess = wordSqueeze(s.currentFrame, s.rept, s.count)
 }
 
 func execLineLeft(s *execState) {
-	s.cmdSuccess = WordLeft(s.currentFrame, s.rept, s.count)
+	s.cmdSuccess = wordLeft(s.currentFrame, s.rept, s.count)
 }
 
 func execLineRight(s *execState) {
-	s.cmdSuccess = WordRight(s.currentFrame, s.rept, s.count)
+	s.cmdSuccess = wordRight(s.currentFrame, s.rept, s.count)
 }
 
 func execWordAdvance(s *execState) {
 	if FileData.OldCmds {
-		s.cmdErr = WordAdvanceWord(s.currentFrame, s.rept, s.count)
+		s.cmdErr = wordAdvanceWord(s.currentFrame, s.rept, s.count)
 		s.cmdSuccess = s.cmdErr == nil
 	} else {
-		s.cmdSuccess = NewwordAdvanceWord(s.currentFrame, s.rept, s.count)
+		s.cmdSuccess = newwordAdvanceWord(s.currentFrame, s.rept, s.count)
 	}
 }
 
 func execWordDelete(s *execState) {
 	if FileData.OldCmds {
-		s.cmdErr = WordDeleteWord(s.currentFrame, s.ed.Oops(), s.rept, s.count)
+		s.cmdErr = wordDeleteWord(s.currentFrame, s.ed.oopsFrame(), s.rept, s.count)
 		s.cmdSuccess = s.cmdErr == nil
 	} else {
-		s.cmdErr = NewwordDeleteWord(s.currentFrame, s.ed.Oops(), s.rept, s.count)
+		s.cmdErr = newwordDeleteWord(s.currentFrame, s.ed.oopsFrame(), s.rept, s.count)
 		s.cmdSuccess = s.cmdErr == nil
 	}
 }
 
 func execAdvanceParagraph(s *execState) {
-	s.cmdSuccess = NewwordAdvanceParagraph(s.currentFrame, s.rept, s.count)
+	s.cmdSuccess = newwordAdvanceParagraph(s.currentFrame, s.rept, s.count)
 }
 
 func execDeleteParagraph(s *execState) {
-	s.cmdErr = NewwordDeleteParagraph(s.currentFrame, s.ed.Oops(), s.rept, s.count)
+	s.cmdErr = newwordDeleteParagraph(s.currentFrame, s.ed.oopsFrame(), s.rept, s.count)
 	s.cmdSuccess = s.cmdErr == nil
 }
 
 func execOvertypeMode(s *execState) {
-	EditMode = ModeOvertype
+	editMode = modeOvertype
 	s.cmdSuccess = true
 }
 
 func execOvertypeText(s *execState) {
 	if FileData.OldCmds && !s.fromSpan {
 		if s.rept == LeadParamNone {
-			EditMode = ModeOvertype
+			editMode = modeOvertype
 			s.cmdSuccess = true
 		} else {
 			ShowMessage(MsgSyntaxError)
 		}
 	} else {
 		var request text.TPar
-		if s.cmdErr = TparGet1(s.currentFrame, s.tparam, s.command, &request); s.cmdErr == nil {
+		if s.cmdErr = tparGet1(s.currentFrame, s.tparam, s.command, &request); s.cmdErr == nil {
 			s.cmdSuccess = text.Overtype(true, s.count, request.Str, request.Len, s.currentFrame.Dot)
 			if s.cmdSuccess && (s.count*request.Len != 0) {
 				s.currentFrame.TextModified = true
@@ -268,7 +268,7 @@ func execOvertypeText(s *execState) {
 }
 
 func execRubout(s *execState) {
-	s.cmdSuccess = CharcmdRubout(s.currentFrame, s.rept, s.count, s.fromSpan)
+	s.cmdSuccess = charcmdRubout(s.currentFrame, s.rept, s.count, s.fromSpan)
 }
 
 func execSetMarginLeft(s *execState) {
@@ -308,6 +308,6 @@ func execSplitLine(s *execState) {
 }
 
 func execSwapLine(s *execState) {
-	s.cmdErr = SwapLine(s.currentFrame, s.rept, s.count)
+	s.cmdErr = swapLine(s.currentFrame, s.rept, s.count)
 	s.cmdSuccess = s.cmdErr == nil
 }

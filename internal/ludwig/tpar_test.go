@@ -29,7 +29,7 @@ func TestTparToMark(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			mark, err := TparToMark(literalTpar(c.in))
+			mark, err := tparToMark(literalTpar(c.in))
 
 			if c.err == "" {
 				require.NoError(t, err)
@@ -43,7 +43,7 @@ func TestTparToMark(t *testing.T) {
 
 func TestTparToInt(t *testing.T) {
 	t.Run("ReadsNumber", func(t *testing.T) {
-		n, next, err := TparToInt(literalTpar("42x"), 1)
+		n, next, err := tparToInt(literalTpar("42x"), 1)
 
 		require.NoError(t, err)
 		assert.Equal(t, 42, n)
@@ -51,13 +51,13 @@ func TestTparToInt(t *testing.T) {
 	})
 
 	t.Run("NotANumber", func(t *testing.T) {
-		_, _, err := TparToInt(literalTpar("x"), 1)
+		_, _, err := tparToInt(literalTpar("x"), 1)
 
 		assert.ErrorIs(t, err, MsgInvalidInteger)
 	})
 
 	t.Run("Overflow", func(t *testing.T) {
-		_, _, err := TparToInt(literalTpar("999999999999999999999999"), 1)
+		_, _, err := tparToInt(literalTpar("999999999999999999999999"), 1)
 
 		assert.ErrorIs(t, err, MsgInvalidInteger)
 	})
@@ -68,7 +68,7 @@ func TestTparGet1(t *testing.T) {
 		frame, _ := contentLineInFrame("text")
 		var tran text.TPar
 
-		err := TparGet1(frame, nil, CmdSpanDefine, &tran)
+		err := tparGet1(frame, nil, CmdSpanDefine, &tran)
 
 		assert.ErrorIs(t, err, text.ErrQuiet, "a missing parameter has no message of its own")
 	})
@@ -77,7 +77,7 @@ func TestTparGet1(t *testing.T) {
 		frame, _ := contentLineInFrame("text")
 		var tran text.TPar
 
-		err := TparGet1(frame, literalTpar("SPANNAME"), CmdSpanDefine, &tran)
+		err := tparGet1(frame, literalTpar("SPANNAME"), CmdSpanDefine, &tran)
 
 		require.NoError(t, err)
 		assert.Equal(t, "SPANNAME", tran.Str.Slice(1, tran.Len))
@@ -91,7 +91,7 @@ func TestTparGet1(t *testing.T) {
 		// A span delimiter asks for the named span's contents.
 		tpar := &text.TPar{Dlm: text.TpdSpan, Len: 6, Str: text.NewStrFrom("NOSUCH")}
 
-		err := TparGet1(frame, tpar, CmdSpanDefine, &tran)
+		err := tparGet1(frame, tpar, CmdSpanDefine, &tran)
 
 		assert.ErrorIs(t, err, MsgNoSuchSpan)
 	})
@@ -103,7 +103,7 @@ func TestTparGet1(t *testing.T) {
 		var tran text.TPar
 		tpar := &text.TPar{Dlm: text.TpdPrompt, Len: 3, Str: text.NewStrFrom("Hm?")}
 
-		err := TparGet1(frame, tpar, CmdSpanDefine, &tran)
+		err := tparGet1(frame, tpar, CmdSpanDefine, &tran)
 
 		assert.ErrorIs(t, err, MsgInteractiveModeOnly)
 	})
@@ -114,7 +114,7 @@ func TestTparAnalyseRecursionLimit(t *testing.T) {
 	frame, _ := contentLineInFrame("text")
 	tran := literalTpar("x")
 
-	err := TparAnalyse(frame, CmdSpanDefine, tran, MaxTparRecursion+1, 1)
+	err := tparAnalyse(frame, CmdSpanDefine, tran, maxTparRecursion+1, 1)
 
 	assert.ErrorIs(t, err, MsgTparTooDeep)
 }

@@ -15,12 +15,12 @@ import (
 func init() {
 	// Both go through ShowMessageText, so a test that replaces it catches
 	// the editor's and the file package's messages alike.
-	ShowMessageText = Screen.MessageText
-	files.ShowMessage = func(message string) { ShowMessageText(message) }
+	showMessageText = Screen.messageText
+	files.ShowMessage = func(message string) { showMessageText(message) }
 	files.TabWidth = func() int { return FileData.TabWidth }
 	files.LendTerminal = terminal.Lend
 	text.SetDisplay(&Screen)
 	text.Interrupted = terminal.Interrupted
 	Defaults.SetRegularTabStops(8)
-	KeyIntroducers = make(map[int]struct{})
+	keyIntroducers = make(map[int]struct{})
 }

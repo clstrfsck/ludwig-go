@@ -40,13 +40,13 @@ func useFakeTerminal(tb testing.TB, width, height int) *fakeTerminal {
 
 	oldInfo, oldMode := terminal.TerminalInfo, terminal.LudwigMode
 	oldScreen, oldDefaults, oldHangup := Screen, Defaults, Hangup
-	oldShow := ShowMessageText
+	oldShow := showMessageText
 	oldTerminal := terminal.Use(ft)
 	tb.Cleanup(func() {
 		terminal.Use(oldTerminal)
 		terminal.TerminalInfo, terminal.LudwigMode = oldInfo, oldMode
 		Screen, Defaults, Hangup = oldScreen, oldDefaults, oldHangup
-		ShowMessageText = oldShow
+		showMessageText = oldShow
 		// Running out of keys raises an interrupt; clear it so it does not
 		// leak into the next test.
 		terminal.ClearInterrupt()
@@ -57,7 +57,7 @@ func useFakeTerminal(tb testing.TB, width, height int) *fakeTerminal {
 	Hangup = false
 	Screen = ScreenState{MsgRow: height + 1}
 	Defaults = FrameDefaults{}
-	ShowMessageText = Screen.MessageText
+	showMessageText = Screen.messageText
 	return ft
 }
 

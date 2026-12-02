@@ -10,18 +10,18 @@ type Editor struct {
 	cmd      *Frame
 	heap     *Frame
 	oops     *Frame
-	compiler *Compiler
+	compiler *compiler
 	files    FileState
 
 	// execute runs one command. The commands and the interpreter use it to
 	// run another command, which is how they reach the dispatcher without
 	// depending on it.
-	execute ExecuteFunc
+	execute executeFunc
 }
 
-// ExecuteFunc runs one command on a frame, returning the frame the editor is
+// executeFunc runs one command on a frame, returning the frame the editor is
 // left in and whether the command succeeded.
-type ExecuteFunc func(
+type executeFunc func(
 	frame *Frame,
 	ed *Editor,
 	command Commands,
@@ -35,7 +35,7 @@ type ExecuteFunc func(
 // defined frames needs the compiler this returns, so they are recorded
 // afterwards with SetFrames.
 func NewEditor() *Editor {
-	return &Editor{compiler: NewCompiler(), execute: Execute}
+	return &Editor{compiler: newCompiler(), execute: Execute}
 }
 
 // Execute runs one command, as Execute does.
@@ -56,7 +56,7 @@ func (ed *Editor) SetFrames(cmdFrame *Frame, heapFrame *Frame, oopsFrame *Frame)
 	ed.oops = oopsFrame
 }
 
-func (ed *Editor) Compiler() *Compiler {
+func (ed *Editor) codeStore() *compiler {
 	return ed.compiler
 }
 
@@ -64,14 +64,14 @@ func (ed *Editor) Files() *FileState {
 	return &ed.files
 }
 
-func (ed *Editor) Cmd() *Frame {
+func (ed *Editor) cmdFrame() *Frame {
 	return ed.cmd
 }
 
-func (ed *Editor) Heap() *Frame {
+func (ed *Editor) heapFrame() *Frame {
 	return ed.heap
 }
 
-func (ed *Editor) Oops() *Frame {
+func (ed *Editor) oopsFrame() *Frame {
 	return ed.oops
 }

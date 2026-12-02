@@ -4,75 +4,75 @@ package ludwig
 
 import "ludwig-go/internal/terminal"
 
-// SpanIndex displays the list of spans and frames. This is the \SI command.
-func SpanIndex(l *SpanList) bool {
-	Screen.Unload()
-	ScreenHome(true)
-	p := l.First()
+// spanIndex displays the list of spans and frames. This is the \SI command.
+func spanIndex(l *spanList) bool {
+	Screen.unload()
+	screenHome(true)
+	p := l.firstSpan()
 	haveSpan := false
-	ScreenWriteln()
-	ScreenWriteStr(0, "Spans")
-	ScreenWriteln()
-	ScreenWriteStr(0, "=====")
-	ScreenWriteln()
+	screenWriteln()
+	screenWriteStr(0, "Spans")
+	screenWriteln()
+	screenWriteStr(0, "=====")
+	screenWriteln()
 	lineCount := 3
 	for p != nil {
 		if p.Frame == nil {
 			haveSpan = true
 			if lineCount > terminal.TerminalInfo.Height-2 {
-				Screen.Pause()
-				ScreenHome(true)
-				ScreenWriteln()
-				ScreenWriteStr(0, "Spans")
-				ScreenWriteln()
-				ScreenWriteStr(0, "=====")
-				ScreenWriteln()
+				Screen.pause()
+				screenHome(true)
+				screenWriteln()
+				screenWriteStr(0, "Spans")
+				screenWriteln()
+				screenWriteStr(0, "=====")
+				screenWriteln()
 				lineCount = 3
 			}
-			ScreenWriteNameStr(0, p.Name, NameLen)
-			ScreenWriteStr(0, " : ")
+			screenWriteNameStr(0, p.Name, nameLen)
+			screenWriteStr(0, " : ")
 			continu := p.MarkOne.Line != p.MarkTwo.Line
 			var spanStart string
 			if p.MarkOne.Col <= p.MarkOne.Line.Used {
 				if !continu {
-					continu = p.MarkTwo.Col-p.MarkOne.Col > NameLen
-					toCopy := min(p.MarkTwo.Col-p.MarkOne.Col, NameLen)
+					continu = p.MarkTwo.Col-p.MarkOne.Col > nameLen
+					toCopy := min(p.MarkTwo.Col-p.MarkOne.Col, nameLen)
 					spanStart = p.MarkOne.Line.Str.Slice(p.MarkOne.Col, p.MarkOne.Col+toCopy)
 				} else {
-					toCopy := min(p.MarkOne.Line.Used+1-p.MarkOne.Col, NameLen)
+					toCopy := min(p.MarkOne.Line.Used+1-p.MarkOne.Col, nameLen)
 					spanStart = p.MarkOne.Line.Str.Slice(p.MarkOne.Col, p.MarkOne.Col+toCopy)
 				}
 			}
-			ScreenWriteNameStr(0, spanStart, NameLen)
+			screenWriteNameStr(0, spanStart, nameLen)
 			if continu {
-				ScreenWriteStr(1, "...")
+				screenWriteStr(1, "...")
 			}
-			ScreenWriteln()
+			screenWriteln()
 			lineCount++
 		}
 		p = p.FLink
 	}
 	if !haveSpan {
-		ScreenWriteStr(10, "<none>")
-		ScreenWriteln()
+		screenWriteStr(10, "<none>")
+		screenWriteln()
 		lineCount++
 	}
 	firstTime := true
 	oldCount := lineCount
-	p = l.First()
+	p = l.firstSpan()
 	lineCount = terminal.TerminalInfo.Height
 	for p != nil {
 		if p.Frame != nil {
 			if lineCount > terminal.TerminalInfo.Height-2 {
 				if !firstTime {
-					Screen.Pause()
-					ScreenHome(true)
+					Screen.pause()
+					screenHome(true)
 				}
-				ScreenWriteln()
-				ScreenWriteStr(0, "Frames")
-				ScreenWriteln()
-				ScreenWriteStr(0, "======")
-				ScreenWriteln()
+				screenWriteln()
+				screenWriteStr(0, "Frames")
+				screenWriteln()
+				screenWriteStr(0, "======")
+				screenWriteln()
 				if firstTime {
 					lineCount = oldCount + 3
 					firstTime = false
@@ -80,24 +80,24 @@ func SpanIndex(l *SpanList) bool {
 					lineCount = 3
 				}
 			}
-			ScreenWriteNameStr(0, p.Name, NameLen)
-			ScreenWriteln()
+			screenWriteNameStr(0, p.Name, nameLen)
+			screenWriteln()
 			lineCount++
 			if p.Frame.InputFile != 0 {
-				ScreenWriteStr(0, "  Input:  ")
-				ScreenWriteFileNameStr(0, FileName(p.Frame.InputFileObj(), 70))
-				ScreenWriteln()
+				screenWriteStr(0, "  Input:  ")
+				screenWriteFileNameStr(0, fileName(p.Frame.inputFileObj(), 70))
+				screenWriteln()
 				lineCount++
 			}
 			if p.Frame.OutputFile != 0 {
-				ScreenWriteStr(0, "  Output: ")
-				ScreenWriteFileNameStr(0, FileName(p.Frame.OutputFileObj(), 70))
-				ScreenWriteln()
+				screenWriteStr(0, "  Output: ")
+				screenWriteFileNameStr(0, fileName(p.Frame.outputFileObj(), 70))
+				screenWriteln()
 				lineCount++
 			}
 		}
 		p = p.FLink
 	}
-	Screen.Pause()
+	Screen.pause()
 	return true
 }

@@ -13,11 +13,11 @@ type FrameDefaults struct {
 	MarginRight  int
 	MarginTop    int
 	MarginBottom int
-	TabStops     TabArray
+	TabStops     tabArray
 	Options      text.FrameOptions
 
 	// RegularTabStops are the evenly spaced tab stops that EP T=D restores.
-	RegularTabStops TabArray
+	RegularTabStops tabArray
 }
 
 // Defaults are the settings new frames start with. ScreenState.Resize

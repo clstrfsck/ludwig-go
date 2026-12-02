@@ -66,7 +66,7 @@ func TestLoadKeysAndNames(t *testing.T) {
 				for cmd := CmdPrefixAst; cmd <= CmdNoSuch; cmd++ {
 					start := tbl.ExpansionStart[cmd]
 					assert.GreaterOrEqual(t, start, prev, "start for %d should not go backwards", cmd)
-					assert.LessOrEqual(t, start, ExpandLim, "start for %d should be in bounds", cmd)
+					assert.LessOrEqual(t, start, expandLim, "start for %d should be in bounds", cmd)
 					prev = start
 				}
 			})

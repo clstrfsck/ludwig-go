@@ -23,13 +23,13 @@ const (
 )
 
 // ScreenState holds all screen display state
-// PromptRegion records, for each trailing-parameter prompt, the screen row
+// promptRegion records, for each trailing-parameter prompt, the screen row
 // it was shown on and the line it covered, so the line can be redrawn when
 // the prompt is cleared.
-var PromptRegion [MaxTpCount + 1]PromptRegionAttrib
+var promptRegion [maxTpCount + 1]promptRegionAttrib
 
-// PromptRegionAttrib is one entry of PromptRegion.
-type PromptRegionAttrib struct {
+// promptRegionAttrib is one entry of PromptRegion.
+type promptRegionAttrib struct {
 	LineNr int
 	Redraw *text.Line
 }
@@ -66,16 +66,16 @@ func spc(count int) string {
 	return strings.Repeat(" ", count)
 }
 
-// MessageText shows a message that is built at run time, such as one that
+// messageText shows a message that is built at run time, such as one that
 // includes a file name.
-func (ss *ScreenState) MessageText(message string) {
+func (ss *ScreenState) messageText(message string) {
 	if Hangup {
 		return
 	}
 
 	if terminal.LudwigMode == terminal.LudwigScreen {
 		for i := 0; i < len(message); {
-			ss.FreeBottomLine()
+			ss.freeBottomLine()
 			terminal.MoveCurs(1, terminal.TerminalInfo.Height)
 			j := min(len(message)-i, terminal.TerminalInfo.Width-1)
 			terminal.Bold()
@@ -88,8 +88,8 @@ func (ss *ScreenState) MessageText(message string) {
 	}
 }
 
-// DrawLine draws a line if it is on the screen
-func (ss *ScreenState) DrawLine(line *text.Line) {
+// drawLine draws a line if it is on the screen
+func (ss *ScreenState) drawLine(line *text.Line) {
 	terminal.MoveCurs(1, line.ScrRowNr)
 	offset := ss.Frame.ScrOffset
 	var strlen int
@@ -126,14 +126,14 @@ func (ss *ScreenState) DrawLine(line *text.Line) {
 	}
 }
 
-// Redraw redraws the screen exactly as is
-func (ss *ScreenState) Redraw() {
+// redraw redraws the screen exactly as is
+func (ss *ScreenState) redraw() {
 	if ss.Frame != nil {
 		terminal.ClearScr()
 		ss.MsgRow = terminal.TerminalInfo.Height + 1
 		ss.NeedsFix = false
 		for line := range text.LinesBetween(ss.TopLine, ss.BotLine) {
-			ss.DrawLine(line)
+			ss.drawLine(line)
 		}
 	}
 }
@@ -178,8 +178,8 @@ func (ss *ScreenState) slideLine(line *text.Line, slideDist int, slideState slid
 	}
 }
 
-// Slide slides the whole screen the specified distance
-func (ss *ScreenState) Slide(dist int) {
+// slide slides the whole screen the specified distance
+func (ss *ScreenState) slide(dist int) {
 	if ss.Frame != nil {
 		if dist != 0 {
 			ss.Frame.ScrOffset += dist
@@ -203,8 +203,8 @@ func (ss *ScreenState) Slide(dist int) {
 	}
 }
 
-// Unload unloads the screen
-func (ss *ScreenState) Unload() {
+// unload unloads the screen
+func (ss *ScreenState) unload() {
 	if ss.Frame != nil {
 		if ss.Frame.Dot.Line.ScrRowNr == 0 {
 			ss.Frame.ScrDotLine =
@@ -227,8 +227,8 @@ func (ss *ScreenState) Unload() {
 	}
 }
 
-// Scroll scrolls the screen forward or back
-func (ss *ScreenState) Scroll(count int, expand bool) {
+// scroll scrolls the screen forward or back
+func (ss *ScreenState) scroll(count int, expand bool) {
 	if ss.Frame == nil {
 		return
 	}
@@ -252,7 +252,7 @@ func (ss *ScreenState) Scroll(count int, expand bool) {
 				for rowNr := botLineRow + 1; rowNr <= botLineRow+freeLines; rowNr++ {
 					botLine = botLine.Next()
 					botLine.ScrRowNr = rowNr
-					ss.DrawLine(botLine)
+					ss.drawLine(botLine)
 				}
 				ss.BotLine = botLine
 				count -= freeLines
@@ -270,13 +270,13 @@ func (ss *ScreenState) Scroll(count int, expand bool) {
 				botLineNr += count
 				botLine = ss.Frame.LineFromNumber(botLineNr)
 			}
-			ss.Unload()
+			ss.unload()
 			if expand {
 				ss.Frame = frame
 				ss.TopLine = botLine
 				ss.BotLine = botLine
 				botLine.ScrRowNr = terminal.TerminalInfo.Height
-				ss.DrawLine(botLine)
+				ss.drawLine(botLine)
 				ss.expand(true, false)
 			}
 			return
@@ -292,7 +292,7 @@ func (ss *ScreenState) Scroll(count int, expand bool) {
 
 			if expand {
 				botLine.Next().ScrRowNr = botLine.ScrRowNr
-				ss.DrawLine(botLine.Next())
+				ss.drawLine(botLine.Next())
 				botLine = botLine.Next()
 			} else {
 				botLine.ScrRowNr--
@@ -321,7 +321,7 @@ func (ss *ScreenState) Scroll(count int, expand bool) {
 				for rowNr := topLineRow - 1; rowNr >= topLineRow-freeLines; rowNr-- {
 					topLine = topLine.Prev()
 					topLine.ScrRowNr = rowNr
-					ss.DrawLine(topLine)
+					ss.drawLine(topLine)
 				}
 				ss.TopLine = topLine
 				count -= freeLines
@@ -340,13 +340,13 @@ func (ss *ScreenState) Scroll(count int, expand bool) {
 				topLineNr -= count
 				tmpTopLine = ss.Frame.LineFromNumber(topLineNr)
 			}
-			ss.Unload()
+			ss.unload()
 			if expand {
 				ss.Frame = frame
 				ss.TopLine = tmpTopLine
 				ss.BotLine = tmpTopLine
 				tmpTopLine.ScrRowNr = 1 + terminal.TerminalInfo.Height - ss.Frame.ScrHeight
-				ss.DrawLine(tmpTopLine)
+				ss.drawLine(tmpTopLine)
 				ss.expand(false, true)
 			}
 			return
@@ -363,7 +363,7 @@ func (ss *ScreenState) Scroll(count int, expand bool) {
 
 			if expand {
 				topLine.Prev().ScrRowNr = topLine.ScrRowNr
-				ss.DrawLine(topLine.Prev())
+				ss.drawLine(topLine.Prev())
 				topLine = topLine.Prev()
 			} else {
 				topLine.ScrRowNr--
@@ -412,7 +412,7 @@ func (ss *ScreenState) expand(initUpwards bool, initDownwards bool) {
 					linesOnScr++
 					botLine = botLine.Next()
 					botLine.ScrRowNr = curRow + 1
-					ss.DrawLine(botLine)
+					ss.drawLine(botLine)
 				}
 			}
 		}
@@ -426,7 +426,7 @@ func (ss *ScreenState) expand(initUpwards bool, initDownwards bool) {
 					linesOnScr++
 					topLine = topLine.Prev()
 					topLine.ScrRowNr = curRow - 1
-					ss.DrawLine(topLine)
+					ss.drawLine(topLine)
 				}
 			}
 		}
@@ -439,7 +439,7 @@ func (ss *ScreenState) expand(initUpwards bool, initDownwards bool) {
 	if linesOnScr < height {
 		if initDownwards {
 			if botLine.Next() != nil {
-				ss.Scroll(height-linesOnScr, true)
+				ss.scroll(height-linesOnScr, true)
 				linesOnScr = ss.BotLine.ScrRowNr + 1 - ss.TopLine.ScrRowNr
 			}
 		}
@@ -448,7 +448,7 @@ func (ss *ScreenState) expand(initUpwards bool, initDownwards bool) {
 			if nrLines >= height-linesOnScr {
 				nrLines = height - linesOnScr
 			}
-			ss.Scroll(-nrLines, true)
+			ss.scroll(-nrLines, true)
 		}
 	}
 
@@ -475,8 +475,8 @@ func (ss *ScreenState) expand(initUpwards bool, initDownwards bool) {
 	}
 }
 
-// LinesExtract extracts lines from the screen
-func (ss *ScreenState) LinesExtract(firstLine *text.Line, lastLine *text.Line) {
+// linesExtract extracts lines from the screen
+func (ss *ScreenState) linesExtract(firstLine *text.Line, lastLine *text.Line) {
 	if lastLine != ss.BotLine {
 		// EXTRACTION NOT AT BOT-OF-SCR ACCOMPLISHED VIA TERMINAL H/W
 		terminal.MoveCurs(1, firstLine.ScrRowNr)
@@ -510,7 +510,7 @@ func (ss *ScreenState) LinesExtract(firstLine *text.Line, lastLine *text.Line) {
 	}
 
 	if firstLine == ss.TopLine {
-		ss.Unload()
+		ss.unload()
 	} else {
 		lineLimit := firstLine.Prev()
 		for {
@@ -526,8 +526,8 @@ func (ss *ScreenState) LinesExtract(firstLine *text.Line, lastLine *text.Line) {
 	}
 }
 
-// LinesInject injects lines into the screen
-func (ss *ScreenState) LinesInject(firstLine *text.Line, count int, beforeLine *text.Line) {
+// linesInject injects lines into the screen
+func (ss *ScreenState) linesInject(firstLine *text.Line, count int, beforeLine *text.Line) {
 	// HEURISTIC -- KEEP AS MANY LINES ON THE SCREEN AS POSSIBLE
 	freeSpaceBelow := terminal.TerminalInfo.Height - ss.BotLine.ScrRowNr
 	freeSpaceAbove := ss.TopLine.ScrRowNr - 1
@@ -566,7 +566,7 @@ func (ss *ScreenState) LinesInject(firstLine *text.Line, count int, beforeLine *
 		for rowNr > 1 && count > 0 {
 			ss.TopLine = ss.TopLine.Prev()
 			ss.TopLine.ScrRowNr = rowNr
-			ss.DrawLine(ss.TopLine)
+			ss.drawLine(ss.TopLine)
 			rowNr--
 			count--
 		}
@@ -605,7 +605,7 @@ func (ss *ScreenState) LinesInject(firstLine *text.Line, count int, beforeLine *
 			for {
 				if line.ScrRowNr == 0 {
 					line.ScrRowNr = rowNr
-					ss.DrawLine(line)
+					ss.drawLine(line)
 				} else {
 					line.ScrRowNr = rowNr
 				}
@@ -616,19 +616,19 @@ func (ss *ScreenState) LinesInject(firstLine *text.Line, count int, beforeLine *
 				}
 			}
 			line.ScrRowNr = rowNr
-			ss.DrawLine(line)
+			ss.drawLine(line)
 		} else {
 			// No lines were left on the screen
 			ss.BotLine = firstLine
 			firstLine.ScrRowNr = rowNr
-			ss.DrawLine(firstLine)
+			ss.drawLine(firstLine)
 			ss.expand(false, true)
 		}
 	}
 }
 
-// Load loads a screen centered on the given line
-func (ss *ScreenState) Load(line *text.Line) {
+// load loads a screen centered on the given line
+func (ss *ScreenState) load(line *text.Line) {
 	frame := frameOf(line.Group.Frame)
 
 	switch terminal.LudwigMode {
@@ -675,7 +675,7 @@ func (ss *ScreenState) Load(line *text.Line) {
 
 	case terminal.LudwigScreen:
 		if ss.Frame != nil {
-			ss.Unload()
+			ss.unload()
 		} else {
 			terminal.ClearScr()
 			ss.MsgRow = terminal.TerminalInfo.Height + 1
@@ -718,15 +718,15 @@ func (ss *ScreenState) Load(line *text.Line) {
 		ss.Frame = frame
 		ss.BotLine = line
 		ss.TopLine = line
-		ss.DrawLine(line)
+		ss.drawLine(line)
 		ss.expand(true, true)
 	}
 }
 
-// Position positions the screen and cursor
-func (ss *ScreenState) Position(newLine *text.Line, newCol int) {
+// position positions the screen and cursor
+func (ss *ScreenState) position(newLine *text.Line, newCol int) {
 	if frameOf(newLine.Group.Frame) != ss.Frame {
-		ss.Load(newLine)
+		ss.load(newLine)
 		return
 	}
 
@@ -799,7 +799,7 @@ func (ss *ScreenState) Position(newLine *text.Line, newCol int) {
 
 		// Execute the scroll and slide operations
 		if scrollState == scrollRedraw || slideState == slideRedraw {
-			ss.Load(newLine)
+			ss.load(newLine)
 		} else {
 			if slideState != slideDont {
 				// Adjust the screen offset
@@ -860,17 +860,17 @@ func (ss *ScreenState) Position(newLine *text.Line, newCol int) {
 
 			switch scrollState {
 			case scrollForward:
-				ss.Scroll(scrollDist, true)
+				ss.scroll(scrollDist, true)
 			case scrollBack:
-				ss.Scroll(-scrollDist, true)
+				ss.scroll(-scrollDist, true)
 			}
 		}
 	}
 	ss.expand(true, true)
 }
 
-// Pause waits until user types RETURN
-func (ss *ScreenState) Pause() {
+// pause waits until user types RETURN
+func (ss *ScreenState) pause() {
 	if terminal.LudwigMode == terminal.LudwigScreen {
 		if ss.Frame != nil {
 			terminal.MoveCurs(1, 1)
@@ -880,7 +880,7 @@ func (ss *ScreenState) Pause() {
 		terminal.GetInput(pauseMsg, text.MaxStrLen)
 		if ss.TopLine != nil {
 			if ss.TopLine.ScrRowNr == 1 {
-				ss.DrawLine(ss.TopLine)
+				ss.drawLine(ss.TopLine)
 			} else {
 				terminal.MoveCurs(1, 1)
 				terminal.ClearEOL()
@@ -896,7 +896,7 @@ func (ss *ScreenState) Pause() {
 func (ss *ScreenState) ClearMsgs(pause bool) {
 	if ss.MsgRow <= terminal.TerminalInfo.Height {
 		if pause {
-			ss.Pause()
+			ss.pause()
 		}
 		if ss.Frame == nil {
 			terminal.ClearScr()
@@ -930,8 +930,8 @@ func changeFrameSize(frm *Frame, band int, halfScreen int) {
 	}
 }
 
-// Resize handles screen resize
-func (ss *ScreenState) Resize(frame *Frame) {
+// resize handles screen resize
+func (ss *ScreenState) resize(frame *Frame) {
 	terminal.TtWinChanged = false
 	terminal.TerminalInfo.Width, terminal.TerminalInfo.Height = terminal.GetNewDimensions()
 	ss.MsgRow = terminal.TerminalInfo.Height + 1
@@ -939,7 +939,7 @@ func (ss *ScreenState) Resize(frame *Frame) {
 
 	band := terminal.TerminalInfo.Height / 6
 	halfScreen := terminal.TerminalInfo.Height / 2
-	for span := range Spans.Frames() {
+	for span := range spans.frames() {
 		changeFrameSize(span.Frame, band, halfScreen)
 	}
 
@@ -949,7 +949,7 @@ func (ss *ScreenState) Resize(frame *Frame) {
 	Defaults.ScrWidth = terminal.TerminalInfo.Width
 	Defaults.ScrHeight = terminal.TerminalInfo.Height
 
-	ss.Load(frame.Dot.Line)
+	ss.load(frame.Dot.Line)
 	ss.NeedsFix = false
 	ss.expand(true, true)
 	terminal.MoveCurs(
@@ -969,13 +969,13 @@ func advance(line *text.Line, count int) *text.Line {
 // Fixup makes sure the screen is correct
 func (ss *ScreenState) Fixup(frame *Frame) {
 	if terminal.TtWinChanged {
-		ss.Resize(frame)
+		ss.resize(frame)
 	} else {
 		if ss.Frame != frame {
 			if ss.MsgRow <= terminal.TerminalInfo.Height {
 				ss.ClearMsgs(true)
 			}
-			ss.Load(frame.Dot.Line)
+			ss.load(frame.Dot.Line)
 		} else {
 			needsReposition := frame.Dot.Line.ScrRowNr == 0 ||
 				(frame.Dot.Line.ScrRowNr-ss.TopLine.ScrRowNr < frame.MarginTop &&
@@ -989,7 +989,7 @@ func (ss *ScreenState) Fixup(frame *Frame) {
 				if ss.MsgRow <= terminal.TerminalInfo.Height {
 					ss.ClearMsgs(true)
 				}
-				ss.Position(frame.Dot.Line, frame.Dot.Col)
+				ss.position(frame.Dot.Line, frame.Dot.Col)
 			} else if ss.MsgRow <= terminal.TerminalInfo.Height {
 				terminal.MoveCurs(
 					frame.Dot.Col-frame.ScrOffset,
@@ -1004,7 +1004,7 @@ func (ss *ScreenState) Fixup(frame *Frame) {
 			}
 		}
 		ss.NeedsFix = false
-		SyntaxApplyDirty(frame)
+		syntaxApplyDirty(frame)
 		ss.expand(true, true)
 		terminal.MoveCurs(
 			frame.Dot.Col-frame.ScrOffset,
@@ -1020,22 +1020,22 @@ func (ss *ScreenState) Fixup(frame *Frame) {
 // an existing screen line, Redraw records that line so it can be restored
 // after input is complete.
 func (ss *ScreenState) computePromptPosition(frame *Frame, thisTp, maxTp int) {
-	PromptRegion[thisTp].LineNr = 0
-	PromptRegion[thisTp].Redraw = nil
+	promptRegion[thisTp].LineNr = 0
+	promptRegion[thisTp].Redraw = nil
 
 	if ss.TopLine == nil {
 		return
 	}
 
 	ss.Fixup(frame)
-	PromptRegion[thisTp].LineNr = thisTp
+	promptRegion[thisTp].LineNr = thisTp
 
 	if ss.TopLine.ScrRowNr > maxTp {
 		return
 	}
 
 	if ss.BotLine.ScrRowNr < ss.MsgRow-maxTp {
-		PromptRegion[thisTp].LineNr = ss.MsgRow - maxTp + thisTp - 1
+		promptRegion[thisTp].LineNr = ss.MsgRow - maxTp + thisTp - 1
 		return
 	}
 
@@ -1044,7 +1044,7 @@ func (ss *ScreenState) computePromptPosition(frame *Frame, thisTp, maxTp int) {
 	for index := ss.TopLine.ScrRowNr; index <= thisTp-1; index++ {
 		tmpLine = tmpLine.Next()
 	}
-	PromptRegion[thisTp].Redraw = tmpLine
+	promptRegion[thisTp].Redraw = tmpLine
 
 	if ss.Frame.Dot.Line.ScrRowNr > 2 {
 		return
@@ -1059,25 +1059,25 @@ func (ss *ScreenState) computePromptPosition(frame *Frame, thisTp, maxTp int) {
 	if terminal.TerminalInfo.Height-ss.BotLine.ScrRowNr > maxTp-thisTp {
 		tmpLine = nil
 	}
-	PromptRegion[thisTp].Redraw = tmpLine
-	PromptRegion[thisTp].LineNr = terminal.TerminalInfo.Height - maxTp + thisTp
+	promptRegion[thisTp].Redraw = tmpLine
+	promptRegion[thisTp].LineNr = terminal.TerminalInfo.Height - maxTp + thisTp
 }
 
 // restorePromptLines redraws or clears any screen lines that were displaced
 // by prompt regions during multi-line input.
 func (ss *ScreenState) restorePromptLines(maxTp int) {
 	for index := 1; index <= maxTp; index++ {
-		if PromptRegion[index].Redraw != nil {
-			ss.DrawLine(PromptRegion[index].Redraw)
-		} else if PromptRegion[index].LineNr != 0 {
-			terminal.MoveCurs(1, PromptRegion[index].LineNr)
+		if promptRegion[index].Redraw != nil {
+			ss.drawLine(promptRegion[index].Redraw)
+		} else if promptRegion[index].LineNr != 0 {
+			terminal.MoveCurs(1, promptRegion[index].LineNr)
 			terminal.ClearEOL()
 		}
 	}
 }
 
-// GetLineP gets a line from the user
-func (ss *ScreenState) GetLineP(
+// getLineP gets a line from the user
+func (ss *ScreenState) getLineP(
 	frame *Frame,
 	prompt string,
 	maxTp int,
@@ -1119,8 +1119,8 @@ func (ss *ScreenState) GetLineP(
 	}
 
 	ss.computePromptPosition(frame, thisTp, maxTp)
-	if PromptRegion[thisTp].LineNr != 0 {
-		terminal.MoveCurs(1, PromptRegion[thisTp].LineNr)
+	if promptRegion[thisTp].LineNr != 0 {
+		terminal.MoveCurs(1, promptRegion[thisTp].LineNr)
 	}
 	outbuf, outlen := terminal.GetInput(prompt, text.MaxStrLen)
 
@@ -1130,8 +1130,8 @@ func (ss *ScreenState) GetLineP(
 
 	if outlen == 0 {
 		for index := thisTp + 1; index <= maxTp; index++ {
-			PromptRegion[index].LineNr = 0
-			PromptRegion[index].Redraw = nil
+			promptRegion[index].LineNr = 0
+			promptRegion[index].Redraw = nil
 		}
 	}
 	if thisTp == maxTp || outlen == 0 {
@@ -1140,8 +1140,8 @@ func (ss *ScreenState) GetLineP(
 	return outbuf, outlen
 }
 
-// FreeBottomLine frees the bottom line of the screen
-func (ss *ScreenState) FreeBottomLine() {
+// freeBottomLine frees the bottom line of the screen
+func (ss *ScreenState) freeBottomLine() {
 	// This routine assumes that the editor is in SCREEN mode.
 	// This routine frees the bottom line of the screen for use by the caller.
 	// The main use of the area is the outputting of messages.
@@ -1163,7 +1163,7 @@ func (ss *ScreenState) FreeBottomLine() {
 		terminal.DeleteLines(1)
 	} else if ss.TopLine.ScrRowNr != 1 {
 		// IF TOP LINE FREE.
-		ss.Scroll(1, false)
+		ss.scroll(1, false)
 	} else {
 		if ss.BotLine.ScrRowNr+1 < ss.MsgRow {
 			// IF ROOM FOR MORE MSGS.
@@ -1174,7 +1174,7 @@ func (ss *ScreenState) FreeBottomLine() {
 				(ss.BotLine.ScrRowNr == terminal.TerminalInfo.Height)) {
 			// IF DOT NOT ON TOP LINE,
 			// AND WE CANT USE THE BOT.
-			ss.Scroll(1, false)
+			ss.scroll(1, false)
 		} else if ss.MsgRow <= terminal.TerminalInfo.Height/2 {
 			// 1/2 SCREEN ALREADY MSGS.
 			terminal.MoveCurs(1, ss.MsgRow)
@@ -1191,11 +1191,11 @@ func (ss *ScreenState) FreeBottomLine() {
 	ss.MsgRow--
 }
 
-// Verify gets verification from user
-func (ss *ScreenState) Verify(frame *Frame, prompt string) VerifyResponse {
+// verify gets verification from user
+func (ss *ScreenState) verify(frame *Frame, prompt string) verifyResponse {
 	const verHeight = 4
 
-	verify := VerifyReplyQuit
+	verify := verifyReplyQuit
 
 	oldHeight := frame.ScrHeight
 	oldTopM := frame.MarginTop
@@ -1216,9 +1216,9 @@ func (ss *ScreenState) Verify(frame *Frame, prompt string) VerifyResponse {
 			ss.Fixup(frame)
 			terminal.Bold()
 			if usePrompt {
-				ss.MessageText(prompt)
+				ss.messageText(prompt)
 			} else {
-				ss.MessageText(ynaqmMsg)
+				ss.messageText(ynaqmMsg)
 			}
 			terminal.Normal()
 			terminal.MoveCurs(
@@ -1238,9 +1238,9 @@ func (ss *ScreenState) Verify(frame *Frame, prompt string) VerifyResponse {
 			var response *text.Str
 			var respLen int
 			if usePrompt {
-				response, respLen = ss.GetLineP(frame, prompt, 1, 1)
+				response, respLen = ss.getLineP(frame, prompt, 1, 1)
 			} else {
-				response, respLen = ss.GetLineP(frame, ynaqmMsg, 1, 1)
+				response, respLen = ss.getLineP(frame, ynaqmMsg, 1, 1)
 			}
 			if respLen == 0 {
 				key = 'N'
@@ -1262,13 +1262,13 @@ func (ss *ScreenState) Verify(frame *Frame, prompt string) VerifyResponse {
 		if strings.IndexByte(ynaqmChars, byte(key)) != -1 {
 			switch key {
 			case ' ', 'Y':
-				verify = VerifyReplyYes
+				verify = verifyReplyYes
 			case 'N':
-				verify = VerifyReplyNo
+				verify = verifyReplyNo
 			case 'A':
-				verify = VerifyReplyAlways
+				verify = verifyReplyAlways
 			case 'Q':
-				verify = VerifyReplyQuit
+				verify = verifyReplyQuit
 			case '1', '2', '3', '4', '5', '6', '7', '8', '9', 'M':
 				// MORE CONTEXT PLEASE
 				if ss.TopLine != nil {
@@ -1283,7 +1283,7 @@ func (ss *ScreenState) Verify(frame *Frame, prompt string) VerifyResponse {
 					frame.ScrHeight = terminal.TerminalInfo.Height
 				}
 				if ss.TopLine == nil {
-					ss.Load(frame.Dot.Line)
+					ss.load(frame.Dot.Line)
 				} else {
 					ss.expand(true, true)
 				}
@@ -1305,7 +1305,7 @@ func (ss *ScreenState) Verify(frame *Frame, prompt string) VerifyResponse {
 	frame.MarginTop = oldTopM
 	frame.MarginBottom = oldBotM
 
-	if verify == VerifyReplyQuit {
+	if verify == verifyReplyQuit {
 		ExitAbort = true
 	}
 	return verify
@@ -1318,8 +1318,8 @@ func ScreenBeep() {
 	}
 }
 
-// ScreenHome moves cursor to home position
-func ScreenHome(clearScreen bool) {
+// screenHome moves cursor to home position
+func screenHome(clearScreen bool) {
 	if terminal.LudwigMode == terminal.LudwigScreen {
 		terminal.MoveCurs(1, 1)
 		if clearScreen {
@@ -1332,8 +1332,8 @@ func ScreenHome(clearScreen bool) {
 	}
 }
 
-// ScreenWriteInt writes an integer to screen
-func ScreenWriteInt(intVal int, width int) {
+// screenWriteInt writes an integer to screen
+func screenWriteInt(intVal int, width int) {
 	if terminal.LudwigMode == terminal.LudwigScreen {
 		str := fmt.Sprintf("%*d", width, intVal)
 		terminal.DisplayStr(str, false)
@@ -1342,8 +1342,8 @@ func ScreenWriteInt(intVal int, width int) {
 	}
 }
 
-// ScreenWriteCh writes a character with indent
-func ScreenWriteCh(indent int, ch byte) {
+// screenWriteCh writes a character with indent
+func screenWriteCh(indent int, ch byte) {
 	if terminal.LudwigMode == terminal.LudwigScreen {
 		terminal.DisplayStr(spc(indent)+string(ch), false)
 	} else {
@@ -1351,8 +1351,8 @@ func ScreenWriteCh(indent int, ch byte) {
 	}
 }
 
-// ScreenWriteStr writes a string with indent
-func ScreenWriteStr(indent int, str string) {
+// screenWriteStr writes a string with indent
+func screenWriteStr(indent int, str string) {
 	if terminal.LudwigMode == terminal.LudwigScreen {
 		terminal.DisplayStr(spc(indent)+str, true)
 		terminal.Flush()
@@ -1361,8 +1361,8 @@ func ScreenWriteStr(indent int, str string) {
 	}
 }
 
-// ScreenWriteStrWidth writes a string with indent and width
-func ScreenWriteStrWidth(indent int, str string, width int) {
+// screenWriteStrWidth writes a string with indent and width
+func screenWriteStrWidth(indent int, str string, width int) {
 	if terminal.LudwigMode == terminal.LudwigScreen {
 		strLen := min(len(str), width)
 		trailingSpaces := width - strLen
@@ -1372,8 +1372,8 @@ func ScreenWriteStrWidth(indent int, str string, width int) {
 	}
 }
 
-// ScreenWriteNameStr writes a name string with indent and width
-func ScreenWriteNameStr(indent int, str string, width int) {
+// screenWriteNameStr writes a name string with indent and width
+func screenWriteNameStr(indent int, str string, width int) {
 	strLen := min(len(str), width)
 	trailingSpaces := width - strLen
 	if terminal.LudwigMode == terminal.LudwigScreen {
@@ -1385,8 +1385,8 @@ func ScreenWriteNameStr(indent int, str string, width int) {
 	}
 }
 
-// ScreenWriteFileNameStr writes a file name with the given indent
-func ScreenWriteFileNameStr(indent int, str string) {
+// screenWriteFileNameStr writes a file name with the given indent
+func screenWriteFileNameStr(indent int, str string) {
 	if terminal.LudwigMode == terminal.LudwigScreen {
 		terminal.DisplayStr(spc(indent), false)
 		terminal.DisplayStr(str, false)
@@ -1396,8 +1396,8 @@ func ScreenWriteFileNameStr(indent int, str string) {
 	}
 }
 
-// ScreenWriteln writes a newline
-func ScreenWriteln() {
+// screenWriteln writes a newline
+func screenWriteln() {
 	if terminal.LudwigMode == terminal.LudwigScreen {
 		terminal.DisplayCrLf()
 	} else {
@@ -1405,8 +1405,8 @@ func ScreenWriteln() {
 	}
 }
 
-// ScreenWritelnClel writes newline and clears to end of line
-func ScreenWritelnClel() {
+// screenWritelnClel writes newline and clears to end of line
+func screenWritelnClel() {
 	if terminal.LudwigMode == terminal.LudwigScreen {
 		terminal.ClearEOL()
 		terminal.DisplayCrLf()
@@ -1415,8 +1415,8 @@ func ScreenWritelnClel() {
 	}
 }
 
-// ScreenHelpPrompt displays help prompt
-func ScreenHelpPrompt(prompt string) string {
+// screenHelpPrompt displays help prompt
+func screenHelpPrompt(prompt string) string {
 	var reply string
 
 	switch terminal.LudwigMode {
@@ -1424,7 +1424,7 @@ func ScreenHelpPrompt(prompt string) string {
 		if terminal.LudwigMode == terminal.LudwigScreen {
 			terminal.Bold()
 		}
-		ScreenWriteStr(0, prompt)
+		screenWriteStr(0, prompt)
 		if terminal.LudwigMode == terminal.LudwigScreen {
 			terminal.Normal()
 		}
@@ -1452,7 +1452,7 @@ func ScreenHelpPrompt(prompt string) string {
 				terminated = (key == ' ') || len(reply) == terminal.KeyLen
 			}
 		}
-		ScreenWriteln()
+		screenWriteln()
 
 	case terminal.LudwigBatch:
 		reply = ""
@@ -1558,14 +1558,14 @@ func (ss *ScreenState) LineTruncated(line *text.Line) {
 
 // LineRedrawn draws the whole of line again.
 func (ss *ScreenState) LineRedrawn(line *text.Line) {
-	ss.DrawLine(line)
+	ss.drawLine(line)
 }
 
 // LinesInserted shows lines inserted before beforeLine, unless they go
 // before the top of the screen.
 func (ss *ScreenState) LinesInserted(firstLine *text.Line, count int, beforeLine *text.Line) {
 	if beforeLine.ScrRowNr != 0 && beforeLine != ss.TopLine {
-		ss.LinesInject(firstLine, count, beforeLine)
+		ss.linesInject(firstLine, count, beforeLine)
 	}
 }
 
@@ -1588,13 +1588,13 @@ func (ss *ScreenState) LinesRemoved(frame *text.Frame, firstLine, lastLine *text
 		lastScrLine = ss.BotLine
 	}
 	if firstScrLine != nil && lastScrLine != nil {
-		ss.LinesExtract(firstScrLine, lastScrLine)
+		ss.linesExtract(firstScrLine, lastScrLine)
 	}
 }
 
 // TextDirtied records that line needs its syntax highlighting recomputed.
 func (ss *ScreenState) TextDirtied(frame *text.Frame, line *text.Line) {
-	SyntaxMarkLineDirty(frameOf(frame), line)
+	syntaxMarkLineDirty(frameOf(frame), line)
 }
 
 var Screen ScreenState

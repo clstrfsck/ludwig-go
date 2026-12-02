@@ -7,21 +7,21 @@ import "ludwig-go/internal/text"
 // changed afterwards when the user rebinds a key.
 type CommandTable struct {
 	// Keys maps a key code to the command it runs.
-	Keys [text.OrdMaxChar + MaxSpecialKeys + 1]KeyBinding
+	Keys [text.OrdMaxChar + maxSpecialKeys + 1]keyBinding
 
 	// Expansions lists the second characters of two-character command
 	// names, grouped by prefix. ExpansionStart[prefix] is the index of that
 	// prefix's first entry, and the next prefix's start ends the group.
-	Expansions     [ExpandLim + 1]CommandExpansion
+	Expansions     [expandLim + 1]commandExpansion
 	ExpansionStart [CmdNoSuch + 1]int
 
 	Attributes [CmdNoSuch + 1]CmdAttributes
 	Prompts    [PatternSetPrompt + 1]string
 }
 
-// CommandExpansion is one two-character command name: the character that
+// commandExpansion is one two-character command name: the character that
 // follows a prefix, and the command the pair names.
-type CommandExpansion struct {
+type commandExpansion struct {
 	Extn    byte
 	Command Commands
 }

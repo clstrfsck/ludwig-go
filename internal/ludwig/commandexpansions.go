@@ -4,54 +4,54 @@ package ludwig
 // prefix.
 type expansionGroup struct {
 	Prefix     Commands
-	Expansions []CommandExpansion
+	Expansions []commandExpansion
 }
 
 // oldExpansions lists the two-character command names of the pre-1987 command
 // set, grouped by prefix. The order of the groups must follow the order of
 // the CmdPrefix* constants, since the expansion table is searched by range.
 var oldExpansions = []expansionGroup{
-	{CmdPrefixAst, []CommandExpansion{{'U', CmdCaseUp}, {'L', CmdCaseLow}, {'E', CmdCaseEdit}}},
-	{CmdPrefixB, []CommandExpansion{{'R', CmdBridge}}},
-	{CmdPrefixE, []CommandExpansion{{'X', CmdSpanExecute}, {'D', CmdFrameEdit}, {'R', CmdFrameReturn}, {'N', CmdSpanExecuteNoRecompile}, {'Q', CmdPrefixEq}, {'O', CmdPrefixEo}, {'K', CmdFrameKill}, {'P', CmdFrameParameters}}},
-	{CmdPrefixEo, []CommandExpansion{{'L', CmdEqualEol}, {'F', CmdEqualEof}, {'P', CmdEqualEop}}},
-	{CmdPrefixEq, []CommandExpansion{{'S', CmdEqualString}, {'C', CmdEqualColumn}, {'M', CmdEqualMark}}},
-	{CmdPrefixF, []CommandExpansion{{'S', CmdFileSave}, {'B', CmdFileRewind}, {'I', CmdFileInput}, {'E', CmdFileEdit}, {'O', CmdFileOutput}, {'G', CmdPrefixFg}, {'K', CmdFileKill}, {'X', CmdFileExecute}, {'T', CmdFileTable}, {'P', CmdPage}}},
-	{CmdPrefixFg, []CommandExpansion{{'I', CmdFileGlobalInput}, {'O', CmdFileGlobalOutput}, {'B', CmdFileGlobalRewind}, {'K', CmdFileGlobalKill}, {'R', CmdFileRead}, {'W', CmdFileWrite}}},
-	{CmdPrefixS, []CommandExpansion{{'A', CmdSpanAssign}, {'C', CmdSpanCopy}, {'D', CmdSpanDefine}, {'T', CmdSpanTransfer}, {'W', CmdSwapLine}, {'L', CmdSplitLine}, {'J', CmdSpanJump}, {'I', CmdSpanIndex}, {'R', CmdSpanCompile}}},
-	{CmdPrefixU, []CommandExpansion{{'C', CmdUserCommandIntroducer}, {'K', CmdUserKey}, {'P', CmdUserParent}, {'S', CmdUserSubprocess}}},
-	{CmdPrefixW, []CommandExpansion{{'F', CmdWindowForward}, {'B', CmdWindowBackward}, {'M', CmdWindowMiddle}, {'T', CmdWindowTop}, {'E', CmdWindowEnd}, {'N', CmdWindowNew}, {'R', CmdWindowRight}, {'L', CmdWindowLeft}, {'H', CmdWindowSetHeight}, {'S', CmdWindowScroll}, {'U', CmdWindowUpdate}}},
-	{CmdPrefixX, []CommandExpansion{{'S', CmdExitSuccess}, {'F', CmdExitFail}, {'A', CmdExitAbort}}},
-	{CmdPrefixY, []CommandExpansion{{'F', CmdLineFill}, {'J', CmdLineJustify}, {'S', CmdLineSquash}, {'C', CmdLineCentre}, {'L', CmdLineLeft}, {'R', CmdLineRight}, {'A', CmdWordAdvance}, {'D', CmdWordDelete}}},
-	{CmdPrefixZ, []CommandExpansion{{'U', CmdUp}, {'D', CmdDown}, {'R', CmdRight}, {'L', CmdLeft}, {'H', CmdHome}, {'C', CmdReturn}, {'T', CmdTab}, {'B', CmdBacktab}, {'Z', CmdRubout}}},
-	{CmdPrefixTilde, []CommandExpansion{{'V', CmdValidate}, {'D', CmdDump}}},
+	{CmdPrefixAst, []commandExpansion{{'U', CmdCaseUp}, {'L', CmdCaseLow}, {'E', CmdCaseEdit}}},
+	{CmdPrefixB, []commandExpansion{{'R', CmdBridge}}},
+	{CmdPrefixE, []commandExpansion{{'X', CmdSpanExecute}, {'D', CmdFrameEdit}, {'R', CmdFrameReturn}, {'N', CmdSpanExecuteNoRecompile}, {'Q', CmdPrefixEq}, {'O', CmdPrefixEo}, {'K', CmdFrameKill}, {'P', CmdFrameParameters}}},
+	{CmdPrefixEo, []commandExpansion{{'L', CmdEqualEol}, {'F', CmdEqualEof}, {'P', CmdEqualEop}}},
+	{CmdPrefixEq, []commandExpansion{{'S', CmdEqualString}, {'C', CmdEqualColumn}, {'M', CmdEqualMark}}},
+	{CmdPrefixF, []commandExpansion{{'S', CmdFileSave}, {'B', CmdFileRewind}, {'I', CmdFileInput}, {'E', CmdFileEdit}, {'O', CmdFileOutput}, {'G', CmdPrefixFg}, {'K', CmdFileKill}, {'X', CmdFileExecute}, {'T', CmdFileTable}, {'P', CmdPage}}},
+	{CmdPrefixFg, []commandExpansion{{'I', CmdFileGlobalInput}, {'O', CmdFileGlobalOutput}, {'B', CmdFileGlobalRewind}, {'K', CmdFileGlobalKill}, {'R', CmdFileRead}, {'W', CmdFileWrite}}},
+	{CmdPrefixS, []commandExpansion{{'A', CmdSpanAssign}, {'C', CmdSpanCopy}, {'D', CmdSpanDefine}, {'T', CmdSpanTransfer}, {'W', CmdSwapLine}, {'L', CmdSplitLine}, {'J', CmdSpanJump}, {'I', CmdSpanIndex}, {'R', CmdSpanCompile}}},
+	{CmdPrefixU, []commandExpansion{{'C', CmdUserCommandIntroducer}, {'K', CmdUserKey}, {'P', CmdUserParent}, {'S', CmdUserSubprocess}}},
+	{CmdPrefixW, []commandExpansion{{'F', CmdWindowForward}, {'B', CmdWindowBackward}, {'M', CmdWindowMiddle}, {'T', CmdWindowTop}, {'E', CmdWindowEnd}, {'N', CmdWindowNew}, {'R', CmdWindowRight}, {'L', CmdWindowLeft}, {'H', CmdWindowSetHeight}, {'S', CmdWindowScroll}, {'U', CmdWindowUpdate}}},
+	{CmdPrefixX, []commandExpansion{{'S', CmdExitSuccess}, {'F', CmdExitFail}, {'A', CmdExitAbort}}},
+	{CmdPrefixY, []commandExpansion{{'F', CmdLineFill}, {'J', CmdLineJustify}, {'S', CmdLineSquash}, {'C', CmdLineCentre}, {'L', CmdLineLeft}, {'R', CmdLineRight}, {'A', CmdWordAdvance}, {'D', CmdWordDelete}}},
+	{CmdPrefixZ, []commandExpansion{{'U', CmdUp}, {'D', CmdDown}, {'R', CmdRight}, {'L', CmdLeft}, {'H', CmdHome}, {'C', CmdReturn}, {'T', CmdTab}, {'B', CmdBacktab}, {'Z', CmdRubout}}},
+	{CmdPrefixTilde, []commandExpansion{{'V', CmdValidate}, {'D', CmdDump}}},
 }
 
 // newExpansions lists the two-character command names of the current command
 // set, grouped by prefix. The order of the groups must follow the order of
 // the CmdPrefix* constants, since the expansion table is searched by range.
 var newExpansions = []expansionGroup{
-	{CmdPrefixA, []CommandExpansion{{'C', CmdJump}, {'L', CmdAdvance}, {'O', CmdBridge}, {'P', CmdAdvanceParagraph}, {'S', CmdNoop}, {'T', CmdNext}, {'W', CmdWordAdvance}}},
-	{CmdPrefixB, []CommandExpansion{{'B', CmdNoop}, {'C', CmdNoop}, {'D', CmdNoop}, {'I', CmdNoop}, {'K', CmdNoop}, {'M', CmdNoop}, {'O', CmdNoop}}},
-	{CmdPrefixC, []CommandExpansion{{'C', CmdInsertChar}, {'L', CmdInsertLine}}},
-	{CmdPrefixD, []CommandExpansion{{'C', CmdDeleteChar}, {'L', CmdDeleteLine}, {'P', CmdDeleteParagraph}, {'S', CmdNoop}, {'W', CmdWordDelete}}},
-	{CmdPrefixE, []CommandExpansion{{'D', CmdFrameEdit}, {'K', CmdFrameKill}, {'O', CmdPrefixEo}, {'P', CmdFrameParameters}, {'Q', CmdPrefixEq}, {'R', CmdFrameReturn}}},
-	{CmdPrefixEo, []CommandExpansion{{'L', CmdEqualEol}, {'F', CmdEqualEof}, {'P', CmdEqualEop}}},
-	{CmdPrefixEq, []CommandExpansion{{'C', CmdEqualColumn}, {'L', CmdNoop}, {'M', CmdEqualMark}, {'S', CmdEqualString}}},
-	{CmdPrefixF, []CommandExpansion{{'S', CmdFileSave}, {'B', CmdFileRewind}, {'E', CmdFileEdit}, {'G', CmdPrefixFg}, {'I', CmdFileInput}, {'K', CmdFileKill}, {'O', CmdFileOutput}, {'P', CmdPage}, {'S', CmdNoop}, {'T', CmdFileTable}, {'X', CmdFileExecute}}},
-	{CmdPrefixFg, []CommandExpansion{{'B', CmdFileGlobalRewind}, {'I', CmdFileGlobalInput}, {'K', CmdFileGlobalKill}, {'O', CmdFileGlobalOutput}, {'R', CmdFileRead}, {'W', CmdFileWrite}}},
-	{CmdPrefixK, []CommandExpansion{{'B', CmdBacktab}, {'C', CmdReturn}, {'D', CmdDown}, {'H', CmdHome}, {'I', CmdInsertMode}, {'L', CmdLeft}, {'M', CmdUserKey}, {'O', CmdOvertypeMode}, {'R', CmdRight}, {'T', CmdTab}, {'U', CmdUp}, {'X', CmdRubout}}},
-	{CmdPrefixL, []CommandExpansion{{'R', CmdNoop}, {'S', CmdNoop}}},
-	{CmdPrefixO, []CommandExpansion{{'P', CmdUserParent}, {'S', CmdUserSubprocess}, {'X', CmdOpSysCommand}}},
-	{CmdPrefixP, []CommandExpansion{{'C', CmdPositionColumn}, {'L', CmdPositionLine}}},
-	{CmdPrefixS, []CommandExpansion{{'A', CmdSpanAssign}, {'C', CmdSpanCopy}, {'D', CmdSpanDefine}, {'E', CmdSpanExecuteNoRecompile}, {'J', CmdSpanJump}, {'M', CmdSpanTransfer}, {'R', CmdSpanCompile}, {'T', CmdSpanIndex}, {'X', CmdSpanExecute}}},
-	{CmdPrefixT, []CommandExpansion{{'B', CmdSplitLine}, {'C', CmdPrefixTc}, {'F', CmdPrefixTf}, {'I', CmdInsertText}, {'N', CmdInsertInvisible}, {'O', CmdOvertypeText}, {'R', CmdNoop}, {'S', CmdSwapLine}, {'X', CmdExecuteString}}},
-	{CmdPrefixTc, []CommandExpansion{{'E', CmdCaseEdit}, {'L', CmdCaseLow}, {'U', CmdCaseUp}}},
-	{CmdPrefixTf, []CommandExpansion{{'C', CmdLineCentre}, {'F', CmdLineFill}, {'J', CmdLineJustify}, {'L', CmdLineLeft}, {'R', CmdLineRight}, {'S', CmdLineSquash}}},
-	{CmdPrefixU, []CommandExpansion{{'C', CmdUserCommandIntroducer}}},
-	{CmdPrefixW, []CommandExpansion{{'B', CmdWindowBackward}, {'C', CmdWindowMiddle}, {'E', CmdWindowEnd}, {'F', CmdWindowForward}, {'H', CmdWindowSetHeight}, {'L', CmdWindowLeft}, {'M', CmdWindowScroll}, {'N', CmdWindowNew}, {'O', CmdNoop}, {'R', CmdWindowRight}, {'S', CmdNoop}, {'T', CmdWindowTop}, {'U', CmdWindowUpdate}}},
-	{CmdPrefixX, []CommandExpansion{{'A', CmdExitAbort}, {'F', CmdExitFail}, {'S', CmdExitSuccess}}},
-	{CmdPrefixTilde, []CommandExpansion{{'D', CmdDump}, {'V', CmdValidate}}},
+	{CmdPrefixA, []commandExpansion{{'C', CmdJump}, {'L', CmdAdvance}, {'O', CmdBridge}, {'P', CmdAdvanceParagraph}, {'S', CmdNoop}, {'T', CmdNext}, {'W', CmdWordAdvance}}},
+	{CmdPrefixB, []commandExpansion{{'B', CmdNoop}, {'C', CmdNoop}, {'D', CmdNoop}, {'I', CmdNoop}, {'K', CmdNoop}, {'M', CmdNoop}, {'O', CmdNoop}}},
+	{CmdPrefixC, []commandExpansion{{'C', CmdInsertChar}, {'L', CmdInsertLine}}},
+	{CmdPrefixD, []commandExpansion{{'C', CmdDeleteChar}, {'L', CmdDeleteLine}, {'P', CmdDeleteParagraph}, {'S', CmdNoop}, {'W', CmdWordDelete}}},
+	{CmdPrefixE, []commandExpansion{{'D', CmdFrameEdit}, {'K', CmdFrameKill}, {'O', CmdPrefixEo}, {'P', CmdFrameParameters}, {'Q', CmdPrefixEq}, {'R', CmdFrameReturn}}},
+	{CmdPrefixEo, []commandExpansion{{'L', CmdEqualEol}, {'F', CmdEqualEof}, {'P', CmdEqualEop}}},
+	{CmdPrefixEq, []commandExpansion{{'C', CmdEqualColumn}, {'L', CmdNoop}, {'M', CmdEqualMark}, {'S', CmdEqualString}}},
+	{CmdPrefixF, []commandExpansion{{'S', CmdFileSave}, {'B', CmdFileRewind}, {'E', CmdFileEdit}, {'G', CmdPrefixFg}, {'I', CmdFileInput}, {'K', CmdFileKill}, {'O', CmdFileOutput}, {'P', CmdPage}, {'S', CmdNoop}, {'T', CmdFileTable}, {'X', CmdFileExecute}}},
+	{CmdPrefixFg, []commandExpansion{{'B', CmdFileGlobalRewind}, {'I', CmdFileGlobalInput}, {'K', CmdFileGlobalKill}, {'O', CmdFileGlobalOutput}, {'R', CmdFileRead}, {'W', CmdFileWrite}}},
+	{CmdPrefixK, []commandExpansion{{'B', CmdBacktab}, {'C', CmdReturn}, {'D', CmdDown}, {'H', CmdHome}, {'I', CmdInsertMode}, {'L', CmdLeft}, {'M', CmdUserKey}, {'O', CmdOvertypeMode}, {'R', CmdRight}, {'T', CmdTab}, {'U', CmdUp}, {'X', CmdRubout}}},
+	{CmdPrefixL, []commandExpansion{{'R', CmdNoop}, {'S', CmdNoop}}},
+	{CmdPrefixO, []commandExpansion{{'P', CmdUserParent}, {'S', CmdUserSubprocess}, {'X', CmdOpSysCommand}}},
+	{CmdPrefixP, []commandExpansion{{'C', CmdPositionColumn}, {'L', CmdPositionLine}}},
+	{CmdPrefixS, []commandExpansion{{'A', CmdSpanAssign}, {'C', CmdSpanCopy}, {'D', CmdSpanDefine}, {'E', CmdSpanExecuteNoRecompile}, {'J', CmdSpanJump}, {'M', CmdSpanTransfer}, {'R', CmdSpanCompile}, {'T', CmdSpanIndex}, {'X', CmdSpanExecute}}},
+	{CmdPrefixT, []commandExpansion{{'B', CmdSplitLine}, {'C', CmdPrefixTc}, {'F', CmdPrefixTf}, {'I', CmdInsertText}, {'N', CmdInsertInvisible}, {'O', CmdOvertypeText}, {'R', CmdNoop}, {'S', CmdSwapLine}, {'X', CmdExecuteString}}},
+	{CmdPrefixTc, []commandExpansion{{'E', CmdCaseEdit}, {'L', CmdCaseLow}, {'U', CmdCaseUp}}},
+	{CmdPrefixTf, []commandExpansion{{'C', CmdLineCentre}, {'F', CmdLineFill}, {'J', CmdLineJustify}, {'L', CmdLineLeft}, {'R', CmdLineRight}, {'S', CmdLineSquash}}},
+	{CmdPrefixU, []commandExpansion{{'C', CmdUserCommandIntroducer}}},
+	{CmdPrefixW, []commandExpansion{{'B', CmdWindowBackward}, {'C', CmdWindowMiddle}, {'E', CmdWindowEnd}, {'F', CmdWindowForward}, {'H', CmdWindowSetHeight}, {'L', CmdWindowLeft}, {'M', CmdWindowScroll}, {'N', CmdWindowNew}, {'O', CmdNoop}, {'R', CmdWindowRight}, {'S', CmdNoop}, {'T', CmdWindowTop}, {'U', CmdWindowUpdate}}},
+	{CmdPrefixX, []commandExpansion{{'A', CmdExitAbort}, {'F', CmdExitFail}, {'S', CmdExitSuccess}}},
+	{CmdPrefixTilde, []commandExpansion{{'D', CmdDump}, {'V', CmdValidate}}},
 }
 
 // loadExpansions fills in the two-character command names and the index of
@@ -66,7 +66,7 @@ func (t *CommandTable) loadExpansions(groups []expansionGroup) {
 			next++
 		}
 	}
-	t.Expansions[next] = CommandExpansion{'?', CmdNoSuch}
+	t.Expansions[next] = commandExpansion{'?', CmdNoSuch}
 
 	// Prefixes with no names of their own, and the sentinel, start where the
 	// following group does.

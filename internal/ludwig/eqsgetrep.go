@@ -62,7 +62,7 @@ func eqsgetrepPatternBuild(frame *Frame, tpar text.TPar, table *pattern.Table) (
 	return table, true
 }
 
-func EqsGetRepEqs(frame *Frame, rept LeadParam, tpar text.TPar) bool {
+func eqsGetRepEqs(frame *Frame, rept LeadParam, tpar text.TPar) bool {
 	success := false
 
 	if tpar.Dlm == text.TpdSmart {
@@ -218,10 +218,10 @@ outerLoop:
 					frame.Dot = text.MarkCreate(line, startCol, frame.Dot)
 					verified := true
 					if !fromSpan {
-						switch Screen.Verify(frame, thisOne) {
-						case VerifyReplyAlways, VerifyReplyYes:
+						switch Screen.verify(frame, thisOne) {
+						case verifyReplyAlways, verifyReplyYes:
 							// accepted
-						case VerifyReplyQuit, VerifyReplyNo:
+						case verifyReplyQuit, verifyReplyNo:
 							count = 1
 							frame.Dot = text.MarkCreate(dotLine, dotCol, frame.Dot)
 							verified = false
@@ -316,10 +316,10 @@ outerLoop:
 					}
 					verified := true
 					if !fromSpan {
-						switch Screen.Verify(frame, thisOne) {
-						case VerifyReplyAlways, VerifyReplyYes:
+						switch Screen.verify(frame, thisOne) {
+						case verifyReplyAlways, verifyReplyYes:
 							// accepted
-						case VerifyReplyQuit, VerifyReplyNo:
+						case verifyReplyQuit, verifyReplyNo:
 							count = 1
 							frame.Dot = text.MarkCreate(dotLine, dotCol, frame.Dot)
 							verified = false
@@ -378,14 +378,14 @@ outerLoop:
 	return result
 }
 
-func EqsGetRepGet(frame *Frame, count int, tpar text.TPar, fromSpan bool) bool {
+func eqsGetRepGet(frame *Frame, count int, tpar text.TPar, fromSpan bool) bool {
 	if tpar.Dlm == text.TpdSmart {
 		return eqsgetrepPatternGet(frame, count, tpar, fromSpan, false)
 	}
 	return eqsgetrepDumbGet(frame, count, tpar, fromSpan)
 }
 
-func EqsGetRepRep(
+func eqsGetRepRep(
 	frame *Frame,
 	rept LeadParam,
 	count int,
@@ -422,7 +422,7 @@ func EqsGetRepRep(
 		getcount = -1
 	}
 	if rept == LeadParamPIndef || rept == LeadParamNIndef {
-		count = MaxInt
+		count = maxInt
 	} else if count < 0 {
 		count = -count
 	}
@@ -446,12 +446,12 @@ outerLoop:
 				break outerLoop
 			}
 			if !fromSpan {
-				switch Screen.Verify(frame, replaceThisOne) {
-				case VerifyReplyAlways:
+				switch Screen.verify(frame, replaceThisOne) {
+				case verifyReplyAlways:
 					fromSpan = true
-				case VerifyReplyYes:
+				case verifyReplyYes:
 					// accepted
-				case VerifyReplyQuit, VerifyReplyNo:
+				case verifyReplyQuit, verifyReplyNo:
 					okay = false
 				}
 			}
@@ -474,12 +474,12 @@ outerLoop:
 					delta = frame.Dot.Line.Used + 1 - frame.Dot.Col
 				}
 				if delta > 0 {
-					if !CharcmdDelete(frame, LeadParamPInt, delta, true) {
+					if !charcmdDelete(frame, LeadParamPInt, delta, true) {
 						return result
 					}
 				}
 			} else if delta < 0 {
-				if !CharcmdInsert(frame, LeadParamPInt, -delta, true) {
+				if !charcmdInsert(frame, LeadParamPInt, -delta, true) {
 					return result
 				}
 				frame.Dot.Col = startCol
@@ -494,7 +494,7 @@ outerLoop:
 				frame.Dot.Col = startCol
 			}
 		} else {
-			if !CharcmdDelete(frame, LeadParamPInt, length, true) {
+			if !charcmdDelete(frame, LeadParamPInt, length, true) {
 				return result
 			}
 			var err error
@@ -547,7 +547,7 @@ func patternLineOf(frame *Frame, line *text.Line) *pattern.Line {
 // of frame.
 func patternDeref(frame *Frame) pattern.Dereference {
 	return func(tpar *text.TPar, kind pattern.DerefKind, result *text.TPar) error {
-		return TparGet1(frame, tpar, derefCommand[kind], result)
+		return tparGet1(frame, tpar, derefCommand[kind], result)
 	}
 }
 

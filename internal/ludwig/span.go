@@ -8,8 +8,8 @@ const MsgFrameOfThatNameExists text.Error = "Frame of that Name Already Exists."
 
 // locate is Locate, but if the span found is a frame it also resets the
 // frame's two marks to cover the whole frame.
-func (l *SpanList) locate(spanName string) (ptr, oldp *Span, found bool) {
-	ptr, oldp, found = l.Locate(spanName)
+func (l *spanList) locate(spanName string) (ptr, oldp *Span, found bool) {
+	ptr, oldp, found = l.locatePosition(spanName)
 	if !found {
 		return ptr, oldp, false
 	}
@@ -20,9 +20,9 @@ func (l *SpanList) locate(spanName string) (ptr, oldp *Span, found bool) {
 	return ptr, oldp, true
 }
 
-// Find returns the span of the given name and true, or nil and false if
+// find returns the span of the given name and true, or nil and false if
 // there is none. If it is a frame, the frame's two marks are reset.
-func (l *SpanList) Find(spanName string) (*Span, bool) {
+func (l *spanList) find(spanName string) (*Span, bool) {
 	ptr, _, found := l.locate(spanName)
 	if !found {
 		return nil, false
@@ -30,9 +30,9 @@ func (l *SpanList) Find(spanName string) (*Span, bool) {
 	return ptr, true
 }
 
-// Create makes a span of the given name over the given range of lines,
+// create makes a span of the given name over the given range of lines,
 // redefining it if it already exists. It fails if a frame of that name exists.
-func (l *SpanList) Create(c *Compiler, spanName string, firstMark *text.Mark, lastMark *text.Mark) error {
+func (l *spanList) create(c *compiler, spanName string, firstMark *text.Mark, lastMark *text.Mark) error {
 	var ptr *Span
 	var mrk1 *text.Mark
 	var mrk2 *text.Mark
@@ -43,14 +43,14 @@ func (l *SpanList) Create(c *Compiler, spanName string, firstMark *text.Mark, la
 			return MsgFrameOfThatNameExists
 		}
 		ptr = p
-		ptr.Code = c.Discard(ptr.Code)
+		ptr.Code = c.discard(ptr.Code)
 		mrk1 = ptr.MarkOne
 		mrk2 = ptr.MarkTwo
 	} else {
 		mrk1 = nil
 		mrk2 = nil
 		ptr = &Span{Name: spanName}
-		l.Insert(ptr, oldp, p)
+		l.insert(ptr, oldp, p)
 	}
 
 	mrk1 = text.MarkCreate(firstMark.Line, firstMark.Col, mrk1)
@@ -72,13 +72,13 @@ func (l *SpanList) Create(c *Compiler, spanName string, firstMark *text.Mark, la
 	return nil
 }
 
-// Destroy removes span from the list. It fails if span is a frame.
-func (l *SpanList) Destroy(c *Compiler, span *Span) error {
+// destroy removes span from the list. It fails if span is a frame.
+func (l *spanList) destroy(c *compiler, span *Span) error {
 	if span.Frame != nil {
 		return MsgCantKillFrame
 	}
-	span.Code = c.Discard(span.Code)
-	l.Remove(span)
+	span.Code = c.discard(span.Code)
+	l.remove(span)
 	span.MarkOne = text.MarkDestroy(span.MarkOne)
 	span.MarkTwo = text.MarkDestroy(span.MarkTwo)
 	return nil

@@ -11,12 +11,12 @@ import (
 	"ludwig-go/internal/text"
 )
 
-// ComputeLineRange returns the range of lines specified by the REPT/COUNT pair.
+// computeLineRange returns the range of lines specified by the REPT/COUNT pair.
 // The final result is false if the range does not exist.
 // firstLine is nil if the range is empty.
 // The range returned WILL NOT include the null line.
 // It is assumed that the mark (if any) has been checked for validity.
-func ComputeLineRange(
+func computeLineRange(
 	frame *Frame,
 	rept LeadParam,
 	count int,
@@ -172,7 +172,7 @@ func (p *tparParser) nextChar() byte {
 }
 
 func (p *tparParser) toInt() (int, error) {
-	n, next, err := TparToInt(p.request, p.pos)
+	n, next, err := tparToInt(p.request, p.pos)
 	p.pos = next
 	return n, err
 }
@@ -219,11 +219,11 @@ func (p *tparParser) setMode() error {
 	ch := p.nextChar()
 	switch ch {
 	case 'I':
-		EditMode = ModeInsert
+		editMode = modeInsert
 	case 'O':
-		EditMode = ModeOvertype
+		editMode = modeOvertype
 	case 'C':
-		EditMode = ModeCommand
+		editMode = modeCommand
 	default:
 		// The original reports the bad mode but leaves the mode alone and
 		// treats the command as successful, so the message is shown here
@@ -252,9 +252,9 @@ func (p *tparParser) setCmdIntr() error {
 				return MsgInvalidCmdIntroducer
 			}
 			CommandIntroducer = int(keyNameStr[0])
-		} else if keyCode, found := UserKeyNameToCode(keyNameStr); !found {
+		} else if keyCode, found := userKeyNameToCode(keyNameStr); !found {
 			return MsgUnrecognizedKeyName
-		} else if _, isIntroducer := KeyIntroducers[keyCode]; isIntroducer {
+		} else if _, isIntroducer := keyIntroducers[keyCode]; isIntroducer {
 			return MsgInvalidCmdIntroducer
 		} else {
 			CommandIntroducer = keyCode
@@ -406,7 +406,7 @@ func (p *tparParser) setTabs(frame *Frame, setInitial bool) error {
 
 	case 'W': // Regular width tabs
 		if w, err := p.toInt(); err == nil && w > 1 {
-			var temptab TabArray
+			var temptab tabArray
 			temptab[0] = true
 			temptab[text.MaxStrLenP] = true
 			for i := 1; i <= text.MaxStrLen; i++ {
@@ -425,7 +425,7 @@ func (p *tparParser) setTabs(frame *Frame, setInitial bool) error {
 		}
 
 	case '(': // multi-columns specified
-		var temptab TabArray
+		var temptab tabArray
 		temptab[0] = true
 		temptab[text.MaxStrLenP] = true
 		for {
@@ -584,7 +584,7 @@ func FrameEdit(returnFrame *Frame, frameName string) (*Frame, bool) {
 		fname = DefaultFrameName
 	}
 
-	ptr, oldp, found := Spans.locate(fname)
+	ptr, oldp, found := spans.locate(fname)
 	if found {
 		if ptr.Frame != nil {
 			if ptr.Frame != returnFrame {
@@ -597,12 +597,12 @@ func FrameEdit(returnFrame *Frame, frameName string) (*Frame, bool) {
 	}
 
 	// No Span/Frame of that name exists, create one.
-	fptr := NewFrame()
+	fptr := newFrame()
 	sptr := &Span{}
 
 	gptr := text.LineEOPCreate(fptr.Frame)
 
-	Spans.Insert(sptr, oldp, ptr)
+	spans.insert(sptr, oldp, ptr)
 	sptr.Name = fname
 	sptr.Frame = fptr
 	sptr.MarkOne = nil
@@ -643,7 +643,7 @@ func FrameEdit(returnFrame *Frame, frameName string) (*Frame, bool) {
 	fptr.Rep2Tpar = text.TPar{}
 	fptr.VerifyTpar = text.TPar{}
 
-	gptr.LastLine.ChangeLength(NameLen + len(endOfFile))
+	gptr.LastLine.ChangeLength(nameLen + len(endOfFile))
 	// Copy end-of-file message and frame name
 	lineLen := gptr.LastLine.Len()
 	gptr.LastLine.Str.FillCopyBytes([]byte(endOfFile), 1, lineLen, ' ')
@@ -653,10 +653,10 @@ func FrameEdit(returnFrame *Frame, frameName string) (*Frame, bool) {
 	return fptr, true
 }
 
-// FrameKill destroys the specified frame.
+// frameKill destroys the specified frame.
 // You can't kill frame C or OOPS or the current frame.
-func FrameKill(frame *Frame, c *Compiler, frameName string) error {
-	sptr, found := Spans.Find(frameName)
+func frameKill(frame *Frame, c *compiler, frameName string) error {
+	sptr, found := spans.find(frameName)
 	if !found || sptr.Frame == nil {
 		return MsgNoSuchFrame
 	}
@@ -671,20 +671,20 @@ func FrameKill(frame *Frame, c *Compiler, frameName string) error {
 	}
 
 	// Drop every ER back to this frame, and destroy every span into it.
-	for span := range Spans.All() {
+	for span := range spans.all() {
 		if span.Frame != nil {
 			if span.Frame.ReturnFrame == thisFrame {
 				span.Frame.ReturnFrame = nil
 			}
 		} else if frameOf(span.MarkOne.Line.Group.Frame) == thisFrame {
-			if err := Spans.Destroy(c, span); err != nil {
+			if err := spans.destroy(c, span); err != nil {
 				return err
 			}
 		}
 	}
 
 	thisFrame.Span.Frame = nil
-	if err := Spans.Destroy(c, thisFrame.Span); err != nil {
+	if err := spans.destroy(c, thisFrame.Span); err != nil {
 		return err
 	}
 
@@ -764,39 +764,39 @@ func setwidth(frame *Frame, wid int, setInitial bool) error {
 
 // showOptions displays the current frame options
 func showOptions(frame *Frame) {
-	Screen.Unload()
-	ScreenHome(true)
-	ScreenWriteStr(0, "    Ludwig Option         Code    State")
-	ScreenWriteln()
-	ScreenWriteStr(0, "    --------------------  ----    -----")
-	ScreenWriteln()
-	ScreenWriteln()
-	ScreenWriteStr(4, "Show current options  S")
-	ScreenWriteln()
-	ScreenWriteStr(4, "Auto-indenting        I       ")
+	Screen.unload()
+	screenHome(true)
+	screenWriteStr(0, "    Ludwig Option         Code    State")
+	screenWriteln()
+	screenWriteStr(0, "    --------------------  ----    -----")
+	screenWriteln()
+	screenWriteln()
+	screenWriteStr(4, "Show current options  S")
+	screenWriteln()
+	screenWriteStr(4, "Auto-indenting        I       ")
 	if frame.Options.Has(text.OptAutoIndent) {
-		ScreenWriteStr(0, "On")
+		screenWriteStr(0, "On")
 	} else {
-		ScreenWriteStr(0, "Off")
+		screenWriteStr(0, "Off")
 	}
-	ScreenWriteln()
-	ScreenWriteStr(4, "New Line              N       ")
+	screenWriteln()
+	screenWriteStr(4, "New Line              N       ")
 	if frame.Options.Has(text.OptNewLine) {
-		ScreenWriteStr(0, "On")
+		screenWriteStr(0, "On")
 	} else {
-		ScreenWriteStr(0, "Off")
+		screenWriteStr(0, "Off")
 	}
-	ScreenWriteln()
-	ScreenWriteStr(4, "Wrap at Right Margin  W       ")
+	screenWriteln()
+	screenWriteStr(4, "Wrap at Right Margin  W       ")
 	if frame.Options.Has(text.OptAutoWrap) {
-		ScreenWriteStr(0, "On")
+		screenWriteStr(0, "On")
 	} else {
-		ScreenWriteStr(0, "Off")
+		screenWriteStr(0, "Off")
 	}
-	ScreenWriteln()
-	ScreenWriteln()
-	Screen.Pause()
-	ScreenHome(true) // wipe out the display
+	screenWriteln()
+	screenWriteln()
+	Screen.pause()
+	screenHome(true) // wipe out the display
 }
 
 // setOpt sets a single option
@@ -889,18 +889,18 @@ func setparam(frame *Frame, request *text.TPar) error {
 // is the first option displayed or ',' otherwise.
 func displayOption(ch byte, first bool) {
 	if first {
-		ScreenWriteCh(0, '(')
+		screenWriteCh(0, '(')
 	} else {
-		ScreenWriteCh(0, ',')
+		screenWriteCh(0, ',')
 	}
-	ScreenWriteCh(0, ch)
+	screenWriteCh(0, ch)
 }
 
 // printOptions prints the frame options
 func printOptions(options text.FrameOptions) {
 	count := 1
 	first := true
-	ScreenWriteCh(0, ' ')
+	screenWriteCh(0, ' ')
 	if options.Has(text.OptAutoIndent) {
 		displayOption('I', first)
 		first = false
@@ -918,28 +918,28 @@ func printOptions(options text.FrameOptions) {
 	}
 	if first {
 		s := "  None    "
-		ScreenWriteStr(0, s)
+		screenWriteStr(0, s)
 		count += len(s)
 	} else {
-		ScreenWriteCh(0, ')')
+		screenWriteCh(0, ')')
 		count++
 	}
 	// Pad to 14 characters
 	if count < 14 {
-		ScreenWriteStr(0, strings.Repeat(" ", 14-count))
+		screenWriteStr(0, strings.Repeat(" ", 14-count))
 	}
 }
 
 // printMargins prints margin values
 func printMargins(m1 int, m2 int) {
 	s := fmt.Sprintf(" (%d,%d)", m1, m2)
-	ScreenWriteStr(0, fmt.Sprintf("%-14s", s))
+	screenWriteStr(0, fmt.Sprintf("%-14s", s))
 }
 
-// Parameter handles the frame parameters (EP) command
-func (frame *Frame) Parameter(tpar *text.TPar) error {
+// parameter handles the frame parameters (EP) command
+func (frame *Frame) parameter(tpar *text.TPar) error {
 	request := text.TPar{}
-	if err := TparGet1(frame, tpar, CmdFrameParameters, &request); err != nil {
+	if err := tparGet1(frame, tpar, CmdFrameParameters, &request); err != nil {
 		return err
 	}
 	if request.Len > 0 {
@@ -947,105 +947,105 @@ func (frame *Frame) Parameter(tpar *text.TPar) error {
 	}
 
 	// Display parameters and stats
-	Screen.Unload()
-	ScreenHome(true)
+	Screen.unload()
+	screenHome(true)
 	for {
-		ScreenHome(false) // Don't clear the screen here!
-		ScreenWriteStr(0, " Ludwig ")
-		ScreenWriteStr(0, LudwigVersion)
-		ScreenWriteStr(5, "Parameters      Frame: ")
-		ScreenWriteNameStr(0, frame.Span.Name, NameLen)
-		ScreenWritelnClel()
-		ScreenWriteStr(1, strings.Repeat("=", 7+len(LudwigVersion)))
-		ScreenWriteStr(0, "     ==========      =====")
-		ScreenWritelnClel()
-		ScreenWritelnClel()
-		ScreenWriteStr(3, "Unused  memory available in frame    =")
-		ScreenWriteInt(frame.SpaceLeft, 9)
-		ScreenWritelnClel()
-		ScreenWriteStr(3, "The number of lines in this frame    =")
+		screenHome(false) // Don't clear the screen here!
+		screenWriteStr(0, " Ludwig ")
+		screenWriteStr(0, ludwigVersion)
+		screenWriteStr(5, "Parameters      Frame: ")
+		screenWriteNameStr(0, frame.Span.Name, nameLen)
+		screenWritelnClel()
+		screenWriteStr(1, strings.Repeat("=", 7+len(ludwigVersion)))
+		screenWriteStr(0, "     ==========      =====")
+		screenWritelnClel()
+		screenWritelnClel()
+		screenWriteStr(3, "Unused  memory available in frame    =")
+		screenWriteInt(frame.SpaceLeft, 9)
+		screenWritelnClel()
+		screenWriteStr(3, "The number of lines in this frame    =")
 		temp := frame.LastGroup.LastLine.Number() - 1
-		ScreenWriteInt(temp, 9)
-		ScreenWritelnClel()
-		ScreenWriteStr(3, "Lines read from input file so far    =")
-		ScreenWriteInt(frame.InputCount, 9)
-		ScreenWritelnClel()
-		ScreenWriteStr(3, "Current Line number in this frame    =")
+		screenWriteInt(temp, 9)
+		screenWritelnClel()
+		screenWriteStr(3, "Lines read from input file so far    =")
+		screenWriteInt(frame.InputCount, 9)
+		screenWritelnClel()
+		screenWriteStr(3, "Current Line number in this frame    =")
 		temp = frame.Dot.Line.Number()
-		ScreenWriteInt(temp, 9)
-		ScreenWritelnClel()
-		ScreenWritelnClel()
-		ScreenWriteStr(9, "Parameters")
-		ScreenWriteStr(41, "Defaults")
-		ScreenWritelnClel()
-		ScreenWriteStr(9, "----------")
-		ScreenWriteStr(41, "--------")
-		ScreenWritelnClel()
-		ScreenWriteStr(3, "Keyboard Mode                      K =")
-		switch EditMode {
-		case ModeOvertype:
-			ScreenWriteStr(1, "Overtype Mode")
-		case ModeInsert:
-			ScreenWriteStr(1, "Insert Mode")
-		case ModeCommand:
-			ScreenWriteStr(1, "Command Mode")
+		screenWriteInt(temp, 9)
+		screenWritelnClel()
+		screenWritelnClel()
+		screenWriteStr(9, "Parameters")
+		screenWriteStr(41, "Defaults")
+		screenWritelnClel()
+		screenWriteStr(9, "----------")
+		screenWriteStr(41, "--------")
+		screenWritelnClel()
+		screenWriteStr(3, "Keyboard Mode                      K =")
+		switch editMode {
+		case modeOvertype:
+			screenWriteStr(1, "Overtype Mode")
+		case modeInsert:
+			screenWriteStr(1, "Insert Mode")
+		case modeCommand:
+			screenWriteStr(1, "Command Mode")
 		}
-		ScreenWritelnClel()
+		screenWritelnClel()
 		if terminal.LudwigMode == terminal.LudwigScreen {
-			ScreenWriteStr(3, "Command introducer                 C = ")
-			if keyName, found := UserKeyCodeToName(CommandIntroducer); found {
-				ScreenWriteStr(0, keyName)
+			screenWriteStr(3, "Command introducer                 C = ")
+			if keyName, found := userKeyCodeToName(CommandIntroducer); found {
+				screenWriteStr(0, keyName)
 			} else {
-				ScreenWriteCh(0, byte(CommandIntroducer))
+				screenWriteCh(0, byte(CommandIntroducer))
 			}
-			ScreenWritelnClel()
+			screenWritelnClel()
 		}
-		ScreenWriteStr(3, "Maximum memory available in frame  S =")
-		ScreenWriteInt(frame.SpaceLimit, 9)
-		ScreenWriteStr(5, "  --  ")
-		ScreenWriteInt(FileData.Space, 9)
-		ScreenWritelnClel()
-		ScreenWriteStr(3, "Screen height  (lines displayed)   H =")
-		ScreenWriteInt(frame.ScrHeight, 9)
-		ScreenWriteStr(5, "  --  ")
-		ScreenWriteInt(Defaults.ScrHeight, 9)
-		ScreenWritelnClel()
-		ScreenWriteStr(3, "Screen width   (characters)        W =")
-		ScreenWriteInt(frame.ScrWidth, 9)
-		ScreenWriteStr(5, "  --  ")
-		ScreenWriteInt(Defaults.ScrWidth, 9)
-		ScreenWritelnClel()
-		ScreenWriteStr(3, "Editing options                    O =")
+		screenWriteStr(3, "Maximum memory available in frame  S =")
+		screenWriteInt(frame.SpaceLimit, 9)
+		screenWriteStr(5, "  --  ")
+		screenWriteInt(FileData.Space, 9)
+		screenWritelnClel()
+		screenWriteStr(3, "Screen height  (lines displayed)   H =")
+		screenWriteInt(frame.ScrHeight, 9)
+		screenWriteStr(5, "  --  ")
+		screenWriteInt(Defaults.ScrHeight, 9)
+		screenWritelnClel()
+		screenWriteStr(3, "Screen width   (characters)        W =")
+		screenWriteInt(frame.ScrWidth, 9)
+		screenWriteStr(5, "  --  ")
+		screenWriteInt(Defaults.ScrWidth, 9)
+		screenWritelnClel()
+		screenWriteStr(3, "Editing options                    O =")
 		printOptions(frame.Options)
-		ScreenWriteStr(0, "  --  ")
+		screenWriteStr(0, "  --  ")
 		printOptions(Defaults.Options)
-		ScreenWritelnClel()
-		ScreenWriteStr(3, "Horizontal margins                 M =")
+		screenWritelnClel()
+		screenWriteStr(3, "Horizontal margins                 M =")
 		printMargins(frame.MarginLeft, frame.MarginRight)
-		ScreenWriteStr(0, "  --  ")
+		screenWriteStr(0, "  --  ")
 		printMargins(Defaults.MarginLeft, Defaults.MarginRight)
-		ScreenWritelnClel()
-		ScreenWriteStr(3, "Vertical margins                   V =")
+		screenWritelnClel()
+		screenWriteStr(3, "Vertical margins                   V =")
 		printMargins(frame.MarginTop, frame.MarginBottom)
-		ScreenWriteStr(0, "  --  ")
+		screenWriteStr(0, "  --  ")
 		printMargins(Defaults.MarginTop, Defaults.MarginBottom)
-		ScreenWritelnClel()
-		ScreenWriteStr(3, "Tab settings                       T =")
-		ScreenWritelnClel()
+		screenWritelnClel()
+		screenWriteStr(3, "Tab settings                       T =")
+		screenWritelnClel()
 		for i := 1; i <= frame.ScrWidth; i++ {
 			if i == frame.MarginLeft {
-				ScreenWriteCh(0, 'L')
+				screenWriteCh(0, 'L')
 			} else if i == frame.MarginRight {
-				ScreenWriteCh(0, 'R')
+				screenWriteCh(0, 'R')
 			} else if frame.TabStops[i] {
-				ScreenWriteCh(0, 'T')
+				screenWriteCh(0, 'T')
 			} else {
-				ScreenWriteCh(0, ' ')
+				screenWriteCh(0, ' ')
 			}
 		}
-		ScreenWriteln()
-		ScreenWritelnClel()
-		request.Str, request.Len = Screen.GetLineP(frame, newValues, 1, 1)
+		screenWriteln()
+		screenWritelnClel()
+		request.Str, request.Len = Screen.getLineP(frame, newValues, 1, 1)
 		if request.Len > 0 {
 			request.Str.ApplyN(text.ToUpper, request.Len, 1)
 			if err := setparam(frame, &request); err != nil {

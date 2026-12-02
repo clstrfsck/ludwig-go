@@ -9,10 +9,10 @@ import (
 )
 
 // Frame names
-const BlankFrameName = ""
+const blankFrameName = ""
 
-// KeyNameList maps key names to key codes, filled in by UserKeyInitialize.
-var KeyNameList []terminal.KeyNameRecord
+// keyNameList maps key names to key codes, filled in by UserKeyInitialize.
+var keyNameList []terminal.KeyNameRecord
 
 // specialCommand checks if a command is a special command
 func specialCommand(cmd Commands) bool {
@@ -20,21 +20,21 @@ func specialCommand(cmd Commands) bool {
 		cmd == CmdExitFail || cmd == CmdExitSuccess
 }
 
-// UserKeyCodeToName converts a key code to its name
-func UserKeyCodeToName(keyCode int) (string, bool) {
-	for i := 1; i < len(KeyNameList); i++ {
-		if KeyNameList[i].KeyCode == keyCode {
-			return KeyNameList[i].KeyName, true
+// userKeyCodeToName converts a key code to its name
+func userKeyCodeToName(keyCode int) (string, bool) {
+	for i := 1; i < len(keyNameList); i++ {
+		if keyNameList[i].KeyCode == keyCode {
+			return keyNameList[i].KeyName, true
 		}
 	}
 	return "", false
 }
 
-// UserKeyNameToCode converts a key name to its code
-func UserKeyNameToCode(keyName string) (int, bool) {
-	for i := 1; i < len(KeyNameList); i++ {
-		if KeyNameList[i].KeyName == keyName {
-			return KeyNameList[i].KeyCode, true
+// userKeyNameToCode converts a key name to its code
+func userKeyNameToCode(keyName string) (int, bool) {
+	for i := 1; i < len(keyNameList); i++ {
+		if keyNameList[i].KeyName == keyName {
+			return keyNameList[i].KeyCode, true
 		}
 	}
 	return -1, false
@@ -42,39 +42,39 @@ func UserKeyNameToCode(keyName string) (int, bool) {
 
 // UserKeyInitialize initializes terminal-defined key map table
 func UserKeyInitialize() {
-	KeyNameList = terminal.KeyboardInit(KeyIntroducers)
+	keyNameList = terminal.KeyboardInit(keyIntroducers)
 
-	if keyCode, found := UserKeyNameToCode("UP-ARROW"); found {
+	if keyCode, found := userKeyNameToCode("UP-ARROW"); found {
 		CmdTable.Keys[keyCode].Command = CmdUp
 	}
-	if keyCode, found := UserKeyNameToCode("DOWN-ARROW"); found {
+	if keyCode, found := userKeyNameToCode("DOWN-ARROW"); found {
 		CmdTable.Keys[keyCode].Command = CmdDown
 	}
-	if keyCode, found := UserKeyNameToCode("RIGHT-ARROW"); found {
+	if keyCode, found := userKeyNameToCode("RIGHT-ARROW"); found {
 		CmdTable.Keys[keyCode].Command = CmdRight
 	}
-	if keyCode, found := UserKeyNameToCode("LEFT-ARROW"); found {
+	if keyCode, found := userKeyNameToCode("LEFT-ARROW"); found {
 		CmdTable.Keys[keyCode].Command = CmdLeft
 	}
-	if keyCode, found := UserKeyNameToCode("HOME"); found {
+	if keyCode, found := userKeyNameToCode("HOME"); found {
 		CmdTable.Keys[keyCode].Command = CmdHome
 	}
-	if keyCode, found := UserKeyNameToCode("BACK-TAB"); found {
+	if keyCode, found := userKeyNameToCode("BACK-TAB"); found {
 		CmdTable.Keys[keyCode].Command = CmdBacktab
 	}
-	if keyCode, found := UserKeyNameToCode("INSERT-CHAR"); found {
+	if keyCode, found := userKeyNameToCode("INSERT-CHAR"); found {
 		CmdTable.Keys[keyCode].Command = CmdInsertChar
 	}
-	if keyCode, found := UserKeyNameToCode("DELETE-CHAR"); found {
+	if keyCode, found := userKeyNameToCode("DELETE-CHAR"); found {
 		CmdTable.Keys[keyCode].Command = CmdDeleteChar
 	}
-	if keyCode, found := UserKeyNameToCode("INSERT-LINE"); found {
+	if keyCode, found := userKeyNameToCode("INSERT-LINE"); found {
 		CmdTable.Keys[keyCode].Command = CmdInsertLine
 	}
-	if keyCode, found := UserKeyNameToCode("DELETE-LINE"); found {
+	if keyCode, found := userKeyNameToCode("DELETE-LINE"); found {
 		CmdTable.Keys[keyCode].Command = CmdDeleteLine
 	}
-	if keyCode, found := UserKeyNameToCode("HELP"); found {
+	if keyCode, found := userKeyNameToCode("HELP"); found {
 		CmdTable.Keys[keyCode].Command = CmdHelp
 		tpar := &text.TPar{
 			Str: text.EmptyStr(),
@@ -82,7 +82,7 @@ func UserKeyInitialize() {
 		}
 		CmdTable.Keys[keyCode].Tpar = tpar
 	}
-	if keyCode, found := UserKeyNameToCode("FIND"); found {
+	if keyCode, found := userKeyNameToCode("FIND"); found {
 		CmdTable.Keys[keyCode].Command = CmdGet
 		tpar := &text.TPar{
 			Str: text.EmptyStr(),
@@ -90,25 +90,25 @@ func UserKeyInitialize() {
 		}
 		CmdTable.Keys[keyCode].Tpar = tpar
 	}
-	if keyCode, found := UserKeyNameToCode("PREV-SCREEN"); found {
+	if keyCode, found := userKeyNameToCode("PREV-SCREEN"); found {
 		CmdTable.Keys[keyCode].Command = CmdWindowBackward
 	}
-	if keyCode, found := UserKeyNameToCode("NEXT-SCREEN"); found {
+	if keyCode, found := userKeyNameToCode("NEXT-SCREEN"); found {
 		CmdTable.Keys[keyCode].Command = CmdWindowForward
 	}
-	if keyCode, found := UserKeyNameToCode("PAGE-UP"); found {
+	if keyCode, found := userKeyNameToCode("PAGE-UP"); found {
 		CmdTable.Keys[keyCode].Command = CmdWindowBackward
 	}
-	if keyCode, found := UserKeyNameToCode("PAGE-DOWN"); found {
+	if keyCode, found := userKeyNameToCode("PAGE-DOWN"); found {
 		CmdTable.Keys[keyCode].Command = CmdWindowForward
 	}
-	if keyCode, found := UserKeyNameToCode("WINDOW-RESIZE-EVENT"); found {
+	if keyCode, found := userKeyNameToCode("WINDOW-RESIZE-EVENT"); found {
 		CmdTable.Keys[keyCode].Command = CmdResizeWindow
 	}
 }
 
-// UserCommandIntroducer enters command introducer into text in correct keyboard mode
-func UserCommandIntroducer(frame *Frame) error {
+// userCommandIntroducer enters command introducer into text in correct keyboard mode
+func userCommandIntroducer(frame *Frame) error {
 	if !text.IsPrintable(rune(CommandIntroducer)) {
 		return MsgNonprintableIntroducer
 	}
@@ -117,16 +117,16 @@ func UserCommandIntroducer(frame *Frame) error {
 	temp.Set(1, byte(CommandIntroducer))
 	cmdSuccess := true
 
-	switch EditMode {
-	case ModeInsert:
+	switch editMode {
+	case modeInsert:
 		cmdSuccess = text.Insert(true, 1, temp, 1, frame.Dot)
-	case ModeCommand:
-		if PreviousMode == ModeInsert {
+	case modeCommand:
+		if previousMode == modeInsert {
 			cmdSuccess = text.Insert(true, 1, temp, 1, frame.Dot)
 		} else {
 			cmdSuccess = text.Overtype(true, 1, temp, 1, frame.Dot)
 		}
-	case ModeOvertype:
+	case modeOvertype:
 		cmdSuccess = text.Overtype(true, 1, temp, 1, frame.Dot)
 	}
 
@@ -140,9 +140,9 @@ func UserCommandIntroducer(frame *Frame) error {
 	return nil
 }
 
-// UserKey assigns a key to a command string.
+// userKey assigns a key to a command string.
 // Note that frameHeap must not be nil.
-func UserKey(frame *Frame, c *Compiler, frameHeap *Frame, key *text.TPar, strng *text.TPar) (*Frame, error) {
+func userKey(frame *Frame, c *compiler, frameHeap *Frame, key *text.TPar, strng *text.TPar) (*Frame, error) {
 	var keyCode int
 
 	if key.Len == 1 {
@@ -150,22 +150,22 @@ func UserKey(frame *Frame, c *Compiler, frameHeap *Frame, key *text.TPar, strng 
 	} else {
 		keyName := key.Str.Slice(1, key.Len)
 		var found bool
-		if keyCode, found = UserKeyNameToCode(keyName); !found {
+		if keyCode, found = userKeyNameToCode(keyName); !found {
 			return frame, MsgUnrecognizedKeyName
 		}
 	}
 
 	// Create a span in frame "HEAP"
 	frameHeap.Span.MarkTwo = text.MarkCreate(frameHeap.LastGroup.LastLine, 1, frameHeap.Span.MarkTwo)
-	if err := Spans.Create(c, BlankFrameName, frameHeap.Span.MarkTwo, frameHeap.Span.MarkTwo); err != nil {
+	if err := spans.create(c, blankFrameName, frameHeap.Span.MarkTwo, frameHeap.Span.MarkTwo); err != nil {
 		return frame, err
 	}
 
-	keySpan, found := Spans.Find(BlankFrameName)
+	keySpan, found := spans.find(blankFrameName)
 	if !found {
 		return frame, text.ErrQuiet
 	}
-	defer Spans.Destroy(c, keySpan)
+	defer spans.destroy(c, keySpan)
 
 	var err error
 	if keySpan.MarkOne, err = text.InsertTpar(strng, keySpan.MarkTwo, keySpan.MarkOne); err != nil {
@@ -173,20 +173,20 @@ func UserKey(frame *Frame, c *Compiler, frameHeap *Frame, key *text.TPar, strng 
 	}
 	// CodeCompile reports its own errors.
 	var ok bool
-	if frame, ok = CodeCompile(frame, c, keySpan, true); !ok {
+	if frame, ok = codeCompile(frame, c, keySpan, true); !ok {
 		return frame, text.ErrQuiet
 	}
 	// discard code_ptr, if it exists, NOW!
-	CmdTable.Keys[keyCode].Code = c.Discard(CmdTable.Keys[keyCode].Code)
+	CmdTable.Keys[keyCode].Code = c.discard(CmdTable.Keys[keyCode].Code)
 	CmdTable.Keys[keyCode].Tpar = nil
 
 	code := keySpan.Code
-	if (code.Len == 2) && (c.At(code.Code).Rep == LeadParamNone) &&
-		!specialCommand(c.At(code.Code).Op) {
+	if (code.Len == 2) && (c.at(code.Code).Rep == LeadParamNone) &&
+		!specialCommand(c.at(code.Code).Op) {
 		// simple command, put directly into lookup table
-		CmdTable.Keys[keyCode].Command = c.At(code.Code).Op
-		CmdTable.Keys[keyCode].Tpar = c.At(code.Code).Tpar
-		c.At(code.Code).Tpar = nil
+		CmdTable.Keys[keyCode].Command = c.at(code.Code).Op
+		CmdTable.Keys[keyCode].Tpar = c.at(code.Code).Tpar
+		c.at(code.Code).Tpar = nil
 	} else {
 		CmdTable.Keys[keyCode].Command = CmdExtended
 		CmdTable.Keys[keyCode].Code = code
@@ -195,23 +195,23 @@ func UserKey(frame *Frame, c *Compiler, frameHeap *Frame, key *text.TPar, strng 
 	return frame, nil
 }
 
-// UserParent suspends Ludwig and returns to parent shell
-func UserParent() bool {
+// userParent suspends Ludwig and returns to parent shell
+func userParent() bool {
 	return files.Suspend()
 }
 
-// UserSubprocess runs an interactive shell, then redraws, since whatever
+// userSubprocess runs an interactive shell, then redraws, since whatever
 // ran in the shell has left its own output on the screen.
-func UserSubprocess() bool {
+func userSubprocess() bool {
 	ok := files.Shell()
 	if terminal.LudwigMode == terminal.LudwigScreen {
-		Screen.Redraw()
+		Screen.redraw()
 		terminal.Flush()
 	}
 	return ok
 }
 
-// UserUndo performs undo operation (not implemented)
-func UserUndo() error {
+// userUndo performs undo operation (not implemented)
+func userUndo() error {
 	return MsgNotImplemented
 }

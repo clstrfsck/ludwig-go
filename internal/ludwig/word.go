@@ -4,8 +4,8 @@ package ludwig
 
 import "ludwig-go/internal/text"
 
-// WordFill fills/wraps text within margins
-func WordFill(frame *Frame, rept LeadParam, count int) error {
+// wordFill fills/wraps text within margins
+func wordFill(frame *Frame, rept LeadParam, count int) error {
 	var here *text.Mark
 	var there *text.Mark
 	defer func() {
@@ -15,7 +15,7 @@ func WordFill(frame *Frame, rept LeadParam, count int) error {
 
 	leaveDotAlone := false
 	if rept == LeadParamPIndef {
-		count = MaxInt
+		count = maxInt
 	}
 	if rept == LeadParamNone {
 		count = 1
@@ -52,7 +52,7 @@ func WordFill(frame *Frame, rept LeadParam, count int) error {
 					(startChar < frame.Dot.Line.Used) {
 					here = text.MarkCreate(frame.Dot.Line, startChar, here)
 					if !text.Insert(
-						true, 1, BlankString, frame.MarginLeft-startChar, here,
+						true, 1, blankString, frame.MarginLeft-startChar, here,
 					) {
 						return text.ErrQuiet
 					}
@@ -199,7 +199,7 @@ func WordFill(frame *Frame, rept LeadParam, count int) error {
 							if !text.Insert(
 								true,
 								1,
-								BlankString,
+								blankString,
 								frame.MarginLeft-startChar,
 								there,
 							) {
@@ -231,8 +231,8 @@ func WordFill(frame *Frame, rept LeadParam, count int) error {
 	return nil
 }
 
-// WordCentre centers text between margins
-func WordCentre(frame *Frame, rept LeadParam, count int) bool {
+// wordCentre centers text between margins
+func wordCentre(frame *Frame, rept LeadParam, count int) bool {
 	var here *text.Mark
 	var there *text.Mark
 
@@ -242,7 +242,7 @@ func WordCentre(frame *Frame, rept LeadParam, count int) bool {
 	}()
 
 	if rept == LeadParamPIndef {
-		count = MaxInt
+		count = maxInt
 	}
 	if (rept == LeadParamNone) || (rept == LeadParamPlus) {
 		count = 1
@@ -282,7 +282,7 @@ func WordCentre(frame *Frame, rept LeadParam, count int) bool {
 			(startChar - frame.MarginLeft)
 		if spaceToAdd > 0 {
 			here = text.MarkCreate(frame.Dot.Line, frame.MarginLeft, here)
-			if !text.Insert(true, 1, BlankString, spaceToAdd, here) {
+			if !text.Insert(true, 1, blankString, spaceToAdd, here) {
 				return false
 			}
 			here = text.MarkDestroy(here)
@@ -303,13 +303,13 @@ func WordCentre(frame *Frame, rept LeadParam, count int) bool {
 	return (count <= 0) || (rept == LeadParamPIndef)
 }
 
-// WordJustify space-justifies text between margins
-func WordJustify(frame *Frame, rept LeadParam, count int) bool {
+// wordJustify space-justifies text between margins
+func wordJustify(frame *Frame, rept LeadParam, count int) bool {
 	var here *text.Mark
 	defer func() { here = text.MarkDestroy(here) }()
 
 	if rept == LeadParamPIndef {
-		count = MaxInt
+		count = maxInt
 	}
 	if (rept == LeadParamNone) || (rept == LeadParamPlus) {
 		count = 1
@@ -379,7 +379,7 @@ func WordJustify(frame *Frame, rept LeadParam, count int) bool {
 				if spaceToAdd > 0 {
 					here = nil
 					here = text.MarkCreate(frame.Dot.Line, startChar, here)
-					if !text.Insert(true, 1, BlankString, spaceToAdd, here) {
+					if !text.Insert(true, 1, blankString, spaceToAdd, here) {
 						return false
 					}
 					here = text.MarkDestroy(here)
@@ -398,8 +398,8 @@ func WordJustify(frame *Frame, rept LeadParam, count int) bool {
 	return (count <= 0) || (rept == LeadParamPIndef)
 }
 
-// WordSqueeze removes multiple spaces from lines
-func WordSqueeze(frame *Frame, rept LeadParam, count int) bool {
+// wordSqueeze removes multiple spaces from lines
+func wordSqueeze(frame *Frame, rept LeadParam, count int) bool {
 	var here *text.Mark
 	var there *text.Mark
 
@@ -409,7 +409,7 @@ func WordSqueeze(frame *Frame, rept LeadParam, count int) bool {
 	}()
 
 	if rept == LeadParamPIndef {
-		count = MaxInt
+		count = maxInt
 	}
 	if (rept == LeadParamNone) || (rept == LeadParamPlus) {
 		count = 1
@@ -472,8 +472,8 @@ func WordSqueeze(frame *Frame, rept LeadParam, count int) bool {
 	return (count <= 0) || (rept == LeadParamPIndef)
 }
 
-// WordRight right-aligns text
-func WordRight(frame *Frame, rept LeadParam, count int) bool {
+// wordRight right-aligns text
+func wordRight(frame *Frame, rept LeadParam, count int) bool {
 	var here *text.Mark
 	var there *text.Mark
 	defer func() {
@@ -482,7 +482,7 @@ func WordRight(frame *Frame, rept LeadParam, count int) bool {
 	}()
 
 	if rept == LeadParamPIndef {
-		count = MaxInt
+		count = maxInt
 	}
 	if (rept == LeadParamNone) || (rept == LeadParamPlus) {
 		count = 1
@@ -520,7 +520,7 @@ func WordRight(frame *Frame, rept LeadParam, count int) bool {
 		spaceToAdd := frame.MarginRight - frame.Dot.Line.Used
 		if spaceToAdd > 0 {
 			here = text.MarkCreate(frame.Dot.Line, startChar, here)
-			if !text.Insert(true, 1, BlankString, spaceToAdd, here) {
+			if !text.Insert(true, 1, blankString, spaceToAdd, here) {
 				return false
 			}
 			here = text.MarkDestroy(here)
@@ -541,8 +541,8 @@ func WordRight(frame *Frame, rept LeadParam, count int) bool {
 	return (count <= 0) || (rept == LeadParamPIndef)
 }
 
-// WordLeft left-aligns text
-func WordLeft(frame *Frame, rept LeadParam, count int) bool {
+// wordLeft left-aligns text
+func wordLeft(frame *Frame, rept LeadParam, count int) bool {
 	var here *text.Mark
 	var there *text.Mark
 	defer func() {
@@ -551,7 +551,7 @@ func WordLeft(frame *Frame, rept LeadParam, count int) bool {
 	}()
 
 	if rept == LeadParamPIndef {
-		count = MaxInt
+		count = maxInt
 	}
 	if (rept == LeadParamNone) || (rept == LeadParamPlus) {
 		count = 1
@@ -587,7 +587,7 @@ func WordLeft(frame *Frame, rept LeadParam, count int) bool {
 			if startChar < frame.MarginLeft {
 				here = text.MarkCreate(frame.Dot.Line, startChar, here)
 				if !text.Insert(
-					true, 1, BlankString, frame.MarginLeft-startChar, here,
+					true, 1, blankString, frame.MarginLeft-startChar, here,
 				) {
 					return false
 				}
@@ -610,8 +610,8 @@ func WordLeft(frame *Frame, rept LeadParam, count int) bool {
 	return (count <= 0) || (rept == LeadParamPIndef)
 }
 
-// WordAdvanceWord advances cursor to start of a word
-func WordAdvanceWord(frame *Frame, rept LeadParam, count int) error {
+// wordAdvanceWord advances cursor to start of a word
+func wordAdvanceWord(frame *Frame, rept LeadParam, count int) error {
 	thisLine := frame.Dot.Line
 	pos := frame.Dot.Col
 
@@ -745,9 +745,9 @@ func WordAdvanceWord(frame *Frame, rept LeadParam, count int) error {
 	return nil
 }
 
-// WordDeleteWord deletes words at cursor.
+// wordDeleteWord deletes words at cursor.
 // Note that frameOops must not be nil.
-func WordDeleteWord(frame *Frame, frameOops *Frame, rept LeadParam, count int) error {
+func wordDeleteWord(frame *Frame, frameOops *Frame, rept LeadParam, count int) error {
 	var oldPos *text.Mark
 	var here *text.Mark
 	var theOtherMark *text.Mark
@@ -762,11 +762,11 @@ func WordDeleteWord(frame *Frame, frameOops *Frame, rept LeadParam, count int) e
 	}
 	oldPos = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, oldPos)
 	// Get to beginning of word if in middle
-	if err := WordAdvanceWord(frame, LeadParamPInt, 0); err != nil {
+	if err := wordAdvanceWord(frame, LeadParamPInt, 0); err != nil {
 		return err
 	}
 	here = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, here)
-	if err := WordAdvanceWord(frame, rept, count); err != nil {
+	if err := wordAdvanceWord(frame, rept, count); err != nil {
 		// Put dot back and bail out
 		frame.Dot = text.MarkCreate(oldPos.Line, oldPos.Col, frame.Dot)
 		return err

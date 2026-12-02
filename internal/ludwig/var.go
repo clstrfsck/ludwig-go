@@ -7,37 +7,35 @@ import (
 	"ludwig-go/internal/text"
 )
 
-// KeyboardMode represents the editor mode
-type KeyboardMode int
+// keyboardMode represents the editor mode
+type keyboardMode int
 
 const (
-	ModeOvertype KeyboardMode = iota
-	ModeInsert
-	ModeCommand
+	modeOvertype keyboardMode = iota
+	modeInsert
+	modeCommand
 )
 
 // Global variables
 
 // Version and configuration
-var ProgramDirectory string
-
-var KeyIntroducers map[int]struct{}
+var keyIntroducers map[int]struct{}
 
 // Global variables
 var LudwigAborted bool
 var ExitAbort bool
-var VduFreeFlag bool
+var vduFreeFlag bool
 var Hangup bool
 
-var EditMode KeyboardMode
-var PreviousMode KeyboardMode
+var editMode keyboardMode
+var previousMode keyboardMode
 
 var CommandIntroducer int
 
-var ExecLevel int
+var execLevel int
 
 // Useful values - should not be mutated
-var BlankString = text.NewBlankStr(text.MaxStrLen)
+var blankString = text.NewBlankStr(text.MaxStrLen)
 
 // Output file actions
 var FileData files.FileDefaults

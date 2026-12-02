@@ -22,8 +22,8 @@ func isArrowCommand(command Commands) bool {
 	return false
 }
 
-// ArrowCommand handles arrow key, TAB, and BACKTAB commands
-func ArrowCommand(frame *Frame, command Commands, rept LeadParam, count int, fromSpan bool) bool {
+// arrowCommand handles arrow key, TAB, and BACKTAB commands
+func arrowCommand(frame *Frame, command Commands, rept LeadParam, count int, fromSpan bool) bool {
 	cmdStatus := false
 	var newEql text.Mark
 	oldDot := *frame.Dot
@@ -76,7 +76,7 @@ func ArrowCommand(frame *Frame, command Commands, rept LeadParam, count int, fro
 		rept = LeadParamNone
 		count = 1
 		command = CmdTable.Keys[key].Command
-		if (command == CmdReturn) && (EditMode == ModeInsert) {
+		if (command == CmdReturn) && (editMode == modeInsert) {
 			command = CmdSplitLine
 		}
 		if !isArrowCommand(command) {

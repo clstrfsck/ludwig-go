@@ -107,8 +107,8 @@ func previousWord(dot *text.Mark) bool {
 	return true
 }
 
-// NewwordAdvanceWord advances cursor by word count
-func NewwordAdvanceWord(frame *Frame, rept LeadParam, count int) bool {
+// newwordAdvanceWord advances cursor by word count
+func newwordAdvanceWord(frame *Frame, rept LeadParam, count int) bool {
 	var newDot *text.Mark
 	newDot = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, newDot)
 	defer func() { newDot = text.MarkDestroy(newDot) }()
@@ -188,9 +188,9 @@ func NewwordAdvanceWord(frame *Frame, rept LeadParam, count int) bool {
 	return true
 }
 
-// NewwordDeleteWord deletes words (same words as advance word advances over)
+// newwordDeleteWord deletes words (same words as advance word advances over)
 // Note that frameOops must not be nil.
-func NewwordDeleteWord(frame *Frame, frameOops *Frame, rept LeadParam, count int) error {
+func newwordDeleteWord(frame *Frame, frameOops *Frame, rept LeadParam, count int) error {
 	result := false
 	var moveErr error
 	var oldPos *text.Mark
@@ -205,12 +205,12 @@ func NewwordDeleteWord(frame *Frame, frameOops *Frame, rept LeadParam, count int
 	}()
 
 	// First Step: Get to the beginning of the word if we are in the middle of it
-	if !NewwordAdvanceWord(frame, LeadParamPInt, 0) {
+	if !newwordAdvanceWord(frame, LeadParamPInt, 0) {
 		return text.ErrQuiet
 	}
 	// ASSERTION: We are on the beginning of a word
 	here = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, here)
-	if !NewwordAdvanceWord(frame, rept, count) {
+	if !newwordAdvanceWord(frame, rept, count) {
 		// Put Dot back and bail out
 		frame.Dot = text.MarkCreate(oldPos.Line, oldPos.Col, frame.Dot)
 		return text.ErrQuiet
@@ -333,8 +333,8 @@ func nextParagraph(dot *text.Mark) bool {
 	return true
 }
 
-// NewwordAdvanceParagraph advances cursor by paragraph count
-func NewwordAdvanceParagraph(frame *Frame, rept LeadParam, count int) bool {
+// newwordAdvanceParagraph advances cursor by paragraph count
+func newwordAdvanceParagraph(frame *Frame, rept LeadParam, count int) bool {
 	var newDot *text.Mark
 	newDot = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, newDot)
 	defer func() { newDot = text.MarkDestroy(newDot) }()
@@ -405,9 +405,9 @@ func NewwordAdvanceParagraph(frame *Frame, rept LeadParam, count int) bool {
 	return true
 }
 
-// NewwordDeleteParagraph deletes paragraphs.
+// newwordDeleteParagraph deletes paragraphs.
 // Note that frameOops must not be nil.
-func NewwordDeleteParagraph(frame *Frame, frameOops *Frame, rept LeadParam, count int) error {
+func newwordDeleteParagraph(frame *Frame, frameOops *Frame, rept LeadParam, count int) error {
 	var oldPos *text.Mark
 	var here *text.Mark
 	var theOtherMark *text.Mark
@@ -420,11 +420,11 @@ func NewwordDeleteParagraph(frame *Frame, frameOops *Frame, rept LeadParam, coun
 	}()
 
 	// Get to the beginning of the paragraph
-	if !NewwordAdvanceParagraph(frame, LeadParamPInt, 0) {
+	if !newwordAdvanceParagraph(frame, LeadParamPInt, 0) {
 		return text.ErrQuiet
 	}
 	here = text.MarkCreate(frame.Dot.Line, 1, here)
-	if !NewwordAdvanceParagraph(frame, rept, count) {
+	if !newwordAdvanceParagraph(frame, rept, count) {
 		// Something wrong so put dot back and abort
 		frame.Dot = text.MarkCreate(oldPos.Line, oldPos.Col, frame.Dot)
 		return text.ErrQuiet

@@ -11,7 +11,7 @@ import (
 )
 
 // makeCharSet builds a Predicate from the given characters.
-func makeCharSet(chars ...rune) Predicate {
+func makeCharSet(chars ...rune) predicate {
 	// Not performant— good enough for tests
 	return func(ch rune) bool {
 		return slices.Contains(chars, ch)
@@ -158,7 +158,7 @@ func TestNextbridgeCommand(t *testing.T) {
 		setLineContent(lines[0], "hello")
 		frame.Dot = &text.Mark{Line: lines[0], Col: 3}
 
-		ok := NextbridgeCommand(frame, 0, createTestTpar("x"), false)
+		ok := nextbridgeCommand(frame, 0, createTestTpar("x"), false)
 
 		assert.True(t, ok)
 		assert.NotNil(t, frame.Marks[text.MarkEquals])
@@ -172,7 +172,7 @@ func TestNextbridgeCommand(t *testing.T) {
 		setLineContent(lines[0], "hello world")
 		frame.Dot = &text.Mark{Line: lines[0], Col: 1}
 
-		ok := NextbridgeCommand(frame, 1, createTestTpar(" "), false)
+		ok := nextbridgeCommand(frame, 1, createTestTpar(" "), false)
 
 		assert.True(t, ok)
 		assert.Equal(t, 6, frame.Dot.Col)
@@ -184,7 +184,7 @@ func TestNextbridgeCommand(t *testing.T) {
 		setLineContent(lines[0], "hello world test")
 		frame.Dot = &text.Mark{Line: lines[0], Col: 1}
 
-		ok := NextbridgeCommand(frame, 2, createTestTpar(" "), false)
+		ok := nextbridgeCommand(frame, 2, createTestTpar(" "), false)
 
 		assert.True(t, ok)
 		assert.Equal(t, 12, frame.Dot.Col)
@@ -195,7 +195,7 @@ func TestNextbridgeCommand(t *testing.T) {
 		setLineContent(lines[0], "hello")
 		frame.Dot = &text.Mark{Line: lines[0], Col: 1}
 
-		ok := NextbridgeCommand(frame, 1, createTestTpar("x"), false)
+		ok := nextbridgeCommand(frame, 1, createTestTpar("x"), false)
 
 		assert.False(t, ok)
 	})
@@ -207,7 +207,7 @@ func TestNextbridgeCommand(t *testing.T) {
 		setLineContent(lines[0], "hello world")
 		frame.Dot = &text.Mark{Line: lines[0], Col: 8}
 
-		ok := NextbridgeCommand(frame, -1, createTestTpar(" "), false)
+		ok := nextbridgeCommand(frame, -1, createTestTpar(" "), false)
 
 		assert.True(t, ok)
 		assert.Equal(t, 7, frame.Dot.Col)
@@ -218,7 +218,7 @@ func TestNextbridgeCommand(t *testing.T) {
 		setLineContent(lines[0], "hello")
 		frame.Dot = &text.Mark{Line: lines[0], Col: 3}
 
-		ok := NextbridgeCommand(frame, -1, createTestTpar("x"), false)
+		ok := nextbridgeCommand(frame, -1, createTestTpar("x"), false)
 
 		assert.False(t, ok)
 	})
@@ -230,7 +230,7 @@ func TestNextbridgeCommand(t *testing.T) {
 		setLineContent(lines[0], "hello")
 		frame.Dot = &text.Mark{Line: lines[0], Col: 2}
 
-		ok := NextbridgeCommand(frame, 1, createTestTpar("aeiou"), true)
+		ok := nextbridgeCommand(frame, 1, createTestTpar("aeiou"), true)
 
 		assert.True(t, ok)
 		assert.Equal(t, 3, frame.Dot.Col)
@@ -242,7 +242,7 @@ func TestNextbridgeCommand(t *testing.T) {
 		setLineContent(lines[0], "HELLO world")
 		frame.Dot = &text.Mark{Line: lines[0], Col: 1}
 
-		ok := NextbridgeCommand(frame, 1, createTestTpar("a..z"), false)
+		ok := nextbridgeCommand(frame, 1, createTestTpar("a..z"), false)
 
 		assert.True(t, ok)
 		assert.Equal(t, 7, frame.Dot.Col)
@@ -253,7 +253,7 @@ func TestNextbridgeCommand(t *testing.T) {
 		setLineContent(lines[0], "hello world")
 		frame.Dot = &text.Mark{Line: lines[0], Col: 1}
 
-		ok := NextbridgeCommand(frame, 1, createTestTpar(" "), false)
+		ok := nextbridgeCommand(frame, 1, createTestTpar(" "), false)
 
 		assert.True(t, ok)
 		assert.NotNil(t, frame.Marks[text.MarkEquals])

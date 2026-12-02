@@ -8,12 +8,12 @@ import (
 )
 
 // addCode links a header into c's list the way CodeCompile does.
-func addCode(c *Compiler, ops ...Commands) *CodeHeader {
+func addCode(c *compiler, ops ...Commands) *codeHeader {
 	start := c.top + 1
 	for i, op := range ops {
-		*c.At(start + i) = Instruction{Op: op}
+		*c.at(start + i) = instruction{Op: op}
 	}
-	head := &CodeHeader{
+	head := &codeHeader{
 		Ref:   1,
 		Code:  start,
 		Len:   len(ops),
@@ -26,16 +26,16 @@ func addCode(c *Compiler, ops ...Commands) *CodeHeader {
 	return head
 }
 
-func ops(c *Compiler, head *CodeHeader) []Commands {
+func ops(c *compiler, head *codeHeader) []Commands {
 	out := make([]Commands, head.Len)
 	for i := range out {
-		out[i] = c.At(head.Code + i).Op
+		out[i] = c.at(head.Code + i).Op
 	}
 	return out
 }
 
 func TestNewCompiler(t *testing.T) {
-	c := NewCompiler()
+	c := newCompiler()
 
 	assert.Equal(t, 0, c.top, "a new compiler should hold no code")
 	assert.Empty(t, c.code, "a new compiler should allocate no code slots")
@@ -45,31 +45,31 @@ func TestNewCompiler(t *testing.T) {
 }
 
 func TestCompilerAtGrows(t *testing.T) {
-	c := NewCompiler()
+	c := newCompiler()
 
-	c.At(1).Op = CmdUp
+	c.at(1).Op = CmdUp
 	assert.GreaterOrEqual(t, len(c.code), 2, "At should grow the slice to reach the slot")
 
-	c.At(500).Op = CmdDown
+	c.at(500).Op = CmdDown
 	assert.GreaterOrEqual(t, len(c.code), 501)
-	assert.Equal(t, CmdUp, c.At(1).Op, "growing must not disturb earlier slots")
-	assert.Equal(t, CmdDown, c.At(500).Op)
-	assert.Less(t, len(c.code), MaxCode, "the slice grows to the slot, not the full limit")
+	assert.Equal(t, CmdUp, c.at(1).Op, "growing must not disturb earlier slots")
+	assert.Equal(t, CmdDown, c.at(500).Op)
+	assert.Less(t, len(c.code), maxCode, "the slice grows to the slot, not the full limit")
 }
 
 func TestCompilerDiscard(t *testing.T) {
 	t.Run("NilIsIgnored", func(t *testing.T) {
-		c := NewCompiler()
+		c := newCompiler()
 
-		assert.Nil(t, c.Discard(nil))
+		assert.Nil(t, c.discard(nil))
 	})
 
 	t.Run("SharedCodeIsKept", func(t *testing.T) {
-		c := NewCompiler()
+		c := newCompiler()
 		head := addCode(c, CmdUp, CmdDown)
 		head.Ref = 2
 
-		got := c.Discard(head)
+		got := c.discard(head)
 
 		assert.Same(t, head, got, "code still referenced elsewhere should be returned")
 		assert.Equal(t, 1, head.Ref, "one reference should be dropped")
@@ -77,10 +77,10 @@ func TestCompilerDiscard(t *testing.T) {
 	})
 
 	t.Run("LastReferenceReleasesCode", func(t *testing.T) {
-		c := NewCompiler()
+		c := newCompiler()
 		head := addCode(c, CmdUp, CmdDown)
 
-		got := c.Discard(head)
+		got := c.discard(head)
 
 		assert.Nil(t, got, "released code should return nil")
 		assert.Equal(t, 0, c.top, "the code array should be empty")
@@ -88,11 +88,11 @@ func TestCompilerDiscard(t *testing.T) {
 	})
 
 	t.Run("LaterCodeIsCompactedDown", func(t *testing.T) {
-		c := NewCompiler()
+		c := newCompiler()
 		first := addCode(c, CmdUp, CmdDown)
 		second := addCode(c, CmdLeft, CmdRight, CmdHome)
 
-		c.Discard(first)
+		c.discard(first)
 
 		assert.Equal(t, 3, c.top, "only the second block should remain")
 		assert.Equal(t, 1, second.Code, "the second block should move to the start")
@@ -101,11 +101,11 @@ func TestCompilerDiscard(t *testing.T) {
 	})
 
 	t.Run("EarlierCodeIsUntouched", func(t *testing.T) {
-		c := NewCompiler()
+		c := newCompiler()
 		first := addCode(c, CmdUp, CmdDown)
 		second := addCode(c, CmdLeft)
 
-		c.Discard(second)
+		c.discard(second)
 
 		assert.Equal(t, 2, c.top)
 		assert.Equal(t, 1, first.Code)
@@ -115,12 +115,12 @@ func TestCompilerDiscard(t *testing.T) {
 	t.Run("NestedCodeIsReleased", func(t *testing.T) {
 		// An instruction can refer to other compiled code (an extended
 		// command). Releasing the outer code releases the inner code too.
-		c := NewCompiler()
+		c := newCompiler()
 		inner := addCode(c, CmdUp)
 		outer := addCode(c, CmdExtended)
-		c.At(outer.Code).Code = inner
+		c.at(outer.Code).Code = inner
 
-		c.Discard(outer)
+		c.discard(outer)
 
 		assert.Equal(t, 0, c.top, "both blocks should be released")
 		assert.Same(t, c.list, c.list.FLink, "both headers should be unlinked")

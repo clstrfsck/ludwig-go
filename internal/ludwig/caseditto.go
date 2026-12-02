@@ -28,12 +28,12 @@ func commandKindOf(command Commands) commandKind {
 	}
 }
 
-// CaseDittoCommand handles case change and ditto commands
-func CaseDittoCommand(frame *Frame, command Commands, rept LeadParam, count int, fromSpan bool) bool {
+// caseDittoCommand handles case change and ditto commands
+func caseDittoCommand(frame *Frame, command Commands, rept LeadParam, count int, fromSpan bool) bool {
 	cmdStatus := false
 	insert := (command == CmdDittoUp || command == CmdDittoDown) &&
-		((EditMode == ModeInsert) ||
-			((EditMode == ModeCommand) && (PreviousMode == ModeInsert)))
+		((editMode == modeInsert) ||
+			((editMode == modeCommand) && (previousMode == modeInsert)))
 
 	// Remember current line
 	oldDotCol := frame.Dot.Col
