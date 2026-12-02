@@ -12,8 +12,9 @@ measured the global-variable work in more detail (Phase 1 below).
 
 Before this plan, `goto`s and almost all panics had already gone, the
 `CurrentFrame` global had been removed, and screen state was wrapped in
-`ScreenState`. Phases 0, 1, 2, 3, 4, 7 and 8 are done; Phase 5 is done up to
-step 4 and Phase 6 except for `Str`. The table shows where things stand;
+`ScreenState`. Phases 0, 1, 2, 3, 4, 6, 7 and 8 are done; Phase 5 is done up
+to step 4, its remaining step recorded as not planned. The table shows where
+things stand;
 figures in brackets are from when the plan was written, for comparison.
 
 | Pattern | Now (when the plan was written) | Example |
@@ -540,7 +541,7 @@ The order this suggests:
    points, the way frames getting their own file pointers once shrank
    the file table's readers from almost every command to 14.
 
-## Phase 6 — Data structures — **done except `Str`**
+## Phase 6 — Data structures — **complete**
 
 Done, in `charset.go`, `recognize.go`, `patparse.go` and `dfa.go`:
 
@@ -561,17 +562,32 @@ Done, in `charset.go`, `recognize.go`, `patparse.go` and `dfa.go`:
   together, so the unit tests catch changes to the set operations that
   previously only the system tests noticed.
 
-Remaining:
+- **Not planned: `Str`.** The plan asked for three things here, and
+  measuring them found one already done and the others not what they
+  looked like.
+  - `Str` is already 0-based inside: it wraps a `[]byte`, and `adjustIndex`
+    translates the 1-based API at the edge.
+  - `Line.Used` and `Str.Len()` do not overlap, so there is nothing to
+    merge. `Len()` is the allocated buffer, rounded up to a multiple of ten
+    by `ChangeLength`, and `Used` is the trimmed text inside it. They are
+    different numbers meaning different things, and `Frame.SpaceLeft` is
+    accounted from the allocated size.
+  - Dropping the padding is a behaviour change, not a refactor. Two parts
+    have to be told apart. Shrinking the scratch buffers that are padded to
+    `MaxStrLen` - the temporaries in `FileRead`, `tpar` and so on, which
+    never become a line's storage - is invisible, but saves nothing worth
+    the churn. Removing `ChangeLength`'s quantize-to-ten slack is
+    observable: every line's padded size is subtracted from
+    `Frame.SpaceLeft`, which decides when `Page` reads more of the input
+    file, and which `EK` prints as "Unused memory available in frame". The
+    same file and space limit would page at a different line count, and the
+    displayed figure would change.
 
-- `Str` is already 0-based inside: it wraps a `[]byte`, and `adjustIndex`
-  translates the 1-based API at the edge. What is left is not mechanical.
-  `Line.Used` and `Str.Len()` do not overlap. `Len()` is the allocated
-  buffer, rounded up to a multiple of ten by `ChangeLength`, and `Used` is
-  the trimmed text inside it. Much of the code reads spaces beyond `Used`,
-  writes past it and then re-trims. Merging the two, or no longer padding
-  scratch buffers to `MaxStrLen`, means giving `Str` "reads past the end
-  are spaces" semantics and checking every caller that relies on the
-  padding. That is a behaviour-level change across about 265 sites.
+  So this would be a deliberate change against `SPECIFICATION.md`, across
+  about 263 call sites that rely on reading the padding, for no
+  user-visible gain. It is recorded as not planned. The one piece that was
+  worth taking was `Str.Size`, a duplicate of `Len` with no callers, which
+  is gone.
 - **Fixed tables — done where it pays.** `pattern.Table.States` is a slice:
   `NewTable` allocates the full state range, because `Convert` holds scratch
   pointers into it while adding states, and `Convert` copies the states used
@@ -699,7 +715,7 @@ became `/* */`) above a `Name:`/`Description:` module header, on most files.
 | 3 Errors | 0, ideally 1 | L | **Done** |
 | 4 Methods/names | 2 | M | **Done**; package-bound methods deferred to 5, which is not planned |
 | 5 Package split | 1, 4 | M | **Steps 1–3 done**: six packages, acyclic. Step 4 not planned; see Phase 5 |
-| 6 Data structures | 5 for `text` | M | **Done except `Str`**; the span and code lists are not planned |
+| 6 Data structures | 5 for `text` | M | **Done**; `Str`, the span list and the code list are not planned |
 | 7 Dispatch table | 1, 3 | S–M | **Done** |
 | 8 Polish | any time | S | **Done** |
 
@@ -720,19 +736,10 @@ became `/* */`) above a `Name:`/`Description:` module header, on most files.
 
 ## Where to start
 
-The staged refactor is finished. Phases 0, 1, 2, 3, 4, 7 and 8 are done,
-Phase 5 is done up to step 4, and Phase 6 except for `Str`. What is left is
-not a queue of work: it is one open decision and three items recorded as
-not planned.
-
-Open, and needing a decision rather than effort:
-
-- **`Str` padding and `Line.Used`.** The last Phase 6 item. `Str` is
-  already 0-based inside, and `Used` and `Str.Len()` do not overlap in the
-  way the plan assumed, so this is not the mechanical change it was written
-  as. Merging them, or no longer padding scratch strings to `MaxStrLen`,
-  changes behaviour at about 263 sites, and should be judged against
-  `SPECIFICATION.md` as a deliberate change. See Phase 6.
+The staged refactor is complete. Phases 0, 1, 2, 3, 4, 6, 7 and 8 are done,
+and Phase 5 is done up to step 4. What is left is not a queue of work:
+every remaining item has been measured and recorded as not planned, so the
+list below exists to stop them being re-derived, not to be worked through.
 
 Not planned, each measured and declined. Do not re-derive these:
 
@@ -743,9 +750,12 @@ Not planned, each measured and declined. Do not re-derive these:
   ENCAPSULATION.md. `Screen` has now been measured the same way and
   declined for the same reason, after `Defaults` and the messages were
   moved off it.
-- **The span and `CodeHeader` lists**, the other Phase 6 item. See Phase 6
-  for why a map does not pay and why `Ref` is not something the GC can take
-  over.
+- **The span and `CodeHeader` lists**, a Phase 6 item. See Phase 6 for why
+  a map does not pay and why `Ref` is not something the GC can take over.
+- **`Str` padding and `Line.Used`**, the last Phase 6 item. Dropping the
+  per-line padding would change where `Page` stops reading and the memory
+  figure `EK` shows, so it is a deliberate change against
+  `SPECIFICATION.md`, not a refactor; see Phase 6.
 
 The ground rules still apply to anything done here, and `task check` -
 lint, unit tests and the 407 system tests - is what decides whether
