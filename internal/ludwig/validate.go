@@ -7,6 +7,8 @@ import (
 	"ludwig-go/internal/text"
 )
 
+// The bugcheck messages ValidateCommand reports, one per way the data
+// structure can be inconsistent.
 const (
 	DbgFirstNotAtTop         text.Error = "First Not at Top."
 	DbgInvalidBlink          text.Error = "Incorrect blink."

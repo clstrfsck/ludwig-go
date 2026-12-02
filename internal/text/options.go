@@ -3,6 +3,8 @@ package text
 // FrameOptionsElts represents frame option flags
 type FrameOptionsElts int
 
+// The frame options, set with EO: automatic indent, word wrap, new line on
+// RETURN, and the flag that marks the special frames.
 const (
 	OptAutoIndent FrameOptionsElts = iota
 	OptAutoWrap
@@ -13,19 +15,22 @@ const (
 // FrameOptions is a set of frame options (bitset)
 type FrameOptions uint32
 
-// Helper functions for FrameOptions bitset operations
+// Has reports whether opt is set.
 func (f FrameOptions) Has(opt FrameOptionsElts) bool {
 	return f&(1<<uint(opt)) != 0
 }
 
+// Set turns opt on.
 func (f *FrameOptions) Set(opt FrameOptionsElts) {
 	*f |= (1 << uint(opt))
 }
 
+// Clear turns opt off.
 func (f *FrameOptions) Clear(opt FrameOptionsElts) {
 	*f &^= (1 << uint(opt))
 }
 
+// Toggle flips opt.
 func (f *FrameOptions) Toggle(opt FrameOptionsElts) {
 	*f ^= (1 << uint(opt))
 }

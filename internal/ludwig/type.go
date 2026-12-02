@@ -30,6 +30,8 @@ func (c Commands) isPrefix() bool {
 	return c >= CmdPrefixAst && c <= CmdPrefixTilde
 }
 
+// The command codes. Each names one Ludwig command or prefix key; the
+// groupings below follow the command areas in the help file.
 const (
 	CmdNoop Commands = iota
 
@@ -225,6 +227,8 @@ const (
 //go:generate go tool -modfile=../../tools/stringer/go.mod stringer -type=LeadParam -output=leadparam_string.go .
 type LeadParam int
 
+// The leading-parameter kinds, the count or sign a user types before a
+// command, such as 5 or + or the indefinite form.
 const (
 	LeadParamNone LeadParam = iota
 	LeadParamPlus
@@ -250,6 +254,8 @@ const (
 //go:generate go tool -modfile=../../tools/stringer/go.mod stringer -type=Prompt -output=prompt_string.go .
 type Prompt int
 
+// The prompt kinds, naming which prompt string a command shows when it asks
+// for a trailing parameter.
 const (
 	NoPrompt Prompt = iota
 	CharPrompt

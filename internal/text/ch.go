@@ -66,6 +66,7 @@ func ReverseStr(src *Str, dst *Str, n int) {
 	}
 }
 
+// IsPrintable reports whether ch is a printable character.
 func IsPrintable(ch rune) bool {
 	if ch < 0 || ch > MaxSetRange {
 		return false
@@ -73,6 +74,7 @@ func IsPrintable(ch rune) bool {
 	return unicode.IsPrint(ch)
 }
 
+// IsSpace reports whether ch is whitespace.
 func IsSpace(ch rune) bool {
 	if ch < 0 || ch > MaxSetRange {
 		return false
@@ -80,6 +82,7 @@ func IsSpace(ch rune) bool {
 	return unicode.IsSpace(ch)
 }
 
+// IsLetter reports whether ch is a letter.
 func IsLetter(ch rune) bool {
 	if ch < 0 || ch > MaxSetRange {
 		return false
@@ -87,6 +90,7 @@ func IsLetter(ch rune) bool {
 	return unicode.IsLetter(ch)
 }
 
+// IsLower reports whether ch is a lowercase letter.
 func IsLower(ch rune) bool {
 	if ch < 0 || ch > MaxSetRange {
 		return false
@@ -94,6 +98,7 @@ func IsLower(ch rune) bool {
 	return unicode.IsLower(ch)
 }
 
+// IsUpper reports whether ch is an uppercase letter.
 func IsUpper(ch rune) bool {
 	if ch < 0 || ch > MaxSetRange {
 		return false
@@ -101,6 +106,7 @@ func IsUpper(ch rune) bool {
 	return unicode.IsUpper(ch)
 }
 
+// IsNumeric reports whether ch is a digit.
 func IsNumeric(ch rune) bool {
 	if ch < 0 || ch > MaxSetRange {
 		return false
@@ -108,6 +114,8 @@ func IsNumeric(ch rune) bool {
 	return unicode.IsNumber(ch)
 }
 
+// IsPunctuation reports whether ch is printable and neither a letter,
+// a digit nor whitespace.
 func IsPunctuation(ch rune) bool {
 	if ch < 0 || ch > MaxSetRange {
 		return false
@@ -116,6 +124,8 @@ func IsPunctuation(ch rune) bool {
 	return IsPrintable(ch) && !IsLetter(ch) && !IsNumeric(ch) && !IsSpace(ch)
 }
 
+// IsWordElement reports whether ch belongs to the given word-character set:
+// 0 is whitespace, 1 is any printable non-space.
 func IsWordElement(set int, ch rune) bool {
 	switch set {
 	case 0:
@@ -127,6 +137,8 @@ func IsWordElement(set int, ch rune) bool {
 	}
 }
 
+// KeyToUpper uppercases a key code, leaving codes outside the character
+// range unchanged.
 func KeyToUpper(key int) int {
 	if key >= 0 && key <= MaxSetRange {
 		return int(ToUpper(byte(key)))

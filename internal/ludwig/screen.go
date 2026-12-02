@@ -34,6 +34,9 @@ type promptRegionAttrib struct {
 	Redraw *text.Line
 }
 
+// ScreenState is the editor's view of the terminal: which lines are shown,
+// where the message area is, and the defaults new frames start from. It
+// implements text.Display so the text operations can report their edits.
 type ScreenState struct {
 	Frame    *Frame
 	TopLine  *text.Line
@@ -1597,4 +1600,5 @@ func (ss *ScreenState) TextDirtied(frame *text.Frame, line *text.Line) {
 	syntaxMarkLineDirty(frameOf(frame), line)
 }
 
+// Screen is the editor's one screen handler.
 var Screen ScreenState

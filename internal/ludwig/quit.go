@@ -8,6 +8,7 @@ import (
 	"ludwig-go/internal/text"
 )
 
+// Messages shown while quitting.
 const (
 	MsgAbort      text.Error = "Aborted. Output Files may be CORRUPTED"
 	MsgQuitting   text.Error = "Quitting."

@@ -6,6 +6,8 @@ package ludwig
 
 import "ludwig-go/internal/text"
 
+// Editor owns a session's state: its three automatic frames, the compiled
+// code store, the open files, and the function that runs one command.
 type Editor struct {
 	cmd      *Frame
 	heap     *Frame
@@ -50,6 +52,8 @@ func (ed *Editor) Execute(
 	return ed.execute(frame, ed, command, rept, count, tparam, fromSpan)
 }
 
+// SetFrames records the three automatic frames, which NewEditor cannot
+// create because they need the editor that returns them.
 func (ed *Editor) SetFrames(cmdFrame *Frame, heapFrame *Frame, oopsFrame *Frame) {
 	ed.cmd = cmdFrame
 	ed.heap = heapFrame
@@ -60,6 +64,7 @@ func (ed *Editor) codeStore() *compiler {
 	return ed.compiler
 }
 
+// Files returns the table of open files.
 func (ed *Editor) Files() *FileState {
 	return &ed.files
 }

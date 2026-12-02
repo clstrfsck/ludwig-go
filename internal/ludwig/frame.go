@@ -114,9 +114,11 @@ const (
 	// MaxSpace is the max chars allowed per frame
 	MaxSpace = 1000000
 
+	// DefaultFrameName is the name of the frame a session starts in.
 	DefaultFrameName = "LUDWIG"
 )
 
+// Messages from the frame and EP parameter commands.
 const (
 	MsgBadFormatInTabTable   text.Error = "Bad Format for list of Tab stops."
 	MsgFrameHasFilesAttached text.Error = "Frame Has Files Attached."
@@ -573,7 +575,7 @@ func (p *tparParser) getMar(ch byte, loBnd int, hiBnd int, margin int) (byte, in
 	return ch, margin, nil
 }
 
-// This implements the \ED command. If frameName is empty, DefaultFrameName is
+// FrameEdit implements the ED command. If frameName is empty, DefaultFrameName is
 // used. It returns the selected (or newly created) frame and an ok flag
 // indicating success.  FrameEdit does not update any global "current frame"
 // variable as a side effect; callers must assign the returned *Frame

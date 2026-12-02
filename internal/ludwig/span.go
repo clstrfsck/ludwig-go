@@ -4,6 +4,8 @@ package ludwig
 
 import "ludwig-go/internal/text"
 
+// MsgFrameOfThatNameExists is shown when EK is asked to create a frame whose
+// name is already taken.
 const MsgFrameOfThatNameExists text.Error = "Frame of that Name Already Exists."
 
 // locate is Locate, but if the span found is a frame it also resets the

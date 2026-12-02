@@ -110,7 +110,7 @@ func Init() (*Window, error) {
 	return stdscr, nil
 }
 
-// End cleans up ncurses
+// EndWin leaves curses mode and restores the terminal.
 func EndWin() {
 	C.endwin()
 }
@@ -178,6 +178,7 @@ func UnGetChar(ch Char) {
 	C.ungetch(C.int(ch))
 }
 
+// ErrInitFailed is returned by Init when curses could not be started.
 var ErrInitFailed = errors.New("ncurses initialization failed")
 
 // Window methods
@@ -294,6 +295,8 @@ func Colors() int { return int(C.COLORS) }
 // ColorPairs returns the number of color pairs supported
 func ColorPairs() int { return int(C.COLOR_PAIRS) }
 
+// CanChangeColor reports whether the terminal allows its colours to be
+// redefined.
 func CanChangeColor() bool { return bool(C.can_change_color()) }
 
 // InitPair initializes a color pair (pair, fg, bg); use -1 for default color.
@@ -308,7 +311,8 @@ func InitColor(color, r, g, b int) bool {
 	return C.init_color(C.short(color), C.short(r), C.short(g), C.short(b)) != ERR
 }
 
-// Retrieve current color. Returns true on success, false on failure.
+// ColorContent reads a colour's red, green and blue components, reporting
+// whether it succeeded.
 func ColorContent(color int, r, g, b *int) bool {
 	var cr, cg, cb C.short
 	result := C.color_content(C.short(color), &cr, &cg, &cb)

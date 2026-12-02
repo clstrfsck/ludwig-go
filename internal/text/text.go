@@ -4,6 +4,7 @@ package text
 
 import "math"
 
+// Messages from the text operations.
 const (
 	MsgCantSplitNullLine Error = "Can't split the Null line."
 	MsgNoRoomOnLine      Error = "Operation would cause a line to become too long."

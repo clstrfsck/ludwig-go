@@ -8,7 +8,10 @@ const (
 	MaxSetRange = OrdMaxChar
 
 	// MaxStrLen is the longest a line or string can be.
-	MaxStrLen  = 400
+	MaxStrLen = 400
+
+	// MaxStrLenP is one past MaxStrLen, the column just beyond the longest
+	// line, which some text operations use as a sentinel.
 	MaxStrLenP = MaxStrLen + 1
 )
 

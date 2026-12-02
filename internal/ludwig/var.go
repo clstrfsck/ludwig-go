@@ -21,15 +21,24 @@ const (
 // Version and configuration
 var keyIntroducers map[int]struct{}
 
-// Global variables
+// LudwigAborted is set when the session is ending through an abort rather
+// than a normal quit.
 var LudwigAborted bool
+
+// ExitAbort stops a command procedure: a command sets it to abandon the
+// whole procedure, not just itself.
 var ExitAbort bool
+
 var vduFreeFlag bool
+
+// Hangup is set when the terminal connection has been lost, after which the
+// editor stops drawing and writes files out.
 var Hangup bool
 
 var editMode keyboardMode
 var previousMode keyboardMode
 
+// CommandIntroducer is the key that begins a command, "\\" by default.
 var CommandIntroducer int
 
 var execLevel int
@@ -37,5 +46,6 @@ var execLevel int
 // Useful values - should not be mutated
 var blankString = text.NewBlankStr(text.MaxStrLen)
 
-// Output file actions
+// FileData holds the defaults new files take, such as the space limit and
+// tab width, set from the command line at start-up.
 var FileData files.FileDefaults

@@ -26,5 +26,6 @@ type commandExpansion struct {
 	Command Commands
 }
 
-// Variables used in interpreting a command
+// CmdTable holds the key bindings, command attributes and prompts that
+// interpreting a command needs.
 var CmdTable CommandTable

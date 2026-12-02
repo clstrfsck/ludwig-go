@@ -5,17 +5,21 @@ package terminal
 // RunMode represents the Ludwig execution mode
 type RunMode int
 
+// The run modes: batch (no terminal), hardcopy, and full-screen.
 const (
 	LudwigBatch RunMode = iota
 	LudwigHardcopy
 	LudwigScreen
 )
 
+// TtWinChanged is set when the terminal reports that its window size has
+// changed, so the editor resizes at the next chance.
 var TtWinChanged bool
 
+// LudwigMode is the current run mode.
 var LudwigMode RunMode
 
-// Info about the terminal
+// TerminalInfo describes the terminal in use: its name, size and speed.
 var TerminalInfo TermInfo
 
 // KeyLen is the key length in the help file index.

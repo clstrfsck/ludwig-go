@@ -34,6 +34,7 @@ type execState struct {
 	returned bool
 }
 
+// Messages a command handler shows.
 const (
 	MsgNotWhileEditingCmd text.Error = "Operation not allowed while editing frame COMMAND."
 	MsgPaging             text.Error = "Paging."

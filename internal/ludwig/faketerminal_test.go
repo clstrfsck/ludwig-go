@@ -17,7 +17,7 @@ type fakeTerminal struct {
 	width, height int
 	cells         [][]byte
 	x, y          int // 1-based cursor position
-	attr          terminal.TerminalAttr
+	attr          terminal.Attr
 	keys          []int // keys GetKey will return, in order
 	beeps         int
 	flushes       int
@@ -220,7 +220,7 @@ func (t *fakeTerminal) DeleteChars(n int) {
 	}
 }
 
-func (t *fakeTerminal) SetAttr(attr terminal.TerminalAttr) { t.attr = attr }
+func (t *fakeTerminal) SetAttr(attr terminal.Attr) { t.attr = attr }
 
 func (t *fakeTerminal) ColorOn(int)  {}
 func (t *fakeTerminal) ColorOff(int) {}

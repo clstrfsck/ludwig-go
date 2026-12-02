@@ -14,6 +14,7 @@ const (
 	maxSpecialKeys = 1000 // Taken from original XWin def
 )
 
+// Messages from the command compiler and interpreter.
 const (
 	MsgCommentsIllegal      text.Error = "Immediate mode comments are not allowed."
 	MsgCompilerCodeOverflow text.Error = "Compiler code overflow, too many compiled spans."

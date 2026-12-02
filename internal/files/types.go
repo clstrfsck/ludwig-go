@@ -26,6 +26,7 @@ const (
 // ParseKind represents different parsing contexts
 type ParseKind int
 
+// The command-line parse kinds, naming how a file argument is to be opened.
 const (
 	ParseCommand ParseKind = iota
 	ParseInput
