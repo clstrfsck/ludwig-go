@@ -149,6 +149,26 @@ class Editor:
         """The non-blank screen rows, in order."""
         return [r.rstrip() for r in self.screen.display if r.strip()]
 
+    def row_colours(self, n: int) -> set[str]:
+        """The foreground colours used by the non-blank text of row n.
+
+        Syntax highlighting is only visible as colour, so a test that checks
+        it has to read the attributes rather than the characters.
+        """
+        row = self.screen.buffer[n]
+        text = self.row(n)
+        return {row[x].fg for x in range(len(text)) if row[x].data.strip()}
+
+    def key(self, name: str) -> None:
+        """Send one control key by name, and let the screen catch up.
+
+        Ludwig redraws on a control key, so these also flush the pending
+        syntax highlighting that a printable character leaves outstanding.
+        """
+        codes = {"right": "\x12", "delete-char": "\x04", "left-arrow": "\x1bOD"}
+        self.child.send(codes[name])
+        self.settle(0.4)
+
     def _cpu_seconds(self) -> float:
         """Total CPU time the editor has used, in seconds."""
         out = subprocess.run(
@@ -214,12 +234,15 @@ def editor(ludwig_exe, tmp_path):
     """Start Ludwig on a small file, in screen mode, on a pseudo-terminal."""
     started = []
 
-    def start(content: str = "alpha\nbeta\ngamma\n", args=None, env=None):
-        (tmp_path / "f.txt").write_text(content)
+    def start(content: str = "alpha\nbeta\ngamma\n", args=None, env=None,
+              filename: str = "f.txt"):
+        # The file's name matters for syntax highlighting, which picks the
+        # language from the extension.
+        (tmp_path / filename).write_text(content)
         full_env = {"TERM": "xterm", "SHELL": "/bin/sh"}
         full_env.update(env or {})
         ed = Editor(
-            ludwig_exe, tmp_path, args or ["-M", "-I", "f.txt"], full_env
+            ludwig_exe, tmp_path, args or ["-M", "-I", filename], full_env
         )
         started.append(ed)
         return ed
