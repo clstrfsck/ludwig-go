@@ -15,56 +15,56 @@ import (
 )
 
 func TestUserKeyNames(t *testing.T) {
-	oldList := KeyNameList
-	t.Cleanup(func() { KeyNameList = oldList })
-	KeyNameList = []terminal.KeyNameRecord{
+	oldList := keyNameList
+	t.Cleanup(func() { keyNameList = oldList })
+	keyNameList = []terminal.KeyNameRecord{
 		{}, // entry 0 is unused
 		{KeyName: "UP-ARROW", KeyCode: 1000},
 		{KeyName: "DOWN-ARROW", KeyCode: 1001},
 	}
 
 	t.Run("CodeToName", func(t *testing.T) {
-		name, found := UserKeyCodeToName(1001)
+		name, found := userKeyCodeToName(1001)
 		require.True(t, found)
 		assert.Equal(t, "DOWN-ARROW", name)
 	})
 
 	t.Run("UnknownCode", func(t *testing.T) {
-		_, found := UserKeyCodeToName(42)
+		_, found := userKeyCodeToName(42)
 		assert.False(t, found)
 	})
 
 	t.Run("NameToCode", func(t *testing.T) {
-		code, found := UserKeyNameToCode("UP-ARROW")
+		code, found := userKeyNameToCode("UP-ARROW")
 		require.True(t, found)
 		assert.Equal(t, 1000, code)
 	})
 
 	t.Run("UnknownName", func(t *testing.T) {
-		code, found := UserKeyNameToCode("NO-SUCH-KEY")
+		code, found := userKeyNameToCode("NO-SUCH-KEY")
 		assert.False(t, found)
 		assert.Equal(t, -1, code)
 	})
 
 	t.Run("EntryZeroIgnored", func(t *testing.T) {
-		_, found := UserKeyCodeToName(0)
+		_, found := userKeyCodeToName(0)
 		assert.False(t, found, "the unused entry 0 should not match code 0")
 	})
 }
 
 func TestUserKeyInitialize(t *testing.T) {
 	useFakeTerminal(t, 80, 24)
-	oldList, oldIntroducers, oldLookup := KeyNameList, KeyIntroducers, CmdTable.Keys
-	t.Cleanup(func() { KeyNameList, KeyIntroducers, CmdTable.Keys = oldList, oldIntroducers, oldLookup })
-	KeyIntroducers = map[int]struct{}{99: {}}
+	oldList, oldIntroducers, oldLookup := keyNameList, keyIntroducers, CmdTable.Keys
+	t.Cleanup(func() { keyNameList, keyIntroducers, CmdTable.Keys = oldList, oldIntroducers, oldLookup })
+	keyIntroducers = map[int]struct{}{99: {}}
 
 	UserKeyInitialize()
 
-	assert.Empty(t, KeyIntroducers, "key introducers should be cleared")
-	code, found := UserKeyNameToCode("UP-ARROW")
+	assert.Empty(t, keyIntroducers, "key introducers should be cleared")
+	code, found := userKeyNameToCode("UP-ARROW")
 	require.True(t, found, "the terminal's key names should be loaded")
 	assert.Equal(t, CmdUp, CmdTable.Keys[code].Command, "UP-ARROW should be bound to the up command")
-	code, found = UserKeyNameToCode("DOWN-ARROW")
+	code, found = userKeyNameToCode("DOWN-ARROW")
 	require.True(t, found)
 	assert.Equal(t, CmdDown, CmdTable.Keys[code].Command, "DOWN-ARROW should be bound to the down command")
 }
@@ -74,24 +74,24 @@ func TestUserCommandIntroducer(t *testing.T) {
 	// overtyping according to the keyboard mode.
 	cases := []struct {
 		name         string
-		mode         KeyboardMode
-		previousMode KeyboardMode
+		mode         keyboardMode
+		previousMode keyboardMode
 		want         string
 	}{
-		{"InsertMode", ModeInsert, ModeInsert, `\abc`},
-		{"OvertypeMode", ModeOvertype, ModeOvertype, `\bc`},
-		{"CommandModeAfterInsert", ModeCommand, ModeInsert, `\abc`},
-		{"CommandModeAfterOvertype", ModeCommand, ModeOvertype, `\bc`},
+		{"InsertMode", modeInsert, modeInsert, `\abc`},
+		{"OvertypeMode", modeOvertype, modeOvertype, `\bc`},
+		{"CommandModeAfterInsert", modeCommand, modeInsert, `\abc`},
+		{"CommandModeAfterOvertype", modeCommand, modeOvertype, `\bc`},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			frame, line := contentLineInFrame("abc")
 			frame.Dot = text.MarkCreate(line, 1, frame.Dot)
-			oldMode, oldPrevious, oldIntroducer := EditMode, PreviousMode, CommandIntroducer
-			t.Cleanup(func() { EditMode, PreviousMode, CommandIntroducer = oldMode, oldPrevious, oldIntroducer })
-			EditMode, PreviousMode, CommandIntroducer = c.mode, c.previousMode, '\\'
+			oldMode, oldPrevious, oldIntroducer := editMode, previousMode, CommandIntroducer
+			t.Cleanup(func() { editMode, previousMode, CommandIntroducer = oldMode, oldPrevious, oldIntroducer })
+			editMode, previousMode, CommandIntroducer = c.mode, c.previousMode, '\\'
 
-			err := UserCommandIntroducer(frame)
+			err := userCommandIntroducer(frame)
 
 			require.NoError(t, err)
 			assert.Equal(t, c.want, line.Str.Slice(1, line.Used))
@@ -107,7 +107,7 @@ func TestUserCommandIntroducer(t *testing.T) {
 		t.Cleanup(func() { CommandIntroducer = oldIntroducer })
 		CommandIntroducer = 1000 // a function key
 
-		err := UserCommandIntroducer(frame)
+		err := userCommandIntroducer(frame)
 
 		assert.ErrorIs(t, err, MsgNonprintableIntroducer)
 		assert.Equal(t, "abc", line.Str.Slice(1, line.Used), "the text should be unchanged")
@@ -115,7 +115,7 @@ func TestUserCommandIntroducer(t *testing.T) {
 }
 
 func TestUserUndo(t *testing.T) {
-	assert.ErrorIs(t, UserUndo(), MsgNotImplemented)
+	assert.ErrorIs(t, userUndo(), MsgNotImplemented)
 }
 
 func TestSpecialCommand(t *testing.T) {
@@ -142,7 +142,7 @@ func TestUserKey(t *testing.T) {
 	t.Run("UnknownKeyNameFails", func(t *testing.T) {
 		frame, ed := setup(t)
 
-		_, err := UserKey(frame, ed.Compiler(), ed.Heap(), literalTpar("NO-SUCH-KEY"), literalTpar("zu"))
+		_, err := userKey(frame, ed.codeStore(), ed.heapFrame(), literalTpar("NO-SUCH-KEY"), literalTpar("zu"))
 
 		assert.ErrorIs(t, err, MsgUnrecognizedKeyName)
 	})
@@ -150,7 +150,7 @@ func TestUserKey(t *testing.T) {
 	t.Run("UncompilableStringFails", func(t *testing.T) {
 		frame, ed := setup(t)
 
-		_, err := UserKey(frame, ed.Compiler(), ed.Heap(), literalTpar("\x17"), literalTpar("zu"))
+		_, err := userKey(frame, ed.codeStore(), ed.heapFrame(), literalTpar("\x17"), literalTpar("zu"))
 
 		assert.Error(t, err, "a command string that will not compile should fail")
 	})
@@ -159,9 +159,9 @@ func TestUserKey(t *testing.T) {
 		frame, ed := setup(t)
 
 		// Even when compilation fails, the working span must be destroyed.
-		_, err := UserKey(frame, ed.Compiler(), ed.Heap(), literalTpar("\x17"), literalTpar("zu"))
+		_, err := userKey(frame, ed.codeStore(), ed.heapFrame(), literalTpar("\x17"), literalTpar("zu"))
 
 		require.Error(t, err)
-		assert.False(t, spanExists(BlankFrameName), "the working span should be destroyed")
+		assert.False(t, spanExists(blankFrameName), "the working span should be destroyed")
 	})
 }

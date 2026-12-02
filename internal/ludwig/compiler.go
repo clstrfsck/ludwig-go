@@ -3,37 +3,37 @@
 
 package ludwig
 
-// Compiler holds the compiled code for an editing session.
-type Compiler struct {
+// compiler holds the compiled code for an editing session.
+type compiler struct {
 	// Slots are 1-based, so code[0] is unused and top is the last slot used.
 	// The slice grows as spans are compiled, up to MaxCode slots.
-	code []Instruction
+	code []instruction
 	top  int
 	// list is a circular list sentinel, not a code header in its own right.
-	list *CodeHeader
+	list *codeHeader
 }
 
-func NewCompiler() *Compiler {
-	sentinel := &CodeHeader{Ref: 1, Code: 1}
+func newCompiler() *compiler {
+	sentinel := &codeHeader{Ref: 1, Code: 1}
 	sentinel.FLink = sentinel
 	sentinel.BLink = sentinel
-	return &Compiler{list: sentinel}
+	return &compiler{list: sentinel}
 }
 
-// At returns the instruction at the given 1-based slot, growing the code
+// at returns the instruction at the given 1-based slot, growing the code
 // slice to reach it. The caller checks the slot against MaxCode first.
-func (c *Compiler) At(slot int) *Instruction {
+func (c *compiler) at(slot int) *instruction {
 	if slot >= len(c.code) {
-		c.code = append(c.code, make([]Instruction, slot+1-len(c.code))...)
+		c.code = append(c.code, make([]instruction, slot+1-len(c.code))...)
 	}
 	return &c.code[slot]
 }
 
-// Discard releases the code referred to by codeHead, if nothing else refers
+// discard releases the code referred to by codeHead, if nothing else refers
 // to it, and compacts the code array. It returns nil if the code was
 // released, and codeHead otherwise; the result should always be assigned
 // back.
-func (c *Compiler) Discard(codeHead *CodeHeader) *CodeHeader {
+func (c *compiler) discard(codeHead *codeHeader) *codeHeader {
 	if codeHead == nil {
 		return nil
 	}
@@ -48,7 +48,7 @@ func (c *Compiler) Discard(codeHead *CodeHeader) *CodeHeader {
 
 	for source := start; source < start+size; source++ {
 		if c.code[source].Code != nil {
-			c.code[source].Code = c.Discard(c.code[source].Code)
+			c.code[source].Code = c.discard(c.code[source].Code)
 		}
 		c.code[source].Tpar = nil
 	}

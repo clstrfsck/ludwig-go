@@ -4,10 +4,10 @@ package ludwig
 
 import "ludwig-go/internal/text"
 
-// Predicate checks whether a rune satisfies a membership test used by NEXT and BRIDGE.
-type Predicate func(ch rune) bool
+// predicate checks whether a rune satisfies a membership test used by NEXT and BRIDGE.
+type predicate func(ch rune) bool
 
-func (p Predicate) not() Predicate {
+func (p predicate) not() predicate {
 	return func(ch rune) bool {
 		return !p(ch)
 	}
@@ -16,7 +16,7 @@ func (p Predicate) not() Predicate {
 // searchForward finds the first character for which contained returns true,
 // at or after (line, col), scanning forward.
 // Returns the matching (line, col), or (nil, 0) if not found.
-func searchForward(contained Predicate, line *text.Line, col int) (*text.Line, int) {
+func searchForward(contained predicate, line *text.Line, col int) (*text.Line, int) {
 	for line != nil {
 		i := col
 		for i <= line.Used {
@@ -39,7 +39,7 @@ func searchForward(contained Predicate, line *text.Line, col int) (*text.Line, i
 // searchBackward finds the first character for which contained returns true,
 // at or before (line, col), scanning backward.
 // Returns the matching (line, col), or (nil, 0) if not found.
-func searchBackward(contained Predicate, line *text.Line, col int, bridge bool) (*text.Line, int) {
+func searchBackward(contained predicate, line *text.Line, col int, bridge bool) (*text.Line, int) {
 	for line != nil {
 		if line.Used < col {
 			if contained(' ') {
@@ -65,9 +65,9 @@ func searchBackward(contained Predicate, line *text.Line, col int, bridge bool) 
 	return nil, 0
 }
 
-// NextbridgeCommand implements the NEXT and BRIDGE commands
+// nextbridgeCommand implements the NEXT and BRIDGE commands
 // NEXT searches for characters in the set, BRIDGE searches for characters NOT in the set
-func NextbridgeCommand(frame *Frame, count int, tpar *text.TPar, bridge bool) bool {
+func nextbridgeCommand(frame *Frame, count int, tpar *text.TPar, bridge bool) bool {
 	// Form the character set
 	chars := make(map[rune]struct{})
 	runes := []rune(tpar.Str.Slice(1, tpar.Len))
@@ -86,7 +86,7 @@ func NextbridgeCommand(frame *Frame, count int, tpar *text.TPar, bridge bool) bo
 		}
 	}
 
-	var predicate Predicate = func(ch rune) bool {
+	var predicate predicate = func(ch rune) bool {
 		_, exists := chars[ch]
 		return exists
 	}

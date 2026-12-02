@@ -11,39 +11,20 @@ import (
 
 const (
 	// Version of Ludwig
-	LudwigVersion = "X5.0-006"
+	ludwigVersion = "X5.0-006"
 )
 
 const (
-	// MaxInt is the maximum integer value
-	MaxInt = math.MaxInt
+	// maxInt is the maximum integer value
+	maxInt = math.MaxInt
 
-	// MaxFiles is the maximum number of files
-	MaxFiles = 100
+	// maxFiles is the maximum number of files
+	maxFiles = 100
 
-	// MaxLines is the maximum lines per frame
-	MaxLines = MaxInt
-
-	// MaxRecSize is the max length rec. in inp file
-	MaxRecSize = 512
-
-	// MaxScrRows is the max nr of rows on screen
-	MaxScrRows = 100
-
-	// MaxScrCols is the max nr of cols on screen
-	MaxScrCols = 255
-
-	MaxTpCount = 2
-
-	// MaxWordSets is the max nr of word element sets
-	MaxWordSets   = 2
-	MaxWordSetsM1 = MaxWordSets - 1
+	maxTpCount = 2
 
 	// String lengths
-	NameLen = 31 // Max length of a spn/frm name
-
-	MaxNrKeyNames = 1000
-	MaxParseTable = 300
+	nameLen = 31 // Max length of a spn/frm name
 )
 
 // Messages

@@ -29,7 +29,7 @@ outerLoop:
 		Screen.Fixup(frame)
 
 		var key int
-		if EditMode == ModeCommand {
+		if editMode == modeCommand {
 			key = CommandIntroducer
 		} else {
 			// OVERTYPE/INSERTMODE IS DONE HERE AS A SPECIAL CASE.
@@ -80,12 +80,12 @@ outerLoop:
 				}
 
 				// GET THE ECHOING TEXT
-				if EditMode == ModeInsert {
+				if editMode == modeInsert {
 					terminal.InsertMode(true)
 				}
 				inputBuf := text.NewBlankStr(text.MaxStrLen)
 				inputLen = terminal.GetText(inputLen, inputBuf)
-				if EditMode == ModeInsert {
+				if editMode == modeInsert {
 					terminal.InsertMode(false)
 					terminal.Flush() // Make sure in mode IS off!
 				}
@@ -97,7 +97,7 @@ outerLoop:
 					break // Simulate a continue
 				}
 
-				if EditMode == ModeOvertype {
+				if editMode == modeOvertype {
 					cmdSuccess = text.Overtype(false, 1, inputBuf, inputLen, frame.Dot)
 				} else {
 					cmdSuccess = text.Insert(false, 1, inputBuf, inputLen, frame.Dot)
@@ -109,13 +109,13 @@ outerLoop:
 				} else {
 					// IF, FOR SOME REASON, THAT FAILED, CORRECT THE VDU IMAGE OF
 					// THE LINE. THIS IS BECAUSE VDU_GET_TEXT HAS CORRUPTED IT.
-					Screen.DrawLine(frame.Dot.Line)
+					Screen.drawLine(frame.Dot.Line)
 					skipExec = true
 					break
 				}
 				if frame.Dot.Col != frame.MarginRight+1 {
 					// FOLLOW THE DOT.
-					Screen.Position(frame.Dot.Line, frame.Dot.Col)
+					Screen.position(frame.Dot.Line, frame.Dot.Col)
 					terminal.MoveCurs(
 						frame.Dot.Col-frame.ScrOffset,
 						frame.Dot.Line.ScrRowNr,
@@ -177,9 +177,9 @@ outerLoop:
 		if !skipExec {
 			if key == CommandIntroducer {
 				var ok bool
-				frame, ok = CodeCompile(frame, ed.Compiler(), &cmdSpan, false)
+				frame, ok = codeCompile(frame, ed.codeStore(), &cmdSpan, false)
 				if ok {
-					frame, cmdSuccess = CodeInterpret(
+					frame, cmdSuccess = codeInterpret(
 						frame,
 						ed,
 						LeadParamNone,
@@ -192,7 +192,7 @@ outerLoop:
 				}
 			} else {
 				if CmdTable.Keys[key].Command == CmdExtended {
-					frame, cmdSuccess = CodeInterpret(
+					frame, cmdSuccess = codeInterpret(
 						frame,
 						ed,
 						LeadParamNone,
@@ -216,9 +216,9 @@ outerLoop:
 		if terminal.Interrupted() {
 			terminal.ClearInterrupt()
 			if frame.Dot.Line.ScrRowNr != 0 {
-				Screen.Redraw()
+				Screen.redraw()
 			} else {
-				Screen.Unload()
+				Screen.unload()
 			}
 		} else if !cmdSuccess {
 			terminal.Beep()  // Complain.
@@ -244,7 +244,7 @@ func executeImmedBatchHardcopy(frame *Frame, ed *Editor) {
 	if terminal.LudwigMode == terminal.LudwigHardcopy {
 		cmdCount = 1
 	} else {
-		cmdCount = MaxInt
+		cmdCount = maxInt
 	}
 
 	// Open standard input as Ludwig command input file.
@@ -260,13 +260,13 @@ func executeImmedBatchHardcopy(frame *Frame, ed *Editor) {
 
 			// If necessary, prompt.
 			if terminal.LudwigMode == terminal.LudwigHardcopy {
-				Screen.Load(frame.Dot.Line)
+				Screen.load(frame.Dot.Line)
 				fmt.Println("COMMAND: ")
 			}
 
 			// Read, compile, and execute the next lot of commands.
 			var readErr error
-			if cmdSpan.MarkOne.Line, cmdSpan.MarkTwo.Line, _, readErr = FileRead(
+			if cmdSpan.MarkOne.Line, cmdSpan.MarkTwo.Line, _, readErr = fileRead(
 				cmdFile,
 				cmdCount,
 				true,
@@ -274,9 +274,9 @@ func executeImmedBatchHardcopy(frame *Frame, ed *Editor) {
 				if cmdSpan.MarkOne.Line != nil {
 					cmdSpan.MarkTwo.Col = cmdSpan.MarkTwo.Line.Used + 1
 					var ok bool
-					frame, ok = CodeCompile(frame, ed.Compiler(), &cmdSpan, true)
+					frame, ok = codeCompile(frame, ed.codeStore(), &cmdSpan, true)
 					if ok {
-						frame, ok = CodeInterpret(frame, ed, LeadParamNone, 1, cmdSpan.Code, true)
+						frame, ok = codeInterpret(frame, ed, LeadParamNone, 1, cmdSpan.Code, true)
 						if !ok {
 							fmt.Println("\aCOMMAND FAILED")
 						}

@@ -23,7 +23,7 @@ func TestWordLeft(t *testing.T) {
 		// "hello": startChar=1 < MarginLeft=3, insert 2 spaces → "  hello"
 		frame, lines := setup("hello")
 
-		ok := WordLeft(frame, LeadParamNone, 1)
+		ok := wordLeft(frame, LeadParamNone, 1)
 
 		assert.True(t, ok)
 		assert.Equal(t, "  hello", getLineContent(lines[0]))
@@ -33,7 +33,7 @@ func TestWordLeft(t *testing.T) {
 		// "  hello": startChar=3 == MarginLeft=3, no change
 		frame, lines := setup("  hello")
 
-		ok := WordLeft(frame, LeadParamNone, 1)
+		ok := wordLeft(frame, LeadParamNone, 1)
 
 		assert.True(t, ok)
 		assert.Equal(t, "  hello", getLineContent(lines[0]))
@@ -43,7 +43,7 @@ func TestWordLeft(t *testing.T) {
 		// "    hello": startChar=5 > MarginLeft=3, remove 2 spaces → "  hello"
 		frame, lines := setup("    hello")
 
-		ok := WordLeft(frame, LeadParamNone, 1)
+		ok := wordLeft(frame, LeadParamNone, 1)
 
 		assert.True(t, ok)
 		assert.Equal(t, "  hello", getLineContent(lines[0]))
@@ -52,7 +52,7 @@ func TestWordLeft(t *testing.T) {
 	t.Run("BlankLineReturnsFalse", func(t *testing.T) {
 		frame, _ := setup("")
 
-		ok := WordLeft(frame, LeadParamNone, 1)
+		ok := wordLeft(frame, LeadParamNone, 1)
 
 		assert.False(t, ok)
 	})
@@ -61,7 +61,7 @@ func TestWordLeft(t *testing.T) {
 		// "ab": Used=2 < MarginLeft=3 → main loop returns false
 		frame, _ := setup("ab")
 
-		ok := WordLeft(frame, LeadParamNone, 1)
+		ok := wordLeft(frame, LeadParamNone, 1)
 
 		assert.False(t, ok)
 	})
@@ -70,7 +70,7 @@ func TestWordLeft(t *testing.T) {
 		// 21-char string exceeds MarginRight=20
 		frame, _ := setup("  hello world foo bar!")
 
-		ok := WordLeft(frame, LeadParamNone, 1)
+		ok := wordLeft(frame, LeadParamNone, 1)
 
 		assert.False(t, ok)
 	})
@@ -78,7 +78,7 @@ func TestWordLeft(t *testing.T) {
 	t.Run("TwoLinesWithCount2", func(t *testing.T) {
 		frame, lines := setup("hello", "world")
 
-		ok := WordLeft(frame, LeadParamPInt, 2)
+		ok := wordLeft(frame, LeadParamPInt, 2)
 
 		assert.True(t, ok)
 		assert.Equal(t, "  hello", getLineContent(lines[0]))
@@ -88,7 +88,7 @@ func TestWordLeft(t *testing.T) {
 	t.Run("PIndef_ProcessesAllNonBlankLines", func(t *testing.T) {
 		frame, lines := setup("hello", "world")
 
-		ok := WordLeft(frame, LeadParamPIndef, 0)
+		ok := wordLeft(frame, LeadParamPIndef, 0)
 
 		assert.True(t, ok)
 		assert.Equal(t, "  hello", getLineContent(lines[0]))
@@ -101,7 +101,7 @@ func TestWordLeft(t *testing.T) {
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 1
 
-		WordLeft(frame, LeadParamNone, 1)
+		wordLeft(frame, LeadParamNone, 1)
 
 		assert.Equal(t, lines[1], frame.Dot.Line)
 		assert.Equal(t, 3, frame.Dot.Col)
@@ -122,7 +122,7 @@ func TestWordRight(t *testing.T) {
 		// "  hello": Used=7, MarginRight=10, spaceToAdd=3 → "     hello"
 		frame, lines := setup("  hello")
 
-		ok := WordRight(frame, LeadParamNone, 1)
+		ok := wordRight(frame, LeadParamNone, 1)
 
 		assert.True(t, ok)
 		assert.Equal(t, "     hello", getLineContent(lines[0]))
@@ -132,7 +132,7 @@ func TestWordRight(t *testing.T) {
 		// "     hello": Used=10 == MarginRight=10, spaceToAdd=0
 		frame, lines := setup("     hello")
 
-		ok := WordRight(frame, LeadParamNone, 1)
+		ok := wordRight(frame, LeadParamNone, 1)
 
 		assert.True(t, ok)
 		assert.Equal(t, "     hello", getLineContent(lines[0]))
@@ -142,7 +142,7 @@ func TestWordRight(t *testing.T) {
 		// " hello": startChar=2 < MarginLeft=3 → false
 		frame, _ := setup(" hello")
 
-		ok := WordRight(frame, LeadParamNone, 1)
+		ok := wordRight(frame, LeadParamNone, 1)
 
 		assert.False(t, ok)
 	})
@@ -151,7 +151,7 @@ func TestWordRight(t *testing.T) {
 		// "ab": Used=2 < MarginLeft=3 → false
 		frame, _ := setup("ab")
 
-		ok := WordRight(frame, LeadParamNone, 1)
+		ok := wordRight(frame, LeadParamNone, 1)
 
 		assert.False(t, ok)
 	})
@@ -160,7 +160,7 @@ func TestWordRight(t *testing.T) {
 		// "  hello world!" Used=14 > MarginRight=10 → false
 		frame, _ := setup("  hello world!")
 
-		ok := WordRight(frame, LeadParamNone, 1)
+		ok := wordRight(frame, LeadParamNone, 1)
 
 		assert.False(t, ok)
 	})
@@ -168,7 +168,7 @@ func TestWordRight(t *testing.T) {
 	t.Run("BlankLineReturnsFalse", func(t *testing.T) {
 		frame, _ := setup("")
 
-		ok := WordRight(frame, LeadParamNone, 1)
+		ok := wordRight(frame, LeadParamNone, 1)
 
 		assert.False(t, ok)
 	})
@@ -176,7 +176,7 @@ func TestWordRight(t *testing.T) {
 	t.Run("TwoLinesWithCount2", func(t *testing.T) {
 		frame, lines := setup("  hi", "  hi")
 
-		ok := WordRight(frame, LeadParamPInt, 2)
+		ok := wordRight(frame, LeadParamPInt, 2)
 
 		assert.True(t, ok)
 		assert.Equal(t, "        hi", getLineContent(lines[0]))
@@ -200,7 +200,7 @@ func TestWordCentre(t *testing.T) {
 		// "  hello": Used=7, startChar=3; spaceToAdd=(8-4)/2-0=2 → "    hello"
 		frame, lines := setup("  hello")
 
-		ok := WordCentre(frame, LeadParamNone, 1)
+		ok := wordCentre(frame, LeadParamNone, 1)
 
 		assert.True(t, ok)
 		assert.Equal(t, "    hello", getLineContent(lines[0]))
@@ -210,7 +210,7 @@ func TestWordCentre(t *testing.T) {
 		// "    hello": Used=9, startChar=5; spaceToAdd=(8-4)/2-2=0
 		frame, lines := setup("    hello")
 
-		ok := WordCentre(frame, LeadParamNone, 1)
+		ok := wordCentre(frame, LeadParamNone, 1)
 
 		assert.True(t, ok)
 		assert.Equal(t, "    hello", getLineContent(lines[0]))
@@ -220,7 +220,7 @@ func TestWordCentre(t *testing.T) {
 		// "      hello": Used=11, startChar=7; spaceToAdd=(8-4)/2-4=-2 → "    hello"
 		frame, lines := setup("      hello")
 
-		ok := WordCentre(frame, LeadParamNone, 1)
+		ok := wordCentre(frame, LeadParamNone, 1)
 
 		assert.True(t, ok)
 		assert.Equal(t, "    hello", getLineContent(lines[0]))
@@ -230,7 +230,7 @@ func TestWordCentre(t *testing.T) {
 		// "  hello world": Used=13 > MarginRight=11 → false
 		frame, _ := setup("  hello world")
 
-		ok := WordCentre(frame, LeadParamNone, 1)
+		ok := wordCentre(frame, LeadParamNone, 1)
 
 		assert.False(t, ok)
 	})
@@ -239,7 +239,7 @@ func TestWordCentre(t *testing.T) {
 		// "ab": Used=2 < MarginLeft=3 → false
 		frame, _ := setup("ab")
 
-		ok := WordCentre(frame, LeadParamNone, 1)
+		ok := wordCentre(frame, LeadParamNone, 1)
 
 		assert.False(t, ok)
 	})
@@ -248,7 +248,7 @@ func TestWordCentre(t *testing.T) {
 		// " hello": startChar=2 < MarginLeft=3 → false
 		frame, _ := setup(" hello")
 
-		ok := WordCentre(frame, LeadParamNone, 1)
+		ok := wordCentre(frame, LeadParamNone, 1)
 
 		assert.False(t, ok)
 	})
@@ -256,7 +256,7 @@ func TestWordCentre(t *testing.T) {
 	t.Run("BlankLineReturnsFalse", func(t *testing.T) {
 		frame, _ := setup("")
 
-		ok := WordCentre(frame, LeadParamNone, 1)
+		ok := wordCentre(frame, LeadParamNone, 1)
 
 		assert.False(t, ok)
 	})
@@ -265,7 +265,7 @@ func TestWordCentre(t *testing.T) {
 		frame, lines := setup("  hello", "world")
 		frame.MarginRight = 20 // widen to keep "world" valid
 
-		WordCentre(frame, LeadParamNone, 1)
+		wordCentre(frame, LeadParamNone, 1)
 
 		assert.Equal(t, lines[1], frame.Dot.Line)
 		assert.Equal(t, 3, frame.Dot.Col)
@@ -286,7 +286,7 @@ func TestWordJustify(t *testing.T) {
 		// "  hello world" Used=13 + non-blank FLink → add 7 spaces → Used=20
 		frame, lines := setup("  hello world", "next line")
 
-		ok := WordJustify(frame, LeadParamNone, 1)
+		ok := wordJustify(frame, LeadParamNone, 1)
 
 		assert.True(t, ok)
 		assert.Equal(t, 20, lines[0].Used)
@@ -297,7 +297,7 @@ func TestWordJustify(t *testing.T) {
 		frame, lines := setup("  hello world")
 		before := getLineContent(lines[0])
 
-		ok := WordJustify(frame, LeadParamNone, 1)
+		ok := wordJustify(frame, LeadParamNone, 1)
 
 		assert.True(t, ok)
 		assert.Equal(t, before, getLineContent(lines[0]))
@@ -307,7 +307,7 @@ func TestWordJustify(t *testing.T) {
 		// Used=22 > MarginRight=20 with non-blank FLink → false
 		frame, _ := setup("  hello world foo bar!", "next line")
 
-		ok := WordJustify(frame, LeadParamNone, 1)
+		ok := wordJustify(frame, LeadParamNone, 1)
 
 		assert.False(t, ok)
 	})
@@ -315,7 +315,7 @@ func TestWordJustify(t *testing.T) {
 	t.Run("BlankLineReturnsFalse", func(t *testing.T) {
 		frame, _ := setup("")
 
-		ok := WordJustify(frame, LeadParamNone, 1)
+		ok := wordJustify(frame, LeadParamNone, 1)
 
 		assert.False(t, ok)
 	})
@@ -325,7 +325,7 @@ func TestWordJustify(t *testing.T) {
 		frame, lines := setup("  hello", "next line")
 		before := getLineContent(lines[0])
 
-		ok := WordJustify(frame, LeadParamNone, 1)
+		ok := wordJustify(frame, LeadParamNone, 1)
 
 		assert.True(t, ok)
 		assert.Equal(t, before, getLineContent(lines[0]))
@@ -335,7 +335,7 @@ func TestWordJustify(t *testing.T) {
 		// Process 2 lines; first line justified, second line is last of para (skipped)
 		frame, lines := setup("  hello world", "  foo bar")
 
-		ok := WordJustify(frame, LeadParamPInt, 2)
+		ok := wordJustify(frame, LeadParamPInt, 2)
 
 		assert.True(t, ok)
 		assert.Equal(t, 20, lines[0].Used)
@@ -349,7 +349,7 @@ func TestWordSqueeze(t *testing.T) {
 		// "hello   world" (3 spaces) → "hello world"
 		frame, lines := buildWordFrame([]string{"hello   world"})
 
-		ok := WordSqueeze(frame, LeadParamNone, 1)
+		ok := wordSqueeze(frame, LeadParamNone, 1)
 
 		assert.True(t, ok)
 		assert.Equal(t, "hello world", getLineContent(lines[0]))
@@ -358,7 +358,7 @@ func TestWordSqueeze(t *testing.T) {
 	t.Run("NoChangeWithSingleSpaces", func(t *testing.T) {
 		frame, lines := buildWordFrame([]string{"hello world"})
 
-		ok := WordSqueeze(frame, LeadParamNone, 1)
+		ok := wordSqueeze(frame, LeadParamNone, 1)
 
 		assert.True(t, ok)
 		assert.Equal(t, "hello world", getLineContent(lines[0]))
@@ -368,7 +368,7 @@ func TestWordSqueeze(t *testing.T) {
 		// "  hello   world" → "  hello world" (leading spaces preserved)
 		frame, lines := buildWordFrame([]string{"  hello   world"})
 
-		ok := WordSqueeze(frame, LeadParamNone, 1)
+		ok := wordSqueeze(frame, LeadParamNone, 1)
 
 		assert.True(t, ok)
 		assert.Equal(t, "  hello world", getLineContent(lines[0]))
@@ -378,7 +378,7 @@ func TestWordSqueeze(t *testing.T) {
 		// "a   b   c" → "a b c"
 		frame, lines := buildWordFrame([]string{"a   b   c"})
 
-		ok := WordSqueeze(frame, LeadParamNone, 1)
+		ok := wordSqueeze(frame, LeadParamNone, 1)
 
 		assert.True(t, ok)
 		assert.Equal(t, "a b c", getLineContent(lines[0]))
@@ -387,7 +387,7 @@ func TestWordSqueeze(t *testing.T) {
 	t.Run("BlankLineReturnsFalse", func(t *testing.T) {
 		frame, _ := buildWordFrame([]string{""})
 
-		ok := WordSqueeze(frame, LeadParamNone, 1)
+		ok := wordSqueeze(frame, LeadParamNone, 1)
 
 		assert.False(t, ok)
 	})
@@ -395,7 +395,7 @@ func TestWordSqueeze(t *testing.T) {
 	t.Run("TwoLinesWithCount2", func(t *testing.T) {
 		frame, lines := buildWordFrame([]string{"a   b", "c   d"})
 
-		ok := WordSqueeze(frame, LeadParamPInt, 2)
+		ok := wordSqueeze(frame, LeadParamPInt, 2)
 
 		assert.True(t, ok)
 		assert.Equal(t, "a b", getLineContent(lines[0]))
@@ -411,7 +411,7 @@ func TestWordFill(t *testing.T) {
 		frame, lines := buildWordFrame([]string{"hello world"})
 		frame.MarginRight = 10
 
-		err := WordFill(frame, LeadParamNone, 1)
+		err := wordFill(frame, LeadParamNone, 1)
 
 		assert.NoError(t, err)
 		assert.Equal(t, "hello", getLineContent(lines[0]))
@@ -423,7 +423,7 @@ func TestWordFill(t *testing.T) {
 		frame, lines := buildWordFrame([]string{"hello", "hi"})
 		frame.MarginRight = 10
 
-		err := WordFill(frame, LeadParamNone, 1)
+		err := wordFill(frame, LeadParamNone, 1)
 
 		assert.NoError(t, err)
 		assert.Equal(t, "hello hi", getLineContent(lines[0]))
@@ -434,7 +434,7 @@ func TestWordFill(t *testing.T) {
 		frame, lines := buildWordFrame([]string{"hello"})
 		frame.MarginRight = 10
 
-		err := WordFill(frame, LeadParamNone, 1)
+		err := wordFill(frame, LeadParamNone, 1)
 
 		assert.NoError(t, err)
 		assert.Equal(t, "hello", getLineContent(lines[0]))
@@ -444,7 +444,7 @@ func TestWordFill(t *testing.T) {
 		frame, _ := buildWordFrame([]string{""})
 		frame.MarginRight = 10
 
-		err := WordFill(frame, LeadParamNone, 1)
+		err := wordFill(frame, LeadParamNone, 1)
 
 		assert.Error(t, err)
 	})
@@ -454,7 +454,7 @@ func TestWordFill(t *testing.T) {
 		frame, _ := buildWordFrame([]string{"helloworld"})
 		frame.MarginRight = 5
 
-		err := WordFill(frame, LeadParamNone, 1)
+		err := wordFill(frame, LeadParamNone, 1)
 
 		assert.Error(t, err)
 	})
@@ -464,7 +464,7 @@ func TestWordFill(t *testing.T) {
 		frame, lines := buildWordFrame([]string{"hello world", "foo"})
 		frame.MarginRight = 10
 
-		err := WordFill(frame, LeadParamPIndef, 0)
+		err := wordFill(frame, LeadParamPIndef, 0)
 
 		assert.NoError(t, err)
 		assert.Equal(t, "hello", getLineContent(lines[0]))
@@ -481,7 +481,7 @@ func TestWordAdvanceWord(t *testing.T) {
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 1
 
-		err := WordAdvanceWord(frame, LeadParamMarker, 1)
+		err := wordAdvanceWord(frame, LeadParamMarker, 1)
 
 		assert.Error(t, err)
 	})
@@ -492,7 +492,7 @@ func TestWordAdvanceWord(t *testing.T) {
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 1
 
-		err := WordAdvanceWord(frame, LeadParamNone, 1)
+		err := wordAdvanceWord(frame, LeadParamNone, 1)
 
 		assert.NoError(t, err)
 		assert.Equal(t, lines[0], frame.Dot.Line)
@@ -505,7 +505,7 @@ func TestWordAdvanceWord(t *testing.T) {
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 1
 
-		err := WordAdvanceWord(frame, LeadParamPInt, 2)
+		err := wordAdvanceWord(frame, LeadParamPInt, 2)
 
 		assert.NoError(t, err)
 		assert.Equal(t, 13, frame.Dot.Col)
@@ -518,7 +518,7 @@ func TestWordAdvanceWord(t *testing.T) {
 		frame.Dot.Col = 1
 		eop := lines[0].Next() // EOP line (Used=0)
 
-		err := WordAdvanceWord(frame, LeadParamPIndef, 0)
+		err := wordAdvanceWord(frame, LeadParamPIndef, 0)
 
 		assert.NoError(t, err)
 		assert.Equal(t, eop, frame.Dot.Line)
@@ -530,7 +530,7 @@ func TestWordAdvanceWord(t *testing.T) {
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 8
 
-		err := WordAdvanceWord(frame, LeadParamNIndef, 0)
+		err := wordAdvanceWord(frame, LeadParamNIndef, 0)
 
 		assert.NoError(t, err)
 		assert.Equal(t, lines[0], frame.Dot.Line)
@@ -543,7 +543,7 @@ func TestWordAdvanceWord(t *testing.T) {
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 8
 
-		err := WordAdvanceWord(frame, LeadParamNInt, -1)
+		err := wordAdvanceWord(frame, LeadParamNInt, -1)
 
 		assert.NoError(t, err)
 		assert.Equal(t, 1, frame.Dot.Col)
@@ -555,7 +555,7 @@ func TestWordAdvanceWord(t *testing.T) {
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 8 // in "world"
 
-		err := WordAdvanceWord(frame, LeadParamPInt, 0)
+		err := wordAdvanceWord(frame, LeadParamPInt, 0)
 
 		assert.NoError(t, err)
 		assert.Equal(t, 7, frame.Dot.Col) // start of "world"
@@ -567,7 +567,7 @@ func TestWordAdvanceWord(t *testing.T) {
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 1
 
-		err := WordAdvanceWord(frame, LeadParamNone, 1)
+		err := wordAdvanceWord(frame, LeadParamNone, 1)
 
 		assert.Error(t, err)
 	})
@@ -578,7 +578,7 @@ func TestWordAdvanceWord(t *testing.T) {
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 1
 
-		err := WordAdvanceWord(frame, LeadParamNInt, -1)
+		err := wordAdvanceWord(frame, LeadParamNInt, -1)
 
 		assert.Error(t, err)
 	})
@@ -589,7 +589,7 @@ func TestWordAdvanceWord(t *testing.T) {
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 1
 
-		err := WordAdvanceWord(frame, LeadParamNone, 1)
+		err := wordAdvanceWord(frame, LeadParamNone, 1)
 
 		assert.NoError(t, err)
 		assert.Equal(t, lines[1], frame.Dot.Line)
@@ -606,7 +606,7 @@ func TestWordDeleteWord(t *testing.T) {
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 1
 
-		err := WordDeleteWord(frame, frame, LeadParamMarker, 1)
+		err := wordDeleteWord(frame, frame, LeadParamMarker, 1)
 
 		assert.Error(t, err)
 	})
@@ -617,7 +617,7 @@ func TestWordDeleteWord(t *testing.T) {
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 1
 
-		err := WordDeleteWord(frame, frame, LeadParamNone, 1)
+		err := wordDeleteWord(frame, frame, LeadParamNone, 1)
 
 		assert.NoError(t, err)
 		assert.Equal(t, "world", getLineContent(lines[0]))
@@ -629,7 +629,7 @@ func TestWordDeleteWord(t *testing.T) {
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 3
 
-		err := WordDeleteWord(frame, frame, LeadParamNone, 1)
+		err := wordDeleteWord(frame, frame, LeadParamNone, 1)
 
 		assert.Error(t, err)
 		assert.Equal(t, 3, frame.Dot.Col) // dot restored

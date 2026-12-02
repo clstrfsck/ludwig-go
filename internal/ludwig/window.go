@@ -7,8 +7,8 @@ import (
 	"ludwig-go/internal/text"
 )
 
-// WindowCommand implements all window-related commands
-func WindowCommand(frame *Frame, command Commands, rept LeadParam, count int, fromSpan bool) bool {
+// windowCommand implements all window-related commands
+func windowCommand(frame *Frame, command Commands, rept LeadParam, count int, fromSpan bool) bool {
 	cmdSuccess := false
 
 	switch command {
@@ -27,16 +27,16 @@ func WindowCommand(frame *Frame, command Commands, rept LeadParam, count int, fr
 				line := frame.Dot.Line
 				if line.ScrRowNr != 0 {
 					if line.ScrRowNr > frame.ScrHeight-frame.MarginBottom {
-						Screen.Scroll(
+						Screen.scroll(
 							-2*frame.ScrHeight+line.ScrRowNr+frame.MarginBottom,
 							true,
 						)
 					} else {
-						Screen.Scroll(-frame.ScrHeight, true)
+						Screen.scroll(-frame.ScrHeight, true)
 					}
 				}
 			} else {
-				Screen.Unload()
+				Screen.unload()
 			}
 			frame.Dot = text.MarkCreate(newLine, frame.Dot.Col, frame.Dot)
 		}
@@ -62,16 +62,16 @@ func WindowCommand(frame *Frame, command Commands, rept LeadParam, count int, fr
 				line := dot.Line
 				if line.ScrRowNr != 0 {
 					if line.ScrRowNr <= frame.MarginTop {
-						Screen.Scroll(
+						Screen.scroll(
 							frame.ScrHeight+line.ScrRowNr-frame.MarginTop-1,
 							true,
 						)
 					} else {
-						Screen.Scroll(frame.ScrHeight, true)
+						Screen.scroll(frame.ScrHeight, true)
 					}
 				}
 			} else {
-				Screen.Unload()
+				Screen.unload()
 			}
 			frame.Dot = text.MarkCreate(newLine, dot.Col, frame.Dot)
 		}
@@ -86,7 +86,7 @@ func WindowCommand(frame *Frame, command Commands, rept LeadParam, count int, fr
 			if frame.ScrOffset < count {
 				count = frame.ScrOffset
 			}
-			Screen.Slide(-count)
+			Screen.slide(-count)
 			if frame.ScrOffset+frame.ScrWidth < frame.Dot.Col {
 				frame.Dot.Col = frame.ScrOffset + frame.ScrWidth
 			}
@@ -98,12 +98,12 @@ func WindowCommand(frame *Frame, command Commands, rept LeadParam, count int, fr
 			lineNr := frame.Dot.Line.Number()
 			line2Nr := Screen.TopLine.Number()
 			line3Nr := Screen.BotLine.Number()
-			Screen.Scroll(lineNr-((line2Nr+line3Nr)/2), true)
+			Screen.scroll(lineNr-((line2Nr+line3Nr)/2), true)
 		}
 
 	case CmdWindowNew:
 		cmdSuccess = true
-		Screen.Redraw()
+		Screen.redraw()
 
 	case CmdWindowRight:
 		cmdSuccess = true
@@ -114,7 +114,7 @@ func WindowCommand(frame *Frame, command Commands, rept LeadParam, count int, fr
 			if text.MaxStrLenP < (frame.ScrOffset+frame.ScrWidth)+count {
 				count = text.MaxStrLenP - (frame.ScrOffset + frame.ScrWidth)
 			}
-			Screen.Slide(count)
+			Screen.slide(count)
 			if frame.Dot.Col <= frame.ScrOffset {
 				frame.Dot.Col = frame.ScrOffset + 1
 			}
@@ -132,7 +132,7 @@ func WindowCommand(frame *Frame, command Commands, rept LeadParam, count int, fr
 					count = frame.Dot.Line.ScrRowNr - frame.ScrHeight
 				}
 				if rept != LeadParamNone {
-					Screen.Scroll(count, true)
+					Screen.scroll(count, true)
 				}
 				key = 0
 

@@ -14,31 +14,31 @@ func execDump(s *execState) {
 }
 
 func execStringCommand(s *execState) {
-	if s.currentFrame == s.ed.Cmd() {
+	if s.currentFrame == s.ed.cmdFrame() {
 		ShowMessage(MsgNotWhileEditingCmd)
 		s.returned = true
 		return
 	}
 	if s.command == CmdExecuteString {
 		var request text.TPar
-		if s.cmdErr = TparGet1(s.currentFrame, s.tparam, s.command, &request); s.cmdErr != nil {
+		if s.cmdErr = tparGet1(s.currentFrame, s.tparam, s.command, &request); s.cmdErr != nil {
 			s.returned = true
 			return
 		}
 
-		s.ed.Cmd().ReturnFrame = s.currentFrame
-		s.currentFrame = s.ed.Cmd()
+		s.ed.cmdFrame().ReturnFrame = s.currentFrame
+		s.currentFrame = s.ed.cmdFrame()
 
 		// Zap frame COMMAND's current contents
-		firstLine := s.ed.Cmd().FirstGroup.FirstLine
-		lastLine := s.ed.Cmd().LastGroup.LastLine.Prev()
+		firstLine := s.ed.cmdFrame().FirstGroup.FirstLine
+		lastLine := s.ed.cmdFrame().LastGroup.LastLine.Prev()
 		if lastLine != nil {
 			text.MarksSqueeze(firstLine, 1, lastLine.Next(), 1)
 			text.LinesExtract(firstLine, lastLine)
 		}
 
 		// Insert the new tpar into frame COMMAND
-		if s.ed.Cmd().Marks[text.MarkEquals], s.cmdErr = text.InsertTpar(&request, s.ed.Cmd().Dot, s.ed.Cmd().Marks[text.MarkEquals]); s.cmdErr != nil {
+		if s.ed.cmdFrame().Marks[text.MarkEquals], s.cmdErr = text.InsertTpar(&request, s.ed.cmdFrame().Dot, s.ed.cmdFrame().Marks[text.MarkEquals]); s.cmdErr != nil {
 			s.returned = true
 			return
 		}
@@ -47,19 +47,19 @@ func execStringCommand(s *execState) {
 	}
 
 	// Recompile and execute frame COMMAND
-	if _, ok := Spans.Find(s.ed.Cmd().Span.Name); ok {
+	if _, ok := spans.find(s.ed.cmdFrame().Span.Name); ok {
 		var ok bool
-		s.currentFrame, ok = CodeCompile(s.currentFrame, s.ed.Compiler(), s.ed.Cmd().Span, true)
+		s.currentFrame, ok = codeCompile(s.currentFrame, s.ed.codeStore(), s.ed.cmdFrame().Span, true)
 		if !ok {
 			s.returned = true
 			return
 		}
-		s.currentFrame, s.cmdSuccess = CodeInterpret(
+		s.currentFrame, s.cmdSuccess = codeInterpret(
 			s.currentFrame,
 			s.ed,
 			s.rept,
 			s.count,
-			s.ed.Cmd().Span.Code,
+			s.ed.cmdFrame().Span.Code,
 			true,
 		)
 	}
@@ -72,8 +72,8 @@ func execHelp(s *execState) {
 		return
 	}
 	var request text.TPar
-	if s.cmdErr = TparGet1(s.currentFrame, s.tparam, s.command, &request); s.cmdErr == nil {
-		HelpHelp(string(request.Str.Slice(1, request.Len)))
+	if s.cmdErr = tparGet1(s.currentFrame, s.tparam, s.command, &request); s.cmdErr == nil {
+		helpHelp(string(request.Str.Slice(1, request.Len)))
 		s.cmdSuccess = true // Never fails
 	}
 }
@@ -82,23 +82,23 @@ func execNoop(*execState) {}
 
 func execCommand(s *execState) {
 	if s.rept == LeadParamMinus {
-		if EditMode != ModeCommand {
-			PreviousMode = EditMode
-			EditMode = ModeCommand
+		if editMode != modeCommand {
+			previousMode = editMode
+			editMode = modeCommand
 		} else {
 			s.returned = true
 			return
 		}
 	} else {
-		if EditMode == ModeCommand {
-			EditMode = PreviousMode
+		if editMode == modeCommand {
+			editMode = previousMode
 		} else {
 			if terminal.LudwigMode != terminal.LudwigScreen {
 				ShowMessage(MsgScreenModeOnly)
 				s.returned = true
 				return
 			}
-			if s.cmdErr = UserCommandIntroducer(s.currentFrame); s.cmdErr != nil {
+			if s.cmdErr = userCommandIntroducer(s.currentFrame); s.cmdErr != nil {
 				s.returned = true
 				return
 			}
@@ -109,7 +109,7 @@ func execCommand(s *execState) {
 
 func execOpSysCommand(s *execState) {
 	var request text.TPar
-	if s.cmdErr = TparGet1(s.currentFrame, s.tparam, s.command, &request); s.cmdErr == nil {
+	if s.cmdErr = tparGet1(s.currentFrame, s.tparam, s.command, &request); s.cmdErr == nil {
 		var firstLine, lastLine *text.Line
 		var ok bool
 		if firstLine, lastLine, _, ok = files.Command(&request); !ok {
@@ -128,7 +128,7 @@ func execOpSysCommand(s *execState) {
 }
 
 func execQuit(s *execState) {
-	s.currentFrame, s.cmdSuccess = QuitCommand(s.currentFrame, s.ed.Files())
+	s.currentFrame, s.cmdSuccess = quitCommand(s.currentFrame, s.ed.Files())
 }
 
 func execUserCommandIntroducer(s *execState) {
@@ -137,7 +137,7 @@ func execUserCommandIntroducer(s *execState) {
 		s.returned = true
 		return
 	}
-	s.cmdErr = UserCommandIntroducer(s.currentFrame)
+	s.cmdErr = userCommandIntroducer(s.currentFrame)
 	s.cmdSuccess = s.cmdErr == nil
 }
 
@@ -148,11 +148,11 @@ func execUserKey(s *execState) {
 		return
 	}
 	var request, request2 text.TPar
-	if s.cmdErr = TparGet2(s.currentFrame, s.tparam, s.command, &request, &request2); s.cmdErr == nil {
+	if s.cmdErr = tparGet2(s.currentFrame, s.tparam, s.command, &request, &request2); s.cmdErr == nil {
 		if request.Len == 0 {
 			s.cmdSuccess = false
 		} else {
-			s.currentFrame, s.cmdErr = UserKey(s.currentFrame, s.ed.Compiler(), s.ed.Heap(), &request, &request2)
+			s.currentFrame, s.cmdErr = userKey(s.currentFrame, s.ed.codeStore(), s.ed.heapFrame(), &request, &request2)
 			s.cmdSuccess = s.cmdErr == nil
 		}
 	}
@@ -164,7 +164,7 @@ func execUserParent(s *execState) {
 		s.returned = true
 		return
 	}
-	s.cmdSuccess = UserParent()
+	s.cmdSuccess = userParent()
 }
 
 func execUserSubprocess(s *execState) {
@@ -173,16 +173,16 @@ func execUserSubprocess(s *execState) {
 		s.returned = true
 		return
 	}
-	s.cmdSuccess = UserSubprocess()
+	s.cmdSuccess = userSubprocess()
 }
 
 func execUserUndo(s *execState) {
-	s.cmdErr = UserUndo()
+	s.cmdErr = userUndo()
 	s.cmdSuccess = s.cmdErr == nil
 }
 
 func execValidate(s *execState) {
-	s.cmdErr = ValidateCommand(s.currentFrame, s.ed)
+	s.cmdErr = validateCommand(s.currentFrame, s.ed)
 	s.cmdSuccess = s.cmdErr == nil
 }
 

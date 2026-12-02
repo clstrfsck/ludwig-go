@@ -41,7 +41,7 @@ func TestScreenMessageShowsError(t *testing.T) {
 func TestShowMessageGoesThroughHook(t *testing.T) {
 	useFakeTerminal(t, 40, 5)
 	var got []string
-	ShowMessageText = func(message string) { got = append(got, message) }
+	showMessageText = func(message string) { got = append(got, message) }
 
 	ShowMessage(MsgNoSuchSpan)
 	ShowMessage(nil)

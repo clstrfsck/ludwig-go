@@ -7,7 +7,7 @@ import (
 	"ludwig-go/internal/text"
 )
 
-const MaxExecRecursion = 100
+const maxExecRecursion = 100
 
 const (
 	MsgCommandRecursionLimit text.Error = "Command recursion limit exceeded."
@@ -29,16 +29,16 @@ func Execute(
 	// cmdErr is the error from a command that returns one. It is shown here,
 	// at the command boundary, rather than where it was detected.
 	var cmdErr error
-	ExecLevel++
+	execLevel++
 	defer func() {
 		ShowMessage(cmdErr)
-		ExecLevel--
+		execLevel--
 	}()
 
 	if terminal.Interrupted() {
 		return
 	}
-	if ExecLevel == MaxExecRecursion {
+	if execLevel == maxExecRecursion {
 		ShowMessage(MsgCommandRecursionLimit)
 		return
 	}
@@ -100,13 +100,13 @@ func Execute(
 	if cmdSuccess {
 		eqSet := false
 		switch CmdTable.Attributes[command].EqAction {
-		case EqOld:
+		case eqOld:
 			eqSet = true
 			oldFrame.Marks[text.MarkEquals] = text.MarkCreate(oldDot.Line, oldDot.Col, oldFrame.Marks[text.MarkEquals])
-		case EqDel:
+		case eqDel:
 			eqSet = true
 			oldFrame.Marks[text.MarkEquals] = text.MarkDestroy(oldFrame.Marks[text.MarkEquals])
-		case EqNil:
+		case eqNil:
 			eqSet = true
 		}
 		if !eqSet {

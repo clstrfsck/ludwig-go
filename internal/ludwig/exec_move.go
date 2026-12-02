@@ -78,17 +78,17 @@ func execAdvance(s *execState) {
 
 func execNextBridge(s *execState) {
 	var request text.TPar
-	if s.cmdErr = TparGet1(s.currentFrame, s.tparam, s.command, &request); s.cmdErr == nil {
-		s.cmdSuccess = NextbridgeCommand(s.currentFrame, s.count, &request, s.command == CmdBridge)
+	if s.cmdErr = tparGet1(s.currentFrame, s.tparam, s.command, &request); s.cmdErr == nil {
+		s.cmdSuccess = nextbridgeCommand(s.currentFrame, s.count, &request, s.command == CmdBridge)
 	}
 }
 
 func execArrowCommand(s *execState) {
-	if s.command == CmdReturn && EditMode == ModeInsert &&
+	if s.command == CmdReturn && editMode == modeInsert &&
 		s.currentFrame.Options.Has(text.OptNewLine) {
 		if s.currentFrame.Dot.Line.Next() == nil {
 			s.currentFrame.Dot.Line.RealizeNull()
-			s.cmdSuccess = ArrowCommand(s.currentFrame, s.command, s.rept, s.count, s.fromSpan)
+			s.cmdSuccess = arrowCommand(s.currentFrame, s.command, s.rept, s.count, s.fromSpan)
 		} else {
 			s.currentFrame, s.cmdSuccess = s.ed.Execute(
 				s.currentFrame,
@@ -100,13 +100,13 @@ func execArrowCommand(s *execState) {
 			)
 		}
 	} else {
-		s.cmdSuccess = ArrowCommand(s.currentFrame, s.command, s.rept, s.count, s.fromSpan)
+		s.cmdSuccess = arrowCommand(s.currentFrame, s.command, s.rept, s.count, s.fromSpan)
 	}
 }
 
 func execGet(s *execState) {
 	var request text.TPar
-	if s.cmdErr = TparGet1(s.currentFrame, s.tparam, s.command, &request); s.cmdErr == nil {
+	if s.cmdErr = tparGet1(s.currentFrame, s.tparam, s.command, &request); s.cmdErr == nil {
 		if request.Len == 0 {
 			// If didn't specify, use default
 			request = s.currentFrame.GetTpar
@@ -118,7 +118,7 @@ func execGet(s *execState) {
 		} else {
 			s.currentFrame.GetTpar = request // If did specify, save for next time
 		}
-		s.cmdSuccess = EqsGetRepGet(s.currentFrame, s.count, request, s.fromSpan)
+		s.cmdSuccess = eqsGetRepGet(s.currentFrame, s.count, request, s.fromSpan)
 	}
 }
 
@@ -195,7 +195,7 @@ func execPositionLine(s *execState) {
 
 func execReplace(s *execState) {
 	var request, request2 text.TPar
-	if s.cmdErr = TparGet2(s.currentFrame, s.tparam, s.command, &request, &request2); s.cmdErr == nil {
+	if s.cmdErr = tparGet2(s.currentFrame, s.tparam, s.command, &request, &request2); s.cmdErr == nil {
 		if request.Len == 0 { // If didn't specify, use default
 			if s.currentFrame.Rep1Tpar.Len == 0 {
 				ShowMessage(MsgNoDefaultStr)
@@ -207,7 +207,7 @@ func execReplace(s *execState) {
 			s.currentFrame.Rep2Tpar = request2
 			request2.Con = nil
 		}
-		s.cmdSuccess = EqsGetRepRep(
+		s.cmdSuccess = eqsGetRepRep(
 			s.currentFrame,
 			s.rept,
 			s.count,
@@ -219,10 +219,10 @@ func execReplace(s *execState) {
 }
 
 func execWindowCommand(s *execState) {
-	s.cmdSuccess = WindowCommand(s.currentFrame, s.command, s.rept, s.count, s.fromSpan)
+	s.cmdSuccess = windowCommand(s.currentFrame, s.command, s.rept, s.count, s.fromSpan)
 }
 
 func execResizeWindow(s *execState) {
-	Screen.Resize(s.currentFrame)
+	Screen.resize(s.currentFrame)
 	s.cmdSuccess = true
 }

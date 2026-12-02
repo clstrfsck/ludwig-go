@@ -9,14 +9,14 @@ import (
 	"ludwig-go/internal/text"
 )
 
-// VerifyResponse represents user's response to a verify prompt
-type VerifyResponse int
+// verifyResponse represents user's response to a verify prompt
+type verifyResponse int
 
 const (
-	VerifyReplyYes VerifyResponse = iota
-	VerifyReplyNo
-	VerifyReplyAlways
-	VerifyReplyQuit
+	verifyReplyYes verifyResponse = iota
+	verifyReplyNo
+	verifyReplyAlways
+	verifyReplyQuit
 )
 
 // Commands represents all available Ludwig commands
@@ -24,9 +24,9 @@ const (
 //go:generate go tool -modfile=../../tools/stringer/go.mod stringer -type=Commands -output=commands_string.go .
 type Commands int
 
-// IsPrefix reports whether c is a prefix key, one that waits for a further
+// isPrefix reports whether c is a prefix key, one that waits for a further
 // key to complete the command.
-func (c Commands) IsPrefix() bool {
+func (c Commands) isPrefix() bool {
 	return c >= CmdPrefixAst && c <= CmdPrefixTilde
 }
 
@@ -236,13 +236,13 @@ const (
 	LeadParamMarker
 )
 
-// EqualAction is a command attribute type used to control the behaviour of mark Equals
-type EqualAction int
+// equalAction is a command attribute type used to control the behaviour of mark Equals
+type equalAction int
 
 const (
-	EqNil EqualAction = iota // leave mark alone
-	EqDel                    // delete mark e.g. delete and kill
-	EqOld                    // set mark to cursor posn. before cmd
+	eqNil equalAction = iota // leave mark alone
+	eqDel                    // delete mark e.g. delete and kill
+	eqOld                    // set mark to cursor posn. before cmd
 )
 
 // Prompt represents different prompt types
@@ -274,8 +274,8 @@ const (
 
 // Data structures
 
-// TabArray represents an array of tab stops
-type TabArray [text.MaxStrLenP + 1]bool
+// tabArray represents an array of tab stops
+type tabArray [text.MaxStrLenP + 1]bool
 
 // Frame represents a frame in the editor
 type Frame struct {
@@ -287,7 +287,7 @@ type Frame struct {
 	InputCount   int
 	MarginTop    int
 	MarginBottom int
-	TabStops     TabArray
+	TabStops     tabArray
 	// InputFile and OutputFile are slots in FileState, 0 for no file.
 	// inputFile and outputFile are the files in those slots, kept in step
 	// by FileState.Attach and FileState.Detach.
@@ -316,8 +316,8 @@ func frameOf(tf *text.Frame) *Frame {
 	return tf.Owner.(*Frame)
 }
 
-// NewFrame returns an empty frame with its text part attached.
-func NewFrame() *Frame {
+// newFrame returns an empty frame with its text part attached.
+func newFrame() *Frame {
 	f := &Frame{Frame: &text.Frame{}}
 	f.Owner = f
 	return f
@@ -331,5 +331,5 @@ type Span struct {
 	MarkOne *text.Mark
 	MarkTwo *text.Mark
 	Name    string
-	Code    *CodeHeader
+	Code    *codeHeader
 }

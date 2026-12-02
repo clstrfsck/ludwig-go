@@ -218,7 +218,7 @@ func TestDoCmdRight(t *testing.T) {
 // TestDoCmdTabBacktab tests tab and backtab functionality
 func TestDoCmdTabBacktab(t *testing.T) {
 	t.Run("TabToNextStop", func(t *testing.T) {
-		var tabStops TabArray
+		var tabStops tabArray
 		tabStops[10] = true
 		tabStops[20] = true
 		tabStops[30] = true
@@ -243,7 +243,7 @@ func TestDoCmdTabBacktab(t *testing.T) {
 	})
 
 	t.Run("TabMultipleStops", func(t *testing.T) {
-		var tabStops TabArray
+		var tabStops tabArray
 		tabStops[10] = true
 		tabStops[20] = true
 		tabStops[30] = true
@@ -267,7 +267,7 @@ func TestDoCmdTabBacktab(t *testing.T) {
 	})
 
 	t.Run("BacktabToPreviousStop", func(t *testing.T) {
-		var tabStops TabArray
+		var tabStops tabArray
 		tabStops[10] = true
 		tabStops[20] = true
 		tabStops[30] = true
@@ -291,7 +291,7 @@ func TestDoCmdTabBacktab(t *testing.T) {
 	})
 
 	t.Run("TabToMarginLeft", func(t *testing.T) {
-		var tabStops TabArray
+		var tabStops tabArray
 		// No explicit tab stops
 
 		frame := ownFrame(&Frame{
@@ -313,7 +313,7 @@ func TestDoCmdTabBacktab(t *testing.T) {
 	})
 
 	t.Run("TabToMarginRight", func(t *testing.T) {
-		var tabStops TabArray
+		var tabStops tabArray
 		// No explicit tab stops between current and margin
 
 		frame := ownFrame(&Frame{
@@ -335,7 +335,7 @@ func TestDoCmdTabBacktab(t *testing.T) {
 	})
 
 	t.Run("TabBeyondBoundary", func(t *testing.T) {
-		var tabStops TabArray
+		var tabStops tabArray
 		// No tab stops or margins that would stop before boundary
 
 		frame := ownFrame(&Frame{
@@ -357,7 +357,7 @@ func TestDoCmdTabBacktab(t *testing.T) {
 	})
 
 	t.Run("BacktabBeyondBoundary", func(t *testing.T) {
-		var tabStops TabArray
+		var tabStops tabArray
 		// No tab stops or margins that would stop before boundary
 
 		frame := ownFrame(&Frame{

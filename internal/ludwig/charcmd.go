@@ -7,8 +7,8 @@ import (
 	"ludwig-go/internal/text"
 )
 
-// CharcmdInsert handles character insertion commands
-func CharcmdInsert(frame *Frame, rept LeadParam, count int, fromSpan bool) (result bool) {
+// charcmdInsert handles character insertion commands
+func charcmdInsert(frame *Frame, rept LeadParam, count int, fromSpan bool) (result bool) {
 	cmdStatus := false
 	if rept == LeadParamMinus {
 		rept = LeadParamNInt
@@ -48,7 +48,7 @@ func CharcmdInsert(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 		if cmdValid {
 			maximum -= count
 			inserted += count
-			if !text.Insert(true, 1, BlankString, count, frame.Dot) {
+			if !text.Insert(true, 1, blankString, count, frame.Dot) {
 				return
 			}
 			if rept == LeadParamNInt {
@@ -107,8 +107,8 @@ func joinLines(frame *Frame) bool {
 	return false
 }
 
-// CharcmdDelete handles character deletion commands
-func CharcmdDelete(frame *Frame, rept LeadParam, count int, fromSpan bool) (result bool) {
+// charcmdDelete handles character deletion commands
+func charcmdDelete(frame *Frame, rept LeadParam, count int, fromSpan bool) (result bool) {
 	cmdStatus := false
 	oldDotCol := frame.Dot.Col
 	oldStr := text.NewStrCopy(
@@ -241,7 +241,7 @@ func CharcmdDelete(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 		} else {
 			cmd = CmdTable.Keys[key].Command
 		}
-		if (cmd == CmdRubout) && (EditMode == ModeInsert) {
+		if (cmd == CmdRubout) && (editMode == modeInsert) {
 			// In insert_mode treat RUBOUT as \-D
 			rept = LeadParamMinus
 			count = -1
@@ -255,16 +255,16 @@ func CharcmdDelete(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 	return
 }
 
-// CharcmdRubout handles rubout commands
-func CharcmdRubout(frame *Frame, rept LeadParam, count int, fromSpan bool) (result bool) {
+// charcmdRubout handles rubout commands
+func charcmdRubout(frame *Frame, rept LeadParam, count int, fromSpan bool) (result bool) {
 	var cmdStatus bool
-	if EditMode == ModeInsert {
+	if editMode == modeInsert {
 		if rept == LeadParamPIndef {
 			rept = LeadParamNIndef
 		} else {
 			rept = LeadParamNInt
 		}
-		cmdStatus = CharcmdDelete(frame, rept, -count, fromSpan)
+		cmdStatus = charcmdDelete(frame, rept, -count, fromSpan)
 		return cmdStatus || !fromSpan
 	}
 	oldDotCol := frame.Dot.Col
@@ -295,7 +295,7 @@ func CharcmdRubout(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 		if cmdValid {
 			eqlCol = frame.Dot.Col
 			frame.Dot.Col -= count
-			if !text.Overtype(true, 1, BlankString, count, frame.Dot) {
+			if !text.Overtype(true, 1, blankString, count, frame.Dot) {
 				return
 			}
 			frame.Dot.Col -= count

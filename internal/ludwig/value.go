@@ -14,16 +14,16 @@ func setupInitialValues() {
 	LudwigAborted = false
 	ExitAbort = false
 	Hangup = false
-	EditMode = ModeInsert
-	PreviousMode = ModeInsert
+	editMode = modeInsert
+	previousMode = modeInsert
 
-	Spans.Clear()
+	spans.clear()
 	terminal.LudwigMode = terminal.LudwigBatch
 	CommandIntroducer = '\\'
 	files.Stdin = bufio.NewReader(os.Stdin)
-	Screen = ScreenState{MsgRow: MaxInt}
-	VduFreeFlag = false
-	ExecLevel = 0
+	Screen = ScreenState{MsgRow: maxInt}
+	vduFreeFlag = false
+	execLevel = 0
 
 	// Screen mode overrides the size and right margin with the terminal's.
 	Defaults = FrameDefaults{

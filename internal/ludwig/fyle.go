@@ -20,8 +20,8 @@ var (
 
 const blankName = "                               "
 
-// FileName returns a file's name, in the specified width.
-func FileName(fp *files.File, maxLen int) string {
+// fileName returns a file's name, in the specified width.
+func fileName(fp *files.File, maxLen int) string {
 	if maxLen < 5 {
 		maxLen = 5
 	}
@@ -40,16 +40,16 @@ func FileName(fp *files.File, maxLen int) string {
 	return fp.Filename[:headLen] + "---" + fp.Filename[len(fp.Filename)-tailLen:]
 }
 
-// Table lists the current files.
-func (fs *FileState) Table() {
-	Screen.Unload()
-	ScreenHome(true)
-	ScreenWriteStrWidth(0, "Usage   Mod Frame  Filename", 27)
-	ScreenWriteln()
-	ScreenWriteStrWidth(0, "------- --- ------ --------", 27)
-	ScreenWriteln()
-	ScreenWriteln()
-	for fileSlot := 1; fileSlot <= MaxFiles; fileSlot++ {
+// table lists the current files.
+func (fs *FileState) table() {
+	Screen.unload()
+	screenHome(true)
+	screenWriteStrWidth(0, "Usage   Mod Frame  Filename", 27)
+	screenWriteln()
+	screenWriteStrWidth(0, "------- --- ------ --------", 27)
+	screenWriteln()
+	screenWriteln()
+	for fileSlot := 1; fileSlot <= maxFiles; fileSlot++ {
 		if fs.Files[fileSlot] != nil {
 			var frameName string
 			if fs.Frames[fileSlot] != nil {
@@ -60,40 +60,40 @@ func (fs *FileState) Table() {
 
 			if fs.Frames[fileSlot] != nil {
 				if fs.Files[fileSlot].OutputFlag {
-					ScreenWriteStrWidth(0, "FO ", 3)
+					screenWriteStrWidth(0, "FO ", 3)
 				} else {
-					ScreenWriteStrWidth(0, "FI ", 3)
+					screenWriteStrWidth(0, "FI ", 3)
 				}
 			} else if fileSlot == fs.GlobalInput {
-				ScreenWriteStrWidth(0, "FGI", 3)
+				screenWriteStrWidth(0, "FGI", 3)
 			} else if fileSlot == fs.GlobalOutput {
-				ScreenWriteStrWidth(0, "FGO", 3)
+				screenWriteStrWidth(0, "FGO", 3)
 			} else if fs.Files[fileSlot].OutputFlag {
-				ScreenWriteStrWidth(0, "FFO", 3)
+				screenWriteStrWidth(0, "FFO", 3)
 			} else {
-				ScreenWriteStrWidth(0, "FFI", 3)
+				screenWriteStrWidth(0, "FFI", 3)
 			}
 
 			if fs.Files[fileSlot].EOF {
-				ScreenWriteStrWidth(1, "EOF", 3)
+				screenWriteStrWidth(1, "EOF", 3)
 			} else {
-				ScreenWriteStrWidth(1, "   ", 3)
+				screenWriteStrWidth(1, "   ", 3)
 			}
 
 			if fs.Frames[fileSlot] != nil {
 				if fs.Frames[fileSlot].TextModified {
-					ScreenWriteStrWidth(1, " * ", 3)
+					screenWriteStrWidth(1, " * ", 3)
 				} else {
-					ScreenWriteStrWidth(1, "   ", 3)
+					screenWriteStrWidth(1, "   ", 3)
 				}
 			} else {
-				ScreenWriteStrWidth(1, "   ", 3)
+				screenWriteStrWidth(1, "   ", 3)
 			}
 
-			ScreenWriteNameStr(1, frameName, max(6, len(frameName)))
+			screenWriteNameStr(1, frameName, max(6, len(frameName)))
 			if len(frameName) > 6 {
-				ScreenWriteln()
-				ScreenWriteStrWidth(0, "                  ", 18)
+				screenWriteln()
+				screenWriteStrWidth(0, "                  ", 18)
 			}
 
 			var room int
@@ -102,15 +102,15 @@ func (fs *FileState) Table() {
 			} else {
 				room = files.FileNameLen
 			}
-			ScreenWriteFileNameStr(1, FileName(fs.Files[fileSlot], room))
-			ScreenWriteln()
+			screenWriteFileNameStr(1, fileName(fs.Files[fileSlot], room))
+			screenWriteln()
 		}
 	}
-	Screen.Pause()
+	Screen.pause()
 }
 
-// FileFixEOP updates the end-of-page marker
-func FileFixEOP(eof bool, eopLine *text.Line) {
+// fileFixEOP updates the end-of-page marker
+func fileFixEOP(eof bool, eopLine *text.Line) {
 	if eof {
 		eopLine.Str.FillCopyBytes([]byte("<End of File>  "), 1, text.MaxStrLen, ' ')
 	} else {
@@ -118,7 +118,7 @@ func FileFixEOP(eof bool, eopLine *text.Line) {
 	}
 	if eopLine.ScrRowNr != 0 {
 		terminal.Dim()
-		Screen.DrawLine(eopLine)
+		Screen.drawLine(eopLine)
 		terminal.Normal()
 	}
 }
@@ -163,12 +163,12 @@ func FileCreateOpen(argv []string, parse files.ParseKind, inputfp *files.File, o
 	return inputfp, outputfp, nil
 }
 
-// FileCloseDelete closes a file, if it is an output file it can optionally be
+// fileCloseDelete closes a file, if it is an output file it can optionally be
 // deleted. It returns nil and true if the file was closed, or fp and false
 // otherwise. The returned file should always be assigned back:
 //
-//	fs.Files[slot], ok = FileCloseDelete(fs.Files[slot], false, true)
-func FileCloseDelete(fp *files.File, delet bool, msgs bool) (*files.File, bool) {
+//	fs.Files[slot], ok = fileCloseDelete(fs.Files[slot], false, true)
+func fileCloseDelete(fp *files.File, delet bool, msgs bool) (*files.File, bool) {
 	if fp != nil {
 		deletFlag := 0
 		if delet {
@@ -183,8 +183,8 @@ func FileCloseDelete(fp *files.File, delet bool, msgs bool) (*files.File, bool) 
 	return fp, false
 }
 
-// FileRead reads a series of lines from input file.
-func FileRead(fp *files.File, count int, bestTry bool) (*text.Line, *text.Line, int, error) {
+// fileRead reads a series of lines from input file.
+func fileRead(fp *files.File, count int, bestTry bool) (*text.Line, *text.Line, int, error) {
 	if fp.OutputFlag {
 		return nil, nil, 0, files.MsgNotInputFile
 	}
@@ -218,8 +218,8 @@ func FileRead(fp *files.File, count int, bestTry bool) (*text.Line, *text.Line, 
 	return taken.First, taken.Last, taken.Count, nil
 }
 
-// FileWrite writes a series of lines to an output file.
-func FileWrite(firstLine *text.Line, lastLine *text.Line, fp *files.File) bool {
+// fileWrite writes a series of lines to an output file.
+func fileWrite(firstLine *text.Line, lastLine *text.Line, fp *files.File) bool {
 	for line := range text.LinesBetween(firstLine, lastLine) {
 		if !files.Write(fp, line.Str, line.Used) {
 			return false
@@ -228,8 +228,8 @@ func FileWrite(firstLine *text.Line, lastLine *text.Line, fp *files.File) bool {
 	return true
 }
 
-// Windthru writes all the remaining input file to the output file.
-func (fs *FileState) Windthru(current *Frame, fromSpan bool) bool {
+// windthru writes all the remaining input file to the output file.
+func (fs *FileState) windthru(current *Frame, fromSpan bool) bool {
 	if current.OutputFile == 0 {
 		return false
 	}
@@ -253,7 +253,7 @@ func (fs *FileState) Windthru(current *Frame, fromSpan bool) bool {
 
 	if firstLine != nil && lastLine != nil {
 		if current.TextModified {
-			if !FileWrite(firstLine, lastLine, fs.Files[current.OutputFile]) {
+			if !fileWrite(firstLine, lastLine, fs.Files[current.OutputFile]) {
 				return false
 			}
 		}
@@ -293,8 +293,8 @@ func (fs *FileState) Windthru(current *Frame, fromSpan bool) bool {
 	return result
 }
 
-// FileRewind rewinds a file.
-func FileRewind(fp *files.File) bool {
+// fileRewind rewinds a file.
+func fileRewind(fp *files.File) bool {
 	if fp != nil {
 		if fp.Pending.First != nil {
 			fp.Pending = text.LineChain{}
@@ -307,7 +307,7 @@ func FileRewind(fp *files.File) bool {
 // Page handles paging operations. If writing the paged-out lines fails it
 // sets ExitAbort.
 func (fs *FileState) Page(currentFrame *Frame) bool {
-	firstLine, lastLine, ok := ComputeLineRange(currentFrame, LeadParamNIndef, 0)
+	firstLine, lastLine, ok := computeLineRange(currentFrame, LeadParamNIndef, 0)
 	if !ok {
 		ShowMessage(DbgInternalLogicError)
 		return false
@@ -316,7 +316,7 @@ func (fs *FileState) Page(currentFrame *Frame) bool {
 	// Page out the stuff above the dot line.
 	if firstLine != nil {
 		if currentFrame.OutputFile != 0 &&
-			!FileWrite(firstLine, lastLine, fs.Files[currentFrame.OutputFile]) {
+			!fileWrite(firstLine, lastLine, fs.Files[currentFrame.OutputFile]) {
 			ExitAbort = true
 			return false
 		}
@@ -328,9 +328,9 @@ func (fs *FileState) Page(currentFrame *Frame) bool {
 	}
 
 	defer func() {
-		SetupSyntaxHighlighting(currentFrame)
+		setupSyntaxHighlighting(currentFrame)
 		if currentFrame.InputFile != 0 {
-			FileFixEOP(fs.Files[currentFrame.InputFile].EOF, currentFrame.LastGroup.LastLine)
+			fileFixEOP(fs.Files[currentFrame.InputFile].EOF, currentFrame.LastGroup.LastLine)
 		}
 	}()
 
@@ -341,7 +341,7 @@ func (fs *FileState) Page(currentFrame *Frame) bool {
 	for (currentFrame.SpaceLeft*10 > currentFrame.SpaceLimit) && !terminal.Interrupted() {
 		var i int
 		var err error
-		if firstLine, lastLine, i, err = FileRead(fs.Files[currentFrame.InputFile], 50, true); err != nil {
+		if firstLine, lastLine, i, err = fileRead(fs.Files[currentFrame.InputFile], 50, true); err != nil {
 			ShowMessage(err)
 			return false
 		}
@@ -402,10 +402,10 @@ func (fs *FileState) freeFile(slot int) error {
 	}
 	if frame := fs.Frames[slot]; frame != nil {
 		if slot == frame.OutputFile {
-			frame.DetachOutput()
+			frame.detachOutput()
 		} else {
-			FileFixEOP(true, frame.LastGroup.LastLine)
-			frame.DetachInput()
+			fileFixEOP(true, frame.LastGroup.LastLine)
+			frame.detachInput()
 		}
 		fs.Frames[slot] = nil
 	} else if slot == fs.GlobalInput {
@@ -418,10 +418,10 @@ func (fs *FileState) freeFile(slot int) error {
 
 func (fs *FileState) getFreeSlot(fileSlot int) (int, error) {
 	slot := 1
-	for slot <= MaxFiles && (fs.Files[slot] != nil || slot == fileSlot) {
+	for slot <= maxFiles && (fs.Files[slot] != nil || slot == fileSlot) {
 		slot++
 	}
-	if slot > MaxFiles {
+	if slot > maxFiles {
 		return -1, errNoMoreFilesAllowed
 	}
 	return slot, nil
@@ -429,14 +429,14 @@ func (fs *FileState) getFreeSlot(fileSlot int) (int, error) {
 
 func getFileName(frame *Frame, tparam *text.TPar, command Commands) (string, error) {
 	tpFileName := text.TPar{}
-	if err := TparGet1(frame, tparam, command, &tpFileName); err != nil {
+	if err := tparGet1(frame, tparam, command, &tpFileName); err != nil {
 		return "", err
 	}
 	return tpFileName.Str.Slice(1, tpFileName.Len), nil
 }
 
-// Command executes file commands.
-func (fs *FileState) Command(frame *Frame, command Commands, rept LeadParam, count int, tparam *text.TPar, fromSpan bool) bool {
+// command executes file commands.
+func (fs *FileState) command(frame *Frame, command Commands, rept LeadParam, count int, tparam *text.TPar, fromSpan bool) bool {
 	savedCmd := command
 	if rept == LeadParamMinus && command != CmdFileWrite {
 		savedCmd = command
@@ -551,7 +551,7 @@ func (fs *FileState) Command(frame *Frame, command Commands, rept LeadParam, cou
 			return false
 		}
 		var ok bool
-		if fs.Files[fileSlot], ok = FileCloseDelete(fs.Files[fileSlot], true, false); !ok {
+		if fs.Files[fileSlot], ok = fileCloseDelete(fs.Files[fileSlot], true, false); !ok {
 			return false
 		}
 
@@ -569,7 +569,7 @@ func (fs *FileState) Command(frame *Frame, command Commands, rept LeadParam, cou
 			fileSlot = frame.InputFile
 		}
 		if savedCmd == CmdFileOutput || savedCmd == CmdFileEdit {
-			if !fs.Windthru(frame, fromSpan) {
+			if !fs.windthru(frame, fromSpan) {
 				return false
 			}
 			Screen.Fixup(frame)
@@ -579,12 +579,12 @@ func (fs *FileState) Command(frame *Frame, command Commands, rept LeadParam, cou
 		}
 		if savedCmd == CmdFileGlobalInput || savedCmd == CmdFileGlobalOutput {
 			var ok bool
-			if fs.Files[fileSlot], ok = FileCloseDelete(fs.Files[fileSlot], false, true); !ok {
+			if fs.Files[fileSlot], ok = fileCloseDelete(fs.Files[fileSlot], false, true); !ok {
 				return false
 			}
 		} else {
 			var ok bool
-			if fs.Files[fileSlot], ok = FileCloseDelete(fs.Files[fileSlot], !frame.TextModified,
+			if fs.Files[fileSlot], ok = fileCloseDelete(fs.Files[fileSlot], !frame.TextModified,
 				frame.TextModified || !fs.Files[fileSlot].OutputFlag); !ok {
 				return false
 			}
@@ -595,7 +595,7 @@ func (fs *FileState) Command(frame *Frame, command Commands, rept LeadParam, cou
 				return false
 			}
 			var ok bool
-			if fs.Files[fileSlot], ok = FileCloseDelete(fs.Files[fileSlot], !frame.TextModified, frame.TextModified); !ok {
+			if fs.Files[fileSlot], ok = fileCloseDelete(fs.Files[fileSlot], !frame.TextModified, frame.TextModified); !ok {
 				return false
 			}
 		}
@@ -609,7 +609,7 @@ func (fs *FileState) Command(frame *Frame, command Commands, rept LeadParam, cou
 			return false
 		}
 		var ok bool
-		if fs.Files[fileSlot], ok = FileCloseDelete(fs.Files[fileSlot], true, true); !ok {
+		if fs.Files[fileSlot], ok = fileCloseDelete(fs.Files[fileSlot], true, true); !ok {
 			return false
 		}
 
@@ -619,7 +619,7 @@ func (fs *FileState) Command(frame *Frame, command Commands, rept LeadParam, cou
 			return false
 		}
 		var ok bool
-		if fs.Files[fileSlot], ok = FileCloseDelete(fs.Files[fileSlot], true, true); !ok {
+		if fs.Files[fileSlot], ok = fileCloseDelete(fs.Files[fileSlot], true, true); !ok {
 			return false
 		}
 
@@ -669,10 +669,10 @@ func (fs *FileState) Command(frame *Frame, command Commands, rept LeadParam, cou
 		}
 		linesToRead := count
 		if rept == LeadParamPIndef {
-			linesToRead = MaxInt
+			linesToRead = maxInt
 		}
 		var first, last *text.Line
-		if first, last, _, err = FileRead(fs.Files[fs.GlobalInput], linesToRead, rept == LeadParamPIndef); err != nil {
+		if first, last, _, err = fileRead(fs.Files[fs.GlobalInput], linesToRead, rept == LeadParamPIndef); err != nil {
 			return false
 		}
 		if first != nil {
@@ -693,12 +693,12 @@ func (fs *FileState) Command(frame *Frame, command Commands, rept LeadParam, cou
 				terminal.Flush()
 			}
 		}
-		first, last, ok := ComputeLineRange(frame, rept, int(count))
+		first, last, ok := computeLineRange(frame, rept, int(count))
 		if !ok {
 			return false
 		}
 		if first != nil {
-			if !FileWrite(first, last, fs.Files[fs.GlobalOutput]) {
+			if !fileWrite(first, last, fs.Files[fs.GlobalOutput]) {
 				return false
 			}
 		}
@@ -710,7 +710,7 @@ func (fs *FileState) Command(frame *Frame, command Commands, rept LeadParam, cou
 		if err = fs.checkSlotDirection(frame.InputFile, false); err != nil {
 			return false
 		}
-		if !FileRewind(fs.Files[frame.InputFile]) {
+		if !fileRewind(fs.Files[frame.InputFile]) {
 			return false
 		}
 		if !fromSpan {
@@ -728,7 +728,7 @@ func (fs *FileState) Command(frame *Frame, command Commands, rept LeadParam, cou
 		if err = fs.checkSlotDirection(fs.GlobalInput, false); err != nil {
 			return false
 		}
-		if !FileRewind(fs.Files[fs.GlobalInput]) {
+		if !fileRewind(fs.Files[fs.GlobalInput]) {
 			return false
 		}
 
@@ -756,7 +756,7 @@ func (fs *FileState) Command(frame *Frame, command Commands, rept LeadParam, cou
 		first := frame.FirstGroup.FirstLine
 		last := frame.LastGroup.LastLine.Prev()
 		if last != nil {
-			if !FileWrite(first, last, fs.Files[frame.OutputFile]) {
+			if !fileWrite(first, last, fs.Files[frame.OutputFile]) {
 				return false
 			}
 		}

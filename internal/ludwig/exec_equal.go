@@ -6,8 +6,8 @@ import "ludwig-go/internal/text"
 
 func execEqualColumn(s *execState) {
 	var request text.TPar
-	if s.cmdErr = TparGet1(s.currentFrame, s.tparam, s.command, &request); s.cmdErr == nil {
-		if j, _, err := TparToInt(&request, 1); err == nil {
+	if s.cmdErr = tparGet1(s.currentFrame, s.tparam, s.command, &request); s.cmdErr == nil {
+		if j, _, err := tparToInt(&request, 1); err == nil {
 			switch s.rept {
 			case LeadParamNone, LeadParamPlus:
 				s.cmdSuccess = (s.currentFrame.Dot.Col == j)
@@ -39,7 +39,7 @@ func execEqualEopEof(s *execState) {
 	s.cmdSuccess = (s.currentFrame.Dot.Line.Next() == nil)
 	if s.command == CmdEqualEof {
 		if s.currentFrame.InputFile != 0 {
-			if !s.currentFrame.InputFileObj().EOF {
+			if !s.currentFrame.inputFileObj().EOF {
 				s.cmdSuccess = false
 			}
 		}
@@ -51,12 +51,12 @@ func execEqualEopEof(s *execState) {
 
 func execEqualMark(s *execState) {
 	var request text.TPar
-	if s.cmdErr = TparGet1(s.currentFrame, s.tparam, s.command, &request); s.cmdErr != nil {
+	if s.cmdErr = tparGet1(s.currentFrame, s.tparam, s.command, &request); s.cmdErr != nil {
 		s.returned = true
 		return
 	}
 	var j int
-	if j, s.cmdErr = TparToMark(&request); s.cmdErr != nil {
+	if j, s.cmdErr = tparToMark(&request); s.cmdErr != nil {
 		s.returned = true
 		return
 	}
@@ -92,7 +92,7 @@ func execEqualMark(s *execState) {
 
 func execEqualString(s *execState) {
 	var request text.TPar
-	if s.cmdErr = TparGet1(s.currentFrame, s.tparam, s.command, &request); s.cmdErr == nil {
+	if s.cmdErr = tparGet1(s.currentFrame, s.tparam, s.command, &request); s.cmdErr == nil {
 		if request.Len == 0 {
 			// If didn't specify, use default
 			request = s.currentFrame.EqsTpar
@@ -105,5 +105,5 @@ func execEqualString(s *execState) {
 			s.currentFrame.EqsTpar = request // If did specify, save for next time
 		}
 	}
-	s.cmdSuccess = EqsGetRepEqs(s.currentFrame, s.rept, request)
+	s.cmdSuccess = eqsGetRepEqs(s.currentFrame, s.rept, request)
 }

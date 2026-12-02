@@ -16,11 +16,11 @@ const (
 	noOutputFileMsg = "This frame has no output file--are you sure you want to QUIT? "
 )
 
-// QuitCommand handles the quit command
-func QuitCommand(frame *Frame, fs *FileState) (*Frame, bool) {
+// quitCommand handles the quit command
+func quitCommand(frame *Frame, fs *FileState) (*Frame, bool) {
 	if terminal.LudwigMode != terminal.LudwigBatch {
 	spanLoop:
-		for span := range Spans.Frames() {
+		for span := range spans.frames() {
 			modified := span.Frame
 			if !modified.TextModified || modified.OutputFile != 0 || modified.InputFile == 0 {
 				continue
@@ -36,16 +36,16 @@ func QuitCommand(frame *Frame, fs *FileState) (*Frame, bool) {
 				Screen.Fixup(modified)
 			}
 			ScreenBeep()
-			switch Screen.Verify(modified, noOutputFileMsg) {
-			case VerifyReplyAlways:
+			switch Screen.verify(modified, noOutputFileMsg) {
+			case verifyReplyAlways:
 				break spanLoop
-			case VerifyReplyNo, VerifyReplyQuit:
+			case verifyReplyNo, verifyReplyQuit:
 				ExitAbort = true
 				return modified, false
 			}
 		}
 	}
-	Screen.Unload()
+	Screen.unload()
 	if terminal.LudwigMode != terminal.LudwigBatch {
 		ShowMessage(MsgQuitting)
 	}
@@ -67,29 +67,29 @@ func doFrame(fs *FileState, f *Frame) bool {
 		return true
 	}
 	// Wind out and close the associated input file
-	if !fs.Windthru(f, true) {
+	if !fs.windthru(f, true) {
 		return false
 	}
 	if f.InputFile != 0 {
 		if fs.Files[f.InputFile] != nil {
 			var ok bool
-			if fs.Files[f.InputFile], ok = FileCloseDelete(fs.Files[f.InputFile], false, true); !ok {
+			if fs.Files[f.InputFile], ok = fileCloseDelete(fs.Files[f.InputFile], false, true); !ok {
 				return false
 			}
-			f.DetachInput()
+			f.detachInput()
 		}
 	}
 	// Close the output file
 	result := true
 	if !LudwigAborted {
-		fs.Files[f.OutputFile], result = FileCloseDelete(fs.Files[f.OutputFile], !f.TextModified, f.TextModified)
+		fs.Files[f.OutputFile], result = fileCloseDelete(fs.Files[f.OutputFile], !f.TextModified, f.TextModified)
 	}
-	f.DetachOutput()
+	f.detachOutput()
 	return result
 }
 
 func closeAllFiles(fs *FileState) {
-	for span := range Spans.Frames() {
+	for span := range spans.frames() {
 		if !doFrame(fs, span.Frame) {
 			return
 		}
@@ -97,10 +97,10 @@ func closeAllFiles(fs *FileState) {
 
 	// Close all remaining files
 	if !LudwigAborted {
-		for fileIndex := 1; fileIndex <= MaxFiles; fileIndex++ {
+		for fileIndex := 1; fileIndex <= maxFiles; fileIndex++ {
 			if fs.Files[fileIndex] != nil {
 				var ok bool
-				if fs.Files[fileIndex], ok = FileCloseDelete(fs.Files[fileIndex], false, true); !ok {
+				if fs.Files[fileIndex], ok = fileCloseDelete(fs.Files[fileIndex], false, true); !ok {
 					return
 				}
 			}
@@ -116,9 +116,9 @@ func QuitCloseFiles(fs *FileState) {
 	closeAllFiles(fs)
 
 	// Now free up the VDU, thus re-setting anything we have changed
-	if !VduFreeFlag { // Has it been called already?
+	if !vduFreeFlag { // Has it been called already?
 		terminal.Free()
-		VduFreeFlag = true // Well it has now
+		vduFreeFlag = true // Well it has now
 		terminal.LudwigMode = terminal.LudwigBatch
 	}
 	if LudwigAborted {

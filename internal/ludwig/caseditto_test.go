@@ -101,12 +101,12 @@ func getLineContent(line *text.Line) string {
 // TestCaseDittoCommand tests the CaseDittoCommand function
 func TestCaseDittoCommand(t *testing.T) {
 	// Save and restore global state
-	oldEditMode := EditMode
-	oldPreviousMode := PreviousMode
+	oldEditMode := editMode
+	oldPreviousMode := previousMode
 
 	defer func() {
-		EditMode = oldEditMode
-		PreviousMode = oldPreviousMode
+		editMode = oldEditMode
+		previousMode = oldPreviousMode
 	}()
 
 	// Note: Most tests use fromSpan=false to test the validation logic only
@@ -114,8 +114,8 @@ func TestCaseDittoCommand(t *testing.T) {
 
 	t.Run("InsertMode_NotAllowedWithNegativeParams_Minus", func(t *testing.T) {
 		frame, lines := setupTestFrame(2)
-		EditMode = ModeInsert
-		PreviousMode = ModeCommand
+		editMode = modeInsert
+		previousMode = modeCommand
 		terminal.ClearInterrupt()
 
 		setLineContent(lines[0], "test line")
@@ -123,39 +123,39 @@ func TestCaseDittoCommand(t *testing.T) {
 		frame.Dot.Col = 1
 
 		// Try DittoUp with LeadParamMinus in insert mode - should be rejected
-		result := CaseDittoCommand(frame, CmdDittoUp, LeadParamMinus, -5, true)
+		result := caseDittoCommand(frame, CmdDittoUp, LeadParamMinus, -5, true)
 		assert.False(t, result, "Should reject LeadParamMinus in insert mode")
 	})
 
 	t.Run("InsertMode_NotAllowedWithNInt", func(t *testing.T) {
 		frame, lines := setupTestFrame(2)
-		EditMode = ModeInsert
+		editMode = modeInsert
 		terminal.ClearInterrupt()
 
 		setLineContent(lines[0], "test line")
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 1
 
-		result := CaseDittoCommand(frame, CmdDittoDown, LeadParamNInt, -5, true)
+		result := caseDittoCommand(frame, CmdDittoDown, LeadParamNInt, -5, true)
 		assert.False(t, result, "Should reject LeadParamNInt in insert mode")
 	})
 
 	t.Run("InsertMode_NotAllowedWithNIndef", func(t *testing.T) {
 		frame, lines := setupTestFrame(2)
-		EditMode = ModeInsert
+		editMode = modeInsert
 		terminal.ClearInterrupt()
 
 		setLineContent(lines[0], "test line")
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 1
 
-		result := CaseDittoCommand(frame, CmdDittoUp, LeadParamNIndef, 0, true)
+		result := caseDittoCommand(frame, CmdDittoUp, LeadParamNIndef, 0, true)
 		assert.False(t, result, "Should reject LeadParamNIndef in insert mode")
 	})
 
 	t.Run("InsertMode_AllowedWithPositiveParams", func(t *testing.T) {
 		frame, lines := setupTestFrame(2)
-		EditMode = ModeInsert
+		editMode = modeInsert
 		terminal.ClearInterrupt()
 
 		setLineContent(lines[0], "UPPER LINE")
@@ -163,7 +163,7 @@ func TestCaseDittoCommand(t *testing.T) {
 		frame.Dot.Line = lines[1]
 		frame.Dot.Col = 1
 
-		result := CaseDittoCommand(frame, CmdDittoUp, LeadParamNIndef, 0, true)
+		result := caseDittoCommand(frame, CmdDittoUp, LeadParamNIndef, 0, true)
 		assert.False(t, result, "Should reject LeadParamNIndef in insert mode")
 	})
 
@@ -177,37 +177,37 @@ func TestCaseDittoCommand(t *testing.T) {
 		frame.Dot.Col = 1
 
 		// Test insert mode detection: EditMode == ModeInsert
-		EditMode = ModeInsert
-		PreviousMode = ModeCommand
-		result1 := CaseDittoCommand(frame, CmdDittoUp, LeadParamMinus, -1, true)
+		editMode = modeInsert
+		previousMode = modeCommand
+		result1 := caseDittoCommand(frame, CmdDittoUp, LeadParamMinus, -1, true)
 		assert.False(t, result1, "Should reject in pure insert mode")
 
 		// Test insert mode detection: EditMode == ModeCommand && PreviousMode == ModeInsert
-		EditMode = ModeCommand
-		PreviousMode = ModeInsert
-		result2 := CaseDittoCommand(frame, CmdDittoDown, LeadParamNInt, -1, true)
+		editMode = modeCommand
+		previousMode = modeInsert
+		result2 := caseDittoCommand(frame, CmdDittoDown, LeadParamNInt, -1, true)
 		assert.False(t, result2, "Should reject when previous mode was insert")
 	})
 }
 
 // TestCaseDittoCommand_CaseCommands tests the case conversion commands
 func TestCaseDittoCommand_CaseCommands(t *testing.T) {
-	oldEditMode := EditMode
+	oldEditMode := editMode
 
 	defer func() {
-		EditMode = oldEditMode
+		editMode = oldEditMode
 	}()
 
 	t.Run("CaseUp_CommandSetup", func(t *testing.T) {
 		frame, lines := setupTestFrame(1)
-		EditMode = ModeCommand
+		editMode = modeCommand
 		terminal.ClearInterrupt()
 
 		setLineContent(lines[0], "hello world")
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 1
 
-		result := CaseDittoCommand(frame, CmdCaseUp, LeadParamNone, 5, true)
+		result := caseDittoCommand(frame, CmdCaseUp, LeadParamNone, 5, true)
 		assert.True(t, result, "CaseUp should succeed")
 
 		// Verify the first 5 chars were converted to uppercase
@@ -218,14 +218,14 @@ func TestCaseDittoCommand_CaseCommands(t *testing.T) {
 
 	t.Run("CaseLow_CommandSetup", func(t *testing.T) {
 		frame, lines := setupTestFrame(1)
-		EditMode = ModeCommand
+		editMode = modeCommand
 		terminal.ClearInterrupt()
 
 		setLineContent(lines[0], "HELLO WORLD")
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 1
 
-		result := CaseDittoCommand(frame, CmdCaseLow, LeadParamNone, 5, true)
+		result := caseDittoCommand(frame, CmdCaseLow, LeadParamNone, 5, true)
 		assert.True(t, result, "CaseLow should succeed")
 
 		// Verify the first 5 chars were converted to lowercase
@@ -236,14 +236,14 @@ func TestCaseDittoCommand_CaseCommands(t *testing.T) {
 
 	t.Run("CaseEdit_CommandSetup", func(t *testing.T) {
 		frame, lines := setupTestFrame(1)
-		EditMode = ModeCommand
+		editMode = modeCommand
 		terminal.ClearInterrupt()
 
 		setLineContent(lines[0], "HeLLo WoRLd")
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 1
 
-		result := CaseDittoCommand(frame, CmdCaseEdit, LeadParamNone, 5, true)
+		result := caseDittoCommand(frame, CmdCaseEdit, LeadParamNone, 5, true)
 		assert.True(t, result, "CaseEdit should succeed")
 
 		// CaseEdit: uppercase after non-letter, lowercase after letter
@@ -253,14 +253,14 @@ func TestCaseDittoCommand_CaseCommands(t *testing.T) {
 
 	t.Run("CaseUp_WithCount", func(t *testing.T) {
 		frame, lines := setupTestFrame(1)
-		EditMode = ModeCommand
+		editMode = modeCommand
 		terminal.ClearInterrupt()
 
 		setLineContent(lines[0], "lowercase text here")
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 1
 
-		result := CaseDittoCommand(frame, CmdCaseUp, LeadParamPInt, 10, true)
+		result := caseDittoCommand(frame, CmdCaseUp, LeadParamPInt, 10, true)
 		assert.True(t, result, "CaseUp should succeed")
 
 		content := getLineContent(lines[0])
@@ -269,14 +269,14 @@ func TestCaseDittoCommand_CaseCommands(t *testing.T) {
 
 	t.Run("CaseLow_WithOffset", func(t *testing.T) {
 		frame, lines := setupTestFrame(1)
-		EditMode = ModeCommand
+		editMode = modeCommand
 		terminal.ClearInterrupt()
 
 		setLineContent(lines[0], "UPPERCASE TEXT")
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 5 // Start from column 5
 
-		result := CaseDittoCommand(frame, CmdCaseLow, LeadParamNone, 4, true)
+		result := caseDittoCommand(frame, CmdCaseLow, LeadParamNone, 4, true)
 		assert.True(t, result, "CaseLow should succeed")
 
 		content := getLineContent(lines[0])
@@ -286,14 +286,14 @@ func TestCaseDittoCommand_CaseCommands(t *testing.T) {
 
 	t.Run("CaseEdit_AlternatingCase", func(t *testing.T) {
 		frame, lines := setupTestFrame(1)
-		EditMode = ModeCommand
+		editMode = modeCommand
 		terminal.ClearInterrupt()
 
 		setLineContent(lines[0], "MiXeD CaSe text")
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 1
 
-		result := CaseDittoCommand(frame, CmdCaseEdit, LeadParamPInt, 8, true)
+		result := caseDittoCommand(frame, CmdCaseEdit, LeadParamPInt, 8, true)
 		assert.True(t, result, "CaseEdit should succeed")
 
 		content := getLineContent(lines[0])
@@ -303,19 +303,19 @@ func TestCaseDittoCommand_CaseCommands(t *testing.T) {
 
 // TestCaseDittoCommand_SuccessfulDittoCases tests successful ditto operations
 func TestCaseDittoCommand_SuccessfulDittoCases(t *testing.T) {
-	oldEditMode, oldPreviousMode := EditMode, PreviousMode
+	oldEditMode, oldPreviousMode := editMode, previousMode
 
 	defer func() {
-		EditMode, PreviousMode = oldEditMode, oldPreviousMode
+		editMode, previousMode = oldEditMode, oldPreviousMode
 	}()
 	// These cases expect overtype behaviour. In command mode the ditto
 	// commands use PreviousMode, so fix it rather than inheriting it from
 	// whichever test ran last.
-	PreviousMode = ModeOvertype
+	previousMode = modeOvertype
 
 	t.Run("DittoUp_ValidLineAbove", func(t *testing.T) {
 		frame, lines := setupTestFrame(3)
-		EditMode = ModeCommand
+		editMode = modeCommand
 		terminal.ClearInterrupt()
 
 		setLineContent(lines[0], "SOURCE LINE")
@@ -323,7 +323,7 @@ func TestCaseDittoCommand_SuccessfulDittoCases(t *testing.T) {
 		frame.Dot.Line = lines[1]
 		frame.Dot.Col = 1
 
-		result := CaseDittoCommand(frame, CmdDittoUp, LeadParamNone, 5, true)
+		result := caseDittoCommand(frame, CmdDittoUp, LeadParamNone, 5, true)
 		assert.True(t, result, "DittoUp should succeed")
 
 		// Verify characters were copied from line above
@@ -333,7 +333,7 @@ func TestCaseDittoCommand_SuccessfulDittoCases(t *testing.T) {
 
 	t.Run("DittoDown_ValidLineBelow", func(t *testing.T) {
 		frame, lines := setupTestFrame(3)
-		EditMode = ModeCommand
+		editMode = modeCommand
 		terminal.ClearInterrupt()
 
 		setLineContent(lines[1], "target line")
@@ -341,7 +341,7 @@ func TestCaseDittoCommand_SuccessfulDittoCases(t *testing.T) {
 		frame.Dot.Line = lines[1]
 		frame.Dot.Col = 1
 
-		result := CaseDittoCommand(frame, CmdDittoDown, LeadParamNone, 5, true)
+		result := caseDittoCommand(frame, CmdDittoDown, LeadParamNone, 5, true)
 		assert.True(t, result, "DittoDown should succeed")
 
 		// Verify characters were copied from line below
@@ -351,7 +351,7 @@ func TestCaseDittoCommand_SuccessfulDittoCases(t *testing.T) {
 
 	t.Run("DittoUp_WithLeadParamPlus", func(t *testing.T) {
 		frame, lines := setupTestFrame(3)
-		EditMode = ModeCommand
+		editMode = modeCommand
 		terminal.ClearInterrupt()
 
 		setLineContent(lines[0], "ABCDEFGHIJ")
@@ -359,7 +359,7 @@ func TestCaseDittoCommand_SuccessfulDittoCases(t *testing.T) {
 		frame.Dot.Line = lines[1]
 		frame.Dot.Col = 3
 
-		result := CaseDittoCommand(frame, CmdDittoUp, LeadParamPlus, 4, true)
+		result := caseDittoCommand(frame, CmdDittoUp, LeadParamPlus, 4, true)
 		assert.True(t, result, "DittoUp should succeed")
 
 		content := getLineContent(lines[1])
@@ -368,7 +368,7 @@ func TestCaseDittoCommand_SuccessfulDittoCases(t *testing.T) {
 
 	t.Run("DittoDown_WithLeadParamPInt", func(t *testing.T) {
 		frame, lines := setupTestFrame(3)
-		EditMode = ModeCommand
+		editMode = modeCommand
 		terminal.ClearInterrupt()
 
 		setLineContent(lines[1], "current")
@@ -376,7 +376,7 @@ func TestCaseDittoCommand_SuccessfulDittoCases(t *testing.T) {
 		frame.Dot.Line = lines[1]
 		frame.Dot.Col = 1
 
-		result := CaseDittoCommand(frame, CmdDittoDown, LeadParamPInt, 7, true)
+		result := caseDittoCommand(frame, CmdDittoDown, LeadParamPInt, 7, true)
 		assert.True(t, result, "DittoDown should succeed")
 
 		content := getLineContent(lines[1])
@@ -385,7 +385,7 @@ func TestCaseDittoCommand_SuccessfulDittoCases(t *testing.T) {
 
 	t.Run("DittoUp_WithLeadParamPIndef", func(t *testing.T) {
 		frame, lines := setupTestFrame(3)
-		EditMode = ModeCommand
+		editMode = modeCommand
 		terminal.ClearInterrupt()
 
 		setLineContent(lines[0], "COMPLETE LINE")
@@ -394,7 +394,7 @@ func TestCaseDittoCommand_SuccessfulDittoCases(t *testing.T) {
 		frame.Dot.Col = 3
 
 		// LeadParamPIndef should copy from dot to end of other line
-		result := CaseDittoCommand(frame, CmdDittoUp, LeadParamPIndef, 0, true)
+		result := caseDittoCommand(frame, CmdDittoUp, LeadParamPIndef, 0, true)
 		assert.True(t, result, "DittoUp with PIndef should succeed")
 
 		content := getLineContent(lines[1])
@@ -404,7 +404,7 @@ func TestCaseDittoCommand_SuccessfulDittoCases(t *testing.T) {
 
 	t.Run("DittoDown_FromMiddleOfLine", func(t *testing.T) {
 		frame, lines := setupTestFrame(3)
-		EditMode = ModeCommand
+		editMode = modeCommand
 		terminal.ClearInterrupt()
 
 		setLineContent(lines[1], "1234567890")
@@ -412,7 +412,7 @@ func TestCaseDittoCommand_SuccessfulDittoCases(t *testing.T) {
 		frame.Dot.Line = lines[1]
 		frame.Dot.Col = 5 // Start from middle
 
-		result := CaseDittoCommand(frame, CmdDittoDown, LeadParamNone, 3, true)
+		result := caseDittoCommand(frame, CmdDittoDown, LeadParamNone, 3, true)
 		assert.True(t, result, "DittoDown should succeed")
 
 		content := getLineContent(lines[1])
@@ -422,19 +422,19 @@ func TestCaseDittoCommand_SuccessfulDittoCases(t *testing.T) {
 
 // TestCaseDittoCommand_ParameterCalculations tests parameter handling
 func TestCaseDittoCommand_ParameterCalculations(t *testing.T) {
-	oldEditMode, oldPreviousMode := EditMode, PreviousMode
+	oldEditMode, oldPreviousMode := editMode, previousMode
 
 	defer func() {
-		EditMode, PreviousMode = oldEditMode, oldPreviousMode
+		editMode, previousMode = oldEditMode, oldPreviousMode
 	}()
 	// These cases expect overtype behaviour. In command mode the ditto
 	// commands use PreviousMode, so fix it rather than inheriting it from
 	// whichever test ran last.
-	PreviousMode = ModeOvertype
+	previousMode = modeOvertype
 
 	t.Run("LeadParamNone_DefaultCount", func(t *testing.T) {
 		frame, lines := setupTestFrame(2)
-		EditMode = ModeCommand
+		editMode = modeCommand
 		terminal.ClearInterrupt()
 
 		setLineContent(lines[0], "SOURCE")
@@ -442,7 +442,7 @@ func TestCaseDittoCommand_ParameterCalculations(t *testing.T) {
 		frame.Dot.Line = lines[1]
 		frame.Dot.Col = 1
 
-		result := CaseDittoCommand(frame, CmdDittoUp, LeadParamNone, 3, true)
+		result := caseDittoCommand(frame, CmdDittoUp, LeadParamNone, 3, true)
 		assert.True(t, result, "LeadParamNone should succeed")
 
 		content := getLineContent(lines[1])
@@ -452,14 +452,14 @@ func TestCaseDittoCommand_ParameterCalculations(t *testing.T) {
 
 	t.Run("LeadParamPlus_PositiveCount", func(t *testing.T) {
 		frame, lines := setupTestFrame(2)
-		EditMode = ModeCommand
+		editMode = modeCommand
 		terminal.ClearInterrupt()
 
 		setLineContent(lines[0], "UPPERCASE")
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 1
 
-		result := CaseDittoCommand(frame, CmdCaseUp, LeadParamPlus, 5, true)
+		result := caseDittoCommand(frame, CmdCaseUp, LeadParamPlus, 5, true)
 		assert.True(t, result, "LeadParamPlus should succeed")
 
 		content := getLineContent(lines[0])
@@ -468,7 +468,7 @@ func TestCaseDittoCommand_ParameterCalculations(t *testing.T) {
 
 	t.Run("ZeroCount_Handling", func(t *testing.T) {
 		frame, lines := setupTestFrame(2)
-		EditMode = ModeCommand
+		editMode = modeCommand
 		terminal.ClearInterrupt()
 
 		setLineContent(lines[0], "SOURCE")
@@ -477,13 +477,13 @@ func TestCaseDittoCommand_ParameterCalculations(t *testing.T) {
 		frame.Dot.Col = 1
 
 		// Zero count should be handled
-		result := CaseDittoCommand(frame, CmdDittoUp, LeadParamNone, 0, true)
+		result := caseDittoCommand(frame, CmdDittoUp, LeadParamNone, 0, true)
 		assert.True(t, result, "Zero count should succeed")
 	})
 
 	t.Run("DittoUp_EmptySourceLine", func(t *testing.T) {
 		frame, lines := setupTestFrame(2)
-		EditMode = ModeCommand
+		editMode = modeCommand
 		terminal.ClearInterrupt()
 
 		lines[0].Used = 0 // Empty source line
@@ -491,14 +491,14 @@ func TestCaseDittoCommand_ParameterCalculations(t *testing.T) {
 		frame.Dot.Line = lines[1]
 		frame.Dot.Col = 1
 
-		result := CaseDittoCommand(frame, CmdDittoUp, LeadParamNone, 3, true)
+		result := caseDittoCommand(frame, CmdDittoUp, LeadParamNone, 3, true)
 		// Validation fails: Dot.Col + count > otherLine.Used + 1 (1+3 > 0+1)
 		assert.False(t, result, "Should fail when trying to copy beyond empty source")
 	})
 
 	t.Run("LeadParamMinus_BackwardCopy", func(t *testing.T) {
 		frame, lines := setupTestFrame(2)
-		EditMode = ModeCommand
+		editMode = modeCommand
 		terminal.ClearInterrupt()
 
 		setLineContent(lines[0], "ABCDEFGHIJ")
@@ -511,7 +511,7 @@ func TestCaseDittoCommand_ParameterCalculations(t *testing.T) {
 		// - firstCol = 6 - 3 = 3
 		// - Copy 3 chars from source starting at column 3 ("CDE")
 		// - Overtype current line starting at column 3
-		result := CaseDittoCommand(frame, CmdDittoUp, LeadParamMinus, -3, true)
+		result := caseDittoCommand(frame, CmdDittoUp, LeadParamMinus, -3, true)
 		assert.True(t, result, "LeadParamMinus should succeed")
 
 		content := getLineContent(lines[1])
@@ -522,7 +522,7 @@ func TestCaseDittoCommand_ParameterCalculations(t *testing.T) {
 
 	t.Run("LeadParamNInt_BackwardCopy", func(t *testing.T) {
 		frame, lines := setupTestFrame(3)
-		EditMode = ModeCommand
+		editMode = modeCommand
 		terminal.ClearInterrupt()
 
 		setLineContent(lines[1], "abcdefghij")
@@ -534,7 +534,7 @@ func TestCaseDittoCommand_ParameterCalculations(t *testing.T) {
 		// - count becomes 4
 		// - firstCol = 8 - 4 = 4
 		// - Copy 4 chars from line below starting at column 4: "WVUT"
-		result := CaseDittoCommand(frame, CmdDittoDown, LeadParamNInt, -4, true)
+		result := caseDittoCommand(frame, CmdDittoDown, LeadParamNInt, -4, true)
 		assert.True(t, result, "LeadParamNInt should succeed")
 
 		content := getLineContent(lines[1])
@@ -546,7 +546,7 @@ func TestCaseDittoCommand_ParameterCalculations(t *testing.T) {
 
 	t.Run("LeadParamNIndef_CopyFromStart", func(t *testing.T) {
 		frame, lines := setupTestFrame(2)
-		EditMode = ModeCommand
+		editMode = modeCommand
 		terminal.ClearInterrupt()
 
 		setLineContent(lines[0], "PREFIXSUFFIX")
@@ -556,7 +556,7 @@ func TestCaseDittoCommand_ParameterCalculations(t *testing.T) {
 
 		// LeadParamNIndef copies from column 1 to (Dot.Col - 1)
 		// So copy 6 chars from source line
-		result := CaseDittoCommand(frame, CmdDittoUp, LeadParamNIndef, 0, true)
+		result := caseDittoCommand(frame, CmdDittoUp, LeadParamNIndef, 0, true)
 		assert.True(t, result, "LeadParamNIndef should succeed")
 
 		content := getLineContent(lines[1])
@@ -566,7 +566,7 @@ func TestCaseDittoCommand_ParameterCalculations(t *testing.T) {
 
 	t.Run("LeadParamMinus_AtStartOfLine", func(t *testing.T) {
 		frame, lines := setupTestFrame(2)
-		EditMode = ModeCommand
+		editMode = modeCommand
 		terminal.ClearInterrupt()
 
 		setLineContent(lines[0], "SOURCE")
@@ -575,17 +575,17 @@ func TestCaseDittoCommand_ParameterCalculations(t *testing.T) {
 		frame.Dot.Col = 3
 
 		// LeadParamMinus with count=-3 would try to start at column 0 (invalid)
-		result := CaseDittoCommand(frame, CmdDittoUp, LeadParamMinus, -3, true)
+		result := caseDittoCommand(frame, CmdDittoUp, LeadParamMinus, -3, true)
 		assert.False(t, result, "Should fail when going before column 1")
 	})
 }
 
 // TestCaseDittoCommandValidation tests parameter validation logic
 func TestCaseDittoCommandValidation(t *testing.T) {
-	oldEditMode := EditMode
+	oldEditMode := editMode
 
 	defer func() {
-		EditMode = oldEditMode
+		editMode = oldEditMode
 	}()
 
 	t.Run("DittoInInsertMode_RejectsNegativeLeadParams", func(t *testing.T) {
@@ -600,25 +600,25 @@ func TestCaseDittoCommandValidation(t *testing.T) {
 			command   Commands
 			leadParam LeadParam
 			count     int
-			editMode  KeyboardMode
-			prevMode  KeyboardMode
+			editMode  keyboardMode
+			prevMode  keyboardMode
 		}{
-			{"DittoUp_Insert_Minus", CmdDittoUp, LeadParamMinus, -1, ModeInsert, ModeCommand},
-			{"DittoUp_Insert_NInt", CmdDittoUp, LeadParamNInt, -5, ModeInsert, ModeCommand},
-			{"DittoUp_Insert_NIndef", CmdDittoUp, LeadParamNIndef, 0, ModeInsert, ModeCommand},
-			{"DittoDown_Insert_Minus", CmdDittoDown, LeadParamMinus, -1, ModeInsert, ModeCommand},
-			{"DittoDown_Insert_NInt", CmdDittoDown, LeadParamNInt, -3, ModeInsert, ModeCommand},
-			{"DittoDown_Insert_NIndef", CmdDittoDown, LeadParamNIndef, 0, ModeInsert, ModeCommand},
-			{"DittoUp_CommandAfterInsert_Minus", CmdDittoUp, LeadParamMinus, -2, ModeCommand, ModeInsert},
-			{"DittoDown_CommandAfterInsert_NInt", CmdDittoDown, LeadParamNInt, -4, ModeCommand, ModeInsert},
+			{"DittoUp_Insert_Minus", CmdDittoUp, LeadParamMinus, -1, modeInsert, modeCommand},
+			{"DittoUp_Insert_NInt", CmdDittoUp, LeadParamNInt, -5, modeInsert, modeCommand},
+			{"DittoUp_Insert_NIndef", CmdDittoUp, LeadParamNIndef, 0, modeInsert, modeCommand},
+			{"DittoDown_Insert_Minus", CmdDittoDown, LeadParamMinus, -1, modeInsert, modeCommand},
+			{"DittoDown_Insert_NInt", CmdDittoDown, LeadParamNInt, -3, modeInsert, modeCommand},
+			{"DittoDown_Insert_NIndef", CmdDittoDown, LeadParamNIndef, 0, modeInsert, modeCommand},
+			{"DittoUp_CommandAfterInsert_Minus", CmdDittoUp, LeadParamMinus, -2, modeCommand, modeInsert},
+			{"DittoDown_CommandAfterInsert_NInt", CmdDittoDown, LeadParamNInt, -4, modeCommand, modeInsert},
 		}
 
 		for _, tc := range testCases {
 			t.Run(tc.name, func(t *testing.T) {
-				EditMode = tc.editMode
-				PreviousMode = tc.prevMode
+				editMode = tc.editMode
+				previousMode = tc.prevMode
 
-				result := CaseDittoCommand(frame, tc.command, tc.leadParam, tc.count, true)
+				result := caseDittoCommand(frame, tc.command, tc.leadParam, tc.count, true)
 				assert.False(t, result, "Should reject %s with %v in insert mode context", tc.command, tc.leadParam)
 			})
 		}
@@ -628,7 +628,7 @@ func TestCaseDittoCommandValidation(t *testing.T) {
 		// This tests that the function recognizes and groups commands correctly
 		// by checking the validation that rejects invalid commands
 		frame, lines := setupTestFrame(1)
-		EditMode = ModeCommand
+		editMode = modeCommand
 		terminal.ClearInterrupt()
 		setLineContent(lines[0], "test")
 		frame.Dot.Line = lines[0]
@@ -652,10 +652,10 @@ func TestCaseDittoCommandValidation(t *testing.T) {
 
 // TestInsertModeRestrictions specifically tests insert mode logic
 func TestInsertModeRestrictions(t *testing.T) {
-	oldEditMode := EditMode
+	oldEditMode := editMode
 
 	defer func() {
-		EditMode = oldEditMode
+		editMode = oldEditMode
 	}()
 
 	t.Run("AllNegativeParamCombinations", func(t *testing.T) {
@@ -669,22 +669,22 @@ func TestInsertModeRestrictions(t *testing.T) {
 		negativeParams := []LeadParam{LeadParamMinus, LeadParamNInt, LeadParamNIndef}
 		dittoCommands := []Commands{CmdDittoUp, CmdDittoDown}
 		insertModes := []struct {
-			edit KeyboardMode
-			prev KeyboardMode
+			edit keyboardMode
+			prev keyboardMode
 			desc string
 		}{
-			{ModeInsert, ModeCommand, "ModeInsert"},
-			{ModeCommand, ModeInsert, "ModeCommand with PrevMode=Insert"},
+			{modeInsert, modeCommand, "ModeInsert"},
+			{modeCommand, modeInsert, "ModeCommand with PrevMode=Insert"},
 		}
 
 		for _, mode := range insertModes {
 			for _, cmd := range dittoCommands {
 				for _, param := range negativeParams {
 					t.Run(fmt.Sprintf("%s_%d_%d", mode.desc, cmd, param), func(t *testing.T) {
-						EditMode = mode.edit
-						PreviousMode = mode.prev
+						editMode = mode.edit
+						previousMode = mode.prev
 
-						result := CaseDittoCommand(frame, cmd, param, -1, true)
+						result := caseDittoCommand(frame, cmd, param, -1, true)
 						assert.False(t, result, "Should reject command %d with param %d in %s", cmd, param, mode.desc)
 					})
 				}

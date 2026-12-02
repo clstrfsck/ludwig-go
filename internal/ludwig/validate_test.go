@@ -45,7 +45,7 @@ func TestValidateCommand(t *testing.T) {
 	t.Run("ValidStructurePasses", func(t *testing.T) {
 		frame, ed, ft := editorStructure(t)
 
-		err := ValidateCommand(frame, ed)
+		err := validateCommand(frame, ed)
 
 		assert.NoError(t, err)
 		assert.Equal(t, "", ft.Row(24), "no message should be shown")
@@ -53,9 +53,9 @@ func TestValidateCommand(t *testing.T) {
 
 	t.Run("ValidAfterDefiningSpan", func(t *testing.T) {
 		frame, ed, _ := editorStructure(t)
-		require.NoError(t, Spans.Create(ed.Compiler(), "S", frame.Dot, frame.Dot))
+		require.NoError(t, spans.create(ed.codeStore(), "S", frame.Dot, frame.Dot))
 
-		assert.NoError(t, ValidateCommand(frame, ed))
+		assert.NoError(t, validateCommand(frame, ed))
 	})
 
 	// Each case breaks the structure in one way, and checks the error
@@ -66,12 +66,12 @@ func TestValidateCommand(t *testing.T) {
 		want    text.Error
 	}{
 		{"NilCurrentFrame", nil, DbgInvalidFramePtr},
-		{"NoSpans", func(*Frame, *Editor) { Spans.first = nil }, DbgInvalidSpanPtr},
+		{"NoSpans", func(*Frame, *Editor) { spans.first = nil }, DbgInvalidSpanPtr},
 		{"BadSpanBackLink", func(*Frame, *Editor) {
-			Spans.first.FLink.BLink = nil
+			spans.first.FLink.BLink = nil
 		}, DbgInvalidBlink},
 		{"NilSpanMark", func(*Frame, *Editor) {
-			Spans.first.MarkOne = nil
+			spans.first.MarkOne = nil
 		}, DbgMarkPtrIsNil},
 		{"BadLineOffset", func(frame *Frame, _ *Editor) {
 			frame.FirstGroup.FirstLine.OffsetNr = 5
@@ -94,7 +94,7 @@ func TestValidateCommand(t *testing.T) {
 			frame.ScrHeight = terminal.TerminalInfo.Height + 1
 		}, DbgInvalidScrParam},
 		{"SpecialFrameMissing", func(_ *Frame, ed *Editor) {
-			Spans.Remove(ed.Heap().Span)
+			spans.remove(ed.heapFrame().Span)
 		}, DbgNeededFrameNotFound},
 	}
 	for _, c := range cases {
@@ -106,7 +106,7 @@ func TestValidateCommand(t *testing.T) {
 				c.breakIt(frame, ed)
 			}
 
-			err := ValidateCommand(frame, ed)
+			err := validateCommand(frame, ed)
 
 			assert.ErrorIs(t, err, c.want, "a broken structure should report the problem")
 		})

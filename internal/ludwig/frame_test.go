@@ -19,11 +19,11 @@ func paramTest(t *testing.T) (*Frame, *fakeTerminal) {
 	frame, _, ft := editorStructure(t)
 
 	oldSpace := FileData.Space
-	oldEditMode, oldPreviousMode := EditMode, PreviousMode
+	oldEditMode, oldPreviousMode := editMode, previousMode
 	oldIntroducer := CommandIntroducer
 	t.Cleanup(func() {
 		FileData.Space = oldSpace
-		EditMode, PreviousMode = oldEditMode, oldPreviousMode
+		editMode, previousMode = oldEditMode, oldPreviousMode
 		CommandIntroducer = oldIntroducer
 	})
 	return frame, ft
@@ -193,11 +193,11 @@ func TestSetParamMemory(t *testing.T) {
 func TestSetParamMode(t *testing.T) {
 	cases := []struct {
 		request string
-		want    KeyboardMode
+		want    keyboardMode
 	}{
-		{"K=I", ModeInsert},
-		{"K=O", ModeOvertype},
-		{"K=C", ModeCommand},
+		{"K=I", modeInsert},
+		{"K=O", modeOvertype},
+		{"K=C", modeCommand},
 	}
 	for _, c := range cases {
 		t.Run(c.request, func(t *testing.T) {
@@ -205,26 +205,26 @@ func TestSetParamMode(t *testing.T) {
 
 			require.NoError(t, setParams(frame, c.request))
 
-			assert.Equal(t, c.want, EditMode)
+			assert.Equal(t, c.want, editMode)
 		})
 	}
 
 	t.Run("BadModeReportsError", func(t *testing.T) {
 		frame, ft := paramTest(t)
-		EditMode = ModeInsert
+		editMode = modeInsert
 
 		// Ludwig reports the error but, as the comment in setMode notes,
 		// still succeeds and leaves the mode alone.
 		assert.NoError(t, setParams(frame, "K=Z"))
 		assert.Equal(t, MsgModeError, ft.Shown())
-		assert.Equal(t, ModeInsert, EditMode, "mode should be unchanged")
+		assert.Equal(t, modeInsert, editMode, "mode should be unchanged")
 	})
 }
 
 func TestSetParamTabs(t *testing.T) {
 	t.Run("DefaultTabs", func(t *testing.T) {
 		frame, _ := paramTest(t)
-		frame.TabStops = TabArray{}
+		frame.TabStops = tabArray{}
 
 		require.NoError(t, setParams(frame, "T=D"))
 

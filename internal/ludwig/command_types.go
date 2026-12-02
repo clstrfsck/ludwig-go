@@ -5,13 +5,13 @@ import "ludwig-go/internal/text"
 // Declarations for the command compiler and interpreter.
 
 const (
-	// MaxCode is the length of code array
-	MaxCode          = 4000
-	MaxTparRecursion = 100
-	ExpandLim        = 130 // at least # of multi-letter commands + 1
+	// maxCode is the length of code array
+	maxCode          = 4000
+	maxTparRecursion = 100
+	expandLim        = 130 // at least # of multi-letter commands + 1
 
 	// Keyboard interface
-	MaxSpecialKeys = 1000 // Taken from original XWin def
+	maxSpecialKeys = 1000 // Taken from original XWin def
 )
 
 const (
@@ -29,51 +29,51 @@ const (
 	DbgPcOutOfRange         text.Error = "PC is out of Range."
 )
 
-// CodeHeader represents a code header structure
-type CodeHeader struct {
-	FLink *CodeHeader
-	BLink *CodeHeader
+// codeHeader represents a code header structure
+type codeHeader struct {
+	FLink *codeHeader
+	BLink *codeHeader
 	Ref   int
 	Code  int
 	Len   int
 }
 
-// VerifyArray represents an array of verify flags
-type VerifyArray [MaxVerify + 1]bool
+// verifyArray represents an array of verify flags
+type verifyArray [maxVerify + 1]bool
 
-// Instruction represents a code instruction
-type Instruction struct {
+// instruction represents a code instruction
+type instruction struct {
 	Rep  LeadParam
 	Cnt  int
 	Op   Commands
 	Tpar *text.TPar
-	Code *CodeHeader
+	Code *codeHeader
 	Lbl  int
 }
 
-// KeyBinding represents a command
-type KeyBinding struct {
+// keyBinding represents a command
+type keyBinding struct {
 	Command Commands
-	Code    *CodeHeader
+	Code    *codeHeader
 	Tpar    *text.TPar
 }
 
 // CmdAttributes represents command attributes
 type CmdAttributes struct {
 	LpAllowed uint32 // bitset of allowed LeadParam values
-	EqAction  EqualAction
+	EqAction  equalAction
 	TpCount   int
-	TparInfo  [MaxTpCount + 1]TParAttribute
+	TparInfo  [maxTpCount + 1]tParAttribute
 }
 
-// TParAttribute represents trailing parameter attributes
-type TParAttribute struct {
+// tParAttribute represents trailing parameter attributes
+type tParAttribute struct {
 	PromptName Prompt
 	TrimReply  bool
 	MlAllowed  bool
 }
 
 const (
-	// MaxVerify is the max nr of V commands in span
-	MaxVerify = 256
+	// maxVerify is the max nr of V commands in span
+	maxVerify = 256
 )

@@ -20,19 +20,19 @@ func toUpper(s string) string {
 
 // askUser prompts the user for input and returns the reply in uppercase
 func askUser(prompt string) string {
-	ScreenWriteln()
-	reply := ScreenHelpPrompt(prompt)
+	screenWriteln()
+	reply := screenHelpPrompt(prompt)
 	// Note that all characters not overwritten by the user will be spaces!
-	ScreenWriteln()
+	screenWriteln()
 	reply = toUpper(reply)
 	return reply
 }
 
-// HelpHelp displays the help system
+// helpHelp displays the help system
 // The argument selects a particular part of the help file to read e.g. SD
-func HelpHelp(selection string) {
-	Screen.Unload()
-	ScreenHome(true)
+func helpHelp(selection string) {
+	Screen.unload()
+	screenHome(true)
 
 	var topic string
 	if selection == "" {
@@ -42,19 +42,19 @@ func HelpHelp(selection string) {
 	}
 
 	if !files.HelpOpen(FileData.OldCmds) {
-		ScreenWriteStr(3, "Can't open HELP file")
-		ScreenWriteln()
-		Screen.Pause()
+		screenWriteStr(3, "Can't open HELP file")
+		screenWriteln()
+		Screen.pause()
 		topic = ""
 	}
 
 	for topic != "" {
-		ScreenHome(true)
+		screenHome(true)
 		var buf files.HelpRecord
 		continu := files.HelpRead(topic, &buf)
 		if !continu {
-			ScreenWriteStr(3, "Can't find Command or Section in HELP")
-			ScreenWriteln()
+			screenWriteStr(3, "Can't find Command or Section in HELP")
+			screenWriteln()
 			topic = ""
 		}
 
@@ -69,8 +69,8 @@ func HelpHelp(selection string) {
 					topic = reply
 				}
 			} else {
-				ScreenWriteStr(2, buf.Txt)
-				ScreenWriteln()
+				screenWriteStr(2, buf.Txt)
+				screenWriteln()
 			}
 
 			if continu {

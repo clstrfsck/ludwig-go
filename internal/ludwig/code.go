@@ -8,7 +8,7 @@ import (
 )
 
 type parseState struct {
-	compiler     *Compiler
+	compiler     *compiler
 	status       text.Error
 	key          int
 	eoln         bool
@@ -158,14 +158,14 @@ func generate(
 	iop Commands,
 	itpar *text.TPar,
 	ilbl int,
-	icode *CodeHeader,
+	icode *codeHeader,
 ) bool {
 	ps.pc++
-	if ps.codeBase+ps.pc > MaxCode {
+	if ps.codeBase+ps.pc > maxCode {
 		ps.status = MsgCompilerCodeOverflow
 		return false
 	}
-	cc := ps.compiler.At(ps.codeBase + ps.pc)
+	cc := ps.compiler.at(ps.codeBase + ps.pc)
 	cc.Rep = irep
 	cc.Cnt = icnt
 	cc.Op = iop
@@ -175,8 +175,8 @@ func generate(
 	return true
 }
 
-func poke(c *Compiler, codeBase, location, newLabel int) {
-	c.At(codeBase + location).Lbl = newLabel
+func poke(c *compiler, codeBase, location, newLabel int) {
+	c.at(codeBase + location).Lbl = newLabel
 }
 
 // getCount reads the leading repeat count, defaulting to 1 when the next key
@@ -375,7 +375,7 @@ func scanCommand(frame *Frame, ps *parseState, fullScan bool) (*Frame, bool) {
 	}
 
 	command := CmdTable.Keys[ps.key].Command
-	for command.IsPrefix() {
+	for command.isPrefix() {
 		if !nextKey(ps) {
 			return frame, false
 		}
@@ -511,7 +511,7 @@ func scanSimpleCommand(
 	fullScan bool,
 ) (*Frame, int, bool) {
 	var tparam *text.TPar
-	var lookupCode *CodeHeader
+	var lookupCode *codeHeader
 	var pc1 int
 	// Check if leading parameter is allowed
 	lpAllowed := CmdTable.Attributes[command].LpAllowed
@@ -526,7 +526,7 @@ func scanSimpleCommand(
 
 	if command == CmdVerify {
 		ps.verifyCount++
-		if ps.verifyCount > MaxVerify {
+		if ps.verifyCount > maxVerify {
 			return errorMsg(frame, ps, "Too many verify commands in span"), pc1, false
 		}
 		repCount = ps.verifyCount
@@ -558,7 +558,7 @@ func scanSimpleCommand(
 			tparam = nil
 		}
 	} else {
-		tparam = TparDuplicate(CmdTable.Keys[ps.key].Tpar)
+		tparam = tparDuplicate(CmdTable.Keys[ps.key].Tpar)
 	}
 
 	if lookupCode != nil {
@@ -571,8 +571,8 @@ func scanSimpleCommand(
 	return frame, pc1, true
 }
 
-// CodeCompile compiles a span into executable code
-func CodeCompile(frame *Frame, c *Compiler, span *Span, fromSpan bool) (*Frame, bool) {
+// codeCompile compiles a span into executable code
+func codeCompile(frame *Frame, c *compiler, span *Span, fromSpan bool) (*Frame, bool) {
 	var ps parseState
 	ps.compiler = c
 	ps.status = ""
@@ -592,7 +592,7 @@ func CodeCompile(frame *Frame, c *Compiler, span *Span, fromSpan bool) (*Frame, 
 		ps.currentPoint = ps.startPoint
 	}
 
-	span.Code = c.Discard(span.Code)
+	span.Code = c.discard(span.Code)
 
 	ps.codeBase = c.top
 	ps.pc = 0
@@ -626,7 +626,7 @@ func CodeCompile(frame *Frame, c *Compiler, span *Span, fromSpan bool) (*Frame, 
 	}
 
 	// Fill in code header
-	span.Code = &CodeHeader{
+	span.Code = &codeHeader{
 		Ref:   1,
 		Code:  ps.codeBase + 1,
 		Len:   ps.pc,
@@ -645,13 +645,13 @@ type nestLevel struct {
 	count     int
 }
 
-// CodeInterpret interprets compiled code
-func CodeInterpret(
+// codeInterpret interprets compiled code
+func codeInterpret(
 	frame *Frame,
 	ed *Editor,
 	rept LeadParam,
 	count int,
-	codeHead *CodeHeader,
+	codeHead *codeHeader,
 	fromSpan bool,
 ) (*Frame, bool) {
 	const maxLevel = 100
@@ -663,7 +663,7 @@ func CodeInterpret(
 	}
 
 	codeHead.Ref++
-	defer func() { codeHead = ed.Compiler().Discard(codeHead) }()
+	defer func() { codeHead = ed.codeStore().discard(codeHead) }()
 
 	if rept == LeadParamPIndef {
 		count = -1
@@ -675,7 +675,7 @@ func CodeInterpret(
 		failForever
 	)
 	interpStatus := success
-	var verifyAlways VerifyArray
+	var verifyAlways verifyArray
 
 	for (count != 0) && (interpStatus == success) {
 		count--
@@ -692,7 +692,7 @@ func CodeInterpret(
 			}
 
 			interpStatus = success
-			cc := ed.Compiler().At(codeHead.Code - 1 + pc)
+			cc := ed.codeStore().at(codeHead.Code - 1 + pc)
 			currLbl := cc.Lbl
 			currOp := cc.Op
 			currRep := cc.Rep
@@ -761,7 +761,7 @@ func CodeInterpret(
 						ShowMessage(DbgCodePtrIsNil)
 						return frame, false
 					}
-					frame, _ = CodeInterpret(frame, ed, currRep, currCnt, currCode, true)
+					frame, _ = codeInterpret(frame, ed, currRep, currCnt, currCode, true)
 
 				case CmdVerify:
 					if !verifyAlways[currCnt] {
@@ -769,7 +769,7 @@ func CodeInterpret(
 							ExitAbort = true
 							interpStatus = failForever
 							pc = 0
-						} else if TparGet1(frame, currTpar, CmdVerify, &request) == nil {
+						} else if tparGet1(frame, currTpar, CmdVerify, &request) == nil {
 							if request.Len == 0 {
 								request = frame.VerifyTpar
 								if request.Len == 0 {

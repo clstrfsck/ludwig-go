@@ -30,8 +30,8 @@ const (
 	DbgRefCountIsZero        text.Error = "Reference count is zero."
 )
 
-// ValidateCommand validates the data structure
-func ValidateCommand(currentFrame *Frame, ed *Editor) error {
+// validateCommand validates the data structure
+func validateCommand(currentFrame *Frame, ed *Editor) error {
 	/*
 	  Purpose  : Validate the data structure.
 	  Inputs   : none.
@@ -48,18 +48,18 @@ func ValidateCommand(currentFrame *Frame, ed *Editor) error {
 	if currentFrame == nil || ed == nil {
 		return DbgInvalidFramePtr
 	}
-	if ed.Oops() == nil || ed.Cmd() == nil || ed.Heap() == nil {
+	if ed.oopsFrame() == nil || ed.cmdFrame() == nil || ed.heapFrame() == nil {
 		return DbgInvalidFramePtr
 	}
 
-	if Spans.First() == nil {
+	if spans.firstSpan() == nil {
 		return DbgInvalidSpanPtr
 	}
 
 	// Validate the data structure.
 	frameList := 0 // Bit mask OOPS, CMD, HEAP
 	scrRow := 0
-	thisSpan := Spans.First()
+	thisSpan := spans.firstSpan()
 	var prevSpan *Span
 
 	for thisSpan != nil {
@@ -77,11 +77,11 @@ func ValidateCommand(currentFrame *Frame, ed *Editor) error {
 		if thisSpan.Frame != nil {
 			thisFrame := thisSpan.Frame
 			switch thisFrame {
-			case ed.Cmd():
+			case ed.cmdFrame():
 				frameList |= cmd
-			case ed.Oops():
+			case ed.oopsFrame():
 				frameList |= oops
-			case ed.Heap():
+			case ed.heapFrame():
 				frameList |= heap
 			}
 
