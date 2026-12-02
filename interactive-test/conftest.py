@@ -149,12 +149,32 @@ class Editor:
         """The non-blank screen rows, in order."""
         return [r.rstrip() for r in self.screen.display if r.strip()]
 
-    def cpu_percent(self) -> float:
+    def _cpu_seconds(self) -> float:
+        """Total CPU time the editor has used, in seconds."""
         out = subprocess.run(
-            ["ps", "-o", "%cpu=", "-p", str(self.child.pid)],
+            ["ps", "-o", "cputime=", "-p", str(self.child.pid)],
             capture_output=True, text=True,
         ).stdout.strip()
-        return float(out) if out else 0.0
+        if not out:
+            return 0.0
+        # [[dd-]hh:]mm:ss[.ss], as ps prints it on Linux and macOS.
+        days, _, clock = out.rpartition("-")
+        seconds = 0.0
+        for part in clock.split(":"):
+            seconds = seconds * 60 + float(part)
+        return seconds + (int(days) * 86400 if days else 0)
+
+    def cpu_busy(self, window: float = 0.6) -> float:
+        """The fraction of one CPU the editor used over the next window.
+
+        ps's %cpu is the average since the process started, so a process that
+        has just stopped a long loop still reports a high figure for some
+        time, and how long depends on the machine. Measuring the CPU time
+        used across a short window shows what the editor is doing now.
+        """
+        before = self._cpu_seconds()
+        self.settle(window)
+        return (self._cpu_seconds() - before) / window
 
     def is_running(self) -> bool:
         return self.child.isalive()
@@ -224,9 +244,21 @@ def _job_control_shell() -> str:
     pytest.skip("no shell on this machine suspends its foreground job on a pty")
 
 
+def _shell_args(shell: str) -> list[str]:
+    """Interactive-shell arguments that the given shell understands.
+
+    --norc keeps a developer's own startup files out of the test, but only
+    bash takes it; a plain POSIX shell such as dash exits with a usage error
+    instead.
+    """
+    if "bash" in Path(shell).name:
+        return ["--norc", "-i"]
+    return ["-i"]
+
+
 def _suspends_sleep(shell: str) -> bool:
     probe = pexpect.spawn(
-        shell, ["--norc", "-i"], timeout=8,
+        shell, _shell_args(shell), timeout=8,
         env={"TERM": "dumb", "PS1": "PROMPT$ "}, dimensions=(ROWS, COLUMNS),
         encoding="utf-8",
     )
@@ -256,7 +288,7 @@ def job_control_shell(ludwig_exe, tmp_path):
     def start(content: str = "alpha\nbeta\n"):
         (tmp_path / "f.txt").write_text(content)
         shell = pexpect.spawn(
-            bash, ["--norc", "-i"], cwd=str(tmp_path), timeout=10,
+            bash, _shell_args(bash), cwd=str(tmp_path), timeout=10,
             env={"TERM": "xterm", "PS1": "PROMPT$ "},
             dimensions=(ROWS, COLUMNS), encoding="utf-8",
         )

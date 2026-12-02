@@ -30,6 +30,10 @@ The suite is not part of `task check`. Pseudo-terminal tests depend on timing
 in a way the system tests do not, so a slow machine can make one fail without
 anything being wrong, and that should not block a commit.
 
+CI runs it as its own `interactive-test` job, with `continue-on-error`, so
+the result is reported without failing the workflow. Make the job required
+once it has shown itself to be stable on the runners.
+
 ## What is covered
 
 | File | Checks |
@@ -42,7 +46,7 @@ anything being wrong, and that should not block a commit.
 ## Writing tests
 
 Use the `editor` fixture, which starts Ludwig on a small file and returns an
-`Editor` (see `conftest.py`). Two things matter:
+`Editor` (see `conftest.py`). Three things matter:
 
 - **Keep reading the output.** If nothing reads the pseudo-terminal, its
   buffer fills and the editor blocks writing to it, which looks exactly like
@@ -51,6 +55,12 @@ Use the `editor` fixture, which starts Ludwig on a small file and returns an
 - **Check that you reached the state you meant to test.** Assert the prompt
   is on screen before interrupting it, for instance. A sequence that misses
   its prompt otherwise passes without testing anything.
+- **Measure CPU with `cpu_busy`, not `ps`'s `%cpu`.** `%cpu` is the average
+  since the process started, so after a busy loop stops it stays high for a
+  while, and for longer on a slower machine. A test that waited a second and
+  checked `%cpu` passed on a fast laptop and failed on the CI runners.
+  `cpu_busy` measures the CPU time used over a short window, which shows
+  what the editor is doing now.
 
 Suspending needs a shell between the test and the editor, because the kernel
 discards a stop signal sent to a process that pexpect spawns directly. The
