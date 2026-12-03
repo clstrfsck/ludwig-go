@@ -290,6 +290,13 @@ func NewIntroducer(key int) {
 	}
 }
 
+// EndsText reports whether key ends a run of typed text, as it does for
+// [GetText]: control characters, DEL, the command introducer and any key
+// outside the character set.
+func EndsText(key int) bool {
+	return key < 0 || key > text.OrdMaxChar || terminators[key]
+}
+
 // GetKey gets a single key from the user
 func GetKey() int {
 	return terminal.GetKey()
@@ -364,7 +371,7 @@ func GetText(strLen int, str *text.Str) int {
 		if Interrupted() {
 			break
 		}
-		if key < 0 || key > text.OrdMaxChar || terminators[key] {
+		if EndsText(key) {
 			TakeBackKey(key)
 			strLen = 0
 		} else {

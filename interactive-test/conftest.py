@@ -160,11 +160,7 @@ class Editor:
         return {row[x].fg for x in range(len(text)) if row[x].data.strip()}
 
     def key(self, name: str) -> None:
-        """Send one control key by name, and let the screen catch up.
-
-        Ludwig redraws on a control key, so these also flush the pending
-        syntax highlighting that a printable character leaves outstanding.
-        """
+        """Send one control key by name, and let the screen catch up."""
         codes = {"right": "\x12", "delete-char": "\x04", "left-arrow": "\x1bOD"}
         self.child.send(codes[name])
         self.settle(0.4)

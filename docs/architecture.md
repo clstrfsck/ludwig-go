@@ -175,6 +175,12 @@ runs further commands through the same dispatcher — that is how spans,
 repeat counts and `[...:...]` alternation work. Typed text skips dispatch and
 edits the line directly, reporting the change through `Display` (§2).
 
+A run of typed text, up to the next control key, is one edit: CTRL/C before
+the run ends takes all of it back, and the Equals mark is left at its start.
+Without highlighting, `GetText` only echoes the keys and the line is edited
+once at the end. With highlighting, `typeTextLive` edits the line on every
+key so the colours keep up, and undoes the run itself if it is interrupted.
+
 ---
 
 ## 5. How an interrupt reaches the editor

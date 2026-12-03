@@ -79,37 +79,23 @@ outerLoop:
 					Screen.Fixup(frame)
 				}
 
-				// GET THE ECHOING TEXT
-				if editMode == modeInsert {
-					terminal.InsertMode(true)
-				}
-				inputBuf := text.NewBlankStr(text.MaxStrLen)
-				inputLen = terminal.GetText(inputLen, inputBuf)
-				if editMode == modeInsert {
-					terminal.InsertMode(false)
-					terminal.Flush() // Make sure in mode IS off!
+				if frame.Highlighter != nil {
+					inputLen, cmdSuccess = typeTextLive(frame, inputLen)
+				} else {
+					inputLen, cmdSuccess = typeTextEchoed(frame, inputLen)
 				}
 				if terminal.Interrupted() {
 					skipExec = true
 					break
 				}
-				if inputLen == 0 {
+				if inputLen == 0 && cmdSuccess {
 					break // Simulate a continue
-				}
-
-				if editMode == modeOvertype {
-					cmdSuccess = text.Overtype(false, 1, inputBuf, inputLen, frame.Dot)
-				} else {
-					cmdSuccess = text.Insert(false, 1, inputBuf, inputLen, frame.Dot)
 				}
 				if cmdSuccess {
 					frame.TextModified = true
 					frame.Marks[text.MarkModified] = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
 					frame.Marks[text.MarkEquals] = text.MarkCreate(frame.Dot.Line, frame.Dot.Col-inputLen, frame.Marks[text.MarkEquals])
 				} else {
-					// IF, FOR SOME REASON, THAT FAILED, CORRECT THE VDU IMAGE OF
-					// THE LINE. THIS IS BECAUSE VDU_GET_TEXT HAS CORRUPTED IT.
-					Screen.drawLine(frame.Dot.Line)
 					skipExec = true
 					break
 				}
@@ -228,6 +214,96 @@ outerLoop:
 		}
 		ExitAbort = false
 	}
+}
+
+// typeTextEchoed reads a batch of typed text into the line at Dot. The
+// terminal echoes the keys as they arrive and the line is edited once, when a
+// terminator ends the batch, so an interrupt discards the batch by simply not
+// applying it. It returns how many characters were typed and whether they
+// were stored.
+func typeTextEchoed(frame *Frame, maxLen int) (int, bool) {
+	if editMode == modeInsert {
+		terminal.InsertMode(true)
+	}
+	inputBuf := text.NewBlankStr(text.MaxStrLen)
+	inputLen := terminal.GetText(maxLen, inputBuf)
+	if editMode == modeInsert {
+		terminal.InsertMode(false)
+		terminal.Flush() // Make sure in mode IS off!
+	}
+	if terminal.Interrupted() || inputLen == 0 {
+		return inputLen, true
+	}
+	var ok bool
+	if editMode == modeOvertype {
+		ok = text.Overtype(false, 1, inputBuf, inputLen, frame.Dot)
+	} else {
+		ok = text.Insert(false, 1, inputBuf, inputLen, frame.Dot)
+	}
+	if !ok {
+		// The echo has already drawn the rejected text; put the line back.
+		Screen.drawLine(frame.Dot.Line)
+	}
+	return inputLen, ok
+}
+
+// typeTextLive reads a batch of typed text into the line at Dot, editing the
+// line as each key arrives so that syntax highlighting keeps up with the
+// typing. The batch still behaves as one edit: an interrupt, or a character
+// that will not fit, puts the line back as it was before the batch began. It
+// returns how many characters were typed and whether they were stored.
+func typeTextLive(frame *Frame, maxLen int) (int, bool) {
+	line := frame.Dot.Line
+	startCol := frame.Dot.Col
+	oldUsed := line.Used
+	var oldStr *text.Str
+	if editMode == modeOvertype {
+		oldStr = text.NewStrCopy(line.Str, 1, oldUsed, oldUsed)
+	}
+	rollBack := func() {
+		if editMode == modeOvertype {
+			restoreLen := max(oldUsed, frame.Dot.Col-1)
+			frame.Dot.Col = 1
+			text.Overtype(true, 1, text.NewStrCopy(oldStr, 1, oldUsed, restoreLen), restoreLen, frame.Dot)
+			frame.Dot.Col = startCol
+		} else {
+			start := text.MarkCreate(line, startCol, nil)
+			text.Remove(start, frame.Dot)
+			text.MarkDestroy(start)
+		}
+		syntaxApplyDirty(frame)
+	}
+
+	typed := 0
+	ch := text.NewBlankStr(1)
+	for typed < maxLen {
+		key := terminal.GetKey()
+		if terminal.Interrupted() {
+			break
+		}
+		if terminal.EndsText(key) {
+			terminal.TakeBackKey(key)
+			break
+		}
+		ch.Set(1, byte(key))
+		var ok bool
+		if editMode == modeOvertype {
+			ok = text.Overtype(true, 1, ch, 1, frame.Dot)
+		} else {
+			ok = text.Insert(true, 1, ch, 1, frame.Dot)
+		}
+		if !ok {
+			rollBack()
+			return typed, false
+		}
+		typed++
+		syntaxApplyDirty(frame)
+		terminal.MoveCurs(frame.Dot.Col-frame.ScrOffset, line.ScrRowNr)
+	}
+	if terminal.Interrupted() && typed > 0 {
+		rollBack()
+	}
+	return typed, true
 }
 
 func executeImmedBatchHardcopy(frame *Frame, ed *Editor) {
