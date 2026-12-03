@@ -265,6 +265,12 @@ func (w *Window) GetChar() Key {
 	return Key(ch)
 }
 
+// NoDelay makes GetChar return ERR at once, rather than wait, when no key
+// is available.
+func (w *Window) NoDelay(enable bool) {
+	C.nodelay(w.win, C.bool(enable))
+}
+
 // Keypad enables or disables keypad mode
 func (w *Window) Keypad(enable bool) {
 	C.keypad(w.win, C.bool(enable))

@@ -283,6 +283,17 @@ func (t *ncursesTerminal) GetKey() int {
 	return massageKey(int(rawKey))
 }
 
+func (t *ncursesTerminal) KeyPending() bool {
+	t.stdscr.NoDelay(true)
+	rawKey := t.stdscr.GetChar()
+	t.stdscr.NoDelay(false)
+	if rawKey == nc.ERR {
+		return false
+	}
+	nc.UnGetChar(nc.Char(rawKey))
+	return true
+}
+
 func (t *ncursesTerminal) UngetKey(key int) {
 	nc.UnGetChar(nc.Char(unmassageKey(key)))
 }

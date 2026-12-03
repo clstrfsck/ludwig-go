@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"ludwig-go/internal/highlight"
 	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
 )
@@ -42,16 +43,40 @@ func TestTypeTextLive(t *testing.T) {
 	t.Run("HighlightsBeforeTheBatchEnds", func(t *testing.T) {
 		frame, lines, ft := liveTypingFrame(t, modeInsert, src)
 		before := lines[1].HlState
-		ft.Type('`', ctrlR)
+		var whileWaiting highlight.State
+		ft.Type('`')
+		ft.idle = func() {
+			whileWaiting = lines[1].HlState
+			ft.idle = nil
+			ft.Type(ctrlR)
+		}
 
 		n, ok := typeTextLive(frame, 10)
 
 		assert.True(t, ok)
 		assert.Equal(t, 1, n)
 		assert.Equal(t, "`x := 1", ft.Row(1), "typed text should be in the line and on screen")
-		assert.NotEqual(t, before, lines[1].HlState, "the open raw string should change the next line's state")
+		assert.NotEqual(t, before, whileWaiting, "the open raw string should change the next line's state before the next key")
 		assert.Equal(t, []int{ctrlR}, ft.keys, "the terminator should be handed back")
 		assert.Equal(t, 2, frame.Dot.Col)
+	})
+
+	t.Run("WaitsForQueuedKeys", func(t *testing.T) {
+		frame, lines, ft := liveTypingFrame(t, modeInsert, src)
+		before := lines[1].HlState
+		// A paste: the backquote and the text after it arrive together.
+		ft.Type('`', 'a', 'b', ctrlR)
+
+		n, ok := typeTextLive(frame, 10)
+
+		assert.True(t, ok)
+		assert.Equal(t, 3, n)
+		assert.Equal(t, "`abx := 1", ft.Row(1), "the text should still be drawn")
+		assert.Equal(t, before, lines[1].HlState, "highlighting should wait while keys are queued")
+		assert.NotZero(t, frame.DirtyLine, "the line should be left marked for highlighting")
+
+		Screen.Fixup(frame)
+		assert.NotEqual(t, before, lines[1].HlState, "the next screen fix-up should highlight it")
 	})
 
 	t.Run("StopsAtTheLengthLimit", func(t *testing.T) {

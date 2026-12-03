@@ -82,3 +82,18 @@ def test_equals_mark_is_at_the_start_of_the_typing(editor):
     ed.command("=d")
     assert ed.row(0) == "package main"
     assert ed.quits_cleanly()
+
+
+def test_pasted_text_is_highlighted_once_it_has_all_arrived(editor):
+    ed = _editor(editor)
+    ed.settle(1.0)
+    original = [ed.row_colours(i) for i in range(5)]
+
+    # Sent in one write, as a terminal delivers a paste. Highlighting waits
+    # while keys are queued, but must still be applied once they run out.
+    ed.child.send("`abc")
+    ed.settle(0.6)
+    assert ed.row(0) == "`abcpackage main"
+    after = [ed.row_colours(i) for i in range(5)]
+    assert after[2] != original[2], "the lines below should be recoloured after the paste"
+    assert all(len(c) == 1 for c in after), "every line should be in the string colour"

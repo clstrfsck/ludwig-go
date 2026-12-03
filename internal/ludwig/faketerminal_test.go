@@ -19,11 +19,14 @@ type fakeTerminal struct {
 	x, y          int // 1-based cursor position
 	attr          terminal.Attr
 	keys          []int // keys GetKey will return, in order
-	beeps         int
-	flushes       int
-	started       bool
-	lent          int  // times the terminal was lent out
-	lentNow       bool // whether it is lent out at the moment
+	// idle, if set, runs when GetKey finds no key queued: the moment a real
+	// terminal would block. It may queue more keys.
+	idle    func()
+	beeps   int
+	flushes int
+	started bool
+	lent    int  // times the terminal was lent out
+	lentNow bool // whether it is lent out at the moment
 }
 
 func newFakeTerminal(width, height int) *fakeTerminal {
@@ -228,6 +231,9 @@ func (t *fakeTerminal) ColorOff(int) {}
 // GetKey returns the next queued key. If the queue is empty it reports
 // CONTROL-C, so that code waiting for input stops rather than hangs.
 func (t *fakeTerminal) GetKey() int {
+	if len(t.keys) == 0 && t.idle != nil {
+		t.idle()
+	}
 	if len(t.keys) == 0 {
 		terminal.Interrupt()
 		return 3
@@ -236,6 +242,8 @@ func (t *fakeTerminal) GetKey() int {
 	t.keys = t.keys[1:]
 	return k
 }
+
+func (t *fakeTerminal) KeyPending() bool { return len(t.keys) > 0 }
 
 func (t *fakeTerminal) UngetKey(key int) {
 	t.keys = append([]int{key}, t.keys...)

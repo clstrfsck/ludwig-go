@@ -249,7 +249,8 @@ func typeTextEchoed(frame *Frame, maxLen int) (int, bool) {
 
 // typeTextLive reads a batch of typed text into the line at Dot, editing the
 // line as each key arrives so that syntax highlighting keeps up with the
-// typing. The batch still behaves as one edit: an interrupt, or a character
+// typing. Highlighting is put off while further keys are already waiting. The
+// batch still behaves as one edit: an interrupt, or a character
 // that will not fit, puts the line back as it was before the batch began. It
 // returns how many characters were typed and whether they were stored.
 func typeTextLive(frame *Frame, maxLen int) (int, bool) {
@@ -297,8 +298,14 @@ func typeTextLive(frame *Frame, maxLen int) (int, bool) {
 			return typed, false
 		}
 		typed++
-		syntaxApplyDirty(frame)
-		terminal.MoveCurs(frame.Dot.Col-frame.ScrOffset, line.ScrRowNr)
+		// Highlighting can run to the end of the frame, so while more keys
+		// are already waiting, as in a paste, leave it until they have been
+		// read. The next GetKey will not block, and the line stays marked
+		// dirty, so the colours are never stale while the editor waits.
+		if !terminal.KeyPending() {
+			syntaxApplyDirty(frame)
+			terminal.MoveCurs(frame.Dot.Col-frame.ScrOffset, line.ScrRowNr)
+		}
 	}
 	if terminal.Interrupted() && typed > 0 {
 		rollBack()
