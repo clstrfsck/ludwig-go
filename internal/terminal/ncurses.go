@@ -283,6 +283,23 @@ func (t *ncursesTerminal) GetKey() int {
 	return massageKey(int(rawKey))
 }
 
+func (t *ncursesTerminal) KeyPending() bool {
+	t.stdscr.NoDelay(true)
+	defer t.stdscr.NoDelay(false)
+	for {
+		rawKey := t.stdscr.GetChar()
+		if rawKey == nc.ERR {
+			return false
+		}
+		// GetKey discards NUL, so it is not a key that would be read; drop
+		// it here too rather than report it, or push it back, as pending.
+		if rawKey != 0 {
+			nc.UnGetChar(nc.Char(rawKey))
+			return true
+		}
+	}
+}
+
 func (t *ncursesTerminal) UngetKey(key int) {
 	nc.UnGetChar(nc.Char(unmassageKey(key)))
 }

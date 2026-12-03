@@ -106,6 +106,10 @@ type Terminal interface {
 	// UngetKey pushes a key back, to be returned by the next GetKey.
 	UngetKey(key int)
 
+	// KeyPending reports whether a key is already waiting, so that the next
+	// GetKey will not block. It does not consume the key.
+	KeyPending() bool
+
 	// KeyNames returns the 1-based table of key names for this terminal.
 	// It is only valid after a successful Start.
 	KeyNames() []KeyNameRecord
@@ -290,6 +294,19 @@ func NewIntroducer(key int) {
 	}
 }
 
+// EndsText reports whether key ends a run of typed text, as it does for
+// [GetText]: control characters, DEL, the command introducer and any key
+// outside the character set.
+func EndsText(key int) bool {
+	return key < 0 || key > text.OrdMaxChar || terminators[key]
+}
+
+// KeyPending reports whether a key has already been typed and is waiting to
+// be read, such as the rest of a paste.
+func KeyPending() bool {
+	return terminal.KeyPending()
+}
+
 // GetKey gets a single key from the user
 func GetKey() int {
 	return terminal.GetKey()
@@ -364,7 +381,7 @@ func GetText(strLen int, str *text.Str) int {
 		if Interrupted() {
 			break
 		}
-		if key < 0 || key > text.OrdMaxChar || terminators[key] {
+		if EndsText(key) {
 			TakeBackKey(key)
 			strLen = 0
 		} else {
