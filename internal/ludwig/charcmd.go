@@ -143,12 +143,6 @@ func charcmdDelete(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 			)
 			frame.TextModified = true
 			frame.Marks[text.MarkModified] = text.MarkCreate(line, frame.Dot.Col, frame.Marks[text.MarkModified])
-			// This edits the line's buffer directly rather than through
-			// text.Remove, so the Display's TextDirtied is never called;
-			// mark the line dirty here so syntax highlighting is recomputed,
-			// which matters when the deletion changes a multi-line state such
-			// as closing a raw string.
-			syntaxMarkLineDirty(frame, line)
 			if frame.Marks[text.MarkEquals] != nil {
 				frame.Marks[text.MarkEquals] = text.MarkDestroy(frame.Marks[text.MarkEquals])
 			}
@@ -196,6 +190,12 @@ func charcmdDelete(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 				d.Line.Str.FillN(' ', d.Line.Used+1-d.Col, d.Col)
 				d.Line.Used = d.Line.Str.TrimmedLen(' ', d.Col)
 			}
+			// This edits the line's buffer directly rather than through
+			// text.Remove, so the Display's TextDirtied is never called.
+			// Mark the line dirty before the Fixup below, so highlighting
+			// follows each deletion and does not wait for the key that ends
+			// the run.
+			syntaxMarkLineDirty(frame, frame.Dot.Line)
 
 			// Update the screen
 			scrCol := frame.Dot.Col - frame.ScrOffset

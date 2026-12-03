@@ -97,3 +97,32 @@ def test_pasted_text_is_highlighted_once_it_has_all_arrived(editor):
     after = [ed.row_colours(i) for i in range(5)]
     assert after[2] != original[2], "the lines below should be recoloured after the paste"
     assert all(len(c) == 1 for c in after), "every line should be in the string colour"
+
+
+def test_highlighting_follows_rubout(editor):
+    ed = _editor(editor)
+    ed.settle(1.0)
+    original = [ed.row_colours(i) for i in range(5)]
+
+    ed.send("`")
+    assert ed.row_colours(2) != original[2], "the raw string should recolour the lines below"
+
+    # Rubout the backquote. No control key follows, so the colours have to
+    # come back on the rubout alone.
+    ed.key("rubout")
+    assert ed.row(0) == "package main"
+    assert [ed.row_colours(i) for i in range(5)] == original, "rubout should restore the colours"
+    assert ed.quits_cleanly()
+
+
+def test_highlighting_follows_delete(editor):
+    ed = _editor(editor)
+    ed.settle(1.0)
+    original = [ed.row_colours(i) for i in range(5)]
+
+    ed.send("`")
+    ed.key("left-arrow")
+    ed.key("delete-char")
+    assert ed.row(0) == "package main"
+    assert [ed.row_colours(i) for i in range(5)] == original, "delete should restore the colours"
+    assert ed.quits_cleanly()
