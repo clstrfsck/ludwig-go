@@ -56,7 +56,7 @@ func setupInitialValues() {
 	CmdTable.Prompts[PatternSetPrompt] = "Pat Set:"
 
 	FileData.OldCmds = true
-	FileData.Highlighting = false
+	FileData.Highlighting = true
 	FileData.Entab = false
 	FileData.Space = 500000
 	FileData.Initial = ""

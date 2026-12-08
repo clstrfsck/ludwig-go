@@ -176,44 +176,42 @@ func convertColorSchemeToPairs(scheme map[string]string) map[string]int {
 	return colorMap
 }
 
-var twilightScheme = map[string]string{
-	"default":              "#F8F8F8,#141414",
-	"color-column":         "#1B1B1B",
-	"comment":              "#5F5A60",
-	"constant":             "#CF6A4C",
-	"constant.specialChar": "#DDF2A4",
-	"constant.string":      "#8F9D6A",
-	"current-line-number":  "#868686",
-	"cursor-line":          "#1B1B1B",
-	"divider":              "#1E1E1E",
-	"error":                "#D2A8A1",
-	"diff-added":           "#00AF00",
-	"diff-modified":        "#FFAF00",
-	"diff-deleted":         "#D70000",
-	"gutter-error":         "#9B859D",
-	"gutter-warning":       "#9B859D",
-	"hlsearch":             "#141414",
-	"identifier":           "#9B703F",
-	"identifier.class":     "#DAD085",
-	"identifier.var":       "#7587A6",
-	"indent-char":          "#515151",
-	"line-number":          "#868686",
-	"preproc":              "#E0C589",
-	"special":              "#E0C589",
-	"statement":            "#CDA869",
-	"statusline":           "#515151",
-	"symbol":               "#AC885B",
-	"symbol.brackets":      "#F8F8F8",
-	"symbol.operator":      "#CDA869",
-	"symbol.tag":           "#AC885B",
-	"tabbar":               "#F2F0EC",
-	"todo":                 "#8B98AB",
-	"type":                 "#F9EE98",
-	"type.keyword":         "#CDA869",
-	"underlined":           "#8996A8",
-	"match-brace":          "#141414",
-	"tab-error":            "#D75F5F",
-	"trailingws":           "#D75F5F",
+var catppuccinMochaScheme = map[string]string{
+	"default":             "#cdd6f4,#1e1e2e",
+	"comment":             "#9399b2",
+	"selection":           "#cdd6f4,#45475a",
+	"hlsearch":            "#94e2d5",
+	"identifier":          "#89b4fa",
+	"identifier.class":    "#89b4fa",
+	"identifier.var":      "#89b4fa",
+	"constant":            "#fab387",
+	"constant.number":     "#fab387",
+	"constant.string":     "#a6e3a1",
+	"symbol":              "#f5c2e7",
+	"symbol.brackets":     "#f2cdcd",
+	"symbol.tag":          "#89b4fa",
+	"type":                "#89b4fa",
+	"type.keyword":        "#f9e2af",
+	"special":             "#f5c2e7",
+	"statement":           "#cba6f7",
+	"preproc":             "#f5c2e7",
+	"underlined":          "#89dceb",
+	"error":               "bold #f38ba8",
+	"todo":                "bold #f9e2af",
+	"diff-added":          "#a6e3a1",
+	"diff-modified":       "#f9e2af",
+	"diff-deleted":        "#f38ba8",
+	"gutter-error":        "#f38ba8",
+	"gutter-warning":      "#f9e2af",
+	"scrollbar":           "#9399b2",
+	"statusline":          "#cdd6f4,#181825",
+	"tabbar":              "#cdd6f4,#181825",
+	"indent-char":         "#45475a",
+	"line-number":         "#45475a",
+	"current-line-number": "#b4befe",
+	"cursor-line":         "#313244,#cdd6f4",
+	"color-column":        "#313244",
+	"type.extended":       "default",
 }
 
 func basicScheme() map[string]int {
@@ -258,6 +256,6 @@ func initColors() map[string]int {
 		return basicScheme()
 	}
 	// Here we will assume standard 6x6x6 color cube with 24 gray ramp
-	colorMap := convertColorSchemeToPairs(twilightScheme)
+	colorMap := convertColorSchemeToPairs(catppuccinMochaScheme)
 	return colorMap
 }
