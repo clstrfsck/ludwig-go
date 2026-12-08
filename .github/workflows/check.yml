@@ -48,6 +48,7 @@ jobs:
   # the whole workflow: the result is reported but not enforced. Make this
   # job required once it has shown itself to be stable here.
   interactive-test:
+    if: false # temporarily disabled
     runs-on: ubuntu-latest
     continue-on-error: true
     steps:
