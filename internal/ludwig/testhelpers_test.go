@@ -10,10 +10,9 @@ func contentLineInFrame(content string) (*Frame, *text.Line) {
 }
 
 // contentLinesInFrame creates a frame with a single group whose content
-// consists of the provided lines, followed by a trailing NULL/sentinel
-// line. The group's NrLines field counts only the real content lines
-// (len(lines)); the extra sentinel line (the one with no successor) is added at
-// the end of the linked list to match the editor's internal layout.
+// consists of the provided lines, followed by the end-of-file line (the one
+// with no successor). As in a real frame, the group's NrLines counts the
+// end-of-file line too.
 func contentLinesInFrame(lines []string) (*Frame, []*text.Line) {
 	if len(lines) == 0 {
 		panic("Must have at least one line")
@@ -31,7 +30,7 @@ func contentLinesInFrame(lines []string) (*Frame, []*text.Line) {
 	group := &text.Group{
 		Frame:       frame.Frame,
 		FirstLineNr: 1,
-		NrLines:     len(lines),
+		NrLines:     len(lines) + 1,
 	}
 
 	var chain text.LineChain
