@@ -21,10 +21,7 @@ func liveTypingFrame(t *testing.T, mode keyboardMode, lines []string) (*Frame, [
 	h := syntaxDetectFilename("x.go")
 	require.NotNil(t, h, "the Go highlighter should be available")
 
-	// contentLinesInFrame leaves the end-of-file line out of the group's
-	// line count, so the highlighter never sees the last line given; pad
-	// with one it can ignore.
-	frame, textLines := screenFrame(t, 40, 6, append(lines, ""))
+	frame, textLines := screenFrame(t, 40, 6, lines)
 	frame.Highlighter = h
 	syntaxHighlightFrame(frame, h)
 	Screen.load(textLines[0])
