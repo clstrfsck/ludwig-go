@@ -174,7 +174,7 @@ func execPage(s *execState) {
 }
 
 func execPositionColumn(s *execState) {
-	if s.count > text.MaxStrLen {
+	if s.count > text.MaxStrLen || s.count < 1 {
 		s.returned = true
 		return
 	}
