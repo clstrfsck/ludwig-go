@@ -10,7 +10,6 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
-	"unicode"
 )
 
 const (
@@ -62,6 +61,7 @@ func createOpen(fyle *File, rfyle *File, ordinaryOpen bool) error {
 		var related string
 		if rfyle != nil {
 			related = rfyle.Filename
+			fyle.Source = rfyle
 		}
 		if fyle.Filename == "" { // default to related filename
 			fyle.Filename = related
@@ -230,12 +230,14 @@ func Close(fyle *File, action int, msgs bool) error {
 // Read reads a line from a file.
 // Attempts to read MAX_STRLEN characters into buffer.
 // It returns the number of characters read and whether a line was read.
+// Tabs are expanded to spaces; every other character, including control
+// characters, is kept, so that writing the line puts back what was read.
 func Read(fyle *File, outputBuffer *text.Str) (int, bool) {
 	tabWidth := min(8, max(2, TabWidth()))
 
 	outlen := 0
 	for {
-		r, _, err := fyle.Reader.ReadRune()
+		r, err := readChar(fyle)
 		if err != nil {
 			fyle.EOF = true
 			if outlen > 0 {
@@ -255,11 +257,10 @@ func Read(fyle *File, outputBuffer *text.Str) (int, bool) {
 				outlen++
 				outputBuffer.Set(outlen, ' ')
 			}
-		} else if unicode.IsPrint(r) {
+		} else {
 			outlen++
 			outputBuffer.Set(outlen, r)
 		}
-		// other control characters are ignored
 		if outlen >= text.MaxStrLen {
 			break
 		}
@@ -280,7 +281,9 @@ func Rewind(fyle *File) bool {
 }
 
 // Write writes a line to a file
-// Attempts to write bufsiz characters from buffer to the file
+// Attempts to write bufsiz characters from buffer to the file, in the file's
+// encoding. It fails, with a message, if the encoding cannot represent one
+// of them; CheckEncodable finds that out without writing anything.
 func Write(fyle *File, buffer *text.Str, bufsiz int) bool {
 	tabWidth := min(8, max(2, TabWidth()))
 	if bufsiz > 0 {
@@ -302,18 +305,18 @@ func Write(fyle *File, buffer *text.Str, bufsiz int) bool {
 			}
 		}
 
-		encoded := buffer.Slice(offset+1, bufsiz-offset)
-		count, err := fyle.OsFile.Write([]byte(encoded))
-		if err != nil {
-			return false
-		}
-
+		encoded, bad, ok := appendEncoded(nil, buffer.Runes(offset+1, bufsiz-offset), fyle.writeEncoding())
 		if tabs > 0 {
 			for i := 1; i <= tabs; i++ {
 				buffer.Set(offset+i, ' ')
 			}
 		}
-		if count != len(encoded) {
+		if !ok {
+			showError(unencodableError(fyle, bad))
+			return false
+		}
+		count, err := fyle.OsFile.Write(encoded)
+		if err != nil || count != len(encoded) {
 			return false
 		}
 	}
@@ -358,6 +361,7 @@ func Save(iFyle *File, oFyle *File, copyLines int) bool {
 	// rename temporary file to output file
 	// process backup options, but do not close the file
 	Close(oFyle, 2, true)
+	written := oFyle.writeEncoding()
 
 	// make the old output file the new input file
 	if iFyle == nil {
@@ -367,6 +371,9 @@ func Save(iFyle *File, oFyle *File, copyLines int) bool {
 	}
 	iFyle.Filename = oFyle.Filename
 	iFyle.OsFile = oFyle.OsFile
+	// The file is read back in the encoding it was just written in, which
+	// differs from the old input's when -U turned a Latin-1 file into UTF-8.
+	iFyle.Encoding = written
 
 	// rewind the input file
 	Rewind(iFyle)
@@ -419,11 +426,11 @@ func Parse(
 	output *File,
 ) bool {
 	const usage = "usage: ludwig [-c] [-r] [-i value] [-I] " +
-		"[-s value] [-m file] [-M] [-t] [-T] " +
+		"[-s value] [-m file] [-M] [-t] [-T] [-U] " +
 		"[-b value] [-B value] [-o] [-O] [-u] " +
 		"[-w value] " +
 		"[file [file]]"
-	const fileUsage = "usage: [-m file] [-t] [-T] [-b value] " +
+	const fileUsage = "usage: [-m file] [-t] [-T] [-U] [-b value] " +
 		"[-B value] [file [file]]"
 
 	if parseKind == ParseStdin {
@@ -444,6 +451,7 @@ func Parse(
 
 	createFlag := false
 	readOnlyFlag := false
+	utf8Flag := false
 	spaceFlag := false
 	usageFlag := false
 	versionFlag := false
@@ -547,6 +555,8 @@ func Parse(
 				entab = true
 			case 'T':
 				entab = false
+			case 'U':
+				utf8Flag = true
 			case 'w':
 				if val, err := strconv.Atoi(optarg); err != nil || val < 2 || val > 8 {
 					errors++
@@ -558,6 +568,10 @@ func Parse(
 				usageFlag = true
 			}
 		}
+	}
+
+	if utf8Flag && (parseKind == ParseInput || parseKind == ParseExecute) {
+		errors++
 	}
 
 	if usageFlag || errors > 0 {
@@ -634,6 +648,9 @@ func Parse(
 		output.Entab = entab
 		output.Purge = purge
 		output.Versions = versions
+		if utf8Flag {
+			output.Encoding = EncodingUTF8
+		}
 
 		if readOnlyFlag {
 			input.Create = false
@@ -713,6 +730,9 @@ func Parse(
 		output.Entab = entab
 		output.Purge = purge
 		output.Versions = versions
+		if utf8Flag {
+			output.Encoding = EncodingUTF8
+		}
 		output.Create = false
 		if output.Filename == "" || createOpen(output, input, true) != nil {
 			return false

@@ -29,7 +29,7 @@ cat > "$out/bin/ludwig" <<WRAP
 GOCOVERDIR="$out/system" exec "$out/bin/ludwig-cover" "\$@"
 WRAP
 chmod +x "$out/bin/ludwig"
-LUDWIG_EXE="$out/bin/ludwig" ./system-test/run-system-test.sh "$@"
+LUDWIG_EXE="$out/bin/ludwig" LUDWIG_VARIANT=go ./system-test/run-system-test.sh "$@"
 
 echo "== Results"
 # Report on internal/... only, the code the unit tests can reach.

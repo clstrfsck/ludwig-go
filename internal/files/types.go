@@ -63,6 +63,13 @@ type File struct {
 	// Fields for controlling version backup
 	Purge    bool
 	Versions int
+
+	// Encoding is how the file's bytes map to characters. For an input file
+	// it is decided as the file is read; for an output file it is set only
+	// when one is asked for, and otherwise follows Source.
+	Encoding Encoding
+	// Source is the input file an output file replaces, if any.
+	Source *File
 }
 
 // FileDefaults represents global file defaults

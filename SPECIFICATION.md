@@ -84,8 +84,9 @@ It has no `Str` (nil).
 
 ### 3.5 Str (Text Storage)
 
-A variable-size byte array with **1-based indexing**. Allocated in quantized chunks.
-Unused positions are space-padded. Maximum line length is **400 characters**.
+A variable-size array of characters with **1-based indexing**; a column is one
+character, whatever its encoding. Allocated in quantized chunks. Unused positions are
+space-padded. Maximum line length is **400 characters**.
 
 ### 3.6 Marks
 
@@ -1007,10 +1008,32 @@ accessible to all frames.
 When an input file is opened (FI, FE), its contents are loaded into the frame
 automatically.
 
+A file is read as UTF-8 or Latin-1, decided by the first byte above ASCII: UTF-8 if
+that byte begins a valid UTF-8 sequence, Latin-1 otherwise. In a UTF-8 file, a byte that
+is not part of valid UTF-8 is kept as it is and written back unchanged.
+
+Tabs are expanded to spaces and line breaks end lines; every other character, including
+control characters, is kept. A character that cannot be drawn as it is takes one column
+in reverse video: a control character shows as its Unicode control picture (`␁` for
+CONTROL-A), and an invisible character or an invalid byte as `�`.
+
+This differs from the Pascal editor, which dropped control characters.
+
 ### 11.3 File Writing
 
 Output files use temporary names during writing (filename + "-lw" suffix). On successful
 completion (FS, -FO, -FE, Q), the temporary file is renamed to the target name.
+
+An output file is written in the encoding of the input file it replaces, so an edited
+file keeps its encoding; a file with no input, or an ASCII one, is written as UTF-8. The
+`-U` option, given at start-up or with FO or FE, writes UTF-8 instead.
+
+Text that a Latin-1 output cannot hold is not written. The command that would write it
+fails with a message, and writes none of the lines it was given, so they can be put
+right and written again. Q does not quit while any modified frame holds such text: it
+reports the first such character and leaves Dot on it. To write it as UTF-8, close the
+output with FK and open it again with FO and `-U`. In batch mode Ludwig exits with
+status 1 if an output file could not be written.
 
 ### 11.4 Backup Versions
 
@@ -1077,6 +1100,7 @@ be remapped using the UK command.
 | `-M` | No memory file |
 | `-t` | Enable entab (convert leading spaces to tabs on output) |
 | `-T` | Disable entab (default) |
+| `-U` | Write the output file as UTF-8 (see 11.3) |
 | `-b N` | Keep N backup versions |
 | `-B N` | Keep N backup versions and purge extras |
 | `-o` | Use old command key bindings |

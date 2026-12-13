@@ -233,12 +233,18 @@ func (t *ncursesTerminal) SetAttr(attr Attr) {
 	case attrBold:
 		t.stdscr.AttrOn(nc.A_BOLD)
 		t.stdscr.AttrOff(nc.A_DIM)
+		t.stdscr.AttrOff(nc.A_REVERSE)
 	case attrDim:
 		t.stdscr.AttrOff(nc.A_BOLD)
 		t.stdscr.AttrOn(nc.A_DIM)
+		t.stdscr.AttrOff(nc.A_REVERSE)
+	case attrReverse:
+		// Added to whatever is set, so a stand-in keeps its colour.
+		t.stdscr.AttrOn(nc.A_REVERSE)
 	default:
 		t.stdscr.AttrOff(nc.A_BOLD)
 		t.stdscr.AttrOff(nc.A_DIM)
+		t.stdscr.AttrOff(nc.A_REVERSE)
 	}
 }
 

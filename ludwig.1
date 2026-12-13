@@ -65,6 +65,8 @@ value
 ] [
 .B \-T
 ] [
+.B \-U
+] [
 .B \-u
 ] [
 .B \-w
@@ -149,6 +151,13 @@ Entab all output files by default.
 .TP
 .B \-T
 Disable entabbing of output files, this is the default action.
+.TP
+.B \-U
+Write the output file as UTF\-8.  Without this option an edited file is
+written in the encoding it was read in: UTF\-8, or Latin\-1 if it is not
+valid UTF\-8.  A Latin\-1 file that gains a character Latin\-1 cannot hold
+is not written until the output is opened with this option.  This option
+is specific to this Go version of Ludwig.
 .TP
 .B \-u
 Display a brief usage message as reminder of the various options available.

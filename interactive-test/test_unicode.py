@@ -67,3 +67,52 @@ def test_character_rejected_at_the_margin_is_dropped_whole(editor):
         "€ arrives as three bytes; refusing it should beep once, not run the "
         "other two as commands that beep again")
     assert _saved(ed) == "12345abc\n"
+
+
+def test_latin1_file_is_written_back_as_latin1(editor):
+    ed = editor(content=b"caf\xe9 \xa35\nnext\n", env=UTF8)
+    assert ed.row(0) == "café £5", "Latin-1 bytes should be read as their characters"
+    ed.send("x")
+    ed.key("right")
+    assert ed.quits_cleanly()
+    assert (ed.workdir / "f.txt").read_bytes() == b"xcaf\xe9 \xa35\nnext\n"
+
+
+def test_quit_refuses_text_latin1_cannot_hold(editor):
+    ed = editor(content=b"caf\xe9\nnext\n", env=UTF8)
+    ed.send("€")
+    ed.key("right")
+    # Q runs as soon as it is typed; a RETURN after it would be a key of its
+    # own, and would clear the message.
+    ed.send("\\Q")
+    ed.settle(1.0)
+    assert ed.child.isalive(), "quitting would lose the change, so the editor should stay"
+    assert "cannot be written in Latin-1" in " ".join(ed.rows())
+    assert ed.row(0) == "€café", "the text should be untouched"
+    assert (ed.screen.cursor.x, ed.screen.cursor.y) == (0, 0), "Dot should be on the €"
+
+    # The recovery the message points to: reopen the output as UTF-8.
+    ed.command("FK")
+    ed.send("\\fo")
+    ed.send("-U\r")
+    assert ed.quits_cleanly()
+    assert (ed.workdir / "f.txt").read_text(encoding="utf-8") == "€café\nnext\n"
+
+
+def test_utf8_option_converts_a_latin1_file(editor):
+    ed = editor(content=b"caf\xe9\n", args=["-M", "-U", "-I", "f.txt"], env=UTF8)
+    ed.send("€")
+    ed.key("right")
+    assert ed.quits_cleanly()
+    assert (ed.workdir / "f.txt").read_bytes() == "€café\n".encode()
+
+
+def test_control_characters_are_shown_and_kept(editor):
+    ed = editor(content=b"a\x01b\xe2\x80\x8bc\n", env=UTF8)
+    assert ed.row(0) == "a\u2401b\ufffdc", "each should show as one stand-in column"
+    assert ed.screen.buffer[0][1].reverse, "a stand-in should be drawn in reverse video"
+    assert not ed.screen.buffer[0][2].reverse
+    ed.send("x")
+    ed.key("right")
+    assert ed.quits_cleanly()
+    assert (ed.workdir / "f.txt").read_bytes() == b"xa\x01b\xe2\x80\x8bc\n"

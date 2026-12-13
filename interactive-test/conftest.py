@@ -231,11 +231,15 @@ def editor(ludwig_exe, tmp_path):
     """Start Ludwig on a small file, in screen mode, on a pseudo-terminal."""
     started = []
 
-    def start(content: str = "alpha\nbeta\ngamma\n", args=None, env=None,
+    def start(content: str | bytes = "alpha\nbeta\ngamma\n", args=None, env=None,
               filename: str = "f.txt"):
         # The file's name matters for syntax highlighting, which picks the
-        # language from the extension.
-        (tmp_path / filename).write_text(content)
+        # language from the extension. Bytes are written as they are, for a
+        # file in an encoding other than UTF-8.
+        if isinstance(content, bytes):
+            (tmp_path / filename).write_bytes(content)
+        else:
+            (tmp_path / filename).write_text(content)
         full_env = {"TERM": "xterm", "SHELL": "/bin/sh"}
         full_env.update(env or {})
         ed = Editor(

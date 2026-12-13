@@ -112,13 +112,12 @@ func TestFilesysRead(t *testing.T) {
 		assert.Equal(t, 2, outlen)
 	})
 
-	t.Run("control characters except tab and newlines are skipped", func(t *testing.T) {
-		// \x01 (SOH), \x07 (BEL) are non-printable control chars, should be dropped
+	t.Run("control characters other than tab and line breaks are kept", func(t *testing.T) {
 		fyle := newReadFyle(t, "a\x01b\x07c\n")
 		line, outlen, ok := readLine(fyle)
 		assert.True(t, ok)
-		assert.Equal(t, "abc", line)
-		assert.Equal(t, 3, outlen)
+		assert.Equal(t, "a\x01b\x07c", line)
+		assert.Equal(t, 5, outlen)
 	})
 
 	t.Run("unicode characters are read correctly", func(t *testing.T) {
