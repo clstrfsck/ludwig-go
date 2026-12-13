@@ -112,6 +112,10 @@ tasks:
   system-test:
     desc: Run system tests if present
     if: '[ -x ./system-test/run-system-test.sh ]'
+    env:
+      # Skips the system tests marked pascal_only, which check Pascal
+      # behaviour this port has deliberately changed.
+      LUDWIG_VARIANT: go
     cmds:
       - ./system-test/run-system-test.sh --showlocals
 
