@@ -1422,7 +1422,7 @@ func screenWritelnClel() {
 
 // screenHelpPrompt displays help prompt
 func screenHelpPrompt(prompt string) string {
-	var reply string
+	var reply []rune
 
 	switch terminal.LudwigMode {
 	case terminal.LudwigScreen, terminal.LudwigHardcopy:
@@ -1452,18 +1452,19 @@ func screenHelpPrompt(prompt string) string {
 					terminal.DisplayCh(8)
 				}
 			} else if text.IsPrintable(rune(key)) {
-				terminal.DisplayCh(rune(key))
-				reply += string(byte(key))
-				terminated = (key == ' ') || len(reply) == terminal.KeyLen
+				ch := terminal.ReadChar(key)
+				terminal.DisplayCh(ch)
+				reply = append(reply, ch)
+				terminated = (ch == ' ') || len(reply) == terminal.KeyLen
 			}
 		}
 		screenWriteln()
 
 	case terminal.LudwigBatch:
-		reply = ""
+		reply = nil
 	}
 
-	return reply
+	return string(reply)
 }
 
 // CharsInserted redraws line after count characters were inserted at col.

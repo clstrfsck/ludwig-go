@@ -38,17 +38,12 @@ outerLoop:
 			for {
 				// Check for boundaries where text cannot be accepted.
 				if jammed || frame.Dot.Col == text.MaxStrLenP {
-					key = terminal.GetKey()
-					if terminal.Interrupted() {
-						skipExec = true
-						break
-					}
-					if text.IsPrintable(rune(key)) && key != CommandIntroducer {
+					if discardTypedChar() {
 						cmdSuccess = false
 						skipExec = true
-						break
+					} else if terminal.Interrupted() {
+						skipExec = true
 					}
-					terminal.TakeBackKey(key)
 					break
 				}
 
@@ -214,6 +209,23 @@ outerLoop:
 		}
 		ExitAbort = false
 	}
+}
+
+// discardTypedChar reads the next key when the line has no room for more
+// text. A typed character is dropped whole, with any further UTF-8 bytes it
+// was sent as, so none of them is later taken as a command; it reports
+// whether it dropped one. Any other key is put back for the command loop.
+func discardTypedChar() bool {
+	key := terminal.GetKey()
+	if terminal.Interrupted() {
+		return false
+	}
+	if text.IsPrintable(rune(key)) && key != CommandIntroducer {
+		terminal.ReadChar(key)
+		return true
+	}
+	terminal.TakeBackKey(key)
+	return false
 }
 
 // typeTextEchoed reads a batch of typed text into the line at Dot. The

@@ -39,3 +39,50 @@ func TestReadChar(t *testing.T) {
 		})
 	}
 }
+
+func TestDiscardTypedChar(t *testing.T) {
+	const ctrlR = 18
+	tests := []struct {
+		name     string
+		keys     []int
+		rejected bool
+		leftover []int
+	}{
+		{"ASCII", []int{'a', 'x'}, true, []int{'x'}},
+		{"TwoByteUTF8", []int{0xC3, 0xA9, 'x'}, true, []int{'x'}},
+		{"ThreeByteUTF8", []int{0xE2, 0x82, 0xAC, 'x'}, true, []int{'x'}},
+		{"ControlKeyIsKept", []int{ctrlR, 'x'}, false, []int{ctrlR, 'x'}},
+		{"CommandIntroducerIsKept", []int{CommandIntroducer}, false, []int{CommandIntroducer}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ft := useFakeTerminal(t, 20, 5)
+			ft.Type(tt.keys...)
+
+			assert.Equal(t, tt.rejected, discardTypedChar())
+			assert.Equal(t, tt.leftover, ft.keys,
+				"a dropped character's bytes should all be read, and nothing else")
+		})
+	}
+}
+
+func TestHelpPromptReadsCharacters(t *testing.T) {
+	const del = 127
+	tests := []struct {
+		name  string
+		keys  []int
+		reply string
+	}{
+		{"UTF8Reply", []int{0xC3, 0xA9, 0xE2, 0x82, 0xAC, 13}, "é€"},
+		{"LimitCountsCharacters", []int{'a', 0xC3, 0xA9, 0xD0, 0xB6, 'b', 'c'}, "aéжb"},
+		{"RuboutRemovesACharacter", []int{0xD0, 0xB6, del, 'x', 13}, "x"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ft := useFakeTerminal(t, 40, 5)
+			ft.Type(tt.keys...)
+
+			assert.Equal(t, tt.reply, screenHelpPrompt("Topic : "))
+		})
+	}
+}
