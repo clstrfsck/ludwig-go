@@ -11,8 +11,8 @@ import (
 )
 
 // fakeTerminal is an in-memory terminal.Terminal. The screen is a grid of bytes;
-// attributes and colors are not recorded, except that the current
-// attribute is kept so tests can check it is restored.
+// colors are not recorded. The current attribute is kept, so tests can check
+// it is restored, and so are the cells written in any other attribute.
 type fakeTerminal struct {
 	width, height int
 	cells         [][]rune
@@ -27,6 +27,9 @@ type fakeTerminal struct {
 	started bool
 	lent    int  // times the terminal was lent out
 	lentNow bool // whether it is lent out at the moment
+	// marked records, by 1-based (x, y), the cells last written with an
+	// attribute other than normal.
+	marked map[[2]int]terminal.Attr
 }
 
 func newFakeTerminal(width, height int) *fakeTerminal {
@@ -155,6 +158,14 @@ func (t *fakeTerminal) PutChar(ch rune) {
 	}
 	if t.x <= t.width {
 		t.cells[t.y-1][t.x-1] = ch
+		if t.attr != terminal.AttrNormal {
+			if t.marked == nil {
+				t.marked = map[[2]int]terminal.Attr{}
+			}
+			t.marked[[2]int{t.x, t.y}] = t.attr
+		} else {
+			delete(t.marked, [2]int{t.x, t.y})
+		}
 	}
 	if t.x < t.width {
 		t.x++

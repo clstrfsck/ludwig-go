@@ -10,7 +10,7 @@ support, in the order it should be done.
 
 | Stage | State |
 |---|---|
-| 1. Reading and writing files | Not started |
+| 1. Reading and writing files | Done |
 | 2. `Str` holds characters | Done |
 | 3. Character sets and patterns | Sets and matching done; Unicode classes and case folding not started |
 | 4. Keyboard input | Interim: typed UTF-8 is decoded where keys become text; `ncursesw` and key codes not started |
@@ -33,8 +33,8 @@ that `unicode.IsPrint` accepts, and wrote their UTF-8 bytes into the line's
 
 The case-change bug was in `text.ToUpper` and `text.ToLower`, which mapped
 each byte as if it were a Latin-1 character. Stage 2 fixed the first three
-rows. The last two come from the reader, which keeps only printable runes and
-lets `ReadRune` turn invalid bytes into U+FFFD; they are stage 1.
+rows. The last two came from the reader, which kept only printable runes and
+let `ReadRune` turn invalid bytes into U+FFFD; stage 1 fixed them.
 
 ## What a column is
 
@@ -102,16 +102,40 @@ instead of `byte`.
 
 ### 1. Reading and writing files (small)
 
-- Keep control characters, and show them on screen as `^A` and so on.
-- Keep the file's bytes intact. Each file gets an encoding: UTF-8 if its
-  contents are valid UTF-8, otherwise Latin-1. The file is written back in
-  the same encoding, so Latin-1 files round-trip losslessly and stay narrow.
-- The alternative is Python's surrogate-escape trick, mapping each invalid
-  byte to U+DC80–U+DCFF. That copes with files that mix encodings, but
-  forces those lines into the wide form.
+Done, and recorded in `SPECIFICATION.md` (sections 11.2, 11.3 and 14). It
+uses both of the approaches first considered, each for a different job:
 
-Both are deliberate changes from the Pascal behaviour and should be recorded
-in `SPECIFICATION.md`.
+- **Choosing the encoding.** A file starts undecided, and the first byte
+  above ASCII decides it: UTF-8 if it begins a valid UTF-8 sequence, Latin-1
+  otherwise. Deciding while reading, rather than scanning the whole file
+  first, keeps opening a large file as cheap as reading its first page, and
+  every line read before the decision was ASCII. Latin-1 files stay in the
+  narrow form.
+- **Bytes that are not UTF-8 in a UTF-8 file** become U+DC80 to U+DCFF,
+  Python's surrogate escapes, and are written back as the same bytes. So a
+  file that mixes encodings, or a Latin-1 file whose first accented bytes
+  happen to look like UTF-8, still comes back byte for byte.
+- **Writing.** An output file follows the encoding of the input file it
+  replaces, held as `files.File.Source`. `-U`, at start-up or on FO or FE,
+  writes UTF-8 instead. `files.Save` reads the saved file back in the
+  encoding it was written in, which matters after `-U` has converted it.
+- **Text Latin-1 cannot hold** is refused, with a message naming the
+  character. `fileWrite` checks a whole batch of lines before writing any,
+  so nothing is written twice when the user retries. Q used to quit even
+  when a file failed to write, which would now lose the edit, so it checks
+  first and stays with Dot on the character. Batch mode exits with status 1
+  when an output file could not be written, and, as for any failed write,
+  leaves the empty `-lw` file beside the original.
+- **Control characters and invisible characters** are kept. A character
+  that cannot be drawn takes one column in reverse video: its Unicode
+  control picture (`␁`) for a control character, `�` for an invisible
+  character or an escaped byte. `^A` would take two columns, which waits on
+  stage 5.
+
+Recovering inside a session: close the output with FK, then open it again
+with FO and `-U`. FK deletes the output written so far, so after FP has
+paged text out this loses that text; a safer way to switch an open output to
+UTF-8 is not built.
 
 ### 2. `Str` holds characters (medium, mostly mechanical)
 
@@ -216,8 +240,7 @@ tests use, understands wide characters, so it can check how cells are drawn.
 
 ## Order
 
-1. Stage 1, to stop the remaining data loss.
-2. Stage 4: `ncursesw`, `wget_wch` and special keys moved above U+10FFFF.
-3. The stage 3 decisions on Unicode classes and case folding.
-4. Stage 5 last. Its placeholder first cut allows Unicode editing before
+1. Stage 4: `ncursesw`, `wget_wch` and special keys moved above U+10FFFF.
+2. The stage 3 decisions on Unicode classes and case folding.
+3. Stage 5 last. Its placeholder first cut allows Unicode editing before
    full width support exists.

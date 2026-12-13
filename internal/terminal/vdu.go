@@ -14,6 +14,7 @@
 package terminal
 
 import (
+	"unicode"
 	"unicode/utf8"
 
 	"ludwig-go/internal/text"
@@ -22,12 +23,17 @@ import (
 // Attr is a display attribute passed to Terminal.SetAttr.
 type Attr int
 
-// The display attributes: normal, bold and dim.
+// The display attributes: normal, bold, dim and reverse.
 const (
 	AttrNormal Attr = iota
 	attrBold
 	attrDim
+	attrReverse
 )
+
+// currentAttr is the attribute last chosen by Bold, Dim or Normal, which
+// output goes back to after a stand-in character is drawn in reverse.
+var currentAttr = AttrNormal
 
 // Terminal is the set of primitive operations Ludwig needs from a terminal.
 // Coordinates are 1-based, as they are throughout Ludwig.
@@ -217,11 +223,47 @@ func DisplayStr(str string, clearToEol bool) {
 		hitMargin = true
 	}
 
-	terminal.Print(str)
+	printWithStandIns(str)
 
 	if !hitMargin && clearToEol {
 		ClearEOL()
 	}
+}
+
+// printWithStandIns prints str, drawing each character that cannot be drawn
+// as it is as a stand-in in reverse video, so that every character still
+// takes one column; see standIn.
+func printWithStandIns(str string) {
+	start := 0
+	for i := 0; i < len(str); {
+		r, size := utf8.DecodeRuneInString(str[i:])
+		if glyph, ok := standIn(r); ok {
+			terminal.Print(str[start:i])
+			terminal.SetAttr(attrReverse)
+			terminal.PutChar(glyph)
+			terminal.SetAttr(currentAttr)
+			start = i + size
+		}
+		i += size
+	}
+	terminal.Print(str[start:])
+}
+
+// standIn returns the single-column character drawn in place of r, and true,
+// if r cannot be drawn as it is. A control character is drawn as its Unicode
+// control picture, such as ␁ for CONTROL-A. A character with no glyph of its
+// own, such as a zero-width space, or a byte that was not valid UTF-8, is
+// drawn as U+FFFD.
+func standIn(r rune) (rune, bool) {
+	switch {
+	case r >= 0 && r < 0x20:
+		return 0x2400 + r, true
+	case r == 0x7F:
+		return 0x2421, true
+	case r == utf8.RuneError || !unicode.IsGraphic(r):
+		return utf8.RuneError, true
+	}
+	return r, false
 }
 
 // firstChars returns the first n characters of str.
@@ -478,17 +520,22 @@ func GetNewDimensions() (int, int) {
 
 // Bold turns on bold attribute
 func Bold() {
-	terminal.SetAttr(attrBold)
+	setAttr(attrBold)
 }
 
 // Dim turns on dim attribute
 func Dim() {
-	terminal.SetAttr(attrDim)
+	setAttr(attrDim)
 }
 
 // Normal turns off all attributes
 func Normal() {
-	terminal.SetAttr(AttrNormal)
+	setAttr(AttrNormal)
+}
+
+func setAttr(attr Attr) {
+	currentAttr = attr
+	terminal.SetAttr(attr)
 }
 
 // ColorOn selects a syntax highlighting color pair

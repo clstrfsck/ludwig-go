@@ -46,6 +46,16 @@ func quitCommand(frame *Frame, fs *FileState) (*Frame, bool) {
 			}
 		}
 	}
+	if unwritable, err := findUnwritableText(fs); err != nil {
+		// Quitting would leave the file unwritten and lose the changes, so
+		// stay, with Dot on the character, for the user to deal with.
+		ShowMessage(err)
+		if terminal.LudwigMode == terminal.LudwigScreen {
+			Screen.Fixup(unwritable)
+		}
+		ExitAbort = true
+		return unwritable, false
+	}
 	Screen.unload()
 	if terminal.LudwigMode != terminal.LudwigBatch {
 		ShowMessage(MsgQuitting)
@@ -54,9 +64,35 @@ func quitCommand(frame *Frame, fs *FileState) (*Frame, bool) {
 		terminal.Flush()
 	}
 	LudwigAborted = false
-	QuitCloseFiles(fs)
+	if !QuitCloseFiles(fs) {
+		files.ExitFailure()
+	}
 	files.ExitSuccess()
 	return frame, true // Given the exit above, this shouldn't happen
+}
+
+// findUnwritableText checks that the text of every modified frame can be
+// written in its output file's encoding. If one cannot, it moves that
+// frame's Dot to the first character that cannot be written and returns the
+// frame and the error to report.
+func findUnwritableText(fs *FileState) (*Frame, error) {
+	for span := range spans.frames() {
+		f := span.Frame
+		if !f.TextModified || f.OutputFile == 0 || fs.Files[f.OutputFile] == nil {
+			continue
+		}
+		out := fs.Files[f.OutputFile]
+		for line := range f.Lines() {
+			if line.Next() == nil {
+				break
+			}
+			if col := files.UnencodableColumn(out, line.Str, line.Used); col > 0 {
+				f.Dot = text.MarkCreate(line, col, f.Dot)
+				return f, files.CheckEncodable(out, line.Str, line.Used)
+			}
+		}
+	}
+	return nil, nil
 }
 
 // doFrame handles closing files for a single frame
@@ -89,10 +125,10 @@ func doFrame(fs *FileState, f *Frame) bool {
 	return result
 }
 
-func closeAllFiles(fs *FileState) {
+func closeAllFiles(fs *FileState) bool {
 	for span := range spans.frames() {
 		if !doFrame(fs, span.Frame) {
-			return
+			return false
 		}
 	}
 
@@ -102,19 +138,22 @@ func closeAllFiles(fs *FileState) {
 			if fs.Files[fileIndex] != nil {
 				var ok bool
 				if fs.Files[fileIndex], ok = fileCloseDelete(fs.Files[fileIndex], false, true); !ok {
-					return
+					return false
 				}
 			}
 		}
 	}
+	return true
 }
 
 // QuitCloseFiles closes all files during quit
 // THIS ROUTINE DOES BOTH THE NORMAL "Q" COMMAND, AND ALSO IS CALLED AS PART
 // OF THE LUDWIG "PROG_WINDUP" SEQUENCE. THUS BY TYPING "^Y EXIT" USERS MAY
 // SAFELY ABORT LUDWIG AND NOT LOSE ANY FILES.
-func QuitCloseFiles(fs *FileState) {
-	closeAllFiles(fs)
+//
+// It reports whether every file was written and closed.
+func QuitCloseFiles(fs *FileState) bool {
+	closed := closeAllFiles(fs)
 
 	// Now free up the VDU, thus re-setting anything we have changed
 	if !vduFreeFlag { // Has it been called already?
@@ -126,4 +165,5 @@ func QuitCloseFiles(fs *FileState) {
 		ShowMessage(MsgNotRenamed)
 		ShowMessage(MsgAbort)
 	}
+	return closed
 }
