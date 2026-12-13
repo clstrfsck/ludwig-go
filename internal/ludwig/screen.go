@@ -1377,13 +1377,15 @@ func screenWriteStrWidth(indent int, str string, width int) {
 
 // screenWriteNameStr writes a name string with indent and width
 func screenWriteNameStr(indent int, str string, width int) {
-	strLen := min(len(str), width)
+	chars := []rune(str)
+	strLen := min(len(chars), width)
 	trailingSpaces := width - strLen
+	shown := string(chars[:strLen])
 	if terminal.LudwigMode == terminal.LudwigScreen {
-		terminal.DisplayStr(spc(indent)+str[:strLen]+spc(trailingSpaces), true)
+		terminal.DisplayStr(spc(indent)+shown+spc(trailingSpaces), true)
 	} else {
 		fmt.Print(spc(indent))
-		fmt.Print(str[:strLen])
+		fmt.Print(shown)
 		fmt.Print(spc(trailingSpaces))
 	}
 }
