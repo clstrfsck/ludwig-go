@@ -17,9 +17,10 @@
 // date as text moves around it, which is why insert, delete and move live
 // here rather than with the commands.
 //
-// [Str] is a byte string indexed from 1, as Ludwig's columns are. Its Len
-// is the buffer it has allocated, not the text in it; a line's text length
-// is [Line.Used].
+// [Str] is a string of characters indexed from 1, as Ludwig's columns are;
+// a column is one character, whatever its encoding. Its Len is the buffer
+// it has allocated, not the text in it; a line's text length is
+// [Line.Used].
 //
 // The package draws nothing. [Insert], [Remove] and the rest report what
 // changed through a [Display], which the screen handler installs with

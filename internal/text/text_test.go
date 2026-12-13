@@ -171,8 +171,8 @@ func TestTextInsert(t *testing.T) {
 
 		result := Insert(false, 1, insertStr, 2, mark)
 		assert.True(t, result, "TextInsert should succeed")
-		assert.Equal(t, byte('H'), frame.FirstGroup.FirstLine.Str.Get(1), "First character should be 'H'")
-		assert.Equal(t, byte('i'), frame.FirstGroup.FirstLine.Str.Get(2), "Second character should be 'i'")
+		assert.Equal(t, rune('H'), frame.FirstGroup.FirstLine.Str.Get(1), "First character should be 'H'")
+		assert.Equal(t, rune('i'), frame.FirstGroup.FirstLine.Str.Get(2), "Second character should be 'i'")
 		assert.Equal(t, 2, frame.FirstGroup.FirstLine.Used, "Line.Used should be 2")
 	})
 
@@ -190,13 +190,13 @@ func TestTextInsert(t *testing.T) {
 
 		result := Insert(false, 1, insertStr, 2, mark)
 		assert.True(t, result, "TextInsert should succeed")
-		assert.Equal(t, byte('H'), frame.FirstGroup.FirstLine.Str.Get(1))
-		assert.Equal(t, byte('e'), frame.FirstGroup.FirstLine.Str.Get(2))
-		assert.Equal(t, byte('l'), frame.FirstGroup.FirstLine.Str.Get(3))
-		assert.Equal(t, byte('X'), frame.FirstGroup.FirstLine.Str.Get(4))
-		assert.Equal(t, byte('Y'), frame.FirstGroup.FirstLine.Str.Get(5))
-		assert.Equal(t, byte('l'), frame.FirstGroup.FirstLine.Str.Get(6))
-		assert.Equal(t, byte('o'), frame.FirstGroup.FirstLine.Str.Get(7))
+		assert.Equal(t, rune('H'), frame.FirstGroup.FirstLine.Str.Get(1))
+		assert.Equal(t, rune('e'), frame.FirstGroup.FirstLine.Str.Get(2))
+		assert.Equal(t, rune('l'), frame.FirstGroup.FirstLine.Str.Get(3))
+		assert.Equal(t, rune('X'), frame.FirstGroup.FirstLine.Str.Get(4))
+		assert.Equal(t, rune('Y'), frame.FirstGroup.FirstLine.Str.Get(5))
+		assert.Equal(t, rune('l'), frame.FirstGroup.FirstLine.Str.Get(6))
+		assert.Equal(t, rune('o'), frame.FirstGroup.FirstLine.Str.Get(7))
 	})
 
 	t.Run("InsertMultipleCopies", func(t *testing.T) {
@@ -212,9 +212,9 @@ func TestTextInsert(t *testing.T) {
 
 		result := Insert(false, 3, insertStr, 1, mark)
 		assert.True(t, result, "TextInsert should succeed")
-		assert.Equal(t, byte('A'), frame.FirstGroup.FirstLine.Str.Get(1))
-		assert.Equal(t, byte('A'), frame.FirstGroup.FirstLine.Str.Get(2))
-		assert.Equal(t, byte('A'), frame.FirstGroup.FirstLine.Str.Get(3))
+		assert.Equal(t, rune('A'), frame.FirstGroup.FirstLine.Str.Get(1))
+		assert.Equal(t, rune('A'), frame.FirstGroup.FirstLine.Str.Get(2))
+		assert.Equal(t, rune('A'), frame.FirstGroup.FirstLine.Str.Get(3))
 		assert.Equal(t, 3, frame.FirstGroup.FirstLine.Used)
 	})
 
@@ -275,8 +275,8 @@ func TestTextOvertype(t *testing.T) {
 
 		result := Overtype(false, 1, overtypeStr, 2, mark)
 		assert.True(t, result, "TextOvertype should succeed")
-		assert.Equal(t, byte('A'), frame.FirstGroup.FirstLine.Str.Get(1))
-		assert.Equal(t, byte('B'), frame.FirstGroup.FirstLine.Str.Get(2))
+		assert.Equal(t, rune('A'), frame.FirstGroup.FirstLine.Str.Get(1))
+		assert.Equal(t, rune('B'), frame.FirstGroup.FirstLine.Str.Get(2))
 		assert.Equal(t, 2, frame.FirstGroup.FirstLine.Used)
 		assert.Equal(t, 3, mark.Col, "Mark should advance to column 3")
 	})
@@ -295,11 +295,11 @@ func TestTextOvertype(t *testing.T) {
 
 		result := Overtype(false, 1, overtypeStr, 2, mark)
 		assert.True(t, result, "TextOvertype should succeed")
-		assert.Equal(t, byte('H'), line.Str.Get(1))
-		assert.Equal(t, byte('X'), line.Str.Get(2))
-		assert.Equal(t, byte('Y'), line.Str.Get(3))
-		assert.Equal(t, byte('l'), line.Str.Get(4))
-		assert.Equal(t, byte('o'), line.Str.Get(5))
+		assert.Equal(t, rune('H'), line.Str.Get(1))
+		assert.Equal(t, rune('X'), line.Str.Get(2))
+		assert.Equal(t, rune('Y'), line.Str.Get(3))
+		assert.Equal(t, rune('l'), line.Str.Get(4))
+		assert.Equal(t, rune('o'), line.Str.Get(5))
 		assert.Equal(t, 4, mark.Col, "Mark should advance")
 	})
 
@@ -318,7 +318,7 @@ func TestTextOvertype(t *testing.T) {
 		result := Overtype(false, 5, overtypeStr, 1, mark)
 		assert.True(t, result, "TextOvertype should succeed")
 		for i := 1; i <= 5; i++ {
-			assert.Equal(t, byte('Z'), line.Str.Get(i), "Character %d should be 'Z'", i)
+			assert.Equal(t, rune('Z'), line.Str.Get(i), "Character %d should be 'Z'", i)
 		}
 		assert.Equal(t, 6, mark.Col, "Mark should advance to column 6")
 	})
@@ -356,11 +356,11 @@ func TestTextRemove(t *testing.T) {
 		assert.True(t, result, "TextRemove should succeed")
 
 		// Should have "Hello " left, but trailing spaces are trimmed
-		assert.Equal(t, byte('H'), line.Str.Get(1))
-		assert.Equal(t, byte('e'), line.Str.Get(2))
-		assert.Equal(t, byte('l'), line.Str.Get(3))
-		assert.Equal(t, byte('l'), line.Str.Get(4))
-		assert.Equal(t, byte('o'), line.Str.Get(5))
+		assert.Equal(t, rune('H'), line.Str.Get(1))
+		assert.Equal(t, rune('e'), line.Str.Get(2))
+		assert.Equal(t, rune('l'), line.Str.Get(3))
+		assert.Equal(t, rune('l'), line.Str.Get(4))
+		assert.Equal(t, rune('o'), line.Str.Get(5))
 		// The Used field gets trimmed to remove trailing spaces
 		assert.Equal(t, 5, line.Used)
 	})
@@ -381,8 +381,8 @@ func TestTextRemove(t *testing.T) {
 		assert.True(t, result, "TextRemove should succeed")
 
 		// Should have "st" left
-		assert.Equal(t, byte('s'), line.Str.Get(1))
-		assert.Equal(t, byte('t'), line.Str.Get(2))
+		assert.Equal(t, rune('s'), line.Str.Get(1))
+		assert.Equal(t, rune('t'), line.Str.Get(2))
 		assert.Equal(t, 2, line.Used)
 	})
 
@@ -409,7 +409,7 @@ func TestTextRemove(t *testing.T) {
 		// Set content on each line
 		for i, content := range []string{"First line", "Second line", "Third line"} {
 			for j, ch := range content {
-				lines[i].Str.Set(j+1, byte(ch))
+				lines[i].Str.Set(j+1, ch)
 			}
 			lines[i].Used = len(content)
 		}
@@ -431,16 +431,16 @@ func TestTextRemove(t *testing.T) {
 		// It should have "First " + "line" (remainder of third line)
 		// = "First line"
 		resultLine := markTwo.Line
-		assert.Equal(t, byte('F'), resultLine.Str.Get(1))
-		assert.Equal(t, byte('i'), resultLine.Str.Get(2))
-		assert.Equal(t, byte('r'), resultLine.Str.Get(3))
-		assert.Equal(t, byte('s'), resultLine.Str.Get(4))
-		assert.Equal(t, byte('t'), resultLine.Str.Get(5))
-		assert.Equal(t, byte(' '), resultLine.Str.Get(6))
-		assert.Equal(t, byte('l'), resultLine.Str.Get(7))
-		assert.Equal(t, byte('i'), resultLine.Str.Get(8))
-		assert.Equal(t, byte('n'), resultLine.Str.Get(9))
-		assert.Equal(t, byte('e'), resultLine.Str.Get(10))
+		assert.Equal(t, rune('F'), resultLine.Str.Get(1))
+		assert.Equal(t, rune('i'), resultLine.Str.Get(2))
+		assert.Equal(t, rune('r'), resultLine.Str.Get(3))
+		assert.Equal(t, rune('s'), resultLine.Str.Get(4))
+		assert.Equal(t, rune('t'), resultLine.Str.Get(5))
+		assert.Equal(t, rune(' '), resultLine.Str.Get(6))
+		assert.Equal(t, rune('l'), resultLine.Str.Get(7))
+		assert.Equal(t, rune('i'), resultLine.Str.Get(8))
+		assert.Equal(t, rune('n'), resultLine.Str.Get(9))
+		assert.Equal(t, rune('e'), resultLine.Str.Get(10))
 	})
 
 	t.Run("RemoveFromStartOfFirstLineToEndOfSecondLine", func(t *testing.T) {
@@ -450,11 +450,11 @@ func TestTextRemove(t *testing.T) {
 		line1Content := "First"
 		line2Content := "Second"
 		for i, ch := range line1Content {
-			lines[0].Str.Set(i+1, byte(ch))
+			lines[0].Str.Set(i+1, ch)
 		}
 		lines[0].Used = len(line1Content)
 		for i, ch := range line2Content {
-			lines[1].Str.Set(i+1, byte(ch))
+			lines[1].Str.Set(i+1, ch)
 		}
 		lines[1].Used = len(line2Content)
 
@@ -483,7 +483,7 @@ func TestTextRemove(t *testing.T) {
 		// Set content
 		for i, content := range []string{"AAA", "BBB", "CCC"} {
 			for j, ch := range content {
-				lines[i].Str.Set(j+1, byte(ch))
+				lines[i].Str.Set(j+1, ch)
 			}
 			lines[i].Used = len(content)
 		}
@@ -504,12 +504,12 @@ func TestTextRemove(t *testing.T) {
 		// The result is in markTwo.Line (lines[2])
 		// Should have "AAA" (from before markOne.Col) + "CCC" (from markTwo.Col onwards)
 		resultLine := markTwo.Line
-		assert.Equal(t, byte('A'), resultLine.Str.Get(1))
-		assert.Equal(t, byte('A'), resultLine.Str.Get(2))
-		assert.Equal(t, byte('A'), resultLine.Str.Get(3))
-		assert.Equal(t, byte('C'), resultLine.Str.Get(4))
-		assert.Equal(t, byte('C'), resultLine.Str.Get(5))
-		assert.Equal(t, byte('C'), resultLine.Str.Get(6))
+		assert.Equal(t, rune('A'), resultLine.Str.Get(1))
+		assert.Equal(t, rune('A'), resultLine.Str.Get(2))
+		assert.Equal(t, rune('A'), resultLine.Str.Get(3))
+		assert.Equal(t, rune('C'), resultLine.Str.Get(4))
+		assert.Equal(t, rune('C'), resultLine.Str.Get(5))
+		assert.Equal(t, rune('C'), resultLine.Str.Get(6))
 	})
 }
 
@@ -544,7 +544,7 @@ func TestTextSplitLine(t *testing.T) {
 		// Set content
 		content := "Hello World"
 		for i, ch := range content {
-			line.Str.Set(i+1, byte(ch))
+			line.Str.Set(i+1, ch)
 		}
 		line.Used = len(content)
 
@@ -671,11 +671,11 @@ func TestTextMove(t *testing.T) {
 		line1Content := "First"
 		line2Content := "Second"
 		for i, ch := range line1Content {
-			lines[0].Str.Set(i+1, byte(ch))
+			lines[0].Str.Set(i+1, ch)
 		}
 		lines[0].Used = len(line1Content)
 		for i, ch := range line2Content {
-			lines[1].Str.Set(i+1, byte(ch))
+			lines[1].Str.Set(i+1, ch)
 		}
 		lines[1].Used = len(line2Content)
 
@@ -700,10 +700,10 @@ func TestTextMove(t *testing.T) {
 		assert.NotNil(t, newEnd, "newEnd should be set")
 
 		// Original lines should be unchanged (copy, not move)
-		assert.Equal(t, byte('F'), lines[0].Str.Get(1))
-		assert.Equal(t, byte('i'), lines[0].Str.Get(2))
+		assert.Equal(t, rune('F'), lines[0].Str.Get(1))
+		assert.Equal(t, rune('i'), lines[0].Str.Get(2))
 		assert.Equal(t, 5, lines[0].Used)
-		assert.Equal(t, byte('S'), lines[1].Str.Get(1))
+		assert.Equal(t, rune('S'), lines[1].Str.Get(1))
 		assert.Equal(t, 6, lines[1].Used)
 	})
 
@@ -714,11 +714,11 @@ func TestTextMove(t *testing.T) {
 		line1Content := "AAA"
 		line2Content := "BBB"
 		for i, ch := range line1Content {
-			lines[0].Str.Set(i+1, byte(ch))
+			lines[0].Str.Set(i+1, ch)
 		}
 		lines[0].Used = len(line1Content)
 		for i, ch := range line2Content {
-			lines[1].Str.Set(i+1, byte(ch))
+			lines[1].Str.Set(i+1, ch)
 		}
 		lines[1].Used = len(line2Content)
 
@@ -751,11 +751,11 @@ func TestTextMove(t *testing.T) {
 		line1Content := "First"
 		line2Content := "Second"
 		for i, ch := range line1Content {
-			lines[0].Str.Set(i+1, byte(ch))
+			lines[0].Str.Set(i+1, ch)
 		}
 		lines[0].Used = len(line1Content)
 		for i, ch := range line2Content {
-			lines[1].Str.Set(i+1, byte(ch))
+			lines[1].Str.Set(i+1, ch)
 		}
 		lines[1].Used = len(line2Content)
 
@@ -812,11 +812,11 @@ func TestTextInsertTpar(t *testing.T) {
 		assert.NotNil(t, equalsMark, "Equals mark should be created")
 
 		// Check content was inserted
-		assert.Equal(t, byte('H'), line.Str.Get(1))
-		assert.Equal(t, byte('e'), line.Str.Get(2))
-		assert.Equal(t, byte('l'), line.Str.Get(3))
-		assert.Equal(t, byte('l'), line.Str.Get(4))
-		assert.Equal(t, byte('o'), line.Str.Get(5))
+		assert.Equal(t, rune('H'), line.Str.Get(1))
+		assert.Equal(t, rune('e'), line.Str.Get(2))
+		assert.Equal(t, rune('l'), line.Str.Get(3))
+		assert.Equal(t, rune('l'), line.Str.Get(4))
+		assert.Equal(t, rune('o'), line.Str.Get(5))
 	})
 
 	t.Run("InsertEmptyTpar", func(t *testing.T) {

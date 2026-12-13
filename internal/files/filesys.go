@@ -256,17 +256,8 @@ func Read(fyle *File, outputBuffer *text.Str) (int, bool) {
 				outputBuffer.Set(outlen, ' ')
 			}
 		} else if unicode.IsPrint(r) {
-			runeBytes := []byte(string(r)) // encodes r back to UTF-8
-			runeLen := len(runeBytes)
-			if outlen+runeLen > text.MaxStrLen {
-				// Rune does not fit: unread so it can be processed on the next call.
-				_ = fyle.Reader.UnreadRune()
-				break
-			}
-			for _, b := range runeBytes {
-				outlen++
-				outputBuffer.Set(outlen, b)
-			}
+			outlen++
+			outputBuffer.Set(outlen, r)
 		}
 		// other control characters are ignored
 		if outlen >= text.MaxStrLen {
@@ -311,7 +302,8 @@ func Write(fyle *File, buffer *text.Str, bufsiz int) bool {
 			}
 		}
 
-		count, err := fyle.OsFile.Write([]byte(buffer.Slice(offset+1, bufsiz-offset)))
+		encoded := buffer.Slice(offset+1, bufsiz-offset)
+		count, err := fyle.OsFile.Write([]byte(encoded))
 		if err != nil {
 			return false
 		}
@@ -321,7 +313,7 @@ func Write(fyle *File, buffer *text.Str, bufsiz int) bool {
 				buffer.Set(offset+i, ' ')
 			}
 		}
-		if count != bufsiz-offset {
+		if count != len(encoded) {
 			return false
 		}
 	}

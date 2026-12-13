@@ -9,6 +9,7 @@ import (
 	"os"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 )
 
 const (
@@ -93,7 +94,7 @@ func tparToMark(strng *text.TPar) (int, error) {
 // integer. It returns the number and the position of the first character
 // after the digits.
 func tparToInt(strng *text.TPar, chpos int) (number int, next int, err error) {
-	var ch byte
+	var ch rune
 	if chpos > strng.Len {
 		ch = '\x00'
 	} else {
@@ -321,7 +322,7 @@ func tparEnquire(frame *Frame, tpar *text.TPar) error {
 	name := tpar.Str.Slice(1, tpar.Len)
 	if result, found := findEnquiry(frame, name); found {
 		tpar.Str.Assign(result)
-		tpar.Len = len(result)
+		tpar.Len = utf8.RuneCountInString(result)
 		return nil
 	}
 	ExitAbort = true

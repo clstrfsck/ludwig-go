@@ -1,0 +1,223 @@
+# Unicode support
+
+Ludwig mixes up bytes and characters. The file reader decodes UTF-8 but
+stores the encoded bytes, so every column, length and edit counts bytes. In
+a few places this loses or corrupts text. This document records where this
+started, how characters are stored, and the work needed for proper Unicode
+support, in the order it should be done.
+
+## Status
+
+| Stage | State |
+|---|---|
+| 1. Reading and writing files | Not started |
+| 2. `Str` holds characters | Done |
+| 3. Character sets and patterns | Sets and matching done; Unicode classes and case folding not started |
+| 4. Keyboard input | Interim: typed UTF-8 is decoded where keys become text; `ncursesw` and key codes not started |
+| 5. Display width | Not started |
+| 6. The highlighter | Done |
+
+## Where this started
+
+Before stage 2, the reader, `files.Read`, decoded each rune, kept only those
+that `unicode.IsPrint` accepts, and wrote their UTF-8 bytes into the line's
+`Str`, which was a `[]byte`. Run in batch mode, the editor did this:
+
+| Test | Result |
+|---|---|
+| `>*L` (lower-case to end of line) on `ÉCOLE` | `É` (`C3 89`) becomes `E3 89`, which is not valid UTF-8 |
+| `>*U` (upper-case to end of line) on `café €5` | `€` (`E2 82 AC`) becomes `C2 82 AC`, which is corrupt, and `é` is not upper-cased |
+| `D` on `ñab` | Deletes half of `ñ`, leaving a stray `B1` byte |
+| A Latin-1 file containing `caf\xE9` | If the file is rewritten, `é` becomes U+FFFD (`EF BF BD`) and the original byte is lost |
+| A control character, or a zero-width space | Dropped when the file is read, and gone once the file is written |
+
+The case-change bug was in `text.ToUpper` and `text.ToLower`, which mapped
+each byte as if it were a Latin-1 character. Stage 2 fixed the first three
+rows. The last two come from the reader, which keeps only printable runes and
+lets `ReadRune` turn invalid bytes into U+FFFD; they are stage 1.
+
+## What a column is
+
+There are three candidate units:
+
+1. **Bytes**, as now. Simple, but any edit can split a character.
+2. **Code points.** A column is one code point.
+3. **Screen cells.** CJK characters take two cells, combining marks none,
+   and emoji vary.
+
+A column is a code point. Columns are mapped to screen cells only when
+drawing and placing the cursor. Nearly all of Ludwig's column arithmetic
+stays correct under this rule, because a code point is still one element of
+a line.
+
+Grapheme clusters, a base character with its combining marks, are left for
+later. Until then the cursor may stop between an `e` and its accent. That is
+a rough edge, not data loss.
+
+`MaxStrLen` (400) counts code points.
+
+## How characters are stored
+
+### Cost of storing runes
+
+On a 64-bit machine `Line` is 112 bytes and the `Str` header 24.
+`ChangeLength` rounds each line's buffer up to the next multiple of 10
+characters, so a 40-character line has a 50-character buffer. A typical line
+of that length costs about 200 bytes now, and would cost about 350 with
+`[]rune`: roughly 1.75 times as much, not 4.
+
+The editor's space accounting (`SpaceLeft`, `MaxSpace` of 1,000,000 per
+frame) counts characters, not bytes, so the limits do not change with the
+representation. ASCII text should still not pay for Unicode it does not use.
+
+### Options
+
+| Option | Memory | Indexing | Fit with the existing code |
+|---|---|---|---|
+| `[]rune` everywhere | About 1.75× per typical line; 4× for the text itself | O(1) | Simplest |
+| **Adaptive: `[]byte` when every character is ≤ U+00FF, `[]rune` otherwise** | As now for ASCII and Latin-1 lines | O(1) | Changes confined to `str.go` |
+| UTF-8 bytes, columns counted in code points | Smallest | O(n) per `Get`, since finding column *n* means scanning | Poor: `Set` can change the byte length, breaking the in-place loops in overtype, `Erase`, `ReverseStr` and case change |
+
+### Decision: adaptive `Str`
+
+`Str` uses the adaptive form, the same idea Python uses for its strings. It
+is practical because `Str` is fully encapsulated: its array is touched only
+inside `internal/text/str.go`.
+
+- A `Str` starts narrow, as bytes.
+- Storing a character above U+00FF widens it to runes.
+- `ChangeLength` already builds a new `Str` whenever a line grows or
+  shrinks. That is where a wide `Str` is narrowed again if it no longer
+  needs to be wide.
+
+The cost is a width check on each `Get` and `Set`, and copies between narrow
+and wide strings. A two-byte tier for Greek, Cyrillic and CJK can be added
+later if measurements show it is worth it.
+
+Whatever the representation, the API changes the same way: `Get`, `Set`,
+`Fill`, `ApplyN`, `TrimmedLen` and related methods take and return `rune`
+instead of `byte`.
+
+## The work
+
+### 1. Reading and writing files (small)
+
+- Keep control characters, and show them on screen as `^A` and so on.
+- Keep the file's bytes intact. Each file gets an encoding: UTF-8 if its
+  contents are valid UTF-8, otherwise Latin-1. The file is written back in
+  the same encoding, so Latin-1 files round-trip losslessly and stay narrow.
+- The alternative is Python's surrogate-escape trick, mapping each invalid
+  byte to U+DC80–U+DCFF. That copes with files that mix encodings, but
+  forces those lines into the wide form.
+
+Both are deliberate changes from the Pascal behaviour and should be recorded
+in `SPECIFICATION.md`.
+
+### 2. `Str` holds characters (medium, mostly mechanical)
+
+- Implement the adaptive representation inside `str.go`, with its own tests.
+- Change `byte` to `rune` in the method signatures. The compiler finds every
+  caller: about 110 `Get` and `Set` calls, 32 `Slice` calls, 22 case
+  conversions and 10 `byte(key)` conversions.
+- Convert case with `unicode.ToUpper` and `unicode.ToLower` on runes. These
+  simple mappings keep the length the same, which the column arithmetic
+  relies on; `ß` stays `ß`.
+- Have the reader store runes, not re-encoded bytes.
+
+This stage alone fixes the corruption from case changes and from `D` on
+multi-byte characters.
+
+Done. Other changes it needed:
+
+- The file writer checked the byte count it wrote against the character
+  count, which fails for any line beyond ASCII.
+- The pattern matcher's `Line.Text` is now `[]rune`, so its columns agree
+  with the editor's. Before, both counted bytes, which is why pattern
+  searches for text beyond Latin-1 used to work by matching byte by byte.
+- `TPar.Dlm` is a `rune`, and a character above U+00FF in a span's command
+  text is rejected as a command; key codes above that range are the
+  terminal's special keys.
+- `text.KeyToUpper` leaves a key alone when its capital is beyond U+00FF,
+  as for `ÿ` and `µ`, so it cannot select another key's binding.
+
+### 3. Character sets and patterns (medium)
+
+- `pattern.charSet` is a 256-bit bitmap. It needs a form that covers
+  Unicode, such as the bitmap for U+0000–U+00FF plus a sorted list of ranges
+  above it.
+- The DFA needs an alphabet it can index. The usual approach groups
+  characters into equivalence classes based on the sets a pattern uses. How
+  `dfa.go` builds its transitions has not been reviewed, so this part is not
+  yet sized.
+- Character classes such as letter and digit use Unicode categories.
+- The `[MaxSetRange+1]bool` tables in `patparse.go` classify only pattern
+  syntax characters, so they stay ASCII.
+
+Done so far: `charSet` keeps its bitmap for U+0000 to U+00FF and holds
+characters above it as sorted ranges. The DFA's catch-all set and negated
+classes such as `-A` now cover all of Unicode, so `ж` counts as a
+non-letter. The DFA partitions its accept sets by set operations, so no
+alphabet table was needed.
+
+Not done: the predefined classes (`A`, `L`, `U`, `N`, `C`, `P`) keep their
+ASCII meanings, and case-insensitive quoted text folds only `a` to `z`.
+Changing either changes what existing patterns match, so it is a decision
+to record in `SPECIFICATION.md`.
+
+### 4. Keyboard input (medium)
+
+- Link `ncursesw` instead of `ncurses`, and read keys with `wget_wch`;
+  `wgetch` returns one byte at a time.
+- Special keys use codes 257 up to ncurses' `KEY_MAX`, which collide with
+  real code points. Move them above U+10FFFF.
+- `CmdTable.Keys` is an array sized by `OrdMaxChar` plus the special keys.
+  It stays an array for control and special keys, and every other printable
+  character is treated as text.
+- `EndsText` tests `key > OrdMaxChar`, which must follow these changes.
+
+Interim, done: `terminal.ReadChar` turns the bytes of a typed UTF-8
+character back into one character wherever a key becomes text: typed text,
+prompts, command lines and trailing parameters. It reads only bytes already
+waiting, so a lone byte from a terminal that is not using UTF-8 is still
+taken as Latin-1. Key codes are unchanged, so a typed character above
+U+00FF cannot be a command or have a key binding until special keys move.
+
+### 5. Display width (large)
+
+- Wide characters take two cells and combining marks none. The screen code
+  assumes `column − ScrOffset` is the screen position, in `screen.go`,
+  `charcmd.go` and the terminal's `InsertChars` and `DeleteChars` paths.
+- Tabs are expanded into spaces when a file is read, so there is no existing
+  column-to-cell mapping to build on. One is needed per line, for drawing,
+  cursor placement and horizontal scrolling.
+- `golang.org/x/text/width` provides East Asian widths. The module already
+  depends on `golang.org/x/sys` and `golang.org/x/term`.
+- First cut: support single-width characters fully, and show wide and
+  zero-width characters as a placeholder such as `?`. That covers Latin,
+  Greek, Cyrillic and most symbols. Full width support follows.
+
+On macOS the system ncurses already draws a UTF-8 string one character per
+cell, so single-width characters show in the right columns now. A Linux
+build linked against the narrow `ncurses` library has not been checked.
+
+### 6. The highlighter (small)
+
+Done. The highlighter runs Go `regexp` over the line's UTF-8 bytes, but
+already converted match offsets to characters, counting a base character and
+its combining marks as one. It now counts code points, so a combining mark
+is a column of its own, as it is in `Str`. It also sized one buffer by
+bytes, which left a stray position past the end of lines beyond ASCII.
+
+### Tests
+
+The system tests must keep passing against the Pascal port, so Unicode tests
+go in Go unit tests and in `interactive-test`. pyte, which the interactive
+tests use, understands wide characters, so it can check how cells are drawn.
+
+## Order
+
+1. Stage 1, to stop the remaining data loss.
+2. Stage 4: `ncursesw`, `wget_wch` and special keys moved above U+10FFFF.
+3. The stage 3 decisions on Unicode classes and case folding.
+4. Stage 5 last. Its placeholder first cut allows Unicode editing before
+   full width support exists.

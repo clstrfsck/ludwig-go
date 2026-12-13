@@ -1,6 +1,10 @@
 package ludwig
 
-import "ludwig-go/internal/text"
+import (
+	"unicode/utf8"
+
+	"ludwig-go/internal/text"
+)
 
 // contentLineInFrame creates a frame containing a single content line plus the
 // trailing NULL/sentinel line
@@ -40,7 +44,7 @@ func contentLinesInFrame(lines []string) (*Frame, []*text.Line) {
 		line := &text.Line{
 			Group:    group,
 			OffsetNr: i,
-			Used:     len(content),
+			Used:     utf8.RuneCountInString(content),
 			Str:      text.NewBlankStr(text.MaxStrLen),
 			Marks:    make([]*text.Mark, 0), // Initialize marks slice
 		}

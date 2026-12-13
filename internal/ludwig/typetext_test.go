@@ -76,6 +76,19 @@ func TestTypeTextLive(t *testing.T) {
 		assert.NotEqual(t, before, lines[1].HlState, "the next screen fix-up should highlight it")
 	})
 
+	t.Run("TypedUTF8IsOneCharacterPerColumn", func(t *testing.T) {
+		frame, lines, ft := liveTypingFrame(t, modeInsert, src)
+		ft.Type(0xC3, 0xA9, 0xD0, 0xB6, ctrlR) // é ж
+
+		n, ok := typeTextLive(frame, 10)
+
+		assert.True(t, ok)
+		assert.Equal(t, 2, n)
+		assert.Equal(t, "éжx := 1", lines[0].Str.Slice(1, lines[0].Used))
+		assert.Equal(t, 3, frame.Dot.Col)
+		assert.Equal(t, "éжx := 1", ft.Row(1))
+	})
+
 	t.Run("StopsAtTheLengthLimit", func(t *testing.T) {
 		frame, lines, ft := liveTypingFrame(t, modeInsert, src)
 		ft.TypeString("abc")

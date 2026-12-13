@@ -5,7 +5,7 @@ package text
 // and Con the lines of a multi-line parameter.
 type TPar struct {
 	Len int
-	Dlm byte
+	Dlm rune
 	Str *Str
 	Nxt *TPar
 	Con *TPar

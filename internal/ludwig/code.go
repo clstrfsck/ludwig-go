@@ -19,6 +19,9 @@ type parseState struct {
 	endPoint     text.Mark
 	verifyCount  int
 	fromSpan     bool
+	// typedChar is set when key is a character beyond ASCII that the user
+	// typed as several UTF-8 bytes, not a key the terminal reported.
+	typedChar bool
 }
 
 func isInterpCmd(cmd Commands) bool {
@@ -80,10 +83,12 @@ func errorMsg(frame *Frame, ps *parseState, errText string) *Frame {
 				i++
 				str.Set(i, ' ')
 			}
-			for (i < text.MaxStrLen) && len(errText) > 0 {
+			for _, r := range errText {
+				if i >= text.MaxStrLen {
+					break
+				}
 				i++
-				str.Set(i, errText[0])
-				errText = errText[1:]
+				str.Set(i, r)
 			}
 			eLine.ChangeLength(i)
 			// "i" can't be zero here, so e_line->str != nullptr
@@ -98,11 +103,14 @@ func errorMsg(frame *Frame, ps *parseState, errText string) *Frame {
 
 func nextKey(ps *parseState) bool {
 	ps.eoln = false
+	ps.typedChar = false
 	if !ps.fromSpan {
-		ps.key = terminal.GetKey()
+		key := terminal.GetKey()
 		if terminal.Interrupted() {
 			return false
 		}
+		ps.key = int(terminal.ReadChar(key))
+		ps.typedChar = ps.key != key
 	} else {
 		if (ps.currentPoint.Line == ps.endPoint.Line) &&
 			(ps.currentPoint.Col == ps.endPoint.Col) {
@@ -324,7 +332,7 @@ func scanTrailingParam(frame *Frame, ps *parseState, command Commands, repSym Le
 						return errorMsg(frame, ps, "Missing trailing delimiter"), nil, false
 					}
 					parLength++
-					parString.Set(parLength, byte(ps.key))
+					parString.Set(parLength, rune(ps.key))
 					if ps.eoln || ps.key == parDelim {
 						break
 					}
@@ -336,7 +344,7 @@ func scanTrailingParam(frame *Frame, ps *parseState, command Commands, repSym Le
 
 				tp := &text.TPar{
 					Len: parLength,
-					Dlm: byte(parDelim),
+					Dlm: rune(parDelim),
 					Str: &parString,
 				}
 
@@ -370,8 +378,11 @@ func scanCommand(frame *Frame, ps *parseState, fullScan bool) (*Frame, bool) {
 		return frame, false
 	}
 
-	if ps.key >= 0 && ps.key <= text.MaxSetRange {
-		ps.key = int(text.ToUpper(byte(ps.key)))
+	ps.key = text.KeyToUpper(ps.key)
+	if (ps.fromSpan || ps.typedChar) && ps.key > text.OrdMaxChar {
+		// Keys above the character range are the terminal's special keys,
+		// and a character there is not one of them; it is not a command.
+		return errorMsg(frame, ps, "Command not valid"), false
 	}
 
 	command := CmdTable.Keys[ps.key].Command
@@ -384,7 +395,7 @@ func scanCommand(frame *Frame, ps *parseState, fullScan bool) (*Frame, bool) {
 		}
 		i := CmdTable.ExpansionStart[command]
 		j := CmdTable.ExpansionStart[command+1]
-		for (i < j) && (int(text.ToUpper(byte(ps.key))) != int(CmdTable.Expansions[i].Extn)) {
+		for (i < j) && (text.KeyToUpper(ps.key) != int(CmdTable.Expansions[i].Extn)) {
 			i++
 		}
 		if i < j {

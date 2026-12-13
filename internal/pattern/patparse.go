@@ -124,12 +124,19 @@ type patternRepeat struct {
 	patch      int
 }
 
+// inSyntaxTable reports whether ch is marked in one of the tables above.
+// They cover only the character range their pattern syntax uses, so any
+// character beyond it is not in them.
+func inSyntaxTable(table *[text.MaxSetRange + 1]bool, ch rune) bool {
+	return ch >= 0 && ch <= text.MaxSetRange && table[ch]
+}
+
 // patternScanner reads a pattern definition one character at a time. pos is
 // the 1-based index of ch, the character most recently read.
 type patternScanner struct {
 	text *text.TPar
 	pos  int
-	ch   byte
+	ch   rune
 }
 
 // DerefKind says how the contents of a dereferenced span or prompt are read.
@@ -268,7 +275,7 @@ func Parse(
 	// patternPattern is the main pattern parsing function
 	patternPattern = func(first int, sc *patternScanner, depth int) (int, bool) {
 		var aux, auxCount, temporary int
-		var delimiter, auxCh1, auxCh2 byte
+		var delimiter, auxCh1, auxCh2 rune
 		derefSpan := text.TPar{Str: text.NewBlankStr(text.MaxStrLen)}
 		var tparSort DerefKind
 		var currentState, beginState int
@@ -426,7 +433,7 @@ func Parse(
 		}
 
 		for (sc.ch != patternComma && sc.ch != patternRParen && sc.ch != patternBar) && !endOfInput {
-			if !syntaxSet[sc.ch] {
+			if !inSyntaxTable(&syntaxSet, sc.ch) {
 				parseErr = msgPatIllegalSymbol
 				return 0, false
 			}
@@ -461,7 +468,7 @@ func Parse(
 					return 0, false
 				}
 
-				if quotedSet[derefSpan.Dlm] {
+				if inSyntaxTable(&quotedSet, derefSpan.Dlm) {
 					// Insert quote at beginning: shift string right and add delimiters
 					for i := derefSpan.Len; i >= 1; i-- {
 						derefSpan.Str.Set(i+1, derefSpan.Str.Get(i))
@@ -496,7 +503,7 @@ func Parse(
 				'{', '}', '<', '>', '^':
 
 				var repeat patternRepeat
-				hasRepeat := delimitedSet[sc.ch]
+				hasRepeat := inSyntaxTable(&delimitedSet, sc.ch)
 				if hasRepeat {
 					var ok bool
 					if repeat, ok = patternRangeDelimgen(); !ok {
@@ -605,10 +612,10 @@ func Parse(
 								nfaTable[currentState].EpsilonOut = false
 								if sc.ch >= 'a' && sc.ch <= 'z' {
 									nfaTable[currentState].AcceptSet = singletonCharSet(int(sc.ch)).
-										Union(singletonCharSet(int(byte(unicode.ToUpper(rune(sc.ch))))))
+										Union(singletonCharSet(int(unicode.ToUpper(sc.ch))))
 								} else if sc.ch >= 'A' && sc.ch <= 'Z' {
 									nfaTable[currentState].AcceptSet = singletonCharSet(int(sc.ch)).
-										Union(singletonCharSet(int(byte(unicode.ToLower(rune(sc.ch))))))
+										Union(singletonCharSet(int(unicode.ToLower(sc.ch))))
 								} else {
 									nfaTable[currentState].AcceptSet = singletonCharSet(int(sc.ch))
 								}
@@ -773,7 +780,7 @@ func Parse(
 						patternDefinition.Length = temporary + derefSpan.Len + 1
 						patternDefinition.Strng.Set(patternDefinition.Length, 0)
 						if negate {
-							auxSet = rangeCharSet(patternAlphaStart, text.MaxSetRange).Difference(auxSet)
+							auxSet = rangeCharSet(patternAlphaStart, maxElement).Difference(auxSet)
 						}
 						nfaTable[currentState].EpsilonOut = false
 						nfaTable[currentState].AcceptSet = auxSet
@@ -784,9 +791,9 @@ func Parse(
 						nfaTable[currentState].NextState = nextState
 						currentState = nextState
 
-					} else if chAndPosSet[sc.ch] {
+					} else if inSyntaxTable(&chAndPosSet, sc.ch) {
 						nfaTable[currentState].EpsilonOut = false
-						if positionalsSet[sc.ch] {
+						if inSyntaxTable(&positionalsSet, sc.ch) {
 							if negate {
 								parseErr = msgPatIllegalParameter
 								return 0, false
@@ -805,7 +812,7 @@ func Parse(
 								nfaTable[currentState].AcceptSet.Add(patternDotColumn)
 							}
 						} else {
-							upperCh := byte(unicode.ToUpper(rune(sc.ch)))
+							upperCh := unicode.ToUpper(sc.ch)
 							switch upperCh {
 							case 'S':
 								nfaTable[currentState].AcceptSet = spaceSet
@@ -823,7 +830,7 @@ func Parse(
 								nfaTable[currentState].AcceptSet = punctuationSet
 							}
 							if negate {
-								nfaTable[currentState].AcceptSet = rangeCharSet(patternAlphaStart, text.MaxSetRange).Difference(nfaTable[currentState].AcceptSet)
+								nfaTable[currentState].AcceptSet = rangeCharSet(patternAlphaStart, maxElement).Difference(nfaTable[currentState].AcceptSet)
 							}
 						}
 						nextState, ok := patternNewNFA()

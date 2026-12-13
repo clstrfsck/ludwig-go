@@ -126,7 +126,16 @@ func TestFilesysRead(t *testing.T) {
 		line, outlen, ok := readLine(fyle)
 		assert.True(t, ok)
 		assert.Equal(t, "héllo wörld", line)
-		assert.Equal(t, len("héllo wörld"), outlen)
+		assert.Equal(t, 11, outlen, "the length should count characters, not bytes")
+	})
+
+	t.Run("line limit counts characters", func(t *testing.T) {
+		long := strings.Repeat("ж", text.MaxStrLen+1)
+		fyle := newReadFyle(t, long+"\n")
+		line, outlen, ok := readLine(fyle)
+		assert.True(t, ok)
+		assert.Equal(t, text.MaxStrLen, outlen)
+		assert.Equal(t, strings.Repeat("ж", text.MaxStrLen), line)
 	})
 
 	t.Run("line truncated at MaxStrLen", func(t *testing.T) {
@@ -181,6 +190,20 @@ func TestFilesysWriteEntab(t *testing.T) {
 			bufsiz:   5,
 			entab:    true,
 			expected: "hello\n",
+		},
+		{
+			name:     "non-ASCII text is written as UTF-8",
+			input:    "héllo €",
+			bufsiz:   7,
+			entab:    false,
+			expected: "héllo €\n",
+		},
+		{
+			name:     "entab before non-ASCII text",
+			input:    "        жук",
+			bufsiz:   11,
+			entab:    true,
+			expected: "\tжук\n",
 		},
 	}
 

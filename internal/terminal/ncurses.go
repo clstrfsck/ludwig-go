@@ -6,6 +6,7 @@ import (
 	"os"
 	"strconv"
 	"time"
+	"unicode/utf8"
 
 	"golang.org/x/term"
 
@@ -179,8 +180,14 @@ func (t *ncursesTerminal) Print(str string) {
 	t.stdscr.Print(str)
 }
 
-func (t *ncursesTerminal) PutChar(ch byte) {
-	t.stdscr.AddChar(nc.Char(ch))
+func (t *ncursesTerminal) PutChar(ch rune) {
+	if ch < utf8.RuneSelf {
+		t.stdscr.AddChar(nc.Char(ch))
+		return
+	}
+	// waddch takes a single byte, so anything beyond ASCII goes as a UTF-8
+	// string, which ncurses decodes under the locale set at start-up.
+	t.stdscr.Print(string(ch))
 }
 
 func (t *ncursesTerminal) ClearToEOL() {

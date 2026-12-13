@@ -53,7 +53,7 @@ func CompareStr(
 	return diff, i
 }
 
-// ReverseStr reverses n bytes from src and stores them in dst.
+// ReverseStr reverses n characters from src and stores them in dst.
 // If src and dst are the same, it reverses in place.
 func ReverseStr(src *Str, dst *Str, n int) {
 	half := (n + 1) / 2
@@ -141,19 +141,26 @@ func IsWordElement(set int, ch rune) bool {
 // range unchanged.
 func KeyToUpper(key int) int {
 	if key >= 0 && key <= MaxSetRange {
-		return int(ToUpper(byte(key)))
+		// A few Latin-1 letters, such as ÿ and µ, upper-case to characters
+		// beyond the key range, which would index the wrong binding.
+		if upper := int(ToUpper(rune(key))); upper <= MaxSetRange {
+			return upper
+		}
 	}
 	return key
 }
 
-// ToUpper converts a character to uppercase.
-func ToUpper(ch byte) byte {
-	return byte(unicode.ToUpper(rune(ch)))
+// ToUpper converts a character to uppercase. It uses Unicode's simple case
+// mapping, which always gives exactly one character, so a column's text
+// keeps its length; ß, for example, is left unchanged.
+func ToUpper(ch rune) rune {
+	return unicode.ToUpper(ch)
 }
 
-// ToLower converts a character to lowercase.
-func ToLower(ch byte) byte {
-	return byte(unicode.ToLower(rune(ch)))
+// ToLower converts a character to lowercase, by the simple case mapping as
+// for ToUpper.
+func ToLower(ch rune) rune {
+	return unicode.ToLower(ch)
 }
 
 // SearchStr searches for a target string within a text string.

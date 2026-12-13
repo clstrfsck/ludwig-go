@@ -171,7 +171,7 @@ func execInsertInvisible(s *execState) {
 		}
 		if text.IsPrintable(rune(key)) {
 			i++
-			newStr.Set(i, byte(key))
+			newStr.Set(i, terminal.ReadChar(key))
 		} else if key == 13 {
 			if s.rept == LeadParamPIndef {
 				s.count = i
