@@ -19,12 +19,12 @@ func TestUserKeyNames(t *testing.T) {
 	t.Cleanup(func() { keyNameList = oldList })
 	keyNameList = []terminal.KeyNameRecord{
 		{}, // entry 0 is unused
-		{KeyName: "UP-ARROW", KeyCode: 1000},
-		{KeyName: "DOWN-ARROW", KeyCode: 1001},
+		{KeyName: "UP-ARROW", KeyCode: terminal.SpecialKeyBase},
+		{KeyName: "DOWN-ARROW", KeyCode: terminal.SpecialKeyBase + 1},
 	}
 
 	t.Run("CodeToName", func(t *testing.T) {
-		name, found := userKeyCodeToName(1001)
+		name, found := userKeyCodeToName(terminal.SpecialKeyBase + 1)
 		require.True(t, found)
 		assert.Equal(t, "DOWN-ARROW", name)
 	})
@@ -37,7 +37,7 @@ func TestUserKeyNames(t *testing.T) {
 	t.Run("NameToCode", func(t *testing.T) {
 		code, found := userKeyNameToCode("UP-ARROW")
 		require.True(t, found)
-		assert.Equal(t, 1000, code)
+		assert.Equal(t, terminal.SpecialKeyBase, code)
 	})
 
 	t.Run("UnknownName", func(t *testing.T) {
@@ -63,10 +63,10 @@ func TestUserKeyInitialize(t *testing.T) {
 	assert.Empty(t, keyIntroducers, "key introducers should be cleared")
 	code, found := userKeyNameToCode("UP-ARROW")
 	require.True(t, found, "the terminal's key names should be loaded")
-	assert.Equal(t, CmdUp, CmdTable.Keys[code].Command, "UP-ARROW should be bound to the up command")
+	assert.Equal(t, CmdUp, CmdTable.binding(code).Command, "UP-ARROW should be bound to the up command")
 	code, found = userKeyNameToCode("DOWN-ARROW")
 	require.True(t, found)
-	assert.Equal(t, CmdDown, CmdTable.Keys[code].Command, "DOWN-ARROW should be bound to the down command")
+	assert.Equal(t, CmdDown, CmdTable.binding(code).Command, "DOWN-ARROW should be bound to the down command")
 }
 
 func TestUserCommandIntroducer(t *testing.T) {
@@ -105,7 +105,7 @@ func TestUserCommandIntroducer(t *testing.T) {
 		frame.Dot = text.MarkCreate(line, 1, frame.Dot)
 		oldIntroducer := CommandIntroducer
 		t.Cleanup(func() { CommandIntroducer = oldIntroducer })
-		CommandIntroducer = 1000 // a function key
+		CommandIntroducer = terminal.SpecialKeyBase // a function key
 
 		err := userCommandIntroducer(frame)
 

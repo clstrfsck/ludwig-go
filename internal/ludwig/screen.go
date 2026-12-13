@@ -1262,7 +1262,7 @@ func (ss *ScreenState) verify(frame *Frame, prompt string) verifyResponse {
 		}
 
 		more = false
-		if strings.IndexByte(ynaqmChars, byte(key)) != -1 {
+		if strings.ContainsRune(ynaqmChars, rune(key)) {
 			switch key {
 			case ' ', 'Y':
 				verify = verifyReplyYes
@@ -1452,7 +1452,7 @@ func screenHelpPrompt(prompt string) string {
 					terminal.DisplayCh(8)
 				}
 			} else if text.IsPrintable(rune(key)) {
-				ch := terminal.ReadChar(key)
+				ch := rune(key)
 				terminal.DisplayCh(ch)
 				reply = append(reply, ch)
 				terminated = (ch == ' ') || len(reply) == terminal.KeyLen

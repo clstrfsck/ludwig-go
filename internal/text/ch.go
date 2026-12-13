@@ -66,11 +66,9 @@ func ReverseStr(src *Str, dst *Str, n int) {
 	}
 }
 
-// IsPrintable reports whether ch is a printable character.
+// IsPrintable reports whether ch is a printable character, from anywhere in
+// Unicode.
 func IsPrintable(ch rune) bool {
-	if ch < 0 || ch > MaxSetRange {
-		return false
-	}
 	return unicode.IsPrint(ch)
 }
 

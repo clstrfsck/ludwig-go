@@ -116,3 +116,26 @@ def test_control_characters_are_shown_and_kept(editor):
     ed.key("right")
     assert ed.quits_cleanly()
     assert (ed.workdir / "f.txt").read_bytes() == b"xa\x01b\xe2\x80\x8bc\n"
+
+
+def test_characters_where_function_key_codes_were_are_text(editor):
+    # ncurses gives its function keys codes from 257, so before special keys
+    # moved above U+10FFFF a character such as ł (U+0142) shared a code with
+    # one. 𝔸 is four bytes of UTF-8 but one column wide.
+    ed = editor(content="abc\n", env=UTF8)
+    ed.send("łŁ𝔸")
+    ed.key("left-arrow")
+    ed.send("x")
+    ed.key("right")
+    assert ed.row(0) == "łŁx𝔸abc"
+    assert _saved(ed) == "łŁx𝔸abc\n"
+
+
+def test_character_beyond_latin1_is_not_a_command(editor):
+    ed = editor(content="abc\n", env=UTF8)
+    ed.send("\\ł")
+    ed.settle(0.5)
+    assert ed.child.isalive()
+    assert ed.row(0) == "abc", "the text should be unchanged"
+    assert ed.rows()[-1] != "", "the editor should say the command is not valid"
+    assert ed.quits_cleanly()

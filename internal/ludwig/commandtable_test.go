@@ -5,6 +5,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"ludwig-go/internal/terminal"
+	"ludwig-go/internal/text"
 )
 
 // expandCommand resolves a two-character command name the way scanCommand
@@ -98,4 +100,21 @@ func TestLoadKeysAndNamesDiffersByVersion(t *testing.T) {
 
 	_, ok = expandCommand(&current, CmdPrefixAst, 'U')
 	assert.False(t, ok, "the current set should have no * expansions")
+}
+
+func TestCommandTableBinding(t *testing.T) {
+	var tbl CommandTable
+	tbl.Keys['x'].Command = CmdInsertChar
+	tbl.Keys[text.OrdMaxChar+1+3].Command = CmdUp
+
+	assert.Equal(t, CmdInsertChar, tbl.binding('x').Command)
+	assert.Equal(t, CmdUp, tbl.binding(terminal.SpecialKeyBase+3).Command,
+		"special keys follow the characters in the table")
+
+	assert.Equal(t, CmdNoop, tbl.binding('ł').Command,
+		"a character beyond U+00FF has no binding, and is never taken for a special key")
+	tbl.binding('ж').Command = CmdDeleteLine
+	assert.Equal(t, CmdNoop, tbl.binding('ж').Command, "and binding one is not kept")
+	assert.Equal(t, CmdNoop, tbl.binding(terminal.SpecialKeyBase+maxSpecialKeys+1).Command)
+	assert.Equal(t, CmdNoop, tbl.binding(-1).Command)
 }

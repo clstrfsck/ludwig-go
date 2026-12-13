@@ -2,7 +2,11 @@
 package ncurses
 
 /*
-#cgo LDFLAGS: -lncurses
+#cgo linux LDFLAGS: -lncursesw
+#cgo !linux LDFLAGS: -lncurses
+// Declare the wide-character functions such as wget_wch. macOS's ncurses
+// has them in its one library; on Linux they are in ncursesw.
+#define NCURSES_WIDECHAR 1
 #include <ncurses.h>
 #include <stdlib.h>
 #include <locale.h>
@@ -30,6 +34,17 @@ static void get_yx(WINDOW *win, int *y, int *x) {
 
 static void get_maxyx(WINDOW *win, int *y, int *x) {
 	getmaxyx(win, *y, *x);
+}
+
+static int get_wide_char(WINDOW *win, int *value) {
+	wint_t ch = 0;
+	int status = wget_wch(win, &ch);
+	*value = (int)ch;
+	return status;
+}
+
+static int unget_wide_char(int ch) {
+	return unget_wch((wchar_t)ch);
 }
 */
 import "C"
@@ -72,6 +87,10 @@ const (
 const (
 	ERR = (-1)
 )
+
+// keyCodeYes is what wget_wch returns when it has read a function key, such
+// as an arrow, rather than a character.
+const keyCodeYes = C.KEY_CODE_YES
 
 // Key constants
 const (
@@ -178,6 +197,12 @@ func UnGetChar(ch Char) {
 	C.ungetch(C.int(ch))
 }
 
+// UnGetWideChar pushes a character back to the input queue, to be read again
+// by GetWideChar as one character, whatever its encoding.
+func UnGetWideChar(ch rune) {
+	C.unget_wide_char(C.int(ch))
+}
+
 // ErrInitFailed is returned by Init when curses could not be started.
 var ErrInitFailed = errors.New("ncurses initialization failed")
 
@@ -263,6 +288,21 @@ func (w *Window) MaxYX() (y, x int) {
 func (w *Window) GetChar() Key {
 	ch := C.wgetch(w.win)
 	return Key(ch)
+}
+
+// GetWideChar reads one key: a whole character, however many bytes the
+// terminal sent it as, or a function key. It returns the character, or with
+// isKey set an ncurses key code such as KEY_LEFT. ok is false when nothing was
+// read, as when the window is in no-delay mode and no key is waiting.
+func (w *Window) GetWideChar() (value int, isKey bool, ok bool) {
+	var v C.int
+	switch C.get_wide_char(w.win, &v) {
+	case C.OK:
+		return int(v), false, true
+	case keyCodeYes:
+		return int(v), true, true
+	}
+	return 0, false, false
 }
 
 // NoDelay makes GetChar return ERR at once, rather than wait, when no key

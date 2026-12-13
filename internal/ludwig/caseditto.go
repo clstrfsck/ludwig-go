@@ -182,7 +182,7 @@ func caseDittoCommand(frame *Frame, command Commands, rept LeadParam, count int,
 		}
 
 		if command == CmdDittoUp || command == CmdDittoDown {
-			command = CmdTable.Keys[keyUp].Command
+			command = CmdTable.binding(keyUp).Command
 		} else if keyUp == 'E' {
 			command = CmdCaseEdit
 		} else if keyUp == 'L' {

@@ -13,7 +13,7 @@ support, in the order it should be done.
 | 1. Reading and writing files | Done |
 | 2. `Str` holds characters | Done |
 | 3. Character sets and patterns | Sets and matching done; Unicode classes and case folding not started |
-| 4. Keyboard input | Interim: typed UTF-8 is decoded where keys become text; `ncursesw` and key codes not started |
+| 4. Keyboard input | Done |
 | 5. Display width | Not started |
 | 6. The highlighter | Done |
 
@@ -199,12 +199,26 @@ to record in `SPECIFICATION.md`.
   character is treated as text.
 - `EndsText` tests `key > OrdMaxChar`, which must follow these changes.
 
-Interim, done: `terminal.ReadChar` turns the bytes of a typed UTF-8
-character back into one character wherever a key becomes text: typed text,
-prompts, command lines and trailing parameters. It reads only bytes already
-waiting, so a lone byte from a terminal that is not using UTF-8 is still
-taken as Latin-1. Key codes are unchanged, so a typed character above
-U+00FF cannot be a command or have a key binding until special keys move.
+Done:
+
+- Keys are read with `wget_wch`, so a typed character arrives whole. The
+  cgo preamble defines `NCURSES_WIDECHAR` to declare it, and links
+  `ncursesw` on Linux; macOS's system `ncurses` already has it.
+- A key code is a character's code point, or a special key at
+  `terminal.SpecialKeyBase` (U+10FFFF plus one) and above. `ł` (U+0142) no
+  longer shares its code with an ncurses function key.
+- Characters above U+00FF are text only: they cannot be bound to commands,
+  and one typed where a command is expected is rejected. `CmdTable.Keys`
+  stays an array of Latin-1 characters followed by special keys, read
+  through `CommandTable.binding`, which gives any other character a binding
+  that does nothing.
+- `text.IsPrintable` now accepts printable characters from all of Unicode.
+  It had stopped at U+00FF, which since stage 2 had also left letters beyond
+  Latin-1 out of words for the word commands. The other character classes,
+  such as `IsLetter`, still stop at U+00FF; changing them is part of the
+  stage 3 decision.
+- This replaced an interim `terminal.ReadChar`, which put typed UTF-8 back
+  together from single bytes wherever a key became text.
 
 ### 5. Display width (large)
 
@@ -240,7 +254,8 @@ tests use, understands wide characters, so it can check how cells are drawn.
 
 ## Order
 
-1. Stage 4: `ncursesw`, `wget_wch` and special keys moved above U+10FFFF.
-2. The stage 3 decisions on Unicode classes and case folding.
-3. Stage 5 last. Its placeholder first cut allows Unicode editing before
-   full width support exists.
+1. The stage 3 decisions on Unicode classes and case folding.
+2. Stage 5 last. Its placeholder first cut allows Unicode editing before
+   full width support exists. Until then a wide character, such as an
+   emoji, takes two screen cells but one column, so the rest of its line is
+   drawn a cell out of place.

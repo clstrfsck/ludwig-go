@@ -19,7 +19,6 @@ var (
 	minCursesKey   int
 	maxCursesKey   int
 	numNcursesKeys int
-	massagedMax    int
 )
 
 // ncursesTerminal drives a real terminal through ncurses.
@@ -32,25 +31,19 @@ type ncursesTerminal struct {
 	stopInterrupts func()
 }
 
-// massageKey converts ncurses key codes to Ludwig key codes
-func massageKey(keyCode int) int {
-	if keyCode >= minNormalCode && keyCode <= maxNormalCode {
-		return keyCode
-	} else if keyCode >= minCursesKey && keyCode <= maxCursesKey {
-		if keyCode == nc.KEY_BACKSPACE {
-			return DEL
-		}
-		return keyCode
+// massageKey converts what ncurses read into a Ludwig key code. A character
+// is its own code point. A function key, reported with isKey set, becomes a
+// special key: SpecialKeyBase plus its distance from the first ncurses key
+// code, which keeps it clear of every character.
+func massageKey(value int, isKey bool) int {
+	if !isKey {
+		return value
 	}
-	return 0
-}
-
-// unmassageKey converts Ludwig key codes back to ncurses key codes
-func unmassageKey(key int) int {
-	if key >= minNormalCode && key <= maxNormalCode {
-		return key
-	} else if key > maxNormalCode && key <= massagedMax {
-		return key
+	if value == nc.KEY_BACKSPACE {
+		return DEL
+	}
+	if value >= minCursesKey && value <= maxCursesKey {
+		return SpecialKeyBase + value - minCursesKey
 	}
 	return 0
 }
@@ -91,7 +84,6 @@ func (t *ncursesTerminal) Start(highlighting bool) (TermInfo, map[string]int, bo
 	minCursesKey = 257
 	maxCursesKey = nc.KEY_MAX
 	numNcursesKeys = (maxCursesKey - minCursesKey) + 1
-	massagedMax = maxCursesKey
 
 	maxY, maxX := stdscr.MaxYX()
 	info.Width = maxX
@@ -274,47 +266,55 @@ func (t *ncursesTerminal) GetKey() int {
 	// straight afterwards, so an interrupt typed while a long command runs
 	// still arrives as SIGINT and stops it.
 	restore := disableSignalChars()
-	var rawKey nc.Key
+	var value int
+	var isKey bool
 	for {
-		rawKey = t.stdscr.GetChar()
-		if rawKey != 0 && rawKey != nc.ERR {
+		var ok bool
+		value, isKey, ok = t.stdscr.GetWideChar()
+		if ok && (isKey || value != 0) {
 			break
 		}
 	}
 	restore()
 
-	if int(rawKey) == interruptChar {
+	if !isKey && value == interruptChar {
 		Interrupt()
 		nc.CursSet(0)
 		return 0
 	}
 
-	if rawKey == nc.KEY_RESIZE {
+	if isKey && value == nc.KEY_RESIZE {
 		TtWinChanged = true
 	}
 	nc.CursSet(0)
-	return massageKey(int(rawKey))
+	return massageKey(value, isKey)
 }
 
 func (t *ncursesTerminal) KeyPending() bool {
 	t.stdscr.NoDelay(true)
 	defer t.stdscr.NoDelay(false)
 	for {
-		rawKey := t.stdscr.GetChar()
-		if rawKey == nc.ERR {
+		value, isKey, ok := t.stdscr.GetWideChar()
+		if !ok {
 			return false
 		}
 		// GetKey discards NUL, so it is not a key that would be read; drop
 		// it here too rather than report it, or push it back, as pending.
-		if rawKey != 0 {
-			nc.UnGetChar(nc.Char(rawKey))
+		if isKey || value != 0 {
+			t.UngetKey(massageKey(value, isKey))
 			return true
 		}
 	}
 }
 
 func (t *ncursesTerminal) UngetKey(key int) {
-	nc.UnGetChar(nc.Char(unmassageKey(key)))
+	if IsSpecialKey(key) {
+		nc.UnGetChar(nc.Char(key - SpecialKeyBase + minCursesKey))
+		return
+	}
+	if key >= 0 {
+		nc.UnGetWideChar(rune(key))
+	}
 }
 
 // KeyNames returns the 1-based table of key names for ncurses.
@@ -340,7 +340,7 @@ func (t *ncursesTerminal) KeyNames() []KeyNameRecord {
 
 	// Initialize ncurses key names
 	for i := minCursesKey; i <= maxCursesKey; i++ {
-		kl[numControlChars+1+i-minCursesKey].KeyCode = massageKey(i)
+		kl[numControlChars+1+i-minCursesKey].KeyCode = massageKey(i, true)
 	}
 
 	for i, name := range []string{"BREAK", "DOWN-ARROW", "UP-ARROW", "LEFT-ARROW", "RIGHT-ARROW", "HOME", "BACKSPACE"} {
