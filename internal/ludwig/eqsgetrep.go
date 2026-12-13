@@ -187,7 +187,7 @@ outerLoop:
 		if found {
 			processMatch := true
 			if tailSpace {
-				var tailChar byte
+				var tailChar rune
 				if startCol+offset+newlen <= line.Used {
 					tailChar = line.Str.Get(startCol + offset + newlen)
 				} else if startCol+offset+newlen == line.Used+1 {
@@ -528,7 +528,7 @@ outerLoop:
 // patternLineOf describes line, in frame, for the pattern matcher.
 func patternLineOf(frame *Frame, line *text.Line) *pattern.Line {
 	pl := &pattern.Line{
-		Text:        line.Str.Slice(1, line.Used),
+		Text:        line.Str.Runes(1, line.Used),
 		MarginLeft:  frame.MarginLeft,
 		MarginRight: frame.MarginRight,
 		DotCol:      frame.Dot.Col,

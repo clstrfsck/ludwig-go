@@ -27,7 +27,7 @@ func matchPattern(t *testing.T, pattern string, content string, startCol int) ma
 	table := NewTable(nil, definition)
 	assert.NoError(t, Convert(&nfaTable, table, nfa, func() bool { return false }), "converting %q", pattern)
 
-	line := &Line{Text: content, MarginLeft: 1, MarginRight: text.MaxStrLen, DotCol: 1}
+	line := &Line{Text: []rune(content), MarginLeft: 1, MarginRight: text.MaxStrLen, DotCol: 1}
 	markFlag := false
 	match, found := Recognize(table, line, startCol, &markFlag)
 	return matchResult{found: found, startPos: match.Start, finishPos: match.Finish}

@@ -144,10 +144,13 @@ func TestChReverseStr(t *testing.T) {
 func TestChToUpper(t *testing.T) {
 	tests := []struct {
 		name     string
-		input    byte
-		expected byte
+		input    rune
+		expected rune
 	}{
 		{"LowercaseA", 'a', 'A'},
+		{"LatinOneLetter", 'é', 'É'},
+		{"BeyondLatinOne", 'ж', 'Ж'},
+		{"SharpSStaysOneCharacter", 'ß', 'ß'},
 		{"LowercaseZ", 'z', 'Z'},
 		{"UppercaseA", 'A', 'A'},
 		{"UppercaseZ", 'Z', 'Z'},

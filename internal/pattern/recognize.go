@@ -7,7 +7,7 @@ import "ludwig-go/internal/text"
 // Line is what the pattern matcher sees of a line: its text, and the
 // columns of the positionals that patterns can test for.
 type Line struct {
-	Text        string // the used part of the line; column 1 is Text[0]
+	Text        []rune // the used part of the line; column 1 is Text[0]
 	MarginLeft  int
 	MarginRight int
 	DotCol      int
@@ -17,7 +17,7 @@ type Line struct {
 }
 
 // charAt returns the character at a 1-based column, a space past the end.
-func (l *Line) charAt(col int) byte {
+func (l *Line) charAt(col int) rune {
 	if col >= 1 && col <= len(l.Text) {
 		return l.Text[col-1]
 	}
@@ -32,7 +32,7 @@ type patternInput struct {
 	line      *Line
 	length    int
 	column    int
-	ch        byte
+	ch        rune
 	set       charSet
 	markFlag  bool
 	endOfLine bool
@@ -99,7 +99,7 @@ type patternCursor struct {
 	started bool
 }
 
-func (c *patternCursor) advance(dfaTablePointer *Table, ch byte, inputSet charSet, markFlag bool) bool {
+func (c *patternCursor) advance(dfaTablePointer *Table, ch rune, inputSet charSet, markFlag bool) bool {
 	found := false
 	transitionPointer := dfaTablePointer.States[c.state].Transitions
 	if markFlag { // look for transitions on positionals only

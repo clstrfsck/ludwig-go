@@ -112,9 +112,9 @@ func (fs *FileState) table() {
 // fileFixEOP updates the end-of-page marker
 func fileFixEOP(eof bool, eopLine *text.Line) {
 	if eof {
-		eopLine.Str.FillCopyBytes([]byte("<End of File>  "), 1, text.MaxStrLen, ' ')
+		eopLine.Str.FillCopyString("<End of File>  ", 1, text.MaxStrLen, ' ')
 	} else {
-		eopLine.Str.FillCopyBytes([]byte("<Page Boundary>"), 1, text.MaxStrLen, ' ')
+		eopLine.Str.FillCopyString("<Page Boundary>", 1, text.MaxStrLen, ' ')
 	}
 	if eopLine.ScrRowNr != 0 {
 		terminal.Dim()

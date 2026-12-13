@@ -123,14 +123,14 @@ func caseDittoCommand(frame *Frame, command Commands, rept LeadParam, count int,
 				newStr.ApplyN(text.ToLower, count, 1)
 
 			case CmdCaseEdit:
-				var ch byte
+				var ch rune
 				if (1 < firstCol) && (firstCol <= otherLine.Used) {
 					ch = otherLine.Str.Get(firstCol - 1)
 				} else {
 					ch = ' '
 				}
 				for j := 1; j <= count; j++ {
-					if text.IsLetter(rune(ch)) {
+					if text.IsLetter(ch) {
 						ch = text.ToLower(newStr.Get(j))
 					} else {
 						ch = text.ToUpper(newStr.Get(j))

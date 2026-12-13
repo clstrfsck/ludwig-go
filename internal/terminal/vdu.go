@@ -13,7 +13,11 @@
 
 package terminal
 
-import "ludwig-go/internal/text"
+import (
+	"unicode/utf8"
+
+	"ludwig-go/internal/text"
+)
 
 // Attr is a display attribute passed to Terminal.SetAttr.
 type Attr int
@@ -65,7 +69,7 @@ type Terminal interface {
 	Print(str string)
 
 	// PutChar writes a single character at the cursor.
-	PutChar(ch byte)
+	PutChar(ch rune)
 
 	// ClearToEOL clears from the cursor to the end of the line.
 	ClearToEOL()
@@ -207,22 +211,32 @@ func DisplayStr(str string, clearToEol bool) {
 	curX, _ := terminal.CursorPos()
 	maxlen := width + 1 - curX
 
-	slen := len(str)
 	hitMargin := false
-	if slen >= maxlen {
-		slen = maxlen
+	if utf8.RuneCountInString(str) >= maxlen {
+		str = firstChars(str, max(maxlen, 0))
 		hitMargin = true
 	}
 
-	terminal.Print(str[:slen])
+	terminal.Print(str)
 
 	if !hitMargin && clearToEol {
 		ClearEOL()
 	}
 }
 
+// firstChars returns the first n characters of str.
+func firstChars(str string, n int) string {
+	for i := range str {
+		if n == 0 {
+			return str[:i]
+		}
+		n--
+	}
+	return str
+}
+
 // DisplayCh displays a single character
-func DisplayCh(ch byte) {
+func DisplayCh(ch rune) {
 	terminal.PutChar(ch)
 }
 
@@ -307,6 +321,54 @@ func KeyPending() bool {
 	return terminal.KeyPending()
 }
 
+// ReadChar returns the character that a typed key starts. A terminal using
+// UTF-8 sends a character beyond ASCII as several bytes, each arriving as a
+// key of its own. When key begins such a sequence and the rest has already
+// arrived, ReadChar reads it and returns the whole character. Otherwise key is
+// taken as the Latin-1 character with its value, which is also what a byte
+// from a terminal that is not using UTF-8 means.
+func ReadChar(key int) rune {
+	need := utf8SequenceLength(key)
+	if need < 2 {
+		return rune(key)
+	}
+	seq := []byte{byte(key)}
+	for len(seq) < need && KeyPending() {
+		next := GetKey()
+		if Interrupted() {
+			return rune(key)
+		}
+		if next < 0x80 || next > 0xBF {
+			TakeBackKey(next)
+			break
+		}
+		seq = append(seq, byte(next))
+	}
+	r, size := utf8.DecodeRune(seq)
+	if r == utf8.RuneError || size != len(seq) || len(seq) < need {
+		// Pushed-back keys are read last first, so return them in reverse.
+		for i := len(seq) - 1; i >= 1; i-- {
+			TakeBackKey(int(seq[i]))
+		}
+		return rune(key)
+	}
+	return r
+}
+
+// utf8SequenceLength returns how many bytes a UTF-8 sequence starting with
+// the byte lead has, or 0 if lead cannot start one of two or more bytes.
+func utf8SequenceLength(lead int) int {
+	switch {
+	case lead >= 0xC2 && lead <= 0xDF:
+		return 2
+	case lead >= 0xE0 && lead <= 0xEF:
+		return 3
+	case lead >= 0xF0 && lead <= 0xF4:
+		return 4
+	}
+	return 0
+}
+
 // GetKey gets a single key from the user
 func GetKey() int {
 	return terminal.GetKey()
@@ -346,10 +408,11 @@ func GetInput(prompt string, getLen int) (*text.Str, int) {
 			if key < 0 || key > text.OrdMaxChar || isControlChar(key) {
 				Beep()
 			} else {
+				ch := ReadChar(key)
 				getLen--
 				outlen++
-				get.Set(outlen, byte(key))
-				terminal.PutChar(byte(key))
+				get.Set(outlen, ch)
+				terminal.PutChar(ch)
 			}
 		}
 		key = GetKey()
@@ -388,10 +451,11 @@ func GetText(strLen int, str *text.Str) int {
 			if inInsertMode {
 				InsertChars(1)
 			}
-			terminal.PutChar(byte(key))
+			ch := ReadChar(key)
+			terminal.PutChar(ch)
 			terminal.Flush()
 			result++
-			str.Set(result, byte(key))
+			str.Set(result, ch)
 			strLen--
 		}
 	}

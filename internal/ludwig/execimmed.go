@@ -286,7 +286,7 @@ func typeTextLive(frame *Frame, maxLen int) (int, bool) {
 			terminal.TakeBackKey(key)
 			break
 		}
-		ch.Set(1, byte(key))
+		ch.Set(1, terminal.ReadChar(key))
 		var ok bool
 		if editMode == modeOvertype {
 			ok = text.Overtype(true, 1, ch, 1, frame.Dot)

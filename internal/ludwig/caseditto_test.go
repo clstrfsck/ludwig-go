@@ -4,6 +4,7 @@ package ludwig
 import (
 	"fmt"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/stretchr/testify/assert"
 	"ludwig-go/internal/terminal"
@@ -86,7 +87,7 @@ func setupTestFrame(lineCount int) (*Frame, []*text.Line) {
 // setLineContent sets the content of a line
 func setLineContent(line *text.Line, content string) {
 	line.Str.Assign(content)
-	line.Used = len(content)
+	line.Used = utf8.RuneCountInString(content)
 	line.Str.FillN(' ', line.Len()-line.Used, line.Used+1)
 }
 

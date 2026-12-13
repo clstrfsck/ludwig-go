@@ -5,7 +5,11 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"unicode/utf8"
 )
+
+// Positions in a line are counted in code points, the unit Ludwig's columns
+// use, so a combining mark is a position of its own.
 
 func sliceStart(slc []byte, index int) []byte {
 	slcLen := len(slc)
@@ -16,7 +20,7 @@ func sliceStart(slc []byte, index int) []byte {
 			return slc[totalSize:]
 		}
 
-		_, _, size := DecodeCharacter(slc[totalSize:])
+		_, size := utf8.DecodeRune(slc[totalSize:])
 		totalSize += size
 		i++
 	}
@@ -33,7 +37,7 @@ func sliceEnd(slc []byte, index int) []byte {
 			return slc[:totalSize]
 		}
 
-		_, _, size := DecodeCharacter(slc[totalSize:])
+		_, size := utf8.DecodeRune(slc[totalSize:])
 		totalSize += size
 		i++
 	}
@@ -48,9 +52,9 @@ func runePos(p int, str []byte) int {
 		return 0
 	}
 	if p >= len(str) {
-		return CharacterCount(str)
+		return utf8.RuneCount(str)
 	}
-	return CharacterCount(str[:p])
+	return utf8.RuneCount(str[:p])
 }
 
 // A State represents the region at the end of a line
@@ -97,7 +101,7 @@ func findIndex(regex *regexp.Regexp, skip *regexp.Regexp, str []byte) []int {
 	var strbytes []byte
 	if skip != nil {
 		strbytes = skip.ReplaceAllFunc(str, func(match []byte) []byte {
-			res := make([]byte, CharacterCount(match))
+			res := make([]byte, utf8.RuneCount(match))
 			return res
 		})
 	} else {
@@ -122,7 +126,7 @@ func findAllIndex(regex *regexp.Regexp, str []byte) [][]int {
 }
 
 func (h *Highlighter) highlightRegion(highlights LineMatch, start int, canMatchEnd bool, lineNum int, line []byte, curRegion *region, statesOnly bool) LineMatch {
-	lineLen := CharacterCount(line)
+	lineLen := utf8.RuneCount(line)
 	if start == 0 {
 		if !statesOnly {
 			if _, ok := highlights[0]; !ok {
@@ -216,7 +220,7 @@ func (h *Highlighter) highlightRegion(highlights LineMatch, start int, canMatchE
 }
 
 func (h *Highlighter) highlightEmptyRegion(highlights LineMatch, start int, canMatchEnd bool, lineNum int, line []byte, statesOnly bool) LineMatch {
-	lineLen := CharacterCount(line)
+	lineLen := utf8.RuneCount(line)
 	if lineLen == 0 {
 		if canMatchEnd {
 			h.lastRegion = nil
@@ -252,7 +256,7 @@ func (h *Highlighter) highlightEmptyRegion(highlights LineMatch, start int, canM
 		return highlights
 	}
 
-	fullHighlights := make([]Group, len(line))
+	fullHighlights := make([]Group, utf8.RuneCount(line))
 	for _, p := range h.Def.rules.patterns {
 		matches := findAllIndex(p.regex, line)
 		for _, m := range matches {

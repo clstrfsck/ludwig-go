@@ -31,12 +31,12 @@ func TestCharSetBasics(t *testing.T) {
 func TestCharSetOutOfRange(t *testing.T) {
 	var s charSet
 	s.Add(-1)
-	s.Add(text.MaxSetRange + 1)
+	s.Add(maxElement + 1)
 	assert.True(t, s.Empty(), "out-of-range elements are ignored")
 	assert.False(t, s.Has(-1))
-	assert.False(t, s.Has(text.MaxSetRange+1))
+	assert.False(t, s.Has(maxElement+1))
 
-	s.AddRange(text.MaxSetRange-1, text.MaxSetRange+10)
+	s.AddRange(maxElement-1, maxElement+10)
 	assert.Equal(t, 2, s.Len(), "a range is clipped to the set's bounds")
 }
 
@@ -78,8 +78,38 @@ func TestCharSetValueSemantics(t *testing.T) {
 func TestCharSetEquality(t *testing.T) {
 	a, same, wider := rangeCharSet(3, 7), rangeCharSet(3, 7), rangeCharSet(3, 8)
 	assert.Equal(t, a, same)
-	assert.True(t, a == same, "CharSet is comparable with ==")
-	assert.False(t, a == wider)
+	assert.True(t, a.Equal(same))
+	assert.False(t, a.Equal(wider))
+}
+
+func TestCharSetBeyondLatinOne(t *testing.T) {
+	var s charSet
+	s.Add('ж')
+	s.AddRange('а', 'в')
+	s.AddRange(0xF0, 0x105) // straddles the bitmap and the ranges
+	assert.True(t, s.Has('ж'))
+	assert.True(t, s.Has('б'))
+	assert.False(t, s.Has('г'))
+	assert.True(t, s.Has(0xFF))
+	assert.True(t, s.Has(0x100))
+	assert.Equal(t, 1+3+22, s.Len())
+	assert.Equal(t, []runeRange{{0x100, 0x105}, {'а', 'в'}, {'ж', 'ж'}}, s.high)
+
+	cyrillic := rangeCharSet('а', 'я')
+	assert.True(t, s.Intersects(cyrillic))
+	assert.Equal(t, []runeRange{{'а', 'в'}, {'ж', 'ж'}}, s.Intersection(cyrillic).high)
+	assert.Equal(t, []runeRange{{'г', 'е'}, {'з', 'я'}}, cyrillic.Difference(s).high)
+	assert.True(t, cyrillic.Union(s).Has(0x100))
+	assert.True(t, s.Difference(s).Empty())
+	assert.True(t, rangeCharSet('а', 'в').Union(singletonCharSet('г')).Equal(rangeCharSet('а', 'г')),
+		"touching ranges should merge")
+}
+
+func TestCharSetAddDoesNotChangeCopies(t *testing.T) {
+	original := rangeCharSet('а', 'в')
+	copied := original
+	copied.Add('я')
+	assert.False(t, original.Has('я'), "adding to a copy must not change the original")
 }
 
 // TestCharSetMatchesBigInt checks charSet against the math/big code it

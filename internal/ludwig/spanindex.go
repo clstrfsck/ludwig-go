@@ -34,14 +34,15 @@ func spanIndex(l *spanList) bool {
 			continu := p.MarkOne.Line != p.MarkTwo.Line
 			var spanStart string
 			if p.MarkOne.Col <= p.MarkOne.Line.Used {
+				// A span can end in the blank space past the line's text,
+				// which the line's buffer need not reach, so copy no further
+				// than the text.
+				toCopy := min(p.MarkOne.Line.Used+1-p.MarkOne.Col, nameLen)
 				if !continu {
 					continu = p.MarkTwo.Col-p.MarkOne.Col > nameLen
-					toCopy := min(p.MarkTwo.Col-p.MarkOne.Col, nameLen)
-					spanStart = p.MarkOne.Line.Str.Slice(p.MarkOne.Col, p.MarkOne.Col+toCopy)
-				} else {
-					toCopy := min(p.MarkOne.Line.Used+1-p.MarkOne.Col, nameLen)
-					spanStart = p.MarkOne.Line.Str.Slice(p.MarkOne.Col, p.MarkOne.Col+toCopy)
+					toCopy = min(toCopy, p.MarkTwo.Col-p.MarkOne.Col)
 				}
+				spanStart = p.MarkOne.Line.Str.Slice(p.MarkOne.Col, toCopy)
 			}
 			screenWriteNameStr(0, spanStart, nameLen)
 			if continu {

@@ -15,7 +15,7 @@ func TestNewBlankStr(t *testing.T) {
 		s := NewBlankStr(MaxStrLen)
 		assert.NotNil(t, s, "NewBlankStr returned nil")
 		for i := range MaxStrLen {
-			assert.Equal(t, byte(' '), s.array[i], "NewBlankStr(): array[%d] mismatch", i)
+			assert.Equal(t, rune(' '), s.Get(i+1), "NewBlankStr(): position %d mismatch", i+1)
 		}
 	})
 }
@@ -33,7 +33,7 @@ func TestClone(t *testing.T) {
 
 	// Verify it's a different object
 	clone.Set(10, 'X')
-	assert.NotEqual(t, byte('X'), original.Get(10), "Modifying clone affected original")
+	assert.NotEqual(t, rune('X'), original.Get(10), "Modifying clone affected original")
 }
 
 // TestGetSet tests Get and Set methods
@@ -43,7 +43,7 @@ func TestGetSet(t *testing.T) {
 	// Test valid indices (1-based)
 	testCases := []struct {
 		index int
-		value byte
+		value rune
 	}{
 		{1, 'A'},
 		{10, 'B'},
@@ -160,11 +160,11 @@ func TestApplyN(t *testing.T) {
 	s.Assign("hello")
 
 	// Convert to uppercase
-	toUpper := func(b byte) byte {
-		if b >= 'a' && b <= 'z' {
-			return b - 32
+	toUpper := func(r rune) rune {
+		if r >= 'a' && r <= 'z' {
+			return r - 32
 		}
-		return b
+		return r
 	}
 
 	s.ApplyN(toUpper, 5, 1)
@@ -189,25 +189,12 @@ func TestCopy(t *testing.T) {
 	assert.Equal(t, "Source", dst.Slice(5, 6), "Copy() failed")
 
 	// Verify surrounding characters unchanged
-	assert.Equal(t, byte('X'), dst.Get(4), "Copy affected preceding character")
+	assert.Equal(t, rune('X'), dst.Get(4), "Copy affected preceding character")
 
 	// Test zero count (should be no-op)
 	original := dst.Clone()
 	dst.Copy(src, 1, 0, 1)
 	assert.True(t, dst.Equal(original), "Copy with count=0 modified object")
-}
-
-// TestCopyN tests the CopyN method
-func TestCopyN(t *testing.T) {
-	s := NewBlankStr(MaxStrLen)
-	src := []byte("Hello World")
-
-	s.CopyN(src, 5, 10)
-
-	assert.Equal(t, "Hello", s.Slice(10, 5), "CopyN() failed")
-
-	// Test zero count
-	s.CopyN(src, 0, 1)
 }
 
 // TestErase tests the Erase method
@@ -235,16 +222,16 @@ func TestEraseFills(t *testing.T) {
 	s := NewStrFrom("ABCDEFGHIJ")
 	s.Erase(3, 4)
 
-	assert.Equal(t, byte('A'), s.Get(1), "Erase affected preceding character")
-	assert.Equal(t, byte('B'), s.Get(2), "Erase affected preceding character")
-	assert.Equal(t, byte('C'), s.Get(3), "Erase affected preceding character")
-	assert.Equal(t, byte('G'), s.Get(4), "Erase did not shift correctly")
-	assert.Equal(t, byte('H'), s.Get(5), "Erase did not shift correctly")
-	assert.Equal(t, byte('I'), s.Get(6), "Erase did not shift correctly")
-	assert.Equal(t, byte('J'), s.Get(7), "Erase did not shift correctly")
-	assert.Equal(t, byte(' '), s.Get(8), "Erase did not fill vacated space with blank")
-	assert.Equal(t, byte(' '), s.Get(9), "Erase did not fill vacated space with blank")
-	assert.Equal(t, byte(' '), s.Get(10), "Erase did not fill vacated space with blank")
+	assert.Equal(t, rune('A'), s.Get(1), "Erase affected preceding character")
+	assert.Equal(t, rune('B'), s.Get(2), "Erase affected preceding character")
+	assert.Equal(t, rune('C'), s.Get(3), "Erase affected preceding character")
+	assert.Equal(t, rune('G'), s.Get(4), "Erase did not shift correctly")
+	assert.Equal(t, rune('H'), s.Get(5), "Erase did not shift correctly")
+	assert.Equal(t, rune('I'), s.Get(6), "Erase did not shift correctly")
+	assert.Equal(t, rune('J'), s.Get(7), "Erase did not shift correctly")
+	assert.Equal(t, rune(' '), s.Get(8), "Erase did not fill vacated space with blank")
+	assert.Equal(t, rune(' '), s.Get(9), "Erase did not fill vacated space with blank")
+	assert.Equal(t, rune(' '), s.Get(10), "Erase did not fill vacated space with blank")
 	assert.Equal(t, 10, s.Len(), "Length mismatch after Erase")
 }
 
@@ -256,12 +243,12 @@ func TestFill(t *testing.T) {
 
 	// Check filled range
 	for i := 10; i <= 20; i++ {
-		assert.Equal(t, byte('X'), s.Get(i), "Fill: position %d mismatch", i)
+		assert.Equal(t, rune('X'), s.Get(i), "Fill: position %d mismatch", i)
 	}
 
 	// Check outside range
-	assert.NotEqual(t, byte('X'), s.Get(9), "Fill affected position before range")
-	assert.NotEqual(t, byte('X'), s.Get(21), "Fill affected position after range")
+	assert.NotEqual(t, rune('X'), s.Get(9), "Fill affected position before range")
+	assert.NotEqual(t, rune('X'), s.Get(21), "Fill affected position after range")
 }
 
 // TestFillN tests the FillN method
@@ -272,11 +259,11 @@ func TestFillN(t *testing.T) {
 
 	// Check filled positions
 	for i := range 10 {
-		assert.Equal(t, byte('Y'), s.Get(15+i), "FillN: position %d mismatch", 15+i)
+		assert.Equal(t, rune('Y'), s.Get(15+i), "FillN: position %d mismatch", 15+i)
 	}
 
 	// Check before range
-	assert.NotEqual(t, byte('Y'), s.Get(14), "FillN affected position before range")
+	assert.NotEqual(t, rune('Y'), s.Get(14), "FillN affected position before range")
 
 	// Test zero count
 	s.FillN('Z', 0, 1)
@@ -295,7 +282,7 @@ func TestFillCopy(t *testing.T) {
 		srcLen   int
 		dstIndex int
 		dstLen   int
-		fillVal  byte
+		fillVal  rune
 		verify   func(t *testing.T, s *Str)
 	}{
 		{
@@ -346,15 +333,15 @@ func TestFillCopy(t *testing.T) {
 	dst.FillCopy(src, 1, 5, 1, 0, '-')
 }
 
-// TestFillCopyBytes tests the FillCopyBytes method
-func TestFillCopyBytes(t *testing.T) {
-	src := []byte("Hello")
+// TestFillCopyString tests the FillCopyString method
+func TestFillCopyString(t *testing.T) {
+	src := "Hello"
 
 	tests := []struct {
 		name     string
 		dstIndex int
 		dstLen   int
-		fillVal  byte
+		fillVal  rune
 		expected string
 	}{
 		{"exact fit", 10, 5, '-', "Hello"},
@@ -365,9 +352,9 @@ func TestFillCopyBytes(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			s := NewBlankStr(MaxStrLen)
-			s.FillCopyBytes(src, tt.dstIndex, tt.dstLen, tt.fillVal)
+			s.FillCopyString(src, tt.dstIndex, tt.dstLen, tt.fillVal)
 			got := s.Slice(tt.dstIndex, tt.dstLen)
-			assert.Equal(t, tt.expected, got, "FillCopyBytes() failed")
+			assert.Equal(t, tt.expected, got, "FillCopyString() failed")
 		})
 	}
 }
@@ -383,7 +370,7 @@ func TestInsert(t *testing.T) {
 
 	// After insert, original position 4 ('D') should be at position 7
 	// Position 4,5,6 should be undefined (from shifted content)
-	assert.Equal(t, byte('D'), s.Get(7),
+	assert.Equal(t, rune('D'), s.Get(7),
 		"Insert should have shifted D from position 4 to 7, got %q", s.TrimmedString())
 
 	// Test zero count
@@ -397,7 +384,7 @@ func TestLength(t *testing.T) {
 	tests := []struct {
 		name     string
 		content  string
-		value    byte
+		value    rune
 		from     int
 		expected int
 	}{
@@ -532,18 +519,6 @@ func TestEqual(t *testing.T) {
 	assert.True(t, s4.Equal(s5), "Objects with same assigned content not equal")
 }
 
-// TestBytes tests the Bytes method
-func TestBytes(t *testing.T) {
-	s := NewBlankStr(MaxStrLen)
-	b := s.Bytes()
-
-	assert.Len(t, b, MaxStrLen, "Bytes() length mismatch")
-
-	// Verify it's a copy, not the original
-	b[0] = 'Y'
-	assert.NotEqual(t, byte('Y'), s.array[0], "Bytes() returned reference to internal array")
-}
-
 // TestFormat tests the Format method
 func TestFormat(t *testing.T) {
 	s := NewBlankStr(MaxStrLen)
@@ -555,7 +530,7 @@ func TestFormat(t *testing.T) {
 	}{
 		{"%s", "Hello"},
 		{"%v", "Hello"},
-		{"%q", fmt.Sprintf("%q", s.array[:])},
+		{"%q", fmt.Sprintf("%q", "Hello"+strings.Repeat(" ", MaxStrLen-5))},
 	}
 
 	for _, tt := range tests {

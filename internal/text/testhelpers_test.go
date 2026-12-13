@@ -1,5 +1,7 @@
 package text
 
+import "unicode/utf8"
+
 // maxTestSpace is the space limit the test frames are given, matching the
 // editor's default.
 const maxTestSpace = 1000000
@@ -47,7 +49,7 @@ func contentLinesFrame(lines []string) (*Frame, []*Line) {
 		line := &Line{
 			Group:    group,
 			OffsetNr: i,
-			Used:     len(content),
+			Used:     utf8.RuneCountInString(content),
 			Str:      NewBlankStr(MaxStrLen),
 			Marks:    make([]*Mark, 0),
 		}

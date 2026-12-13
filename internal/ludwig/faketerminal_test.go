@@ -15,7 +15,7 @@ import (
 // attribute is kept so tests can check it is restored.
 type fakeTerminal struct {
 	width, height int
-	cells         [][]byte
+	cells         [][]rune
 	x, y          int // 1-based cursor position
 	attr          terminal.Attr
 	keys          []int // keys GetKey will return, in order
@@ -96,8 +96,8 @@ func (t *fakeTerminal) TypeString(s string) {
 	}
 }
 
-func (t *fakeTerminal) blankRow() []byte {
-	return []byte(strings.Repeat(" ", t.width))
+func (t *fakeTerminal) blankRow() []rune {
+	return []rune(strings.Repeat(" ", t.width))
 }
 
 func (t *fakeTerminal) Start(bool) (terminal.TermInfo, map[string]int, bool) {
@@ -141,12 +141,12 @@ func (t *fakeTerminal) Beep() { t.beeps++ }
 // Print writes str at the cursor. Like ncurses, output past the right edge
 // is dropped and the cursor stays in the last column.
 func (t *fakeTerminal) Print(str string) {
-	for i := 0; i < len(str); i++ {
-		t.PutChar(str[i])
+	for _, ch := range str {
+		t.PutChar(ch)
 	}
 }
 
-func (t *fakeTerminal) PutChar(ch byte) {
+func (t *fakeTerminal) PutChar(ch rune) {
 	if ch == terminal.BS {
 		if t.x > 1 {
 			t.x--
@@ -176,7 +176,7 @@ func (t *fakeTerminal) ClearToEOS() {
 }
 
 func (t *fakeTerminal) ClearScreen() {
-	t.cells = make([][]byte, t.height)
+	t.cells = make([][]rune, t.height)
 	for y := range t.cells {
 		t.cells[y] = t.blankRow()
 	}
@@ -191,7 +191,7 @@ func (t *fakeTerminal) Scroll(n int) {
 
 func (t *fakeTerminal) InsertLines(n int) {
 	for range n {
-		rows := append([][]byte{}, t.cells[:t.y-1]...)
+		rows := append([][]rune{}, t.cells[:t.y-1]...)
 		rows = append(rows, t.blankRow())
 		rows = append(rows, t.cells[t.y-1:t.height-1]...)
 		t.cells = rows
@@ -200,7 +200,7 @@ func (t *fakeTerminal) InsertLines(n int) {
 
 func (t *fakeTerminal) DeleteLines(n int) {
 	for range n {
-		rows := append([][]byte{}, t.cells[:t.y-1]...)
+		rows := append([][]rune{}, t.cells[:t.y-1]...)
 		rows = append(rows, t.cells[t.y:]...)
 		rows = append(rows, t.blankRow())
 		t.cells = rows

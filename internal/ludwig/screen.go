@@ -1114,11 +1114,11 @@ func (ss *ScreenState) getLineP(
 			}
 			// ErrBufferFull: partial line, keep reading
 		}
-		line := strings.TrimRight(sb.String(), "\r\n")
-		if len(line) > text.MaxStrLen {
-			line = line[:text.MaxStrLen]
+		str := text.NewStrFrom(strings.TrimRight(sb.String(), "\r\n"))
+		if str.Len() > text.MaxStrLen {
+			str = text.NewStrCopy(str, 1, text.MaxStrLen, text.MaxStrLen)
 		}
-		return text.NewStrFrom(line), len(line)
+		return str, str.Len()
 	}
 
 	ss.computePromptPosition(frame, thisTp, maxTp)
@@ -1377,13 +1377,15 @@ func screenWriteStrWidth(indent int, str string, width int) {
 
 // screenWriteNameStr writes a name string with indent and width
 func screenWriteNameStr(indent int, str string, width int) {
-	strLen := min(len(str), width)
+	chars := []rune(str)
+	strLen := min(len(chars), width)
 	trailingSpaces := width - strLen
+	shown := string(chars[:strLen])
 	if terminal.LudwigMode == terminal.LudwigScreen {
-		terminal.DisplayStr(spc(indent)+str[:strLen]+spc(trailingSpaces), true)
+		terminal.DisplayStr(spc(indent)+shown+spc(trailingSpaces), true)
 	} else {
 		fmt.Print(spc(indent))
-		fmt.Print(str[:strLen])
+		fmt.Print(shown)
 		fmt.Print(spc(trailingSpaces))
 	}
 }
@@ -1450,7 +1452,7 @@ func screenHelpPrompt(prompt string) string {
 					terminal.DisplayCh(8)
 				}
 			} else if text.IsPrintable(rune(key)) {
-				terminal.DisplayCh(byte(key))
+				terminal.DisplayCh(rune(key))
 				reply += string(byte(key))
 				terminated = (key == ' ') || len(reply) == terminal.KeyLen
 			}

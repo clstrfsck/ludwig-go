@@ -4,8 +4,6 @@ package pattern
 
 import (
 	"slices"
-
-	"ludwig-go/internal/text"
 )
 
 // acceptSetPartition represents a partition of an accept set
@@ -369,7 +367,7 @@ func Convert(
 			dfaTablePointer.Definition.Length = 0 // invalidate the table
 			return msgPatPatternTooComplex
 		}
-		killSet := rangeCharSet(0, text.MaxSetRange)
+		killSet := rangeCharSet(0, maxElement)
 		var partitionPtr *acceptSetPartition
 		dtc := &dfaTablePointer.States[currentState]
 		dtc.Marked = true
@@ -404,7 +402,7 @@ func Convert(
 				}
 				auxPartitionPtr := followerPtr
 				for auxPartitionPtr != nil {
-					if currentPartitionPtr.acceptSetPartition == auxPartitionPtr.acceptSetPartition {
+					if currentPartitionPtr.acceptSetPartition.Equal(auxPartitionPtr.acceptSetPartition) {
 						// merge entries
 						auxStatePtr := currentPartitionPtr.nfaTransitionList.EquivList
 						for auxStatePtr.NextElt != nil {
@@ -426,13 +424,13 @@ func Convert(
 							auxPartitionPtr.acceptSetPartition,
 						)
 						if !intersectionSet.Empty() {
-							if intersectionSet == currentPartitionPtr.acceptSetPartition {
+							if intersectionSet.Equal(currentPartitionPtr.acceptSetPartition) {
 								currentPartitionPtr.nfaTransitionList.EquivList = transitionListAppend(
 									currentPartitionPtr.nfaTransitionList.EquivList,
 									auxPartitionPtr.nfaTransitionList.EquivList,
 								)
 								auxPartitionPtr.acceptSetPartition = auxPartitionPtr.acceptSetPartition.Difference(intersectionSet)
-							} else if intersectionSet == auxPartitionPtr.acceptSetPartition {
+							} else if intersectionSet.Equal(auxPartitionPtr.acceptSetPartition) {
 								auxPartitionPtr.nfaTransitionList.EquivList = transitionListAppend(
 									auxPartitionPtr.nfaTransitionList.EquivList,
 									currentPartitionPtr.nfaTransitionList.EquivList,

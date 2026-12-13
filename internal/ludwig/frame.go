@@ -157,11 +157,11 @@ func newTparParser(request *text.TPar) *tparParser {
 }
 
 // nextChar gets the next non-space character from a tpar
-func (p *tparParser) nextChar() byte {
+func (p *tparParser) nextChar() rune {
 	for (p.pos < p.request.Len) && (p.request.Str.Get(p.pos) == ' ') {
 		p.pos++
 	}
-	var ch byte
+	var ch rune
 	if (p.pos > p.request.Len) || (p.request.Str.Get(p.pos) == ' ') {
 		ch = 0
 	} else {
@@ -243,7 +243,7 @@ func (p *tparParser) setCmdIntr() error {
 			if p.request.Str.Get(p.pos) == ',' {
 				terminate = true
 			} else {
-				keyName.WriteByte(p.request.Str.Get(p.pos))
+				keyName.WriteRune(p.request.Str.Get(p.pos))
 				p.pos++
 			}
 		}
@@ -559,7 +559,7 @@ func (p *tparParser) getMargins(
 
 // getMar gets a margin value from the tpar, if ch starts a number. It returns
 // the next character and the margin, unchanged if ch is not a digit.
-func (p *tparParser) getMar(ch byte, loBnd int, hiBnd int, margin int) (byte, int, error) {
+func (p *tparParser) getMar(ch rune, loBnd int, hiBnd int, margin int) (rune, int, error) {
 	if ch >= '0' && ch <= '9' {
 		p.pos--
 		m, err := p.toInt()
@@ -648,9 +648,9 @@ func FrameEdit(returnFrame *Frame, frameName string) (*Frame, bool) {
 	gptr.LastLine.ChangeLength(nameLen + len(endOfFile))
 	// Copy end-of-file message and frame name
 	lineLen := gptr.LastLine.Len()
-	gptr.LastLine.Str.FillCopyBytes([]byte(endOfFile), 1, lineLen, ' ')
+	gptr.LastLine.Str.FillCopyString(endOfFile, 1, lineLen, ' ')
 	eofLen := len(endOfFile) + 1
-	gptr.LastLine.Str.FillCopyBytes([]byte(fname), eofLen, lineLen-eofLen, ' ')
+	gptr.LastLine.Str.FillCopyString(fname, eofLen, lineLen-eofLen, ' ')
 	gptr.LastLine.Used = 0 // Special feature of the NULL line!
 	return fptr, true
 }
@@ -802,7 +802,7 @@ func showOptions(frame *Frame) {
 }
 
 // setOpt sets a single option
-func setOpt(frame *Frame, ch byte, seton bool, options *text.FrameOptions) error {
+func setOpt(frame *Frame, ch rune, seton bool, options *text.FrameOptions) error {
 	switch ch {
 	case 'S':
 		showOptions(frame)

@@ -114,7 +114,7 @@ func userCommandIntroducer(frame *Frame) error {
 	}
 
 	temp := text.NewBlankStr(text.MaxStrLen)
-	temp.Set(1, byte(CommandIntroducer))
+	temp.Set(1, rune(CommandIntroducer))
 	cmdSuccess := true
 
 	switch editMode {
