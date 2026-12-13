@@ -136,3 +136,39 @@ func TestKeyToUpperStaysInKeyRange(t *testing.T) {
 	assert.Equal(t, int('ÿ'), KeyToUpper('ÿ'), "Ÿ is beyond the key range, so ÿ is left alone")
 	assert.Equal(t, int('µ'), KeyToUpper('µ'), "Greek capital mu is beyond the key range")
 }
+
+func TestStrAssignASCII(t *testing.T) {
+	t.Run("ReusesTheBufferWhenItFits", func(t *testing.T) {
+		s := NewBlankStr(10)
+		allocs := testing.AllocsPerRun(100, func() { s.Assign("hello") })
+		assert.Zero(t, allocs, "ASCII that fits should be copied into the existing buffer")
+		assert.Equal(t, "hello     ", s.String())
+	})
+
+	t.Run("OverwritesLongerText", func(t *testing.T) {
+		s := NewStrFrom("abcdefgh")
+		s.Assign("xy")
+		assert.Equal(t, "xy      ", s.String())
+	})
+
+	t.Run("Grows", func(t *testing.T) {
+		s := NewBlankStr(2)
+		s.Assign("abcd")
+		assert.Equal(t, 4, s.Len())
+		assert.Equal(t, "abcd", s.String())
+	})
+
+	t.Run("NarrowsAWideStr", func(t *testing.T) {
+		s := NewStrFrom("жжжж")
+		s.Assign("ab")
+		assert.False(t, s.isWide())
+		assert.Equal(t, "ab  ", s.String())
+	})
+}
+
+func TestStrNarrowComparisonsDoNotAllocate(t *testing.T) {
+	a, b := NewStrFrom("abcdef"), NewStrFrom("xxcdex")
+	allocs := testing.AllocsPerRun(100, func() { _ = a.EqualAt(b, 3, 3, 3) })
+	assert.Zero(t, allocs)
+	assert.True(t, a.EqualAt(b, 3, 3, 3))
+}

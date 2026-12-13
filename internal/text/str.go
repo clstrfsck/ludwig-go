@@ -4,6 +4,7 @@
 package text
 
 import (
+	"bytes"
 	"fmt"
 	"math"
 	"strings"
@@ -100,7 +101,7 @@ func decodeString(str string) []rune {
 	return chars
 }
 
-func isASCII(str string) bool {
+func isASCII[T string | []byte](str T) bool {
 	for i := 0; i < len(str); i++ {
 		if str[i] >= utf8.RuneSelf {
 			return false
@@ -172,6 +173,14 @@ func (s *Str) Set(index int, value rune) {
 // Assign sets the content from str, read as for NewStrFrom, and fills the
 // rest with spaces. The Str grows if str does not fit; it never shrinks.
 func (s *Str) Assign(str string) {
+	if isASCII(str) {
+		if s.isWide() || s.Len() < len(str) {
+			s.narrow, s.wide = make([]byte, max(s.Len(), len(str))), nil
+		}
+		copy(s.narrow, str)
+		s.Fill(' ', len(str)+1, s.Len())
+		return
+	}
 	chars := decodeString(str)
 	s.narrow, s.wide = make([]byte, max(s.Len(), len(chars))), nil
 	for i, r := range chars {
@@ -190,7 +199,7 @@ func (s *Str) EqualAt(other *Str, n, srcOffset, dstOffset int) bool {
 	srcIdx := s.adjustIndex(srcOffset, 0)
 	dstIdx := other.adjustIndex(dstOffset, 0)
 	if !s.isWide() && !other.isWide() {
-		return string(s.narrow[srcIdx:srcIdx+n]) == string(other.narrow[dstIdx:dstIdx+n])
+		return bytes.Equal(s.narrow[srcIdx:srcIdx+n], other.narrow[dstIdx:dstIdx+n])
 	}
 	for i := range n {
 		if s.at(srcIdx+i) != other.at(dstIdx+i) {
@@ -335,7 +344,7 @@ func (s *Str) TrimmedLen(value rune, from int) int {
 func (s *Str) encode(from, to int) string {
 	if !s.isWide() {
 		chunk := s.narrow[from:to]
-		if isASCII(string(chunk)) {
+		if isASCII(chunk) {
 			return string(chunk)
 		}
 	}
