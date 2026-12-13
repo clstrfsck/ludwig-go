@@ -965,6 +965,10 @@ Inexact case matches each character in any case that Unicode's simple case foldi
 gives it, so `'ж'` matches `Ж` and `'k'` also matches the Kelvin sign. The Pascal editor
 folded only `a` to `z`.
 
+Inexact case matches each character in any case that Unicode's simple case folding
+gives it, so `'ж'` matches `Ж` and `'k'` also matches the Kelvin sign. The Pascal editor
+folded only `a` to `z`.
+
 ### 10.5 Positional Anchors
 
 | Symbol | Position |

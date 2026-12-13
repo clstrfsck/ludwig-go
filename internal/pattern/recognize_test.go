@@ -4,8 +4,9 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/stretchr/testify/assert"
 	"ludwig-go/internal/text"
+
+	"github.com/stretchr/testify/assert"
 )
 
 type matchResult struct {
