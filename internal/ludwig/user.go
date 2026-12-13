@@ -45,65 +45,65 @@ func UserKeyInitialize() {
 	keyNameList = terminal.KeyboardInit(keyIntroducers)
 
 	if keyCode, found := userKeyNameToCode("UP-ARROW"); found {
-		CmdTable.Keys[keyCode].Command = CmdUp
+		CmdTable.binding(keyCode).Command = CmdUp
 	}
 	if keyCode, found := userKeyNameToCode("DOWN-ARROW"); found {
-		CmdTable.Keys[keyCode].Command = CmdDown
+		CmdTable.binding(keyCode).Command = CmdDown
 	}
 	if keyCode, found := userKeyNameToCode("RIGHT-ARROW"); found {
-		CmdTable.Keys[keyCode].Command = CmdRight
+		CmdTable.binding(keyCode).Command = CmdRight
 	}
 	if keyCode, found := userKeyNameToCode("LEFT-ARROW"); found {
-		CmdTable.Keys[keyCode].Command = CmdLeft
+		CmdTable.binding(keyCode).Command = CmdLeft
 	}
 	if keyCode, found := userKeyNameToCode("HOME"); found {
-		CmdTable.Keys[keyCode].Command = CmdHome
+		CmdTable.binding(keyCode).Command = CmdHome
 	}
 	if keyCode, found := userKeyNameToCode("BACK-TAB"); found {
-		CmdTable.Keys[keyCode].Command = CmdBacktab
+		CmdTable.binding(keyCode).Command = CmdBacktab
 	}
 	if keyCode, found := userKeyNameToCode("INSERT-CHAR"); found {
-		CmdTable.Keys[keyCode].Command = CmdInsertChar
+		CmdTable.binding(keyCode).Command = CmdInsertChar
 	}
 	if keyCode, found := userKeyNameToCode("DELETE-CHAR"); found {
-		CmdTable.Keys[keyCode].Command = CmdDeleteChar
+		CmdTable.binding(keyCode).Command = CmdDeleteChar
 	}
 	if keyCode, found := userKeyNameToCode("INSERT-LINE"); found {
-		CmdTable.Keys[keyCode].Command = CmdInsertLine
+		CmdTable.binding(keyCode).Command = CmdInsertLine
 	}
 	if keyCode, found := userKeyNameToCode("DELETE-LINE"); found {
-		CmdTable.Keys[keyCode].Command = CmdDeleteLine
+		CmdTable.binding(keyCode).Command = CmdDeleteLine
 	}
 	if keyCode, found := userKeyNameToCode("HELP"); found {
-		CmdTable.Keys[keyCode].Command = CmdHelp
+		CmdTable.binding(keyCode).Command = CmdHelp
 		tpar := &text.TPar{
 			Str: text.EmptyStr(),
 			Dlm: text.TpdPrompt,
 		}
-		CmdTable.Keys[keyCode].Tpar = tpar
+		CmdTable.binding(keyCode).Tpar = tpar
 	}
 	if keyCode, found := userKeyNameToCode("FIND"); found {
-		CmdTable.Keys[keyCode].Command = CmdGet
+		CmdTable.binding(keyCode).Command = CmdGet
 		tpar := &text.TPar{
 			Str: text.EmptyStr(),
 			Dlm: text.TpdPrompt,
 		}
-		CmdTable.Keys[keyCode].Tpar = tpar
+		CmdTable.binding(keyCode).Tpar = tpar
 	}
 	if keyCode, found := userKeyNameToCode("PREV-SCREEN"); found {
-		CmdTable.Keys[keyCode].Command = CmdWindowBackward
+		CmdTable.binding(keyCode).Command = CmdWindowBackward
 	}
 	if keyCode, found := userKeyNameToCode("NEXT-SCREEN"); found {
-		CmdTable.Keys[keyCode].Command = CmdWindowForward
+		CmdTable.binding(keyCode).Command = CmdWindowForward
 	}
 	if keyCode, found := userKeyNameToCode("PAGE-UP"); found {
-		CmdTable.Keys[keyCode].Command = CmdWindowBackward
+		CmdTable.binding(keyCode).Command = CmdWindowBackward
 	}
 	if keyCode, found := userKeyNameToCode("PAGE-DOWN"); found {
-		CmdTable.Keys[keyCode].Command = CmdWindowForward
+		CmdTable.binding(keyCode).Command = CmdWindowForward
 	}
 	if keyCode, found := userKeyNameToCode("WINDOW-RESIZE-EVENT"); found {
-		CmdTable.Keys[keyCode].Command = CmdResizeWindow
+		CmdTable.binding(keyCode).Command = CmdResizeWindow
 	}
 }
 
@@ -177,19 +177,19 @@ func userKey(frame *Frame, c *compiler, frameHeap *Frame, key *text.TPar, strng 
 		return frame, text.ErrQuiet
 	}
 	// discard code_ptr, if it exists, NOW!
-	CmdTable.Keys[keyCode].Code = c.discard(CmdTable.Keys[keyCode].Code)
-	CmdTable.Keys[keyCode].Tpar = nil
+	CmdTable.binding(keyCode).Code = c.discard(CmdTable.binding(keyCode).Code)
+	CmdTable.binding(keyCode).Tpar = nil
 
 	code := keySpan.Code
 	if (code.Len == 2) && (c.at(code.Code).Rep == LeadParamNone) &&
 		!specialCommand(c.at(code.Code).Op) {
 		// simple command, put directly into lookup table
-		CmdTable.Keys[keyCode].Command = c.at(code.Code).Op
-		CmdTable.Keys[keyCode].Tpar = c.at(code.Code).Tpar
+		CmdTable.binding(keyCode).Command = c.at(code.Code).Op
+		CmdTable.binding(keyCode).Tpar = c.at(code.Code).Tpar
 		c.at(code.Code).Tpar = nil
 	} else {
-		CmdTable.Keys[keyCode].Command = CmdExtended
-		CmdTable.Keys[keyCode].Code = code
+		CmdTable.binding(keyCode).Command = CmdExtended
+		CmdTable.binding(keyCode).Code = code
 		keySpan.Code = nil
 	}
 	return frame, nil

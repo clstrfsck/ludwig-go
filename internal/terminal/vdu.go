@@ -136,11 +136,17 @@ const (
 	numControlChars = 33
 )
 
-// Key code ranges
-const (
-	minNormalCode = 0
-	maxNormalCode = text.OrdMaxChar
-)
+// SpecialKeyBase is the first key code of the terminal's special keys, such
+// as the arrows and function keys. It is just past the largest character, so
+// every key code is either a character, which is its own code point, or a
+// special key.
+const SpecialKeyBase int = unicode.MaxRune + 1
+
+// IsSpecialKey reports whether key is one of the terminal's special keys
+// rather than a character.
+func IsSpecialKey(key int) bool {
+	return key >= SpecialKeyBase
+}
 
 // terminal is the terminal Ludwig is driving: ncurses, except in tests.
 var terminal Terminal = &ncursesTerminal{}
@@ -351,64 +357,19 @@ func NewIntroducer(key int) {
 }
 
 // EndsText reports whether key ends a run of typed text, as it does for
-// [GetText]: control characters, DEL, the command introducer and any key
-// outside the character set.
+// [GetText]: control characters, DEL, the command introducer, the special
+// keys, and any other character that is not printable.
 func EndsText(key int) bool {
-	return key < 0 || key > text.OrdMaxChar || terminators[key]
+	if key >= 0 && key <= text.OrdMaxChar {
+		return terminators[key]
+	}
+	return !text.IsPrintable(rune(key))
 }
 
 // KeyPending reports whether a key has already been typed and is waiting to
 // be read, such as the rest of a paste.
 func KeyPending() bool {
 	return terminal.KeyPending()
-}
-
-// ReadChar returns the character that a typed key starts. A terminal using
-// UTF-8 sends a character beyond ASCII as several bytes, each arriving as a
-// key of its own. When key begins such a sequence and the rest has already
-// arrived, ReadChar reads it and returns the whole character. Otherwise key is
-// taken as the Latin-1 character with its value, which is also what a byte
-// from a terminal that is not using UTF-8 means.
-func ReadChar(key int) rune {
-	need := utf8SequenceLength(key)
-	if need < 2 {
-		return rune(key)
-	}
-	seq := []byte{byte(key)}
-	for len(seq) < need && KeyPending() {
-		next := GetKey()
-		if Interrupted() {
-			return rune(key)
-		}
-		if next < 0x80 || next > 0xBF {
-			TakeBackKey(next)
-			break
-		}
-		seq = append(seq, byte(next))
-	}
-	r, size := utf8.DecodeRune(seq)
-	if r == utf8.RuneError || size != len(seq) || len(seq) < need {
-		// Pushed-back keys are read last first, so return them in reverse.
-		for i := len(seq) - 1; i >= 1; i-- {
-			TakeBackKey(int(seq[i]))
-		}
-		return rune(key)
-	}
-	return r
-}
-
-// utf8SequenceLength returns how many bytes a UTF-8 sequence starting with
-// the byte lead has, or 0 if lead cannot start one of two or more bytes.
-func utf8SequenceLength(lead int) int {
-	switch {
-	case lead >= 0xC2 && lead <= 0xDF:
-		return 2
-	case lead >= 0xE0 && lead <= 0xEF:
-		return 3
-	case lead >= 0xF0 && lead <= 0xF4:
-		return 4
-	}
-	return 0
 }
 
 // GetKey gets a single key from the user
@@ -447,14 +408,13 @@ func GetInput(prompt string, getLen int) (*text.Str, int) {
 			terminal.PutChar(SPC)
 			terminal.PutChar(BS)
 		} else {
-			if key < 0 || key > text.OrdMaxChar || isControlChar(key) {
+			if isControlChar(key) || !text.IsPrintable(rune(key)) {
 				Beep()
 			} else {
-				ch := ReadChar(key)
 				getLen--
 				outlen++
-				get.Set(outlen, ch)
-				terminal.PutChar(ch)
+				get.Set(outlen, rune(key))
+				terminal.PutChar(rune(key))
 			}
 		}
 		key = GetKey()
@@ -493,11 +453,10 @@ func GetText(strLen int, str *text.Str) int {
 			if inInsertMode {
 				InsertChars(1)
 			}
-			ch := ReadChar(key)
-			terminal.PutChar(ch)
+			terminal.PutChar(rune(key))
 			terminal.Flush()
 			result++
-			str.Set(result, ch)
+			str.Set(result, rune(key))
 			strLen--
 		}
 	}

@@ -19,9 +19,6 @@ type parseState struct {
 	endPoint     text.Mark
 	verifyCount  int
 	fromSpan     bool
-	// typedChar is set when key is a character beyond ASCII that the user
-	// typed as several UTF-8 bytes, not a key the terminal reported.
-	typedChar bool
 }
 
 func isInterpCmd(cmd Commands) bool {
@@ -103,14 +100,11 @@ func errorMsg(frame *Frame, ps *parseState, errText string) *Frame {
 
 func nextKey(ps *parseState) bool {
 	ps.eoln = false
-	ps.typedChar = false
 	if !ps.fromSpan {
-		key := terminal.GetKey()
+		ps.key = terminal.GetKey()
 		if terminal.Interrupted() {
 			return false
 		}
-		ps.key = int(terminal.ReadChar(key))
-		ps.typedChar = ps.key != key
 	} else {
 		if (ps.currentPoint.Line == ps.endPoint.Line) &&
 			(ps.currentPoint.Col == ps.endPoint.Col) {
@@ -379,13 +373,12 @@ func scanCommand(frame *Frame, ps *parseState, fullScan bool) (*Frame, bool) {
 	}
 
 	ps.key = text.KeyToUpper(ps.key)
-	if (ps.fromSpan || ps.typedChar) && ps.key > text.OrdMaxChar {
-		// Keys above the character range are the terminal's special keys,
-		// and a character there is not one of them; it is not a command.
+	if ps.key > text.OrdMaxChar && !terminal.IsSpecialKey(ps.key) {
+		// Only characters up to U+00FF can be bound to commands.
 		return errorMsg(frame, ps, "Command not valid"), false
 	}
 
-	command := CmdTable.Keys[ps.key].Command
+	command := CmdTable.binding(ps.key).Command
 	for command.isPrefix() {
 		if !nextKey(ps) {
 			return frame, false
@@ -543,8 +536,8 @@ func scanSimpleCommand(
 		repCount = ps.verifyCount
 	}
 
-	lookupCode = CmdTable.Keys[ps.key].Code
-	if CmdTable.Keys[ps.key].Tpar == nil {
+	lookupCode = CmdTable.binding(ps.key).Code
+	if CmdTable.binding(ps.key).Tpar == nil {
 		if CmdTable.Attributes[command].TpCount != 0 {
 			if fullScan {
 				var found bool
@@ -569,7 +562,7 @@ func scanSimpleCommand(
 			tparam = nil
 		}
 	} else {
-		tparam = tparDuplicate(CmdTable.Keys[ps.key].Tpar)
+		tparam = tparDuplicate(CmdTable.binding(ps.key).Tpar)
 	}
 
 	if lookupCode != nil {

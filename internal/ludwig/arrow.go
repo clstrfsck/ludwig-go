@@ -75,7 +75,7 @@ func arrowCommand(frame *Frame, command Commands, rept LeadParam, count int, fro
 		}
 		rept = LeadParamNone
 		count = 1
-		command = CmdTable.Keys[key].Command
+		command = CmdTable.binding(key).Command
 		if (command == CmdReturn) && (editMode == modeInsert) {
 			command = CmdSplitLine
 		}

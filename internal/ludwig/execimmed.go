@@ -172,22 +172,22 @@ outerLoop:
 					cmdSuccess = false
 				}
 			} else {
-				if CmdTable.Keys[key].Command == CmdExtended {
+				if CmdTable.binding(key).Command == CmdExtended {
 					frame, cmdSuccess = codeInterpret(
 						frame,
 						ed,
 						LeadParamNone,
 						1,
-						CmdTable.Keys[key].Code,
+						CmdTable.binding(key).Code,
 						true,
 					)
 				} else {
 					frame, cmdSuccess = ed.Execute(
 						frame,
-						CmdTable.Keys[key].Command,
+						CmdTable.binding(key).Command,
 						LeadParamNone,
 						1,
-						CmdTable.Keys[key].Tpar,
+						CmdTable.binding(key).Tpar,
 						false,
 					)
 				}
@@ -212,16 +212,14 @@ outerLoop:
 }
 
 // discardTypedChar reads the next key when the line has no room for more
-// text. A typed character is dropped whole, with any further UTF-8 bytes it
-// was sent as, so none of them is later taken as a command; it reports
-// whether it dropped one. Any other key is put back for the command loop.
+// text. A typed character is dropped, and it reports that it dropped one;
+// any other key is put back for the command loop.
 func discardTypedChar() bool {
 	key := terminal.GetKey()
 	if terminal.Interrupted() {
 		return false
 	}
 	if text.IsPrintable(rune(key)) && key != CommandIntroducer {
-		terminal.ReadChar(key)
 		return true
 	}
 	terminal.TakeBackKey(key)
@@ -298,7 +296,7 @@ func typeTextLive(frame *Frame, maxLen int) (int, bool) {
 			terminal.TakeBackKey(key)
 			break
 		}
-		ch.Set(1, terminal.ReadChar(key))
+		ch.Set(1, rune(key))
 		var ok bool
 		if editMode == modeOvertype {
 			ok = text.Overtype(true, 1, ch, 1, frame.Dot)

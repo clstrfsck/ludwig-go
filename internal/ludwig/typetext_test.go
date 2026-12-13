@@ -76,9 +76,9 @@ func TestTypeTextLive(t *testing.T) {
 		assert.NotEqual(t, before, lines[1].HlState, "the next screen fix-up should highlight it")
 	})
 
-	t.Run("TypedUTF8IsOneCharacterPerColumn", func(t *testing.T) {
+	t.Run("CharactersBeyondASCII", func(t *testing.T) {
 		frame, lines, ft := liveTypingFrame(t, modeInsert, src)
-		ft.Type(0xC3, 0xA9, 0xD0, 0xB6, ctrlR) // é ж
+		ft.Type('é', 'ж', ctrlR)
 
 		n, ok := typeTextLive(frame, 10)
 

@@ -152,10 +152,10 @@ func windowCommand(frame *Frame, command Commands, rept LeadParam, count int, fr
 					key = terminal.GetKey()
 					if terminal.Interrupted() {
 						key = 0
-					} else if CmdTable.Keys[key].Command == CmdUp {
+					} else if CmdTable.binding(key).Command == CmdUp {
 						rept = LeadParamPInt
 						count = 1
-					} else if CmdTable.Keys[key].Command == CmdDown {
+					} else if CmdTable.binding(key).Command == CmdDown {
 						rept = LeadParamNInt
 						count = -1
 					} else {

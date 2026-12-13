@@ -261,5 +261,9 @@ func (t *fakeTerminal) UngetKey(key int) {
 }
 
 func (t *fakeTerminal) KeyNames() []terminal.KeyNameRecord {
-	return []terminal.KeyNameRecord{{}, {KeyName: "UP-ARROW", KeyCode: 1000}, {KeyName: "DOWN-ARROW", KeyCode: 1001}}
+	return []terminal.KeyNameRecord{
+		{},
+		{KeyName: "UP-ARROW", KeyCode: terminal.SpecialKeyBase},
+		{KeyName: "DOWN-ARROW", KeyCode: terminal.SpecialKeyBase + 1},
+	}
 }
