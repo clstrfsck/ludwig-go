@@ -80,6 +80,9 @@ func TestCharSetEquality(t *testing.T) {
 	assert.Equal(t, a, same)
 	assert.True(t, a.Equal(same))
 	assert.False(t, a.Equal(wider))
+	assert.True(t, rangeCharSet('а', 'в').Equal(rangeCharSet('а', 'в')))
+	assert.False(t, rangeCharSet('а', 'в').Equal(rangeCharSet('а', 'г')),
+		"sets that differ only above U+00FF should not be equal")
 }
 
 func TestCharSetBeyondLatinOne(t *testing.T) {
