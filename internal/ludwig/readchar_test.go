@@ -22,6 +22,13 @@ func TestReadChar(t *testing.T) {
 		{"LatinOneByteThenASCII", []int{0xE9, 'x'}, 'é', []int{'x'}},
 		{"TruncatedSequence", []int{0xE2, 0x82}, 'â', []int{0x82}},
 		{"InvalidContinuation", []int{0xC3, 'x'}, 'Ã', []int{'x'}},
+		// C0 and C1 can only start overlong forms, so they are never
+		// treated as the start of a sequence.
+		{"OverlongTwoByte", []int{0xC0, 0x80, 'x'}, 'À', []int{0x80, 'x'}},
+		{"OverlongThreeByte", []int{0xE0, 0x80, 0xAF, 'x'}, 'à', []int{0x80, 0xAF, 'x'}},
+		{"OverlongFourByte", []int{0xF0, 0x80, 0x80, 0xAF}, 'ð', []int{0x80, 0x80, 0xAF}},
+		{"Surrogate", []int{0xED, 0xA0, 0x80, 'x'}, 'í', []int{0xA0, 0x80, 'x'}},
+		{"BeyondMaxRune", []int{0xF4, 0x90, 0x80, 0x80}, 'ô', []int{0x90, 0x80, 0x80}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

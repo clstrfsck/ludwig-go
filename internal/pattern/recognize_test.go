@@ -2,6 +2,7 @@ package pattern
 
 import (
 	"testing"
+	"unicode/utf8"
 
 	"github.com/stretchr/testify/assert"
 	"ludwig-go/internal/text"
@@ -17,7 +18,7 @@ type matchResult struct {
 // recognition - over content, the way EQS and GET do, with Dot at column 1.
 func matchPattern(t *testing.T, pattern string, content string, startCol int) matchResult {
 	t.Helper()
-	tpar := text.TPar{Str: text.NewStrFrom(pattern), Len: len(pattern), Dlm: text.TpdSmart}
+	tpar := text.TPar{Str: text.NewStrFrom(pattern), Len: utf8.RuneCountInString(pattern), Dlm: text.TpdSmart}
 	definition := Definition{Strng: *text.NewBlankStr(text.MaxStrLen)}
 	var nfaTable NFATable
 
@@ -97,4 +98,49 @@ func TestPatternRecognizeRepetition(t *testing.T) {
 	assertMatchAt(t, "3'a'", "baaa", 2, 5)
 	assertNoMatch(t, "3'a'", "baa")
 	assertMatchAt(t, "+n", "ab123", 3, 6)
+}
+
+func TestPatternRecognizeBeyondLatinOne(t *testing.T) {
+	t.Run("QuotedText", func(t *testing.T) {
+		assertMatchAt(t, "'ж'", "aжb", 2, 3)
+		assertMatchAt(t, "'жук'", "xжук!", 2, 5)
+		assertMatchAt(t, `"€"`, "5€", 2, 3)
+		assertNoMatch(t, "'ж'", "ук")
+	})
+
+	t.Run("CatchAllSkipsUnmatchedCharacters", func(t *testing.T) {
+		// Every character the pattern does not accept must reach the DFA's
+		// catch-all transition, or the search stops at the first one.
+		assertMatchAt(t, "'a'", "жжa", 3, 4)
+		assertMatchAt(t, "'ab'", "aжab", 3, 5)
+	})
+
+	t.Run("NegatedClasses", func(t *testing.T) {
+		assertMatchAt(t, "-a", "abжc", 3, 4)
+		assertMatchAt(t, "<-n", "ж1", 1, 2)
+		assertMatchAt(t, "-d'ж'", "жжx", 3, 4)
+	})
+
+	t.Run("DefinedSets", func(t *testing.T) {
+		assertMatchAt(t, "d'а..я'", "abвc", 3, 4)
+		assertNoMatch(t, "d'а..я'", "abc")
+		assertMatchAt(t, "+d'а..я'", "xжук!", 2, 5)
+	})
+
+	t.Run("OverlappingAlternatives", func(t *testing.T) {
+		// Both alternatives start with ж, so the DFA has to recognise their
+		// accept sets as equal and merge them.
+		assertMatchAt(t, "('жa'|'жb')", "xжb", 2, 4)
+		assertMatchAt(t, "('жa'|'жb')", "xжa", 2, 4)
+		assertNoMatch(t, "('жa'|'жb')", "xжc")
+	})
+
+	t.Run("DistinctAlternatives", func(t *testing.T) {
+		// These start with different characters whose sets differ only
+		// above U+00FF, so the DFA must not take them as equal and merge
+		// them, which would let ж be followed by b.
+		assertMatchAt(t, "('жa'|'зb')", "xзb", 2, 4)
+		assertMatchAt(t, "('жa'|'зb')", "xжa", 2, 4)
+		assertNoMatch(t, "('жa'|'зb')", "xжb")
+	})
 }
