@@ -85,20 +85,20 @@ var (
 		return s
 	}()
 
-	// These retain Ludwig's original ASCII meanings for compatibility rather
-	// than Unicode character classes.
-	spaceSet       = singletonCharSet(' ')
-	lowerSet       = rangeCharSet('a', 'z')
-	upperSet       = rangeCharSet('A', 'Z')
-	alphaSet       = lowerSet.Union(upperSet)
-	numericSet     = rangeCharSet('0', '9')
-	printableSet   = rangeCharSet(' ', '~')
+	// Each class keeps Ludwig's original ASCII members, and beyond ASCII
+	// takes the matching Unicode category; see beyondASCII.
+	spaceSet       = singletonCharSet(' ').Union(beyondASCII(unicode.Zs))
+	lowerSet       = rangeCharSet('a', 'z').Union(beyondASCII(unicode.Lower))
+	upperSet       = rangeCharSet('A', 'Z').Union(beyondASCII(unicode.Upper))
+	alphaSet       = rangeCharSet('a', 'z').Union(rangeCharSet('A', 'Z')).Union(beyondASCII(unicode.Letter))
+	numericSet     = rangeCharSet('0', '9').Union(beyondASCII(unicode.Nd))
+	printableSet   = rangeCharSet(' ', '~').Union(beyondASCII(unicode.L, unicode.M, unicode.N, unicode.P, unicode.S))
 	punctuationSet = func() charSet {
 		var s charSet
 		for _, ch := range "!\"'(),.:;?`" {
 			s.Add(int(ch))
 		}
-		return s
+		return s.Union(beyondASCII(unicode.P))
 	}()
 )
 
@@ -610,15 +610,7 @@ func Parse(
 						} else {
 							for sc.ch != text.TpdLit {
 								nfaTable[currentState].EpsilonOut = false
-								if sc.ch >= 'a' && sc.ch <= 'z' {
-									nfaTable[currentState].AcceptSet = singletonCharSet(int(sc.ch)).
-										Union(singletonCharSet(int(unicode.ToUpper(sc.ch))))
-								} else if sc.ch >= 'A' && sc.ch <= 'Z' {
-									nfaTable[currentState].AcceptSet = singletonCharSet(int(sc.ch)).
-										Union(singletonCharSet(int(unicode.ToLower(sc.ch))))
-								} else {
-									nfaTable[currentState].AcceptSet = singletonCharSet(int(sc.ch))
-								}
+								nfaTable[currentState].AcceptSet = caseVariants(sc.ch)
 								nextState, ok := patternNewNFA()
 								if !ok {
 									return 0, false

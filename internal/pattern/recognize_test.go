@@ -116,7 +116,7 @@ func TestPatternRecognizeBeyondLatinOne(t *testing.T) {
 	})
 
 	t.Run("NegatedClasses", func(t *testing.T) {
-		assertMatchAt(t, "-a", "abжc", 3, 4)
+		assertMatchAt(t, "-a", "abжc1", 5, 6)
 		assertMatchAt(t, "<-n", "ж1", 1, 2)
 		assertMatchAt(t, "-d'ж'", "жжx", 3, 4)
 	})
@@ -143,4 +143,49 @@ func TestPatternRecognizeBeyondLatinOne(t *testing.T) {
 		assertMatchAt(t, "('жa'|'зb')", "xжa", 2, 4)
 		assertNoMatch(t, "('жa'|'зb')", "xжb")
 	})
+}
+
+func TestPatternClassesBeyondASCII(t *testing.T) {
+	t.Run("Alphabetic", func(t *testing.T) {
+		assertMatchAt(t, "a", "1жx", 2, 3)
+		assertMatchAt(t, "a", "1éx", 2, 3)
+		assertMatchAt(t, "+a", "1жукé2", 2, 6)
+	})
+
+	t.Run("Case", func(t *testing.T) {
+		assertMatchAt(t, "l", "ЖжX", 2, 3)
+		assertMatchAt(t, "u", "жЖx", 2, 3)
+		assertMatchAt(t, "u", "éÉx", 2, 3)
+		assertNoMatch(t, "u", "жук")
+	})
+
+	t.Run("Numeric", func(t *testing.T) {
+		assertMatchAt(t, "n", "x\u0663", 2, 3) // ARABIC-INDIC DIGIT THREE
+		assertNoMatch(t, "n", "x\u00bd")       // \u00bd is a number but not a digit
+	})
+
+	t.Run("Space", func(t *testing.T) {
+		assertMatchAt(t, "s", "a\u00a0b", 2, 3)
+		assertMatchAt(t, "s", "a\u3000b", 2, 3)
+	})
+
+	t.Run("Printable", func(t *testing.T) {
+		assertMatchAt(t, "c", "\u200bж", 2, 3)
+		assertNoMatch(t, "<c", "\u200b") // anchored: past the end of a line is a space
+	})
+
+	t.Run("Punctuation", func(t *testing.T) {
+		assertMatchAt(t, "p", "a«b", 2, 3)
+		assertMatchAt(t, "p", "a\u2026b", 2, 3) // HORIZONTAL ELLIPSIS
+		assertNoMatch(t, "p", "a-b")            // ASCII members are unchanged
+	})
+}
+
+func TestPatternCaseBlindQuotedText(t *testing.T) {
+	assertMatchAt(t, "'Ж'", "xжy", 2, 3)
+	assertMatchAt(t, "'жук'", "xЖУКy", 2, 5)
+	assertMatchAt(t, "'é'", "cafÉ", 4, 5)
+	assertMatchAt(t, "'k'", "x\u212a", 2, 3) // KELVIN SIGN folds to k
+	assertNoMatch(t, `"Ж"`, "xжy")
+	assertMatchAt(t, `"ж"`, "xЖжy", 3, 4)
 }

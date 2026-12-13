@@ -921,15 +921,19 @@ right contexts are checked but not included in the match result.
 
 ### 10.2 Character Sets
 
-| Symbol | Set | Characters |
-| ------ | --- | ---------- |
-| A | Alphabetic | a-z, A-Z |
-| U | Uppercase | A-Z |
-| L | Lowercase | a-z |
-| N | Numeric | 0-9 |
-| S | Space | space character |
-| P | Punctuation | `(),.;:"'!?-`` ` |
-| C | Any printable | All printable ASCII |
+| Symbol | Set | ASCII characters | Beyond ASCII |
+| ------ | --- | ---------------- | ------------ |
+| A | Alphabetic | a-z, A-Z | Unicode letters (L) |
+| U | Uppercase | A-Z | Unicode uppercase letters (Lu) |
+| L | Lowercase | a-z | Unicode lowercase letters (Ll) |
+| N | Numeric | 0-9 | Unicode decimal digits (Nd) |
+| S | Space | space character | Unicode space separators (Zs) |
+| P | Punctuation | `!"'(),.:;?`` ` | Unicode punctuation (P) |
+| C | Any printable | All printable ASCII | Unicode letters, marks, numbers, punctuation and symbols |
+
+Each set's ASCII members are those of the Pascal editor, so a pattern over ASCII text
+matches what it always did; beyond ASCII each follows the Unicode category shown. The
+Pascal editor's sets were ASCII only.
 
 Negation: `-A` matches any non-alphabetic character.
 
@@ -954,6 +958,10 @@ Custom sets: `D/chars/` defines a custom character set.
 
 - `'text'`: Inexact case (case-insensitive)
 - `"text"`: Exact case (case-sensitive)
+
+Inexact case matches each character in any case that Unicode's simple case folding
+gives it, so `'ж'` matches `Ж` and `'k'` also matches the Kelvin sign. The Pascal editor
+folded only `a` to `z`.
 
 ### 10.5 Positional Anchors
 

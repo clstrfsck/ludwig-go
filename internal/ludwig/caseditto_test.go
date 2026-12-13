@@ -300,6 +300,21 @@ func TestCaseDittoCommand_CaseCommands(t *testing.T) {
 		content := getLineContent(lines[0])
 		assert.Equal(t, "Mixed CaSe text", content, "Should edit case for first 8 chars")
 	})
+
+	t.Run("CaseEdit_BeyondLatinOne", func(t *testing.T) {
+		frame, lines := setupTestFrame(1)
+		editMode = modeCommand
+		terminal.ClearInterrupt()
+
+		setLineContent(lines[0], "жУК ΣΟΦΙΑ éCLAIR")
+		frame.Dot.Line = lines[0]
+		frame.Dot.Col = 1
+
+		result := caseDittoCommand(frame, CmdCaseEdit, LeadParamPIndef, 0, true)
+		assert.True(t, result, "CaseEdit should succeed")
+		assert.Equal(t, "Жук Σοφια Éclair", getLineContent(lines[0]),
+			"letters in any script should count as letters")
+	})
 }
 
 // TestCaseDittoCommand_SuccessfulDittoCases tests successful ditto operations

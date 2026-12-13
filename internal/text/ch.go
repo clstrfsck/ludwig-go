@@ -74,50 +74,32 @@ func IsPrintable(ch rune) bool {
 
 // IsSpace reports whether ch is whitespace.
 func IsSpace(ch rune) bool {
-	if ch < 0 || ch > MaxSetRange {
-		return false
-	}
 	return unicode.IsSpace(ch)
 }
 
 // IsLetter reports whether ch is a letter.
 func IsLetter(ch rune) bool {
-	if ch < 0 || ch > MaxSetRange {
-		return false
-	}
 	return unicode.IsLetter(ch)
 }
 
 // IsLower reports whether ch is a lowercase letter.
 func IsLower(ch rune) bool {
-	if ch < 0 || ch > MaxSetRange {
-		return false
-	}
 	return unicode.IsLower(ch)
 }
 
 // IsUpper reports whether ch is an uppercase letter.
 func IsUpper(ch rune) bool {
-	if ch < 0 || ch > MaxSetRange {
-		return false
-	}
 	return unicode.IsUpper(ch)
 }
 
 // IsNumeric reports whether ch is a digit.
 func IsNumeric(ch rune) bool {
-	if ch < 0 || ch > MaxSetRange {
-		return false
-	}
 	return unicode.IsNumber(ch)
 }
 
 // IsPunctuation reports whether ch is printable and neither a letter,
 // a digit nor whitespace.
 func IsPunctuation(ch rune) bool {
-	if ch < 0 || ch > MaxSetRange {
-		return false
-	}
 	// Broad definition of punctuation.
 	return IsPrintable(ch) && !IsLetter(ch) && !IsNumeric(ch) && !IsSpace(ch)
 }
