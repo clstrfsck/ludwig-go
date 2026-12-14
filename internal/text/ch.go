@@ -10,7 +10,9 @@ import (
 // CompareStr compares two string regions and returns their ordering:
 // -1 if target < text, 0 if equal, 1 if target > text. It also returns the
 // number of identical leading characters.
-// If exactcase is true, the comparison is case-sensitive.
+// If exactcase is true, the comparison is case-sensitive; otherwise the
+// target must already be folded with FoldCase, and the text is folded as it
+// is compared.
 func CompareStr(
 	target *Str,
 	st1 int,
@@ -30,10 +32,9 @@ func CompareStr(
 			i++
 		}
 	} else {
-		// Case-insensitive comparison (uppercase text characters)
 		for i < len1 && i < len2 {
 			targetCh := target.Get(st1 + i)
-			textCh := ToUpper(str.Get(st2 + i))
+			textCh := FoldCase(str.Get(st2 + i))
 			if targetCh != textCh {
 				break
 			}
@@ -44,7 +45,7 @@ func CompareStr(
 		ch1 := target.Get(st1 + i)
 		ch2 := str.Get(st2 + i)
 		if !exactcase {
-			ch2 = ToUpper(ch2)
+			ch2 = FoldCase(ch2)
 		}
 		diff = cmp.Compare(int(ch1), int(ch2))
 	} else {
@@ -142,6 +143,21 @@ func ToUpper(ch rune) rune {
 	return unicode.ToUpper(ch)
 }
 
+// FoldCase returns the one character that ch and all its case variants
+// stand for under Unicode's simple case folding, so that two characters are
+// the same letter, ignoring case, when they fold to the same character. It
+// is the smallest of them, which for an ASCII letter is the uppercase
+// letter, so folded ASCII text compares and orders as uppercased text does.
+// Upper-casing alone would not do: ß and ẞ are the same letter, but ß has no
+// simple uppercase.
+func FoldCase(ch rune) rune {
+	folded := ch
+	for r := unicode.SimpleFold(ch); r != ch; r = unicode.SimpleFold(r) {
+		folded = min(folded, r)
+	}
+	return folded
+}
+
 // ToLower converts a character to lowercase, by the simple case mapping as
 // for ToUpper.
 func ToLower(ch rune) rune {
@@ -152,7 +168,8 @@ func ToLower(ch rune) rune {
 // It returns the location found (a 0-based offset into the text) and
 // whether the target was found.
 // If backwards is true, searches from the end of the text.
-// If exactcase is true, the search is case-sensitive.
+// If exactcase is true, the search is case-sensitive; otherwise the target
+// must already be folded with FoldCase.
 func SearchStr(
 	target *Str,
 	st1 int,
@@ -172,9 +189,8 @@ func SearchStr(
 		foundLoc = len2
 	}
 
-	// Convert to uppercase if case-insensitive search
 	if !exactcase {
-		s.ApplyN(ToUpper, len2, 1)
+		s.ApplyN(FoldCase, len2, 1)
 	}
 
 	// Search for the target
