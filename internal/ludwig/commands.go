@@ -5,12 +5,15 @@ package ludwig
 // commandSpec defines one command: the leading parameters it accepts, what
 // it does to the Equals mark when it succeeds, its trailing parameters, and
 // the handler Execute calls. Commands that the interpreter carries out
-// itself, such as XA and VERIFY, have no handler.
+// itself, such as XA and VERIFY, have no handler. noTparsWithMinus marks a
+// command that takes no trailing parameters when its leading parameter is
+// "-", as -FO closes the output file rather than naming one.
 type commandSpec struct {
-	lead   []LeadParam
-	equals equalAction
-	tpars  []tparSpec
-	run    func(*execState)
+	lead             []LeadParam
+	equals           equalAction
+	tpars            []tparSpec
+	noTparsWithMinus bool
+	run              func(*execState)
 }
 
 // tparSpec describes one trailing parameter: the prompt used when it is
@@ -128,8 +131,8 @@ var commands = map[Commands]commandSpec{
 	CmdSpanExecute:            {lead: forwardOrAll, tpars: []tparSpec{{prompt: SpanPrompt, trim: true}}, run: execSpanCommand},
 	CmdSpanExecuteNoRecompile: {lead: forwardOrAll, tpars: []tparSpec{{prompt: SpanPrompt, trim: true}}, run: execSpanCommand},
 	CmdFrameParameters:        {lead: noLead, tpars: []tparSpec{{prompt: ParamPrompt, trim: true}}, run: execFrameParameters},
-	CmdFileInput:              {lead: plusOrMinus, tpars: []tparSpec{{prompt: FilePrompt}}, run: execFileCommand},
-	CmdFileOutput:             {lead: plusOrMinus, tpars: []tparSpec{{prompt: FilePrompt}}, run: execFileCommand},
+	CmdFileInput:              {lead: plusOrMinus, tpars: []tparSpec{{prompt: FilePrompt}}, noTparsWithMinus: true, run: execFileCommand},
+	CmdFileOutput:             {lead: plusOrMinus, tpars: []tparSpec{{prompt: FilePrompt}}, noTparsWithMinus: true, run: execFileCommand},
 	CmdFileEdit:               {lead: plusOrMinus, tpars: []tparSpec{{prompt: FilePrompt}}, run: execFileCommand},
 	CmdFileRead:               {lead: forwardOrAll, run: execFileCommand},
 	CmdFileWrite:              {lead: allLeadParams, run: execFileCommand},
@@ -139,8 +142,8 @@ var commands = map[Commands]commandSpec{
 	CmdFileExecute:            {lead: forwardOrAll, tpars: []tparSpec{{prompt: FilePrompt}}, run: execFileExecute},
 	CmdFileSave:               {lead: noLead, run: execFileCommand},
 	CmdFileTable:              {lead: noLead, run: execFileTable},
-	CmdFileGlobalInput:        {lead: plusOrMinus, tpars: []tparSpec{{prompt: FilePrompt}}, run: execFileCommand},
-	CmdFileGlobalOutput:       {lead: plusOrMinus, tpars: []tparSpec{{prompt: FilePrompt}}, run: execFileCommand},
+	CmdFileGlobalInput:        {lead: plusOrMinus, tpars: []tparSpec{{prompt: FilePrompt}}, noTparsWithMinus: true, run: execFileCommand},
+	CmdFileGlobalOutput:       {lead: plusOrMinus, tpars: []tparSpec{{prompt: FilePrompt}}, noTparsWithMinus: true, run: execFileCommand},
 	CmdFileGlobalRewind:       {lead: noLead, run: execFileCommand},
 	CmdFileGlobalKill:         {lead: noLead, run: execFileCommand},
 	CmdUserCommandIntroducer:  {lead: noLead, equals: eqOld, run: execUserCommandIntroducer},
@@ -179,6 +182,9 @@ func loadCommandSpecs() {
 		}
 		attr.EqAction = spec.equals
 		attr.TpCount = len(spec.tpars)
+		if spec.noTparsWithMinus {
+			attr.TpCount = -attr.TpCount
+		}
 		for i, tp := range spec.tpars {
 			attr.TparInfo[i+1] = tParAttribute{
 				PromptName: tp.prompt,

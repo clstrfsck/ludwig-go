@@ -72,6 +72,8 @@ value
 .B \-w
 value
 ] [
+.B \-\-
+] [
 file
 [
 file
@@ -166,6 +168,17 @@ Display a brief usage message as reminder of the various options available.
 Set the tab stop width, between 2 and 8, used when converting between tabs
 and spaces in input and output files and for the default tab stops.  The
 default width is 8.  This option is specific to this Go version of Ludwig.
+.TP
+.B \-\-
+End the options, so that a following file name that starts with
+.B \-
+is taken as a name.
+.PP
+The options \fB\-b\fR, \fB\-B\fR, \fB\-m\fR, \fB\-M\fR, \fB\-t\fR, \fB\-T\fR and \fB\-U\fR
+may also be given before the file name in the parameter of the FI, FO, FE,
+FX, FGI and FGO commands, as in FO/\-U my file.txt/.  Whatever follows the
+options, spaces included, is the file name, and \fB\-\-\fR may end the options
+there too.
 .SH NOTES
 This version of Ludwig uses
 .I ncurses

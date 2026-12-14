@@ -417,6 +417,41 @@ func openInputErr(err error, name string) {
 	showMessage(fmt.Sprintf("Error opening (%s) as input", name))
 }
 
+// optionsWithValue are the options that Parse reads a value for, from the
+// argument after the option.
+const optionsWithValue = "bBimsw"
+
+// FileParamArgs splits the parameter of a file command into the arguments
+// Parse takes. Leading words that start with "-" are options, each followed
+// by the value of any option that takes one, and the rest of the parameter,
+// spaces included, is a single file name. "--" ends the options, for a name
+// that starts with "-".
+func FileParamArgs(param string) []string {
+	var args []string
+	rest := strings.TrimSpace(param)
+	nextWord := func() string {
+		word, after, _ := strings.Cut(rest, " ")
+		rest = strings.TrimLeft(after, " ")
+		return word
+	}
+	for strings.HasPrefix(rest, "-") {
+		option := nextWord()
+		args = append(args, option)
+		if option == "--" {
+			break
+		}
+		for _, c := range option[1:] {
+			if strings.ContainsRune(optionsWithValue, c) && rest != "" {
+				args = append(args, nextWord())
+			}
+		}
+	}
+	if rest != "" || len(args) == 0 {
+		args = append(args, rest)
+	}
+	return args
+}
+
 // Parse parses command line arguments for file operations
 func Parse(
 	argv []string,
@@ -425,13 +460,13 @@ func Parse(
 	input *File,
 	output *File,
 ) bool {
-	const usage = "usage: ludwig [-c] [-r] [-i value] [-I] " +
+	const usage = "usage: ludwig [-c] [-r] [-h] [-H] [-i value] [-I] " +
 		"[-s value] [-m file] [-M] [-t] [-T] [-U] " +
 		"[-b value] [-B value] [-o] [-O] [-u] " +
-		"[-w value] " +
+		"[-w value] [--] " +
 		"[file [file]]"
-	const fileUsage = "usage: [-m file] [-t] [-T] [-U] [-b value] " +
-		"[-B value] [file [file]]"
+	const fileUsage = "usage: [-m file] [-M] [-t] [-T] [-U] [-b value] " +
+		"[-B value] [--] [file]"
 
 	if parseKind == ParseStdin {
 		input.Valid = true
@@ -453,6 +488,7 @@ func Parse(
 	readOnlyFlag := false
 	utf8Flag := false
 	spaceFlag := false
+	startupOnlyFlag := false
 	usageFlag := false
 	versionFlag := false
 
@@ -486,6 +522,9 @@ func Parse(
 			break
 		}
 		optind++
+		if arg == "--" {
+			break
+		}
 
 		for _, c := range arg[1:] {
 			optarg := ""
@@ -519,8 +558,10 @@ func Parse(
 				}
 			case 'h':
 				highlighting = true
+				startupOnlyFlag = true
 			case 'H':
 				highlighting = false
+				startupOnlyFlag = true
 			case 'i':
 				initialize = optarg
 				optind++
@@ -528,6 +569,9 @@ func Parse(
 				initialize = ""
 			case 'm':
 				memory = optarg
+				if !expandFilename(&memory) {
+					errors++
+				}
 				optind++
 			case 'M':
 				memory = ""
@@ -562,6 +606,7 @@ func Parse(
 					errors++
 				} else {
 					tabWidth = val
+					startupOnlyFlag = true
 					optind++
 				}
 			case '?', 'u':
@@ -591,7 +636,8 @@ func Parse(
 		fileData.Purge = purge
 		fileData.Versions = versions
 		fileData.TabWidth = tabWidth
-	} else if createFlag || readOnlyFlag || initialize != "" || spaceFlag || versionFlag {
+	} else if createFlag || readOnlyFlag || initialize != "" || spaceFlag || versionFlag || startupOnlyFlag {
+		showMessage(fileUsage)
 		return false
 	}
 

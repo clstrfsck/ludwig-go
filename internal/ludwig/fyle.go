@@ -435,12 +435,12 @@ func (fs *FileState) getFreeSlot(fileSlot int) (int, error) {
 	return slot, nil
 }
 
-func getFileName(frame *Frame, tparam *text.TPar, command Commands) (string, error) {
+func getFileArgs(frame *Frame, tparam *text.TPar, command Commands) ([]string, error) {
 	tpFileName := text.TPar{}
 	if err := tparGet1(frame, tparam, command, &tpFileName); err != nil {
-		return "", err
+		return nil, err
 	}
-	return tpFileName.Str.Slice(1, tpFileName.Len), nil
+	return files.FileParamArgs(tpFileName.Str.Slice(1, tpFileName.Len)), nil
 }
 
 // command executes file commands.
@@ -468,11 +468,11 @@ func (fs *FileState) command(frame *Frame, command Commands, rept LeadParam, cou
 		if fileSlot, err = fs.getFreeSlot(fileSlot); err != nil {
 			return false
 		}
-		var fnm string
-		if fnm, err = getFileName(frame, tparam, command); err != nil {
+		var fileArgs []string
+		if fileArgs, err = getFileArgs(frame, tparam, command); err != nil {
 			return false
 		}
-		if fs.Files[fileSlot], _, err = FileCreateOpen([]string{fnm}, files.ParseInput, fs.Files[fileSlot], nil); err != nil {
+		if fs.Files[fileSlot], _, err = FileCreateOpen(fileArgs, files.ParseInput, fs.Files[fileSlot], nil); err != nil {
 			return false
 		}
 		fs.Attach(fileSlot, frame)
@@ -495,11 +495,11 @@ func (fs *FileState) command(frame *Frame, command Commands, rept LeadParam, cou
 			return false
 		}
 		if fs.Files[fileSlot] == nil {
-			var fnm string
-			if fnm, err = getFileName(frame, tparam, command); err != nil {
+			var fileArgs []string
+			if fileArgs, err = getFileArgs(frame, tparam, command); err != nil {
 				return false
 			}
-			if fs.Files[fileSlot], _, err = FileCreateOpen([]string{fnm}, files.ParseInput, fs.Files[fileSlot], nil); err != nil {
+			if fs.Files[fileSlot], _, err = FileCreateOpen(fileArgs, files.ParseInput, fs.Files[fileSlot], nil); err != nil {
 				return false
 			}
 		}
@@ -519,11 +519,11 @@ func (fs *FileState) command(frame *Frame, command Commands, rept LeadParam, cou
 		if fileSlot2, err = fs.getFreeSlot(fileSlot); err != nil {
 			return false
 		}
-		var fnm string
-		if fnm, err = getFileName(frame, tparam, command); err != nil {
+		var fileArgs []string
+		if fileArgs, err = getFileArgs(frame, tparam, command); err != nil {
 			return false
 		}
-		if fs.Files[fileSlot], fs.Files[fileSlot2], err = FileCreateOpen([]string{fnm}, files.ParseEdit, fs.Files[fileSlot], fs.Files[fileSlot2]); err != nil {
+		if fs.Files[fileSlot], fs.Files[fileSlot2], err = FileCreateOpen(fileArgs, files.ParseEdit, fs.Files[fileSlot], fs.Files[fileSlot2]); err != nil {
 			return false
 		}
 		fs.Attach(fileSlot, frame)
@@ -546,11 +546,11 @@ func (fs *FileState) command(frame *Frame, command Commands, rept LeadParam, cou
 		if fileSlot, err = fs.getFreeSlot(fileSlot); err != nil {
 			return false
 		}
-		var fnm string
-		if fnm, err = getFileName(frame, tparam, command); err != nil {
+		var fileArgs []string
+		if fileArgs, err = getFileArgs(frame, tparam, command); err != nil {
 			return false
 		}
-		if fs.Files[fileSlot], _, err = FileCreateOpen([]string{fnm}, files.ParseExecute, fs.Files[fileSlot], nil); err != nil {
+		if fs.Files[fileSlot], _, err = FileCreateOpen(fileArgs, files.ParseExecute, fs.Files[fileSlot], nil); err != nil {
 			return false
 		}
 		fs.Attach(fileSlot, frame)
@@ -580,7 +580,9 @@ func (fs *FileState) command(frame *Frame, command Commands, rept LeadParam, cou
 			if !fs.windthru(frame, fromSpan) {
 				return false
 			}
-			Screen.Fixup(frame)
+			if terminal.LudwigMode == terminal.LudwigScreen {
+				Screen.Fixup(frame)
+			}
 		}
 		if err = fs.freeFile(fileSlot); err != nil {
 			return false
@@ -638,16 +640,16 @@ func (fs *FileState) command(frame *Frame, command Commands, rept LeadParam, cou
 		if fileSlot, err = fs.getFreeSlot(fileSlot); err != nil {
 			return false
 		}
-		var fnm string
-		if fnm, err = getFileName(frame, tparam, command); err != nil {
+		var fileArgs []string
+		if fileArgs, err = getFileArgs(frame, tparam, command); err != nil {
 			return false
 		}
 		if frame.InputFile != 0 {
-			if fs.Files[frame.InputFile], fs.Files[fileSlot], err = FileCreateOpen([]string{fnm}, files.ParseOutput, fs.Files[frame.InputFile], fs.Files[fileSlot]); err != nil {
+			if fs.Files[frame.InputFile], fs.Files[fileSlot], err = FileCreateOpen(fileArgs, files.ParseOutput, fs.Files[frame.InputFile], fs.Files[fileSlot]); err != nil {
 				return false
 			}
 		} else {
-			if _, fs.Files[fileSlot], err = FileCreateOpen([]string{fnm}, files.ParseOutput, nil, fs.Files[fileSlot]); err != nil {
+			if _, fs.Files[fileSlot], err = FileCreateOpen(fileArgs, files.ParseOutput, nil, fs.Files[fileSlot]); err != nil {
 				return false
 			}
 		}
@@ -661,11 +663,11 @@ func (fs *FileState) command(frame *Frame, command Commands, rept LeadParam, cou
 			return false
 		}
 		if fs.Files[fileSlot] == nil {
-			var fnm string
-			if fnm, err = getFileName(frame, tparam, command); err != nil {
+			var fileArgs []string
+			if fileArgs, err = getFileArgs(frame, tparam, command); err != nil {
 				return false
 			}
-			if _, fs.Files[fileSlot], err = FileCreateOpen([]string{fnm}, files.ParseOutput, nil, fs.Files[fileSlot]); err != nil {
+			if _, fs.Files[fileSlot], err = FileCreateOpen(fileArgs, files.ParseOutput, nil, fs.Files[fileSlot]); err != nil {
 				return false
 			}
 		}

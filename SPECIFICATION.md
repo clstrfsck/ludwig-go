@@ -602,6 +602,16 @@ View or change editor parameters. See Section 5 for details.
 
 ### 8.7 File Commands
 
+The parameter of FI, FO, FE, FX, FGI and FGO is a file name, which may be preceded by
+the options of Section 14 that apply to a single file: `-m file`, `-M`, `-t`, `-T`, `-U`,
+`-b N` and `-B N`. Leading words that start with `-` are options; the rest of the
+parameter, spaces included, is the file name, so `FO/-U my file.txt/` writes
+`my file.txt` as UTF-8. `--` ends the options, for a name that starts with `-`. A file
+name, and the value of `-m`, may start with `~` or `~user` for a home directory. Options
+that only make sense at start-up are refused with a usage message. Only one file name
+can be given; Pascal Ludwig split the parameter at spaces, so `FE` there also accepted
+an input and an output name.
+
 #### FI — File Input
 
 Open an input file for the current frame. File contents are loaded into the frame.
@@ -1130,3 +1140,7 @@ be remapped using the UK command.
 | `-o` | Use old command key bindings |
 | `-O` | Use new command key bindings |
 | `-u` | Display usage information |
+| `-h` | Enable syntax highlighting (default) |
+| `-H` | Disable syntax highlighting |
+| `-w N` | Tab stop width, 2 to 8 (default 8) |
+| `--` | End of options, for a file name that starts with `-` |
