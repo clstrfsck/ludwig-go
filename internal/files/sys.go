@@ -30,12 +30,6 @@ type fileStatus struct {
 	IsDir bool
 }
 
-// Suspend sends SIGTSTP to suspend the process
-func Suspend() bool {
-	pid := os.Getpid()
-	return syscall.Kill(pid, syscall.SIGTSTP) == nil
-}
-
 // Shell runs an interactive shell, with the terminal handed over to it, and
 // returns whether it ran. $SHELL is used if set, /bin/sh otherwise.
 //

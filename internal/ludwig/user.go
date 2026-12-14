@@ -195,9 +195,13 @@ func userKey(frame *Frame, c *compiler, frameHeap *Frame, key *text.TPar, strng 
 	return frame, nil
 }
 
-// userParent suspends Ludwig and returns to parent shell
+// userParent suspends Ludwig and returns to the parent shell, then redraws,
+// since the shell has used the screen in the meantime.
 func userParent() bool {
-	return files.Suspend()
+	ok := terminal.Suspend()
+	Screen.redraw()
+	terminal.Flush()
+	return ok
 }
 
 // userSubprocess runs an interactive shell, then redraws, since whatever
