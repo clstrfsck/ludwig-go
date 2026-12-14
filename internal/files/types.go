@@ -103,4 +103,10 @@ type FileDefaults struct {
 	Purge        bool
 	Versions     int
 	TabWidth     int
+	// ColorScheme names the colour scheme for syntax highlighting, or is
+	// empty for the default.
+	ColorScheme string
+	// ListColorSchemes is set by "-C list", which asks for the names of the
+	// colour schemes rather than an editing session. No files are opened.
+	ListColorSchemes bool
 }

@@ -444,7 +444,7 @@ func openInputErr(err error, name string) {
 
 // optionsWithValue are the options that Parse reads a value for, from the
 // argument after the option.
-const optionsWithValue = "bBimsw"
+const optionsWithValue = "bBCimsw"
 
 // FileParamArgs splits the parameter of a file command into the arguments
 // Parse takes. Leading words that start with "-" are options, each followed
@@ -485,7 +485,7 @@ func Parse(
 	input *File,
 	output *File,
 ) bool {
-	const usage = "usage: ludwig [-c] [-r] [-h] [-H] [-i value] [-I] " +
+	const usage = "usage: ludwig [-c] [-r] [-h] [-H] [-C name] [-i value] [-I] " +
 		"[-s value] [-m file] [-M] [-t] [-T] [-U] " +
 		"[-b value] [-B value] [-o] [-O] [-u] " +
 		"[-w value] [--] " +
@@ -504,6 +504,7 @@ func Parse(
 
 	entab := fileData.Entab
 	highlighting := fileData.Highlighting
+	colorScheme := fileData.ColorScheme
 	space := fileData.Space
 	purge := fileData.Purge
 	versions := fileData.Versions
@@ -514,6 +515,7 @@ func Parse(
 	utf8Flag := false
 	spaceFlag := false
 	startupOnlyFlag := false
+	listColorSchemes := false
 	usageFlag := false
 	versionFlag := false
 
@@ -587,6 +589,18 @@ func Parse(
 			case 'H':
 				highlighting = false
 				startupOnlyFlag = true
+			case 'C':
+				if optarg == "" {
+					errors++
+				} else {
+					if optarg == "list" {
+						listColorSchemes = true
+					} else {
+						colorScheme = optarg
+					}
+					startupOnlyFlag = true
+					optind++
+				}
 			case 'i':
 				initialize = optarg
 				optind++
@@ -655,12 +669,17 @@ func Parse(
 
 	if parseKind == ParseCommand {
 		fileData.Highlighting = highlighting
+		fileData.ColorScheme = colorScheme
 		fileData.Entab = entab
 		fileData.Space = space
 		fileData.Initial = initialize
 		fileData.Purge = purge
 		fileData.Versions = versions
 		fileData.TabWidth = tabWidth
+		if listColorSchemes {
+			fileData.ListColorSchemes = true
+			return true
+		}
 	} else if createFlag || readOnlyFlag || initialize != "" || spaceFlag || versionFlag || startupOnlyFlag {
 		showMessage(fileUsage)
 		return false

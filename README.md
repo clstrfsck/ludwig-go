@@ -159,12 +159,14 @@ version into Go.  There are a couple of noteworthy differences:
 - The help files for both the old and new command sets are embedded into the
   executable using the Go `embed` package.  This makes the executable completely
   stand-alone.
-- The Go version includes basic syntax highlighting.  Syntax highlighting is
-  disabled by default and can be enabled with the `-h` option.  There are two
-  hardcoded colour schemes and a handful of language configuration files at
-  present, including golang.  One of the colour schemes is used when the 
-  terminal supports the basic 8 ANSI colours, and another that is used for
-  256+ colour terminals.
+- The Go version includes syntax highlighting, which is enabled by default and
+  can be disabled with the `-H` option.  The syntax definitions and colour
+  schemes come from the [micro text editor](https://micro-editor.github.io/),
+  along with the [Catppuccin](https://github.com/catppuccin/micro) schemes.
+  Choose a scheme with `-C name` or the `LUD_COLORSCHEME` environment
+  variable; `ludwig -C list` lists them.  Without one, Ludwig uses
+  `catppuccin-mocha` on terminals with 256 colours and its own `basic`
+  scheme on terminals with 8.
 - The Go version also has an option to set the width of tabstops on startup.
   For example, if you use option `-w 4`, tabs in input files will be converted
   to four spaces and vice-versa when writing entabbed files.  The default tabs
