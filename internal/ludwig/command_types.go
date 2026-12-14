@@ -63,7 +63,7 @@ type keyBinding struct {
 type CmdAttributes struct {
 	LpAllowed uint32 // bitset of allowed LeadParam values
 	EqAction  equalAction
-	TpCount   int
+	TpCount   int // negative if the command takes none with a "-" leading parameter
 	TparInfo  [maxTpCount + 1]tParAttribute
 }
 

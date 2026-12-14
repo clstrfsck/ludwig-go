@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"ludwig-go/internal/files"
+	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
 )
 
@@ -370,4 +371,107 @@ func TestFileSlotChecks(t *testing.T) {
 		_, err = fs.getFreeSlot(0)
 		assert.ErrorIs(t, err, errNoMoreFilesAllowed)
 	})
+}
+
+func TestFileCommandOptions(t *testing.T) {
+	t.Run("UTF8OutputWithASpacedName", func(t *testing.T) {
+		frame, fs, dir, _ := fileTest(t)
+		in := filepath.Join(dir, "in.txt")
+		writeFile(t, in, "caf\xe9\n")
+		require.True(t, fs.command(frame, CmdFileInput, LeadParamNone, 0, literalTpar(in), true))
+		out := filepath.Join(dir, "out file.txt")
+		require.True(t, fs.command(frame, CmdFileOutput, LeadParamNone, 0, literalTpar("-U "+out), true))
+		insertText(t, frame, "x")
+
+		require.True(t, fs.command(frame, CmdFileOutput, LeadParamMinus, 0, nil, true))
+
+		got, err := os.ReadFile(out)
+		require.NoError(t, err)
+		assert.Equal(t, "xcafé\n", string(got), "-U should write UTF-8 though the input is Latin-1")
+	})
+
+	t.Run("Entab", func(t *testing.T) {
+		frame, fs, dir, _ := fileTest(t)
+		out := filepath.Join(dir, "out.txt")
+		require.True(t, fs.command(frame, CmdFileOutput, LeadParamNone, 0, literalTpar("-t "+out), true))
+		insertText(t, frame, "        x")
+
+		require.True(t, fs.command(frame, CmdFileOutput, LeadParamMinus, 0, nil, true))
+
+		got, err := os.ReadFile(out)
+		require.NoError(t, err)
+		assert.Equal(t, "\tx\n", string(got))
+	})
+
+	t.Run("EditANameWithSpaces", func(t *testing.T) {
+		frame, fs, dir, _ := fileTest(t)
+		path := filepath.Join(dir, "my file.txt")
+		writeFile(t, path, "a\n")
+
+		require.True(t, fs.command(frame, CmdFileEdit, LeadParamNone, 0, literalTpar(path), true))
+		assert.Equal(t, []string{"a"}, frameText(frame))
+	})
+
+	t.Run("DoubleDashBeforeANameStartingWithHyphen", func(t *testing.T) {
+		frame, fs, dir, _ := fileTest(t)
+		t.Chdir(dir)
+		writeFile(t, "-in.txt", "a\n")
+
+		require.True(t, fs.command(frame, CmdFileInput, LeadParamNone, 0, literalTpar("-- -in.txt"), true))
+		assert.Equal(t, []string{"a"}, frameText(frame))
+	})
+
+	t.Run("MemoryFileInTheHomeDirectory", func(t *testing.T) {
+		frame, fs, dir, _ := fileTest(t)
+		home := t.TempDir()
+		t.Setenv("HOME", home)
+		path := filepath.Join(dir, "edit.txt")
+		writeFile(t, path, "a\n")
+
+		require.True(t, fs.command(frame, CmdFileEdit, LeadParamNone, 0, literalTpar("-m ~/memory "+path), true))
+
+		assert.Equal(t, filepath.Join(home, "memory"), fs.Files[frame.OutputFile].Memory)
+	})
+
+	t.Run("StartUpOptionRejected", func(t *testing.T) {
+		frame, fs, dir, ft := fileTest(t)
+		out := filepath.Join(dir, "out.txt")
+
+		ok := fs.command(frame, CmdFileOutput, LeadParamNone, 0, literalTpar("-w 4 "+out), true)
+
+		assert.False(t, ok)
+		assert.Zero(t, frame.OutputFile)
+		assert.Contains(t, ft.Shown(), "usage")
+	})
+}
+
+func TestMinusFileCommandsTakeNoName(t *testing.T) {
+	// A negative count tells the compiler that with "-" these commands close
+	// a file rather than name one, so no file name follows them.
+	oldTable := CmdTable
+	t.Cleanup(func() { CmdTable = oldTable })
+	loadCommandSpecs()
+	for _, cmd := range []Commands{CmdFileInput, CmdFileOutput, CmdFileGlobalInput, CmdFileGlobalOutput} {
+		assert.Equal(t, -1, CmdTable.Attributes[cmd].TpCount, "%v", cmd)
+	}
+	assert.Equal(t, 1, CmdTable.Attributes[CmdFileEdit].TpCount, "-FE still takes a file name")
+}
+
+func TestCloseOutputInBatchMode(t *testing.T) {
+	// The screen is not set up in batch mode, so closing an output there
+	// must not try to update it.
+	frame, fs, dir, _ := fileTest(t)
+	oldMode, oldScreen := terminal.LudwigMode, Screen
+	t.Cleanup(func() { terminal.LudwigMode, Screen = oldMode, oldScreen })
+	terminal.LudwigMode = terminal.LudwigBatch
+	Screen = ScreenState{}
+	path := filepath.Join(dir, "out.txt")
+	require.True(t, fs.command(frame, CmdFileOutput, LeadParamNone, 0, literalTpar(path), true))
+	insertText(t, frame, "hello")
+
+	require.True(t, fs.command(frame, CmdFileOutput, LeadParamMinus, 0, nil, true))
+
+	got, err := os.ReadFile(path)
+	require.NoError(t, err)
+	assert.Equal(t, "hello\n", string(got))
 }
