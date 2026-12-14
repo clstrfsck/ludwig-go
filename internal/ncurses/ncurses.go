@@ -245,6 +245,11 @@ func (w *Window) ClearToBottom() {
 	C.wclrtobot(w.win)
 }
 
+// ClearOk makes the next Refresh redraw the whole screen from scratch.
+func (w *Window) ClearOk(enable bool) {
+	C.clearok(w.win, C.bool(enable))
+}
+
 // ScrollOk sets scrolling mode
 func (w *Window) ScrollOk(enable bool) {
 	C.scrollok(w.win, C.bool(enable))

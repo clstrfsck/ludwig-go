@@ -168,6 +168,14 @@ class Editor:
 
     def _cpu_seconds(self) -> float:
         """Total CPU time the editor has used, in seconds."""
+        stat = Path(f"/proc/{self.child.pid}/stat")
+        if stat.exists():
+            # Linux's ps prints cputime in whole seconds, too coarse for the
+            # short windows cpu_busy measures; /proc counts clock ticks. The
+            # command name can hold spaces, so fields are counted after it.
+            fields = stat.read_text().rpartition(")")[2].split()
+            utime, stime = int(fields[11]), int(fields[12])
+            return (utime + stime) / os.sysconf("SC_CLK_TCK")
         out = subprocess.run(
             ["ps", "-o", "cputime=", "-p", str(self.child.pid)],
             capture_output=True, text=True,
@@ -318,7 +326,10 @@ def job_control_shell(ludwig_exe, tmp_path):
         )
         shell.expect(r"PROMPT\$ ")
         shell.sendline(f"{ludwig_exe} -M -I f.txt")
-        time.sleep(1.5)
+        # A key sent before the editor is reading the terminal can be lost,
+        # so wait for the file to be drawn rather than for a fixed time.
+        shell.expect(content.split("\n")[0])
+        time.sleep(0.5)
         children.append(shell)
         return shell
 

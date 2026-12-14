@@ -29,6 +29,7 @@ type ncursesTerminal struct {
 	// stopInterrupts stops catching SIGINT, so that once the terminal is
 	// closed the interrupt character kills the editor again.
 	stopInterrupts func()
+	stopSuspends   func()
 }
 
 // massageKey converts what ncurses read into a Ludwig key code. A character
@@ -57,8 +58,11 @@ func (t *ncursesTerminal) Start(highlighting bool) (TermInfo, map[string]int, bo
 	if !term.IsTerminal(int(os.Stdin.Fd())) || !term.IsTerminal(int(os.Stdout.Fd())) {
 		return info, nil, false
 	}
+	t.stopSuspends = catchSuspends()
 	stdscr, err := nc.Init()
 	if err != nil {
+		t.stopSuspends()
+		t.stopSuspends = nil
 		return info, nil, false
 	}
 	t.stdscr = stdscr
@@ -108,6 +112,10 @@ func (t *ncursesTerminal) Stop() {
 		if t.stopInterrupts != nil {
 			t.stopInterrupts()
 			t.stopInterrupts = nil
+		}
+		if t.stopSuspends != nil {
+			t.stopSuspends()
+			t.stopSuspends = nil
 		}
 	}
 }
@@ -253,6 +261,11 @@ func (t *ncursesTerminal) GetKey() int {
 	// for a key: the command that was interrupted is being abandoned.
 	if Interrupted() {
 		return 0
+	}
+	if suspendRequested.Load() {
+		Suspend()
+		t.stdscr.ClearOk(true)
+		t.stdscr.Refresh()
 	}
 	nc.CursSet(1)
 	t.Flush()
