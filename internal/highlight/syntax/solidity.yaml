@@ -16,7 +16,7 @@ rules:
     - constant: "\\b(wei|szabo|finney|ether|seconds|minutes|hours|days|weeks|years)\\b"
     - type: "\\b(address|bool|mapping|string|var|int(\\d*)|uint(\\d*)|byte(\\d*)|fixed(\\d*)|ufixed(\\d*))\\b"
     - error: "\\b(abstract|after|case|catch|default|final|in|inline|interface|let|match|null|of|pure|relocatable|static|switch|try|type|typeof|view)\\b"
-    - operator: "[-+/*=<>!~%?:&|]"
+    - symbol.operator: "[-+/*=<>!~%?:&|]"
     - comment:
         start: "//"
         end: "$"

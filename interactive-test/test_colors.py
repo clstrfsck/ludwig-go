@@ -118,3 +118,16 @@ def test_plain_text_highlights_urls(editor):
     assert url != plain, "a URL stands out in a file of no known language"
     assert after == plain
     assert ed.quits_cleanly()
+
+
+def test_patch_lines_are_drawn_in_the_colours_they_are_named_for(editor):
+    # patch's syntax file names its groups after colours, which no scheme
+    # styles: removed lines are brightred, added ones brightgreen and context
+    # brightblue, which on eight colours are red, green and blue.
+    ed = _editor(editor, args=["-C", "basic"], term="xterm", filename="fix.patch",
+                 content="@@ -1 +1 @@\n-old\n+new\n context\n")
+    removed, added, context = (ed.screen.buffer[y][1].fg for y in (1, 2, 3))
+    assert removed == "red"
+    assert added == "green"
+    assert context == "blue"
+    assert ed.quits_cleanly()

@@ -75,13 +75,20 @@ func ParseScheme(data []byte) Scheme {
 
 // Styles resolves the scheme's style strings. Colours a group leaves out,
 // or gives as "default", are those of the scheme's "default" group, or the
-// terminal's own if it has none.
+// terminal's own if it has none. As in micro, a group named for a colour,
+// such as "brightred", is drawn in that colour unless the scheme styles it;
+// some syntax files, such as the one for patches, use only those.
 func (s Scheme) Styles() map[string]Style {
 	def := Style{FG: DefaultColor, BG: DefaultColor}
 	if str, ok := s["default"]; ok {
 		def = ParseStyle(str, def)
 	}
 	styles := map[string]Style{}
+	for _, name := range colorNames {
+		for _, group := range []string{name, "bright" + name} {
+			styles[group] = ParseStyle(group, def)
+		}
+	}
 	for group, str := range s {
 		if group == "default" {
 			styles[group] = def
@@ -90,6 +97,23 @@ func (s Scheme) Styles() map[string]Style {
 		}
 	}
 	return styles
+}
+
+// GroupStyle returns the style styles gives a syntax group, or failing
+// that the nearest group it belongs to: for "constant.string.char", that of
+// "constant.string", then of "constant".
+func GroupStyle[S any](styles map[string]S, group string) (S, bool) {
+	for {
+		if style, ok := styles[group]; ok {
+			return style, true
+		}
+		i := strings.LastIndex(group, ".")
+		if i < 0 {
+			var none S
+			return none, false
+		}
+		group = group[:i]
+	}
 }
 
 // ParseStyle reads a style string as micro does: the colours are the last

@@ -36,25 +36,9 @@ func updateColorTable() {
 		if _, done := syntaxColorLookup[g]; done {
 			continue
 		}
-		if style, ok := findColorForGroup(name); ok {
+		if style, ok := highlight.GroupStyle(syntaxGroupStyles, name); ok {
 			syntaxColorLookup[g] = style
 		}
-	}
-}
-
-// findColorForGroup returns the scheme's style for a group, or for the
-// nearest group it belongs to: "constant.string.char", then
-// "constant.string", then "constant".
-func findColorForGroup(name string) (int, bool) {
-	for {
-		if style, ok := syntaxGroupStyles[name]; ok {
-			return style, true
-		}
-		idx := strings.LastIndex(name, ".")
-		if idx < 0 {
-			return 0, false
-		}
-		name = name[:idx]
 	}
 }
 
