@@ -1153,7 +1153,7 @@ be remapped using the UK command.
 | `-o` | Use old command key bindings |
 | `-O` | Use new command key bindings |
 | `-u` | Display usage information |
-| `-h` | Enable syntax highlighting (default) |
+| `-h` | Enable syntax highlighting (default). The language is chosen when the file is read: by its name, or if no name fits, by its first line. A name that fits several languages, such as `x.h`, is settled by the first 100 lines. In a file of no known language, URLs and email addresses are highlighted |
 | `-H` | Disable syntax highlighting |
 | `-C name` | Colour scheme for syntax highlighting (default from `LUD_COLORSCHEME`, else `catppuccin-mocha` with 256 colours and `basic` with fewer); `-C list` prints the scheme names and exits |
 | `-w N` | Tab stop width, 2 to 8 (default 8) |

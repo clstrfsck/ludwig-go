@@ -66,10 +66,6 @@ type syntaxFile struct {
 	def    *highlight.Def
 }
 
-// syntaxSignatureLines is how many of a file's first lines are searched for
-// a signature, as micro's default "detectlimit".
-const syntaxSignatureLines = 100
-
 var (
 	syntaxFiles   []*syntaxFile
 	syntaxDefault *syntaxFile
@@ -100,6 +96,7 @@ func SyntaxInit(groupStyles map[string]int) {
 		if err != nil {
 			continue
 		}
+		addExtraSignature(hdr)
 		file := &syntaxFile{header: hdr, data: data}
 		if entry.Name() == "default.yaml" {
 			syntaxDefault = file
@@ -113,11 +110,18 @@ func SyntaxInit(groupStyles map[string]int) {
 
 // syntaxHeaderPart returns the part of a syntax file before its rules,
 // which is all its header needs and much quicker to parse than the whole.
+// If the file's filetype or detect section is not before its rules, it
+// returns the whole file.
 func syntaxHeaderPart(data []byte) []byte {
-	if i := bytes.Index(data, []byte("\nrules:")); i >= 0 {
-		return data[:i+1]
+	i := bytes.Index(data, []byte("\nrules:"))
+	if i < 0 {
+		return data
 	}
-	return data
+	head := data[:i+1]
+	if !bytes.Contains(head, []byte("filetype:")) || !bytes.Contains(head, []byte("detect:")) {
+		return data
+	}
+	return head
 }
 
 // definition returns the file's parsed rules, with the rules of the files
@@ -178,61 +182,6 @@ func syntaxByFileType(fileType string) *syntaxFile {
 		}
 	}
 	return nil
-}
-
-// syntaxDetect returns a highlighter for a file, chosen as micro chooses
-// one: by the file's name, or if no name matches, by its first line. If
-// several match, the first whose signature matches one of lines wins, and
-// otherwise the first of them. If none matches, the default syntax is used.
-// lines holds the file's first lines, as many as there are up to
-// syntaxSignatureLines.
-func syntaxDetect(filename string, lines [][]byte) *highlight.Highlighter {
-	if !syntaxEnabled {
-		return nil
-	}
-	var matches []*syntaxFile
-	if filename != "" {
-		for _, sf := range syntaxFiles {
-			if sf.header.MatchFileName(filename) {
-				matches = append(matches, sf)
-			}
-		}
-	}
-	if len(matches) == 0 && len(lines) > 0 {
-		for _, sf := range syntaxFiles {
-			if sf.header.MatchFileHeader(lines[0]) {
-				matches = append(matches, sf)
-			}
-		}
-	}
-	chosen := syntaxDefault
-	if len(matches) > 0 {
-		chosen = syntaxBySignature(matches, lines)
-	}
-	if chosen == nil {
-		return nil
-	}
-	def := chosen.definition()
-	if def == nil {
-		return nil
-	}
-	return highlight.NewHighlighter(def)
-}
-
-func syntaxBySignature(matches []*syntaxFile, lines [][]byte) *syntaxFile {
-	if len(matches) > 1 {
-		for _, sf := range matches {
-			if !sf.header.HasFileSignature() {
-				continue
-			}
-			for _, line := range lines {
-				if sf.header.MatchFileSignature(line) {
-					return sf
-				}
-			}
-		}
-	}
-	return matches[0]
 }
 
 // syntaxDetectFilename returns a highlighter for a file of the given name
