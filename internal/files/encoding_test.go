@@ -117,28 +117,55 @@ func TestReadThenWriteGivesBackTheSameBytes(t *testing.T) {
 	}
 }
 
-func TestWriteRefusesWhatLatinOneCannotHold(t *testing.T) {
+func TestLatinOneOutputSwitchesToUTF8(t *testing.T) {
 	useTabWidth(t, 8)
 	_, in := readAll(t, "caf\xe9\n")
 	require.Equal(t, EncodingLatin1, in.Encoding)
 	out := newWriteFyle(t, in)
 	messages := captureMessages(t)
-	line := text.NewStrFrom("5€")
+	write := func(s string) {
+		t.Helper()
+		line := text.NewStrFrom(s)
+		require.True(t, Write(out, line, line.Len()))
+	}
 
-	err := CheckEncodable(out, line, line.Len())
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "U+20AC")
-	assert.Contains(t, err.Error(), "-U")
+	write("café £5")
+	assert.Equal(t, "caf\xe9 \xa35\n", written(t, out), "Latin-1 text is written as Latin-1")
+	assert.Empty(t, *messages)
 
-	assert.False(t, Write(out, line, line.Len()))
-	assert.Equal(t, "", written(t, out), "nothing should be written")
+	write("5€")
+	assert.Equal(t, "café £5\n5€\n", written(t, out), "what was written is converted, and the new line follows")
+	assert.Equal(t, EncodingUTF8, out.Encoding)
 	require.Len(t, *messages, 1)
-	assert.Equal(t, err.Error(), (*messages)[0])
+	assert.Contains(t, (*messages)[0], "UTF-8")
+	assert.Contains(t, (*messages)[0], "U+20AC")
 
-	latin := text.NewStrFrom("é£")
-	assert.NoError(t, CheckEncodable(out, latin, latin.Len()))
-	assert.True(t, Write(out, latin, latin.Len()))
-	assert.Equal(t, "\xe9\xa3\n", written(t, out))
+	write("ü")
+	assert.Equal(t, "café £5\n5€\nü\n", written(t, out))
+	assert.Len(t, *messages, 1, "the switch is reported once")
+}
+
+func TestOutputEncodingIsSettledByItsFirstAccentedLine(t *testing.T) {
+	// An input file is decided by its first accented byte, which a large
+	// file may not have reached when the output is written. The output must
+	// not change encoding part way when it does.
+	useTabWidth(t, 8)
+	in := &File{}
+	out := newWriteFyle(t, in)
+	write := func(s string) {
+		t.Helper()
+		line := text.NewStrFrom(s)
+		require.True(t, Write(out, line, line.Len()))
+	}
+
+	write("plain")
+	assert.Equal(t, EncodingUndecided, out.Encoding, "ASCII settles nothing")
+	write("é")
+	assert.Equal(t, EncodingUTF8, out.Encoding)
+
+	in.Encoding = EncodingLatin1
+	write("ü")
+	assert.Equal(t, "plain\né\nü\n", written(t, out))
 }
 
 func TestWriteEncodingOfAnOutputFile(t *testing.T) {

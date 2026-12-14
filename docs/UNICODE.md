@@ -118,24 +118,21 @@ uses both of the approaches first considered, each for a different job:
 - **Writing.** An output file follows the encoding of the input file it
   replaces, held as `files.File.Source`. `-U`, at start-up or on FO or FE,
   writes UTF-8 instead. `files.Save` reads the saved file back in the
-  encoding it was written in, which matters after `-U` has converted it.
-- **Text Latin-1 cannot hold** is refused, with a message naming the
-  character. `fileWrite` checks a whole batch of lines before writing any,
-  so nothing is written twice when the user retries. Q used to quit even
-  when a file failed to write, which would now lose the edit, so it checks
-  first and stays with Dot on the character. Batch mode exits with status 1
-  when an output file could not be written, and, as for any failed write,
-  leaves the empty `-lw` file beside the original.
+  encoding it was written in, which matters once `-U`, or a switch to
+  UTF-8, has converted it.
+- **Text Latin-1 cannot hold** switches the output to UTF-8. `files.encode`
+  converts what the output has written so far, through a separate temporary
+  file since the result is longer, and reports the switch with the character
+  that caused it. An output's encoding is settled by the first line it writes
+  that is not ASCII, so it cannot change part way when its input file is only
+  decided later. Batch mode exits with status 1 when an output file could not
+  be written, and, as for any failed write, leaves the `-lw` file beside the
+  original.
 - **Control characters and invisible characters** are kept. A character
   that cannot be drawn takes one column in reverse video: its Unicode
   control picture (`␁`) for a control character, `�` for an invisible
   character or an escaped byte. `^A` would take two columns, which waits on
   stage 5.
-
-Recovering inside a session: close the output with FK, then open it again
-with FO and `-U`. FK deletes the output written so far, so after FP has
-paged text out this loses that text; a safer way to switch an open output to
-UTF-8 is not built.
 
 ### 2. `Str` holds characters (medium, mostly mechanical)
 

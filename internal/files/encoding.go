@@ -3,10 +3,11 @@
 package files
 
 import (
+	"bufio"
 	"fmt"
+	"io"
+	"os"
 	"unicode/utf8"
-
-	"ludwig-go/internal/text"
 )
 
 // Encoding is how a file's bytes map to characters.
@@ -117,31 +118,91 @@ func appendEncoded(dst []byte, chars []rune, enc Encoding) ([]byte, rune, bool) 
 	return dst, 0, true
 }
 
-// UnencodableColumn returns the column of the first of the first used
-// characters of str that fyle cannot be written with, or 0 if it can be
-// written with all of them.
-func UnencodableColumn(fyle *File, str *text.Str, used int) int {
-	if fyle.writeEncoding() != EncodingLatin1 {
-		return 0
+// encode returns chars in fyle's encoding. The first time it is given a
+// character above ASCII, it settles the encoding for the rest of the file:
+// later lines must match it even if the input file it replaces is only
+// decided afterwards. If an output that is Latin-1 is given a character
+// Latin-1 cannot hold, the file is switched to UTF-8 first.
+func encode(fyle *File, chars []rune) ([]byte, error) {
+	enc := fyle.writeEncoding()
+	encoded, bad, ok := appendEncoded(nil, chars, enc)
+	if fyle.Encoding == EncodingUndecided && len(encoded) > 0 && !isASCII(encoded) {
+		fyle.Encoding = enc
 	}
-	for col := 1; col <= used; col++ {
-		if r := str.Get(col); r > 0xFF && !IsEscapedByte(r) {
-			return col
+	if ok {
+		return encoded, nil
+	}
+	if err := switchToUTF8(fyle); err != nil {
+		return nil, err
+	}
+	showMessage(fmt.Sprintf("Writing (%s) as UTF-8: Latin-1 cannot hold %c (U+%04X).", fyle.Filename, bad, bad))
+	encoded, _, _ = appendEncoded(nil, chars, EncodingUTF8)
+	return encoded, nil
+}
+
+func isASCII(b []byte) bool {
+	for _, c := range b {
+		if c >= utf8.RuneSelf {
+			return false
 		}
 	}
-	return 0
+	return true
 }
 
-// CheckEncodable returns an error naming the first of the first used
-// characters of str that fyle cannot be written with, if there is one.
-func CheckEncodable(fyle *File, str *text.Str, used int) error {
-	if col := UnencodableColumn(fyle, str, used); col > 0 {
-		return unencodableError(fyle, str.Get(col))
+// switchToUTF8 converts what has been written to fyle so far from Latin-1
+// to UTF-8, and makes fyle write UTF-8 from then on. Every Latin-1 character
+// has a UTF-8 form, so nothing is lost. The converted text goes through a
+// separate temporary file, since it is longer than the original and the file
+// may be too large to hold in memory.
+func switchToUTF8(fyle *File) (err error) {
+	converted, err := os.CreateTemp("", "ludwig-utf8-*")
+	if err != nil {
+		return fmt.Errorf("Cannot convert (%s) to UTF-8: %w", fyle.Filename, err)
 	}
-	return nil
-}
+	defer func() {
+		converted.Close()
+		os.Remove(converted.Name())
+		if _, seekErr := fyle.OsFile.Seek(0, io.SeekEnd); err == nil && seekErr != nil {
+			err = seekErr
+		}
+		if err != nil {
+			err = fmt.Errorf("Cannot convert (%s) to UTF-8: %w", fyle.Filename, err)
+		}
+	}()
 
-func unencodableError(fyle *File, r rune) error {
-	return fmt.Errorf("Character %c (U+%04X) cannot be written in Latin-1 to (%s); reopen the output with -U for UTF-8",
-		r, r, fyle.Filename)
+	if _, err = fyle.OsFile.Seek(0, io.SeekStart); err != nil {
+		return err
+	}
+	reader := bufio.NewReader(fyle.OsFile)
+	writer := bufio.NewWriter(converted)
+	for {
+		b, readErr := reader.ReadByte()
+		if readErr == io.EOF {
+			break
+		}
+		if readErr != nil {
+			return readErr
+		}
+		if _, err = writer.WriteRune(rune(b)); err != nil {
+			return err
+		}
+	}
+	if err = writer.Flush(); err != nil {
+		return err
+	}
+
+	if _, err = converted.Seek(0, io.SeekStart); err != nil {
+		return err
+	}
+	if _, err = fyle.OsFile.Seek(0, io.SeekStart); err != nil {
+		return err
+	}
+	if err = fyle.OsFile.Truncate(0); err != nil {
+		return err
+	}
+	if _, err = io.Copy(fyle.OsFile, converted); err != nil {
+		return err
+	}
+	fyle.Encoding = EncodingUTF8
+	return nil
 }

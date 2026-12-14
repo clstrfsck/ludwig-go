@@ -18,7 +18,8 @@ import (
 // literalTpar returns a trailing parameter holding s literally, as the user
 // would get by typing it between ' delimiters.
 func literalTpar(s string) *text.TPar {
-	return &text.TPar{Dlm: text.TpdLit, Len: len(s), Str: text.NewStrFrom(s)}
+	str := text.NewStrFrom(s)
+	return &text.TPar{Dlm: text.TpdLit, Len: str.Len(), Str: str}
 }
 
 // fileTest sets up the start-up frames, with an empty file table, and a
@@ -474,4 +475,18 @@ func TestCloseOutputInBatchMode(t *testing.T) {
 	got, err := os.ReadFile(path)
 	require.NoError(t, err)
 	assert.Equal(t, "hello\n", string(got))
+}
+
+func TestLatinOneFileGainingAWiderCharacter(t *testing.T) {
+	frame, fs, dir, _ := fileTest(t)
+	path := filepath.Join(dir, "latin.txt")
+	writeFile(t, path, "caf\xe9\nnext\n")
+	require.True(t, fs.command(frame, CmdFileEdit, LeadParamNone, 0, literalTpar(path), true))
+	insertText(t, frame, "€")
+
+	require.True(t, fs.command(frame, CmdFileEdit, LeadParamMinus, 0, nil, true))
+
+	got, err := os.ReadFile(path)
+	require.NoError(t, err)
+	assert.Equal(t, "€café\nnext\n", string(got), "the whole file should be written as UTF-8")
 }

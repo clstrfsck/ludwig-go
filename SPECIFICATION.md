@@ -1062,12 +1062,12 @@ An output file is written in the encoding of the input file it replaces, so an e
 file keeps its encoding; a file with no input, or an ASCII one, is written as UTF-8. The
 `-U` option, given at start-up or with FO or FE, writes UTF-8 instead.
 
-Text that a Latin-1 output cannot hold is not written. The command that would write it
-fails with a message, and writes none of the lines it was given, so they can be put
-right and written again. Q does not quit while any modified frame holds such text: it
-reports the first such character and leaves Dot on it. To write it as UTF-8, close the
-output with FK and open it again with FO and `-U`. In batch mode Ludwig exits with
-status 1 if an output file could not be written.
+A Latin-1 output that is given a character Latin-1 cannot hold switches to UTF-8: what
+has been written so far is converted, which loses nothing, and Ludwig reports the switch
+with the character that caused it. The encoding of an output is settled by the first
+line it writes that is not ASCII, so a file never mixes encodings, even when its input
+file is only decided later. In batch mode Ludwig exits with status 1 if an output file
+could not be written.
 
 ### 11.4 Backup Versions
 

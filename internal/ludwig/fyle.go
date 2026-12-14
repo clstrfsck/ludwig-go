@@ -218,16 +218,8 @@ func fileRead(fp *files.File, count int, bestTry bool) (*text.Line, *text.Line, 
 	return taken.First, taken.Last, taken.Count, nil
 }
 
-// fileWrite writes a series of lines to an output file. If the file's
-// encoding cannot hold a character in them, it writes none of them, so the
-// lines can be put right and written again without repeating any.
+// fileWrite writes a series of lines to an output file.
 func fileWrite(firstLine *text.Line, lastLine *text.Line, fp *files.File) bool {
-	for line := range text.LinesBetween(firstLine, lastLine) {
-		if err := files.CheckEncodable(fp, line.Str, line.Used); err != nil {
-			ShowMessage(err)
-			return false
-		}
-	}
 	for line := range text.LinesBetween(firstLine, lastLine) {
 		if !files.Write(fp, line.Str, line.Used) {
 			return false
