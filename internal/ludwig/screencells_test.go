@@ -29,6 +29,14 @@ func TestCellHelpers(t *testing.T) {
 	assert.Equal(t, 1, fittingChars(line, 1, 2, 2), "字 would only half fit after a")
 }
 
+// rowCells returns the first n cells of row y (1-based) as drawn, with an
+// empty string for the cell a wide character spills into. Unlike Row, which
+// joins the cells, it shows a cell left empty or a character a cell out of
+// place.
+func rowCells(ft *fakeTerminal, y, n int) []string {
+	return append([]string(nil), ft.cells[y-1][:n]...)
+}
+
 func wideFrame(t *testing.T, width int, lines []string) (*Frame, []*text.Line, *fakeTerminal) {
 	t.Helper()
 	ft := useFakeTerminal(t, width, 6)
@@ -46,7 +54,8 @@ func TestDrawingWideCharacters(t *testing.T) {
 
 	t.Run("NotHalfDrawnAtTheEdge", func(t *testing.T) {
 		_, _, ft := wideFrame(t, 5, []string{"ab字字"})
-		assert.Equal(t, "ab字", ft.Row(1), "a wide character that would only half fit is left out")
+		assert.Equal(t, []string{"a", "b", "字", "", " "}, rowCells(ft, 1, 5),
+			"a wide character that would only half fit is left out")
 	})
 
 	t.Run("CombiningMarkJoinsItsLetter", func(t *testing.T) {
@@ -75,28 +84,36 @@ func TestEditingBesideWideCharacters(t *testing.T) {
 		frame, lines, ft := wideFrame(t, 20, []string{"字b"})
 		frame.Dot = text.MarkCreate(lines[0], 2, frame.Dot)
 		require.True(t, text.Insert(true, 1, text.NewStrFrom("x"), 1, frame.Dot))
-		assert.Equal(t, "字xb", ft.Row(1))
+		assert.Equal(t, []string{"字", "", "x", "b", " "}, rowCells(ft, 1, 5))
 	})
 
 	t.Run("InsertAWideCharacter", func(t *testing.T) {
 		frame, lines, ft := wideFrame(t, 20, []string{"ab"})
 		frame.Dot = text.MarkCreate(lines[0], 2, frame.Dot)
 		require.True(t, text.Insert(true, 1, text.NewStrFrom("字"), 1, frame.Dot))
-		assert.Equal(t, "a字b", ft.Row(1))
+		assert.Equal(t, []string{"a", "字", "", "b", " "}, rowCells(ft, 1, 5))
 	})
 
 	t.Run("DeleteAWideCharacter", func(t *testing.T) {
 		frame, lines, ft := wideFrame(t, 20, []string{"a字b"})
 		frame.Dot = text.MarkCreate(lines[0], 2, frame.Dot)
 		require.True(t, charcmdDelete(frame, LeadParamNone, 1, true))
-		assert.Equal(t, "ab", ft.Row(1))
+		assert.Equal(t, []string{"a", "b", " ", " "}, rowCells(ft, 1, 4))
 	})
 
 	t.Run("Overtype", func(t *testing.T) {
 		frame, lines, ft := wideFrame(t, 20, []string{"a字b"})
 		frame.Dot = text.MarkCreate(lines[0], 2, frame.Dot)
 		require.True(t, text.Overtype(true, 1, text.NewStrFrom("x"), 1, frame.Dot))
-		assert.Equal(t, "axb", ft.Row(1))
+		assert.Equal(t, []string{"a", "x", "b", " "}, rowCells(ft, 1, 4),
+			"no hole where the second cell of 字 was")
+	})
+
+	t.Run("OvertypeWithAWideCharacter", func(t *testing.T) {
+		frame, lines, ft := wideFrame(t, 20, []string{"axyb"})
+		frame.Dot = text.MarkCreate(lines[0], 2, frame.Dot)
+		require.True(t, text.Overtype(true, 1, text.NewStrFrom("字"), 1, frame.Dot))
+		assert.Equal(t, []string{"a", "字", "", "y", "b", " "}, rowCells(ft, 1, 6))
 	})
 }
 
@@ -112,14 +129,15 @@ func TestTypingAWideCharacter(t *testing.T) {
 	n, ok := typeTextEchoed(frame, 10)
 	require.True(t, ok)
 	assert.Equal(t, 2, n, "the wide character ends the run, since the echo cannot draw it")
-	assert.Equal(t, "a字xyz", ft.Row(1), "the line should be redrawn with it")
+	assert.Equal(t, []string{"a", "字", "", "x", "y", "z"}, rowCells(ft, 1, 6), "the line should be redrawn with it")
 
 	Screen.Fixup(frame)
 	n, ok = typeTextEchoed(frame, 10)
 	require.True(t, ok)
 	assert.Equal(t, 1, n)
 	assert.Equal(t, "a字bxyz", lines[0].Str.Slice(1, lines[0].Used))
-	assert.Equal(t, "a字bxyz", ft.Row(1), "the echo after a wide character should land after it")
+	assert.Equal(t, []string{"a", "字", "", "b", "x", "y", "z"}, rowCells(ft, 1, 7),
+		"the echo after a wide character should land after it")
 }
 
 func TestHighlightedLineWithWideCharacters(t *testing.T) {
@@ -135,7 +153,8 @@ func TestHighlightedLineWithWideCharacters(t *testing.T) {
 
 	Screen.load(lines[0])
 
-	assert.Equal(t, `s := "字字`, ft.Row(1), "a third 字 would only half fit in eleven cells")
+	assert.Equal(t, []string{"\"", "字", "", "字", "", " "}, rowCells(ft, 1, 11)[5:],
+		"a third 字 would only half fit in eleven cells")
 }
 
 func TestWindowLeftKeepsDotOnScreen(t *testing.T) {
@@ -218,11 +237,12 @@ func TestPromptWithWideCharacters(t *testing.T) {
 		width int
 		keys  []int
 		reply string
-		row   string
+		cells []string
 	}{
-		{"RuboutErasesBothCells", 20, []int{'字', del, 'a', 13}, "a", "P: a"},
-		{"RuboutKeepsTheBaseOfAMark", 20, []int{'e', '\u0301', del, 13}, "e", "P: e"},
-		{"StopsWhenTheCellsAreFull", 6, []int{'字', '字', 'b'}, "字b", "P: 字b"},
+		{"RuboutErasesBothCells", 20, []int{'字', del, 'a', 13}, "a", []string{"P", ":", " ", "a", " ", " "}},
+		{"RuboutThenAWideCharacter", 20, []int{'a', del, '字', 13}, "字", []string{"P", ":", " ", "字", "", " "}},
+		{"RuboutKeepsTheBaseOfAMark", 20, []int{'e', '\u0301', del, 13}, "e", []string{"P", ":", " ", "e", " ", " "}},
+		{"StopsWhenTheCellsAreFull", 6, []int{'字', '字', 'b'}, "字b", []string{"P", ":", " ", "字", "", "b"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			ft := useFakeTerminal(t, tc.width, 5)
@@ -232,9 +252,7 @@ func TestPromptWithWideCharacters(t *testing.T) {
 			reply, n := terminal.GetInput("P: ", 10)
 
 			assert.Equal(t, tc.reply, reply.Slice(1, n))
-			assert.Equal(t, tc.row, ft.Row(5))
-			assert.NotContains(t, strings.Join(ft.cells[4], "|"), "\u0301|",
-				"no stray mark should be left on screen")
+			assert.Equal(t, tc.cells, rowCells(ft, 5, len(tc.cells)))
 		})
 	}
 }
@@ -247,5 +265,6 @@ func TestDisplayStrClearsAHalfFittingCell(t *testing.T) {
 
 	terminal.DisplayStr("ab字", true)
 
-	assert.Equal(t, "ab", ft.Row(1), "字 does not fit, and the cell it would start in must not keep its old X")
+	assert.Equal(t, []string{"a", "b", " "}, rowCells(ft, 1, 3),
+		"字 does not fit, and the cell it would start in must not keep its old X")
 }
