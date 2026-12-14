@@ -25,6 +25,10 @@ SEARCH_SUFFIXES = ["bin/ludwig-debug", "bin/ludwig"]
 COLUMNS = 80
 ROWS = 24
 
+# How long the editor's output must pause before the screen is taken to
+# have caught up.
+QUIET = 0.15
+
 
 def _find_ludwig() -> Path:
     for name in LUDWIG_ENVS:
@@ -110,18 +114,40 @@ class Editor:
         self.settle_until(lambda: self.rows() != [], seconds=5)
         self.settle()
 
-    def settle(self, seconds: float = 0.6) -> None:
-        """Read output for a while, so the screen catches up."""
+    def _read(self, timeout: float) -> bool:
+        """Feed the screen whatever output arrives within timeout.
+
+        Returns whether any did, and False once the editor has exited.
+        """
+        try:
+            chunk = self.child.read_nonblocking(65536, timeout=timeout)
+        except (pexpect.TIMEOUT, pexpect.EOF):
+            return False
+        self.stream.feed(chunk)
+        self.output += chunk
+        return True
+
+    def settle(self, seconds: float = 2, quiet: float = QUIET) -> None:
+        """Read output until there has been none for quiet seconds, so the
+        screen has caught up, or until seconds have passed.
+
+        The editor answers a key within milliseconds and has no timers of its
+        own, so a pause in its output means it is waiting for the next key.
+        Something slower, such as a shell starting, needs settle_until.
+        """
         end = time.time() + seconds
-        while time.time() < end:
-            try:
-                chunk = self.child.read_nonblocking(65536, timeout=0.05)
-                self.stream.feed(chunk)
-                self.output += chunk
-            except pexpect.TIMEOUT:
-                pass
-            except pexpect.EOF:
+        last = time.time()
+        while time.time() < end and self.child.isalive():
+            if self._read(0.02):
+                last = time.time()
+            elif time.time() - last >= quiet:
                 return
+
+    def read_for(self, seconds: float) -> None:
+        """Read output for exactly seconds, however quiet the editor is."""
+        end = time.time() + seconds
+        while time.time() < end and self.child.isalive():
+            self._read(min(0.05, max(end - time.time(), 0.001)))
 
     def settle_until(self, ready, seconds: float = 5) -> bool:
         """Read output until ready() is true, or the time runs out."""
@@ -153,7 +179,7 @@ class Editor:
         for ch in keys:
             self.child.send(ch)
             time.sleep(0.02)
-        self.settle(0.4)
+        self.settle()
 
     def command(self, text: str) -> None:
         """Type a Ludwig command: the introducer, the command, then RETURN."""
@@ -162,16 +188,16 @@ class Editor:
     def interrupt_key(self) -> None:
         """Type the interrupt character, as a user at the keyboard would."""
         self.child.sendcontrol("c")
-        self.settle(0.8)
+        self.settle()
 
     def interrupt_signal(self) -> None:
         """Send SIGINT from outside, as another program would."""
         os.kill(self.child.pid, 2)
-        self.settle(0.8)
+        self.settle()
 
     def suspend_key(self) -> None:
         self.child.sendcontrol("z")
-        self.settle(0.8)
+        self.settle()
 
     def row(self, n: int) -> str:
         return self.screen.display[n].rstrip()
@@ -195,7 +221,7 @@ class Editor:
         codes = {"right": "\x12", "delete-char": "\x04", "left-arrow": "\x1bOD",
                  "rubout": "\x7f"}
         self.child.send(codes[name])
-        self.settle(0.4)
+        self.settle()
 
     def _cpu_seconds(self) -> float:
         """Total CPU time the editor has used, in seconds."""
@@ -229,7 +255,7 @@ class Editor:
         used across a short window shows what the editor is doing now.
         """
         before = self._cpu_seconds()
-        self.settle(window)
+        self.read_for(window)
         return (self._cpu_seconds() - before) / window
 
     def is_running(self) -> bool:

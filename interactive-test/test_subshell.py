@@ -4,8 +4,6 @@ The editor hands the terminal to $SHELL, keeps the terminal's signals off
 itself while the shell has it, then takes the terminal back and redraws.
 """
 
-import time
-
 
 def test_shell_runs_and_the_editor_redraws(editor):
     ed = editor(content="alpha\nbeta\ngamma\n")
@@ -16,8 +14,8 @@ def test_shell_runs_and_the_editor_redraws(editor):
     assert ed.expect("FROM_THE_SHELL"), "the shell should run the command"
 
     ed.child.sendline("exit")
-    ed.settle(1.5)
-    assert ed.rows()[:3] == ["alpha", "beta", "gamma"], "the frame should be redrawn"
+    redrawn = ed.settle_until(lambda: ed.rows()[:3] == ["alpha", "beta", "gamma"])
+    assert redrawn, "the frame should be redrawn"
     assert ed.quits_cleanly()
 
 
@@ -34,9 +32,8 @@ def test_shell_honours_the_shell_variable(editor, tmp_path):
 
     ed = editor(env={"SHELL": str(fake)})
     ed.command("US")
-    ed.settle(1.0)
 
-    assert marker.exists(), "the shell named by $SHELL should have run"
+    assert ed.settle_until(marker.exists), "the shell named by $SHELL should have run"
     assert marker.read_text().strip() == "tty", "the shell should get a terminal"
     assert ed.quits_cleanly()
 
@@ -47,19 +44,21 @@ def test_interrupt_in_the_shell_reaches_the_shell_not_the_editor(editor):
     # survives exec, so a command run from the shell could not be
     # interrupted, and the shell would wait on it for ever.
     ed = editor()
+
+    def sleeping():
+        return any("sleep" in c for c in ed.children())
+
     ed.command("US")
     ed.child.sendline("sleep 30")
-    time.sleep(0.8)
-    assert any("sleep" in c for c in ed.children()), "sleep should be running"
+    assert ed.settle_until(sleeping), "sleep should be running"
 
     ed.interrupt_key()
-    time.sleep(0.5)
-    assert not any("sleep" in c for c in ed.children()), "the interrupt should stop sleep"
+    assert ed.settle_until(lambda: not sleeping()), "the interrupt should stop sleep"
     assert ed.is_running(), "the editor should be unaffected"
 
     ed.child.sendline("echo STILL_IN_THE_SHELL")
     assert ed.expect("STILL_IN_THE_SHELL"), "the shell should still be running"
 
     ed.child.sendline("exit")
-    ed.settle(1.5)
+    assert ed.settle_until(lambda: ed.rows()[:3] == ["alpha", "beta", "gamma"])
     assert ed.quits_cleanly()
