@@ -10,19 +10,20 @@ import (
 	"ludwig-go/internal/text"
 )
 
-// syntaxColorTable maps highlight Group IDs to ncurses color pair numbers
+// syntaxColorLookup maps highlight Group IDs to the terminal styles they
+// are drawn in.
 var syntaxColorLookup map[highlight.Group]int
 
-// buildColorTable maps highlight group names to ncurses color pairs
-func buildColorTable(groupColours map[string]int) {
-	if possibleDefault, ok := groupColours["default"]; ok {
-		defaultPair = possibleDefault
+// buildColorTable maps highlight group names to terminal styles
+func buildColorTable(groupStyles map[string]int) {
+	if possibleDefault, ok := groupStyles["default"]; ok {
+		defaultStyle = possibleDefault
 	}
 
 	syntaxColorLookup = make(map[highlight.Group]int)
-	for name, pair := range groupColours {
+	for name, style := range groupStyles {
 		if g, ok := highlight.Groups[name]; ok {
-			syntaxColorLookup[g] = pair
+			syntaxColorLookup[g] = style
 		}
 	}
 
@@ -54,12 +55,12 @@ var (
 	syntaxDefs    []*highlight.Def
 	syntaxHeaders []*highlight.Header
 	syntaxEnabled bool
-	defaultPair   int
+	defaultStyle  int
 )
 
 // SyntaxInit loads all embedded syntax definitions
-func SyntaxInit(groupColors map[string]int) {
-	if groupColors == nil {
+func SyntaxInit(groupStyles map[string]int) {
+	if groupStyles == nil {
 		return
 	}
 	entries, err := highlight.SyntaxFiles.ReadDir("syntax")
@@ -94,7 +95,7 @@ func SyntaxInit(groupColors map[string]int) {
 			highlight.ResolveIncludes(syntaxDefs[i], files)
 		}
 	}
-	buildColorTable(groupColors)
+	buildColorTable(groupStyles)
 	syntaxEnabled = len(syntaxDefs) > 0
 }
 
@@ -336,13 +337,13 @@ func syntaxApplyDirty(frame *Frame) {
 func syntaxDrawLine(line *text.Line, offset, strlen int) {
 	match := line.HlMatch
 
-	currentPair := defaultPair
-	if currentPair != 0 {
-		terminal.ColorOn(currentPair)
+	currentStyle := defaultStyle
+	if currentStyle != 0 {
+		terminal.StyleOn(currentStyle)
 	}
 	defer func() {
-		if currentPair != 0 {
-			terminal.ColorOff(currentPair)
+		if currentStyle != 0 {
+			terminal.StyleOff(currentStyle)
 		}
 	}()
 	if len(match) == 0 {
@@ -358,9 +359,9 @@ func syntaxDrawLine(line *text.Line, offset, strlen int) {
 		if entry.Position >= end {
 			break
 		}
-		newPair, found := syntaxColorLookup[entry.Group]
-		if !found || newPair == 0 {
-			newPair = defaultPair
+		newStyle, found := syntaxColorLookup[entry.Group]
+		if !found || newStyle == 0 {
+			newStyle = defaultStyle
 		}
 
 		// Render any gap before this position
@@ -373,14 +374,13 @@ func syntaxDrawLine(line *text.Line, offset, strlen int) {
 			col += segLen
 		}
 
-		// Switch color
-		if currentPair != newPair {
-			if currentPair != 0 {
-				terminal.ColorOff(currentPair)
+		if currentStyle != newStyle {
+			if currentStyle != 0 {
+				terminal.StyleOff(currentStyle)
 			}
-			currentPair = newPair
-			if currentPair != 0 {
-				terminal.ColorOn(currentPair)
+			currentStyle = newStyle
+			if currentStyle != 0 {
+				terminal.StyleOn(currentStyle)
 			}
 		}
 	}

@@ -1155,5 +1155,6 @@ be remapped using the UK command.
 | `-u` | Display usage information |
 | `-h` | Enable syntax highlighting (default) |
 | `-H` | Disable syntax highlighting |
+| `-C name` | Colour scheme for syntax highlighting (default from `LUD_COLORSCHEME`, else `catppuccin-mocha` with 256 colours and `basic` with fewer); `-C list` prints the scheme names and exits |
 | `-w N` | Tab stop width, 2 to 8 (default 8) |
 | `--` | End of options, for a file name that starts with `-` |

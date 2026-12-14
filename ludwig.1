@@ -42,6 +42,9 @@ value
 ] [
 .B \-H
 ] [
+.B \-C
+name
+] [
 .B \-i
 file
 ] [
@@ -111,12 +114,30 @@ Create an output file, checking that it doesn't exist already.
 .TP
 .B \-h
 Enable syntax highlighting.  The language is detected from the file name
-or its first line, and colours are chosen to suit either an 8\-colour or a
-256\-colour terminal.  Syntax highlighting is specific to this Go version of
-Ludwig and is enabled by default.
+or its first line, and the colours come from a colour scheme; see
+.BR \-C .
+Syntax highlighting is specific to this Go version of Ludwig and is enabled
+by default.
 .TP
 .B \-H
 Disable syntax highlighting. The default is enabled.
+.TP
+.B \-C name
+Use the colour scheme
+.I name
+for syntax highlighting, overriding
+.BR LUD_COLORSCHEME .
+Without either, Ludwig uses catppuccin\-mocha on a terminal with 256
+colours and basic on one with fewer.  A scheme that sets a background
+colour paints the whole screen with it.  Schemes written in
+.RI # rrggbb
+colours need 256 colours; on a terminal with fewer, they are shown in the
+nearest colours it has.  An unknown name is reported, and the default used.
+.B "\-C list"
+prints the names of the schemes, one to a line, and exits without editing.
+The schemes are: atom\-dark, basic, bubblegum, catppuccin\-frappe, catppuccin\-latte, catppuccin\-macchiato, catppuccin\-mocha, cmc\-16, cmc\-tc, darcula, dracula\-tc, dukedark\-tc, dukelight\-tc, dukeubuntu\-tc, geany, gotham, greenscreen, gruvbox\-tc, gruvbox, material\-tc, monokai\-dark, monokai, one\-dark, railscast, simple, solarized\-tc, solarized, sunny\-day, twilight, zenburn.
+They come from the micro editor and from Catppuccin, apart from Ludwig's
+own basic, an 8\-colour scheme, and greenscreen, shades of green on black.
 .TP
 .B \-i file
 Specify a file to be executed after the default frame LUDWIG has been
@@ -200,6 +221,11 @@ environment variable.
 The terminal type, looked up in the
 .I terminfo
 database.
+.TP
+.B LUD_COLORSCHEME
+The colour scheme for syntax highlighting, if
+.B \-C
+does not give one.
 .TP
 .B LUD_HELPFILE
 Path to the help index for the old command language.  If unset, the help

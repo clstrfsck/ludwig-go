@@ -37,13 +37,23 @@ const (
 // output goes back to after a stand-in character is drawn in reverse.
 var currentAttr = AttrNormal
 
+// currentStyle is the syntax highlighting style selected, if any, which
+// setting an attribute can partly undo.
+var currentStyle int
+
 // Terminal is the set of primitive operations Ludwig needs from a terminal.
 // Coordinates are 1-based, as they are throughout Ludwig.
 type Terminal interface {
-	// Start opens the terminal. It returns the terminal's name and size, the
-	// syntax highlighting color map, and whether the terminal was opened.
-	// If it was not, the TermInfo still holds usable defaults.
-	Start(highlighting bool) (TermInfo, map[string]int, bool)
+	// Start opens the terminal. It returns the terminal's name and size, and
+	// whether the terminal was opened. If it was not, the TermInfo still
+	// holds usable defaults.
+	Start() (TermInfo, bool)
+
+	// InitColors sets up the colours of a colour scheme, or of the default
+	// scheme if scheme is empty, and returns how to draw each syntax group,
+	// or nil if the terminal cannot show colours. An unknown scheme is
+	// reported in the error, and the default used instead.
+	InitColors(scheme string) (map[string]int, error)
 
 	// Stop closes the terminal and restores it for normal use.
 	Stop()
@@ -106,11 +116,11 @@ type Terminal interface {
 	// SetAttr selects the attribute that subsequent output is written with.
 	SetAttr(attr Attr)
 
-	// ColorOn selects a syntax highlighting color pair.
-	ColorOn(pair int)
+	// StyleOn selects a syntax highlighting style, as InitColors returned.
+	StyleOn(style int)
 
-	// ColorOff deselects a syntax highlighting color pair.
-	ColorOff(pair int)
+	// StyleOff deselects a syntax highlighting style.
+	StyleOff(style int)
 
 	// GetKey waits for and returns the next key, as a Ludwig key code.
 	GetKey() int
@@ -175,16 +185,25 @@ func isControlChar(key int) bool {
 	return (key >= 0 && key <= 31) || key == 127
 }
 
-// Init opens the terminal, filling in terminalInfo, and returns the syntax
-// highlighting color map when highlighting is wanted.
-func Init(terminalInfo *TermInfo, highlighting bool) (map[string]int, bool) {
-	info, colors, ok := terminal.Start(highlighting)
+// Init opens the terminal, filling in terminalInfo, and reports whether it
+// was opened.
+func Init(terminalInfo *TermInfo) bool {
+	info, ok := terminal.Start()
 	*terminalInfo = info
 	if !ok {
-		return nil, false
+		return false
 	}
 	ClearScr()
-	return colors, true
+	return true
+}
+
+// InitColors sets up the colours of a colour scheme for syntax highlighting;
+// see Terminal.InitColors. The screen is cleared again, so that a scheme's
+// background fills it.
+func InitColors(scheme string) (map[string]int, error) {
+	styles, err := terminal.InitColors(scheme)
+	ClearScr()
+	return styles, err
 }
 
 // Free cleans up the VDU system
@@ -249,6 +268,9 @@ func printWithStandIns(str string) {
 			terminal.SetAttr(attrReverse)
 			terminal.PutChar(glyph)
 			terminal.SetAttr(currentAttr)
+			if currentStyle != 0 {
+				terminal.StyleOn(currentStyle)
+			}
 			start = i + size
 		}
 		i += size
@@ -564,12 +586,14 @@ func setAttr(attr Attr) {
 	terminal.SetAttr(attr)
 }
 
-// ColorOn selects a syntax highlighting color pair
-func ColorOn(pair int) {
-	terminal.ColorOn(pair)
+// StyleOn selects a syntax highlighting style.
+func StyleOn(style int) {
+	currentStyle = style
+	terminal.StyleOn(style)
 }
 
-// ColorOff deselects a syntax highlighting color pair
-func ColorOff(pair int) {
-	terminal.ColorOff(pair)
+// StyleOff deselects a syntax highlighting style.
+func StyleOff(style int) {
+	currentStyle = 0
+	terminal.StyleOff(style)
 }

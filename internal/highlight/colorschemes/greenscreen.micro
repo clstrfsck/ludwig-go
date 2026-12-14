@@ -1,0 +1,27 @@
+color-link default "#00d700,#000000"
+
+color-link comment "#008700"
+color-link todo "bold #afffaf"
+
+color-link identifier "#5fd75f"
+
+color-link constant "#afffaf"
+color-link constant.bool "bold #afffaf"
+color-link constant.string "#87d787"
+
+color-link statement "bold #5fff5f"
+color-link type "#87ff87"
+color-link type.keyword "bold #87ff87"
+
+color-link special "#d7ffd7"
+color-link preproc "bold #5fff5f"
+
+color-link symbol "#00ff00"
+color-link symbol.brackets "#00d700"
+color-link symbol.tag "#87ff87"
+
+color-link underlined "underline #5fff5f"
+color-link error "bold reverse #00ff00"
+
+color-link selection "#000000,#00d700"
+color-link hlsearch "#000000,#5fff5f"

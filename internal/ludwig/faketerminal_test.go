@@ -108,10 +108,12 @@ func (t *fakeTerminal) blankRow() []string {
 	return row
 }
 
-func (t *fakeTerminal) Start(bool) (terminal.TermInfo, map[string]int, bool) {
+func (t *fakeTerminal) Start() (terminal.TermInfo, bool) {
 	t.started = true
-	return terminal.TermInfo{Name: "fake", Width: t.width, Height: t.height}, nil, true
+	return terminal.TermInfo{Name: "fake", Width: t.width, Height: t.height}, true
 }
+
+func (t *fakeTerminal) InitColors(string) (map[string]int, error) { return nil, nil }
 
 func (t *fakeTerminal) Stop() { t.started = false }
 
@@ -255,8 +257,8 @@ func (t *fakeTerminal) DeleteChars(n int) {
 
 func (t *fakeTerminal) SetAttr(attr terminal.Attr) { t.attr = attr }
 
-func (t *fakeTerminal) ColorOn(int)  {}
-func (t *fakeTerminal) ColorOff(int) {}
+func (t *fakeTerminal) StyleOn(int)  {}
+func (t *fakeTerminal) StyleOff(int) {}
 
 // GetKey returns the next queued key. If the queue is empty it reports
 // CONTROL-C, so that code waiting for input stops rather than hangs.

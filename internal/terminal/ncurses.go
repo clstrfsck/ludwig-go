@@ -50,20 +50,20 @@ func massageKey(value int, isKey bool) int {
 }
 
 // Start opens the terminal, if standard input is a terminal.
-func (t *ncursesTerminal) Start(highlighting bool) (TermInfo, map[string]int, bool) {
+func (t *ncursesTerminal) Start() (TermInfo, bool) {
 	info := TermInfo{Name: "", Width: 80, Height: 4}
 	if v, err := strconv.Atoi(os.Getenv("LUD_REFRESH_DELAY")); err == nil && v > 0 {
 		t.refreshDelay = v
 	}
 	if !term.IsTerminal(int(os.Stdin.Fd())) || !term.IsTerminal(int(os.Stdout.Fd())) {
-		return info, nil, false
+		return info, false
 	}
 	t.stopSuspends = catchSuspends()
 	stdscr, err := nc.Init()
 	if err != nil {
 		t.stopSuspends()
 		t.stopSuspends = nil
-		return info, nil, false
+		return info, false
 	}
 	t.stdscr = stdscr
 	t.setup = true
@@ -94,8 +94,11 @@ func (t *ncursesTerminal) Start(highlighting bool) (TermInfo, map[string]int, bo
 	info.Height = maxY
 	info.Name = os.Getenv("TERM")
 
-	colors := highlight.ColorInit(highlighting)
-	return info, colors, true
+	return info, true
+}
+
+func (t *ncursesTerminal) InitColors(scheme string) (map[string]int, error) {
+	return highlight.ColorInit(scheme)
 }
 
 // Stop scrolls the screen, leaves the cursor on the bottom line and closes
@@ -108,7 +111,6 @@ func (t *ncursesTerminal) Stop() {
 		t.MoveCursor(1, height)
 		t.Flush()
 		nc.EndWin()
-		highlight.ColorReset()
 		if t.stopInterrupts != nil {
 			t.stopInterrupts()
 			t.stopInterrupts = nil
@@ -248,12 +250,12 @@ func (t *ncursesTerminal) SetAttr(attr Attr) {
 	}
 }
 
-func (t *ncursesTerminal) ColorOn(pair int) {
-	nc.ColorOn(pair)
+func (t *ncursesTerminal) StyleOn(style int) {
+	t.stdscr.AttrOn(style)
 }
 
-func (t *ncursesTerminal) ColorOff(pair int) {
-	nc.ColorOff(pair)
+func (t *ncursesTerminal) StyleOff(style int) {
+	t.stdscr.AttrOff(style)
 }
 
 func (t *ncursesTerminal) GetKey() int {

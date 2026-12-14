@@ -4,9 +4,11 @@
 package main
 
 import (
+	"fmt"
 	"os"
 
 	"ludwig-go/internal/files"
+	"ludwig-go/internal/highlight"
 	"ludwig-go/internal/ludwig"
 	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
@@ -49,6 +51,12 @@ func startUp(ed *ludwig.Editor, argv []string) (*ludwig.Frame, bool) {
 		ludwig.ShowMessage(err)
 		return nil, false
 	}
+	if ludwig.FileData.ListColorSchemes {
+		for _, name := range highlight.SchemeNames() {
+			fmt.Println(name)
+		}
+		return nil, false
+	}
 	ludwig.Defaults.SetRegularTabStops(ludwig.FileData.TabWidth)
 
 	ludwig.CmdTable.LoadKeysAndNames(ludwig.FileData.OldCmds)
@@ -56,7 +64,8 @@ func startUp(ed *ludwig.Editor, argv []string) (*ludwig.Frame, bool) {
 	// Try to get started on the terminal.  If this fails assume carry on
 	// in BATCH mode.
 	terminal.LudwigMode = terminal.LudwigBatch
-	if colors, ok := terminal.Init(&terminal.TerminalInfo, ludwig.FileData.Highlighting); ok {
+	var colorErr error
+	if terminal.Init(&terminal.TerminalInfo) {
 		ludwig.Defaults.ScrWidth = terminal.TerminalInfo.Width
 		ludwig.Defaults.ScrHeight = terminal.TerminalInfo.Height
 		ludwig.Defaults.MarginRight = terminal.TerminalInfo.Width
@@ -67,8 +76,12 @@ func startUp(ed *ludwig.Editor, argv []string) (*ludwig.Frame, bool) {
 			terminal.LudwigMode = terminal.LudwigScreen
 			terminal.NewIntroducer(ludwig.CommandIntroducer)
 		}
-		if colors != nil {
-			ludwig.SyntaxInit(colors)
+		if ludwig.FileData.Highlighting {
+			var styles map[string]int
+			styles, colorErr = terminal.InitColors(ludwig.FileData.ColorScheme)
+			if styles != nil {
+				ludwig.SyntaxInit(styles)
+			}
 		}
 	}
 	// Set the scr_msg_row as one more than the terminal height (which may
@@ -143,6 +156,8 @@ func startUp(ed *ludwig.Editor, argv []string) (*ludwig.Frame, bool) {
 	}
 	if terminal.LudwigMode == terminal.LudwigScreen {
 		ludwig.Screen.Fixup(currentFrame)
+		// Shown only now, as loading the file clears the messages before.
+		ludwig.ShowMessage(colorErr)
 	}
 
 	// Execute the user's initialization string.

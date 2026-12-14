@@ -66,9 +66,11 @@ type Char rune
 
 // Attribute constants
 const (
-	A_BOLD    int = C.A_BOLD
-	A_DIM     int = C.A_DIM
-	A_REVERSE int = C.A_REVERSE
+	A_BOLD      int = C.A_BOLD
+	A_DIM       int = C.A_DIM
+	A_REVERSE   int = C.A_REVERSE
+	A_UNDERLINE int = C.A_UNDERLINE
+	A_ITALIC    int = C.A_ITALIC
 )
 
 // Color constants (standard ncurses values)
@@ -381,16 +383,6 @@ func ColorPair(pair int) int {
 // BkColor sets the background color pair
 func BkColor(pair int) {
 	C.bkgdset(C.chtype(C.color_pair_attr(C.int(pair))) | C.chtype(' '))
-}
-
-// ColorOn turns on the specified color pair
-func ColorOn(pair int) {
-	C.attron(C.int(C.color_pair_attr(C.int(pair))))
-}
-
-// ColorOff turns off the specified color pair
-func ColorOff(pair int) {
-	C.attroff(C.int(C.color_pair_attr(C.int(pair))))
 }
 
 // IntrFlush controls interrupt flush
