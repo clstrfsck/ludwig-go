@@ -65,11 +65,15 @@ type File struct {
 	Versions int
 
 	// Encoding is how the file's bytes map to characters. For an input file
-	// it is decided as the file is read; for an output file it is set only
-	// when one is asked for, and otherwise follows Source.
+	// it is decided as the file is read. For an output file it is set when
+	// -U asks for UTF-8, when the first line above ASCII is written, or when
+	// the file switches to UTF-8; until then it follows Source.
 	Encoding Encoding
 	// Source is the input file an output file replaces, if any.
 	Source *File
+	// SwitchedFor is the character that made a Latin-1 output switch to
+	// UTF-8, or 0 if it has not switched.
+	SwitchedFor rune
 }
 
 // FileDefaults represents global file defaults

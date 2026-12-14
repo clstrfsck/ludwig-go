@@ -218,8 +218,16 @@ func fileRead(fp *files.File, count int, bestTry bool) (*text.Line, *text.Line, 
 	return taken.First, taken.Last, taken.Count, nil
 }
 
-// fileWrite writes a series of lines to an output file.
+// fileWrite writes a series of lines to an output file. If the file must
+// switch to UTF-8 to hold them, it does so before writing any, so a switch
+// that fails leaves none of them written and they can be written again.
 func fileWrite(firstLine *text.Line, lastLine *text.Line, fp *files.File) bool {
+	for line := range text.LinesBetween(firstLine, lastLine) {
+		if err := files.PrepareFor(fp, line.Str, line.Used); err != nil {
+			ShowMessage(err)
+			return false
+		}
+	}
 	for line := range text.LinesBetween(firstLine, lastLine) {
 		if !files.Write(fp, line.Str, line.Used) {
 			return false
@@ -569,11 +577,18 @@ func (fs *FileState) command(frame *Frame, command Commands, rept LeadParam, cou
 			fileSlot = frame.InputFile
 		}
 		if savedCmd == CmdFileOutput || savedCmd == CmdFileEdit {
+			out := fs.Files[frame.OutputFile]
+			alreadySwitched := out != nil && out.SwitchedFor != 0
 			if !fs.windthru(frame, fromSpan) {
 				return false
 			}
 			if terminal.LudwigMode == terminal.LudwigScreen {
 				Screen.Fixup(frame)
+				// Fixup clears the messages shown while the frame was
+				// written, and a switch to UTF-8 must outlast them.
+				if out.SwitchedFor != 0 && !alreadySwitched {
+					showMessageText(files.SwitchMessage(out))
+				}
 			}
 		}
 		if err = fs.freeFile(fileSlot); err != nil {

@@ -478,15 +478,50 @@ func TestCloseOutputInBatchMode(t *testing.T) {
 }
 
 func TestLatinOneFileGainingAWiderCharacter(t *testing.T) {
-	frame, fs, dir, _ := fileTest(t)
+	frame, fs, dir, ft := fileTest(t)
 	path := filepath.Join(dir, "latin.txt")
 	writeFile(t, path, "caf\xe9\nnext\n")
 	require.True(t, fs.command(frame, CmdFileEdit, LeadParamNone, 0, literalTpar(path), true))
 	insertText(t, frame, "€")
+	// With a frame on the screen, messages are cleared as they would be in
+	// the editor; without one they only scroll.
+	Screen.Fixup(frame)
 
-	require.True(t, fs.command(frame, CmdFileEdit, LeadParamMinus, 0, nil, true))
+	require.True(t, fs.command(frame, CmdFileEdit, LeadParamMinus, 0, nil, false))
 
 	got, err := os.ReadFile(path)
 	require.NoError(t, err)
 	assert.Equal(t, "€café\nnext\n", string(got), "the whole file should be written as UTF-8")
+	var shown string
+	for _, row := range ft.Rows() {
+		shown += row
+	}
+	assert.Contains(t, shown, "as UTF-8: Latin-1 cannot hold €", "closing the file should not clear the report")
+}
+
+func TestFailedSwitchWritesNoneOfTheLines(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("permissions do not stop root writing the directory")
+	}
+	frame, fs, dir, _ := fileTest(t)
+	path := filepath.Join(dir, "latin.txt")
+	writeFile(t, path, "caf\xe9\nnext\n")
+	require.True(t, fs.command(frame, CmdFileEdit, LeadParamNone, 0, literalTpar(path), true))
+	frame.Dot.Line = frame.Dot.Line.Next()
+	insertText(t, frame, "€")
+	out := fs.Files[frame.OutputFile]
+	first, last := frame.FirstGroup.FirstLine, frame.LastGroup.LastLine.Prev()
+
+	require.NoError(t, os.Chmod(dir, 0o500))
+	t.Cleanup(func() { os.Chmod(dir, 0o700) })
+	assert.False(t, fileWrite(first, last, out))
+	data, err := os.ReadFile(out.Tnm)
+	require.NoError(t, err)
+	assert.Empty(t, data, "no line of the batch should be written")
+
+	require.NoError(t, os.Chmod(dir, 0o700))
+	require.True(t, fileWrite(first, last, out))
+	data, err = os.ReadFile(out.Tnm)
+	require.NoError(t, err)
+	assert.Equal(t, "café\n€next\n", string(data), "written again, each line should appear once")
 }

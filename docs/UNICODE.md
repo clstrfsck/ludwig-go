@@ -120,10 +120,14 @@ uses both of the approaches first considered, each for a different job:
   writes UTF-8 instead. `files.Save` reads the saved file back in the
   encoding it was written in, which matters once `-U`, or a switch to
   UTF-8, has converted it.
-- **Text Latin-1 cannot hold** switches the output to UTF-8. `files.encode`
-  converts what the output has written so far, through a separate temporary
-  file since the result is longer, and reports the switch with the character
-  that caused it. An output's encoding is settled by the first line it writes
+- **Text Latin-1 cannot hold** switches the output to UTF-8, reported with
+  the character that caused it. What the output has written so far is
+  converted into a file beside it, synced and renamed over it, so a failed
+  conversion leaves the output as it was. `fileWrite` checks a whole batch
+  of lines with `files.PrepareFor` and switches before writing any, so a
+  failed switch leaves the batch unwritten for a retry. Closing the output
+  clears the messages shown while writing, so the report is shown again
+  afterwards. An output's encoding is settled by the first line it writes
   that is not ASCII, so it cannot change part way when its input file is only
   decided later. Batch mode exits with status 1 when an output file could not
   be written, and, as for any failed write, leaves the `-lw` file beside the

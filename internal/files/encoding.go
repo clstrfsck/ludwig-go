@@ -7,7 +7,10 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"unicode/utf8"
+
+	"ludwig-go/internal/text"
 )
 
 // Encoding is how a file's bytes map to characters.
@@ -132,12 +135,34 @@ func encode(fyle *File, chars []rune) ([]byte, error) {
 	if ok {
 		return encoded, nil
 	}
-	if err := switchToUTF8(fyle); err != nil {
+	if err := switchToUTF8(fyle, bad); err != nil {
 		return nil, err
 	}
-	showMessage(fmt.Sprintf("Writing (%s) as UTF-8: Latin-1 cannot hold %c (U+%04X).", fyle.Filename, bad, bad))
 	encoded, _, _ = appendEncoded(nil, chars, EncodingUTF8)
 	return encoded, nil
+}
+
+// PrepareFor switches fyle to UTF-8 if it is Latin-1 and the first used
+// characters of str include one that Latin-1 cannot hold. Checking a batch
+// of lines this way before writing any of them means a switch that fails
+// leaves the whole batch unwritten, so it can be written again.
+func PrepareFor(fyle *File, str *text.Str, used int) error {
+	if fyle.writeEncoding() != EncodingLatin1 {
+		return nil
+	}
+	for col := 1; col <= used; col++ {
+		if r := str.Get(col); r > 0xFF && !IsEscapedByte(r) {
+			return switchToUTF8(fyle, r)
+		}
+	}
+	return nil
+}
+
+// SwitchMessage describes fyle's switch to UTF-8, for showing again when
+// the messages shown while it was written are cleared.
+func SwitchMessage(fyle *File) string {
+	r := fyle.SwitchedFor
+	return fmt.Sprintf("Writing (%s) as UTF-8: Latin-1 cannot hold %c (U+%04X).", fyle.Filename, r, r)
 }
 
 func isASCII(b []byte) bool {
@@ -150,30 +175,39 @@ func isASCII(b []byte) bool {
 }
 
 // switchToUTF8 converts what has been written to fyle so far from Latin-1
-// to UTF-8, and makes fyle write UTF-8 from then on. Every Latin-1 character
-// has a UTF-8 form, so nothing is lost. The converted text goes through a
-// separate temporary file, since it is longer than the original and the file
-// may be too large to hold in memory.
-func switchToUTF8(fyle *File) (err error) {
-	converted, err := os.CreateTemp("", "ludwig-utf8-*")
-	if err != nil {
+// to UTF-8, makes fyle write UTF-8 from then on, and reports the switch,
+// which r caused. Every Latin-1 character has a UTF-8 form, so nothing is
+// lost.
+//
+// The conversion is written beside the output and renamed over it, and the
+// output is read without moving its offset, so if anything fails the output
+// is left exactly as it was, ready for the next write.
+func switchToUTF8(fyle *File, r rune) error {
+	if err := convertToUTF8(fyle); err != nil {
 		return fmt.Errorf("Cannot convert (%s) to UTF-8: %w", fyle.Filename, err)
 	}
+	fyle.SwitchedFor = r
+	showMessage(SwitchMessage(fyle))
+	return nil
+}
+
+func convertToUTF8(fyle *File) (err error) {
+	info, err := fyle.OsFile.Stat()
+	if err != nil {
+		return err
+	}
+	converted, err := os.CreateTemp(filepath.Dir(fyle.Tnm), filepath.Base(fyle.Tnm)+"-*")
+	if err != nil {
+		return err
+	}
 	defer func() {
-		converted.Close()
-		os.Remove(converted.Name())
-		if _, seekErr := fyle.OsFile.Seek(0, io.SeekEnd); err == nil && seekErr != nil {
-			err = seekErr
-		}
 		if err != nil {
-			err = fmt.Errorf("Cannot convert (%s) to UTF-8: %w", fyle.Filename, err)
+			converted.Close()
+			os.Remove(converted.Name())
 		}
 	}()
 
-	if _, err = fyle.OsFile.Seek(0, io.SeekStart); err != nil {
-		return err
-	}
-	reader := bufio.NewReader(fyle.OsFile)
+	reader := bufio.NewReader(io.NewSectionReader(fyle.OsFile, 0, info.Size()))
 	writer := bufio.NewWriter(converted)
 	for {
 		b, readErr := reader.ReadByte()
@@ -190,19 +224,14 @@ func switchToUTF8(fyle *File) (err error) {
 	if err = writer.Flush(); err != nil {
 		return err
 	}
-
-	if _, err = converted.Seek(0, io.SeekStart); err != nil {
+	if err = converted.Sync(); err != nil {
 		return err
 	}
-	if _, err = fyle.OsFile.Seek(0, io.SeekStart); err != nil {
+	if err = os.Rename(converted.Name(), fyle.Tnm); err != nil {
 		return err
 	}
-	if err = fyle.OsFile.Truncate(0); err != nil {
-		return err
-	}
-	if _, err = io.Copy(fyle.OsFile, converted); err != nil {
-		return err
-	}
+	_ = fyle.OsFile.Close()
+	fyle.OsFile = converted
 	fyle.Encoding = EncodingUTF8
 	return nil
 }
