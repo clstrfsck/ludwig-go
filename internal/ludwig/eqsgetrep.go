@@ -13,10 +13,12 @@ const (
 	replaceThisOne = "Replace this one?"
 )
 
-// eqsgetrepExactcase converts a target to exact case
+// eqsgetrepExactcase reports whether target is to be matched in exact case,
+// which a target in double quotes is. Any other target is folded for a
+// case-blind match.
 func eqsgetrepExactcase(target *text.TPar) bool {
 	if target.Dlm != '"' {
-		target.Str.ApplyN(text.ToUpper, target.Len, 1)
+		target.Str.ApplyN(text.FoldCase, target.Len, 1)
 		return false
 	}
 	return true

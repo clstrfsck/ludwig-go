@@ -3,6 +3,7 @@ package text
 
 import (
 	"testing"
+	"unicode"
 
 	"github.com/stretchr/testify/assert"
 )
@@ -287,4 +288,44 @@ func TestCharacterClassesBeyondLatinOne(t *testing.T) {
 	for _, ch := range []rune{'\x01', '\u200b'} {
 		assert.True(t, IsWordElement(0, ch) != IsWordElement(1, ch), "%q must be in exactly one word set", ch)
 	}
+}
+
+func TestFoldCase(t *testing.T) {
+	for r := rune(0); r < 0x80; r++ {
+		assert.Equal(t, unicode.ToUpper(r), FoldCase(r),
+			"ASCII should fold as it upper-cases, so its order is unchanged: %q", r)
+	}
+	for _, group := range []string{
+		"\u00df\u1e9e",       // ß ẞ: ß has no simple uppercase
+		"\u03c3\u03c2\u03a3", // σ ς Σ
+		"kK\u212a",           // k K and the Kelvin sign
+		"sS\u017f",           // s S and the long s
+		"\u01c4\u01c5\u01c6", // Ǆ ǅ ǆ
+		"\u00e9\u00c9",       // é É
+		"\u0436\u0416",       // ж Ж
+	} {
+		chars := []rune(group)
+		for _, r := range chars[1:] {
+			assert.Equal(t, FoldCase(chars[0]), FoldCase(r), "%q and %q should fold together", chars[0], r)
+		}
+	}
+	assert.NotEqual(t, FoldCase('s'), FoldCase('\u00df'))
+}
+
+func TestCaseBlindSearchFolds(t *testing.T) {
+	target := NewStrFrom("\u00df\u03c3")
+	target.ApplyN(FoldCase, target.Len(), 1)
+	text := NewStrFrom("ab\u1e9e\u03c2c")
+
+	loc, found := SearchStr(target, 1, 2, text, 1, text.Len(), false, false)
+	assert.True(t, found, "ß finds ẞ and σ finds ς when case is ignored")
+	assert.Equal(t, 2, loc)
+
+	diff, same := CompareStr(target, 1, 2, text, 3, 2, false)
+	assert.Equal(t, 0, diff)
+	assert.Equal(t, 2, same)
+
+	exact := NewStrFrom("\u00df")
+	_, found = SearchStr(exact, 1, 1, text, 1, text.Len(), true, false)
+	assert.False(t, found)
 }

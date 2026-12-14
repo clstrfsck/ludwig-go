@@ -233,6 +233,11 @@ characters.
 | `&` | Prompt (interactive: prompt user for input) |
 | `/` or other | Default delimiter (inexact case matching for searches) |
 
+Inexact case matching, in searches (G, R, EQS) and in patterns (10.4), treats two
+characters as the same when Unicode's simple case folding makes them the same: `ж`
+matches `Ж`, `ß` matches `ẞ`, and `k` matches the Kelvin sign. For ASCII this is the
+same as comparing in upper case. The Pascal editor folded only `a` to `z`.
+
 ### 7.2 Interactive vs Command Procedure
 
 In interactive mode (after command introducer), the outermost delimiters are implicit:
@@ -960,6 +965,10 @@ Custom sets: `D/chars/` defines a custom character set.
 
 - `'text'`: Inexact case (case-insensitive)
 - `"text"`: Exact case (case-sensitive)
+
+Inexact case matches each character in any case that Unicode's simple case folding
+gives it, as searches do (7.1), so `'ж'` matches `Ж` and `'k'` also matches the Kelvin
+sign. The Pascal editor folded only `a` to `z`.
 
 Inexact case matches each character in any case that Unicode's simple case folding
 gives it, so `'ж'` matches `Ж` and `'k'` also matches the Kelvin sign. The Pascal editor

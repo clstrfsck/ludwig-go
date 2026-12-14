@@ -215,8 +215,13 @@ Then the classes, recorded in `SPECIFICATION.md` (10.2 and 10.4):
   the command introducer. `text.IsNumeric`, which `IsPunctuation` uses, is
   any number (`½`, `Ⅻ`), while pattern `N` is decimal digits only.
 - Case-insensitive quoted text (`'…'`) matches every case variant under
-  Unicode's simple case folding, as plain case-blind search already
-  effectively did; before, only `a` to `z` were folded.
+  Unicode's simple case folding; before, only `a` to `z` were folded.
+- Case-blind searches (G, R and EQS without double quotes) fold the same
+  way, through `text.FoldCase`. They used to compare in upper case, which
+  agrees with folding except where a character has no simple uppercase:
+  `/ß/` did not find `ẞ`, and `/k/` did not find the Kelvin sign. `FoldCase`
+  gives the smallest character of a fold cycle, which for ASCII is the
+  uppercase letter, so EQS still orders ASCII text as it did.
 
 ### 4. Keyboard input (medium)
 
