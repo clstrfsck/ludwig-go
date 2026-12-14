@@ -227,6 +227,20 @@ func Close(fyle *File, action int, msgs bool) error {
 	return nil
 }
 
+// entabs reports whether leading spaces are written to fyle as tabs. With
+// EntabAuto that depends on how the input file is indented, which is only
+// known once a line indented with a tab has been read; lines written before
+// then keep their spaces, as the input lines they came from had.
+func (fyle *File) entabs() bool {
+	switch fyle.Entab {
+	case EntabAlways:
+		return true
+	case EntabNever:
+		return false
+	}
+	return fyle.Source != nil && fyle.Source.TabIndented
+}
+
 // Read reads a line from a file.
 // Attempts to read MAX_STRLEN characters into buffer.
 // It returns the number of characters read and whether a line was read.
@@ -236,6 +250,7 @@ func Read(fyle *File, outputBuffer *text.Str) (int, bool) {
 	tabWidth := min(8, max(2, TabWidth()))
 
 	outlen := 0
+	indenting := true
 	for {
 		r, err := readChar(fyle)
 		if err != nil {
@@ -249,6 +264,9 @@ func Read(fyle *File, outputBuffer *text.Str) (int, bool) {
 			break
 		}
 		if r == '\t' {
+			if indenting {
+				fyle.TabIndented = true
+			}
 			exp := tabWidth - (outlen % tabWidth)
 			if outlen+exp > text.MaxStrLen {
 				exp = text.MaxStrLen - outlen
@@ -258,6 +276,9 @@ func Read(fyle *File, outputBuffer *text.Str) (int, bool) {
 				outputBuffer.Set(outlen, ' ')
 			}
 		} else {
+			if r != ' ' {
+				indenting = false
+			}
 			outlen++
 			outputBuffer.Set(outlen, r)
 		}
@@ -283,14 +304,14 @@ func Rewind(fyle *File) bool {
 // Write writes a line to a file
 // Attempts to write bufsiz characters from buffer to the file, in the file's
 // encoding. A Latin-1 file is switched to UTF-8, with a message, if it is
-// given a character Latin-1 cannot hold.
+// given a character Latin-1 cannot hold. Leading spaces are written as tabs
+// as the file's Entab setting says.
 func Write(fyle *File, buffer *text.Str, bufsiz int) bool {
 	tabWidth := min(8, max(2, TabWidth()))
 	if bufsiz > 0 {
 		offset := 0
 		tabs := 0
-		if fyle.Entab {
-			// FIXME: This is not known to be correct for all cases
+		if fyle.entabs() {
 			i := 1
 			for i <= bufsiz {
 				if buffer.Get(i) != ' ' {
@@ -600,9 +621,9 @@ func Parse(
 					optind++
 				}
 			case 't':
-				entab = true
+				entab = EntabAlways
 			case 'T':
-				entab = false
+				entab = EntabNever
 			case 'U':
 				utf8Flag = true
 			case 'w':

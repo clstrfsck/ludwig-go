@@ -57,7 +57,7 @@ func setupInitialValues() {
 
 	FileData.OldCmds = true
 	FileData.Highlighting = true
-	FileData.Entab = false
+	FileData.Entab = files.EntabAuto
 	FileData.Space = 500000
 	FileData.Initial = ""
 	FileData.Purge = false

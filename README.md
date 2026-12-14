@@ -169,6 +169,9 @@ version into Go.  There are a couple of noteworthy differences:
   For example, if you use option `-w 4`, tabs in input files will be converted
   to four spaces and vice-versa when writing entabbed files.  The default tabs
   will also be set to be spaced at the interval specified.
+- A file indented with tabs keeps its tabs when it is edited: its output is
+  entabbed unless `-T` is given, where the Pascal version entabbed only with
+  `-t`.
 - The interrupt key (normally CTRL/C) works.  It stops a command that would
   otherwise run for ever, and abandons a prompt.  The published Pascal source
   had lost this: its ncurses screen code never caught the interrupt, so the

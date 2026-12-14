@@ -53,7 +53,7 @@ type File struct {
 	// Fields for "FILESYS" only
 	Memory         string
 	Tnm            string
-	Entab          bool
+	Entab          Entab
 	Create         bool
 	OsFile         *os.File
 	Reader         *bufio.Reader
@@ -71,16 +71,33 @@ type File struct {
 	Encoding Encoding
 	// Source is the input file an output file replaces, if any.
 	Source *File
+	// TabIndented records that an input file has had a line whose leading
+	// whitespace includes a tab.
+	TabIndented bool
 	// SwitchedFor is the character that made a Latin-1 output switch to
 	// UTF-8, or 0 if it has not switched.
 	SwitchedFor rune
 }
 
+// Entab says when leading spaces in an output file are written as tabs.
+type Entab int
+
+// The entab settings.
+const (
+	// EntabAuto entabs an output file whose input file is indented with
+	// tabs, so that editing a file keeps its style of indentation.
+	EntabAuto Entab = iota
+	// EntabAlways is set by -t.
+	EntabAlways
+	// EntabNever is set by -T.
+	EntabNever
+)
+
 // FileDefaults represents global file defaults
 type FileDefaults struct {
 	OldCmds      bool
 	Highlighting bool
-	Entab        bool
+	Entab        Entab
 	Space        int
 	Initial      string
 	Purge        bool
