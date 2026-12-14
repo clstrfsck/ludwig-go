@@ -160,8 +160,9 @@ version into Go.  There are a couple of noteworthy differences:
   executable using the Go `embed` package.  This makes the executable completely
   stand-alone.
 - The Go version includes syntax highlighting, which is enabled by default and
-  can be disabled with the `-H` option.  The syntax definitions and colour
-  schemes come from the [micro text editor](https://micro-editor.github.io/),
+  can be disabled with the `-H` option.  The syntax definitions, for more than
+  150 languages, and the colour schemes come from the
+  [micro text editor](https://micro-editor.github.io/),
   along with the [Catppuccin](https://github.com/catppuccin/micro) schemes.
   Choose a scheme with `-C name` or the `LUD_COLORSCHEME` environment
   variable; `ludwig -C list` lists them.  Without one, Ludwig uses

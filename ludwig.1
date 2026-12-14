@@ -113,8 +113,14 @@ versions of the file are kept. All extra versions are deleted.
 Create an output file, checking that it doesn't exist already.
 .TP
 .B \-h
-Enable syntax highlighting.  The language is detected from the file name
-or its first line, and the colours come from a colour scheme; see
+Enable syntax highlighting.  The language, one of the more than 150 that the
+micro editor knows, is detected from the file name, or if the name does not
+tell, from the file's first line.  A name that fits several languages, such
+as
+.IR x.h ,
+is settled by the file's first 100 lines.  In a file of no known language,
+URLs and email addresses are highlighted.  The colours come from a colour
+scheme; see
 .BR \-C .
 Syntax highlighting is specific to this Go version of Ludwig and is enabled
 by default.

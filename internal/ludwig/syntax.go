@@ -3,6 +3,7 @@
 package ludwig
 
 import (
+	"bytes"
 	"strings"
 
 	"ludwig-go/internal/highlight"
@@ -10,55 +11,70 @@ import (
 	"ludwig-go/internal/text"
 )
 
-// syntaxColorLookup maps highlight Group IDs to the terminal styles they
-// are drawn in.
-var syntaxColorLookup map[highlight.Group]int
+// syntaxGroupStyles is the terminal style for each group the colour scheme
+// names, and syntaxColorLookup the style each syntax group is drawn in.
+// Groups are registered as syntax files are parsed, so the lookup grows with
+// them; a group the scheme has no style for is drawn in defaultStyle.
+var (
+	syntaxGroupStyles map[string]int
+	syntaxColorLookup map[highlight.Group]int
+	defaultStyle      int
+)
 
-// buildColorTable maps highlight group names to terminal styles
 func buildColorTable(groupStyles map[string]int) {
+	syntaxGroupStyles = groupStyles
 	if possibleDefault, ok := groupStyles["default"]; ok {
 		defaultStyle = possibleDefault
 	}
-
 	syntaxColorLookup = make(map[highlight.Group]int)
-	for name, style := range groupStyles {
-		if g, ok := highlight.Groups[name]; ok {
+	updateColorTable()
+}
+
+// updateColorTable finds the styles of groups registered since it last ran.
+func updateColorTable() {
+	for name, g := range highlight.Groups {
+		if _, done := syntaxColorLookup[g]; done {
+			continue
+		}
+		if style, ok := findColorForGroup(name); ok {
 			syntaxColorLookup[g] = style
 		}
 	}
+}
 
-	// Pre-compute hierarchical lookups for all groups
-	for name, groupID := range highlight.Groups {
-		if syntaxColorLookup[groupID] == 0 {
-			syntaxColorLookup[groupID] = findColorForGroup(name)
+// findColorForGroup returns the scheme's style for a group, or for the
+// nearest group it belongs to: "constant.string.char", then
+// "constant.string", then "constant".
+func findColorForGroup(name string) (int, bool) {
+	for {
+		if style, ok := syntaxGroupStyles[name]; ok {
+			return style, true
 		}
+		idx := strings.LastIndex(name, ".")
+		if idx < 0 {
+			return 0, false
+		}
+		name = name[:idx]
 	}
 }
 
-func findColorForGroup(name string) int {
-	for name != "" {
-		if g, ok := highlight.Groups[name]; ok {
-			if id := syntaxColorLookup[g]; id != 0 {
-				return id
-			}
-		}
-		if idx := strings.LastIndex(name, "."); idx != -1 {
-			name = name[:idx]
-		} else {
-			break
-		}
-	}
-	return 0
+// syntaxFile is one of the embedded syntax definitions. Only its header is
+// read at start-up; its rules are parsed the first time a file needs them.
+type syntaxFile struct {
+	header *highlight.Header
+	data   []byte
+	def    *highlight.Def
 }
 
 var (
-	syntaxDefs    []*highlight.Def
-	syntaxHeaders []*highlight.Header
+	syntaxFiles   []*syntaxFile
+	syntaxDefault *syntaxFile
 	syntaxEnabled bool
-	defaultStyle  int
 )
 
-// SyntaxInit loads all embedded syntax definitions
+// SyntaxInit reads the headers of the embedded syntax definitions and sets
+// the style of each syntax group from groupStyles. Without groupStyles,
+// there is no highlighting.
 func SyntaxInit(groupStyles map[string]int) {
 	if groupStyles == nil {
 		return
@@ -67,67 +83,115 @@ func SyntaxInit(groupStyles map[string]int) {
 	if err != nil {
 		return
 	}
-	var files []*highlight.File
+	syntaxFiles, syntaxDefault = nil, nil
 	for _, entry := range entries {
+		if !strings.HasSuffix(entry.Name(), ".yaml") {
+			continue
+		}
 		data, err := highlight.SyntaxFiles.ReadFile("syntax/" + entry.Name())
 		if err != nil {
 			continue
 		}
-		hdr, err := highlight.MakeHeaderYaml(data)
+		hdr, err := highlight.MakeHeaderYaml(syntaxHeaderPart(data))
 		if err != nil {
 			continue
 		}
-		f, err := highlight.ParseFile(data)
-		if err != nil {
-			continue
-		}
-		def, err := highlight.ParseDef(f, hdr)
-		if err != nil {
-			continue
-		}
-		syntaxDefs = append(syntaxDefs, def)
-		syntaxHeaders = append(syntaxHeaders, hdr)
-		files = append(files, f)
-	}
-	// Resolve cross-file includes
-	for i, def := range syntaxDefs {
-		if highlight.HasIncludes(def) {
-			highlight.ResolveIncludes(syntaxDefs[i], files)
+		addExtraSignature(hdr)
+		file := &syntaxFile{header: hdr, data: data}
+		if entry.Name() == "default.yaml" {
+			syntaxDefault = file
+		} else {
+			syntaxFiles = append(syntaxFiles, file)
 		}
 	}
 	buildColorTable(groupStyles)
-	syntaxEnabled = len(syntaxDefs) > 0
+	syntaxEnabled = len(syntaxFiles) > 0
 }
 
-func syntaxDetect(match func(*highlight.Header) bool) *highlight.Highlighter {
-	if !syntaxEnabled {
+// syntaxHeaderPart returns the part of a syntax file before its rules,
+// which is all its header needs and much quicker to parse than the whole.
+// If the file's filetype or detect section is not before its rules, it
+// returns the whole file.
+func syntaxHeaderPart(data []byte) []byte {
+	i := bytes.Index(data, []byte("\nrules:"))
+	if i < 0 {
+		return data
+	}
+	head := data[:i+1]
+	if !bytes.Contains(head, []byte("filetype:")) || !bytes.Contains(head, []byte("detect:")) {
+		return data
+	}
+	return head
+}
+
+// definition returns the file's parsed rules, with the rules of the files
+// they include, parsing them the first time.
+func (sf *syntaxFile) definition() *highlight.Def {
+	if sf.def != nil {
+		return sf.def
+	}
+	f, err := highlight.ParseFile(sf.data)
+	if err != nil {
 		return nil
 	}
-	for i, hdr := range syntaxHeaders {
-		if match(hdr) {
-			return highlight.NewHighlighter(syntaxDefs[i])
+	def, err := highlight.ParseDef(f, sf.header)
+	if err != nil {
+		return nil
+	}
+	if included := syntaxIncludedFiles(def); len(included) > 0 {
+		highlight.ResolveIncludes(def, included)
+	}
+	sf.def = def
+	updateColorTable()
+	return def
+}
+
+// syntaxIncludedFiles parses the files def includes, and those they include
+// in turn, so that HTML embedded in PHP still has its JavaScript and CSS.
+func syntaxIncludedFiles(def *highlight.Def) []*highlight.File {
+	var files []*highlight.File
+	seen := map[string]bool{}
+	pending := highlight.GetIncludes(def)
+	for len(pending) > 0 {
+		fileType := pending[0]
+		pending = pending[1:]
+		if seen[fileType] {
+			continue
+		}
+		seen[fileType] = true
+		sf := syntaxByFileType(fileType)
+		if sf == nil {
+			continue
+		}
+		f, err := highlight.ParseFile(sf.data)
+		if err != nil {
+			continue
+		}
+		files = append(files, f)
+		if d, err := highlight.ParseDef(f, sf.header); err == nil {
+			pending = append(pending, highlight.GetIncludes(d)...)
+		}
+	}
+	return files
+}
+
+func syntaxByFileType(fileType string) *syntaxFile {
+	for _, sf := range syntaxFiles {
+		if sf.header.FileType == fileType {
+			return sf
 		}
 	}
 	return nil
 }
 
-// syntaxDetectFilename returns a Highlighter for the given filename, or nil if none matches
+// syntaxDetectFilename returns a highlighter for a file of the given name
+// whose contents are not known.
 func syntaxDetectFilename(filename string) *highlight.Highlighter {
-	return syntaxDetect(func(hdr *highlight.Header) bool {
-		return hdr.MatchFileName(filename)
-	})
+	return syntaxDetect(filename, nil)
 }
 
-// syntaxDetectHeader returns a Highlighter for the given header, or nil if none matches
-func syntaxDetectHeader(header []byte) *highlight.Highlighter {
-	return syntaxDetect(func(hdr *highlight.Header) bool {
-		return hdr.MatchFileHeader(header)
-	})
-}
-
-// setupSyntaxHighlighting sets up syntax highlighting for a file based on the
-// extension of the file, or if no match based on the contents of an optionally
-// specified first line of a file.
+// setupSyntaxHighlighting chooses how to highlight a frame's file, from its
+// name and first lines, and highlights it.
 func setupSyntaxHighlighting(frame *Frame) {
 	if !syntaxEnabled {
 		return
@@ -151,25 +215,17 @@ func setupSyntaxHighlighting(frame *Frame) {
 		}
 	}
 
-	filename := inputFile.Filename
-	if filename != "" {
-		if h := syntaxDetectFilename(filename); h != nil {
-			frame.Highlighter = h
-			syntaxHighlightFrame(frame, h)
-			return
-		}
+	buf := newLudwigBuffer(frame)
+	lines := make([][]byte, min(buf.LinesNum(), syntaxSignatureLines))
+	for i := range lines {
+		lines[i] = buf.LineBytes(i)
 	}
-	firstLine := frame.FirstGroup.FirstLine
-	if firstLine.Str != nil {
-		lineContents := firstLine.Str.Slice(1, firstLine.Used)
-		if h := syntaxDetectHeader([]byte(lineContents)); h != nil {
-			frame.Highlighter = h
-			syntaxHighlightFrame(frame, h)
-			return
-		}
+	if h := syntaxDetect(inputFile.Filename, lines); h != nil {
+		frame.Highlighter = h
+		syntaxHighlightFrame(frame, h)
+		return
 	}
 
-	// No highlighter.  Make sure we remove existing.
 	clearFrameHighlighting(frame)
 }
 
