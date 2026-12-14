@@ -197,31 +197,8 @@ func charcmdDelete(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 			// the run.
 			syntaxMarkLineDirty(frame, frame.Dot.Line)
 
-			// Update the screen
-			scrCol := frame.Dot.Col - frame.ScrOffset
-			if (frame.Dot.Line.ScrRowNr != 0) && (count != 0) &&
-				(frame.Dot.Col <= oldUsed) && (scrCol <= frame.ScrWidth) {
-				if scrCol <= 0 {
-					scrCol = 1
-				}
-				terminal.MoveCurs(scrCol, frame.Dot.Line.ScrRowNr)
-				length = frame.ScrWidth + 1 - scrCol
-				if count < length {
-					length = count
-					terminal.DeleteChars(count)
-				} else {
-					terminal.ClearEOL()
-				}
-				firstCol := frame.ScrOffset + frame.ScrWidth + 1 - length
-				if firstCol <= frame.Dot.Line.Used {
-					terminal.MoveCurs(
-						frame.ScrWidth+1-length, frame.Dot.Line.ScrRowNr,
-					)
-					if length > frame.Dot.Line.Used+1-firstCol {
-						length = frame.Dot.Line.Used + 1 - firstCol
-					}
-					terminal.DisplayStr(frame.Dot.Line.Str.Slice(firstCol, length), true)
-				}
+			if (frame.Dot.Line.ScrRowNr != 0) && (count != 0) && (frame.Dot.Col <= oldUsed) {
+				Screen.drawLine(frame.Dot.Line)
 			}
 			deleted += count
 			cmdStatus = true

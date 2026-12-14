@@ -15,8 +15,9 @@ import (
 // it is restored, and so are the cells written in any other attribute.
 type fakeTerminal struct {
 	width, height int
-	cells         [][]rune
+	cells         [][]string
 	x, y          int // 1-based cursor position
+	lastX         int // the cell drawn last, which a combining mark joins
 	attr          terminal.Attr
 	keys          []int // keys GetKey will return, in order
 	// idle, if set, runs when GetKey finds no key queued: the moment a real
@@ -69,7 +70,7 @@ func useFakeTerminal(tb testing.TB, width, height int) *fakeTerminal {
 
 // Row returns screen row y (1-based) with trailing spaces removed.
 func (t *fakeTerminal) Row(y int) string {
-	return strings.TrimRight(string(t.cells[y-1]), " ")
+	return strings.TrimRight(strings.Join(t.cells[y-1], ""), " ")
 }
 
 // Shown returns the message on the bottom row, as an Error, for comparing
@@ -99,8 +100,12 @@ func (t *fakeTerminal) TypeString(s string) {
 	}
 }
 
-func (t *fakeTerminal) blankRow() []rune {
-	return []rune(strings.Repeat(" ", t.width))
+func (t *fakeTerminal) blankRow() []string {
+	row := make([]string, t.width)
+	for i := range row {
+		row[i] = " "
+	}
+	return row
 }
 
 func (t *fakeTerminal) Start(bool) (terminal.TermInfo, map[string]int, bool) {
@@ -120,7 +125,7 @@ func (t *fakeTerminal) Lend() (reclaim func()) {
 		t.lentNow = false
 		for y := range t.cells {
 			for x := range t.cells[y] {
-				t.cells[y][x] = '#'
+				t.cells[y][x] = "#"
 			}
 		}
 	}
@@ -129,6 +134,7 @@ func (t *fakeTerminal) Lend() (reclaim func()) {
 func (t *fakeTerminal) MoveCursor(x, y int) {
 	t.x = min(max(x, 1), t.width)
 	t.y = min(max(y, 1), t.height)
+	t.lastX = max(t.x-1, 1)
 }
 
 func (t *fakeTerminal) CursorPos() (int, int) { return t.x, t.y }
@@ -149,6 +155,9 @@ func (t *fakeTerminal) Print(str string) {
 	}
 }
 
+// PutChar draws ch at the cursor the way a terminal does: a wide character
+// takes its cell and the next, which is left empty, and a combining mark is
+// added to the cell drawn last rather than taking one of its own.
 func (t *fakeTerminal) PutChar(ch rune) {
 	if ch == terminal.BS {
 		if t.x > 1 {
@@ -156,26 +165,36 @@ func (t *fakeTerminal) PutChar(ch rune) {
 		}
 		return
 	}
-	if t.x <= t.width {
-		t.cells[t.y-1][t.x-1] = ch
-		if t.attr != terminal.AttrNormal {
-			if t.marked == nil {
-				t.marked = map[[2]int]terminal.Attr{}
-			}
-			t.marked[[2]int{t.x, t.y}] = t.attr
-		} else {
-			delete(t.marked, [2]int{t.x, t.y})
-		}
+	width := terminal.CharWidth(ch)
+	if width == 0 {
+		t.cells[t.y-1][t.lastX-1] += string(ch)
+		return
 	}
-	if t.x < t.width {
-		t.x++
+	t.cells[t.y-1][t.x-1] = string(ch)
+	t.mark(t.x)
+	t.lastX = t.x
+	if width == 2 && t.x < t.width {
+		t.cells[t.y-1][t.x] = ""
+		t.mark(t.x + 1)
 	}
+	t.x = min(t.x+width, t.width)
+}
+
+func (t *fakeTerminal) mark(x int) {
+	if t.attr == terminal.AttrNormal {
+		delete(t.marked, [2]int{x, t.y})
+		return
+	}
+	if t.marked == nil {
+		t.marked = map[[2]int]terminal.Attr{}
+	}
+	t.marked[[2]int{x, t.y}] = t.attr
 }
 
 func (t *fakeTerminal) ClearToEOL() {
 	row := t.cells[t.y-1]
 	for i := t.x - 1; i < t.width; i++ {
-		row[i] = ' '
+		row[i] = " "
 	}
 }
 
@@ -187,11 +206,11 @@ func (t *fakeTerminal) ClearToEOS() {
 }
 
 func (t *fakeTerminal) ClearScreen() {
-	t.cells = make([][]rune, t.height)
+	t.cells = make([][]string, t.height)
 	for y := range t.cells {
 		t.cells[y] = t.blankRow()
 	}
-	t.x, t.y = 1, 1
+	t.x, t.y, t.lastX = 1, 1, 1
 }
 
 func (t *fakeTerminal) Scroll(n int) {
@@ -202,7 +221,7 @@ func (t *fakeTerminal) Scroll(n int) {
 
 func (t *fakeTerminal) InsertLines(n int) {
 	for range n {
-		rows := append([][]rune{}, t.cells[:t.y-1]...)
+		rows := append([][]string{}, t.cells[:t.y-1]...)
 		rows = append(rows, t.blankRow())
 		rows = append(rows, t.cells[t.y-1:t.height-1]...)
 		t.cells = rows
@@ -211,7 +230,7 @@ func (t *fakeTerminal) InsertLines(n int) {
 
 func (t *fakeTerminal) DeleteLines(n int) {
 	for range n {
-		rows := append([][]rune{}, t.cells[:t.y-1]...)
+		rows := append([][]string{}, t.cells[:t.y-1]...)
 		rows = append(rows, t.cells[t.y:]...)
 		rows = append(rows, t.blankRow())
 		t.cells = rows
@@ -222,7 +241,7 @@ func (t *fakeTerminal) InsertChars(n int) {
 	row := t.cells[t.y-1]
 	for range n {
 		copy(row[t.x:], row[t.x-1:t.width-1])
-		row[t.x-1] = ' '
+		row[t.x-1] = " "
 	}
 }
 
@@ -230,7 +249,7 @@ func (t *fakeTerminal) DeleteChars(n int) {
 	row := t.cells[t.y-1]
 	for range n {
 		copy(row[t.x-1:], row[t.x:])
-		row[t.width-1] = ' '
+		row[t.width-1] = " "
 	}
 }
 

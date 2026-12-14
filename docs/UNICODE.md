@@ -14,7 +14,7 @@ support, in the order it should be done.
 | 2. `Str` holds characters | Done |
 | 3. Character sets and patterns | Done |
 | 4. Keyboard input | Done |
-| 5. Display width | Not started |
+| 5. Display width | Done |
 | 6. The highlighter | Done |
 
 ## Where this started
@@ -268,9 +268,53 @@ Done:
   zero-width characters as a placeholder such as `?`. That covers Latin,
   Greek, Cyrillic and most symbols. Full width support follows.
 
-On macOS the system ncurses already draws a UTF-8 string one character per
-cell, so single-width characters show in the right columns now. A Linux
-build linked against the narrow `ncurses` library has not been checked.
+Done, with full widths rather than the placeholder first cut:
+
+- `terminal.CharWidth` gives a character's cells: 2 for East Asian Wide and
+  Fullwidth, from `golang.org/x/text/width` (v0.44.0), which covers CJK and
+  most emoji; 0 for a combining mark (Mn, Me), drawn over the character
+  before it; 1 otherwise, including stand-ins. `DisplayStr` truncates by
+  cells, and leaves out a wide character that would only half fit.
+- `screencells.go` converts between a line's columns and the window's
+  cells: `cellOf`, `onScreen`, `lastOnScreen`, `offsetToShow` and
+  `fittingChars`. `drawLine` and the highlighted drawer show what fits,
+  cursor placement goes through `dotCell`, and `Fixup`, `position`, `load`
+  and the window commands decide what is visible by cells.
+- The partial redraws (`CharsInserted`, `LineChanged`, `CharsDeleted`,
+  `LineTruncated`, the sideways slide, and deleting characters) moved the
+  cells already on screen with the terminal's insert and delete, which
+  assumes a cell per character; `CharsDeleted` could not even know how wide
+  the deleted text was. They now redraw the line. ncurses keeps a copy of
+  the screen and sends only the cells that changed, so this costs no more.
+- Typed text is echoed a cell at a time, which is only right on a line of
+  one-cell characters: overtyping a wide character left a hole, and text
+  typed before a combining mark was drawn without the mark moving onto it.
+  So typing on a line holding any other character goes through the live
+  path, `typeTextLive`, which edits the line and redraws it at each key,
+  as highlighted typing already did. On a line of one-cell characters
+  `GetText` ends a run at a character that is not one cell wide, without
+  echoing it, and the line is redrawn after the run.
+- Prompts (`terminal.GetInput`, for searches and file names) budget the
+  reply by cells and rub out a character's full width; rubbing out a
+  combining mark redraws its base character.
+- A combining mark in the window's first column, with its base character
+  off the left, is drawn over a space and takes a cell, so it is visible
+  and Dot on it has a cell of its own (`cellsAt`).
+- Window-right stops at the offset that shows the last column a line can
+  have on Dot's line; wide characters put that further right than the
+  screen width alone would, and the old limit could slide the window left.
+- The fake terminal in the unit tests draws as a terminal does: a wide
+  character in two cells, a combining mark added to the cell before.
+
+Not done:
+
+- Grapheme clusters. A combining mark is a column of its own, so Dot can
+  stop on it; the cursor is then drawn where the next character starts. An
+  emoji joined with ZERO WIDTH JOINER shows the joiner as a stand-in
+  between its parts.
+- East Asian Ambiguous characters, such as some Greek and box-drawing
+  characters, are taken as one cell, which is what most terminals do
+  outside CJK locales.
 
 ### 6. The highlighter (small)
 
@@ -288,7 +332,5 @@ tests use, understands wide characters, so it can check how cells are drawn.
 
 ## Order
 
-1. Stage 5, the last. Its placeholder first cut allows Unicode editing
-   before full width support exists. Until then a wide character, such as
-   an emoji, takes two screen cells but one column, so the rest of its line
-   is drawn a cell out of place.
+Every stage is done. What is left is listed under each stage as not done,
+chiefly grapheme clusters (stage 5).

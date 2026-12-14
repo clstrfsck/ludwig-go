@@ -87,8 +87,8 @@ func windowCommand(frame *Frame, command Commands, rept LeadParam, count int, fr
 				count = frame.ScrOffset
 			}
 			Screen.slide(-count)
-			if frame.ScrOffset+frame.ScrWidth < frame.Dot.Col {
-				frame.Dot.Col = frame.ScrOffset + frame.ScrWidth
+			if frame.Dot.Col > frame.ScrOffset && !onScreen(frame.Dot.Line, frame.ScrOffset, frame.ScrWidth, frame.Dot.Col) {
+				frame.Dot.Col = lastOnScreen(frame.Dot.Line, frame.ScrOffset, frame.ScrWidth)
 			}
 		}
 
@@ -111,9 +111,11 @@ func windowCommand(frame *Frame, command Commands, rept LeadParam, count int, fr
 			if rept == LeadParamNone {
 				count = frame.ScrWidth / 2
 			}
-			if text.MaxStrLenP < (frame.ScrOffset+frame.ScrWidth)+count {
-				count = text.MaxStrLenP - (frame.ScrOffset + frame.ScrWidth)
-			}
+			// The window goes no further right than shows the last column a
+			// line can have, which wide characters on Dot's line put
+			// further right than the screen width alone would.
+			limit := offsetToShow(frame.Dot.Line, 0, frame.ScrWidth, text.MaxStrLenP)
+			count = min(count, max(limit-frame.ScrOffset, 0))
 			Screen.slide(count)
 			if frame.Dot.Col <= frame.ScrOffset {
 				frame.Dot.Col = frame.ScrOffset + 1
@@ -139,14 +141,13 @@ func windowCommand(frame *Frame, command Commands, rept LeadParam, count int, fr
 				// If the dot is still visible and the command is interactive
 				// then support stay-behind mode
 				if !fromSpan && (frame.Dot.Line.ScrRowNr != 0) &&
-					(frame.ScrOffset < frame.Dot.Col) &&
-					(frame.Dot.Col <= frame.ScrOffset+frame.ScrWidth) {
+					onScreen(frame.Dot.Line, frame.ScrOffset, frame.ScrWidth, frame.Dot.Col) {
 					if !cmdSuccess {
 						terminal.Beep()
 						cmdSuccess = true
 					}
 					terminal.MoveCurs(
-						frame.Dot.Col-frame.ScrOffset,
+						dotCell(frame),
 						frame.Dot.Line.ScrRowNr,
 					)
 					key = terminal.GetKey()

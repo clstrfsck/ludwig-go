@@ -48,7 +48,7 @@ outerLoop:
 				}
 
 				// DECIDE MAX CHARS THAT CAN BE READ.
-				tmpScrCol := frame.Dot.Col - frame.ScrOffset
+				tmpScrCol := dotCell(frame)
 				inputLen := text.MaxStrLenP - frame.Dot.Col
 				if frame.Dot.Col <= frame.MarginRight {
 					inputLen = frame.MarginRight - frame.Dot.Col + 1
@@ -74,11 +74,7 @@ outerLoop:
 					Screen.Fixup(frame)
 				}
 
-				if frame.Highlighter != nil {
-					inputLen, cmdSuccess = typeTextLive(frame, inputLen)
-				} else {
-					inputLen, cmdSuccess = typeTextEchoed(frame, inputLen)
-				}
+				inputLen, cmdSuccess = typeText(frame, inputLen)
 				if terminal.Interrupted() {
 					skipExec = true
 					break
@@ -98,7 +94,7 @@ outerLoop:
 					// FOLLOW THE DOT.
 					Screen.position(frame.Dot.Line, frame.Dot.Col)
 					terminal.MoveCurs(
-						frame.Dot.Col-frame.ScrOffset,
+						dotCell(frame),
 						frame.Dot.Line.ScrRowNr,
 					)
 				} else {
@@ -137,7 +133,7 @@ outerLoop:
 						terminal.Beep()
 						frame.Dot.Col--
 						terminal.MoveCurs(
-							frame.Dot.Col-frame.ScrOffset,
+							dotCell(frame),
 							frame.Dot.Line.ScrRowNr,
 						)
 						jammed = true
@@ -226,6 +222,18 @@ func discardTypedChar() bool {
 	return false
 }
 
+// typeText reads a batch of typed text into the line at Dot, by whichever
+// of typeTextEchoed and typeTextLive suits the line. The echo assumes each
+// character takes one screen cell, so typing beside a wide character or a
+// combining mark, as well as typing that syntax highlighting must follow,
+// edits the line as it goes and redraws it.
+func typeText(frame *Frame, maxLen int) (int, bool) {
+	if frame.Highlighter != nil || !allOneCell(frame.Dot.Line) {
+		return typeTextLive(frame, maxLen)
+	}
+	return typeTextEchoed(frame, maxLen)
+}
+
 // typeTextEchoed reads a batch of typed text into the line at Dot. The
 // terminal echoes the keys as they arrive and the line is edited once, when a
 // terminator ends the batch, so an interrupt discards the batch by simply not
@@ -250,8 +258,9 @@ func typeTextEchoed(frame *Frame, maxLen int) (int, bool) {
 	} else {
 		ok = text.Insert(false, 1, inputBuf, inputLen, frame.Dot)
 	}
-	if !ok {
-		// The echo has already drawn the rejected text; put the line back.
+	// The echo has already drawn rejected text, and does not draw a
+	// character that is not one cell wide, which GetText ends the run on.
+	if !ok || !allOneCell(frame.Dot.Line) {
 		Screen.drawLine(frame.Dot.Line)
 	}
 	return inputLen, ok
@@ -314,7 +323,7 @@ func typeTextLive(frame *Frame, maxLen int) (int, bool) {
 		// dirty, so the colours are never stale while the editor waits.
 		if !terminal.KeyPending() {
 			syntaxApplyDirty(frame)
-			terminal.MoveCurs(frame.Dot.Col-frame.ScrOffset, line.ScrRowNr)
+			terminal.MoveCurs(dotCell(frame), line.ScrRowNr)
 		}
 	}
 	if terminal.Interrupted() && typed > 0 {

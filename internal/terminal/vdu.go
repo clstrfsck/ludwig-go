@@ -17,6 +17,8 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"golang.org/x/text/width"
+
 	"ludwig-go/internal/text"
 )
 
@@ -223,11 +225,10 @@ func DisplayStr(str string, clearToEol bool) {
 	curX, _ := terminal.CursorPos()
 	maxlen := width + 1 - curX
 
-	hitMargin := false
-	if utf8.RuneCountInString(str) >= maxlen {
-		str = firstChars(str, max(maxlen, 0))
-		hitMargin = true
-	}
+	str = firstCells(str, max(maxlen, 0))
+	// A wide character that would only half fit is left out, so the text
+	// can stop a cell short of the edge, and that cell still needs clearing.
+	hitMargin := StringWidth(str) >= maxlen
 
 	printWithStandIns(str)
 
@@ -272,15 +273,44 @@ func standIn(r rune) (rune, bool) {
 	return r, false
 }
 
-// firstChars returns the first n characters of str.
-func firstChars(str string, n int) string {
-	for i := range str {
-		if n == 0 {
+// firstCells returns as much of the start of str as fits in n screen
+// columns. A wide character that would only half fit is left out.
+func firstCells(str string, n int) string {
+	used := 0
+	for i, r := range str {
+		used += CharWidth(r)
+		if used > n {
 			return str[:i]
 		}
-		n--
 	}
 	return str
+}
+
+// StringWidth returns how many screen columns str takes; see CharWidth.
+func StringWidth(str string) int {
+	cells := 0
+	for _, r := range str {
+		cells += CharWidth(r)
+	}
+	return cells
+}
+
+// CharWidth returns how many screen columns ch takes when drawn: 2 for a
+// wide character, such as a CJK character or most emoji; 0 for a combining
+// mark, which is drawn over the character before it; and 1 for anything
+// else, including a character drawn as a stand-in (see standIn).
+func CharWidth(ch rune) int {
+	if _, ok := standIn(ch); ok {
+		return 1
+	}
+	if unicode.In(ch, unicode.Mn, unicode.Me) {
+		return 0
+	}
+	switch width.LookupRune(ch).Kind() {
+	case width.EastAsianWide, width.EastAsianFullwidth:
+		return 2
+	}
+	return 1
 }
 
 // DisplayCh displays a single character
@@ -388,11 +418,8 @@ func GetInput(prompt string, getLen int) (*text.Str, int) {
 
 	curX, _ := terminal.CursorPos()
 	width, _ := terminal.Size()
-	maxlen := min(text.MaxStrLen, width+1-curX)
-
-	if getLen > maxlen {
-		getLen = maxlen
-	}
+	cellsLeft := width + 1 - curX
+	getLen = min(getLen, text.MaxStrLen, cellsLeft)
 
 	outlen := 0
 	key := GetKey()
@@ -400,26 +427,59 @@ func GetInput(prompt string, getLen int) (*text.Str, int) {
 	// GetKey returns at once while an interrupt is pending, so the loop
 	// must stop on one rather than wait for a terminator; the caller sees
 	// the interrupt and abandons the prompt.
-	for getLen > 0 && key != CR && key != NL && !Interrupted() {
+	for getLen > 0 && cellsLeft > 0 && key != CR && key != NL && !Interrupted() {
 		if outlen > 0 && (key == BS || key == DEL) {
+			removed := get.Get(outlen)
 			getLen++
 			outlen--
-			terminal.PutChar(BS)
-			terminal.PutChar(SPC)
-			terminal.PutChar(BS)
+			cellsLeft += CharWidth(removed)
+			eraseTyped(get, outlen, removed)
+		} else if isControlChar(key) || !text.IsPrintable(rune(key)) {
+			Beep()
+		} else if CharWidth(rune(key)) > cellsLeft {
+			Beep()
 		} else {
-			if isControlChar(key) || !text.IsPrintable(rune(key)) {
-				Beep()
-			} else {
-				getLen--
-				outlen++
-				get.Set(outlen, rune(key))
-				terminal.PutChar(rune(key))
-			}
+			getLen--
+			cellsLeft -= CharWidth(rune(key))
+			outlen++
+			get.Set(outlen, rune(key))
+			terminal.PutChar(rune(key))
 		}
 		key = GetKey()
 	}
 	return get, outlen
+}
+
+// eraseTyped removes removed, the character just rubbed out of a prompt's
+// reply, from the screen. The first outlen characters of reply are what is
+// left. A combining mark shares its base character's cell, so that cell is
+// drawn again without it.
+func eraseTyped(reply *text.Str, outlen int, removed rune) {
+	if cells := CharWidth(removed); cells > 0 {
+		for range cells {
+			terminal.PutChar(BS)
+		}
+		for range cells {
+			terminal.PutChar(SPC)
+		}
+		for range cells {
+			terminal.PutChar(BS)
+		}
+		return
+	}
+	base := outlen
+	for base > 0 && CharWidth(reply.Get(base)) == 0 {
+		base--
+	}
+	if base == 0 {
+		return
+	}
+	for range CharWidth(reply.Get(base)) {
+		terminal.PutChar(BS)
+	}
+	for i := base; i <= outlen; i++ {
+		terminal.PutChar(reply.Get(i))
+	}
 }
 
 // InsertMode sets insert mode on or off
@@ -427,7 +487,10 @@ func InsertMode(turnOn bool) {
 	inInsertMode = turnOn
 }
 
-// GetText gets text input from the user
+// GetText reads a run of typed text into str, echoing each character as it
+// is typed, and returns how many it read. A character that does not take
+// exactly one screen cell is read but not echoed, since the echo makes room
+// for one cell, and it ends the run; the caller must then redraw the line.
 func GetText(strLen int, str *text.Str) int {
 	// Fill str with spaces
 	str.Fill(' ', 1, text.MaxStrLen)
@@ -448,6 +511,10 @@ func GetText(strLen int, str *text.Str) int {
 		}
 		if EndsText(key) {
 			TakeBackKey(key)
+			strLen = 0
+		} else if CharWidth(rune(key)) != 1 {
+			result++
+			str.Set(result, rune(key))
 			strLen = 0
 		} else {
 			if inInsertMode {

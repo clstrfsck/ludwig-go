@@ -35,3 +35,18 @@ func TestEndsText(t *testing.T) {
 		assert.True(t, EndsText(key), "%#x ends typed text", key)
 	}
 }
+
+func TestCharWidth(t *testing.T) {
+	for _, tc := range []struct {
+		ch    rune
+		width int
+	}{
+		{'a', 1}, {'é', 1}, {'ж', 1}, {'€', 1},
+		{'字', 2}, {'ア', 2}, {'🙂', 2}, {'Ａ', 2}, // the last is FULLWIDTH LATIN CAPITAL LETTER A
+		{'\u0301', 0}, {'\ufe0f', 0}, // a combining accent and an emoji variation selector
+		{'\x01', 1}, {'\u200b', 1}, // drawn as one-cell stand-ins
+	} {
+		assert.Equal(t, tc.width, CharWidth(tc.ch), "%q (U+%04X)", tc.ch, tc.ch)
+	}
+	assert.Equal(t, 5, StringWidth("a字e\u0301b"))
+}

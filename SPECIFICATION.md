@@ -1036,6 +1036,11 @@ control characters, is kept. A character that cannot be drawn as it is takes one
 in reverse video: a control character shows as its Unicode control picture (`␁` for
 CONTROL-A), and an invisible character or an invalid byte as `�`.
 
+A column holds one character, but on screen a wide character, such as a CJK character
+or most emoji, takes two cells, and a combining mark takes none, being drawn over the
+character before it. Horizontal scrolling keeps the whole of the character at Dot on
+screen, and a wide character that would only half fit at the right edge is not drawn.
+
 This differs from the Pascal editor, which dropped control characters.
 
 ### 11.3 File Writing
