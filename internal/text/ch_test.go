@@ -269,3 +269,22 @@ func TestChSearchStr(t *testing.T) {
 		assert.Equal(t, 1, foundLoc, "Expected foundLoc=1")
 	})
 }
+
+func TestCharacterClassesBeyondLatinOne(t *testing.T) {
+	assert.True(t, IsLetter('ж'))
+	assert.True(t, IsLetter('字'))
+	assert.True(t, IsUpper('Ж'))
+	assert.True(t, IsLower('ж'))
+	assert.True(t, IsNumeric('\u0663'))
+	assert.True(t, IsNumeric('½'), "numbers, not just digits")
+	assert.True(t, IsNumeric('\u216b'), "ROMAN NUMERAL TWELVE")
+	assert.True(t, IsSpace('\u3000'))
+	assert.True(t, IsPunctuation('«'))
+	assert.True(t, IsPunctuation('€'))
+	assert.False(t, IsPunctuation('ж'))
+	assert.True(t, IsWordElement(1, 'ж'), "letters beyond Latin-1 are part of words")
+	assert.True(t, IsWordElement(0, '\u3000'), "Unicode spaces separate words")
+	for _, ch := range []rune{'\x01', '\u200b'} {
+		assert.True(t, IsWordElement(0, ch) != IsWordElement(1, ch), "%q must be in exactly one word set", ch)
+	}
+}

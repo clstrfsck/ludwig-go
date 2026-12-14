@@ -74,62 +74,49 @@ func IsPrintable(ch rune) bool {
 
 // IsSpace reports whether ch is whitespace.
 func IsSpace(ch rune) bool {
-	if ch < 0 || ch > MaxSetRange {
-		return false
-	}
 	return unicode.IsSpace(ch)
 }
 
 // IsLetter reports whether ch is a letter.
 func IsLetter(ch rune) bool {
-	if ch < 0 || ch > MaxSetRange {
-		return false
-	}
 	return unicode.IsLetter(ch)
 }
 
 // IsLower reports whether ch is a lowercase letter.
 func IsLower(ch rune) bool {
-	if ch < 0 || ch > MaxSetRange {
-		return false
-	}
 	return unicode.IsLower(ch)
 }
 
 // IsUpper reports whether ch is an uppercase letter.
 func IsUpper(ch rune) bool {
-	if ch < 0 || ch > MaxSetRange {
-		return false
-	}
 	return unicode.IsUpper(ch)
 }
 
-// IsNumeric reports whether ch is a digit.
+// IsNumeric reports whether ch is a number in Unicode's sense: a digit, but
+// also a numeral such as Ⅻ or a fraction such as ½. Pattern N is narrower:
+// decimal digits only.
 func IsNumeric(ch rune) bool {
-	if ch < 0 || ch > MaxSetRange {
-		return false
-	}
 	return unicode.IsNumber(ch)
 }
 
 // IsPunctuation reports whether ch is printable and neither a letter,
 // a digit nor whitespace.
 func IsPunctuation(ch rune) bool {
-	if ch < 0 || ch > MaxSetRange {
-		return false
-	}
 	// Broad definition of punctuation.
 	return IsPrintable(ch) && !IsLetter(ch) && !IsNumeric(ch) && !IsSpace(ch)
 }
 
 // IsWordElement reports whether ch belongs to the given word-character set:
-// 0 is whitespace, 1 is any printable non-space.
+// 0 is whitespace, and 1 is everything else, so a character that cannot be
+// printed, such as a control character or a zero-width space, is part of the
+// word it is in. The word commands look for the set a character is in by
+// trying each in turn, so every character must be in one.
 func IsWordElement(set int, ch rune) bool {
 	switch set {
 	case 0:
 		return IsSpace(ch)
 	case 1:
-		return IsPrintable(ch) && !IsSpace(ch)
+		return !IsSpace(ch)
 	default:
 		return false
 	}

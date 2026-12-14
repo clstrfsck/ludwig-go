@@ -437,9 +437,9 @@
            A : Alphabetic characters.
            U : Uppercase alphabetic.
            L : Lowercase alphabetic.
-           P : Punctuation characters.  (),.;:"'!?-`  only
+           P : Punctuation characters, as Unicode defines them.
            N : Numeric characters.
-           S : The space.  (non-space is therefore -S)
+           S : Space characters.  (non-space is therefore -S)
            C : All printable characters.
            D : Define.  To define a set.
 

@@ -85,12 +85,12 @@ func TestPredefinedCharacterSets(t *testing.T) {
 	})
 
 	t.Run("PunctuationSet", func(t *testing.T) {
-		punctChars := []byte{33, 34, 39, 40, 41, 44, 46, 58, 59, 63, 96} // !"'(),.:;?`
-		for _, ch := range punctChars {
+		for _, ch := range "!\"#%&'()*,-./:;?@[\\]_{}" {
 			assert.True(t, punctuationSet.Has(int(ch)), "'%c' should be in punctuationSet", ch)
 		}
-		assert.False(t, punctuationSet.Has(int('a')), "'a' should not be in punctuationSet")
-		assert.False(t, punctuationSet.Has(int('0')), "'0' should not be in punctuationSet")
+		for _, ch := range "a0 `$+<=>^|~" {
+			assert.False(t, punctuationSet.Has(int(ch)), "'%c' is not Unicode punctuation", ch)
+		}
 	})
 }
 

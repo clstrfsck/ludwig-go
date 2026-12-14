@@ -921,21 +921,27 @@ right contexts are checked but not included in the match result.
 
 ### 10.2 Character Sets
 
-| Symbol | Set | Characters |
-| ------ | --- | ---------- |
-| A | Alphabetic | a-z, A-Z |
-| U | Uppercase | A-Z |
-| L | Lowercase | a-z |
-| N | Numeric | 0-9 |
-| S | Space | space character |
-| P | Punctuation | `(),.;:"'!?-`` ` |
-| C | Any printable | All printable ASCII |
+| Symbol | Set | ASCII characters | Beyond ASCII |
+| ------ | --- | ---------------- | ------------ |
+| A | Alphabetic | a-z, A-Z | Unicode letters (L) |
+| U | Uppercase | A-Z | Unicode uppercase letters (Lu) |
+| L | Lowercase | a-z | Unicode lowercase letters (Ll) |
+| N | Numeric | 0-9 | Unicode decimal digits (Nd) |
+| S | Space | space character | Unicode space separators (Zs) |
+| P | Punctuation | ``!"#%&'()*,-./:;?@[\]_{}`` | Unicode punctuation (P) |
+| C | Any printable | All printable ASCII | Unicode letters, marks, numbers, punctuation and symbols |
+
+Each set is the Unicode category shown. The Pascal editor's sets were ASCII only. Within
+ASCII every set but P has the same members as in the Pascal editor, so patterns using
+them match ASCII text as they always did. The Pascal editor's P was the fixed set
+``!"'(),.:;?` ``; as Unicode punctuation it also matches `#%&*-/@[\]_{}`, and no
+longer matches the backquote, which Unicode counts as a symbol.
 
 Negation: `-A` matches any non-alphabetic character.
 
 Custom sets: `D/chars/` defines a custom character set.
 
-- `D/a..z/` = same as L
+- `D/a..z/` = the ASCII lowercase letters (L is every lowercase letter)
 - `D/a..zA..Z0..9_$/` = identifier characters
 
 ### 10.3 Quantifiers
@@ -954,6 +960,10 @@ Custom sets: `D/chars/` defines a custom character set.
 
 - `'text'`: Inexact case (case-insensitive)
 - `"text"`: Exact case (case-sensitive)
+
+Inexact case matches each character in any case that Unicode's simple case folding
+gives it, so `'ж'` matches `Ж` and `'k'` also matches the Kelvin sign. The Pascal editor
+folded only `a` to `z`.
 
 ### 10.5 Positional Anchors
 

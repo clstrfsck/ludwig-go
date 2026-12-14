@@ -142,6 +142,53 @@ func (s charSet) Intersects(other charSet) bool {
 	return len(intersectRanges(s.high, other.high)) > 0
 }
 
+// tableCharSet returns the characters in any of tables.
+func tableCharSet(tables ...*unicode.RangeTable) charSet {
+	var s charSet
+	var high []runeRange
+	add := func(lo, hi int) {
+		for elt := lo; elt <= min(hi, lowLimit); elt++ {
+			s.low[elt/64] |= 1 << (elt % 64)
+		}
+		if hi > lowLimit {
+			high = append(high, runeRange{max(lo, lowLimit+1), hi})
+		}
+	}
+	for _, table := range tables {
+		for _, r := range table.R16 {
+			addStrided(add, int(r.Lo), int(r.Hi), int(r.Stride))
+		}
+		for _, r := range table.R32 {
+			addStrided(add, int(r.Lo), int(r.Hi), int(r.Stride))
+		}
+	}
+	// Merged once at the end: the tables hold thousands of ranges, and
+	// merging each as it is added would take quadratic time.
+	s.high = unionRanges(high, nil)
+	return s
+}
+
+func addStrided(add func(lo, hi int), lo, hi, stride int) {
+	if stride == 1 {
+		add(lo, hi)
+		return
+	}
+	for elt := lo; elt <= hi; elt += stride {
+		add(elt, elt)
+	}
+}
+
+// caseVariants returns the set of ch and every character that is the same
+// letter in another case, by Unicode's simple case folding: k, K and the
+// Kelvin sign, for example.
+func caseVariants(ch rune) charSet {
+	s := singletonCharSet(int(ch))
+	for r := unicode.SimpleFold(ch); r != ch; r = unicode.SimpleFold(r) {
+		s.Add(int(r))
+	}
+	return s
+}
+
 // singletonCharSet returns the set holding just elt.
 func singletonCharSet(elt int) charSet {
 	var s charSet

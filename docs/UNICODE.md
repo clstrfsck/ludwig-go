@@ -12,7 +12,7 @@ support, in the order it should be done.
 |---|---|
 | 1. Reading and writing files | Done |
 | 2. `Str` holds characters | Done |
-| 3. Character sets and patterns | Sets and matching done; Unicode classes and case folding not started |
+| 3. Character sets and patterns | Done |
 | 4. Keyboard input | Done |
 | 5. Display width | Not started |
 | 6. The highlighter | Done |
@@ -183,10 +183,40 @@ classes such as `-A` now cover all of Unicode, so `ж` counts as a
 non-letter. The DFA partitions its accept sets by set operations, so no
 alphabet table was needed.
 
-Not done: the predefined classes (`A`, `L`, `U`, `N`, `C`, `P`) keep their
-ASCII meanings, and case-insensitive quoted text folds only `a` to `z`.
-Changing either changes what existing patterns match, so it is a decision
-to record in `SPECIFICATION.md`.
+Then the classes, recorded in `SPECIFICATION.md` (10.2 and 10.4):
+
+- `text.IsLetter` and its siblings follow Unicode for every character, not
+  just up to U+00FF. `*E` now treats letters in any script as letters; it
+  used to capitalise every Cyrillic letter.
+- The word commands do not use `IsLetter`: a word is a run of characters
+  that are not space (`text.IsWordElement`). What changed for them is
+  `IsSpace`, so Unicode spaces such as U+3000 now separate words. The
+  second word set used to be printable characters that are not space, which
+  left a control character or a zero-width space in neither set; with Dot on
+  one, the word commands looped for ever. Since stage 1 keeps such
+  characters in files, that could happen, so the second set is now
+  everything that is not space, and such a character is part of its word.
+- The pattern classes are Unicode categories: `A` letters, `L` and `U`
+  lower and upper case, `N` decimal digits (so `½` is not one), `S` space
+  separators, `P` punctuation, `C` anything printable. For every class but
+  `P`, the category's ASCII members are exactly the Pascal class's, so
+  patterns using them match ASCII text as before; a test checks this. `P`
+  was Pascal's fixed set `` !"'(),.:;?` ``, which is harder to explain than
+  the category; as Unicode punctuation it also matches `-`, `/`, `@`, `#`,
+  brackets and a few others, and no longer matches the backquote. The sets
+  are built once, at start-up, in about 0.1 ms.
+- The pattern classes and the `text` functions are not the same sets, and
+  serve different jobs. Pattern `S` is the space separators (Zs), so
+  U+2028 LINE SEPARATOR is not `S`, though `text.IsSpace`, which is
+  Unicode's `White_Space`, counts it as a word break. Pattern `P` is the
+  punctuation category, while `text.IsPunctuation` is anything printable
+  that is not a letter, digit or space, so `€` is `IsPunctuation` but not
+  `P`; it decides which characters can delimit a trailing parameter or be
+  the command introducer. `text.IsNumeric`, which `IsPunctuation` uses, is
+  any number (`½`, `Ⅻ`), while pattern `N` is decimal digits only.
+- Case-insensitive quoted text (`'…'`) matches every case variant under
+  Unicode's simple case folding, as plain case-blind search already
+  effectively did; before, only `a` to `z` were folded.
 
 ### 4. Keyboard input (medium)
 
@@ -214,9 +244,8 @@ Done:
   that does nothing.
 - `text.IsPrintable` now accepts printable characters from all of Unicode.
   It had stopped at U+00FF, which since stage 2 had also left letters beyond
-  Latin-1 out of words for the word commands. The other character classes,
-  such as `IsLetter`, still stop at U+00FF; changing them is part of the
-  stage 3 decision.
+  Latin-1 out of words for the word commands. Stage 3 then did the same for
+  the other character classes, such as `IsLetter`.
 - This replaced an interim `terminal.ReadChar`, which put typed UTF-8 back
   together from single bytes wherever a key became text.
 
@@ -254,8 +283,7 @@ tests use, understands wide characters, so it can check how cells are drawn.
 
 ## Order
 
-1. The stage 3 decisions on Unicode classes and case folding.
-2. Stage 5 last. Its placeholder first cut allows Unicode editing before
-   full width support exists. Until then a wide character, such as an
-   emoji, takes two screen cells but one column, so the rest of its line is
-   drawn a cell out of place.
+1. Stage 5, the last. Its placeholder first cut allows Unicode editing
+   before full width support exists. Until then a wide character, such as
+   an emoji, takes two screen cells but one column, so the rest of its line
+   is drawn a cell out of place.

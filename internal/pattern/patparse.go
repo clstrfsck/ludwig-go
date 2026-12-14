@@ -85,21 +85,15 @@ var (
 		return s
 	}()
 
-	// These retain Ludwig's original ASCII meanings for compatibility rather
-	// than Unicode character classes.
-	spaceSet       = singletonCharSet(' ')
-	lowerSet       = rangeCharSet('a', 'z')
-	upperSet       = rangeCharSet('A', 'Z')
-	alphaSet       = lowerSet.Union(upperSet)
-	numericSet     = rangeCharSet('0', '9')
-	printableSet   = rangeCharSet(' ', '~')
-	punctuationSet = func() charSet {
-		var s charSet
-		for _, ch := range "!\"'(),.:;?`" {
-			s.Add(int(ch))
-		}
-		return s
-	}()
+	// The classes are Unicode categories.
+	spaceSet       = tableCharSet(unicode.Zs)
+	lowerSet       = tableCharSet(unicode.Lower)
+	upperSet       = tableCharSet(unicode.Upper)
+	alphaSet       = tableCharSet(unicode.Letter)
+	numericSet     = tableCharSet(unicode.Nd)
+	punctuationSet = tableCharSet(unicode.P)
+	// The space is printable, but is in none of these categories.
+	printableSet = singletonCharSet(' ').Union(tableCharSet(unicode.L, unicode.M, unicode.N, unicode.P, unicode.S))
 )
 
 // NFA locates a parsed pattern within the NFA table that Parse filled in,
@@ -610,15 +604,7 @@ func Parse(
 						} else {
 							for sc.ch != text.TpdLit {
 								nfaTable[currentState].EpsilonOut = false
-								if sc.ch >= 'a' && sc.ch <= 'z' {
-									nfaTable[currentState].AcceptSet = singletonCharSet(int(sc.ch)).
-										Union(singletonCharSet(int(unicode.ToUpper(sc.ch))))
-								} else if sc.ch >= 'A' && sc.ch <= 'Z' {
-									nfaTable[currentState].AcceptSet = singletonCharSet(int(sc.ch)).
-										Union(singletonCharSet(int(unicode.ToLower(sc.ch))))
-								} else {
-									nfaTable[currentState].AcceptSet = singletonCharSet(int(sc.ch))
-								}
+								nfaTable[currentState].AcceptSet = caseVariants(sc.ch)
 								nextState, ok := patternNewNFA()
 								if !ok {
 									return 0, false
