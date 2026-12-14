@@ -225,11 +225,10 @@ func DisplayStr(str string, clearToEol bool) {
 	curX, _ := terminal.CursorPos()
 	maxlen := width + 1 - curX
 
-	hitMargin := false
-	if StringWidth(str) >= maxlen {
-		str = firstCells(str, max(maxlen, 0))
-		hitMargin = true
-	}
+	str = firstCells(str, max(maxlen, 0))
+	// A wide character that would only half fit is left out, so the text
+	// can stop a cell short of the edge, and that cell still needs clearing.
+	hitMargin := StringWidth(str) >= maxlen
 
 	printWithStandIns(str)
 
@@ -419,11 +418,8 @@ func GetInput(prompt string, getLen int) (*text.Str, int) {
 
 	curX, _ := terminal.CursorPos()
 	width, _ := terminal.Size()
-	maxlen := min(text.MaxStrLen, width+1-curX)
-
-	if getLen > maxlen {
-		getLen = maxlen
-	}
+	cellsLeft := width + 1 - curX
+	getLen = min(getLen, text.MaxStrLen, cellsLeft)
 
 	outlen := 0
 	key := GetKey()
@@ -431,26 +427,59 @@ func GetInput(prompt string, getLen int) (*text.Str, int) {
 	// GetKey returns at once while an interrupt is pending, so the loop
 	// must stop on one rather than wait for a terminator; the caller sees
 	// the interrupt and abandons the prompt.
-	for getLen > 0 && key != CR && key != NL && !Interrupted() {
+	for getLen > 0 && cellsLeft > 0 && key != CR && key != NL && !Interrupted() {
 		if outlen > 0 && (key == BS || key == DEL) {
+			removed := get.Get(outlen)
 			getLen++
 			outlen--
-			terminal.PutChar(BS)
-			terminal.PutChar(SPC)
-			terminal.PutChar(BS)
+			cellsLeft += CharWidth(removed)
+			eraseTyped(get, outlen, removed)
+		} else if isControlChar(key) || !text.IsPrintable(rune(key)) {
+			Beep()
+		} else if CharWidth(rune(key)) > cellsLeft {
+			Beep()
 		} else {
-			if isControlChar(key) || !text.IsPrintable(rune(key)) {
-				Beep()
-			} else {
-				getLen--
-				outlen++
-				get.Set(outlen, rune(key))
-				terminal.PutChar(rune(key))
-			}
+			getLen--
+			cellsLeft -= CharWidth(rune(key))
+			outlen++
+			get.Set(outlen, rune(key))
+			terminal.PutChar(rune(key))
 		}
 		key = GetKey()
 	}
 	return get, outlen
+}
+
+// eraseTyped removes removed, the character just rubbed out of a prompt's
+// reply, from the screen. The first outlen characters of reply are what is
+// left. A combining mark shares its base character's cell, so that cell is
+// drawn again without it.
+func eraseTyped(reply *text.Str, outlen int, removed rune) {
+	if cells := CharWidth(removed); cells > 0 {
+		for range cells {
+			terminal.PutChar(BS)
+		}
+		for range cells {
+			terminal.PutChar(SPC)
+		}
+		for range cells {
+			terminal.PutChar(BS)
+		}
+		return
+	}
+	base := outlen
+	for base > 0 && CharWidth(reply.Get(base)) == 0 {
+		base--
+	}
+	if base == 0 {
+		return
+	}
+	for range CharWidth(reply.Get(base)) {
+		terminal.PutChar(BS)
+	}
+	for i := base; i <= outlen; i++ {
+		terminal.PutChar(reply.Get(i))
+	}
 }
 
 // InsertMode sets insert mode on or off

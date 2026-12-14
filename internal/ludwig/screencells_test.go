@@ -149,3 +149,103 @@ func TestWindowLeftKeepsDotOnScreen(t *testing.T) {
 	assert.True(t, onScreen(lines[0], frame.ScrOffset, frame.ScrWidth, frame.Dot.Col),
 		"Dot should be moved back onto the screen, by cells not columns")
 }
+
+func TestTypingBesideWideCharactersAndMarks(t *testing.T) {
+	const ctrlR = 18
+	for _, tc := range []struct {
+		name   string
+		mode   keyboardMode
+		line   string
+		col    int
+		stored string
+		cells  []string
+	}{
+		{"OvertypeAWideCharacter", modeOvertype, "a字b", 2, "axb", []string{"a", "x", "b"}},
+		{"InsertBeforeACombiningMark", modeInsert, "e\u0301x", 2, "ea\u0301x", []string{"e", "a\u0301", "x"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			frame, lines, ft := wideFrame(t, 20, []string{tc.line})
+			terminal.NewIntroducer(CommandIntroducer)
+			oldMode := editMode
+			editMode = tc.mode
+			t.Cleanup(func() { editMode = oldMode })
+			frame.Dot = text.MarkCreate(lines[0], tc.col, frame.Dot)
+			ft.Type(int(tc.stored[tc.col-1]), ctrlR)
+
+			_, ok := typeText(frame, 10)
+
+			require.True(t, ok)
+			assert.Equal(t, tc.stored, lines[0].Str.Slice(1, lines[0].Used))
+			assert.Equal(t, tc.cells, ft.cells[0][:len(tc.cells)], "the screen should match the line")
+			// While a key is waiting, typing leaves the cursor to the main
+			// loop, which fixes the screen up before the next command.
+			Screen.Fixup(frame)
+			x, _ := ft.CursorPos()
+			assert.Equal(t, dotCell(frame), x, "the cursor should be after the typed character")
+		})
+	}
+}
+
+func TestWindowRightOnALongWideLine(t *testing.T) {
+	frame, lines, _ := wideFrame(t, 10, []string{strings.Repeat("字", text.MaxStrLen)})
+	frame.Dot = text.MarkCreate(lines[0], text.MaxStrLen, frame.Dot)
+	Screen.Fixup(frame)
+	require.True(t, onScreen(lines[0], frame.ScrOffset, frame.ScrWidth, text.MaxStrLen))
+	before := frame.ScrOffset
+
+	require.True(t, windowCommand(frame, CmdWindowRight, LeadParamNone, 0, true))
+
+	assert.GreaterOrEqual(t, frame.ScrOffset, before, "window-right must never move the window left")
+	assert.True(t, onScreen(lines[0], frame.ScrOffset, frame.ScrWidth, frame.Dot.Col))
+}
+
+func TestCombiningMarkAtTheLeftEdge(t *testing.T) {
+	frame, lines, ft := wideFrame(t, 20, []string{"e\u0301xy"})
+	frame.ScrOffset = 1
+	Screen.drawLine(lines[0])
+
+	assert.Equal(t, " \u0301", ft.cells[0][0], "the mark is drawn over a space, as its base is off the left")
+	assert.Equal(t, "x", ft.cells[0][1])
+	assert.Equal(t, 2, cellOf(lines[0], 1, 3), "and so takes a cell")
+	assert.Equal(t, cellOf(lines[0], 0, 2), cellOf(lines[0], 0, 3),
+		"with its base on screen it takes no cell of its own")
+}
+
+func TestPromptWithWideCharacters(t *testing.T) {
+	const del = 127
+	for _, tc := range []struct {
+		name  string
+		width int
+		keys  []int
+		reply string
+		row   string
+	}{
+		{"RuboutErasesBothCells", 20, []int{'字', del, 'a', 13}, "a", "P: a"},
+		{"RuboutKeepsTheBaseOfAMark", 20, []int{'e', '\u0301', del, 13}, "e", "P: e"},
+		{"StopsWhenTheCellsAreFull", 6, []int{'字', '字', 'b'}, "字b", "P: 字b"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ft := useFakeTerminal(t, tc.width, 5)
+			ft.Type(tc.keys...)
+			terminal.MoveCurs(1, 5)
+
+			reply, n := terminal.GetInput("P: ", 10)
+
+			assert.Equal(t, tc.reply, reply.Slice(1, n))
+			assert.Equal(t, tc.row, ft.Row(5))
+			assert.NotContains(t, strings.Join(ft.cells[4], "|"), "\u0301|",
+				"no stray mark should be left on screen")
+		})
+	}
+}
+
+func TestDisplayStrClearsAHalfFittingCell(t *testing.T) {
+	ft := useFakeTerminal(t, 3, 5)
+	terminal.MoveCurs(1, 1)
+	terminal.DisplayStr("XXX", false)
+	terminal.MoveCurs(1, 1)
+
+	terminal.DisplayStr("ab字", true)
+
+	assert.Equal(t, "ab", ft.Row(1), "字 does not fit, and the cell it would start in must not keep its old X")
+}

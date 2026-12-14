@@ -110,6 +110,11 @@ func (ss *ScreenState) drawLine(line *text.Line) {
 		terminal.ClearEOL()
 	} else {
 		strlen = fittingChars(line, offset+1, strlen, ss.Frame.ScrWidth)
+		if !eopLine && charCells(line, offset+1) == 0 {
+			// A combining mark whose base is off the left of the window;
+			// see cellsAt.
+			terminal.DisplayCh(' ')
+		}
 		if eopLine {
 			terminal.Dim()
 			terminal.DisplayStr(line.Str.Slice(offset+1, strlen), true)

@@ -286,9 +286,23 @@ Done, with full widths rather than the placeholder first cut:
   assumes a cell per character; `CharsDeleted` could not even know how wide
   the deleted text was. They now redraw the line. ncurses keeps a copy of
   the screen and sends only the cells that changed, so this costs no more.
-- Typed text is echoed a cell at a time, so `GetText` ends a run at a
-  character that is not one cell wide, without echoing it, and the line is
-  redrawn instead.
+- Typed text is echoed a cell at a time, which is only right on a line of
+  one-cell characters: overtyping a wide character left a hole, and text
+  typed before a combining mark was drawn without the mark moving onto it.
+  So typing on a line holding any other character goes through the live
+  path, `typeTextLive`, which edits the line and redraws it at each key,
+  as highlighted typing already did. On a line of one-cell characters
+  `GetText` ends a run at a character that is not one cell wide, without
+  echoing it, and the line is redrawn after the run.
+- Prompts (`terminal.GetInput`, for searches and file names) budget the
+  reply by cells and rub out a character's full width; rubbing out a
+  combining mark redraws its base character.
+- A combining mark in the window's first column, with its base character
+  off the left, is drawn over a space and takes a cell, so it is visible
+  and Dot on it has a cell of its own (`cellsAt`).
+- Window-right stops at the offset that shows the last column a line can
+  have on Dot's line; wide characters put that further right than the
+  screen width alone would, and the old limit could slide the window left.
 - The fake terminal in the unit tests draws as a terminal does: a wide
   character in two cells, a combining mark added to the cell before.
 

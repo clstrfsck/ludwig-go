@@ -111,9 +111,11 @@ func windowCommand(frame *Frame, command Commands, rept LeadParam, count int, fr
 			if rept == LeadParamNone {
 				count = frame.ScrWidth / 2
 			}
-			if text.MaxStrLenP < (frame.ScrOffset+frame.ScrWidth)+count {
-				count = text.MaxStrLenP - (frame.ScrOffset + frame.ScrWidth)
-			}
+			// The window goes no further right than shows the last column a
+			// line can have, which wide characters on Dot's line put
+			// further right than the screen width alone would.
+			limit := offsetToShow(frame.Dot.Line, 0, frame.ScrWidth, text.MaxStrLenP)
+			count = min(count, max(limit-frame.ScrOffset, 0))
 			Screen.slide(count)
 			if frame.Dot.Col <= frame.ScrOffset {
 				frame.Dot.Col = frame.ScrOffset + 1

@@ -21,6 +21,30 @@ func charCells(line *text.Line, col int) int {
 	return terminal.CharWidth(line.Str.Get(col))
 }
 
+// allOneCell reports whether every character of line takes exactly one
+// screen cell.
+func allOneCell(line *text.Line) bool {
+	for col := 1; col <= line.Used; col++ {
+		if charCells(line, col) != 1 {
+			return false
+		}
+	}
+	return true
+}
+
+// cellsAt returns how many screen cells column col of line takes in a
+// window that starts at column offset+1. It is charCells, except that a
+// combining mark in the window's first column, whose base character is off
+// the left, has nothing to be drawn over; drawLine draws it over a space,
+// so it takes a cell.
+func cellsAt(line *text.Line, offset, col int) int {
+	cells := charCells(line, col)
+	if cells == 0 && col == offset+1 {
+		return 1
+	}
+	return cells
+}
+
 // cellOf returns the window cell, counting from 1, at which column col of
 // line is drawn when the window starts at column offset+1. A column at or
 // before offset is off the left of the window and gives 0 or less.
@@ -30,7 +54,7 @@ func cellOf(line *text.Line, offset, col int) int {
 	}
 	cell := 1
 	for c := offset + 1; c < col; c++ {
-		cell += charCells(line, c)
+		cell += cellsAt(line, offset, c)
 	}
 	return cell
 }
@@ -51,7 +75,7 @@ func onScreen(line *text.Line, offset, width, col int) bool {
 	if col == offset+1 {
 		return true
 	}
-	return cellOf(line, offset, col)+max(charCells(line, col), 1)-1 <= width
+	return cellOf(line, offset, col)+max(cellsAt(line, offset, col), 1)-1 <= width
 }
 
 // lastOnScreen returns the last column of line wholly within a window width
@@ -74,12 +98,12 @@ func offsetToShow(line *text.Line, offset, width, col int) int {
 }
 
 // fittingChars returns how many of the n characters of line from column
-// from fit in cells screen cells. A wide character that would only half fit
-// is left out.
+// from, the first column in the window, fit in cells screen cells. A wide
+// character that would only half fit is left out.
 func fittingChars(line *text.Line, from, n, cells int) int {
 	used := 0
 	for i := range n {
-		used += charCells(line, from+i)
+		used += cellsAt(line, from-1, from+i)
 		if used > cells {
 			return i
 		}

@@ -74,11 +74,7 @@ outerLoop:
 					Screen.Fixup(frame)
 				}
 
-				if frame.Highlighter != nil {
-					inputLen, cmdSuccess = typeTextLive(frame, inputLen)
-				} else {
-					inputLen, cmdSuccess = typeTextEchoed(frame, inputLen)
-				}
+				inputLen, cmdSuccess = typeText(frame, inputLen)
 				if terminal.Interrupted() {
 					skipExec = true
 					break
@@ -226,6 +222,18 @@ func discardTypedChar() bool {
 	return false
 }
 
+// typeText reads a batch of typed text into the line at Dot, by whichever
+// of typeTextEchoed and typeTextLive suits the line. The echo assumes each
+// character takes one screen cell, so typing beside a wide character or a
+// combining mark, as well as typing that syntax highlighting must follow,
+// edits the line as it goes and redraws it.
+func typeText(frame *Frame, maxLen int) (int, bool) {
+	if frame.Highlighter != nil || !allOneCell(frame.Dot.Line) {
+		return typeTextLive(frame, maxLen)
+	}
+	return typeTextEchoed(frame, maxLen)
+}
+
 // typeTextEchoed reads a batch of typed text into the line at Dot. The
 // terminal echoes the keys as they arrive and the line is edited once, when a
 // terminator ends the batch, so an interrupt discards the batch by simply not
@@ -252,7 +260,7 @@ func typeTextEchoed(frame *Frame, maxLen int) (int, bool) {
 	}
 	// The echo has already drawn rejected text, and does not draw a
 	// character that is not one cell wide, which GetText ends the run on.
-	if !ok || terminal.CharWidth(inputBuf.Get(inputLen)) != 1 {
+	if !ok || !allOneCell(frame.Dot.Line) {
 		Screen.drawLine(frame.Dot.Line)
 	}
 	return inputLen, ok
