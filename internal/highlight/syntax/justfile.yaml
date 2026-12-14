@@ -61,7 +61,7 @@ rules:
             - default: ".*"
             - identifier: "\\b(allow-duplicate-recipes|dotenv-filename|dotenv-load|dotenv-path|export|fallback|ignore-comments|positional-arguments|shell|tempdir|windows-powershell|windows-shell)\\b"
             - statement: ":="
-            - bracket: "\\[|\\]"
+            - symbol.brackets: "\\[|\\]"
             - statement: ","
             - constant.bool: "\\b(true|false)\\b"
             # these are not perfect but they work for the simple cases
