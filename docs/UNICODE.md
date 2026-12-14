@@ -186,13 +186,34 @@ alphabet table was needed.
 Then the classes, recorded in `SPECIFICATION.md` (10.2 and 10.4):
 
 - `text.IsLetter` and its siblings follow Unicode for every character, not
-  just up to U+00FF. `*E` and the word commands now treat letters in any
-  script as letters; `*E` used to capitalise every Cyrillic letter.
-- The pattern classes keep their ASCII members exactly, so no pattern over
-  ASCII text changes, and beyond ASCII take a Unicode category: `A` letters,
-  `L` and `U` lower and upper case, `N` decimal digits (so `½` is not one),
-  `S` space separators, `P` punctuation, `C` anything printable. The class
-  sets are built once, at start-up, in about 0.1 ms.
+  just up to U+00FF. `*E` now treats letters in any script as letters; it
+  used to capitalise every Cyrillic letter.
+- The word commands do not use `IsLetter`: a word is a run of characters
+  that are not space (`text.IsWordElement`). What changed for them is
+  `IsSpace`, so Unicode spaces such as U+3000 now separate words. The
+  second word set used to be printable characters that are not space, which
+  left a control character or a zero-width space in neither set; with Dot on
+  one, the word commands looped for ever. Since stage 1 keeps such
+  characters in files, that could happen, so the second set is now
+  everything that is not space, and such a character is part of its word.
+- The pattern classes are Unicode categories: `A` letters, `L` and `U`
+  lower and upper case, `N` decimal digits (so `½` is not one), `S` space
+  separators, `P` punctuation, `C` anything printable. For every class but
+  `P`, the category's ASCII members are exactly the Pascal class's, so
+  patterns using them match ASCII text as before; a test checks this. `P`
+  was Pascal's fixed set `` !"'(),.:;?` ``, which is harder to explain than
+  the category; as Unicode punctuation it also matches `-`, `/`, `@`, `#`,
+  brackets and a few others, and no longer matches the backquote. The sets
+  are built once, at start-up, in about 0.1 ms.
+- The pattern classes and the `text` functions are not the same sets, and
+  serve different jobs. Pattern `S` is the space separators (Zs), so
+  U+2028 LINE SEPARATOR is not `S`, though `text.IsSpace`, which is
+  Unicode's `White_Space`, counts it as a word break. Pattern `P` is the
+  punctuation category, while `text.IsPunctuation` is anything printable
+  that is not a letter, digit or space, so `€` is `IsPunctuation` but not
+  `P`; it decides which characters can delimit a trailing parameter or be
+  the command introducer. `text.IsNumeric`, which `IsPunctuation` uses, is
+  any number (`½`, `Ⅻ`), while pattern `N` is decimal digits only.
 - Case-insensitive quoted text (`'…'`) matches every case variant under
   Unicode's simple case folding, as plain case-blind search already
   effectively did; before, only `a` to `z` were folded.
@@ -223,9 +244,8 @@ Done:
   that does nothing.
 - `text.IsPrintable` now accepts printable characters from all of Unicode.
   It had stopped at U+00FF, which since stage 2 had also left letters beyond
-  Latin-1 out of words for the word commands. The other character classes,
-  such as `IsLetter`, still stop at U+00FF; changing them is part of the
-  stage 3 decision.
+  Latin-1 out of words for the word commands. Stage 3 then did the same for
+  the other character classes, such as `IsLetter`.
 - This replaced an interim `terminal.ReadChar`, which put typed UTF-8 back
   together from single bytes wherever a key became text.
 

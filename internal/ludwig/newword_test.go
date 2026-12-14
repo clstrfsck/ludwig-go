@@ -4,6 +4,7 @@ package ludwig
 
 import (
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -773,4 +774,51 @@ func TestNewwordDeleteParagraph(t *testing.T) {
 		assert.Error(t, err)
 		assert.Equal(t, 3, frame.Dot.Col) // dot restored
 	})
+}
+
+// TestWordsAroundUndrawableCharacters checks the word commands on characters
+// that are neither space nor printable, such as a control character or a
+// zero-width space, which a line can hold now that files keep them.
+func TestWordsAroundUndrawableCharacters(t *testing.T) {
+	for name, ch := range map[string]string{"Control": "\x01", "ZeroWidthSpace": "\u200b"} {
+		t.Run(name, func(t *testing.T) {
+			for cmd, move := range map[string]func(*text.Mark) bool{
+				"current": currentWord, "next": nextWord, "previous": previousWord,
+			} {
+				_, lines := buildWordFrame([]string{"ab" + ch + "cd ef"})
+				dot := text.MarkCreate(lines[0], 3, nil)
+				finished := make(chan struct{})
+				go func() {
+					defer close(finished)
+					move(dot)
+				}()
+				select {
+				case <-finished:
+				case <-time.After(2 * time.Second):
+					t.Fatalf("%s word never returns with Dot on %q", cmd, ch)
+				}
+			}
+
+			_, lines := buildWordFrame([]string{"ab" + ch + "cd ef"})
+			dot := text.MarkCreate(lines[0], 3, nil)
+			require.True(t, nextWord(dot))
+			assert.Equal(t, 7, dot.Col, "the character is part of the word it sits in")
+		})
+	}
+}
+
+func TestWordsSeparatedByIdeographicSpace(t *testing.T) {
+	_, lines := buildWordFrame([]string{"\u4e00\u4e8c\u3000\u4e09\u56db\u3000x"})
+
+	dot := text.MarkCreate(lines[0], 1, nil)
+	require.True(t, nextWord(dot))
+	assert.Equal(t, 4, dot.Col, "the ideographic space should end the first word")
+
+	dot = text.MarkCreate(lines[0], 5, nil)
+	require.True(t, currentWord(dot))
+	assert.Equal(t, 4, dot.Col, "the current word should start after the ideographic space")
+
+	dot = text.MarkCreate(lines[0], 7, nil)
+	require.True(t, previousWord(dot))
+	assert.Equal(t, 4, dot.Col)
 }

@@ -177,7 +177,8 @@ func TestPatternClassesBeyondASCII(t *testing.T) {
 	t.Run("Punctuation", func(t *testing.T) {
 		assertMatchAt(t, "p", "a«b", 2, 3)
 		assertMatchAt(t, "p", "a\u2026b", 2, 3) // HORIZONTAL ELLIPSIS
-		assertNoMatch(t, "p", "a-b")            // ASCII members are unchanged
+		assertMatchAt(t, "p", "a-b", 2, 3)
+		assertNoMatch(t, "<p", "`") // the backquote is a symbol, not punctuation
 	})
 }
 
@@ -188,4 +189,41 @@ func TestPatternCaseBlindQuotedText(t *testing.T) {
 	assertMatchAt(t, "'k'", "x\u212a", 2, 3) // KELVIN SIGN folds to k
 	assertNoMatch(t, `"Ж"`, "xжy")
 	assertMatchAt(t, `"ж"`, "xЖжy", 3, 4)
+}
+
+func TestPatternClassesOnLettersWithoutPlainCase(t *testing.T) {
+	// 字 has no case, and ǅ (U+01C5) is titlecase: both are letters, and
+	// neither is lowercase or uppercase.
+	assertMatchAt(t, "a", "1字", 2, 3)
+	assertMatchAt(t, "a", "1\u01c5", 2, 3)
+	assertNoMatch(t, "l", "字\u01c5")
+	assertNoMatch(t, "u", "字\u01c5")
+}
+
+func TestPatternCaseFoldingCycles(t *testing.T) {
+	// ToUpper alone would not connect all of these: ToUpper('ß') is ß, and
+	// ς and σ upper-case to Σ but not to each other.
+	for _, tc := range []struct{ pattern, text string }{
+		{"'\u03c3'", "\u03a3"}, {"'\u03c3'", "\u03c2"},
+		{"'\u03c2'", "\u03a3"}, {"'\u03c2'", "\u03c3"},
+		{"'\u03a3'", "\u03c2"},
+		{"'\u00df'", "\u1e9e"}, {"'\u1e9e'", "\u00df"},
+		{"'s'", "\u017f"}, {"'\u017f'", "S"},
+		{"'\u01c5'", "\u01c4"}, {"'\u01c5'", "\u01c6"},
+	} {
+		assertMatchAt(t, tc.pattern, "x"+tc.text, 2, 3)
+	}
+	assertNoMatch(t, `"\u00df"`, "x\u1e9e")
+}
+
+func TestPatternPrintableAndPunctuationDiffer(t *testing.T) {
+	assertMatchAt(t, "<c", "\u0301", 1, 2) // a combining mark on its own
+	assertMatchAt(t, "<c", "€", 1, 2)
+	assertNoMatch(t, "<p", "€") // a currency symbol, not punctuation
+}
+
+func TestPatternSpaceIsSpaceSeparators(t *testing.T) {
+	// Anchored, since past the end of a line is a space.
+	assertNoMatch(t, "<s", "\u2028")       // LINE SEPARATOR is not a space separator
+	assertMatchAt(t, "<s", "\u2003", 1, 2) // EM SPACE is
 }

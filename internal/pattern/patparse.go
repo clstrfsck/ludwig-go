@@ -85,21 +85,15 @@ var (
 		return s
 	}()
 
-	// Each class keeps Ludwig's original ASCII members, and beyond ASCII
-	// takes the matching Unicode category; see beyondASCII.
-	spaceSet       = singletonCharSet(' ').Union(beyondASCII(unicode.Zs))
-	lowerSet       = rangeCharSet('a', 'z').Union(beyondASCII(unicode.Lower))
-	upperSet       = rangeCharSet('A', 'Z').Union(beyondASCII(unicode.Upper))
-	alphaSet       = rangeCharSet('a', 'z').Union(rangeCharSet('A', 'Z')).Union(beyondASCII(unicode.Letter))
-	numericSet     = rangeCharSet('0', '9').Union(beyondASCII(unicode.Nd))
-	printableSet   = rangeCharSet(' ', '~').Union(beyondASCII(unicode.L, unicode.M, unicode.N, unicode.P, unicode.S))
-	punctuationSet = func() charSet {
-		var s charSet
-		for _, ch := range "!\"'(),.:;?`" {
-			s.Add(int(ch))
-		}
-		return s.Union(beyondASCII(unicode.P))
-	}()
+	// The classes are Unicode categories.
+	spaceSet       = tableCharSet(unicode.Zs)
+	lowerSet       = tableCharSet(unicode.Lower)
+	upperSet       = tableCharSet(unicode.Upper)
+	alphaSet       = tableCharSet(unicode.Letter)
+	numericSet     = tableCharSet(unicode.Nd)
+	punctuationSet = tableCharSet(unicode.P)
+	// The space is printable, but is in none of these categories.
+	printableSet = singletonCharSet(' ').Union(tableCharSet(unicode.L, unicode.M, unicode.N, unicode.P, unicode.S))
 )
 
 // NFA locates a parsed pattern within the NFA table that Parse filled in,

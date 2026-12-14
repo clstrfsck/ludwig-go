@@ -144,3 +144,26 @@ func TestCharSetMatchesBigInt(t *testing.T) {
 		}
 	}
 }
+
+// TestClassesMatchPascalWithinASCII checks that each pattern class but P has
+// exactly the ASCII members it has in the Pascal editor, so taking those
+// classes from Unicode changes nothing for ASCII text. P is Unicode
+// punctuation, which is not the Pascal editor's fixed set.
+func TestClassesMatchPascalWithinASCII(t *testing.T) {
+	pascal := map[string]charSet{
+		"S": singletonCharSet(' '),
+		"L": rangeCharSet('a', 'z'),
+		"U": rangeCharSet('A', 'Z'),
+		"A": rangeCharSet('a', 'z').Union(rangeCharSet('A', 'Z')),
+		"N": rangeCharSet('0', '9'),
+		"C": rangeCharSet(32, 126),
+	}
+	ours := map[string]charSet{
+		"S": spaceSet, "L": lowerSet, "U": upperSet, "A": alphaSet,
+		"N": numericSet, "C": printableSet,
+	}
+	ascii := rangeCharSet(0, 127)
+	for name, want := range pascal {
+		assert.True(t, ours[name].Intersection(ascii).Equal(want), "class %s within ASCII", name)
+	}
+}

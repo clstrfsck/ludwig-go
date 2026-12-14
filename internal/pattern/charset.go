@@ -4,7 +4,6 @@ import (
 	"math/bits"
 	"slices"
 	"unicode"
-	"unicode/utf8"
 )
 
 // lowLimit is the largest element held in a charSet's bitmap. Larger
@@ -143,14 +142,11 @@ func (s charSet) Intersects(other charSet) bool {
 	return len(intersectRanges(s.high, other.high)) > 0
 }
 
-// beyondASCII returns the characters above ASCII in any of tables. The
-// pattern classes keep their ASCII members as they always were and take the
-// rest from Unicode, so a pattern over ASCII text means what it always did.
-func beyondASCII(tables ...*unicode.RangeTable) charSet {
+// tableCharSet returns the characters in any of tables.
+func tableCharSet(tables ...*unicode.RangeTable) charSet {
 	var s charSet
 	var high []runeRange
 	add := func(lo, hi int) {
-		lo = max(lo, utf8.RuneSelf)
 		for elt := lo; elt <= min(hi, lowLimit); elt++ {
 			s.low[elt/64] |= 1 << (elt % 64)
 		}

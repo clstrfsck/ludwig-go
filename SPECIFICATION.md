@@ -928,18 +928,20 @@ right contexts are checked but not included in the match result.
 | L | Lowercase | a-z | Unicode lowercase letters (Ll) |
 | N | Numeric | 0-9 | Unicode decimal digits (Nd) |
 | S | Space | space character | Unicode space separators (Zs) |
-| P | Punctuation | `!"'(),.:;?`` ` | Unicode punctuation (P) |
+| P | Punctuation | ``!"#%&'()*,-./:;?@[\]_{}`` | Unicode punctuation (P) |
 | C | Any printable | All printable ASCII | Unicode letters, marks, numbers, punctuation and symbols |
 
-Each set's ASCII members are those of the Pascal editor, so a pattern over ASCII text
-matches what it always did; beyond ASCII each follows the Unicode category shown. The
-Pascal editor's sets were ASCII only.
+Each set is the Unicode category shown. The Pascal editor's sets were ASCII only. Within
+ASCII every set but P has the same members as in the Pascal editor, so patterns using
+them match ASCII text as they always did. The Pascal editor's P was the fixed set
+``!"'(),.:;?` ``; as Unicode punctuation it also matches `#%&*-/@[\]_{}`, and no
+longer matches the backquote, which Unicode counts as a symbol.
 
 Negation: `-A` matches any non-alphabetic character.
 
 Custom sets: `D/chars/` defines a custom character set.
 
-- `D/a..z/` = same as L
+- `D/a..z/` = the ASCII lowercase letters (L is every lowercase letter)
 - `D/a..zA..Z0..9_$/` = identifier characters
 
 ### 10.3 Quantifiers
