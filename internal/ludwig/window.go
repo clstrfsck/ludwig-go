@@ -87,8 +87,8 @@ func windowCommand(frame *Frame, command Commands, rept LeadParam, count int, fr
 				count = frame.ScrOffset
 			}
 			Screen.slide(-count)
-			if frame.ScrOffset+frame.ScrWidth < frame.Dot.Col {
-				frame.Dot.Col = frame.ScrOffset + frame.ScrWidth
+			if frame.Dot.Col > frame.ScrOffset && !onScreen(frame.Dot.Line, frame.ScrOffset, frame.ScrWidth, frame.Dot.Col) {
+				frame.Dot.Col = lastOnScreen(frame.Dot.Line, frame.ScrOffset, frame.ScrWidth)
 			}
 		}
 
@@ -139,14 +139,13 @@ func windowCommand(frame *Frame, command Commands, rept LeadParam, count int, fr
 				// If the dot is still visible and the command is interactive
 				// then support stay-behind mode
 				if !fromSpan && (frame.Dot.Line.ScrRowNr != 0) &&
-					(frame.ScrOffset < frame.Dot.Col) &&
-					(frame.Dot.Col <= frame.ScrOffset+frame.ScrWidth) {
+					onScreen(frame.Dot.Line, frame.ScrOffset, frame.ScrWidth, frame.Dot.Col) {
 					if !cmdSuccess {
 						terminal.Beep()
 						cmdSuccess = true
 					}
 					terminal.MoveCurs(
-						frame.Dot.Col-frame.ScrOffset,
+						dotCell(frame),
 						frame.Dot.Line.ScrRowNr,
 					)
 					key = terminal.GetKey()

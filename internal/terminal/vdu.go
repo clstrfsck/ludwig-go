@@ -17,6 +17,8 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"golang.org/x/text/width"
+
 	"ludwig-go/internal/text"
 )
 
@@ -224,8 +226,8 @@ func DisplayStr(str string, clearToEol bool) {
 	maxlen := width + 1 - curX
 
 	hitMargin := false
-	if utf8.RuneCountInString(str) >= maxlen {
-		str = firstChars(str, max(maxlen, 0))
+	if StringWidth(str) >= maxlen {
+		str = firstCells(str, max(maxlen, 0))
 		hitMargin = true
 	}
 
@@ -272,15 +274,44 @@ func standIn(r rune) (rune, bool) {
 	return r, false
 }
 
-// firstChars returns the first n characters of str.
-func firstChars(str string, n int) string {
-	for i := range str {
-		if n == 0 {
+// firstCells returns as much of the start of str as fits in n screen
+// columns. A wide character that would only half fit is left out.
+func firstCells(str string, n int) string {
+	used := 0
+	for i, r := range str {
+		used += CharWidth(r)
+		if used > n {
 			return str[:i]
 		}
-		n--
 	}
 	return str
+}
+
+// StringWidth returns how many screen columns str takes; see CharWidth.
+func StringWidth(str string) int {
+	cells := 0
+	for _, r := range str {
+		cells += CharWidth(r)
+	}
+	return cells
+}
+
+// CharWidth returns how many screen columns ch takes when drawn: 2 for a
+// wide character, such as a CJK character or most emoji; 0 for a combining
+// mark, which is drawn over the character before it; and 1 for anything
+// else, including a character drawn as a stand-in (see standIn).
+func CharWidth(ch rune) int {
+	if _, ok := standIn(ch); ok {
+		return 1
+	}
+	if unicode.In(ch, unicode.Mn, unicode.Me) {
+		return 0
+	}
+	switch width.LookupRune(ch).Kind() {
+	case width.EastAsianWide, width.EastAsianFullwidth:
+		return 2
+	}
+	return 1
 }
 
 // DisplayCh displays a single character
@@ -427,7 +458,10 @@ func InsertMode(turnOn bool) {
 	inInsertMode = turnOn
 }
 
-// GetText gets text input from the user
+// GetText reads a run of typed text into str, echoing each character as it
+// is typed, and returns how many it read. A character that does not take
+// exactly one screen cell is read but not echoed, since the echo makes room
+// for one cell, and it ends the run; the caller must then redraw the line.
 func GetText(strLen int, str *text.Str) int {
 	// Fill str with spaces
 	str.Fill(' ', 1, text.MaxStrLen)
@@ -448,6 +482,10 @@ func GetText(strLen int, str *text.Str) int {
 		}
 		if EndsText(key) {
 			TakeBackKey(key)
+			strLen = 0
+		} else if CharWidth(rune(key)) != 1 {
+			result++
+			str.Set(result, rune(key))
 			strLen = 0
 		} else {
 			if inInsertMode {

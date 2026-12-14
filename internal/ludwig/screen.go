@@ -109,9 +109,7 @@ func (ss *ScreenState) drawLine(line *text.Line) {
 	if strlen <= 0 {
 		terminal.ClearEOL()
 	} else {
-		if strlen > ss.Frame.ScrWidth {
-			strlen = ss.Frame.ScrWidth
-		}
+		strlen = fittingChars(line, offset+1, strlen, ss.Frame.ScrWidth)
 		if eopLine {
 			terminal.Dim()
 			terminal.DisplayStr(line.Str.Slice(offset+1, strlen), true)
@@ -141,44 +139,14 @@ func (ss *ScreenState) redraw() {
 	}
 }
 
-// slideLine slides a line according to slide_dist and slide_state
-func (ss *ScreenState) slideLine(line *text.Line, slideDist int, slideState slideKind) {
+// slideLine redraws line after the window has moved sideways. Redrawing the
+// whole line, rather than moving the cells already on screen, keeps wide and
+// zero-width characters right; ncurses only sends the cells that changed.
+func (ss *ScreenState) slideLine(line *text.Line) {
 	if line.Next() == nil {
 		return
 	}
-
-	offset := ss.Frame.ScrOffset
-	width := ss.Frame.ScrWidth
-
-	terminal.MoveCurs(1, line.ScrRowNr)
-
-	if slideState == slideLeft {
-		overlap := line.Used - offset
-		if overlap > 0 {
-			if overlap > slideDist {
-				terminal.InsertChars(slideDist)
-				overlap = slideDist
-			}
-			terminal.DisplayStr(line.Str.Slice(offset+1, overlap), false)
-		}
-	} else {
-		if offset-slideDist < line.Used {
-			overlap := line.Used - (offset - slideDist + width)
-			if slideDist >= width {
-				terminal.ClearEOL()
-				slideDist = width
-			} else {
-				terminal.DeleteChars(slideDist)
-				terminal.MoveCurs(width+1-slideDist, line.ScrRowNr)
-			}
-			if overlap > 0 {
-				if overlap > slideDist {
-					overlap = slideDist
-				}
-				terminal.DisplayStr(line.Str.Slice(offset+width+1-slideDist+1, overlap), false)
-			}
-		}
-	}
+	ss.drawLine(line)
 }
 
 // slide slides the whole screen the specified distance
@@ -186,16 +154,9 @@ func (ss *ScreenState) slide(dist int) {
 	if ss.Frame != nil {
 		if dist != 0 {
 			ss.Frame.ScrOffset += dist
-			var s slideKind
-			if dist < 0 {
-				s = slideLeft
-				dist = -dist
-			} else {
-				s = slideRight
-			}
 			l := ss.TopLine
 			for l != nil {
-				ss.slideLine(l, dist, s)
+				ss.slideLine(l)
 				if l == ss.BotLine {
 					l = nil
 				} else {
@@ -699,7 +660,7 @@ func (ss *ScreenState) load(line *text.Line) {
 
 		// Move left or right in 1/2 window chunks until DOT on screen
 		dotCol := frame.Dot.Col
-		for dotCol <= frame.ScrOffset || dotCol > frame.ScrOffset+frame.ScrWidth {
+		for !onScreen(frame.Dot.Line, frame.ScrOffset, frame.ScrWidth, dotCol) {
 			halfWidth := frame.ScrWidth / 2
 			if halfWidth == 0 {
 				halfWidth = 1
@@ -710,10 +671,12 @@ func (ss *ScreenState) load(line *text.Line) {
 				} else {
 					frame.ScrOffset = 0
 				}
-			} else if frame.ScrOffset+halfWidth+frame.ScrWidth < text.MaxStrLenP {
-				frame.ScrOffset += halfWidth
 			} else {
-				frame.ScrOffset = text.MaxStrLenP - frame.ScrWidth
+				next := min(frame.ScrOffset+halfWidth, text.MaxStrLenP-frame.ScrWidth)
+				// Wide characters can need the window further right than
+				// the line limit alone would, and it must not pass Dot.
+				next = min(max(next, frame.ScrOffset+1), dotCol-1)
+				frame.ScrOffset = next
 			}
 		}
 
@@ -742,7 +705,7 @@ func (ss *ScreenState) position(newLine *text.Line, newCol int) {
 	if newLine.ScrRowNr == 0 ||
 		(newLine.ScrRowNr-ss.TopLine.ScrRowNr < topMargin && ss.TopLine.Prev() != nil) ||
 		(ss.BotLine.ScrRowNr-newLine.ScrRowNr < botMargin && ss.BotLine.Next() != nil) ||
-		newCol <= offset || newCol > offset+width {
+		!onScreen(newLine, offset, width, newCol) {
 
 		height := ss.Frame.ScrHeight
 		botLine := ss.BotLine
@@ -758,12 +721,12 @@ func (ss *ScreenState) position(newLine *text.Line, newCol int) {
 				slideDist = offset
 			}
 		} else {
-			slideDist = newCol - (offset + width)
+			slideDist = offsetToShow(newLine, offset, width, newCol) - offset
 			if slideDist > 0 {
 				slideState = slideRedraw
 				if offset > text.MaxStrLenP-width/4 {
 					slideState = slideRight
-					slideDist = text.MaxStrLenP - (offset + width)
+					slideDist = max(slideDist, text.MaxStrLenP-(offset+width))
 				}
 			}
 		}
@@ -829,7 +792,7 @@ func (ss *ScreenState) position(newLine *text.Line, newCol int) {
 					// Adjust lines that will be left on screen
 					for line != nil {
 						if line.ScrRowNr > rowNr {
-							ss.slideLine(line, slideDist, slideState)
+							ss.slideLine(line)
 						}
 						if line != botLine {
 							line = line.Next()
@@ -850,7 +813,7 @@ func (ss *ScreenState) position(newLine *text.Line, newCol int) {
 					// Adjust lines that will be left on screen
 					for line != nil {
 						if line.ScrRowNr <= rowNr {
-							ss.slideLine(line, slideDist, slideState)
+							ss.slideLine(line)
 						}
 						if line != topLine {
 							line = line.Prev()
@@ -956,7 +919,7 @@ func (ss *ScreenState) resize(frame *Frame) {
 	ss.NeedsFix = false
 	ss.expand(true, true)
 	terminal.MoveCurs(
-		frame.Dot.Col-frame.ScrOffset,
+		dotCell(frame),
 		frame.Dot.Line.ScrRowNr,
 	)
 }
@@ -985,8 +948,7 @@ func (ss *ScreenState) Fixup(frame *Frame) {
 					ss.TopLine.Prev() != nil) ||
 				(terminal.TerminalInfo.Height-frame.Dot.Line.ScrRowNr < frame.MarginBottom &&
 					advance(ss.BotLine.Next(), terminal.TerminalInfo.Height-ss.BotLine.ScrRowNr) != nil) ||
-				frame.Dot.Col <= frame.ScrOffset ||
-				frame.Dot.Col > frame.ScrOffset+frame.ScrWidth
+				!onScreen(frame.Dot.Line, frame.ScrOffset, frame.ScrWidth, frame.Dot.Col)
 
 			if needsReposition {
 				if ss.MsgRow <= terminal.TerminalInfo.Height {
@@ -995,7 +957,7 @@ func (ss *ScreenState) Fixup(frame *Frame) {
 				ss.position(frame.Dot.Line, frame.Dot.Col)
 			} else if ss.MsgRow <= terminal.TerminalInfo.Height {
 				terminal.MoveCurs(
-					frame.Dot.Col-frame.ScrOffset,
+					dotCell(frame),
 					frame.Dot.Line.ScrRowNr,
 				)
 				key := terminal.GetKey()
@@ -1010,7 +972,7 @@ func (ss *ScreenState) Fixup(frame *Frame) {
 		syntaxApplyDirty(frame)
 		ss.expand(true, true)
 		terminal.MoveCurs(
-			frame.Dot.Col-frame.ScrOffset,
+			dotCell(frame),
 			frame.Dot.Line.ScrRowNr,
 		)
 	}
@@ -1225,7 +1187,7 @@ func (ss *ScreenState) verify(frame *Frame, prompt string) verifyResponse {
 			}
 			terminal.Normal()
 			terminal.MoveCurs(
-				frame.Dot.Col-frame.ScrOffset,
+				dotCell(frame),
 				frame.Dot.Line.ScrRowNr,
 			)
 			key = terminal.GetKey()
@@ -1467,99 +1429,29 @@ func screenHelpPrompt(prompt string) string {
 	return string(reply)
 }
 
+// The Display methods below report a change to one line. Each redraws the
+// whole line rather than moving the cells already on screen, which would
+// assume one cell to a character and go wrong for wide and zero-width ones;
+// ncurses only sends the cells that changed, so this costs no more.
+
 // CharsInserted redraws line after count characters were inserted at col.
-func (ss *ScreenState) CharsInserted(line *text.Line, col, count int) {
-	frame := frameOf(line.Group.Frame)
-	scrCol := col - frame.ScrOffset
-	if scrCol > frame.ScrWidth {
-		return
-	}
-	if scrCol <= 0 {
-		scrCol = 1
-	}
-	terminal.MoveCurs(scrCol, line.ScrRowNr)
-	firstColRedraw := col
-	var lastColRedraw int
-	if firstColRedraw <= frame.ScrOffset {
-		firstColRedraw = frame.ScrOffset + 1
-	}
-	if (scrCol+count <= frame.ScrWidth) && (scrCol+frame.ScrOffset <= line.Used) {
-		terminal.InsertChars(count)
-		lastColRedraw = firstColRedraw + count - 1
-	} else {
-		lastColRedraw = line.Used
-	}
-	if lastColRedraw > frame.ScrWidth+frame.ScrOffset {
-		lastColRedraw = frame.ScrWidth + frame.ScrOffset
-	}
-	lenRedraw := lastColRedraw - firstColRedraw + 1
-	if lenRedraw > 0 {
-		terminal.DisplayStr(line.Str.Slice(firstColRedraw, lenRedraw), false)
-	}
+func (ss *ScreenState) CharsInserted(line *text.Line, _, _ int) {
+	ss.drawLine(line)
 }
 
-// LineChanged redraws columns firstCol to lastCol of line.
-func (ss *ScreenState) LineChanged(line *text.Line, firstCol, lastCol int) {
-	frame := frameOf(line.Group.Frame)
-	firstColOnScr := firstCol
-	if firstColOnScr <= frame.ScrOffset {
-		firstColOnScr = frame.ScrOffset + 1
-	}
-	lastColOnScr := lastCol + 1
-	if lastColOnScr > frame.ScrWidth+frame.ScrOffset {
-		lastColOnScr = frame.ScrWidth + frame.ScrOffset + 1
-	}
-	lenOnScr := lastColOnScr - firstColOnScr
-	if lenOnScr > 0 {
-		terminal.MoveCurs(firstColOnScr-frame.ScrOffset, line.ScrRowNr)
-		terminal.DisplayStr(line.Str.Slice(firstColOnScr, lenOnScr), false)
-	}
+// LineChanged redraws line after columns firstCol to lastCol changed.
+func (ss *ScreenState) LineChanged(line *text.Line, _, _ int) {
+	ss.drawLine(line)
 }
 
-// CharsDeleted redraws line after count characters were removed at col,
-// dragging the characters already on screen into place where it can.
-func (ss *ScreenState) CharsDeleted(line *text.Line, col, count, oldUsed int) {
-	frame := frameOf(line.Group.Frame)
-	offsetPWidth := frame.ScrOffset + frame.ScrWidth
-	if col > offsetPWidth {
-		return
-	}
-	firstColOnScr := col
-	if col <= frame.ScrOffset {
-		firstColOnScr = frame.ScrOffset + 1
-	}
-	if (firstColOnScr+count <= offsetPWidth) && (firstColOnScr+count <= oldUsed) {
-		terminal.MoveCurs(firstColOnScr-frame.ScrOffset, line.ScrRowNr)
-		terminal.DeleteChars(count)
-		firstColOnScr = offsetPWidth + 1 - count
-		if firstColOnScr > line.Used {
-			return
-		}
-	}
-	terminal.MoveCurs(firstColOnScr-frame.ScrOffset, line.ScrRowNr)
-	var bufLen int
-	if line.Used <= frame.ScrOffset+frame.ScrWidth {
-		bufLen = line.Used + 1 - firstColOnScr
-	} else {
-		bufLen = frame.ScrOffset + frame.ScrWidth + 1 - firstColOnScr
-	}
-	if bufLen <= 0 {
-		terminal.ClearEOL()
-	} else {
-		terminal.DisplayStr(line.Str.Slice(firstColOnScr, bufLen), true)
-	}
+// CharsDeleted redraws line after count characters were removed at col.
+func (ss *ScreenState) CharsDeleted(line *text.Line, _, _, _ int) {
+	ss.drawLine(line)
 }
 
-// LineTruncated clears the screen after the end of line.
+// LineTruncated redraws line after the text past its end was removed.
 func (ss *ScreenState) LineTruncated(line *text.Line) {
-	frame := frameOf(line.Group.Frame)
-	if line.Used <= frame.ScrOffset {
-		terminal.MoveCurs(1, line.ScrRowNr)
-		terminal.ClearEOL()
-	} else if line.Used+1 <= frame.ScrOffset+frame.ScrWidth {
-		terminal.MoveCurs(line.Used+1-frame.ScrOffset, line.ScrRowNr)
-		terminal.ClearEOL()
-	}
+	ss.drawLine(line)
 }
 
 // LineRedrawn draws the whole of line again.

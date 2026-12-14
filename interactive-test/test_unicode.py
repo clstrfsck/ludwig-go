@@ -139,3 +139,35 @@ def test_character_beyond_latin1_is_not_a_command(editor):
     assert ed.row(0) == "abc", "the text should be unchanged"
     assert ed.rows()[-1] != "", "the editor should say the command is not valid"
     assert ed.quits_cleanly()
+
+
+def test_wide_characters_take_two_cells(editor):
+    ed = editor(content="a字b🙂c\nnext\n", env=UTF8)
+    assert ed.row(0) == "a字b🙂c"
+    for _ in range(4):
+        ed.key("right")
+    assert ed.screen.cursor.x == 6, "after a, 字, b and 🙂 the cursor is six cells in"
+    ed.send("x")
+    ed.key("right")
+    assert ed.row(0) == "a字b🙂xc"
+    assert _saved(ed) == "a字b🙂xc\nnext\n"
+
+
+def test_typing_wide_characters(editor):
+    ed = editor(content="abc\n", env=UTF8)
+    ed.send("🙂字")
+    ed.key("left-arrow")
+    ed.send("x")
+    ed.key("right")
+    assert ed.row(0) == "🙂x字abc", "the text after a wide character should not be drawn out of place"
+    assert _saved(ed) == "🙂x字abc\n"
+
+
+def test_long_line_of_wide_characters_scrolls_sideways(editor):
+    ed = editor(content="字" * 60 + "\n", env=UTF8)
+    for _ in range(45):
+        ed.key("right")
+    assert ed.screen.cursor.x < 79, "Dot should be scrolled into view"
+    ed.send("x")
+    ed.key("right")
+    assert _saved(ed) == "字" * 45 + "x" + "字" * 15 + "\n"

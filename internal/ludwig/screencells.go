@@ -1,0 +1,88 @@
+// Where a line's columns fall on the screen.
+//
+// A column holds one character, but a character can take zero, one or two
+// screen cells (see terminal.CharWidth). The window shows a line from column
+// ScrOffset+1, across ScrWidth cells. These functions convert between the
+// two.
+
+package ludwig
+
+import (
+	"ludwig-go/internal/terminal"
+	"ludwig-go/internal/text"
+)
+
+// charCells returns how many screen cells the character at column col of
+// line takes. Past the end of the text, each column is a one-cell blank.
+func charCells(line *text.Line, col int) int {
+	if col < 1 || col > line.Used || line.Str == nil {
+		return 1
+	}
+	return terminal.CharWidth(line.Str.Get(col))
+}
+
+// cellOf returns the window cell, counting from 1, at which column col of
+// line is drawn when the window starts at column offset+1. A column at or
+// before offset is off the left of the window and gives 0 or less.
+func cellOf(line *text.Line, offset, col int) int {
+	if col <= offset {
+		return col - offset
+	}
+	cell := 1
+	for c := offset + 1; c < col; c++ {
+		cell += charCells(line, c)
+	}
+	return cell
+}
+
+// dotCell returns the window cell where frame's Dot is drawn.
+func dotCell(frame *Frame) int {
+	return cellOf(frame.Dot.Line, frame.ScrOffset, frame.Dot.Col)
+}
+
+// onScreen reports whether column col of line lies wholly within a window
+// width cells wide that starts at column offset+1. The window's first
+// column always counts, so even a window too narrow for a wide character
+// shows where Dot is.
+func onScreen(line *text.Line, offset, width, col int) bool {
+	if col <= offset {
+		return false
+	}
+	if col == offset+1 {
+		return true
+	}
+	return cellOf(line, offset, col)+max(charCells(line, col), 1)-1 <= width
+}
+
+// lastOnScreen returns the last column of line wholly within a window width
+// cells wide that starts at column offset+1.
+func lastOnScreen(line *text.Line, offset, width int) int {
+	col := offset + 1
+	for onScreen(line, offset, width, col+1) {
+		col++
+	}
+	return col
+}
+
+// offsetToShow returns the smallest offset, no less than offset, at which
+// column col of line is on screen in a window width cells wide.
+func offsetToShow(line *text.Line, offset, width, col int) int {
+	for !onScreen(line, offset, width, col) {
+		offset++
+	}
+	return offset
+}
+
+// fittingChars returns how many of the n characters of line from column
+// from fit in cells screen cells. A wide character that would only half fit
+// is left out.
+func fittingChars(line *text.Line, from, n, cells int) int {
+	used := 0
+	for i := range n {
+		used += charCells(line, from+i)
+		if used > cells {
+			return i
+		}
+	}
+	return n
+}

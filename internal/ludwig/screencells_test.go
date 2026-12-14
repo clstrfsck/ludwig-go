@@ -1,0 +1,151 @@
+package ludwig
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"ludwig-go/internal/terminal"
+	"ludwig-go/internal/text"
+)
+
+func TestCellHelpers(t *testing.T) {
+	_, lines := contentLinesInFrame([]string{"a字e\u0301b字"})
+	line := lines[0]
+
+	assert.Equal(t, []int{1, 2, 4, 5, 5, 6, 8, 9}, []int{
+		cellOf(line, 0, 1), cellOf(line, 0, 2), cellOf(line, 0, 3), cellOf(line, 0, 4),
+		cellOf(line, 0, 5), cellOf(line, 0, 6), cellOf(line, 0, 7), cellOf(line, 0, 8),
+	}, "a wide character takes two cells, a combining mark none, and past the text one each")
+	assert.Equal(t, 1, cellOf(line, 1, 2))
+	assert.Equal(t, 0, cellOf(line, 2, 2), "a column at the offset is off the left")
+
+	assert.True(t, onScreen(line, 0, 3, 2), "字 fits in cells 2 and 3")
+	assert.False(t, onScreen(line, 0, 2, 2), "字 does not fit in cell 2 alone")
+	assert.True(t, onScreen(line, 1, 1, 2), "the first column of the window always counts")
+	assert.Equal(t, 3, lastOnScreen(line, 0, 4), "e is in cell 4; the combining mark after it would start cell 5")
+	assert.Equal(t, 2, offsetToShow(line, 0, 4, 6), "the smallest offset that shows the second 字")
+	assert.Equal(t, 1, fittingChars(line, 1, 2, 2), "字 would only half fit after a")
+}
+
+func wideFrame(t *testing.T, width int, lines []string) (*Frame, []*text.Line, *fakeTerminal) {
+	t.Helper()
+	ft := useFakeTerminal(t, width, 6)
+	frame, textLines := screenFrame(t, width, 6, lines)
+	Screen.load(textLines[0])
+	return frame, textLines, ft
+}
+
+func TestDrawingWideCharacters(t *testing.T) {
+	t.Run("TwoCellsEach", func(t *testing.T) {
+		_, _, ft := wideFrame(t, 20, []string{"a字b🙂c"})
+		assert.Equal(t, "a字b🙂c", ft.Row(1))
+		assert.Equal(t, "", ft.cells[0][2], "the second cell of 字 is taken by it")
+	})
+
+	t.Run("NotHalfDrawnAtTheEdge", func(t *testing.T) {
+		_, _, ft := wideFrame(t, 5, []string{"ab字字"})
+		assert.Equal(t, "ab字", ft.Row(1), "a wide character that would only half fit is left out")
+	})
+
+	t.Run("CombiningMarkJoinsItsLetter", func(t *testing.T) {
+		_, _, ft := wideFrame(t, 20, []string{"e\u0301x"})
+		assert.Equal(t, "e\u0301", ft.cells[0][0])
+		assert.Equal(t, "x", ft.cells[0][1])
+	})
+}
+
+func TestCursorAndScrollingWithWideCharacters(t *testing.T) {
+	frame, lines, ft := wideFrame(t, 10, []string{strings.Repeat("字", 8), "next"})
+	frame.Dot = text.MarkCreate(lines[0], 6, frame.Dot)
+
+	Screen.Fixup(frame)
+
+	require.True(t, onScreen(lines[0], frame.ScrOffset, frame.ScrWidth, 6), "Fixup should scroll Dot into view")
+	x, _ := ft.CursorPos()
+	assert.Equal(t, dotCell(frame), x)
+	assert.LessOrEqual(t, x+1, 10, "the whole of the character under Dot is on screen")
+	assert.Equal(t, strings.Repeat("字", 8-frame.ScrOffset), ft.Row(1),
+		"the line is drawn from the first column in the window")
+}
+
+func TestEditingBesideWideCharacters(t *testing.T) {
+	t.Run("Insert", func(t *testing.T) {
+		frame, lines, ft := wideFrame(t, 20, []string{"字b"})
+		frame.Dot = text.MarkCreate(lines[0], 2, frame.Dot)
+		require.True(t, text.Insert(true, 1, text.NewStrFrom("x"), 1, frame.Dot))
+		assert.Equal(t, "字xb", ft.Row(1))
+	})
+
+	t.Run("InsertAWideCharacter", func(t *testing.T) {
+		frame, lines, ft := wideFrame(t, 20, []string{"ab"})
+		frame.Dot = text.MarkCreate(lines[0], 2, frame.Dot)
+		require.True(t, text.Insert(true, 1, text.NewStrFrom("字"), 1, frame.Dot))
+		assert.Equal(t, "a字b", ft.Row(1))
+	})
+
+	t.Run("DeleteAWideCharacter", func(t *testing.T) {
+		frame, lines, ft := wideFrame(t, 20, []string{"a字b"})
+		frame.Dot = text.MarkCreate(lines[0], 2, frame.Dot)
+		require.True(t, charcmdDelete(frame, LeadParamNone, 1, true))
+		assert.Equal(t, "ab", ft.Row(1))
+	})
+
+	t.Run("Overtype", func(t *testing.T) {
+		frame, lines, ft := wideFrame(t, 20, []string{"a字b"})
+		frame.Dot = text.MarkCreate(lines[0], 2, frame.Dot)
+		require.True(t, text.Overtype(true, 1, text.NewStrFrom("x"), 1, frame.Dot))
+		assert.Equal(t, "axb", ft.Row(1))
+	})
+}
+
+func TestTypingAWideCharacter(t *testing.T) {
+	const ctrlR = 18
+	frame, lines, ft := wideFrame(t, 20, []string{"xyz"})
+	terminal.NewIntroducer(CommandIntroducer)
+	oldMode := editMode
+	editMode = modeInsert
+	t.Cleanup(func() { editMode = oldMode })
+	ft.Type('a', '字', 'b', ctrlR)
+
+	n, ok := typeTextEchoed(frame, 10)
+	require.True(t, ok)
+	assert.Equal(t, 2, n, "the wide character ends the run, since the echo cannot draw it")
+	assert.Equal(t, "a字xyz", ft.Row(1), "the line should be redrawn with it")
+
+	Screen.Fixup(frame)
+	n, ok = typeTextEchoed(frame, 10)
+	require.True(t, ok)
+	assert.Equal(t, 1, n)
+	assert.Equal(t, "a字bxyz", lines[0].Str.Slice(1, lines[0].Used))
+	assert.Equal(t, "a字bxyz", ft.Row(1), "the echo after a wide character should land after it")
+}
+
+func TestHighlightedLineWithWideCharacters(t *testing.T) {
+	if !syntaxEnabled {
+		SyntaxInit(map[string]int{})
+	}
+	h := syntaxDetectFilename("x.go")
+	require.NotNil(t, h)
+	ft := useFakeTerminal(t, 11, 6)
+	frame, lines := screenFrame(t, 11, 6, []string{`s := "字字字字"`})
+	frame.Highlighter = h
+	syntaxHighlightFrame(frame, h)
+
+	Screen.load(lines[0])
+
+	assert.Equal(t, `s := "字字`, ft.Row(1), "a third 字 would only half fit in eleven cells")
+}
+
+func TestWindowLeftKeepsDotOnScreen(t *testing.T) {
+	frame, lines, _ := wideFrame(t, 10, []string{strings.Repeat("字", 12)})
+	frame.Dot = text.MarkCreate(lines[0], 9, frame.Dot)
+	Screen.Fixup(frame)
+	require.Positive(t, frame.ScrOffset)
+
+	require.True(t, windowCommand(frame, CmdWindowLeft, LeadParamNone, 0, true))
+
+	assert.True(t, onScreen(lines[0], frame.ScrOffset, frame.ScrWidth, frame.Dot.Col),
+		"Dot should be moved back onto the screen, by cells not columns")
+}

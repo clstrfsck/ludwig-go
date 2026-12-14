@@ -48,7 +48,7 @@ outerLoop:
 				}
 
 				// DECIDE MAX CHARS THAT CAN BE READ.
-				tmpScrCol := frame.Dot.Col - frame.ScrOffset
+				tmpScrCol := dotCell(frame)
 				inputLen := text.MaxStrLenP - frame.Dot.Col
 				if frame.Dot.Col <= frame.MarginRight {
 					inputLen = frame.MarginRight - frame.Dot.Col + 1
@@ -98,7 +98,7 @@ outerLoop:
 					// FOLLOW THE DOT.
 					Screen.position(frame.Dot.Line, frame.Dot.Col)
 					terminal.MoveCurs(
-						frame.Dot.Col-frame.ScrOffset,
+						dotCell(frame),
 						frame.Dot.Line.ScrRowNr,
 					)
 				} else {
@@ -137,7 +137,7 @@ outerLoop:
 						terminal.Beep()
 						frame.Dot.Col--
 						terminal.MoveCurs(
-							frame.Dot.Col-frame.ScrOffset,
+							dotCell(frame),
 							frame.Dot.Line.ScrRowNr,
 						)
 						jammed = true
@@ -250,8 +250,9 @@ func typeTextEchoed(frame *Frame, maxLen int) (int, bool) {
 	} else {
 		ok = text.Insert(false, 1, inputBuf, inputLen, frame.Dot)
 	}
-	if !ok {
-		// The echo has already drawn the rejected text; put the line back.
+	// The echo has already drawn rejected text, and does not draw a
+	// character that is not one cell wide, which GetText ends the run on.
+	if !ok || terminal.CharWidth(inputBuf.Get(inputLen)) != 1 {
 		Screen.drawLine(frame.Dot.Line)
 	}
 	return inputLen, ok
@@ -314,7 +315,7 @@ func typeTextLive(frame *Frame, maxLen int) (int, bool) {
 		// dirty, so the colours are never stale while the editor waits.
 		if !terminal.KeyPending() {
 			syntaxApplyDirty(frame)
-			terminal.MoveCurs(frame.Dot.Col-frame.ScrOffset, line.ScrRowNr)
+			terminal.MoveCurs(dotCell(frame), line.ScrRowNr)
 		}
 	}
 	if terminal.Interrupted() && typed > 0 {
