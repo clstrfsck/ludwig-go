@@ -1,7 +1,9 @@
 # Syntax Files
 
-The files in this directory have been adopted from the
-[micro text editor](https://micro-editor.github.io/).
+The files in this directory are those of the
+[micro text editor](https://micro-editor.github.io/), unchanged, as they were on
+its development branch on 8 December 2026, after release v2.0.15.
+`default.yaml` is used for a file that no other matches.
 
 The micro editor syntax files are published under the following license:
 

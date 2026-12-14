@@ -1,10 +1,13 @@
 # Syntax highlighting code
 
 With the exception of `embed.go`, `scheme.go`, `colorschemes/basic.micro`,
-`colorschemes/greenscreen.micro` and the `colorschemes/catppuccin-*.micro` files, the files in this directory have
-been adopted from the [micro text editor](https://micro-editor.github.io/).
-The colour schemes in `colorschemes` are micro's, from its release v2.0.15,
-less `default.micro`, which only includes `monokai.micro`.
+`colorschemes/greenscreen.micro` and the `colorschemes/catppuccin-*.micro`
+files, the files in this directory have been adopted from the
+[micro text editor](https://micro-editor.github.io/), as it was on its
+development branch on 8 December 2026, after release v2.0.15. The highlighter
+counts positions in code points rather than micro's grapheme clusters, as
+Ludwig's columns do. The colour schemes in `colorschemes` are micro's, less
+`default.micro`, which only includes `monokai.micro`.
 
 The `colorschemes/catppuccin-*.micro` files are the non-transparent themes from
 [Catppuccin for micro](https://github.com/catppuccin/micro), published under the

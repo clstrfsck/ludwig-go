@@ -4,32 +4,41 @@ detect:
     filename: "\\.(livemd|md|mkd|mkdn|markdown)$"
 
 rules:
-    # quotes
-    - statement: "^>.*"
+    # Tables (Github extension)
+    - type: ".*[ :]\\|[ :].*"
 
-    # Emphasis
+      # quotes
+    - statement:  "^>.*"
+
+      # Emphasis
     - type: "(^|[[:space:]])(_[^ ][^_]*_|\\*[^ ][^*]*\\*)"
 
-    # Strong emphasis
+      # Strong emphasis
     - type: "(^|[[:space:]])(__[^ ][^_]*__|\\*\\*[^ ][^*]*\\*\\*)"
 
-    # horizontal rules
+      # strike-through
+    - type: "(^|[[:space:]])~~[^ ][^~]*~~"
+
+      # horizontal rules
     - special: "^(---+|===+|___+|\\*\\*\\*+)\\s*$"
 
-    # headlines
-    - special: "^#{1,6}.*"
+      # headlines
+    - special:  "^#{1,6}.*"
 
-    # lists
-    - identifier: "^[[:space:]]*[\\*+-] |^[[:space:]]*[0-9]+\\. "
+      # lists
+    - identifier:   "^[[:space:]]*[\\*+-] |^[[:space:]]*[0-9]+\\. "
 
-    # links
+      # misc
+    - preproc:   "(\\(([CcRr]|[Tt][Mm])\\)|\\.{3}|(^|[[:space:]])\\-\\-($|[[:space:]]))"
+
+      # links
     - constant: "\\[[^]]+\\]"
     - constant: "\\[([^][]|\\[[^]]*\\])*\\]\\([^)]+\\)"
 
-    # images
+      # images
     - underlined: "!\\[[^][]*\\](\\([^)]+\\)|\\[[^]]+\\])"
 
-    # urls
+      # urls
     - underlined: "https?://[^ )>]+"
 
     - special: "^```$"

@@ -22,6 +22,7 @@ rules:
         end: "'"
         skip: "\\\\."
         rules:
+            - preproc: "..+"
             - constant.specialChar: "\\\\."
 
     - comment:
@@ -33,3 +34,4 @@ rules:
         start: "/\\*"
         end: "\\*/"
         rules: []
+

@@ -98,8 +98,7 @@ func TestParseStyle(t *testing.T) {
 		// leaves just a foreground; and an unknown colour is the default.
 		{"231, 196", Style{FG: Color{Index: 196}, BG: def.BG}},
 		{"bold geren", Style{FG: def.FG, BG: def.BG, Bold: true}},
-		// 0 is the terminal's own colour, not the scheme's default, as
-		// sunny-day's "0,230" relies on.
+		// 0 is the terminal's own colour, not the scheme's default.
 		{"0,230", Style{FG: DefaultColor, BG: Color{Index: 230}}},
 		{"black,0", Style{FG: Color{Index: 0}, BG: DefaultColor}},
 	}
@@ -137,15 +136,6 @@ func TestParseColor(t *testing.T) {
 		got, ok := ParseColor(tc.in)
 		assert.Equal(t, tc.want, got, tc.in)
 		assert.Equal(t, tc.wantOK, ok, tc.in)
-	}
-}
-
-func TestSunnyDayUsesTheTerminalForeground(t *testing.T) {
-	scheme, err := LoadScheme("sunny-day")
-	require.NoError(t, err)
-	styles := scheme.Styles()
-	for _, group := range []string{"default", "statement", "hlsearch"} {
-		assert.Equal(t, DefaultColor, styles[group].FG, group)
 	}
 }
 

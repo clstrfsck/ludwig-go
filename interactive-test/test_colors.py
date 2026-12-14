@@ -109,3 +109,12 @@ def test_list_prints_the_scheme_names_and_opens_nothing(ludwig_exe, tmp_path):
     assert {"basic", "catppuccin-mocha", "greenscreen", "sunny-day"} <= set(names)
     assert len(names) == 30
     assert not (tmp_path / "new.txt").exists()
+
+
+def test_plain_text_highlights_urls(editor):
+    ed = _editor(editor, filename="notes.txt", content="See https://example.com now\n")
+    row = ed.screen.buffer[0]
+    plain, url, after = row[0].fg, row[4].fg, row[24].fg
+    assert url != plain, "a URL stands out in a file of no known language"
+    assert after == plain
+    assert ed.quits_cleanly()
