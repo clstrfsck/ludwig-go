@@ -282,8 +282,8 @@ func Rewind(fyle *File) bool {
 
 // Write writes a line to a file
 // Attempts to write bufsiz characters from buffer to the file, in the file's
-// encoding. It fails, with a message, if the encoding cannot represent one
-// of them; CheckEncodable finds that out without writing anything.
+// encoding. A Latin-1 file is switched to UTF-8, with a message, if it is
+// given a character Latin-1 cannot hold.
 func Write(fyle *File, buffer *text.Str, bufsiz int) bool {
 	tabWidth := min(8, max(2, TabWidth()))
 	if bufsiz > 0 {
@@ -305,14 +305,15 @@ func Write(fyle *File, buffer *text.Str, bufsiz int) bool {
 			}
 		}
 
-		encoded, bad, ok := appendEncoded(nil, buffer.Runes(offset+1, bufsiz-offset), fyle.writeEncoding())
+		chars := buffer.Runes(offset+1, bufsiz-offset)
 		if tabs > 0 {
 			for i := 1; i <= tabs; i++ {
 				buffer.Set(offset+i, ' ')
 			}
 		}
-		if !ok {
-			showError(unencodableError(fyle, bad))
+		encoded, err := encode(fyle, chars)
+		if err != nil {
+			showError(err)
 			return false
 		}
 		count, err := fyle.OsFile.Write(encoded)
@@ -340,6 +341,9 @@ func Save(iFyle *File, oFyle *File, copyLines int) bool {
 	if iFyle != nil {
 		// remember things to be restored
 		inputEOF = iFyle.EOF
+		// Copying the rest of the input cannot switch the output to UTF-8,
+		// which would move this position: every character of a Latin-1
+		// input fits a Latin-1 output.
 		inputPosition = tell(oFyle.OsFile)
 
 		// copy unread portion of input file to output file
@@ -372,7 +376,7 @@ func Save(iFyle *File, oFyle *File, copyLines int) bool {
 	iFyle.Filename = oFyle.Filename
 	iFyle.OsFile = oFyle.OsFile
 	// The file is read back in the encoding it was just written in, which
-	// differs from the old input's when -U turned a Latin-1 file into UTF-8.
+	// differs from the old input's when a Latin-1 file was written as UTF-8.
 	iFyle.Encoding = written
 
 	// rewind the input file

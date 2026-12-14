@@ -43,6 +43,17 @@ func TestScreenMessage(t *testing.T) {
 		assert.Equal(t, []string{"", "", "abcdefghi", "jklmnopqr", "stuvw"}, ft.Rows())
 	})
 
+	t.Run("WrapsByScreenCells", func(t *testing.T) {
+		ft := useFakeTerminal(t, 10, 5)
+
+		// Nine cells a line: a character above ASCII is not split, and a
+		// wide one that would only half fit moves to the next line.
+		showMessageText("abcdefgh€€x")
+		showMessageText("abcdefgh字x")
+
+		assert.Equal(t, []string{"", "abcdefgh€", "€x", "abcdefgh", "字x"}, ft.Rows())
+	})
+
 	t.Run("SilentWhenHungUp", func(t *testing.T) {
 		ft := useFakeTerminal(t, 20, 5)
 		Hangup = true

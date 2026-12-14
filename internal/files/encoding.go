@@ -3,7 +3,11 @@
 package files
 
 import (
+	"bufio"
 	"fmt"
+	"io"
+	"os"
+	"path/filepath"
 	"unicode/utf8"
 
 	"ludwig-go/internal/text"
@@ -117,31 +121,117 @@ func appendEncoded(dst []byte, chars []rune, enc Encoding) ([]byte, rune, bool) 
 	return dst, 0, true
 }
 
-// UnencodableColumn returns the column of the first of the first used
-// characters of str that fyle cannot be written with, or 0 if it can be
-// written with all of them.
-func UnencodableColumn(fyle *File, str *text.Str, used int) int {
+// encode returns chars in fyle's encoding. The first time it is given a
+// character above ASCII, it settles the encoding for the rest of the file:
+// later lines must match it even if the input file it replaces is only
+// decided afterwards. If an output that is Latin-1 is given a character
+// Latin-1 cannot hold, the file is switched to UTF-8 first.
+func encode(fyle *File, chars []rune) ([]byte, error) {
+	enc := fyle.writeEncoding()
+	encoded, bad, ok := appendEncoded(nil, chars, enc)
+	if fyle.Encoding == EncodingUndecided && len(encoded) > 0 && !isASCII(encoded) {
+		fyle.Encoding = enc
+	}
+	if ok {
+		return encoded, nil
+	}
+	if err := switchToUTF8(fyle, bad); err != nil {
+		return nil, err
+	}
+	encoded, _, _ = appendEncoded(nil, chars, EncodingUTF8)
+	return encoded, nil
+}
+
+// PrepareFor switches fyle to UTF-8 if it is Latin-1 and the first used
+// characters of str include one that Latin-1 cannot hold. Checking a batch
+// of lines this way before writing any of them means a switch that fails
+// leaves the whole batch unwritten, so it can be written again.
+func PrepareFor(fyle *File, str *text.Str, used int) error {
 	if fyle.writeEncoding() != EncodingLatin1 {
-		return 0
+		return nil
 	}
 	for col := 1; col <= used; col++ {
 		if r := str.Get(col); r > 0xFF && !IsEscapedByte(r) {
-			return col
+			return switchToUTF8(fyle, r)
 		}
-	}
-	return 0
-}
-
-// CheckEncodable returns an error naming the first of the first used
-// characters of str that fyle cannot be written with, if there is one.
-func CheckEncodable(fyle *File, str *text.Str, used int) error {
-	if col := UnencodableColumn(fyle, str, used); col > 0 {
-		return unencodableError(fyle, str.Get(col))
 	}
 	return nil
 }
 
-func unencodableError(fyle *File, r rune) error {
-	return fmt.Errorf("Character %c (U+%04X) cannot be written in Latin-1 to (%s); reopen the output with -U for UTF-8",
-		r, r, fyle.Filename)
+// SwitchMessage describes fyle's switch to UTF-8, for showing again when
+// the messages shown while it was written are cleared.
+func SwitchMessage(fyle *File) string {
+	r := fyle.SwitchedFor
+	return fmt.Sprintf("Writing (%s) as UTF-8: Latin-1 cannot hold %c (U+%04X).", fyle.Filename, r, r)
+}
+
+func isASCII(b []byte) bool {
+	for _, c := range b {
+		if c >= utf8.RuneSelf {
+			return false
+		}
+	}
+	return true
+}
+
+// switchToUTF8 converts what has been written to fyle so far from Latin-1
+// to UTF-8, makes fyle write UTF-8 from then on, and reports the switch,
+// which r caused. Every Latin-1 character has a UTF-8 form, so nothing is
+// lost.
+//
+// The conversion is written beside the output and renamed over it, and the
+// output is read without moving its offset, so if anything fails the output
+// is left exactly as it was, ready for the next write.
+func switchToUTF8(fyle *File, r rune) error {
+	if err := convertToUTF8(fyle); err != nil {
+		return fmt.Errorf("Cannot convert (%s) to UTF-8: %w", fyle.Filename, err)
+	}
+	fyle.SwitchedFor = r
+	showMessage(SwitchMessage(fyle))
+	return nil
+}
+
+func convertToUTF8(fyle *File) (err error) {
+	info, err := fyle.OsFile.Stat()
+	if err != nil {
+		return err
+	}
+	converted, err := os.CreateTemp(filepath.Dir(fyle.Tnm), filepath.Base(fyle.Tnm)+"-*")
+	if err != nil {
+		return err
+	}
+	defer func() {
+		if err != nil {
+			converted.Close()
+			os.Remove(converted.Name())
+		}
+	}()
+
+	reader := bufio.NewReader(io.NewSectionReader(fyle.OsFile, 0, info.Size()))
+	writer := bufio.NewWriter(converted)
+	for {
+		b, readErr := reader.ReadByte()
+		if readErr == io.EOF {
+			break
+		}
+		if readErr != nil {
+			return readErr
+		}
+		if _, err = writer.WriteRune(rune(b)); err != nil {
+			return err
+		}
+	}
+	if err = writer.Flush(); err != nil {
+		return err
+	}
+	if err = converted.Sync(); err != nil {
+		return err
+	}
+	if err = os.Rename(converted.Name(), fyle.Tnm); err != nil {
+		return err
+	}
+	_ = fyle.OsFile.Close()
+	fyle.OsFile = converted
+	fyle.Encoding = EncodingUTF8
+	return nil
 }

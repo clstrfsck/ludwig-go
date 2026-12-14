@@ -78,26 +78,28 @@ def test_latin1_file_is_written_back_as_latin1(editor):
     assert (ed.workdir / "f.txt").read_bytes() == b"xcaf\xe9 \xa35\nnext\n"
 
 
-def test_quit_refuses_text_latin1_cannot_hold(editor):
+def test_latin1_file_gaining_a_wider_character_becomes_utf8(editor):
     ed = editor(content=b"caf\xe9\nnext\n", env=UTF8)
     ed.send("€")
     ed.key("right")
-    # Q runs as soon as it is typed; a RETURN after it would be a key of its
-    # own, and would clear the message.
-    ed.send("\\Q")
-    ed.settle(1.0)
-    assert ed.child.isalive(), "quitting would lose the change, so the editor should stay"
-    assert "cannot be written in Latin-1" in " ".join(ed.rows())
-    assert ed.row(0) == "€café", "the text should be untouched"
-    assert (ed.screen.cursor.x, ed.screen.cursor.y) == (0, 0), "Dot should be on the €"
-
-    # The recovery the message points to: reopen the output as UTF-8.
-    ed.command("FK")
-    ed.send("\\fo")
-    ed.send("-U\r")
     assert ed.quits_cleanly()
     assert (ed.workdir / "f.txt").read_text(encoding="utf-8") == "€café\nnext\n"
 
+
+
+def test_closing_the_output_shows_the_switch_to_utf8(editor):
+    ed = editor(content=b"caf\xe9\nnext\n", env=UTF8)
+    ed.send("€")
+    ed.key("right")
+    # -FO runs as soon as it is typed; a RETURN after it would be a key of
+    # its own, and would clear the messages.
+    ed.send("\\-FO")
+    ed.settle(1.0)
+    # The report wraps, and the screen trims the spaces at the ends of rows.
+    shown = "".join(ed.rows()).replace(" ", "")
+    assert "asUTF-8:Latin-1cannothold€(U+20AC)" in shown, "closing should not clear the report"
+    assert (ed.workdir / "f.txt").read_text(encoding="utf-8") == "€café\nnext\n"
+    assert ed.quits_cleanly()
 
 def test_utf8_option_converts_a_latin1_file(editor):
     ed = editor(content=b"caf\xe9\n", args=["-M", "-U", "-I", "f.txt"], env=UTF8)

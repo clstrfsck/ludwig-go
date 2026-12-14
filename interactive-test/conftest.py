@@ -49,6 +49,37 @@ def ludwig_exe() -> Path:
     return _find_ludwig()
 
 
+class _Screen(pyte.Screen):
+    """A pyte screen that also scrolls with CSI S and CSI T.
+
+    ncurses uses them to delete and insert lines at the top of a scroll
+    region, such as when a command takes lines off the top of the screen.
+    pyte ignores them, which leaves text on its screen that a terminal would
+    have scrolled away.
+    """
+
+    def scroll_up(self, count=1, *args, **kwargs):
+        self._scroll(max(count, 1))
+
+    def scroll_down(self, count=1, *args, **kwargs):
+        self._scroll(-max(count, 1))
+
+    def _scroll(self, count):
+        top, bottom = self.margins or pyte.screens.Margins(0, self.lines - 1)
+        rows = [self.buffer[y] for y in range(top, bottom + 1)]
+        for y in range(top, bottom + 1):
+            self.buffer.pop(y, None)
+        for i, row in enumerate(rows):
+            y = top + i - count
+            if top <= y <= bottom:
+                self.buffer[y] = row
+        self.dirty.update(range(top, bottom + 1))
+
+
+class _Stream(pyte.ByteStream):
+    csi = {**pyte.ByteStream.csi, "S": "scroll_up", "T": "scroll_down"}
+
+
 class Editor:
     """A running Ludwig, its pseudo-terminal, and what is on its screen.
 
@@ -59,8 +90,8 @@ class Editor:
 
     def __init__(self, exe: Path, workdir: Path, args, env):
         self.workdir = workdir
-        self.screen = pyte.Screen(COLUMNS, ROWS)
-        self.stream = pyte.ByteStream(self.screen)
+        self.screen = _Screen(COLUMNS, ROWS)
+        self.stream = _Stream(self.screen)
         # Raw output since the last expect, for finding text that scrolls
         # off or is overdrawn before the screen can be read.
         self.output = b""

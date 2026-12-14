@@ -225,7 +225,7 @@ func DisplayStr(str string, clearToEol bool) {
 	curX, _ := terminal.CursorPos()
 	maxlen := width + 1 - curX
 
-	str = firstCells(str, max(maxlen, 0))
+	str = FirstCells(str, max(maxlen, 0))
 	// A wide character that would only half fit is left out, so the text
 	// can stop a cell short of the edge, and that cell still needs clearing.
 	hitMargin := StringWidth(str) >= maxlen
@@ -273,9 +273,9 @@ func standIn(r rune) (rune, bool) {
 	return r, false
 }
 
-// firstCells returns as much of the start of str as fits in n screen
+// FirstCells returns as much of the start of str as fits in n screen
 // columns. A wide character that would only half fit is left out.
-func firstCells(str string, n int) string {
+func FirstCells(str string, n int) string {
 	used := 0
 	for i, r := range str {
 		used += CharWidth(r)

@@ -9,6 +9,7 @@ import (
 	"bufio"
 	"fmt"
 	"strings"
+	"unicode/utf8"
 
 	"ludwig-go/internal/files"
 	"ludwig-go/internal/terminal"
@@ -77,14 +78,18 @@ func (ss *ScreenState) messageText(message string) {
 	}
 
 	if terminal.LudwigMode == terminal.LudwigScreen {
-		for i := 0; i < len(message); {
+		for message != "" {
 			ss.freeBottomLine()
 			terminal.MoveCurs(1, terminal.TerminalInfo.Height)
-			j := min(len(message)-i, terminal.TerminalInfo.Width-1)
+			piece := terminal.FirstCells(message, terminal.TerminalInfo.Width-1)
+			if piece == "" {
+				_, size := utf8.DecodeRuneInString(message)
+				piece = message[:size]
+			}
 			terminal.Bold()
-			terminal.DisplayStr(message[i:i+j], true)
+			terminal.DisplayStr(piece, true)
 			terminal.Normal()
-			i += j
+			message = message[len(piece):]
 		}
 	} else {
 		fmt.Println(message)

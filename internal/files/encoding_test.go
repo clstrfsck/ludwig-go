@@ -2,6 +2,7 @@ package files
 
 import (
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -30,21 +31,20 @@ func readAll(t *testing.T, content string) ([][]rune, *File) {
 	return lines, fyle
 }
 
-// newWriteFyle creates an output File backed by a temp file, replacing source.
+// newWriteFyle creates an output File backed by a temporary file, in a
+// directory of its own as an output's -lw file would be, replacing source.
 func newWriteFyle(t *testing.T, source *File) *File {
 	t.Helper()
-	f, err := os.CreateTemp("", "filesys-write-test-*")
+	f, err := os.CreateTemp(t.TempDir(), "filesys-write-test-*")
 	require.NoError(t, err)
-	t.Cleanup(func() {
-		f.Close()
-		os.Remove(f.Name())
-	})
-	return &File{OsFile: f, OutputFlag: true, Source: source, Filename: "out.txt"}
+	fyle := &File{OsFile: f, OutputFlag: true, Source: source, Filename: "out.txt", Tnm: f.Name()}
+	t.Cleanup(func() { fyle.OsFile.Close() })
+	return fyle
 }
 
 func written(t *testing.T, fyle *File) string {
 	t.Helper()
-	data, err := os.ReadFile(fyle.OsFile.Name())
+	data, err := os.ReadFile(fyle.Tnm)
 	require.NoError(t, err)
 	return string(data)
 }
@@ -117,28 +117,84 @@ func TestReadThenWriteGivesBackTheSameBytes(t *testing.T) {
 	}
 }
 
-func TestWriteRefusesWhatLatinOneCannotHold(t *testing.T) {
+func TestLatinOneOutputSwitchesToUTF8(t *testing.T) {
 	useTabWidth(t, 8)
 	_, in := readAll(t, "caf\xe9\n")
 	require.Equal(t, EncodingLatin1, in.Encoding)
 	out := newWriteFyle(t, in)
 	messages := captureMessages(t)
-	line := text.NewStrFrom("5€")
+	write := func(s string) {
+		t.Helper()
+		line := text.NewStrFrom(s)
+		require.True(t, Write(out, line, line.Len()))
+	}
 
-	err := CheckEncodable(out, line, line.Len())
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "U+20AC")
-	assert.Contains(t, err.Error(), "-U")
+	write("café £5")
+	assert.Equal(t, "caf\xe9 \xa35\n", written(t, out), "Latin-1 text is written as Latin-1")
+	assert.Empty(t, *messages)
 
-	assert.False(t, Write(out, line, line.Len()))
-	assert.Equal(t, "", written(t, out), "nothing should be written")
+	write("5€")
+	assert.Equal(t, "café £5\n5€\n", written(t, out), "what was written is converted, and the new line follows")
+	assert.Equal(t, EncodingUTF8, out.Encoding)
 	require.Len(t, *messages, 1)
-	assert.Equal(t, err.Error(), (*messages)[0])
+	assert.Contains(t, (*messages)[0], "UTF-8")
+	assert.Contains(t, (*messages)[0], "U+20AC")
 
-	latin := text.NewStrFrom("é£")
-	assert.NoError(t, CheckEncodable(out, latin, latin.Len()))
-	assert.True(t, Write(out, latin, latin.Len()))
-	assert.Equal(t, "\xe9\xa3\n", written(t, out))
+	write("ü")
+	assert.Equal(t, "café £5\n5€\nü\n", written(t, out))
+	assert.Len(t, *messages, 1, "the switch is reported once")
+}
+
+func TestFailedSwitchLeavesTheOutputAsItWas(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("permissions do not stop root writing the directory")
+	}
+	useTabWidth(t, 8)
+	_, in := readAll(t, "caf\xe9\n")
+	out := newWriteFyle(t, in)
+	messages := captureMessages(t)
+	write := func(s string) bool {
+		t.Helper()
+		line := text.NewStrFrom(s)
+		return Write(out, line, line.Len())
+	}
+	require.True(t, write("café"))
+
+	dir := filepath.Dir(out.Tnm)
+	require.NoError(t, os.Chmod(dir, 0o500))
+	t.Cleanup(func() { os.Chmod(dir, 0o700) })
+	assert.False(t, write("5€"), "with nowhere to put the conversion, the switch fails")
+	assert.Equal(t, "caf\xe9\n", written(t, out), "the output should be untouched")
+	assert.Equal(t, EncodingLatin1, out.writeEncoding())
+	require.NotEmpty(t, *messages)
+	assert.Contains(t, (*messages)[len(*messages)-1], "Cannot convert")
+
+	require.NoError(t, os.Chmod(dir, 0o700))
+	assert.True(t, write("5€"))
+	assert.Equal(t, "café\n5€\n", written(t, out), "the retry should follow the earlier line, once")
+}
+
+func TestOutputEncodingIsSettledByItsFirstAccentedLine(t *testing.T) {
+	// An input file is decided by its first accented byte, which a large
+	// file may not have reached when the output is written. The output must
+	// not change encoding part way when it does.
+	useTabWidth(t, 8)
+	in := &File{}
+	out := newWriteFyle(t, in)
+	write := func(s string) {
+		t.Helper()
+		line := text.NewStrFrom(s)
+		require.True(t, Write(out, line, line.Len()))
+	}
+
+	write("plain")
+	assert.Equal(t, EncodingUndecided, out.Encoding, "ASCII settles nothing")
+	write("é")
+	assert.Equal(t, EncodingUTF8, out.Encoding)
+
+	in.Encoding = EncodingLatin1
+	write("ü")
+	assert.Equal(t, "plain\né\nü\n", written(t, out))
 }
 
 func TestWriteEncodingOfAnOutputFile(t *testing.T) {
@@ -180,6 +236,46 @@ func TestParseUTF8Option(t *testing.T) {
 		fileData := FileDefaults{Space: 1000, TabWidth: 8}
 		assert.False(t, Parse([]string{"-U", name}, ParseInput, &fileData, &in, nil))
 	})
+}
+
+func TestSaveAfterASwitch(t *testing.T) {
+	// File save as the editor does it: lines paged out earlier, then the
+	// frame, whose € makes the output switch, then Save copies the unread
+	// tail and must leave the input at the start of that tail.
+	useTabWidth(t, 8)
+	captureMessages(t)
+	name := filepath.Join(t.TempDir(), "f.txt")
+	require.NoError(t, os.WriteFile(name, []byte("caf\xe9\npaged\nframe\nt\xfcil\nend\n"), 0o644))
+
+	in := &File{Filename: name}
+	require.NoError(t, createOpen(in, nil, true))
+	out := &File{Filename: name, OutputFlag: true}
+	require.NoError(t, createOpen(out, in, true))
+	t.Cleanup(func() { in.OsFile.Close(); out.OsFile.Close(); os.Remove(out.Tnm) })
+	buf := text.NewBlankStr(text.MaxStrLen)
+	readLine := func() string {
+		t.Helper()
+		n, ok := Read(in, buf)
+		require.True(t, ok)
+		return buf.Slice(1, n)
+	}
+
+	for range 2 {
+		line := text.NewStrFrom(readLine())
+		require.True(t, Write(out, line, line.Len()))
+	}
+	require.Equal(t, EncodingLatin1, out.writeEncoding(), "the paged lines are written as Latin-1")
+	frame := text.NewStrFrom("€" + readLine())
+	require.NoError(t, PrepareFor(out, frame, frame.Len()))
+	require.True(t, Write(out, frame, frame.Len()))
+
+	require.True(t, Save(in, out, 2))
+
+	saved, err := os.ReadFile(name)
+	require.NoError(t, err)
+	assert.Equal(t, "café\npaged\n€frame\ntüil\nend\n", string(saved))
+	assert.Equal(t, "tüil", readLine(), "reading should carry on at the unread tail")
+	assert.Equal(t, "café\npaged\n", written(t, out), "the new output starts with the paged lines")
 }
 
 func TestSaveReadsBackInTheEncodingWritten(t *testing.T) {
