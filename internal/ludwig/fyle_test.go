@@ -541,3 +541,25 @@ func TestEndOfPageMarkerKeepsTheFrameName(t *testing.T) {
 	fileFixEOP(false, eop)
 	assert.Equal(t, "<Page Boundary> LUDWIG", marker())
 }
+
+func TestEditingATabIndentedFileKeepsItsTabs(t *testing.T) {
+	for _, tc := range []struct {
+		options string
+		want    string
+	}{
+		{"", "\tone\n\t\ttwo\nx    four\na       b\n"},
+		{"-T ", "        one\n                two\nx    four\na       b\n"},
+	} {
+		frame, fs, dir, _ := fileTest(t)
+		path := filepath.Join(dir, "tabbed.txt")
+		writeFile(t, path, "\tone\n\t\ttwo\n    four\na\tb\n")
+		require.True(t, fs.command(frame, CmdFileEdit, LeadParamNone, 0, literalTpar(tc.options+path), true))
+		frame.Dot.Line = frame.Dot.Line.Next().Next()
+		insertText(t, frame, "x")
+		require.True(t, fs.command(frame, CmdFileEdit, LeadParamMinus, 0, nil, false))
+
+		got, err := os.ReadFile(path)
+		require.NoError(t, err)
+		assert.Equal(t, tc.want, string(got), "options %q", tc.options)
+	}
+}

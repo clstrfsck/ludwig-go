@@ -152,56 +152,56 @@ func TestFilesysWriteEntab(t *testing.T) {
 		name     string
 		input    string
 		bufsiz   int
-		entab    bool
+		entab    Entab
 		expected string
 	}{
 		{
 			name:     "no entab passthrough",
 			input:    "        hello",
 			bufsiz:   13,
-			entab:    false,
+			entab:    EntabNever,
 			expected: "        hello\n",
 		},
 		{
 			name:     "entab replaces 8 leading spaces with tab",
 			input:    "        hello",
 			bufsiz:   13,
-			entab:    true,
+			entab:    EntabAlways,
 			expected: "\thello\n",
 		},
 		{
 			name:     "entab replaces 16 leading spaces with two tabs",
 			input:    "                hello",
 			bufsiz:   21,
-			entab:    true,
+			entab:    EntabAlways,
 			expected: "\t\thello\n",
 		},
 		{
 			name:     "entab with 7 leading spaces does nothing",
 			input:    "       hello",
 			bufsiz:   12,
-			entab:    true,
+			entab:    EntabAlways,
 			expected: "       hello\n",
 		},
 		{
 			name:     "entab with no leading spaces does nothing",
 			input:    "hello",
 			bufsiz:   5,
-			entab:    true,
+			entab:    EntabAlways,
 			expected: "hello\n",
 		},
 		{
 			name:     "non-ASCII text is written as UTF-8",
 			input:    "héllo €",
 			bufsiz:   7,
-			entab:    false,
+			entab:    EntabNever,
 			expected: "héllo €\n",
 		},
 		{
 			name:     "entab before non-ASCII text",
 			input:    "        жук",
 			bufsiz:   11,
-			entab:    true,
+			entab:    EntabAlways,
 			expected: "\tжук\n",
 		},
 	}

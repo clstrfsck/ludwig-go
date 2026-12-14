@@ -1076,8 +1076,21 @@ Backups use numeric suffixes.
 
 ### 11.5 Entab
 
-When enabled (`-t` command-line flag), leading spaces in output are converted to tab
-characters (8-column tab stops).
+Tabs in an input file are expanded to spaces as it is read. When an output file is
+entabbed, the leading spaces of each line it writes are written as tabs, a tab for each
+full tab width; spaces left over, and spaces after the first character that is not a
+space, are written as they are. The tab width is the one used to expand tabs on input
+(`-w`, 8 by default).
+
+By default an output file is entabbed if the input file it replaces is indented with
+tabs: that is, if a line read from it has a tab among its leading whitespace. A tab
+elsewhere in a line does not count. Entabbing starts with the first such line read, so
+lines written before it, as when the top of a file is paged out, keep their spaces.
+`-t` entabs every output file and `-T` none; either may be given at start-up or with
+FO or FE.
+
+Only leading tabs are restored: a tab after the start of a line is written back as
+spaces.
 
 ### 11.6 Paging (FP)
 
@@ -1132,8 +1145,8 @@ be remapped using the UK command.
 | `-s N` | Frame space limit (characters) |
 | `-m file` | Memory file for filename persistence |
 | `-M` | No memory file |
-| `-t` | Enable entab (convert leading spaces to tabs on output) |
-| `-T` | Disable entab (default) |
+| `-t` | Always entab (convert leading spaces to tabs on output) |
+| `-T` | Never entab; by default an output is entabbed if its input is indented with tabs |
 | `-U` | Write the output file as UTF-8 (see 11.3) |
 | `-b N` | Keep N backup versions |
 | `-B N` | Keep N backup versions and purge extras |

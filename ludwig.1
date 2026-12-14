@@ -149,10 +149,16 @@ The number of characters of text allowed in the default frame. The default
 value, if this option is not used, is 500000.
 .TP
 .B \-t
-Entab all output files by default.
+Entab all output files: write the leading spaces of each line as tabs.
+Without this option or
+.BR \-T ,
+an output file is entabbed only if the file it replaces is indented with
+tabs.  Only leading spaces are entabbed, so a tab after the start of a
+line is written back as spaces.
 .TP
 .B \-T
-Disable entabbing of output files, this is the default action.
+Do not entab output files, even one that replaces a file indented with
+tabs.
 .TP
 .B \-U
 Write the output file as UTF\-8.  Without this option an edited file is
