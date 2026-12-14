@@ -19,7 +19,7 @@ def test_closing_the_output_takes_its_lines_off_the_screen(editor):
     ed.send("\\-FO")
     ed.settle(1.0)
     shown = _shown(ed)
-    assert shown[0] == (1, "<End of File>"), shown
+    assert shown[0] == (1, "<End of File>   LUDWIG"), shown
     assert all("abc" not in row and "next" not in row for _, row in shown), shown
     assert (ed.workdir / "f.txt").read_text() == "xabc\nnext\n"
     assert ed.quits_cleanly()

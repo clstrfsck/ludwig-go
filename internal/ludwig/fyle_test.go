@@ -6,6 +6,7 @@ package ludwig
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -524,4 +525,19 @@ func TestFailedSwitchWritesNoneOfTheLines(t *testing.T) {
 	data, err = os.ReadFile(out.Tnm)
 	require.NoError(t, err)
 	assert.Equal(t, "café\n€next\n", string(data), "written again, each line should appear once")
+}
+
+func TestEndOfPageMarkerKeepsTheFrameName(t *testing.T) {
+	frame, fs, dir, _ := fileTest(t)
+	eop := frame.LastGroup.LastLine
+	marker := func() string { return strings.TrimRight(eop.Str.Slice(1, eop.Len()), " ") }
+	require.Equal(t, "<End of File>   LUDWIG", marker())
+
+	path := filepath.Join(dir, "f.txt")
+	writeFile(t, path, "one\ntwo\n")
+	require.True(t, fs.command(frame, CmdFileEdit, LeadParamNone, 0, literalTpar(path), true))
+	assert.Equal(t, "<End of File>   LUDWIG", marker(), "reaching the end of the input")
+
+	fileFixEOP(false, eop)
+	assert.Equal(t, "<Page Boundary> LUDWIG", marker())
 }

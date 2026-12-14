@@ -109,13 +109,14 @@ func (fs *FileState) table() {
 	Screen.pause()
 }
 
-// fileFixEOP updates the end-of-page marker
+// fileFixEOP updates the end-of-page marker. Only the marker is rewritten:
+// the frame's name follows it on the same line.
 func fileFixEOP(eof bool, eopLine *text.Line) {
+	marker := "<Page Boundary>"
 	if eof {
-		eopLine.Str.FillCopyString("<End of File>  ", 1, text.MaxStrLen, ' ')
-	} else {
-		eopLine.Str.FillCopyString("<Page Boundary>", 1, text.MaxStrLen, ' ')
+		marker = "<End of File>  "
 	}
+	eopLine.Str.FillCopyString(marker, 1, len(marker), ' ')
 	if eopLine.ScrRowNr != 0 {
 		terminal.Dim()
 		Screen.drawLine(eopLine)
