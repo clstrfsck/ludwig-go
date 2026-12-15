@@ -63,6 +63,13 @@ type File struct {
 	Mode           int
 	PreviousFileID int64
 
+	// writer buffers an output file's lines. It is made on the first write
+	// and dropped whenever OsFile is replaced, so anything that uses OsFile
+	// directly must flush it first.
+	writer *bufio.Writer
+	// encoded is Write's buffer for a line's bytes, kept between lines.
+	encoded []byte
+
 	// Fields for controlling version backup
 	Purge    bool
 	Versions int

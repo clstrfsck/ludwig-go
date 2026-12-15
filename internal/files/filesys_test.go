@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"io"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -222,6 +223,7 @@ func TestFilesysWriteEntab(t *testing.T) {
 			buf := newTestStr(tc.input)
 			ok := Write(fyle, buf, tc.bufsiz)
 			assert.True(t, ok, "FilesysWrite should succeed")
+			require.NoError(t, fyle.Flush())
 
 			_, err = f.Seek(0, 0)
 			require.NoError(t, err)
@@ -239,4 +241,59 @@ func useTabWidth(t *testing.T, width int) {
 	old := TabWidth
 	TabWidth = func() int { return width }
 	t.Cleanup(func() { TabWidth = old })
+}
+
+func TestCloseWritesOutBufferedLines(t *testing.T) {
+	out := newWriteFyle(t, nil)
+	out.Filename = filepath.Join(filepath.Dir(out.Tnm), "closed.txt")
+	out.Mode = 0o644
+	for _, s := range []string{"one", "two"} {
+		line := text.NewStrFrom(s)
+		require.True(t, Write(out, line, line.Len()))
+	}
+
+	require.NoError(t, Close(out, 0, false))
+
+	data, err := os.ReadFile(out.Filename)
+	require.NoError(t, err)
+	assert.Equal(t, "one\ntwo\n", string(data))
+}
+
+func TestCloseReportsALineItCouldNotWrite(t *testing.T) {
+	dir := t.TempDir()
+	tnm := filepath.Join(dir, "out-lw")
+	require.NoError(t, os.WriteFile(tnm, nil, 0o600))
+	readOnly, err := os.Open(tnm)
+	require.NoError(t, err)
+	t.Cleanup(func() { readOnly.Close() })
+	out := &File{OsFile: readOnly, OutputFlag: true, Filename: filepath.Join(dir, "out"), Tnm: tnm}
+	line := text.NewStrFrom("lost")
+	require.True(t, Write(out, line, line.Len()), "the line is only buffered")
+
+	err = Close(out, 0, false)
+
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "Error writing")
+	assert.NoFileExists(t, out.Filename, "an incomplete output must not replace the file")
+}
+
+func TestFailedSaveLeavesTheOriginal(t *testing.T) {
+	dir := t.TempDir()
+	original := filepath.Join(dir, "f.txt")
+	require.NoError(t, os.WriteFile(original, []byte("keep me\n"), 0o644))
+	tnm := filepath.Join(dir, "f.txt-lw")
+	require.NoError(t, os.WriteFile(tnm, nil, 0o600))
+	readOnly, err := os.Open(tnm)
+	require.NoError(t, err)
+	t.Cleanup(func() { readOnly.Close() })
+	out := &File{OsFile: readOnly, OutputFlag: true, Filename: original, Tnm: tnm, Mode: 0o644}
+	line := text.NewStrFrom("edited")
+	require.True(t, Write(out, line, line.Len()), "the line is only buffered")
+
+	assert.False(t, Save(nil, out, 1), "the buffered line cannot be written")
+
+	assert.Error(t, Close(out, 0, false), "an output missing lines must not be closed over the original")
+	data, err := os.ReadFile(original)
+	require.NoError(t, err)
+	assert.Equal(t, "keep me\n", string(data))
 }

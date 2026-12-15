@@ -12,10 +12,7 @@ import (
 	"strings"
 )
 
-const (
-	filesysNL     = "\n"
-	filesysNLSize = 1
-)
+const filesysNL = "\n"
 
 // removeBackupFiles removes backup files in the specified range
 func removeBackupFiles(backupFile string, versions []int64, start, end int) {
@@ -110,8 +107,25 @@ func createOpen(fyle *File, rfyle *File, ordinaryOpen bool) error {
 			return fmt.Errorf("Error opening (%s) as output", fyle.Tnm)
 		}
 		fyle.OsFile = f
+		fyle.writer = nil
 	}
 	return nil
+}
+
+func (fyle *File) output() *bufio.Writer {
+	if fyle.writer == nil {
+		fyle.writer = bufio.NewWriter(fyle.OsFile)
+	}
+	return fyle.writer
+}
+
+// Flush writes out the lines Write has buffered, for a reader of the file
+// that does not go through it. Close flushes an output file itself.
+func (fyle *File) Flush() error {
+	if fyle.writer == nil {
+		return nil
+	}
+	return fyle.writer.Flush()
 }
 
 // Close closes a file
@@ -142,6 +156,11 @@ func Close(fyle *File, action int, msgs bool) error {
 	}
 
 	// an output file to close
+	if action != 1 {
+		if err := fyle.Flush(); err != nil {
+			return fmt.Errorf("Error writing (%s): %w", fyle.Tnm, err)
+		}
+	}
 	if action != 2 && fyle.OsFile.Close() != nil {
 		return text.ErrQuiet
 	}
@@ -305,45 +324,31 @@ func Rewind(fyle *File) bool {
 // Attempts to write bufsiz characters from buffer to the file, in the file's
 // encoding. A Latin-1 file is switched to UTF-8, with a message, if it is
 // given a character Latin-1 cannot hold. Leading spaces are written as tabs
-// as the file's Entab setting says.
+// as the file's Entab setting says. The line is buffered, so a failure to
+// write it may be reported by a later Write or by Close instead.
 func Write(fyle *File, buffer *text.Str, bufsiz int) bool {
-	tabWidth := min(8, max(2, TabWidth()))
-	if bufsiz > 0 {
-		offset := 0
-		tabs := 0
-		if fyle.entabs() {
-			i := 1
-			for i <= bufsiz {
-				if buffer.Get(i) != ' ' {
-					break
-				}
-				i++
-			}
-			tabs = (i - 1) / tabWidth
-			offset = tabs * (tabWidth - 1)
-			for i := 1; i <= tabs; i++ {
-				buffer.Set(offset+i, '\t')
-			}
+	line := fyle.encoded[:0]
+	from := 1
+	if bufsiz > 0 && fyle.entabs() {
+		tabWidth := min(8, max(2, TabWidth()))
+		spaces := 0
+		for spaces < bufsiz && buffer.Get(spaces+1) == ' ' {
+			spaces++
 		}
-
-		chars := buffer.Runes(offset+1, bufsiz-offset)
-		if tabs > 0 {
-			for i := 1; i <= tabs; i++ {
-				buffer.Set(offset+i, ' ')
-			}
+		tabs := spaces / tabWidth
+		for range tabs {
+			line = append(line, '\t')
 		}
-		encoded, err := encode(fyle, chars)
-		if err != nil {
-			showError(err)
-			return false
-		}
-		count, err := fyle.OsFile.Write(encoded)
-		if err != nil || count != len(encoded) {
-			return false
-		}
+		from = tabs*tabWidth + 1
 	}
-	count, err := fyle.OsFile.Write([]byte(filesysNL))
-	if err != nil || count != len(filesysNL) {
+	line, err := encode(fyle, line, buffer, from, bufsiz)
+	if err != nil {
+		showError(err)
+		return false
+	}
+	line = append(line, filesysNL...)
+	fyle.encoded = line
+	if _, err := fyle.output().Write(line); err != nil {
 		return false
 	}
 	fyle.LCounter++
@@ -365,6 +370,9 @@ func Save(iFyle *File, oFyle *File, copyLines int) bool {
 		// Copying the rest of the input cannot switch the output to UTF-8,
 		// which would move this position: every character of a Latin-1
 		// input fits a Latin-1 output.
+		if oFyle.Flush() != nil {
+			return false
+		}
 		inputPosition = tell(oFyle.OsFile)
 
 		// copy unread portion of input file to output file
@@ -373,7 +381,9 @@ func Save(iFyle *File, oFyle *File, copyLines int) bool {
 			if lineLen, ok = Read(iFyle, line); !ok {
 				break
 			}
-			Write(oFyle, line, lineLen)
+			if !Write(oFyle, line, lineLen) {
+				return false
+			}
 			if iFyle.EOF {
 				break
 			}
@@ -385,7 +395,13 @@ func Save(iFyle *File, oFyle *File, copyLines int) bool {
 
 	// rename temporary file to output file
 	// process backup options, but do not close the file
-	Close(oFyle, 2, true)
+	// The output becomes the new input, so if it could not all be written,
+	// stop rather than read back an incomplete file and later write it
+	// over the original.
+	if err := Close(oFyle, 2, true); err != nil {
+		showError(err)
+		return false
+	}
 	written := oFyle.writeEncoding()
 
 	// make the old output file the new input file

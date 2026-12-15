@@ -101,10 +101,12 @@ func (fyle *File) writeEncoding() Encoding {
 	return EncodingUTF8
 }
 
-// appendEncoded appends chars to dst in enc. If enc cannot represent one of
-// them, it returns that character and false.
-func appendEncoded(dst []byte, chars []rune, enc Encoding) ([]byte, rune, bool) {
-	for _, r := range chars {
+// appendEncoded appends str's characters in columns from through to
+// (1-based) to dst in enc. If enc cannot represent one of them, it returns
+// that character and false.
+func appendEncoded(dst []byte, str *text.Str, from, to int, enc Encoding) ([]byte, rune, bool) {
+	for col := from; col <= to; col++ {
+		r := str.Get(col)
 		if b, ok := escapedByte(r); ok {
 			dst = append(dst, b)
 			continue
@@ -121,15 +123,17 @@ func appendEncoded(dst []byte, chars []rune, enc Encoding) ([]byte, rune, bool) 
 	return dst, 0, true
 }
 
-// encode returns chars in fyle's encoding. The first time it is given a
-// character above ASCII, it settles the encoding for the rest of the file:
-// later lines must match it even if the input file it replaces is only
-// decided afterwards. If an output that is Latin-1 is given a character
-// Latin-1 cannot hold, the file is switched to UTF-8 first.
-func encode(fyle *File, chars []rune) ([]byte, error) {
+// encode appends str's characters in columns from through to (1-based) to
+// dst in fyle's encoding. The first time it is given a character above
+// ASCII, it settles the encoding for the rest of the file: later lines must
+// match it even if the input file it replaces is only decided afterwards. If
+// an output that is Latin-1 is given a character Latin-1 cannot hold, the
+// file is switched to UTF-8 first.
+func encode(fyle *File, dst []byte, str *text.Str, from, to int) ([]byte, error) {
 	enc := fyle.writeEncoding()
-	encoded, bad, ok := appendEncoded(nil, chars, enc)
-	if fyle.Encoding == EncodingUndecided && len(encoded) > 0 && !isASCII(encoded) {
+	start := len(dst)
+	encoded, bad, ok := appendEncoded(dst, str, from, to, enc)
+	if fyle.Encoding == EncodingUndecided && !isASCII(encoded[start:]) {
 		fyle.Encoding = enc
 	}
 	if ok {
@@ -138,7 +142,7 @@ func encode(fyle *File, chars []rune) ([]byte, error) {
 	if err := switchToUTF8(fyle, bad); err != nil {
 		return nil, err
 	}
-	encoded, _, _ = appendEncoded(nil, chars, EncodingUTF8)
+	encoded, _, _ = appendEncoded(encoded[:start], str, from, to, EncodingUTF8)
 	return encoded, nil
 }
 
@@ -192,6 +196,9 @@ func switchToUTF8(fyle *File, r rune) error {
 }
 
 func convertToUTF8(fyle *File) (err error) {
+	if err := fyle.Flush(); err != nil {
+		return err
+	}
 	info, err := fyle.OsFile.Stat()
 	if err != nil {
 		return err
@@ -232,6 +239,7 @@ func convertToUTF8(fyle *File) (err error) {
 	}
 	_ = fyle.OsFile.Close()
 	fyle.OsFile = converted
+	fyle.writer = nil
 	fyle.Encoding = EncodingUTF8
 	return nil
 }

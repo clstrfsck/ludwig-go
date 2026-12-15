@@ -27,16 +27,15 @@ outerLoop:
 		cmdSuccess = true
 		skipExec := false
 
-		// MAKE SURE THE USER CAN SEE THE CURRENT DOT POSITION.
+		// Make sure Dot is on the screen.
 		Screen.Fixup(frame)
 
 		var key int
 		if editMode == modeCommand {
 			key = CommandIntroducer
 		} else {
-			// OVERTYPE/INSERTMODE IS DONE HERE AS A SPECIAL CASE.
-			// THIS IS NECESSARY BECAUSE THE SCREEN IS UPDATED BY
-			// VDU_GET_TEXT.
+			// Typing in overtype or insert mode is handled here rather than
+			// as a command, because the text is drawn as it is typed.
 			for {
 				// Check for boundaries where text cannot be accepted.
 				if jammed || frame.Dot.Col == text.MaxStrLenP {
@@ -49,7 +48,7 @@ outerLoop:
 					break
 				}
 
-				// DECIDE MAX CHARS THAT CAN BE READ.
+				// Typing stops at the right margin and the edge of the screen.
 				tmpScrCol := dotCell(frame)
 				inputLen := text.MaxStrLenP - frame.Dot.Col
 				if frame.Dot.Col <= frame.MarginRight {
@@ -59,7 +58,7 @@ outerLoop:
 					inputLen = frame.ScrWidth + 1 - tmpScrCol
 				}
 
-				// WATCH OUT FOR NULL LINE.
+				// Dot is on the null line past the end of the frame.
 				if frame.Dot.Line.Next() == nil {
 					key = terminal.GetKey()
 					if terminal.Interrupted() {
@@ -72,7 +71,7 @@ outerLoop:
 						frame.Dot.Line.RealizeNull()
 					}
 
-					// MAKE SURE THE USER CAN SEE THE CURRENT DOT POSITION.
+					// Make sure Dot is on the screen.
 					Screen.Fixup(frame)
 				}
 
@@ -93,14 +92,13 @@ outerLoop:
 					break
 				}
 				if frame.Dot.Col != frame.MarginRight+1 {
-					// FOLLOW THE DOT.
 					Screen.position(frame.Dot.Line, frame.Dot.Col)
 					terminal.MoveCurs(
 						dotCell(frame),
 						frame.Dot.Line.ScrRowNr,
 					)
 				} else {
-					// AT THE RIGHT MARGIN.
+					// Dot has reached the right margin.
 					if frame.Options.Has(text.OptAutoWrap) {
 						// Take care of Wrap Option.
 						key = terminal.GetKey()

@@ -73,7 +73,9 @@ func eqsGetRepEqs(frame *Frame, rept LeadParam, tpar text.TPar) bool {
 			return false
 		}
 		markFlag := false
-		match, found := pattern.Recognize(frame.EqsPatternPtr, patternLineOf(frame, frame.Dot.Line), frame.Dot.Col, &markFlag)
+		var dotLine pattern.Line
+		setPatternLine(&dotLine, frame, frame.Dot.Line)
+		match, found := pattern.Recognize(frame.EqsPatternPtr, &dotLine, frame.Dot.Col, &markFlag)
 		startCol, endPos := match.Start, match.Finish
 		switch rept {
 		case LeadParamNone, LeadParamPlus:
@@ -301,9 +303,11 @@ func eqsgetrepPatternGet(
 		startCol = line.Used + 1
 	}
 
+	var searched pattern.Line
 outerLoop:
 	for count > 0 && !terminal.Interrupted() {
-		if match, found := pattern.Recognize(patternPtr, patternLineOf(frame, line), startCol, &markFlag); found {
+		setPatternLine(&searched, frame, line)
+		if match, found := pattern.Recognize(patternPtr, &searched, startCol, &markFlag); found {
 			matchedStartCol, matchedFinishCol := match.Start, match.Finish
 			if !((line == dotLine) && (matchedFinishCol >= dotCol) && backwards) {
 				count--
@@ -524,10 +528,12 @@ outerLoop:
 	return result
 }
 
-// patternLineOf describes line, in frame, for the pattern matcher.
-func patternLineOf(frame *Frame, line *text.Line) *pattern.Line {
-	pl := &pattern.Line{
-		Text:        line.Str.Runes(1, line.Used),
+// setPatternLine describes line, in frame, for the pattern matcher. It
+// reuses pl's text buffer, so that a search through a file does not
+// allocate for every line.
+func setPatternLine(pl *pattern.Line, frame *Frame, line *text.Line) {
+	*pl = pattern.Line{
+		Text:        line.Str.AppendRunes(pl.Text[:0], 1, line.Used),
 		MarginLeft:  frame.MarginLeft,
 		MarginRight: frame.MarginRight,
 		DotCol:      frame.Dot.Col,
@@ -539,7 +545,6 @@ func patternLineOf(frame *Frame, line *text.Line) *pattern.Line {
 			}
 		}
 	}
-	return pl
 }
 
 // patternDeref resolves the spans and prompts in a pattern, in the context
