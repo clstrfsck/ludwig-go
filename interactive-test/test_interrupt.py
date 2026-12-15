@@ -7,10 +7,6 @@ arrives - as a key typed at the prompt, and as a signal from outside - and
 that both the screen and a runaway command recover.
 """
 
-import time
-
-import pytest
-
 
 def test_screen_redraws_when_interrupt_typed(editor):
     # Type text, which is echoed onto the line but not yet inserted, then
@@ -30,28 +26,25 @@ def test_screen_redraws_when_interrupt_typed(editor):
 def _runaway(ed):
     # \>(M) repeats "set mark", which always succeeds, for ever.
     ed.command(">(M)")
-    time.sleep(1.0)
 
 
-@pytest.mark.cpu
 def test_interrupt_key_stops_a_runaway_command(editor):
     ed = editor()
     _runaway(ed)
-    assert ed.cpu_busy() > 0.5, "the loop should be running"
+    assert not ed.waiting_for_key(seconds=1), "the loop should be running"
 
     ed.interrupt_key()
-    assert ed.cpu_busy() < 0.2, "the interrupt should stop the loop"
+    assert ed.waiting_for_key(), "the interrupt should stop the loop"
     assert ed.is_running()
     assert ed.quits_cleanly()
 
 
-@pytest.mark.cpu
 def test_interrupt_signal_stops_a_runaway_command(editor):
     ed = editor()
     _runaway(ed)
-    assert ed.cpu_busy() > 0.5
+    assert not ed.waiting_for_key(seconds=1)
 
     ed.interrupt_signal()
-    assert ed.cpu_busy() < 0.2, "SIGINT should stop the loop too"
+    assert ed.waiting_for_key(), "SIGINT should stop the loop too"
     assert ed.is_running(), "the editor must survive the signal, not die from it"
     assert ed.quits_cleanly()

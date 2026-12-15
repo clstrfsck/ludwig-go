@@ -27,9 +27,7 @@ task interactive-test -- -v -k subshell
 The editor is found under `bin/`, or set `LUDWIG_EXE` to test another build.
 
 The tests spend most of their time waiting for the editor, so the task runs
-them in parallel with [pytest-xdist], one worker for each CPU. The tests
-marked `cpu` measure how much CPU the editor uses, which other tests running
-at the same time would skew, so the task runs them afterwards on their own.
+them in parallel with [pytest-xdist], one worker for each CPU.
 
 The suite is not part of `task check`. Pseudo-terminal tests depend on timing
 in a way the system tests do not, so a slow machine can make one fail without
@@ -59,14 +57,16 @@ Use the `editor` fixture, which starts Ludwig on a small file and returns an
 - **Check that you reached the state you meant to test.** Assert the prompt
   is on screen before interrupting it, for instance. A sequence that misses
   its prompt otherwise passes without testing anything.
-- **Measure CPU with `cpu_busy`, not `ps`'s `%cpu`.** `%cpu` is the average
-  since the process started, so after a busy loop stops it stays high for a
-  while, and for longer on a slower machine. A test that waited a second and
-  checked `%cpu` passed on a fast laptop and failed on the CI runners.
-  `cpu_busy` measures the CPU time used over a short window, which shows
-  what the editor is doing now. Mark a test that calls it with
-  `@pytest.mark.cpu`, so that it runs on its own; `cpu_busy` fails if it is
-  called while tests run in parallel.
+- **Use `waiting_for_key` to tell whether the editor is idle, not its CPU
+  use.** The fixture sets `LUDWIG_KEY_LOG`, which makes the editor append a
+  line, stamped with the UTC time, each time it starts to wait for a key
+  (`wait`) and each time it reads one (`key` and the key's code).
+  `waiting_for_key` is true once the latest line is a `wait` made after the
+  test's last input, so a runaway command or a spinning prompt shows up as
+  one that never comes. CPU use varies with how busy the machine is, which
+  made such checks fail on the CI runners and kept them from running in
+  parallel. The log is left in the test's temporary directory as
+  `keys-0.log`, which helps when a test fails.
 
 Suspending needs a shell between the test and the editor, because the kernel
 discards a stop signal sent to a process that pexpect spawns directly. The

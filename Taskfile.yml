@@ -124,12 +124,9 @@ tasks:
     deps: [build]
     dir: interactive-test
     cmds:
-      # Most tests spend their time waiting for the editor, so they run in
-      # parallel. Those marked cpu measure the editor's CPU use, which other
-      # tests would skew, so they run afterwards on their own. Pytest exits
-      # with 5 when arguments such as -k select no tests in a run.
-      - uv run pytest -n auto --dist worksteal -m "not cpu" {{.CLI_ARGS}} || test $? -eq 5
-      - uv run pytest -m cpu {{.CLI_ARGS}} || test $? -eq 5
+      # The tests spend their time waiting for the editor, so they run in
+      # parallel.
+      - uv run pytest -n auto --dist worksteal {{.CLI_ARGS}}
 
   check:
     desc: Run all checks

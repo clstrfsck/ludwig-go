@@ -17,9 +17,6 @@ testpaths = ["."]
 # block the run for ever.
 timeout = 60
 addopts = "-q"
-markers = [
-    "cpu: measures the editor's CPU use, so must not run alongside other tests",
-]
 # pytest-xdist workers have a second thread for talking to the controller,
 # so Python warns that the fork pexpect uses to start the editor could
 # deadlock the child. That thread waits in a read and holds no locks, and the

@@ -13,6 +13,7 @@ import os
 import shutil
 import subprocess
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pexpect
@@ -92,8 +93,10 @@ class Editor:
     Every method that waits does so by reading, so tests do not have to.
     """
 
-    def __init__(self, exe: Path, workdir: Path, args, env):
+    def __init__(self, exe: Path, workdir: Path, args, env, key_log: Path):
         self.workdir = workdir
+        self.key_log = key_log
+        self.input_sent = datetime.now(timezone.utc)
         self.screen = _Screen(COLUMNS, ROWS)
         self.stream = _Stream(self.screen)
         # Raw output since the last expect, for finding text that scrolls
@@ -103,7 +106,7 @@ class Editor:
             str(exe),
             list(args),
             cwd=str(workdir),
-            env=env,
+            env={**env, "LUDWIG_KEY_LOG": str(key_log)},
             timeout=10,
             dimensions=(ROWS, COLUMNS),
         )
@@ -143,12 +146,6 @@ class Editor:
             elif time.time() - last >= quiet:
                 return
 
-    def read_for(self, seconds: float) -> None:
-        """Read output for exactly seconds, however quiet the editor is."""
-        end = time.time() + seconds
-        while time.time() < end and self.child.isalive():
-            self._read(min(0.05, max(end - time.time(), 0.001)))
-
     def settle_until(self, ready, seconds: float = 5) -> bool:
         """Read output until ready() is true, or the time runs out."""
         end = time.time() + seconds
@@ -174,8 +171,12 @@ class Editor:
                 return True
         return False
 
+    def _sending(self) -> None:
+        self.input_sent = datetime.now(timezone.utc)
+
     def send(self, keys: str) -> None:
         """Send keys one at a time, as someone typing would."""
+        self._sending()
         for ch in keys:
             self.child.send(ch)
             time.sleep(0.02)
@@ -187,15 +188,18 @@ class Editor:
 
     def interrupt_key(self) -> None:
         """Type the interrupt character, as a user at the keyboard would."""
+        self._sending()
         self.child.sendcontrol("c")
         self.settle()
 
     def interrupt_signal(self) -> None:
         """Send SIGINT from outside, as another program would."""
+        self._sending()
         os.kill(self.child.pid, 2)
         self.settle()
 
     def suspend_key(self) -> None:
+        self._sending()
         self.child.sendcontrol("z")
         self.settle()
 
@@ -220,49 +224,37 @@ class Editor:
         """Send one control key by name, and let the screen catch up."""
         codes = {"right": "\x12", "delete-char": "\x04", "left-arrow": "\x1bOD",
                  "rubout": "\x7f"}
+        self._sending()
         self.child.send(codes[name])
         self.settle()
 
-    def _cpu_seconds(self) -> float:
-        """Total CPU time the editor has used, in seconds."""
-        stat = Path(f"/proc/{self.child.pid}/stat")
-        if stat.exists():
-            # Linux's ps prints cputime in whole seconds, too coarse for the
-            # short windows cpu_busy measures; /proc counts clock ticks. The
-            # command name can hold spaces, so fields are counted after it.
-            fields = stat.read_text().rpartition(")")[2].split()
-            utime, stime = int(fields[11]), int(fields[12])
-            return (utime + stime) / os.sysconf("SC_CLK_TCK")
-        out = subprocess.run(
-            ["ps", "-o", "cputime=", "-p", str(self.child.pid)],
-            capture_output=True, text=True,
-        ).stdout.strip()
-        if not out:
-            return 0.0
-        # [[dd-]hh:]mm:ss[.ss], as ps prints it on Linux and macOS.
-        days, _, clock = out.rpartition("-")
-        seconds = 0.0
-        for part in clock.split(":"):
-            seconds = seconds * 60 + float(part)
-        return seconds + (int(days) * 86400 if days else 0)
+    def _last_key_event(self) -> tuple[datetime, str] | None:
+        """The editor's latest entry in its key log, and when it was made."""
+        if not self.key_log.exists():
+            return None
+        lines = self.key_log.read_text().splitlines(keepends=True)
+        # A line still being written has no newline yet.
+        complete = [line for line in lines if line.endswith("\n")]
+        if not complete:
+            return None
+        stamp, event = complete[-1].rstrip("\n").split(" ", 1)
+        return datetime.fromisoformat(stamp), event
 
-    def cpu_busy(self, window: float = 0.6) -> float:
-        """The fraction of one CPU the editor used over the next window.
+    def waiting_for_key(self, seconds: float = 5) -> bool:
+        """Whether the editor, within seconds, has finished with the input
+        last sent to it and is waiting for another key.
 
-        ps's %cpu is the average since the process started, so a process that
-        has just stopped a long loop still reports a high figure for some
-        time, and how long depends on the machine. Measuring the CPU time
-        used across a short window shows what the editor is doing now.
-
-        Other tests running at the same time would slow the editor and skew
-        the figure, so only a test marked cpu, which runs on its own, may
-        call this.
+        The editor logs each time it starts to wait for a key, so it is
+        waiting once that is the latest entry and was made after the input
+        was sent. A command that is still running, or a prompt that spins
+        without waiting, makes no such entry. This does not depend on how
+        busy the machine is, so these tests can run alongside others.
         """
-        if os.getenv("PYTEST_XDIST_WORKER"):
-            pytest.fail("cpu_busy cannot be measured while tests run in parallel; mark the test @pytest.mark.cpu")
-        before = self._cpu_seconds()
-        self.read_for(window)
-        return (self._cpu_seconds() - before) / window
+        def waiting():
+            last = self._last_key_event()
+            return last is not None and last[1] == "wait" and last[0] > self.input_sent
+
+        return self.settle_until(waiting, seconds)
 
     def is_running(self) -> bool:
         return self.child.isalive()
@@ -314,7 +306,8 @@ def editor(ludwig_exe, tmp_path):
         full_env = {"TERM": "xterm", "SHELL": "/bin/sh"}
         full_env.update(env or {})
         ed = Editor(
-            ludwig_exe, tmp_path, args or ["-M", "-I", filename], full_env
+            ludwig_exe, tmp_path, args or ["-M", "-I", filename], full_env,
+            tmp_path / f"keys-{len(started)}.log",
         )
         started.append(ed)
         return ed
