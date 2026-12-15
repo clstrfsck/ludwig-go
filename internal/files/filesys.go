@@ -149,8 +149,12 @@ func Close(fyle *File, action int, msgs bool) error {
 			if fyle.LCounter == 1 {
 				plural = ""
 			}
-			showMessage(fmt.Sprintf("File %s closed (%d line%s read).",
-				fyle.Filename, fyle.LCounter, plural))
+			split := ""
+			if fyle.SplitLines > 0 {
+				split = fmt.Sprintf("; %d over %d characters split", fyle.SplitLines, text.MaxStrLen)
+			}
+			showMessage(fmt.Sprintf("File %s closed (%d line%s read%s).",
+				fyle.Filename, fyle.LCounter, plural, split))
 		}
 		return nil
 	}
@@ -265,7 +269,37 @@ func (fyle *File) entabs() bool {
 // It returns the number of characters read and whether a line was read.
 // Tabs are expanded to spaces; every other character, including control
 // characters, is kept, so that writing the line puts back what was read.
+// A longer line is split, the rest of it read as the next line, and counted
+// in SplitLines.
 func Read(fyle *File, outputBuffer *text.Str) (int, bool) {
+	_, outlen, ok := readPhysicalLine(fyle, outputBuffer, false)
+	return outlen, ok
+}
+
+// CopyRest copies the unread rest of in to out, and reports whether every
+// line was written. The editor never holds these lines, so a line too long
+// for it is copied whole. With trim, trailing spaces are left off.
+func CopyRest(in, out *File, trim bool) bool {
+	line := text.NewBlankStr(text.MaxStrLen)
+	for {
+		var outlen int
+		var ok bool
+		if line, outlen, ok = readPhysicalLine(in, line, true); !ok {
+			return true
+		}
+		if trim {
+			outlen = line.TrimmedLen(' ', outlen)
+		}
+		if !Write(out, line, outlen) {
+			return false
+		}
+	}
+}
+
+// readPhysicalLine reads a line into buf, as Read does, except that with
+// whole it grows buf to hold a line of any length. It returns buf, which may
+// be a new Str, and the line's length.
+func readPhysicalLine(fyle *File, buf *text.Str, whole bool) (*text.Str, int, bool) {
 	tabWidth := min(8, max(2, TabWidth()))
 
 	outlen := 0
@@ -277,36 +311,66 @@ func Read(fyle *File, outputBuffer *text.Str) (int, bool) {
 			if outlen > 0 {
 				break
 			}
-			return outlen, false
+			return buf, outlen, false
 		}
 		if r == '\n' || r == '\r' || r == '\v' || r == '\f' {
 			break
 		}
+		width := 1
 		if r == '\t' {
 			if indenting {
 				fyle.TabIndented = true
 			}
-			exp := tabWidth - (outlen % tabWidth)
-			if outlen+exp > text.MaxStrLen {
-				exp = text.MaxStrLen - outlen
+			width = tabWidth - (outlen % tabWidth)
+			if !whole {
+				width = min(width, text.MaxStrLen-outlen)
 			}
-			for ; exp > 0; exp-- {
-				outlen++
-				outputBuffer.Set(outlen, ' ')
-			}
-		} else {
-			if r != ' ' {
-				indenting = false
-			}
-			outlen++
-			outputBuffer.Set(outlen, r)
+			r = ' '
+		} else if r != ' ' {
+			indenting = false
 		}
-		if outlen >= text.MaxStrLen {
+		if whole && outlen+width > buf.Len() {
+			buf = text.NewStrCopy(buf, 1, outlen, max(2*buf.Len(), outlen+width))
+		}
+		for range width {
+			outlen++
+			buf.Set(outlen, r)
+		}
+		if !whole && outlen >= text.MaxStrLen {
+			if !endLine(fyle) {
+				if fyle.SplitLines == 0 {
+					fyle.FirstSplitLine = fyle.LCounter + 1
+				}
+				fyle.SplitLines++
+			}
 			break
 		}
 	}
 	fyle.LCounter++
-	return outlen, true
+	return buf, outlen, true
+}
+
+// endLine reads the line break that follows a line as long as a line can be,
+// and reports whether there was one, or the file ended. A line that goes on
+// is too long, and the rest of it is read as the next line.
+func endLine(fyle *File) bool {
+	next, err := fyle.Reader.Peek(1)
+	if err != nil {
+		return true
+	}
+	switch next[0] {
+	case '\n', '\r', '\v', '\f':
+		_, _ = fyle.Reader.Discard(1)
+		return true
+	}
+	return false
+}
+
+// SplitMessage warns that lines of fyle were too long and have been split,
+// which saving the file would make permanent.
+func SplitMessage(fyle *File) string {
+	return fmt.Sprintf("Lines of (%s) over %d characters are split, the first at line %d.",
+		fyle.Filename, text.MaxStrLen, fyle.FirstSplitLine)
 }
 
 // Rewind rewinds file described by the fyle pointer
@@ -317,6 +381,7 @@ func Rewind(fyle *File) bool {
 	fyle.Reader = bufio.NewReader(fyle.OsFile)
 	fyle.EOF = false
 	fyle.LCounter = 0
+	fyle.SplitLines, fyle.FirstSplitLine, fyle.SplitWarned = 0, 0, false
 	return true
 }
 
@@ -375,18 +440,8 @@ func Save(iFyle *File, oFyle *File, copyLines int) bool {
 		}
 		inputPosition = tell(oFyle.OsFile)
 
-		// copy unread portion of input file to output file
-		for {
-			var ok bool
-			if lineLen, ok = Read(iFyle, line); !ok {
-				break
-			}
-			if !Write(oFyle, line, lineLen) {
-				return false
-			}
-			if iFyle.EOF {
-				break
-			}
+		if !CopyRest(iFyle, oFyle, false) {
+			return false
 		}
 
 		// close input file
