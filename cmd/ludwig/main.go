@@ -17,18 +17,14 @@ import (
 func progWindup(ed *ludwig.Editor, setHangup bool) {
 	ludwig.Hangup = setHangup
 
-	// DISABLE EVERYTHING TO DO WITH VDU'S AND INTERACTIVE USERS.
-	// THIS IS BECAUSE VDU_FREE MUST HAVE BEEN INVOKED BEFORE
-	// THIS EXIT HANDLER WAS, HENCE THE VDU IS NO LONGER AVAIL.
-
+	// The terminal has already been freed by the time this runs, so nothing
+	// may try to use it.
 	terminal.LudwigMode = terminal.LudwigBatch
 	ludwig.Screen.Frame = nil
 	ludwig.Screen.TopLine = nil
 	ludwig.Screen.BotLine = nil
 	terminal.ClearInterrupt()
 	ludwig.ExitAbort = false
-
-	// WIND OUT EVERYTHING FOR THE USER -- Gee that's nice of us!
 
 	ludwig.QuitCloseFiles(ed.Files())
 }
@@ -75,13 +71,8 @@ func startUp(ed *ludwig.Editor, argv []string) (*ludwig.Frame, bool) {
 		ludwig.Defaults.ScrWidth = terminal.TerminalInfo.Width
 		ludwig.Defaults.ScrHeight = terminal.TerminalInfo.Height
 		ludwig.Defaults.MarginRight = terminal.TerminalInfo.Width
-		//        if (trmflags_v_hard & tt_capabilities) {
-		//            ludwig_mode = ludwig_mode_type::ludwig_hardcopy;
-		//        } else
-		{
-			terminal.LudwigMode = terminal.LudwigScreen
-			terminal.NewIntroducer(ludwig.CommandIntroducer)
-		}
+		terminal.LudwigMode = terminal.LudwigScreen
+		terminal.NewIntroducer(ludwig.CommandIntroducer)
 		if ludwig.FileData.Highlighting {
 			var styles map[string]int
 			styles, colorErr = terminal.InitColors(ludwig.FileData.ColorScheme)

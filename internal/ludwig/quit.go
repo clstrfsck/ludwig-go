@@ -112,12 +112,9 @@ func closeAllFiles(fs *FileState) bool {
 	return true
 }
 
-// QuitCloseFiles closes all files during quit
-// THIS ROUTINE DOES BOTH THE NORMAL "Q" COMMAND, AND ALSO IS CALLED AS PART
-// OF THE LUDWIG "PROG_WINDUP" SEQUENCE. THUS BY TYPING "^Y EXIT" USERS MAY
-// SAFELY ABORT LUDWIG AND NOT LOSE ANY FILES.
-//
-// It reports whether every file was written and closed.
+// QuitCloseFiles closes all files, for the Q command and also when the
+// editor winds up after a failure, so that no file is lost either way. It
+// reports whether every file was written and closed.
 func QuitCloseFiles(fs *FileState) bool {
 	closed := closeAllFiles(fs)
 

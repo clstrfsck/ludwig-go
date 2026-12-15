@@ -484,7 +484,6 @@ func Convert(
 		}
 	}
 
-	// END OF DFA GENERATION
 	// Now fix it up so it will drive the recognizer
 
 	// Find all final states

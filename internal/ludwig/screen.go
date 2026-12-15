@@ -212,7 +212,6 @@ func (ss *ScreenState) scroll(count int, expand bool) {
 	topLine := ss.TopLine
 
 	if count >= 0 {
-		// FORWARD DIRECTION
 		var botLineNr int
 		if expand {
 			botLineNr = botLine.Number()
@@ -257,7 +256,6 @@ func (ss *ScreenState) scroll(count int, expand bool) {
 			return
 		}
 
-		// SCROLL 'COUNT' LINES ONTO THE SCREEN
 		for count > 0 {
 			count--
 			terminal.ScrollUp(1)
@@ -280,7 +278,6 @@ func (ss *ScreenState) scroll(count int, expand bool) {
 			}
 		}
 	} else {
-		// BACKWARD DIRECTION
 		count = -count
 		var topLineNr int
 		if expand {
@@ -327,7 +324,6 @@ func (ss *ScreenState) scroll(count int, expand bool) {
 			return
 		}
 
-		// SCROLL 'COUNT' LINES ONTO THE SCREEN
 		for count > 0 {
 			count--
 			terminal.MoveCurs(1, 1)
@@ -354,7 +350,6 @@ func (ss *ScreenState) scroll(count int, expand bool) {
 		}
 	}
 
-	// NOW RESET THE DAMAGED SCREEN POINTERS AND LINE NUMBERS
 	ss.TopLine = topLine
 	ss.BotLine = botLine
 
@@ -453,7 +448,7 @@ func (ss *ScreenState) expand(initUpwards bool, initDownwards bool) {
 // linesExtract extracts lines from the screen
 func (ss *ScreenState) linesExtract(firstLine *text.Line, lastLine *text.Line) {
 	if lastLine != ss.BotLine {
-		// EXTRACTION NOT AT BOT-OF-SCR ACCOMPLISHED VIA TERMINAL H/W
+		// Away from the bottom of the screen, the terminal deletes the lines.
 		terminal.MoveCurs(1, firstLine.ScrRowNr)
 		count := lastLine.ScrRowNr + 1 - firstLine.ScrRowNr
 		terminal.DeleteLines(count)
@@ -503,7 +498,7 @@ func (ss *ScreenState) linesExtract(firstLine *text.Line, lastLine *text.Line) {
 
 // linesInject injects lines into the screen
 func (ss *ScreenState) linesInject(firstLine *text.Line, count int, beforeLine *text.Line) {
-	// HEURISTIC -- KEEP AS MANY LINES ON THE SCREEN AS POSSIBLE
+	// Keep as many lines on the screen as possible.
 	freeSpaceBelow := terminal.TerminalInfo.Height - ss.BotLine.ScrRowNr
 	freeSpaceAbove := ss.TopLine.ScrRowNr - 1
 
@@ -1122,42 +1117,39 @@ func (ss *ScreenState) freeBottomLine() {
 	// This routine frees the bottom line of the screen for use by the caller.
 	// The main use of the area is the outputting of messages.
 	if ss.Frame == nil {
-		// IF SCREEN NOT MAPPED.
+		// The screen is not mapped.
 		terminal.DisplayCrLf()
 		terminal.DeleteLines(1)
 		return
 	}
 	ss.NeedsFix = true
-	// IF BOTTOM LINE FREE.
 	// The bottom line is already free, so nothing needs clearing, but MsgRow
 	// must still move up after the chain; an early return would skip that.
 	if (ss.MsgRow > terminal.TerminalInfo.Height) && (ss.BotLine.ScrRowNr < terminal.TerminalInfo.Height) { //revive:disable-line:empty-block
 	} else if ss.BotLine.ScrRowNr+2 < ss.MsgRow {
-		// IF ROOM BELOW BOT LINE.
-		// +2 because of <eos> line.
+		// There is room below the bottom line; +2 for the <eos> line.
 		terminal.MoveCurs(1, ss.BotLine.ScrRowNr+2)
 		terminal.DeleteLines(1)
 	} else if ss.TopLine.ScrRowNr != 1 {
-		// IF TOP LINE FREE.
+		// The top line is free.
 		ss.scroll(1, false)
 	} else {
 		if ss.BotLine.ScrRowNr+1 < ss.MsgRow {
-			// IF ROOM FOR MORE MSGS.
+			// There is room for another message.
 			terminal.MoveCurs(1, ss.BotLine.ScrRowNr+1)
 			terminal.DeleteLines(1)
 		} else if (ss.Frame.Dot.Line != ss.TopLine) &&
 			!((ss.Frame.Dot.Line != ss.BotLine) &&
 				(ss.BotLine.ScrRowNr == terminal.TerminalInfo.Height)) {
-			// IF DOT NOT ON TOP LINE,
-			// AND WE CANT USE THE BOT.
+			// Dot is not on the top line, and the bottom line cannot be used.
 			ss.scroll(1, false)
 		} else if ss.MsgRow <= terminal.TerminalInfo.Height/2 {
-			// 1/2 SCREEN ALREADY MSGS.
+			// Half the screen is already messages.
 			terminal.MoveCurs(1, ss.MsgRow)
 			terminal.DeleteLines(1)
 			return
 		} else {
-			// CONTRACT SCREEN 1 LINE.
+			// Shrink the screen by a line.
 			ss.BotLine.ScrRowNr = 0
 			ss.BotLine = ss.BotLine.Prev()
 			terminal.MoveCurs(1, ss.MsgRow-1)
@@ -1246,7 +1238,7 @@ func (ss *ScreenState) verify(frame *Frame, prompt string) verifyResponse {
 			case 'Q':
 				verify = verifyReplyQuit
 			case '1', '2', '3', '4', '5', '6', '7', '8', '9', 'M':
-				// MORE CONTEXT PLEASE
+				// A digit asks for that many more lines of context, and M for one.
 				if ss.TopLine != nil {
 					frame.ScrHeight = ss.BotLine.ScrRowNr + 1 - ss.TopLine.ScrRowNr
 				}

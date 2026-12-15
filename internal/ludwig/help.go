@@ -13,19 +13,13 @@ const (
 	helpIndex = "0" // The index key
 )
 
-// toUpper converts a string to uppercase
-func toUpper(s string) string {
-	return strings.ToUpper(s)
-}
-
 // askUser prompts the user for input and returns the reply in uppercase
 func askUser(prompt string) string {
 	screenWriteln()
 	reply := screenHelpPrompt(prompt)
 	// Note that all characters not overwritten by the user will be spaces!
 	screenWriteln()
-	reply = toUpper(reply)
-	return reply
+	return strings.ToUpper(reply)
 }
 
 // helpHelp displays the help system
