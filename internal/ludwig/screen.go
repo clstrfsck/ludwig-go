@@ -669,25 +669,14 @@ func (ss *ScreenState) load(line *text.Line) {
 		line.ScrRowNr = newRow
 
 		// Move left or right in 1/2 window chunks until DOT on screen
+		halfWidth := max(frame.ScrWidth/2, 1)
 		dotCol := frame.Dot.Col
-		for !onScreen(frame.Dot.Line, frame.ScrOffset, frame.ScrWidth, dotCol) {
-			halfWidth := frame.ScrWidth / 2
-			if halfWidth == 0 {
-				halfWidth = 1
-			}
-			if dotCol <= frame.ScrOffset {
-				if frame.ScrOffset > halfWidth {
-					frame.ScrOffset -= halfWidth
-				} else {
-					frame.ScrOffset = 0
-				}
-			} else {
-				next := min(frame.ScrOffset+halfWidth, text.MaxStrLenP-frame.ScrWidth)
-				// Wide characters can need the window further right than
-				// the line limit alone would, and it must not pass Dot.
-				next = min(max(next, frame.ScrOffset+1), dotCol-1)
-				frame.ScrOffset = next
-			}
+		for dotCol <= frame.ScrOffset {
+			frame.ScrOffset = max(frame.ScrOffset-halfWidth, 0)
+		}
+		if !onScreen(frame.Dot.Line, frame.ScrOffset, frame.ScrWidth, dotCol) {
+			frame.ScrOffset = offsetInStepsToShow(frame.Dot.Line, frame.ScrOffset, frame.ScrWidth,
+				halfWidth, text.MaxStrLenP-frame.ScrWidth, dotCol)
 		}
 
 		// Load the screen

@@ -2,6 +2,7 @@ package files
 
 import (
 	"bufio"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -318,7 +319,7 @@ func TestReadSplitsLinesTooLongForTheEditor(t *testing.T) {
 		"a line exactly as long as the limit keeps its line break")
 	assert.Equal(t, 2, fyle.SplitLines)
 	assert.Equal(t, 4, fyle.FirstSplitLine)
-	assert.Equal(t, "Lines of (f.txt) over 400 characters are split, the first at line 4.",
+	assert.Equal(t, fmt.Sprintf("Lines of (f.txt) over %d characters are split, the first at line 4.", text.MaxStrLen),
 		SplitMessage(&File{Filename: "f.txt", FirstSplitLine: fyle.FirstSplitLine}))
 
 	fyle.SplitWarned = true
@@ -339,15 +340,18 @@ func TestClosingAnInputReportsSplitLines(t *testing.T) {
 
 	require.NoError(t, Close(fyle, 0, true))
 
-	assert.Equal(t, []string{"File long.txt closed (2 lines read; 1 over 400 characters split)."}, *messages)
+	assert.Equal(t, []string{fmt.Sprintf("File long.txt closed (2 lines read; 1 over %d characters split).", text.MaxStrLen)},
+		*messages)
 }
 
 func TestCopyRestKeepsLongLinesWhole(t *testing.T) {
 	useTabWidth(t, 3)
 	long := strings.Repeat("x", text.MaxStrLen-1) + "\tz" + strings.Repeat("y", text.MaxStrLen)
-	// The tab is at column 400, so it takes the 3 columns up to 402, not
-	// the 1 column left before the limit Read would stop at.
-	expanded := strings.Repeat("x", text.MaxStrLen-1) + "   z" + strings.Repeat("y", text.MaxStrLen)
+	// The tab is in the last column a line can have, so it takes the columns
+	// up to the next tab stop, not the 1 column Read would stop at.
+	tabTo := 3 - (text.MaxStrLen-1)%3
+	require.Greater(t, tabTo, 1)
+	expanded := strings.Repeat("x", text.MaxStrLen-1) + strings.Repeat(" ", tabTo) + "z" + strings.Repeat("y", text.MaxStrLen)
 
 	t.Run("without trim", func(t *testing.T) {
 		in := newReadFyle(t, "loaded\n"+long+"\na  \n")

@@ -4,6 +4,7 @@
 package ludwig
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -138,7 +139,7 @@ func TestSetParamSizeAndMargins(t *testing.T) {
 	t.Run("MarginOutOfRangeFails", func(t *testing.T) {
 		frame, _ := paramTest(t)
 
-		assert.ErrorIs(t, setParams(frame, "M=(1,9999)"), MsgMarginOutOfRange)
+		assert.ErrorIs(t, setParams(frame, fmt.Sprintf("M=(1,%d)", text.MaxStrLen+1)), MsgMarginOutOfRange)
 	})
 
 	t.Run("SetsVerticalMargins", func(t *testing.T) {
@@ -325,7 +326,7 @@ func TestSetParamTabs(t *testing.T) {
 		{"T=(3,x)", MsgBadFormatInTabTable},
 		{"T=(3;4)", MsgBadFormatInTabTable},
 		{"T=(0)", MsgOutOfRangeTabValue},
-		{"T=(401)", MsgOutOfRangeTabValue},
+		{fmt.Sprintf("T=(%d)", text.MaxStrLen+1), MsgOutOfRangeTabValue},
 		{"T=Z", MsgInvalidTOption},
 	} {
 		t.Run("Rejects"+tc.request, func(t *testing.T) {

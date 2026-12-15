@@ -3,6 +3,7 @@ package ludwig
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -267,4 +268,74 @@ func TestDisplayStrClearsAHalfFittingCell(t *testing.T) {
 
 	assert.Equal(t, []string{"a", "b", " "}, rowCells(ft, 1, 3),
 		"字 does not fit, and the cell it would start in must not keep its old X")
+}
+
+// TestOffsetSearchesMatchSteppingOneColumnAtATime checks offsetToShow and
+// offsetInStepsToShow, which skip ahead, against moving the window right a
+// column or a step at a time, over lines mixing one-cell and wide characters
+// and combining marks.
+func TestOffsetSearchesMatchSteppingOneColumnAtATime(t *testing.T) {
+	stepToShow := func(line *text.Line, offset, width, col int) int {
+		for !onScreen(line, offset, width, col) {
+			offset++
+		}
+		return offset
+	}
+	stepInChunksToShow := func(line *text.Line, offset, width, step, limit, col int) int {
+		for !onScreen(line, offset, width, col) {
+			offset = min(max(min(offset+step, limit), offset+1), col-1)
+		}
+		return offset
+	}
+
+	pieces := []string{"a", "字", "́", "b", "🙂"}
+	seed := uint32(1)
+	next := func(n int) int {
+		seed = seed*1664525 + 1013904223
+		return int(seed>>16) % n
+	}
+	for range 2000 {
+		var b strings.Builder
+		b.WriteString("x")
+		for range 1 + next(60) {
+			b.WriteString(pieces[next(len(pieces))])
+		}
+		_, lines := contentLinesInFrame([]string{b.String()})
+		line := lines[0]
+		width := 1 + next(12)
+		step := 1 + next(width+3)
+		limit := next(line.Used + 5)
+		col := 1 + next(line.Used+3)
+		// Half the windows start within a few columns of col, where a step
+		// can overshoot it.
+		offset := next(col)
+		if next(2) == 0 {
+			offset = max(col-1-next(4), 0)
+		}
+
+		assert.Equal(t, stepToShow(line, offset, width, col), offsetToShow(line, offset, width, col),
+			"offsetToShow(%q, %d, %d, %d)", b.String(), offset, width, col)
+		assert.Equal(t, stepInChunksToShow(line, offset, width, step, limit, col),
+			offsetInStepsToShow(line, offset, width, step, limit, col),
+			"offsetInStepsToShow(%q, %d, %d, %d, %d, %d)", b.String(), offset, width, step, limit, col)
+	}
+}
+
+func TestShowingTheEndOfALongLineIsQuick(t *testing.T) {
+	for _, s := range []string{"x", "字"} {
+		frame, lines, _ := wideFrame(t, 80, []string{strings.Repeat(s, text.MaxStrLen)})
+		frame.Dot = text.MarkCreate(lines[0], text.MaxStrLen, frame.Dot)
+
+		done := make(chan struct{})
+		go func() {
+			Screen.Fixup(frame)
+			close(done)
+		}()
+		select {
+		case <-done:
+		case <-time.After(2 * time.Second):
+			t.Fatalf("showing the end of a line of %d %q took over 2s", text.MaxStrLen, s)
+		}
+		assert.True(t, onScreen(lines[0], frame.ScrOffset, frame.ScrWidth, text.MaxStrLen))
+	}
 }

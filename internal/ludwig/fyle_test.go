@@ -4,6 +4,7 @@
 package ludwig
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -572,5 +573,5 @@ func TestLongLinesAreSplitWithAWarning(t *testing.T) {
 	fs.warnOfSplitLines()
 	fs.warnOfSplitLines()
 	require.Len(t, shown, 1, "the warning is given once")
-	assert.Contains(t, shown[0], "over 400 characters are split, the first at line 2.")
+	assert.Contains(t, shown[0], fmt.Sprintf("over %d characters are split, the first at line 2.", text.MaxStrLen))
 }

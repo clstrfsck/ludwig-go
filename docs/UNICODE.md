@@ -54,7 +54,7 @@ Grapheme clusters, a base character with its combining marks, are left for
 later. Until then the cursor may stop between an `e` and its accent. That is
 a rough edge, not data loss.
 
-`MaxStrLen` (400) counts code points.
+`MaxStrLen` (32000) counts code points.
 
 ## How characters are stored
 

@@ -86,7 +86,7 @@ It has no `Str` (nil).
 
 A variable-size array of characters with **1-based indexing**; a column is one
 character, whatever its encoding. Allocated in quantized chunks. Unused positions are
-space-padded. Maximum line length is **400 characters**.
+space-padded. Maximum line length is **32000 characters**.
 
 ### 3.6 Marks
 
@@ -123,7 +123,7 @@ Span contents can be executed as command procedures (EX, EN commands).
 
 All positions are **1-based**:
 
-- Columns: 1 to 400 (MaxStrLen)
+- Columns: 1 to 32000 (MaxStrLen)
 - Lines: numbered sequentially from the first group
 
 ### 4.2 End-of-Line
@@ -301,7 +301,7 @@ Move Dot left or right within the current line.
 - `<J`: To column 1
 - `@NJ`: To mark N's column
 
-Fails if target column would exceed MaxStrLen (400) or go below 1.
+Fails if target column would exceed MaxStrLen (32000) or go below 1.
 
 #### ZU — Cursor Up
 
@@ -349,7 +349,7 @@ In insert mode, equivalent to `-J D`.
 #### C — Insert Character
 
 Insert N spaces before Dot. Positive: Dot stays at original column. Negative: Dot stays
-on original character (moves right). Fails if line would exceed 400 characters.
+on original character (moves right). Fails if line would exceed 32000 characters.
 
 #### D — Delete Character
 
@@ -367,7 +367,7 @@ Set keyboard mode to insert. In command procedures, takes trailing parameter tex
 - `NI/text/`: Insert "text" N times
 - `I&&`: Prompt user for text
 
-Fails if line would exceed 400 characters or reach right margin (when wrap is off).
+Fails if line would exceed 32000 characters or reach right margin (when wrap is off).
 
 #### O — Overtype Text
 
@@ -1118,7 +1118,7 @@ be remapped using the UK command.
 
 | Limit | Value |
 | ----- | ----- |
-| Maximum line length | 400 characters |
+| Maximum line length | 32000 characters |
 | Maximum lines per group | 64 |
 | Maximum lines per frame | Unlimited (bounded by space limit) |
 | Maximum characters per frame | 1,000,000 |
