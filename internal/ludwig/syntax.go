@@ -115,11 +115,13 @@ func SyntaxLanguages() []string {
 }
 
 // syntaxLanguage returns the name of the language name stands for, ignoring
-// case, or false if there is no such language.
+// case, or false if there is no such language. It reads the syntax files
+// itself, as -L is checked before SyntaxInit runs.
 func syntaxLanguage(name string) (string, bool) {
-	for _, language := range SyntaxLanguages() {
-		if strings.EqualFold(language, name) {
-			return language, true
+	languages, _ := readSyntaxFiles()
+	for _, sf := range languages {
+		if strings.EqualFold(sf.header.FileType, name) {
+			return sf.header.FileType, true
 		}
 	}
 	return "", false

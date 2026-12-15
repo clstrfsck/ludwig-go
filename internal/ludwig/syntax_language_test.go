@@ -41,21 +41,62 @@ func TestLanguageOptionChoosesTheHighlighter(t *testing.T) {
 		"-L wins over the name")
 }
 
-// newFileFrame starts editing a file that does not exist yet, as Ludwig
-// does when given one on the command line, with the given options.
-func newFileFrame(t *testing.T, name string, options ...string) (*Frame, *FileState, string) {
+// commandLineFrame starts editing a file as Ludwig does when given it on
+// the command line, with the given options. The file holds lines, or with
+// none, does not exist yet.
+func commandLineFrame(t *testing.T, name string, lines []string, options ...string) (*Frame, *FileState, string) {
 	t.Helper()
 	SyntaxInit(map[string]int{})
 	frame, fs, dir, _ := fileTest(t)
+	path := filepath.Join(dir, name)
+	if lines != nil {
+		writeFile(t, path, strings.Join(lines, "\n")+"\n")
+	}
 	args := append([]string{"-M", "-I"}, options...)
-	in, out, err := FileCreateOpen(append(args, filepath.Join(dir, name)), files.ParseCommand, nil, nil)
+	in, out, err := FileCreateOpen(append(args, path), files.ParseCommand, nil, nil)
 	require.NoError(t, err)
-	require.Nil(t, in, "the file is new")
+	require.Equal(t, lines != nil, in != nil, "only an existing file has an input file")
 	require.NotNil(t, out)
+	if in != nil {
+		fs.Files[1] = in
+		fs.Attach(1, frame)
+	}
 	fs.Files[2] = out
 	fs.Attach(2, frame)
 	require.True(t, fs.Page(frame))
 	return frame, fs, dir
+}
+
+// newFileFrame starts editing a file that does not exist yet, as Ludwig
+// does when given one on the command line, with the given options.
+func newFileFrame(t *testing.T, name string, options ...string) (*Frame, *FileState, string) {
+	t.Helper()
+	return commandLineFrame(t, name, nil, options...)
+}
+
+func TestLanguageOptionOnTheCommandLine(t *testing.T) {
+	frame, _, _ := commandLineFrame(t, "x.go", []string{"package main"}, "-L", "python")
+	require.NotNil(t, frame.Highlighter)
+	assert.Equal(t, "python", frame.Highlighter.Def.FileType, "an existing file is highlighted as -L says")
+}
+
+func TestLanguageOptionWithFE(t *testing.T) {
+	SyntaxInit(map[string]int{})
+	frame, fs, dir, _ := fileTest(t)
+	path := filepath.Join(dir, "greet")
+	writeFile(t, path, "my $name = shift;\n")
+	require.True(t, fs.command(frame, CmdFileEdit, LeadParamNone, 0, literalTpar("-L perl "+path), true))
+	require.NotNil(t, frame.Highlighter)
+	assert.Equal(t, "perl", frame.Highlighter.Def.FileType)
+}
+
+func TestNewFileKeepsItsLanguageWhenPagedAgain(t *testing.T) {
+	frame, fs, _ := newFileFrame(t, "greet", "-L", "perl")
+	for range 2 {
+		fs.Page(frame)
+		require.NotNil(t, frame.Highlighter)
+		assert.Equal(t, "perl", frame.Highlighter.Def.FileType)
+	}
 }
 
 func TestNewFileIsHighlighted(t *testing.T) {
