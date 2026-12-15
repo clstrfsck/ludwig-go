@@ -3,10 +3,12 @@
 package ludwig
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"ludwig-go/internal/highlight"
 	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
 )
@@ -97,6 +99,49 @@ func TestScreenDrawLine(t *testing.T) {
 		Screen.drawLine(lines[0])
 
 		assert.Equal(t, "defgh", ft.Row(1), "drawing should start at ScrOffset")
+	})
+
+	t.Run("HighlightedLineFillingTheWidthIsNotCleared", func(t *testing.T) {
+		// After a line fills the width, ncurses moves the cursor to the next
+		// row, so clearing to the end of the line would clear that row.
+		for name, match := range map[string]highlight.MatchEntries{
+			"no matches":   {},
+			"with matches": {{Position: 0, Group: 1}, {Position: 2, Group: 2}},
+		} {
+			t.Run(name, func(t *testing.T) {
+				ft := useFakeTerminal(t, 5, 5)
+				frame, lines := screenFrame(t, 5, 5, []string{"abcde"})
+				Screen.Frame = frame
+				lines[0].HlMatch = match
+
+				lines[0].ScrRowNr = 1
+				Screen.drawLine(lines[0])
+
+				assert.Equal(t, "abcde", ft.Row(1))
+			})
+		}
+	})
+
+	t.Run("HighlightedLineShortOfTheWidthClearsTheRest", func(t *testing.T) {
+		for name, content := range map[string]string{
+			"short line":                         "abc",
+			"wide character that only half fits": "abcd你",
+		} {
+			t.Run(name, func(t *testing.T) {
+				ft := useFakeTerminal(t, 5, 5)
+				frame, lines := screenFrame(t, 5, 5, []string{content})
+				Screen.Frame = frame
+				lines[0].HlMatch = highlight.MatchEntries{}
+				ft.MoveCursor(1, 1)
+				ft.Print("zzzzz")
+
+				lines[0].ScrRowNr = 1
+				Screen.drawLine(lines[0])
+
+				assert.Equal(t, content[:min(len(content), 4)], strings.TrimRight(ft.Row(1), " "))
+				assert.NotContains(t, ft.Row(1), "z", "the stale text should be cleared")
+			})
+		}
 	})
 
 	t.Run("ClearsRowForEmptyLine", func(t *testing.T) {
