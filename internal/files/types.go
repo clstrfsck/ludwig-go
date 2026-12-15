@@ -90,6 +90,13 @@ type File struct {
 	// Language is the language -L gave for highlighting the file, or empty
 	// for one chosen from the file's name and contents.
 	Language string
+	// SplitLines counts the lines of an input file too long for the editor,
+	// each of which Read splits into lines of text.MaxStrLen characters.
+	// FirstSplitLine is the number of the first, and SplitWarned records
+	// that the user has been told.
+	SplitLines     int
+	FirstSplitLine int
+	SplitWarned    bool
 }
 
 // Entab says when leading spaces in an output file are written as tabs.

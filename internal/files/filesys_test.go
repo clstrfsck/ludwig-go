@@ -297,3 +297,99 @@ func TestFailedSaveLeavesTheOriginal(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "keep me\n", string(data))
 }
+
+func TestReadSplitsLinesTooLongForTheEditor(t *testing.T) {
+	useTabWidth(t, 8)
+	full := strings.Repeat("x", text.MaxStrLen)
+	tabs := strings.Repeat("\t", text.MaxStrLen/8)
+	fyle := newReadFyle(t, full+"\nshort\n"+tabs+"\n"+full+"yz\n"+full+"!\n"+full)
+
+	var got []string
+	for {
+		line, _, ok := readLine(fyle)
+		if !ok {
+			break
+		}
+		got = append(got, line)
+	}
+
+	spaces := strings.Repeat(" ", text.MaxStrLen)
+	assert.Equal(t, []string{full, "short", spaces, full, "yz", full, "!", full}, got,
+		"a line exactly as long as the limit keeps its line break")
+	assert.Equal(t, 2, fyle.SplitLines)
+	assert.Equal(t, 4, fyle.FirstSplitLine)
+	assert.Equal(t, "Lines of (f.txt) over 400 characters are split, the first at line 4.",
+		SplitMessage(&File{Filename: "f.txt", FirstSplitLine: fyle.FirstSplitLine}))
+
+	fyle.SplitWarned = true
+	require.True(t, Rewind(fyle))
+	assert.Zero(t, fyle.SplitLines, "reading the file again counts again")
+	assert.Zero(t, fyle.FirstSplitLine)
+	assert.False(t, fyle.SplitWarned)
+}
+
+func TestClosingAnInputReportsSplitLines(t *testing.T) {
+	messages := captureMessages(t)
+	fyle := newReadFyle(t, strings.Repeat("x", text.MaxStrLen+1)+"\n")
+	fyle.Filename = "long.txt"
+	for range 2 {
+		_, _, ok := readLine(fyle)
+		require.True(t, ok)
+	}
+
+	require.NoError(t, Close(fyle, 0, true))
+
+	assert.Equal(t, []string{"File long.txt closed (2 lines read; 1 over 400 characters split)."}, *messages)
+}
+
+func TestCopyRestKeepsLongLinesWhole(t *testing.T) {
+	useTabWidth(t, 3)
+	long := strings.Repeat("x", text.MaxStrLen-1) + "\tz" + strings.Repeat("y", text.MaxStrLen)
+	// The tab is at column 400, so it takes the 3 columns up to 402, not
+	// the 1 column left before the limit Read would stop at.
+	expanded := strings.Repeat("x", text.MaxStrLen-1) + "   z" + strings.Repeat("y", text.MaxStrLen)
+
+	t.Run("without trim", func(t *testing.T) {
+		in := newReadFyle(t, "loaded\n"+long+"\na  \n")
+		_, _, ok := readLine(in)
+		require.True(t, ok)
+		out := newWriteFyle(t, nil)
+
+		require.True(t, CopyRest(in, out, false))
+
+		assert.Equal(t, expanded+"\na  \n", written(t, out))
+		assert.Zero(t, in.SplitLines, "a line that is copied, not loaded, is not split")
+		assert.True(t, in.EOF)
+	})
+
+	t.Run("with trim", func(t *testing.T) {
+		in := newReadFyle(t, long+"  \na  \n")
+		out := newWriteFyle(t, nil)
+
+		require.True(t, CopyRest(in, out, true))
+
+		assert.Equal(t, expanded+"\na\n", written(t, out))
+	})
+}
+
+func TestSaveKeepsUnreadLongLinesWhole(t *testing.T) {
+	useTabWidth(t, 8)
+	captureMessages(t)
+	long := strings.Repeat("x", text.MaxStrLen+5)
+	name := filepath.Join(t.TempDir(), "f.txt")
+	require.NoError(t, os.WriteFile(name, []byte("first\n"+long+"\n"), 0o644))
+	in := &File{Filename: name}
+	require.NoError(t, createOpen(in, nil, true))
+	out := &File{Filename: name, OutputFlag: true}
+	require.NoError(t, createOpen(out, in, true))
+	t.Cleanup(func() { in.OsFile.Close(); out.OsFile.Close(); os.Remove(out.Tnm) })
+	first, _, ok := readLine(in)
+	require.True(t, ok)
+	require.True(t, Write(out, text.NewStrFrom(first), len(first)))
+
+	require.True(t, Save(in, out, 1))
+
+	saved, err := os.ReadFile(name)
+	require.NoError(t, err)
+	assert.Equal(t, "first\n"+long+"\n", string(saved))
+}

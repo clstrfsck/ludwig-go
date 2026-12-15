@@ -565,3 +565,21 @@ func TestEditingATabIndentedFileKeepsItsTabs(t *testing.T) {
 		assert.Equal(t, tc.want, string(got), "options %q", tc.options)
 	}
 }
+
+func TestLongLinesAreSplitWithAWarning(t *testing.T) {
+	frame, fs, dir, _ := fileTest(t)
+	var shown []string
+	showMessageText = func(m string) { shown = append(shown, m) }
+	path := filepath.Join(dir, "long.txt")
+	writeFile(t, path, "short\n"+strings.Repeat("x", text.MaxStrLen)+"yz\n")
+
+	require.True(t, fs.command(frame, CmdFileEdit, LeadParamNone, 0, literalTpar(path), true))
+	second := frame.FirstGroup.FirstLine.Next()
+	assert.Equal(t, text.MaxStrLen, second.Used)
+	assert.Equal(t, "yz", second.Next().Str.Slice(1, second.Next().Used), "the rest is the next line")
+
+	fs.warnOfSplitLines()
+	fs.warnOfSplitLines()
+	require.Len(t, shown, 1, "the warning is given once")
+	assert.Contains(t, shown[0], "over 400 characters are split, the first at line 2.")
+}

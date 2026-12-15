@@ -279,21 +279,9 @@ func (fs *FileState) windthru(current *Frame, fromSpan bool) bool {
 	if current.TextModified {
 		if current.InputFile != 0 {
 			if fs.Files[current.InputFile] != nil {
-				if !fs.Files[current.InputFile].EOF {
-					buffer := text.NewBlankStr(text.MaxStrLen)
-					for {
-						outlen, ok := files.Read(fs.Files[current.InputFile], buffer)
-						if !ok {
-							break
-						}
-						buflen := 0
-						if outlen > 0 {
-							buflen = buffer.TrimmedLen(' ', outlen)
-						}
-						if !files.Write(fs.Files[current.OutputFile], buffer, buflen) {
-							return false
-						}
-					}
+				if !fs.Files[current.InputFile].EOF &&
+					!files.CopyRest(fs.Files[current.InputFile], fs.Files[current.OutputFile], true) {
+					return false
 				}
 				result = fs.Files[current.InputFile].EOF
 			}

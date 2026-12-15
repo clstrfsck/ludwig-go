@@ -17,6 +17,19 @@ type FileState struct {
 	GlobalOutput int
 }
 
+// warnOfSplitLines tells the user, once for each file, that lines of it too
+// long for the editor have been split, before saving makes that permanent.
+// The command loop calls it before it settles the screen, which keeps a
+// message there until the next key.
+func (fs *FileState) warnOfSplitLines() {
+	for _, f := range fs.Files {
+		if f != nil && f.FirstSplitLine != 0 && !f.SplitWarned {
+			showMessageText(files.SplitMessage(f))
+			f.SplitWarned = true
+		}
+	}
+}
+
 // Attach records that slot holds frame's input or output file, according to
 // the file's own direction.
 func (fs *FileState) Attach(slot int, frame *Frame) {

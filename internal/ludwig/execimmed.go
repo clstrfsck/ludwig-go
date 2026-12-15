@@ -27,6 +27,7 @@ outerLoop:
 		cmdSuccess = true
 		skipExec := false
 
+		ed.Files().warnOfSplitLines()
 		// Make sure Dot is on the screen.
 		Screen.Fixup(frame)
 
@@ -354,6 +355,7 @@ func executeImmedBatchHardcopy(frame *Frame, ed *Editor) {
 	ShowMessage(err)
 	if err == nil {
 		for {
+			ed.Files().warnOfSplitLines()
 			// Destroy all of cmd_span's contents.
 			if cmdSpan.MarkOne.Line != nil {
 				cmdSpan.MarkOne.Line = nil
