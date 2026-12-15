@@ -43,7 +43,7 @@ def test_interrupt_at_prompt_returns_to_the_editor(editor, keys, shown):
     assert any(shown in r for r in ed.rows()), f"should be at the {shown!r} prompt"
 
     ed.interrupt_key()
-    assert ed.cpu_busy() < 0.2, "the prompt should not be spinning"
+    assert ed.waiting_for_key(), "the prompt should not be spinning"
     assert ed.is_running(), "the editor should still be alive"
     assert ed.quits_cleanly(), "the editor should still accept commands"
 
@@ -56,6 +56,6 @@ def test_help_index_interrupt_leaves_the_file_on_screen(editor):
     assert any("Help for Ludwig" in r for r in ed.rows()), "the index should be shown"
 
     ed.interrupt_key()
-    assert ed.cpu_busy() < 0.2
+    assert ed.waiting_for_key()
     assert ed.row(0) == "alpha", "the file should be redrawn"
     assert ed.quits_cleanly()

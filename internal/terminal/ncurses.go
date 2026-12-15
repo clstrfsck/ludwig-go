@@ -280,6 +280,7 @@ func (t *ncursesTerminal) GetKey() int {
 	// key, which is what left the screen stale. They are switched back on
 	// straight afterwards, so an interrupt typed while a long command runs
 	// still arrives as SIGINT and stops it.
+	keyHooks.beforeWait()
 	restore := disableSignalChars()
 	var value int
 	var isKey bool
@@ -291,6 +292,8 @@ func (t *ncursesTerminal) GetKey() int {
 		}
 	}
 	restore()
+	key := massageKey(value, isKey)
+	keyHooks.afterRead(key)
 
 	if !isKey && value == interruptChar {
 		Interrupt()
@@ -302,7 +305,7 @@ func (t *ncursesTerminal) GetKey() int {
 		TtWinChanged = true
 	}
 	nc.CursSet(0)
-	return massageKey(value, isKey)
+	return key
 }
 
 func (t *ncursesTerminal) KeyPending() bool {

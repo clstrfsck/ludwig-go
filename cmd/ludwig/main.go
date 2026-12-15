@@ -212,6 +212,12 @@ func main() {
 		}
 	}()
 	ludwig.ValueInitializations()
+	if path := os.Getenv(keyLogEnv); path != "" {
+		if err := startKeyLog(path); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			files.ExitFailure()
+		}
+	}
 	// Parse command line, get files attached, etc.
 	if currentFrame, ok := startUp(ed, os.Args); ok {
 		ludwig.ExecuteImmed(currentFrame, ed)
