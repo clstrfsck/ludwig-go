@@ -44,6 +44,7 @@ func newWriteFyle(t *testing.T, source *File) *File {
 
 func written(t *testing.T, fyle *File) string {
 	t.Helper()
+	require.NoError(t, fyle.Flush())
 	data, err := os.ReadFile(fyle.Tnm)
 	require.NoError(t, err)
 	return string(data)

@@ -369,20 +369,24 @@ func (s *Str) Slice(index, length int) string {
 
 // Runes returns length characters starting at index (1-based).
 func (s *Str) Runes(index, length int) []rune {
-	chars := make([]rune, length)
+	return s.AppendRunes(make([]rune, 0, length), index, length)
+}
+
+// AppendRunes appends length characters starting at index (1-based) to dst
+// and returns the extended slice, so that a caller can reuse one buffer.
+func (s *Str) AppendRunes(dst []rune, index, length int) []rune {
 	if length == 0 {
-		return chars
+		return dst
 	}
 	s.checkIndex(index, length-1)
 	idx := s.adjustIndex(index, 0)
 	if s.isWide() {
-		copy(chars, s.wide[idx:idx+length])
-	} else {
-		for i, b := range s.narrow[idx : idx+length] {
-			chars[i] = rune(b)
-		}
+		return append(dst, s.wide[idx:idx+length]...)
 	}
-	return chars
+	for _, b := range s.narrow[idx : idx+length] {
+		dst = append(dst, rune(b))
+	}
+	return dst
 }
 
 // String returns every character, as UTF-8
