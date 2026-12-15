@@ -628,8 +628,10 @@ rules:
 }
 
 func TestGroupString(t *testing.T) {
+	oldGroups, oldNumGroups := Groups, numGroups
+	t.Cleanup(func() { Groups, numGroups = oldGroups, oldNumGroups })
 	Groups = make(map[string]Group)
-	numGroups = 0
+	numGroups = 3
 
 	Groups["keyword"] = 1
 	Groups["comment"] = 2

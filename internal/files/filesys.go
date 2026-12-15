@@ -672,10 +672,10 @@ func Parse(
 		}
 	}
 
-	if utf8Flag && (parseKind == ParseInput || parseKind == ParseExecute) {
+	if utf8Flag && (parseKind == ParseInput || parseKind == ParseGlobalInput || parseKind == ParseExecute) {
 		errors++
 	}
-	if language != "" && (parseKind == ParseOutput || parseKind == ParseExecute) {
+	if language != "" && (parseKind == ParseOutput || parseKind == ParseGlobalInput || parseKind == ParseExecute) {
 		errors++
 	}
 
@@ -719,18 +719,20 @@ func Parse(
 
 	if len(file) == 2 {
 		checkInput = true
-		if parseKind == ParseInput || parseKind == ParseOutput ||
+		if parseKind == ParseInput || parseKind == ParseGlobalInput || parseKind == ParseOutput ||
 			parseKind == ParseExecute || createFlag || readOnlyFlag {
 			showMessage("Only one file name can be specified")
 			return false
 		}
 	}
 
-	if input != nil {
-		input.Language = language
-	}
-	if output != nil {
-		output.Language = language
+	if language != "" {
+		if input != nil {
+			input.Language = language
+		}
+		if output != nil {
+			output.Language = language
+		}
 	}
 
 	switch parseKind {
@@ -800,7 +802,7 @@ func Parse(
 			}
 		}
 
-	case ParseInput:
+	case ParseInput, ParseGlobalInput:
 		switch {
 		case len(file) == 1:
 			input.Filename = file[0]

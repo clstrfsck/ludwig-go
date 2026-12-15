@@ -43,7 +43,7 @@ func TestLanguageOptionChoosesTheHighlighter(t *testing.T) {
 
 // newFileFrame starts editing a file that does not exist yet, as Ludwig
 // does when given one on the command line, with the given options.
-func newFileFrame(t *testing.T, name string, options ...string) *Frame {
+func newFileFrame(t *testing.T, name string, options ...string) (*Frame, *FileState, string) {
 	t.Helper()
 	SyntaxInit(map[string]int{})
 	frame, fs, dir, _ := fileTest(t)
@@ -55,15 +55,61 @@ func newFileFrame(t *testing.T, name string, options ...string) *Frame {
 	fs.Files[2] = out
 	fs.Attach(2, frame)
 	require.True(t, fs.Page(frame))
-	return frame
+	return frame, fs, dir
 }
 
 func TestNewFileIsHighlighted(t *testing.T) {
-	byName := newFileFrame(t, "new.go")
+	byName, _, _ := newFileFrame(t, "new.go")
 	require.NotNil(t, byName.Highlighter, "a new file is highlighted by its name")
 	assert.Equal(t, "go", byName.Highlighter.Def.FileType)
 
-	byOption := newFileFrame(t, "greet", "-L", "perl")
+	byOption, _, _ := newFileFrame(t, "greet", "-L", "perl")
 	require.NotNil(t, byOption.Highlighter)
 	assert.Equal(t, "perl", byOption.Highlighter.Def.FileType)
+}
+
+// The text of a new file is the same whatever it is saved as, so it keeps
+// its language when its output file changes.
+func TestNewFileKeepsItsLanguageWhenSavedElsewhere(t *testing.T) {
+	for _, tc := range []struct{ name, option, want string }{
+		{"greet", "perl", "perl"},
+		{"new.go", "", "go"},
+	} {
+		var options []string
+		if tc.option != "" {
+			options = []string{"-L", tc.option}
+		}
+		frame, fs, dir := newFileFrame(t, tc.name, options...)
+		require.True(t, fs.command(frame, CmdFileOutput, LeadParamMinus, 0, nil, true))
+		require.True(t, fs.command(frame, CmdFileOutput, LeadParamNone, 0, literalTpar(filepath.Join(dir, "notes.txt")), true))
+		fs.Page(frame)
+		require.NotNil(t, frame.Highlighter, tc.name)
+		assert.Equal(t, tc.want, frame.Highlighter.Def.FileType, tc.name)
+	}
+}
+
+// FO takes its file's name from the input file, and must leave that file's
+// language alone.
+func TestLanguageLastsThroughFO(t *testing.T) {
+	SyntaxInit(map[string]int{})
+	frame, fs, dir, _ := fileTest(t)
+	path := filepath.Join(dir, "greet")
+	writeFile(t, path, "my $name = shift;\n")
+	require.True(t, fs.command(frame, CmdFileInput, LeadParamNone, 0, literalTpar("-L perl "+path), true))
+	require.False(t, fs.command(frame, CmdFileOutput, LeadParamNone, 0, literalTpar("-L python "+filepath.Join(dir, "x")), true),
+		"FO refuses -L")
+	require.True(t, fs.command(frame, CmdFileOutput, LeadParamNone, 0, literalTpar(filepath.Join(dir, "out")), true))
+	fs.Page(frame)
+	require.NotNil(t, frame.Highlighter)
+	assert.Equal(t, "perl", frame.Highlighter.Def.FileType)
+	assert.Equal(t, "perl", frame.inputFileObj().Language)
+}
+
+func TestGlobalInputRefusesALanguage(t *testing.T) {
+	frame, fs, dir, ft := fileTest(t)
+	path := filepath.Join(dir, "in.txt")
+	writeFile(t, path, "a\n")
+	assert.False(t, fs.command(frame, CmdFileGlobalInput, LeadParamNone, 0, literalTpar("-L perl "+path), true))
+	assert.Contains(t, ft.Shown(), "usage")
+	assert.True(t, fs.command(frame, CmdFileGlobalInput, LeadParamNone, 0, literalTpar(path), true))
 }

@@ -226,32 +226,26 @@ func syntaxDetectFilename(filename string) *highlight.Highlighter {
 	return syntaxDetect(filename, nil)
 }
 
-// setupSyntaxHighlighting chooses how to highlight a frame's file and
-// highlights it. The file is the frame's input file, or for a new file, its
-// output file. Its language is the one -L gave, or else is detected from its
-// name and first lines.
+// setupSyntaxHighlighting highlights a frame, first choosing the language
+// of a file newly read into it. The file is the frame's input file, or for a
+// new file, its output file. Its language is the one -L gave, or else is
+// detected from its name and first lines. A new file keeps its language
+// when its output file changes, as the text is the same.
 func setupSyntaxHighlighting(frame *Frame) {
 	if !syntaxEnabled {
 		return
 	}
 
-	// If a highlighter is already attached, we should just re-apply it unless
-	// we are at the start of a file.  This avoids changing or detaching the
-	// highlighter when paging changes the first visible line, but also allows
-	// for loading new files into the frame.
 	file := frame.inputFileObj()
-	if file != nil && frame.Highlighter != nil {
-		lastLine := frame.LastGroup.LastLine
-		if lastLine.Number() < file.LCounter+1 {
-			syntaxHighlightFrame(frame, frame.Highlighter)
-			return
-		}
-	}
 	if file == nil {
 		file = frame.outputFileObj()
 	}
 	if file == nil {
 		clearFrameHighlighting(frame)
+		return
+	}
+	if frame.Highlighter != nil && (file == frame.highlightedFile || frame.inputFileObj() == nil) {
+		syntaxHighlightFrame(frame, frame.Highlighter)
 		return
 	}
 
@@ -262,6 +256,7 @@ func setupSyntaxHighlighting(frame *Frame) {
 	}
 	if h := syntaxForFile(file, lines); h != nil {
 		frame.Highlighter = h
+		frame.highlightedFile = file
 		syntaxHighlightFrame(frame, h)
 		return
 	}
@@ -281,6 +276,7 @@ func clearFrameHighlighting(frame *Frame) {
 		line.HlState = nil
 	}
 	frame.Highlighter = nil
+	frame.highlightedFile = nil
 	frame.DirtyLine = 0
 }
 

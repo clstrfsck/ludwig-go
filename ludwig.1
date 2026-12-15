@@ -93,15 +93,14 @@ printable characters.  During an editing session, the text
 is displayed on the terminal screen and the user may type
 in further text and enter commands to modify the text. The
 changes made to the text will in most cases be immediately
-visible on the screen. Ludwig may also be used on hardcopy
-terminals and in shell scripts, but it is primarily an
-interactive screen editor.
+visible on the screen. Ludwig may also be used in shell
+scripts, but it is primarily an interactive screen editor.
 .SH OPTIONS
 .TP
 .B \-b value
 Create backup copies of the output files, such that if more than
 .I value
-versions already exists the oldest version is deleted. The default value, if
+versions already exist the oldest version is deleted. The default value, if
 .B \-B
 is not used, is 1.
 .TP
@@ -121,18 +120,17 @@ micro editor knows, is detected from the file name, or if the name does not
 tell, from the file's first line.  A name that fits several languages, such
 as
 .IR x.h ,
-is settled by the file's first 100 lines.  A new file is highlighted by
-its name, and
+is determined by the file's first 100 lines.  A new file is highlighted by
+its name.  The language is chosen once for each file read, and can be
+directly specified using
 .B \-L
-gives the language of a file whose name does not tell.  In a file of no
-known language, URLs and email addresses are highlighted.  The colours come
-from a colour scheme; see
+.  In a file of no known language, URLs and email addresses are highlighted.
+The colours come from a colour scheme; see
 .BR \-C .
-Syntax highlighting is specific to this Go version of Ludwig and is enabled
-by default.
+Syntax highlighting is enabled by default.
 .TP
 .B \-H
-Disable syntax highlighting. The default is enabled.
+Disable syntax highlighting.
 .TP
 .B \-C name
 Use the colour scheme
@@ -140,16 +138,10 @@ Use the colour scheme
 for syntax highlighting, overriding
 .BR LUD_COLORSCHEME .
 Without either, Ludwig uses catppuccin\-mocha on a terminal with 256
-colours and basic on one with fewer.  A scheme that sets a background
-colour paints the whole screen with it.  Schemes written in
-.RI # rrggbb
-colours need 256 colours; on a terminal with fewer, they are shown in the
-nearest colours it has.  An unknown name is reported, and the default used.
+colours and basic on one with fewer.  An unknown name is reported, and
+the default used.
 .B "\-C list"
 prints the names of the schemes, one to a line, and exits without editing.
-The schemes are: atom\-dark, basic, bubblegum, catppuccin\-frappe, catppuccin\-latte, catppuccin\-macchiato, catppuccin\-mocha, cmc\-16, cmc\-tc, darcula, dracula\-tc, dukedark\-tc, dukelight\-tc, dukeubuntu\-tc, geany, gotham, greenscreen, gruvbox\-tc, gruvbox, material\-tc, monokai\-dark, monokai, one\-dark, railscast, simple, solarized\-tc, solarized, sunny\-day, twilight, zenburn.
-They come from the micro editor and from Catppuccin, apart from Ludwig's
-own basic, an 8\-colour scheme, and greenscreen, shades of green on black.
 .TP
 .B \-L name
 Highlight the file as the language
@@ -204,9 +196,8 @@ tabs.
 .B \-U
 Write the output file as UTF\-8.  Without this option an edited file is
 written in the encoding it was read in: UTF\-8, or Latin\-1 if it is not
-valid UTF\-8.  A Latin\-1 file that gains a character Latin\-1 cannot hold
-is written as UTF\-8 without this option.  This option is specific to this
-Go version of Ludwig.
+valid UTF\-8.  A Latin\-1 file that gains a character outside of the
+Latin\-1 character set is written as UTF\-8, even without this option.
 .TP
 .B \-u
 Display a brief usage message as reminder of the various options available.
@@ -214,18 +205,19 @@ Display a brief usage message as reminder of the various options available.
 .B \-w value
 Set the tab stop width, between 2 and 8, used when converting between tabs
 and spaces in input and output files and for the default tab stops.  The
-default width is 8.  This option is specific to this Go version of Ludwig.
+default width is 8.
 .TP
 .B \-\-
 End the options, so that a following file name that starts with
 .B \-
 is taken as a name.
 .PP
-The options \fB\-b\fR, \fB\-B\fR, \fB\-m\fR, \fB\-M\fR, \fB\-t\fR, \fB\-T\fR and \fB\-U\fR
-may also be given before the file name in the parameter of the FI, FO, FE,
-FX, FGI and FGO commands, as in FO/\-U my file.txt/, and \fB\-L\fR before the
-name of a file read with FI or FE.  Whatever follows the options, spaces
-included, is the file name, and \fB\-\-\fR may end the options there too.
+The options \fB\-b\fR, \fB\-B\fR, \fB\-m\fR, \fB\-M\fR, \fB\-t\fR, \fB\-T\fR
+and \fB\-U\fR may also be given before the file name in the parameter of the
+FI, FO, FE, FX, FGI and FGO commands, as in FO/\-U my file.txt/, and \fB\-L\fR
+before the name of a file read with FI or FE.  Whatever follows the options,
+spaces included, is the file name, and \fB\-\-\fR may end the options there
+too.
 .SH NOTES
 This version of Ludwig uses
 .I ncurses
@@ -266,13 +258,3 @@ Default initialization file executed at start\-up; see
 .I ~/.lud_memory
 Default file holding the remembered filename; see
 .BR \-m .
-.SH SEE ALSO
-``The Ludwig User Guide'', available from
-.br
-Computer Science Department,
-.br
-University of Adelaide,
-.br
-GPO Box 498 Adelaide 5001 SA,
-.br
-AUSTRALIA.

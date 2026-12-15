@@ -34,6 +34,9 @@ const (
 	ParseEdit
 	ParseStdin
 	ParseExecute
+	// ParseGlobalInput opens the global input file, as ParseInput opens a
+	// frame's, but without -L, since no frame shows the file.
+	ParseGlobalInput
 )
 
 // File represents a file object

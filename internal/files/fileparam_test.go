@@ -147,6 +147,13 @@ func TestParseLanguage(t *testing.T) {
 	require.True(t, Parse([]string{"in.txt"}, ParseInput, &fileData, &plain, nil))
 	t.Cleanup(func() { plain.OsFile.Close() })
 	assert.Empty(t, plain.Language)
+
+	// FO passes the frame's input file, which names the output file.
+	output := File{OutputFlag: true}
+	require.True(t, Parse([]string{"out.txt"}, ParseOutput, &fileData, &input, &output))
+	t.Cleanup(func() { output.OsFile.Close(); os.Remove(output.Tnm) })
+	assert.Equal(t, "python", input.Language, "FO leaves the input file's language alone")
+	assert.Empty(t, output.Language)
 }
 
 func TestParseListLanguages(t *testing.T) {
@@ -173,6 +180,7 @@ func TestParseRejectsBadLanguages(t *testing.T) {
 		{[]string{"-L", "list", "in.txt"}, ParseInput, "Unknown language (list)"},
 		{[]string{"-L", "-M", "in.txt"}, ParseInput, "usage"},
 		{[]string{"-L", "python", "out.txt"}, ParseOutput, "usage"},
+		{[]string{"-L", "python", "in.txt"}, ParseGlobalInput, "usage"},
 		{[]string{"-L", "python", "x.lud"}, ParseExecute, "usage"},
 	}
 	for _, tc := range tests {

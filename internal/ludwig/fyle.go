@@ -130,7 +130,7 @@ func fileFixEOP(eof bool, eopLine *text.Line) {
 // succeeded. The returned files should always be assigned back.
 func FileCreateOpen(argv []string, parse files.ParseKind, inputfp *files.File, outputfp *files.File) (*files.File, *files.File, error) {
 	switch parse {
-	case files.ParseCommand, files.ParseInput, files.ParseEdit, files.ParseStdin, files.ParseExecute:
+	case files.ParseCommand, files.ParseInput, files.ParseGlobalInput, files.ParseEdit, files.ParseStdin, files.ParseExecute:
 		if inputfp != nil {
 			return inputfp, outputfp, files.MsgFileAlreadyInUse
 		}
@@ -500,7 +500,7 @@ func (fs *FileState) command(frame *Frame, command Commands, rept LeadParam, cou
 			if fileArgs, err = getFileArgs(frame, tparam, command); err != nil {
 				return false
 			}
-			if fs.Files[fileSlot], _, err = FileCreateOpen(fileArgs, files.ParseInput, fs.Files[fileSlot], nil); err != nil {
+			if fs.Files[fileSlot], _, err = FileCreateOpen(fileArgs, files.ParseGlobalInput, fs.Files[fileSlot], nil); err != nil {
 				return false
 			}
 		}
