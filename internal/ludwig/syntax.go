@@ -4,8 +4,10 @@ package ludwig
 
 import (
 	"bytes"
+	"slices"
 	"strings"
 
+	"ludwig-go/internal/files"
 	"ludwig-go/internal/highlight"
 	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
@@ -63,11 +65,18 @@ func SyntaxInit(groupStyles map[string]int) {
 	if groupStyles == nil {
 		return
 	}
+	syntaxFiles, syntaxDefault = readSyntaxFiles()
+	buildColorTable(groupStyles)
+	syntaxEnabled = len(syntaxFiles) > 0
+}
+
+// readSyntaxFiles reads the headers of the embedded syntax definitions. The
+// default one, for a file of no known language, is returned apart.
+func readSyntaxFiles() (languages []*syntaxFile, unknown *syntaxFile) {
 	entries, err := highlight.SyntaxFiles.ReadDir("syntax")
 	if err != nil {
-		return
+		return nil, nil
 	}
-	syntaxFiles, syntaxDefault = nil, nil
 	for _, entry := range entries {
 		if !strings.HasSuffix(entry.Name(), ".yaml") {
 			continue
@@ -83,13 +92,37 @@ func SyntaxInit(groupStyles map[string]int) {
 		addExtraSignature(hdr)
 		file := &syntaxFile{header: hdr, data: data}
 		if entry.Name() == "default.yaml" {
-			syntaxDefault = file
+			unknown = file
 		} else {
-			syntaxFiles = append(syntaxFiles, file)
+			languages = append(languages, file)
 		}
 	}
-	buildColorTable(groupStyles)
-	syntaxEnabled = len(syntaxFiles) > 0
+	return languages, unknown
+}
+
+// SyntaxLanguages returns the names of the languages that can be
+// highlighted, as -L takes them, in alphabetical order.
+func SyntaxLanguages() []string {
+	languages, _ := readSyntaxFiles()
+	names := make([]string, len(languages))
+	for i, sf := range languages {
+		names[i] = sf.header.FileType
+	}
+	slices.SortFunc(names, func(a, b string) int {
+		return strings.Compare(strings.ToLower(a), strings.ToLower(b))
+	})
+	return names
+}
+
+// syntaxLanguage returns the name of the language name stands for, ignoring
+// case, or false if there is no such language.
+func syntaxLanguage(name string) (string, bool) {
+	for _, language := range SyntaxLanguages() {
+		if strings.EqualFold(language, name) {
+			return language, true
+		}
+	}
+	return "", false
 }
 
 // syntaxHeaderPart returns the part of a syntax file before its rules,
@@ -130,6 +163,14 @@ func (sf *syntaxFile) definition() *highlight.Def {
 	return def
 }
 
+func (sf *syntaxFile) highlighter() *highlight.Highlighter {
+	def := sf.definition()
+	if def == nil {
+		return nil
+	}
+	return highlight.NewHighlighter(def)
+}
+
 // syntaxIncludedFiles parses the files def includes, and those they include
 // in turn, so that HTML embedded in PHP still has its JavaScript and CSS.
 func syntaxIncludedFiles(def *highlight.Def) []*highlight.File {
@@ -168,21 +209,29 @@ func syntaxByFileType(fileType string) *syntaxFile {
 	return nil
 }
 
+// syntaxForFile returns a highlighter for the language -L gave for file, or
+// else for one detected from its name and first lines.
+func syntaxForFile(file *files.File, lines [][]byte) *highlight.Highlighter {
+	if file.Language != "" {
+		if sf := syntaxByFileType(file.Language); sf != nil {
+			return sf.highlighter()
+		}
+	}
+	return syntaxDetect(file.Filename, lines)
+}
+
 // syntaxDetectFilename returns a highlighter for a file of the given name
 // whose contents are not known.
 func syntaxDetectFilename(filename string) *highlight.Highlighter {
 	return syntaxDetect(filename, nil)
 }
 
-// setupSyntaxHighlighting chooses how to highlight a frame's file, from its
-// name and first lines, and highlights it.
+// setupSyntaxHighlighting chooses how to highlight a frame's file and
+// highlights it. The file is the frame's input file, or for a new file, its
+// output file. Its language is the one -L gave, or else is detected from its
+// name and first lines.
 func setupSyntaxHighlighting(frame *Frame) {
 	if !syntaxEnabled {
-		return
-	}
-
-	if frame.InputFile <= 0 {
-		clearFrameHighlighting(frame)
 		return
 	}
 
@@ -190,13 +239,20 @@ func setupSyntaxHighlighting(frame *Frame) {
 	// we are at the start of a file.  This avoids changing or detaching the
 	// highlighter when paging changes the first visible line, but also allows
 	// for loading new files into the frame.
-	inputFile := frame.inputFileObj()
-	if frame.Highlighter != nil {
+	file := frame.inputFileObj()
+	if file != nil && frame.Highlighter != nil {
 		lastLine := frame.LastGroup.LastLine
-		if lastLine.Number() < inputFile.LCounter+1 {
+		if lastLine.Number() < file.LCounter+1 {
 			syntaxHighlightFrame(frame, frame.Highlighter)
 			return
 		}
+	}
+	if file == nil {
+		file = frame.outputFileObj()
+	}
+	if file == nil {
+		clearFrameHighlighting(frame)
+		return
 	}
 
 	buf := newLudwigBuffer(frame)
@@ -204,7 +260,7 @@ func setupSyntaxHighlighting(frame *Frame) {
 	for i := range lines {
 		lines[i] = buf.LineBytes(i)
 	}
-	if h := syntaxDetect(inputFile.Filename, lines); h != nil {
+	if h := syntaxForFile(file, lines); h != nil {
 		frame.Highlighter = h
 		syntaxHighlightFrame(frame, h)
 		return

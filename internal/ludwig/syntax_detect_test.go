@@ -156,11 +156,18 @@ func TestSignatureIsSoughtInTheFirstLines(t *testing.T) {
 // with FI, which chooses the frame's highlighter.
 func openHighlighted(t *testing.T, name string, lines []string) *Frame {
 	t.Helper()
+	return openHighlightedWith(t, "", name, lines)
+}
+
+// openHighlightedWith is openHighlighted with options for FI before the
+// file's name.
+func openHighlightedWith(t *testing.T, options, name string, lines []string) *Frame {
+	t.Helper()
 	SyntaxInit(map[string]int{})
 	frame, fs, dir, _ := fileTest(t)
 	path := filepath.Join(dir, name)
 	writeFile(t, path, strings.Join(lines, "\n")+"\n")
-	require.True(t, fs.command(frame, CmdFileInput, LeadParamNone, 0, literalTpar(path), true))
+	require.True(t, fs.command(frame, CmdFileInput, LeadParamNone, 0, literalTpar(options+path), true))
 	require.NotNil(t, frame.Highlighter)
 	return frame
 }

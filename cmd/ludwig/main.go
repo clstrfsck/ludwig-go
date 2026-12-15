@@ -57,6 +57,12 @@ func startUp(ed *ludwig.Editor, argv []string) (*ludwig.Frame, bool) {
 		}
 		return nil, false
 	}
+	if ludwig.FileData.ListLanguages {
+		for _, name := range ludwig.SyntaxLanguages() {
+			fmt.Println(name)
+		}
+		return nil, false
+	}
 	ludwig.Defaults.SetRegularTabStops(ludwig.FileData.TabWidth)
 
 	ludwig.CmdTable.LoadKeysAndNames(ludwig.FileData.OldCmds)

@@ -72,11 +72,7 @@ func syntaxDetect(filename string, lines [][]byte) *highlight.Highlighter {
 	if chosen == nil {
 		return nil
 	}
-	def := chosen.definition()
-	if def == nil {
-		return nil
-	}
-	return highlight.NewHighlighter(def)
+	return chosen.highlighter()
 }
 
 // syntaxBySignature chooses among the languages a file's name fits. The one

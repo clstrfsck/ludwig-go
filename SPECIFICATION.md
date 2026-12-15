@@ -604,7 +604,7 @@ View or change editor parameters. See Section 5 for details.
 
 The parameter of FI, FO, FE, FX, FGI and FGO is a file name, which may be preceded by
 the options of Section 14 that apply to a single file: `-m file`, `-M`, `-t`, `-T`, `-U`,
-`-b N` and `-B N`. Leading words that start with `-` are options; the rest of the
+`-b N` and `-B N`, and with FI and FE, `-L name`. Leading words that start with `-` are options; the rest of the
 parameter, spaces included, is the file name, so `FO/-U my file.txt/` writes
 `my file.txt` as UTF-8. `--` ends the options, for a name that starts with `-`. A file
 name, and the value of `-m`, may start with `~` or `~user` for a home directory. Options
@@ -1153,8 +1153,9 @@ be remapped using the UK command.
 | `-o` | Use old command key bindings |
 | `-O` | Use new command key bindings |
 | `-u` | Display usage information |
-| `-h` | Enable syntax highlighting (default). The language is chosen when the file is read: by its name, or if no name fits, by its first line. A name that fits several languages, such as `x.h`, is settled by the first 100 lines. In a file of no known language, URLs and email addresses are highlighted |
+| `-h` | Enable syntax highlighting (default). The language is chosen when the file is read: by its name, or if no name fits, by its first line. A name that fits several languages, such as `x.h`, is settled by the first 100 lines. A new file is highlighted by its name. In a file of no known language, URLs and email addresses are highlighted |
 | `-H` | Disable syntax highlighting |
 | `-C name` | Colour scheme for syntax highlighting (default from `LUD_COLORSCHEME`, else `catppuccin-mocha` with 256 colours and `basic` with fewer); `-C list` prints the scheme names and exits |
+| `-L name` | Highlight the file as the language `name`, ignoring case, whatever its name and first lines; an unknown name is reported and no file opened. `-L list` prints the language names and exits |
 | `-w N` | Tab stop width, 2 to 8 (default 8) |
 | `--` | End of options, for a file name that starts with `-` |

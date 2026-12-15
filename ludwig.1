@@ -45,6 +45,9 @@ value
 .B \-C
 name
 ] [
+.B \-L
+name
+] [
 .B \-i
 file
 ] [
@@ -118,9 +121,12 @@ micro editor knows, is detected from the file name, or if the name does not
 tell, from the file's first line.  A name that fits several languages, such
 as
 .IR x.h ,
-is settled by the file's first 100 lines.  In a file of no known language,
-URLs and email addresses are highlighted.  The colours come from a colour
-scheme; see
+is settled by the file's first 100 lines.  A new file is highlighted by
+its name, and
+.B \-L
+gives the language of a file whose name does not tell.  In a file of no
+known language, URLs and email addresses are highlighted.  The colours come
+from a colour scheme; see
 .BR \-C .
 Syntax highlighting is specific to this Go version of Ludwig and is enabled
 by default.
@@ -144,6 +150,14 @@ prints the names of the schemes, one to a line, and exits without editing.
 The schemes are: atom\-dark, basic, bubblegum, catppuccin\-frappe, catppuccin\-latte, catppuccin\-macchiato, catppuccin\-mocha, cmc\-16, cmc\-tc, darcula, dracula\-tc, dukedark\-tc, dukelight\-tc, dukeubuntu\-tc, geany, gotham, greenscreen, gruvbox\-tc, gruvbox, material\-tc, monokai\-dark, monokai, one\-dark, railscast, simple, solarized\-tc, solarized, sunny\-day, twilight, zenburn.
 They come from the micro editor and from Catppuccin, apart from Ludwig's
 own basic, an 8\-colour scheme, and greenscreen, shades of green on black.
+.TP
+.B \-L name
+Highlight the file as the language
+.IR name ,
+whatever its name and first lines.  Case does not matter.
+.B "\-L list"
+prints the names of the languages, one to a line, and exits without
+editing.  An unknown name is reported, and no file opened.
 .TP
 .B \-i file
 Specify a file to be executed after the default frame LUDWIG has been
@@ -209,9 +223,9 @@ is taken as a name.
 .PP
 The options \fB\-b\fR, \fB\-B\fR, \fB\-m\fR, \fB\-M\fR, \fB\-t\fR, \fB\-T\fR and \fB\-U\fR
 may also be given before the file name in the parameter of the FI, FO, FE,
-FX, FGI and FGO commands, as in FO/\-U my file.txt/.  Whatever follows the
-options, spaces included, is the file name, and \fB\-\-\fR may end the options
-there too.
+FX, FGI and FGO commands, as in FO/\-U my file.txt/, and \fB\-L\fR before the
+name of a file read with FI or FE.  Whatever follows the options, spaces
+included, is the file name, and \fB\-\-\fR may end the options there too.
 .SH NOTES
 This version of Ludwig uses
 .I ncurses
