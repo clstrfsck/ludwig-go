@@ -9,6 +9,7 @@ import (
 	"bufio"
 	"fmt"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	"ludwig-go/internal/files"
@@ -1423,7 +1424,7 @@ func screenHelpPrompt(prompt string) string {
 					terminal.DisplayCh(' ')
 					terminal.DisplayCh(8)
 				}
-			} else if text.IsPrintable(rune(key)) {
+			} else if unicode.IsPrint(rune(key)) {
 				ch := rune(key)
 				terminal.DisplayCh(ch)
 				reply = append(reply, ch)

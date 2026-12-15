@@ -451,6 +451,26 @@ func TestSetParamCommandIntroducer(t *testing.T) {
 		assert.ErrorIs(t, setParams(frame, "C=a"), MsgInvalidCmdIntroducer)
 	})
 
+	t.Run("SetsLatin1Introducer", func(t *testing.T) {
+		frame, _ := paramTest(t)
+
+		require.NoError(t, setParams(frame, "C=§"), "one character, though two bytes")
+
+		assert.Equal(t, int('§'), CommandIntroducer)
+	})
+
+	t.Run("RejectsCombiningMark", func(t *testing.T) {
+		frame, _ := paramTest(t)
+
+		assert.ErrorIs(t, setParams(frame, "C=́"), MsgInvalidCmdIntroducer)
+	})
+
+	t.Run("RejectsCharacterBeyondKeys", func(t *testing.T) {
+		frame, _ := paramTest(t)
+
+		assert.ErrorIs(t, setParams(frame, "C=€"), MsgInvalidCmdIntroducer)
+	})
+
 	t.Run("RejectsUnknownKeyName", func(t *testing.T) {
 		frame, _ := paramTest(t)
 

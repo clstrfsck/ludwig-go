@@ -147,18 +147,15 @@ func eqsgetrepDumbGet(frame *Frame, count int, tpar text.TPar, fromSpan bool) bo
 	} else {
 		tailSpace = false
 	}
-	newstr := text.NewBlankStr(text.MaxStrLen)
 	var backwards bool
 	var startCol int
 	var length int
 	if count < 0 {
 		count = -count
-		text.ReverseStr(tpar.Str, newstr, newlen)
 		backwards = true
 		startCol = 1
 		length = min(frame.Dot.Col-1, line.Used)
 	} else {
-		newstr = tpar.Str
 		backwards = false
 		startCol = frame.Dot.Col
 		if startCol > line.Used {
@@ -176,7 +173,7 @@ outerLoop:
 			found = false
 		} else {
 			offset, found = text.SearchStr(
-				newstr,
+				tpar.Str,
 				1,
 				newlen,
 				line.Str,

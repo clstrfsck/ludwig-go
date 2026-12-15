@@ -4,12 +4,13 @@ package ludwig
 
 import (
 	"fmt"
-	"ludwig-go/internal/terminal"
-	"ludwig-go/internal/text"
 	"os"
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"ludwig-go/internal/terminal"
+	"ludwig-go/internal/text"
 )
 
 const (
@@ -291,7 +292,7 @@ func findEnquiry(frame *Frame, name string) (string, bool) {
 			case "OPSYS":
 				return systemName, true
 			case "COMMAND_INTRODUCER":
-				if !text.IsPrintable(rune(CommandIntroducer)) {
+				if !unicode.IsPrint(rune(CommandIntroducer)) {
 					ShowMessage(MsgNonprintableIntroducer)
 					return "", true
 				}
@@ -450,7 +451,7 @@ func trim(request *text.TPar) {
 		if request.Len > 0 {
 			// Erase leading spaces
 			request.Str.Erase(i-1, 1)
-			request.Str.ApplyN(text.ToUpper, request.Len, 1)
+			request.Str.ApplyN(unicode.ToUpper, request.Len, 1)
 		}
 		if request.Len < originalLen {
 			request.Str.Fill(' ', request.Len+1, originalLen)

@@ -5,6 +5,8 @@ package ludwig
 import (
 	"fmt"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"ludwig-go/internal/pattern"
 	"ludwig-go/internal/terminal"
@@ -249,11 +251,14 @@ func (p *tparParser) setCmdIntr() error {
 		}
 		keyNameStr := keyName.String()
 
-		if len(keyNameStr) == 1 {
-			if !text.IsPunctuation(rune(keyNameStr[0])) {
+		if utf8.RuneCountInString(keyNameStr) == 1 {
+			ch, _ := utf8.DecodeRuneInString(keyNameStr)
+			// Characters beyond Latin-1 can be typed only as text, never as
+			// a key with a binding.
+			if ch > text.MaxSetRange || !text.IsDelimiter(ch) {
 				return MsgInvalidCmdIntroducer
 			}
-			CommandIntroducer = int(keyNameStr[0])
+			CommandIntroducer = int(ch)
 		} else if keyCode, found := userKeyNameToCode(keyNameStr); !found {
 			return MsgUnrecognizedKeyName
 		} else if _, isIntroducer := keyIntroducers[keyCode]; isIntroducer {
@@ -337,7 +342,7 @@ func (p *tparParser) setTabs(frame *Frame, setInitial bool) error {
 		)
 		lastMargin := lmNone
 		for i <= frame.Dot.Line.Used && legal {
-			chi := text.ToUpper(frame.Dot.Line.Str.Get(i))
+			chi := unicode.ToUpper(frame.Dot.Line.Str.Get(i))
 			legal = (chi == 'T') || (chi == 'L') || (chi == 'R') || (chi == ' ')
 			switch chi {
 			case 'L':
@@ -356,7 +361,7 @@ func (p *tparParser) setTabs(frame *Frame, setInitial bool) error {
 
 		i = 1
 		for i <= frame.Dot.Line.Used {
-			chi := text.ToUpper(frame.Dot.Line.Str.Get(i))
+			chi := unicode.ToUpper(frame.Dot.Line.Str.Get(i))
 			if setInitial {
 				Defaults.TabStops[i] = (chi != ' ')
 			}
@@ -1049,7 +1054,7 @@ func (frame *Frame) parameter(tpar *text.TPar) error {
 		screenWritelnClel()
 		request.Str, request.Len = Screen.getLineP(frame, newValues, 1, 1)
 		if request.Len > 0 {
-			request.Str.ApplyN(text.ToUpper, request.Len, 1)
+			request.Str.ApplyN(unicode.ToUpper, request.Len, 1)
 			if err := setparam(frame, &request); err != nil {
 				ShowMessage(err)
 				ScreenBeep()

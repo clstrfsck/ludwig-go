@@ -91,83 +91,6 @@ func TestChCompareStr(t *testing.T) {
 	})
 }
 
-// TestChReverseStr tests string reversal
-func TestChReverseStr(t *testing.T) {
-	t.Run("ReverseOddLength", func(t *testing.T) {
-		src := NewStrFrom("HELLO")
-		dst := NewBlankStr(MaxStrLen)
-
-		ReverseStr(src, dst, 5)
-
-		assert.Equal(t, "OLLEH", dst.Slice(1, 5))
-	})
-
-	t.Run("ReverseEvenLength", func(t *testing.T) {
-		src := NewStrFrom("TEST")
-		dst := NewBlankStr(MaxStrLen)
-
-		ReverseStr(src, dst, 4)
-
-		assert.Equal(t, "TSET", dst.Slice(1, 4))
-	})
-
-	t.Run("ReverseSingleChar", func(t *testing.T) {
-		src := NewStrFrom("A")
-		dst := NewBlankStr(MaxStrLen)
-
-		ReverseStr(src, dst, 1)
-
-		assert.Equal(t, "A", dst.Slice(1, 1))
-	})
-
-	t.Run("ReverseInPlace", func(t *testing.T) {
-		str := NewStrFrom("ABCDE")
-
-		ReverseStr(str, str, 5)
-
-		assert.Equal(t, "EDCBA", str.Slice(1, 5))
-	})
-
-	t.Run("ReverseZeroLength", func(t *testing.T) {
-		src := NewStrFrom("HELLO")
-		dst := NewStrFrom("XXXXX")
-
-		ReverseStr(src, dst, 0)
-
-		// Should not modify dst
-		if dst.Slice(1, 5) != "XXXXX" {
-			t.Errorf("Expected 'XXXXX' (unchanged), got '%s'", dst.Slice(1, 5))
-		}
-	})
-}
-
-// TestChToUpper tests character uppercasing
-func TestChToUpper(t *testing.T) {
-	tests := []struct {
-		name     string
-		input    rune
-		expected rune
-	}{
-		{"LowercaseA", 'a', 'A'},
-		{"LatinOneLetter", 'é', 'É'},
-		{"BeyondLatinOne", 'ж', 'Ж'},
-		{"SharpSStaysOneCharacter", 'ß', 'ß'},
-		{"LowercaseZ", 'z', 'Z'},
-		{"UppercaseA", 'A', 'A'},
-		{"UppercaseZ", 'Z', 'Z'},
-		{"Digit", '5', '5'},
-		{"Space", ' ', ' '},
-		{"Punctuation", '!', '!'},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			result := ToUpper(tt.input)
-			assert.Equal(t, tt.expected, result, "ChToUpper(%c)", tt.input)
-		})
-	}
-}
-
 // TestChSearchStr tests string searching
 func TestChSearchStr(t *testing.T) {
 	t.Run("SearchForward", func(t *testing.T) {
@@ -181,13 +104,53 @@ func TestChSearchStr(t *testing.T) {
 	})
 
 	t.Run("SearchReverse", func(t *testing.T) {
-		target := NewStrFrom("DLROW") // "WORLD" reversed
+		target := NewStrFrom("WORLD")
 		text := NewStrFrom("HELLO WORLD TEST")
 
 		foundLoc, found := SearchStr(target, 1, 5, text, 1, 16, true, true)
 
 		assert.True(t, found, "Expected to find 'WORLD'")
 		assert.Equal(t, 6, foundLoc, "Expected foundLoc=6")
+	})
+
+	t.Run("SearchReverseFindsTheLastMatch", func(t *testing.T) {
+		target := NewStrFrom("AB")
+		text := NewStrFrom("xABxABx")
+
+		for _, exactcase := range []bool{true, false} {
+			foundLoc, found := SearchStr(target, 1, 2, text, 1, 7, exactcase, true)
+
+			assert.True(t, found)
+			assert.Equal(t, 4, foundLoc, "exactcase=%v", exactcase)
+		}
+	})
+
+	t.Run("SearchWideText", func(t *testing.T) {
+		target := NewStrFrom("жB")
+		text := NewStrFrom("aжbжBжb")
+
+		foundLoc, found := SearchStr(target, 1, 2, text, 1, 7, true, false)
+		assert.True(t, found)
+		assert.Equal(t, 3, foundLoc)
+
+		folded := NewStrFrom("жB")
+		folded.ApplyN(FoldCase, 2, 1)
+		foundLoc, found = SearchStr(folded, 1, 2, text, 1, 7, false, true)
+		assert.True(t, found)
+		assert.Equal(t, 5, foundLoc, "the last of жb, жB and жb ignoring case")
+	})
+
+	t.Run("SearchEmptyTargetMatchesAtOnce", func(t *testing.T) {
+		target := NewStrFrom("")
+		text := NewStrFrom("HELLO")
+
+		foundLoc, found := SearchStr(target, 1, 0, text, 1, 5, true, false)
+		assert.True(t, found)
+		assert.Equal(t, 0, foundLoc)
+
+		foundLoc, found = SearchStr(target, 1, 0, text, 1, 5, true, true)
+		assert.True(t, found)
+		assert.Equal(t, 5, foundLoc, "backwards, at the end")
 	})
 
 	t.Run("SearchNotFound", func(t *testing.T) {
@@ -271,18 +234,20 @@ func TestChSearchStr(t *testing.T) {
 	})
 }
 
-func TestCharacterClassesBeyondLatinOne(t *testing.T) {
-	assert.True(t, IsLetter('ж'))
-	assert.True(t, IsLetter('字'))
-	assert.True(t, IsUpper('Ж'))
-	assert.True(t, IsLower('ж'))
-	assert.True(t, IsNumeric('\u0663'))
-	assert.True(t, IsNumeric('½'), "numbers, not just digits")
-	assert.True(t, IsNumeric('\u216b'), "ROMAN NUMERAL TWELVE")
-	assert.True(t, IsSpace('\u3000'))
-	assert.True(t, IsPunctuation('«'))
-	assert.True(t, IsPunctuation('€'))
-	assert.False(t, IsPunctuation('ж'))
+func TestIsDelimiter(t *testing.T) {
+	for _, ch := range "!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~«§€" {
+		assert.True(t, IsDelimiter(ch), "%q", ch)
+	}
+	for _, ch := range "aZ09 \t\x01жé½\u0301\u20dd" {
+		assert.False(t, IsDelimiter(ch), "%q", ch)
+	}
+	for ch := rune(0); ch < 0x80; ch++ {
+		pascal := ch > ' ' && ch < 0x7f && !unicode.IsLetter(ch) && !unicode.IsDigit(ch)
+		assert.Equal(t, pascal, IsDelimiter(ch), "ASCII delimiters as in Pascal: %q", ch)
+	}
+}
+
+func TestIsWordElement(t *testing.T) {
 	assert.True(t, IsWordElement(1, 'ж'), "letters beyond Latin-1 are part of words")
 	assert.True(t, IsWordElement(0, '\u3000'), "Unicode spaces separate words")
 	for _, ch := range []rune{'\x01', '\u200b'} {
@@ -310,6 +275,9 @@ func TestFoldCase(t *testing.T) {
 		}
 	}
 	assert.NotEqual(t, FoldCase('s'), FoldCase('\u00df'))
+	for r := rune(0); r < 0x400; r++ {
+		assert.Equal(t, foldCase(r), FoldCase(r), "the Latin-1 table agrees with folding: %q", r)
+	}
 }
 
 func TestCaseBlindSearchFolds(t *testing.T) {
