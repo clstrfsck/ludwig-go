@@ -16,7 +16,9 @@ testpaths = ["."]
 # Interactive tests drive a real pty, so a hung editor must fail rather than
 # block the run for ever.
 timeout = 60
-addopts = "-q"
+# The tests spend their time waiting for the editor, so they run in
+# parallel; -n 0 runs them one at a time, which is easier when debugging.
+addopts = "-q -n auto --dist worksteal"
 # pytest-xdist workers have a second thread for talking to the controller,
 # so Python warns that the fork pexpect uses to start the editor could
 # deadlock the child. That thread waits in a read and holds no locks, and the

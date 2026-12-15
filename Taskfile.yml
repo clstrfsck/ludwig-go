@@ -124,9 +124,7 @@ tasks:
     deps: [build]
     dir: interactive-test
     cmds:
-      # The tests spend their time waiting for the editor, so they run in
-      # parallel.
-      - uv run pytest -n auto --dist worksteal {{.CLI_ARGS}}
+      - uv run pytest {{.CLI_ARGS}}
 
   check:
     desc: Run all checks

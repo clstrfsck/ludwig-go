@@ -26,8 +26,14 @@ task interactive-test -- -v -k subshell
 
 The editor is found under `bin/`, or set `LUDWIG_EXE` to test another build.
 
-The tests spend most of their time waiting for the editor, so the task runs
-them in parallel with [pytest-xdist], one worker for each CPU.
+The tests spend most of their time waiting for the editor, so pytest runs
+them in parallel with [pytest-xdist], one worker for each CPU, however it is
+started. Add `-n 0` to run them one at a time, which keeps a single test's
+output in order when debugging:
+
+```sh
+task interactive-test -- -n 0 -k subshell
+```
 
 The suite is not part of `task check`. Pseudo-terminal tests depend on timing
 in a way the system tests do not, so a slow machine can make one fail without
