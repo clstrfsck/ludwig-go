@@ -55,13 +55,27 @@ def ludwig_exe() -> Path:
 
 
 class _Screen(pyte.Screen):
-    """A pyte screen that also scrolls with CSI S and CSI T.
+    """A pyte screen that also scrolls with CSI S and CSI T, and repeats
+    characters with CSI b.
 
-    ncurses uses them to delete and insert lines at the top of a scroll
-    region, such as when a command takes lines off the top of the screen.
-    pyte ignores them, which leaves text on its screen that a terminal would
-    have scrolled away.
+    ncurses uses CSI S and CSI T to delete and insert lines at the top of a
+    scroll region, such as when a command takes lines off the top of the
+    screen. Where the terminfo entry has rep, as Linux's xterm entry does, it
+    draws a run of one character as the character and CSI b. pyte ignores
+    all three, which leaves text on its screen that a terminal would have
+    scrolled away, and leaves out repeated characters.
     """
+
+    _last_drawn = ""
+
+    def draw(self, data):
+        super().draw(data)
+        if data:
+            self._last_drawn = data[-1]
+
+    def repeat_last(self, count=1, *args, **kwargs):
+        if self._last_drawn:
+            self.draw(self._last_drawn * max(count, 1))
 
     def scroll_up(self, count=1, *args, **kwargs):
         self._scroll(max(count, 1))
@@ -82,7 +96,7 @@ class _Screen(pyte.Screen):
 
 
 class _Stream(pyte.ByteStream):
-    csi = {**pyte.ByteStream.csi, "S": "scroll_up", "T": "scroll_down"}
+    csi = {**pyte.ByteStream.csi, "S": "scroll_up", "T": "scroll_down", "b": "repeat_last"}
 
 
 class Editor:
