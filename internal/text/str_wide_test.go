@@ -103,6 +103,23 @@ func TestStrWideEditing(t *testing.T) {
 	})
 }
 
+func TestStrAppendRunes(t *testing.T) {
+	buf := make([]rune, 0, 8)
+	buf = append(buf, '>')
+
+	buf = NewStrFrom("abc").AppendRunes(buf, 2, 2)
+	assert.Equal(t, []rune(">bc"), buf, "narrow characters follow what is there")
+
+	buf = NewStrFrom("aжb").AppendRunes(buf, 2, 2)
+	assert.Equal(t, []rune(">bcжb"), buf, "and so do wide ones")
+
+	reused := NewStrFrom("xyz").AppendRunes(buf[:0], 1, 3)
+	assert.Equal(t, []rune("xyz"), reused)
+	assert.Same(t, &buf[0], &reused[0], "a buffer with room is reused, not reallocated")
+
+	assert.Equal(t, []rune("xyz"), NewStrFrom("abc").AppendRunes(reused, 1, 0), "nothing is appended")
+}
+
 func TestStrEqualityIgnoresForm(t *testing.T) {
 	narrow := NewStrFrom("abc")
 	wide := NewStrFrom("abж")

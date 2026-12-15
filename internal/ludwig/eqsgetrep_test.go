@@ -5,6 +5,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/stretchr/testify/assert"
+	"ludwig-go/internal/pattern"
 	"ludwig-go/internal/text"
 )
 
@@ -39,4 +40,20 @@ func TestCaseBlindEqsFolds(t *testing.T) {
 
 	assert.True(t, eqsGetRepEqs(frame, LeadParamNone, caseBlindTpar("\u00df\u03c2", '/')))
 	assert.Equal(t, 3, frame.Marks[text.MarkEquals].Col)
+}
+
+func TestSetPatternLineReusesItsBufferAcrossLines(t *testing.T) {
+	frame, lines := contentLinesInFrame([]string{"a longer first line", "short"})
+	frame.Marks[1] = text.MarkCreate(lines[0], 4, frame.Marks[1])
+	var pl pattern.Line
+
+	setPatternLine(&pl, frame, lines[0])
+	assert.Equal(t, "a longer first line", string(pl.Text))
+	assert.Equal(t, 4, pl.MarkCols[1])
+	first := &pl.Text[0]
+
+	setPatternLine(&pl, frame, lines[1])
+	assert.Equal(t, "short", string(pl.Text), "nothing should be left from the longer line")
+	assert.Zero(t, pl.MarkCols[1], "the mark is on the other line")
+	assert.Same(t, first, &pl.Text[0], "the buffer should be reused")
 }
