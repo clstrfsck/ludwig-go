@@ -3,6 +3,8 @@
 package ludwig
 
 import (
+	"unicode"
+
 	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
 )
@@ -117,10 +119,10 @@ func caseDittoCommand(frame *Frame, command Commands, rept LeadParam, count int,
 
 			switch command {
 			case CmdCaseUp:
-				newStr.ApplyN(text.ToUpper, count, 1)
+				newStr.ApplyN(unicode.ToUpper, count, 1)
 
 			case CmdCaseLow:
-				newStr.ApplyN(text.ToLower, count, 1)
+				newStr.ApplyN(unicode.ToLower, count, 1)
 
 			case CmdCaseEdit:
 				var ch rune
@@ -130,10 +132,10 @@ func caseDittoCommand(frame *Frame, command Commands, rept LeadParam, count int,
 					ch = ' '
 				}
 				for j := 1; j <= count; j++ {
-					if text.IsLetter(ch) {
-						ch = text.ToLower(newStr.Get(j))
+					if unicode.IsLetter(ch) {
+						ch = unicode.ToLower(newStr.Get(j))
 					} else {
-						ch = text.ToUpper(newStr.Get(j))
+						ch = unicode.ToUpper(newStr.Get(j))
 					}
 					newStr.Set(j, ch)
 				}

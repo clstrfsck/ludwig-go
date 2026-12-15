@@ -3,6 +3,8 @@
 package ludwig
 
 import (
+	"unicode"
+
 	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
 )
@@ -74,7 +76,7 @@ func charcmdInsert(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 		rept = LeadParamNone
 		count = 1
 		var cmd Commands
-		if text.IsPrintable(rune(key)) {
+		if unicode.IsPrint(rune(key)) {
 			cmd = CmdNoop
 		} else {
 			cmd = CmdTable.binding(key).Command
@@ -219,7 +221,7 @@ func charcmdDelete(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 		rept = LeadParamNone
 		count = 1
 		var cmd Commands
-		if text.IsPrintable(rune(key)) {
+		if unicode.IsPrint(rune(key)) {
 			cmd = CmdNoop
 		} else {
 			cmd = CmdTable.binding(key).Command
@@ -299,7 +301,7 @@ func charcmdRubout(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 		rept = LeadParamNone
 		count = 1
 		var cmd Commands
-		if text.IsPrintable(rune(key)) {
+		if unicode.IsPrint(rune(key)) {
 			cmd = CmdNoop
 		} else {
 			cmd = CmdTable.binding(key).Command

@@ -415,7 +415,7 @@ func EndsText(key int) bool {
 	if key >= 0 && key <= text.OrdMaxChar {
 		return terminators[key]
 	}
-	return !text.IsPrintable(rune(key))
+	return !unicode.IsPrint(rune(key))
 }
 
 // KeyPending reports whether a key has already been typed and is waiting to
@@ -456,7 +456,7 @@ func GetInput(prompt string, getLen int) (*text.Str, int) {
 			outlen--
 			cellsLeft += CharWidth(removed)
 			eraseTyped(get, outlen, removed)
-		} else if isControlChar(key) || !text.IsPrintable(rune(key)) {
+		} else if isControlChar(key) || !unicode.IsPrint(rune(key)) {
 			Beep()
 		} else if CharWidth(rune(key)) > cellsLeft {
 			Beep()

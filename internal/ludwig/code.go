@@ -309,7 +309,7 @@ func scanTrailingParam(frame *Frame, ps *parseState, command Commands, repSym Le
 			return frame, nil, false
 		}
 		parDelim := ps.key
-		if ps.key < 0 || ps.key > text.MaxSetRange || !text.IsPunctuation(rune(parDelim)) {
+		if ps.key < 0 || ps.key > text.MaxSetRange || !text.IsDelimiter(rune(parDelim)) {
 			return errorMsg(frame, ps, "Illegal parameter delimiter"), nil, false
 		}
 

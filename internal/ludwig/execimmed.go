@@ -4,6 +4,8 @@ package ludwig
 
 import (
 	"fmt"
+	"unicode"
+
 	"ludwig-go/internal/files"
 	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
@@ -65,7 +67,7 @@ outerLoop:
 						break
 					}
 					terminal.TakeBackKey(key)
-					if text.IsPrintable(rune(key)) && key != CommandIntroducer {
+					if unicode.IsPrint(rune(key)) && key != CommandIntroducer {
 						// If printing char, realize NULL, re-fix cursor.
 						frame.Dot.Line.RealizeNull()
 					}
@@ -106,7 +108,7 @@ outerLoop:
 							skipExec = true
 							break
 						}
-						if text.IsPrintable(rune(key)) && key != CommandIntroducer {
+						if unicode.IsPrint(rune(key)) && key != CommandIntroducer {
 							col1 := frame.MarginRight
 							if key != ' ' {
 								for frame.Dot.Line.Str.Get(col1) != ' ' &&
@@ -215,7 +217,7 @@ func discardTypedChar() bool {
 	if terminal.Interrupted() {
 		return false
 	}
-	if text.IsPrintable(rune(key)) && key != CommandIntroducer {
+	if unicode.IsPrint(rune(key)) && key != CommandIntroducer {
 		return true
 	}
 	terminal.TakeBackKey(key)

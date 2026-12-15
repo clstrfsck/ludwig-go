@@ -3,6 +3,8 @@
 package ludwig
 
 import (
+	"unicode"
+
 	"ludwig-go/internal/files"
 	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
@@ -109,7 +111,7 @@ func UserKeyInitialize() {
 
 // userCommandIntroducer enters command introducer into text in correct keyboard mode
 func userCommandIntroducer(frame *Frame) error {
-	if !text.IsPrintable(rune(CommandIntroducer)) {
+	if !unicode.IsPrint(rune(CommandIntroducer)) {
 		return MsgNonprintableIntroducer
 	}
 

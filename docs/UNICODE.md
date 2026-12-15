@@ -206,15 +206,15 @@ Then the classes, recorded in `SPECIFICATION.md` (10.2 and 10.4):
   the category; as Unicode punctuation it also matches `-`, `/`, `@`, `#`,
   brackets and a few others, and no longer matches the backquote. The sets
   are built once, at start-up, in about 0.1 ms.
-- The pattern classes and the `text` functions are not the same sets, and
-  serve different jobs. Pattern `S` is the space separators (Zs), so
-  U+2028 LINE SEPARATOR is not `S`, though `text.IsSpace`, which is
-  Unicode's `White_Space`, counts it as a word break. Pattern `P` is the
-  punctuation category, while `text.IsPunctuation` is anything printable
-  that is not a letter, digit or space, so `€` is `IsPunctuation` but not
-  `P`; it decides which characters can delimit a trailing parameter or be
-  the command introducer. `text.IsNumeric`, which `IsPunctuation` uses, is
-  any number (`½`, `Ⅻ`), while pattern `N` is decimal digits only.
+- The pattern classes and the editor's own character tests are not the
+  same sets, and serve different jobs. Pattern `S` is the space separators
+  (Zs), so U+2028 LINE SEPARATOR is not `S`, though `unicode.IsSpace`,
+  which is Unicode's `White_Space` and decides word breaks, counts it.
+  Pattern `P` is the punctuation category, while `text.IsDelimiter` is
+  punctuation or symbols (P or S), so `€` is a delimiter but not `P`; it
+  decides which characters can delimit a trailing parameter or be the
+  command introducer. For ASCII that is exactly Pascal's printable
+  characters other than letters, digits and space.
 - Case-insensitive quoted text (`'…'`) matches every case variant under
   Unicode's simple case folding; before, only `a` to `z` were folded.
 - Case-blind searches (G, R and EQS without double quotes) fold the same
@@ -248,9 +248,10 @@ Done:
   stays an array of Latin-1 characters followed by special keys, read
   through `CommandTable.binding`, which gives any other character a binding
   that does nothing.
-- `text.IsPrintable` now accepts printable characters from all of Unicode.
-  It had stopped at U+00FF, which since stage 2 had also left letters beyond
-  Latin-1 out of words for the word commands. Stage 3 then did the same for
+- The test for a printable character, now `unicode.IsPrint`, accepts
+  printable characters from all of Unicode. It had stopped at U+00FF, which
+  since stage 2 had also left letters beyond Latin-1 out of words for the
+  word commands. Stage 3 then did the same for
   the other character classes, such as `IsLetter`.
 - This replaced an interim `terminal.ReadChar`, which put typed UTF-8 back
   together from single bytes wherever a key became text.

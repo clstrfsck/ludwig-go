@@ -2,6 +2,7 @@ package text
 
 import (
 	"testing"
+	"unicode"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -39,7 +40,7 @@ func TestStrWidensForCharactersBeyondLatinOne(t *testing.T) {
 
 	t.Run("ApplyN", func(t *testing.T) {
 		s := NewStrFrom("µ")
-		s.ApplyN(ToUpper, 1, 1)
+		s.ApplyN(unicode.ToUpper, 1, 1)
 		assert.Equal(t, "Μ", s.String(), "µ upper-cases to Greek capital mu, beyond Latin-1")
 	})
 }

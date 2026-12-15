@@ -3,6 +3,7 @@
 package text
 
 import (
+	"bytes"
 	"cmp"
 	"unicode"
 )
@@ -54,57 +55,13 @@ func CompareStr(
 	return diff, i
 }
 
-// ReverseStr reverses n characters from src and stores them in dst.
-// If src and dst are the same, it reverses in place.
-func ReverseStr(src *Str, dst *Str, n int) {
-	half := (n + 1) / 2
-	if half > 0 {
-		for i := range half {
-			ch := src.Get(i + 1)
-			dst.Set(i+1, src.Get(n-i))
-			dst.Set(n-i, ch)
-		}
-	}
-}
-
-// IsPrintable reports whether ch is a printable character, from anywhere in
-// Unicode.
-func IsPrintable(ch rune) bool {
-	return unicode.IsPrint(ch)
-}
-
-// IsSpace reports whether ch is whitespace.
-func IsSpace(ch rune) bool {
-	return unicode.IsSpace(ch)
-}
-
-// IsLetter reports whether ch is a letter.
-func IsLetter(ch rune) bool {
-	return unicode.IsLetter(ch)
-}
-
-// IsLower reports whether ch is a lowercase letter.
-func IsLower(ch rune) bool {
-	return unicode.IsLower(ch)
-}
-
-// IsUpper reports whether ch is an uppercase letter.
-func IsUpper(ch rune) bool {
-	return unicode.IsUpper(ch)
-}
-
-// IsNumeric reports whether ch is a number in Unicode's sense: a digit, but
-// also a numeral such as Ⅻ or a fraction such as ½. Pattern N is narrower:
-// decimal digits only.
-func IsNumeric(ch rune) bool {
-	return unicode.IsNumber(ch)
-}
-
-// IsPunctuation reports whether ch is printable and neither a letter,
-// a digit nor whitespace.
-func IsPunctuation(ch rune) bool {
-	// Broad definition of punctuation.
-	return IsPrintable(ch) && !IsLetter(ch) && !IsNumeric(ch) && !IsSpace(ch)
+// IsDelimiter reports whether ch may delimit a command's trailing parameter
+// or be typed as the command introducer: a punctuation mark or a symbol. For
+// ASCII that is every printable character that is not a letter, a digit or a
+// space, as in the original. Beyond ASCII it leaves out combining marks,
+// which are printable but draw over the character before them.
+func IsDelimiter(ch rune) bool {
+	return unicode.In(ch, unicode.P, unicode.S)
 }
 
 // IsWordElement reports whether ch belongs to the given word-character set:
@@ -115,9 +72,9 @@ func IsPunctuation(ch rune) bool {
 func IsWordElement(set int, ch rune) bool {
 	switch set {
 	case 0:
-		return IsSpace(ch)
+		return unicode.IsSpace(ch)
 	case 1:
-		return !IsSpace(ch)
+		return !unicode.IsSpace(ch)
 	default:
 		return false
 	}
@@ -129,18 +86,11 @@ func KeyToUpper(key int) int {
 	if key >= 0 && key <= MaxSetRange {
 		// A few Latin-1 letters, such as ÿ and µ, upper-case to characters
 		// beyond the key range, which would index the wrong binding.
-		if upper := int(ToUpper(rune(key))); upper <= MaxSetRange {
+		if upper := int(unicode.ToUpper(rune(key))); upper <= MaxSetRange {
 			return upper
 		}
 	}
 	return key
-}
-
-// ToUpper converts a character to uppercase. It uses Unicode's simple case
-// mapping, which always gives exactly one character, so a column's text
-// keeps its length; ß, for example, is left unchanged.
-func ToUpper(ch rune) rune {
-	return unicode.ToUpper(ch)
 }
 
 // FoldCase returns the one character that ch and all its case variants
@@ -151,6 +101,23 @@ func ToUpper(ch rune) rune {
 // Upper-casing alone would not do: ß and ẞ are the same letter, but ß has no
 // simple uppercase.
 func FoldCase(ch rune) rune {
+	if ch >= 0 && int(ch) < len(latin1Folds) {
+		return latin1Folds[ch]
+	}
+	return foldCase(ch)
+}
+
+// latin1Folds holds FoldCase for Latin-1, which covers most text, so that
+// case-blind searches and comparisons look a character up instead of
+// walking its case variants each time.
+var latin1Folds = func() (folds [MaxSetRange + 1]rune) {
+	for ch := range folds {
+		folds[ch] = foldCase(rune(ch))
+	}
+	return folds
+}()
+
+func foldCase(ch rune) rune {
 	folded := ch
 	for r := unicode.SimpleFold(ch); r != ch; r = unicode.SimpleFold(r) {
 		folded = min(folded, r)
@@ -158,18 +125,11 @@ func FoldCase(ch rune) rune {
 	return folded
 }
 
-// ToLower converts a character to lowercase, by the simple case mapping as
-// for ToUpper.
-func ToLower(ch rune) rune {
-	return unicode.ToLower(ch)
-}
-
-// SearchStr searches for a target string within a text string.
-// It returns the location found (a 0-based offset into the text) and
-// whether the target was found.
-// If backwards is true, searches from the end of the text.
-// If exactcase is true, the search is case-sensitive; otherwise the target
-// must already be folded with FoldCase.
+// SearchStr looks for the len1 characters of target starting at st1 among
+// the len2 characters of str starting at st2, and returns the 0-based offset
+// of the match from st2. It finds the first match, or the last if backwards
+// is true. If exactcase is false, the target must already be folded with
+// FoldCase, and the text is folded as it is compared.
 func SearchStr(
 	target *Str,
 	st1 int,
@@ -180,27 +140,58 @@ func SearchStr(
 	exactcase bool,
 	backwards bool,
 ) (foundLoc int, found bool) {
-	// Create a copy of the text segment to search
-	s := NewStrCopy(str, st2, len2, len2)
-
-	// Reverse if searching backwards
-	if backwards {
-		ReverseStr(s, s, len2)
-		foundLoc = len2
+	if len1 == 0 {
+		if backwards {
+			return len2, true
+		}
+		return 0, true
+	}
+	if len1 > len2 {
+		return 0, false
+	}
+	if exactcase && !target.isWide() && !str.isWide() {
+		want := target.narrow[st1-1 : st1-1+len1]
+		within := str.narrow[st2-1 : st2-1+len2]
+		var i int
+		if backwards {
+			i = bytes.LastIndex(within, want)
+		} else {
+			i = bytes.Index(within, want)
+		}
+		return max(i, 0), i >= 0
 	}
 
-	if !exactcase {
-		s.ApplyN(FoldCase, len2, 1)
+	textAt := func(offset int) rune {
+		if exactcase {
+			return str.Get(st2 + offset)
+		}
+		return FoldCase(str.Get(st2 + offset))
 	}
-
-	// Search for the target
-	for i := 1; i <= len2-len1+1; i++ {
-		if s.EqualAt(target, len1, i, st1) {
-			if backwards {
-				return len2 - (i + len1) + 1, true
+	first := target.Get(st1)
+	matchesAt := func(offset int) bool {
+		if textAt(offset) != first {
+			return false
+		}
+		for i := 1; i < len1; i++ {
+			if textAt(offset+i) != target.Get(st1+i) {
+				return false
 			}
-			return i - 1, true
+		}
+		return true
+	}
+	last := len2 - len1
+	if backwards {
+		for offset := last; offset >= 0; offset-- {
+			if matchesAt(offset) {
+				return offset, true
+			}
+		}
+	} else {
+		for offset := 0; offset <= last; offset++ {
+			if matchesAt(offset) {
+				return offset, true
+			}
 		}
 	}
-	return foundLoc, false
+	return 0, false
 }
