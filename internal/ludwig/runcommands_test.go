@@ -1,0 +1,153 @@
+// A helper that compiles and runs Ludwig commands in-process, as the editor
+// runs the commands typed after the command introducer.
+
+package ludwig
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"ludwig-go/internal/terminal"
+	"ludwig-go/internal/text"
+)
+
+// runCommands puts the lines of commands into frame COMMAND, compiles them as
+// a span and runs them on frame, as the editor does for a command line. It
+// returns the frame that is current afterwards, and whether the commands
+// succeeded. Messages appear on the fake terminal's bottom row; a compile
+// error is also written into frame COMMAND, which is returned.
+func runCommands(t *testing.T, frame *Frame, ed *Editor, commands ...string) (*Frame, bool) {
+	t.Helper()
+	cmd := ed.cmdFrame()
+	first, last := cmd.FirstGroup.FirstLine, cmd.LastGroup.LastLine.Prev()
+	if last != nil {
+		text.MarksSqueeze(first, 1, last.Next(), 1)
+		text.LinesExtract(first, last)
+	}
+	cmd.Dot = text.MarkCreate(cmd.LastGroup.LastLine, 1, cmd.Dot)
+	var err error
+	cmd.Marks[text.MarkEquals], err = text.InsertTpar(linesTpar(commands), cmd.Dot, cmd.Marks[text.MarkEquals])
+	require.NoError(t, err, "put %q into frame COMMAND", commands)
+	cmd.Span.MarkOne = text.MarkCreate(cmd.FirstGroup.FirstLine, 1, cmd.Span.MarkOne)
+	cmd.Span.MarkTwo = text.MarkCreate(cmd.Dot.Line, cmd.Dot.Col, cmd.Span.MarkTwo)
+
+	oldAbort := ExitAbort
+	t.Cleanup(func() { ExitAbort = oldAbort })
+	ExitAbort = false
+	terminal.ClearInterrupt()
+
+	frame, ok := codeCompile(frame, ed.codeStore(), cmd.Span, true)
+	if !ok {
+		return frame, false
+	}
+	return codeInterpret(frame, ed, LeadParamNone, 1, cmd.Span.Code, true)
+}
+
+// runAnswering runs commands with runCommands, and each time the editor waits
+// for a key it records the screen and types the next of replies. Once the
+// replies run out, waiting for a key interrupts the commands.
+func runAnswering(
+	t *testing.T, frame *Frame, ed *Editor, ft *fakeTerminal, commands string, replies ...string,
+) ([]string, *Frame, bool) {
+	t.Helper()
+	var screens []string
+	ft.idle = func() {
+		screens = append(screens, strings.Join(ft.Rows(), "\n"))
+		if len(replies) > 0 {
+			ft.TypeString(replies[0])
+			replies = replies[1:]
+		}
+	}
+	frame, ok := runCommands(t, frame, ed, commands)
+	return screens, frame, ok
+}
+
+// commandFrame returns the LUDWIG frame holding lines, with Dot at the start
+// of the first, ready for runCommands. The command table is loaded with the
+// default command set, and restored when the test ends.
+func commandFrame(t *testing.T, lines ...string) (*Frame, *Editor, *fakeTerminal) {
+	t.Helper()
+	frame, ed, ft := editorStructure(t)
+	oldTable, oldIntroducer, oldMode, oldCmds := CmdTable, CommandIntroducer, editMode, FileData.OldCmds
+	t.Cleanup(func() {
+		CmdTable, CommandIntroducer, editMode, FileData.OldCmds = oldTable, oldIntroducer, oldMode, oldCmds
+	})
+	FileData.OldCmds = true
+	loadCommandSpecs()
+	CmdTable.LoadKeysAndNames(FileData.OldCmds)
+	CommandIntroducer = '\\'
+	editMode = modeInsert
+	if len(lines) > 0 {
+		var err error
+		frame.Marks[text.MarkEquals], err = text.InsertTpar(linesTpar(lines), frame.Dot, frame.Marks[text.MarkEquals])
+		require.NoError(t, err)
+		frame.Dot = text.MarkCreate(frame.FirstGroup.FirstLine, 1, frame.Dot)
+	}
+	return frame, ed, ft
+}
+
+// linesTpar returns a trailing parameter that inserts lines, the last without
+// a line break after it.
+func linesTpar(lines []string) *text.TPar {
+	head := literalTpar(lines[0])
+	tail := head
+	for _, l := range lines[1:] {
+		tail.Con = literalTpar(l)
+		tail = tail.Con
+	}
+	return head
+}
+
+func TestRunCommands(t *testing.T) {
+	t.Run("RunsACommandLine", func(t *testing.T) {
+		frame, ed, ft := commandFrame(t, "one", "two")
+
+		frame, ok := runCommands(t, frame, ed, "A I'X'")
+
+		require.True(t, ok, "message: %q %q", ft.Shown(), frameText(frame))
+		assert.Equal(t, []string{"one", "Xtwo"}, frameText(frame))
+	})
+
+	t.Run("RunsLinesWithComments", func(t *testing.T) {
+		frame, ed, _ := commandFrame(t, "one", "two")
+
+		frame, ok := runCommands(t, frame, ed, "A ! to the second line", "I'X'")
+
+		require.True(t, ok)
+		assert.Equal(t, []string{"one", "Xtwo"}, frameText(frame))
+	})
+
+	t.Run("ReportsAFailingCommand", func(t *testing.T) {
+		frame, ed, _ := commandFrame(t, "one")
+
+		frame, ok := runCommands(t, frame, ed, "2A")
+
+		assert.False(t, ok)
+		assert.Equal(t, 1, frame.Dot.Line.Number(), "Dot should not move")
+	})
+
+	t.Run("WritesACompileErrorIntoFrameCommand", func(t *testing.T) {
+		frame, ed, ft := commandFrame(t, "one")
+
+		frame, ok := runCommands(t, frame, ed, "A I'X")
+
+		assert.False(t, ok)
+		assert.Equal(t, MsgSyntaxError, ft.Shown())
+		assert.Same(t, ed.cmdFrame(), frame)
+		assert.Contains(t, frameText(frame)[0], "! Missing trailing delimiter")
+	})
+
+	t.Run("ReplacesTheCommandsRunBefore", func(t *testing.T) {
+		frame, ed, _ := commandFrame(t, "one")
+
+		frame, ok := runCommands(t, frame, ed, "I'X'")
+		require.True(t, ok)
+		frame, ok = runCommands(t, frame, ed, "I'Y'")
+		require.True(t, ok)
+
+		assert.Equal(t, []string{"XYone"}, frameText(frame))
+		assert.Equal(t, []string{"I'Y'"}, frameText(ed.cmdFrame()))
+	})
+}

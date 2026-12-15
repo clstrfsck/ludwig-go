@@ -4,6 +4,7 @@
 package ludwig
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -259,6 +260,150 @@ func TestSetParamTabs(t *testing.T) {
 		assert.False(t, frame.TabStops[2], "column 2 is inside a word")
 		assert.False(t, frame.TabStops[4], "column 4 is a space")
 	})
+
+	t.Run("TemplateTabOnTheLastColumn", func(t *testing.T) {
+		frame, _ := paramTest(t)
+		insertText(t, frame, "ab c")
+		frame.Dot = text.MarkCreate(frame.FirstGroup.FirstLine, 1, frame.Dot)
+		frame.TabStops[20] = true
+
+		require.NoError(t, setParams(frame, "T=T"))
+
+		assert.Equal(t, []int{1, 4}, tabStops(frame.TabStops))
+	})
+
+	t.Run("SetsAndClearsATabAtDot", func(t *testing.T) {
+		frame, _ := paramTest(t)
+		frame.TabStops = tabArray{}
+		frame.Dot.Col = 7
+
+		require.NoError(t, setParams(frame, "T=S"))
+		assert.Equal(t, []int{7}, tabStops(frame.TabStops))
+
+		require.NoError(t, setParams(frame, "T=C"))
+		assert.Empty(t, tabStops(frame.TabStops))
+	})
+
+	t.Run("DollarSetsTheDefaultTabToo", func(t *testing.T) {
+		frame, _ := paramTest(t)
+		frame.TabStops, Defaults.TabStops = tabArray{}, tabArray{}
+		frame.Dot.Col = 7
+
+		require.NoError(t, setParams(frame, "$T=S"))
+
+		assert.Equal(t, []int{7}, tabStops(frame.TabStops))
+		assert.Equal(t, []int{7}, tabStops(Defaults.TabStops))
+	})
+
+	t.Run("RegularWidth", func(t *testing.T) {
+		frame, _ := paramTest(t)
+
+		require.NoError(t, setParams(frame, "T=W4"))
+
+		assert.Equal(t, []int{1, 5, 9, 13}, tabStops(frame.TabStops)[:4])
+		assert.True(t, frame.TabStops[0] && frame.TabStops[text.MaxStrLenP], "the sentinels stay set")
+	})
+
+	t.Run("RegularWidthOfOneFails", func(t *testing.T) {
+		frame, _ := paramTest(t)
+
+		assert.Error(t, setParams(frame, "T=W1"))
+	})
+
+	t.Run("ListedColumns", func(t *testing.T) {
+		frame, _ := paramTest(t)
+
+		require.NoError(t, setParams(frame, "T=(3,10,400)"))
+
+		assert.Equal(t, []int{3, 10, 400}, tabStops(frame.TabStops))
+	})
+
+	for _, tc := range []struct {
+		request string
+		want    text.Error
+	}{
+		{"T=(3,x)", MsgBadFormatInTabTable},
+		{"T=(3;4)", MsgBadFormatInTabTable},
+		{"T=(0)", MsgOutOfRangeTabValue},
+		{"T=(401)", MsgOutOfRangeTabValue},
+		{"T=Z", MsgInvalidTOption},
+	} {
+		t.Run("Rejects"+tc.request, func(t *testing.T) {
+			frame, _ := paramTest(t)
+
+			assert.ErrorIs(t, setParams(frame, tc.request), tc.want)
+		})
+	}
+
+	t.Run("InsertsARuler", func(t *testing.T) {
+		frame, _ := paramTest(t)
+		insertText(t, frame, "text")
+		frame.Dot = text.MarkCreate(frame.FirstGroup.FirstLine, 3, frame.Dot)
+		frame.TabStops = tabArray{}
+		frame.TabStops[5], frame.TabStops[text.MaxStrLen] = true, true
+		frame.MarginLeft, frame.MarginRight = 2, 9
+		frame.TextModified = false
+
+		require.NoError(t, setParams(frame, "T=I"))
+
+		ruler := frameText(frame)[0]
+		assert.Equal(t, " L  T   R", ruler[:9])
+		require.Len(t, ruler, text.MaxStrLen, "a tab on the last column should be shown")
+		assert.Equal(t, byte('T'), ruler[text.MaxStrLen-1])
+		assert.Equal(t, "text", frameText(frame)[1])
+		assert.Equal(t, frame.FirstGroup.FirstLine, frame.Dot.Line, "Dot should be on the ruler")
+		assert.Equal(t, 3, frame.Dot.Col)
+		assert.True(t, frame.TextModified)
+	})
+
+	t.Run("DollarInsertsTheDefaultRuler", func(t *testing.T) {
+		frame, _ := paramTest(t)
+		Defaults.TabStops = tabArray{}
+		Defaults.TabStops[4] = true
+		Defaults.MarginLeft, Defaults.MarginRight = 1, 6
+
+		require.NoError(t, setParams(frame, "$T=I"))
+
+		assert.Equal(t, "L  T R", frameText(frame)[0])
+	})
+
+	t.Run("RulerSetsTabsAndMarginsAndIsRemoved", func(t *testing.T) {
+		frame, _ := paramTest(t)
+		_, err := text.InsertTpar(linesTpar([]string{"  L t  T  R", "next"}), frame.Dot, nil)
+		require.NoError(t, err)
+		frame.Dot = text.MarkCreate(frame.FirstGroup.FirstLine, 1, frame.Dot)
+		frame.TabStops[20] = true
+
+		require.NoError(t, setParams(frame, "T=R"))
+
+		assert.Equal(t, []int{3, 5, 8, 11}, tabStops(frame.TabStops))
+		assert.Equal(t, 3, frame.MarginLeft)
+		assert.Equal(t, 11, frame.MarginRight)
+		assert.Equal(t, []string{"next"}, frameText(frame))
+	})
+
+	for _, ruler := range []string{"T  R", "L  T", "R  L", "L  L  R", "L  x  R"} {
+		t.Run("RejectsRuler"+ruler, func(t *testing.T) {
+			frame, _ := paramTest(t)
+			insertText(t, frame, ruler)
+			frame.Dot = text.MarkCreate(frame.FirstGroup.FirstLine, 1, frame.Dot)
+
+			assert.ErrorIs(t, setParams(frame, "T=R"), MsgInvalidRuler)
+			assert.Equal(t, []string{ruler}, frameText(frame), "an invalid ruler should be left alone")
+		})
+	}
+}
+
+// tabStops lists the columns with a tab stop, leaving out the sentinels at
+// either end.
+func tabStops(tabs tabArray) []int {
+	var cols []int
+	for i := 1; i <= text.MaxStrLen; i++ {
+		if tabs[i] {
+			cols = append(cols, i)
+		}
+	}
+	return cols
 }
 
 func TestSetParamSyntax(t *testing.T) {
@@ -319,4 +464,112 @@ func TestSetParamCommandIntroducer(t *testing.T) {
 		assert.ErrorIs(t, setParams(frame, "C=!"), MsgScreenModeOnly)
 		assert.NotEqual(t, int('!'), CommandIntroducer, "introducer should be unchanged")
 	})
+}
+
+// parameterScreens runs EP with an empty parameter on a frame of two lines,
+// with Dot on the second, answering each "New Values" prompt in turn. It
+// returns the screen at each prompt.
+func parameterScreens(t *testing.T, setUp func(frame *Frame), replies ...string) ([]string, *Frame, *fakeTerminal) {
+	t.Helper()
+	frame, ed, ft := commandFrame(t, "one", "two")
+	oldIntroducer, oldMode := CommandIntroducer, editMode
+	t.Cleanup(func() { CommandIntroducer, editMode = oldIntroducer, oldMode })
+	frame.Dot = text.MarkCreate(frame.FirstGroup.FirstLine.Next(), 1, frame.Dot)
+	if setUp != nil {
+		setUp(frame)
+	}
+
+	screens, frame, ok := runAnswering(t, frame, ed, ft, "EP''", replies...)
+
+	require.True(t, ok, "EP should succeed: %q", ft.Shown())
+	return screens, frame, ft
+}
+
+func TestParameterDisplay(t *testing.T) {
+	t.Run("ShowsTheFrameAndItsSettings", func(t *testing.T) {
+		screens, _, _ := parameterScreens(t, func(frame *Frame) {
+			frame.Options = 0
+			frame.Options.Set(text.OptAutoIndent)
+			frame.Options.Set(text.OptAutoWrap)
+			Defaults.Options.Set(text.OptNewLine)
+			frame.MarginLeft, frame.MarginRight = 5, 30
+			frame.MarginTop, frame.MarginBottom = 2, 3
+			frame.TabStops = tabArray{}
+			frame.TabStops[10], frame.TabStops[20] = true, true
+		}, "\r")
+
+		require.Len(t, screens, 1)
+		screen := screens[0]
+		assert.Contains(t, screen, "Parameters      Frame: LUDWIG")
+		assert.Contains(t, screen, "The number of lines in this frame    =        2")
+		assert.Contains(t, screen, "Current Line number in this frame    =        2")
+		assert.Contains(t, screen, "Keyboard Mode                      K = Insert Mode")
+		assert.Contains(t, screen, "Command introducer                 C = \\")
+		assert.Contains(t, screen, "Editing options                    O = (I,W)          --   (N)")
+		assert.Contains(t, screen, "Horizontal margins                 M = (5,30)         --   (1,80)")
+		assert.Contains(t, screen, "Vertical margins                   V = (2,3)          --   (0,0)")
+		assert.Contains(t, screen, "\n    L    T         T         R\n", "the ruler should show margins and tabs")
+		assert.Contains(t, screen, "  New Values:")
+	})
+
+	for _, tc := range []struct {
+		mode keyboardMode
+		want string
+	}{
+		{modeInsert, "Insert Mode"},
+		{modeOvertype, "Overtype Mode"},
+		{modeCommand, "Command Mode"},
+	} {
+		t.Run("Shows"+strings.ReplaceAll(tc.want, " ", ""), func(t *testing.T) {
+			screens, _, _ := parameterScreens(t, func(*Frame) { editMode = tc.mode }, "\r")
+
+			assert.Contains(t, screens[0], "K = "+tc.want)
+		})
+	}
+
+	t.Run("ShowsAKeyIntroducerByName", func(t *testing.T) {
+		oldList := keyNameList
+		t.Cleanup(func() { keyNameList = oldList })
+		keyNameList = newFakeTerminal(1, 1).KeyNames()
+
+		screens, _, _ := parameterScreens(t, func(*Frame) {
+			CommandIntroducer = terminal.SpecialKeyBase + 1
+		}, "\r")
+
+		assert.Contains(t, screens[0], "C = DOWN-ARROW")
+	})
+
+	t.Run("AppliesNewValuesAndShowsThem", func(t *testing.T) {
+		screens, frame, _ := parameterScreens(t, func(frame *Frame) { frame.Options = 0 }, "o=i,m=(3,40)\r", "\r")
+
+		require.Len(t, screens, 2)
+		assert.True(t, frame.Options.Has(text.OptAutoIndent))
+		assert.Equal(t, 3, frame.MarginLeft)
+		assert.Contains(t, screens[1], "O = (I)  ")
+		assert.Contains(t, screens[1], "M = (3,40)  ")
+	})
+
+	t.Run("ReportsABadValueAndAsksAgain", func(t *testing.T) {
+		screens, _, ft := parameterScreens(t, nil, "z=1\r", "\r")
+
+		require.Len(t, screens, 2)
+		assert.Equal(t, 1, ft.beeps)
+		assert.Contains(t, screens[1], string(MsgInvalidParameterCode))
+	})
+}
+
+func TestShowOptions(t *testing.T) {
+	frame, ed, ft := commandFrame(t)
+	frame.Options = 0
+	frame.Options.Set(text.OptAutoIndent)
+	frame.Options.Set(text.OptNewLine)
+
+	screens, _, ok := runAnswering(t, frame, ed, ft, "EP'O=S'", "\r")
+
+	require.True(t, ok)
+	require.Len(t, screens, 1)
+	assert.Contains(t, screens[0], "Auto-indenting        I       On")
+	assert.Contains(t, screens[0], "New Line              N       On")
+	assert.Contains(t, screens[0], "Wrap at Right Margin  W       Off")
+	assert.Contains(t, screens[0], "Pausing until RETURN pressed:")
 }
