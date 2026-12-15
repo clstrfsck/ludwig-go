@@ -102,13 +102,8 @@ func TestFileCommandInput(t *testing.T) {
 
 		fs.command(frame, CmdFileInput, LeadParamNone, 0, literalTpar(filepath.Join(dir, "missing")), true)
 
-		// The message wraps across rows, so join them: any second message
-		// would leave extra text behind the first.
-		var shown string
-		for _, row := range ft.Rows() {
-			shown += row
-		}
-		assert.Regexp(t, `^Error opening \(.*missing\) as input$`, shown,
+		// Any second message would leave extra text behind the first.
+		assert.Regexp(t, `^Error opening \(.*missing\) as input$`, ft.Messages(),
 			"the open error should be the only message shown")
 	})
 
@@ -493,11 +488,7 @@ func TestLatinOneFileGainingAWiderCharacter(t *testing.T) {
 	got, err := os.ReadFile(path)
 	require.NoError(t, err)
 	assert.Equal(t, "€café\nnext\n", string(got), "the whole file should be written as UTF-8")
-	var shown string
-	for _, row := range ft.Rows() {
-		shown += row
-	}
-	assert.Contains(t, shown, "as UTF-8: Latin-1 cannot hold €", "closing the file should not clear the report")
+	assert.Contains(t, ft.Messages(), "as UTF-8: Latin-1 cannot hold €", "closing the file should not clear the report")
 }
 
 func TestFailedSwitchWritesNoneOfTheLines(t *testing.T) {

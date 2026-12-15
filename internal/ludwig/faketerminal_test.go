@@ -88,6 +88,18 @@ func (t *fakeTerminal) Rows() []string {
 	return rows
 }
 
+// Messages returns the screen's rows joined as the messages on them were
+// written: each wraps a message after all but the last column, which is left
+// blank. A message then reads back whole wherever it wraps, even with a space
+// at the end of a row.
+func (t *fakeTerminal) Messages() string {
+	var b strings.Builder
+	for _, row := range t.cells {
+		b.WriteString(strings.Join(row[:t.width-1], ""))
+	}
+	return strings.TrimSpace(b.String())
+}
+
 // Type queues keys for GetKey to return.
 func (t *fakeTerminal) Type(keys ...int) {
 	t.keys = append(t.keys, keys...)
