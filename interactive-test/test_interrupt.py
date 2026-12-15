@@ -9,6 +9,8 @@ that both the screen and a runaway command recover.
 
 import time
 
+import pytest
+
 
 def test_screen_redraws_when_interrupt_typed(editor):
     # Type text, which is echoed onto the line but not yet inserted, then
@@ -31,6 +33,7 @@ def _runaway(ed):
     time.sleep(1.0)
 
 
+@pytest.mark.cpu
 def test_interrupt_key_stops_a_runaway_command(editor):
     ed = editor()
     _runaway(ed)
@@ -42,6 +45,7 @@ def test_interrupt_key_stops_a_runaway_command(editor):
     assert ed.quits_cleanly()
 
 
+@pytest.mark.cpu
 def test_interrupt_signal_stops_a_runaway_command(editor):
     ed = editor()
     _runaway(ed)

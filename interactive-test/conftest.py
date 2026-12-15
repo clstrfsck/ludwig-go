@@ -253,7 +253,13 @@ class Editor:
         has just stopped a long loop still reports a high figure for some
         time, and how long depends on the machine. Measuring the CPU time
         used across a short window shows what the editor is doing now.
+
+        Other tests running at the same time would slow the editor and skew
+        the figure, so only a test marked cpu, which runs on its own, may
+        call this.
         """
+        if os.getenv("PYTEST_XDIST_WORKER"):
+            pytest.fail("cpu_busy cannot be measured while tests run in parallel; mark the test @pytest.mark.cpu")
         before = self._cpu_seconds()
         self.read_for(window)
         return (self._cpu_seconds() - before) / window

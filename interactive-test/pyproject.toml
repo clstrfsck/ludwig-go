@@ -8,6 +8,7 @@ dependencies = [
     "pyte==0.8.2",
     "pytest==9.0.2",
     "pytest-timeout==2.4.0",
+    "pytest-xdist==3.8.0",
 ]
 
 [tool.pytest.ini_options]
@@ -16,3 +17,13 @@ testpaths = ["."]
 # block the run for ever.
 timeout = 60
 addopts = "-q"
+markers = [
+    "cpu: measures the editor's CPU use, so must not run alongside other tests",
+]
+# pytest-xdist workers have a second thread for talking to the controller,
+# so Python warns that the fork pexpect uses to start the editor could
+# deadlock the child. That thread waits in a read and holds no locks, and the
+# child only execs the editor; a deadlock would fail by timeout, not pass.
+filterwarnings = [
+    "ignore:This process .* is multi-threaded, use of forkpty:DeprecationWarning",
+]

@@ -12,6 +12,9 @@ must stop working, stay alive, and still take commands.
 
 import pytest
 
+# Every test here checks the prompt has stopped by measuring CPU use.
+pytestmark = pytest.mark.cpu
+
 # Each case is the keys that reach a prompt, and text the prompt shows, so
 # the test can confirm it is really at the prompt before interrupting.
 # Without that check a sequence that failed to reach its prompt would pass

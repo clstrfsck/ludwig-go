@@ -26,13 +26,17 @@ task interactive-test -- -v -k subshell
 
 The editor is found under `bin/`, or set `LUDWIG_EXE` to test another build.
 
+The tests spend most of their time waiting for the editor, so the task runs
+them in parallel with [pytest-xdist], one worker for each CPU. The tests
+marked `cpu` measure how much CPU the editor uses, which other tests running
+at the same time would skew, so the task runs them afterwards on their own.
+
 The suite is not part of `task check`. Pseudo-terminal tests depend on timing
 in a way the system tests do not, so a slow machine can make one fail without
 anything being wrong, and that should not block a commit.
 
-CI runs it as its own `interactive-test` job, with `continue-on-error`, so
-the result is reported without failing the workflow. Make the job required
-once it has shown itself to be stable on the runners.
+CI runs it as its own `interactive-test` job, so that a failure there is
+reported apart from the other checks.
 
 ## What is covered
 
@@ -60,7 +64,9 @@ Use the `editor` fixture, which starts Ludwig on a small file and returns an
   while, and for longer on a slower machine. A test that waited a second and
   checked `%cpu` passed on a fast laptop and failed on the CI runners.
   `cpu_busy` measures the CPU time used over a short window, which shows
-  what the editor is doing now.
+  what the editor is doing now. Mark a test that calls it with
+  `@pytest.mark.cpu`, so that it runs on its own; `cpu_busy` fails if it is
+  called while tests run in parallel.
 
 Suspending needs a shell between the test and the editor, because the kernel
 discards a stop signal sent to a process that pexpect spawns directly. The
@@ -69,3 +75,4 @@ suspend its foreground job on a pseudo-terminal: Homebrew's bash 5 on macOS
 does not, even for `sleep`, and the test is skipped if no shell works.
 
 [uv]: https://docs.astral.sh/uv/
+[pytest-xdist]: https://pytest-xdist.readthedocs.io/
