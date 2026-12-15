@@ -29,6 +29,11 @@ var LendTerminal = func() (reclaim func()) { return func() {} }
 // the user chose.
 var TabWidth = func() int { return 8 }
 
+// Language returns the name of the language for syntax highlighting that
+// name stands for, ignoring case, or false if there is no such language.
+// The editor sets it; until then every name is taken as it is.
+var Language = func(name string) (string, bool) { return name, true }
+
 func showMessage(message string) {
 	ShowMessage(message)
 }

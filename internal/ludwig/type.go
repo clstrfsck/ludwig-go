@@ -311,6 +311,8 @@ type Frame struct {
 	VerifyTpar    text.TPar
 	Highlighter   *highlight.Highlighter
 	DirtyLine     int
+	// highlightedFile is the file Highlighter was chosen for.
+	highlightedFile *files.File
 }
 
 // frameOf returns the editor frame that owns a text frame, which is how

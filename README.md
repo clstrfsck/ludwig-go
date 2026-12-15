@@ -167,7 +167,9 @@ version into Go.  There are a couple of noteworthy differences:
   Choose a scheme with `-C name` or the `LUD_COLORSCHEME` environment
   variable; `ludwig -C list` lists them.  Without one, Ludwig uses
   `catppuccin-mocha` on terminals with 256 colours and its own `basic`
-  scheme on terminals with 8.
+  scheme on terminals with 8.  The language is detected from the file's
+  name and first lines; `-L name` gives it instead, and `ludwig -L list`
+  lists the languages.
 - The Go version also has an option to set the width of tabstops on startup.
   For example, if you use option `-w 4`, tabs in input files will be converted
   to four spaces and vice-versa when writing entabbed files.  The default tabs

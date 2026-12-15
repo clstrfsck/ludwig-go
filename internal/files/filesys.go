@@ -444,7 +444,7 @@ func openInputErr(err error, name string) {
 
 // optionsWithValue are the options that Parse reads a value for, from the
 // argument after the option.
-const optionsWithValue = "bBCimsw"
+const optionsWithValue = "bBCLimsw"
 
 // FileParamArgs splits the parameter of a file command into the arguments
 // Parse takes. Leading words that start with "-" are options, each followed
@@ -485,13 +485,13 @@ func Parse(
 	input *File,
 	output *File,
 ) bool {
-	const usage = "usage: ludwig [-c] [-r] [-h] [-H] [-C name] [-i value] [-I] " +
+	const usage = "usage: ludwig [-c] [-r] [-h] [-H] [-C name] [-L name] [-i value] [-I] " +
 		"[-s value] [-m file] [-M] [-t] [-T] [-U] " +
 		"[-b value] [-B value] [-o] [-O] [-u] " +
 		"[-w value] [--] " +
 		"[file [file]]"
-	const fileUsage = "usage: [-m file] [-M] [-t] [-T] [-U] [-b value] " +
-		"[-B value] [--] [file]"
+	const fileUsage = "usage: [-L name] [-m file] [-M] [-t] [-T] [-U] [-b n] [-B n] " +
+		"[--] [file]"
 
 	if parseKind == ParseStdin {
 		input.Valid = true
@@ -516,6 +516,8 @@ func Parse(
 	spaceFlag := false
 	startupOnlyFlag := false
 	listColorSchemes := false
+	listLanguages := false
+	language := ""
 	usageFlag := false
 	versionFlag := false
 
@@ -601,6 +603,22 @@ func Parse(
 					startupOnlyFlag = true
 					optind++
 				}
+			case 'L':
+				switch {
+				case optarg == "":
+					errors++
+				case optarg == "list" && parseKind == ParseCommand:
+					listLanguages = true
+					optind++
+				default:
+					name, ok := Language(optarg)
+					if !ok {
+						showMessage(fmt.Sprintf("Unknown language (%s)", optarg))
+						return false
+					}
+					language = name
+					optind++
+				}
 			case 'i':
 				initialize = optarg
 				optind++
@@ -654,7 +672,10 @@ func Parse(
 		}
 	}
 
-	if utf8Flag && (parseKind == ParseInput || parseKind == ParseExecute) {
+	if utf8Flag && (parseKind == ParseInput || parseKind == ParseGlobalInput || parseKind == ParseExecute) {
+		errors++
+	}
+	if language != "" && (parseKind == ParseOutput || parseKind == ParseGlobalInput || parseKind == ParseExecute) {
 		errors++
 	}
 
@@ -676,8 +697,9 @@ func Parse(
 		fileData.Purge = purge
 		fileData.Versions = versions
 		fileData.TabWidth = tabWidth
-		if listColorSchemes {
-			fileData.ListColorSchemes = true
+		if listColorSchemes || listLanguages {
+			fileData.ListColorSchemes = listColorSchemes
+			fileData.ListLanguages = listLanguages
 			return true
 		}
 	} else if createFlag || readOnlyFlag || initialize != "" || spaceFlag || versionFlag || startupOnlyFlag {
@@ -697,10 +719,19 @@ func Parse(
 
 	if len(file) == 2 {
 		checkInput = true
-		if parseKind == ParseInput || parseKind == ParseOutput ||
+		if parseKind == ParseInput || parseKind == ParseGlobalInput || parseKind == ParseOutput ||
 			parseKind == ParseExecute || createFlag || readOnlyFlag {
 			showMessage("Only one file name can be specified")
 			return false
+		}
+	}
+
+	if language != "" {
+		if input != nil {
+			input.Language = language
+		}
+		if output != nil {
+			output.Language = language
 		}
 	}
 
@@ -771,7 +802,7 @@ func Parse(
 			}
 		}
 
-	case ParseInput:
+	case ParseInput, ParseGlobalInput:
 		switch {
 		case len(file) == 1:
 			input.Filename = file[0]

@@ -34,6 +34,9 @@ const (
 	ParseEdit
 	ParseStdin
 	ParseExecute
+	// ParseGlobalInput opens the global input file, as ParseInput opens a
+	// frame's, but without -L, since no frame shows the file.
+	ParseGlobalInput
 )
 
 // File represents a file object
@@ -77,6 +80,9 @@ type File struct {
 	// SwitchedFor is the character that made a Latin-1 output switch to
 	// UTF-8, or 0 if it has not switched.
 	SwitchedFor rune
+	// Language is the language -L gave for highlighting the file, or empty
+	// for one chosen from the file's name and contents.
+	Language string
 }
 
 // Entab says when leading spaces in an output file are written as tabs.
@@ -109,4 +115,7 @@ type FileDefaults struct {
 	// ListColorSchemes is set by "-C list", which asks for the names of the
 	// colour schemes rather than an editing session. No files are opened.
 	ListColorSchemes bool
+	// ListLanguages is set by "-L list", which asks for the names of the
+	// languages -L takes, in the same way.
+	ListLanguages bool
 }
