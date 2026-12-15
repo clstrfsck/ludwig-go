@@ -96,7 +96,7 @@ func TestParseColorScheme(t *testing.T) {
 	captureMessages(t)
 	fileData := FileDefaults{Space: 1000, TabWidth: 8, ColorScheme: "from-environment"}
 
-	require.True(t, Parse([]string{"-C", "solarized"}, ParseCommand, &fileData, &File{}, &File{OutputFlag: true}))
+	require.True(t, Parse([]string{"-M", "-I", "-C", "solarized"}, ParseCommand, &fileData, &File{}, &File{OutputFlag: true}))
 	assert.Equal(t, "solarized", fileData.ColorScheme, "-C overrides the environment")
 
 	listing := FileDefaults{Space: 1000, TabWidth: 8}

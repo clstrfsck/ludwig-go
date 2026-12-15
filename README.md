@@ -21,8 +21,8 @@ It is an interactive, screen-oriented text editor.
 It may be used to create and modify computer programs, documents
 or any other text which consists only of printable characters.
 
-Ludwig may also be used on hardcopy terminals or non-interactively,
-but it is primarily an interactive screen editor.
+Ludwig may also be used non-interactively, but it is primarily
+an interactive screen editor.
 
 This is a Golang port of the Ludwig code. The original Pascal code is
 available here: [cjbarter/ludwig](https://github.com/cjbarter/ludwig).
@@ -63,8 +63,8 @@ files respectively.
 ## Coverage
 
 The unit tests and the system tests cover different parts of the code, so
-the useful figure is the two combined: currently about 67%, against about
-42% for the unit tests alone.
+the useful figure is the two combined: currently about 79%, against about
+65% for the unit tests alone.
 
 ```sh
 # Unit test coverage, opened as HTML

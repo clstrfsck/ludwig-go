@@ -293,7 +293,7 @@ func (p *tparParser) setTabs(frame *Frame, setInitial bool) error {
 			}
 			frame.TabStops[i] = (chi != ' ') && (chim1 == ' ')
 		}
-		for i := frame.Dot.Line.Used; i <= text.MaxStrLen; i++ {
+		for i := frame.Dot.Line.Used + 1; i <= text.MaxStrLen; i++ {
 			if setInitial {
 				Defaults.TabStops[i] = false
 			}
@@ -312,7 +312,7 @@ func (p *tparParser) setTabs(frame *Frame, setInitial bool) error {
 			firstLine.Str.Set(Defaults.MarginLeft, 'L')
 			firstLine.Str.Set(Defaults.MarginRight, 'R')
 		} else {
-			for i := 1; i < text.MaxStrLen; i++ {
+			for i := 1; i <= text.MaxStrLen; i++ {
 				if frame.TabStops[i] {
 					firstLine.Str.Set(i, 'T')
 				}
