@@ -381,7 +381,9 @@ func Save(iFyle *File, oFyle *File, copyLines int) bool {
 			if lineLen, ok = Read(iFyle, line); !ok {
 				break
 			}
-			Write(oFyle, line, lineLen)
+			if !Write(oFyle, line, lineLen) {
+				return false
+			}
 			if iFyle.EOF {
 				break
 			}
@@ -393,7 +395,13 @@ func Save(iFyle *File, oFyle *File, copyLines int) bool {
 
 	// rename temporary file to output file
 	// process backup options, but do not close the file
-	Close(oFyle, 2, true)
+	// The output becomes the new input, so if it could not all be written,
+	// stop rather than read back an incomplete file and later write it
+	// over the original.
+	if err := Close(oFyle, 2, true); err != nil {
+		showError(err)
+		return false
+	}
 	written := oFyle.writeEncoding()
 
 	// make the old output file the new input file

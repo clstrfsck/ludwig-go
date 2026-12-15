@@ -276,3 +276,24 @@ func TestCloseReportsALineItCouldNotWrite(t *testing.T) {
 	assert.Contains(t, err.Error(), "Error writing")
 	assert.NoFileExists(t, out.Filename, "an incomplete output must not replace the file")
 }
+
+func TestFailedSaveLeavesTheOriginal(t *testing.T) {
+	dir := t.TempDir()
+	original := filepath.Join(dir, "f.txt")
+	require.NoError(t, os.WriteFile(original, []byte("keep me\n"), 0o644))
+	tnm := filepath.Join(dir, "f.txt-lw")
+	require.NoError(t, os.WriteFile(tnm, nil, 0o600))
+	readOnly, err := os.Open(tnm)
+	require.NoError(t, err)
+	t.Cleanup(func() { readOnly.Close() })
+	out := &File{OsFile: readOnly, OutputFlag: true, Filename: original, Tnm: tnm, Mode: 0o644}
+	line := text.NewStrFrom("edited")
+	require.True(t, Write(out, line, line.Len()), "the line is only buffered")
+
+	assert.False(t, Save(nil, out, 1), "the buffered line cannot be written")
+
+	assert.Error(t, Close(out, 0, false), "an output missing lines must not be closed over the original")
+	data, err := os.ReadFile(original)
+	require.NoError(t, err)
+	assert.Equal(t, "keep me\n", string(data))
+}
