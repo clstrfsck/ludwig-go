@@ -389,6 +389,28 @@ micro's highlighter stays behind a switch only until the last step.
 5. **All languages, and detection.** Add the language table, vendor the
    suitable grammars from other sources, and add `firstLineMatch` detection and
    the combined `-L list`.
+   - Tune the scope table. With Go's grammar in all 30 schemes, nothing
+     became unreadable, but compared with micro:
+     - TODO, XXX and FIXME in comments lose their style, which cmc-16,
+       cmc-tc and simple draw on a bright background. The Go grammar has no
+       scope for them. A small injection grammar can add one for every real
+       grammar: its `injectionSelector` is `comment`, and its one pattern,
+       `(TODO|XXX|FIXME):?`, gets a scope such as `comment.todo`, which the
+       table maps to `todo`. Injections are untested with textmate-go, so
+       check that first. Converted grammars keep micro's `todo` rules and
+       need no injection.
+     - Brackets, commas and periods lose the `symbol` colours about half the
+       schemes give them. Go's grammar names them
+       `punctuation.definition.begin.bracket.round.go` and
+       `punctuation.other.comma.go`, which other grammars name differently.
+     - `package`, `import`, `func` and `type` move from micro's `preproc` to
+       `statement`, as every `keyword` does.
+     - Type names, function names and the package name are coloured, which
+       micro's Go syntax file did not colour.
+
+     `tools/shots.py` draws a sample in every scheme with both engines, side
+     by side, to compare by eye.
+
    *Done when* the detection tests pass for every kind of language, and each
    language has a sample checked by eye.
 
