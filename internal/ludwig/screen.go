@@ -124,7 +124,7 @@ func (ss *ScreenState) drawLine(line *text.Line) {
 			terminal.Dim()
 			terminal.DisplayStr(line.Str.Slice(offset+1, strlen), true)
 			terminal.Normal()
-		} else if line.HlMatch != nil {
+		} else if line.HlRuns != nil {
 			syntaxDrawLine(line, offset, strlen)
 			// Text that fills the terminal's width leaves ncurses' cursor on
 			// the next row, which clearing to the end of the line would blank.

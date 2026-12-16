@@ -34,10 +34,10 @@ func TestSyntaxLanguageIgnoresCase(t *testing.T) {
 
 func TestLanguageOptionChoosesTheHighlighter(t *testing.T) {
 	script := []string{"my $name = shift;", "print \"hello $name\\n\";"}
-	assert.Equal(t, "unknown", openHighlighted(t, "greet", script).Highlighter.Def.FileType,
+	assert.Equal(t, "unknown", openHighlighted(t, "greet", script).Highlighter.language(),
 		"no name or first line tells the language")
-	assert.Equal(t, "perl", openHighlightedWith(t, "-L perl ", "greet", script).Highlighter.Def.FileType)
-	assert.Equal(t, "python", openHighlightedWith(t, "-L python ", "x.go", []string{"package main"}).Highlighter.Def.FileType,
+	assert.Equal(t, "perl", openHighlightedWith(t, "-L perl ", "greet", script).Highlighter.language())
+	assert.Equal(t, "python", openHighlightedWith(t, "-L python ", "x.go", []string{"package main"}).Highlighter.language(),
 		"-L wins over the name")
 }
 
@@ -77,7 +77,7 @@ func newFileFrame(t *testing.T, name string, options ...string) (*Frame, *FileSt
 func TestLanguageOptionOnTheCommandLine(t *testing.T) {
 	frame, _, _ := commandLineFrame(t, "x.go", []string{"package main"}, "-L", "python")
 	require.NotNil(t, frame.Highlighter)
-	assert.Equal(t, "python", frame.Highlighter.Def.FileType, "an existing file is highlighted as -L says")
+	assert.Equal(t, "python", frame.Highlighter.language(), "an existing file is highlighted as -L says")
 }
 
 func TestLanguageOptionWithFE(t *testing.T) {
@@ -87,7 +87,7 @@ func TestLanguageOptionWithFE(t *testing.T) {
 	writeFile(t, path, "my $name = shift;\n")
 	require.True(t, fs.command(frame, CmdFileEdit, LeadParamNone, 0, literalTpar("-L perl "+path), true))
 	require.NotNil(t, frame.Highlighter)
-	assert.Equal(t, "perl", frame.Highlighter.Def.FileType)
+	assert.Equal(t, "perl", frame.Highlighter.language())
 }
 
 func TestNewFileKeepsItsLanguageWhenPagedAgain(t *testing.T) {
@@ -95,18 +95,18 @@ func TestNewFileKeepsItsLanguageWhenPagedAgain(t *testing.T) {
 	for range 2 {
 		fs.Page(frame)
 		require.NotNil(t, frame.Highlighter)
-		assert.Equal(t, "perl", frame.Highlighter.Def.FileType)
+		assert.Equal(t, "perl", frame.Highlighter.language())
 	}
 }
 
 func TestNewFileIsHighlighted(t *testing.T) {
 	byName, _, _ := newFileFrame(t, "new.go")
 	require.NotNil(t, byName.Highlighter, "a new file is highlighted by its name")
-	assert.Equal(t, "go", byName.Highlighter.Def.FileType)
+	assert.Equal(t, "go", byName.Highlighter.language())
 
 	byOption, _, _ := newFileFrame(t, "greet", "-L", "perl")
 	require.NotNil(t, byOption.Highlighter)
-	assert.Equal(t, "perl", byOption.Highlighter.Def.FileType)
+	assert.Equal(t, "perl", byOption.Highlighter.language())
 }
 
 // The text of a new file is the same whatever it is saved as, so it keeps
@@ -125,7 +125,7 @@ func TestNewFileKeepsItsLanguageWhenSavedElsewhere(t *testing.T) {
 		require.True(t, fs.command(frame, CmdFileOutput, LeadParamNone, 0, literalTpar(filepath.Join(dir, "notes.txt")), true))
 		fs.Page(frame)
 		require.NotNil(t, frame.Highlighter, tc.name)
-		assert.Equal(t, tc.want, frame.Highlighter.Def.FileType, tc.name)
+		assert.Equal(t, tc.want, frame.Highlighter.language(), tc.name)
 	}
 }
 
@@ -142,7 +142,7 @@ func TestLanguageLastsThroughFO(t *testing.T) {
 	require.True(t, fs.command(frame, CmdFileOutput, LeadParamNone, 0, literalTpar(filepath.Join(dir, "out")), true))
 	fs.Page(frame)
 	require.NotNil(t, frame.Highlighter)
-	assert.Equal(t, "perl", frame.Highlighter.Def.FileType)
+	assert.Equal(t, "perl", frame.Highlighter.language())
 	assert.Equal(t, "perl", frame.inputFileObj().Language)
 }
 

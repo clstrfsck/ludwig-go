@@ -46,7 +46,7 @@ func addExtraSignature(hdr *highlight.Header) {
 // chooses one: by the file's name, or if no name matches, by its first line,
 // and if nothing matches, the default syntax. lines holds the file's first
 // lines, as many as there are up to syntaxSignatureLines.
-func syntaxDetect(filename string, lines [][]byte) *highlight.Highlighter {
+func syntaxDetect(filename string, lines [][]byte) syntaxEngine {
 	if !syntaxEnabled {
 		return nil
 	}

@@ -21,7 +21,7 @@ func detectedFileType(filename string, lines ...string) string {
 	if h == nil {
 		return ""
 	}
-	return h.Def.FileType
+	return h.language()
 }
 
 func TestSyntaxDetection(t *testing.T) {
@@ -174,11 +174,11 @@ func openHighlightedWith(t *testing.T, options, name string, lines []string) *Fr
 
 func TestFrameHighlighterIsChosenByTheFileContents(t *testing.T) {
 	cpp := openHighlighted(t, "shape.h", []string{"#pragma once", "", "class Shape {", "};"})
-	assert.Equal(t, "c++", cpp.Highlighter.Def.FileType)
-	assert.NotEmpty(t, cpp.FirstGroup.FirstLine.Next().Next().HlMatch, "class Shape { is highlighted")
+	assert.Equal(t, "c++", cpp.Highlighter.language())
+	assert.NotEmpty(t, cpp.FirstGroup.FirstLine.Next().Next().HlRuns, "class Shape { is highlighted")
 
 	c := openHighlighted(t, "shape.h", []string{"int area(void);"})
-	assert.Equal(t, "c", c.Highlighter.Def.FileType)
+	assert.Equal(t, "c", c.Highlighter.language())
 }
 
 func TestSignatureAfterTheFirstLinesIsIgnored(t *testing.T) {
@@ -188,7 +188,7 @@ func TestSignatureAfterTheFirstLinesIsIgnored(t *testing.T) {
 	}
 	lines[syntaxSignatureLines] = "class Shape {};"
 	frame := openHighlighted(t, "shape.h", lines)
-	assert.Equal(t, "c", frame.Highlighter.Def.FileType, "the first language the name fits")
+	assert.Equal(t, "c", frame.Highlighter.language(), "the first language the name fits")
 }
 
 func TestFileOfNoLanguageHighlightsAddresses(t *testing.T) {
@@ -196,7 +196,7 @@ func TestFileOfNoLanguageHighlightsAddresses(t *testing.T) {
 	h := syntaxDetect("notes.txt", nil)
 	require.NotNil(t, h)
 	line := "see https://example.com/a, or mail ann@example.com"
-	m := h.HighlightString(line)[0]
+	m := microHighlighter(t, h).HighlightString(line)[0]
 	url := strings.Index(line, "https")
 	mail := strings.Index(line, "ann@")
 	assert.Equal(t, highlight.Group(0), groupAt(t, m, 0), "plain text")
@@ -225,7 +225,7 @@ func TestIncludedSyntaxIsIncludedAtAnyDepth(t *testing.T) {
 	h := syntaxDetect("x.twig", nil)
 	require.NotNil(t, h)
 	line := "<script>s = 'abc';</script>"
-	matches := h.HighlightString(line)[0]
+	matches := microHighlighter(t, h).HighlightString(line)[0]
 	assert.Equal(t, highlight.Groups["constant.string"], groupAt(t, matches, 13), "%q: a JavaScript string", line)
 }
 
@@ -238,6 +238,13 @@ func TestGroupsOfLaterSyntaxFilesGetStyles(t *testing.T) {
 	g, ok := highlight.Groups["indent-char.whitespace"]
 	require.True(t, ok)
 	assert.Equal(t, 42, syntaxColorLookup[g], "indent-char.whitespace takes indent-char's style")
+}
+
+func microHighlighter(t *testing.T, h syntaxEngine) *highlight.Highlighter {
+	t.Helper()
+	micro, ok := h.(*microEngine)
+	require.True(t, ok, "%s is highlighted by micro's highlighter", h.language())
+	return micro.h
 }
 
 // groupAt returns the group a line is drawn in at pos: that of the last

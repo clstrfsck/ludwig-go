@@ -165,12 +165,23 @@ func (sf *syntaxFile) definition() *highlight.Def {
 	return def
 }
 
-func (sf *syntaxFile) highlighter() *highlight.Highlighter {
+// syntaxEngine colours the lines of a frame. Each line keeps the engine's
+// state at its end, which only the engine reads, and its coloured runs.
+type syntaxEngine interface {
+	// language is the name of the language highlighted, as -L takes it.
+	language() string
+	highlightAll(buf *ludwigBuffer)
+	// rehighlightFrom highlights from the 0-based line from until a line's
+	// end state is what it was.
+	rehighlightFrom(buf *ludwigBuffer, from int)
+}
+
+func (sf *syntaxFile) highlighter() syntaxEngine {
 	def := sf.definition()
 	if def == nil {
 		return nil
 	}
-	return highlight.NewHighlighter(def)
+	return newMicroEngine(def)
 }
 
 // syntaxIncludedFiles parses the files def includes, and those they include
@@ -213,7 +224,7 @@ func syntaxByFileType(fileType string) *syntaxFile {
 
 // syntaxForFile returns a highlighter for the language -L gave for file, or
 // else for one detected from its name and first lines.
-func syntaxForFile(file *files.File, lines [][]byte) *highlight.Highlighter {
+func syntaxForFile(file *files.File, lines [][]byte) syntaxEngine {
 	if file.Language != "" {
 		if sf := syntaxByFileType(file.Language); sf != nil {
 			return sf.highlighter()
@@ -224,7 +235,7 @@ func syntaxForFile(file *files.File, lines [][]byte) *highlight.Highlighter {
 
 // syntaxDetectFilename returns a highlighter for a file of the given name
 // whose contents are not known.
-func syntaxDetectFilename(filename string) *highlight.Highlighter {
+func syntaxDetectFilename(filename string) syntaxEngine {
 	return syntaxDetect(filename, nil)
 }
 
@@ -274,7 +285,7 @@ func clearFrameHighlighting(frame *Frame) {
 		return
 	}
 	for line := range frame.Lines() {
-		line.HlMatch = nil
+		line.HlRuns = nil
 		line.HlState = nil
 	}
 	frame.Highlighter = nil
@@ -282,8 +293,8 @@ func clearFrameHighlighting(frame *Frame) {
 	frame.DirtyLine = 0
 }
 
-// ludwigBuffer implements highlight.LineStates over a frame's line list
-// using lazy cursor-based navigation to avoid materialising the full line slice.
+// ludwigBuffer gives a syntax engine a frame's lines by number, using lazy
+// cursor-based navigation to avoid materialising the full line slice.
 type ludwigBuffer struct {
 	frame    *Frame
 	numLines int
@@ -345,42 +356,33 @@ func (b *ludwigBuffer) LineBytes(n int) []byte {
 
 func (b *ludwigBuffer) LinesNum() int { return b.numLines }
 
-func (b *ludwigBuffer) State(n int) highlight.State {
+func (b *ludwigBuffer) state(n int) any {
 	if line := b.lineAt(n); line != nil {
 		return line.HlState
 	}
 	return nil
 }
 
-func (b *ludwigBuffer) SetState(n int, s highlight.State) {
+func (b *ludwigBuffer) setState(n int, s any) {
 	if line := b.lineAt(n); line != nil {
 		line.HlState = s
 	}
 }
 
-func (b *ludwigBuffer) SetMatch(n int, m highlight.MatchEntries) {
+func (b *ludwigBuffer) setRuns(n int, runs []text.StyleRun) {
 	if line := b.lineAt(n); line != nil {
-		line.HlMatch = m
+		line.HlRuns = runs
 	}
 }
 
-func (b *ludwigBuffer) Lock()   {} // Ludwig is single-threaded
-func (b *ludwigBuffer) Unlock() {}
-
 // syntaxHighlightFrame runs a full highlight pass on a frame
-func syntaxHighlightFrame(frame *Frame, h *highlight.Highlighter) {
-	buf := newLudwigBuffer(frame)
-	h.HighlightStates(buf)
-	if buf.LinesNum() > 0 {
-		h.HighlightMatches(buf, 0, buf.LinesNum()-1)
-	}
+func syntaxHighlightFrame(frame *Frame, h syntaxEngine) {
+	h.highlightAll(newLudwigBuffer(frame))
 }
 
 // syntaxRehighlightFrom re-highlights incrementally from a changed line
-func syntaxRehighlightFrom(frame *Frame, h *highlight.Highlighter, fromLine int) {
-	buf := newLudwigBuffer(frame)
-	end := h.ReHighlightStates(buf, fromLine)
-	h.HighlightMatches(buf, fromLine, end)
+func syntaxRehighlightFrom(frame *Frame, h syntaxEngine, fromLine int) {
+	h.rehighlightFrom(newLudwigBuffer(frame), fromLine)
 }
 
 // syntaxMarkLineDirty records that a line has been modified and needs re-highlighting.
@@ -407,7 +409,7 @@ func syntaxApplyDirty(frame *Frame) {
 		idx := frame.DirtyLine - 1
 		frame.DirtyLine = 0
 		syntaxRehighlightFrom(frame, h, idx)
-		// Redraw visible lines so updated HlMatch values are shown.
+		// Redraw visible lines so updated HlRuns values are shown.
 		if Screen.Frame == frame && Screen.TopLine != nil {
 			scrTopLineNum := Screen.TopLine.Group.FirstLineNr + Screen.TopLine.OffsetNr
 			line := Screen.TopLine
@@ -429,7 +431,7 @@ func syntaxApplyDirty(frame *Frame) {
 // syntaxDrawLine renders line content with syntax highlighting.
 // offset and strlen are already computed by ScreenDrawLine.
 func syntaxDrawLine(line *text.Line, offset, strlen int) {
-	match := line.HlMatch
+	runs := line.HlRuns
 
 	currentStyle := defaultStyle
 	if currentStyle != 0 {
@@ -440,7 +442,7 @@ func syntaxDrawLine(line *text.Line, offset, strlen int) {
 			terminal.StyleOff(currentStyle)
 		}
 	}()
-	if len(match) == 0 {
+	if len(runs) == 0 {
 		terminal.DisplayStr(line.Str.Slice(offset+1, strlen), true)
 		return
 	}
@@ -449,18 +451,13 @@ func syntaxDrawLine(line *text.Line, offset, strlen int) {
 	col := offset // current rune column (0-based)
 	end := offset + strlen
 
-	for _, entry := range match {
-		if entry.Position >= end {
+	for _, run := range runs {
+		if run.Start >= end {
 			break
 		}
-		newStyle, found := syntaxColorLookup[entry.Group]
-		if !found || newStyle == 0 {
-			newStyle = defaultStyle
-		}
-
 		// Render any gap before this position
-		if entry.Position > col {
-			segLen := entry.Position - col
+		if run.Start > col {
+			segLen := run.Start - col
 			if col+segLen > end {
 				segLen = end - col
 			}
@@ -468,11 +465,11 @@ func syntaxDrawLine(line *text.Line, offset, strlen int) {
 			col += segLen
 		}
 
-		if currentStyle != newStyle {
+		if currentStyle != run.Style {
 			if currentStyle != 0 {
 				terminal.StyleOff(currentStyle)
 			}
-			currentStyle = newStyle
+			currentStyle = run.Style
 			if currentStyle != 0 {
 				terminal.StyleOn(currentStyle)
 			}

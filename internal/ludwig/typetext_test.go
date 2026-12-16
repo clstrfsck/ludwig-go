@@ -5,7 +5,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"ludwig-go/internal/highlight"
 	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
 )
@@ -40,7 +39,7 @@ func TestTypeTextLive(t *testing.T) {
 	t.Run("HighlightsBeforeTheBatchEnds", func(t *testing.T) {
 		frame, lines, ft := liveTypingFrame(t, modeInsert, src)
 		before := lines[1].HlState
-		var whileWaiting highlight.State
+		var whileWaiting any
 		ft.Type('`')
 		ft.idle = func() {
 			whileWaiting = lines[1].HlState
@@ -121,7 +120,7 @@ func TestTypeTextLiveInterrupt(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			frame, lines, ft := liveTypingFrame(t, mode, src)
 			before := lines[1].HlState
-			beforeMatch := lines[1].HlMatch
+			beforeRuns := lines[1].HlRuns
 			// The fake terminal raises an interrupt when it runs out of keys.
 			ft.TypeString("`abcdefgh")
 
@@ -132,7 +131,7 @@ func TestTypeTextLiveInterrupt(t *testing.T) {
 			assert.Equal(t, "x := 1", ft.Row(1), "the screen should show the original line")
 			assert.Equal(t, 1, frame.Dot.Col, "Dot should return to where typing began")
 			assert.Equal(t, before, lines[1].HlState, "the following line's highlight state should be restored")
-			assert.Equal(t, beforeMatch, lines[1].HlMatch, "the following line's colours should be restored")
+			assert.Equal(t, beforeRuns, lines[1].HlRuns, "the following line's colours should be restored")
 		})
 	}
 }

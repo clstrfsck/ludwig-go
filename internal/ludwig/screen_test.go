@@ -8,7 +8,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"ludwig-go/internal/highlight"
 	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
 )
@@ -104,15 +103,15 @@ func TestScreenDrawLine(t *testing.T) {
 	t.Run("HighlightedLineFillingTheWidthIsNotCleared", func(t *testing.T) {
 		// After a line fills the width, ncurses moves the cursor to the next
 		// row, so clearing to the end of the line would clear that row.
-		for name, match := range map[string]highlight.MatchEntries{
-			"no matches":   {},
-			"with matches": {{Position: 0, Group: 1}, {Position: 2, Group: 2}},
+		for name, runs := range map[string][]text.StyleRun{
+			"no runs":   {},
+			"with runs": {{Start: 0, Style: 1}, {Start: 2, Style: 2}},
 		} {
 			t.Run(name, func(t *testing.T) {
 				ft := useFakeTerminal(t, 5, 5)
 				frame, lines := screenFrame(t, 5, 5, []string{"abcde"})
 				Screen.Frame = frame
-				lines[0].HlMatch = match
+				lines[0].HlRuns = runs
 
 				lines[0].ScrRowNr = 1
 				Screen.drawLine(lines[0])
@@ -131,7 +130,7 @@ func TestScreenDrawLine(t *testing.T) {
 				ft := useFakeTerminal(t, 5, 5)
 				frame, lines := screenFrame(t, 5, 5, []string{content})
 				Screen.Frame = frame
-				lines[0].HlMatch = highlight.MatchEntries{}
+				lines[0].HlRuns = []text.StyleRun{}
 				ft.MoveCursor(1, 1)
 				ft.Print("zzzzz")
 
