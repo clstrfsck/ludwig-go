@@ -458,12 +458,15 @@ micro's highlighter stays behind a switch only until the last step.
     does before it runs them. It may also simplify in ways regexp2 does
     not, such as factoring out common prefixes, and an ambiguity hidden
     that way is not caught.
-  - regexp2 v2.8.4 finds where a match can start from the first characters
-    of a pattern's alternatives, and `CharSet.addSet` ignores whether a
-    class is negated when it joins them. So `(?:\\.|(?!")[^\n])+` on `\0"`
-    finds `0`, not `\0`. The converter avoids negated classes in what it
-    generates, but a micro pattern or a real grammar that starts with such
-    an alternation can miss matches. It should be reported upstream.
+  - regexp2 v2.8.4 works out which characters a match can start with
+    wrongly when a single negated character, such as `[^x]`, follows
+    another branch or an optional loop: `a|[^x]` and `a*[^x]` get the
+    leading set `[^ax]`, so a match starting with `a` is skipped. So
+    `(?:\\.|(?!")[^\n])+` on `\0"` finds `0`, not `\0`. The cause is the
+    `NtNotone` case of `tryFindFirstCharClass`, which adds the character to
+    the set and negates the whole set. The converter avoids `[^\n]` in what
+    it generates, but a micro pattern or a real grammar of that shape can
+    miss matches. It should be reported upstream.
 - **Recursive patterns** are matched only to a fixed depth, as noted above.
 - **Colours change.** Real grammars tag more precisely than micro's syntax
   files, so the same scheme will colour some things differently. The scope

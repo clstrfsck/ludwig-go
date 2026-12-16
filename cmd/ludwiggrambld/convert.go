@@ -217,9 +217,10 @@ func (c *converter) context(rules microRules, group, limitGroup, end, skip strin
 	}
 	// TextMate adds a newline to each line, which micro's patterns must not
 	// see, as micro matches them against the line alone. It is excluded by
-	// a lookahead, not by [^\n]: regexp2 ignores that a class is negated
-	// when it gathers the characters a match can start with from the
-	// alternatives, so it would miss a match that starts with a skip.
+	// a lookahead, not by [^\n]: when a single negated character follows
+	// another alternative, regexp2 excludes that alternative's characters
+	// from where a match can start, so it would miss a match that starts
+	// with a skip.
 	step := `(?!\n)[\s\S]`
 	if len(alts) > 0 {
 		step = "(?!" + strings.Join(alts, "|") + `|\n)[\s\S]`
