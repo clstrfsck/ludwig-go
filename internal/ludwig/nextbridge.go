@@ -20,8 +20,7 @@ func searchForward(contained predicate, line *text.Line, col int) (*text.Line, i
 	for line != nil {
 		i := col
 		for i <= line.Used {
-			// TODO: Proper rune extraction
-			if contained(rune(line.Str.Get(i))) {
+			if contained(line.Str.Get(i)) {
 				return line, i
 			}
 			i++
@@ -48,8 +47,7 @@ func searchBackward(contained predicate, line *text.Line, col int, bridge bool) 
 			col = line.Used
 		}
 		for j := col; j >= 1; j-- {
-			// TODO: Proper rune extraction
-			if contained(rune(line.Str.Get(j))) {
+			if contained(line.Str.Get(j)) {
 				return line, j
 			}
 		}
