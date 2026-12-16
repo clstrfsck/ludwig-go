@@ -31,7 +31,7 @@ var syntaxTieBreaks = map[string][]string{
 	"fortran-fixed-form": {"fortran"},
 	"fsharp":             {"forth"},
 	"puppet":             {"perl"},
-	"objective-c":        {"groff"},
+	"objective-c":        {"groff", "octave"},
 	"ebuild":             {"shell"},
 	"zsh":                {"shell"},
 }
