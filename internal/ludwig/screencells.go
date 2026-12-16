@@ -89,12 +89,31 @@ func lastOnScreen(line *text.Line, offset, width int) int {
 }
 
 // offsetToShow returns the smallest offset, no less than offset, at which
-// column col of line is on screen in a window width cells wide.
+// column col of line is on screen in a window width cells wide. Column col
+// must be right of the window's left edge, beyond offset.
 func offsetToShow(line *text.Line, offset, width, col int) int {
-	for !onScreen(line, offset, width, col) {
-		offset++
+	// A window starting further right shows no fewer of the columns up to
+	// col, so the smallest offset showing col is found by moving left from
+	// col, which looks only at the columns that fit, however long the line.
+	least := col - 1
+	for least > offset && onScreen(line, least-1, width, col) {
+		least--
 	}
-	return offset
+	return least
+}
+
+// offsetInStepsToShow returns the offset at which column col of line is on
+// screen in a window width cells wide, moving right from offset in steps of
+// step but stopping at limit, past which it moves only as far as wide
+// characters need. It never passes col, so col is in the window's first
+// column at worst.
+func offsetInStepsToShow(line *text.Line, offset, width, step, limit, col int) int {
+	least := offsetToShow(line, offset, width, col)
+	stepped := offset + (least-offset+step-1)/step*step
+	if stepped > limit {
+		stepped = max(limit, least)
+	}
+	return min(stepped, col-1)
 }
 
 // fittingChars returns how many of the n characters of line from column

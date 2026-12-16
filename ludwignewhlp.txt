@@ -707,7 +707,7 @@
 
    Moves the Dot n characters to the right or left in a line.  If the
  command cannot move the Dot as far as the leading parameter specifies
- (within the implementation line limit of 400 characters), the
+ (within the implementation line limit of 32000 characters), the
  command fails, and the Dot is not moved.
 
  EXAMPLES:
@@ -853,7 +853,7 @@
  Dot does not move relative to the beginning of the line, while with a
  negative leading parameter, Dot stays on the character it was originally on.
  The command will fail to insert any spaces if the requested insertion would
- cause the line length to exceed the implementation line length limit (400
+ cause the line length to exceed the implementation line length limit (32000
  characters).
 
 
@@ -1282,7 +1282,7 @@
  ===     ============
 
    Tests the relationship between Dot and the specified column.
- Column numbers range from 1 to 400 (an implementation limit).
+ Column numbers range from 1 to 32000 (an implementation limit).
 
  EXAMPLES:
 
@@ -1911,7 +1911,7 @@
    Sets the mode of keyboard entry so that typed characters are inserted into
  the text rather than overtyping existing text.  Note that insertion may
  cause a line to become longer than the screen width.  Insertion will fail
- when the line has reached its maximum length (400 characters), and at the
+ when the line has reached its maximum length (32000 characters), and at the
  right margin when the EP wrap option is turned off.  If the EP newline
  option has been turned on, <RETURN> will split the line.  (See help on EP.)
  The KO Overtype Mode command places the editor into the overtyping mode of
@@ -2828,8 +2828,8 @@
 
    Moves the window n characters to the right.  When no leading parameter is
  given, the window is moved 40 characters right.  Note that the maximum line
- length is 400 characters, and the right margin of the screen cannot move
- past column 400.
+ length is 32000 characters, and the right margin of the screen cannot move
+ past column 32000.
 
 
 

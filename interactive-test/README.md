@@ -50,7 +50,7 @@ reported apart from the other checks.
 | `test_highlight.py` | Undoing an edit that opens a multi-line Go raw string puts the highlighting back |
 | `test_interrupt.py` | CTRL/C redraws the line at once; CTRL/C and SIGINT both stop a runaway command |
 | `test_language.py` | The language to highlight comes from the file's name or `-L`, including for a new file; unknown languages and `-L list` |
-| `test_long_lines.py` | Opening a file with lines over 400 characters warns that they are split; lines never loaded are saved whole |
+| `test_long_lines.py` | Lines of 1,000 characters are edited and saved whole; opening a file with lines over 32,000 characters warns that they are split; lines never loaded are saved whole |
 | `test_prompt_interrupt.py` | CTRL/C at each kind of key-reading prompt returns to the editor instead of spinning |
 | `test_screen.py` | Closing the output takes its lines off the screen, which ncurses does by scrolling with CSI S |
 | `test_subshell.py` | `US` runs `$SHELL` with a real terminal, redraws afterwards, and leaves CTRL/C to the shell |

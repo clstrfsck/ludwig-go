@@ -941,13 +941,15 @@ func TestTextErrors(t *testing.T) {
 	})
 
 	t.Run("MoveTooLongFails", func(t *testing.T) {
-		frame, lines := contentLinesFrame([]string{strings.Repeat("x", 200)})
+		half := MaxStrLen / 2
+		frame, lines := contentLinesFrame([]string{strings.Repeat("x", half)})
 		_ = frame
 		one := MarkCreate(lines[0], 1, nil)
-		two := MarkCreate(lines[0], 201, nil)
-		dst := MarkCreate(lines[0], 201, nil)
+		two := MarkCreate(lines[0], half+1, nil)
+		dst := MarkCreate(lines[0], half+1, nil)
 
-		// Copying 200 characters three times cannot fit on one line.
+		// Copying half a line's worth of characters three times cannot fit on
+		// one line.
 		_, _, err := Move(true, 3, one, two, dst, nil, nil)
 
 		assert.ErrorIs(t, err, MsgNoRoomOnLine)
