@@ -177,6 +177,9 @@ type syntaxEngine interface {
 }
 
 func (sf *syntaxFile) highlighter() syntaxEngine {
+	if e := newTextMateEngine(sf.header.FileType); e != nil {
+		return e
+	}
 	def := sf.definition()
 	if def == nil {
 		return nil
@@ -347,11 +350,18 @@ func (b *ludwigBuffer) lineAt(n int) *text.Line {
 }
 
 func (b *ludwigBuffer) LineBytes(n int) []byte {
+	if s := b.lineString(n); s != "" {
+		return []byte(s)
+	}
+	return nil
+}
+
+func (b *ludwigBuffer) lineString(n int) string {
 	line := b.lineAt(n)
 	if line == nil || line.Str == nil || line.Used == 0 {
-		return nil
+		return ""
 	}
-	return []byte(line.Str.Slice(1, line.Used))
+	return line.Str.Slice(1, line.Used)
 }
 
 func (b *ludwigBuffer) LinesNum() int { return b.numLines }
