@@ -34,9 +34,9 @@ const _Prompt_name = "NoPromptCharPromptGetPromptEqualPromptKeyPromptCmdPromptSp
 var _Prompt_index = [...]uint8{0, 8, 18, 27, 38, 47, 56, 66, 76, 87, 97, 109, 119, 130, 141, 154, 162, 174, 187, 203}
 
 func (i Prompt) String() string {
-	idx := int(i) - 0
-	if i < 0 || idx >= len(_Prompt_index)-1 {
+	if i < 0 || i > 18 {
 		return "Prompt(" + strconv.FormatInt(int64(i), 10) + ")"
 	}
+	idx := int64(i) - 0
 	return _Prompt_name[_Prompt_index[idx]:_Prompt_index[idx+1]]
 }
