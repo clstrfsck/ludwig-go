@@ -8,9 +8,10 @@ import (
 	"ludwig-go/internal/text"
 )
 
+// execDump fails. The original's dump of the screen's line bookkeeping was
+// only built into its debugging versions.
 func execDump(s *execState) {
-	// TODO: Implement this in a sensible way for golang
-	s.cmdSuccess = false
+	s.cmdErr = MsgNotImplemented
 }
 
 func execStringCommand(s *execState) {
