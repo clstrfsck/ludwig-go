@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title><%= @title %></title>
+  <script src="app.js"></script>
+</head>
+<body bgcolor="#FFFFFF">
+  <!-- a comment -->
+  <div class="main" id="top">
+    <% if @user.admin? %>
+      <p>Welcome, <%= @user.name %> &amp; friends</p>
+    <% else %>
+      <a href="https://example.com/login">Log in</a>
+    <% end %>
+    <% items.each do |item| %>
+      <li><%= item[:name] %> costs <%= "#{item.price}" %></li>
+    <% end %>
+  </div>
+</body>
+</html>

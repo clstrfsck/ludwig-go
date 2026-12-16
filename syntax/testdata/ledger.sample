@@ -1,0 +1,15 @@
+; A ledger journal
+2024/01/01 * Opening Balance
+    Assets:Checking              $1,000.00
+    Equity:Opening Balances
+
+2024-01-05 ! Grocery Store
+    Expenses:Food:Groceries        $45.20
+    (Budget:Food)                 -$45.20
+    Assets:Checking
+
+= /^Expenses:Food/
+    (Budget:Food)                   -1.0
+~ Monthly
+    Expenses:Rent                 $900.00
+    Assets:Checking

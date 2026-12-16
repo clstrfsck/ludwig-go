@@ -89,6 +89,28 @@ func TestTextMateHighlightsGo(t *testing.T) {
 	}
 }
 
+// A grammar converted from a syntax file names its tokens with micro's
+// groups, which the colour scheme styles directly.
+func TestTextMateHighlightsWithAConvertedGrammar(t *testing.T) {
+	useTextMate(t)
+	SyntaxInit(textMateTestStyles)
+	t.Cleanup(func() { SyntaxInit(map[string]int{}) })
+	h := syntaxDetectFilename("x.gp")
+	require.IsType(t, &textMateEngine{}, h)
+	assert.Equal(t, "gnuplot", h.language())
+
+	frame, lines := contentLinesInFrame([]string{
+		"set xrange [0:10] # note",
+		"plot sin(x) * 2",
+	})
+	syntaxHighlightFrame(frame, h)
+
+	assert.Equal(t, []string{"statement set", "-  xrange [", "constant 0", "symbol.operator :", "constant 10",
+		"- ] ", "comment # note"}, textMateSpans(lines[0]))
+	assert.Equal(t, []string{"statement plot", "-  sin(x) ", "symbol.operator *", "-  ", "constant 2"},
+		textMateSpans(lines[1]))
+}
+
 func TestLanguagesWithoutTextMateUseMicro(t *testing.T) {
 	useTextMate(t)
 	SyntaxInit(map[string]int{})
@@ -96,6 +118,7 @@ func TestLanguagesWithoutTextMateUseMicro(t *testing.T) {
 
 	textMateEnabled = false
 	assert.IsType(t, &microEngine{}, syntaxDetectFilename("x.go"), "without the switch, Go uses micro")
+	assert.IsType(t, &microEngine{}, syntaxDetectFilename("x.gp"), "and so do converted grammars")
 }
 
 func TestTextMateLineOverTheLimitIsPlain(t *testing.T) {

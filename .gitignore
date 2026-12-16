@@ -5,6 +5,7 @@ bin/
 c_src/
 system-test/
 internal/files/data/
+internal/grammar/data/
 
 # Coverage data
 .coverage/

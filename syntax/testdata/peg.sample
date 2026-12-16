@@ -1,0 +1,8 @@
+-- A PEG grammar for sums. TODO: products
+Sum      <- Value (('+' / '-') Value)*
+Value    <- [0-9]+ / '(' Sum ')'
+Name     <- [a-zA-Z_] [a-zA-Z0-9_]*
+String   <- "\"" (!"\"" .)* "\""
+Spacing  <- %s*
+Number   <- %d+ ^-1
+Rule     <- Name -> capture &Value

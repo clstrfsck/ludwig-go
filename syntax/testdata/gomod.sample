@@ -1,0 +1,14 @@
+module example.com/project
+
+go 1.22
+
+toolchain go1.22.1
+
+require (
+	golang.org/x/sys v0.15.0
+	github.com/stretchr/testify v1.8.4 // indirect
+)
+
+replace example.com/old => example.com/new v1.0.0
+
+exclude example.com/bad v0.1.0

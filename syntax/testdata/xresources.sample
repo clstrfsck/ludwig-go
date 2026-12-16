@@ -1,0 +1,10 @@
+! X resources
+Xft.dpi: 96
+Xft.antialias: true
+Xft.hinting: false
+XTerm*faceName: Monospace
+XTerm*faceSize: 11
+*background: #282828
+*foreground: #ebdbb2
+URxvt*scrollBar: false   
+	  mixed indent

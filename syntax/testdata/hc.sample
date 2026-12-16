@@ -1,0 +1,19 @@
+// A HolyC program. TODO: more output
+#include "Lib"
+#define MAX_COUNT 10
+
+/* Print the squares
+   of some numbers. */
+U0 Squares(I64 n)
+{
+  I64 i;
+  for (i = 0; i < n; i++) {
+    "%d\n", i * i;
+  }
+  if (n == 0 || NULL) return;
+  F64 x = 3.5e2, y = 0x1F;
+  U8 c = 'a';
+  Bool b = TRUE;
+}
+
+Squares(MAX_COUNT);

@@ -1,0 +1,11 @@
+## Settings for nano
+set autoindent
+unset backup
+set tabsize 4
+include "/usr/share/nano/*.nanorc"
+# A syntax for example files
+syntax "example" "\.ex$"
+color brightred,black "\<(if|else)\>"
+icolor green "^#.*"
+color yellow start="\"" end="\""
+header "^#!.*example"

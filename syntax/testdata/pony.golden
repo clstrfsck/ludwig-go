@@ -1,0 +1,28 @@
+0:comment	19:todo	24:comment
+0:statement	3:-	4:constant.string
+
+0:statement	5:-	6:type
+0:-	2:comment
+0:comment
+0:comment
+0:-	2:statement	5:-	12:type
+0:-	2:statement	5:-	13:type	16:-	19:constant.number
+
+0:-	2:statement	5:-	18:type	21:-	23:statement	24:symbol.operator
+0:-
+0:-	4:statement	7:-	16:statement	23:-	24:statement	27:-	29:constant.string	32:-	34:constant.string	37:-	39:statement
+0:-	4:statement	7:-	13:statement	15:-	31:statement
+0:-	6:statement	8:-	15:symbol.operator	17:-	18:constant.string	20:-	22:statement	25:-	26:statement	29:-	30:constant.bool	35:-	36:statement
+0:-	22:constant.string	31:-	32:symbol.operator	33:-	39:symbol.operator	40:-	41:constant.string	45:-
+0:-	6:statement
+0:-	4:statement
+0:-	18:symbol.operator	19:-	20:constant.number	25:-	26:symbol.operator	27:-	28:constant.number
+
+0:-	2:comment
+0:comment
+0:-	2:statement	4:-	16:type	22:-	23:statement	26:-	28:statement	29:symbol.operator
+0:-	4:statement	9:-	10:statement	17:-
+0:-	4:statement	5:-	6:statement	9:-	13:type	19:-	20:statement	21:symbol.operator	22:-
+0:-	4:statement
+
+0:-	2:statement	5:-	6:statement	9:-	19:type	22:-	23:statement	24:-	25:statement	26:symbol.operator	27:-	28:constant	32:-

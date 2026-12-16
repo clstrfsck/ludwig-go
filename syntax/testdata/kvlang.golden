@@ -1,0 +1,19 @@
+0:comment
+0:comment
+0:symbol.operator	1:type	11:symbol.operator
+0:-	4:type	13:symbol.operator
+0:-	8:special	19:symbol.operator	20:special	21:constant.string
+0:-	8:special	15:symbol.operator	16:special	17:constant.number
+0:-	8:type	13:symbol.operator
+0:-	12:special	16:symbol.operator	17:special	18:constant.string
+0:-	12:special	21:symbol.operator	22:special	28:statement.built_in	30:special	31:identifier	35:symbol.operator	36:special	40:statement.built_in	44:special	45:constant.number
+0:-	8:type	14:symbol.operator
+0:-	12:special	16:symbol.operator	17:special	18:constant.string
+0:-	12:special	20:symbol.operator	21:special	22:identifier	25:symbol.operator	26:identifier.function	38:symbol.brackets	39:identifier	43:symbol.operator	44:special	45:constant.bool.true	49:symbol.brackets
+0:-	12:special	20:symbol.operator	21:special	22:statement.built_in	25:special	26:identifier	30:symbol.operator	31:special	37:statement.built_in	39:special	40:constant.bool.none
+0:-	4:type	10:symbol.operator	11:special	17:symbol.operator
+0:-	8:type	13:symbol.operator
+0:-	12:special	16:symbol.operator	17:special	18:constant.number	19:symbol.operator	20:special	21:constant.number	22:symbol.operator	23:special	24:constant.number	25:symbol.operator	26:special	27:constant.number
+0:-	8:type	17:symbol.operator
+0:-	12:special	16:symbol.operator	17:special	18:identifier	22:symbol.operator	23:special
+0:-	12:special	15:symbol.operator	16:special	17:identifier	21:symbol.operator	22:special

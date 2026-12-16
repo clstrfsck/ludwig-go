@@ -1,0 +1,23 @@
+// A Hare program. TODO: error handling
+use fmt;
+use strings;
+
+export fn main() void = {
+	const name: str = "world\n";
+	let count: u32 = 0x1Fu32;
+	let flags = 0b101;
+	let mode = 0o755;
+	const r: rune = 'x';
+	const esc: rune = '\t';
+	for (let i = 0z; i < len(name); i += 1) {
+		count += 1;
+	};
+	if (count > 3 && true) {
+		fmt::println("Hello, ", name)!;
+	} else {
+		abort();
+	};
+	@noreturn fn() void = void;
+	const MAX_SIZE = 10;
+	return;
+};

@@ -1,0 +1,12 @@
+0:comment
+0:constant.specialChar
+0:identifier	5:-	28:statement	39:-	42:statement
+0:identifier	8:-	33:statement	44:-	45:statement	54:-
+0:identifier	8:-
+0:identifier	9:-
+0:identifier	7:-
+
+0:constant.specialChar
+0:identifier	6:-
+0:identifier	8:-	39:statement	44:-	45:indent-char.whitespace
+0:identifier	8:-

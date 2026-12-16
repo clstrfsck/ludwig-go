@@ -1,0 +1,27 @@
+= Document Title
+:author: A. Writer
+:toc:
+
+== First Section
+
+Some _emphasis_, *strong* and +monospace+ text, with `code`.
+Super^script^ and sub~script~, and 'quoted' words.
+A {attribute} reference, and an escaped \{attribute}.
+Ends with a forced break +
+
+=== Subsection
+
+[NOTE]
+This is a note.
+
+.A listing
+[source,go]
+----
+fmt.Println("hi")
+----
+
+* first item
+** nested item
+. numbered item
+
+See <<first-section>> and [[anchor]].

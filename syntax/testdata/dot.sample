@@ -1,0 +1,14 @@
+// A small graph. TODO: add labels
+digraph G {
+    graph [rankdir=LR, bgcolor="white"];
+    node [shape=box, fontname="Helvetica"];
+    edge [color=blue, arrowhead=vee];
+    /* the nodes
+       and edges */
+    a [label="Start \"here\""];
+    a -> b -> c;
+    subgraph cluster_0 {
+        label = "inner";
+        b -> d [style=dashed];
+    }
+}

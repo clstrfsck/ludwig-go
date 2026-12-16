@@ -1,0 +1,24 @@
+# A Meson build file
+project('example', 'c',
+  version : '1.0.0',
+  default_options : ['warning_level=3'])
+
+cc = meson.get_compiler('c')
+deps = [dependency('zlib', required : false)]
+src = files('main.c', 'util.c')
+
+if get_option('tests') and not meson.is_cross_build()
+  foreach t : ['a', 'b']
+    test(t, executable(t, t + '.c'))
+  endforeach
+elif cc.get_id() == 'gcc'
+  message('using gcc\n')
+endif
+
+conf = configuration_data()
+conf.set('VERSION', '\'1.0\'')
+conf.set('MAX', 0x10 + 0b1 + 0o7 + 42)
+doc = '''
+multi-line string
+'''
+executable('example', src, dependencies : deps, install : true)

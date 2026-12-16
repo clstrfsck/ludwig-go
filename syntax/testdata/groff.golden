@@ -1,0 +1,14 @@
+0:comment
+0:type	2:-
+0:type	2:statement	5:-
+0:type	2:statement	5:-
+0:type	2:-
+0:-	8:constant.specialChar	10:-
+0:type	2:-
+0:type	2:-
+0:-	1:constant.specialChar	6:-	7:constant.specialChar	10:-
+0:type	2:-
+0:type	2:-
+0:-	4:constant.string	7:-	25:constant.specialChar	28:-	32:constant.specialChar	35:-	44:constant.specialChar	48:-	54:constant.specialChar	57:-
+0:-	8:constant	11:-	24:constant.string	30:-	42:constant.specialChar	46:-	58:constant.specialChar	63:-
+0:-	12:identifier.macro	16:-	43:constant	50:-

@@ -1,0 +1,14 @@
+.\" A manual page for example.
+.TH EXAMPLE 1 "2024-01-01" "1.0" "User Commands"
+.ds Ex example
+.nr Ln 3
+.SH NAME
+example \- do an example thing
+.SH SYNOPSIS
+.B example
+[\fB\-v\fR]
+.I file
+.SH DESCRIPTION
+The \*(Ex command prints \fIfile\fP at size \s+2larger\s0.
+It uses \n(Ln lines and \*[Ex] text, with \(em dashes and \[bu] bullets.
+In a macro, \\$1 is the first argument and \\n[Ln] a register.

@@ -1,0 +1,11 @@
+package strings // import "strings"
+
+Package strings implements simple functions to manipulate UTF-8 encoded
+strings.
+
+func Contains(s, substr string) bool
+    Contains reports whether substr is within s.
+
+type Builder struct {
+	// Has unexported fields. TODO: document
+}

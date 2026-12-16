@@ -1,0 +1,16 @@
+0:comment
+0:identifier	4:symbol.brackets	6:-	7:symbol.brackets
+0:-	2:identifier	7:-	8:identifier	14:-	16:identifier	22:-
+0:-	2:identifier	6:-	7:identifier	8:-	10:identifier	11:-
+0:-	2:identifier	3:-	4:symbol.operator	5:-	6:constant.number	10:-
+0:-	2:identifier	3:-	4:symbol.operator	5:-	6:constant.string	14:constant.specialChar	16:constant.string	19:-
+0:-	2:comment
+0:-	2:identifier	8:symbol.brackets	9:identifier	10:-	12:identifier	13:symbol.brackets	14:-
+0:-	2:identifier	5:symbol.brackets	6:identifier	7:-	8:symbol.operator	10:-	11:constant.number	12:-	13:symbol.operator	14:-	15:identifier	16:-	17:symbol.operator	19:-	20:constant.number	22:symbol.brackets	23:-	24:symbol.brackets
+0:-	4:identifier	5:-	6:symbol.operator	8:-	9:constant.number	10:-
+0:-	4:identifier	10:symbol.brackets	11:constant.string	14:symbol.brackets	15:-
+0:-	2:symbol.brackets
+0:identifier	4:symbol.operator
+0:-	2:identifier	8:symbol.brackets	9:identifier	10:-	11:symbol.operator	12:-	13:constant.number	14:symbol.brackets	15:-	16:identifier	17:symbol.operator	19:-
+0:-	2:identifier	8:symbol.brackets	9:constant.number	10:symbol.brackets	11:-
+0:symbol.brackets

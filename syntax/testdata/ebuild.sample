@@ -1,0 +1,33 @@
+# Copyright 2024 Gentoo Authors
+# TODO: test on arm
+
+EAPI=8
+
+inherit autotools flag-o-matic
+
+DESCRIPTION="An example package"
+HOMEPAGE="https://example.org/"
+SRC_URI="https://example.org/${P}.tar.gz"
+
+LICENSE="MIT"
+SLOT="0"
+KEYWORDS="~amd64 ~x86"
+IUSE="doc test"
+
+DEPEND="dev-libs/libfoo"
+RDEPEND="${DEPEND}"
+
+src_compile() {
+	if use doc; then
+		emake docs || die "docs failed"
+	fi
+	emake CFLAGS="${CFLAGS}"
+}
+
+src_install() {
+	dobin example
+	dodoc README
+	insinto /etc/example
+	doins 'example.conf'
+	[ -f extra ] && newbin extra example-extra
+}

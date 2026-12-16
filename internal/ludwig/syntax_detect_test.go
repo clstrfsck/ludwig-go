@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"ludwig-go/internal/highlight"
+	"ludwig-go/syntax"
 )
 
 func detectedFileType(filename string, lines ...string) string {
@@ -110,13 +111,13 @@ func TestAmbiguousNamesAreSettledByContents(t *testing.T) {
 // Only the part of a syntax file before its rules is parsed for its header
 // at start-up, which must give the same header as the whole file.
 func TestSyntaxHeaderPartHasTheWholeHeader(t *testing.T) {
-	entries, err := highlight.SyntaxFiles.ReadDir("syntax")
+	entries, err := syntax.Files.ReadDir(".")
 	require.NoError(t, err)
 	for _, entry := range entries {
 		if !strings.HasSuffix(entry.Name(), ".yaml") {
 			continue
 		}
-		data, err := highlight.SyntaxFiles.ReadFile("syntax/" + entry.Name())
+		data, err := syntax.Files.ReadFile(entry.Name())
 		require.NoError(t, err)
 		whole, err := highlight.MakeHeaderYaml(data)
 		require.NoError(t, err, entry.Name())
@@ -207,16 +208,17 @@ func TestFileOfNoLanguageHighlightsAddresses(t *testing.T) {
 	assert.Equal(t, highlight.Groups["special"], groupAt(t, m, mail))
 }
 
-func TestEverySyntaxFileLoads(t *testing.T) {
+func TestEveryLanguageHasASyntaxFile(t *testing.T) {
 	SyntaxInit(map[string]int{})
-	require.Greater(t, len(syntaxFiles), 150)
+	require.Greater(t, len(languageDefs), 150)
 	require.NotNil(t, syntaxDefault)
 	fileTypes := map[string]bool{}
-	for _, sf := range append([]*syntaxFile{syntaxDefault}, syntaxFiles...) {
-		assert.NotNil(t, sf.definition(), sf.header.FileType)
-		assert.False(t, fileTypes[sf.header.FileType], "%s is defined twice", sf.header.FileType)
-		fileTypes[sf.header.FileType] = true
+	for _, def := range append([]*languageDef{syntaxDefault}, languageDefs...) {
+		assert.NotNil(t, microDefinition(def.fileType), def.fileType)
+		assert.False(t, fileTypes[def.fileType], "%s is defined twice", def.fileType)
+		fileTypes[def.fileType] = true
 	}
+	assert.Len(t, microSyntaxFiles(), len(fileTypes), "the table has every syntax file")
 }
 
 // Twig includes HTML, which includes JavaScript in a script element; the

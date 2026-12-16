@@ -1,0 +1,25 @@
+# A PRQL query. TODO: paginate
+let threshold = 1_000
+
+from employees
+filter start_date > @2021-01-01
+derive {
+  gross = salary + benefits,
+  name = f"{first_name} {last_name}",
+  note = "tab\tand \"quote\"",
+}
+group {department} (
+  aggregate {
+    average gross,
+    total = sum gross,
+    staff = count this,
+  }
+)
+filter total > threshold && true
+sort {-total}
+take 10
+derive age = (date.to_text "%Y" this.born) ?? 'unknown'
+derive bits = 0b1010 + 0o17 + 0xFF + 3.5e2 + 5days
+@{binding_strength=1}
+let doc = """multi
+line"""

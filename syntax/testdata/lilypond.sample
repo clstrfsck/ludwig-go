@@ -1,0 +1,18 @@
+\version "2.24.0"
+\header {
+  title = "A \"small\" piece"
+  composer = "Anon"
+}
+
+% a line comment
+%{ a block
+   comment %}
+\relative c' {
+  \clef treble
+  \key g \major
+  \time 3/4
+  g4 a b | c2. | d4( e) fis |
+  <g b d>2 r4 \bar "|."
+  c8^\markup { \italic dolce } d-. e_\accent
+}
+\new Staff \with { instrumentName = "Violin" } { \repeat volta 2 { c'1 } }

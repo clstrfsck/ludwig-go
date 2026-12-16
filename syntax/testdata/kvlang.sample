@@ -1,0 +1,19 @@
+#:kivy 2.0
+# The main screen
+<MainScreen>:
+    BoxLayout:
+        orientation: 'vertical'
+        padding: 10
+        Label:
+            text: "Hello, \"world\""
+            font_size: 0x1F if root.big else 1_000
+        Button:
+            text: 'Press'
+            on_press: app.do_something(self, True)
+            disabled: not root.ready or None
+    canvas.before:
+        Color:
+            rgba: 1, 1, 1, 0.5e1
+        Rectangle:
+            size: self.size
+            pos: self.pos

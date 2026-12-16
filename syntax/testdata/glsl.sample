@@ -1,0 +1,19 @@
+// A simple fragment shader. TODO: add fog
+#version 330 core
+
+uniform sampler2D tex;
+uniform vec4 tint;
+in vec2 uv;
+out vec4 colour;
+
+/* Blend the texture
+   with the tint. TODO: gamma */
+void main() {
+    vec4 c = texture(tex, uv) * tint;
+    if (c.a < 0.1 || false)
+        discard;
+    for (int i = 0; i < 4; i++) {
+        c.rgb += 0x1F;
+    }
+    colour = mix(c, vec4(1.0), 0.5);
+}

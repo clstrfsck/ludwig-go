@@ -1,0 +1,12 @@
+\ Square and print numbers. TODO: handle negatives
+variable counter
+10 constant limit
+: square ( n -- n*n ) dup * ;
+: show ( -- )
+  limit 0 do
+    i square . cr
+  loop ;
+: greet ." Hello, world" cr ;
+: check ( n -- ) 0> if s" positive" type else ." not" then ;
+create table 10 cells allot
+show greet

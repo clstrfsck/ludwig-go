@@ -3,11 +3,13 @@
 package ludwig
 
 import (
-	"bytes"
+	"regexp"
 	"slices"
 	"strings"
+	"sync"
 
 	"ludwig-go/internal/files"
+	"ludwig-go/internal/grammar"
 	"ludwig-go/internal/highlight"
 	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
@@ -25,9 +27,7 @@ var (
 
 func buildColorTable(groupStyles map[string]int) {
 	syntaxGroupStyles = groupStyles
-	if possibleDefault, ok := groupStyles["default"]; ok {
-		defaultStyle = possibleDefault
-	}
+	defaultStyle = groupStyles["default"]
 	syntaxColorLookup = make(map[highlight.Group]int)
 	updateColorTable()
 }
@@ -44,69 +44,92 @@ func updateColorTable() {
 	}
 }
 
-// syntaxFile is one of the embedded syntax definitions. Only its header is
-// read at start-up; its rules are parsed the first time a file needs them.
-type syntaxFile struct {
-	header *highlight.Header
-	data   []byte
-	def    *highlight.Def
+// languageDef is how to detect a file of one language, and how to
+// highlight it.
+type languageDef struct {
+	fileType                    string
+	filename, header, signature *regexp.Regexp
+	// grammar is the scope of the grammar converted from the language's
+	// syntax file, or empty if it has none.
+	grammar string
 }
 
 var (
-	syntaxFiles   []*syntaxFile
-	syntaxDefault *syntaxFile
+	languageDefs  []*languageDef
+	syntaxDefault *languageDef
 	syntaxEnabled bool
 )
 
-// SyntaxInit reads the headers of the embedded syntax definitions and sets
-// the style of each syntax group from groupStyles. Without groupStyles,
-// there is no highlighting.
+// SyntaxInit reads the table of languages and sets the style of each
+// syntax group from groupStyles. Without groupStyles, there is no
+// highlighting.
 func SyntaxInit(groupStyles map[string]int) {
 	if groupStyles == nil {
 		return
 	}
-	syntaxFiles, syntaxDefault = readSyntaxFiles()
+	languageDefs, syntaxDefault = readLanguageDefs()
 	buildColorTable(groupStyles)
-	syntaxEnabled = len(syntaxFiles) > 0
+	syntaxEnabled = len(languageDefs) > 0
 }
 
-// readSyntaxFiles reads the headers of the embedded syntax definitions. The
-// default one, for a file of no known language, is returned apart.
-func readSyntaxFiles() (languages []*syntaxFile, unknown *syntaxFile) {
-	entries, err := highlight.SyntaxFiles.ReadDir("syntax")
+// readLanguageDefs returns the languages of the table built from the
+// syntax files. The default one, for a file of no known language, is
+// returned apart.
+var readLanguageDefs = sync.OnceValues(func() (languages []*languageDef, unknown *languageDef) {
+	table, err := grammar.Languages()
 	if err != nil {
 		return nil, nil
 	}
-	for _, entry := range entries {
-		if !strings.HasSuffix(entry.Name(), ".yaml") {
-			continue
-		}
-		data, err := highlight.SyntaxFiles.ReadFile("syntax/" + entry.Name())
-		if err != nil {
-			continue
-		}
-		hdr, err := highlight.MakeHeaderYaml(syntaxHeaderPart(data))
-		if err != nil {
-			continue
-		}
-		addExtraSignature(hdr)
-		file := &syntaxFile{header: hdr, data: data}
-		if entry.Name() == "default.yaml" {
-			unknown = file
-		} else {
-			languages = append(languages, file)
+	for _, lang := range table.Languages {
+		if def := newLanguageDef(lang); def != nil {
+			languages = append(languages, def)
 		}
 	}
-	return languages, unknown
+	return languages, newLanguageDef(table.Default)
+})
+
+// newLanguageDef returns the definition of lang, or nil if one of its
+// regular expressions does not compile.
+func newLanguageDef(lang grammar.Language) *languageDef {
+	def := &languageDef{fileType: lang.FileType, grammar: lang.Grammar}
+	for _, field := range []struct {
+		re  **regexp.Regexp
+		src string
+	}{{&def.filename, lang.Filename}, {&def.header, lang.Header}, {&def.signature, lang.Signature}} {
+		if field.src == "" {
+			continue
+		}
+		re, err := regexp.Compile(field.src)
+		if err != nil {
+			return nil
+		}
+		*field.re = re
+	}
+	if def.signature == nil {
+		def.signature = syntaxExtraSignatures[def.fileType]
+	}
+	return def
+}
+
+func (d *languageDef) matchFileName(filename string) bool {
+	return d.filename != nil && d.filename.MatchString(filename)
+}
+
+func (d *languageDef) matchFileHeader(firstLine []byte) bool {
+	return d.header != nil && d.header.Match(firstLine)
+}
+
+func (d *languageDef) matchSignature(line []byte) bool {
+	return d.signature != nil && d.signature.Match(line)
 }
 
 // SyntaxLanguages returns the names of the languages that can be
 // highlighted, as -L takes them, in alphabetical order.
 func SyntaxLanguages() []string {
-	languages, _ := readSyntaxFiles()
+	languages, _ := readLanguageDefs()
 	names := make([]string, len(languages))
-	for i, sf := range languages {
-		names[i] = sf.header.FileType
+	for i, def := range languages {
+		names[i] = def.fileType
 	}
 	slices.SortFunc(names, func(a, b string) int {
 		return strings.Compare(strings.ToLower(a), strings.ToLower(b))
@@ -115,54 +138,16 @@ func SyntaxLanguages() []string {
 }
 
 // syntaxLanguage returns the name of the language name stands for, ignoring
-// case, or false if there is no such language. It reads the syntax files
-// itself, as -L is checked before SyntaxInit runs.
+// case, or false if there is no such language. It reads the table itself,
+// as -L is checked before SyntaxInit runs.
 func syntaxLanguage(name string) (string, bool) {
-	languages, _ := readSyntaxFiles()
-	for _, sf := range languages {
-		if strings.EqualFold(sf.header.FileType, name) {
-			return sf.header.FileType, true
+	languages, _ := readLanguageDefs()
+	for _, def := range languages {
+		if strings.EqualFold(def.fileType, name) {
+			return def.fileType, true
 		}
 	}
 	return "", false
-}
-
-// syntaxHeaderPart returns the part of a syntax file before its rules,
-// which is all its header needs and much quicker to parse than the whole.
-// If the file's filetype or detect section is not before its rules, it
-// returns the whole file.
-func syntaxHeaderPart(data []byte) []byte {
-	i := bytes.Index(data, []byte("\nrules:"))
-	if i < 0 {
-		return data
-	}
-	head := data[:i+1]
-	if !bytes.Contains(head, []byte("filetype:")) || !bytes.Contains(head, []byte("detect:")) {
-		return data
-	}
-	return head
-}
-
-// definition returns the file's parsed rules, with the rules of the files
-// they include, parsing them the first time.
-func (sf *syntaxFile) definition() *highlight.Def {
-	if sf.def != nil {
-		return sf.def
-	}
-	f, err := highlight.ParseFile(sf.data)
-	if err != nil {
-		return nil
-	}
-	def, err := highlight.ParseDef(f, sf.header)
-	if err != nil {
-		return nil
-	}
-	if included := syntaxIncludedFiles(def); len(included) > 0 {
-		highlight.ResolveIncludes(def, included)
-	}
-	sf.def = def
-	updateColorTable()
-	return def
 }
 
 // syntaxEngine colours the lines of a frame. Each line keeps the engine's
@@ -176,50 +161,17 @@ type syntaxEngine interface {
 	highlightLine(buf *ludwigBuffer, n int) (unchanged bool)
 }
 
-func (sf *syntaxFile) highlighter() syntaxEngine {
-	if e := newTextMateEngine(sf.header.FileType); e != nil {
+func (d *languageDef) highlighter() syntaxEngine {
+	if e := newTextMateEngine(d.fileType, d.grammar); e != nil {
 		return e
 	}
-	def := sf.definition()
-	if def == nil {
-		return nil
-	}
-	return newMicroEngine(def)
+	return newMicroEngine(d.fileType)
 }
 
-// syntaxIncludedFiles parses the files def includes, and those they include
-// in turn, so that HTML embedded in PHP still has its JavaScript and CSS.
-func syntaxIncludedFiles(def *highlight.Def) []*highlight.File {
-	var files []*highlight.File
-	seen := map[string]bool{}
-	pending := highlight.GetIncludes(def)
-	for len(pending) > 0 {
-		fileType := pending[0]
-		pending = pending[1:]
-		if seen[fileType] {
-			continue
-		}
-		seen[fileType] = true
-		sf := syntaxByFileType(fileType)
-		if sf == nil {
-			continue
-		}
-		f, err := highlight.ParseFile(sf.data)
-		if err != nil {
-			continue
-		}
-		files = append(files, f)
-		if d, err := highlight.ParseDef(f, sf.header); err == nil {
-			pending = append(pending, highlight.GetIncludes(d)...)
-		}
-	}
-	return files
-}
-
-func syntaxByFileType(fileType string) *syntaxFile {
-	for _, sf := range syntaxFiles {
-		if sf.header.FileType == fileType {
-			return sf
+func syntaxByFileType(fileType string) *languageDef {
+	for _, def := range languageDefs {
+		if def.fileType == fileType {
+			return def
 		}
 	}
 	return nil
@@ -229,8 +181,8 @@ func syntaxByFileType(fileType string) *syntaxFile {
 // else for one detected from its name and first lines.
 func syntaxForFile(file *files.File, lines [][]byte) syntaxEngine {
 	if file.Language != "" {
-		if sf := syntaxByFileType(file.Language); sf != nil {
-			return sf.highlighter()
+		if def := syntaxByFileType(file.Language); def != nil {
+			return def.highlighter()
 		}
 	}
 	return syntaxDetect(file.Filename, lines)

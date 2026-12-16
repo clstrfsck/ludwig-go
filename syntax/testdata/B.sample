@@ -1,0 +1,16 @@
+/* Print a number in octal. */
+main() {
+  extrn putchr, printf;
+  auto n, s;
+  n = 0777;
+  s = "value: %d*n";
+  // a line comment
+  printf(s, n);
+  if (n != 0 & n >= 10) {
+    n =+ 1;
+    putchr('a');
+  }
+loop:
+  while (n > 0) n--;
+  return(0);
+}

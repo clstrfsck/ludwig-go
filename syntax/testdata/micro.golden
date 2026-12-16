@@ -1,0 +1,12 @@
+0:comment	25:todo	30:comment
+0:statement	10:-	11:identifier	18:-	19:constant.string
+0:statement	10:-	11:identifier	18:-	19:constant.string
+0:statement	10:-	11:identifier	26:-	27:constant.string
+0:statement	10:-	11:identifier	20:-	21:constant.string
+0:statement	10:-	11:identifier	27:-	28:constant.string
+0:statement	10:-	11:identifier	26:-	27:constant.string
+0:statement	10:-	11:identifier	22:-	23:constant.string
+0:statement	10:-	11:identifier	23:-	24:constant.string
+0:statement	10:-	11:identifier	23:-	24:constant.string	25:constant.specialChar	27:constant.string	34:constant.specialChar	36:constant.string
+0:statement	10:-	11:identifier	26:-	27:constant.number
+0:statement	10:-	11:identifier	15:-	16:constant.number

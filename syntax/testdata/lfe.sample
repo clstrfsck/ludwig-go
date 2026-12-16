@@ -1,0 +1,14 @@
+;; An LFE module. 
+(defmodule greet
+  (export (hello 1) (count 0)))
+
+(defun hello (name)
+  (io:format "Hello, ~s!~n\"quoted\"" (list name)))
+
+(defun count ()
+  (let ((xs '(1 2 3)))
+    (lists:foldl (lambda (x acc) (+ x acc)) 0 xs)))
+
+(defmacro twice (x) `(progn ,x ,x))
+(define-syntax swap (macro ((a b) `(tuple ,b ,a))))
+(defun check (n) (if (>= n 10) 'big 'small))   

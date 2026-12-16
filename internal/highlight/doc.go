@@ -9,6 +9,6 @@
 // [NewHighlighter] builds a [Highlighter] from it. The highlighter works
 // over any [LineStates], so it needs no knowledge of how the editor stores
 // text; it assigns each run of characters a [Group], which [ColorInit] maps
-// to terminal colors. The definitions Ludwig ships are embedded in
-// [SyntaxFiles].
+// to terminal colors. The definitions Ludwig ships are in the syntax
+// package at the top of the repository.
 package highlight

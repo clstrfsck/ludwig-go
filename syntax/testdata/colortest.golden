@@ -1,0 +1,5 @@
+0:black	5:-
+0:red	3:-	4:green	9:-	10:yellow	16:-	17:blue
+0:magenta	7:-	8:cyan
+0:brightred	9:-	10:brightgreen	21:-	22:brightyellow
+0:brightblue	10:-	11:brightmagenta	24:-	25:brightcyan

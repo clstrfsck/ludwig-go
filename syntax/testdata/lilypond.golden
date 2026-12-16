@@ -1,0 +1,18 @@
+0:statement	8:-	9:constant.string
+0:statement	7:-	8:special
+0:-	10:constant.string	13:constant.specialChar	15:constant.string	20:constant.specialChar	22:constant.string
+0:-	13:constant.string
+0:special
+
+0:comment
+0:comment
+0:comment
+0:statement	9:-	10:preproc	13:special
+0:-	2:statement	7:-
+0:-	2:statement	6:-	7:preproc	9:statement
+0:-	2:statement	7:-	8:constant.number	9:-	10:constant.number
+0:-	2:preproc	9:-	11:preproc	14:-	17:preproc	19:special	20:-	21:preproc	22:special	23:-	24:preproc	28:-
+0:-	2:special	3:preproc	8:special	9:constant.number	10:-	11:preproc	14:statement	18:-	19:constant.string
+0:-	2:preproc	5:statement	12:-	13:special	14:-	15:statement	22:-	29:special	30:-	31:preproc	33:-	35:preproc	37:statement
+0:special
+0:statement	4:-	5:identifier	10:-	11:statement	16:-	17:special	18:-	36:constant.string	44:-	45:special	46:-	47:special	48:-	49:statement	56:-	63:constant.number	64:-	65:special	66:-	67:preproc	71:special	72:-	73:special

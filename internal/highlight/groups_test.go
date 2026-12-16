@@ -9,6 +9,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"ludwig-go/syntax"
 )
 
 // schemeGaps are the groups the syntax files draw text in that a scheme
@@ -45,11 +47,11 @@ func addDrawnGroups(r *rules, names map[string]bool) {
 // the file types that do.
 func syntaxGroupUsers(t *testing.T) map[string][]string {
 	t.Helper()
-	entries, err := SyntaxFiles.ReadDir("syntax")
+	entries, err := syntax.Files.ReadDir(".")
 	require.NoError(t, err)
 	users := map[string][]string{}
 	for _, entry := range entries {
-		data, err := SyntaxFiles.ReadFile("syntax/" + entry.Name())
+		data, err := syntax.Files.ReadFile(entry.Name())
 		require.NoError(t, err)
 		header, err := MakeHeaderYaml(data)
 		require.NoError(t, err, entry.Name())

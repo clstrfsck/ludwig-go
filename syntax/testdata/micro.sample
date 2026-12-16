@@ -1,0 +1,12 @@
+# A micro colour scheme. TODO: more colours
+color-link default "#F8F8F2,#282828"
+color-link comment "#75715E"
+color-link constant.string "#E6DB74"
+color-link statement "#F92672"
+color-link identifier.class "#66D9EF"
+color-link symbol.operator "bold #F92672"
+color-link line-number "#AAAAAA,#323232"
+color-link gutter-error "#CB4B16"
+color-link type.keyword "\"#66D9EF\""
+color-link preproc.shebang 0x1F
+color-link todo 10h

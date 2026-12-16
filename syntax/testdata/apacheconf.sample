@@ -1,0 +1,17 @@
+# Serve the site. FIXME: add TLS
+ServerName www.example.com
+DocumentRoot "/var/www/html"
+Listen 80
+
+<VirtualHost *:80>
+    ServerAdmin webmaster@example.com
+    ErrorLog "logs/error_log"
+    CustomLog "logs/access_log \"combined\"" combined
+    <Directory "/var/www/html">
+        Options Indexes FollowSymLinks
+        AllowOverride None
+        Require all granted
+    </Directory>
+    RewriteEngine On
+    RewriteRule ^/old/(.*)$ /new/$1 [R=301,L]
+</VirtualHost>

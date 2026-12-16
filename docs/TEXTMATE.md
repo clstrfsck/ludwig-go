@@ -385,6 +385,8 @@ micro's highlighter stays behind a switch only until the last step.
    with micro's highlighter on a sample of its language, apart from the
    differences explained above. The samples and the colours micro gave them
    are kept as golden files, as micro's highlighter will be gone after step 6.
+   Two lines differ, both overlaps TextMate cannot express: a URL in an
+   `href` in erb, and `server {` in nginx.
 
 5. **All languages, and detection.** Add the language table, vendor the
    suitable grammars from other sources, and add `firstLineMatch` detection and
@@ -411,6 +413,17 @@ micro's highlighter stays behind a switch only until the last step.
      `tools/shots.py` draws a sample in every scheme with both engines, side
      by side, to compare by eye.
 
+   - `convertedFileTypes` in `cmd/ludwiggrambld` lists the 61 file types
+     converted so far: those with no grammar in textmate-go's package by
+     name or by an obvious alias, and no candidate to vendor. It becomes
+     the converted half of the language table. A file type that leaves the
+     list takes its sample and golden file in `syntax/testdata` with it; one
+     that joins it needs both, written with `-update-golden` while micro's
+     highlighter is still there. Only the listed files are held to the
+     builder's checks.
+   - With `LUD_TEXTMATE`, a converted file type already uses its grammar,
+     whose scopes are micro's groups, so they need no scope table.
+
    *Done when* the detection tests pass for every kind of language, and each
    language has a sample checked by eye.
 
@@ -418,6 +431,12 @@ micro's highlighter stays behind a switch only until the last step.
    highlighter, its YAML parser, the engine interface and the `yaml.v3`
    dependency. Update the spec, the man page (`-L`, `-C`), the README and
    `internal/highlight/README.md`. Add the third-party notices.
+   - The builder reads the syntax files with `go.yaml.in/yaml/v3`, which
+     textmate-go needs anyway, so `gopkg.in/yaml.v3` can go.
+   - Remove `syntax/embed.go`, which only micro's highlighter uses, and the
+     golden-file writer, `internal/highlight/golden_test.go`. The golden
+     files stay; `internal/grammar` compares the converted grammars with
+     them.
 
 ## Risks
 
@@ -434,6 +453,17 @@ micro's highlighter stays behind a switch only until the last step.
 - **Regular-expression engine.** Every pattern now runs on a backtracking
   engine. The builder checks converted grammars, and the per-line time limit
   guards against any pattern the checks miss, in real grammars too.
+  - The builder checks the loops Go's parser leaves, which has already
+    merged alternatives of single characters into one class, as regexp2
+    does before it runs them. It may also simplify in ways regexp2 does
+    not, such as factoring out common prefixes, and an ambiguity hidden
+    that way is not caught.
+  - regexp2 v2.8.4 finds where a match can start from the first characters
+    of a pattern's alternatives, and `CharSet.addSet` ignores whether a
+    class is negated when it joins them. So `(?:\\.|(?!")[^\n])+` on `\0"`
+    finds `0`, not `\0`. The converter avoids negated classes in what it
+    generates, but a micro pattern or a real grammar that starts with such
+    an alternation can miss matches. It should be reported upstream.
 - **Recursive patterns** are matched only to a fixed depth, as noted above.
 - **Colours change.** Real grammars tag more precisely than micro's syntax
   files, so the same scheme will colour some things differently. The scope

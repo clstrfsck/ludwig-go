@@ -1,0 +1,23 @@
+# A Nim module. TODO: add tests
+import std/[strutils, sequtils]
+
+type
+  Point = object
+    x, y: float64
+
+proc distance(a, b: Point): float {.inline.} =
+  ## Returns the distance between two points.
+  result = sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y))
+
+#[ A block
+   comment ]#
+let p = Point(x: 1.0, y: 2.5e+10)
+var count = 0x1F'i32
+const name = "world\n"
+for i in 0..10:
+  if i mod 2 == 0 and not false:
+    inc count
+  else:
+    discard
+echo "Hello, ", name, 'c'
+let mask = 0b1010_1010

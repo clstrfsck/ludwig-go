@@ -8,13 +8,14 @@ import (
 	textmate "github.com/eugenioenko/textmate-go"
 	"github.com/eugenioenko/textmate-go/grammars"
 
+	"ludwig-go/internal/grammar"
 	"ludwig-go/internal/highlight"
 	"ludwig-go/internal/text"
 )
 
 // textMateEnvVar, when set to anything, makes the languages in
-// textMateScopes highlight with TextMate grammars instead of micro's
-// syntax files.
+// textMateScopes, and those with converted grammars, highlight with
+// TextMate grammars instead of micro's syntax files.
 const textMateEnvVar = "LUD_TEXTMATE"
 
 var textMateEnabled = os.Getenv(textMateEnvVar) != ""
@@ -64,9 +65,18 @@ var textMateGroups = map[string]string{
 
 var textMateRegistry *textmate.Registry
 
+// loadTextMateGrammar loads a grammar converted from a syntax file, or else
+// one of textmate-go's.
+func loadTextMateGrammar(scope string) (*textmate.RawGrammar, error) {
+	if data, err := grammar.Converted(scope); err == nil {
+		return textmate.ParseRawGrammar(data)
+	}
+	return grammars.Load(scope)
+}
+
 func textMateGrammar(scope string) *textmate.Grammar {
 	if textMateRegistry == nil {
-		textMateRegistry = textmate.NewRegistry(textmate.RegistryOptions{LoadGrammar: grammars.Load})
+		textMateRegistry = textmate.NewRegistry(textmate.RegistryOptions{LoadGrammar: loadTextMateGrammar})
 	}
 	g, err := textMateRegistry.LoadGrammar(scope)
 	if err != nil {
@@ -80,19 +90,26 @@ func textMateGrammar(scope string) *textmate.Grammar {
 type textMateEngine struct {
 	fileType string
 	grammar  *textmate.Grammar
+	// converted is the scope of the grammar if it was converted from a
+	// syntax file, whose other scopes are micro's groups, or else empty.
+	converted string
 	// scopeStyles caches the style of each scope name, or -1 for a scope
 	// the table does not know.
 	scopeStyles map[string]int
 }
 
 // newTextMateEngine returns an engine for the language fileType, or nil if
-// TextMate highlighting is off or has no grammar for it.
-func newTextMateEngine(fileType string) syntaxEngine {
+// TextMate highlighting is off or has no grammar for it. converted is the
+// scope of the grammar converted from its syntax file, if any, which is
+// used if textMateScopes has none.
+func newTextMateEngine(fileType, converted string) syntaxEngine {
 	if !textMateEnabled {
 		return nil
 	}
 	scope, ok := textMateScopes[fileType]
-	if !ok {
+	if ok {
+		converted = ""
+	} else if scope = converted; scope == "" {
 		return nil
 	}
 	g := textMateGrammar(scope)
@@ -102,7 +119,7 @@ func newTextMateEngine(fileType string) syntaxEngine {
 	// The first line compiles the grammar's root rules, which takes longer
 	// than the per-line time limit allows.
 	g.TokenizeLine("", nil)
-	return &textMateEngine{fileType: fileType, grammar: g, scopeStyles: map[string]int{}}
+	return &textMateEngine{fileType: fileType, grammar: g, converted: converted, scopeStyles: map[string]int{}}
 }
 
 func (e *textMateEngine) language() string {
@@ -156,7 +173,7 @@ func (e *textMateEngine) scopeStyle(scope string) int {
 		return style
 	}
 	style := -1
-	if group, ok := scopeGroup(scope); ok {
+	if group, ok := e.scopeGroup(scope); ok {
 		style = defaultStyle
 		if s, ok := highlight.GroupStyle(syntaxGroupStyles, group); ok && s != 0 {
 			style = s
@@ -166,9 +183,13 @@ func (e *textMateEngine) scopeStyle(scope string) int {
 	return style
 }
 
-// scopeGroup returns the micro group for scope, by its longest prefix in
-// textMateGroups.
-func scopeGroup(scope string) (string, bool) {
+// scopeGroup returns the micro group for scope. A converted grammar's
+// scopes are groups, apart from its own; a real grammar's are mapped to a
+// group by their longest prefix in textMateGroups.
+func (e *textMateEngine) scopeGroup(scope string) (string, bool) {
+	if e.converted != "" {
+		return scope, scope != e.converted
+	}
 	for prefix := scope; ; {
 		if group, ok := textMateGroups[prefix]; ok {
 			return group, true

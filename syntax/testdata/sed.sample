@@ -1,0 +1,11 @@
+#!/bin/sed -f
+# Tidy up a file
+s/[[:space:]]*$//
+s/^\(.*\)\.txt$/\1.md/g
+/^$/d
+y/abc/xyz/
+s/a\{2,3\}/b/
+/start/,/end/ {
+	s|/usr/local|/opt|
+}
+$!N   

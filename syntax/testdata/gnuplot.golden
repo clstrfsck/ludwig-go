@@ -1,0 +1,10 @@
+0:comment	20:todo	25:comment
+0:statement	3:-	22:constant.number	25:-	26:constant.number
+0:statement	3:-
+0:statement	3:-	12:constant.number	13:symbol.operator	14:constant.number	15:symbol.operator	16:-
+0:statement	5:-
+0:-	5:symbol.operator	6:-	14:symbol.operator	15:-	16:constant.number
+0:statement	2:-
+0:statement	2:-	3:statement	6:-	9:symbol.operator	10:constant.number	11:symbol.operator	12:constant.number	13:-
+0:-	4:statement	8:-	14:symbol.operator	15:-
+0:-

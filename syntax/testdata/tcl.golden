@@ -1,0 +1,22 @@
+0:comment
+0:comment
+0:statement	7:-	20:constant.number
+
+0:identifier.class	5:-	11:identifier.class	12:-	17:identifier.class	18:-	27:constant.string	34:identifier.class	36:-	37:identifier.class
+0:-	4:statement	7:-	16:constant.string
+0:-	4:statement	8:-	20:symbol.operator	21:-
+0:-	4:statement	10:-	12:statement	25:-	26:symbol.operator	27:-
+0:identifier.class
+
+0:statement	3:-	11:statement	15:-
+0:statement	7:-	13:symbol.operator	14:-	20:identifier.class
+0:-	4:statement	6:-	7:identifier.class	8:-	15:symbol.operator	16:-	22:symbol.operator	23:-	24:constant.number	26:identifier.class	27:-	28:identifier.class
+0:-	8:statement	12:-
+0:-	4:identifier.class	5:-	6:statement	10:-	11:identifier.class
+0:-	8:statement	12:-	20:identifier.class	21:-	26:identifier.class
+0:-	4:identifier.class
+0:identifier.class
+0:statement	9:-	15:identifier.class	16:-	22:constant.number	24:-	29:constant.number	31:identifier.class
+0:statement	3:-	11:statement	15:-	16:identifier.class	17:constant.number	20:-	23:constant.number	24:-	27:symbol.operator	28:identifier.class	29:-	34:identifier.class	36:-	38:comment
+0:statement	5:-	6:identifier.class	7:statement	11:-	25:identifier.class	26:-
+0:statement	4:-	5:constant.string	13:indent-char.whitespace

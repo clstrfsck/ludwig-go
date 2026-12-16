@@ -1,0 +1,11 @@
+# sendmail configuration
+divert(-1)
+dnl This is a dnl comment
+VERSIONID(`example.mc')dnl
+OSTYPE(`linux')dnl
+DOMAIN(`generic')dnl
+define(`SMART_HOST', `mail.example.com')dnl
+FEATURE(`nouucp', `reject')dnl
+DAEMON_OPTIONS(`Port=smtp, Name=MTA')dnl
+MAILER(`local')dnl
+MAILER(`smtp')dnl
