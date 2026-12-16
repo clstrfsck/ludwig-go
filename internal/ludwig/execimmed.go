@@ -333,7 +333,7 @@ func typeTextLive(frame *Frame, maxLen int) (int, bool) {
 	return typed, true
 }
 
-func executeImmedBatchHardcopy(frame *Frame, ed *Editor) {
+func executeImmedBatch(frame *Frame, ed *Editor) {
 	cmdSpan := Span{
 		Name: defaultSpanName,
 	}
@@ -343,12 +343,6 @@ func executeImmedBatchHardcopy(frame *Frame, ed *Editor) {
 	cmdSpan.MarkOne.Col = 1
 	cmdSpan.MarkTwo = &text.Mark{}
 	cmdSpan.MarkTwo.Line = nil
-	var cmdCount int
-	if terminal.LudwigMode == terminal.LudwigHardcopy {
-		cmdCount = 1
-	} else {
-		cmdCount = maxInt
-	}
 
 	// Open standard input as Ludwig command input file.
 	cmdFile, _, err := FileCreateOpen(nil, files.ParseStdin, nil, nil)
@@ -362,17 +356,11 @@ func executeImmedBatchHardcopy(frame *Frame, ed *Editor) {
 				cmdSpan.MarkTwo.Line = nil
 			}
 
-			// If necessary, prompt.
-			if terminal.LudwigMode == terminal.LudwigHardcopy {
-				Screen.load(frame.Dot.Line)
-				fmt.Println("COMMAND: ")
-			}
-
 			// Read, compile, and execute the next lot of commands.
 			var readErr error
 			if cmdSpan.MarkOne.Line, cmdSpan.MarkTwo.Line, _, readErr = fileRead(
 				cmdFile,
-				cmdCount,
+				maxInt,
 				true,
 			); readErr == nil {
 				if cmdSpan.MarkOne.Line != nil {
@@ -408,7 +396,7 @@ func ExecuteImmed(frame *Frame, ed *Editor) {
 	case terminal.LudwigScreen:
 		executeImmedScreen(frame, ed)
 
-	case terminal.LudwigHardcopy, terminal.LudwigBatch:
-		executeImmedBatchHardcopy(frame, ed)
+	case terminal.LudwigBatch:
+		executeImmedBatch(frame, ed)
 	}
 }

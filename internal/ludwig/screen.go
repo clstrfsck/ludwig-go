@@ -1,7 +1,6 @@
 // Map a range of lines onto the screen, or unmap the screen. Maintain that
-// mapping. Also SCREEN supports the HARDCOPY/BATCH mode of editing, by
-// providing methods of outputting lines and error messages under these
-// circumstances as well.
+// mapping. Also provide prompts and output that work in batch mode, where
+// there is no screen.
 
 package ludwig
 
@@ -609,44 +608,6 @@ func (ss *ScreenState) load(line *text.Line) {
 	case terminal.LudwigBatch:
 		// Do nothing
 
-	case terminal.LudwigHardcopy:
-		newRow := frame.ScrHeight / 2
-		for newRow > 0 && line.Prev() != nil {
-			line = line.Prev()
-			newRow--
-		}
-		dotLine := frame.Dot.Line
-		dotCol := frame.Dot.Col
-		newRow = 1
-		for newRow <= frame.ScrHeight && line != nil {
-			if newRow == 1 {
-				fmt.Println("WINDOW:")
-			}
-			buflen := line.Used
-			if line.Next() == nil {
-				buflen = line.Len()
-			}
-			if buflen > 0 && line.Str != nil {
-				fmt.Println(line.Str.Slice(1, buflen))
-			} else {
-				fmt.Println("")
-			}
-			if line == dotLine {
-				switch dotCol {
-				case 1:
-					fmt.Println("<")
-				case text.MaxStrLenP:
-					fmt.Print(strings.Repeat(" ", text.MaxStrLen-1))
-					fmt.Println(">")
-				default:
-					fmt.Print(strings.Repeat(" ", dotCol-2))
-					fmt.Println("><")
-				}
-			}
-			newRow++
-			line = line.Next()
-		}
-
 	case terminal.LudwigScreen:
 		if ss.Frame != nil {
 			ss.unload()
@@ -1195,7 +1156,7 @@ func (ss *ScreenState) verify(frame *Frame, prompt string) verifyResponse {
 			}
 			ss.ClearMsgs(false)
 
-		case terminal.LudwigBatch, terminal.LudwigHardcopy:
+		case terminal.LudwigBatch:
 			var response *text.Str
 			var respLen int
 			if usePrompt {
@@ -1383,14 +1344,10 @@ func screenHelpPrompt(prompt string) string {
 	var reply []rune
 
 	switch terminal.LudwigMode {
-	case terminal.LudwigScreen, terminal.LudwigHardcopy:
-		if terminal.LudwigMode == terminal.LudwigScreen {
-			terminal.Bold()
-		}
+	case terminal.LudwigScreen:
+		terminal.Bold()
 		screenWriteStr(0, prompt)
-		if terminal.LudwigMode == terminal.LudwigScreen {
-			terminal.Normal()
-		}
+		terminal.Normal()
 		terminated := false
 		for !terminated {
 			key := terminal.GetKey()

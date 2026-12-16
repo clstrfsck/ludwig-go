@@ -224,9 +224,16 @@ This version of Ludwig uses
 and its
 .I terminfo
 database for screen handling and function keys, so it works with any
-terminal described there.  The terminal type is taken from the
+terminal described there that can position the cursor.  The terminal type is
+taken from the
 .B TERM
-environment variable.
+environment variable.  If it is unset, unknown, or names a terminal that
+cannot position the cursor, such as
+.BR dumb ,
+Ludwig says so and exits with status 1, leaving the files alone.
+.PP
+When standard input or standard output is not a terminal, Ludwig runs in
+batch mode, reading its commands from standard input.
 .SH ENVIRONMENT
 .TP
 .B TERM

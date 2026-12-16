@@ -29,6 +29,21 @@ func progWindup(ed *ludwig.Editor, setHangup bool) {
 	ludwig.QuitCloseFiles(ed.Files())
 }
 
+// discardFiles closes the files named on the command line without writing
+// the output file, whose temporary file is removed.
+func discardFiles(ed *ludwig.Editor) {
+	for _, f := range ed.Files().Files {
+		if f == nil {
+			continue
+		}
+		action := 0
+		if f.OutputFlag {
+			action = 1
+		}
+		_ = files.Close(f, action, false)
+	}
+}
+
 func startUp(ed *ludwig.Editor, argv []string) (*ludwig.Frame, bool) {
 	const frameNameCmd = "COMMAND"
 	const frameNameHeap = "HEAP"
@@ -63,11 +78,17 @@ func startUp(ed *ludwig.Editor, argv []string) (*ludwig.Frame, bool) {
 
 	ludwig.CmdTable.LoadKeysAndNames(ludwig.FileData.OldCmds)
 
-	// Try to get started on the terminal.  If this fails assume carry on
-	// in BATCH mode.
+	// Try to get started on the terminal. Without one, carry on in batch
+	// mode.
 	terminal.LudwigMode = terminal.LudwigBatch
 	var colorErr error
-	if terminal.Init(&terminal.TerminalInfo) {
+	opened, err := terminal.Init(&terminal.TerminalInfo)
+	if err != nil {
+		discardFiles(ed)
+		fmt.Fprintln(os.Stderr, err)
+		files.ExitFailure()
+	}
+	if opened {
 		ludwig.Defaults.ScrWidth = terminal.TerminalInfo.Width
 		ludwig.Defaults.ScrHeight = terminal.TerminalInfo.Height
 		ludwig.Defaults.MarginRight = terminal.TerminalInfo.Width

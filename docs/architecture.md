@@ -82,8 +82,8 @@ graph TD
 The dotted arrows run once: `init()` points `text.SetDisplay` at the screen
 and `files.LendTerminal` at the terminal. The thick arrows run during
 editing. Because each variable defaults to doing nothing useful, `text` and
-`files` are unit-testable with no editor present — which is also what the
-batch modes rely on.
+`files` are unit-testable with no editor present — which is also what
+batch mode relies on.
 
 ---
 
