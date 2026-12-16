@@ -1,9 +1,11 @@
-# Plan: TextMate grammars for syntax highlighting
+# TextMate grammars for syntax highlighting
 
-This plan moves Ludwig's syntax highlighting to TextMate grammars, the format
+This plan moved Ludwig's syntax highlighting to TextMate grammars, the format
 VS Code uses, through the pure-Go package
-[textmate-go](https://github.com/eugenioenko/textmate-go). Ludwig ends up with
-one highlighting engine:
+[textmate-go](https://github.com/eugenioenko/textmate-go). All six steps are
+done. "Why now" and "How highlighting worked before" record the starting
+point; "Design" and the sections after it describe the code as it is, and
+"Steps" what each step did and found. Ludwig has one highlighting engine:
 
 - **A real TextMate grammar** highlights each language for which one exists
   under a licence Ludwig can ship.
@@ -11,10 +13,10 @@ one highlighting engine:
   such as crontab, man pages or Meson. Conversion runs at build time, so the
   editor only ever loads TextMate grammars.
 
-micro's highlighter and its YAML parser leave the binary, and so does the
+micro's highlighter and its YAML parser have left the binary, and so has the
 `yaml.v3` dependency. micro's colour schemes stay.
 
-The plan describes the code on `main` after "Bring faketerminal behaviour
+The plan started from the code on `main` after "Bring faketerminal behaviour
 closer to ncurses" (#162). The measurements come from the `textmate-go-spike`
 branch, where `cmd/tmgospike` holds the converter and the comparison tools.
 
@@ -62,30 +64,30 @@ compile: about 10 ms for Go, 25 ms for Markdown and 110 ms for C++.
 
 **What that means.** Re-highlighting after an edit stays negligible, because
 only the lines up to where the state agrees again are redone. Loading a file is
-the problem. Ludwig highlights a whole frame as soon as a file is read, which
-for 10,000 lines would take about 0.18 s of Go or 1.2 s of C++. So Ludwig must
-highlight only as far as the screen has reached; see step 2.
+the problem. Ludwig highlighted a whole frame as soon as a file was read,
+which for 10,000 lines would take about 0.18 s of Go or 1.2 s of C++. So
+Ludwig now highlights only as far as the screen has reached; see step 2.
 
-## How highlighting works now
+## How highlighting worked before
 
-- `internal/highlight` is micro's highlighter, colour schemes and syntax
+- `internal/highlight` was micro's highlighter, colour schemes and syntax
   files: 159 syntax files and 30 schemes, embedded in the binary.
-- `internal/ludwig/syntax.go` connects it to the editor:
-  - `Frame.Highlighter` is the frame's `*highlight.Highlighter`.
-  - Each `text.Line` keeps its end state in `HlState` and its coloured runs in
-    `HlMatch`. Both have types from `internal/highlight`, so `internal/text`
-    depends on the highlighter.
-  - `setupSyntaxHighlighting` chooses the language when a file is read: the
+- `internal/ludwig/syntax.go` connected it to the editor:
+  - `Frame.Highlighter` was the frame's `*highlight.Highlighter`.
+  - Each `text.Line` kept its end state in `HlState` and its coloured runs in
+    `HlMatch`. Both had types from `internal/highlight`, so `internal/text`
+    depended on the highlighter.
+  - `setupSyntaxHighlighting` chose the language when a file was read: the
     one `-L` gave, or else one detected from the file name and its first
     lines (`syntax_detect.go`), using the `detect` section of each syntax
-    file. It then highlights the whole frame.
-  - An edit calls `syntaxMarkLineDirty`. Before the next redraw,
-    `syntaxApplyDirty` re-highlights from the first dirty line until the state
-    agrees again, and redraws the lines on screen.
-  - `syntaxDrawLine` draws a line run by run, looking up each group's style in
+    file. It then highlighted the whole frame.
+  - An edit called `syntaxMarkLineDirty`. Before the next redraw,
+    `syntaxApplyDirty` re-highlighted from the first dirty line until the
+    state agreed again, and redrew the lines on screen.
+  - `syntaxDrawLine` drew a line run by run, looking up each group's style in
     the colour scheme.
-- `-C` and `LUD_COLORSCHEME` choose a scheme. `-L` chooses a language, and
-  `-L list` and `-C list` print the names.
+- `-C` and `LUD_COLORSCHEME` chose a scheme. `-L` chose a language, and
+  `-L list` and `-C list` printed the names. All of these are unchanged.
 
 ## Which grammar highlights a language
 
@@ -170,7 +172,7 @@ real files from a Mac and the samples above:
 | 97.0% | Perl |
 | 73.4% | shell scripts (6,249 lines) |
 
-Most of these languages will use a real grammar. They were tested because they
+Most of these languages use a real grammar. They were tested because they
 give large, varied files to check the conversion with.
 
 The differences that remain have two causes:
@@ -208,7 +210,7 @@ cannot come back.
 
 - **Patterns that can match nothing.** TextMate stops tokenizing a line at an
   empty match in the middle of it. 23 patterns in 13 syntax files can match
-  an empty string. Those that matter are in the files that will be converted:
+  an empty string. Those that matter are in the files that are converted:
   crontab, Forth, Golo, Octave and ZScript, and justfile unless a real just
   grammar is taken.
 - **Patterns that backtrack exponentially.** 40 patterns in 16 files nest
@@ -221,7 +223,8 @@ cannot come back.
 
 ### One engine, through `Grammar.TokenizeLine`
 
-`Frame.Highlighter` becomes the TextMate engine. Each line keeps:
+`Frame.Highlighter` is the TextMate engine, a `*textMateEngine`. Each line
+keeps:
 
 - its end state, a textmate-go `*StateStack`, which the editor never looks
   inside;
@@ -229,15 +232,15 @@ cannot come back.
   resolved when a line is tokenized, so drawing does not depend on the engine.
   Schemes are fixed at start-up, so styles never need resolving again.
 
-`internal/text` then stops depending on `internal/highlight`.
+`internal/text` depends on no highlighting package.
 
 textmate-go's `Document` keeps its own copy of the lines, as a `[]string`.
 Ludwig would have to keep that copy in step with every edit, and the text
 would be held twice. Instead, the engine calls `Grammar.TokenizeLine` and keeps
-each line's state on the line itself, as micro's state is kept now. It
+each line's state on the line itself, as micro's state was kept. It
 re-tokenizes from an edit until `StateStack.Equal` says the state agrees
-again. This is the same convergence micro's `ReHighlightStates` does, and the
-editor code around it can stay as it is.
+again. This is the same convergence micro's `ReHighlightStates` did, so the
+editor code around it stayed as it was.
 
 Token positions are code points, as Ludwig's columns are, so no conversion is
 needed.
@@ -298,17 +301,18 @@ TODO, XXX and FIXME in the comments of every real grammar the scope
 `comment.todo.ludwig`. Converted grammars keep micro's `todo` rules, and get
 no injection.
 
-A scheme that does not style a group uses the group it belongs to, as now:
+A scheme that does not style a group uses the group it belongs to, as with
+micro's highlighter:
 `constant.number` falls back to `constant`. Every group in the table, apart
 from the diff colours, is styled by at least five of the 30 schemes.
 
-This way all 30 schemes keep working, `-C` stays as it is, and the work is
+This way all 30 schemes kept working, `-C` stayed as it was, and the work is
 independent of any theme format.
 
 ### Languages and detection
 
 micro's detection is tuned and tested, including `-L` names and telling
-`x.h` apart by its first 100 lines. It stays in charge of choosing the
+`x.h` apart by its first 100 lines. It stayed in charge of choosing the
 language. Its rules, the `detect` section of each syntax file, are generated
 into a table at build time along with the converted grammars, so detection no
 longer reads the syntax files at run time.
@@ -391,22 +395,22 @@ grammar under MIT, so it is taken as MIT. Its file says so.
 Some candidates were not taken: GLSL's and Tcl's grammars have no licence,
 and nginx's, Ada's and gnuplot's are GPL-3.0.
 
-micro's syntax files are MIT-licensed, as `internal/highlight/README.md`
-records. Apache-2.0 asks that any NOTICE files be passed on. A third-party
-notices file in the repository would cover all of this, including the
-vendored grammars, whose licence texts are in their files.
+micro's syntax files are MIT-licensed, as `syntax/README.md` records. Apache-2.0 asks that any NOTICE files be passed on.
+`THIRD_PARTY_NOTICES.md` covers all of this, including the vendored
+grammars, whose licence texts are in their files.
 
 ### Size
 
 textmate-go with all 124 grammars adds about 2.8 MB to a stripped binary,
-and the converted grammars and detection table about 0.2 MB. Ludwig's binary
-is about 4.0 MB today, so it would grow to about 7 MB, less what micro's
-highlighter, its YAML parser and the 320 KB of syntax files take now.
+and the converted grammars and detection table about 0.2 MB. Ludwig's
+stripped binary was about 4.0 MB before the change, and is 5.95 MB after
+step 6, with micro's highlighter, its YAML parser and the 320 KB of syntax
+files gone.
 
 ## Steps
 
-Each step can be merged on its own, and the editor works after each one.
-micro's highlighter stays behind a switch only until the last step.
+Each step was merged on its own, and the editor worked after each one.
+micro's highlighter stayed behind a switch until the last step.
 
 1. **Engine-neutral runs.** Store runs as column and style, and states as an
    opaque value, behind a small engine interface. Remove `internal/text`'s
@@ -450,7 +454,7 @@ micro's highlighter stays behind a switch only until the last step.
    *Done when* the builder's checks pass, and each converted grammar agrees
    with micro's highlighter on a sample of its language, apart from the
    differences explained above. The samples and the colours micro gave them
-   are kept as golden files, as micro's highlighter will be gone after step 6.
+   are kept as golden files, as micro's highlighter is gone after step 6.
    One line differs, an overlap TextMate cannot express: `server {` in
    nginx.
 
@@ -545,7 +549,7 @@ micro's highlighter stays behind a switch only until the last step.
     miss matches. It should be reported upstream.
 - **Recursive patterns** are matched only to a fixed depth, as noted above.
 - **Colours change.** Real grammars tag more precisely than micro's syntax
-  files, so the same scheme will colour some things differently. The scope
+  files, so the same scheme colours some things differently. The scope
   table decides how much. Converted grammars keep micro's colours, except
   where micro's quirk with `^` made them wrong.
 
