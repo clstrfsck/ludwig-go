@@ -120,9 +120,9 @@ func (t *fakeTerminal) blankRow() []string {
 	return row
 }
 
-func (t *fakeTerminal) Start() (terminal.TermInfo, bool) {
+func (t *fakeTerminal) Start() (terminal.TermInfo, bool, error) {
 	t.started = true
-	return terminal.TermInfo{Name: "fake", Width: t.width, Height: t.height}, true
+	return terminal.TermInfo{Name: "fake", Width: t.width, Height: t.height}, true, nil
 }
 
 func (t *fakeTerminal) InitColors(string) (map[string]int, error) { return nil, nil }

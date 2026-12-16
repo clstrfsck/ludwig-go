@@ -46,8 +46,9 @@ var currentStyle int
 type Terminal interface {
 	// Start opens the terminal. It returns the terminal's name and size, and
 	// whether the terminal was opened. If it was not, the TermInfo still
-	// holds usable defaults.
-	Start() (TermInfo, bool)
+	// holds usable defaults for batch mode, unless there is a terminal that
+	// cannot be driven, which is reported in the error.
+	Start() (TermInfo, bool, error)
 
 	// InitColors sets up the colours of a colour scheme, or of the default
 	// scheme if scheme is empty, and returns how to draw each syntax group,
@@ -186,15 +187,15 @@ func isControlChar(key int) bool {
 }
 
 // Init opens the terminal, filling in terminalInfo, and reports whether it
-// was opened.
-func Init(terminalInfo *TermInfo) bool {
-	info, ok := terminal.Start()
+// was opened; see Terminal.Start.
+func Init(terminalInfo *TermInfo) (bool, error) {
+	info, ok, err := terminal.Start()
 	*terminalInfo = info
 	if !ok {
-		return false
+		return false, err
 	}
 	ClearScr()
-	return true
+	return true, nil
 }
 
 // InitColors sets up the colours of a colour scheme for syntax highlighting;

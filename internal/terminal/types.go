@@ -5,10 +5,9 @@ package terminal
 // RunMode represents the Ludwig execution mode
 type RunMode int
 
-// The run modes: batch (no terminal), hardcopy, and full-screen.
+// The run modes: batch (no terminal) and full-screen.
 const (
 	LudwigBatch RunMode = iota
-	LudwigHardcopy
 	LudwigScreen
 )
 

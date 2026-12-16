@@ -55,6 +55,7 @@ reported apart from the other checks.
 | `test_screen.py` | Closing the output takes its lines off the screen, which ncurses does by scrolling with CSI S |
 | `test_subshell.py` | `US` runs `$SHELL` with a real terminal, redraws afterwards, and leaves CTRL/C to the shell |
 | `test_suspend.py` | CTRL/Z suspends the editor and it resumes with `fg` |
+| `test_terminal.py` | An unset, unknown or `dumb` `TERM` is refused with the reason, and no output file is left behind |
 | `test_typing.py` | Typing, rubout and delete in a highlighted file keep the colours up to date, while a run of typing stays one edit for CTRL/C and the Equals mark |
 | `test_unicode.py` | Characters beyond ASCII and wide characters are shown, typed and stored whole; Latin-1 files are written back as Latin-1 or switch to UTF-8 |
 

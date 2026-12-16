@@ -8,8 +8,26 @@ package ncurses
 // has them in its one library; on Linux they are in ncursesw.
 #define NCURSES_WIDECHAR 1
 #include <ncurses.h>
+#include <term.h>
 #include <stdlib.h>
 #include <locale.h>
+
+#define TERMINAL_USABLE 2
+
+// Returns TERMINAL_USABLE if the terminal named by TERM can position the
+// cursor, or else setupterm's error code: 1 for a hardcopy terminal or one
+// that cannot position the cursor, 0 for an unknown type, and -1 if there is
+// no terminfo database to look in.
+static int check_terminal(void) {
+	int err = 0;
+	if (setupterm(NULL, 1, &err) != OK) {
+		return err;
+	}
+	char *cup = tigetstr("cup");
+	int usable = cup != NULL && cup != (char *)-1;
+	del_curterm(cur_term);
+	return usable ? TERMINAL_USABLE : 1;
+}
 
 // Helper to setup locale
 static WINDOW* init_ncurses() {
@@ -207,6 +225,30 @@ func UnGetWideChar(ch rune) {
 
 // ErrInitFailed is returned by Init when curses could not be started.
 var ErrInitFailed = errors.New("ncurses initialization failed")
+
+// The reasons CheckTerminal gives for curses being unable to drive a
+// terminal.
+var (
+	ErrCannotPositionCursor = errors.New("cannot position the cursor")
+	ErrUnknownTerminal      = errors.New("is unknown")
+	ErrNoTerminfo           = errors.New("cannot be looked up, as no terminfo database was found")
+)
+
+// CheckTerminal reports why curses cannot use the terminal that TERM
+// names, or nil if it can. Init exits the program instead of returning an
+// error for such a terminal, so this must be called first.
+func CheckTerminal() error {
+	switch C.check_terminal() {
+	case C.TERMINAL_USABLE:
+		return nil
+	case 1:
+		return ErrCannotPositionCursor
+	case 0:
+		return ErrUnknownTerminal
+	default:
+		return ErrNoTerminfo
+	}
+}
 
 // Window methods
 

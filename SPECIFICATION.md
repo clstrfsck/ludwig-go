@@ -3,8 +3,8 @@
 ## 1. Overview
 
 Ludwig is a screen-oriented text editor originally developed at the University of Adelaide
-in Pascal (1979-1987). It supports three operating modes: interactive screen editing,
-hardcopy terminal mode, and batch (non-interactive) mode. Ludwig features a powerful
+in Pascal (1979-1987). It supports two operating modes: interactive screen editing and
+batch (non-interactive) mode. Ludwig features a powerful
 command language with pattern matching, macro capabilities, and multi-frame editing.
 
 ## 2. Operating Modes
@@ -16,14 +16,15 @@ Typed characters are inserted or overtyped at the cursor position (Dot). Command
 entered by typing the command introducer character (default `\`) followed by the command
 sequence. The display is updated in real time.
 
-### 2.2 Hardcopy Mode
+Ludwig runs in screen mode when both standard input and standard output are terminals.
+The terminal type (`TERM`) must be one that can position the cursor; if it is unset,
+unknown, or cannot position the cursor (`dumb`, for example), Ludwig says why, discards
+the output file, and exits with a failure status.
 
-Line-oriented mode for terminals without screen-addressing capability. Commands are entered
-and responses printed line-by-line.
+### 2.2 Batch Mode
 
-### 2.3 Batch Mode
-
-Non-interactive mode driven by command files. Commands are read from spans or files and
+Non-interactive mode, used when standard input or standard output is not a terminal.
+Commands are read from standard input, and from spans or files, and
 executed without user interaction. Interactive commands (H, UP, US, UC, ?) are not
 available.
 

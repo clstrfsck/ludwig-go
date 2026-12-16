@@ -3,6 +3,7 @@
 package terminal
 
 import (
+	"fmt"
 	"os"
 	"strconv"
 	"time"
@@ -49,21 +50,24 @@ func massageKey(value int, isKey bool) int {
 	return 0
 }
 
-// Start opens the terminal, if standard input is a terminal.
-func (t *ncursesTerminal) Start() (TermInfo, bool) {
+// Start opens the terminal, if standard input and output are a terminal.
+func (t *ncursesTerminal) Start() (TermInfo, bool, error) {
 	info := TermInfo{Name: "", Width: 80, Height: 4}
 	if v, err := strconv.Atoi(os.Getenv("LUD_REFRESH_DELAY")); err == nil && v > 0 {
 		t.refreshDelay = v
 	}
 	if !term.IsTerminal(int(os.Stdin.Fd())) || !term.IsTerminal(int(os.Stdout.Fd())) {
-		return info, false
+		return info, false, nil
+	}
+	if err := nc.CheckTerminal(); err != nil {
+		return info, false, unusableTerminal(os.Getenv("TERM"), err)
 	}
 	t.stopSuspends = catchSuspends()
 	stdscr, err := nc.Init()
 	if err != nil {
 		t.stopSuspends()
 		t.stopSuspends = nil
-		return info, false
+		return info, false, nil
 	}
 	t.stdscr = stdscr
 	t.setup = true
@@ -94,7 +98,17 @@ func (t *ncursesTerminal) Start() (TermInfo, bool) {
 	info.Height = maxY
 	info.Name = os.Getenv("TERM")
 
-	return info, true
+	return info, true, nil
+}
+
+// unusableTerminal explains why the editor cannot run on a terminal of type
+// termType, and what to do instead.
+func unusableTerminal(termType string, reason error) error {
+	const advice = "Ludwig needs a full-screen terminal, or input redirected for batch mode."
+	if termType == "" {
+		return fmt.Errorf("TERM is not set.\n%s", advice)
+	}
+	return fmt.Errorf("Terminal type %q %w.\n%s", termType, reason, advice)
 }
 
 func (t *ncursesTerminal) InitColors(scheme string) (map[string]int, error) {
