@@ -176,6 +176,12 @@ func TestHighlightProgressFollowsLineNumbers(t *testing.T) {
 			highlightProgress{known: 14},
 		},
 		{
+			"removal past the known lines ends their dirty lines too",
+			highlightProgress{known: 20, dirtyFrom: 18, dirtyThrough: 19, redrawFrom: 18},
+			func(p *highlightProgress) { p.removed(15, 30) },
+			highlightProgress{known: 14},
+		},
+		{
 			"removal of dirty lines leaves the line after them dirty",
 			highlightProgress{known: 20, dirtyFrom: 6, dirtyThrough: 8, redrawFrom: 6},
 			func(p *highlightProgress) { p.removed(5, 9) },

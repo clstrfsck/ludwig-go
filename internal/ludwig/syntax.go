@@ -377,6 +377,14 @@ func (p *highlightProgress) removed(first, last int) {
 	if p.redrawFrom != 0 {
 		renumber(&p.redrawFrom, first)
 	}
+	// A removal reaching past known can leave these past it, where no line
+	// has been highlighted or drawn yet.
+	if p.dirtyFrom > p.known {
+		p.dirtyFrom, p.dirtyThrough = 0, 0
+	}
+	if p.redrawFrom > p.known {
+		p.redrawFrom = 0
+	}
 	p.markDirty(first, first)
 }
 
