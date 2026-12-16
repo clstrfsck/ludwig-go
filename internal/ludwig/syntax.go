@@ -170,10 +170,10 @@ func (sf *syntaxFile) definition() *highlight.Def {
 type syntaxEngine interface {
 	// language is the name of the language highlighted, as -L takes it.
 	language() string
-	highlightAll(buf *ludwigBuffer)
-	// rehighlightFrom highlights from the 0-based line from until a line's
-	// end state is what it was.
-	rehighlightFrom(buf *ludwigBuffer, from int)
+	// highlightLine sets the state and runs of the 0-based line n, starting
+	// from the state of the line before it, and reports whether the line's
+	// state is what it was.
+	highlightLine(buf *ludwigBuffer, n int) (unchanged bool)
 }
 
 func (sf *syntaxFile) highlighter() syntaxEngine {
@@ -239,11 +239,12 @@ func syntaxDetectFilename(filename string) syntaxEngine {
 	return syntaxDetect(filename, nil)
 }
 
-// setupSyntaxHighlighting highlights a frame, first choosing the language
-// of a file newly read into it. The file is the frame's input file, or for a
-// new file, its output file. Its language is the one -L gave, or else is
-// detected from its name and first lines. A new file keeps its language
-// when its output file changes, as the text is the same.
+// setupSyntaxHighlighting chooses the language of a file newly read into a
+// frame. The file is the frame's input file, or for a new file, its output
+// file. Its language is the one -L gave, or else is detected from its name
+// and first lines. A new file keeps its language when its output file
+// changes, as the text is the same. Lines are highlighted only as they are
+// drawn.
 func setupSyntaxHighlighting(frame *Frame) {
 	if !syntaxEnabled {
 		return
@@ -258,7 +259,6 @@ func setupSyntaxHighlighting(frame *Frame) {
 		return
 	}
 	if frame.Highlighter != nil && (file == frame.highlightedFile || frame.inputFileObj() == nil) {
-		syntaxHighlightFrame(frame, frame.Highlighter)
 		return
 	}
 
@@ -270,7 +270,7 @@ func setupSyntaxHighlighting(frame *Frame) {
 	if h := syntaxForFile(file, lines); h != nil {
 		frame.Highlighter = h
 		frame.highlightedFile = file
-		syntaxHighlightFrame(frame, h)
+		frame.highlighted = highlightProgress{}
 		return
 	}
 
@@ -290,7 +290,7 @@ func clearFrameHighlighting(frame *Frame) {
 	}
 	frame.Highlighter = nil
 	frame.highlightedFile = nil
-	frame.DirtyLine = 0
+	frame.highlighted = highlightProgress{}
 }
 
 // ludwigBuffer gives a syntax engine a frame's lines by number, using lazy
@@ -375,14 +375,72 @@ func (b *ludwigBuffer) setRuns(n int, runs []text.StyleRun) {
 	}
 }
 
-// syntaxHighlightFrame runs a full highlight pass on a frame
-func syntaxHighlightFrame(frame *Frame, h syntaxEngine) {
-	h.highlightAll(newLudwigBuffer(frame))
+// highlightProgress records, by line number from 1, how much of a frame's
+// highlighting is known. Lines are highlighted only when they are about to
+// be drawn, so a file is not highlighted past what has been shown of it.
+type highlightProgress struct {
+	// known is the last line whose state and runs have been computed.
+	known int
+	// dirtyFrom to dirtyThrough must be highlighted again, and after them
+	// each line until one's state is what it was. dirtyFrom is 0 if none.
+	dirtyFrom, dirtyThrough int
+	// redrawFrom is the first line whose colours on screen may be out of
+	// date, or 0 if none.
+	redrawFrom int
 }
 
-// syntaxRehighlightFrom re-highlights incrementally from a changed line
-func syntaxRehighlightFrom(frame *Frame, h syntaxEngine, fromLine int) {
-	h.rehighlightFrom(newLudwigBuffer(frame), fromLine)
+// markDirty records that lines from to through need highlighting again.
+// Lines past known are left alone, as they are highlighted when drawn.
+func (p *highlightProgress) markDirty(from, through int) {
+	if from > p.known {
+		return
+	}
+	if p.dirtyFrom == 0 || from < p.dirtyFrom {
+		p.dirtyFrom = from
+	}
+	p.dirtyThrough = max(p.dirtyThrough, min(through, p.known))
+	if p.redrawFrom == 0 || from < p.redrawFrom {
+		p.redrawFrom = from
+	}
+}
+
+// inserted moves the line numbers past first on by count, as count lines
+// have been inserted there, and marks the new lines dirty. Their states may
+// match the ones they should have by chance, so they are all highlighted
+// before a line whose state is unchanged can end the highlighting.
+func (p *highlightProgress) inserted(first, count int) {
+	if first > p.known {
+		return
+	}
+	for _, nr := range []*int{&p.known, &p.dirtyFrom, &p.dirtyThrough, &p.redrawFrom} {
+		if *nr >= first {
+			*nr += count
+		}
+	}
+	p.markDirty(first, first+count-1)
+}
+
+// removed moves the line numbers past last back, as lines first to last
+// are being removed, and marks dirty the line that will follow them.
+func (p *highlightProgress) removed(first, last int) {
+	count := last - first + 1
+	renumber := func(nr *int, inside int) {
+		switch {
+		case *nr > last:
+			*nr -= count
+		case *nr >= first:
+			*nr = inside
+		}
+	}
+	renumber(&p.known, first-1)
+	if p.dirtyFrom != 0 {
+		renumber(&p.dirtyFrom, first)
+		renumber(&p.dirtyThrough, first-1)
+	}
+	if p.redrawFrom != 0 {
+		renumber(&p.redrawFrom, first)
+	}
+	p.markDirty(first, first)
 }
 
 // syntaxMarkLineDirty records that a line has been modified and needs re-highlighting.
@@ -391,39 +449,89 @@ func syntaxMarkLineDirty(frame *Frame, line *text.Line) {
 	if frame.Highlighter == nil {
 		return
 	}
-	idx := max(line.Group.FirstLineNr+line.OffsetNr, 1)
-	if frame.DirtyLine == 0 || idx < frame.DirtyLine {
-		frame.DirtyLine = idx
+	nr := line.Number()
+	frame.highlighted.markDirty(nr, nr)
+}
+
+// syntaxLinesInserted records that count lines, starting at firstLine, have
+// been inserted into frame. Lines moved in from another frame bring their
+// runs with them, which a frame without highlighting must not draw.
+func syntaxLinesInserted(frame *Frame, firstLine *text.Line, count int) {
+	if frame.Highlighter == nil {
+		line := firstLine
+		for range count {
+			line.HlRuns = nil
+			line.HlState = nil
+			line = line.Next()
+		}
+		return
+	}
+	frame.highlighted.inserted(firstLine.Number(), count)
+}
+
+// syntaxLinesRemoved records that firstLine to lastLine are about to be
+// removed from frame.
+func syntaxLinesRemoved(frame *Frame, firstLine, lastLine *text.Line) {
+	if frame.Highlighter == nil {
+		return
+	}
+	frame.highlighted.removed(firstLine.Number(), lastLine.Number())
+}
+
+// syntaxRehighlightDirty highlights again the lines marked dirty, and the
+// lines after them until one's state is unchanged or the end of the known
+// lines is reached.
+func syntaxRehighlightDirty(frame *Frame) {
+	p := &frame.highlighted
+	from, through := p.dirtyFrom, p.dirtyThrough
+	p.dirtyFrom, p.dirtyThrough = 0, 0
+	if from == 0 {
+		return
+	}
+	buf := newLudwigBuffer(frame)
+	last := min(p.known, buf.LinesNum())
+	for nr := from; nr <= last; nr++ {
+		if frame.Highlighter.highlightLine(buf, nr-1) && nr >= through {
+			break
+		}
 	}
 }
 
-// syntaxApplyDirty applies any pending incremental re-highlighting for the frame
-// and redraws all currently visible lines so the updated colors take effect.
-// screenExpand only draws lines not yet on screen, so we must do this ourselves.
-func syntaxApplyDirty(frame *Frame) {
-	h := frame.Highlighter
-	if h == nil {
+// syntaxHighlightThrough makes sure the lines of frame up to line are
+// highlighted, ready to be drawn. If any are not, it goes a screenful
+// further, so that scrolling a line at a time does not highlight a line at
+// a time.
+func syntaxHighlightThrough(frame *Frame, line *text.Line) {
+	p := &frame.highlighted
+	nr := line.Number()
+	if frame.Highlighter == nil || nr <= p.known {
 		return
 	}
-	if frame.DirtyLine > 0 {
-		idx := frame.DirtyLine - 1
-		frame.DirtyLine = 0
-		syntaxRehighlightFrom(frame, h, idx)
-		// Redraw visible lines so updated HlRuns values are shown.
-		if Screen.Frame == frame && Screen.TopLine != nil {
-			scrTopLineNum := Screen.TopLine.Group.FirstLineNr + Screen.TopLine.OffsetNr
-			line := Screen.TopLine
-			for idx+1 > scrTopLineNum && line.Next() != nil {
-				line = line.Next()
-				scrTopLineNum++
-			}
-			for line != nil {
-				Screen.drawLine(line)
-				if line == Screen.BotLine {
-					break
-				}
-				line = line.Next()
-			}
+	syntaxRehighlightDirty(frame)
+	buf := newLudwigBuffer(frame)
+	last := min(nr+frame.ScrHeight, buf.LinesNum())
+	for n := p.known + 1; n <= last; n++ {
+		frame.Highlighter.highlightLine(buf, n-1)
+	}
+	p.known = max(p.known, last)
+}
+
+// syntaxApplyDirty applies any pending re-highlighting for the frame and
+// redraws the lines on screen whose colours may have changed. screenExpand
+// only draws lines not yet on screen, so we must do this ourselves.
+func syntaxApplyDirty(frame *Frame) {
+	if frame.Highlighter == nil {
+		return
+	}
+	syntaxRehighlightDirty(frame)
+	from := frame.highlighted.redrawFrom
+	frame.highlighted.redrawFrom = 0
+	if from == 0 || Screen.Frame != frame || Screen.TopLine == nil {
+		return
+	}
+	for line := range text.LinesBetween(Screen.TopLine, Screen.BotLine) {
+		if line.Number() >= from {
+			Screen.drawLine(line)
 		}
 	}
 }

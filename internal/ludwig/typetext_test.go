@@ -69,7 +69,7 @@ func TestTypeTextLive(t *testing.T) {
 		assert.Equal(t, 3, n)
 		assert.Equal(t, "`abx := 1", ft.Row(1), "the text should still be drawn")
 		assert.Equal(t, before, lines[1].HlState, "highlighting should wait while keys are queued")
-		assert.NotZero(t, frame.DirtyLine, "the line should be left marked for highlighting")
+		assert.NotZero(t, frame.highlighted.dirtyFrom, "the line should be left marked for highlighting")
 
 		Screen.Fixup(frame)
 		assert.NotEqual(t, before, lines[1].HlState, "the next screen fix-up should highlight it")

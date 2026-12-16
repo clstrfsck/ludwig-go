@@ -309,7 +309,7 @@ type Frame struct {
 	Rep2Tpar      text.TPar
 	VerifyTpar    text.TPar
 	Highlighter   syntaxEngine
-	DirtyLine     int
+	highlighted   highlightProgress
 	// highlightedFile is the file Highlighter was chosen for.
 	highlightedFile *files.File
 }

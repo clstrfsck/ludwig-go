@@ -13,6 +13,14 @@ func contentLineInFrame(content string) (*Frame, *text.Line) {
 	return frame, lines[0]
 }
 
+// syntaxHighlightFrame highlights every line of frame with h, as drawing
+// the whole frame would.
+func syntaxHighlightFrame(frame *Frame, h syntaxEngine) {
+	frame.Highlighter = h
+	frame.highlighted = highlightProgress{}
+	syntaxHighlightThrough(frame, frame.LastGroup.LastLine)
+}
+
 // contentLinesInFrame creates a frame with a single group whose content
 // consists of the provided lines, followed by the end-of-file line (the one
 // with no successor). As in a real frame, the group's NrLines counts the

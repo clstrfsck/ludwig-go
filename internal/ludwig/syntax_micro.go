@@ -18,18 +18,11 @@ func (e *microEngine) language() string {
 	return e.h.Def.FileType
 }
 
-func (e *microEngine) highlightAll(buf *ludwigBuffer) {
+func (e *microEngine) highlightLine(buf *ludwigBuffer, n int) bool {
 	lines := microLines{buf}
-	e.h.HighlightStates(lines)
-	if lines.LinesNum() > 0 {
-		e.h.HighlightMatches(lines, 0, lines.LinesNum()-1)
-	}
-}
-
-func (e *microEngine) rehighlightFrom(buf *ludwigBuffer, from int) {
-	lines := microLines{buf}
-	end := e.h.ReHighlightStates(lines, from)
-	e.h.HighlightMatches(lines, from, end)
+	old := lines.State(n)
+	e.h.ReHighlightLine(lines, n)
+	return lines.State(n) == old
 }
 
 // microLines gives micro's highlighter a frame's lines, converting its
