@@ -177,7 +177,7 @@ SOFTWARE.
 
 ## TextMate grammars from textmate-go
 
-textmate-go's `grammars` package embeds 124 grammars from Shiki's
+textmate-go's `grammars` package embeds 126 grammars from Shiki's
 [tm-grammars](https://github.com/shikijs/textmate-grammars-themes)
 collection. The collection is published under the following licence:
 

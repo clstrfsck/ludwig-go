@@ -71,7 +71,7 @@ Ludwig now highlights only as far as the screen has reached; see step 2.
 ## How highlighting worked before
 
 - `internal/highlight` was micro's highlighter, colour schemes and syntax
-  files: 159 syntax files and 30 schemes, embedded in the binary.
+  files: 158 syntax files and 30 schemes, embedded in the binary.
 - `internal/ludwig/syntax.go` connected it to the editor:
   - `Frame.Highlighter` was the frame's `*highlight.Highlighter`.
   - Each `text.Line` kept its end state in `HlState` and its coloured runs in
@@ -94,7 +94,7 @@ Ludwig now highlights only as far as the screen has reached; see step 2.
 Each of micro's 158 file types gets exactly one grammar, chosen in this order:
 
 1. **A grammar from textmate-go's `grammars` package**, if it has one for the
-   language. Its 124 grammars are all under licences Ludwig can ship; see
+   language. Its 126 grammars are all under licences Ludwig can ship; see
    "Licences". 87 file types use one, some under another name, such as
    `patch` (`source.diff`), `html4` and `html5` (HTML), `python2` and `sage`
    (Python), `msbuild` (XML), `ino` (C++), `vi` (Vim script) and `zsh` (the
@@ -113,8 +113,8 @@ Each of micro's 158 file types gets exactly one grammar, chosen in this order:
 The C++ grammar is VS Code's `cpp.tmLanguage.json`, under MIT, so C++ uses it
 even though it is the slowest grammar measured.
 
-Languages only TextMate highlights, such as COBOL, Typst, Nushell, Gherkin,
-CSV and fixed-form Fortran, come with the grammars; see "Languages and
+Languages only TextMate highlights, such as COBOL, Typst, Gherkin, CSV, Lean
+and fixed-form Fortran, come with the grammars; see "Languages and
 detection".
 
 ## Converted micro syntax files
@@ -348,8 +348,8 @@ ignored by git, and embedded.
   `grammars/`, at the top of the repository.
 - A builder command, `cmd/ludwiggrambld`, converts the syntax files of the
   file types the language table marks as converted, and writes each grammar,
-  converted or vendored, gzipped, together with the detection table, into a
-  directory the highlighter embeds.
+  converted or vendored, gzipped, together with the detection table, into
+  `internal/grammar/data`, which the `internal/grammar` package embeds.
 - The builder fails if a file type has not exactly one grammar, if a
   converted pattern does not compile, can match an empty string, or nests
   quantifiers that let text match in more than one way, or if a vendored
@@ -395,13 +395,14 @@ grammar under MIT, so it is taken as MIT. Its file says so.
 Some candidates were not taken: GLSL's and Tcl's grammars have no licence,
 and nginx's, Ada's and gnuplot's are GPL-3.0.
 
-micro's syntax files are MIT-licensed, as `syntax/README.md` records. Apache-2.0 asks that any NOTICE files be passed on.
-`THIRD_PARTY_NOTICES.md` covers all of this, including the vendored
-grammars, whose licence texts are in their files.
+micro's syntax files are MIT-licensed, as `syntax/README.md` records.
+Apache-2.0 asks that any NOTICE files be passed on. `THIRD_PARTY_NOTICES.md`
+covers all of this, including the vendored grammars, whose licence texts are
+in their files.
 
 ### Size
 
-textmate-go with all 124 grammars adds about 2.8 MB to a stripped binary,
+textmate-go with all its grammars adds about 2.8 MB to a stripped binary,
 and the converted grammars and detection table about 0.2 MB. Ludwig's
 stripped binary was about 4.0 MB before the change, and is 5.95 MB after
 step 6, with micro's highlighter, its YAML parser and the 320 KB of syntax
@@ -409,8 +410,9 @@ files gone.
 
 ## Steps
 
-Each step was merged on its own, and the editor worked after each one.
-micro's highlighter stayed behind a switch until the last step.
+The steps were committed one by one on a single branch, and the editor
+worked after each one. micro's highlighter stayed behind a switch until the
+last step.
 
 1. **Engine-neutral runs.** Store runs as column and style, and states as an
    opaque value, behind a small engine interface. Remove `internal/text`'s
@@ -465,8 +467,9 @@ micro's highlighter stayed behind a switch until the last step.
      type is in exactly one of `textMateFileTypes`, whose grammars are
      textmate-go's or vendored, and `convertedFileTypes`. A file type that
      leaves the converted list takes its sample and golden file in
-     `syntax/testdata` with it; one that joins it needs both, written with
-     `-update-golden` while micro's highlighter is still there.
+     `syntax/testdata` with it; one that joins it needs both. Until step 6
+     the golden file was written with `-update-golden`; since then it is
+     written by hand.
    - With `LUD_TEXTMATE`, every language uses its grammar, and the
      TextMate-only languages, detection and `-L` names are added. Without
      it, nothing changes.
@@ -486,8 +489,8 @@ micro's highlighter stayed behind a switch until the last step.
    - `grammars/testdata` holds a sample of each language a real grammar
      highlights, most of them Shiki's. A test checks that each grammar
      tokenizes its sample within the limits and colours some of it.
-     `tools/shots.py --samples` draws each sample with both engines, to
-     check by eye.
+     `tools/shots.py --samples` draws each sample, to check by eye; until
+     step 6 it drew both engines side by side.
 
    *Done when* the detection tests pass for every kind of language, and each
    language has a sample checked by eye.
@@ -546,7 +549,8 @@ micro's highlighter stayed behind a switch until the last step.
     `NtNotone` case of `tryFindFirstCharClass`, which adds the character to
     the set and negates the whole set. The converter avoids `[^\n]` in what
     it generates, but a micro pattern or a real grammar of that shape can
-    miss matches. It should be reported upstream.
+    miss matches. It is reported upstream as
+    [eugenioenko/regexp2#22](https://github.com/eugenioenko/regexp2/issues/22).
 - **Recursive patterns** are matched only to a fixed depth, as noted above.
 - **Colours change.** Real grammars tag more precisely than micro's syntax
   files, so the same scheme colours some things differently. The scope
