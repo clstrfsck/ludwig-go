@@ -51,6 +51,7 @@ func TestSyntaxDetection(t *testing.T) {
 // Each name here fits more than one language. A file's contents decide
 // between them, and the likelier language wins for a new, empty file.
 func TestAmbiguousNamesAreSettledByContents(t *testing.T) {
+	useMicro(t)
 	SyntaxInit(map[string]int{})
 	forth := []string{": square ( n -- n*n ) dup * ;", "variable counter", "10 cells allot"}
 	fsharp := []string{"module Shapes", "open System", "", "// swap the order of the values", "let square x = x * x",
@@ -195,6 +196,7 @@ func TestSignatureAfterTheFirstLinesIsIgnored(t *testing.T) {
 }
 
 func TestFileOfNoLanguageHighlightsAddresses(t *testing.T) {
+	useMicro(t)
 	SyntaxInit(map[string]int{})
 	h := syntaxDetect("notes.txt", nil)
 	require.NotNil(t, h)
@@ -225,6 +227,7 @@ func TestEveryLanguageHasASyntaxFile(t *testing.T) {
 // JavaScript rules must reach the Twig file. As in micro, only JavaScript's
 // regions, such as strings, apply inside the element, not its keywords.
 func TestIncludedSyntaxIsIncludedAtAnyDepth(t *testing.T) {
+	useMicro(t)
 	SyntaxInit(map[string]int{})
 	h := syntaxDetect("x.twig", nil)
 	require.NotNil(t, h)
@@ -236,6 +239,7 @@ func TestIncludedSyntaxIsIncludedAtAnyDepth(t *testing.T) {
 // Groups are registered as syntax files are parsed, after the colour table
 // is first built, and must still get the scheme's styles.
 func TestGroupsOfLaterSyntaxFilesGetStyles(t *testing.T) {
+	useMicro(t)
 	SyntaxInit(map[string]int{"default": 1, "indent-char": 42})
 	t.Cleanup(func() { SyntaxInit(map[string]int{}) })
 	require.NotNil(t, syntaxDetect("x.sql", nil))

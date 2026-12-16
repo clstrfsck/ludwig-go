@@ -64,16 +64,17 @@ tasks:
       - cp {{.output_dir}}/ludwighlp.idx {{.output_dir}}/ludwignewhlp.idx {{.embed_dir}}
 
   build-grammars:
-    desc: Convert micro's syntax files into the grammars and language table the editor embeds
+    desc: Build the grammars and language table the editor embeds, from micro's syntax files and the vendored grammars
     deps: [build-grambld]
     sources:
       - ./syntax/*.yaml
+      - ./grammars/*.json
       - ./{{.output_dir}}/ludwiggrambld
     generates:
       - ./{{.grammar_dir}}/*.json.gz
       - ./{{.grammar_dir}}/languages.json
     cmds:
-      - ./{{.output_dir}}/ludwiggrambld syntax {{.grammar_dir}}
+      - ./{{.output_dir}}/ludwiggrambld syntax grammars {{.grammar_dir}}
 
   build-grambld:
     desc: Build the grammar builder

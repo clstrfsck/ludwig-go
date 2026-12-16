@@ -1,0 +1,44 @@
+{
+	"information_for_contributors": [
+		"Source: https://github.com/samuelcolvin/jinjahtml-vscode/blob/64ad369cd167bba2e614944db6d925b7dc6483b4/syntaxes/jinja-html.tmLanguage.json",
+		"Fetched from: https://raw.githubusercontent.com/shikijs/textmate-grammars-themes/8f1828ebccc57930cf0adde9b35ae929584fe191/packages/tm-grammars/grammars/jinja-html.json",
+		"Shiki's copy, converted to JSON from the source.",
+		"Licence: MIT, as given at https://raw.githubusercontent.com/samuelcolvin/jinjahtml-vscode/64ad369cd167bba2e614944db6d925b7dc6483b4/LICENSE:",
+		"",
+		"The MIT License (MIT)",
+		"",
+		"Copyright (c) 2018, 2019 Samuel Colvin and other Contributors",
+		"",
+		"Permission is hereby granted, free of charge, to any person obtaining a copy",
+		"of this software and associated documentation files (the \"Software\"), to deal",
+		"in the Software without restriction, including without limitation the rights",
+		"to use, copy, modify, merge, publish, distribute, sublicense, and/or sell",
+		"copies of the Software, and to permit persons to whom the Software is",
+		"furnished to do so, subject to the following conditions:",
+		"",
+		"The above copyright notice and this permission notice shall be included in all",
+		"copies or substantial portions of the Software.",
+		"",
+		"THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR",
+		"IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,",
+		"FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE",
+		"AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER",
+		"LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,",
+		"OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE",
+		"SOFTWARE."
+	],
+	"displayName": "jinja-html",
+	"firstLineMatch": "^\\{% extends [\"'][^\"']+[\"'] %}",
+	"foldingStartMarker": "(<(?i:(head|table|tr|div|style|script|ul|ol|form|dl))\\b.*?>|\\{%\\s*(block|filter|for|if|macro|raw))",
+	"foldingStopMarker": "(</(?i:(head|table|tr|div|style|script|ul|ol|form|dl))\\b.*?>|\\{%\\s*(end(?:block|filter|for|if|macro|raw))\\s*%})",
+	"name": "jinja-html",
+	"patterns": [
+		{
+			"include": "source.jinja"
+		},
+		{
+			"include": "text.html.basic"
+		}
+	],
+	"scopeName": "text.html.jinja"
+}

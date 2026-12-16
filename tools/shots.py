@@ -1,15 +1,24 @@
-"""Draw a Go sample in colour schemes with micro's highlighter and with the
+"""Draw samples in colour schemes with micro's highlighter and with the
 TextMate engine, side by side, to compare them by eye.
 
 Run it from the repository's root after `task build`, with the interactive
 tests' environment and Pillow:
 
     uv run --project interactive-test --with pillow python tools/shots.py OUT [SCHEME...]
+    uv run --project interactive-test --with pillow python tools/shots.py --samples OUT SCHEME [LANGUAGE...]
 
-It writes OUT/SCHEME.png for each scheme, micro on the left and TextMate on
-the right, or for every scheme `-C list` gives if none are named.
+The first draws a Go sample, and writes OUT/SCHEME.png for each scheme, or
+for every scheme `-C list` gives if none are named.
+
+The second draws the sample of each language in one scheme, or of the
+languages named, and writes OUT/LANGUAGE.png. A real grammar's sample is in
+grammars/testdata, and a converted one's in syntax/testdata. A language
+only TextMate highlights has no picture from micro.
+
+Either way, micro is on the left and TextMate on the right.
 """
 
+import json
 import subprocess
 import sys
 import tempfile
@@ -84,29 +93,67 @@ def _draw(ed, img, left, font):
                 d.text((box[0], box[1]), cell.data, fill=fg, font=font)
 
 
-def main():
-    if len(sys.argv) < 2:
-        sys.exit(__doc__)
-    out = Path(sys.argv[1])
-    out.mkdir(parents=True, exist_ok=True)
-    exe = _find_ludwig()
-    schemes = sys.argv[2:] or subprocess.run(
-        [exe, "-C", "list"], capture_output=True, text=True, check=True).stdout.split()
+def _shot(exe, src, scheme, options, engines):
+    """Draws src with each of engines, or leaves a gap for None."""
     font = _font()
     width = COLUMNS * CELL_W
+    img = Image.new("RGB", (len(engines) * width + GAP, ROWS * CELL_H), "#808080")
+    for i, engine in enumerate(engines):
+        if engine is None:
+            continue
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            (tmp / "p").write_text(src)
+            env = {"TERM": "xterm-256color", "SHELL": "/bin/sh",
+                   "LUD_COLORSCHEME": scheme, **engine}
+            ed = Editor(exe, tmp, ["-M", "-I", *options, "p"], env, tmp / "keys.log")
+            ed.settle(0.5)
+            _draw(ed, img, i * (width + GAP), font)
+            ed.close()
+    return img
+
+
+def _samples():
+    """Returns each language with a sample, and the sample's path and
+    whether micro highlights the language, by language."""
+    table = json.loads((ROOT / "internal/grammar/data/languages.json").read_text())
+    samples = {}
+    for lang in table["languages"] + table["textMateOnly"]:
+        micro = lang in table["languages"]
+        if lang.get("converted"):
+            path = ROOT / "syntax/testdata" / f"{lang['fileType']}.sample"
+        else:
+            path = ROOT / "grammars/testdata" / f"{lang['grammar']}.sample"
+        if path.exists() and lang["grammar"] not in {s[2] for s in samples.values()}:
+            samples[lang["fileType"]] = (path, micro, lang["grammar"])
+    return samples
+
+
+def main():
+    args = sys.argv[1:]
+    if args[:1] == ["--samples"]:
+        if len(args) < 3:
+            sys.exit(__doc__)
+        out, scheme, wanted = Path(args[1]), args[2], args[3:]
+        out.mkdir(parents=True, exist_ok=True)
+        exe = _find_ludwig()
+        for language, (path, micro, _) in sorted(_samples().items()):
+            if wanted and language not in wanted:
+                continue
+            engines = [ENGINES[0] if micro else None, ENGINES[1]]
+            img = _shot(exe, path.read_text(), scheme, ["-L", language], engines)
+            img.save(out / f"{language}.png")
+            print(language)
+        return
+    if not args:
+        sys.exit(__doc__)
+    out = Path(args[0])
+    out.mkdir(parents=True, exist_ok=True)
+    exe = _find_ludwig()
+    schemes = args[1:] or subprocess.run(
+        [exe, "-C", "list"], capture_output=True, text=True, check=True).stdout.split()
     for scheme in schemes:
-        img = Image.new("RGB", (len(ENGINES) * width + GAP, ROWS * CELL_H), "#808080")
-        for i, engine in enumerate(ENGINES):
-            with tempfile.TemporaryDirectory() as tmp:
-                tmp = Path(tmp)
-                (tmp / "p.go").write_text(SRC)
-                env = {"TERM": "xterm-256color", "SHELL": "/bin/sh",
-                       "LUD_COLORSCHEME": scheme, **engine}
-                ed = Editor(exe, tmp, ["-M", "-I", "p.go"], env, tmp / "keys.log")
-                ed.settle(0.5)
-                _draw(ed, img, i * (width + GAP), font)
-                ed.close()
-        img.save(out / f"{scheme}.png")
+        _shot(exe, SRC, scheme, ["-L", "go"], ENGINES).save(out / f"{scheme}.png")
         print(scheme)
 
 

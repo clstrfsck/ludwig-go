@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestPatternsThatCanMatchNothingAreRefused(t *testing.T) {
@@ -59,14 +60,19 @@ func TestRE2PatternsAreRewrittenForOniguruma(t *testing.T) {
 	assert.Equal(t, `\[x\]`, fromRE2(`\[x\]`))
 }
 
-// The syntax files in the repository build without problems, and give
-// a grammar for each converted file type and an entry for each other.
+// The syntax files and grammars in the repository build without problems,
+// and give a grammar for each converted file type and each vendored grammar.
 func TestRepositorySyntaxFilesBuild(t *testing.T) {
-	outputs, problems := build("../../syntax")
+	outputs, problems := build("../../syntax", "../../grammars")
 	assert.Empty(t, problems)
 	for _, fileType := range convertedFileTypes {
 		assert.Contains(t, outputs, grammarScope(fileType)+".json.gz")
 	}
+	vendored, problems := readVendoredGrammars("../../grammars")
+	require.Empty(t, problems)
+	for scope := range vendored {
+		assert.Contains(t, outputs, scope+".json.gz")
+	}
 	assert.Contains(t, outputs, "languages.json")
-	assert.Len(t, outputs, len(convertedFileTypes)+1)
+	assert.Len(t, outputs, len(convertedFileTypes)+len(vendored)+1)
 }

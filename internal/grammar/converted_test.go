@@ -21,19 +21,16 @@ const sampleDir = "../../syntax/testdata"
 // later pattern starts before an earlier one's match and ends inside it,
 // micro shows the rest of the earlier match, which TextMate cannot:
 //
-//   - erb: in href="https://example.com/login">Log, a string covers the
-//     start of the URL, and micro shows the URL's ">" after it.
 //   - nginx: in "    server {", the directive covers the space before
 //     "server" and the word, and micro shows the block's "{" after it.
 var knownDifferences = map[string][]int{
-	"erb":   {13},
 	"nginx": {16},
 }
 
 func convertedRegistry() *textmate.Registry {
 	return textmate.NewRegistry(textmate.RegistryOptions{
 		LoadGrammar: func(scope string) (*textmate.RawGrammar, error) {
-			data, err := Converted(scope)
+			data, err := Load(scope)
 			if err != nil {
 				return nil, nil
 			}
@@ -49,7 +46,7 @@ func TestConvertedGrammarsAgreeWithMicro(t *testing.T) {
 	require.NoError(t, err)
 	registry := convertedRegistry()
 	for _, lang := range append([]Language{table.Default}, table.Languages...) {
-		if lang.Grammar == "" {
+		if !lang.Converted {
 			continue
 		}
 		t.Run(lang.FileType, func(t *testing.T) {
@@ -89,7 +86,7 @@ func TestEverySampleHasAConvertedGrammar(t *testing.T) {
 	require.NoError(t, err)
 	converted := map[string]bool{}
 	for _, lang := range append([]Language{table.Default}, table.Languages...) {
-		converted[lang.FileType] = lang.Grammar != ""
+		converted[lang.FileType] = lang.Converted
 	}
 	samples, err := filepath.Glob(filepath.Join(sampleDir, "*.sample"))
 	require.NoError(t, err)

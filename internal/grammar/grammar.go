@@ -1,7 +1,8 @@
 // Package grammar holds what cmd/ludwiggrambld builds from micro's syntax
-// files: the TextMate grammars converted from them, and the table that
-// detects each language. The build-grammars task writes them to data,
-// which is not kept in git.
+// files and the grammars vendored into the repository: the TextMate
+// grammars, converted or vendored, and the table that detects each language
+// and names the grammar that highlights it. The build-grammars task writes
+// them to data, which is not kept in git.
 package grammar
 
 import (
@@ -10,6 +11,7 @@ import (
 	"embed"
 	"encoding/json"
 	"io"
+	"io/fs"
 	"sync"
 )
 
@@ -28,9 +30,15 @@ type Language struct {
 	// Signature matches lines that tell the language apart from others
 	// whose file names are the same.
 	Signature string `json:"signature,omitempty"`
-	// Grammar is the scope of the grammar converted from the language's
-	// syntax file, or empty if it has none.
+	// Grammar is the scope of the grammar that highlights the language, or
+	// empty if it has none.
 	Grammar string `json:"grammar,omitempty"`
+	// Converted reports whether Grammar was converted from the language's
+	// syntax file, so that its scopes are micro's groups.
+	Converted bool `json:"converted,omitempty"`
+	// FirstLine is the grammar's firstLineMatch, in Oniguruma's syntax,
+	// which matches the first line of a file in the language.
+	FirstLine string `json:"firstLine,omitempty"`
 }
 
 // Table lists the languages that can be detected.
@@ -39,6 +47,10 @@ type Table struct {
 	Default Language `json:"default"`
 	// Languages are in the order of their syntax files' names.
 	Languages []Language `json:"languages"`
+	// TextMateOnly are the languages of the real grammars that no syntax
+	// file's language uses. Few have rules for detecting them by Filename,
+	// Header or Signature.
+	TextMateOnly []Language `json:"textMateOnly"`
 }
 
 // Languages returns the table of languages.
@@ -54,10 +66,21 @@ var Languages = sync.OnceValues(func() (*Table, error) {
 	return &table, nil
 })
 
-// Converted returns the JSON of the converted grammar whose scope is given,
-// or an error if there is none.
-func Converted(scope string) ([]byte, error) {
-	compressed, err := data.ReadFile("data/" + scope + ".json.gz")
+func grammarPath(scope string) string {
+	return "data/" + scope + ".json.gz"
+}
+
+// Has reports whether Load has the grammar whose scope is given.
+func Has(scope string) bool {
+	_, err := fs.Stat(data, grammarPath(scope))
+	return err == nil
+}
+
+// Load returns the JSON of the converted or vendored grammar whose scope
+// is given, or an error if there is none. The other grammars languages use
+// are in textmate-go's grammars package.
+func Load(scope string) ([]byte, error) {
+	compressed, err := data.ReadFile(grammarPath(scope))
 	if err != nil {
 		return nil, err
 	}

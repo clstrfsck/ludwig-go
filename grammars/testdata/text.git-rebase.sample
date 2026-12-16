@@ -1,0 +1,14 @@
+pick 903c6fa Store highlighting as engine-neutral style runs
+reword d936e50 Highlight lines only as they are drawn
+edit 72f7be9 Highlight Go with a TextMate grammar behind LUD_TEXTMATE
+squash aa9d13e Update plan and retain shots.py tool
+fixup 7071229 Convert micro syntax files into TextMate grammars at build time
+exec go test ./...
+drop bfa15b1 Micro grammar conversion
+
+# Rebase 61c04df..bfa15b1 onto 61c04df (6 commands)
+#
+# Commands:
+# p, pick <commit> = use commit
+# r, reword <commit> = use commit, but edit the commit message
+# d, drop <commit> = remove commit

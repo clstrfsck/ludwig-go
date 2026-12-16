@@ -28,16 +28,18 @@ var syntaxExtraSignatures = map[string]*regexp.Regexp{
 // when the file's contents do not decide between them, as with a new, empty
 // file: each is the likelier meaning of the file name they share.
 var syntaxTieBreaks = map[string][]string{
-	"fsharp":      {"forth"},
-	"puppet":      {"perl"},
-	"objective-c": {"groff"},
-	"ebuild":      {"shell"},
-	"zsh":         {"shell"},
+	"fortran-fixed-form": {"fortran"},
+	"fsharp":             {"forth"},
+	"puppet":             {"perl"},
+	"objective-c":        {"groff"},
+	"ebuild":             {"shell"},
+	"zsh":                {"shell"},
 }
 
 // syntaxDetect returns a highlighter for a file, chosen much as micro
-// chooses one: by the file's name, or if no name matches, by its first line,
-// and if nothing matches, the default syntax. lines holds the file's first
+// chooses one: by the file's name, or if no name matches, by its first line.
+// If nothing matches, TextMate's file names and first-line patterns have a
+// say, and failing them, the default syntax. lines holds the file's first
 // lines, as many as there are up to syntaxSignatureLines.
 func syntaxDetect(filename string, lines [][]byte) syntaxEngine {
 	if !syntaxEnabled {
@@ -45,22 +47,28 @@ func syntaxDetect(filename string, lines [][]byte) syntaxEngine {
 	}
 	var matches []*languageDef
 	if filename != "" {
-		for _, def := range languageDefs {
+		for _, def := range allLanguageDefs() {
 			if def.matchFileName(filename) {
 				matches = append(matches, def)
 			}
 		}
 	}
 	if len(matches) == 0 && len(lines) > 0 {
-		for _, def := range languageDefs {
+		for _, def := range allLanguageDefs() {
 			if def.matchFileHeader(lines[0]) {
 				matches = append(matches, def)
 			}
 		}
 	}
-	chosen := syntaxDefault
-	if len(matches) > 0 {
+	var chosen *languageDef
+	switch {
+	case len(matches) > 0:
 		chosen = syntaxBySignature(matches, lines)
+	case textMateEnabled:
+		chosen = textMateDetect(filename, lines)
+	}
+	if chosen == nil {
+		chosen = syntaxDefault
 	}
 	if chosen == nil {
 		return nil

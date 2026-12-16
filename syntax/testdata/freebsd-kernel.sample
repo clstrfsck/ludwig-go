@@ -1,0 +1,15 @@
+#
+# GENERIC -- Generic kernel configuration file for FreeBSD/amd64
+#
+cpu		HAMMER
+ident		GENERIC
+
+makeoptions	DEBUG=-g		# Build kernel with gdb(1) debug symbols
+makeoptions	WITH_CTF=1		# Run ctfconvert(1) for DTrace support
+
+options 	SCHED_ULE		# ULE scheduler
+options 	INET			# InterNetworking
+include 	"std.debug"		# XXX: debugging options
+
+device		pci
+device		em			# Intel PRO/1000 Gigabit Ethernet Family

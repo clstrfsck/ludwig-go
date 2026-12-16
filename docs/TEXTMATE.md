@@ -93,28 +93,27 @@ Each of micro's 158 file types gets exactly one grammar, chosen in this order:
 
 1. **A grammar from textmate-go's `grammars` package**, if it has one for the
    language. Its 124 grammars are all under licences Ludwig can ship; see
-   "Licences".
-2. **Another real grammar, vendored into the repository**, if one exists under
-   a suitable licence. Shiki's `tm-grammars` collection, for one, lists MIT
-   grammars for several of the gaps: Fortran (free and fixed form), Vim
-   script, Raku, Haml, Jinja, just, Stata, git rebase lists and log files.
-   Each needs its licence checked at its source before it is taken.
-3. **micro's syntax file, converted**, only when there is no such grammar.
-
-By name alone, 77 of micro's file types have a grammar in textmate-go's
-package. Some of the other 81 are only differently named, such as `patch`
-(`source.diff`), `html4` and `html5` (HTML), `python2` (Python) and `msbuild`
-(XML), and the second source closes a few more. The rest are converted. They
-include nginx, Ada and gnuplot, whose only grammars found so far are GPL-3.0,
-and others with no grammar anywhere: crontab, git config, man pages, groff,
-Meson, sed, Tcl, Nim, dot, nftables, Caddyfile, Octave, RPM spec files,
-LilyPond, Forth and Pony.
+   "Licences". 87 file types use one, some under another name, such as
+   `patch` (`source.diff`), `html4` and `html5` (HTML), `python2` and `sage`
+   (Python), `msbuild` (XML), `ino` (C++), `vi` (Vim script) and `zsh` (the
+   shell grammar).
+2. **Another real grammar, vendored into `grammars/`**, if one exists under a
+   suitable licence. 15 file types use one: Apache configuration, AsciiDoc,
+   CUDA, erb, Fortran, git rebase lists, `go.mod`, Haml, Jinja in HTML, just,
+   log files, Nim, PO, Raku and Stata.
+3. **micro's syntax file, converted**, when there is no such grammar. 56 file
+   types are. They include nginx, Ada and gnuplot, whose only grammars found
+   are GPL-3.0; GLSL and Tcl, whose grammars have no licence; Octave, whose
+   only grammar is MATLAB's, which knows none of Octave's own syntax; and
+   others with no grammar found: crontab, git config, man pages, groff, Meson,
+   sed, dot, nftables, Caddyfile, RPM spec files, LilyPond, Forth and Pony.
 
 The C++ grammar is VS Code's `cpp.tmLanguage.json`, under MIT, so C++ uses it
 even though it is the slowest grammar measured.
 
-Languages only TextMate has, such as COBOL, Typst, Nushell, Gherkin and CSV,
-come with the grammars package; see "Languages and detection".
+Languages only TextMate highlights, such as COBOL, Typst, Nushell, Gherkin,
+CSV and fixed-form Fortran, come with the grammars; see "Languages and
+detection".
 
 ## Converted micro syntax files
 
@@ -254,29 +253,57 @@ knows onto a group, by a table of scope prefixes:
 | Scope prefix | micro group |
 |---|---|
 | `comment` | `comment` |
+| `comment.todo`, from the injection below | `todo` |
 | `string` | `constant.string` |
-| `constant.character.escape` | `constant.specialChar` |
-| `constant.numeric` | `constant.number` |
+| `constant.character.escape`, `constant.other.placeholder` | `constant.specialChar` |
+| `constant.numeric`, `keyword.other.unit` | `constant.number` |
 | `constant.language` | `constant.bool` |
-| `keyword.control`, `keyword` | `statement` |
+| `constant.other`, `support.constant`, `variable.other.constant` | `constant` |
+| `keyword`, `keyword.control`, `variable.language` | `statement` |
 | `keyword.operator` | `symbol.operator` |
-| `storage.type`, `entity.name.type`, `support.type` | `type` |
+| `storage.type`, `entity.name.type`, `entity.name.class`, `entity.other.inherited-class`, `support.type`, `support.class` | `type` |
 | `storage.modifier` | `type.keyword` |
-| `entity.name.function`, `support.function` | `identifier` |
-| `entity.name.tag` | `symbol.tag` |
+| `entity.name.function`, `support.function`, `variable.other.key` | `identifier` |
+| `entity.name.tag`, `punctuation.definition.tag` | `symbol.tag` |
 | `entity.other.attribute-name` | `identifier.var` |
 | `meta.preprocessor`, `keyword.control.directive` | `preproc` |
-| `markup.heading`, `markup.bold`, `markup.italic` | `special` |
+| `markup.heading`, `entity.name.section`, `markup.raw`, `markup.inline.raw`, `markup.fenced_code` | `special` |
+| `markup.bold`, `markup.italic`, `markup.strikethrough` | `type` |
+| `markup.quote` | `statement` |
+| `markup.underline.link` | `underlined` |
+| `punctuation.definition.list.begin.markdown` | `identifier` |
+| `punctuation.separator`, `.terminator`, `.accessor`, `.delimiter`, `.comma`, `.other.comma`, `.other.period`, `.other.colon` | `symbol` |
+| `markup.inserted`, `markup.deleted`, `markup.changed` | `brightgreen`, `brightred`, `brightyellow` |
+| `meta.diff.header`, `.from-file`, `.to-file`; `meta.diff.range` | `magenta`, `red`, `green`; `brightyellow` |
 | `invalid` | `error` |
 
-A scheme that does not style a group uses the group it belongs to, as now:
-`constant.number` falls back to `constant`. Every group in the table is styled
-by at least five of the 30 schemes.
+Grammars name brackets in too many ways for prefixes, such as
+`punctuation.definition.begin.bracket.round.go`,
+`punctuation.section.parens.begin.bracket.round.c` and `meta.brace.round.js`.
+A `punctuation` or `meta.brace` scope that no prefix matches takes
+`symbol.brackets` if one of its segments is a word such as `bracket`,
+`brace`, `paren`, `round`, `square`, `block` or `array`. Quotes and comment
+markers, `punctuation.definition.string` and
+`punctuation.definition.comment`, match nothing, and so take the group of
+the string or comment around them.
 
-The table is a starting point, to be tuned by comparing screens. This way all
-30 schemes keep working, `-C` stays as it is, and the work is independent of
-any theme format. textmate-go's `ClassifyScopes` puts scopes into about 20
-broad categories, and could help fill the table.
+The Markdown entries follow micro's Markdown syntax file, and the section
+and key entries its INI file, so that TOML's tables and keys are coloured as
+INI's are. Diffs take the colours micro's patch syntax file gives them, which
+are colours, not groups a scheme styles. Variables, plain identifiers and
+prose stay in the default colour, as micro leaves them.
+
+A small injection grammar, whose `injectionSelector` is `L:comment`, gives
+TODO, XXX and FIXME in the comments of every real grammar the scope
+`comment.todo.ludwig`. Converted grammars keep micro's `todo` rules, and get
+no injection.
+
+A scheme that does not style a group uses the group it belongs to, as now:
+`constant.number` falls back to `constant`. Every group in the table, apart
+from the diff colours, is styled by at least five of the 30 schemes.
+
+This way all 30 schemes keep working, `-C` stays as it is, and the work is
+independent of any theme format.
 
 ### Languages and detection
 
@@ -287,29 +314,50 @@ into a table at build time along with the converted grammars, so detection no
 longer reads the syntax files at run time.
 
 A table maps each micro file type onto the scope of its grammar, for example
-`go` → `source.go`, `patch` → `source.diff`, `html5` → `text.html.basic` and
-`crontab` → `source.micro.crontab`. When micro's detection finds nothing,
-`grammars.ScopeForFilename` and the grammars' `firstLineMatch` give a second
-chance, which picks up the languages only TextMate has.
+`go` → `source.go`, `patch` → `source.diff`, `html5` → `text.html.basic`,
+`nim` → `source.nim` and `crontab` → `source.micro.crontab`. Where several
+file types share a grammar, a file found by the grammar is given the one
+that the grammar's ID or alias names, such as `c++` over `ino`.
+
+The grammars no file type uses become languages of their own, named by the
+grammar's ID or vendored file. A few have rules like micro's, as fixed-form
+Fortran does: it shares free form's file names, and its columns tell it
+apart. When micro's detection finds nothing, `grammars.ScopeForFilename` and
+then the grammars' `firstLineMatch` give a second chance, which picks up the
+other languages only TextMate has.
+
+The builder copies each `firstLineMatch` into the table, so that detection
+never loads a grammar. Two are replaced, as they match lines common in other
+files: Twig's took `<html` or a DOCTYPE anywhere in the line, and now takes
+`{{`, `{%` or `{#` at its start; Gherkin's took the word "Feature" anywhere,
+and now takes it, in any of Gherkin's languages, at the start of the line
+and followed by a colon.
 
 `-L` takes either kind of name, and `-L list` lists them together.
 
-### Building the converted grammars
+### Building the grammars
 
-This follows how the help files are built now: generated by a Taskfile step,
+This follows how the help files are built: generated by a Taskfile step,
 ignored by git, and embedded.
 
-- micro's syntax files move out of the embedded package, to a source
-  directory such as `syntax/` at the top of the repository.
+- micro's syntax files are in `syntax/`, and vendored grammars in
+  `grammars/`, at the top of the repository.
 - A builder command, `cmd/ludwiggrambld`, converts the syntax files of the
-  file types the language table marks as converted, and writes each grammar
-  gzipped, together with the detection table, into a directory the highlighter
-  embeds.
-- The builder fails if a pattern does not compile, can match an empty string,
-  or nests quantifiers that let text match in more than one way.
+  file types the language table marks as converted, and writes each grammar,
+  converted or vendored, gzipped, together with the detection table, into a
+  directory the highlighter embeds.
+- The builder fails if a file type has not exactly one grammar, if a
+  converted pattern does not compile, can match an empty string, or nests
+  quantifiers that let text match in more than one way, or if a vendored
+  grammar does not give its source and licence.
 - A `build-grammars` task runs it, and `build` and `build-release` depend on
   it. As with the help files, a plain `go build` on a fresh checkout fails
   until `task` has run once.
+- `tools/vendor_grammars.py` fetches the vendored grammars from pinned
+  commits. JSON has no comments, so it writes each grammar's source,
+  licence and licence text into the grammar's
+  `information_for_contributors` field, which VS Code's own grammars use
+  for such notes and TextMate ignores.
 
 ### Licences
 
@@ -322,13 +370,31 @@ textmate-go's `grammars` package records each grammar's source and licence:
 
 - 108 MIT, 14 Apache-2.0, 1 BSD-3-Clause (Haskell);
 - 2 MPL-2.0 (HCL, Terraform). The manifest links to their sources;
-- 1 under the old TextMate bundle licence (TOML), to be checked. If it is
-  not suitable, TOML is converted from micro's syntax file.
+- 1 under the TextMate bundle licence (TOML): "Permission to copy, use,
+  modify, sell and distribute this software is granted", as is. That is
+  suitable.
+
+The vendored grammars come from Shiki's `tm-grammars` collection, VS Code
+and vscode-go. Each one's licence was checked at its source:
+
+- MIT: AsciiDoc, CUDA, Fortran (both forms), git rebase lists, `go.mod`,
+  Haml, Jinja in HTML, just, log files, Nim, Stata, and the C++ macro grammar
+  that CUDA includes;
+- BSD-2-Clause: Apache configuration;
+- the TextMate bundle licence: erb, PO and Raku.
+
+The C++ macro grammar comes from better-cpp-syntax, whose LICENSE was
+GPL-3.0 at the commit VS Code took it from. Its author has since returned
+the repository to MIT ("revert license to MIT"), and VS Code distributes the
+grammar under MIT, so it is taken as MIT. Its file says so.
+
+Some candidates were not taken: GLSL's and Tcl's grammars have no licence,
+and nginx's, Ada's and gnuplot's are GPL-3.0.
 
 micro's syntax files are MIT-licensed, as `internal/highlight/README.md`
 records. Apache-2.0 asks that any NOTICE files be passed on. A third-party
-notices file in the repository would cover all of this, including any
-grammars vendored from other sources.
+notices file in the repository would cover all of this, including the
+vendored grammars, whose licence texts are in their files.
 
 ### Size
 
@@ -385,44 +451,39 @@ micro's highlighter stays behind a switch only until the last step.
    with micro's highlighter on a sample of its language, apart from the
    differences explained above. The samples and the colours micro gave them
    are kept as golden files, as micro's highlighter will be gone after step 6.
-   Two lines differ, both overlaps TextMate cannot express: a URL in an
-   `href` in erb, and `server {` in nginx.
+   One line differs, an overlap TextMate cannot express: `server {` in
+   nginx.
 
 5. **All languages, and detection.** Add the language table, vendor the
    suitable grammars from other sources, and add `firstLineMatch` detection and
    the combined `-L list`.
-   - Tune the scope table. With Go's grammar in all 30 schemes, nothing
-     became unreadable, but compared with micro:
-     - TODO, XXX and FIXME in comments lose their style, which cmc-16,
-       cmc-tc and simple draw on a bright background. The Go grammar has no
-       scope for them. A small injection grammar can add one for every real
-       grammar: its `injectionSelector` is `comment`, and its one pattern,
-       `(TODO|XXX|FIXME):?`, gets a scope such as `comment.todo`, which the
-       table maps to `todo`. Injections are untested with textmate-go, so
-       check that first. Converted grammars keep micro's `todo` rules and
-       need no injection.
-     - Brackets, commas and periods lose the `symbol` colours about half the
-       schemes give them. Go's grammar names them
-       `punctuation.definition.begin.bracket.round.go` and
-       `punctuation.other.comma.go`, which other grammars name differently.
-     - `package`, `import`, `func` and `type` move from micro's `preproc` to
-       `statement`, as every `keyword` does.
-     - Type names, function names and the package name are coloured, which
-       micro's Go syntax file did not colour.
-
-     `tools/shots.py` draws a sample in every scheme with both engines, side
-     by side, to compare by eye.
-
-   - `convertedFileTypes` in `cmd/ludwiggrambld` lists the 61 file types
-     converted so far: those with no grammar in textmate-go's package by
-     name or by an obvious alias, and no candidate to vendor. It becomes
-     the converted half of the language table. A file type that leaves the
-     list takes its sample and golden file in `syntax/testdata` with it; one
-     that joins it needs both, written with `-update-golden` while micro's
-     highlighter is still there. Only the listed files are held to the
-     builder's checks.
-   - With `LUD_TEXTMATE`, a converted file type already uses its grammar,
-     whose scopes are micro's groups, so they need no scope table.
+   - The language table is in `cmd/ludwiggrambld/languages.go`. Each file
+     type is in exactly one of `textMateFileTypes`, whose grammars are
+     textmate-go's or vendored, and `convertedFileTypes`. A file type that
+     leaves the converted list takes its sample and golden file in
+     `syntax/testdata` with it; one that joins it needs both, written with
+     `-update-golden` while micro's highlighter is still there.
+   - With `LUD_TEXTMATE`, every language uses its grammar, and the
+     TextMate-only languages, detection and `-L` names are added. Without
+     it, nothing changes.
+   - Tune the scope table, as "Scopes to styles" describes. Compared with
+     micro's Go syntax, `package`, `import`, `func` and `type` move from
+     `preproc` to `statement`, as every `keyword` does, and type names,
+     function names and the package name are coloured.
+   - A grammar compiles a rule's patterns when a line first reaches the
+     rule. For C++ that can take longer than the per-line time limit, so a
+     line stopped by the time limit is tried once more.
+   - The registry is given `HasGrammar`, so a grammar that another includes
+     is loaded when tokenizing first reaches the include. Markdown no longer
+     loads every language it can embed up front. And textmate-go's eager
+     loading misses includes in a capture's `patterns`, so without it a
+     shell session's commands, which the shell grammar tokenizes from a
+     capture, were left plain.
+   - `grammars/testdata` holds a sample of each language a real grammar
+     highlights, most of them Shiki's. A test checks that each grammar
+     tokenizes its sample within the limits and colours some of it.
+     `tools/shots.py --samples` draws each sample with both engines, to
+     check by eye.
 
    *Done when* the detection tests pass for every kind of language, and each
    language has a sample checked by eye.
@@ -481,8 +542,8 @@ micro's highlighter stays behind a switch only until the last step.
   more finely than micro's groups do.
 - **User grammars and themes**, from a directory such as
   `~/.config/ludwig/`.
-- **Injection grammars**, such as SQL inside strings. textmate-go's registry
-  accepts injections, but none were tested.
+- **More injection grammars**, such as SQL inside strings. Only the TODO
+  injection is used so far.
 - **More real grammars**, replacing converted ones as suitable grammars for
   those languages appear.
 

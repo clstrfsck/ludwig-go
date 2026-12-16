@@ -49,9 +49,14 @@ func updateColorTable() {
 type languageDef struct {
 	fileType                    string
 	filename, header, signature *regexp.Regexp
-	// grammar is the scope of the grammar converted from the language's
-	// syntax file, or empty if it has none.
+	// grammar is the scope of the TextMate grammar that highlights the
+	// language, or empty if it has none.
 	grammar string
+	// converted reports whether grammar was converted from the language's
+	// syntax file, so that its scopes are micro's groups.
+	converted bool
+	// firstLine is the grammar's firstLineMatch, in Oniguruma's syntax.
+	firstLine string
 }
 
 var (
@@ -59,6 +64,32 @@ var (
 	syntaxDefault *languageDef
 	syntaxEnabled bool
 )
+
+// textMateOnlyDefs are the languages only TextMate grammars highlight, which
+// exist only while TextMate highlighting is on.
+var textMateOnlyDefs = sync.OnceValue(func() []*languageDef {
+	table, err := grammar.Languages()
+	if err != nil {
+		return nil
+	}
+	var defs []*languageDef
+	for _, lang := range table.TextMateOnly {
+		if def := newLanguageDef(lang); def != nil {
+			defs = append(defs, def)
+		}
+	}
+	return defs
+})
+
+// allLanguageDefs returns the languages of the syntax files, followed by
+// those only TextMate grammars highlight if TextMate highlighting is on.
+func allLanguageDefs() []*languageDef {
+	languages, _ := readLanguageDefs()
+	if !textMateEnabled {
+		return languages
+	}
+	return slices.Concat(languages, textMateOnlyDefs())
+}
 
 // SyntaxInit reads the table of languages and sets the style of each
 // syntax group from groupStyles. Without groupStyles, there is no
@@ -91,7 +122,7 @@ var readLanguageDefs = sync.OnceValues(func() (languages []*languageDef, unknown
 // newLanguageDef returns the definition of lang, or nil if one of its
 // regular expressions does not compile.
 func newLanguageDef(lang grammar.Language) *languageDef {
-	def := &languageDef{fileType: lang.FileType, grammar: lang.Grammar}
+	def := &languageDef{fileType: lang.FileType, grammar: lang.Grammar, converted: lang.Converted, firstLine: lang.FirstLine}
 	for _, field := range []struct {
 		re  **regexp.Regexp
 		src string
@@ -126,7 +157,7 @@ func (d *languageDef) matchSignature(line []byte) bool {
 // SyntaxLanguages returns the names of the languages that can be
 // highlighted, as -L takes them, in alphabetical order.
 func SyntaxLanguages() []string {
-	languages, _ := readLanguageDefs()
+	languages := allLanguageDefs()
 	names := make([]string, len(languages))
 	for i, def := range languages {
 		names[i] = def.fileType
@@ -141,8 +172,7 @@ func SyntaxLanguages() []string {
 // case, or false if there is no such language. It reads the table itself,
 // as -L is checked before SyntaxInit runs.
 func syntaxLanguage(name string) (string, bool) {
-	languages, _ := readLanguageDefs()
-	for _, def := range languages {
+	for _, def := range allLanguageDefs() {
 		if strings.EqualFold(def.fileType, name) {
 			return def.fileType, true
 		}
@@ -162,14 +192,17 @@ type syntaxEngine interface {
 }
 
 func (d *languageDef) highlighter() syntaxEngine {
-	if e := newTextMateEngine(d.fileType, d.grammar); e != nil {
+	if e := newTextMateEngine(d); e != nil {
 		return e
 	}
 	return newMicroEngine(d.fileType)
 }
 
 func syntaxByFileType(fileType string) *languageDef {
-	for _, def := range languageDefs {
+	if !syntaxEnabled {
+		return nil
+	}
+	for _, def := range allLanguageDefs() {
 		if def.fileType == fileType {
 			return def
 		}

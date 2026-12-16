@@ -9,6 +9,7 @@ import (
 )
 
 func TestHighlightColumnsWithNonASCIIText(t *testing.T) {
+	useMicro(t)
 	if !syntaxEnabled {
 		SyntaxInit(map[string]int{})
 	}

@@ -1,6 +1,11 @@
 package ludwig
 
 import (
+	"maps"
+	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -9,13 +14,26 @@ import (
 	"github.com/eugenioenko/textmate-go/oniguruma"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"ludwig-go/internal/grammar"
 	"ludwig-go/internal/text"
 )
 
 func useTextMate(t *testing.T) {
 	t.Helper()
+	setTextMate(t, true)
+}
+
+// useMicro makes a test highlight with micro's highlighter, whatever the
+// environment says.
+func useMicro(t *testing.T) {
+	t.Helper()
+	setTextMate(t, false)
+}
+
+func setTextMate(t *testing.T, on bool) {
+	t.Helper()
 	enabled := textMateEnabled
-	textMateEnabled = true
+	textMateEnabled = on
 	t.Cleanup(func() { textMateEnabled = enabled })
 }
 
@@ -30,6 +48,9 @@ var textMateTestStyles = map[string]int{
 	"symbol.operator":      6,
 	"type":                 7,
 	"identifier":           8,
+	"symbol":               9,
+	"symbol.brackets":      10,
+	"todo":                 11,
 }
 
 // textMateSpans describes the runs of line as its text, split where the
@@ -65,7 +86,7 @@ func TestTextMateHighlightsGo(t *testing.T) {
 		"/* block",
 		"   comment */",
 		"func f(n int) bool {",
-		"\tx := n + 0x1F // note",
+		"\tx := n + 0x1F // TODO: note",
 		"\treturn fmt.Sprintf(\"%d\\n\", x) == `raw` || nil != true",
 		"}",
 	})
@@ -76,13 +97,15 @@ func TestTextMateHighlightsGo(t *testing.T) {
 		{"- "},
 		{"comment /* block"},
 		{"comment    comment */"},
-		{"statement func", "-  ", "identifier f", "- (n ", "type int", "- ) ", "type bool", "-  {"},
-		{"- \tx ", "symbol.operator :=", "-  n ", "symbol.operator +", "-  ", "constant 0x1F", "-  ", "comment // note"},
-		{"- \t", "statement return", "-  fmt.", "identifier Sprintf", "- (",
+		{"statement func", "-  ", "identifier f", "symbol.brackets (", "- n ", "type int", "symbol.brackets )",
+			"-  ", "type bool", "-  ", "symbol.brackets {"},
+		{"- \tx ", "symbol.operator :=", "-  n ", "symbol.operator +", "-  ", "constant 0x1F", "-  ",
+			"comment // ", "todo TODO:", "comment  note"},
+		{"- \t", "statement return", "-  fmt", "symbol .", "identifier Sprintf", "symbol.brackets (",
 			"constant.string \"", "constant.specialChar %d\\n", "constant.string \"",
-			"- , x) ", "symbol.operator ==", "-  ", "constant.string `raw`", "-  ", "symbol.operator ||",
-			"-  ", "constant nil", "-  ", "symbol.operator !=", "-  ", "constant true"},
-		{"- }"},
+			"symbol ,", "-  x", "symbol.brackets )", "-  ", "symbol.operator ==", "-  ", "constant.string `raw`",
+			"-  ", "symbol.operator ||", "-  ", "constant nil", "-  ", "symbol.operator !=", "-  ", "constant true"},
+		{"symbol.brackets }"},
 	}
 	for i, line := range lines {
 		assert.Equal(t, want[i], textMateSpans(line), "line %d", i+1)
@@ -111,14 +134,12 @@ func TestTextMateHighlightsWithAConvertedGrammar(t *testing.T) {
 		textMateSpans(lines[1]))
 }
 
-func TestLanguagesWithoutTextMateUseMicro(t *testing.T) {
-	useTextMate(t)
+func TestWithoutTheSwitchLanguagesUseMicro(t *testing.T) {
+	useMicro(t)
 	SyntaxInit(map[string]int{})
-	assert.IsType(t, &microEngine{}, syntaxDetectFilename("x.py"))
-
-	textMateEnabled = false
-	assert.IsType(t, &microEngine{}, syntaxDetectFilename("x.go"), "without the switch, Go uses micro")
-	assert.IsType(t, &microEngine{}, syntaxDetectFilename("x.gp"), "and so do converted grammars")
+	assert.IsType(t, &microEngine{}, syntaxDetectFilename("x.go"), "a grammar of textmate-go's")
+	assert.IsType(t, &microEngine{}, syntaxDetectFilename("x.nim"), "a vendored grammar")
+	assert.IsType(t, &microEngine{}, syntaxDetectFilename("x.gp"), "a converted grammar")
 }
 
 func TestTextMateLineOverTheLimitIsPlain(t *testing.T) {
@@ -146,34 +167,58 @@ func TestTextMateKeepsHighlightingUpToDate(t *testing.T) {
 	t.Run("lines moved out", TestLinesMovedToAFrameWithoutHighlightingLoseTheirColours)
 }
 
-// textMateExpectedDiagnostics counts, for each grammar Ludwig uses, the
-// patterns whose recursive subroutine calls textmate-go can only follow to
-// a fixed depth. No other diagnostic is expected.
+// textMateExpectedDiagnostics counts, for each grammar that reports any,
+// the patterns textmate-go cannot compile exactly. Most use recursive
+// subroutine calls, which it follows only to a fixed depth. C# also uses
+// the absent operator, (?~...), Swift a capture name twice in one pattern,
+// and Stata a character-class intersection, [a&&[b]], which regexp2 cannot
+// express; those patterns never match.
 var textMateExpectedDiagnostics = map[string]int{
-	"source.go": 2,
+	"source.cpp":                53,
+	"source.cpp.embedded.macro": 22,
+	"source.cs":                 36,
+	"source.cuda-cpp":           43,
+	"source.stata":              1,
+	"source.go":                 2,
+	"source.haskell":            3,
+	"source.kotlin":             6,
+	"source.powershell":         1,
+	"source.swift":              4,
+	"text.html.markdown":        7,
 }
 
 func TestTextMateGrammarsCompile(t *testing.T) {
-	for _, scope := range textMateScopes {
+	table, err := grammar.Languages()
+	require.NoError(t, err)
+	scopes := grammars.Scopes()
+	for _, lang := range slices.Concat(table.Languages, table.TextMateOnly) {
+		if !lang.Converted && !grammars.Has(lang.Grammar) {
+			scopes = append(scopes, lang.Grammar)
+		}
+	}
+	scopes = append(scopes, "source.cpp.embedded.macro")
+	for _, scope := range slices.Compact(slices.Sorted(slices.Values(scopes))) {
 		t.Run(scope, func(t *testing.T) {
-			raw, err := grammars.Load(scope)
+			raw, err := loadTextMateGrammar(scope)
 			require.NoError(t, err)
 			require.NotNil(t, raw)
 
-			subroutines := 0
+			diagnostics := 0
 			for _, pattern := range grammarPatterns(raw) {
 				for _, d := range oniguruma.NewScanner([]string{pattern}).Diagnostics() {
-					if d.Kind == oniguruma.DiagnosticUnsupportedSyntax && strings.Contains(d.Message, "subroutine call") {
-						subroutines++
-						continue
-					}
-					t.Errorf("%s: %s in %q", d.Kind, d.Message, pattern)
+					diagnostics++
+					t.Logf("%s: %s in %.200q", d.Kind, d.Message, pattern)
 				}
 			}
-			assert.Equal(t, textMateExpectedDiagnostics[scope], subroutines, "patterns with subroutine calls")
+			assert.Equal(t, textMateExpectedDiagnostics[scope], diagnostics, "patterns that do not compile exactly")
 		})
 	}
 }
+
+// backReference is how vscode-textmate finds the references in an end or
+// while pattern to what its begin pattern captured, which it replaces with
+// the captured text before compiling the pattern.
+var backReference = regexp.MustCompile(`\\(\d+)`)
 
 // grammarPatterns returns every regular expression in raw.
 func grammarPatterns(raw *textmate.RawGrammar) []string {
@@ -193,9 +238,14 @@ func grammarPatterns(raw *textmate.RawGrammar) []string {
 		if rule == nil {
 			return
 		}
-		for _, re := range []*string{rule.Match, rule.Begin, rule.End, rule.While} {
+		for _, re := range []*string{rule.Match, rule.Begin} {
 			if re != nil {
 				patterns = append(patterns, *re)
+			}
+		}
+		for _, re := range []*string{rule.End, rule.While} {
+			if re != nil {
+				patterns = append(patterns, backReference.ReplaceAllString(*re, "x"))
 			}
 		}
 		for _, captures := range []textmate.RawCaptures{rule.Captures, rule.BeginCaptures, rule.EndCaptures, rule.WhileCaptures} {
@@ -208,4 +258,215 @@ func grammarPatterns(raw *textmate.RawGrammar) []string {
 	addMap(raw.Repository)
 	addMap(raw.Injections)
 	return patterns
+}
+
+func TestEveryLanguageWithAGrammarHighlightsWithTextMate(t *testing.T) {
+	useTextMate(t)
+	SyntaxInit(map[string]int{})
+	for _, def := range append([]*languageDef{syntaxDefault}, allLanguageDefs()...) {
+		h := def.highlighter()
+		require.NotNil(t, h, def.fileType)
+		assert.Equal(t, def.fileType, h.language())
+		assert.IsType(t, &textMateEngine{}, h, "%s has the grammar %q", def.fileType, def.grammar)
+	}
+}
+
+// micro's rules decide a file's language. Only when none fits do the file
+// names textmate-go knows, and then its grammars' first-line patterns,
+// have a say, which also finds the languages only TextMate highlights.
+func TestTextMateDetectsWhatMicroDoesNot(t *testing.T) {
+	useTextMate(t)
+	SyntaxInit(map[string]int{})
+	tests := []struct {
+		filename string
+		lines    []string
+		want     string
+	}{
+		{"x.cob", nil, "cobol"},
+		{"x.typ", nil, "typst"},
+		{"x.hs-boot", nil, "haskell"},
+		{"story", []string{"Feature: Logging in"}, "gherkin"},
+		{"story", []string{"  Fonctionnalité: Connexion"}, "gherkin"},
+		{"notes", []string{"Feature flags: see below"}, "unknown"},
+		{"notes", []string{"Ideas for the next Feature: none"}, "unknown"},
+		{"page", []string{"{% extends 'base.html' %}"}, "jinja2"},
+		{"page", []string{"{{ title }}"}, "twig"},
+		{"page", []string{"<p>{{ title }}</p>"}, "unknown"},
+		{"page", []string{"<html><body>"}, "unknown"},
+		{"run", []string{"#!/usr/bin/env crystal"}, "crystal"},
+		{"x.h", []string{"int f(void);"}, "c"},
+		{"x.go", []string{"Feature: Logging in"}, "go"},
+		{"notes.txt", []string{"see https://example.com"}, "unknown"},
+		{"", nil, "unknown"},
+	}
+	for _, tc := range tests {
+		assert.Equal(t, tc.want, detectedFileType(tc.filename, tc.lines...), "%q %q", tc.filename, tc.lines)
+	}
+
+	textMateEnabled = false
+	assert.Equal(t, "unknown", detectedFileType("x.cob"), "without the switch, only micro detects")
+	assert.Equal(t, "unknown", detectedFileType("run", "#!/usr/bin/env crystal"))
+}
+
+func TestLanguageForAScopeIsTheOneTheGrammarNames(t *testing.T) {
+	useTextMate(t)
+	SyntaxInit(map[string]int{})
+	for scope, want := range map[string]string{
+		"source.cpp":    "c++",
+		"source.cs":     "csharp",
+		"source.python": "python",
+		"source.shell":  "shell",
+		"source.cobol":  "cobol",
+	} {
+		def := languageForScope(scope)
+		require.NotNil(t, def, scope)
+		assert.Equal(t, want, def.fileType, scope)
+	}
+	assert.Nil(t, languageForScope(""))
+	assert.Nil(t, languageForScope("source.micro.crontab"), "converted grammars are found by micro's rules")
+}
+
+func TestTextMateOnlyLanguagesNeedTheSwitch(t *testing.T) {
+	useMicro(t)
+	SyntaxInit(map[string]int{})
+	assert.NotContains(t, SyntaxLanguages(), "cobol")
+	_, ok := syntaxLanguage("cobol")
+	assert.False(t, ok)
+
+	useTextMate(t)
+	names := SyntaxLanguages()
+	assert.Contains(t, names, "cobol")
+	assert.Contains(t, names, "c++")
+	assert.True(t, slices.IsSortedFunc(names, func(a, b string) int {
+		return strings.Compare(strings.ToLower(a), strings.ToLower(b))
+	}), "in alphabetical order, whatever the case")
+	assert.Len(t, names, len(slices.Compact(slices.Clone(names))), "no name twice")
+	name, ok := syntaxLanguage("COBOL")
+	assert.True(t, ok)
+	assert.Equal(t, "cobol", name)
+
+	frame := openHighlightedWith(t, "-L cobol ", "payroll", []string{"       IDENTIFICATION DIVISION."})
+	require.IsType(t, &textMateEngine{}, frame.Highlighter)
+	assert.Equal(t, "cobol", frame.Highlighter.language())
+}
+
+// Fixed-form Fortran is a language of its own, which shares free form's
+// file names. The columns a file's lines start in decide between them, and
+// fixed form wins for a new file whose name both fit.
+func TestFixedFormFortranIsToldApartByItsColumns(t *testing.T) {
+	useTextMate(t)
+	SyntaxInit(map[string]int{})
+	fixed := []string{"C     SAY HELLO", "      PROGRAM HELLO", "      INTEGER I", "      DO 10 I = 1, 3",
+		"        PRINT *, 'Hello'", "   10 CONTINUE", "      END"}
+	free := []string{"program shapes", "  implicit none", "  type :: point",
+		"    real :: x, y", "  end type point", "  integer :: i", "  print *, 'hi'", "end program shapes"}
+	assert.Equal(t, "fortran-fixed-form", detectedFileType("x.f", fixed...))
+	assert.Equal(t, "fortran-fixed-form", detectedFileType("X.FOR", fixed...))
+	assert.Equal(t, "fortran", detectedFileType("x.f", free...))
+	assert.Equal(t, "fortran-fixed-form", detectedFileType("x.f"))
+	assert.Equal(t, "fortran", detectedFileType("x.f90", fixed...), "only free form is .f90")
+}
+
+// Grammars name brackets in many ways, all of which take the brackets'
+// style, while quotes and comment markers keep their string's or comment's.
+func TestTextMateScopesOfPunctuation(t *testing.T) {
+	e := &textMateEngine{}
+	for scope, want := range map[string]string{
+		"punctuation.definition.begin.bracket.round.go":     "symbol.brackets",
+		"punctuation.section.parens.begin.bracket.round.c":  "symbol.brackets",
+		"punctuation.section.block.begin.bracket.curly.cpp": "symbol.brackets",
+		"meta.brace.square.js":                              "symbol.brackets",
+		"punctuation.parenthesis.begin.python":              "symbol.brackets",
+		"punctuation.separator.delimiter.comma.c":           "symbol",
+		"punctuation.terminator.statement.js":               "symbol",
+		"punctuation.other.period.go":                       "symbol",
+		"comment.todo.ludwig":                               "todo",
+		"markup.deleted.diff":                               "brightred",
+		"meta.diff.header.to-file":                          "green",
+		"meta.diff.range.unified":                           "brightyellow",
+		"meta.diff.header.git":                              "magenta",
+		"entity.name.section.toml":                          "special",
+		"variable.other.key.toml":                           "identifier",
+	} {
+		group, ok := e.scopeGroup(scope)
+		assert.True(t, ok, scope)
+		assert.Equal(t, want, group, scope)
+	}
+	for _, scope := range []string{"punctuation.definition.string.begin.go", "punctuation.definition.comment.c", "meta.block.go"} {
+		_, ok := e.scopeGroup(scope)
+		assert.False(t, ok, "%s takes the group of a scope around it", scope)
+	}
+}
+
+func TestGrammarsIncludedFromCapturesAreLoaded(t *testing.T) {
+	line := "$ echo $EDITOR"
+	r := textMateGrammar("text.shell-session").TokenizeLine(line, nil)
+	var scopes []string
+	for _, token := range r.Tokens {
+		scopes = append(scopes, token.Scopes[len(token.Scopes)-1])
+	}
+	assert.Contains(t, scopes, "variable.other.normal.shell",
+		"the command after the prompt should be tokenized as shell")
+}
+
+// Converted grammars keep micro's own todo rules, so only real grammars
+// have TODO marked by injection.
+func TestTodoIsInjectedOnlyIntoRealGrammars(t *testing.T) {
+	useTextMate(t)
+	SyntaxInit(map[string]int{})
+	assert.Equal(t, []string{textMateTodoScope}, textMateInjections("source.go"))
+	assert.Equal(t, []string{textMateTodoScope}, textMateInjections("source.nim"))
+	assert.Empty(t, textMateInjections("source.micro.crontab"))
+	assert.Empty(t, textMateInjections(syntaxDefault.grammar))
+}
+
+const textMateSampleDir = "../../grammars/testdata"
+
+// Each real grammar a language uses has a sample of the language, which it
+// tokenizes within the limits on a line, colouring some of it.
+func TestEveryRealGrammarHighlightsItsSample(t *testing.T) {
+	useTextMate(t)
+	SyntaxInit(map[string]int{})
+	scopes := map[string]bool{}
+	for _, def := range allLanguageDefs() {
+		if !def.converted {
+			scopes[def.grammar] = true
+		}
+	}
+	samples, err := filepath.Glob(filepath.Join(textMateSampleDir, "*.sample"))
+	require.NoError(t, err)
+	for _, sample := range samples {
+		scope := strings.TrimSuffix(filepath.Base(sample), ".sample")
+		assert.True(t, scopes[scope], "%s: no language uses the grammar %s", sample, scope)
+	}
+	for _, scope := range slices.Sorted(maps.Keys(scopes)) {
+		t.Run(scope, func(t *testing.T) {
+			data, err := os.ReadFile(filepath.Join(textMateSampleDir, scope+".sample"))
+			require.NoError(t, err, "every real grammar needs a sample")
+			def := languageForScope(scope)
+			require.NotNil(t, def)
+			e, ok := newTextMateEngine(def).(*textMateEngine)
+			require.True(t, ok)
+			coloured := 0
+			var state *textmate.StateStack
+			for i, line := range strings.Split(string(data), "\n") {
+				r := e.tokenizeLine(line, state)
+				assert.False(t, r.Stopped, "line %d is over a limit", i+1)
+				state = r.RuleStack
+				for _, token := range r.Tokens {
+					if e.tokenStyleKnown(token.Scopes) {
+						coloured++
+					}
+				}
+			}
+			assert.Positive(t, coloured, "no token has a group")
+		})
+	}
+}
+
+func (e *textMateEngine) tokenStyleKnown(scopes []string) bool {
+	return slices.ContainsFunc(scopes, func(scope string) bool {
+		_, ok := e.scopeGroup(scope)
+		return ok
+	})
 }
