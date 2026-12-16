@@ -17,9 +17,10 @@ type fakeTerminal struct {
 	width, height int
 	cells         [][]string
 	x, y          int // 1-based cursor position
-	lastX         int // the cell drawn last, which a combining mark joins
-	attr          terminal.Attr
-	keys          []int // keys GetKey will return, in order
+	// lastX and lastY are the cell drawn last, which a combining mark joins.
+	lastX, lastY int
+	attr         terminal.Attr
+	keys         []int // keys GetKey will return, in order
 	// idle, if set, runs when GetKey finds no key queued: the moment a real
 	// terminal would block. It may queue more keys.
 	idle    func()
@@ -148,7 +149,7 @@ func (t *fakeTerminal) Lend() (reclaim func()) {
 func (t *fakeTerminal) MoveCursor(x, y int) {
 	t.x = min(max(x, 1), t.width)
 	t.y = min(max(y, 1), t.height)
-	t.lastX = max(t.x-1, 1)
+	t.lastX, t.lastY = max(t.x-1, 1), t.y
 }
 
 func (t *fakeTerminal) CursorPos() (int, int) { return t.x, t.y }
@@ -161,37 +162,75 @@ func (t *fakeTerminal) Flush() { t.flushes++ }
 
 func (t *fakeTerminal) Beep() { t.beeps++ }
 
-// Print writes str at the cursor. Like ncurses, output past the right edge
-// is dropped and the cursor stays in the last column.
+// Print writes str at the cursor as ncurses's waddstr does: it is PutChar for
+// each character, stopping at the first that fails, so text running past the
+// bottom-right corner is dropped.
 func (t *fakeTerminal) Print(str string) {
 	for _, ch := range str {
-		t.PutChar(ch)
+		if !t.put(ch) {
+			return
+		}
 	}
 }
 
-// PutChar draws ch at the cursor the way a terminal does: a wide character
-// takes its cell and the next, which is left empty, and a combining mark is
-// added to the cell drawn last rather than taking one of its own.
+// PutChar draws ch at the cursor as ncurses's waddch does with scrolling
+// off; see put.
 func (t *fakeTerminal) PutChar(ch rune) {
+	t.put(ch)
+}
+
+// put draws ch at the cursor and reports whether the cursor could move on
+// past it. A wide character takes its cell and the next, which is left
+// empty, and a combining mark is added to the cell drawn last rather than
+// taking one of its own. Text reaching the right edge wraps to the next row,
+// and a wide character with only one column left blanks that column and
+// wraps first. On the bottom row there is no next row: the cursor stays in
+// the last column, so each further character overwrites it, and a wide
+// character that does not fit is not drawn.
+func (t *fakeTerminal) put(ch rune) bool {
 	if ch == terminal.BS {
 		if t.x > 1 {
 			t.x--
 		}
-		return
+		return true
 	}
 	width := terminal.CharWidth(ch)
 	if width == 0 {
-		t.cells[t.y-1][t.lastX-1] += string(ch)
-		return
+		t.cells[t.lastY-1][t.lastX-1] += string(ch)
+		return true
+	}
+	if t.x+width-1 > t.width {
+		for x := t.x; x <= t.width; x++ {
+			t.cells[t.y-1][x-1] = " "
+			t.mark(x)
+		}
+		if !t.wrap() {
+			return false
+		}
 	}
 	t.cells[t.y-1][t.x-1] = string(ch)
 	t.mark(t.x)
-	t.lastX = t.x
-	if width == 2 && t.x < t.width {
+	t.lastX, t.lastY = t.x, t.y
+	if width == 2 {
 		t.cells[t.y-1][t.x] = ""
 		t.mark(t.x + 1)
 	}
-	t.x = min(t.x+width, t.width)
+	t.x += width
+	if t.x > t.width {
+		return t.wrap()
+	}
+	return true
+}
+
+// wrap moves the cursor to the start of the next row, or, on the bottom row,
+// leaves it in the last column and reports that it could not.
+func (t *fakeTerminal) wrap() bool {
+	if t.y == t.height {
+		t.x = t.width
+		return false
+	}
+	t.x, t.y = 1, t.y+1
+	return true
 }
 
 func (t *fakeTerminal) mark(x int) {
@@ -224,7 +263,7 @@ func (t *fakeTerminal) ClearScreen() {
 	for y := range t.cells {
 		t.cells[y] = t.blankRow()
 	}
-	t.x, t.y, t.lastX = 1, 1, 1
+	t.x, t.y, t.lastX, t.lastY = 1, 1, 1, 1
 }
 
 func (t *fakeTerminal) Scroll(n int) {
