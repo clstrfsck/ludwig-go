@@ -23,9 +23,9 @@ const _LeadParam_name = "LeadParamNoneLeadParamPlusLeadParamMinusLeadParamPIntLe
 var _LeadParam_index = [...]uint8{0, 13, 26, 40, 53, 66, 81, 96, 111}
 
 func (i LeadParam) String() string {
-	idx := int(i) - 0
-	if i < 0 || idx >= len(_LeadParam_index)-1 {
+	if i < 0 || i > 7 {
 		return "LeadParam(" + strconv.FormatInt(int64(i), 10) + ")"
 	}
+	idx := int64(i) - 0
 	return _LeadParam_name[_LeadParam_index[idx]:_LeadParam_index[idx+1]]
 }

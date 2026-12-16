@@ -104,6 +104,13 @@ tasks:
       # upstream, so it is not held to this port's style rules.
       - go tool -modfile=tools/go.mod revive -config revive.toml -set_exit_status -exclude internal/highlight/... ./...
 
+  vulncheck:
+    desc: Report known vulnerabilities in code the editor calls; not part of check
+    cmds:
+      # Not in check, as it downloads the vulnerability database, and what it
+      # reports changes as vulnerabilities are published.
+      - go tool -modfile=tools/go.mod govulncheck {{.CLI_ARGS}} ./...
+
   deps:
     desc: Report references between the proposed layers of internal/ludwig (tools/depsurvey/layers.txt)
     cmds:

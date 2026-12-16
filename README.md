@@ -45,10 +45,12 @@ task build
 task build-release
 # Run unit tests
 task test
-# Check formatting, and run go vet and staticcheck
+# Check formatting, and run go vet, staticcheck and revive
 task lint
 # Build everything, lint, and run all available tests
 task check
+# Report known vulnerabilities in code the editor calls (needs network)
+task vulncheck
 # See Taskfile.yml for more
 ```
 
