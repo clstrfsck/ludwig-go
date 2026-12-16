@@ -498,6 +498,21 @@ micro's highlighter stays behind a switch only until the last step.
      golden-file writer, `internal/highlight/golden_test.go`. The golden
      files stay; `internal/grammar` compares the converted grammars with
      them.
+   - `internal/highlight` keeps only the colour schemes, and is held to
+     the lint rules like the rest of the code. The check that every group
+     text is drawn in has a style in each scheme moves to
+     `internal/ludwig`, and takes the groups from the scope table and the
+     converted grammars.
+   - The golden files can no longer be regenerated, so a change to a
+     converted language's sample or rules needs its golden file edited by
+     hand; `syntax/README.md` gives their format.
+   - The third-party notices are in `THIRD_PARTY_NOTICES.md`. For the
+     licence texts of textmate-go's grammars, it points to the package's
+     `NOTICE`, which covers all of Shiki's collection and is 700 KB.
+   - Two colours change from micro's, as the interactive tests record: the
+     diff grammar gives a patch's context lines no scope, so they are
+     plain rather than bright blue, and the Markdown grammar underlines a
+     URL only in a link or between `<` and `>`, not on its own.
 
 ## Risks
 

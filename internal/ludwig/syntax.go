@@ -10,39 +10,16 @@ import (
 
 	"ludwig-go/internal/files"
 	"ludwig-go/internal/grammar"
-	"ludwig-go/internal/highlight"
 	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
 )
 
 // syntaxGroupStyles is the terminal style for each group the colour scheme
-// names, and syntaxColorLookup the style each syntax group is drawn in.
-// Groups are registered as syntax files are parsed, so the lookup grows with
-// them; a group the scheme has no style for is drawn in defaultStyle.
+// names. A group the scheme has no style for is drawn in defaultStyle.
 var (
 	syntaxGroupStyles map[string]int
-	syntaxColorLookup map[highlight.Group]int
 	defaultStyle      int
 )
-
-func buildColorTable(groupStyles map[string]int) {
-	syntaxGroupStyles = groupStyles
-	defaultStyle = groupStyles["default"]
-	syntaxColorLookup = make(map[highlight.Group]int)
-	updateColorTable()
-}
-
-// updateColorTable finds the styles of groups registered since it last ran.
-func updateColorTable() {
-	for name, g := range highlight.Groups {
-		if _, done := syntaxColorLookup[g]; done {
-			continue
-		}
-		if style, ok := highlight.GroupStyle(syntaxGroupStyles, name); ok {
-			syntaxColorLookup[g] = style
-		}
-	}
-}
 
 // languageDef is how to detect a file of one language, and how to
 // highlight it.
@@ -65,30 +42,11 @@ var (
 	syntaxEnabled bool
 )
 
-// textMateOnlyDefs are the languages only TextMate grammars highlight, which
-// exist only while TextMate highlighting is on.
-var textMateOnlyDefs = sync.OnceValue(func() []*languageDef {
-	table, err := grammar.Languages()
-	if err != nil {
-		return nil
-	}
-	var defs []*languageDef
-	for _, lang := range table.TextMateOnly {
-		if def := newLanguageDef(lang); def != nil {
-			defs = append(defs, def)
-		}
-	}
-	return defs
-})
-
 // allLanguageDefs returns the languages of the syntax files, followed by
-// those only TextMate grammars highlight if TextMate highlighting is on.
+// those only real TextMate grammars highlight.
 func allLanguageDefs() []*languageDef {
 	languages, _ := readLanguageDefs()
-	if !textMateEnabled {
-		return languages
-	}
-	return slices.Concat(languages, textMateOnlyDefs())
+	return languages
 }
 
 // SyntaxInit reads the table of languages and sets the style of each
@@ -99,19 +57,21 @@ func SyntaxInit(groupStyles map[string]int) {
 		return
 	}
 	languageDefs, syntaxDefault = readLanguageDefs()
-	buildColorTable(groupStyles)
+	syntaxGroupStyles = groupStyles
+	defaultStyle = groupStyles["default"]
 	syntaxEnabled = len(languageDefs) > 0
 }
 
-// readLanguageDefs returns the languages of the table built from the
-// syntax files. The default one, for a file of no known language, is
-// returned apart.
+// readLanguageDefs returns the languages of the table cmd/ludwiggrambld
+// builds: those of the syntax files, followed by those only real grammars
+// highlight. The default one, for a file of no known language, is returned
+// apart.
 var readLanguageDefs = sync.OnceValues(func() (languages []*languageDef, unknown *languageDef) {
 	table, err := grammar.Languages()
 	if err != nil {
 		return nil, nil
 	}
-	for _, lang := range table.Languages {
+	for _, lang := range slices.Concat(table.Languages, table.TextMateOnly) {
 		if def := newLanguageDef(lang); def != nil {
 			languages = append(languages, def)
 		}
@@ -180,24 +140,6 @@ func syntaxLanguage(name string) (string, bool) {
 	return "", false
 }
 
-// syntaxEngine colours the lines of a frame. Each line keeps the engine's
-// state at its end, which only the engine reads, and its coloured runs.
-type syntaxEngine interface {
-	// language is the name of the language highlighted, as -L takes it.
-	language() string
-	// highlightLine sets the state and runs of the 0-based line n, starting
-	// from the state of the line before it, and reports whether the line's
-	// state is what it was.
-	highlightLine(buf *ludwigBuffer, n int) (unchanged bool)
-}
-
-func (d *languageDef) highlighter() syntaxEngine {
-	if e := newTextMateEngine(d); e != nil {
-		return e
-	}
-	return newMicroEngine(d.fileType)
-}
-
 func syntaxByFileType(fileType string) *languageDef {
 	if !syntaxEnabled {
 		return nil
@@ -212,10 +154,10 @@ func syntaxByFileType(fileType string) *languageDef {
 
 // syntaxForFile returns a highlighter for the language -L gave for file, or
 // else for one detected from its name and first lines.
-func syntaxForFile(file *files.File, lines [][]byte) syntaxEngine {
+func syntaxForFile(file *files.File, lines [][]byte) *textMateEngine {
 	if file.Language != "" {
 		if def := syntaxByFileType(file.Language); def != nil {
-			return def.highlighter()
+			return newTextMateEngine(def)
 		}
 	}
 	return syntaxDetect(file.Filename, lines)
@@ -223,7 +165,7 @@ func syntaxForFile(file *files.File, lines [][]byte) syntaxEngine {
 
 // syntaxDetectFilename returns a highlighter for a file of the given name
 // whose contents are not known.
-func syntaxDetectFilename(filename string) syntaxEngine {
+func syntaxDetectFilename(filename string) *textMateEngine {
 	return syntaxDetect(filename, nil)
 }
 

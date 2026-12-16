@@ -127,12 +127,10 @@ tasks:
   lint:
     desc: Check formatting, and run go vet, staticcheck and revive
     cmds:
-      - test -z "$(gofmt -l cmd internal syntax)" || (echo "Files need gofmt:"; gofmt -l cmd internal syntax; exit 1)
+      - test -z "$(gofmt -l cmd internal)" || (echo "Files need gofmt:"; gofmt -l cmd internal; exit 1)
       - go vet ./...
       - go tool -modfile=tools/go.mod staticcheck ./...
-      # internal/highlight is adopted from the micro editor and kept close to
-      # upstream, so it is not held to this port's style rules.
-      - go tool -modfile=tools/go.mod revive -config revive.toml -set_exit_status -exclude internal/highlight/... ./...
+      - go tool -modfile=tools/go.mod revive -config revive.toml -set_exit_status ./...
 
   vulncheck:
     desc: Report known vulnerabilities in code the editor calls; not part of check

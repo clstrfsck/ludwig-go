@@ -15,7 +15,7 @@ func contentLineInFrame(content string) (*Frame, *text.Line) {
 
 // syntaxHighlightFrame highlights every line of frame with h, as drawing
 // the whole frame would.
-func syntaxHighlightFrame(frame *Frame, h syntaxEngine) {
+func syntaxHighlightFrame(frame *Frame, h *textMateEngine) {
 	frame.Highlighter = h
 	frame.highlighted = highlightProgress{}
 	syntaxHighlightThrough(frame, frame.LastGroup.LastLine)

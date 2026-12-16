@@ -1,14 +1,9 @@
-// Package highlight is Ludwig's syntax highlighter.
+// Package highlight reads the colour schemes that syntax highlighting draws
+// with, which are micro's, and sets up the terminal's colours for them.
 //
-// Apart from embed.go, it is adopted from the micro text editor and keeps
-// micro's license; see README.md in this directory. Changes to it should
-// stay close to upstream.
-//
-// A syntax definition is a YAML file. [ParseFile] and [ParseDef] read one
-// into a [Def], [ResolveIncludes] fills in the definitions it includes, and
-// [NewHighlighter] builds a [Highlighter] from it. The highlighter works
-// over any [LineStates], so it needs no knowledge of how the editor stores
-// text; it assigns each run of characters a [Group], which [ColorInit] maps
-// to terminal colors. The definitions Ludwig ships are in the syntax
-// package at the top of the repository.
+// A [Scheme] gives a style to each of micro's highlight groups, such as
+// "constant.string". [ColorInit] turns the styles of a scheme into ncurses
+// attributes, by group, and [GroupStyle] finds the style of a group the
+// scheme does not name from the groups it belongs to. The schemes'
+// licences are in README.md in this directory.
 package highlight

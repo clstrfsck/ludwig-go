@@ -1,19 +1,21 @@
-# Syntax highlighting code
+# Colour schemes
 
-With the exception of `embed.go`, `scheme.go`, `colorschemes/basic.micro`,
-`colorschemes/greenscreen.micro` and the `colorschemes/catppuccin-*.micro`
-files, the files in this directory have been adopted from the
+This package reads the colour schemes that syntax highlighting draws with,
+and sets up the terminal's colours for them. Its Go code is Ludwig's own.
+
+The schemes in `colorschemes` are those of the
 [micro text editor](https://micro-editor.github.io/), as it was on its
-development branch on 8 December 2026, after release v2.0.15. The highlighter
-counts positions in code points rather than micro's grapheme clusters, as
-Ludwig's columns do. The colour schemes in `colorschemes` are micro's, less
-`default.micro`, which only includes `monokai.micro`.
+development branch on 8 December 2026, after release v2.0.15, less
+`default.micro`, which only includes `monokai.micro`. They style micro's
+highlight groups, such as `constant.string`, which the TextMate grammars'
+scopes are mapped onto; see `internal/ludwig/syntax_textmate.go`.
+`basic.micro` and `greenscreen.micro` are Ludwig's own.
 
 The `colorschemes/catppuccin-*.micro` files are the non-transparent themes from
 [Catppuccin for micro](https://github.com/catppuccin/micro), published under the
 license that follows micro's below.
 
-The micro editor source code is published under the following license:
+micro is published under the following license:
 
 ```text
 Copyright (c) 2016-2020: Zachary Yedidia, et al.

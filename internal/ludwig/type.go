@@ -308,7 +308,7 @@ type Frame struct {
 	RepPatternPtr *pattern.Table
 	Rep2Tpar      text.TPar
 	VerifyTpar    text.TPar
-	Highlighter   syntaxEngine
+	Highlighter   *textMateEngine
 	highlighted   highlightProgress
 	// highlightedFile is the file Highlighter was chosen for.
 	highlightedFile *files.File

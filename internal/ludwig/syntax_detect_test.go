@@ -3,14 +3,11 @@ package ludwig
 import (
 	"fmt"
 	"path/filepath"
-	"regexp"
 	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"ludwig-go/internal/highlight"
-	"ludwig-go/syntax"
 )
 
 func detectedFileType(filename string, lines ...string) string {
@@ -51,7 +48,6 @@ func TestSyntaxDetection(t *testing.T) {
 // Each name here fits more than one language. A file's contents decide
 // between them, and the likelier language wins for a new, empty file.
 func TestAmbiguousNamesAreSettledByContents(t *testing.T) {
-	useMicro(t)
 	SyntaxInit(map[string]int{})
 	forth := []string{": square ( n -- n*n ) dup * ;", "variable counter", "10 cells allot"}
 	fsharp := []string{"module Shapes", "open System", "", "// swap the order of the values", "let square x = x * x",
@@ -83,10 +79,10 @@ func TestAmbiguousNamesAreSettledByContents(t *testing.T) {
 		{"x.fs", forth, "forth"},
 		{"x.fs", fsharp, "fsharp"},
 		{"x.fs", nil, "fsharp"},
-		{"x.f", fixedFortran, "fortran"},
+		{"x.f", fixedFortran, "fortran-fixed-form"},
 		{"x.f", freeFortran, "fortran"},
 		{"x.f", fsharp, "fsharp"},
-		{"x.f", nil, "fortran"},
+		{"x.f", nil, "fortran-fixed-form"},
 		{"x.pp", perl, "perl"},
 		{"x.pp", puppet, "puppet"},
 		{"x.pp", nil, "puppet"},
@@ -107,41 +103,6 @@ func TestAmbiguousNamesAreSettledByContents(t *testing.T) {
 	for _, tc := range tests {
 		assert.Equal(t, tc.want, detectedFileType(tc.filename, tc.lines...), "%q %q", tc.filename, tc.lines)
 	}
-}
-
-// Only the part of a syntax file before its rules is parsed for its header
-// at start-up, which must give the same header as the whole file.
-func TestSyntaxHeaderPartHasTheWholeHeader(t *testing.T) {
-	entries, err := syntax.Files.ReadDir(".")
-	require.NoError(t, err)
-	for _, entry := range entries {
-		if !strings.HasSuffix(entry.Name(), ".yaml") {
-			continue
-		}
-		data, err := syntax.Files.ReadFile(entry.Name())
-		require.NoError(t, err)
-		whole, err := highlight.MakeHeaderYaml(data)
-		require.NoError(t, err, entry.Name())
-		part, err := highlight.MakeHeaderYaml(syntaxHeaderPart(data))
-		require.NoError(t, err, entry.Name())
-		assert.Less(t, len(syntaxHeaderPart(data)), len(data), "%s: the header was not cut", entry.Name())
-		assert.Equal(t, whole.FileType, part.FileType, entry.Name())
-		for _, pair := range [][2]*regexp.Regexp{
-			{whole.FileNameRegex, part.FileNameRegex},
-			{whole.HeaderRegex, part.HeaderRegex},
-			{whole.SignatureRegex, part.SignatureRegex},
-		} {
-			assert.Equal(t, fmt.Sprint(pair[0]), fmt.Sprint(pair[1]), entry.Name())
-		}
-	}
-}
-
-func TestSyntaxHeaderPartNeedsDetectBeforeRules(t *testing.T) {
-	late := []byte("filetype: late\n\nrules:\n    - comment: \"#.*\"\n\ndetect:\n    filename: \"\\\\.late$\"\n")
-	assert.Equal(t, late, syntaxHeaderPart(late))
-	hdr, err := highlight.MakeHeaderYaml(syntaxHeaderPart(late))
-	require.NoError(t, err)
-	assert.True(t, hdr.MatchFileName("x.late"))
 }
 
 func TestSignatureIsSoughtInTheFirstLines(t *testing.T) {
@@ -196,75 +157,25 @@ func TestSignatureAfterTheFirstLinesIsIgnored(t *testing.T) {
 }
 
 func TestFileOfNoLanguageHighlightsAddresses(t *testing.T) {
-	useMicro(t)
-	SyntaxInit(map[string]int{})
+	SyntaxInit(textMateTestStyles)
+	t.Cleanup(func() { SyntaxInit(map[string]int{}) })
 	h := syntaxDetect("notes.txt", nil)
 	require.NotNil(t, h)
-	line := "see https://example.com/a, or mail ann@example.com"
-	m := microHighlighter(t, h).HighlightString(line)[0]
-	url := strings.Index(line, "https")
-	mail := strings.Index(line, "ann@")
-	assert.Equal(t, highlight.Group(0), groupAt(t, m, 0), "plain text")
-	assert.Equal(t, highlight.Groups["identifier"], groupAt(t, m, url))
-	assert.Equal(t, highlight.Group(0), groupAt(t, m, strings.Index(line, ", or")), "the URL ends before its comma")
-	assert.Equal(t, highlight.Groups["special"], groupAt(t, m, mail))
-}
-
-func TestEveryLanguageHasASyntaxFile(t *testing.T) {
-	SyntaxInit(map[string]int{})
-	require.Greater(t, len(languageDefs), 150)
-	require.NotNil(t, syntaxDefault)
-	fileTypes := map[string]bool{}
-	for _, def := range append([]*languageDef{syntaxDefault}, languageDefs...) {
-		assert.NotNil(t, microDefinition(def.fileType), def.fileType)
-		assert.False(t, fileTypes[def.fileType], "%s is defined twice", def.fileType)
-		fileTypes[def.fileType] = true
-	}
-	assert.Len(t, microSyntaxFiles(), len(fileTypes), "the table has every syntax file")
+	assert.Equal(t, "unknown", h.language())
+	frame, line := contentLineInFrame("see https://example.com/a, or mail ann@example.com")
+	syntaxHighlightFrame(frame, h)
+	assert.Equal(t, []string{"- see ", "identifier https://example.com/a", "- , or mail ", "special ann@example.com"},
+		textMateSpans(line), "the URL ends before its comma")
 }
 
 // Twig includes HTML, which includes JavaScript in a script element; the
-// JavaScript rules must reach the Twig file. As in micro, only JavaScript's
-// regions, such as strings, apply inside the element, not its keywords.
-func TestIncludedSyntaxIsIncludedAtAnyDepth(t *testing.T) {
-	useMicro(t)
-	SyntaxInit(map[string]int{})
+// JavaScript rules must reach the Twig file.
+func TestIncludedGrammarIsIncludedAtAnyDepth(t *testing.T) {
+	SyntaxInit(textMateTestStyles)
+	t.Cleanup(func() { SyntaxInit(map[string]int{}) })
 	h := syntaxDetect("x.twig", nil)
 	require.NotNil(t, h)
-	line := "<script>s = 'abc';</script>"
-	matches := microHighlighter(t, h).HighlightString(line)[0]
-	assert.Equal(t, highlight.Groups["constant.string"], groupAt(t, matches, 13), "%q: a JavaScript string", line)
-}
-
-// Groups are registered as syntax files are parsed, after the colour table
-// is first built, and must still get the scheme's styles.
-func TestGroupsOfLaterSyntaxFilesGetStyles(t *testing.T) {
-	useMicro(t)
-	SyntaxInit(map[string]int{"default": 1, "indent-char": 42})
-	t.Cleanup(func() { SyntaxInit(map[string]int{}) })
-	require.NotNil(t, syntaxDetect("x.sql", nil))
-	g, ok := highlight.Groups["indent-char.whitespace"]
-	require.True(t, ok)
-	assert.Equal(t, 42, syntaxColorLookup[g], "indent-char.whitespace takes indent-char's style")
-}
-
-func microHighlighter(t *testing.T, h syntaxEngine) *highlight.Highlighter {
-	t.Helper()
-	micro, ok := h.(*microEngine)
-	require.True(t, ok, "%s is highlighted by micro's highlighter", h.language())
-	return micro.h
-}
-
-// groupAt returns the group a line is drawn in at pos: that of the last
-// change at or before it.
-func groupAt(t *testing.T, m highlight.LineMatch, pos int) highlight.Group {
-	t.Helper()
-	last := -1
-	for p := range m {
-		if p <= pos && p > last {
-			last = p
-		}
-	}
-	require.GreaterOrEqual(t, last, 0, "no group starts at or before %d", pos)
-	return m[last]
+	frame, line := contentLineInFrame("<script>s = 'abc';</script>")
+	syntaxHighlightFrame(frame, h)
+	assert.Contains(t, textMateSpans(line), "constant.string 'abc'", "a JavaScript string")
 }

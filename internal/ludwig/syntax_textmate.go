@@ -1,7 +1,6 @@
 package ludwig
 
 import (
-	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -15,13 +14,6 @@ import (
 	"ludwig-go/internal/highlight"
 	"ludwig-go/internal/text"
 )
-
-// textMateEnvVar, when set to anything, makes the languages with a grammar
-// highlight with TextMate grammars instead of micro's syntax files, and
-// adds the languages only TextMate grammars highlight.
-const textMateEnvVar = "LUD_TEXTMATE"
-
-var textMateEnabled = os.Getenv(textMateEnvVar) != ""
 
 // textMateLimits keep one line from holding up the editor. A line over a
 // limit is drawn plain from where tokenizing stopped.
@@ -172,8 +164,9 @@ func textMateGrammar(scope string) *textmate.Grammar {
 	return g
 }
 
-// textMateEngine highlights with a TextMate grammar. Each line keeps the
-// grammar's *textmate.StateStack at its end.
+// textMateEngine colours the lines of a frame with a TextMate grammar. Each
+// line keeps the grammar's *textmate.StateStack at its end, which only the
+// engine reads, and its coloured runs.
 type textMateEngine struct {
 	fileType string
 	grammar  *textmate.Grammar
@@ -185,10 +178,10 @@ type textMateEngine struct {
 	scopeStyles map[string]int
 }
 
-// newTextMateEngine returns an engine for the language def, or nil if
-// TextMate highlighting is off or def has no grammar.
-func newTextMateEngine(def *languageDef) syntaxEngine {
-	if !textMateEnabled || def.grammar == "" {
+// newTextMateEngine returns an engine for the language def, or nil if def
+// has no grammar or its grammar cannot be loaded.
+func newTextMateEngine(def *languageDef) *textMateEngine {
+	if def.grammar == "" {
 		return nil
 	}
 	g := textMateGrammar(def.grammar)
@@ -257,7 +250,10 @@ func (e *textMateEngine) language() string {
 	return e.fileType
 }
 
-func (e *textMateEngine) highlightLine(buf *ludwigBuffer, n int) bool {
+// highlightLine sets the state and runs of the 0-based line n, starting
+// from the state of the line before it, and reports whether the line's
+// state is what it was.
+func (e *textMateEngine) highlightLine(buf *ludwigBuffer, n int) (unchanged bool) {
 	var prev *textmate.StateStack
 	if n > 0 {
 		prev, _ = buf.state(n - 1).(*textmate.StateStack)

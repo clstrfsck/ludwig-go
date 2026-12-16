@@ -1,9 +1,7 @@
 // Package text holds Ludwig's text storage and the operations on it.
 //
 // It is the base of the editor: every other package passes its types
-// around. Of the editor's own packages it imports only
-// [ludwig-go/internal/highlight], because a [Line] caches that package's
-// per-line highlighting state.
+// around, and it imports none of them.
 //
 // A frame's text is a skip list. A [Frame] holds a chain of [Group]s, each
 // holding up to [MaxGroupLines] [Line]s, so a line can be found by number

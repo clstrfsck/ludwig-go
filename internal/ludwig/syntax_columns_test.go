@@ -9,10 +9,8 @@ import (
 )
 
 func TestHighlightColumnsWithNonASCIIText(t *testing.T) {
-	useMicro(t)
-	if !syntaxEnabled {
-		SyntaxInit(map[string]int{})
-	}
+	SyntaxInit(textMateTestStyles)
+	t.Cleanup(func() { SyntaxInit(map[string]int{}) })
 	h := syntaxDetectFilename("x.go")
 	require.NotNil(t, h)
 	ascii, asciiLine := contentLineInFrame(`s := "x" // c`)
@@ -25,7 +23,11 @@ func TestHighlightColumnsWithNonASCIIText(t *testing.T) {
 		if src == "s := \"e\u0301\" // c" {
 			// The combining accent is a column of its own, so everything
 			// after it is one column further on.
-			want = []int{0, 2, 4, 5, 6, 8, 9, 10, 12, 14}
+			for i, pos := range want {
+				if pos >= len(`s := "e`) {
+					want[i]++
+				}
+			}
 		}
 		assert.Equal(t, want, positionsOf(line.HlRuns), "%q should be coloured by column", src)
 	}

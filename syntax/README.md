@@ -60,23 +60,28 @@ help resolving ambiguities when multiple matching filetypes are detected.
 Then there are patterns and regions linked to highlight groups which tell micro
 how to highlight that filetype.
 
-## Ludwig syntax highlighting files
+## How Ludwig uses these files
 
-micro's highlighter reads these files, embedded by `embed.go`, for each
-language that `LUD_TEXTMATE` does not give a TextMate grammar.
+The editor does not read these files. `cmd/ludwiggrambld` reads them at
+build time, and writes to `internal/grammar/data`, which the editor embeds:
+
+- the `detect` section of every file, as a table that chooses each file's
+  language;
+- for each language that has no suitable TextMate grammar, its file's
+  rules converted into a grammar whose scopes are micro's groups.
+
+The `build-grammars` task runs it. It refuses a pattern that can match an
+empty string, or that loops so that some text can match it in more than one
+way, which would make a backtracking engine take exponential time.
 
 ### Converted grammars
 
-`cmd/ludwiggrambld` converts the files of the languages that have no
-TextMate grammar into grammars, and writes them, with a table that detects
-every language, to `internal/grammar/data`. The `build-grammars` task runs
-it. It refuses a pattern that can match an empty string, or that loops so
-that some text can match it in more than one way, which would make a
-backtracking engine take exponential time.
-
 `testdata` holds a sample of each converted language. Its golden file
-records the group micro gives each character, which the converted grammar
-must agree with. After changing a sample or a syntax file, rewrite the
-golden files with:
-
-    go test ./internal/highlight -run Golden -update-golden
+records the group micro's highlighter gave each character, which
+`internal/grammar` checks the converted grammar against. micro's
+highlighter is no longer part of Ludwig, so the golden files cannot be
+regenerated: a change to a sample, or to the rules of a converted
+language, needs its golden file changed by hand to match. Each line of a
+golden file lists the runs of the sample's line, separated by tabs: the
+column at which a run starts, counted in code points from 0, a colon, and
+its group, or `-` for none.

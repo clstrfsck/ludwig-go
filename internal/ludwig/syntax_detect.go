@@ -37,11 +37,12 @@ var syntaxTieBreaks = map[string][]string{
 }
 
 // syntaxDetect returns a highlighter for a file, chosen much as micro
-// chooses one: by the file's name, or if no name matches, by its first line.
-// If nothing matches, TextMate's file names and first-line patterns have a
-// say, and failing them, the default syntax. lines holds the file's first
+// chooses one, by the rules of its syntax files: by the file's name, or if
+// no name matches, by its first line. If nothing matches, the file names
+// textmate-go knows and the grammars' first-line patterns have a say, and
+// failing them, the default language. lines holds the file's first
 // lines, as many as there are up to syntaxSignatureLines.
-func syntaxDetect(filename string, lines [][]byte) syntaxEngine {
+func syntaxDetect(filename string, lines [][]byte) *textMateEngine {
 	if !syntaxEnabled {
 		return nil
 	}
@@ -61,10 +62,9 @@ func syntaxDetect(filename string, lines [][]byte) syntaxEngine {
 		}
 	}
 	var chosen *languageDef
-	switch {
-	case len(matches) > 0:
+	if len(matches) > 0 {
 		chosen = syntaxBySignature(matches, lines)
-	case textMateEnabled:
+	} else {
 		chosen = textMateDetect(filename, lines)
 	}
 	if chosen == nil {
@@ -73,7 +73,7 @@ func syntaxDetect(filename string, lines [][]byte) syntaxEngine {
 	if chosen == nil {
 		return nil
 	}
-	return chosen.highlighter()
+	return newTextMateEngine(chosen)
 }
 
 // syntaxBySignature chooses among the languages a file's name fits. The one

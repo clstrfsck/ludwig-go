@@ -162,10 +162,15 @@ version into Go.  There are a couple of noteworthy differences:
   executable using the Go `embed` package.  This makes the executable completely
   stand-alone.
 - The Go version includes syntax highlighting, which is enabled by default and
-  can be disabled with the `-H` option.  The syntax definitions, for more than
-  150 languages, and the colour schemes come from the
-  [micro text editor](https://micro-editor.github.io/),
-  along with the [Catppuccin](https://github.com/catppuccin/micro) schemes.
+  can be disabled with the `-H` option.  More than 200 languages are
+  highlighted with [TextMate grammars](https://macromates.com/manual/en/language_grammars),
+  the format VS Code uses, through
+  [textmate-go](https://github.com/eugenioenko/textmate-go).  A language with
+  no suitable grammar uses one converted, when Ludwig is built, from the
+  syntax file of the [micro text editor](https://micro-editor.github.io/).
+  The colour schemes come from micro, along with the
+  [Catppuccin](https://github.com/catppuccin/micro) schemes.
+  `THIRD_PARTY_NOTICES.md` gives the licences of these and the grammars.
   Choose a scheme with `-C name` or the `LUD_COLORSCHEME` environment
   variable; `ludwig -C list` lists them.  Without one, Ludwig uses
   `catppuccin-mocha` on terminals with 256 colours and its own `basic`

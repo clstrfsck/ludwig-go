@@ -22,5 +22,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-Please note that files in `internal/highlight` and `internal/highlight/syntax`
-have different authorship, but substantially similar terms.
+Please note that the colour schemes in `internal/highlight/colorschemes`, the
+syntax files in `syntax` and the grammars in `grammars`, and the libraries
+Ludwig is built with, have different authorship, under the terms given in
+`THIRD_PARTY_NOTICES.md`.
