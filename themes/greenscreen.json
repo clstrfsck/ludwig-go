@@ -147,7 +147,36 @@
         "support.function"
       ],
       "settings": {
-        "foreground": "#d7ffd7"
+        "foreground": "#87ff87"
+      }
+    },
+    {
+      "name": "Function definitions, where the grammar tells them from calls",
+      "scope": [
+        "entity.name.function.definition",
+        "entity.name.function.declaration",
+        "entity.name.function.top_level",
+        "entity.name.function.go",
+        "meta.function > entity.name.function",
+        "meta.method > entity.name.function",
+        "meta.function.definition > entity.name.function",
+        "meta.definition.function > entity.name.function",
+        "meta.definition.method > entity.name.function",
+        "meta.method.identifier > entity.name.function",
+        "meta.declaration.procedure > entity.name.function",
+        "meta.function > meta.return-type > entity.name.function"
+      ],
+      "settings": {
+        "fontStyle": "underline"
+      }
+    },
+    {
+      "name": "Function calls that the selectors for definitions would match",
+      "scope": [
+        "meta.function.call entity.name.function"
+      ],
+      "settings": {
+        "fontStyle": ""
       }
     },
     {

@@ -106,6 +106,21 @@ def test_greenscreen_tells_its_greens_apart_by_weight_and_slant(editor):
     assert ed.quits_cleanly()
 
 
+def test_greenscreen_underlines_a_function_where_it_is_defined(editor):
+    ed = _editor(editor, args=["-C", "greenscreen"],
+                 content="package main\n\nfunc main() {\n\tfmt.Println()\n}\n")
+    row = ed.screen.buffer
+    definition = [row[2][x] for x in range(5, 9)]
+    assert "".join(c.data for c in definition) == "main"
+    assert all(c.underscore and c.fg == "87ff87" for c in definition)
+    call = [row[3][x] for x in range(12, 19)]
+    assert "".join(c.data for c in call) == "Println"
+    assert not any(c.underscore for c in call), "a call is not underlined"
+    assert all(c.fg == "87ff87" for c in call)
+    assert not row[3][8].underscore and row[3][8].fg == "00d700", "a package name is plain"
+    assert ed.quits_cleanly()
+
+
 def test_underline(editor):
     ed = _editor(editor, args=["-C", "dracula"], filename="m.md",
                  content="See <https://example.com> now\n")

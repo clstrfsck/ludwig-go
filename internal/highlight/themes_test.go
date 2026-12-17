@@ -2,6 +2,7 @@ package highlight
 
 import (
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -151,7 +152,7 @@ func TestGreenscreen(t *testing.T) {
 		{"source.go constant.language.go", Style{FG: rgb(0xaf, 0xff, 0xaf), BG: black, Bold: true}},
 		{"source.go variable.parameter.go", Style{FG: rgb(0, 0xd7, 0), BG: black, Italic: true}},
 		{"source.go variable.other.go", Style{FG: rgb(0, 0xd7, 0), BG: black}},
-		{"source.go entity.name.function.support.go", Style{FG: rgb(0xd7, 0xff, 0xd7), BG: black}},
+		{"source.go entity.name.function.support.go", Style{FG: rgb(0x87, 0xff, 0x87), BG: black}},
 		{"source.go string.quoted.double.go constant.character.escape.go", Style{FG: rgb(0xaf, 0xff, 0xaf), BG: black}},
 		{"text.html.markdown markup.underline.link.markdown", Style{FG: rgb(0x5f, 0xff, 0x5f), BG: black, Underline: true}},
 		{"text.html.markdown markup.quote.markdown", Style{FG: rgb(0x5f, 0xd7, 0x87), BG: black, Italic: true}},
@@ -159,6 +160,46 @@ func TestGreenscreen(t *testing.T) {
 	} {
 		if got := pushPath(theme, c.path).Style(); got != c.want {
 			t.Errorf("%s is %+v, want %+v", c.path, got, c.want)
+		}
+	}
+}
+
+// greenscreen underlines a function's name where it is defined, and only
+// where the grammar tells a definition from a call.
+func TestGreenscreenUnderlinesFunctionDefinitions(t *testing.T) {
+	theme, err := LoadTheme("greenscreen")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		path      string
+		underline bool
+	}{
+		{"source.go entity.name.function.go", true},
+		{"source.go entity.name.function.support.go", false},
+		{"source.c meta.function.c meta.function.definition.parameters.c entity.name.function.c", true},
+		{"source.c meta.block.c meta.function-call.c entity.name.function.c", false},
+		{"source.cpp meta.function.definition.cpp meta.head.function.definition.cpp entity.name.function.definition.cpp", true},
+		{"source.python meta.function.python entity.name.function.python", true},
+		{"source.rust meta.function.definition.rust entity.name.function.rust", true},
+		{"source.rust meta.function.call.rust entity.name.function.rust", false},
+		{"source.js meta.function.js meta.definition.function.js entity.name.function.js", true},
+		{"source.js meta.function.js meta.block.js meta.function-call.js entity.name.function.js", false},
+		{"source.java meta.class.java meta.class.body.java meta.method.java meta.method.identifier.java entity.name.function.java", true},
+		{"source.java meta.method.java meta.method.body.java meta.method-call.java entity.name.function.java", false},
+		{"source.kotlin entity.name.function.declaration.kotlin", true},
+		{"source.kotlin entity.name.function.call.kotlin", false},
+		{"source.objc meta.function.objc meta.return-type.objc entity.name.function.objc", true},
+		{"source.ballerina meta.function.ballerina meta.block.ballerina meta.type.annotation.ballerina entity.name.function.ballerina", false},
+		{"source.cs entity.name.function.cs", false},
+		{"text.csv entity.name.function.rainbow3", false},
+	} {
+		style := pushPath(theme, c.path).Style()
+		if style.Underline != c.underline {
+			t.Errorf("%s: underline %v, want %v", c.path, style.Underline, c.underline)
+		}
+		if style.FG != rgb(0x87, 0xff, 0x87) && !strings.HasPrefix(c.path, "text.csv") {
+			t.Errorf("%s: colour %+v, not a function's", c.path, style.FG)
 		}
 	}
 }
