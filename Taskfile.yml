@@ -97,6 +97,7 @@ tasks:
     deps: [setup]
     sources:
       - ./{{.grmpkg}}/*.go
+      - ./internal/grammar/microgroups/*.go
       - go.mod
       - go.sum
     generates:

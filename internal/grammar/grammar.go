@@ -34,7 +34,8 @@ type Language struct {
 	// empty if it has none.
 	Grammar string `json:"grammar,omitempty"`
 	// Converted reports whether Grammar was converted from the language's
-	// syntax file, so that its scopes are micro's groups.
+	// syntax file, naming micro's groups by the scopes microgroups gives
+	// them.
 	Converted bool `json:"converted,omitempty"`
 	// FirstLine is the grammar's firstLineMatch, in Oniguruma's syntax,
 	// which matches the first line of a file in the language.

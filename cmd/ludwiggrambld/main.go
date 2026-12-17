@@ -21,6 +21,7 @@
 // It fails, and writes nothing, if a syntax file or grammar cannot be read,
 // if a vendored grammar does not give its source and licence, if a file
 // type has not exactly one grammar chosen for it (see checkLanguageChoices),
+// if a syntax file to convert uses a group that microgroups gives no scope,
 // or if a converted grammar would have a regular expression that
 // textmate-go cannot compile exactly, that can match an empty string, or
 // that lets text match it in more than one way; see checkRules.
@@ -173,7 +174,10 @@ func build(dir, grammarDir string) (map[string][]byte, []string) {
 		for _, p := range checkRules(c.files[fileType]) {
 			found = append(found, fmt.Sprintf("%s: %s", source, p))
 		}
-		g := c.convert(fileType)
+		g, unscoped := c.convert(fileType)
+		for _, group := range unscoped {
+			found = append(found, fmt.Sprintf("%s: group %s has no TextMate scope", source, group))
+		}
 		for _, p := range checkCompiles(g) {
 			found = append(found, fmt.Sprintf("%s: converted grammar: %s", source, p))
 		}

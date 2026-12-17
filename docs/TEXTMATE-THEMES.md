@@ -3,7 +3,7 @@
 This plan replaces micro's colour schemes with TextMate themes in the JSON
 form VS Code uses. A theme colours the scopes Ludwig's grammars produce
 directly, by scope selectors, so the table that maps scopes onto micro's
-groups goes. Step 1 is done. "Why" and "How colours work now" record the
+groups goes. Steps 1 to 3 are done. "Why" and "How colours work now" record the
 starting point; "Design" describes what is to be built, and "Steps" the order
 to build it in, and what each finished step found.
 
@@ -342,6 +342,35 @@ after each one. micro's schemes stay behind a switch until the last step.
    change.
    *Done when* the builder's checks and the golden comparison pass, and
    each converted sample looks right in a dark and a light theme.
+
+   *Done.* The table is in `internal/grammar/microgroups`, which the
+   builder and the golden comparison share; `internal/grammar` itself
+   embeds what the builder writes, so the builder cannot import it. It
+   covers the 38 groups the converted files use, apart from `special` and
+   the colour names, and the builder refuses a group it does not cover. It
+   differs from the starting point above: `symbol` is `keyword.operator`,
+   as the syntax files use it mostly for operators; `indent-char` has no
+   scope, like `default`; and groups the starting point lacked were added,
+   such as `statement.built_in` and `constant.builtin`. Each of the 26
+   languages that use `special` has its own scope for it, as do the colour
+   names in kickstart and man. colortest's colour names have none, as a
+   theme cannot name colours. Gemini's headings and preformatted text are
+   both `special`, and both became `markup.heading`, as micro drew them
+   alike. golo, git-config, cython and the default file type got scopes of
+   their own where micro's group did not describe the text, such as golo's
+   built-in functions, which were `identifier.class`. One line of the salt
+   sample is a new known difference: a `default` pattern within an earlier
+   match cannot take its text out of the match's scope, as scopes nest.
+   With the switch off, converted scopes go through the scope table, which
+   was not extended, as an entry would recolour real grammars too. So
+   `identifier.var` is drawn plain under micro's schemes, and a few groups
+   take a neighbour's colour, such as `identifier.class` taking `type`'s;
+   no interactive test draws a converted language. Every converted sample
+   was checked in `catppuccin-mocha` and `catppuccin-latte`. Catppuccin
+   styles headings, sections and deleted lines only for particular
+   languages, so gemini's headings, the sections of kickstart, ledger, mpd
+   and rpmspec, and kickstart's removed packages are plain in it, though
+   most themes colour `markup.heading` and `entity.name.section`.
 
 4. **Low-colour themes and names.** Write `basic` and `simple` in palette
    colours, add the aliases, and make the defaults themes.

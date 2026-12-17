@@ -35,6 +35,7 @@ var textMateTestStyles = map[string]int{
 	"symbol.brackets":      10,
 	"todo":                 11,
 	"special":              12,
+	"underlined":           13,
 }
 
 // textMateSpans describes the runs of line as its text, split where the
@@ -328,7 +329,6 @@ func TestFixedFormFortranIsToldApartByItsColumns(t *testing.T) {
 // Grammars name brackets in many ways, all of which take the brackets'
 // style, while quotes and comment markers keep their string's or comment's.
 func TestTextMateScopesOfPunctuation(t *testing.T) {
-	e := &textMateEngine{}
 	for scope, want := range map[string]string{
 		"punctuation.definition.begin.bracket.round.go":     "symbol.brackets",
 		"punctuation.section.parens.begin.bracket.round.c":  "symbol.brackets",
@@ -346,12 +346,12 @@ func TestTextMateScopesOfPunctuation(t *testing.T) {
 		"entity.name.section.toml":                          "special",
 		"variable.other.key.toml":                           "identifier",
 	} {
-		group, ok := e.scopeGroup(scope)
+		group, ok := scopeGroup(scope)
 		assert.True(t, ok, scope)
 		assert.Equal(t, want, group, scope)
 	}
 	for _, scope := range []string{"punctuation.definition.string.begin.go", "punctuation.definition.comment.c", "meta.block.go"} {
-		_, ok := e.scopeGroup(scope)
+		_, ok := scopeGroup(scope)
 		assert.False(t, ok, "%s takes the group of a scope around it", scope)
 	}
 }
@@ -422,7 +422,7 @@ func TestEveryRealGrammarHighlightsItsSample(t *testing.T) {
 
 func (e *textMateEngine) tokenStyleKnown(scopes []string) bool {
 	return slices.ContainsFunc(scopes, func(scope string) bool {
-		_, ok := e.scopeGroup(scope)
+		_, ok := scopeGroup(scope)
 		return ok
 	})
 }
@@ -431,7 +431,7 @@ func (e *textMateEngine) tokenStyleKnown(scopes []string) bool {
 // style, so that the text looks plain; each stands for the groups within
 // it too. basic has only eight colours to share out.
 var schemeGaps = map[string][]string{
-	"basic":        {"identifier", "indent-char", "symbol"},
+	"basic":        {"identifier", "symbol"},
 	"cmc-16":       {"underlined"},
 	"cmc-tc":       {"underlined"},
 	"geany":        {"underlined"},
@@ -442,7 +442,7 @@ var schemeGaps = map[string][]string{
 
 // drawnGroups returns each group text can be drawn in, with what draws in
 // it: the scope table for a real grammar's tokens, or the converted
-// grammars whose tokens are named for it.
+// grammars with a scope that the table maps onto it.
 func drawnGroups(t *testing.T) map[string][]string {
 	t.Helper()
 	users := map[string][]string{}
@@ -463,9 +463,8 @@ func drawnGroups(t *testing.T) map[string][]string {
 				if name == nil {
 					continue
 				}
-				scopes := strings.Fields(*name)
-				group := scopes[len(scopes)-1]
-				if !slices.Contains(users[group], lang.FileType) {
+				group, ok := scopeGroup(*name)
+				if ok && !slices.Contains(users[group], lang.FileType) {
 					users[group] = append(users[group], lang.FileType)
 				}
 			}
@@ -580,9 +579,9 @@ func TestThemeStylesAreCachedByPath(t *testing.T) {
 	assert.Same(t, pushThemeScope(root, "string.quoted.double.go"), pushThemeScope(root, "string.quoted.double.go"))
 }
 
-// A converted grammar's scopes are micro's groups, which no theme styles,
-// so its tokens are drawn plain.
-func TestThemeDrawsConvertedGrammarsPlain(t *testing.T) {
+// A converted grammar names its tokens with TextMate scopes, which a theme
+// styles as it styles a real grammar's.
+func TestThemeStylesConvertedGrammars(t *testing.T) {
 	attrs := initTestTheme(t)
 	h := syntaxDetectFilename("x.gp")
 	require.NotNil(t, h)
@@ -591,5 +590,6 @@ func TestThemeDrawsConvertedGrammarsPlain(t *testing.T) {
 	frame, lines := contentLinesInFrame([]string{"set xrange [0:10] # note"})
 	syntaxHighlightFrame(frame, h)
 
-	assert.Equal(t, []string{"#bbbbbb set xrange [0:10] # note"}, attrs.spans(lines[0]))
+	assert.Equal(t, []string{"#bbbbbb set xrange [0", "#ffff00 :", "#bbbbbb 10] ", "#808080/i # note"},
+		attrs.spans(lines[0]))
 }

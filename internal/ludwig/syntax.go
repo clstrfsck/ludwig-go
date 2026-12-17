@@ -31,7 +31,7 @@ type languageDef struct {
 	// language, or empty if it has none.
 	grammar string
 	// converted reports whether grammar was converted from the language's
-	// syntax file, so that its scopes are micro's groups.
+	// syntax file.
 	converted bool
 	// firstLine is the grammar's firstLineMatch, in Oniguruma's syntax.
 	firstLine string
@@ -63,10 +63,8 @@ func SyntaxInit(groupStyles map[string]int) {
 	readSyntaxLanguages()
 }
 
-// SyntaxInitTheme reads the table of languages and has real grammars'
-// tokens styled by theme, each style drawn with the attribute value attr
-// returns for it. Converted grammars' tokens are drawn in the theme's
-// default style, as their scopes are micro's groups, which no theme styles.
+// SyntaxInitTheme reads the table of languages and has tokens styled by
+// theme, each style drawn with the attribute value attr returns for it.
 func SyntaxInitTheme(theme *highlight.Theme, attr func(highlight.Style) int) {
 	setSyntaxTheme(theme, attr)
 	syntaxGroupStyles = nil

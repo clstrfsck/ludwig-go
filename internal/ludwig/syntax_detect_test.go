@@ -164,7 +164,7 @@ func TestFileOfNoLanguageHighlightsAddresses(t *testing.T) {
 	assert.Equal(t, "unknown", h.language())
 	frame, line := contentLineInFrame("see https://example.com/a, or mail ann@example.com")
 	syntaxHighlightFrame(frame, h)
-	assert.Equal(t, []string{"- see ", "identifier https://example.com/a", "- , or mail ", "special ann@example.com"},
+	assert.Equal(t, []string{"- see ", "underlined https://example.com/a", "- , or mail ", "underlined ann@example.com"},
 		textMateSpans(line), "the URL ends before its comma")
 }
 

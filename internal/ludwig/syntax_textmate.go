@@ -170,9 +170,6 @@ func textMateGrammar(scope string) *textmate.Grammar {
 type textMateEngine struct {
 	fileType string
 	grammar  *textmate.Grammar
-	// converted is the scope of the grammar if it was converted from a
-	// syntax file, whose other scopes are micro's groups, or else empty.
-	converted string
 	// scopeStyles caches the style of each scope name, or -1 for a scope
 	// the table does not know.
 	scopeStyles map[string]int
@@ -191,11 +188,7 @@ func newTextMateEngine(def *languageDef) *textMateEngine {
 	// The first line compiles the grammar's root rules, which takes longer
 	// than the per-line time limit allows.
 	g.TokenizeLine("", nil)
-	e := &textMateEngine{fileType: def.fileType, grammar: g, scopeStyles: map[string]int{}}
-	if def.converted {
-		e.converted = def.grammar
-	}
-	return e
+	return &textMateEngine{fileType: def.fileType, grammar: g, scopeStyles: map[string]int{}}
 }
 
 // textMateDetect returns the language whose grammar textmate-go's grammars
@@ -298,11 +291,11 @@ func (e *textMateEngine) tokenizeLine(line string, prev *textmate.StateStack) te
 }
 
 // tokenStyle returns the style of a token with scopes, outermost first. A
-// theme styles a real grammar's token by the whole path; otherwise it takes
-// the style of the innermost of scopes that the table knows, or
-// defaultStyle if it knows none of them.
+// theme styles a token by the whole path; otherwise it takes the style of
+// the innermost of scopes that the table knows, or defaultStyle if it knows
+// none of them.
 func (e *textMateEngine) tokenStyle(scopes []string) int {
-	if syntaxTheme != nil && e.converted == "" {
+	if syntaxTheme != nil {
 		return themeTokenStyle(scopes)
 	}
 	for i := len(scopes) - 1; i >= 0; i-- {
@@ -318,7 +311,7 @@ func (e *textMateEngine) scopeStyle(scope string) int {
 		return style
 	}
 	style := -1
-	if group, ok := e.scopeGroup(scope); ok {
+	if group, ok := scopeGroup(scope); ok {
 		style = defaultStyle
 		if s, ok := highlight.GroupStyle(syntaxGroupStyles, group); ok && s != 0 {
 			style = s
@@ -328,13 +321,9 @@ func (e *textMateEngine) scopeStyle(scope string) int {
 	return style
 }
 
-// scopeGroup returns the micro group for scope. A converted grammar's
-// scopes are groups, apart from its own; a real grammar's are mapped to a
-// group by their longest prefix in textMateGroups.
-func (e *textMateEngine) scopeGroup(scope string) (string, bool) {
-	if e.converted != "" {
-		return scope, scope != e.converted
-	}
+// scopeGroup returns the micro group for scope, by its longest prefix in
+// textMateGroups.
+func scopeGroup(scope string) (string, bool) {
 	for prefix := scope; ; {
 		if group, ok := textMateGroups[prefix]; ok {
 			return group, true
@@ -360,8 +349,8 @@ func isTextMateBracket(scope string) bool {
 	})
 }
 
-// syntaxTheme is the theme that styles real grammars' tokens, or nil when a
-// micro colour scheme does. syntaxThemeAttr gives the attribute value that
+// syntaxTheme is the theme that styles tokens, or nil when a micro colour
+// scheme does. syntaxThemeAttr gives the attribute value that
 // draws one of its styles.
 var (
 	syntaxTheme     *highlight.Theme
