@@ -220,8 +220,8 @@ gives the details.
 
 ## TextMate themes
 
-The themes in `themes/`, apart from `basic.json` and `simple.json`, which
-are written for Ludwig, are Shiki's copies, from its
+The themes in `themes/`, apart from `basic.json`, `simple.json` and
+`greenscreen.json`, which are written for Ludwig, are Shiki's copies, from its
 [tm-themes](https://github.com/shikijs/textmate-grammars-themes) collection,
 whose licence is given under "TextMate grammars from textmate-go" above.
 Each file's `information_for_contributors` field gives the theme's source and

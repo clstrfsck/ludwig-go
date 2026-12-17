@@ -172,7 +172,8 @@ version into Go.  There are a couple of noteworthy differences:
   as VS Code uses them, from the
   [Shiki](https://github.com/shikijs/textmate-grammars-themes) project's
   collection, along with Ludwig's own `basic` and `simple` themes in the
-  terminal's palette colours.
+  terminal's palette colours, and `greenscreen`, in shades of green on
+  black.
   `THIRD_PARTY_NOTICES.md` gives the licences of these and the grammars.
   Choose a theme with `-C name` or the `LUD_COLORSCHEME` environment
   variable; `ludwig -C list` lists them.  Without one, Ludwig uses

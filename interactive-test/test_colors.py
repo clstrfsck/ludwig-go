@@ -61,8 +61,8 @@ def test_unknown_theme_is_reported_and_the_default_used(editor):
 
 
 def test_old_scheme_name_without_a_theme_is_unknown(editor):
-    ed = _editor(editor, args=["-C", "greenscreen"])
-    assert "Unknown theme (greenscreen); using the default." in ed.rows()
+    ed = _editor(editor, args=["-C", "sunny-day"])
+    assert "Unknown theme (sunny-day); using the default." in ed.rows()
     assert ed.quits_cleanly()
 
 
@@ -90,6 +90,19 @@ def test_without_highlighting_the_terminal_keeps_its_own_colours(editor):
     ed = _editor(editor, args=["-H", "-C", "dracula"])
     for cell in (_blank(ed), ed.screen.buffer[0][0], ed.screen.buffer[2][0]):
         assert (cell.fg, cell.bg) == ("default", "default")
+    assert ed.quits_cleanly()
+
+
+def test_greenscreen_tells_its_greens_apart_by_weight_and_slant(editor):
+    ed = _editor(editor, args=["-C", "greenscreen"])
+    row = ed.screen.buffer
+    assert _blank(ed).bg == "000000"
+    keyword = row[0][0]
+    assert (keyword.fg, keyword.bold, keyword.italics) == ("5fff5f", True, False)
+    comment, todo = row[2][0], row[2][3]
+    assert (comment.fg, comment.bold, comment.italics) == ("008700", False, True)
+    assert (todo.data, todo.fg, todo.bold, todo.italics) == ("T", "afffaf", True, False), \
+        "a TODO is bold, and not italic as the rest of the comment is"
     assert ed.quits_cleanly()
 
 
@@ -128,7 +141,7 @@ def test_list_prints_the_theme_names_and_opens_nothing(ludwig_exe, tmp_path):
     assert names == sorted(names)
     assert names == SHIPPED
     assert {"basic", "simple", "catppuccin-mocha", "solarized-dark"} <= set(names)
-    assert not {"solarized-tc", "gruvbox", "one-dark", "greenscreen"} & set(names), \
+    assert not {"solarized-tc", "gruvbox", "one-dark", "sunny-day"} & set(names), \
         "old scheme names are not listed"
     assert not (tmp_path / "new.txt").exists()
 

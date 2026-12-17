@@ -129,3 +129,36 @@ func TestThemeRuleWinsOverLudwigs(t *testing.T) {
 		t.Errorf("got %+v, want %+v", got, want)
 	}
 }
+
+// greenscreen tells its greens apart by weight and slant as much as by
+// brightness, so its font styles matter as much as its colours.
+func TestGreenscreen(t *testing.T) {
+	theme, err := LoadTheme("greenscreen")
+	if err != nil {
+		t.Fatal(err)
+	}
+	black := rgb(0, 0, 0)
+	for _, c := range []struct {
+		path string
+		want Style
+	}{
+		{"source.go", Style{FG: rgb(0, 0xd7, 0), BG: black}},
+		{"source.go comment.line.double-slash.go", Style{FG: rgb(0, 0x87, 0), BG: black, Italic: true}},
+		{"source.go comment.line.double-slash.go comment.todo.ludwig", Style{FG: rgb(0xaf, 0xff, 0xaf), BG: black, Bold: true}},
+		{"source.go keyword.control.go", Style{FG: rgb(0x5f, 0xff, 0x5f), BG: black, Bold: true}},
+		{"source.go keyword.operator.assignment.go", Style{FG: rgb(0, 0xff, 0), BG: black}},
+		{"source.css constant.numeric.css keyword.other.unit.px.css", Style{FG: rgb(0xaf, 0xff, 0xaf), BG: black}},
+		{"source.go constant.language.go", Style{FG: rgb(0xaf, 0xff, 0xaf), BG: black, Bold: true}},
+		{"source.go variable.parameter.go", Style{FG: rgb(0, 0xd7, 0), BG: black, Italic: true}},
+		{"source.go variable.other.go", Style{FG: rgb(0, 0xd7, 0), BG: black}},
+		{"source.go entity.name.function.support.go", Style{FG: rgb(0xd7, 0xff, 0xd7), BG: black}},
+		{"source.go string.quoted.double.go constant.character.escape.go", Style{FG: rgb(0xaf, 0xff, 0xaf), BG: black}},
+		{"text.html.markdown markup.underline.link.markdown", Style{FG: rgb(0x5f, 0xff, 0x5f), BG: black, Underline: true}},
+		{"text.html.markdown markup.quote.markdown", Style{FG: rgb(0x5f, 0xd7, 0x87), BG: black, Italic: true}},
+		{"source.go invalid.illegal.go", Style{FG: black, BG: rgb(0, 0xff, 0), Bold: true}},
+	} {
+		if got := pushPath(theme, c.path).Style(); got != c.want {
+			t.Errorf("%s is %+v, want %+v", c.path, got, c.want)
+		}
+	}
+}

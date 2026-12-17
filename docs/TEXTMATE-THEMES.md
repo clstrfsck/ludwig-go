@@ -254,9 +254,12 @@ not listed by `-C list`:
 | `material-tc` | `material-theme` |
 
 The rest have no equivalent: `atom-dark`, `bubblegum`, `cmc-16`, `cmc-tc`,
-`darcula`, the three `duke` schemes, `geany`, `gotham`, `greenscreen`,
-`railscast`, `sunny-day`, `twilight` and `zenburn`, besides `basic` and
-`simple`, which are rewritten. A name with no theme gets the message an
+`darcula`, the three `duke` schemes, `geany`, `gotham`, `railscast`,
+`sunny-day`, `twilight` and `zenburn`, besides `basic`, `simple` and
+`greenscreen`, which are rewritten. `greenscreen`, Ludwig's own, was
+rewritten last, in the xterm palette's greens, using bold, italic and
+underline to tell them apart, and drawing errors black on bright green in
+place of its reverse video. A name with no theme gets the message an
 unknown scheme gets now, and the default theme.
 
 `catppuccin-mocha` stays the default on 256 colours, and `basic` on fewer.

@@ -11,10 +11,11 @@ repository. The themes in `testdata/themes` are described in
 The themes Ludwig ships are in `themes/` at the top of the repository, as
 `tools/vendor_themes.py` fetches them, with their sources and licences;
 `THIRD_PARTY_NOTICES.md` lists them. `task build-themes` writes them to
-`data`, trimmed to what Ludwig reads and gzipped, to be embedded. Two are
+`data`, trimmed to what Ludwig reads and gzipped, to be embedded. Three are
 Ludwig's own: `basic` and `simple`, written in the terminal's palette
 colours, for terminals with fewer than 256 colours, after the micro text
-editor's colour schemes of those names. `themes.go` keeps the names of
+editor's colour schemes of those names, and `greenscreen`, written in the
+xterm 256-colour palette after the scheme Ludwig had of that name. `themes.go` keeps the names of
 micro's schemes that a theme replaced, such as `solarized-tc`, as aliases.
 
 `LoadTheme` reads the user's themes too, from `themes/` in Ludwig's
