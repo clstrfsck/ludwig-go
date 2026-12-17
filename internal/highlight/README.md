@@ -1,7 +1,12 @@
 # Colour schemes
 
 This package reads the colour schemes that syntax highlighting draws with,
-and sets up the terminal's colours for them. Its Go code is Ludwig's own.
+and sets up the terminal's colours for them. Its Go code is Ludwig's own,
+except that `theme.go` resolves a TextMate theme's styles as
+[vscode-textmate](https://github.com/microsoft/vscode-textmate)'s `theme.ts`
+does; its licence is in `THIRD_PARTY_NOTICES.md` at the top of the
+repository. The themes in `testdata/themes` are described in
+`testdata/README.md`.
 
 The schemes in `colorschemes` are those of the
 [micro text editor](https://micro-editor.github.io/), as it was on its

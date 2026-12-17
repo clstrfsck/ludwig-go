@@ -3,9 +3,9 @@
 This plan replaces micro's colour schemes with TextMate themes in the JSON
 form VS Code uses. A theme colours the scopes Ludwig's grammars produce
 directly, by scope selectors, so the table that maps scopes onto micro's
-groups goes. Nothing is done yet. "Why" and "How colours work now" record the
+groups goes. Step 1 is done. "Why" and "How colours work now" record the
 starting point; "Design" describes what is to be built, and "Steps" the order
-to build it in.
+to build it in, and what each finished step found.
 
 - **Themes ship with Ludwig**, vendored from Shiki's `tm-themes` collection,
   as the grammars were vendored from `tm-grammars`.
@@ -73,16 +73,19 @@ words, and the check that every scheme styles every group drawn.
 A theme is VS Code's JSON:
 
 - `colors`: Ludwig reads only `editor.foreground` and `editor.background`,
-  which become the default style and paint the screen.
+  which become the default style and paint the screen. A theme without them
+  gets VS Code's defaults for its type.
 - `tokenColors`: a list of rules, each with a `scope`, a selector string or
   a list of them, and `settings` with any of `foreground`, `background` and
   `fontStyle`. A selector string may hold several selectors separated by
-  commas.
+  commas; the items of a list are not split. A rule without a scope is
+  ignored, as VS Code ignores it.
 - `name` and `type` (`dark` or `light`) are informational.
 - `semanticTokenColors` and the other `colors` are ignored. Ludwig has no
   semantic tokens.
 
-Colours are `#RGB`, `#RGBA`, `#RRGGBB` or `#RRGGBBAA`. VS Code blends a
+Colours are `#RGB`, `#RGBA`, `#RRGGBB` or `#RRGGBBAA`; anything else is
+ignored, as if the field were missing. VS Code blends a
 colour with alpha into the background; Ludwig blends it into the theme's
 background, as the terminal cannot. The exception is the convention bat's
 terminal themes use:
@@ -92,11 +95,13 @@ terminal themes use:
 - alpha `01` means the terminal's default colour.
 
 A truly transparent colour is no use in a token rule, so the convention
-costs nothing.
+costs nothing. No theme in `tm-themes` uses alpha `00` or `01` in a token
+rule or the editor's colours.
 
 `fontStyle` is a space-separated list of `bold`, `italic`, `underline` and
-`strikethrough`, or empty to clear what an outer rule set. ncurses has no
-strikethrough, so it is dropped.
+`strikethrough`. Any string sets the style, so an empty one, or one with no
+word among these, such as `normal`, clears what an outer scope set. ncurses
+has no strikethrough, so it is dropped.
 
 Shiki's themes are self-contained. A user theme from VS Code may name a base
 theme by `include`, or keep `tokenColors` in a separate `.tmTheme` file. The
@@ -109,26 +114,44 @@ This is the part to get right, and it follows vscode-textmate's `theme.ts`
 rather than re-deriving its rules:
 
 - A selector is a space-separated list of scope prefixes. Its last element
-  must match the scope being styled, and the others its ancestors, in order.
+  must match the scope being styled, and the others its ancestors, in order
+  outwards; one after `>` must match the scope just outside the one before.
   A prefix matches by whole dot-separated segments: `string` matches
-  `string.quoted.double.go`, but `str` does not.
-- A token's scopes are resolved from the outermost to the innermost. At
-  each, the rules that match override the style so far, field by field. A
-  rule's empty `fontStyle` clears it; a missing field leaves it as it was.
-- Among the rules that match one scope, the more specific wins: the longer
-  scope prefix, then the more specific parent scopes, then the later rule.
+  `string.quoted.double.go`, but `str` does not. There are no exclusions: a
+  selector such as `source -comment` matches nothing.
+- The rules are compiled into a trie by scope segment. A node starts with
+  copies of its parent's rules, so a rule inherits each field it leaves
+  unset from the less specific rules for its scope's prefixes, and a rule
+  with parent scopes from the rule for its scope alone.
+- For each scope, one rule wins: the most specific of those whose parent
+  scopes match. That is the one with the longer scope prefix, then the
+  longer innermost parent scope, and so outwards, then the one with more
+  parent scopes.
+- A token's scopes are resolved from the outermost to the innermost,
+  starting from the default style. At each, the winning rule's fields
+  override the style so far; a field it leaves unset keeps its value.
 
-`internal/highlight` gains a `Theme` that compiles the rules into a trie by
-scope segment, as vscode-textmate does, and resolves a scope given the style
-of its parent. The engine replaces `scopeStyle`'s cache, which is keyed by
-one scope, with one keyed by the parent's style and the scope. Both are
-small integers and a string, so a lookup costs about what it does now.
+So rules `string` red, `string.quoted` italic and `meta.x string` blue make
+`meta.x string.quoted` red and italic: `string.quoted` is the deeper scope,
+and has inherited red from `string`.
 
-The resolver is checked against vscode-textmate itself. The
-`textmate-go-spike` branch already runs VS Code's tokenizer as a reference;
-given a theme, `tokenizeLine2` returns each token's foreground and font
-style. Golden files of those results, for a few themes over the grammar
-samples, are what the resolver's tests compare with.
+`internal/highlight` has a `Theme`, in `theme.go`, which never changes once
+parsed. `Theme.Push(parent, scope)` returns a `ScopePath`, the scope nested
+in the parent path, with its style. A rule's parent scopes depend on the
+whole path, not on the parent's style, so the engine replaces
+`scopeStyle`'s cache, which is keyed by one scope, with one keyed by the
+parent `ScopePath` and the scope, and pushes each of a token's scopes in
+turn. Paths are few, as a grammar nests scopes in few ways, and a lookup is
+a pointer and a string, so it costs about what it does now.
+
+The resolver is checked against vscode-textmate itself.
+`tools/theme_golden.js` runs vscode-textmate with a theme converted as VS
+Code converts it, and pairs `tokenizeLine`'s scopes with the foreground,
+background and font style `tokenizeLine2` gives each token. A style
+depends only on the scope path, so each golden file in
+`internal/highlight/testdata/golden` has a line for each scope path, not
+each token. The test pushes each path and compares, without tokenizing, so
+differences between textmate-go and vscode-textmate cannot affect it.
 
 ### Ludwig's own rule
 
@@ -266,6 +289,17 @@ after each one. micro's schemes stay behind a switch until the last step.
    sample of the grammar samples.
    *Done when* the resolver gives the same foreground and font style as
    vscode-textmate for every token of the golden files.
+
+   *Done.* The golden files cover four themes from `tm-themes`, at the
+   grammars' commit, over twelve grammar samples: 704 scope paths each.
+   `internal/highlight/testdata/README.md` says why each theme was chosen.
+   The resolver matched vscode-textmate's background too. Two rules the
+   golden files do not decide, how rules with parent scopes are ranked and
+   what such a rule inherits, have unit tests of their own, as does each
+   colour form. Reading `theme.ts` corrected this plan: one rule wins at
+   each scope, rather than every matching rule applying in turn; `>` is
+   supported and `-` is not; and the engine's cache must be keyed by the
+   parent path, not the parent's style.
 
 2. **Vendored themes, behind a switch.** Add `tools/vendor_themes.py` and
    `themes/`. With `LUD_THEMES` set, `-C` names a theme, and the engine

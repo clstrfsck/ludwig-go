@@ -119,7 +119,9 @@ SOFTWARE.
 ```
 
 textmate-go is a port of
-[vscode-textmate](https://github.com/microsoft/vscode-textmate):
+[vscode-textmate](https://github.com/microsoft/vscode-textmate), and the
+way `internal/highlight/theme.go` resolves a theme's styles follows
+vscode-textmate's `theme.ts`:
 
 ```text
 The MIT License (MIT)

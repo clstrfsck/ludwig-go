@@ -6,4 +6,8 @@
 // attributes, by group, and [GroupStyle] finds the style of a group the
 // scheme does not name from the groups it belongs to. The schemes'
 // licences are in README.md in this directory.
+//
+// A [Theme] is a TextMate theme in VS Code's JSON form, which styles the
+// scopes a grammar gives a token directly. [Theme.Push] resolves the style
+// of a [ScopePath] from the path it is nested in.
 package highlight
