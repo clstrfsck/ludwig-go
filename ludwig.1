@@ -145,10 +145,34 @@ project's collection, besides basic and simple, which are written in the
 terminal's own colours.  The names of the micro editor's colour schemes
 that a theme replaced, such as solarized\-tc, choose that theme.
 Without either, Ludwig uses catppuccin\-mocha on a terminal with 256
-colours and basic on one with fewer.  An unknown name is reported, and
-the default used.
+colours and basic on one with fewer.
+.IP
+A theme file
+.IB name .json
+in
+.I ~/.config/ludwig/themes
+(see
+.BR FILES )
+adds the theme
+.IR name ,
+or replaces the shipped theme of that name, including where an old
+scheme name chooses it.  A VS Code theme file can be copied there.  Its
+.B include
+may name another file in the directory, such as
+.IR ./base.json ,
+or a shipped theme, such as
+.IR dracula.json ;
+the included theme's rules come first, and its colours are overridden.
+A theme that includes its own name builds on the shipped theme of that
+name.  A theme cannot be called list.
+.IP
+An unknown name is reported, and the default used.  So is a user theme
+that cannot be read, such as one whose JSON does not parse or that has
+no tokenColors, unless the name chooses a shipped theme, which is used
+instead.
 .B "\-C list"
-prints the names of the themes, one to a line, and exits without editing.
+prints the names of the themes, shipped and the user's, sorted and each
+once, and exits without editing.
 .TP
 .B \-L name
 Highlight the file as the language
@@ -253,6 +277,12 @@ The theme for syntax highlighting, if
 .B \-C
 does not give one.
 .TP
+.B XDG_CONFIG_HOME
+If set to an absolute path, Ludwig's configuration directory is
+.I $XDG_CONFIG_HOME/ludwig
+instead of
+.IR ~/.config/ludwig .
+.TP
 .B LUD_HELPFILE
 Path to the help index for the old command language.  If unset, the help
 index built into the executable is used, falling back to
@@ -272,3 +302,12 @@ Default initialization file executed at start\-up; see
 .I ~/.lud_memory
 Default file holding the remembered filename; see
 .BR \-m .
+.TP
+.I ~/.config/ludwig/themes/*.json
+The user's themes for syntax highlighting, in VS Code's JSON form; see
+.BR \-C .
+If
+.B XDG_CONFIG_HOME
+is an absolute path, they are in
+.I $XDG_CONFIG_HOME/ludwig/themes
+instead.

@@ -16,3 +16,15 @@ Ludwig's own: `basic` and `simple`, written in the terminal's palette
 colours, for terminals with fewer than 256 colours, after the micro text
 editor's colour schemes of those names. `themes.go` keeps the names of
 micro's schemes that a theme replaced, such as `solarized-tc`, as aliases.
+
+`LoadTheme` reads the user's themes too, from `themes/` in Ludwig's
+configuration directory, which `internal/config` finds. A name is looked up
+among the user's themes, then the shipped ones, then as an alias, whose
+theme is looked up in the same way, so a user theme replaces a shipped one
+wherever it is reached. A user theme's `include` names a theme file without
+a directory, looked up as a name is but without aliases; a user theme that
+is already being read is skipped, so one that includes its own name builds
+on the shipped theme. As in VS Code, the included theme's rules come before
+the theme's own, and the theme's colours override the included theme's.
+The tests read an empty configuration directory, so that the user's own
+themes cannot change them.

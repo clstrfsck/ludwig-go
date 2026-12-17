@@ -3,6 +3,7 @@
 package highlight
 
 import (
+	"errors"
 	"fmt"
 
 	nc "ludwig-go/internal/ncurses"
@@ -53,7 +54,8 @@ func (c *Colors) Attr(style Style) int {
 // default theme if name is empty. The screen is painted with the theme's
 // default background. It returns nil if the terminal cannot show enough
 // colours. An unknown name is reported in the error, and the default used
-// instead.
+// instead. So is a theme that cannot be read, unless a shipped theme has
+// the name, which is used instead.
 func ColorInit(name string) (*Colors, error) {
 	if !nc.HasColors() {
 		return nil, nil
@@ -66,21 +68,36 @@ func ColorInit(name string) (*Colors, error) {
 	nc.UseDefaultColors()
 	styles := &styleAllocator{colors: colors, pairs: map[colorPair]int{}}
 
-	var err error
-	defaultName := DefaultTheme(colors)
-	if name == "" {
-		name = defaultName
-	}
-	theme, loadErr := LoadTheme(name)
-	if loadErr != nil {
-		err = fmt.Errorf("Unknown theme (%s); using the default.", name)
-		theme, _ = LoadTheme(defaultName)
-	}
+	theme, err := chooseTheme(name, DefaultTheme(colors), userThemeDir())
 	if theme == nil {
 		return nil, err
 	}
 	styles.paintBackground(theme.DefaultStyle())
 	return &Colors{Theme: theme, styles: styles}, err
+}
+
+// chooseTheme loads the theme name, or defaultName if name is empty, and
+// returns an error to show if it falls back to another. A user theme that
+// cannot be read falls back to the shipped theme that name chooses, if
+// there is one. Otherwise the fallback is the shipped theme defaultName,
+// which a broken user theme of that name cannot replace.
+func chooseTheme(name, defaultName, userDir string) (*Theme, error) {
+	if name == "" {
+		name = defaultName
+	}
+	theme, err := loadTheme(name, userDir)
+	if err == nil {
+		return theme, nil
+	}
+	if errors.Is(err, ErrUnknownTheme) {
+		fallback, _ := loadTheme(defaultName, "")
+		return fallback, fmt.Errorf("Unknown theme (%s); using the default.", name)
+	}
+	if shipped, shippedErr := loadTheme(name, ""); shippedErr == nil {
+		return shipped, fmt.Errorf("Cannot read theme (%s): %v; using the shipped one.", name, err)
+	}
+	fallback, _ := loadTheme(defaultName, "")
+	return fallback, fmt.Errorf("Cannot read theme (%s): %v; using the default.", name, err)
 }
 
 type colorPair struct{ fg, bg int }

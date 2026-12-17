@@ -3,7 +3,7 @@
 This plan replaces micro's colour schemes with TextMate themes in the JSON
 form VS Code uses. A theme colours the scopes Ludwig's grammars produce
 directly, by scope selectors, so the table that maps scopes onto micro's
-groups goes. Steps 1 to 5 are done. "Why" and "How colours work now" record the
+groups goes. All six steps are done. "Why" and "How colours work now" record the
 starting point; "Design" describes what is to be built, and "Steps" the order
 to build it in, and what each finished step found.
 
@@ -105,8 +105,9 @@ has no strikethrough, so it is dropped.
 
 Shiki's themes are self-contained. A user theme from VS Code may name a base
 theme by `include`, or keep `tokenColors` in a separate `.tmTheme` file. The
-first is cheap to support for files in the same directory. The second needs
-a plist reader, and is left out; see "Later".
+first is supported for files in the same directory and shipped themes; see
+"User themes". The second needs a plist reader, and is left out; see
+"Later".
 
 ### Resolving a token's style
 
@@ -271,10 +272,21 @@ not expect. User grammars will use the same directory, in `grammars/`.
 `~/.ludwigrc` stays where it is.
 
 Ludwig reads `themes/*.json` from the directory. A theme's name is its file
-name without `.json`. A user theme with the name of a shipped one replaces
-it, and `-C list` lists both. A theme that does not parse is reported at
-start-up, as an unknown scheme is, and the default used. A missing
+name without `.json`; `list.json` and `.json` are ignored, as `-C` cannot
+name them, and so is anything that is not a file, such as a directory. A user theme with the name of a shipped one replaces it, even
+where an alias reaches it, and `-C list` lists the name once. A user theme
+is read only when it is chosen. One that does not parse, has no
+`tokenColors`, or has an include that is missing or loops, is reported at
+start-up, as an unknown theme is. The shipped theme the name chooses is
+used instead, or where there is none, the shipped default. A missing
 directory is not an error.
+
+A user theme's `include` names a theme file without a directory, which is
+looked up among the user's themes and then the shipped ones, so a user
+theme can build on a shipped one. A user theme already being read is
+skipped, so that one that includes its own name builds on the shipped
+theme it replaces. As in VS Code, the included theme's rules come first,
+and the including theme's colours override its.
 
 Tests point `XDG_CONFIG_HOME` at a temporary directory.
 
@@ -430,6 +442,25 @@ after each one. micro's schemes stay behind a switch until the last step.
    directory in the spec, the man page and the README.
    *Done when* a user theme can be chosen with `-C`, can replace a shipped
    one, and is listed by `-C list`; and a broken one is reported.
+
+   *Done.* `config.Dir` in `internal/config` finds the directory, a package
+   of its own so that user grammars need not import `internal/highlight`.
+   It reports no directory when the home directory is unknown or relative,
+   rather than falling back to the working directory as `~/.ludwigrc`
+   does. `LoadTheme` reads user themes as it reads shipped ones, so they
+   get Ludwig's own rule. Includes go further than the design began with:
+   they reach shipped themes, as building on one is the likeliest reason
+   to write a theme. A theme with no `tokenColors` key at all is refused,
+   as it is most likely the wrong file and would draw everything plain; an
+   empty list is accepted. A broken theme is reported as `Cannot read theme
+   (name): reason; using the shipped one.`, with the line of a JSON error,
+   where the name chooses a shipped theme, directly or by an alias, and
+   that theme is used. Otherwise the message ends `using the default.`, and
+   the fallback is the shipped default, so that a broken user theme of the
+   default's name cannot break it. The Go tests of `highlight` and
+   `ludwig` read an empty configuration directory, so that the user's own
+   themes cannot change them, as does the interactive test of `-C list`,
+   which ran with the user's environment.
 
 ## Risks
 

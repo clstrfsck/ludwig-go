@@ -5,6 +5,7 @@ screen. The colours are those of the xterm 256-colour palette nearest the
 theme's, as pyte reports them.
 """
 
+import json
 import subprocess
 from pathlib import Path
 
@@ -110,14 +111,22 @@ def test_italic(editor):
     assert ed.quits_cleanly()
 
 
-def test_list_prints_the_theme_names_and_opens_nothing(ludwig_exe, tmp_path):
+def _list_themes(ludwig_exe, tmp_path):
     result = subprocess.run([str(ludwig_exe), "-C", "list", "new.txt"], cwd=tmp_path,
+                            env={"XDG_CONFIG_HOME": str(tmp_path / "config")},
                             stdin=subprocess.DEVNULL, capture_output=True, text=True,
                             timeout=10)
     assert result.returncode == 0
-    names = result.stdout.split()
+    return result.stdout.split()
+
+
+SHIPPED = sorted(path.stem for path in (ROOT / "themes").glob("*.json"))
+
+
+def test_list_prints_the_theme_names_and_opens_nothing(ludwig_exe, tmp_path):
+    names = _list_themes(ludwig_exe, tmp_path)
     assert names == sorted(names)
-    assert names == sorted(path.stem for path in (ROOT / "themes").glob("*.json"))
+    assert names == SHIPPED
     assert {"basic", "simple", "catppuccin-mocha", "solarized-dark"} <= set(names)
     assert not {"solarized-tc", "gruvbox", "one-dark", "greenscreen"} & set(names), \
         "old scheme names are not listed"
@@ -133,6 +142,24 @@ def test_plain_text_highlights_urls(editor):
     assert ed.quits_cleanly()
 
 
+def test_eight_colour_terminal_draws_simple_for_a_converted_grammar(editor):
+    # Ada's grammar is converted from micro's syntax file. simple gives a
+    # TODO a bright yellow background, which eight colours fold to brown.
+    ed = _editor(editor, args=["-C", "simple"], term="xterm", filename="hello.adb",
+                 content="-- TODO later\nprocedure Hello is\n   N : Integer := 42;\n"
+                         "begin\n   Put_Line (\"Hi\");\nend Hello;\n")
+    row = ed.screen.buffer
+    assert _blank(ed).bg == "default"
+    assert row[0][0].fg == "blue", "a comment is blue"
+    todo = row[0][3]
+    assert (todo.data, todo.fg, todo.bg, todo.bold) == ("T", "default", "brown", True)
+    assert row[1][0].fg == "brown", "a keyword is yellow"
+    assert row[2][15].fg == "brown", "an operator is yellow"
+    assert row[2][18].fg == "red", "a number is red"
+    assert row[4][13].fg == "red", "a string is red"
+    assert ed.quits_cleanly()
+
+
 def test_patch_lines_are_drawn_in_basics_diff_colours(editor):
     # basic draws removed lines brightred and added ones brightgreen, which
     # on eight colours are red and green. The diff grammar gives context
@@ -143,4 +170,75 @@ def test_patch_lines_are_drawn_in_basics_diff_colours(editor):
     assert removed == "red"
     assert added == "green"
     assert context == "default"
+    assert ed.quits_cleanly()
+
+
+MINE = {
+    "name": "Mine",
+    "type": "dark",
+    "colors": {"editor.background": "#5f0000", "editor.foreground": "#d0d0d0"},
+    "tokenColors": [{"scope": "comment", "settings": {"foreground": "#ffd700"}}],
+}
+
+
+def _user_themes(tmp_path, **themes):
+    """Writes the user's themes, and returns the environment that finds
+    them."""
+    config = tmp_path / "config"
+    directory = config / "ludwig" / "themes"
+    directory.mkdir(parents=True)
+    for name, theme in themes.items():
+        text = theme if isinstance(theme, str) else json.dumps(theme)
+        (directory / f"{name}.json").write_text(text)
+    return {"XDG_CONFIG_HOME": str(config)}
+
+
+def test_option_chooses_a_user_theme(editor, tmp_path):
+    ed = _editor(editor, args=["-C", "mine"], env=_user_themes(tmp_path, mine=MINE))
+    assert not any("theme" in row for row in ed.rows())
+    assert _blank(ed).bg == "5f0000"
+    todo = ed.screen.buffer[2][3]
+    assert (todo.data, todo.fg, todo.bold) == ("T", "ffd700", True), \
+        "the user's comment colour, and bold by Ludwig's own rule"
+    assert ed.quits_cleanly()
+
+
+def test_user_theme_replaces_a_shipped_one(editor, tmp_path):
+    ed = _editor(editor, args=["-C", "dracula"], env=_user_themes(tmp_path, dracula=MINE))
+    assert _blank(ed).bg == "5f0000"
+    assert ed.quits_cleanly()
+
+
+def test_user_theme_can_build_on_a_shipped_one(editor, tmp_path):
+    mine = {"include": "./solarized-dark.json",
+            "tokenColors": [{"scope": "comment", "settings": {"foreground": "#ffd700"}}]}
+    ed = _editor(editor, args=["-C", "mine"], env=_user_themes(tmp_path, mine=mine))
+    assert _blank(ed).bg == "1c1c1c", "Solarized Dark's background"
+    assert ed.screen.buffer[2][0].fg == "ffd700"
+    assert ed.quits_cleanly()
+
+
+def test_list_includes_user_themes_once(ludwig_exe, tmp_path):
+    _user_themes(tmp_path, mine=MINE, dracula=MINE, list=MINE)
+    assert _list_themes(ludwig_exe, tmp_path) == sorted([*SHIPPED, "mine"])
+
+
+def test_broken_user_theme_is_reported_and_the_default_used(editor, tmp_path):
+    env = _user_themes(tmp_path, broken='{\n  "tokenColors": [\n  }\n}')
+    ed = _editor(editor, args=["-C", "broken"], env=env)
+    rows = ed.rows()
+    assert "Cannot read theme (broken): line 3: invalid character '}' looking for beginning" in rows
+    assert " of value; using the default." in rows
+    assert _blank(ed).bg == "262626"
+    assert ed.quits_cleanly()
+
+
+def test_broken_replacement_falls_back_to_the_shipped_theme(editor, tmp_path):
+    env = _user_themes(tmp_path, **{"solarized-dark": "{"})
+    ed = _editor(editor, args=["-C", "solarized-dark"], env=env)
+    rows = ed.rows()
+    assert ("Cannot read theme (solarized-dark): line 1: unexpected end of JSON input; using"
+            in rows)
+    assert " the shipped one." in rows
+    assert _blank(ed).bg == "1c1c1c", "Solarized Dark's background"
     assert ed.quits_cleanly()

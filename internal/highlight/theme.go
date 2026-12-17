@@ -1,8 +1,11 @@
 package highlight
 
 import (
+	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"maps"
 	"regexp"
 	"slices"
 	"strconv"
@@ -58,6 +61,7 @@ type rgba struct{ r, g, b, a uint8 }
 type themeFile struct {
 	Name        string         `json:"name"`
 	Type        string         `json:"type"`
+	Include     string         `json:"include"`
 	Colors      map[string]any `json:"colors"`
 	TokenColors any            `json:"tokenColors"`
 }
@@ -65,7 +69,8 @@ type themeFile struct {
 // ParseTheme reads a theme in VS Code's JSON form. Of its "colors" it reads
 // only "editor.foreground" and "editor.background"; a theme without them
 // gets VS Code's defaults for its type. Rules without a scope are ignored,
-// as VS Code ignores them. It fails if the JSON does not parse, or if
+// as VS Code ignores them, and so is "include", as there is no directory to
+// find the file in. It fails if the JSON does not parse, or if
 // "tokenColors" names a separate file, which Ludwig cannot read.
 func ParseTheme(data []byte) (*Theme, error) {
 	return parseTheme(data, nil)
@@ -74,19 +79,81 @@ func ParseTheme(data []byte) (*Theme, error) {
 // parseTheme is ParseTheme with extraRules put before the theme's own, so
 // that a rule of the theme for the same selector wins over one of them.
 func parseTheme(data []byte, extraRules []any) (*Theme, error) {
-	var file themeFile
-	if err := json.Unmarshal(data, &file); err != nil {
+	file, err := parseThemeFile(data)
+	if err != nil {
 		return nil, err
 	}
-	var rules []any
-	switch tc := file.TokenColors.(type) {
+	return file.build(extraRules)
+}
+
+// parseThemeFile reads a theme's JSON, giving the line of a syntax error.
+func parseThemeFile(data []byte) (themeFile, error) {
+	var file themeFile
+	err := json.Unmarshal(data, &file)
+	var offset int64
+	var syntaxErr *json.SyntaxError
+	var typeErr *json.UnmarshalTypeError
+	switch {
+	case errors.As(err, &syntaxErr):
+		offset = syntaxErr.Offset
+	case errors.As(err, &typeErr):
+		offset = typeErr.Offset
+	default:
+		return file, err
+	}
+	line := 1 + bytes.Count(data[:min(int(offset), len(data))], []byte("\n"))
+	return file, fmt.Errorf("line %d: %w", line, err)
+}
+
+// tokenRules returns a theme's rules, failing if they are kept in a
+// separate file or are not a list.
+func tokenRules(tokenColors any) ([]any, error) {
+	switch tc := tokenColors.(type) {
 	case nil:
+		return nil, nil
 	case []any:
-		rules = tc
+		return tc, nil
 	case string:
 		return nil, fmt.Errorf("tokenColors in a separate file (%s) are not supported", tc)
-	default:
-		return nil, fmt.Errorf("tokenColors must be a list of rules")
+	}
+	return nil, fmt.Errorf("tokenColors must be a list of rules")
+}
+
+// includedIn returns file as VS Code reads it when it includes base: base's
+// rules come before file's own, and file's colours, name and type override
+// base's.
+func (file themeFile) includedIn(base themeFile) (themeFile, error) {
+	baseRules, err := tokenRules(base.TokenColors)
+	if err != nil {
+		return file, err
+	}
+	rules, err := tokenRules(file.TokenColors)
+	if err != nil {
+		return file, err
+	}
+	merged := base
+	merged.Include = ""
+	if file.Name != "" {
+		merged.Name = file.Name
+	}
+	if file.Type != "" {
+		merged.Type = file.Type
+	}
+	merged.Colors = maps.Clone(base.Colors)
+	if merged.Colors == nil {
+		merged.Colors = map[string]any{}
+	}
+	maps.Copy(merged.Colors, file.Colors)
+	if base.TokenColors != nil || file.TokenColors != nil {
+		merged.TokenColors = append(slices.Clone(baseRules), rules...)
+	}
+	return merged, nil
+}
+
+func (file themeFile) build(extraRules []any) (*Theme, error) {
+	rules, err := tokenRules(file.TokenColors)
+	if err != nil {
+		return nil, err
 	}
 	rules = append(slices.Clone(extraRules), rules...)
 
