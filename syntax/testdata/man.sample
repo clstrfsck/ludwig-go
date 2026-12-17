@@ -1,0 +1,19 @@
+.TH EXAMPLE 1 "January 2024"
+.SH NAME
+example \- show an example
+.SH SYNOPSIS
+.B example
+.RB [ \-v ]
+.I file
+.SH DESCRIPTION
+.PP
+The \fBexample\fR command reads \fIfile\fP.
+.TP
+.BR \-v
+Be verbose.
+.IP
+More text.
+.br
+.RS
+Indented.
+.RE

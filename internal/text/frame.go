@@ -1,9 +1,5 @@
 package text
 
-import (
-	"ludwig-go/internal/highlight"
-)
-
 // MarkArray represents an array of mark pointers
 type MarkArray [MaxMarkNumber + 1]*Mark
 
@@ -48,8 +44,18 @@ type Line struct {
 	Str      *Str
 	Used     int
 	ScrRowNr int
-	HlState  highlight.State        // nil = unset
-	HlMatch  highlight.MatchEntries // nil = unset
+	// HlState is the syntax engine's state at the end of the line, which
+	// only the engine reads. HlRuns are the line's coloured runs, in order
+	// of their start; nil means the line is not highlighted.
+	HlState any
+	HlRuns  []StyleRun
+}
+
+// StyleRun is a run of a line drawn in one terminal style. It starts at
+// code point Start, counted from 0, and lasts until the next run starts.
+type StyleRun struct {
+	Start int
+	Style int
 }
 
 // Len returns the length of the line's buffer, 0 if it has none.

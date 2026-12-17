@@ -1,0 +1,23 @@
+# A Ren'Py script
+define e = Character("Eileen", color="#c8ffc8")
+default persistent.met = False
+
+label start:
+    scene bg room with fade
+    show eileen happy at left
+    e "Hello! Welcome to the game."
+    $ score = 0
+    menu:
+        "Say hello":
+            $ score += 1
+            jump hello
+        "Leave":
+            return
+
+label hello:
+    play music "theme.ogg"
+    e "Nice to meet you."
+    if score > 0:
+        "You were polite."
+	pause 1.0
+    return

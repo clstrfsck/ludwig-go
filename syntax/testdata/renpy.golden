@@ -1,0 +1,23 @@
+0:comment
+0:statement	6:-	9:symbol.operator	10:-	20:symbol.brackets	21:constant.string	29:symbol.operator	30:-	36:symbol.operator	37:constant.string	46:symbol.brackets
+0:statement	7:-	8:identifier	18:symbol.operator	19:-	23:symbol.operator	24:-	25:constant
+
+0:statement	5:-	11:symbol.operator
+0:-	4:statement	9:-	18:statement	22:-
+0:-	4:statement	8:-	22:statement	24:-
+0:-	6:constant.string
+0:-	4:special	6:-	12:symbol.operator	13:-	14:constant.number
+0:-	4:statement	8:symbol.operator
+0:-	8:constant.string	19:symbol.operator
+0:-	12:special	14:-	20:symbol.operator	22:-	23:constant.number
+0:-	12:statement	16:-
+0:-	8:constant.string	15:symbol.operator
+0:-	12:statement
+
+0:statement	5:-	11:symbol.operator
+0:-	4:statement	8:-	15:constant.string
+0:-	6:constant.string
+0:-	4:statement	6:-	13:symbol.operator	14:-	15:constant.number	16:symbol.operator
+0:-	8:constant.string
+0:error	1:statement	6:-	7:constant.number
+0:-	4:statement

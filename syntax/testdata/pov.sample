@@ -1,0 +1,22 @@
+// A POV-Ray scene
+#declare Radius = 1.5;
+
+camera {
+  location <0, 2, -5>
+  look_at <0, 1, 0>
+  right x*4/3
+}
+
+light_source { <10, 10, -10> color rgb <1, 1, 1> }
+background { color rgb <0.2, 0.3, 0.8> }
+
+/* A sphere
+   on a plane */
+sphere {
+  <0, 1, 0>, Radius
+  texture { pigment { color rgb <1, 0, 0> } }
+  translate <0, 0.5, 0>
+  rotate y*45
+}
+texture { pigment { checker } }
+union { object { Ball } object { Ball scale 2 } }

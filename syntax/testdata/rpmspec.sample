@@ -1,0 +1,35 @@
+# An RPM spec file. TODO: split docs
+%define debug_package %{nil}
+%global _hardened_build 1
+
+Name:           example
+Version:        1.0
+Release:        1%{?dist}
+Summary:        An example package
+License:        MIT
+URL:            https://example.org/
+Source0:        https://example.org/%{name}-%{version}.tar.gz
+BuildRequires:  gcc, make
+Requires(post): /sbin/ldconfig
+BuildArch:      x86_64
+
+%description
+An example package for "testing".
+
+%prep
+%setup -q
+
+%build
+%ifarch x86_64
+make %{?_smp_mflags} CFLAGS="$RPM_OPT_FLAGS"
+%endif
+
+%install
+make install DESTDIR=$RPM_BUILD_ROOT
+
+%files
+%{_bindir}/example
+
+%changelog
+* Mon Jan 01 2024 A. Packager <packager@example.org> - 1.0-1
+- First release

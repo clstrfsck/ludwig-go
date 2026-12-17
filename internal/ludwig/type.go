@@ -4,7 +4,6 @@ package ludwig
 
 import (
 	"ludwig-go/internal/files"
-	"ludwig-go/internal/highlight"
 	"ludwig-go/internal/pattern"
 	"ludwig-go/internal/text"
 )
@@ -309,8 +308,8 @@ type Frame struct {
 	RepPatternPtr *pattern.Table
 	Rep2Tpar      text.TPar
 	VerifyTpar    text.TPar
-	Highlighter   *highlight.Highlighter
-	DirtyLine     int
+	Highlighter   *textMateEngine
+	highlighted   highlightProgress
 	// highlightedFile is the file Highlighter was chosen for.
 	highlightedFile *files.File
 }

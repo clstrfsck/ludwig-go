@@ -1,0 +1,9 @@
+! A console keymap
+keymaps 0-2,4-6,8-9,12
+include "linux-with-alt-and-altgr"
+keycode 1 = Escape
+alt keycode 30 = Meta_a
+control alt keycode 111 = Boot
+shift keycode 58 = Caps_Lock
+string F1 = "\033[[A"
+compose 'o' 'e' to 'oe'

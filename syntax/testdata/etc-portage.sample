@@ -1,0 +1,7 @@
+# package.use
+app-editors/vim python -X +lua
+dev-lang/python sqlite -tk
+>=sys-devel/gcc-12.2 fortran
+=media-libs/mesa-23.1.0 ~amd64 -x86
+www-client/firefox ~amd64
+sys-apps/portage *

@@ -1,0 +1,16 @@
+From alice@example.com Mon Jan  1 10:00:00 2024
+From: Alice <alice@example.com>
+To: bob@example.com
+Subject: Lunch \"tomorrow\"?
+List-Id: <friends.example.com>
+Date: Mon, 1 Jan 2024 10:00:00 +0000
+X-Mailer: Example
+
+Hi Bob,
+
+Are you free for lunch? Write to carol@example.org too.
+
+> Last time we went to the cafe.
+> It was good.
+
+Alice

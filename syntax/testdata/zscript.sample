@@ -1,0 +1,36 @@
+version "4.10"
+#include "zscript/actors.zs"
+
+// A ZScript actor. TODO: sounds
+class ExampleImp : DoomImpBall
+{
+	Default
+	{
+		Speed 12;
+		Damage 3;
+		+NOGRAVITY
+	}
+
+	/* the states
+	   of the actor */
+	States
+	{
+	Spawn:
+		BAL1 AB 4 Bright;
+		Loop;
+	Death:
+		BAL1 CDE 6 Bright A_Explode(64, 128);
+		goto Spawn+2;
+		Stop;
+	}
+
+	override void Tick()
+	{
+		Super.Tick();
+		double scale = 1.5;
+		int mask = 0x1F | 0b101;
+		bool done = false;
+		string s = "tick\n";
+		if (bDropped && done == null) return;
+	}
+}

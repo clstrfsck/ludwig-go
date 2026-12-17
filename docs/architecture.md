@@ -12,7 +12,8 @@ way, and what was deliberately left alone, see [`archive/`](archive/).
 
 ## 1. Packages and their dependencies
 
-Seven packages under `internal/`, plus the two commands under `cmd/`.
+Eight packages under `internal/`, plus `cmd/ludwig`, which starts the
+editor. The build tools under `cmd/` are left out.
 Imports only ever point one way, so the graph is acyclic. `internal/ludwig`
 is the editor itself; `internal/text` is the base whose types every other
 editing layer passes around.
@@ -24,7 +25,8 @@ graph TD
     PAT["pattern<br/><small>search · 2.1k</small>"]
     FIL["files<br/><small>file I/O · 1.5k</small>"]
     TRM["terminal<br/><small>screen, keys · 1.0k</small>"]
-    HL["highlight<br/><small>syntax colour · 1.3k</small>"]
+    HL["highlight<br/><small>colour schemes · 0.3k</small>"]
+    GRM["grammar<br/><small>TextMate grammars · 0.1k</small>"]
     TXT["text<br/><small>lines, marks, edits · 2.2k</small>"]
     NC["ncurses<br/><small>cgo wrapper · 0.4k</small>"]
 
@@ -33,12 +35,12 @@ graph TD
     LUD --> FIL
     LUD --> TRM
     LUD --> HL
+    LUD --> GRM
     LUD ==> TXT
     PAT --> TXT
     FIL --> TXT
     TRM --> TXT
     TRM --> HL
-    TXT --> HL
     TRM --> NC
     HL --> NC
 
@@ -48,8 +50,11 @@ graph TD
 
 Every arrow is an import. The thick edge is the one that matters most: the
 editor and every service hand text around as `text`'s types (`Line`, `Mark`,
-`Str`). `text` imports `highlight` only because a `Line` caches its own
-highlighting state. Line counts are non-test Go.
+`Str`). `text` imports none of the editor's own packages; a `Line` caches its
+highlighting as style runs and a state only the editor reads. `grammar`
+embeds the grammars and language table that `cmd/ludwiggrambld` builds; the
+editor tokenizes with textmate-go, outside this graph. Line counts are
+non-test Go.
 
 ---
 

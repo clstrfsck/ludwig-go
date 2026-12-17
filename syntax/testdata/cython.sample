@@ -1,0 +1,21 @@
+# cython: language_level=3  TODO: profile
+cimport cython
+from libc.math cimport sqrt
+
+cdef struct Point:
+    double x
+    double y
+
+cpdef double distance(Point a, Point b):
+    """Return the distance\n between two points."""
+    cdef double dx = a.x - b.x, dy = a.y - b.y
+    if dx == 0 and dy == 0:
+        return 0.0
+    print('dx is %d\t' % dx, "and \"dy\"")
+    return sqrt(dx * dx + dy * dy)
+
+def main():
+    for i in range(3):
+        continue
+    s = '''multi
+line'''

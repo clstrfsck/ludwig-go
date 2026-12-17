@@ -115,16 +115,19 @@ versions of the file are kept. All extra versions are deleted.
 Create an output file, checking that it doesn't exist already.
 .TP
 .B \-h
-Enable syntax highlighting.  The language, one of the more than 150 that the
-micro editor knows, is detected from the file name, or if the name does not
-tell, from the file's first line.  A name that fits several languages, such
+Enable syntax highlighting.  The language, one of more than 200, is
+detected from the file name, or if the name does not tell, from the file's
+first line.  A name that fits several languages, such
 as
 .IR x.h ,
-is determined by the file's first 100 lines.  A new file is highlighted by
+is determined by the file's first 100 lines.
+Each language is highlighted with a TextMate grammar, the format VS Code
+uses, or where there is no suitable grammar, with one converted from the
+micro editor's syntax file for the language.  A new file is highlighted by
 its name.  The language is chosen once for each file read, and can be
 directly specified using
-.B \-L
-.  In a file of no known language, URLs and email addresses are highlighted.
+.BR \-L .
+In a file of no known language, URLs and email addresses are highlighted.
 The colours come from a colour scheme; see
 .BR \-C .
 Syntax highlighting is enabled by default.
@@ -137,6 +140,7 @@ Use the colour scheme
 .I name
 for syntax highlighting, overriding
 .BR LUD_COLORSCHEME .
+Most of the schemes are the micro editor's.
 Without either, Ludwig uses catppuccin\-mocha on a terminal with 256
 colours and basic on one with fewer.  An unknown name is reported, and
 the default used.

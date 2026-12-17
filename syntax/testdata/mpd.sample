@@ -1,0 +1,15 @@
+# MPD configuration
+music_directory "~/Music"
+playlist_directory "~/.mpd/playlists"
+db_file "~/.mpd/database"
+log_file "syslog"
+bind_to_address "127.0.0.1"
+port "6600"
+
+audio_output {
+	type "pulse"
+	name "Pulse \"output\""
+}
+input {
+	plugin 'curl'
+}    

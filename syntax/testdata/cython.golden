@@ -1,0 +1,21 @@
+0:comment	28:todo	33:comment
+0:identifier.macro	7:-
+0:statement	4:-	9:symbol	10:-	15:identifier.macro	22:-
+
+0:identifier.macro	4:-	5:identifier.macro	11:-	17:symbol
+0:-	4:type	10:-
+0:-	4:type	10:-
+
+0:identifier.macro	5:-	6:type	12:-	21:symbol.brackets	22:-	29:symbol	30:-	38:symbol.brackets	39:symbol
+0:-	4:constant.string	26:constant.specialChar	28:constant.string
+0:-	4:identifier.macro	8:-	9:type	15:-	19:symbol	20:-	22:symbol	23:-	25:symbol	26:-	28:symbol	29:-	30:symbol	31:-	35:symbol	36:-	38:symbol	39:-	41:symbol	42:-	44:symbol	45:-
+0:-	4:statement	6:-	10:symbol	12:-	15:statement	18:-	22:symbol	24:-	26:symbol
+0:-	8:special	14:-	16:symbol	17:-
+0:-	4:statement	9:symbol.brackets	10:constant.string	19:constant.specialChar	21:constant.string	22:-	23:symbol	24:-	27:symbol	28:-	29:constant.string	34:constant.specialChar	36:constant.string	38:constant.specialChar	40:constant.string	41:symbol.brackets
+0:-	4:special	10:-	15:symbol.brackets	16:-	19:symbol	20:-	24:symbol	25:-	29:symbol	30:-	33:symbol.brackets
+
+0:statement	3:-	8:symbol.brackets	10:symbol
+0:-	4:statement	7:-	10:statement	12:-	18:symbol.brackets	19:-	20:symbol.brackets	21:symbol
+0:-	8:special
+0:-	6:symbol	7:-	8:constant.string
+0:constant.string

@@ -1,0 +1,22 @@
+% An Octave function. TODO: vectorise
+function result = scale(x, factor)
+  # scale each value
+  if nargin < 2
+    factor = pi;
+  elseif factor == 0
+    error("factor must not be zero\n");
+  endif
+  result = [];
+  for i = 1:numel(x)
+    result(end+1) = x(i) * factor;
+  endfor
+  s = 'it''s';
+  c = 'a';
+  printf("%d values, \x41\n", numel(result));
+  done = true && ~false;
+endfunction
+
+%{
+A block comment.
+%}
+y = scale({1, 2, 0x1F}, Inf)

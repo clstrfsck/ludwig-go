@@ -1,0 +1,24 @@
+0:comment.block	23:todo	27:comment.block
+0:preproc	8:default	9:constant.string
+
+0:comment.line
+0:comment.block
+0:comment.block
+
+0:identifier	3:default	9:-	10:default	11:symbol.operator	12:-	13:type	16:default	17:symbol.operator	18:-	19:type	22:default	23:symbol.operator
+0:-	2:statement	4:default	7:symbol.operator	8:-	9:constant.number	10:default	11:statement	15:default	18:symbol.operator	19:-	20:default	25:-	26:default	28:symbol.operator	29:-	30:constant.number	31:default	32:-	33:statement	37:default	38:constant.number
+
+0:identifier	9:default	16:-	19:symbol.operator	20:-	21:statement
+0:-	2:statement	5:default	8:symbol.operator	9:-	10:constant.number
+0:-	2:statement	5:default	8:symbol.operator	9:-	10:constant.number
+0:-	2:statement	5:default	8:symbol.operator	9:-	10:constant.string
+0:-	2:statement	5:default	8:symbol.operator	9:-	10:constant.string
+0:-	2:statement	5:default	8:symbol.operator	9:-	10:constant.bool
+0:statement
+0:-	2:special	10:-	12:constant.string	24:symbol.operator	25:-	26:default	31:constant.number	32:default	33:symbol.operator
+0:-	2:special	8:default	9:-
+0:statement
+
+0:symbol.operator
+0:default	31:symbol.operator	32:default	34:symbol.operator	35:default
+0:symbol.operator

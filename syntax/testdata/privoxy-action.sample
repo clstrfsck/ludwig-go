@@ -1,0 +1,9 @@
+# Privoxy actions
+{ +block{Advertising.} +handle-as-image }
+.ads.example.com
+/banners/
+
+{ -block -filter{banners-by-size} }
+.example.org
+{ +add-header{X-Example: yes} -hide-referrer }
+/path\.with\.dots/   

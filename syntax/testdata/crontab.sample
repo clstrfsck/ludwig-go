@@ -1,0 +1,11 @@
+# Edit this file to run tasks. TODO: tidy up
+SHELL=/bin/sh
+PATH=/usr/local/bin:/usr/bin:/bin
+MAILTO=admin
+# m h dom mon dow command
+*/5 * * * * /usr/local/bin/check > /dev/null 2>&1
+0 2 * * 1-5 cd /srv && ./backup.sh
+30 6 1 jan mon echo "new year" | mail -s hi root
+15 3 * * sun [ -x /usr/bin/cleanup ] && /usr/bin/cleanup
+@reboot /usr/local/bin/start-agent
+@daily find /tmp -mtime +7 -delete

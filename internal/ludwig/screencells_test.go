@@ -158,6 +158,56 @@ func TestHighlightedLineWithWideCharacters(t *testing.T) {
 		"a third 字 would only half fit in eleven cells")
 }
 
+// rowStyles returns the syntax styles of the first n cells of row y, 0 for
+// a cell written in none.
+func rowStyles(ft *fakeTerminal, y, n int) []int {
+	styles := make([]int, n)
+	for x := range styles {
+		styles[x] = ft.styled[[2]int{x + 1, y}]
+	}
+	return styles
+}
+
+// Runs start at columns, and a wide character takes two cells, so each run
+// after one must be drawn a cell further on, whether or not the line is
+// scrolled sideways.
+func TestHighlightedRunsFollowWideCharacters(t *testing.T) {
+	SyntaxInit(textMateTestStyles)
+	t.Cleanup(func() { SyntaxInit(map[string]int{}) })
+	h := syntaxDetectFilename("x.go")
+	require.NotNil(t, h)
+	const (
+		plain    = 0
+		str      = 2
+		constant = 4
+		operator = 6
+	)
+	tests := []struct {
+		offset int
+		cells  []string
+		styles []int
+	}{
+		{0,
+			[]string{"x", " ", ":", "=", " ", "\"", "字", "", "字", "", "\"", " ", "+", " ", "1"},
+			[]int{plain, plain, operator, operator, plain, str, str, str, str, str, str, plain, operator, plain, constant}},
+		{6,
+			[]string{"字", "", "字", "", "\"", " ", "+", " ", "1"},
+			[]int{str, str, str, str, str, plain, operator, plain, constant}},
+	}
+	for _, tc := range tests {
+		ft := useFakeTerminal(t, 20, 6)
+		frame, lines := screenFrame(t, 20, 6, []string{`x := "字字" + 1`})
+		frame.ScrOffset = tc.offset
+		frame.Dot = text.MarkCreate(lines[0], tc.offset+1, frame.Dot)
+		syntaxHighlightFrame(frame, h)
+
+		Screen.load(lines[0])
+
+		assert.Equal(t, tc.cells, rowCells(ft, 1, len(tc.cells)), "offset %d", tc.offset)
+		assert.Equal(t, tc.styles, rowStyles(ft, 1, len(tc.styles)), "offset %d", tc.offset)
+	}
+}
+
 func TestWindowLeftKeepsDotOnScreen(t *testing.T) {
 	frame, lines, _ := wideFrame(t, 10, []string{strings.Repeat("字", 12)})
 	frame.Dot = text.MarkCreate(lines[0], 9, frame.Dot)

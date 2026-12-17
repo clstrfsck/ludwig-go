@@ -1,0 +1,13 @@
+# Settings for the repository
+[core]
+	editor = vim
+	autocrlf = false
+	filemode = true
+[user]
+	name = "A. Developer"
+	signingkey = 'ABC123\'s key'
+[alias]
+	lg = log --oneline --graph
+[remote "origin"]
+	url = https://example.com/repo.git
+	fetch = +refs/heads/*:refs/remotes/origin/*

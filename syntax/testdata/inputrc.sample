@@ -1,0 +1,11 @@
+# Readline settings
+$include /etc/inputrc
+set editing-mode vi
+set bell-style none
+set show-all-if-ambiguous on
+set completion-ignore-case off
+"\e[A": history-search-backward
+"\e[B": history-search-backward
+'\C-x\C-r': re-read-init-file
+Control-l: clear-screen   
+	  mixed indent

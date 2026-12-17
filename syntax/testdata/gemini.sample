@@ -1,0 +1,14 @@
+# A Gemini page
+## Section
+### Subsection
+
+Some plain text.
+=> gemini://example.org/ A link
+* a list item
+* another item
+> a quotation
+
+```
+preformatted text
+# not a heading
+```

@@ -1,0 +1,28 @@
+// A Pony program. TODO: more actors
+use "collections"
+
+actor Main
+  """
+  The main actor.
+  """
+  let _env: Env
+  var count: U32 = 0x1F
+
+  new create(env: Env) =>
+    _env = env
+    let names = recover val ["a"; "b"] end
+    for name in names.values() do
+      if (name != "") and not false then
+        env.out.print("Hello, " + name + "\n")
+      end
+    end
+    count = count + 1_000 * 2.5e3
+
+  /* a block
+     comment */
+  be greet(who: String iso) =>
+    match consume who
+    | let s: String => _env.out.print(s)
+    end
+
+  fun ref total(): U32 ? => this.count

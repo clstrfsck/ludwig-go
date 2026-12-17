@@ -1,0 +1,139 @@
+{
+	"information_for_contributors": [
+		"Source: https://github.com/fortran-lang/vscode-fortran-support/blob/002eaa90668fd7d63cd073e8ca21b1388357ed62/syntaxes/fortran_fixed-form.tmLanguage.json",
+		"Fetched from: https://raw.githubusercontent.com/shikijs/textmate-grammars-themes/8f1828ebccc57930cf0adde9b35ae929584fe191/packages/tm-grammars/grammars/fortran-fixed-form.json",
+		"Shiki's copy, converted to JSON from the source.",
+		"Licence: MIT, as given at https://raw.githubusercontent.com/fortran-lang/vscode-fortran-support/002eaa90668fd7d63cd073e8ca21b1388357ed62/LICENSE:",
+		"",
+		"MIT License",
+		"",
+		"Copyright (c) 2017-2022 The Fortran Programming Language",
+		"",
+		"Permission is hereby granted, free of charge, to any person obtaining a copy",
+		"of this software and associated documentation files (the \"Software\"), to deal",
+		"in the Software without restriction, including without limitation the rights",
+		"to use, copy, modify, merge, publish, distribute, sublicense, and/or sell",
+		"copies of the Software, and to permit persons to whom the Software is",
+		"furnished to do so, subject to the following conditions:",
+		"",
+		"The above copyright notice and this permission notice shall be included in all",
+		"copies or substantial portions of the Software.",
+		"",
+		"THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR",
+		"IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,",
+		"FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE",
+		"AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER",
+		"LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,",
+		"OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE",
+		"SOFTWARE."
+	],
+	"displayName": "Fortran (Fixed Form)",
+	"fileTypes": [
+		"f",
+		"F",
+		"f77",
+		"F77",
+		"for",
+		"FOR"
+	],
+	"injections": {
+		"source.fortran.fixed - ( string | comment )": {
+			"patterns": [
+				{
+					"include": "#line-header"
+				},
+				{
+					"include": "#line-end-comment"
+				}
+			]
+		}
+	},
+	"name": "fortran-fixed-form",
+	"patterns": [
+		{
+			"include": "#comments"
+		},
+		{
+			"begin": "(?i)^(?=.{5}|(?<!^)\\t)\\s*(?:([0-9]{1,5})\\s+)?(format)\\b",
+			"beginCaptures": {
+				"1": {
+					"name": "constant.numeric.fortran"
+				},
+				"2": {
+					"name": "keyword.control.format.fortran"
+				}
+			},
+			"end": "(?=^(?![^\\n!#]{5}\\S))",
+			"name": "meta.statement.IO.fortran",
+			"patterns": [
+				{
+					"include": "#comments"
+				},
+				{
+					"include": "#line-header"
+				},
+				{
+					"match": "!.*$",
+					"name": "comment.line.fortran"
+				},
+				{
+					"include": "source.fortran.free#string-constant"
+				},
+				{
+					"include": "source.fortran.free#numeric-constant"
+				},
+				{
+					"include": "source.fortran.free#operators"
+				},
+				{
+					"include": "source.fortran.free#format-parentheses"
+				}
+			]
+		},
+		{
+			"include": "#line-header"
+		},
+		{
+			"include": "source.fortran.free"
+		}
+	],
+	"repository": {
+		"comments": {
+			"patterns": [
+				{
+					"begin": "^[*Cc]",
+					"end": "\\n",
+					"name": "comment.line.fortran"
+				},
+				{
+					"begin": "^ *!",
+					"end": "\\n",
+					"name": "comment.line.fortran"
+				}
+			]
+		},
+		"line-end-comment": {
+			"begin": "(?<=^.{72})(?!\\n)",
+			"end": "(?=\\n)",
+			"name": "comment.line-end.fortran"
+		},
+		"line-header": {
+			"captures": {
+				"1": {
+					"name": "constant.numeric.fortran"
+				},
+				"2": {
+					"name": "keyword.line-continuation-operator.fortran"
+				},
+				"3": {
+					"name": "source.fortran.free"
+				},
+				"4": {
+					"name": "invalid.error.fortran"
+				}
+			},
+			"match": "^(?!\\s*[!#])(?:([ \\d]{5} )|( {5}.)|(\\t)|(.{1,5}))"
+		}
+	},
+	"scopeName": "source.fortran.fixed"
+}

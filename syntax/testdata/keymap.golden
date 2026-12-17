@@ -1,0 +1,9 @@
+0:comment
+0:statement	7:-	8:constant.number	9:-	10:constant.number	11:-	12:constant.number	13:-	14:constant.number	15:-	16:constant.number	17:-	18:constant.number	19:-	20:constant.number
+0:-	8:constant.string
+0:statement	7:-	8:constant.number	9:-	10:special	11:-
+0:statement	3:-	4:statement	11:-	12:constant.number	14:-	15:special	16:-
+0:statement	7:-	8:statement	11:-	12:statement	19:-	20:constant.number	23:-	24:special	25:-
+0:statement	5:-	6:statement	13:-	14:constant.number	16:-	17:special	18:-
+0:statement	6:-	10:special	11:-	12:constant.string	13:constant.specialChar	15:constant.string
+0:statement	7:-	8:constant.string	11:-	12:constant.string	15:-	19:constant.string

@@ -1,0 +1,17 @@
+0:comment	17:indent-char.whitespace
+0:statement
+0:statement	4:-
+0:statement	8:-
+0:statement	8:-
+0:statement	6:-
+0:statement	4:-	5:constant	12:-	20:constant	30:-
+0:statement	4:-
+0:statement
+
+0:special
+0:brightblack
+0:brightblack
+0:brightred
+0:red
+0:-	12:indent-char.whitespace
+0:special

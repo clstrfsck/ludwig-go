@@ -1,4 +1,7 @@
-"""Syntax highlighting recovering after an edit.
+"""Syntax highlighting of Go with its TextMate grammar.
+
+A TextMate grammar names its tokens with scopes, which the editor maps onto
+the groups the colour schemes style.
 
 After an edit that changes a multi-line highlight state - opening or closing
 a Go raw string with a backquote - removing the edit has to put the colours
@@ -18,11 +21,34 @@ GO_SRC = (
 )
 
 
-def _editor(editor):
-    # The .go extension is what selects the Go highlighter.
-    return editor(content=GO_SRC, filename="m.go",
+def _editor(editor, src=GO_SRC):
+    # The .go extension is what selects the Go grammar.
+    return editor(content=src, filename="m.go",
                   args=["-M", "-h", "-I", "m.go"],
                   env={"TERM": "xterm-256color"})
+
+
+def _fg(ed, at):
+    y, x = at
+    return ed.screen.buffer[y][x].fg
+
+
+def test_go_is_coloured_by_its_grammar(editor):
+    ed = _editor(editor, (
+        "package main\n"
+        "\n"
+        "// note\n"
+        "func main() {\n"
+        '\tfmt.Println("hi")\n'
+        "}\n"
+    ))
+    ed.settle(1.0)
+    assert ed.row(4) == '        fmt.Println("hi")'
+
+    comment, plain, function, string = (2, 0), (4, 8), (4, 12), (4, 20)
+    colours = {at: _fg(ed, at) for at in (comment, plain, function, string)}
+    assert len(set(colours.values())) == 4, f"comments, plain text, function names and strings differ: {colours}"
+    assert ed.quits_cleanly()
 
 
 def test_closing_a_raw_string_restores_highlighting(editor):

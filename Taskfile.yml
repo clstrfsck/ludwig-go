@@ -3,8 +3,10 @@ version: '3'
 vars:
   output_dir: bin
   embed_dir: internal/files/data
+  grammar_dir: internal/grammar/data
   ludpkg: ./cmd/ludwig
   hlppkg: ./cmd/ludwighlpbld
+  grmpkg: ./cmd/ludwiggrambld
 
 tasks:
   setup:
@@ -17,6 +19,7 @@ tasks:
     deps:
       - setup
       - build-help
+      - build-grammars
     sources:
       - ./{{.ludpkg}}/*.go
       - ./internal/**/*.go
@@ -32,6 +35,7 @@ tasks:
     deps:
       - setup
       - build-help
+      - build-grammars
     sources:
       - ./{{.ludpkg}}/*.go
       - ./internal/**/*.go
@@ -59,6 +63,31 @@ tasks:
       - mkdir -p {{.embed_dir}}
       - cp {{.output_dir}}/ludwighlp.idx {{.output_dir}}/ludwignewhlp.idx {{.embed_dir}}
 
+  build-grammars:
+    desc: Build the grammars and language table the editor embeds, from micro's syntax files and the vendored grammars
+    deps: [build-grambld]
+    sources:
+      - ./syntax/*.yaml
+      - ./grammars/*.json
+      - ./{{.output_dir}}/ludwiggrambld
+    generates:
+      - ./{{.grammar_dir}}/*.json.gz
+      - ./{{.grammar_dir}}/languages.json
+    cmds:
+      - ./{{.output_dir}}/ludwiggrambld syntax grammars {{.grammar_dir}}
+
+  build-grambld:
+    desc: Build the grammar builder
+    deps: [setup]
+    sources:
+      - ./{{.grmpkg}}/*.go
+      - go.mod
+      - go.sum
+    generates:
+      - ./bin/ludwiggrambld
+    cmds:
+      - go build -o {{.output_dir}}/ludwiggrambld -ldflags "-s -w" {{.grmpkg}}
+
   build-hlpbld:
     desc: Build help documentation builder
     deps: [setup]
@@ -73,19 +102,20 @@ tasks:
 
   test:
     desc: Run tests
-    deps: [build-help]
+    deps: [build-help, build-grammars]
     cmds:
-      - go test -shuffle=on ./internal/...
+      - go test -shuffle=on ./internal/... ./cmd/...
 
   coverage:
     desc: Run unit tests with coverage
+    deps: [build-help, build-grammars]
     cmds:
       - go test -coverprofile=coverage.out ./internal/...
       - go tool cover -html=coverage.out
 
   coverage-all:
     desc: Report coverage from the unit tests and system tests combined
-    deps: [build-help]
+    deps: [build-help, build-grammars]
     cmds:
       - ./scripts/coverage-all.sh {{.CLI_ARGS}}
 
@@ -100,9 +130,7 @@ tasks:
       - test -z "$(gofmt -l cmd internal)" || (echo "Files need gofmt:"; gofmt -l cmd internal; exit 1)
       - go vet ./...
       - go tool -modfile=tools/go.mod staticcheck ./...
-      # internal/highlight is adopted from the micro editor and kept close to
-      # upstream, so it is not held to this port's style rules.
-      - go tool -modfile=tools/go.mod revive -config revive.toml -set_exit_status -exclude internal/highlight/... ./...
+      - go tool -modfile=tools/go.mod revive -config revive.toml -set_exit_status ./...
 
   vulncheck:
     desc: Report known vulnerabilities in code the editor calls; not part of check
@@ -143,8 +171,9 @@ tasks:
       - task: system-test
 
   clean:
-    desc: Remove built binaries, help files and coverage data
+    desc: Remove built binaries, help files, grammars and coverage data
     cmds:
       - rm -rf {{.output_dir}}
       - rm -rf {{.embed_dir}}
+      - rm -rf {{.grammar_dir}}
       - rm -rf .coverage coverage.out coverage-all.out

@@ -1,0 +1,21 @@
+#!/usr/sbin/nft -f
+# A simple firewall. TODO: rate limits
+flush ruleset
+
+define LAN = 192.168.1.0/24
+
+table inet filter {
+	set allowed {
+		type ipv4_addr
+		elements = { 10.0.0.1, 10.0.0.2 }
+	}
+	chain input {
+		type filter hook input priority 0; policy drop;
+		ct state established,related accept
+		iifname "lo" accept
+		ip saddr $LAN tcp dport { 22, 80, 443 } counter accept
+		meta l4proto icmp limit rate 5/second accept
+		tcp dport 0x1F reject
+		log prefix "dropped: " drop
+	}
+}

@@ -1,0 +1,15 @@
+# Global options
+{
+	email admin@example.com
+}
+
+example.com, www.example.com {
+	root * /srv/www
+	file_server
+	encode gzip
+	header Cache-Control "max-age=\"3600\""
+	reverse_proxy /api/* localhost:{$API_PORT}
+	log {
+		output file /var/log/{host}.log
+	}
+}

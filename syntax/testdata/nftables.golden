@@ -1,0 +1,21 @@
+0:comment
+0:comment	21:todo	26:comment
+0:preproc	5:-	6:type
+
+0:preproc	6:-	11:symbol.operator	12:-	13:constant.number	16:symbol.operator	17:constant.number	20:symbol.operator	21:constant.number	22:symbol.operator	23:constant.number	24:-	25:constant.number
+
+0:type	5:-	6:type	10:-
+0:-	1:type	4:-
+0:-	2:special	6:-
+0:-	2:special	10:-	11:symbol.operator	12:-	15:constant.number	17:symbol.operator	18:constant.number	19:symbol.operator	20:constant.number	21:symbol.operator	22:constant.number	23:symbol.operator	24:-	25:constant.number	27:symbol.operator	28:constant.number	29:symbol.operator	30:constant.number	31:symbol.operator	32:constant.number	33:-
+0:-
+0:-	1:type	6:-
+0:-	2:special	6:-	14:special	18:-	25:special	33:-	34:constant.number	35:symbol.operator	36:-	37:special	43:-	44:statement	48:symbol.operator
+0:-	2:identifier	4:-	5:special	10:-	22:symbol.operator	23:-	31:statement
+0:-	2:identifier	9:indent-char.whitespace	10:constant.string	14:-	15:statement
+0:-	2:type	4:-	5:identifier	10:-	11:identifier.var	15:-	16:type	19:-	20:identifier	25:-	28:constant.number	30:symbol.operator	31:-	32:constant.number	34:symbol.operator	35:-	36:constant.number	39:-	42:type	49:-	50:statement
+0:-	2:identifier	6:-	7:identifier	14:-	15:type	19:-	20:statement	25:-	31:constant.number	32:-	40:statement
+0:-	2:type	5:-	6:identifier	11:-	12:constant.number	16:-	17:statement
+0:-	2:statement	5:-	12:indent-char.whitespace	13:constant.string	24:-	25:statement
+0:-
+0:-

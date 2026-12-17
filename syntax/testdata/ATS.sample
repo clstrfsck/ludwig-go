@@ -1,0 +1,24 @@
+(* Compute factorials. TODO: tail recursion *)
+#include "share/atspre_staload.hats"
+
+// a line comment
+/* a block
+   comment */
+
+fun fact (n: int): int =
+  if n > 0 then n * fact (n - 1) else 1
+
+implement main0 () = let
+  val x = 0x1F
+  val y = 3.14e2
+  val s = "factorial"
+  val c = 'c'
+  val b = true
+in
+  println! ("fact(5) = ", fact 5);
+  $raise Exit
+end
+
+%{^
+int c_helper(int x) { return x + 1; }
+%}

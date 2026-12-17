@@ -1,0 +1,14 @@
+prefix=/usr/local
+exec_prefix=${prefix}
+libdir=${exec_prefix}/lib
+includedir=${prefix}/include
+
+Name: example
+Description: An example library
+URL: https://example.org/
+Version: 1.2.3
+Requires: zlib >= 1.2
+Requires.private: libpng
+Libs: -L${libdir} -lexample
+Libs.private: -lm
+Cflags: -I${includedir}/example   

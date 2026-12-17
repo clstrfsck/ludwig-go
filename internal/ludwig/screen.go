@@ -120,11 +120,14 @@ func (ss *ScreenState) drawLine(line *text.Line) {
 			// see cellsAt.
 			terminal.DisplayCh(' ')
 		}
+		if !eopLine {
+			syntaxHighlightThrough(ss.Frame, line)
+		}
 		if eopLine {
 			terminal.Dim()
 			terminal.DisplayStr(line.Str.Slice(offset+1, strlen), true)
 			terminal.Normal()
-		} else if line.HlMatch != nil {
+		} else if line.HlRuns != nil {
 			syntaxDrawLine(line, offset, strlen)
 			// Text that fills the terminal's width leaves ncurses' cursor on
 			// the next row, which clearing to the end of the line would blank.
@@ -1415,6 +1418,7 @@ func (ss *ScreenState) LineRedrawn(line *text.Line) {
 // LinesInserted shows lines inserted before beforeLine, unless they go
 // before the top of the screen.
 func (ss *ScreenState) LinesInserted(firstLine *text.Line, count int, beforeLine *text.Line) {
+	syntaxLinesInserted(frameOf(firstLine.Group.Frame), firstLine, count)
 	if beforeLine.ScrRowNr != 0 && beforeLine != ss.TopLine {
 		ss.linesInject(firstLine, count, beforeLine)
 	}
@@ -1423,6 +1427,7 @@ func (ss *ScreenState) LinesInserted(firstLine *text.Line, count int, beforeLine
 // LinesRemoved takes off the screen whichever of firstLine to lastLine are
 // on it, if frame is the one displayed.
 func (ss *ScreenState) LinesRemoved(frame *text.Frame, firstLine, lastLine *text.Line) {
+	syntaxLinesRemoved(frameOf(frame), firstLine, lastLine)
 	if frameOf(frame) != ss.Frame {
 		return
 	}

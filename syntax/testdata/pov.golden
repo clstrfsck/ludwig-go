@@ -1,0 +1,22 @@
+0:comment
+0:preproc	8:-	16:symbol.operator	17:-	21:symbol.operator
+
+0:identifier	6:-	7:symbol.operator
+0:-	2:statement	10:-	11:symbol.operator	12:-	20:symbol.operator
+0:-	10:symbol.operator	11:-	18:symbol.operator
+0:-	2:statement	7:-
+0:symbol.operator
+
+0:identifier	12:-	13:symbol.operator	14:-	15:symbol.operator	16:-	27:symbol.operator	28:-	35:statement	38:-	39:symbol.operator	40:-	47:symbol.operator	48:-	49:symbol.operator
+0:identifier	10:-	11:symbol.operator	12:-	19:statement	22:-	23:symbol.operator	24:-	37:symbol.operator	38:-	39:symbol.operator
+
+0:comment
+0:comment
+0:statement	6:-	7:symbol.operator
+0:-	2:symbol.operator	3:-	10:symbol.operator	11:-
+0:-	10:symbol.operator	11:-	20:symbol.operator	21:-	28:statement	31:-	32:symbol.operator	33:-	40:symbol.operator	41:-	42:symbol.operator	43:-	44:symbol.operator
+0:-	2:statement	11:-	12:symbol.operator	13:-	22:symbol.operator
+0:-	2:statement	8:-
+0:symbol.operator
+0:identifier	7:-	8:symbol.operator	9:-	18:symbol.operator	19:-	28:symbol.operator	29:-	30:symbol.operator
+0:special	5:-	6:symbol.operator	7:-	8:identifier	14:-	15:symbol.operator	16:-	22:symbol.operator	23:-	24:identifier	30:-	31:symbol.operator	32:-	38:statement	43:-	46:symbol.operator	47:-	48:symbol.operator

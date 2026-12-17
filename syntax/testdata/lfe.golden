@@ -1,0 +1,14 @@
+0:comment	17:indent-char.whitespace
+0:symbol.brackets	1:type	10:-
+0:-	2:symbol.brackets	3:type	9:-	10:symbol.brackets	11:-	17:constant.number	18:symbol.brackets	19:-	20:symbol.brackets	21:-	27:constant.number	28:symbol.brackets
+
+0:symbol.brackets	1:type	6:constant	13:symbol.brackets	14:-	18:symbol.brackets
+0:-	2:symbol.brackets	3:-	13:constant.string	26:constant.specialChar	28:constant.string	34:constant.specialChar	36:constant.string	37:-	38:symbol.brackets	39:-	48:symbol.brackets
+
+0:symbol.brackets	1:type	6:constant	13:symbol.brackets
+0:-	2:symbol.brackets	3:-	7:symbol.brackets	9:-	12:symbol.operator	13:symbol.brackets	14:constant.number	15:-	16:constant.number	17:-	18:constant.number	19:symbol.brackets
+0:-	4:symbol.brackets	5:-	17:symbol.brackets	18:-	25:symbol.brackets	26:-	31:symbol.brackets	32:-	33:symbol.operator	35:-	41:symbol.brackets	43:-	44:constant.number	45:-	48:symbol.brackets
+
+0:symbol.brackets	1:type	9:constant	16:symbol.brackets	17:-	18:symbol.brackets	19:-	21:symbol.brackets	22:-	33:symbol.brackets
+0:symbol.brackets	1:type	14:constant	20:symbol.brackets	21:-	27:symbol.brackets	29:-	32:symbol.brackets	33:-	35:symbol.brackets	36:-	47:symbol.brackets
+0:symbol.brackets	1:type	6:constant	13:symbol.brackets	14:-	15:symbol.brackets	16:-	17:symbol.brackets	18:-	21:symbol.operator	23:-	27:constant.number	29:symbol.brackets	30:-	31:special	35:-	36:special	42:symbol.brackets	44:indent-char.whitespace

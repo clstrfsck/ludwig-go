@@ -1,0 +1,32 @@
+# A Golo module. TODO: tests
+module samples.Hello
+
+import java.util.LinkedList
+
+----
+A block comment.
+FIXME: expand
+----
+
+struct Point = { x, y }
+
+function main = |args| {
+  let name = "world\n"
+  var count = 0
+  let c = 'c'
+  foreach i in range(0, 3) {
+    count = count + i
+  }
+  if count >= 3 and not false {
+    println("Hello, " + name)
+  } else {
+    return null
+  }
+  try {
+    raise("oops")
+  } catch (e) {
+    println(e: message())
+  }
+  let items = list[1, 2, 0x1F]
+  items: each(|x| -> println(x))
+}

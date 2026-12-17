@@ -1,0 +1,15 @@
+-- Print a greeting a few times. TODO: read the count
+with Ada.Text_IO; use Ada.Text_IO;
+
+procedure Hello is
+   Count : constant INTEGER := 3;
+   Done  : Boolean := FALSE;
+   Mark  : CHARACTER := 'x';
+begin
+   for I in 1 .. Count loop
+      Put_Line ("Hello, ""world"" \n" & Integer'Image (I));
+   end loop;
+   if not Done and then Count /= 0 then
+      Done := TRUE;
+   end if;
+end Hello;

@@ -1,0 +1,17 @@
+Highlight lines only as they are drawn
+
+A file was highlighted in full as soon as it was read, which for a large
+file took longer than drawing its first screen. Each frame now records how
+far its highlighting is known, and goes a screenful further when a line
+past that is drawn.
+
+Fixes: #123
+# Please enter the commit message for your changes. Lines starting
+# with '#' will be ignored, and an empty message aborts the commit.
+#
+# On branch lazy-highlighting
+# Changes to be committed:
+#	modified:   internal/ludwig/syntax.go
+#	new file:   internal/ludwig/syntax_lazy_test.go
+#	deleted:    internal/ludwig/old.go
+#

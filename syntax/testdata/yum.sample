@@ -1,0 +1,12 @@
+# A yum repository
+[example]
+name=Example Repository for $releasever - $basearch
+baseurl=https://repo.example.com/$releasever/$basearch/
+enabled=1
+gpgcheck=1
+gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-example
+
+[example-debug]
+name = Example debug packages
+baseurl=https://repo.example.com/debug/$arch/   
+enabled=0

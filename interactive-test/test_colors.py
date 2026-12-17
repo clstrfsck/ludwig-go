@@ -83,9 +83,9 @@ def test_reverse_and_bold(editor):
 
 def test_underline(editor):
     ed = _editor(editor, args=["-C", "greenscreen"], filename="m.md",
-                 content="See https://example.com now\n")
+                 content="See <https://example.com> now\n")
     row = ed.screen.buffer[0]
-    assert [row[x].underscore for x in (2, 4, 22, 24)] == [False, True, True, False], \
+    assert [row[x].underscore for x in (2, 5, 23, 26)] == [False, True, True, False], \
         "only the URL is underlined"
     assert ed.quits_cleanly()
 
@@ -121,13 +121,14 @@ def test_plain_text_highlights_urls(editor):
 
 
 def test_patch_lines_are_drawn_in_the_colours_they_are_named_for(editor):
-    # patch's syntax file names its groups after colours, which no scheme
-    # styles: removed lines are brightred, added ones brightgreen and context
-    # brightblue, which on eight colours are red, green and blue.
+    # Diffs take the colours micro's patch syntax file gives them, which no
+    # scheme styles: removed lines are brightred and added ones brightgreen,
+    # which on eight colours are red and green. The diff grammar gives
+    # context lines no scope, so they are plain.
     ed = _editor(editor, args=["-C", "basic"], term="xterm", filename="fix.patch",
                  content="@@ -1 +1 @@\n-old\n+new\n context\n")
     removed, added, context = (ed.screen.buffer[y][1].fg for y in (1, 2, 3))
     assert removed == "red"
     assert added == "green"
-    assert context == "blue"
+    assert context == "default"
     assert ed.quits_cleanly()

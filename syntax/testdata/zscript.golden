@@ -1,0 +1,36 @@
+0:preproc	7:-	8:constant.string
+0:preproc	8:-	9:constant.string
+
+0:comment	20:todo	25:comment
+0:statement	5:identifier.class	17:symbol.operator	18:identifier.class
+0:symbol.brackets
+0:-	1:statement
+0:-	1:symbol.brackets
+0:-	8:constant.number	10:-
+0:-	9:constant.number	10:-
+0:-	2:symbol.operator	3:-
+0:-	1:symbol.brackets
+
+0:-	1:comment
+0:comment
+0:-	1:statement
+0:-	1:symbol.brackets
+0:-	1:symbol.tag	6:symbol.operator
+0:-	10:constant.number	11:-
+0:-	2:special	6:-
+0:-	1:symbol.tag	6:symbol.operator
+0:-	11:constant.number	12:-	20:identifier	29:symbol.brackets	30:constant.number	32:-	34:constant.number	37:symbol.brackets	38:-
+0:-	2:special	6:symbol.tag	12:symbol.operator	13:constant.number	14:-
+0:-	2:special	6:-
+0:-	1:symbol.brackets
+
+0:-	1:statement	9:-	10:type	14:-	15:identifier	19:symbol.brackets
+0:-	1:symbol.brackets
+0:-	2:statement	7:identifier	12:symbol.brackets	14:-
+0:-	2:type	8:-	15:symbol.operator	16:-	17:constant.number	20:-
+0:-	2:type	5:-	11:symbol.operator	12:-	13:constant.number	17:-	18:symbol.operator	19:-	20:constant.number	25:-
+0:-	2:type	6:-	12:symbol.operator	13:-	14:constant.bool	19:-
+0:-	2:type	8:-	11:symbol.operator	12:-	13:constant.string	18:constant.specialChar	20:constant.string	21:-
+0:-	2:statement	4:identifier	5:symbol.brackets	6:-	15:symbol.operator	17:-	23:symbol.operator	25:-	26:constant.bool	30:symbol.brackets	31:-	32:statement	38:-
+0:-	1:symbol.brackets
+0:symbol.brackets

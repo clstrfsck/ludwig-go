@@ -2,8 +2,7 @@ package ludwig
 
 import (
 	"regexp"
-
-	"ludwig-go/internal/highlight"
+	"slices"
 )
 
 // syntaxSignatureLines is how many of a file's first lines are searched for
@@ -29,50 +28,52 @@ var syntaxExtraSignatures = map[string]*regexp.Regexp{
 // when the file's contents do not decide between them, as with a new, empty
 // file: each is the likelier meaning of the file name they share.
 var syntaxTieBreaks = map[string][]string{
-	"fsharp":      {"forth"},
-	"puppet":      {"perl"},
-	"objective-c": {"groff"},
-	"ebuild":      {"shell"},
-	"zsh":         {"shell"},
-}
-
-func addExtraSignature(hdr *highlight.Header) {
-	if hdr.SignatureRegex == nil {
-		hdr.SignatureRegex = syntaxExtraSignatures[hdr.FileType]
-	}
+	"fortran-fixed-form": {"fortran"},
+	"fsharp":             {"forth"},
+	"puppet":             {"perl"},
+	"objective-c":        {"groff", "octave"},
+	"ebuild":             {"shell"},
+	"zsh":                {"shell"},
 }
 
 // syntaxDetect returns a highlighter for a file, chosen much as micro
-// chooses one: by the file's name, or if no name matches, by its first line,
-// and if nothing matches, the default syntax. lines holds the file's first
+// chooses one, by the rules of its syntax files: by the file's name, or if
+// no name matches, by its first line. If nothing matches, the file names
+// textmate-go knows and the grammars' first-line patterns have a say, and
+// failing them, the default language. lines holds the file's first
 // lines, as many as there are up to syntaxSignatureLines.
-func syntaxDetect(filename string, lines [][]byte) *highlight.Highlighter {
+func syntaxDetect(filename string, lines [][]byte) *textMateEngine {
 	if !syntaxEnabled {
 		return nil
 	}
-	var matches []*syntaxFile
+	var matches []*languageDef
 	if filename != "" {
-		for _, sf := range syntaxFiles {
-			if sf.header.MatchFileName(filename) {
-				matches = append(matches, sf)
+		for _, def := range allLanguageDefs() {
+			if def.matchFileName(filename) {
+				matches = append(matches, def)
 			}
 		}
 	}
 	if len(matches) == 0 && len(lines) > 0 {
-		for _, sf := range syntaxFiles {
-			if sf.header.MatchFileHeader(lines[0]) {
-				matches = append(matches, sf)
+		for _, def := range allLanguageDefs() {
+			if def.matchFileHeader(lines[0]) {
+				matches = append(matches, def)
 			}
 		}
 	}
-	chosen := syntaxDefault
+	var chosen *languageDef
 	if len(matches) > 0 {
 		chosen = syntaxBySignature(matches, lines)
+	} else {
+		chosen = textMateDetect(filename, lines)
+	}
+	if chosen == nil {
+		chosen = syntaxDefault
 	}
 	if chosen == nil {
 		return nil
 	}
-	return chosen.highlighter()
+	return newTextMateEngine(chosen)
 }
 
 // syntaxBySignature chooses among the languages a file's name fits. The one
@@ -80,35 +81,27 @@ func syntaxDetect(filename string, lines [][]byte) *highlight.Highlighter {
 // syntaxTieBreaks decides, and failing that, the first. micro takes the
 // first whose signature matches at all, but where languages share keywords,
 // as Fortran and F# share "type", counting is needed to tell them apart.
-func syntaxBySignature(matches []*syntaxFile, lines [][]byte) *syntaxFile {
+func syntaxBySignature(matches []*languageDef, lines [][]byte) *languageDef {
 	best, bestScore := matches[0], signatureScore(matches[0], lines)
-	for _, sf := range matches[1:] {
-		score := signatureScore(sf, lines)
-		if score > bestScore || score == bestScore && preferredTo(sf, best) {
-			best, bestScore = sf, score
+	for _, def := range matches[1:] {
+		score := signatureScore(def, lines)
+		if score > bestScore || score == bestScore && preferredTo(def, best) {
+			best, bestScore = def, score
 		}
 	}
 	return best
 }
 
-func signatureScore(sf *syntaxFile, lines [][]byte) int {
-	if !sf.header.HasFileSignature() {
-		return 0
-	}
+func signatureScore(def *languageDef, lines [][]byte) int {
 	score := 0
 	for _, line := range lines {
-		if sf.header.MatchFileSignature(line) {
+		if def.matchSignature(line) {
 			score++
 		}
 	}
 	return score
 }
 
-func preferredTo(sf, other *syntaxFile) bool {
-	for _, fileType := range syntaxTieBreaks[sf.header.FileType] {
-		if fileType == other.header.FileType {
-			return true
-		}
-	}
-	return false
+func preferredTo(def, other *languageDef) bool {
+	return slices.Contains(syntaxTieBreaks[def.fileType], other.fileType)
 }

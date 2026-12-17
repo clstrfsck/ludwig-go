@@ -1,0 +1,10 @@
+0:comment
+0:-	7:symbol.operator	8:-	9:constant.number
+0:-	13:symbol.operator	14:-	15:constant.bool
+0:-	11:symbol.operator	12:-	13:constant.bool
+0:special	5:symbol.operator	6:identifier.var	14:symbol.operator	15:-
+0:special	5:symbol.operator	6:identifier.var	14:symbol.operator	15:-	16:constant.number
+0:symbol.operator	1:identifier.var	11:symbol.operator	12:-	14:constant.number
+0:symbol.operator	1:identifier.var	11:symbol.operator	12:-
+0:special	5:symbol.operator	6:identifier.var	15:symbol.operator	16:-	17:constant.bool	22:indent-char.whitespace
+0:indent-char	3:-

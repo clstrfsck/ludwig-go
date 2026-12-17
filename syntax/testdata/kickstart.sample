@@ -1,0 +1,17 @@
+# Kickstart file. 
+text
+lang en_US.UTF-8
+keyboard us
+timezone --utc America/New_York
+rootpw --iscrypted $6$abc
+repo --name=updates --baseurl=http://example.com/$releasever/$basearch
+part / --fstype=xfs --size=10240
+reboot
+
+%packages
+@core
+@development-tools
+-@dial-up
+-telnet
+vim-enhanced   
+%end

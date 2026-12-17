@@ -12,7 +12,8 @@ import (
 
 // fakeTerminal is an in-memory terminal.Terminal. The screen is a grid of bytes;
 // colors are not recorded. The current attribute is kept, so tests can check
-// it is restored, and so are the cells written in any other attribute.
+// it is restored, and so are the cells written in any other attribute, and
+// the cells written in a syntax style.
 type fakeTerminal struct {
 	width, height int
 	cells         [][]string
@@ -32,6 +33,10 @@ type fakeTerminal struct {
 	// marked records, by 1-based (x, y), the cells last written with an
 	// attribute other than normal.
 	marked map[[2]int]terminal.Attr
+	style  int
+	// styled records, by 1-based (x, y), the syntax style of the cells last
+	// written in one.
+	styled map[[2]int]int
 }
 
 func newFakeTerminal(width, height int) *fakeTerminal {
@@ -234,6 +239,14 @@ func (t *fakeTerminal) wrap() bool {
 }
 
 func (t *fakeTerminal) mark(x int) {
+	if t.style == 0 {
+		delete(t.styled, [2]int{x, t.y})
+	} else {
+		if t.styled == nil {
+			t.styled = map[[2]int]int{}
+		}
+		t.styled[[2]int{x, t.y}] = t.style
+	}
 	if t.attr == terminal.AttrNormal {
 		delete(t.marked, [2]int{x, t.y})
 		return
@@ -308,8 +321,9 @@ func (t *fakeTerminal) DeleteChars(n int) {
 
 func (t *fakeTerminal) SetAttr(attr terminal.Attr) { t.attr = attr }
 
-func (t *fakeTerminal) StyleOn(int)  {}
-func (t *fakeTerminal) StyleOff(int) {}
+func (t *fakeTerminal) StyleOn(style int) { t.style = style }
+
+func (t *fakeTerminal) StyleOff(int) { t.style = 0 }
 
 // GetKey returns the next queued key. If the queue is empty it reports
 // CONTROL-C, so that code waiting for input stops rather than hangs.

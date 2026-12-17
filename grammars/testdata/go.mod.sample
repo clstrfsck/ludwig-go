@@ -1,0 +1,15 @@
+// The module's path and its dependencies.
+module example.com/shapes
+
+go 1.26
+
+require (
+	github.com/stretchr/testify v1.11.1
+	golang.org/x/text v0.31.0 // indirect
+)
+
+replace example.com/geometry => ../geometry
+
+exclude golang.org/x/net v0.1.0
+
+retract [v1.0.0, v1.0.3] // published by mistake

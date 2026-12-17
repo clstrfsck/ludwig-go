@@ -5,6 +5,8 @@ bin/
 c_src/
 system-test/
 internal/files/data/
+internal/grammar/data/
+tools/__pycache__/
 
 # Coverage data
 .coverage/

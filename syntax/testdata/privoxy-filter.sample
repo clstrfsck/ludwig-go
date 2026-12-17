@@ -1,0 +1,8 @@
+# Privoxy filters
+FILTER: banners-by-size Remove banners by their size
+s|<img\s[^>]*width="468"[^>]*>|<!-- removed -->|ig
+
+CLIENT-HEADER-TAGGER: user-agent Tag requests by user agent
+s@^User-Agent: .*Mozilla.*@mozilla@i
+SERVER-HEADER-FILTER: no-cookies
+s/^Set-Cookie:.*//i   

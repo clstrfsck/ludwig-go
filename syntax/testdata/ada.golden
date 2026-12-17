@@ -1,0 +1,15 @@
+0:comment.line	33:todo	38:comment.line
+0:statement.reserved	4:-	8:symbol.operator	9:-	16:symbol.operator	17:-	18:statement.reserved	21:-	25:symbol.operator	26:-	33:symbol.operator
+
+0:statement.reserved	9:-	16:statement.reserved
+0:-	9:symbol.operator	10:-	11:statement.reserved	19:-	20:type.storage	27:-	28:symbol.operator	30:-	31:constant.number	32:symbol.operator
+0:-	9:symbol.operator	10:-	19:symbol.operator	21:-	22:constant.bool	27:symbol.operator
+0:-	9:symbol.operator	10:-	11:type.storage	20:-	21:symbol.operator	23:-	24:constant.string.char	27:symbol.operator
+0:statement.reserved
+0:-	3:statement.reserved	6:-	9:statement.reserved	11:-	12:constant.number	13:-	14:symbol.operator	16:-	23:statement.reserved
+0:-	15:symbol.brackets	16:constant.string	34:constant.specialChar	36:constant.string	37:-	38:symbol.operator	39:-	54:symbol.brackets	55:-	56:symbol.brackets	58:symbol.operator
+0:-	3:statement.reserved	6:-	7:statement.reserved	11:symbol.operator
+0:-	3:statement.reserved	5:-	6:statement.reserved	9:-	15:statement.reserved	18:-	19:statement.reserved	23:-	30:symbol.operator	32:-	33:constant.number	34:-	35:statement.reserved
+0:-	11:symbol.operator	13:-	14:constant.bool	18:symbol.operator
+0:-	3:statement.reserved	6:-	7:statement.reserved	9:symbol.operator
+0:statement.reserved	3:-	9:symbol.operator

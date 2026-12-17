@@ -1,0 +1,29 @@
+# Server configuration
+user www-data;
+worker_processes auto;
+
+events {
+    worker_connections 1024;
+}
+
+http {
+    sendfile on;
+    gzip off;
+    access_log /var/log/nginx/access.log;
+    upstream backend {
+        server 127.0.0.1:8080;
+    }
+    server {
+        listen 80;
+        server_name example.com *.example.com;
+        root /var/www/html;
+        location / {
+            try_files $uri $uri/ =404;
+            add_header X-Frame-Options "SAMEORIGIN";
+            proxy_set_header Host $host;
+        }
+        location ~ \.php$ {
+            return 301 'https://$host$request_uri';
+        }
+    }
+}
