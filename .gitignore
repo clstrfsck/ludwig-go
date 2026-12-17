@@ -8,6 +8,7 @@ internal/files/data/
 internal/grammar/data/
 internal/highlight/data/
 tools/__pycache__/
+**/*~[0-9]*
 
 # Coverage data
 .coverage/
