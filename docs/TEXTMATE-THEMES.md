@@ -312,6 +312,28 @@ after each one. micro's schemes stay behind a switch until the last step.
    a theme and the micro scheme it replaces side by side, as it drew both
    engines during the TextMate migration.
 
+   *Done.* All 64 themes but Aurora X are vendored: 59 MIT and the five
+   Material themes Apache-2.0, whose repository has no NOTICE. The
+   README's licence links point at each repository's default branch, so
+   `tools/vendor_themes.py` fetches the licence at the source's commit
+   instead, and checks it is the licence named. Two needed care: Vitesse's
+   licence file had another name at that commit, and Poimandres had none,
+   only `"license": "MIT"` in its `package.json`, so its file says so and
+   reproduces the MIT licence file added later. The themes come to 1.8 MB
+   as fetched, mostly UI `colors` Ludwig ignores, so `ludwiggrambld
+   -themes` trims each to what Ludwig reads and gzips it: 191 KB, which
+   adds 180 KB to the release binary. `Colors.Attr` makes a colour pair
+   when a style first needs one, as a theme's styles are known only as
+   paths are pushed. The engine's cache is keyed by the parent path's
+   pointer and the scope, and holds one entry for each path. Under the
+   switch, converted grammars are drawn plain until step 3, and a terminal
+   with fewer than 256 colours gets `catppuccin-mocha` mapped onto them
+   until step 4. Every sample was checked in `catppuccin-mocha` and
+   `catppuccin-latte` beside micro's schemes of the same names; the themes
+   match how VS Code draws them, such as Catppuccin's dim punctuation and
+   blue diff headers, and differ from micro's schemes where the scope
+   table had merged what the grammar told apart.
+
 3. **Converted grammars emit TextMate scopes.** Add the group table to the
    converter, decide `special` and the colour groups per language, and map
    the golden files through the table. With the switch off, the scope table

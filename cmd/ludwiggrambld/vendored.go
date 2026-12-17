@@ -60,16 +60,8 @@ func readVendoredGrammar(name string) (*vendoredGrammar, error) {
 	if err != nil {
 		return nil, err
 	}
-	var notes struct {
-		Info []string `json:"information_for_contributors"`
-	}
-	if err := json.Unmarshal(data, &notes); err != nil {
+	if err := checkNotes(data); err != nil {
 		return nil, err
-	}
-	for _, field := range []string{"Source: ", "Licence: "} {
-		if !slices.ContainsFunc(notes.Info, func(line string) bool { return strings.HasPrefix(line, field) }) {
-			return nil, fmt.Errorf("information_for_contributors has no %q line", field)
-		}
 	}
 	raw, err := textmate.ParseRawGrammar(data)
 	if err != nil {
@@ -87,6 +79,23 @@ func readVendoredGrammar(name string) (*vendoredGrammar, error) {
 		raw:     raw,
 		compact: compact.Bytes(),
 	}, nil
+}
+
+// checkNotes fails unless the JSON of a vendored file says in its
+// "information_for_contributors" where it came from and under what licence.
+func checkNotes(data []byte) error {
+	var notes struct {
+		Info []string `json:"information_for_contributors"`
+	}
+	if err := json.Unmarshal(data, &notes); err != nil {
+		return err
+	}
+	for _, field := range []string{"Source: ", "Licence: "} {
+		if !slices.ContainsFunc(notes.Info, func(line string) bool { return strings.HasPrefix(line, field) }) {
+			return fmt.Errorf("information_for_contributors has no %q line", field)
+		}
+	}
+	return nil
 }
 
 func (v vendoredGrammars) has(scope string) bool {

@@ -297,9 +297,14 @@ func (e *textMateEngine) tokenizeLine(line string, prev *textmate.StateStack) te
 	return r
 }
 
-// tokenStyle returns the style of the innermost of scopes that the table
-// knows, or defaultStyle if it knows none of them.
+// tokenStyle returns the style of a token with scopes, outermost first. A
+// theme styles a real grammar's token by the whole path; otherwise it takes
+// the style of the innermost of scopes that the table knows, or
+// defaultStyle if it knows none of them.
 func (e *textMateEngine) tokenStyle(scopes []string) int {
+	if syntaxTheme != nil && e.converted == "" {
+		return themeTokenStyle(scopes)
+	}
 	for i := len(scopes) - 1; i >= 0; i-- {
 		if style := e.scopeStyle(scopes[i]); style >= 0 {
 			return style
@@ -353,4 +358,62 @@ func isTextMateBracket(scope string) bool {
 	return slices.ContainsFunc(strings.Split(scope, "."), func(segment string) bool {
 		return slices.Contains(textMateBracketWords, segment)
 	})
+}
+
+// syntaxTheme is the theme that styles real grammars' tokens, or nil when a
+// micro colour scheme does. syntaxThemeAttr gives the attribute value that
+// draws one of its styles.
+var (
+	syntaxTheme     *highlight.Theme
+	syntaxThemeAttr func(highlight.Style) int
+	themePaths      map[themePathKey]*themePath
+)
+
+// themePath is a scope path that syntaxTheme has styled, with the attribute
+// value that draws it.
+type themePath struct {
+	path  *highlight.ScopePath
+	style int
+}
+
+// themePathKey is a scope nested in a path. The path is identified by its
+// pointer, as themePaths holds only one themePath for each path.
+type themePathKey struct {
+	parent *themePath
+	scope  string
+}
+
+func setSyntaxTheme(theme *highlight.Theme, attr func(highlight.Style) int) {
+	syntaxTheme, syntaxThemeAttr = theme, attr
+	themePaths = map[themePathKey]*themePath{}
+}
+
+// themeTokenStyle returns how syntaxTheme draws a token with scopes,
+// outermost first. A theme rule may name scopes a token's scope is nested
+// in, so the style depends on the whole path, not only on the scope and the
+// style of the path outside it.
+func themeTokenStyle(scopes []string) int {
+	var p *themePath
+	for _, scope := range scopes {
+		p = pushThemeScope(p, scope)
+	}
+	if p == nil {
+		return defaultStyle
+	}
+	return p.style
+}
+
+func pushThemeScope(parent *themePath, scope string) *themePath {
+	key := themePathKey{parent, scope}
+	if p, ok := themePaths[key]; ok {
+		return p
+	}
+	var parentPath *highlight.ScopePath
+	if parent != nil {
+		parentPath = parent.path
+	}
+	path := syntaxTheme.Push(parentPath, scope)
+	p := &themePath{path: path, style: syntaxThemeAttr(path.Style())}
+	themePaths[key] = p
+	return p
 }

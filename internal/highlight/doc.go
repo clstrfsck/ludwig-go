@@ -9,5 +9,8 @@
 //
 // A [Theme] is a TextMate theme in VS Code's JSON form, which styles the
 // scopes a grammar gives a token directly. [Theme.Push] resolves the style
-// of a [ScopePath] from the path it is nested in.
+// of a [ScopePath] from the path it is nested in. [LoadTheme] reads one of
+// the themes Ludwig ships, which [ColorInit] uses in place of the schemes
+// when [ThemesEnabled]; [Colors.Attr] then turns each style it resolves
+// into an ncurses attribute.
 package highlight

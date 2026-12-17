@@ -8,6 +8,13 @@ does; its licence is in `THIRD_PARTY_NOTICES.md` at the top of the
 repository. The themes in `testdata/themes` are described in
 `testdata/README.md`.
 
+The TextMate themes Ludwig ships are in `themes/` at the top of the
+repository, as `tools/vendor_themes.py` fetches them, with their sources and
+licences; `THIRD_PARTY_NOTICES.md` lists them. `task build-themes` writes
+them to `data`, trimmed to what Ludwig reads and gzipped, to be embedded.
+They are used in place of the schemes when the environment variable
+`LUD_THEMES` is set.
+
 The schemes in `colorschemes` are those of the
 [micro text editor](https://micro-editor.github.io/), as it was on its
 development branch on 8 December 2026, after release v2.0.15, less

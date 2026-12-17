@@ -19,6 +19,7 @@ import (
 
 	"golang.org/x/text/width"
 
+	"ludwig-go/internal/highlight"
 	"ludwig-go/internal/text"
 )
 
@@ -51,10 +52,10 @@ type Terminal interface {
 	Start() (TermInfo, bool, error)
 
 	// InitColors sets up the colours of a colour scheme, or of the default
-	// scheme if scheme is empty, and returns how to draw each syntax group,
-	// or nil if the terminal cannot show colours. An unknown scheme is
-	// reported in the error, and the default used instead.
-	InitColors(scheme string) (map[string]int, error)
+	// scheme if scheme is empty, and returns how to draw syntax, or nil if
+	// the terminal cannot show colours. An unknown scheme is reported in
+	// the error, and the default used instead.
+	InitColors(scheme string) (*highlight.Colors, error)
 
 	// Stop closes the terminal and restores it for normal use.
 	Stop()
@@ -201,10 +202,10 @@ func Init(terminalInfo *TermInfo) (bool, error) {
 // InitColors sets up the colours of a colour scheme for syntax highlighting;
 // see Terminal.InitColors. The screen is cleared again, so that a scheme's
 // background fills it.
-func InitColors(scheme string) (map[string]int, error) {
-	styles, err := terminal.InitColors(scheme)
+func InitColors(scheme string) (*highlight.Colors, error) {
+	colors, err := terminal.InitColors(scheme)
 	ClearScr()
-	return styles, err
+	return colors, err
 }
 
 // Free cleans up the VDU system

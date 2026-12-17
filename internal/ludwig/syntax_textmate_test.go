@@ -1,6 +1,7 @@
 package ludwig
 
 import (
+	"fmt"
 	"maps"
 	"os"
 	"path/filepath"
@@ -492,4 +493,103 @@ func TestEveryDrawnGroupHasAStyle(t *testing.T) {
 		slices.Sort(used)
 		assert.ElementsMatch(t, schemeGaps[name], slices.Collect(maps.Keys(gaps)), "%s: plain text for\n%s", name, strings.Join(used, "\n"))
 	}
+}
+
+// themeTestAttrs gives each style of a theme an attribute value of its own,
+// and names it by its foreground and font styles.
+type themeTestAttrs struct {
+	ids   map[highlight.Style]int
+	names map[int]string
+}
+
+func newThemeTestAttrs() *themeTestAttrs {
+	return &themeTestAttrs{ids: map[highlight.Style]int{}, names: map[int]string{}}
+}
+
+func (a *themeTestAttrs) attr(s highlight.Style) int {
+	if id, ok := a.ids[s]; ok {
+		return id
+	}
+	id := len(a.ids) + 100
+	a.ids[s] = id
+	name := fmt.Sprintf("#%02x%02x%02x", s.FG.R, s.FG.G, s.FG.B)
+	if s.Bold {
+		name += "/b"
+	}
+	if s.Italic {
+		name += "/i"
+	}
+	a.names[id] = name
+	return id
+}
+
+func (a *themeTestAttrs) spans(line *text.Line) []string {
+	src := []rune(line.Str.Slice(1, line.Used))
+	var spans []string
+	for i, run := range line.HlRuns {
+		end := len(src)
+		if i+1 < len(line.HlRuns) {
+			end = line.HlRuns[i+1].Start
+		}
+		spans = append(spans, a.names[run.Style]+" "+string(src[run.Start:end]))
+	}
+	return spans
+}
+
+const themeTestTheme = `{"type": "dark", "tokenColors": [
+	{"scope": "string", "settings": {"foreground": "#ff0000"}},
+	{"scope": "string constant.other.placeholder", "settings": {"foreground": "#00ff00"}},
+	{"scope": "keyword.operator", "settings": {"foreground": "#ffff00"}},
+	{"scope": "comment", "settings": {"foreground": "#808080", "fontStyle": "italic"}}
+]}`
+
+func initTestTheme(t *testing.T) *themeTestAttrs {
+	t.Helper()
+	theme, err := highlight.ParseTheme([]byte(themeTestTheme))
+	require.NoError(t, err)
+	attrs := newThemeTestAttrs()
+	SyntaxInitTheme(theme, attrs.attr)
+	t.Cleanup(func() { SyntaxInit(map[string]int{}) })
+	return attrs
+}
+
+func TestTextMateHighlightsGoWithATheme(t *testing.T) {
+	attrs := initTestTheme(t)
+	h := syntaxDetectFilename("x.go")
+	require.NotNil(t, h)
+
+	frame, lines := contentLinesInFrame([]string{"\ts := fmt.Sprintf(\"%d\", x) // TODO: y"})
+	syntaxHighlightFrame(frame, h)
+
+	assert.Equal(t, []string{"#bbbbbb \ts ", "#ffff00 :=", "#bbbbbb  fmt.Sprintf(", "#ff0000 \"",
+		"#00ff00 %d", "#ff0000 \"", "#bbbbbb , x) ", "#808080/i // TODO: y"}, attrs.spans(lines[0]))
+}
+
+// A rule with parent scopes styles a scope only in paths that match them,
+// so the style of a scope is cached by the path it is nested in.
+func TestThemeStylesAreCachedByPath(t *testing.T) {
+	attrs := initTestTheme(t)
+	inString := themeTokenStyle([]string{"source.go", "string.quoted.double.go", "constant.other.placeholder.go"})
+	alone := themeTokenStyle([]string{"source.go", "constant.other.placeholder.go"})
+	assert.Equal(t, "#00ff00", attrs.names[inString])
+	assert.Equal(t, "#bbbbbb", attrs.names[alone])
+	assert.Equal(t, defaultStyle, themeTokenStyle(nil))
+
+	root := pushThemeScope(nil, "source.go")
+	assert.Same(t, root, pushThemeScope(nil, "source.go"))
+	assert.Same(t, pushThemeScope(root, "string.quoted.double.go"), pushThemeScope(root, "string.quoted.double.go"))
+}
+
+// A converted grammar's scopes are micro's groups, which no theme styles,
+// so its tokens are drawn plain.
+func TestThemeDrawsConvertedGrammarsPlain(t *testing.T) {
+	attrs := initTestTheme(t)
+	h := syntaxDetectFilename("x.gp")
+	require.NotNil(t, h)
+	assert.Equal(t, "gnuplot", h.language())
+
+	frame, lines := contentLinesInFrame([]string{"set xrange [0:10] # note"})
+	syntaxHighlightFrame(frame, h)
+
+	assert.Equal(t, []string{"#bbbbbb set xrange [0:10] # note"}, attrs.spans(lines[0]))
 }

@@ -247,6 +247,52 @@ the commit VS Code took it from. Its author has since returned the
 repository to MIT, and VS Code distributes the grammar under MIT; its file
 gives the details.
 
+## TextMate themes
+
+The themes in `themes/` are Shiki's copies, from its
+[tm-themes](https://github.com/shikijs/textmate-grammars-themes) collection,
+whose licence is given under "TextMate grammars from textmate-go" above.
+Each file's `information_for_contributors` field gives the theme's source and
+licence, and the licence's full text. Ludwig embeds each theme with only
+the fields it reads: its name, type, editor foreground and background, and
+token colours, besides that field.
+
+| Project | Themes | Licence |
+|---|---|---|
+| akamud/vscode-theme-onelight | `one-light` | MIT |
+| alexandernanberg/horizon-theme-vscode | `horizon`, `horizon-bright` | MIT |
+| antfu/vsc-material-theme | `material-theme`, `material-theme-darker`, `material-theme-lighter`, `material-theme-ocean`, `material-theme-palenight` | Apache-2.0 |
+| antfu/vscode-theme-vitesse | `vitesse-black`, `vitesse-dark`, `vitesse-light` | MIT |
+| arcticicestudio/nord-visual-studio-code | `nord` | MIT |
+| ayu-theme/vscode-ayu | `ayu-dark`, `ayu-light`, `ayu-mirage` | MIT |
+| Binaryify/OneDark-Pro | `one-dark-pro` | MIT |
+| catppuccin/vscode | `catppuccin-frappe`, `catppuccin-latte`, `catppuccin-macchiato`, `catppuccin-mocha` | MIT |
+| dracula/visual-studio-code | `dracula`, `dracula-soft` | MIT |
+| drcmda/poimandres-theme | `poimandres` | MIT |
+| EliverLara/Andromeda | `andromeeda` | MIT |
+| enkia/tokyo-night-vscode-theme | `tokyo-night` | MIT |
+| Jaredk3nt/laserwave | `laserwave` | MIT |
+| jdinhify/vscode-theme-gruvbox | `gruvbox-dark-hard`, `gruvbox-dark-medium`, `gruvbox-dark-soft`, `gruvbox-light-hard`, `gruvbox-light-medium`, `gruvbox-light-soft` | MIT |
+| loilo/vscode-snazzy-light | `snazzy-light` | MIT |
+| metapho-re/kanagawa-vscode-theme | `kanagawa-dragon`, `kanagawa-lotus`, `kanagawa-wave` | MIT |
+| microsoft/vscode | `dark-plus`, `light-plus`, `monokai`, `red`, `solarized-dark`, `solarized-light` | MIT |
+| misolori/min-theme | `min-dark`, `min-light` | MIT |
+| primer/github-vscode-theme | `github-dark`, `github-dark-default`, `github-dark-dimmed`, `github-dark-high-contrast`, `github-light`, `github-light-default`, `github-light-high-contrast` | MIT |
+| raunofreiberg/vesper | `vesper` | MIT |
+| robb0wen/synthwave-vscode | `synthwave-84` | MIT |
+| rose-pine/vscode | `rose-pine`, `rose-pine-dawn`, `rose-pine-moon` | MIT |
+| sainnhe/everforest-vscode | `everforest-dark`, `everforest-light` | MIT |
+| sdras/night-owl-vscode-theme | `night-owl`, `night-owl-light` | MIT |
+| slack-theme/visual-studio-code | `slack-dark`, `slack-ochin` | MIT |
+| will-stone/plastic | `plastic` | MIT |
+| withastro/houston-vscode | `houston` | MIT |
+
+The Material themes' repository has no NOTICE file. Poimandres' repository
+had no licence file at the commit the theme was built from, though its
+`package.json` gave the licence as MIT; the MIT licence file added later is
+the one its file reproduces. Aurora X, the one theme in the collection
+under GPL-3.0, is left out.
+
 ## Go
 
 The Go runtime and standard library, and the modules `golang.org/x/sys`,

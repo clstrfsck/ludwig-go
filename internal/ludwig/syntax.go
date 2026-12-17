@@ -10,6 +10,7 @@ import (
 
 	"ludwig-go/internal/files"
 	"ludwig-go/internal/grammar"
+	"ludwig-go/internal/highlight"
 	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
 )
@@ -56,9 +57,25 @@ func SyntaxInit(groupStyles map[string]int) {
 	if groupStyles == nil {
 		return
 	}
-	languageDefs, syntaxDefault = readLanguageDefs()
+	setSyntaxTheme(nil, nil)
 	syntaxGroupStyles = groupStyles
 	defaultStyle = groupStyles["default"]
+	readSyntaxLanguages()
+}
+
+// SyntaxInitTheme reads the table of languages and has real grammars'
+// tokens styled by theme, each style drawn with the attribute value attr
+// returns for it. Converted grammars' tokens are drawn in the theme's
+// default style, as their scopes are micro's groups, which no theme styles.
+func SyntaxInitTheme(theme *highlight.Theme, attr func(highlight.Style) int) {
+	setSyntaxTheme(theme, attr)
+	syntaxGroupStyles = nil
+	defaultStyle = attr(theme.DefaultStyle())
+	readSyntaxLanguages()
+}
+
+func readSyntaxLanguages() {
+	languageDefs, syntaxDefault = readLanguageDefs()
 	syntaxEnabled = len(languageDefs) > 0
 }
 

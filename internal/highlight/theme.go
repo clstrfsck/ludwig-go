@@ -68,6 +68,12 @@ type themeFile struct {
 // as VS Code ignores them. It fails if the JSON does not parse, or if
 // "tokenColors" names a separate file, which Ludwig cannot read.
 func ParseTheme(data []byte) (*Theme, error) {
+	return parseTheme(data, nil)
+}
+
+// parseTheme is ParseTheme with extraRules put before the theme's own, so
+// that a rule of the theme for the same selector wins over one of them.
+func parseTheme(data []byte, extraRules []any) (*Theme, error) {
 	var file themeFile
 	if err := json.Unmarshal(data, &file); err != nil {
 		return nil, err
@@ -82,6 +88,7 @@ func ParseTheme(data []byte) (*Theme, error) {
 	default:
 		return nil, fmt.Errorf("tokenColors must be a list of rules")
 	}
+	rules = append(slices.Clone(extraRules), rules...)
 
 	t := &Theme{Name: file.Name, Type: file.Type, colors: []rgba{{}}}
 	ids := map[rgba]int{}

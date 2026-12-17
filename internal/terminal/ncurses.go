@@ -111,7 +111,7 @@ func unusableTerminal(termType string, reason error) error {
 	return fmt.Errorf("Terminal type %q %w.\n%s", termType, reason, advice)
 }
 
-func (t *ncursesTerminal) InitColors(scheme string) (map[string]int, error) {
+func (t *ncursesTerminal) InitColors(scheme string) (*highlight.Colors, error) {
 	return highlight.ColorInit(scheme)
 }
 
