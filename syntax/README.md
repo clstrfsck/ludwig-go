@@ -5,7 +5,8 @@ The files in this directory are those of the
 development branch on 8 December 2026, after release v2.0.15.
 `default.yaml` is used for a file that no other matches.
 
-Three group names, which no colour scheme styles, are corrected:
+Three group names, which micro's own colour schemes do not style either,
+are corrected:
 
 | File | micro's name | Here |
 |---|---|---|

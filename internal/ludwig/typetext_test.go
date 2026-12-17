@@ -15,7 +15,7 @@ func liveTypingFrame(t *testing.T, mode keyboardMode, lines []string) (*Frame, [
 	t.Helper()
 	ft := useFakeTerminal(t, 40, 6)
 	if !syntaxEnabled {
-		SyntaxInit(map[string]int{})
+		syntaxInitPlain()
 	}
 	h := syntaxDetectFilename("x.go")
 	require.NotNil(t, h, "the Go highlighter should be available")

@@ -128,7 +128,7 @@ its name.  The language is chosen once for each file read, and can be
 directly specified using
 .BR \-L .
 In a file of no known language, URLs and email addresses are highlighted.
-The colours come from a colour scheme; see
+The colours come from a theme; see
 .BR \-C .
 Syntax highlighting is enabled by default.
 .TP
@@ -136,16 +136,19 @@ Syntax highlighting is enabled by default.
 Disable syntax highlighting.
 .TP
 .B \-C name
-Use the colour scheme
+Use the theme
 .I name
 for syntax highlighting, overriding
 .BR LUD_COLORSCHEME .
-Most of the schemes are the micro editor's.
+The themes are TextMate themes, the format VS Code uses, from the Shiki
+project's collection, besides basic and simple, which are written in the
+terminal's own colours.  The names of the micro editor's colour schemes
+that a theme replaced, such as solarized\-tc, choose that theme.
 Without either, Ludwig uses catppuccin\-mocha on a terminal with 256
 colours and basic on one with fewer.  An unknown name is reported, and
 the default used.
 .B "\-C list"
-prints the names of the schemes, one to a line, and exits without editing.
+prints the names of the themes, one to a line, and exits without editing.
 .TP
 .B \-L name
 Highlight the file as the language
@@ -246,7 +249,7 @@ The terminal type, looked up in the
 database.
 .TP
 .B LUD_COLORSCHEME
-The colour scheme for syntax highlighting, if
+The theme for syntax highlighting, if
 .B \-C
 does not give one.
 .TP

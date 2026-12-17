@@ -8,24 +8,36 @@ import (
 	nc "ludwig-go/internal/ncurses"
 )
 
-// DefaultScheme returns the colour scheme or theme used when none is
-// chosen: one that needs 256 colours if the terminal has them, and one
-// written in the terminal's first 8 colours otherwise.
-func DefaultScheme(colors int) string {
+// Color is a colour in a theme: an index into the terminal's palette, a
+// red-green-blue value, or the terminal's default.
+type Color struct {
+	Index   int // palette index, or -1 when RGB is set or for the default
+	RGB     bool
+	R, G, B int
+}
+
+// DefaultColor is the terminal's own foreground or background.
+var DefaultColor = Color{Index: -1}
+
+// Style is how a token is drawn.
+type Style struct {
+	FG, BG                  Color
+	Bold, Italic, Underline bool
+}
+
+// DefaultTheme returns the theme used when none is chosen: one that needs
+// 256 colours if the terminal has them, and one written in the terminal's
+// first 8 colours otherwise.
+func DefaultTheme(colors int) string {
 	if colors >= 256 {
 		return "catppuccin-mocha"
 	}
 	return "basic"
 }
 
-// Colors is how syntax highlighting draws text: by one of micro's colour
-// schemes, which styles groups, or by a TextMate theme, which styles scope
-// paths.
+// Colors is how syntax highlighting draws text: by a TextMate theme, which
+// styles scope paths.
 type Colors struct {
-	// Groups is how to draw each group of a colour scheme, as an ncurses
-	// attribute value, or nil with a theme.
-	Groups map[string]int
-	// Theme is the theme, or nil with a colour scheme.
 	Theme *Theme
 
 	styles *styleAllocator
@@ -37,10 +49,9 @@ func (c *Colors) Attr(style Style) int {
 	return c.styles.attr(style)
 }
 
-// ColorInit sets up the terminal's colours for the colour scheme name, or
-// the default scheme if name is empty; with [ThemesEnabled], name is that
-// of a theme. The screen is painted with the scheme's default background,
-// if it has one. It returns nil if the terminal cannot show enough
+// ColorInit sets up the terminal's colours for the theme name, or the
+// default theme if name is empty. The screen is painted with the theme's
+// default background. It returns nil if the terminal cannot show enough
 // colours. An unknown name is reported in the error, and the default used
 // instead.
 func ColorInit(name string) (*Colors, error) {
@@ -54,38 +65,15 @@ func ColorInit(name string) (*Colors, error) {
 	}
 	nc.UseDefaultColors()
 	styles := &styleAllocator{colors: colors, pairs: map[colorPair]int{}}
-	if ThemesEnabled() {
-		return initTheme(name, styles)
-	}
 
 	var err error
-	if name == "" {
-		name = DefaultScheme(colors)
-	}
-	scheme, loadErr := LoadScheme(name)
-	if loadErr != nil {
-		err = fmt.Errorf("Unknown colour scheme (%s); using the default.", name)
-		scheme, _ = LoadScheme(DefaultScheme(colors))
-	}
-	c := &Colors{Groups: map[string]int{}, styles: styles}
-	for group, style := range scheme.Styles() {
-		c.Groups[group] = styles.attr(style)
-		if group == "default" {
-			styles.paintBackground(style)
-		}
-	}
-	return c, err
-}
-
-func initTheme(name string, styles *styleAllocator) (*Colors, error) {
-	var err error
-	defaultName := DefaultScheme(styles.colors)
+	defaultName := DefaultTheme(colors)
 	if name == "" {
 		name = defaultName
 	}
 	theme, loadErr := LoadTheme(name)
 	if loadErr != nil {
-		err = fmt.Errorf("Unknown colour scheme (%s); using the default.", name)
+		err = fmt.Errorf("Unknown theme (%s); using the default.", name)
 		theme, _ = LoadTheme(defaultName)
 	}
 	if theme == nil {
@@ -131,9 +119,6 @@ func (a *styleAllocator) attr(style Style) int {
 	if style.Underline {
 		attr |= nc.A_UNDERLINE
 	}
-	if style.Reverse {
-		attr |= nc.A_REVERSE
-	}
 	return attr
 }
 
@@ -142,4 +127,58 @@ func (a *styleAllocator) paintBackground(style Style) {
 	if pair := a.pair(style); pair != 0 {
 		nc.BkColor(pair)
 	}
+}
+
+// paletteRGB returns the usual xterm colour for palette index i.
+func paletteRGB(i int) (int, int, int) {
+	base := [16][3]int{
+		{0, 0, 0}, {205, 0, 0}, {0, 205, 0}, {205, 205, 0},
+		{0, 0, 238}, {205, 0, 205}, {0, 205, 205}, {229, 229, 229},
+		{127, 127, 127}, {255, 0, 0}, {0, 255, 0}, {255, 255, 0},
+		{92, 92, 255}, {255, 0, 255}, {0, 255, 255}, {255, 255, 255},
+	}
+	switch {
+	case i < 16:
+		return base[i][0], base[i][1], base[i][2]
+	case i < 232:
+		steps := [6]int{0, 95, 135, 175, 215, 255}
+		i -= 16
+		return steps[i/36], steps[i/6%6], steps[i%6]
+	default:
+		v := 8 + (i-232)*10
+		return v, v, v
+	}
+}
+
+// TerminalColor returns the palette index that best shows c on a terminal
+// with the given number of colours, or -1 for the terminal's default. On a
+// terminal with 256 colours or more, an RGB colour is matched only against
+// the colour cube and grey ramp, as terminals often change the first 16.
+func TerminalColor(c Color, colors int) int {
+	switch {
+	case !c.RGB && c.Index < 0:
+		return -1
+	case !c.RGB && c.Index < colors:
+		return c.Index
+	case !c.RGB:
+		r, g, b := paletteRGB(c.Index)
+		return nearestColor(r, g, b, 0, colors)
+	case colors >= 256:
+		return nearestColor(c.R, c.G, c.B, 16, 256)
+	default:
+		return nearestColor(c.R, c.G, c.B, 0, colors)
+	}
+}
+
+// nearestColor finds the palette colour from first up to end closest to r,g,b.
+func nearestColor(r, g, b, first, end int) int {
+	best, bestDist := first, -1
+	for i := first; i < min(end, 256); i++ {
+		pr, pg, pb := paletteRGB(i)
+		d := (r-pr)*(r-pr) + (g-pg)*(g-pg) + (b-pb)*(b-pb)
+		if bestDist < 0 || d < bestDist {
+			best, bestDist = i, d
+		}
+	}
+	return best
 }

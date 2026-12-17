@@ -9,8 +9,7 @@ import (
 )
 
 func TestHighlightColumnsWithNonASCIIText(t *testing.T) {
-	SyntaxInit(textMateTestStyles)
-	t.Cleanup(func() { SyntaxInit(map[string]int{}) })
+	initTextMateTestTheme(t)
 	h := syntaxDetectFilename("x.go")
 	require.NotNil(t, h)
 	ascii, asciiLine := contentLineInFrame(`s := "x" // c`)

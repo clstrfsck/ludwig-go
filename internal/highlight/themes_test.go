@@ -40,8 +40,8 @@ func TestLoadThemeRefusesUnknownNames(t *testing.T) {
 
 func TestDefaultThemesExist(t *testing.T) {
 	for _, colors := range []int{8, 16, 256} {
-		if !slices.Contains(ThemeNames(), DefaultScheme(colors)) {
-			t.Errorf("%d colours: no theme %s", colors, DefaultScheme(colors))
+		if !slices.Contains(ThemeNames(), DefaultTheme(colors)) {
+			t.Errorf("%d colours: no theme %s", colors, DefaultTheme(colors))
 		}
 	}
 }
@@ -127,16 +127,5 @@ func TestThemeRuleWinsOverLudwigs(t *testing.T) {
 	want := Style{FG: rgb(0xff, 0, 0), BG: rgb(0x1e, 0x1e, 0x1e), Italic: true}
 	if got != want {
 		t.Errorf("got %+v, want %+v", got, want)
-	}
-}
-
-func TestThemesEnabled(t *testing.T) {
-	t.Setenv("LUD_THEMES", "")
-	if ThemesEnabled() {
-		t.Error("enabled with LUD_THEMES empty")
-	}
-	t.Setenv("LUD_THEMES", "1")
-	if !ThemesEnabled() {
-		t.Error("not enabled with LUD_THEMES set")
 	}
 }

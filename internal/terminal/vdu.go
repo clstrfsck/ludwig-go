@@ -51,11 +51,11 @@ type Terminal interface {
 	// cannot be driven, which is reported in the error.
 	Start() (TermInfo, bool, error)
 
-	// InitColors sets up the colours of a colour scheme, or of the default
-	// scheme if scheme is empty, and returns how to draw syntax, or nil if
-	// the terminal cannot show colours. An unknown scheme is reported in
-	// the error, and the default used instead.
-	InitColors(scheme string) (*highlight.Colors, error)
+	// InitColors sets up the colours of a theme, or of the default theme
+	// if theme is empty, and returns how to draw syntax, or nil if the
+	// terminal cannot show colours. An unknown theme is reported in the
+	// error, and the default used instead.
+	InitColors(theme string) (*highlight.Colors, error)
 
 	// Stop closes the terminal and restores it for normal use.
 	Stop()
@@ -199,11 +199,11 @@ func Init(terminalInfo *TermInfo) (bool, error) {
 	return true, nil
 }
 
-// InitColors sets up the colours of a colour scheme for syntax highlighting;
-// see Terminal.InitColors. The screen is cleared again, so that a scheme's
+// InitColors sets up the colours of a theme for syntax highlighting; see
+// Terminal.InitColors. The screen is cleared again, so that a theme's
 // background fills it.
-func InitColors(scheme string) (*highlight.Colors, error) {
-	colors, err := terminal.InitColors(scheme)
+func InitColors(theme string) (*highlight.Colors, error) {
+	colors, err := terminal.InitColors(theme)
 	ClearScr()
 	return colors, err
 }

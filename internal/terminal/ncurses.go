@@ -111,8 +111,8 @@ func unusableTerminal(termType string, reason error) error {
 	return fmt.Errorf("Terminal type %q %w.\n%s", termType, reason, advice)
 }
 
-func (t *ncursesTerminal) InitColors(scheme string) (*highlight.Colors, error) {
-	return highlight.ColorInit(scheme)
+func (t *ncursesTerminal) InitColors(theme string) (*highlight.Colors, error) {
+	return highlight.ColorInit(theme)
 }
 
 // Stop scrolls the screen, leaves the cursor on the bottom line and closes

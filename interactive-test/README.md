@@ -46,7 +46,7 @@ reported apart from the other checks.
 
 | File | Checks |
 |---|---|
-| `test_colors.py` | `-C` and `LUD_COLORSCHEME` choose a colour scheme whose background fills the screen; unknown schemes, 8-colour terminals, text attributes, and `-C list` |
+| `test_colors.py` | `-C` and `LUD_COLORSCHEME` choose a theme whose background fills the screen; unknown themes and old scheme names, 8-colour terminals, text attributes, and `-C list` |
 | `test_highlight.py` | Go's grammar gives comments, plain text, function names and strings colours of their own; undoing an edit that opens a multi-line Go raw string puts the highlighting back |
 | `test_interrupt.py` | CTRL/C redraws the line at once; CTRL/C and SIGINT both stop a runaway command |
 | `test_language.py` | The language to highlight comes from the file's name or `-L`, including for a new file; unknown languages and `-L list` |

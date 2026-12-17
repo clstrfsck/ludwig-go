@@ -3,7 +3,7 @@
 This plan replaces micro's colour schemes with TextMate themes in the JSON
 form VS Code uses. A theme colours the scopes Ludwig's grammars produce
 directly, by scope selectors, so the table that maps scopes onto micro's
-groups goes. Steps 1 to 4 are done. "Why" and "How colours work now" record the
+groups goes. Steps 1 to 5 are done. "Why" and "How colours work now" record the
 starting point; "Design" describes what is to be built, and "Steps" the order
 to build it in, and what each finished step found.
 
@@ -406,6 +406,24 @@ after each one. micro's schemes stay behind a switch until the last step.
    README, `internal/highlight/README.md` and `THIRD_PARTY_NOTICES.md`.
    Rewrite `interactive-test/test_colors.py` for themes.
    *Done when* all tests pass and `-C list` lists the themes.
+
+   *Done.* `-C list` lists the 66 themes, and no alias. Besides what the
+   step names, the group styles `SyntaxInit` took, `GroupStyle` and micro's
+   colour and style parsers went; `SyntaxInit` now takes a theme.
+   `Style.Reverse` went too, as a theme's `fontStyle` has no reverse, and
+   with it the interactive test of greenscreen's reverse error style;
+   underline and italic are tested with `dracula`. `LUD_COLORSCHEME` keeps
+   its name, so that users' settings keep working, but user-facing text
+   says "theme", and an unknown name is reported as "Unknown theme". The
+   engine's tests style tokens by a small test theme in place of the scope
+   table's groups, which shows what the grammars tell apart, such as Go's
+   `0x` prefix, which the grammar scopes as a unit and themes draw as a
+   keyword. The interactive test that drew `basic` and `simple` both as
+   scheme and as theme went, with nothing left to compare with, as did
+   `tools/shots.py --beside`. `THIRD_PARTY_NOTICES.md` keeps micro's
+   licences, for the syntax files and for `simple`, which is written after
+   micro's scheme, and drops Catppuccin for micro's, as the Catppuccin
+   themes come from `catppuccin/vscode`.
 
 6. **User themes.** Add a function that finds the configuration directory,
    for user grammars to share, and read user themes from it. Document the

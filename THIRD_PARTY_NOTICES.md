@@ -3,13 +3,12 @@
 The Ludwig executable is built with the work of others, listed here with
 their licences. Ludwig's own licence is in `LICENSE.md`.
 
-## micro's syntax files and colour schemes
+## micro's syntax files and colour scheme
 
 Ludwig detects languages by the rules of the syntax files of the
 [micro text editor](https://micro-editor.github.io/), in `syntax/`, and
-converts some of them into TextMate grammars when it is built. Most of its
-colour schemes, in `internal/highlight/colorschemes/`, are micro's too, and
-the theme `themes/simple.json` is written after micro's scheme `simple`.
+converts some of them into TextMate grammars when it is built. The theme
+`themes/simple.json` is written after micro's colour scheme `simple`.
 
 ```text
 Micro's syntax files are licensed under the MIT "Expat" License:
@@ -59,35 +58,6 @@ IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
 CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
 TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-```
-
-## Catppuccin for micro
-
-The `catppuccin-*` colour schemes are from
-[Catppuccin for micro](https://github.com/catppuccin/micro).
-
-```text
-MIT License
-
-Copyright (c) 2021 Catppuccin
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
 ```
 
 ## textmate-go

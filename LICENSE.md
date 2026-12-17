@@ -22,7 +22,6 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-Please note that the colour schemes in `internal/highlight/colorschemes`, the
-syntax files in `syntax` and the grammars in `grammars`, and the libraries
-Ludwig is built with, have different authorship, under the terms given in
-`THIRD_PARTY_NOTICES.md`.
+Please note that the themes in `themes`, the syntax files in `syntax` and the
+grammars in `grammars`, and the libraries Ludwig is built with, have different
+authorship, under the terms given in `THIRD_PARTY_NOTICES.md`.

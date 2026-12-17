@@ -6,7 +6,6 @@ import (
 	"embed"
 	"fmt"
 	"io"
-	"os"
 	"path"
 	"sort"
 	"strings"
@@ -40,13 +39,6 @@ var themeAliases = map[string]string{
 	"one-dark":     "one-dark-pro",
 	"solarized":    "solarized-dark",
 	"solarized-tc": "solarized-dark",
-}
-
-// ThemesEnabled reports whether a colour scheme's name names a TextMate
-// theme rather than one of micro's colour schemes, as it does when the
-// environment variable LUD_THEMES is set and not empty.
-func ThemesEnabled() bool {
-	return os.Getenv("LUD_THEMES") != ""
 }
 
 // ThemeNames returns the names of the themes Ludwig ships, sorted. The old

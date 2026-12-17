@@ -1156,7 +1156,7 @@ be remapped using the UK command.
 | `-u` | Display usage information |
 | `-h` | Enable syntax highlighting (default). The language is chosen when the file is read: by its name, or if no name fits, by its first line. A name that fits several languages, such as `x.h`, is settled by the first 100 lines. A new file is highlighted by its name. Each language is highlighted with a TextMate grammar, or one converted from micro's syntax file for it. In a file of no known language, URLs and email addresses are highlighted |
 | `-H` | Disable syntax highlighting |
-| `-C name` | Colour scheme for syntax highlighting (default from `LUD_COLORSCHEME`, else `catppuccin-mocha` with 256 colours and `basic` with fewer); `-C list` prints the scheme names and exits |
+| `-C name` | Theme for syntax highlighting, a TextMate theme in VS Code's JSON form (default from `LUD_COLORSCHEME`, else `catppuccin-mocha` with 256 colours and `basic` with fewer). The names of micro's colour schemes that a theme replaced, such as `solarized-tc`, choose that theme. An unknown name is reported and the default used. `-C list` prints the theme names and exits |
 | `-L name` | Highlight the file as the language `name`, ignoring case, whatever its name and first lines; an unknown name is reported and no file opened. `-L list` prints the language names and exits |
 | `-w N` | Tab stop width, 2 to 8 (default 8) |
 | `--` | End of options, for a file name that starts with `-` |

@@ -123,12 +123,12 @@ type FileDefaults struct {
 	Purge        bool
 	Versions     int
 	TabWidth     int
-	// ColorScheme names the colour scheme for syntax highlighting, or is
-	// empty for the default.
-	ColorScheme string
-	// ListColorSchemes is set by "-C list", which asks for the names of the
-	// colour schemes rather than an editing session. No files are opened.
-	ListColorSchemes bool
+	// Theme names the theme for syntax highlighting, or is empty for the
+	// default.
+	Theme string
+	// ListThemes is set by "-C list", which asks for the names of the
+	// themes rather than an editing session. No files are opened.
+	ListThemes bool
 	// ListLanguages is set by "-L list", which asks for the names of the
 	// languages -L takes, in the same way.
 	ListLanguages bool

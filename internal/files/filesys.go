@@ -575,7 +575,7 @@ func Parse(
 
 	entab := fileData.Entab
 	highlighting := fileData.Highlighting
-	colorScheme := fileData.ColorScheme
+	theme := fileData.Theme
 	space := fileData.Space
 	purge := fileData.Purge
 	versions := fileData.Versions
@@ -586,7 +586,7 @@ func Parse(
 	utf8Flag := false
 	spaceFlag := false
 	startupOnlyFlag := false
-	listColorSchemes := false
+	listThemes := false
 	listLanguages := false
 	language := ""
 	usageFlag := false
@@ -667,9 +667,9 @@ func Parse(
 					errors++
 				} else {
 					if optarg == "list" {
-						listColorSchemes = true
+						listThemes = true
 					} else {
-						colorScheme = optarg
+						theme = optarg
 					}
 					startupOnlyFlag = true
 					optind++
@@ -761,15 +761,15 @@ func Parse(
 
 	if parseKind == ParseCommand {
 		fileData.Highlighting = highlighting
-		fileData.ColorScheme = colorScheme
+		fileData.Theme = theme
 		fileData.Entab = entab
 		fileData.Space = space
 		fileData.Initial = initialize
 		fileData.Purge = purge
 		fileData.Versions = versions
 		fileData.TabWidth = tabWidth
-		if listColorSchemes || listLanguages {
-			fileData.ListColorSchemes = listColorSchemes
+		if listThemes || listLanguages {
+			fileData.ListThemes = listThemes
 			fileData.ListLanguages = listLanguages
 			return true
 		}

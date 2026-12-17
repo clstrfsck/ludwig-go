@@ -25,7 +25,7 @@ graph TD
     PAT["pattern<br/><small>search · 2.1k</small>"]
     FIL["files<br/><small>file I/O · 1.5k</small>"]
     TRM["terminal<br/><small>screen, keys · 1.0k</small>"]
-    HL["highlight<br/><small>colour schemes · 0.3k</small>"]
+    HL["highlight<br/><small>colour themes · 0.8k</small>"]
     GRM["grammar<br/><small>TextMate grammars · 0.1k</small>"]
     TXT["text<br/><small>lines, marks, edits · 2.2k</small>"]
     NC["ncurses<br/><small>cgo wrapper · 0.4k</small>"]

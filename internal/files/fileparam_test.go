@@ -91,19 +91,19 @@ func TestParseExpandsTheMemoryFile(t *testing.T) {
 	assert.Contains(t, (*messages)[0], "usage")
 }
 
-func TestParseColorScheme(t *testing.T) {
+func TestParseTheme(t *testing.T) {
 	t.Chdir(t.TempDir())
 	captureMessages(t)
-	fileData := FileDefaults{Space: 1000, TabWidth: 8, ColorScheme: "from-environment"}
+	fileData := FileDefaults{Space: 1000, TabWidth: 8, Theme: "from-environment"}
 
 	require.True(t, Parse([]string{"-M", "-I", "-C", "solarized"}, ParseCommand, &fileData, &File{}, &File{OutputFlag: true}))
-	assert.Equal(t, "solarized", fileData.ColorScheme, "-C overrides the environment")
+	assert.Equal(t, "solarized", fileData.Theme, "-C overrides the environment")
 
 	listing := FileDefaults{Space: 1000, TabWidth: 8}
 	in, out := File{}, File{OutputFlag: true}
 	require.True(t, Parse([]string{"-C", "list", "in.txt"}, ParseCommand, &listing, &in, &out))
-	assert.True(t, listing.ListColorSchemes)
-	assert.Empty(t, listing.ColorScheme)
+	assert.True(t, listing.ListThemes)
+	assert.Empty(t, listing.Theme)
 	assert.False(t, in.Valid || out.Valid, "no files are opened")
 	assert.NoFileExists(t, "in.txt")
 
@@ -163,7 +163,7 @@ func TestParseListLanguages(t *testing.T) {
 	in, out := File{}, File{OutputFlag: true}
 	require.True(t, Parse([]string{"-L", "list", "in.txt"}, ParseCommand, &fileData, &in, &out))
 	assert.True(t, fileData.ListLanguages)
-	assert.False(t, fileData.ListColorSchemes)
+	assert.False(t, fileData.ListThemes)
 	assert.False(t, in.Valid || out.Valid, "no files are opened")
 	assert.NoFileExists(t, "in.txt")
 }

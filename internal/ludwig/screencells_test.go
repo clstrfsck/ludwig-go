@@ -143,7 +143,7 @@ func TestTypingAWideCharacter(t *testing.T) {
 
 func TestHighlightedLineWithWideCharacters(t *testing.T) {
 	if !syntaxEnabled {
-		SyntaxInit(map[string]int{})
+		syntaxInitPlain()
 	}
 	h := syntaxDetectFilename("x.go")
 	require.NotNil(t, h)
@@ -172,16 +172,11 @@ func rowStyles(ft *fakeTerminal, y, n int) []int {
 // after one must be drawn a cell further on, whether or not the line is
 // scrolled sideways.
 func TestHighlightedRunsFollowWideCharacters(t *testing.T) {
-	SyntaxInit(textMateTestStyles)
-	t.Cleanup(func() { SyntaxInit(map[string]int{}) })
+	initTextMateTestTheme(t)
 	h := syntaxDetectFilename("x.go")
 	require.NotNil(t, h)
-	const (
-		plain    = 0
-		str      = 2
-		constant = 4
-		operator = 6
-	)
+	plain := 0
+	str, constant, operator := textMateTestStyle("string"), textMateTestStyle("constant"), textMateTestStyle("operator")
 	tests := []struct {
 		offset int
 		cells  []string

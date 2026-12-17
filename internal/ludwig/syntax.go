@@ -15,12 +15,8 @@ import (
 	"ludwig-go/internal/text"
 )
 
-// syntaxGroupStyles is the terminal style for each group the colour scheme
-// names. A group the scheme has no style for is drawn in defaultStyle.
-var (
-	syntaxGroupStyles map[string]int
-	defaultStyle      int
-)
+// defaultStyle is the terminal style of text the theme gives no style.
+var defaultStyle int
 
 // languageDef is how to detect a file of one language, and how to
 // highlight it.
@@ -50,24 +46,14 @@ func allLanguageDefs() []*languageDef {
 	return languages
 }
 
-// SyntaxInit reads the table of languages and sets the style of each
-// syntax group from groupStyles. Without groupStyles, there is no
-// highlighting.
-func SyntaxInit(groupStyles map[string]int) {
-	if groupStyles == nil {
+// SyntaxInit reads the table of languages and has tokens styled by theme,
+// each style drawn with the attribute value attr returns for it. Without a
+// theme, there is no highlighting.
+func SyntaxInit(theme *highlight.Theme, attr func(highlight.Style) int) {
+	if theme == nil {
 		return
 	}
-	setSyntaxTheme(nil, nil)
-	syntaxGroupStyles = groupStyles
-	defaultStyle = groupStyles["default"]
-	readSyntaxLanguages()
-}
-
-// SyntaxInitTheme reads the table of languages and has tokens styled by
-// theme, each style drawn with the attribute value attr returns for it.
-func SyntaxInitTheme(theme *highlight.Theme, attr func(highlight.Style) int) {
 	setSyntaxTheme(theme, attr)
-	syntaxGroupStyles = nil
 	defaultStyle = attr(theme.DefaultStyle())
 	readSyntaxLanguages()
 }
