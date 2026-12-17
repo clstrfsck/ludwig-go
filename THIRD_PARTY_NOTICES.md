@@ -8,7 +8,8 @@ their licences. Ludwig's own licence is in `LICENSE.md`.
 Ludwig detects languages by the rules of the syntax files of the
 [micro text editor](https://micro-editor.github.io/), in `syntax/`, and
 converts some of them into TextMate grammars when it is built. Most of its
-colour schemes, in `internal/highlight/colorschemes/`, are micro's too.
+colour schemes, in `internal/highlight/colorschemes/`, are micro's too, and
+the theme `themes/simple.json` is written after micro's scheme `simple`.
 
 ```text
 Micro's syntax files are licensed under the MIT "Expat" License:
@@ -249,7 +250,8 @@ gives the details.
 
 ## TextMate themes
 
-The themes in `themes/` are Shiki's copies, from its
+The themes in `themes/`, apart from `basic.json` and `simple.json`, which
+are written for Ludwig, are Shiki's copies, from its
 [tm-themes](https://github.com/shikijs/textmate-grammars-themes) collection,
 whose licence is given under "TextMate grammars from textmate-go" above.
 Each file's `information_for_contributors` field gives the theme's source and

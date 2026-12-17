@@ -1,0 +1,328 @@
+{
+  "information_for_contributors": [
+    "Source: written for Ludwig in the terminal's palette colours, after the colour scheme simple.micro of the micro text editor (https://github.com/zyedidia/micro), as it was on its development branch on 8 December 2026, after release v2.0.15.",
+    "Colours follow bat's convention: alpha 00 makes the red byte a palette index, and alpha 01 is the terminal's default colour.",
+    "Licence: MIT, as micro is published:",
+    "",
+    "Copyright (c) 2016-2020: Zachary Yedidia, et al.",
+    "",
+    "Permission is hereby granted, free of charge, to any person obtaining",
+    "a copy of this software and associated documentation files (the",
+    "\"Software\"), to deal in the Software without restriction, including",
+    "without limitation the rights to use, copy, modify, merge, publish,",
+    "distribute, sublicense, and/or sell copies of the Software, and to",
+    "permit persons to whom the Software is furnished to do so, subject to",
+    "the following conditions:",
+    "",
+    "The above copyright notice and this permission notice shall be",
+    "included in all copies or substantial portions of the Software.",
+    "",
+    "THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,",
+    "EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF",
+    "MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.",
+    "IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY",
+    "CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,",
+    "TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE",
+    "SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE."
+  ],
+  "name": "simple",
+  "type": "dark",
+  "colors": {
+    "editor.foreground": "#00000001",
+    "editor.background": "#00000001"
+  },
+  "tokenColors": [
+    {
+      "name": "Comments",
+      "scope": [
+        "comment"
+      ],
+      "settings": {
+        "foreground": "#04000000"
+      }
+    },
+    {
+      "name": "TODO, XXX and FIXME in comments",
+      "scope": [
+        "comment.todo"
+      ],
+      "settings": {
+        "foreground": "#00000001",
+        "background": "#0b000000"
+      }
+    },
+    {
+      "name": "Strings",
+      "scope": [
+        "string"
+      ],
+      "settings": {
+        "foreground": "#01000000"
+      }
+    },
+    {
+      "name": "Escapes and placeholders",
+      "scope": [
+        "constant.character.escape",
+        "constant.other.placeholder"
+      ],
+      "settings": {
+        "foreground": "#01000000"
+      }
+    },
+    {
+      "name": "Numbers",
+      "scope": [
+        "constant.numeric",
+        "keyword.other.unit"
+      ],
+      "settings": {
+        "foreground": "#01000000"
+      }
+    },
+    {
+      "name": "Language constants",
+      "scope": [
+        "constant.language"
+      ],
+      "settings": {
+        "foreground": "#01000000"
+      }
+    },
+    {
+      "name": "Other constants",
+      "scope": [
+        "constant.other",
+        "support.constant",
+        "variable.other.constant"
+      ],
+      "settings": {
+        "foreground": "#01000000"
+      }
+    },
+    {
+      "name": "Keywords",
+      "scope": [
+        "keyword",
+        "keyword.control",
+        "variable.language",
+        "markup.quote"
+      ],
+      "settings": {
+        "foreground": "#03000000"
+      }
+    },
+    {
+      "name": "Operators",
+      "scope": [
+        "keyword.operator"
+      ],
+      "settings": {
+        "foreground": "#03000000"
+      }
+    },
+    {
+      "name": "Types",
+      "scope": [
+        "storage.type",
+        "entity.name.type",
+        "support.type",
+        "support.class",
+        "entity.name.class",
+        "entity.other.inherited-class",
+        "markup.bold",
+        "markup.italic",
+        "markup.strikethrough"
+      ],
+      "settings": {
+        "foreground": "#02000000"
+      }
+    },
+    {
+      "name": "Storage modifiers",
+      "scope": [
+        "storage.modifier"
+      ],
+      "settings": {
+        "foreground": "#02000000"
+      }
+    },
+    {
+      "name": "Functions and keys",
+      "scope": [
+        "entity.name.function",
+        "support.function",
+        "variable.other.key",
+        "punctuation.definition.list.begin.markdown"
+      ],
+      "settings": {
+        "foreground": "#06000000"
+      }
+    },
+    {
+      "name": "Tags",
+      "scope": [
+        "entity.name.tag",
+        "punctuation.definition.tag"
+      ],
+      "settings": {
+        "foreground": "#03000000"
+      }
+    },
+    {
+      "name": "Attributes",
+      "scope": [
+        "entity.other.attribute-name"
+      ],
+      "settings": {
+        "foreground": "#06000000"
+      }
+    },
+    {
+      "name": "Preprocessor directives",
+      "scope": [
+        "meta.preprocessor",
+        "keyword.control.directive"
+      ],
+      "settings": {
+        "foreground": "#05000000"
+      }
+    },
+    {
+      "name": "Headings, sections and raw text",
+      "scope": [
+        "markup.heading",
+        "entity.name.section",
+        "markup.raw",
+        "markup.inline.raw",
+        "markup.fenced_code"
+      ],
+      "settings": {
+        "foreground": "#05000000"
+      }
+    },
+    {
+      "name": "Links",
+      "scope": [
+        "markup.underline.link"
+      ],
+      "settings": {
+        "foreground": "#00000001"
+      }
+    },
+    {
+      "name": "Inserted lines",
+      "scope": [
+        "markup.inserted"
+      ],
+      "settings": {
+        "foreground": "#0a000000"
+      }
+    },
+    {
+      "name": "Deleted lines",
+      "scope": [
+        "markup.deleted"
+      ],
+      "settings": {
+        "foreground": "#09000000"
+      }
+    },
+    {
+      "name": "Changed lines and diff ranges",
+      "scope": [
+        "markup.changed",
+        "meta.diff.range"
+      ],
+      "settings": {
+        "foreground": "#0b000000"
+      }
+    },
+    {
+      "name": "Diff headers",
+      "scope": [
+        "meta.diff.header"
+      ],
+      "settings": {
+        "foreground": "#05000000"
+      }
+    },
+    {
+      "name": "Diff header of the old file",
+      "scope": [
+        "meta.diff.header.from-file"
+      ],
+      "settings": {
+        "foreground": "#01000000"
+      }
+    },
+    {
+      "name": "Diff header of the new file",
+      "scope": [
+        "meta.diff.header.to-file"
+      ],
+      "settings": {
+        "foreground": "#02000000"
+      }
+    },
+    {
+      "name": "Invalid text",
+      "scope": [
+        "invalid"
+      ],
+      "settings": {
+        "foreground": "#00000001",
+        "background": "#09000000"
+      }
+    },
+    {
+      "name": "Separators",
+      "scope": [
+        "punctuation.separator",
+        "punctuation.terminator",
+        "punctuation.accessor",
+        "punctuation.delimiter",
+        "punctuation.comma",
+        "punctuation.other.comma",
+        "punctuation.other.period",
+        "punctuation.other.colon"
+      ],
+      "settings": {
+        "foreground": "#03000000"
+      }
+    },
+    {
+      "name": "Brackets",
+      "scope": [
+        "meta.brace",
+        "punctuation.brace",
+        "punctuation.bracket",
+        "punctuation.brackets",
+        "punctuation.paren",
+        "punctuation.parens",
+        "punctuation.parenthesis",
+        "punctuation.parameters",
+        "punctuation.definition.arguments",
+        "punctuation.definition.array",
+        "punctuation.definition.block",
+        "punctuation.definition.bracket",
+        "punctuation.definition.brackets",
+        "punctuation.definition.expression",
+        "punctuation.definition.group",
+        "punctuation.definition.parameters",
+        "punctuation.section.arguments",
+        "punctuation.section.array",
+        "punctuation.section.block",
+        "punctuation.section.braces",
+        "punctuation.section.brackets",
+        "punctuation.section.expression",
+        "punctuation.section.group",
+        "punctuation.section.parameters",
+        "punctuation.section.parens"
+      ],
+      "settings": {
+        "foreground": "#00000001"
+      }
+    }
+  ]
+}

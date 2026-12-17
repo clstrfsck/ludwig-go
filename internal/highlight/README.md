@@ -13,7 +13,10 @@ repository, as `tools/vendor_themes.py` fetches them, with their sources and
 licences; `THIRD_PARTY_NOTICES.md` lists them. `task build-themes` writes
 them to `data`, trimmed to what Ludwig reads and gzipped, to be embedded.
 They are used in place of the schemes when the environment variable
-`LUD_THEMES` is set.
+`LUD_THEMES` is set. Two are Ludwig's own: `basic` and `simple`, written
+in the terminal's palette colours after the schemes of those names, for
+terminals with fewer than 256 colours. `themes.go` keeps the old names of
+schemes that a theme replaced, such as `solarized-tc`, as aliases.
 
 The schemes in `colorschemes` are those of the
 [micro text editor](https://micro-editor.github.io/), as it was on its

@@ -6,8 +6,15 @@ scheme's, as pyte reports them.
 """
 
 import subprocess
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
 
 SRC = "package main\n\n// TODO fix\nfunc main() {}\n"
+
+THEMES = {"LUD_THEMES": "1"}
 
 
 def _editor(editor, args=(), env=None, term="xterm-256color",
@@ -132,3 +139,74 @@ def test_patch_lines_are_drawn_in_the_colours_they_are_named_for(editor):
     assert added == "green"
     assert context == "default"
     assert ed.quits_cleanly()
+
+
+def _cells(ed):
+    return [[(cell.data, cell.fg, cell.bg)
+             for cell in (ed.screen.buffer[y][x] for x in range(ed.screen.columns))]
+            for y in range(ed.screen.lines)]
+
+
+@pytest.mark.parametrize("scheme", ["basic", "simple"])
+@pytest.mark.parametrize("filename,sample", [
+    ("m.go", "grammars/testdata/source.go.sample"),
+    ("m.md", "grammars/testdata/text.html.markdown.sample"),
+    ("fix.patch", "grammars/testdata/source.diff.sample"),
+    ("m.adb", "syntax/testdata/ada.sample"),
+], ids=["go", "markdown", "diff", "ada"])
+def test_palette_theme_draws_as_micros_scheme_did(editor, scheme, filename, sample):
+    # Under LUD_THEMES, basic and simple are themes written in palette
+    # colours to draw what micro's schemes of those names drew, for real
+    # and converted grammars alike.
+    content = (ROOT / sample).read_text()
+    micro = _editor(editor, args=["-C", scheme], term="xterm", filename=filename,
+                    content=content)
+    want = _cells(micro)
+    assert micro.quits_cleanly()
+    theme = _editor(editor, args=["-C", scheme], env=THEMES, term="xterm",
+                    filename=filename, content=content)
+    assert _cells(theme) == want
+    assert theme.quits_cleanly()
+
+
+def test_basic_theme_on_eight_colours(editor):
+    ed = _editor(editor, args=["-C", "basic"], env=THEMES, term="xterm")
+    row = ed.screen.buffer
+    assert _blank(ed).bg == "default"
+    assert (row[0][0].fg, row[0][0].bg) == ("brown", "default"), "a keyword is yellow"
+    assert row[0][8].fg == "blue", "a package name is blue, as a type is"
+    assert row[2][0].fg == "cyan", "a comment is cyan"
+    todo = row[2][3]
+    assert (todo.data, todo.fg, todo.bold) == ("T", "white", True), \
+        "a TODO is white, and bold by Ludwig's own rule"
+    assert ed.quits_cleanly()
+
+
+def test_theme_defaults_to_basic_on_eight_colours(editor):
+    ed = _editor(editor, env=THEMES, term="xterm")
+    assert _blank(ed).bg == "default"
+    assert ed.screen.buffer[2][0].fg == "cyan", "the basic theme's comment colour"
+    assert ed.quits_cleanly()
+
+
+def test_theme_defaults_to_catppuccin_mocha_on_256_colours(editor):
+    ed = _editor(editor, env=THEMES)
+    assert _blank(ed).bg == "262626", "Catppuccin Mocha's background"
+    assert ed.quits_cleanly()
+
+
+def test_old_scheme_name_chooses_its_theme(editor):
+    ed = _editor(editor, args=["-C", "solarized-tc"], env=THEMES)
+    assert not any("Unknown colour scheme" in row for row in ed.rows())
+    assert _blank(ed).bg == "1c1c1c", "Solarized Dark's background"
+    assert ed.quits_cleanly()
+
+
+def test_theme_list_leaves_out_old_scheme_names(ludwig_exe, tmp_path):
+    result = subprocess.run([str(ludwig_exe), "-C", "list", "new.txt"], cwd=tmp_path,
+                            stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                            timeout=10, env={**THEMES, "PATH": "/usr/bin:/bin"})
+    assert result.returncode == 0
+    names = result.stdout.split()
+    assert {"basic", "simple", "solarized-dark", "catppuccin-mocha"} <= set(names)
+    assert not {"solarized-tc", "gruvbox", "one-dark"} & set(names)

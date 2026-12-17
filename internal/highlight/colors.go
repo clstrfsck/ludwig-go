@@ -8,19 +8,15 @@ import (
 	nc "ludwig-go/internal/ncurses"
 )
 
-// DefaultScheme returns the colour scheme used when none is chosen: one
-// that needs 256 colours if the terminal has them, and one for 8 otherwise.
+// DefaultScheme returns the colour scheme or theme used when none is
+// chosen: one that needs 256 colours if the terminal has them, and one
+// written in the terminal's first 8 colours otherwise.
 func DefaultScheme(colors int) string {
 	if colors >= 256 {
 		return "catppuccin-mocha"
 	}
 	return "basic"
 }
-
-// defaultTheme is the theme used when none is chosen. No theme Ludwig ships
-// is written in the terminal's palette colours, so on a terminal with
-// fewer than 256 colours its colours are mapped onto the nearest there are.
-const defaultTheme = "catppuccin-mocha"
 
 // Colors is how syntax highlighting draws text: by one of micro's colour
 // schemes, which styles groups, or by a TextMate theme, which styles scope
@@ -83,13 +79,14 @@ func ColorInit(name string) (*Colors, error) {
 
 func initTheme(name string, styles *styleAllocator) (*Colors, error) {
 	var err error
+	defaultName := DefaultScheme(styles.colors)
 	if name == "" {
-		name = defaultTheme
+		name = defaultName
 	}
 	theme, loadErr := LoadTheme(name)
 	if loadErr != nil {
 		err = fmt.Errorf("Unknown colour scheme (%s); using the default.", name)
-		theme, _ = LoadTheme(defaultTheme)
+		theme, _ = LoadTheme(defaultName)
 	}
 	if theme == nil {
 		return nil, err

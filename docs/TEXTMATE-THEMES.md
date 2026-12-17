@@ -3,7 +3,7 @@
 This plan replaces micro's colour schemes with TextMate themes in the JSON
 form VS Code uses. A theme colours the scopes Ludwig's grammars produce
 directly, by scope selectors, so the table that maps scopes onto micro's
-groups goes. Steps 1 to 3 are done. "Why" and "How colours work now" record the
+groups goes. Steps 1 to 4 are done. "Why" and "How colours work now" record the
 starting point; "Design" describes what is to be built, and "Steps" the order
 to build it in, and what each finished step found.
 
@@ -376,6 +376,29 @@ after each one. micro's schemes stay behind a switch until the last step.
    colours, add the aliases, and make the defaults themes.
    *Done when* `-C basic` on an 8-colour terminal draws the colours it does
    now, as an interactive test checks, and every alias loads.
+
+   *Done.* `themes/basic.json` and `themes/simple.json` draw what the scope
+   table and micro's schemes draw. Each prefix in the table has a rule with
+   its group's colour, or the terminal's default colour where the scheme
+   gives the group none, so the innermost scope the table knows decides
+   the colour, as it did. The table finds brackets by a word in any
+   segment, which a selector cannot, so 25 prefixes that name brackets
+   stand in for it. Of the 23,409 tokens in all the grammar samples, each
+   theme gives the scheme's colours to all but four: the brackets of
+   `\calc{max(…)}` in TeX maths, which the grammar scopes
+   `punctuation.math.begin.bracket`, and which take the colour of the
+   command they are in. TODO
+   is bold, by Ludwig's own rule, where the schemes drew it in colour
+   alone. Converted grammars are drawn as the scope table draws them now,
+   not as micro drew them before step 3, as a rule for `variable.other` to
+   draw `simple`'s variables cyan would recolour every real grammar's too.
+   The aliases are in `internal/highlight/themes.go`, and a theme of the
+   same name comes before an alias. Under the switch, `basic` is the
+   default on fewer than 256 colours. An interactive test draws Go,
+   Markdown, a diff and Ada in `basic` and `simple` on 8 colours, both as
+   the scheme and as the theme, and finds every cell the same colour.
+   `tools/shots.py --term xterm` draws an 8-colour terminal; its default
+   is 256 colours.
 
 5. **Make it the only format, and document it.** Remove the switch, micro's
    schemes, `ParseScheme`, the scope table, the bracket words and
