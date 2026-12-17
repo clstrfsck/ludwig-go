@@ -121,6 +121,23 @@ def test_greenscreen_underlines_a_function_where_it_is_defined(editor):
     assert ed.quits_cleanly()
 
 
+def test_oblivion_draws_tokens_in_its_legend_colours(editor):
+    ed = _editor(editor, args=["-C", "oblivion"],
+                 content="package main\n\n// TODO fix\nfunc main() {\n\tx := \"s\"\n}\n")
+    row = ed.screen.buffer
+    assert _blank(ed).bg == "262626"
+    assert row[0][0].fg == "ff5f5f", "a keyword is red"
+    comment, todo = row[2][0], row[2][3]
+    assert (comment.fg, comment.italics) == ("8a8a8a", True)
+    assert (todo.data, todo.fg, todo.bold, todo.italics) == ("T", "ffaf00", True, False)
+    function = [row[3][x] for x in range(5, 9)]
+    assert "".join(c.data for c in function) == "main"
+    assert all(c.fg == "af87af" for c in function), "a function is lavender"
+    string = [c for c in row[4].values() if c.data == "s"]
+    assert string and string[0].fg == "afd75f", "a string is green"
+    assert ed.quits_cleanly()
+
+
 def test_underline(editor):
     ed = _editor(editor, args=["-C", "dracula"], filename="m.md",
                  content="See <https://example.com> now\n")

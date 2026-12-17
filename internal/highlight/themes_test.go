@@ -203,3 +203,43 @@ func TestGreenscreenUnderlinesFunctionDefinitions(t *testing.T) {
 		}
 	}
 }
+
+// oblivion draws each kind of token in the legend colour of the keycap that
+// names it: red for RET and JMP, lavender for CALL, amber for ADD, blue for
+// PUSH and POP.
+func TestOblivion(t *testing.T) {
+	theme, err := LoadTheme("oblivion")
+	if err != nil {
+		t.Fatal(err)
+	}
+	gew := rgb(0x24, 0x27, 0x26)
+	red, lavender, amber := rgb(0xf5, 0x55, 0x3a), rgb(0xa3, 0x99, 0xc2), rgb(0xf0, 0xa9, 0x00)
+	blue, green := rgb(0x00, 0xaf, 0xc8), rgb(0x9d, 0xcd, 0x38)
+	for _, c := range []struct {
+		path string
+		want Style
+	}{
+		{"source.go", Style{FG: rgb(0xd1, 0xce, 0xc5), BG: gew}},
+		{"source.go comment.line.double-slash.go", Style{FG: rgb(0x8a, 0x8d, 0x87), BG: gew, Italic: true}},
+		{"source.go comment.line.double-slash.go comment.todo.ludwig", Style{FG: amber, BG: gew, Bold: true}},
+		{"source.go keyword.control.go", Style{FG: red, BG: gew}},
+		{"source.go storage.type.numeric.go", Style{FG: blue, BG: gew}},
+		{"source.go entity.name.type.go", Style{FG: blue, BG: gew}},
+		{"source.go entity.name.function.go", Style{FG: lavender, BG: gew}},
+		{"source.go string.quoted.double.go", Style{FG: green, BG: gew}},
+		{"source.go string.quoted.double.go constant.character.escape.go", Style{FG: amber, BG: gew}},
+		{"source.go constant.numeric.decimal.go", Style{FG: amber, BG: gew}},
+		{"source.go constant.language.go", Style{FG: amber, BG: gew, Italic: true}},
+		{"source.go keyword.operator.assignment.go", Style{FG: rgb(0xb4, 0xb1, 0xa9), BG: gew}},
+		{"source.go variable.parameter.go", Style{FG: rgb(0xd1, 0xce, 0xc5), BG: gew, Italic: true}},
+		{"text.html.markdown markup.heading.markdown", Style{FG: red, BG: gew, Bold: true}},
+		{"text.html.markdown markup.underline.link.markdown", Style{FG: blue, BG: gew, Underline: true}},
+		{"source.diff markup.inserted.diff", Style{FG: green, BG: gew}},
+		{"source.diff markup.deleted.diff", Style{FG: red, BG: gew}},
+		{"source.go invalid.illegal.go", Style{FG: rgb(0xec, 0xe9, 0xe1), BG: rgb(0xd9, 0x31, 0x0c)}},
+	} {
+		if got := pushPath(theme, c.path).Style(); got != c.want {
+			t.Errorf("%s is %+v, want %+v", c.path, got, c.want)
+		}
+	}
+}
