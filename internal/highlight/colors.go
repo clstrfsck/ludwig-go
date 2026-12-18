@@ -66,7 +66,12 @@ func ColorInit(name string) (*Colors, error) {
 		return nil, nil
 	}
 	nc.UseDefaultColors()
-	styles := &styleAllocator{colors: colors, pairs: map[colorPair]int{}}
+	styles := &styleAllocator{
+		colors:   colors,
+		maxPairs: min(nc.ColorPairs(), nc.AttrPairs()),
+		initPair: nc.InitPair,
+		pairs:    map[colorPair]int{},
+	}
 
 	theme, err := chooseTheme(name, DefaultTheme(colors), userThemeDir())
 	if theme == nil {
@@ -104,11 +109,14 @@ type colorPair struct{ fg, bg int }
 
 // styleAllocator turns styles into ncurses attribute values, setting up a
 // colour pair for each different pair of terminal colours as it first
-// meets them. When the terminal has no pairs left, pair 0 is used.
+// meets them. When the terminal has no pairs left, or none that an
+// attribute value can hold, pair 0 is used.
 type styleAllocator struct {
-	colors int
-	pairs  map[colorPair]int
-	next   int
+	colors   int
+	maxPairs int
+	initPair func(pair, fg, bg int) bool
+	pairs    map[colorPair]int
+	next     int
 }
 
 func (a *styleAllocator) pair(style Style) int {
@@ -117,7 +125,7 @@ func (a *styleAllocator) pair(style Style) int {
 	if !ok {
 		a.next++
 		pair = a.next
-		if pair >= nc.ColorPairs() || !nc.InitPair(pair, cp.fg, cp.bg) {
+		if pair >= a.maxPairs || !a.initPair(pair, cp.fg, cp.bg) {
 			pair = 0
 		}
 		a.pairs[cp] = pair
