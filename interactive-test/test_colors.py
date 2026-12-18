@@ -29,7 +29,7 @@ def _blank(ed):
 
 def test_default_theme_paints_its_background(editor):
     ed = _editor(editor)
-    assert _blank(ed).bg == "262626", "Catppuccin Mocha's background"
+    assert _blank(ed).bg == "1c1c1c", "Catppuccin Mocha's background"
     todo = ed.screen.buffer[2][3]
     assert (todo.data, todo.bold) == ("T", True), "a TODO is bold, by Ludwig's own rule"
     assert ed.quits_cleanly()
@@ -37,7 +37,7 @@ def test_default_theme_paints_its_background(editor):
 
 def test_option_chooses_a_theme(editor):
     ed = _editor(editor, args=["-C", "solarized-dark"])
-    assert _blank(ed).bg == "1c1c1c"
+    assert _blank(ed).bg == "262626"
     assert ed.screen.buffer[2][0].fg == "6c6c6c", "Solarized's comment colour"
     assert ed.quits_cleanly()
 
@@ -49,14 +49,14 @@ def test_environment_chooses_a_theme_and_the_option_overrides_it(editor):
     assert ed.quits_cleanly()
 
     ed = _editor(editor, args=["-C", "solarized-dark"], env=light)
-    assert _blank(ed).bg == "1c1c1c"
+    assert _blank(ed).bg == "262626"
     assert ed.quits_cleanly()
 
 
 def test_unknown_theme_is_reported_and_the_default_used(editor):
     ed = _editor(editor, args=["-C", "nosuch"])
     assert "Unknown theme (nosuch); using the default." in ed.rows()
-    assert _blank(ed).bg == "262626"
+    assert _blank(ed).bg == "1c1c1c"
     assert ed.quits_cleanly()
 
 
@@ -69,7 +69,7 @@ def test_old_scheme_name_without_a_theme_is_unknown(editor):
 def test_old_scheme_name_chooses_its_theme(editor):
     ed = _editor(editor, args=["-C", "solarized-tc"])
     assert not any("Unknown theme" in row for row in ed.rows())
-    assert _blank(ed).bg == "1c1c1c", "Solarized Dark's background"
+    assert _blank(ed).bg == "262626", "Solarized Dark's background"
     assert ed.quits_cleanly()
 
 
@@ -126,7 +126,7 @@ def test_oblivion_draws_tokens_in_its_legend_colours(editor):
                  content="package main\n\n// TODO fix\nfunc main() {\n\tx := \"s\"\n}\n")
     row = ed.screen.buffer
     assert _blank(ed).bg == "262626"
-    assert row[0][0].fg == "ff5f5f", "a keyword is red"
+    assert row[0][0].fg == "ff5f00", "a keyword is red"
     comment, todo = row[2][0], row[2][3]
     assert (comment.fg, comment.italics) == ("8a8a8a", True)
     assert (todo.data, todo.fg, todo.bold, todo.italics) == ("T", "ffaf00", True, False)
@@ -134,7 +134,7 @@ def test_oblivion_draws_tokens_in_its_legend_colours(editor):
     assert "".join(c.data for c in function) == "main"
     assert all(c.fg == "af87af" for c in function), "a function is lavender"
     string = [c for c in row[4].values() if c.data == "s"]
-    assert string and string[0].fg == "afd75f", "a string is green"
+    assert string and string[0].fg == "87d75f", "a string is green"
     assert ed.quits_cleanly()
 
 
@@ -258,7 +258,7 @@ def test_user_theme_can_build_on_a_shipped_one(editor, tmp_path):
     mine = {"include": "./solarized-dark.json",
             "tokenColors": [{"scope": "comment", "settings": {"foreground": "#ffd700"}}]}
     ed = _editor(editor, args=["-C", "mine"], env=_user_themes(tmp_path, mine=mine))
-    assert _blank(ed).bg == "1c1c1c", "Solarized Dark's background"
+    assert _blank(ed).bg == "262626", "Solarized Dark's background"
     assert ed.screen.buffer[2][0].fg == "ffd700"
     assert ed.quits_cleanly()
 
@@ -274,7 +274,7 @@ def test_broken_user_theme_is_reported_and_the_default_used(editor, tmp_path):
     rows = ed.rows()
     assert "Cannot read theme (broken): line 3: invalid character '}' looking for beginning" in rows
     assert " of value; using the default." in rows
-    assert _blank(ed).bg == "262626"
+    assert _blank(ed).bg == "1c1c1c"
     assert ed.quits_cleanly()
 
 
@@ -285,5 +285,5 @@ def test_broken_replacement_falls_back_to_the_shipped_theme(editor, tmp_path):
     assert ("Cannot read theme (solarized-dark): line 1: unexpected end of JSON input; using"
             in rows)
     assert " the shipped one." in rows
-    assert _blank(ed).bg == "1c1c1c", "Solarized Dark's background"
+    assert _blank(ed).bg == "262626", "Solarized Dark's background"
     assert ed.quits_cleanly()

@@ -5,6 +5,7 @@ package highlight
 import (
 	"errors"
 	"fmt"
+	"math"
 
 	nc "ludwig-go/internal/ncurses"
 )
@@ -195,15 +196,52 @@ func TerminalColor(c Color, colors int) int {
 	}
 }
 
-// nearestColor finds the palette colour from first up to end closest to r,g,b.
+// nearestColor finds the palette colour from first up to end closest to
+// r,g,b. Closeness is measured in OKLab, where equal distances look about
+// equally different, so that a colour keeps its hue and lightness better
+// than it does by distance in sRGB, which overweights green and blue.
 func nearestColor(r, g, b, first, end int) int {
-	best, bestDist := first, -1
+	target := toOklab(r, g, b)
+	best, bestDist := first, math.Inf(1)
 	for i := first; i < min(end, 256); i++ {
-		pr, pg, pb := paletteRGB(i)
-		d := (r-pr)*(r-pr) + (g-pg)*(g-pg) + (b-pb)*(b-pb)
-		if bestDist < 0 || d < bestDist {
+		if d := target.distance(paletteOklab[i]); d < bestDist {
 			best, bestDist = i, d
 		}
 	}
 	return best
+}
+
+type oklab struct{ l, a, b float64 }
+
+var paletteOklab = func() (lab [256]oklab) {
+	for i := range lab {
+		lab[i] = toOklab(paletteRGB(i))
+	}
+	return lab
+}()
+
+func (c oklab) distance(o oklab) float64 {
+	dl, da, db := c.l-o.l, c.a-o.a, c.b-o.b
+	return dl*dl + da*da + db*db
+}
+
+// toOklab converts an sRGB colour to OKLab, by Björn Ottosson's matrices.
+func toOklab(r, g, b int) oklab {
+	lr, lg, lb := linearSRGB(r), linearSRGB(g), linearSRGB(b)
+	l := math.Cbrt(0.4122214708*lr + 0.5363325363*lg + 0.0514459929*lb)
+	m := math.Cbrt(0.2119034982*lr + 0.6806995451*lg + 0.1073969566*lb)
+	s := math.Cbrt(0.0883024619*lr + 0.2817188376*lg + 0.6299787005*lb)
+	return oklab{
+		l: 0.2104542553*l + 0.7936177850*m - 0.0040720468*s,
+		a: 1.9779984951*l - 2.4285922050*m + 0.4505937099*s,
+		b: 0.0259040371*l + 0.7827717662*m - 0.8086757660*s,
+	}
+}
+
+func linearSRGB(v int) float64 {
+	c := float64(v) / 255
+	if c <= 0.04045 {
+		return c / 12.92
+	}
+	return math.Pow((c+0.055)/1.055, 2.4)
 }
