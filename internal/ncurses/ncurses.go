@@ -395,8 +395,10 @@ func Colors() int { return int(C.COLORS) }
 func ColorPairs() int { return int(C.COLOR_PAIRS) }
 
 // AttrPairs returns the number of colour pairs that an attribute value, as
-// ColorPair returns, can hold. The value for a pair at or above it spills
-// into other attributes' bits, such as standout's.
+// ColorPair returns, can hold. The value for a pair at or above it is not
+// that pair's: newer ncurses masks it, so that it wraps to a lower pair,
+// and older ncurses, such as macOS's, lets it spill into other attributes'
+// bits, such as standout's.
 func AttrPairs() int { return int(C.attr_pairs()) }
 
 // CanChangeColor reports whether the terminal allows its colours to be
