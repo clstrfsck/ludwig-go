@@ -4,6 +4,7 @@ vars:
   output_dir: bin
   embed_dir: internal/files/data
   grammar_dir: internal/grammar/data
+  theme_dir: internal/highlight/data
   ludpkg: ./cmd/ludwig
   hlppkg: ./cmd/ludwighlpbld
   grmpkg: ./cmd/ludwiggrambld
@@ -20,9 +21,11 @@ tasks:
       - setup
       - build-help
       - build-grammars
+      - build-themes
     sources:
       - ./{{.ludpkg}}/*.go
       - ./internal/**/*.go
+      - ./{{.theme_dir}}/*.json.gz
       - go.mod
       - go.sum
     generates:
@@ -36,9 +39,11 @@ tasks:
       - setup
       - build-help
       - build-grammars
+      - build-themes
     sources:
       - ./{{.ludpkg}}/*.go
       - ./internal/**/*.go
+      - ./{{.theme_dir}}/*.json.gz
       - go.mod
       - go.sum
     generates:
@@ -76,11 +81,23 @@ tasks:
     cmds:
       - ./{{.output_dir}}/ludwiggrambld syntax grammars {{.grammar_dir}}
 
+  build-themes:
+    desc: Build the themes the editor embeds, from the vendored themes
+    deps: [build-grambld]
+    sources:
+      - ./themes/*.json
+      - ./{{.output_dir}}/ludwiggrambld
+    generates:
+      - ./{{.theme_dir}}/*.json.gz
+    cmds:
+      - ./{{.output_dir}}/ludwiggrambld -themes themes {{.theme_dir}}
+
   build-grambld:
     desc: Build the grammar builder
     deps: [setup]
     sources:
       - ./{{.grmpkg}}/*.go
+      - ./internal/grammar/microgroups/*.go
       - go.mod
       - go.sum
     generates:
@@ -102,20 +119,20 @@ tasks:
 
   test:
     desc: Run tests
-    deps: [build-help, build-grammars]
+    deps: [build-help, build-grammars, build-themes]
     cmds:
       - go test -shuffle=on ./internal/... ./cmd/...
 
   coverage:
     desc: Run unit tests with coverage
-    deps: [build-help, build-grammars]
+    deps: [build-help, build-grammars, build-themes]
     cmds:
       - go test -coverprofile=coverage.out ./internal/...
       - go tool cover -html=coverage.out
 
   coverage-all:
     desc: Report coverage from the unit tests and system tests combined
-    deps: [build-help, build-grammars]
+    deps: [build-help, build-grammars, build-themes]
     cmds:
       - ./scripts/coverage-all.sh {{.CLI_ARGS}}
 
@@ -171,9 +188,10 @@ tasks:
       - task: system-test
 
   clean:
-    desc: Remove built binaries, help files, grammars and coverage data
+    desc: Remove built binaries, help files, grammars, themes and coverage data
     cmds:
       - rm -rf {{.output_dir}}
       - rm -rf {{.embed_dir}}
       - rm -rf {{.grammar_dir}}
+      - rm -rf {{.theme_dir}}
       - rm -rf .coverage coverage.out coverage-all.out

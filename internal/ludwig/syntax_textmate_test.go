@@ -1,6 +1,8 @@
 package ludwig
 
 import (
+	"encoding/json"
+	"fmt"
 	"maps"
 	"os"
 	"path/filepath"
@@ -19,30 +21,72 @@ import (
 	"ludwig-go/internal/text"
 )
 
-// textMateTestStyles gives each group the table maps to a style of its own,
-// named by the group for the spans textMateSpans describes.
-var textMateTestStyles = map[string]int{
-	"comment":              1,
-	"constant.string":      2,
-	"constant.specialChar": 3,
-	"constant":             4,
-	"statement":            5,
-	"symbol.operator":      6,
-	"type":                 7,
-	"identifier":           8,
-	"symbol":               9,
-	"symbol.brackets":      10,
-	"todo":                 11,
-	"special":              12,
+// testRule styles the scopes selector matches in a colour of its own.
+type testRule struct{ name, selector string }
+
+// textMateTestRules are the rules of the theme initTextMateTestTheme sets
+// up. Each draws in a style of its own, numbered from 1 in this order.
+var textMateTestRules = []testRule{
+	{"comment", "comment"},
+	{"todo", "comment.todo"},
+	{"string", "string"},
+	{"escape", "constant.character.escape, constant.other.placeholder"},
+	{"constant", "constant"},
+	{"keyword", "keyword"},
+	{"operator", "keyword.operator"},
+	{"type", "storage, entity.name.type, support.type"},
+	{"function", "entity.name.function, support.function"},
+	{"link", "markup.underline"},
+}
+
+// textMateTestStyle returns the style the rule called name draws in.
+func textMateTestStyle(name string) int {
+	return 1 + slices.IndexFunc(textMateTestRules, func(r testRule) bool { return r.name == name })
+}
+
+// initTestRules has highlighting draw what each of rules matches in a
+// style numbered by its place in rules, from 1, and everything else in
+// style 0.
+func initTestRules(t *testing.T, rules []testRule) {
+	t.Helper()
+	var tokenColors []map[string]any
+	for i, r := range rules {
+		tokenColors = append(tokenColors, map[string]any{
+			"scope": r.selector, "settings": map[string]any{"foreground": fmt.Sprintf("#0000%02x", i+1)},
+		})
+	}
+	data, err := json.Marshal(map[string]any{"tokenColors": tokenColors})
+	require.NoError(t, err)
+	theme, err := highlight.ParseTheme(data)
+	require.NoError(t, err)
+	SyntaxInit(theme, func(s highlight.Style) int {
+		if s.FG.RGB && s.FG.R == 0 && s.FG.G == 0 && s.FG.B <= len(rules) {
+			return s.FG.B
+		}
+		return 0
+	})
+	t.Cleanup(syntaxInitPlain)
+}
+
+func initTextMateTestTheme(t *testing.T) {
+	t.Helper()
+	initTestRules(t, textMateTestRules)
+}
+
+// syntaxInitPlain turns highlighting on with a theme that styles nothing,
+// so that every token is drawn in style 0.
+func syntaxInitPlain() {
+	theme, err := highlight.ParseTheme([]byte(`{}`))
+	if err != nil {
+		panic(err)
+	}
+	SyntaxInit(theme, func(highlight.Style) int { return 0 })
 }
 
 // textMateSpans describes the runs of line as its text, split where the
-// style changes, each part preceded by its group, or "-" for the default.
+// style changes, each part preceded by the name of its rule in
+// textMateTestRules, or "-" for the default.
 func textMateSpans(line *text.Line) []string {
-	names := map[int]string{0: "-"}
-	for group, style := range textMateTestStyles {
-		names[style] = group
-	}
 	src := []rune(line.Str.Slice(1, line.Used))
 	var spans []string
 	for i, run := range line.HlRuns {
@@ -50,14 +94,17 @@ func textMateSpans(line *text.Line) []string {
 		if i+1 < len(line.HlRuns) {
 			end = line.HlRuns[i+1].Start
 		}
-		spans = append(spans, names[run.Style]+" "+string(src[run.Start:end]))
+		name := "-"
+		if run.Style > 0 {
+			name = textMateTestRules[run.Style-1].name
+		}
+		spans = append(spans, name+" "+string(src[run.Start:end]))
 	}
 	return spans
 }
 
 func TestTextMateHighlightsGo(t *testing.T) {
-	SyntaxInit(textMateTestStyles)
-	t.Cleanup(func() { SyntaxInit(map[string]int{}) })
+	initTextMateTestTheme(t)
 	h := syntaxDetectFilename("x.go")
 	require.NotNil(t, h)
 	assert.Equal(t, "go", h.language())
@@ -75,30 +122,30 @@ func TestTextMateHighlightsGo(t *testing.T) {
 	syntaxHighlightFrame(frame, h)
 
 	want := [][]string{
-		{"statement package", "-  ", "type main"},
+		{"keyword package", "-  ", "type main"},
 		{"- "},
 		{"comment /* block"},
 		{"comment    comment */"},
-		{"statement func", "-  ", "identifier f", "symbol.brackets (", "- n ", "type int", "symbol.brackets )",
-			"-  ", "type bool", "-  ", "symbol.brackets {"},
-		{"- \tx ", "symbol.operator :=", "-  n ", "symbol.operator +", "-  ", "constant 0x1F", "-  ",
+		{"keyword func", "-  ", "function f", "- (n ", "type int", "- ) ", "type bool", "-  {"},
+		// Go's grammar scopes a number's base prefix as a unit, which
+		// themes style with keywords.
+		{"- \tx ", "operator :=", "-  n ", "operator +", "-  ", "keyword 0x", "constant 1F", "-  ",
 			"comment // ", "todo TODO:", "comment  note"},
-		{"- \t", "statement return", "-  fmt", "symbol .", "identifier Sprintf", "symbol.brackets (",
-			"constant.string \"", "constant.specialChar %d\\n", "constant.string \"",
-			"symbol ,", "-  x", "symbol.brackets )", "-  ", "symbol.operator ==", "-  ", "constant.string `raw`",
-			"-  ", "symbol.operator ||", "-  ", "constant nil", "-  ", "symbol.operator !=", "-  ", "constant true"},
-		{"symbol.brackets }"},
+		{"- \t", "keyword return", "-  fmt.", "function Sprintf", "- (", "string \"", "escape %d\\n", "string \"",
+			"- , x) ", "operator ==", "-  ", "string `raw`", "-  ", "operator ||", "-  ", "constant nil", "-  ",
+			"operator !=", "-  ", "constant true"},
+		{"- }"},
 	}
 	for i, line := range lines {
 		assert.Equal(t, want[i], textMateSpans(line), "line %d", i+1)
 	}
 }
 
-// A grammar converted from a syntax file names its tokens with micro's
-// groups, which the colour scheme styles directly.
+// A grammar converted from a syntax file names its tokens with the scopes
+// microgroups gives micro's groups, which a theme styles as it styles a real
+// grammar's.
 func TestTextMateHighlightsWithAConvertedGrammar(t *testing.T) {
-	SyntaxInit(textMateTestStyles)
-	t.Cleanup(func() { SyntaxInit(map[string]int{}) })
+	initTextMateTestTheme(t)
 	h := syntaxDetectFilename("x.gp")
 	require.NotNil(t, h)
 	assert.Equal(t, "gnuplot", h.language())
@@ -109,15 +156,14 @@ func TestTextMateHighlightsWithAConvertedGrammar(t *testing.T) {
 	})
 	syntaxHighlightFrame(frame, h)
 
-	assert.Equal(t, []string{"statement set", "-  xrange [", "constant 0", "symbol.operator :", "constant 10",
+	assert.Equal(t, []string{"keyword set", "-  xrange [", "constant 0", "operator :", "constant 10",
 		"- ] ", "comment # note"}, textMateSpans(lines[0]))
-	assert.Equal(t, []string{"statement plot", "-  sin(x) ", "symbol.operator *", "-  ", "constant 2"},
+	assert.Equal(t, []string{"keyword plot", "-  sin(x) ", "operator *", "-  ", "constant 2"},
 		textMateSpans(lines[1]))
 }
 
 func TestTextMateLineOverTheLimitIsPlain(t *testing.T) {
-	SyntaxInit(textMateTestStyles)
-	t.Cleanup(func() { SyntaxInit(map[string]int{}) })
+	initTextMateTestTheme(t)
 
 	long := "x := " + strings.Repeat("1", textMateLimits.MaxLineRunes)
 	frame, lines := contentLinesInFrame([]string{"/*", long, "*/", "y := 1"})
@@ -125,7 +171,7 @@ func TestTextMateLineOverTheLimitIsPlain(t *testing.T) {
 
 	assert.Equal(t, []text.StyleRun{{Start: 0, Style: defaultStyle}}, lines[1].HlRuns)
 	assert.Equal(t, []string{"comment */"}, textMateSpans(lines[2]), "the comment carries on past the long line")
-	assert.Equal(t, []string{"- y ", "symbol.operator :=", "-  ", "constant 1"}, textMateSpans(lines[3]))
+	assert.Equal(t, []string{"- y ", "operator :=", "-  ", "constant 1"}, textMateSpans(lines[3]))
 }
 
 // textMateExpectedDiagnostics counts, for each grammar that reports any,
@@ -229,7 +275,7 @@ func walkGrammarRules(raw *textmate.RawGrammar, visit func(rule *textmate.RawRul
 }
 
 func TestEveryLanguageHighlightsWithItsGrammar(t *testing.T) {
-	SyntaxInit(map[string]int{})
+	syntaxInitPlain()
 	require.Greater(t, len(languageDefs), 200)
 	require.NotNil(t, syntaxDefault)
 	fileTypes := map[string]bool{}
@@ -246,7 +292,7 @@ func TestEveryLanguageHighlightsWithItsGrammar(t *testing.T) {
 // names textmate-go knows, and then its grammars' first-line patterns,
 // have a say, which also finds the languages only TextMate highlights.
 func TestTextMateDetectsWhatMicroDoesNot(t *testing.T) {
-	SyntaxInit(map[string]int{})
+	syntaxInitPlain()
 	tests := []struct {
 		filename string
 		lines    []string
@@ -275,7 +321,7 @@ func TestTextMateDetectsWhatMicroDoesNot(t *testing.T) {
 }
 
 func TestLanguageForAScopeIsTheOneTheGrammarNames(t *testing.T) {
-	SyntaxInit(map[string]int{})
+	syntaxInitPlain()
 	for scope, want := range map[string]string{
 		"source.cpp":    "c++",
 		"source.cs":     "csharp",
@@ -292,7 +338,7 @@ func TestLanguageForAScopeIsTheOneTheGrammarNames(t *testing.T) {
 }
 
 func TestTextMateOnlyLanguagesCanBeChosen(t *testing.T) {
-	SyntaxInit(map[string]int{})
+	syntaxInitPlain()
 	names := SyntaxLanguages()
 	assert.Contains(t, names, "cobol")
 	assert.Contains(t, names, "c++")
@@ -312,7 +358,7 @@ func TestTextMateOnlyLanguagesCanBeChosen(t *testing.T) {
 // file names. The columns a file's lines start in decide between them, and
 // fixed form wins for a new file whose name both fit.
 func TestFixedFormFortranIsToldApartByItsColumns(t *testing.T) {
-	SyntaxInit(map[string]int{})
+	syntaxInitPlain()
 	fixed := []string{"C     SAY HELLO", "      PROGRAM HELLO", "      INTEGER I", "      DO 10 I = 1, 3",
 		"        PRINT *, 'Hello'", "   10 CONTINUE", "      END"}
 	free := []string{"program shapes", "  implicit none", "  type :: point",
@@ -322,37 +368,6 @@ func TestFixedFormFortranIsToldApartByItsColumns(t *testing.T) {
 	assert.Equal(t, "fortran", detectedFileType("x.f", free...))
 	assert.Equal(t, "fortran-fixed-form", detectedFileType("x.f"))
 	assert.Equal(t, "fortran", detectedFileType("x.f90", fixed...), "only free form is .f90")
-}
-
-// Grammars name brackets in many ways, all of which take the brackets'
-// style, while quotes and comment markers keep their string's or comment's.
-func TestTextMateScopesOfPunctuation(t *testing.T) {
-	e := &textMateEngine{}
-	for scope, want := range map[string]string{
-		"punctuation.definition.begin.bracket.round.go":     "symbol.brackets",
-		"punctuation.section.parens.begin.bracket.round.c":  "symbol.brackets",
-		"punctuation.section.block.begin.bracket.curly.cpp": "symbol.brackets",
-		"meta.brace.square.js":                              "symbol.brackets",
-		"punctuation.parenthesis.begin.python":              "symbol.brackets",
-		"punctuation.separator.delimiter.comma.c":           "symbol",
-		"punctuation.terminator.statement.js":               "symbol",
-		"punctuation.other.period.go":                       "symbol",
-		"comment.todo.ludwig":                               "todo",
-		"markup.deleted.diff":                               "brightred",
-		"meta.diff.header.to-file":                          "green",
-		"meta.diff.range.unified":                           "brightyellow",
-		"meta.diff.header.git":                              "magenta",
-		"entity.name.section.toml":                          "special",
-		"variable.other.key.toml":                           "identifier",
-	} {
-		group, ok := e.scopeGroup(scope)
-		assert.True(t, ok, scope)
-		assert.Equal(t, want, group, scope)
-	}
-	for _, scope := range []string{"punctuation.definition.string.begin.go", "punctuation.definition.comment.c", "meta.block.go"} {
-		_, ok := e.scopeGroup(scope)
-		assert.False(t, ok, "%s takes the group of a scope around it", scope)
-	}
 }
 
 func TestGrammarsIncludedFromCapturesAreLoaded(t *testing.T) {
@@ -369,7 +384,7 @@ func TestGrammarsIncludedFromCapturesAreLoaded(t *testing.T) {
 // Converted grammars keep micro's own todo rules, so only real grammars
 // have TODO marked by injection.
 func TestTodoIsInjectedOnlyIntoRealGrammars(t *testing.T) {
-	SyntaxInit(map[string]int{})
+	syntaxInitPlain()
 	assert.Equal(t, []string{textMateTodoScope}, textMateInjections("source.go"))
 	assert.Equal(t, []string{textMateTodoScope}, textMateInjections("source.nim"))
 	assert.Empty(t, textMateInjections("source.micro.crontab"))
@@ -379,9 +394,19 @@ func TestTodoIsInjectedOnlyIntoRealGrammars(t *testing.T) {
 const textMateSampleDir = "../../grammars/testdata"
 
 // Each real grammar a language uses has a sample of the language, which it
-// tokenizes within the limits on a line, colouring some of it.
+// tokenizes within the limits on a line, and the default theme colours some
+// of it.
 func TestEveryRealGrammarHighlightsItsSample(t *testing.T) {
-	SyntaxInit(map[string]int{})
+	theme, err := highlight.LoadTheme(highlight.DefaultTheme(256))
+	require.NoError(t, err)
+	plain := theme.DefaultStyle()
+	SyntaxInit(theme, func(s highlight.Style) int {
+		if s == plain {
+			return 0
+		}
+		return 1
+	})
+	t.Cleanup(syntaxInitPlain)
 	scopes := map[string]bool{}
 	for _, def := range allLanguageDefs() {
 		if !def.converted {
@@ -409,87 +434,112 @@ func TestEveryRealGrammarHighlightsItsSample(t *testing.T) {
 				assert.False(t, r.Stopped, "line %d is over a limit", i+1)
 				state = r.RuleStack
 				for _, token := range r.Tokens {
-					if e.tokenStyleKnown(token.Scopes) {
+					if themeTokenStyle(token.Scopes) != defaultStyle {
 						coloured++
 					}
 				}
 			}
-			assert.Positive(t, coloured, "no token has a group")
+			assert.Positive(t, coloured, "no token has a colour")
 		})
 	}
 }
 
-func (e *textMateEngine) tokenStyleKnown(scopes []string) bool {
-	return slices.ContainsFunc(scopes, func(scope string) bool {
-		_, ok := e.scopeGroup(scope)
-		return ok
-	})
+// themeTestAttrs gives each style of a theme an attribute value of its own,
+// and names it by its foreground and font styles.
+type themeTestAttrs struct {
+	ids   map[highlight.Style]int
+	names map[int]string
 }
 
-// schemeGaps are the groups text can be drawn in that a scheme gives no
-// style, so that the text looks plain; each stands for the groups within
-// it too. basic has only eight colours to share out.
-var schemeGaps = map[string][]string{
-	"basic":        {"identifier", "indent-char", "symbol"},
-	"cmc-16":       {"underlined"},
-	"cmc-tc":       {"underlined"},
-	"geany":        {"underlined"},
-	"monokai":      {"symbol"},
-	"monokai-dark": {"symbol"},
-	"simple":       {"underlined"},
+func newThemeTestAttrs() *themeTestAttrs {
+	return &themeTestAttrs{ids: map[highlight.Style]int{}, names: map[int]string{}}
 }
 
-// drawnGroups returns each group text can be drawn in, with what draws in
-// it: the scope table for a real grammar's tokens, or the converted
-// grammars whose tokens are named for it.
-func drawnGroups(t *testing.T) map[string][]string {
+func (a *themeTestAttrs) attr(s highlight.Style) int {
+	if id, ok := a.ids[s]; ok {
+		return id
+	}
+	id := len(a.ids) + 100
+	a.ids[s] = id
+	name := fmt.Sprintf("#%02x%02x%02x", s.FG.R, s.FG.G, s.FG.B)
+	if s.Bold {
+		name += "/b"
+	}
+	if s.Italic {
+		name += "/i"
+	}
+	a.names[id] = name
+	return id
+}
+
+func (a *themeTestAttrs) spans(line *text.Line) []string {
+	src := []rune(line.Str.Slice(1, line.Used))
+	var spans []string
+	for i, run := range line.HlRuns {
+		end := len(src)
+		if i+1 < len(line.HlRuns) {
+			end = line.HlRuns[i+1].Start
+		}
+		spans = append(spans, a.names[run.Style]+" "+string(src[run.Start:end]))
+	}
+	return spans
+}
+
+const themeTestTheme = `{"type": "dark", "tokenColors": [
+	{"scope": "string", "settings": {"foreground": "#ff0000"}},
+	{"scope": "string constant.other.placeholder", "settings": {"foreground": "#00ff00"}},
+	{"scope": "keyword.operator", "settings": {"foreground": "#ffff00"}},
+	{"scope": "comment", "settings": {"foreground": "#808080", "fontStyle": "italic"}}
+]}`
+
+func initTestTheme(t *testing.T) *themeTestAttrs {
 	t.Helper()
-	users := map[string][]string{}
-	for _, group := range textMateGroups {
-		users[group] = []string{"the scope table"}
-	}
-	users[textMateBracketGroup] = []string{"the scope table"}
-	table, err := grammar.Languages()
+	theme, err := highlight.ParseTheme([]byte(themeTestTheme))
 	require.NoError(t, err)
-	for _, lang := range append([]grammar.Language{table.Default}, table.Languages...) {
-		if !lang.Converted {
-			continue
-		}
-		raw, err := loadTextMateGrammar(lang.Grammar)
-		require.NoError(t, err, lang.Grammar)
-		walkGrammarRules(raw, func(rule *textmate.RawRule) {
-			for _, name := range []*string{rule.Name, rule.ContentName} {
-				if name == nil {
-					continue
-				}
-				scopes := strings.Fields(*name)
-				group := scopes[len(scopes)-1]
-				if !slices.Contains(users[group], lang.FileType) {
-					users[group] = append(users[group], lang.FileType)
-				}
-			}
-		})
-	}
-	return users
+	attrs := newThemeTestAttrs()
+	SyntaxInit(theme, attrs.attr)
+	t.Cleanup(syntaxInitPlain)
+	return attrs
 }
 
-func TestEveryDrawnGroupHasAStyle(t *testing.T) {
-	users := drawnGroups(t)
-	require.Contains(t, users, "comment")
-	for _, name := range highlight.SchemeNames() {
-		scheme, err := highlight.LoadScheme(name)
-		require.NoError(t, err)
-		styles := scheme.Styles()
-		gaps := map[string]bool{}
-		var used []string
-		for group, drawers := range users {
-			if _, ok := highlight.GroupStyle(styles, group); !ok && group != "default" {
-				top, _, _ := strings.Cut(group, ".")
-				gaps[top] = true
-				used = append(used, group+" in "+strings.Join(drawers, ", "))
-			}
-		}
-		slices.Sort(used)
-		assert.ElementsMatch(t, schemeGaps[name], slices.Collect(maps.Keys(gaps)), "%s: plain text for\n%s", name, strings.Join(used, "\n"))
-	}
+func TestTextMateHighlightsGoWithATheme(t *testing.T) {
+	attrs := initTestTheme(t)
+	h := syntaxDetectFilename("x.go")
+	require.NotNil(t, h)
+
+	frame, lines := contentLinesInFrame([]string{"\ts := fmt.Sprintf(\"%d\", x) // TODO: y"})
+	syntaxHighlightFrame(frame, h)
+
+	assert.Equal(t, []string{"#bbbbbb \ts ", "#ffff00 :=", "#bbbbbb  fmt.Sprintf(", "#ff0000 \"",
+		"#00ff00 %d", "#ff0000 \"", "#bbbbbb , x) ", "#808080/i // TODO: y"}, attrs.spans(lines[0]))
+}
+
+// A rule with parent scopes styles a scope only in paths that match them,
+// so the style of a scope is cached by the path it is nested in.
+func TestThemeStylesAreCachedByPath(t *testing.T) {
+	attrs := initTestTheme(t)
+	inString := themeTokenStyle([]string{"source.go", "string.quoted.double.go", "constant.other.placeholder.go"})
+	alone := themeTokenStyle([]string{"source.go", "constant.other.placeholder.go"})
+	assert.Equal(t, "#00ff00", attrs.names[inString])
+	assert.Equal(t, "#bbbbbb", attrs.names[alone])
+	assert.Equal(t, defaultStyle, themeTokenStyle(nil))
+
+	root := pushThemeScope(nil, "source.go")
+	assert.Same(t, root, pushThemeScope(nil, "source.go"))
+	assert.Same(t, pushThemeScope(root, "string.quoted.double.go"), pushThemeScope(root, "string.quoted.double.go"))
+}
+
+// A converted grammar names its tokens with TextMate scopes, which a theme
+// styles as it styles a real grammar's.
+func TestThemeStylesConvertedGrammars(t *testing.T) {
+	attrs := initTestTheme(t)
+	h := syntaxDetectFilename("x.gp")
+	require.NotNil(t, h)
+	assert.Equal(t, "gnuplot", h.language())
+
+	frame, lines := contentLinesInFrame([]string{"set xrange [0:10] # note"})
+	syntaxHighlightFrame(frame, h)
+
+	assert.Equal(t, []string{"#bbbbbb set xrange [0", "#ffff00 :", "#bbbbbb 10] ", "#808080/i # note"},
+		attrs.spans(lines[0]))
 }

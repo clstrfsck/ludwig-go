@@ -1,0 +1,333 @@
+{
+  "information_for_contributors": [
+    "Source: Ludwig's own, written after its colour scheme greenscreen.micro: shades of green on black, like a monochrome terminal's phosphor, told apart by brightness, bold, italic and underline.",
+    "Every colour is in the xterm 256-colour palette, so a terminal with 256 colours draws it exactly.",
+    "Licence: MIT, as Ludwig's own code is; see LICENSE.md."
+  ],
+  "name": "greenscreen",
+  "type": "dark",
+  "colors": {
+    "editor.foreground": "#00d700",
+    "editor.background": "#000000"
+  },
+  "tokenColors": [
+    {
+      "name": "Comments",
+      "scope": [
+        "comment"
+      ],
+      "settings": {
+        "foreground": "#008700",
+        "fontStyle": "italic"
+      }
+    },
+    {
+      "name": "TODO, XXX and FIXME in comments",
+      "scope": [
+        "comment.todo"
+      ],
+      "settings": {
+        "foreground": "#afffaf",
+        "fontStyle": "bold"
+      }
+    },
+    {
+      "name": "Strings",
+      "scope": [
+        "string"
+      ],
+      "settings": {
+        "foreground": "#87d787"
+      }
+    },
+    {
+      "name": "Escapes and placeholders in strings",
+      "scope": [
+        "constant.character.escape",
+        "constant.other.placeholder"
+      ],
+      "settings": {
+        "foreground": "#afffaf"
+      }
+    },
+    {
+      "name": "Numbers",
+      "scope": [
+        "constant.numeric",
+        "keyword.other.unit"
+      ],
+      "settings": {
+        "foreground": "#afffaf",
+        "fontStyle": ""
+      }
+    },
+    {
+      "name": "Language constants, such as true and nil",
+      "scope": [
+        "constant.language"
+      ],
+      "settings": {
+        "foreground": "#afffaf",
+        "fontStyle": "bold"
+      }
+    },
+    {
+      "name": "Other constants",
+      "scope": [
+        "constant.other",
+        "constant.character",
+        "support.constant",
+        "variable.other.constant",
+        "variable.other.enummember"
+      ],
+      "settings": {
+        "foreground": "#afffaf"
+      }
+    },
+    {
+      "name": "Keywords",
+      "scope": [
+        "keyword",
+        "variable.language"
+      ],
+      "settings": {
+        "foreground": "#5fff5f",
+        "fontStyle": "bold"
+      }
+    },
+    {
+      "name": "Operators",
+      "scope": [
+        "keyword.operator"
+      ],
+      "settings": {
+        "foreground": "#00ff00",
+        "fontStyle": ""
+      }
+    },
+    {
+      "name": "Preprocessor directives",
+      "scope": [
+        "keyword.control.directive",
+        "punctuation.definition.directive"
+      ],
+      "settings": {
+        "foreground": "#5fff5f",
+        "fontStyle": "bold"
+      }
+    },
+    {
+      "name": "Types",
+      "scope": [
+        "storage.type",
+        "entity.name.type",
+        "entity.name.class",
+        "entity.other.inherited-class",
+        "support.type",
+        "support.class"
+      ],
+      "settings": {
+        "foreground": "#87ff87"
+      }
+    },
+    {
+      "name": "Modifiers",
+      "scope": [
+        "storage.modifier"
+      ],
+      "settings": {
+        "foreground": "#87ff87",
+        "fontStyle": "bold"
+      }
+    },
+    {
+      "name": "Functions",
+      "scope": [
+        "entity.name.function",
+        "support.function"
+      ],
+      "settings": {
+        "foreground": "#87ff87"
+      }
+    },
+    {
+      "name": "Function definitions, where the grammar tells them from calls",
+      "scope": [
+        "entity.name.function.definition",
+        "entity.name.function.declaration",
+        "entity.name.function.top_level",
+        "entity.name.function.go",
+        "meta.function > entity.name.function",
+        "meta.method > entity.name.function",
+        "meta.function.definition > entity.name.function",
+        "meta.definition.function > entity.name.function",
+        "meta.definition.method > entity.name.function",
+        "meta.method.identifier > entity.name.function",
+        "meta.declaration.procedure > entity.name.function",
+        "meta.function > meta.return-type > entity.name.function"
+      ],
+      "settings": {
+        "fontStyle": "underline"
+      }
+    },
+    {
+      "name": "Function calls that the selectors for definitions would match",
+      "scope": [
+        "meta.function.call entity.name.function"
+      ],
+      "settings": {
+        "fontStyle": ""
+      }
+    },
+    {
+      "name": "Parameters",
+      "scope": [
+        "variable.parameter"
+      ],
+      "settings": {
+        "fontStyle": "italic"
+      }
+    },
+    {
+      "name": "Separators and terminators",
+      "scope": [
+        "punctuation.separator",
+        "punctuation.terminator",
+        "punctuation.accessor",
+        "punctuation.delimiter"
+      ],
+      "settings": {
+        "foreground": "#00ff00"
+      }
+    },
+    {
+      "name": "Tags",
+      "scope": [
+        "entity.name.tag"
+      ],
+      "settings": {
+        "foreground": "#87ff87"
+      }
+    },
+    {
+      "name": "Attributes",
+      "scope": [
+        "entity.other.attribute-name"
+      ],
+      "settings": {
+        "foreground": "#5fd75f",
+        "fontStyle": "italic"
+      }
+    },
+    {
+      "name": "Links",
+      "scope": [
+        "markup.underline",
+        "markup.underline.link"
+      ],
+      "settings": {
+        "foreground": "#5fff5f",
+        "fontStyle": "underline"
+      }
+    },
+    {
+      "name": "Headings and sections",
+      "scope": [
+        "markup.heading",
+        "entity.name.section"
+      ],
+      "settings": {
+        "foreground": "#5fff5f",
+        "fontStyle": "bold"
+      }
+    },
+    {
+      "name": "Bold text",
+      "scope": [
+        "markup.bold"
+      ],
+      "settings": {
+        "fontStyle": "bold"
+      }
+    },
+    {
+      "name": "Italic text",
+      "scope": [
+        "markup.italic"
+      ],
+      "settings": {
+        "fontStyle": "italic"
+      }
+    },
+    {
+      "name": "Code in text",
+      "scope": [
+        "markup.raw",
+        "markup.inline.raw",
+        "markup.fenced_code"
+      ],
+      "settings": {
+        "foreground": "#87d787"
+      }
+    },
+    {
+      "name": "Quotations",
+      "scope": [
+        "markup.quote"
+      ],
+      "settings": {
+        "foreground": "#5fd787",
+        "fontStyle": "italic"
+      }
+    },
+    {
+      "name": "Inserted lines",
+      "scope": [
+        "markup.inserted"
+      ],
+      "settings": {
+        "foreground": "#afffaf"
+      }
+    },
+    {
+      "name": "Deleted lines",
+      "scope": [
+        "markup.deleted"
+      ],
+      "settings": {
+        "foreground": "#008700"
+      }
+    },
+    {
+      "name": "Changed lines",
+      "scope": [
+        "markup.changed"
+      ],
+      "settings": {
+        "foreground": "#afffaf"
+      }
+    },
+    {
+      "name": "Diff headers and ranges",
+      "scope": [
+        "meta.diff.header",
+        "meta.diff.range"
+      ],
+      "settings": {
+        "foreground": "#87ff87",
+        "fontStyle": "bold"
+      }
+    },
+    {
+      "name": "Errors, drawn as a reverse of the brightest green",
+      "scope": [
+        "invalid"
+      ],
+      "settings": {
+        "foreground": "#000000",
+        "background": "#00ff00",
+        "fontStyle": "bold"
+      }
+    }
+  ]
+}

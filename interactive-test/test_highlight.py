@@ -1,7 +1,6 @@
 """Syntax highlighting of Go with its TextMate grammar.
 
-A TextMate grammar names its tokens with scopes, which the editor maps onto
-the groups the colour schemes style.
+A TextMate grammar names its tokens with scopes, which the theme styles.
 
 After an edit that changes a multi-line highlight state - opening or closing
 a Go raw string with a backquote - removing the edit has to put the colours

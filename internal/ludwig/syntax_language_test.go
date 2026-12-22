@@ -46,7 +46,7 @@ func TestLanguageOptionChoosesTheHighlighter(t *testing.T) {
 // none, does not exist yet.
 func commandLineFrame(t *testing.T, name string, lines []string, options ...string) (*Frame, *FileState, string) {
 	t.Helper()
-	SyntaxInit(map[string]int{})
+	syntaxInitPlain()
 	frame, fs, dir, _ := fileTest(t)
 	path := filepath.Join(dir, name)
 	if lines != nil {
@@ -81,7 +81,7 @@ func TestLanguageOptionOnTheCommandLine(t *testing.T) {
 }
 
 func TestLanguageOptionWithFE(t *testing.T) {
-	SyntaxInit(map[string]int{})
+	syntaxInitPlain()
 	frame, fs, dir, _ := fileTest(t)
 	path := filepath.Join(dir, "greet")
 	writeFile(t, path, "my $name = shift;\n")
@@ -132,7 +132,7 @@ func TestNewFileKeepsItsLanguageWhenSavedElsewhere(t *testing.T) {
 // FO takes its file's name from the input file, and must leave that file's
 // language alone.
 func TestLanguageLastsThroughFO(t *testing.T) {
-	SyntaxInit(map[string]int{})
+	syntaxInitPlain()
 	frame, fs, dir, _ := fileTest(t)
 	path := filepath.Join(dir, "greet")
 	writeFile(t, path, "my $name = shift;\n")

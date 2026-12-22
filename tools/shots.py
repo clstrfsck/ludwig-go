@@ -1,17 +1,20 @@
-"""Draw samples in colour schemes, to check the highlighting by eye.
+"""Draw samples in themes, to check the highlighting by eye.
 
 Run it from the repository's root after `task build`, with the interactive
 tests' environment and Pillow:
 
-    uv run --project interactive-test --with pillow python tools/shots.py OUT [SCHEME...]
-    uv run --project interactive-test --with pillow python tools/shots.py --samples OUT SCHEME [LANGUAGE...]
+    uv run --project interactive-test --with pillow python tools/shots.py [--term TERM] OUT [THEME...]
+    uv run --project interactive-test --with pillow python tools/shots.py [--term TERM] --samples OUT THEME [LANGUAGE...]
 
-The first draws a Go sample, and writes OUT/SCHEME.png for each scheme, or
-for every scheme `-C list` gives if none are named.
+The first draws a Go sample, and writes OUT/THEME.png for each theme, or
+for every theme `-C list` gives if none are named.
 
-The second draws the sample of each language in one scheme, or of the
+The second draws the sample of each language in one theme, or of the
 languages named, and writes OUT/LANGUAGE.png. A real grammar's sample is in
 grammars/testdata, and a converted one's in syntax/testdata.
+
+The terminal is xterm-256color, or TERM given by --term, such as xterm for
+a terminal with 8 colours.
 """
 
 import json
@@ -54,7 +57,10 @@ COLUMNS, ROWS = 60, 24
 CELL_W, CELL_H = 9, 17
 NAMED = {"black": "#000000", "red": "#cd0000", "green": "#00cd00",
          "brown": "#cdcd00", "blue": "#0000ee", "magenta": "#cd00cd",
-         "cyan": "#00cdcd", "white": "#e5e5e5"}
+         "cyan": "#00cdcd", "white": "#e5e5e5",
+         "brightblack": "#7f7f7f", "brightred": "#ff0000", "brightgreen": "#00ff00",
+         "brightbrown": "#ffff00", "brightblue": "#5c5cff", "brightmagenta": "#ff00ff",
+         "brightcyan": "#00ffff", "brightwhite": "#ffffff"}
 
 
 def _font():
@@ -72,7 +78,7 @@ def _colour(name, default):
     return NAMED.get(name, "#ff00ff")
 
 
-def _draw(ed, img, left, font):
+def _draw(ed, img, font):
     d = ImageDraw.Draw(img)
     for y in range(ROWS):
         row = ed.screen.buffer[y]
@@ -81,21 +87,23 @@ def _draw(ed, img, left, font):
             fg, bg = _colour(cell.fg, "#dddddd"), _colour(cell.bg, "#111111")
             if cell.reverse:
                 fg, bg = bg, fg
-            box = [left + x * CELL_W, y * CELL_H, left + (x + 1) * CELL_W, (y + 1) * CELL_H]
+            box = [x * CELL_W, y * CELL_H, (x + 1) * CELL_W, (y + 1) * CELL_H]
             d.rectangle(box, fill=bg)
             if cell.data.strip():
                 d.text((box[0], box[1]), cell.data, fill=fg, font=font)
+                if cell.bold:
+                    d.text((box[0] + 1, box[1]), cell.data, fill=fg, font=font)
 
 
-def _shot(exe, src, scheme, options):
+def _shot(exe, src, theme, options, term):
     img = Image.new("RGB", (COLUMNS * CELL_W, ROWS * CELL_H), "#808080")
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
         (tmp / "p").write_text(src)
-        env = {"TERM": "xterm-256color", "SHELL": "/bin/sh", "LUD_COLORSCHEME": scheme}
+        env = {"TERM": term, "SHELL": "/bin/sh", "LUD_COLORSCHEME": theme}
         ed = Editor(exe, tmp, ["-M", "-I", *options, "p"], env, tmp / "keys.log")
         ed.settle(0.5)
-        _draw(ed, img, 0, _font())
+        _draw(ed, img, _font())
         ed.close()
     return img
 
@@ -118,17 +126,21 @@ def _samples():
 
 def main():
     args = sys.argv[1:]
+    term = "xterm-256color"
+    if args[:1] == ["--term"]:
+        if len(args) < 2:
+            sys.exit(__doc__)
+        term, args = args[1], args[2:]
     if args[:1] == ["--samples"]:
         if len(args) < 3:
             sys.exit(__doc__)
-        out, scheme, wanted = Path(args[1]), args[2], args[3:]
+        out, theme, wanted = Path(args[1]), args[2], args[3:]
         out.mkdir(parents=True, exist_ok=True)
         exe = _find_ludwig()
         for language, path in sorted(_samples().items()):
             if wanted and language not in wanted:
                 continue
-            img = _shot(exe, path.read_text(), scheme, ["-L", language])
-            img.save(out / f"{language}.png")
+            _shot(exe, path.read_text(), theme, ["-L", language], term).save(out / f"{language}.png")
             print(language)
         return
     if not args:
@@ -136,11 +148,11 @@ def main():
     out = Path(args[0])
     out.mkdir(parents=True, exist_ok=True)
     exe = _find_ludwig()
-    schemes = args[1:] or subprocess.run(
+    themes = args[1:] or subprocess.run(
         [exe, "-C", "list"], capture_output=True, text=True, check=True).stdout.split()
-    for scheme in schemes:
-        _shot(exe, SRC, scheme, ["-L", "go"]).save(out / f"{scheme}.png")
-        print(scheme)
+    for theme in themes:
+        _shot(exe, SRC, theme, ["-L", "go"], term).save(out / f"{theme}.png")
+        print(theme)
 
 
 if __name__ == "__main__":

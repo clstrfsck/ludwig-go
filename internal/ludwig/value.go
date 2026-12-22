@@ -63,7 +63,7 @@ func setupInitialValues() {
 	FileData.Purge = false
 	FileData.Versions = 1
 	FileData.TabWidth = 8
-	FileData.ColorScheme = os.Getenv("LUD_COLORSCHEME")
+	FileData.Theme = os.Getenv("LUD_COLORSCHEME")
 }
 
 // ValueInitializations performs all value initializations

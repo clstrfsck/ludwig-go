@@ -22,85 +22,6 @@ var textMateLimits = textmate.TokenizeOptions{
 	TimeLimit:    20 * time.Millisecond,
 }
 
-// textMateGroups maps a scope prefix to the micro group whose style the
-// colour schemes give it. A scope takes the group of its longest prefix in
-// the table, counted in dot-separated segments.
-var textMateGroups = map[string]string{
-	"comment":                                    "comment",
-	"comment.todo":                               "todo",
-	"string":                                     "constant.string",
-	"constant.character.escape":                  "constant.specialChar",
-	"constant.other.placeholder":                 "constant.specialChar",
-	"constant.numeric":                           "constant.number",
-	"keyword.other.unit":                         "constant.number",
-	"constant.language":                          "constant.bool",
-	"constant.other":                             "constant",
-	"support.constant":                           "constant",
-	"variable.other.constant":                    "constant",
-	"keyword":                                    "statement",
-	"keyword.control":                            "statement",
-	"variable.language":                          "statement",
-	"keyword.operator":                           "symbol.operator",
-	"storage.type":                               "type",
-	"entity.name.type":                           "type",
-	"support.type":                               "type",
-	"support.class":                              "type",
-	"entity.name.class":                          "type",
-	"entity.other.inherited-class":               "type",
-	"storage.modifier":                           "type.keyword",
-	"entity.name.function":                       "identifier",
-	"support.function":                           "identifier",
-	"entity.name.tag":                            "symbol.tag",
-	"punctuation.definition.tag":                 "symbol.tag",
-	"entity.other.attribute-name":                "identifier.var",
-	"meta.preprocessor":                          "preproc",
-	"keyword.control.directive":                  "preproc",
-	"markup.heading":                             "special",
-	"entity.name.section":                        "special",
-	"variable.other.key":                         "identifier",
-	"markup.raw":                                 "special",
-	"markup.inline.raw":                          "special",
-	"markup.fenced_code":                         "special",
-	"markup.bold":                                "type",
-	"markup.italic":                              "type",
-	"markup.strikethrough":                       "type",
-	"markup.quote":                               "statement",
-	"markup.underline.link":                      "underlined",
-	"punctuation.definition.list.begin.markdown": "identifier",
-	// Diffs take the colours micro's patch syntax file gives them, which
-	// are colours rather than groups a scheme styles.
-	"markup.inserted":            "brightgreen",
-	"markup.deleted":             "brightred",
-	"markup.changed":             "brightyellow",
-	"meta.diff.header":           "magenta",
-	"meta.diff.header.from-file": "red",
-	"meta.diff.header.to-file":   "green",
-	"meta.diff.range":            "brightyellow",
-	"invalid":                    "error",
-	"punctuation.separator":      "symbol",
-	"punctuation.terminator":     "symbol",
-	"punctuation.accessor":       "symbol",
-	"punctuation.delimiter":      "symbol",
-	"punctuation.comma":          "symbol",
-	"punctuation.other.comma":    "symbol",
-	"punctuation.other.period":   "symbol",
-	"punctuation.other.colon":    "symbol",
-}
-
-// textMateBracketWords mark a scope of punctuation as a bracket's, in
-// whichever segment they are, as grammars name brackets in many ways, such
-// as punctuation.definition.begin.bracket.round.go,
-// punctuation.section.parens.begin.bracket.round.c and meta.brace.round.js.
-var textMateBracketWords = []string{
-	"bracket", "brackets", "brace", "braces", "paren", "parens", "parenthesis",
-	"curly", "round", "square", "arguments", "parameters", "array", "block",
-	"group", "expression",
-}
-
-// textMateBracketGroup is the group of a bracket's scope that the table does
-// not know.
-const textMateBracketGroup = "symbol.brackets"
-
 // textMateTodoScope is the scope of textMateTodoGrammar, which marks TODO,
 // XXX and FIXME in the comments of real grammars, as micro's syntax files
 // do with their "todo" rules. Converted grammars keep those rules.
@@ -170,12 +91,6 @@ func textMateGrammar(scope string) *textmate.Grammar {
 type textMateEngine struct {
 	fileType string
 	grammar  *textmate.Grammar
-	// converted is the scope of the grammar if it was converted from a
-	// syntax file, whose other scopes are micro's groups, or else empty.
-	converted string
-	// scopeStyles caches the style of each scope name, or -1 for a scope
-	// the table does not know.
-	scopeStyles map[string]int
 }
 
 // newTextMateEngine returns an engine for the language def, or nil if def
@@ -191,11 +106,7 @@ func newTextMateEngine(def *languageDef) *textMateEngine {
 	// The first line compiles the grammar's root rules, which takes longer
 	// than the per-line time limit allows.
 	g.TokenizeLine("", nil)
-	e := &textMateEngine{fileType: def.fileType, grammar: g, scopeStyles: map[string]int{}}
-	if def.converted {
-		e.converted = def.grammar
-	}
-	return e
+	return &textMateEngine{fileType: def.fileType, grammar: g}
 }
 
 // textMateDetect returns the language whose grammar textmate-go's grammars
@@ -266,7 +177,7 @@ func (e *textMateEngine) highlightLine(buf *ludwigBuffer, n int) (unchanged bool
 		if r.Stopped && token.Start >= r.StoppedAt {
 			break
 		}
-		style := e.tokenStyle(token.Scopes)
+		style := themeTokenStyle(token.Scopes)
 		if len(runs) == 0 || runs[len(runs)-1].Style != style {
 			runs = append(runs, text.StyleRun{Start: token.Start, Style: style})
 		}
@@ -297,60 +208,59 @@ func (e *textMateEngine) tokenizeLine(line string, prev *textmate.StateStack) te
 	return r
 }
 
-// tokenStyle returns the style of the innermost of scopes that the table
-// knows, or defaultStyle if it knows none of them.
-func (e *textMateEngine) tokenStyle(scopes []string) int {
-	for i := len(scopes) - 1; i >= 0; i-- {
-		if style := e.scopeStyle(scopes[i]); style >= 0 {
-			return style
-		}
-	}
-	return defaultStyle
+// syntaxTheme is the theme that styles tokens. syntaxThemeAttr gives the
+// attribute value that draws one of its styles.
+var (
+	syntaxTheme     *highlight.Theme
+	syntaxThemeAttr func(highlight.Style) int
+	themePaths      map[themePathKey]*themePath
+)
+
+// themePath is a scope path that syntaxTheme has styled, with the attribute
+// value that draws it.
+type themePath struct {
+	path  *highlight.ScopePath
+	style int
 }
 
-func (e *textMateEngine) scopeStyle(scope string) int {
-	if style, ok := e.scopeStyles[scope]; ok {
-		return style
-	}
-	style := -1
-	if group, ok := e.scopeGroup(scope); ok {
-		style = defaultStyle
-		if s, ok := highlight.GroupStyle(syntaxGroupStyles, group); ok && s != 0 {
-			style = s
-		}
-	}
-	e.scopeStyles[scope] = style
-	return style
+// themePathKey is a scope nested in a path. The path is identified by its
+// pointer, as themePaths holds only one themePath for each path.
+type themePathKey struct {
+	parent *themePath
+	scope  string
 }
 
-// scopeGroup returns the micro group for scope. A converted grammar's
-// scopes are groups, apart from its own; a real grammar's are mapped to a
-// group by their longest prefix in textMateGroups.
-func (e *textMateEngine) scopeGroup(scope string) (string, bool) {
-	if e.converted != "" {
-		return scope, scope != e.converted
-	}
-	for prefix := scope; ; {
-		if group, ok := textMateGroups[prefix]; ok {
-			return group, true
-		}
-		i := strings.LastIndexByte(prefix, '.')
-		if i < 0 {
-			break
-		}
-		prefix = prefix[:i]
-	}
-	if isTextMateBracket(scope) {
-		return textMateBracketGroup, true
-	}
-	return "", false
+func setSyntaxTheme(theme *highlight.Theme, attr func(highlight.Style) int) {
+	syntaxTheme, syntaxThemeAttr = theme, attr
+	themePaths = map[themePathKey]*themePath{}
 }
 
-func isTextMateBracket(scope string) bool {
-	if !strings.HasPrefix(scope, "punctuation.") && !strings.HasPrefix(scope, "meta.brace.") {
-		return false
+// themeTokenStyle returns how syntaxTheme draws a token with scopes,
+// outermost first. A theme rule may name scopes a token's scope is nested
+// in, so the style depends on the whole path, not only on the scope and the
+// style of the path outside it.
+func themeTokenStyle(scopes []string) int {
+	var p *themePath
+	for _, scope := range scopes {
+		p = pushThemeScope(p, scope)
 	}
-	return slices.ContainsFunc(strings.Split(scope, "."), func(segment string) bool {
-		return slices.Contains(textMateBracketWords, segment)
-	})
+	if p == nil {
+		return defaultStyle
+	}
+	return p.style
+}
+
+func pushThemeScope(parent *themePath, scope string) *themePath {
+	key := themePathKey{parent, scope}
+	if p, ok := themePaths[key]; ok {
+		return p
+	}
+	var parentPath *highlight.ScopePath
+	if parent != nil {
+		parentPath = parent.path
+	}
+	path := syntaxTheme.Push(parentPath, scope)
+	p := &themePath{path: path, style: syntaxThemeAttr(path.Style())}
+	themePaths[key] = p
+	return p
 }

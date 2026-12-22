@@ -1,10 +1,11 @@
 // Command ludwiggrambld builds the TextMate grammars and the detection
 // table that the editor embeds, from micro's syntax files and the grammars
-// vendored into the repository.
+// vendored into the repository, and the TextMate themes it embeds.
 //
 // Usage:
 //
 //	ludwiggrambld syntax-dir grammar-dir out-dir
+//	ludwiggrambld -themes theme-dir out-dir
 //
 // It reads every syntax file in syntax-dir and every grammar in
 // grammar-dir, and writes to out-dir, each grammar gzipped and named after
@@ -20,9 +21,16 @@
 // It fails, and writes nothing, if a syntax file or grammar cannot be read,
 // if a vendored grammar does not give its source and licence, if a file
 // type has not exactly one grammar chosen for it (see checkLanguageChoices),
+// if a syntax file to convert uses a group that microgroups gives no scope,
 // or if a converted grammar would have a regular expression that
 // textmate-go cannot compile exactly, that can match an empty string, or
 // that lets text match it in more than one way; see checkRules.
+//
+// With -themes, it reads every theme in theme-dir and writes each to
+// out-dir gzipped, such as dracula.json.gz, keeping only what the editor
+// reads: its notes, name, type, rules, and editor foreground and
+// background. It fails, and writes nothing, if a theme cannot be read, does
+// not give its source and licence, or is not self-contained.
 package main
 
 import (
@@ -85,9 +93,16 @@ type languageTable struct {
 func main() {
 	if len(os.Args) != 4 {
 		fmt.Fprintln(os.Stderr, "usage: ludwiggrambld syntax-dir grammar-dir out-dir")
+		fmt.Fprintln(os.Stderr, "       ludwiggrambld -themes theme-dir out-dir")
 		os.Exit(2)
 	}
-	outputs, problems := build(os.Args[1], os.Args[2])
+	var outputs map[string][]byte
+	var problems []string
+	if os.Args[1] == "-themes" {
+		outputs, problems = buildThemes(os.Args[2])
+	} else {
+		outputs, problems = build(os.Args[1], os.Args[2])
+	}
 	if len(problems) > 0 {
 		for _, p := range problems {
 			fmt.Fprintln(os.Stderr, p)
@@ -159,7 +174,10 @@ func build(dir, grammarDir string) (map[string][]byte, []string) {
 		for _, p := range checkRules(c.files[fileType]) {
 			found = append(found, fmt.Sprintf("%s: %s", source, p))
 		}
-		g := c.convert(fileType)
+		g, unscoped := c.convert(fileType)
+		for _, group := range unscoped {
+			found = append(found, fmt.Sprintf("%s: group %s has no TextMate scope", source, group))
+		}
 		for _, p := range checkCompiles(g) {
 			found = append(found, fmt.Sprintf("%s: converted grammar: %s", source, p))
 		}
@@ -224,7 +242,7 @@ func gzipBytes(data []byte) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
-// write replaces the grammars and table in dir with outputs.
+// write replaces the gzipped files in dir, and writes outputs to it.
 func write(dir string, outputs map[string][]byte) error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err

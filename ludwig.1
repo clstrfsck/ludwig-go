@@ -128,7 +128,7 @@ its name.  The language is chosen once for each file read, and can be
 directly specified using
 .BR \-L .
 In a file of no known language, URLs and email addresses are highlighted.
-The colours come from a colour scheme; see
+The colours come from a theme; see
 .BR \-C .
 Syntax highlighting is enabled by default.
 .TP
@@ -136,16 +136,44 @@ Syntax highlighting is enabled by default.
 Disable syntax highlighting.
 .TP
 .B \-C name
-Use the colour scheme
+Use the theme
 .I name
 for syntax highlighting, overriding
 .BR LUD_COLORSCHEME .
-Most of the schemes are the micro editor's.
+The themes are TextMate themes, the format VS Code uses, from the Shiki
+project's collection, besides Ludwig's own: basic and simple, which are
+written in the terminal's own colours; greenscreen, shades of green
+on black; and oblivion, in the colours of the Oblivion keycap set.  The names of the micro editor's colour schemes
+that a theme replaced, such as solarized\-tc, choose that theme.
 Without either, Ludwig uses catppuccin\-mocha on a terminal with 256
-colours and basic on one with fewer.  An unknown name is reported, and
-the default used.
+colours and basic on one with fewer.
+.IP
+A theme file
+.IB name .json
+in
+.I ~/.config/ludwig/themes
+(see
+.BR FILES )
+adds the theme
+.IR name ,
+or replaces the shipped theme of that name, including where an old
+scheme name chooses it.  A VS Code theme file can be copied there.  Its
+.B include
+may name another file in the directory, such as
+.IR ./base.json ,
+or a shipped theme, such as
+.IR dracula.json ;
+the included theme's rules come first, and its colours are overridden.
+A theme that includes its own name builds on the shipped theme of that
+name.  A theme cannot be called list.
+.IP
+An unknown name is reported, and the default used.  So is a user theme
+that cannot be read, such as one whose JSON does not parse or that has
+no tokenColors, unless the name chooses a shipped theme, which is used
+instead.
 .B "\-C list"
-prints the names of the schemes, one to a line, and exits without editing.
+prints the names of the themes, shipped and the user's, sorted and each
+once, and exits without editing.
 .TP
 .B \-L name
 Highlight the file as the language
@@ -246,9 +274,15 @@ The terminal type, looked up in the
 database.
 .TP
 .B LUD_COLORSCHEME
-The colour scheme for syntax highlighting, if
+The theme for syntax highlighting, if
 .B \-C
 does not give one.
+.TP
+.B XDG_CONFIG_HOME
+If set to an absolute path, Ludwig's configuration directory is
+.I $XDG_CONFIG_HOME/ludwig
+instead of
+.IR ~/.config/ludwig .
 .TP
 .B LUD_HELPFILE
 Path to the help index for the old command language.  If unset, the help
@@ -269,3 +303,12 @@ Default initialization file executed at start\-up; see
 .I ~/.lud_memory
 Default file holding the remembered filename; see
 .BR \-m .
+.TP
+.I ~/.config/ludwig/themes/*.json
+The user's themes for syntax highlighting, in VS Code's JSON form; see
+.BR \-C .
+If
+.B XDG_CONFIG_HOME
+is an absolute path, they are in
+.I $XDG_CONFIG_HOME/ludwig/themes
+instead.

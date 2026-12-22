@@ -5,6 +5,8 @@ import (
 	"maps"
 	"slices"
 	"strings"
+
+	"ludwig-go/internal/grammar/microgroups"
 )
 
 // grammarScope is the scope name of the grammar converted from the syntax
@@ -126,9 +128,9 @@ func parseMicroRules(list []any) (microRules, error) {
 	return r, nil
 }
 
-// converter converts micro syntax files into TextMate grammars whose scopes
-// are micro's group names. It follows micro's way of choosing between
-// rules, which differs from TextMate's:
+// converter converts micro syntax files into TextMate grammars, naming each
+// group's text by the scope microgroups gives it. It follows micro's way of
+// choosing between rules, which differs from TextMate's:
 //
 //   - micro finds the first region start, and applies the patterns only to
 //     the text before it; inside a region, only to the text before its end
@@ -157,6 +159,8 @@ type converter struct {
 	files      map[string]microRules // top-level rules by file type
 	repository map[string]tmRule
 	contexts   int
+	fileType   string
+	unscoped   []string // groups of fileType that have no scope
 }
 
 // withIncludes returns rules with the patterns and regions of the files they
@@ -180,12 +184,25 @@ func (c *converter) withIncludes(rules microRules, depth int) microRules {
 	return out
 }
 
-// convert returns the grammar for the syntax file of fileType.
-func (c *converter) convert(fileType string) *tmGrammar {
+// convert returns the grammar for the syntax file of fileType, and the
+// groups it uses that have no scope, sorted.
+func (c *converter) convert(fileType string) (*tmGrammar, []string) {
 	c.repository = map[string]tmRule{}
 	c.contexts = 0
+	c.fileType = fileType
+	c.unscoped = nil
 	patterns := c.context(c.withIncludes(c.files[fileType], 0), "", "", "", "")
-	return &tmGrammar{ScopeName: grammarScope(fileType), Name: fileType, Patterns: patterns, Repository: c.repository}
+	slices.Sort(c.unscoped)
+	g := &tmGrammar{ScopeName: grammarScope(fileType), Name: fileType, Patterns: patterns, Repository: c.repository}
+	return g, slices.Compact(c.unscoped)
+}
+
+func (c *converter) scope(group string) string {
+	scope, ok := microgroups.Scope(c.fileType, group)
+	if !ok {
+		c.unscoped = append(c.unscoped, group)
+	}
+	return scope
 }
 
 // context converts a list of rules: its regions, then a rule for each run
@@ -265,7 +282,7 @@ func (c *converter) chain(patterns []microPattern) string {
 	name := func(kind string, i int) string { return fmt.Sprintf("c%d_%s%d", c.contexts, kind, i) }
 	for i := len(patterns) - 1; i >= 0; i-- {
 		p := tmRule{Match: yieldToLater(patterns, i)}
-		capture := tmCapture{Name: patterns[i].group}
+		capture := tmCapture{Name: c.scope(patterns[i].group)}
 		rest := []tmRule{{Include: "#" + name("p", i)}}
 		if i+1 < len(patterns) {
 			capture.Patterns = []tmRule{{Include: "#" + name("r", i+1)}}
@@ -304,13 +321,13 @@ func yieldToLater(patterns []microPattern, i int) string {
 }
 
 func (c *converter) region(r microRegion) tmRule {
-	delimiter := map[string]tmCapture{"0": {Name: r.limitGroup}}
+	delimiter := map[string]tmCapture{"0": {Name: c.scope(r.limitGroup)}}
 	return tmRule{
 		Begin:         fromRE2(r.start),
 		End:           fromRE2(r.end),
 		BeginCaptures: delimiter,
 		EndCaptures:   delimiter,
-		ContentName:   r.group,
+		ContentName:   c.scope(r.group),
 		Patterns:      c.context(r.rules, r.group, r.limitGroup, r.end, r.skip),
 	}
 }

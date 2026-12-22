@@ -5,7 +5,8 @@ The files in this directory are those of the
 development branch on 8 December 2026, after release v2.0.15.
 `default.yaml` is used for a file that no other matches.
 
-Three group names, which no colour scheme styles, are corrected:
+Three group names, which micro's own colour schemes do not style either,
+are corrected:
 
 | File | micro's name | Here |
 |---|---|---|
@@ -68,7 +69,11 @@ build time, and writes to `internal/grammar/data`, which the editor embeds:
 - the `detect` section of every file, as a table that chooses each file's
   language;
 - for each language that has no suitable TextMate grammar, its file's
-  rules converted into a grammar whose scopes are micro's groups.
+  rules converted into a grammar. Each group's text takes the TextMate
+  scope `internal/grammar/microgroups` gives the group, so that themes
+  colour it as they colour real grammars. A syntax file that uses a group
+  it gives no scope, such as `special` or a colour name in a language it
+  does not list, is refused.
 
 The `build-grammars` task runs it. It refuses a pattern that can match an
 empty string, or that loops so that some text can match it in more than one
@@ -78,7 +83,8 @@ way, which would make a backtracking engine take exponential time.
 
 `testdata` holds a sample of each converted language. Its golden file
 records the group micro's highlighter gave each character, which
-`internal/grammar` checks the converted grammar against. micro's
+`internal/grammar` maps to its scope and checks the converted grammar
+against. micro's
 highlighter is no longer part of Ludwig, so the golden files cannot be
 regenerated: a change to a sample, or to the rules of a converted
 language, needs its golden file changed by hand to match. Each line of a

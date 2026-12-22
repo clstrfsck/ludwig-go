@@ -1,0 +1,704 @@
+#CDD6F4	#1E1E2E	none	source.c
+#9399B2	#1E1E2E	italic	source.c comment.line.double-slash.c
+#9399B2	#1E1E2E	italic	source.c comment.line.double-slash.c punctuation.definition.comment.c
+#CDD6F4	#1E1E2E	none	source.c meta.block.c
+#FAB387	#1E1E2E	none	source.c meta.block.c constant.numeric.decimal.c
+#CBA6F7	#1E1E2E	none	source.c meta.block.c keyword.control.c
+#94E2D5	#1E1E2E	none	source.c meta.block.c keyword.operator.assignment.c
+#CDD6F4	#1E1E2E	none	source.c meta.block.c meta.bracket.square.access.c
+#9399B2	#1E1E2E	none	source.c meta.block.c meta.bracket.square.access.c punctuation.definition.begin.bracket.square.c
+#9399B2	#1E1E2E	none	source.c meta.block.c meta.bracket.square.access.c punctuation.definition.end.bracket.square.c
+#CDD6F4	#1E1E2E	none	source.c meta.block.c meta.bracket.square.access.c variable.object.c
+#CDD6F4	#1E1E2E	none	source.c meta.block.c meta.function-call.c
+#FAB387	#1E1E2E	none	source.c meta.block.c meta.function-call.c constant.numeric.decimal.c
+#89B4FA	#1E1E2E	italic	source.c meta.block.c meta.function-call.c entity.name.function.c
+#94E2D5	#1E1E2E	none	source.c meta.block.c meta.function-call.c keyword.operator.c
+#94E2D5	#1E1E2E	none	source.c meta.block.c meta.function-call.c keyword.operator.increment.c
+#CDD6F4	#1E1E2E	none	source.c meta.block.c meta.function-call.c meta.bracket.square.access.c
+#9399B2	#1E1E2E	none	source.c meta.block.c meta.function-call.c meta.bracket.square.access.c punctuation.definition.begin.bracket.square.c
+#9399B2	#1E1E2E	none	source.c meta.block.c meta.function-call.c meta.bracket.square.access.c punctuation.definition.end.bracket.square.c
+#CDD6F4	#1E1E2E	none	source.c meta.block.c meta.function-call.c meta.bracket.square.access.c variable.object.c
+#9399B2	#1E1E2E	none	source.c meta.block.c meta.function-call.c punctuation.section.arguments.begin.bracket.round.c
+#9399B2	#1E1E2E	none	source.c meta.block.c meta.function-call.c punctuation.section.arguments.end.bracket.round.c
+#9399B2	#1E1E2E	none	source.c meta.block.c meta.function-call.c punctuation.section.parens.begin.bracket.round.c
+#9399B2	#1E1E2E	none	source.c meta.block.c meta.function-call.c punctuation.section.parens.end.bracket.round.c
+#9399B2	#1E1E2E	none	source.c meta.block.c meta.function-call.c punctuation.separator.delimiter.c
+#CBA6F7	#1E1E2E	none	source.c meta.block.c meta.function-call.c storage.modifier.array.bracket.square.c
+#CBA6F7	#1E1E2E	none	source.c meta.block.c meta.function-call.c storage.type.built-in.primitive.c
+#A6E3A1	#1E1E2E	none	source.c meta.block.c meta.function-call.c string.quoted.double.c
+#F5C2E7	#1E1E2E	none	source.c meta.block.c meta.function-call.c string.quoted.double.c constant.character.escape.c
+#A6E3A1	#1E1E2E	none	source.c meta.block.c meta.function-call.c string.quoted.double.c constant.other.placeholder.c
+#A6E3A1	#1E1E2E	none	source.c meta.block.c meta.function-call.c string.quoted.double.c punctuation.definition.string.begin.c
+#A6E3A1	#1E1E2E	none	source.c meta.block.c meta.function-call.c string.quoted.double.c punctuation.definition.string.end.c
+#CDD6F4	#1E1E2E	none	source.c meta.block.c meta.parens.block.c
+#FAB387	#1E1E2E	none	source.c meta.block.c meta.parens.block.c constant.numeric.decimal.c
+#94E2D5	#1E1E2E	none	source.c meta.block.c meta.parens.block.c keyword.operator.assignment.c
+#94E2D5	#1E1E2E	none	source.c meta.block.c meta.parens.block.c keyword.operator.c
+#94E2D5	#1E1E2E	none	source.c meta.block.c meta.parens.block.c keyword.operator.comparison.c
+#94E2D5	#1E1E2E	none	source.c meta.block.c meta.parens.block.c keyword.operator.increment.c
+#CDD6F4	#1E1E2E	none	source.c meta.block.c meta.parens.block.c meta.bracket.square.access.c
+#9399B2	#1E1E2E	none	source.c meta.block.c meta.parens.block.c meta.bracket.square.access.c punctuation.definition.begin.bracket.square.c
+#9399B2	#1E1E2E	none	source.c meta.block.c meta.parens.block.c meta.bracket.square.access.c punctuation.definition.end.bracket.square.c
+#CDD6F4	#1E1E2E	none	source.c meta.block.c meta.parens.block.c meta.bracket.square.access.c variable.object.c
+#9399B2	#1E1E2E	none	source.c meta.block.c meta.parens.block.c punctuation.section.parens.begin.bracket.round.c
+#9399B2	#1E1E2E	none	source.c meta.block.c meta.parens.block.c punctuation.section.parens.end.bracket.round.c
+#9399B2	#1E1E2E	none	source.c meta.block.c meta.parens.block.c punctuation.terminator.statement.c
+#9399B2	#1E1E2E	none	source.c meta.block.c punctuation.section.block.begin.bracket.curly.c
+#9399B2	#1E1E2E	none	source.c meta.block.c punctuation.section.block.end.bracket.curly.c
+#9399B2	#1E1E2E	none	source.c meta.block.c punctuation.separator.delimiter.c
+#9399B2	#1E1E2E	none	source.c meta.block.c punctuation.terminator.statement.c
+#CBA6F7	#1E1E2E	none	source.c meta.block.c storage.type.built-in.primitive.c
+#CDD6F4	#1E1E2E	none	source.c meta.function.c meta.function.definition.parameters.c
+#89B4FA	#1E1E2E	italic	source.c meta.function.c meta.function.definition.parameters.c entity.name.function.c
+#9399B2	#1E1E2E	none	source.c meta.function.c meta.function.definition.parameters.c punctuation.section.parameters.begin.bracket.round.c
+#9399B2	#1E1E2E	none	source.c meta.function.c meta.function.definition.parameters.c punctuation.section.parameters.end.bracket.round.c
+#9399B2	#1E1E2E	none	source.c meta.function.c meta.function.definition.parameters.c punctuation.separator.delimiter.c
+#CBA6F7	#1E1E2E	none	source.c meta.function.c meta.function.definition.parameters.c storage.modifier.array.bracket.square.c
+#CBA6F7	#1E1E2E	none	source.c meta.function.c meta.function.definition.parameters.c storage.type.built-in.primitive.c
+#EBA0AC	#1E1E2E	italic	source.c meta.function.c meta.function.definition.parameters.c variable.parameter.probably.c
+#CDD6F4	#1E1E2E	none	source.c meta.preprocessor.include.c
+#F9E2AF	#1E1E2E	none	source.c meta.preprocessor.include.c keyword.control.directive.include.c
+#F9E2AF	#1E1E2E	none	source.c meta.preprocessor.include.c keyword.control.directive.include.c punctuation.definition.directive.c
+#A6E3A1	#1E1E2E	none	source.c meta.preprocessor.include.c string.quoted.other.lt-gt.include.c
+#A6E3A1	#1E1E2E	none	source.c meta.preprocessor.include.c string.quoted.other.lt-gt.include.c punctuation.definition.string.begin.c
+#A6E3A1	#1E1E2E	none	source.c meta.preprocessor.include.c string.quoted.other.lt-gt.include.c punctuation.definition.string.end.c
+#CDD6F4	#1E1E2E	none	source.c meta.preprocessor.macro.c
+#FAB387	#1E1E2E	none	source.c meta.preprocessor.macro.c constant.numeric.decimal.c
+#89B4FA	#1E1E2E	italic	source.c meta.preprocessor.macro.c entity.name.function.preprocessor.c
+#F9E2AF	#1E1E2E	none	source.c meta.preprocessor.macro.c keyword.control.directive.define.c
+#F9E2AF	#1E1E2E	none	source.c meta.preprocessor.macro.c keyword.control.directive.define.c punctuation.definition.directive.c
+#9399B2	#1E1E2E	none	source.c punctuation.terminator.statement.c
+#CBA6F7	#1E1E2E	none	source.c storage.type.built-in.primitive.c
+#CDD6F4	#1E1E2E	none	source.css
+#9399B2	#1E1E2E	italic	source.css comment.block.css
+#9399B2	#1E1E2E	italic	source.css comment.block.css punctuation.definition.comment.begin.css
+#9399B2	#1E1E2E	italic	source.css comment.block.css punctuation.definition.comment.end.css
+#CDD6F4	#1E1E2E	none	source.css meta.property-list.css
+#89B4FA	#1E1E2E	none	source.css meta.property-list.css meta.property-name.css support.type.property-name.css
+#FAB387	#1E1E2E	none	source.css meta.property-list.css meta.property-value.css constant.numeric.css
+#FAB387	#1E1E2E	none	source.css meta.property-list.css meta.property-value.css constant.numeric.css keyword.other.unit.percentage.css
+#CDD6F4	#1E1E2E	none	source.css meta.property-list.css meta.property-value.css support.constant.color.w3c-standard-color-name.css
+#CDD6F4	#1E1E2E	none	source.css meta.property-list.css meta.property-value.css support.constant.property-value.css
+#9399B2	#1E1E2E	none	source.css meta.property-list.css punctuation.section.property-list.begin.bracket.curly.css
+#9399B2	#1E1E2E	none	source.css meta.property-list.css punctuation.section.property-list.end.bracket.curly.css
+#94E2D5	#1E1E2E	none	source.css meta.property-list.css punctuation.separator.key-value.css
+#9399B2	#1E1E2E	none	source.css meta.property-list.css punctuation.terminator.rule.css
+#CDD6F4	#1E1E2E	none	source.css meta.selector.css
+#89B4FA	#1E1E2E	none	source.css meta.selector.css entity.name.tag.css
+#F9E2AF	#1E1E2E	none	source.css meta.selector.css entity.other.attribute-name.class.css
+#9399B2	#1E1E2E	none	source.css meta.selector.css entity.other.attribute-name.class.css punctuation.definition.entity.css
+#94E2D5	#1E1E2E	none	source.css meta.selector.css keyword.operator.combinator.css
+#CDD6F4	#1E1E2E	none	source.diff
+#9399B2	#1E1E2E	italic	source.diff comment.line.number-sign.diff
+#9399B2	#1E1E2E	italic	source.diff comment.line.number-sign.diff punctuation.definition.comment.diff
+#F38BA8	#1E1E2E	none	source.diff markup.deleted.diff
+#9399B2	#1E1E2E	none	source.diff markup.deleted.diff punctuation.definition.deleted.diff
+#A6E3A1	#1E1E2E	none	source.diff markup.inserted.diff
+#9399B2	#1E1E2E	none	source.diff markup.inserted.diff punctuation.definition.inserted.diff
+#89B4FA	#1E1E2E	none	source.diff meta.diff.header.from-file
+#89B4FA	#1E1E2E	none	source.diff meta.diff.header.from-file punctuation.definition.from-file.diff
+#CDD6F4	#1E1E2E	none	source.go
+#9399B2	#1E1E2E	italic	source.go comment.line.double-slash.go
+#9399B2	#1E1E2E	italic	source.go comment.line.double-slash.go punctuation.definition.comment.go
+#F38BA8	#1E1E2E	none	source.go constant.language.null.go
+#FAB387	#1E1E2E	none	source.go constant.numeric.decimal.go
+#89B4FA	#1E1E2E	italic	source.go entity.name.function.go
+#89B4FA	#1E1E2E	italic	source.go entity.name.function.support.go
+#F9E2AF	#1E1E2E	italic	source.go entity.name.type.go
+#F9E2AF	#1E1E2E	italic	source.go entity.name.type.package.go
+#CBA6F7	#1E1E2E	none	source.go keyword.control.import.go
+#CBA6F7	#1E1E2E	none	source.go keyword.function.go
+#94E2D5	#1E1E2E	none	source.go keyword.operator.address.go
+#CBA6F7	#1E1E2E	none	source.go keyword.package.go
+#9399B2	#1E1E2E	none	source.go punctuation.definition.begin.bracket.curly.go
+#9399B2	#1E1E2E	none	source.go punctuation.definition.begin.bracket.round.go
+#9399B2	#1E1E2E	none	source.go punctuation.definition.begin.bracket.square.go
+#9399B2	#1E1E2E	none	source.go punctuation.definition.end.bracket.curly.go
+#9399B2	#1E1E2E	none	source.go punctuation.definition.end.bracket.round.go
+#9399B2	#1E1E2E	none	source.go punctuation.definition.end.bracket.square.go
+#9399B2	#1E1E2E	none	source.go punctuation.definition.imports.begin.bracket.round.go
+#9399B2	#1E1E2E	none	source.go punctuation.definition.imports.end.bracket.round.go
+#9399B2	#1E1E2E	none	source.go punctuation.other.colon.go
+#9399B2	#1E1E2E	none	source.go punctuation.other.comma.go
+#9399B2	#1E1E2E	none	source.go punctuation.other.period.go
+#A6E3A1	#1E1E2E	none	source.go string.quoted.double.go
+#A6E3A1	#1E1E2E	none	source.go string.quoted.double.go constant.other.placeholder.go
+#A6E3A1	#1E1E2E	none	source.go string.quoted.double.go entity.name.import.go
+#A6E3A1	#1E1E2E	none	source.go string.quoted.double.go punctuation.definition.string.begin.go
+#A6E3A1	#1E1E2E	none	source.go string.quoted.double.go punctuation.definition.string.end.go
+#CDD6F4	#1E1E2E	none	source.go variable.other.go
+#EBA0AC	#1E1E2E	italic	source.go variable.parameter.go
+#CDD6F4	#1E1E2E	none	source.json meta.structure.dictionary.json
+#CDD6F4	#1E1E2E	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json
+#FAB387	#1E1E2E	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json constant.language.json
+#FAB387	#1E1E2E	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json constant.numeric.json
+#CDD6F4	#1E1E2E	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.array.json
+#CDD6F4	#1E1E2E	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.array.json meta.structure.dictionary.json
+#CDD6F4	#1E1E2E	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.array.json meta.structure.dictionary.json meta.structure.dictionary.value.json
+#FAB387	#1E1E2E	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.array.json meta.structure.dictionary.json meta.structure.dictionary.value.json constant.numeric.json
+#CDD6F4	#1E1E2E	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.array.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.array.json
+#9399B2	#1E1E2E	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.array.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.array.json punctuation.definition.array.begin.json
+#9399B2	#1E1E2E	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.array.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.array.json punctuation.definition.array.end.json
+#9399B2	#1E1E2E	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.array.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.array.json punctuation.separator.array.json
+#A6E3A1	#1E1E2E	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.array.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.array.json string.quoted.double.json
+#A6E3A1	#1E1E2E	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.array.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.array.json string.quoted.double.json punctuation.definition.string.begin.json
+#A6E3A1	#1E1E2E	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.array.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.array.json string.quoted.double.json punctuation.definition.string.end.json
+#9399B2	#1E1E2E	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.array.json meta.structure.dictionary.json meta.structure.dictionary.value.json punctuation.separator.dictionary.key-value.json
+#9399B2	#1E1E2E	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.array.json meta.structure.dictionary.json meta.structure.dictionary.value.json punctuation.separator.dictionary.pair.json
+#A6E3A1	#1E1E2E	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.array.json meta.structure.dictionary.json meta.structure.dictionary.value.json string.quoted.double.json
+#A6E3A1	#1E1E2E	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.array.json meta.structure.dictionary.json meta.structure.dictionary.value.json string.quoted.double.json punctuation.definition.string.begin.json
+#A6E3A1	#1E1E2E	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.array.json meta.structure.dictionary.json meta.structure.dictionary.value.json string.quoted.double.json punctuation.definition.string.end.json
+#9399B2	#1E1E2E	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.array.json meta.structure.dictionary.json punctuation.definition.dictionary.begin.json
+#9399B2	#1E1E2E	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.array.json meta.structure.dictionary.json punctuation.definition.dictionary.end.json
+#89B4FA	#1E1E2E	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.array.json meta.structure.dictionary.json string.json support.type.property-name.json
+#9399B2	#1E1E2E	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.array.json meta.structure.dictionary.json string.json support.type.property-name.json punctuation.support.type.property-name.begin.json
+#9399B2	#1E1E2E	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.array.json meta.structure.dictionary.json string.json support.type.property-name.json punctuation.support.type.property-name.end.json
+#9399B2	#1E1E2E	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.array.json punctuation.definition.array.begin.json
+#9399B2	#1E1E2E	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.array.json punctuation.definition.array.end.json
+#9399B2	#1E1E2E	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.array.json punctuation.separator.array.json
+#9399B2	#1E1E2E	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json punctuation.separator.dictionary.key-value.json
+#9399B2	#1E1E2E	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json punctuation.separator.dictionary.pair.json
+#A6E3A1	#1E1E2E	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json string.quoted.double.json
+#A6E3A1	#1E1E2E	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json string.quoted.double.json punctuation.definition.string.begin.json
+#A6E3A1	#1E1E2E	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json string.quoted.double.json punctuation.definition.string.end.json
+#9399B2	#1E1E2E	none	source.json meta.structure.dictionary.json punctuation.definition.dictionary.begin.json
+#9399B2	#1E1E2E	none	source.json meta.structure.dictionary.json punctuation.definition.dictionary.end.json
+#89B4FA	#1E1E2E	none	source.json meta.structure.dictionary.json string.json support.type.property-name.json
+#9399B2	#1E1E2E	none	source.json meta.structure.dictionary.json string.json support.type.property-name.json punctuation.support.type.property-name.begin.json
+#9399B2	#1E1E2E	none	source.json meta.structure.dictionary.json string.json support.type.property-name.json punctuation.support.type.property-name.end.json
+#CDD6F4	#1E1E2E	none	source.python
+#9399B2	#1E1E2E	italic	source.python comment.line.number-sign.python
+#9399B2	#1E1E2E	italic	source.python comment.line.number-sign.python punctuation.definition.comment.python
+#FAB387	#1E1E2E	none	source.python constant.numeric.dec.python
+#CBA6F7	#1E1E2E	none	source.python keyword.control.flow.python
+#94E2D5	#1E1E2E	none	source.python keyword.operator.arithmetic.python
+#94E2D5	#1E1E2E	none	source.python keyword.operator.assignment.python
+#94E2D5	#1E1E2E	none	source.python keyword.operator.comparison.python
+#CDD6F4	#1E1E2E	none	source.python meta.function-call.python meta.function-call.arguments.python
+#FAB387	#1E1E2E	none	source.python meta.function-call.python meta.function-call.arguments.python constant.numeric.dec.python
+#94E2D5	#1E1E2E	none	source.python meta.function-call.python meta.function-call.arguments.python keyword.operator.assignment.python
+#9399B2	#1E1E2E	none	source.python meta.function-call.python meta.function-call.arguments.python punctuation.separator.arguments.python
+#A6E3A1	#1E1E2E	none	source.python meta.function-call.python meta.function-call.arguments.python string.quoted.single.python
+#A6E3A1	#1E1E2E	none	source.python meta.function-call.python meta.function-call.arguments.python string.quoted.single.python punctuation.definition.string.begin.python
+#A6E3A1	#1E1E2E	none	source.python meta.function-call.python meta.function-call.arguments.python string.quoted.single.python punctuation.definition.string.end.python
+#EBA0AC	#1E1E2E	italic	source.python meta.function-call.python meta.function-call.arguments.python variable.parameter.function-call.python
+#89B4FA	#1E1E2E	none	source.python meta.function-call.python meta.function-call.generic.python
+#9399B2	#1E1E2E	none	source.python meta.function-call.python punctuation.definition.arguments.begin.python
+#9399B2	#1E1E2E	none	source.python meta.function-call.python punctuation.definition.arguments.end.python
+#FAB387	#1E1E2E	italic	source.python meta.function-call.python support.function.builtin.python
+#CDD6F4	#1E1E2E	none	source.python meta.function.python
+#89B4FA	#1E1E2E	italic	source.python meta.function.python entity.name.function.python
+#9399B2	#1E1E2E	none	source.python meta.function.python meta.function.parameters.python punctuation.definition.parameters.begin.python
+#9399B2	#1E1E2E	none	source.python meta.function.python meta.function.parameters.python punctuation.definition.parameters.end.python
+#EBA0AC	#1E1E2E	italic	source.python meta.function.python meta.function.parameters.python variable.parameter.function.language.python
+#9399B2	#1E1E2E	none	source.python meta.function.python punctuation.section.function.begin.python
+#CBA6F7	#1E1E2E	none	source.python meta.function.python storage.type.function.python
+#9399B2	#1E1E2E	none	source.python punctuation.separator.colon.python
+#9399B2	#1E1E2E	none	source.python punctuation.separator.element.python
+#A6E3A1	#1E1E2E	none	source.python string.quoted.docstring.multi.python
+#A6E3A1	#1E1E2E	none	source.python string.quoted.docstring.multi.python punctuation.definition.string.begin.python
+#A6E3A1	#1E1E2E	none	source.python string.quoted.docstring.multi.python punctuation.definition.string.end.python
+#CDD6F4	#1E1E2E	none	source.rust
+#9399B2	#1E1E2E	italic	source.rust comment.line.double-slash.rust
+#9399B2	#1E1E2E	italic	source.rust comment.line.double-slash.rust punctuation.definition.comment.rust
+#F38BA8	#1E1E2E	none	source.rust constant.language.bool.rust
+#FAB387	#1E1E2E	none	source.rust constant.numeric.decimal.rust
+#CBA6F7	#1E1E2E	none	source.rust keyword.control.rust
+#94E2D5	#1E1E2E	none	source.rust keyword.operator.comparison.rust
+#94E2D5	#1E1E2E	none	source.rust keyword.operator.math.rust
+#94E2D5	#1E1E2E	none	source.rust keyword.operator.range.rust
+#CBA6F7	#1E1E2E	none	source.rust keyword.other.rust
+#89B4FA	#1E1E2E	none	source.rust meta.function.call.rust
+#FAB387	#1E1E2E	none	source.rust meta.function.call.rust constant.numeric.decimal.rust
+#89B4FA	#1E1E2E	italic	source.rust meta.function.call.rust entity.name.function.rust
+#9399B2	#1E1E2E	none	source.rust meta.function.call.rust punctuation.brackets.round.rust
+#9399B2	#1E1E2E	none	source.rust meta.function.call.rust punctuation.comma.rust
+#CDD6F4	#1E1E2E	none	source.rust meta.function.call.rust variable.other.rust
+#CDD6F4	#1E1E2E	none	source.rust meta.function.definition.rust
+#89B4FA	#1E1E2E	italic	source.rust meta.function.definition.rust entity.name.function.rust
+#CBA6F7	#1E1E2E	none	source.rust meta.function.definition.rust entity.name.type.numeric.rust
+#F9E2AF	#1E1E2E	italic	source.rust meta.function.definition.rust entity.name.type.primitive.rust
+#94E2D5	#1E1E2E	none	source.rust meta.function.definition.rust keyword.operator.arrow.skinny.rust
+#94E2D5	#1E1E2E	none	source.rust meta.function.definition.rust keyword.operator.key-value.rust
+#CBA6F7	#1E1E2E	none	source.rust meta.function.definition.rust keyword.other.fn.rust
+#9399B2	#1E1E2E	none	source.rust meta.function.definition.rust punctuation.brackets.curly.rust
+#9399B2	#1E1E2E	none	source.rust meta.function.definition.rust punctuation.brackets.round.rust
+#9399B2	#1E1E2E	none	source.rust meta.function.definition.rust punctuation.comma.rust
+#EBA0AC	#1E1E2E	none	source.rust meta.function.definition.rust variable.other.rust
+#89B4FA	#1E1E2E	italic	source.rust meta.macro.rust entity.name.function.macro.rust
+#9399B2	#1E1E2E	none	source.rust punctuation.brackets.curly.rust
+#9399B2	#1E1E2E	none	source.rust punctuation.brackets.round.rust
+#9399B2	#1E1E2E	none	source.rust punctuation.comma.rust
+#9399B2	#1E1E2E	none	source.rust punctuation.semi.rust
+#A6E3A1	#1E1E2E	none	source.rust string.quoted.double.rust
+#9399B2	#1E1E2E	none	source.rust string.quoted.double.rust meta.interpolation.rust punctuation.definition.interpolation.rust
+#A6E3A1	#1E1E2E	none	source.rust string.quoted.double.rust punctuation.definition.string.rust
+#CDD6F4	#1E1E2E	none	source.rust variable.other.rust
+#CDD6F4	#1E1E2E	none	source.shell
+#9399B2	#1E1E2E	italic	source.shell comment.line.number-sign.shell
+#F5C2E7	#1E1E2E	italic	source.shell comment.line.number-sign.shell meta.shebang.shell
+#F5C2E7	#1E1E2E	italic	source.shell comment.line.number-sign.shell meta.shebang.shell punctuation.definition.comment.shebang.shell
+#9399B2	#1E1E2E	italic	source.shell comment.line.number-sign.shell punctuation.definition.comment.shell
+#CDD6F4	#1E1E2E	none	source.shell meta.case.shell
+#CBA6F7	#1E1E2E	none	source.shell meta.case.shell keyword.control.case.shell
+#CBA6F7	#1E1E2E	none	source.shell meta.case.shell keyword.control.esac.shell
+#CBA6F7	#1E1E2E	none	source.shell meta.case.shell keyword.control.in.shell
+#94E2D5	#1E1E2E	none	source.shell meta.case.shell keyword.operator.pattern.case.default.shell
+#CDD6F4	#1E1E2E	none	source.shell meta.case.shell meta.case.entry.body.shell meta.statement.command.shell
+#CDD6F4	#1E1E2E	none	source.shell meta.case.shell meta.case.entry.body.shell meta.statement.command.shell meta.argument.shell
+#EBA0AC	#1E1E2E	italic	source.shell meta.case.shell meta.case.entry.body.shell meta.statement.command.shell meta.argument.shell punctuation.definition.variable.shell variable.parameter.positional.shell
+#A6E3A1	#1E1E2E	none	source.shell meta.case.shell meta.case.entry.body.shell meta.statement.command.shell meta.argument.shell string.quoted.double.shell
+#A6E3A1	#1E1E2E	none	source.shell meta.case.shell meta.case.entry.body.shell meta.statement.command.shell meta.argument.shell string.quoted.double.shell punctuation.definition.string.begin.shell
+#A6E3A1	#1E1E2E	none	source.shell meta.case.shell meta.case.entry.body.shell meta.statement.command.shell meta.argument.shell string.quoted.double.shell punctuation.definition.string.end.shell
+#CDD6F4	#1E1E2E	none	source.shell meta.case.shell meta.case.entry.body.shell meta.statement.command.shell meta.argument.shell string.quoted.double.shell punctuation.definition.variable.shell variable.other.normal.shell
+#CDD6F4	#1E1E2E	none	source.shell meta.case.shell meta.case.entry.body.shell meta.statement.command.shell meta.argument.shell string.quoted.double.shell variable.other.normal.shell
+#A6E3A1	#1E1E2E	none	source.shell meta.case.shell meta.case.entry.body.shell meta.statement.command.shell meta.argument.shell string.unquoted.argument.shell
+#EBA0AC	#1E1E2E	italic	source.shell meta.case.shell meta.case.entry.body.shell meta.statement.command.shell meta.argument.shell variable.parameter.positional.shell
+#89B4FA	#1E1E2E	italic	source.shell meta.case.shell meta.case.entry.body.shell meta.statement.command.shell meta.statement.command.name.shell entity.name.function.call.shell entity.name.command.shell
+#F38BA8	#1E1E2E	italic	source.shell meta.case.shell meta.case.entry.body.shell meta.statement.command.shell meta.statement.command.name.shell entity.name.function.call.shell entity.name.command.shell support.function.builtin.shell
+#CDD6F4	#1E1E2E	none	source.shell meta.case.shell meta.case.entry.body.shell meta.statement.shell
+#9399B2	#1E1E2E	none	source.shell meta.case.shell meta.case.entry.body.shell punctuation.terminator.statement.case.shell
+#CDD6F4	#1E1E2E	none	source.shell meta.case.shell meta.case.entry.pattern.shell
+#9399B2	#1E1E2E	none	source.shell meta.case.shell meta.case.entry.pattern.shell keyword.operator.orvariable.language.special.or.shell keyword.operator.alternation.ruby.shell punctuation.definition.regex.alternation.shell punctuation.separator.regex.alternation.shell
+#94E2D5	#1E1E2E	none	source.shell meta.case.shell meta.case.entry.pattern.shell keyword.operator.pattern.case.shell
+#A6E3A1	#1E1E2E	none	source.shell meta.case.shell meta.case.entry.pattern.shell string.unquoted.pattern.shell string.regexp.unquoted.shell
+#EBA0AC	#1E1E2E	italic	source.shell meta.case.shell punctuation.definition.variable.shell variable.parameter.positional.shell
+#EBA0AC	#1E1E2E	italic	source.shell meta.case.shell variable.parameter.positional.shell
+#94E2D5	#1E1E2E	none	source.shell meta.expression.assignment.shell keyword.operator.assignment.shell
+#A6E3A1	#1E1E2E	none	source.shell meta.expression.assignment.shell string.unquoted.shell
+#CDD6F4	#1E1E2E	none	source.shell meta.expression.assignment.shell variable.other.assignment.shell
+#CDD6F4	#1E1E2E	none	source.ts
+#9399B2	#1E1E2E	italic	source.ts comment.block.documentation.ts
+#F9E2AF	#1E1E2E	italic	source.ts comment.block.documentation.ts entity.name.type.instance.jsdoc
+#9399B2	#1E1E2E	none	source.ts comment.block.documentation.ts entity.name.type.instance.jsdoc punctuation.definition.bracket.curly.begin.jsdoc
+#9399B2	#1E1E2E	none	source.ts comment.block.documentation.ts entity.name.type.instance.jsdoc punctuation.definition.bracket.curly.end.jsdoc
+#9399B2	#1E1E2E	italic	source.ts comment.block.documentation.ts punctuation.definition.comment.ts
+#CBA6F7	#1E1E2E	none	source.ts comment.block.documentation.ts storage.type.class.jsdoc
+#9399B2	#1E1E2E	none	source.ts comment.block.documentation.ts storage.type.class.jsdoc punctuation.definition.block.tag.jsdoc
+#EBA0AC	#1E1E2E	none	source.ts comment.block.documentation.ts variable.other.jsdoc
+#9399B2	#1E1E2E	italic	source.ts comment.line.double-slash.ts
+#9399B2	#1E1E2E	italic	source.ts comment.line.double-slash.ts punctuation.definition.comment.ts
+#CDD6F4	#1E1E2E	none	source.ts meta.array.literal.ts
+#FAB387	#1E1E2E	none	source.ts meta.array.literal.ts constant.numeric.decimal.ts
+#CDD6F4	#1E1E2E	none	source.ts meta.array.literal.ts meta.brace.square.ts
+#9399B2	#1E1E2E	none	source.ts meta.array.literal.ts punctuation.separator.comma.ts
+#CDD6F4	#1E1E2E	none	source.ts meta.brace.round.ts
+#89B4FA	#1E1E2E	italic	source.ts meta.function-call.ts entity.name.function.ts
+#CDD6F4	#1E1E2E	none	source.ts meta.function.ts
+#CDD6F4	#1E1E2E	none	source.ts meta.function.ts meta.block.ts
+#CBA6F7	#1E1E2E	none	source.ts meta.function.ts meta.block.ts keyword.control.flow.ts
+#94E2D5	#1E1E2E	none	source.ts meta.function.ts meta.block.ts keyword.operator.arithmetic.ts
+#CDD6F4	#1E1E2E	none	source.ts meta.function.ts meta.block.ts meta.array.literal.ts
+#CDD6F4	#1E1E2E	none	source.ts meta.function.ts meta.block.ts meta.array.literal.ts meta.brace.square.ts
+#9399B2	#1E1E2E	none	source.ts meta.function.ts meta.block.ts meta.array.literal.ts punctuation.separator.comma.ts
+#CDD6F4	#1E1E2E	none	source.ts meta.function.ts meta.block.ts meta.array.literal.ts variable.other.readwrite.ts
+#CDD6F4	#1E1E2E	none	source.ts meta.function.ts meta.block.ts meta.brace.round.ts
+#89B4FA	#1E1E2E	italic	source.ts meta.function.ts meta.block.ts meta.function-call.ts entity.name.function.ts
+#94E2D5	#1E1E2E	none	source.ts meta.function.ts meta.block.ts meta.function-call.ts punctuation.accessor.ts
+#CDD6F4	#1E1E2E	none	source.ts meta.function.ts meta.block.ts meta.function-call.ts variable.other.object.ts
+#94E2D5	#1E1E2E	none	source.ts meta.function.ts meta.block.ts punctuation.accessor.ts
+#9399B2	#1E1E2E	none	source.ts meta.function.ts meta.block.ts punctuation.definition.block.ts
+#9399B2	#1E1E2E	none	source.ts meta.function.ts meta.block.ts punctuation.terminator.statement.ts
+#CDD6F4	#1E1E2E	none	source.ts meta.function.ts meta.block.ts support.variable.property.ts
+#CDD6F4	#1E1E2E	none	source.ts meta.function.ts meta.block.ts variable.other.object.ts
+#CDD6F4	#1E1E2E	none	source.ts meta.function.ts meta.block.ts variable.other.readwrite.ts
+#89B4FA	#1E1E2E	italic	source.ts meta.function.ts meta.definition.function.ts entity.name.function.ts
+#CDD6F4	#1E1E2E	none	source.ts meta.function.ts meta.parameters.ts
+#F9E2AF	#1E1E2E	italic	source.ts meta.function.ts meta.parameters.ts meta.type.annotation.ts
+#F9E2AF	#1E1E2E	italic	source.ts meta.function.ts meta.parameters.ts meta.type.annotation.ts entity.name.type.ts
+#94E2D5	#1E1E2E	none	source.ts meta.function.ts meta.parameters.ts meta.type.annotation.ts keyword.operator.type.annotation.ts
+#CBA6F7	#1E1E2E	none	source.ts meta.function.ts meta.parameters.ts meta.type.annotation.ts support.type.primitive.ts
+#9399B2	#1E1E2E	none	source.ts meta.function.ts meta.parameters.ts punctuation.definition.parameters.begin.ts
+#9399B2	#1E1E2E	none	source.ts meta.function.ts meta.parameters.ts punctuation.definition.parameters.end.ts
+#9399B2	#1E1E2E	none	source.ts meta.function.ts meta.parameters.ts punctuation.separator.parameter.ts
+#EBA0AC	#1E1E2E	italic	source.ts meta.function.ts meta.parameters.ts variable.parameter.ts
+#CDD6F4	#1E1E2E	none	source.ts meta.function.ts meta.return.type.ts
+#F9E2AF	#1E1E2E	italic	source.ts meta.function.ts meta.return.type.ts entity.name.type.ts
+#94E2D5	#1E1E2E	none	source.ts meta.function.ts meta.return.type.ts keyword.operator.type.annotation.ts
+#F9E2AF	#1E1E2E	italic	source.ts meta.function.ts meta.return.type.ts meta.type.tuple.ts
+#F9E2AF	#1E1E2E	italic	source.ts meta.function.ts meta.return.type.ts meta.type.tuple.ts entity.name.type.ts
+#F9E2AF	#1E1E2E	italic	source.ts meta.function.ts meta.return.type.ts meta.type.tuple.ts meta.brace.square.ts
+#9399B2	#1E1E2E	none	source.ts meta.function.ts meta.return.type.ts meta.type.tuple.ts punctuation.separator.comma.ts
+#CBA6F7	#1E1E2E	none	source.ts meta.function.ts meta.return.type.ts support.type.primitive.ts
+#F9E2AF	#1E1E2E	italic	source.ts meta.function.ts meta.type.parameters.ts
+#F9E2AF	#1E1E2E	italic	source.ts meta.function.ts meta.type.parameters.ts entity.name.type.ts
+#94E2D5	#1E1E2E	none	source.ts meta.function.ts meta.type.parameters.ts keyword.operator.assignment.ts
+#94E2D5	#1E1E2E	none	source.ts meta.function.ts meta.type.parameters.ts keyword.operator.type.ts
+#89DCEB	#1E1E2E	none	source.ts meta.function.ts meta.type.parameters.ts punctuation.definition.typeparameters.begin.ts
+#89DCEB	#1E1E2E	none	source.ts meta.function.ts meta.type.parameters.ts punctuation.definition.typeparameters.end.ts
+#9399B2	#1E1E2E	none	source.ts meta.function.ts meta.type.parameters.ts punctuation.separator.comma.ts
+#CBA6F7	#1E1E2E	none	source.ts meta.function.ts meta.type.parameters.ts storage.modifier.ts
+#CBA6F7	#1E1E2E	none	source.ts meta.function.ts meta.type.parameters.ts support.type.primitive.ts
+#CBA6F7	#1E1E2E	none	source.ts meta.function.ts storage.type.function.ts
+#CDD6F4	#1E1E2E	none	source.ts meta.interface.ts
+#F9E2AF	#1E1E2E	italic	source.ts meta.interface.ts entity.name.type.interface.ts
+#CDD6F4	#1E1E2E	none	source.ts meta.interface.ts meta.field.declaration.ts
+#CDD6F4	#1E1E2E	none	source.ts meta.interface.ts meta.field.declaration.ts meta.definition.property.ts variable.object.property.ts
+#F9E2AF	#1E1E2E	italic	source.ts meta.interface.ts meta.field.declaration.ts meta.type.annotation.ts
+#F9E2AF	#1E1E2E	italic	source.ts meta.interface.ts meta.field.declaration.ts meta.type.annotation.ts entity.name.type.ts
+#94E2D5	#1E1E2E	none	source.ts meta.interface.ts meta.field.declaration.ts meta.type.annotation.ts keyword.operator.type.annotation.ts
+#CBA6F7	#1E1E2E	none	source.ts meta.interface.ts meta.field.declaration.ts meta.type.annotation.ts support.type.primitive.ts
+#F9E2AF	#1E1E2E	italic	source.ts meta.interface.ts meta.type.parameters.ts
+#F9E2AF	#1E1E2E	italic	source.ts meta.interface.ts meta.type.parameters.ts entity.name.type.ts
+#94E2D5	#1E1E2E	none	source.ts meta.interface.ts meta.type.parameters.ts keyword.operator.assignment.ts
+#F9E2AF	#1E1E2E	italic	source.ts meta.interface.ts meta.type.parameters.ts meta.object.type.ts meta.field.declaration.ts
+#CDD6F4	#1E1E2E	italic	source.ts meta.interface.ts meta.type.parameters.ts meta.object.type.ts meta.field.declaration.ts meta.definition.property.ts variable.object.property.ts
+#F9E2AF	#1E1E2E	italic	source.ts meta.interface.ts meta.type.parameters.ts meta.object.type.ts meta.field.declaration.ts meta.type.annotation.ts
+#94E2D5	#1E1E2E	none	source.ts meta.interface.ts meta.type.parameters.ts meta.object.type.ts meta.field.declaration.ts meta.type.annotation.ts keyword.operator.type.annotation.ts
+#CBA6F7	#1E1E2E	none	source.ts meta.interface.ts meta.type.parameters.ts meta.object.type.ts meta.field.declaration.ts meta.type.annotation.ts support.type.primitive.ts
+#9399B2	#1E1E2E	none	source.ts meta.interface.ts meta.type.parameters.ts meta.object.type.ts punctuation.definition.block.ts
+#89DCEB	#1E1E2E	none	source.ts meta.interface.ts meta.type.parameters.ts punctuation.definition.typeparameters.begin.ts
+#89DCEB	#1E1E2E	none	source.ts meta.interface.ts meta.type.parameters.ts punctuation.definition.typeparameters.end.ts
+#CBA6F7	#1E1E2E	none	source.ts meta.interface.ts meta.type.parameters.ts storage.modifier.ts
+#CBA6F7	#1E1E2E	italic	source.ts meta.interface.ts meta.type.parameters.ts support.type.builtin.ts
+#9399B2	#1E1E2E	none	source.ts meta.interface.ts punctuation.definition.block.ts
+#9399B2	#1E1E2E	none	source.ts meta.interface.ts punctuation.terminator.statement.ts
+#CBA6F7	#1E1E2E	none	source.ts meta.interface.ts storage.type.interface.ts
+#F9E2AF	#1E1E2E	italic	source.ts meta.type.declaration.ts
+#F9E2AF	#1E1E2E	italic	source.ts meta.type.declaration.ts entity.name.type.alias.ts
+#94E2D5	#1E1E2E	none	source.ts meta.type.declaration.ts keyword.operator.assignment.ts
+#CBA6F7	#1E1E2E	none	source.ts meta.type.declaration.ts keyword.operator.expression.typeof.ts
+#F9E2AF	#1E1E2E	italic	source.ts meta.type.declaration.ts meta.object.type.ts meta.field.declaration.ts
+#94E2D5	#1E1E2E	none	source.ts meta.type.declaration.ts meta.object.type.ts meta.field.declaration.ts keyword.operator.optional.ts
+#CDD6F4	#1E1E2E	italic	source.ts meta.type.declaration.ts meta.object.type.ts meta.field.declaration.ts meta.definition.property.ts variable.object.property.ts
+#F9E2AF	#1E1E2E	italic	source.ts meta.type.declaration.ts meta.object.type.ts meta.field.declaration.ts meta.type.annotation.ts
+#94E2D5	#1E1E2E	none	source.ts meta.type.declaration.ts meta.object.type.ts meta.field.declaration.ts meta.type.annotation.ts keyword.operator.type.annotation.ts
+#CBA6F7	#1E1E2E	none	source.ts meta.type.declaration.ts meta.object.type.ts meta.field.declaration.ts meta.type.annotation.ts support.type.primitive.ts
+#9399B2	#1E1E2E	none	source.ts meta.type.declaration.ts meta.object.type.ts punctuation.definition.block.ts
+#9399B2	#1E1E2E	none	source.ts meta.type.declaration.ts meta.object.type.ts punctuation.terminator.statement.ts
+#CBA6F7	#1E1E2E	none	source.ts meta.type.declaration.ts storage.type.type.ts
+#CDD6F4	#1E1E2E	italic	source.ts meta.type.declaration.ts variable.other.readwrite.ts
+#CDD6F4	#1E1E2E	none	source.ts meta.var.expr.ts
+#FAB387	#1E1E2E	none	source.ts meta.var.expr.ts constant.numeric.decimal.ts
+#F9E2AF	#1E1E2E	italic	source.ts meta.var.expr.ts entity.name.type.ts
+#CBA6F7	#1E1E2E	none	source.ts meta.var.expr.ts keyword.control.satisfies.ts
+#94E2D5	#1E1E2E	none	source.ts meta.var.expr.ts keyword.operator.assignment.ts
+#CDD6F4	#1E1E2E	none	source.ts meta.var.expr.ts meta.brace.round.ts
+#89B4FA	#1E1E2E	italic	source.ts meta.var.expr.ts meta.function-call.ts entity.name.function.ts
+#CDD6F4	#1E1E2E	none	source.ts meta.var.expr.ts meta.objectliteral.ts
+#CDD6F4	#1E1E2E	none	source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts
+#FAB387	#1E1E2E	none	source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts constant.language.boolean.false.ts
+#FAB387	#1E1E2E	none	source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts constant.numeric.decimal.ts
+#CDD6F4	#1E1E2E	none	source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts meta.object-literal.key.ts
+#94E2D5	#1E1E2E	none	source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts meta.object-literal.key.ts punctuation.separator.key-value.ts
+#CDD6F4	#1E1E2E	none	source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts
+#CDD6F4	#1E1E2E	none	source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts meta.object.member.ts
+#FAB387	#1E1E2E	none	source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts meta.object.member.ts constant.numeric.decimal.ts
+#CDD6F4	#1E1E2E	none	source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts meta.object.member.ts meta.object-literal.key.ts
+#94E2D5	#1E1E2E	none	source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts meta.object.member.ts meta.object-literal.key.ts punctuation.separator.key-value.ts
+#A6E3A1	#1E1E2E	none	source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts meta.object.member.ts string.quoted.double.ts
+#A6E3A1	#1E1E2E	none	source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts meta.object.member.ts string.quoted.double.ts punctuation.definition.string.begin.ts
+#A6E3A1	#1E1E2E	none	source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts meta.object.member.ts string.quoted.double.ts punctuation.definition.string.end.ts
+#9399B2	#1E1E2E	none	source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts punctuation.definition.block.ts
+#A6E3A1	#1E1E2E	none	source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts string.quoted.double.ts
+#A6E3A1	#1E1E2E	none	source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts string.quoted.double.ts punctuation.definition.string.begin.ts
+#A6E3A1	#1E1E2E	none	source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts string.quoted.double.ts punctuation.definition.string.end.ts
+#9399B2	#1E1E2E	none	source.ts meta.var.expr.ts meta.objectliteral.ts punctuation.definition.block.ts
+#9399B2	#1E1E2E	none	source.ts meta.var.expr.ts meta.objectliteral.ts punctuation.separator.comma.ts
+#CDD6F4	#1E1E2E	none	source.ts meta.var.expr.ts meta.var-single-variable.expr.ts
+#CDD6F4	#1E1E2E	none	source.ts meta.var.expr.ts meta.var-single-variable.expr.ts meta.definition.variable.ts variable.other.constant.ts
+#CDD6F4	#1E1E2E	none	source.ts meta.var.expr.ts meta.var-single-variable.expr.ts meta.definition.variable.ts variable.other.readwrite.ts
+#F9E2AF	#1E1E2E	italic	source.ts meta.var.expr.ts meta.var-single-variable.expr.ts meta.type.annotation.ts
+#F9E2AF	#1E1E2E	italic	source.ts meta.var.expr.ts meta.var-single-variable.expr.ts meta.type.annotation.ts entity.name.type.ts
+#94E2D5	#1E1E2E	none	source.ts meta.var.expr.ts meta.var-single-variable.expr.ts meta.type.annotation.ts keyword.operator.type.annotation.ts
+#F9E2AF	#1E1E2E	italic	source.ts meta.var.expr.ts meta.var-single-variable.expr.ts meta.type.annotation.ts meta.type.parameters.ts meta.object.type.ts meta.field.declaration.ts
+#CDD6F4	#1E1E2E	italic	source.ts meta.var.expr.ts meta.var-single-variable.expr.ts meta.type.annotation.ts meta.type.parameters.ts meta.object.type.ts meta.field.declaration.ts meta.definition.property.ts variable.object.property.ts
+#F9E2AF	#1E1E2E	italic	source.ts meta.var.expr.ts meta.var-single-variable.expr.ts meta.type.annotation.ts meta.type.parameters.ts meta.object.type.ts meta.field.declaration.ts meta.type.annotation.ts
+#94E2D5	#1E1E2E	none	source.ts meta.var.expr.ts meta.var-single-variable.expr.ts meta.type.annotation.ts meta.type.parameters.ts meta.object.type.ts meta.field.declaration.ts meta.type.annotation.ts keyword.operator.type.annotation.ts
+#CBA6F7	#1E1E2E	none	source.ts meta.var.expr.ts meta.var-single-variable.expr.ts meta.type.annotation.ts meta.type.parameters.ts meta.object.type.ts meta.field.declaration.ts meta.type.annotation.ts support.type.primitive.ts
+#9399B2	#1E1E2E	none	source.ts meta.var.expr.ts meta.var-single-variable.expr.ts meta.type.annotation.ts meta.type.parameters.ts meta.object.type.ts punctuation.definition.block.ts
+#89DCEB	#1E1E2E	none	source.ts meta.var.expr.ts meta.var-single-variable.expr.ts meta.type.annotation.ts meta.type.parameters.ts punctuation.definition.typeparameters.begin.ts
+#89DCEB	#1E1E2E	none	source.ts meta.var.expr.ts meta.var-single-variable.expr.ts meta.type.annotation.ts meta.type.parameters.ts punctuation.definition.typeparameters.end.ts
+#CBA6F7	#1E1E2E	none	source.ts meta.var.expr.ts storage.type.ts
+#9399B2	#1E1E2E	none	source.ts punctuation.terminator.statement.ts
+#A6E3A1	#1E1E2E	none	source.ts string.quoted.double.ts
+#A6E3A1	#1E1E2E	none	source.ts string.quoted.double.ts punctuation.definition.string.begin.ts
+#A6E3A1	#1E1E2E	none	source.ts string.quoted.double.ts punctuation.definition.string.end.ts
+#CDD6F4	#1E1E2E	none	source.yaml
+#9399B2	#1E1E2E	italic	source.yaml comment.line.number-sign.yaml
+#9399B2	#1E1E2E	italic	source.yaml comment.line.number-sign.yaml punctuation.definition.comment.yaml
+#FAB387	#1E1E2E	none	source.yaml constant.language.boolean.yaml
+#CBA6F7	#1E1E2E	none	source.yaml keyword.control.flow.block-scalar.literal.yaml
+#9399B2	#1E1E2E	none	source.yaml punctuation.definition.block.sequence.item.yaml
+#94E2D5	#1E1E2E	none	source.yaml punctuation.separator.key-value.mapping.yaml
+#9399B2	#1E1E2E	none	source.yaml punctuation.whitespace.comment.leading.yaml
+#A6E3A1	#1E1E2E	none	source.yaml string.quoted.single.yaml
+#A6E3A1	#1E1E2E	none	source.yaml string.quoted.single.yaml punctuation.definition.string.begin.yaml
+#A6E3A1	#1E1E2E	none	source.yaml string.quoted.single.yaml punctuation.definition.string.end.yaml
+#A6E3A1	#1E1E2E	none	source.yaml string.unquoted.block.yaml
+#A6E3A1	#1E1E2E	none	source.yaml string.unquoted.plain.out.yaml
+#89B4FA	#1E1E2E	none	source.yaml string.unquoted.plain.out.yaml entity.name.tag.yaml
+#CDD6F4	#1E1E2E	none	text.html.basic
+#9399B2	#1E1E2E	italic	text.html.basic comment.block.html
+#9399B2	#1E1E2E	italic	text.html.basic comment.block.html punctuation.definition.comment.html
+#89B4FA	#1E1E2E	none	text.html.basic meta.embedded.block.html meta.tag.metadata.script.end.html entity.name.tag.html
+#94E2D5	#1E1E2E	none	text.html.basic meta.embedded.block.html meta.tag.metadata.script.end.html punctuation.definition.tag.begin.html
+#CDD6F4	#1E1E2E	none	text.html.basic meta.embedded.block.html meta.tag.metadata.script.end.html punctuation.definition.tag.begin.html source.js-ignored-vscode
+#94E2D5	#1E1E2E	none	text.html.basic meta.embedded.block.html meta.tag.metadata.script.end.html punctuation.definition.tag.end.html
+#CDD6F4	#1E1E2E	none	text.html.basic meta.embedded.block.html meta.tag.metadata.script.start.html
+#89B4FA	#1E1E2E	none	text.html.basic meta.embedded.block.html meta.tag.metadata.script.start.html entity.name.tag.html
+#F9E2AF	#1E1E2E	none	text.html.basic meta.embedded.block.html meta.tag.metadata.script.start.html meta.attribute.defer.html entity.other.attribute-name.html
+#F9E2AF	#1E1E2E	none	text.html.basic meta.embedded.block.html meta.tag.metadata.script.start.html meta.attribute.src.html entity.other.attribute-name.html
+#94E2D5	#1E1E2E	none	text.html.basic meta.embedded.block.html meta.tag.metadata.script.start.html meta.attribute.src.html punctuation.separator.key-value.html
+#A6E3A1	#1E1E2E	none	text.html.basic meta.embedded.block.html meta.tag.metadata.script.start.html meta.attribute.src.html string.quoted.double.html
+#A6E3A1	#1E1E2E	none	text.html.basic meta.embedded.block.html meta.tag.metadata.script.start.html meta.attribute.src.html string.quoted.double.html punctuation.definition.string.begin.html
+#A6E3A1	#1E1E2E	none	text.html.basic meta.embedded.block.html meta.tag.metadata.script.start.html meta.attribute.src.html string.quoted.double.html punctuation.definition.string.end.html
+#94E2D5	#1E1E2E	none	text.html.basic meta.embedded.block.html meta.tag.metadata.script.start.html punctuation.definition.tag.begin.html
+#94E2D5	#1E1E2E	none	text.html.basic meta.embedded.block.html meta.tag.metadata.script.start.html punctuation.definition.tag.end.html
+#89B4FA	#1E1E2E	none	text.html.basic meta.embedded.block.html meta.tag.metadata.style.end.html entity.name.tag.html
+#94E2D5	#1E1E2E	none	text.html.basic meta.embedded.block.html meta.tag.metadata.style.end.html punctuation.definition.tag.begin.html
+#CDD6F4	#1E1E2E	none	text.html.basic meta.embedded.block.html meta.tag.metadata.style.end.html punctuation.definition.tag.begin.html source.css-ignored-vscode
+#94E2D5	#1E1E2E	none	text.html.basic meta.embedded.block.html meta.tag.metadata.style.end.html punctuation.definition.tag.end.html
+#CDD6F4	#1E1E2E	none	text.html.basic meta.embedded.block.html meta.tag.metadata.style.start.html
+#89B4FA	#1E1E2E	none	text.html.basic meta.embedded.block.html meta.tag.metadata.style.start.html entity.name.tag.html
+#F9E2AF	#1E1E2E	none	text.html.basic meta.embedded.block.html meta.tag.metadata.style.start.html meta.attribute.class.html entity.other.attribute-name.html
+#94E2D5	#1E1E2E	none	text.html.basic meta.embedded.block.html meta.tag.metadata.style.start.html meta.attribute.class.html punctuation.separator.key-value.html
+#A6E3A1	#1E1E2E	none	text.html.basic meta.embedded.block.html meta.tag.metadata.style.start.html meta.attribute.class.html string.quoted.double.html
+#A6E3A1	#1E1E2E	none	text.html.basic meta.embedded.block.html meta.tag.metadata.style.start.html meta.attribute.class.html string.quoted.double.html punctuation.definition.string.begin.html
+#A6E3A1	#1E1E2E	none	text.html.basic meta.embedded.block.html meta.tag.metadata.style.start.html meta.attribute.class.html string.quoted.double.html punctuation.definition.string.end.html
+#94E2D5	#1E1E2E	none	text.html.basic meta.embedded.block.html meta.tag.metadata.style.start.html punctuation.definition.tag.begin.html
+#94E2D5	#1E1E2E	none	text.html.basic meta.embedded.block.html meta.tag.metadata.style.start.html punctuation.definition.tag.end.html
+#CDD6F4	#1E1E2E	none	text.html.basic meta.embedded.block.html source.css
+#CDD6F4	#1E1E2E	none	text.html.basic meta.embedded.block.html source.css meta.property-list.css
+#89B4FA	#1E1E2E	none	text.html.basic meta.embedded.block.html source.css meta.property-list.css meta.property-name.css support.type.property-name.css
+#CDD6F4	#1E1E2E	none	text.html.basic meta.embedded.block.html source.css meta.property-list.css meta.property-value.css constant.other.color.rgb-value.hex.css
+#9399B2	#1E1E2E	none	text.html.basic meta.embedded.block.html source.css meta.property-list.css meta.property-value.css constant.other.color.rgb-value.hex.css punctuation.definition.constant.css
+#9399B2	#1E1E2E	none	text.html.basic meta.embedded.block.html source.css meta.property-list.css punctuation.section.property-list.begin.bracket.curly.css
+#9399B2	#1E1E2E	none	text.html.basic meta.embedded.block.html source.css meta.property-list.css punctuation.section.property-list.end.bracket.curly.css
+#94E2D5	#1E1E2E	none	text.html.basic meta.embedded.block.html source.css meta.property-list.css punctuation.separator.key-value.css
+#9399B2	#1E1E2E	none	text.html.basic meta.embedded.block.html source.css meta.property-list.css punctuation.terminator.rule.css
+#89B4FA	#1E1E2E	none	text.html.basic meta.embedded.block.html source.css meta.selector.css entity.name.tag.css
+#F9E2AF	#1E1E2E	none	text.html.basic meta.embedded.block.html source.css meta.selector.css entity.other.attribute-name.pseudo-element.css
+#9399B2	#1E1E2E	none	text.html.basic meta.embedded.block.html source.css meta.selector.css entity.other.attribute-name.pseudo-element.css punctuation.definition.entity.css
+#CDD6F4	#1E1E2E	none	text.html.basic meta.tag.metadata.doctype.html
+#CBA6F7	#1E1E2E	none	text.html.basic meta.tag.metadata.doctype.html entity.name.tag.html
+#F9E2AF	#1E1E2E	none	text.html.basic meta.tag.metadata.doctype.html entity.other.attribute-name.html
+#CBA6F7	#1E1E2E	none	text.html.basic meta.tag.metadata.doctype.html punctuation.definition.tag.begin.html
+#CBA6F7	#1E1E2E	none	text.html.basic meta.tag.metadata.doctype.html punctuation.definition.tag.end.html
+#CDD6F4	#1E1E2E	none	text.html.basic meta.tag.metadata.link.void.html
+#89B4FA	#1E1E2E	none	text.html.basic meta.tag.metadata.link.void.html entity.name.tag.html
+#F9E2AF	#1E1E2E	none	text.html.basic meta.tag.metadata.link.void.html meta.attribute.href.html entity.other.attribute-name.html
+#94E2D5	#1E1E2E	none	text.html.basic meta.tag.metadata.link.void.html meta.attribute.href.html punctuation.separator.key-value.html
+#A6E3A1	#1E1E2E	none	text.html.basic meta.tag.metadata.link.void.html meta.attribute.href.html string.quoted.double.html
+#A6E3A1	#1E1E2E	none	text.html.basic meta.tag.metadata.link.void.html meta.attribute.href.html string.quoted.double.html punctuation.definition.string.begin.html
+#A6E3A1	#1E1E2E	none	text.html.basic meta.tag.metadata.link.void.html meta.attribute.href.html string.quoted.double.html punctuation.definition.string.end.html
+#F9E2AF	#1E1E2E	none	text.html.basic meta.tag.metadata.link.void.html meta.attribute.rel.html entity.other.attribute-name.html
+#94E2D5	#1E1E2E	none	text.html.basic meta.tag.metadata.link.void.html meta.attribute.rel.html punctuation.separator.key-value.html
+#A6E3A1	#1E1E2E	none	text.html.basic meta.tag.metadata.link.void.html meta.attribute.rel.html string.quoted.double.html
+#A6E3A1	#1E1E2E	none	text.html.basic meta.tag.metadata.link.void.html meta.attribute.rel.html string.quoted.double.html punctuation.definition.string.begin.html
+#A6E3A1	#1E1E2E	none	text.html.basic meta.tag.metadata.link.void.html meta.attribute.rel.html string.quoted.double.html punctuation.definition.string.end.html
+#94E2D5	#1E1E2E	none	text.html.basic meta.tag.metadata.link.void.html punctuation.definition.tag.begin.html
+#94E2D5	#1E1E2E	none	text.html.basic meta.tag.metadata.link.void.html punctuation.definition.tag.end.html
+#CDD6F4	#1E1E2E	none	text.html.basic meta.tag.metadata.meta.void.html
+#89B4FA	#1E1E2E	none	text.html.basic meta.tag.metadata.meta.void.html entity.name.tag.html
+#F9E2AF	#1E1E2E	none	text.html.basic meta.tag.metadata.meta.void.html meta.attribute.charset.html entity.other.attribute-name.html
+#94E2D5	#1E1E2E	none	text.html.basic meta.tag.metadata.meta.void.html meta.attribute.charset.html punctuation.separator.key-value.html
+#A6E3A1	#1E1E2E	none	text.html.basic meta.tag.metadata.meta.void.html meta.attribute.charset.html string.quoted.double.html
+#A6E3A1	#1E1E2E	none	text.html.basic meta.tag.metadata.meta.void.html meta.attribute.charset.html string.quoted.double.html punctuation.definition.string.begin.html
+#A6E3A1	#1E1E2E	none	text.html.basic meta.tag.metadata.meta.void.html meta.attribute.charset.html string.quoted.double.html punctuation.definition.string.end.html
+#F9E2AF	#1E1E2E	none	text.html.basic meta.tag.metadata.meta.void.html meta.attribute.content.html entity.other.attribute-name.html
+#94E2D5	#1E1E2E	none	text.html.basic meta.tag.metadata.meta.void.html meta.attribute.content.html punctuation.separator.key-value.html
+#A6E3A1	#1E1E2E	none	text.html.basic meta.tag.metadata.meta.void.html meta.attribute.content.html string.quoted.double.html
+#A6E3A1	#1E1E2E	none	text.html.basic meta.tag.metadata.meta.void.html meta.attribute.content.html string.quoted.double.html punctuation.definition.string.begin.html
+#A6E3A1	#1E1E2E	none	text.html.basic meta.tag.metadata.meta.void.html meta.attribute.content.html string.quoted.double.html punctuation.definition.string.end.html
+#F9E2AF	#1E1E2E	none	text.html.basic meta.tag.metadata.meta.void.html meta.attribute.name.html entity.other.attribute-name.html
+#94E2D5	#1E1E2E	none	text.html.basic meta.tag.metadata.meta.void.html meta.attribute.name.html punctuation.separator.key-value.html
+#A6E3A1	#1E1E2E	none	text.html.basic meta.tag.metadata.meta.void.html meta.attribute.name.html string.quoted.double.html
+#A6E3A1	#1E1E2E	none	text.html.basic meta.tag.metadata.meta.void.html meta.attribute.name.html string.quoted.double.html punctuation.definition.string.begin.html
+#A6E3A1	#1E1E2E	none	text.html.basic meta.tag.metadata.meta.void.html meta.attribute.name.html string.quoted.double.html punctuation.definition.string.end.html
+#94E2D5	#1E1E2E	none	text.html.basic meta.tag.metadata.meta.void.html punctuation.definition.tag.begin.html
+#94E2D5	#1E1E2E	none	text.html.basic meta.tag.metadata.meta.void.html punctuation.definition.tag.end.html
+#89B4FA	#1E1E2E	none	text.html.basic meta.tag.metadata.title.end.html entity.name.tag.html
+#94E2D5	#1E1E2E	none	text.html.basic meta.tag.metadata.title.end.html punctuation.definition.tag.begin.html
+#94E2D5	#1E1E2E	none	text.html.basic meta.tag.metadata.title.end.html punctuation.definition.tag.end.html
+#89B4FA	#1E1E2E	none	text.html.basic meta.tag.metadata.title.start.html entity.name.tag.html
+#94E2D5	#1E1E2E	none	text.html.basic meta.tag.metadata.title.start.html punctuation.definition.tag.begin.html
+#94E2D5	#1E1E2E	none	text.html.basic meta.tag.metadata.title.start.html punctuation.definition.tag.end.html
+#89B4FA	#1E1E2E	none	text.html.basic meta.tag.object.video.end.html entity.name.tag.html
+#94E2D5	#1E1E2E	none	text.html.basic meta.tag.object.video.end.html punctuation.definition.tag.begin.html
+#94E2D5	#1E1E2E	none	text.html.basic meta.tag.object.video.end.html punctuation.definition.tag.end.html
+#CDD6F4	#1E1E2E	none	text.html.basic meta.tag.object.video.start.html
+#89B4FA	#1E1E2E	none	text.html.basic meta.tag.object.video.start.html entity.name.tag.html
+#F9E2AF	#1E1E2E	none	text.html.basic meta.tag.object.video.start.html meta.attribute.controls.html entity.other.attribute-name.html
+#F9E2AF	#1E1E2E	none	text.html.basic meta.tag.object.video.start.html meta.attribute.poster.html entity.other.attribute-name.html
+#94E2D5	#1E1E2E	none	text.html.basic meta.tag.object.video.start.html meta.attribute.poster.html punctuation.separator.key-value.html
+#A6E3A1	#1E1E2E	none	text.html.basic meta.tag.object.video.start.html meta.attribute.poster.html string.quoted.double.html
+#A6E3A1	#1E1E2E	none	text.html.basic meta.tag.object.video.start.html meta.attribute.poster.html string.quoted.double.html punctuation.definition.string.begin.html
+#A6E3A1	#1E1E2E	none	text.html.basic meta.tag.object.video.start.html meta.attribute.poster.html string.quoted.double.html punctuation.definition.string.end.html
+#F9E2AF	#1E1E2E	none	text.html.basic meta.tag.object.video.start.html meta.attribute.src.html entity.other.attribute-name.html
+#94E2D5	#1E1E2E	none	text.html.basic meta.tag.object.video.start.html meta.attribute.src.html punctuation.separator.key-value.html
+#A6E3A1	#1E1E2E	none	text.html.basic meta.tag.object.video.start.html meta.attribute.src.html string.quoted.double.html
+#A6E3A1	#1E1E2E	none	text.html.basic meta.tag.object.video.start.html meta.attribute.src.html string.quoted.double.html punctuation.definition.string.begin.html
+#A6E3A1	#1E1E2E	none	text.html.basic meta.tag.object.video.start.html meta.attribute.src.html string.quoted.double.html punctuation.definition.string.end.html
+#F9E2AF	#1E1E2E	none	text.html.basic meta.tag.object.video.start.html meta.attribute.width.html entity.other.attribute-name.html
+#94E2D5	#1E1E2E	none	text.html.basic meta.tag.object.video.start.html meta.attribute.width.html punctuation.separator.key-value.html
+#A6E3A1	#1E1E2E	none	text.html.basic meta.tag.object.video.start.html meta.attribute.width.html string.quoted.double.html
+#A6E3A1	#1E1E2E	none	text.html.basic meta.tag.object.video.start.html meta.attribute.width.html string.quoted.double.html punctuation.definition.string.begin.html
+#A6E3A1	#1E1E2E	none	text.html.basic meta.tag.object.video.start.html meta.attribute.width.html string.quoted.double.html punctuation.definition.string.end.html
+#94E2D5	#1E1E2E	none	text.html.basic meta.tag.object.video.start.html punctuation.definition.tag.begin.html
+#94E2D5	#1E1E2E	none	text.html.basic meta.tag.object.video.start.html punctuation.definition.tag.end.html
+#89B4FA	#1E1E2E	none	text.html.basic meta.tag.structure.body.end.html entity.name.tag.html
+#94E2D5	#1E1E2E	none	text.html.basic meta.tag.structure.body.end.html punctuation.definition.tag.begin.html
+#94E2D5	#1E1E2E	none	text.html.basic meta.tag.structure.body.end.html punctuation.definition.tag.end.html
+#89B4FA	#1E1E2E	none	text.html.basic meta.tag.structure.body.start.html entity.name.tag.html
+#94E2D5	#1E1E2E	none	text.html.basic meta.tag.structure.body.start.html punctuation.definition.tag.begin.html
+#94E2D5	#1E1E2E	none	text.html.basic meta.tag.structure.body.start.html punctuation.definition.tag.end.html
+#89B4FA	#1E1E2E	none	text.html.basic meta.tag.structure.div.end.html entity.name.tag.html
+#94E2D5	#1E1E2E	none	text.html.basic meta.tag.structure.div.end.html punctuation.definition.tag.begin.html
+#94E2D5	#1E1E2E	none	text.html.basic meta.tag.structure.div.end.html punctuation.definition.tag.end.html
+#CDD6F4	#1E1E2E	none	text.html.basic meta.tag.structure.div.start.html
+#89B4FA	#1E1E2E	none	text.html.basic meta.tag.structure.div.start.html entity.name.tag.html
+#F9E2AF	#1E1E2E	none	text.html.basic meta.tag.structure.div.start.html meta.attribute.class.html entity.other.attribute-name.html
+#94E2D5	#1E1E2E	none	text.html.basic meta.tag.structure.div.start.html meta.attribute.class.html punctuation.separator.key-value.html
+#A6E3A1	#1E1E2E	none	text.html.basic meta.tag.structure.div.start.html meta.attribute.class.html string.quoted.double.html
+#A6E3A1	#1E1E2E	none	text.html.basic meta.tag.structure.div.start.html meta.attribute.class.html string.quoted.double.html punctuation.definition.string.begin.html
+#A6E3A1	#1E1E2E	none	text.html.basic meta.tag.structure.div.start.html meta.attribute.class.html string.quoted.double.html punctuation.definition.string.end.html
+#94E2D5	#1E1E2E	none	text.html.basic meta.tag.structure.div.start.html punctuation.definition.tag.begin.html
+#94E2D5	#1E1E2E	none	text.html.basic meta.tag.structure.div.start.html punctuation.definition.tag.end.html
+#89B4FA	#1E1E2E	none	text.html.basic meta.tag.structure.head.end.html entity.name.tag.html
+#94E2D5	#1E1E2E	none	text.html.basic meta.tag.structure.head.end.html punctuation.definition.tag.begin.html
+#94E2D5	#1E1E2E	none	text.html.basic meta.tag.structure.head.end.html punctuation.definition.tag.end.html
+#89B4FA	#1E1E2E	none	text.html.basic meta.tag.structure.head.start.html entity.name.tag.html
+#94E2D5	#1E1E2E	none	text.html.basic meta.tag.structure.head.start.html punctuation.definition.tag.begin.html
+#94E2D5	#1E1E2E	none	text.html.basic meta.tag.structure.head.start.html punctuation.definition.tag.end.html
+#89B4FA	#1E1E2E	none	text.html.basic meta.tag.structure.html.end.html entity.name.tag.html
+#94E2D5	#1E1E2E	none	text.html.basic meta.tag.structure.html.end.html punctuation.definition.tag.begin.html
+#94E2D5	#1E1E2E	none	text.html.basic meta.tag.structure.html.end.html punctuation.definition.tag.end.html
+#CDD6F4	#1E1E2E	none	text.html.basic meta.tag.structure.html.start.html
+#89B4FA	#1E1E2E	none	text.html.basic meta.tag.structure.html.start.html entity.name.tag.html
+#F9E2AF	#1E1E2E	none	text.html.basic meta.tag.structure.html.start.html meta.attribute.lang.html entity.other.attribute-name.html
+#94E2D5	#1E1E2E	none	text.html.basic meta.tag.structure.html.start.html meta.attribute.lang.html punctuation.separator.key-value.html
+#A6E3A1	#1E1E2E	none	text.html.basic meta.tag.structure.html.start.html meta.attribute.lang.html string.quoted.double.html
+#A6E3A1	#1E1E2E	none	text.html.basic meta.tag.structure.html.start.html meta.attribute.lang.html string.quoted.double.html punctuation.definition.string.begin.html
+#A6E3A1	#1E1E2E	none	text.html.basic meta.tag.structure.html.start.html meta.attribute.lang.html string.quoted.double.html punctuation.definition.string.end.html
+#94E2D5	#1E1E2E	none	text.html.basic meta.tag.structure.html.start.html punctuation.definition.tag.begin.html
+#94E2D5	#1E1E2E	none	text.html.basic meta.tag.structure.html.start.html punctuation.definition.tag.end.html
+#CDD6F4	#1E1E2E	none	text.html.basic meta.tag.structure.input.void.html
+#89B4FA	#1E1E2E	none	text.html.basic meta.tag.structure.input.void.html entity.name.tag.html
+#F9E2AF	#1E1E2E	none	text.html.basic meta.tag.structure.input.void.html meta.attribute.id.html entity.other.attribute-name.html
+#94E2D5	#1E1E2E	none	text.html.basic meta.tag.structure.input.void.html meta.attribute.id.html punctuation.separator.key-value.html
+#A6E3A1	#1E1E2E	none	text.html.basic meta.tag.structure.input.void.html meta.attribute.id.html string.quoted.double.html
+#A6E3A1	#1E1E2E	none	text.html.basic meta.tag.structure.input.void.html meta.attribute.id.html string.quoted.double.html punctuation.definition.string.begin.html
+#A6E3A1	#1E1E2E	none	text.html.basic meta.tag.structure.input.void.html meta.attribute.id.html string.quoted.double.html punctuation.definition.string.end.html
+#F9E2AF	#1E1E2E	none	text.html.basic meta.tag.structure.input.void.html meta.attribute.type.html entity.other.attribute-name.html
+#94E2D5	#1E1E2E	none	text.html.basic meta.tag.structure.input.void.html meta.attribute.type.html punctuation.separator.key-value.html
+#A6E3A1	#1E1E2E	none	text.html.basic meta.tag.structure.input.void.html meta.attribute.type.html string.quoted.double.html
+#A6E3A1	#1E1E2E	none	text.html.basic meta.tag.structure.input.void.html meta.attribute.type.html string.quoted.double.html punctuation.definition.string.begin.html
+#A6E3A1	#1E1E2E	none	text.html.basic meta.tag.structure.input.void.html meta.attribute.type.html string.quoted.double.html punctuation.definition.string.end.html
+#F9E2AF	#1E1E2E	none	text.html.basic meta.tag.structure.input.void.html meta.attribute.value.html entity.other.attribute-name.html
+#94E2D5	#1E1E2E	none	text.html.basic meta.tag.structure.input.void.html meta.attribute.value.html punctuation.separator.key-value.html
+#A6E3A1	#1E1E2E	none	text.html.basic meta.tag.structure.input.void.html meta.attribute.value.html string.quoted.double.html
+#A6E3A1	#1E1E2E	none	text.html.basic meta.tag.structure.input.void.html meta.attribute.value.html string.quoted.double.html punctuation.definition.string.begin.html
+#A6E3A1	#1E1E2E	none	text.html.basic meta.tag.structure.input.void.html meta.attribute.value.html string.quoted.double.html punctuation.definition.string.end.html
+#94E2D5	#1E1E2E	none	text.html.basic meta.tag.structure.input.void.html punctuation.definition.tag.begin.html
+#94E2D5	#1E1E2E	none	text.html.basic meta.tag.structure.input.void.html punctuation.definition.tag.end.html
+#89B4FA	#1E1E2E	none	text.html.basic meta.tag.structure.section.end.html entity.name.tag.html
+#94E2D5	#1E1E2E	none	text.html.basic meta.tag.structure.section.end.html punctuation.definition.tag.begin.html
+#94E2D5	#1E1E2E	none	text.html.basic meta.tag.structure.section.end.html punctuation.definition.tag.end.html
+#CDD6F4	#1E1E2E	none	text.html.basic meta.tag.structure.section.start.html
+#89B4FA	#1E1E2E	none	text.html.basic meta.tag.structure.section.start.html entity.name.tag.html
+#F9E2AF	#1E1E2E	none	text.html.basic meta.tag.structure.section.start.html meta.attribute.class.html entity.other.attribute-name.html
+#94E2D5	#1E1E2E	none	text.html.basic meta.tag.structure.section.start.html meta.attribute.class.html punctuation.separator.key-value.html
+#A6E3A1	#1E1E2E	none	text.html.basic meta.tag.structure.section.start.html meta.attribute.class.html string.quoted.double.html
+#A6E3A1	#1E1E2E	none	text.html.basic meta.tag.structure.section.start.html meta.attribute.class.html string.quoted.double.html punctuation.definition.string.begin.html
+#A6E3A1	#1E1E2E	none	text.html.basic meta.tag.structure.section.start.html meta.attribute.class.html string.quoted.double.html punctuation.definition.string.end.html
+#94E2D5	#1E1E2E	none	text.html.basic meta.tag.structure.section.start.html punctuation.definition.tag.begin.html
+#94E2D5	#1E1E2E	none	text.html.basic meta.tag.structure.section.start.html punctuation.definition.tag.end.html
+#89B4FA	#1E1E2E	none	text.html.basic meta.tag.structure.textarea.end.html entity.name.tag.html
+#94E2D5	#1E1E2E	none	text.html.basic meta.tag.structure.textarea.end.html punctuation.definition.tag.begin.html
+#94E2D5	#1E1E2E	none	text.html.basic meta.tag.structure.textarea.end.html punctuation.definition.tag.end.html
+#CDD6F4	#1E1E2E	none	text.html.basic meta.tag.structure.textarea.start.html
+#89B4FA	#1E1E2E	none	text.html.basic meta.tag.structure.textarea.start.html entity.name.tag.html
+#F9E2AF	#1E1E2E	none	text.html.basic meta.tag.structure.textarea.start.html meta.attribute.class.html entity.other.attribute-name.html
+#94E2D5	#1E1E2E	none	text.html.basic meta.tag.structure.textarea.start.html meta.attribute.class.html punctuation.separator.key-value.html
+#A6E3A1	#1E1E2E	none	text.html.basic meta.tag.structure.textarea.start.html meta.attribute.class.html string.quoted.double.html
+#A6E3A1	#1E1E2E	none	text.html.basic meta.tag.structure.textarea.start.html meta.attribute.class.html string.quoted.double.html punctuation.definition.string.begin.html
+#A6E3A1	#1E1E2E	none	text.html.basic meta.tag.structure.textarea.start.html meta.attribute.class.html string.quoted.double.html punctuation.definition.string.end.html
+#F9E2AF	#1E1E2E	none	text.html.basic meta.tag.structure.textarea.start.html meta.attribute.style.html entity.other.attribute-name.html
+#A6E3A1	#1E1E2E	none	text.html.basic meta.tag.structure.textarea.start.html meta.attribute.style.html meta.embedded.line.css string.quoted.double.html punctuation.definition.string.begin.html
+#CDD6F4	#1E1E2E	none	text.html.basic meta.tag.structure.textarea.start.html meta.attribute.style.html meta.embedded.line.css string.quoted.double.html punctuation.definition.string.end.html source.css
+#CDD6F4	#1E1E2E	none	text.html.basic meta.tag.structure.textarea.start.html meta.attribute.style.html meta.embedded.line.css string.quoted.double.html source.css
+#94E2D5	#1E1E2E	none	text.html.basic meta.tag.structure.textarea.start.html meta.attribute.style.html punctuation.separator.key-value.html
+#94E2D5	#1E1E2E	none	text.html.basic meta.tag.structure.textarea.start.html punctuation.definition.tag.begin.html
+#94E2D5	#1E1E2E	none	text.html.basic meta.tag.structure.textarea.start.html punctuation.definition.tag.end.html
+#9399B2	#1E1E2E	none	text.html.basic punctuation.whitespace.embedded.leading.html
+#CDD6F4	#1E1E2E	none	text.html.markdown
+#9399B2	#1E1E2E	italic	text.html.markdown comment.block.html
+#9399B2	#1E1E2E	italic	text.html.markdown comment.block.html punctuation.definition.comment.html
+#CDD6F4	#1E1E2E	none	text.html.markdown markup.fenced_code.block.markdown
+#89DCEB	#1E1E2E	none	text.html.markdown markup.fenced_code.block.markdown fenced_code.block.language.markdown
+#CDD6F4	#1E1E2E	none	text.html.markdown markup.fenced_code.block.markdown meta.embedded.block.python
+#9399B2	#1E1E2E	italic	text.html.markdown markup.fenced_code.block.markdown meta.embedded.block.python comment.line.number-sign.python
+#9399B2	#1E1E2E	italic	text.html.markdown markup.fenced_code.block.markdown meta.embedded.block.python comment.line.number-sign.python punctuation.definition.comment.python
+#CBA6F7	#1E1E2E	none	text.html.markdown markup.fenced_code.block.markdown meta.embedded.block.python keyword.control.flow.python
+#CBA6F7	#1E1E2E	none	text.html.markdown markup.fenced_code.block.markdown meta.embedded.block.python keyword.control.import.python
+#CDD6F4	#1E1E2E	none	text.html.markdown markup.fenced_code.block.markdown meta.embedded.block.python meta.function-call.python meta.function-call.arguments.python
+#FAB387	#1E1E2E	none	text.html.markdown markup.fenced_code.block.markdown meta.embedded.block.python meta.function-call.python meta.function-call.arguments.python constant.numeric.dec.python
+#9399B2	#1E1E2E	none	text.html.markdown markup.fenced_code.block.markdown meta.embedded.block.python meta.function-call.python punctuation.definition.arguments.begin.python
+#9399B2	#1E1E2E	none	text.html.markdown markup.fenced_code.block.markdown meta.embedded.block.python meta.function-call.python punctuation.definition.arguments.end.python
+#FAB387	#1E1E2E	italic	text.html.markdown markup.fenced_code.block.markdown meta.embedded.block.python meta.function-call.python support.function.builtin.python
+#FAB387	#1E1E2E	none	text.html.markdown markup.fenced_code.block.markdown meta.embedded.block.python meta.member.access.python meta.function-call.python meta.function-call.arguments.python constant.numeric.float.python
+#89B4FA	#1E1E2E	none	text.html.markdown markup.fenced_code.block.markdown meta.embedded.block.python meta.member.access.python meta.function-call.python meta.function-call.generic.python
+#9399B2	#1E1E2E	none	text.html.markdown markup.fenced_code.block.markdown meta.embedded.block.python meta.member.access.python meta.function-call.python punctuation.definition.arguments.begin.python
+#9399B2	#1E1E2E	none	text.html.markdown markup.fenced_code.block.markdown meta.embedded.block.python meta.member.access.python meta.function-call.python punctuation.definition.arguments.end.python
+#9399B2	#1E1E2E	none	text.html.markdown markup.fenced_code.block.markdown meta.embedded.block.python meta.member.access.python punctuation.separator.period.python
+#9399B2	#1E1E2E	none	text.html.markdown markup.fenced_code.block.markdown meta.embedded.block.python punctuation.separator.colon.python
+#9399B2	#1E1E2E	none	text.html.markdown markup.fenced_code.block.markdown punctuation.definition.markdown
+#F9E2AF	#1E1E2E	none	text.html.markdown markup.heading.markdown heading.3.markdown
+#F9E2AF	#1E1E2E	none	text.html.markdown markup.heading.markdown heading.3.markdown entity.name.section.markdown
+#F9E2AF	#1E1E2E	none	text.html.markdown markup.heading.markdown heading.3.markdown punctuation.definition.heading.markdown
+#CDD6F4	#1E1E2E	none	text.html.markdown markup.list.numbered.markdown
+#CDD6F4	#1E1E2E	none	text.html.markdown markup.list.numbered.markdown markup.list.unnumbered.markdown
+#CDD6F4	#1E1E2E	none	text.html.markdown markup.list.numbered.markdown markup.list.unnumbered.markdown markup.list.unnumbered.markdown
+#CDD6F4	#1E1E2E	none	text.html.markdown markup.list.numbered.markdown markup.list.unnumbered.markdown markup.list.unnumbered.markdown meta.paragraph.markdown
+#94E2D5	#1E1E2E	none	text.html.markdown markup.list.numbered.markdown markup.list.unnumbered.markdown markup.list.unnumbered.markdown punctuation.definition.list.begin.markdown
+#CDD6F4	#1E1E2E	none	text.html.markdown markup.list.numbered.markdown markup.list.unnumbered.markdown meta.paragraph.markdown
+#94E2D5	#1E1E2E	none	text.html.markdown markup.list.numbered.markdown markup.list.unnumbered.markdown punctuation.definition.list.begin.markdown
+#A6E3A1	#1E1E2E	none	text.html.markdown markup.list.numbered.markdown markup.raw.block.markdown
+#CDD6F4	#1E1E2E	none	text.html.markdown markup.list.numbered.markdown meta.paragraph.markdown
+#94E2D5	#1E1E2E	none	text.html.markdown markup.list.numbered.markdown punctuation.definition.list.begin.markdown
+#CDD6F4	#1E1E2E	none	text.html.markdown markup.list.unnumbered.markdown
+#CDD6F4	#1E1E2E	none	text.html.markdown markup.list.unnumbered.markdown markup.list.unnumbered.markdown
+#CDD6F4	#1E1E2E	none	text.html.markdown markup.list.unnumbered.markdown markup.list.unnumbered.markdown meta.paragraph.markdown
+#94E2D5	#1E1E2E	none	text.html.markdown markup.list.unnumbered.markdown markup.list.unnumbered.markdown punctuation.definition.list.begin.markdown
+#CDD6F4	#1E1E2E	none	text.html.markdown markup.list.unnumbered.markdown meta.paragraph.markdown
+#B4BEFE	#1E1E2E	none	text.html.markdown markup.list.unnumbered.markdown meta.paragraph.markdown meta.link.reference.markdown punctuation.definition.link.title.begin.markdown
+#B4BEFE	#1E1E2E	none	text.html.markdown markup.list.unnumbered.markdown meta.paragraph.markdown meta.link.reference.markdown punctuation.definition.link.title.end.markdown
+#B4BEFE	#1E1E2E	none	text.html.markdown markup.list.unnumbered.markdown meta.paragraph.markdown meta.link.reference.markdown string.other.link.title.markdown
+#94E2D5	#1E1E2E	none	text.html.markdown markup.list.unnumbered.markdown punctuation.definition.list.begin.markdown
+#F5C2E7	#1E1E2E	none	text.html.markdown markup.quote.markdown
+#F5C2E7	#1E1E2E	none	text.html.markdown markup.quote.markdown meta.paragraph.markdown
+#F5C2E7	#1E1E2E	none	text.html.markdown markup.quote.markdown punctuation.definition.quote.begin.markdown
+#A6E3A1	#1E1E2E	none	text.html.markdown markup.raw.block.markdown
+#CDD6F4	#1E1E2E	none	text.html.markdown markup.table.markdown
+#9399B2	#1E1E2E	none	text.html.markdown markup.table.markdown punctuation.definition.table.markdown
+#9399B2	#1E1E2E	none	text.html.markdown markup.table.markdown punctuation.separator.table.markdown
+#CDD6F4	#1E1E2E	none	text.html.markdown meta.paragraph.markdown
+#F5C2E7	#1E1E2E	none	text.html.markdown meta.paragraph.markdown constant.character.escape.markdown
+#F38BA8	#1E1E2E	bold	text.html.markdown meta.paragraph.markdown markup.bold.markdown
+#9399B2	#1E1E2E	none	text.html.markdown meta.paragraph.markdown markup.bold.markdown punctuation.definition.bold.markdown
+#F38BA8	#1E1E2E	none	text.html.markdown meta.paragraph.markdown markup.heading.setext.1.markdown
+#FAB387	#1E1E2E	none	text.html.markdown meta.paragraph.markdown markup.heading.setext.2.markdown
+#A6E3A1	#1E1E2E	none	text.html.markdown meta.paragraph.markdown markup.inline.raw.string.markdown
+#A6E3A1	#1E1E2E	none	text.html.markdown meta.paragraph.markdown markup.inline.raw.string.markdown punctuation.definition.raw.markdown
+#F38BA8	#1E1E2E	italic	text.html.markdown meta.paragraph.markdown markup.italic.markdown
+#9399B2	#1E1E2E	none	text.html.markdown meta.paragraph.markdown markup.italic.markdown punctuation.definition.italic.markdown
+#CDD6F4	#1E1E2E	none	text.html.markdown meta.paragraph.markdown meta.image.inline.markdown
+#89B4FA	#1E1E2E	none	text.html.markdown meta.paragraph.markdown meta.image.inline.markdown markup.underline.link.image.markdown
+#89B4FA	#1E1E2E	none	text.html.markdown meta.paragraph.markdown meta.image.inline.markdown punctuation.definition.link.description.begin.markdown
+#89B4FA	#1E1E2E	none	text.html.markdown meta.paragraph.markdown meta.image.inline.markdown punctuation.definition.link.description.end.markdown
+#9399B2	#1E1E2E	none	text.html.markdown meta.paragraph.markdown meta.image.inline.markdown punctuation.definition.metadata.markdown
+#A6E3A1	#1E1E2E	none	text.html.markdown meta.paragraph.markdown meta.image.inline.markdown string.other.link.description.markdown
+#A6E3A1	#1E1E2E	none	text.html.markdown meta.paragraph.markdown meta.image.inline.markdown string.other.link.description.title.markdown
+#A6E3A1	#1E1E2E	none	text.html.markdown meta.paragraph.markdown meta.image.inline.markdown string.other.link.description.title.markdown punctuation.definition.string.begin.markdown
+#A6E3A1	#1E1E2E	none	text.html.markdown meta.paragraph.markdown meta.image.inline.markdown string.other.link.description.title.markdown punctuation.definition.string.end.markdown
+#89B4FA	#1E1E2E	none	text.html.markdown meta.paragraph.markdown meta.link.inline.markdown markup.underline.link.markdown
+#B4BEFE	#1E1E2E	none	text.html.markdown meta.paragraph.markdown meta.link.inline.markdown punctuation.definition.link.title.begin.markdown
+#B4BEFE	#1E1E2E	none	text.html.markdown meta.paragraph.markdown meta.link.inline.markdown punctuation.definition.link.title.end.markdown
+#9399B2	#1E1E2E	none	text.html.markdown meta.paragraph.markdown meta.link.inline.markdown punctuation.definition.metadata.markdown
+#B4BEFE	#1E1E2E	none	text.html.markdown meta.paragraph.markdown meta.link.inline.markdown string.other.link.title.markdown
+#B4BEFE	#1E1E2E	none	text.html.markdown meta.paragraph.markdown meta.link.reference.markdown punctuation.definition.link.title.begin.markdown
+#B4BEFE	#1E1E2E	none	text.html.markdown meta.paragraph.markdown meta.link.reference.markdown punctuation.definition.link.title.end.markdown
+#B4BEFE	#1E1E2E	none	text.html.markdown meta.paragraph.markdown meta.link.reference.markdown string.other.link.title.markdown
+#CDD6F4	#1E1E2E	none	text.html.markdown meta.paragraph.markdown meta.other.valid-ampersand.markdown
+#94E2D5	#1E1E2E	none	text.html.markdown meta.separator.markdown

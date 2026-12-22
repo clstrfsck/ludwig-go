@@ -168,13 +168,23 @@ version into Go.  There are a couple of noteworthy differences:
   [textmate-go](https://github.com/eugenioenko/textmate-go).  A language with
   no suitable grammar uses one converted, when Ludwig is built, from the
   syntax file of the [micro text editor](https://micro-editor.github.io/).
-  The colour schemes come from micro, along with the
-  [Catppuccin](https://github.com/catppuccin/micro) schemes.
+  The colours come from [TextMate themes](https://code.visualstudio.com/api/extension-guides/color-theme),
+  as VS Code uses them, from the
+  [Shiki](https://github.com/shikijs/textmate-grammars-themes) project's
+  collection, along with Ludwig's own `basic` and `simple` themes in the
+  terminal's palette colours, `greenscreen`, in shades of green on
+  black, and `oblivion`, in the colours of the Oblivion keycap set.
   `THIRD_PARTY_NOTICES.md` gives the licences of these and the grammars.
-  Choose a scheme with `-C name` or the `LUD_COLORSCHEME` environment
+  Choose a theme with `-C name` or the `LUD_COLORSCHEME` environment
   variable; `ludwig -C list` lists them.  Without one, Ludwig uses
-  `catppuccin-mocha` on terminals with 256 colours and its own `basic`
-  scheme on terminals with 8.  The language is detected from the file's
+  `catppuccin-mocha` on terminals with 256 colours and `basic` on terminals
+  with 8.  The names of micro's colour schemes that a theme replaced, such
+  as `solarized-tc` or `one-dark`, still work.  Your own themes go in
+  `~/.config/ludwig/themes`, or `$XDG_CONFIG_HOME/ludwig/themes` if that is
+  set, as `name.json` for `-C name`: a VS Code theme file can be copied there,
+  one named after a shipped theme replaces it, and one can build on another
+  by `"include": "./other.json"`, or on a shipped theme, such as
+  `"include": "dracula.json"`.  The language is detected from the file's
   name and first lines; `-L name` gives it instead, and `ludwig -L list`
   lists the languages.
 - The Go version also has an option to set the width of tabstops on startup.

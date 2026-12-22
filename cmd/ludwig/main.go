@@ -62,8 +62,8 @@ func startUp(ed *ludwig.Editor, argv []string) (*ludwig.Frame, bool) {
 		ludwig.ShowMessage(err)
 		return nil, false
 	}
-	if ludwig.FileData.ListColorSchemes {
-		for _, name := range highlight.SchemeNames() {
+	if ludwig.FileData.ListThemes {
+		for _, name := range highlight.ThemeNames() {
 			fmt.Println(name)
 		}
 		return nil, false
@@ -95,10 +95,10 @@ func startUp(ed *ludwig.Editor, argv []string) (*ludwig.Frame, bool) {
 		terminal.LudwigMode = terminal.LudwigScreen
 		terminal.NewIntroducer(ludwig.CommandIntroducer)
 		if ludwig.FileData.Highlighting {
-			var styles map[string]int
-			styles, colorErr = terminal.InitColors(ludwig.FileData.ColorScheme)
-			if styles != nil {
-				ludwig.SyntaxInit(styles)
+			var colors *highlight.Colors
+			colors, colorErr = terminal.InitColors(ludwig.FileData.Theme)
+			if colors != nil {
+				ludwig.SyntaxInit(colors.Theme, colors.Attr)
 			}
 		}
 	}

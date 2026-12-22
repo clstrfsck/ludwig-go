@@ -12,7 +12,7 @@ way, and what was deliberately left alone, see [`archive/`](archive/).
 
 ## 1. Packages and their dependencies
 
-Eight packages under `internal/`, plus `cmd/ludwig`, which starts the
+Nine packages under `internal/`, plus `cmd/ludwig`, which starts the
 editor. The build tools under `cmd/` are left out.
 Imports only ever point one way, so the graph is acyclic. `internal/ludwig`
 is the editor itself; `internal/text` is the base whose types every other
@@ -25,7 +25,8 @@ graph TD
     PAT["pattern<br/><small>search · 2.1k</small>"]
     FIL["files<br/><small>file I/O · 1.5k</small>"]
     TRM["terminal<br/><small>screen, keys · 1.0k</small>"]
-    HL["highlight<br/><small>colour schemes · 0.3k</small>"]
+    HL["highlight<br/><small>colour themes · 1.0k</small>"]
+    CFG["config<br/><small>configuration directory · 0.03k</small>"]
     GRM["grammar<br/><small>TextMate grammars · 0.1k</small>"]
     TXT["text<br/><small>lines, marks, edits · 2.2k</small>"]
     NC["ncurses<br/><small>cgo wrapper · 0.4k</small>"]
@@ -43,6 +44,7 @@ graph TD
     TRM --> HL
     TRM --> NC
     HL --> NC
+    HL --> CFG
 
     classDef key fill:#e2f1e8,stroke:#1f7a4d,stroke-width:2px,color:#1c2420
     class LUD,TXT key

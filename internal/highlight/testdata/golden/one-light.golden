@@ -1,0 +1,704 @@
+#383A42	#FAFAFA	none	source.c
+#A0A1A7	#FAFAFA	italic	source.c comment.line.double-slash.c
+#A0A1A7	#FAFAFA	italic	source.c comment.line.double-slash.c punctuation.definition.comment.c
+#383A42	#FAFAFA	none	source.c meta.block.c
+#986801	#FAFAFA	none	source.c meta.block.c constant.numeric.decimal.c
+#A626A4	#FAFAFA	none	source.c meta.block.c keyword.control.c
+#A626A4	#FAFAFA	none	source.c meta.block.c keyword.operator.assignment.c
+#383A42	#FAFAFA	none	source.c meta.block.c meta.bracket.square.access.c
+#383A42	#FAFAFA	none	source.c meta.block.c meta.bracket.square.access.c punctuation.definition.begin.bracket.square.c
+#383A42	#FAFAFA	none	source.c meta.block.c meta.bracket.square.access.c punctuation.definition.end.bracket.square.c
+#E45649	#FAFAFA	none	source.c meta.block.c meta.bracket.square.access.c variable.object.c
+#383A42	#FAFAFA	none	source.c meta.block.c meta.function-call.c
+#986801	#FAFAFA	none	source.c meta.block.c meta.function-call.c constant.numeric.decimal.c
+#4078F2	#FAFAFA	none	source.c meta.block.c meta.function-call.c entity.name.function.c
+#A626A4	#FAFAFA	none	source.c meta.block.c meta.function-call.c keyword.operator.c
+#A626A4	#FAFAFA	none	source.c meta.block.c meta.function-call.c keyword.operator.increment.c
+#383A42	#FAFAFA	none	source.c meta.block.c meta.function-call.c meta.bracket.square.access.c
+#383A42	#FAFAFA	none	source.c meta.block.c meta.function-call.c meta.bracket.square.access.c punctuation.definition.begin.bracket.square.c
+#383A42	#FAFAFA	none	source.c meta.block.c meta.function-call.c meta.bracket.square.access.c punctuation.definition.end.bracket.square.c
+#E45649	#FAFAFA	none	source.c meta.block.c meta.function-call.c meta.bracket.square.access.c variable.object.c
+#383A42	#FAFAFA	none	source.c meta.block.c meta.function-call.c punctuation.section.arguments.begin.bracket.round.c
+#383A42	#FAFAFA	none	source.c meta.block.c meta.function-call.c punctuation.section.arguments.end.bracket.round.c
+#383A42	#FAFAFA	none	source.c meta.block.c meta.function-call.c punctuation.section.parens.begin.bracket.round.c
+#383A42	#FAFAFA	none	source.c meta.block.c meta.function-call.c punctuation.section.parens.end.bracket.round.c
+#383A42	#FAFAFA	none	source.c meta.block.c meta.function-call.c punctuation.separator.delimiter.c
+#A626A4	#FAFAFA	none	source.c meta.block.c meta.function-call.c storage.modifier.array.bracket.square.c
+#A626A4	#FAFAFA	none	source.c meta.block.c meta.function-call.c storage.type.built-in.primitive.c
+#50A14F	#FAFAFA	none	source.c meta.block.c meta.function-call.c string.quoted.double.c
+#0184BC	#FAFAFA	none	source.c meta.block.c meta.function-call.c string.quoted.double.c constant.character.escape.c
+#986801	#FAFAFA	none	source.c meta.block.c meta.function-call.c string.quoted.double.c constant.other.placeholder.c
+#50A14F	#FAFAFA	none	source.c meta.block.c meta.function-call.c string.quoted.double.c punctuation.definition.string.begin.c
+#50A14F	#FAFAFA	none	source.c meta.block.c meta.function-call.c string.quoted.double.c punctuation.definition.string.end.c
+#383A42	#FAFAFA	none	source.c meta.block.c meta.parens.block.c
+#986801	#FAFAFA	none	source.c meta.block.c meta.parens.block.c constant.numeric.decimal.c
+#A626A4	#FAFAFA	none	source.c meta.block.c meta.parens.block.c keyword.operator.assignment.c
+#A626A4	#FAFAFA	none	source.c meta.block.c meta.parens.block.c keyword.operator.c
+#A626A4	#FAFAFA	none	source.c meta.block.c meta.parens.block.c keyword.operator.comparison.c
+#A626A4	#FAFAFA	none	source.c meta.block.c meta.parens.block.c keyword.operator.increment.c
+#383A42	#FAFAFA	none	source.c meta.block.c meta.parens.block.c meta.bracket.square.access.c
+#383A42	#FAFAFA	none	source.c meta.block.c meta.parens.block.c meta.bracket.square.access.c punctuation.definition.begin.bracket.square.c
+#383A42	#FAFAFA	none	source.c meta.block.c meta.parens.block.c meta.bracket.square.access.c punctuation.definition.end.bracket.square.c
+#E45649	#FAFAFA	none	source.c meta.block.c meta.parens.block.c meta.bracket.square.access.c variable.object.c
+#383A42	#FAFAFA	none	source.c meta.block.c meta.parens.block.c punctuation.section.parens.begin.bracket.round.c
+#383A42	#FAFAFA	none	source.c meta.block.c meta.parens.block.c punctuation.section.parens.end.bracket.round.c
+#383A42	#FAFAFA	none	source.c meta.block.c meta.parens.block.c punctuation.terminator.statement.c
+#383A42	#FAFAFA	none	source.c meta.block.c punctuation.section.block.begin.bracket.curly.c
+#383A42	#FAFAFA	none	source.c meta.block.c punctuation.section.block.end.bracket.curly.c
+#383A42	#FAFAFA	none	source.c meta.block.c punctuation.separator.delimiter.c
+#383A42	#FAFAFA	none	source.c meta.block.c punctuation.terminator.statement.c
+#A626A4	#FAFAFA	none	source.c meta.block.c storage.type.built-in.primitive.c
+#383A42	#FAFAFA	none	source.c meta.function.c meta.function.definition.parameters.c
+#4078F2	#FAFAFA	none	source.c meta.function.c meta.function.definition.parameters.c entity.name.function.c
+#383A42	#FAFAFA	none	source.c meta.function.c meta.function.definition.parameters.c punctuation.section.parameters.begin.bracket.round.c
+#383A42	#FAFAFA	none	source.c meta.function.c meta.function.definition.parameters.c punctuation.section.parameters.end.bracket.round.c
+#383A42	#FAFAFA	none	source.c meta.function.c meta.function.definition.parameters.c punctuation.separator.delimiter.c
+#A626A4	#FAFAFA	none	source.c meta.function.c meta.function.definition.parameters.c storage.modifier.array.bracket.square.c
+#A626A4	#FAFAFA	none	source.c meta.function.c meta.function.definition.parameters.c storage.type.built-in.primitive.c
+#383A42	#FAFAFA	none	source.c meta.function.c meta.function.definition.parameters.c variable.parameter.probably.c
+#383A42	#FAFAFA	none	source.c meta.preprocessor.include.c
+#A626A4	#FAFAFA	none	source.c meta.preprocessor.include.c keyword.control.directive.include.c
+#A626A4	#FAFAFA	none	source.c meta.preprocessor.include.c keyword.control.directive.include.c punctuation.definition.directive.c
+#50A14F	#FAFAFA	none	source.c meta.preprocessor.include.c string.quoted.other.lt-gt.include.c
+#50A14F	#FAFAFA	none	source.c meta.preprocessor.include.c string.quoted.other.lt-gt.include.c punctuation.definition.string.begin.c
+#50A14F	#FAFAFA	none	source.c meta.preprocessor.include.c string.quoted.other.lt-gt.include.c punctuation.definition.string.end.c
+#383A42	#FAFAFA	none	source.c meta.preprocessor.macro.c
+#986801	#FAFAFA	none	source.c meta.preprocessor.macro.c constant.numeric.decimal.c
+#4078F2	#FAFAFA	none	source.c meta.preprocessor.macro.c entity.name.function.preprocessor.c
+#A626A4	#FAFAFA	none	source.c meta.preprocessor.macro.c keyword.control.directive.define.c
+#A626A4	#FAFAFA	none	source.c meta.preprocessor.macro.c keyword.control.directive.define.c punctuation.definition.directive.c
+#383A42	#FAFAFA	none	source.c punctuation.terminator.statement.c
+#A626A4	#FAFAFA	none	source.c storage.type.built-in.primitive.c
+#383A42	#FAFAFA	none	source.css
+#A0A1A7	#FAFAFA	italic	source.css comment.block.css
+#A0A1A7	#FAFAFA	italic	source.css comment.block.css punctuation.definition.comment.begin.css
+#A0A1A7	#FAFAFA	italic	source.css comment.block.css punctuation.definition.comment.end.css
+#383A42	#FAFAFA	none	source.css meta.property-list.css
+#383A42	#FAFAFA	none	source.css meta.property-list.css meta.property-name.css support.type.property-name.css
+#986801	#FAFAFA	none	source.css meta.property-list.css meta.property-value.css constant.numeric.css
+#986801	#FAFAFA	none	source.css meta.property-list.css meta.property-value.css constant.numeric.css keyword.other.unit.percentage.css
+#986801	#FAFAFA	none	source.css meta.property-list.css meta.property-value.css support.constant.color.w3c-standard-color-name.css
+#383A42	#FAFAFA	none	source.css meta.property-list.css meta.property-value.css support.constant.property-value.css
+#383A42	#FAFAFA	none	source.css meta.property-list.css punctuation.section.property-list.begin.bracket.curly.css
+#383A42	#FAFAFA	none	source.css meta.property-list.css punctuation.section.property-list.end.bracket.curly.css
+#383A42	#FAFAFA	none	source.css meta.property-list.css punctuation.separator.key-value.css
+#383A42	#FAFAFA	none	source.css meta.property-list.css punctuation.terminator.rule.css
+#A626A4	#FAFAFA	none	source.css meta.selector.css
+#E45649	#FAFAFA	none	source.css meta.selector.css entity.name.tag.css
+#986801	#FAFAFA	none	source.css meta.selector.css entity.other.attribute-name.class.css
+#986801	#FAFAFA	none	source.css meta.selector.css entity.other.attribute-name.class.css punctuation.definition.entity.css
+#383A42	#FAFAFA	none	source.css meta.selector.css keyword.operator.combinator.css
+#383A42	#FAFAFA	none	source.diff
+#A0A1A7	#FAFAFA	italic	source.diff comment.line.number-sign.diff
+#A0A1A7	#FAFAFA	italic	source.diff comment.line.number-sign.diff punctuation.definition.comment.diff
+#E45649	#FAFAFA	none	source.diff markup.deleted.diff
+#E45649	#FAFAFA	none	source.diff markup.deleted.diff punctuation.definition.deleted.diff
+#50A14F	#FAFAFA	none	source.diff markup.inserted.diff
+#50A14F	#FAFAFA	none	source.diff markup.inserted.diff punctuation.definition.inserted.diff
+#383A42	#FAFAFA	none	source.diff meta.diff.header.from-file
+#383A42	#FAFAFA	none	source.diff meta.diff.header.from-file punctuation.definition.from-file.diff
+#383A42	#FAFAFA	none	source.go
+#A0A1A7	#FAFAFA	italic	source.go comment.line.double-slash.go
+#A0A1A7	#FAFAFA	italic	source.go comment.line.double-slash.go punctuation.definition.comment.go
+#986801	#FAFAFA	none	source.go constant.language.null.go
+#986801	#FAFAFA	none	source.go constant.numeric.decimal.go
+#4078F2	#FAFAFA	none	source.go entity.name.function.go
+#4078F2	#FAFAFA	none	source.go entity.name.function.support.go
+#C18401	#FAFAFA	none	source.go entity.name.type.go
+#C18401	#FAFAFA	none	source.go entity.name.type.package.go
+#A626A4	#FAFAFA	none	source.go keyword.control.import.go
+#A626A4	#FAFAFA	none	source.go keyword.function.go
+#383A42	#FAFAFA	none	source.go keyword.operator.address.go
+#A626A4	#FAFAFA	none	source.go keyword.package.go
+#383A42	#FAFAFA	none	source.go punctuation.definition.begin.bracket.curly.go
+#383A42	#FAFAFA	none	source.go punctuation.definition.begin.bracket.round.go
+#383A42	#FAFAFA	none	source.go punctuation.definition.begin.bracket.square.go
+#383A42	#FAFAFA	none	source.go punctuation.definition.end.bracket.curly.go
+#383A42	#FAFAFA	none	source.go punctuation.definition.end.bracket.round.go
+#383A42	#FAFAFA	none	source.go punctuation.definition.end.bracket.square.go
+#383A42	#FAFAFA	none	source.go punctuation.definition.imports.begin.bracket.round.go
+#383A42	#FAFAFA	none	source.go punctuation.definition.imports.end.bracket.round.go
+#383A42	#FAFAFA	none	source.go punctuation.other.colon.go
+#383A42	#FAFAFA	none	source.go punctuation.other.comma.go
+#383A42	#FAFAFA	none	source.go punctuation.other.period.go
+#50A14F	#FAFAFA	none	source.go string.quoted.double.go
+#986801	#FAFAFA	none	source.go string.quoted.double.go constant.other.placeholder.go
+#50A14F	#FAFAFA	none	source.go string.quoted.double.go entity.name.import.go
+#50A14F	#FAFAFA	none	source.go string.quoted.double.go punctuation.definition.string.begin.go
+#50A14F	#FAFAFA	none	source.go string.quoted.double.go punctuation.definition.string.end.go
+#E45649	#FAFAFA	none	source.go variable.other.go
+#383A42	#FAFAFA	none	source.go variable.parameter.go
+#383A42	#FAFAFA	none	source.json meta.structure.dictionary.json
+#383A42	#FAFAFA	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json
+#0184BC	#FAFAFA	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json constant.language.json
+#986801	#FAFAFA	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json constant.numeric.json
+#383A42	#FAFAFA	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.array.json
+#383A42	#FAFAFA	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.array.json meta.structure.dictionary.json
+#383A42	#FAFAFA	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.array.json meta.structure.dictionary.json meta.structure.dictionary.value.json
+#986801	#FAFAFA	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.array.json meta.structure.dictionary.json meta.structure.dictionary.value.json constant.numeric.json
+#383A42	#FAFAFA	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.array.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.array.json
+#383A42	#FAFAFA	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.array.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.array.json punctuation.definition.array.begin.json
+#383A42	#FAFAFA	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.array.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.array.json punctuation.definition.array.end.json
+#383A42	#FAFAFA	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.array.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.array.json punctuation.separator.array.json
+#50A14F	#FAFAFA	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.array.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.array.json string.quoted.double.json
+#50A14F	#FAFAFA	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.array.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.array.json string.quoted.double.json punctuation.definition.string.begin.json
+#50A14F	#FAFAFA	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.array.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.array.json string.quoted.double.json punctuation.definition.string.end.json
+#383A42	#FAFAFA	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.array.json meta.structure.dictionary.json meta.structure.dictionary.value.json punctuation.separator.dictionary.key-value.json
+#383A42	#FAFAFA	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.array.json meta.structure.dictionary.json meta.structure.dictionary.value.json punctuation.separator.dictionary.pair.json
+#50A14F	#FAFAFA	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.array.json meta.structure.dictionary.json meta.structure.dictionary.value.json string.quoted.double.json
+#50A14F	#FAFAFA	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.array.json meta.structure.dictionary.json meta.structure.dictionary.value.json string.quoted.double.json punctuation.definition.string.begin.json
+#50A14F	#FAFAFA	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.array.json meta.structure.dictionary.json meta.structure.dictionary.value.json string.quoted.double.json punctuation.definition.string.end.json
+#383A42	#FAFAFA	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.array.json meta.structure.dictionary.json punctuation.definition.dictionary.begin.json
+#383A42	#FAFAFA	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.array.json meta.structure.dictionary.json punctuation.definition.dictionary.end.json
+#E45649	#FAFAFA	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.array.json meta.structure.dictionary.json string.json support.type.property-name.json
+#E45649	#FAFAFA	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.array.json meta.structure.dictionary.json string.json support.type.property-name.json punctuation.support.type.property-name.begin.json
+#E45649	#FAFAFA	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.array.json meta.structure.dictionary.json string.json support.type.property-name.json punctuation.support.type.property-name.end.json
+#383A42	#FAFAFA	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.array.json punctuation.definition.array.begin.json
+#383A42	#FAFAFA	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.array.json punctuation.definition.array.end.json
+#383A42	#FAFAFA	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.array.json punctuation.separator.array.json
+#383A42	#FAFAFA	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json punctuation.separator.dictionary.key-value.json
+#383A42	#FAFAFA	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json punctuation.separator.dictionary.pair.json
+#50A14F	#FAFAFA	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json string.quoted.double.json
+#50A14F	#FAFAFA	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json string.quoted.double.json punctuation.definition.string.begin.json
+#50A14F	#FAFAFA	none	source.json meta.structure.dictionary.json meta.structure.dictionary.value.json string.quoted.double.json punctuation.definition.string.end.json
+#383A42	#FAFAFA	none	source.json meta.structure.dictionary.json punctuation.definition.dictionary.begin.json
+#383A42	#FAFAFA	none	source.json meta.structure.dictionary.json punctuation.definition.dictionary.end.json
+#E45649	#FAFAFA	none	source.json meta.structure.dictionary.json string.json support.type.property-name.json
+#E45649	#FAFAFA	none	source.json meta.structure.dictionary.json string.json support.type.property-name.json punctuation.support.type.property-name.begin.json
+#E45649	#FAFAFA	none	source.json meta.structure.dictionary.json string.json support.type.property-name.json punctuation.support.type.property-name.end.json
+#383A42	#FAFAFA	none	source.python
+#A0A1A7	#FAFAFA	italic	source.python comment.line.number-sign.python
+#A0A1A7	#FAFAFA	italic	source.python comment.line.number-sign.python punctuation.definition.comment.python
+#986801	#FAFAFA	none	source.python constant.numeric.dec.python
+#A626A4	#FAFAFA	none	source.python keyword.control.flow.python
+#383A42	#FAFAFA	none	source.python keyword.operator.arithmetic.python
+#383A42	#FAFAFA	none	source.python keyword.operator.assignment.python
+#383A42	#FAFAFA	none	source.python keyword.operator.comparison.python
+#383A42	#FAFAFA	none	source.python meta.function-call.python meta.function-call.arguments.python
+#986801	#FAFAFA	none	source.python meta.function-call.python meta.function-call.arguments.python constant.numeric.dec.python
+#383A42	#FAFAFA	none	source.python meta.function-call.python meta.function-call.arguments.python keyword.operator.assignment.python
+#383A42	#FAFAFA	none	source.python meta.function-call.python meta.function-call.arguments.python punctuation.separator.arguments.python
+#50A14F	#FAFAFA	none	source.python meta.function-call.python meta.function-call.arguments.python string.quoted.single.python
+#50A14F	#FAFAFA	none	source.python meta.function-call.python meta.function-call.arguments.python string.quoted.single.python punctuation.definition.string.begin.python
+#50A14F	#FAFAFA	none	source.python meta.function-call.python meta.function-call.arguments.python string.quoted.single.python punctuation.definition.string.end.python
+#986801	#FAFAFA	none	source.python meta.function-call.python meta.function-call.arguments.python variable.parameter.function-call.python
+#383A42	#FAFAFA	none	source.python meta.function-call.python meta.function-call.generic.python
+#383A42	#FAFAFA	none	source.python meta.function-call.python punctuation.definition.arguments.begin.python
+#383A42	#FAFAFA	none	source.python meta.function-call.python punctuation.definition.arguments.end.python
+#0184BC	#FAFAFA	none	source.python meta.function-call.python support.function.builtin.python
+#383A42	#FAFAFA	none	source.python meta.function.python
+#4078F2	#FAFAFA	none	source.python meta.function.python entity.name.function.python
+#383A42	#FAFAFA	none	source.python meta.function.python meta.function.parameters.python punctuation.definition.parameters.begin.python
+#383A42	#FAFAFA	none	source.python meta.function.python meta.function.parameters.python punctuation.definition.parameters.end.python
+#986801	#FAFAFA	none	source.python meta.function.python meta.function.parameters.python variable.parameter.function.language.python
+#383A42	#FAFAFA	none	source.python meta.function.python punctuation.section.function.begin.python
+#A626A4	#FAFAFA	none	source.python meta.function.python storage.type.function.python
+#383A42	#FAFAFA	none	source.python punctuation.separator.colon.python
+#383A42	#FAFAFA	none	source.python punctuation.separator.element.python
+#50A14F	#FAFAFA	none	source.python string.quoted.docstring.multi.python
+#50A14F	#FAFAFA	none	source.python string.quoted.docstring.multi.python punctuation.definition.string.begin.python
+#50A14F	#FAFAFA	none	source.python string.quoted.docstring.multi.python punctuation.definition.string.end.python
+#383A42	#FAFAFA	none	source.rust
+#A0A1A7	#FAFAFA	italic	source.rust comment.line.double-slash.rust
+#A0A1A7	#FAFAFA	italic	source.rust comment.line.double-slash.rust punctuation.definition.comment.rust
+#986801	#FAFAFA	none	source.rust constant.language.bool.rust
+#986801	#FAFAFA	none	source.rust constant.numeric.decimal.rust
+#A626A4	#FAFAFA	none	source.rust keyword.control.rust
+#383A42	#FAFAFA	none	source.rust keyword.operator.comparison.rust
+#383A42	#FAFAFA	none	source.rust keyword.operator.math.rust
+#383A42	#FAFAFA	none	source.rust keyword.operator.range.rust
+#A626A4	#FAFAFA	none	source.rust keyword.other.rust
+#383A42	#FAFAFA	none	source.rust meta.function.call.rust
+#986801	#FAFAFA	none	source.rust meta.function.call.rust constant.numeric.decimal.rust
+#4078F2	#FAFAFA	none	source.rust meta.function.call.rust entity.name.function.rust
+#383A42	#FAFAFA	none	source.rust meta.function.call.rust punctuation.brackets.round.rust
+#383A42	#FAFAFA	none	source.rust meta.function.call.rust punctuation.comma.rust
+#E45649	#FAFAFA	none	source.rust meta.function.call.rust variable.other.rust
+#383A42	#FAFAFA	none	source.rust meta.function.definition.rust
+#4078F2	#FAFAFA	none	source.rust meta.function.definition.rust entity.name.function.rust
+#C18401	#FAFAFA	none	source.rust meta.function.definition.rust entity.name.type.numeric.rust
+#C18401	#FAFAFA	none	source.rust meta.function.definition.rust entity.name.type.primitive.rust
+#383A42	#FAFAFA	none	source.rust meta.function.definition.rust keyword.operator.arrow.skinny.rust
+#383A42	#FAFAFA	none	source.rust meta.function.definition.rust keyword.operator.key-value.rust
+#A626A4	#FAFAFA	none	source.rust meta.function.definition.rust keyword.other.fn.rust
+#383A42	#FAFAFA	none	source.rust meta.function.definition.rust punctuation.brackets.curly.rust
+#383A42	#FAFAFA	none	source.rust meta.function.definition.rust punctuation.brackets.round.rust
+#383A42	#FAFAFA	none	source.rust meta.function.definition.rust punctuation.comma.rust
+#E45649	#FAFAFA	none	source.rust meta.function.definition.rust variable.other.rust
+#4078F2	#FAFAFA	none	source.rust meta.macro.rust entity.name.function.macro.rust
+#383A42	#FAFAFA	none	source.rust punctuation.brackets.curly.rust
+#383A42	#FAFAFA	none	source.rust punctuation.brackets.round.rust
+#383A42	#FAFAFA	none	source.rust punctuation.comma.rust
+#383A42	#FAFAFA	none	source.rust punctuation.semi.rust
+#50A14F	#FAFAFA	none	source.rust string.quoted.double.rust
+#50A14F	#FAFAFA	none	source.rust string.quoted.double.rust meta.interpolation.rust punctuation.definition.interpolation.rust
+#50A14F	#FAFAFA	none	source.rust string.quoted.double.rust punctuation.definition.string.rust
+#E45649	#FAFAFA	none	source.rust variable.other.rust
+#383A42	#FAFAFA	none	source.shell
+#A0A1A7	#FAFAFA	italic	source.shell comment.line.number-sign.shell
+#A0A1A7	#FAFAFA	italic	source.shell comment.line.number-sign.shell meta.shebang.shell
+#A0A1A7	#FAFAFA	italic	source.shell comment.line.number-sign.shell meta.shebang.shell punctuation.definition.comment.shebang.shell
+#A0A1A7	#FAFAFA	italic	source.shell comment.line.number-sign.shell punctuation.definition.comment.shell
+#383A42	#FAFAFA	none	source.shell meta.case.shell
+#A626A4	#FAFAFA	none	source.shell meta.case.shell keyword.control.case.shell
+#A626A4	#FAFAFA	none	source.shell meta.case.shell keyword.control.esac.shell
+#A626A4	#FAFAFA	none	source.shell meta.case.shell keyword.control.in.shell
+#383A42	#FAFAFA	none	source.shell meta.case.shell keyword.operator.pattern.case.default.shell
+#383A42	#FAFAFA	none	source.shell meta.case.shell meta.case.entry.body.shell meta.statement.command.shell
+#383A42	#FAFAFA	none	source.shell meta.case.shell meta.case.entry.body.shell meta.statement.command.shell meta.argument.shell
+#383A42	#FAFAFA	none	source.shell meta.case.shell meta.case.entry.body.shell meta.statement.command.shell meta.argument.shell punctuation.definition.variable.shell variable.parameter.positional.shell
+#50A14F	#FAFAFA	none	source.shell meta.case.shell meta.case.entry.body.shell meta.statement.command.shell meta.argument.shell string.quoted.double.shell
+#50A14F	#FAFAFA	none	source.shell meta.case.shell meta.case.entry.body.shell meta.statement.command.shell meta.argument.shell string.quoted.double.shell punctuation.definition.string.begin.shell
+#50A14F	#FAFAFA	none	source.shell meta.case.shell meta.case.entry.body.shell meta.statement.command.shell meta.argument.shell string.quoted.double.shell punctuation.definition.string.end.shell
+#E45649	#FAFAFA	none	source.shell meta.case.shell meta.case.entry.body.shell meta.statement.command.shell meta.argument.shell string.quoted.double.shell punctuation.definition.variable.shell variable.other.normal.shell
+#E45649	#FAFAFA	none	source.shell meta.case.shell meta.case.entry.body.shell meta.statement.command.shell meta.argument.shell string.quoted.double.shell variable.other.normal.shell
+#50A14F	#FAFAFA	none	source.shell meta.case.shell meta.case.entry.body.shell meta.statement.command.shell meta.argument.shell string.unquoted.argument.shell
+#383A42	#FAFAFA	none	source.shell meta.case.shell meta.case.entry.body.shell meta.statement.command.shell meta.argument.shell variable.parameter.positional.shell
+#4078F2	#FAFAFA	none	source.shell meta.case.shell meta.case.entry.body.shell meta.statement.command.shell meta.statement.command.name.shell entity.name.function.call.shell entity.name.command.shell
+#0184BC	#FAFAFA	none	source.shell meta.case.shell meta.case.entry.body.shell meta.statement.command.shell meta.statement.command.name.shell entity.name.function.call.shell entity.name.command.shell support.function.builtin.shell
+#383A42	#FAFAFA	none	source.shell meta.case.shell meta.case.entry.body.shell meta.statement.shell
+#383A42	#FAFAFA	none	source.shell meta.case.shell meta.case.entry.body.shell punctuation.terminator.statement.case.shell
+#383A42	#FAFAFA	none	source.shell meta.case.shell meta.case.entry.pattern.shell
+#383A42	#FAFAFA	none	source.shell meta.case.shell meta.case.entry.pattern.shell keyword.operator.orvariable.language.special.or.shell keyword.operator.alternation.ruby.shell punctuation.definition.regex.alternation.shell punctuation.separator.regex.alternation.shell
+#383A42	#FAFAFA	none	source.shell meta.case.shell meta.case.entry.pattern.shell keyword.operator.pattern.case.shell
+#0184BC	#FAFAFA	none	source.shell meta.case.shell meta.case.entry.pattern.shell string.unquoted.pattern.shell string.regexp.unquoted.shell
+#383A42	#FAFAFA	none	source.shell meta.case.shell punctuation.definition.variable.shell variable.parameter.positional.shell
+#383A42	#FAFAFA	none	source.shell meta.case.shell variable.parameter.positional.shell
+#383A42	#FAFAFA	none	source.shell meta.expression.assignment.shell keyword.operator.assignment.shell
+#50A14F	#FAFAFA	none	source.shell meta.expression.assignment.shell string.unquoted.shell
+#E45649	#FAFAFA	none	source.shell meta.expression.assignment.shell variable.other.assignment.shell
+#383A42	#FAFAFA	none	source.ts
+#A0A1A7	#FAFAFA	italic	source.ts comment.block.documentation.ts
+#C18401	#FAFAFA	italic	source.ts comment.block.documentation.ts entity.name.type.instance.jsdoc
+#C18401	#FAFAFA	italic	source.ts comment.block.documentation.ts entity.name.type.instance.jsdoc punctuation.definition.bracket.curly.begin.jsdoc
+#C18401	#FAFAFA	italic	source.ts comment.block.documentation.ts entity.name.type.instance.jsdoc punctuation.definition.bracket.curly.end.jsdoc
+#A0A1A7	#FAFAFA	italic	source.ts comment.block.documentation.ts punctuation.definition.comment.ts
+#A626A4	#FAFAFA	italic	source.ts comment.block.documentation.ts storage.type.class.jsdoc
+#383A42	#FAFAFA	italic	source.ts comment.block.documentation.ts storage.type.class.jsdoc punctuation.definition.block.tag.jsdoc
+#E45649	#FAFAFA	italic	source.ts comment.block.documentation.ts variable.other.jsdoc
+#A0A1A7	#FAFAFA	italic	source.ts comment.line.double-slash.ts
+#A0A1A7	#FAFAFA	italic	source.ts comment.line.double-slash.ts punctuation.definition.comment.ts
+#383A42	#FAFAFA	none	source.ts meta.array.literal.ts
+#986801	#FAFAFA	none	source.ts meta.array.literal.ts constant.numeric.decimal.ts
+#383A42	#FAFAFA	none	source.ts meta.array.literal.ts meta.brace.square.ts
+#383A42	#FAFAFA	none	source.ts meta.array.literal.ts punctuation.separator.comma.ts
+#383A42	#FAFAFA	none	source.ts meta.brace.round.ts
+#4078F2	#FAFAFA	none	source.ts meta.function-call.ts entity.name.function.ts
+#383A42	#FAFAFA	none	source.ts meta.function.ts
+#383A42	#FAFAFA	none	source.ts meta.function.ts meta.block.ts
+#A626A4	#FAFAFA	none	source.ts meta.function.ts meta.block.ts keyword.control.flow.ts
+#0184BC	#FAFAFA	none	source.ts meta.function.ts meta.block.ts keyword.operator.arithmetic.ts
+#383A42	#FAFAFA	none	source.ts meta.function.ts meta.block.ts meta.array.literal.ts
+#383A42	#FAFAFA	none	source.ts meta.function.ts meta.block.ts meta.array.literal.ts meta.brace.square.ts
+#383A42	#FAFAFA	none	source.ts meta.function.ts meta.block.ts meta.array.literal.ts punctuation.separator.comma.ts
+#383A42	#FAFAFA	none	source.ts meta.function.ts meta.block.ts meta.array.literal.ts variable.other.readwrite.ts
+#383A42	#FAFAFA	none	source.ts meta.function.ts meta.block.ts meta.brace.round.ts
+#4078F2	#FAFAFA	none	source.ts meta.function.ts meta.block.ts meta.function-call.ts entity.name.function.ts
+#383A42	#FAFAFA	none	source.ts meta.function.ts meta.block.ts meta.function-call.ts punctuation.accessor.ts
+#383A42	#FAFAFA	none	source.ts meta.function.ts meta.block.ts meta.function-call.ts variable.other.object.ts
+#383A42	#FAFAFA	none	source.ts meta.function.ts meta.block.ts punctuation.accessor.ts
+#383A42	#FAFAFA	none	source.ts meta.function.ts meta.block.ts punctuation.definition.block.ts
+#383A42	#FAFAFA	none	source.ts meta.function.ts meta.block.ts punctuation.terminator.statement.ts
+#E45649	#FAFAFA	none	source.ts meta.function.ts meta.block.ts support.variable.property.ts
+#383A42	#FAFAFA	none	source.ts meta.function.ts meta.block.ts variable.other.object.ts
+#383A42	#FAFAFA	none	source.ts meta.function.ts meta.block.ts variable.other.readwrite.ts
+#4078F2	#FAFAFA	none	source.ts meta.function.ts meta.definition.function.ts entity.name.function.ts
+#383A42	#FAFAFA	none	source.ts meta.function.ts meta.parameters.ts
+#383A42	#FAFAFA	none	source.ts meta.function.ts meta.parameters.ts meta.type.annotation.ts
+#C18401	#FAFAFA	none	source.ts meta.function.ts meta.parameters.ts meta.type.annotation.ts entity.name.type.ts
+#0184BC	#FAFAFA	none	source.ts meta.function.ts meta.parameters.ts meta.type.annotation.ts keyword.operator.type.annotation.ts
+#0184BC	#FAFAFA	none	source.ts meta.function.ts meta.parameters.ts meta.type.annotation.ts support.type.primitive.ts
+#383A42	#FAFAFA	none	source.ts meta.function.ts meta.parameters.ts punctuation.definition.parameters.begin.ts
+#383A42	#FAFAFA	none	source.ts meta.function.ts meta.parameters.ts punctuation.definition.parameters.end.ts
+#383A42	#FAFAFA	none	source.ts meta.function.ts meta.parameters.ts punctuation.separator.parameter.ts
+#383A42	#FAFAFA	none	source.ts meta.function.ts meta.parameters.ts variable.parameter.ts
+#383A42	#FAFAFA	none	source.ts meta.function.ts meta.return.type.ts
+#C18401	#FAFAFA	none	source.ts meta.function.ts meta.return.type.ts entity.name.type.ts
+#0184BC	#FAFAFA	none	source.ts meta.function.ts meta.return.type.ts keyword.operator.type.annotation.ts
+#383A42	#FAFAFA	none	source.ts meta.function.ts meta.return.type.ts meta.type.tuple.ts
+#C18401	#FAFAFA	none	source.ts meta.function.ts meta.return.type.ts meta.type.tuple.ts entity.name.type.ts
+#383A42	#FAFAFA	none	source.ts meta.function.ts meta.return.type.ts meta.type.tuple.ts meta.brace.square.ts
+#383A42	#FAFAFA	none	source.ts meta.function.ts meta.return.type.ts meta.type.tuple.ts punctuation.separator.comma.ts
+#0184BC	#FAFAFA	none	source.ts meta.function.ts meta.return.type.ts support.type.primitive.ts
+#383A42	#FAFAFA	none	source.ts meta.function.ts meta.type.parameters.ts
+#C18401	#FAFAFA	none	source.ts meta.function.ts meta.type.parameters.ts entity.name.type.ts
+#0184BC	#FAFAFA	none	source.ts meta.function.ts meta.type.parameters.ts keyword.operator.assignment.ts
+#0184BC	#FAFAFA	none	source.ts meta.function.ts meta.type.parameters.ts keyword.operator.type.ts
+#383A42	#FAFAFA	none	source.ts meta.function.ts meta.type.parameters.ts punctuation.definition.typeparameters.begin.ts
+#383A42	#FAFAFA	none	source.ts meta.function.ts meta.type.parameters.ts punctuation.definition.typeparameters.end.ts
+#383A42	#FAFAFA	none	source.ts meta.function.ts meta.type.parameters.ts punctuation.separator.comma.ts
+#A626A4	#FAFAFA	none	source.ts meta.function.ts meta.type.parameters.ts storage.modifier.ts
+#383A42	#FAFAFA	none	source.ts meta.function.ts meta.type.parameters.ts support.type.primitive.ts
+#A626A4	#FAFAFA	none	source.ts meta.function.ts storage.type.function.ts
+#383A42	#FAFAFA	none	source.ts meta.interface.ts
+#C18401	#FAFAFA	none	source.ts meta.interface.ts entity.name.type.interface.ts
+#383A42	#FAFAFA	none	source.ts meta.interface.ts meta.field.declaration.ts
+#383A42	#FAFAFA	none	source.ts meta.interface.ts meta.field.declaration.ts meta.definition.property.ts variable.object.property.ts
+#383A42	#FAFAFA	none	source.ts meta.interface.ts meta.field.declaration.ts meta.type.annotation.ts
+#C18401	#FAFAFA	none	source.ts meta.interface.ts meta.field.declaration.ts meta.type.annotation.ts entity.name.type.ts
+#0184BC	#FAFAFA	none	source.ts meta.interface.ts meta.field.declaration.ts meta.type.annotation.ts keyword.operator.type.annotation.ts
+#0184BC	#FAFAFA	none	source.ts meta.interface.ts meta.field.declaration.ts meta.type.annotation.ts support.type.primitive.ts
+#383A42	#FAFAFA	none	source.ts meta.interface.ts meta.type.parameters.ts
+#C18401	#FAFAFA	none	source.ts meta.interface.ts meta.type.parameters.ts entity.name.type.ts
+#0184BC	#FAFAFA	none	source.ts meta.interface.ts meta.type.parameters.ts keyword.operator.assignment.ts
+#383A42	#FAFAFA	none	source.ts meta.interface.ts meta.type.parameters.ts meta.object.type.ts meta.field.declaration.ts
+#383A42	#FAFAFA	none	source.ts meta.interface.ts meta.type.parameters.ts meta.object.type.ts meta.field.declaration.ts meta.definition.property.ts variable.object.property.ts
+#383A42	#FAFAFA	none	source.ts meta.interface.ts meta.type.parameters.ts meta.object.type.ts meta.field.declaration.ts meta.type.annotation.ts
+#0184BC	#FAFAFA	none	source.ts meta.interface.ts meta.type.parameters.ts meta.object.type.ts meta.field.declaration.ts meta.type.annotation.ts keyword.operator.type.annotation.ts
+#383A42	#FAFAFA	none	source.ts meta.interface.ts meta.type.parameters.ts meta.object.type.ts meta.field.declaration.ts meta.type.annotation.ts support.type.primitive.ts
+#383A42	#FAFAFA	none	source.ts meta.interface.ts meta.type.parameters.ts meta.object.type.ts punctuation.definition.block.ts
+#383A42	#FAFAFA	none	source.ts meta.interface.ts meta.type.parameters.ts punctuation.definition.typeparameters.begin.ts
+#383A42	#FAFAFA	none	source.ts meta.interface.ts meta.type.parameters.ts punctuation.definition.typeparameters.end.ts
+#A626A4	#FAFAFA	none	source.ts meta.interface.ts meta.type.parameters.ts storage.modifier.ts
+#383A42	#FAFAFA	none	source.ts meta.interface.ts meta.type.parameters.ts support.type.builtin.ts
+#383A42	#FAFAFA	none	source.ts meta.interface.ts punctuation.definition.block.ts
+#383A42	#FAFAFA	none	source.ts meta.interface.ts punctuation.terminator.statement.ts
+#A626A4	#FAFAFA	none	source.ts meta.interface.ts storage.type.interface.ts
+#383A42	#FAFAFA	none	source.ts meta.type.declaration.ts
+#C18401	#FAFAFA	none	source.ts meta.type.declaration.ts entity.name.type.alias.ts
+#0184BC	#FAFAFA	none	source.ts meta.type.declaration.ts keyword.operator.assignment.ts
+#0184BC	#FAFAFA	none	source.ts meta.type.declaration.ts keyword.operator.expression.typeof.ts
+#383A42	#FAFAFA	none	source.ts meta.type.declaration.ts meta.object.type.ts meta.field.declaration.ts
+#0184BC	#FAFAFA	none	source.ts meta.type.declaration.ts meta.object.type.ts meta.field.declaration.ts keyword.operator.optional.ts
+#383A42	#FAFAFA	none	source.ts meta.type.declaration.ts meta.object.type.ts meta.field.declaration.ts meta.definition.property.ts variable.object.property.ts
+#383A42	#FAFAFA	none	source.ts meta.type.declaration.ts meta.object.type.ts meta.field.declaration.ts meta.type.annotation.ts
+#0184BC	#FAFAFA	none	source.ts meta.type.declaration.ts meta.object.type.ts meta.field.declaration.ts meta.type.annotation.ts keyword.operator.type.annotation.ts
+#0184BC	#FAFAFA	none	source.ts meta.type.declaration.ts meta.object.type.ts meta.field.declaration.ts meta.type.annotation.ts support.type.primitive.ts
+#383A42	#FAFAFA	none	source.ts meta.type.declaration.ts meta.object.type.ts punctuation.definition.block.ts
+#383A42	#FAFAFA	none	source.ts meta.type.declaration.ts meta.object.type.ts punctuation.terminator.statement.ts
+#A626A4	#FAFAFA	none	source.ts meta.type.declaration.ts storage.type.type.ts
+#383A42	#FAFAFA	none	source.ts meta.type.declaration.ts variable.other.readwrite.ts
+#383A42	#FAFAFA	none	source.ts meta.var.expr.ts
+#986801	#FAFAFA	none	source.ts meta.var.expr.ts constant.numeric.decimal.ts
+#C18401	#FAFAFA	none	source.ts meta.var.expr.ts entity.name.type.ts
+#A626A4	#FAFAFA	none	source.ts meta.var.expr.ts keyword.control.satisfies.ts
+#0184BC	#FAFAFA	none	source.ts meta.var.expr.ts keyword.operator.assignment.ts
+#383A42	#FAFAFA	none	source.ts meta.var.expr.ts meta.brace.round.ts
+#4078F2	#FAFAFA	none	source.ts meta.var.expr.ts meta.function-call.ts entity.name.function.ts
+#383A42	#FAFAFA	none	source.ts meta.var.expr.ts meta.objectliteral.ts
+#383A42	#FAFAFA	none	source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts
+#986801	#FAFAFA	none	source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts constant.language.boolean.false.ts
+#986801	#FAFAFA	none	source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts constant.numeric.decimal.ts
+#E45649	#FAFAFA	none	source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts meta.object-literal.key.ts
+#0184BC	#FAFAFA	none	source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts meta.object-literal.key.ts punctuation.separator.key-value.ts
+#383A42	#FAFAFA	none	source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts
+#383A42	#FAFAFA	none	source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts meta.object.member.ts
+#986801	#FAFAFA	none	source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts meta.object.member.ts constant.numeric.decimal.ts
+#E45649	#FAFAFA	none	source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts meta.object.member.ts meta.object-literal.key.ts
+#0184BC	#FAFAFA	none	source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts meta.object.member.ts meta.object-literal.key.ts punctuation.separator.key-value.ts
+#50A14F	#FAFAFA	none	source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts meta.object.member.ts string.quoted.double.ts
+#50A14F	#FAFAFA	none	source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts meta.object.member.ts string.quoted.double.ts punctuation.definition.string.begin.ts
+#50A14F	#FAFAFA	none	source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts meta.object.member.ts string.quoted.double.ts punctuation.definition.string.end.ts
+#383A42	#FAFAFA	none	source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts punctuation.definition.block.ts
+#50A14F	#FAFAFA	none	source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts string.quoted.double.ts
+#50A14F	#FAFAFA	none	source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts string.quoted.double.ts punctuation.definition.string.begin.ts
+#50A14F	#FAFAFA	none	source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts string.quoted.double.ts punctuation.definition.string.end.ts
+#383A42	#FAFAFA	none	source.ts meta.var.expr.ts meta.objectliteral.ts punctuation.definition.block.ts
+#383A42	#FAFAFA	none	source.ts meta.var.expr.ts meta.objectliteral.ts punctuation.separator.comma.ts
+#383A42	#FAFAFA	none	source.ts meta.var.expr.ts meta.var-single-variable.expr.ts
+#986801	#FAFAFA	none	source.ts meta.var.expr.ts meta.var-single-variable.expr.ts meta.definition.variable.ts variable.other.constant.ts
+#383A42	#FAFAFA	none	source.ts meta.var.expr.ts meta.var-single-variable.expr.ts meta.definition.variable.ts variable.other.readwrite.ts
+#383A42	#FAFAFA	none	source.ts meta.var.expr.ts meta.var-single-variable.expr.ts meta.type.annotation.ts
+#C18401	#FAFAFA	none	source.ts meta.var.expr.ts meta.var-single-variable.expr.ts meta.type.annotation.ts entity.name.type.ts
+#0184BC	#FAFAFA	none	source.ts meta.var.expr.ts meta.var-single-variable.expr.ts meta.type.annotation.ts keyword.operator.type.annotation.ts
+#383A42	#FAFAFA	none	source.ts meta.var.expr.ts meta.var-single-variable.expr.ts meta.type.annotation.ts meta.type.parameters.ts meta.object.type.ts meta.field.declaration.ts
+#383A42	#FAFAFA	none	source.ts meta.var.expr.ts meta.var-single-variable.expr.ts meta.type.annotation.ts meta.type.parameters.ts meta.object.type.ts meta.field.declaration.ts meta.definition.property.ts variable.object.property.ts
+#383A42	#FAFAFA	none	source.ts meta.var.expr.ts meta.var-single-variable.expr.ts meta.type.annotation.ts meta.type.parameters.ts meta.object.type.ts meta.field.declaration.ts meta.type.annotation.ts
+#0184BC	#FAFAFA	none	source.ts meta.var.expr.ts meta.var-single-variable.expr.ts meta.type.annotation.ts meta.type.parameters.ts meta.object.type.ts meta.field.declaration.ts meta.type.annotation.ts keyword.operator.type.annotation.ts
+#383A42	#FAFAFA	none	source.ts meta.var.expr.ts meta.var-single-variable.expr.ts meta.type.annotation.ts meta.type.parameters.ts meta.object.type.ts meta.field.declaration.ts meta.type.annotation.ts support.type.primitive.ts
+#383A42	#FAFAFA	none	source.ts meta.var.expr.ts meta.var-single-variable.expr.ts meta.type.annotation.ts meta.type.parameters.ts meta.object.type.ts punctuation.definition.block.ts
+#383A42	#FAFAFA	none	source.ts meta.var.expr.ts meta.var-single-variable.expr.ts meta.type.annotation.ts meta.type.parameters.ts punctuation.definition.typeparameters.begin.ts
+#383A42	#FAFAFA	none	source.ts meta.var.expr.ts meta.var-single-variable.expr.ts meta.type.annotation.ts meta.type.parameters.ts punctuation.definition.typeparameters.end.ts
+#A626A4	#FAFAFA	none	source.ts meta.var.expr.ts storage.type.ts
+#383A42	#FAFAFA	none	source.ts punctuation.terminator.statement.ts
+#50A14F	#FAFAFA	none	source.ts string.quoted.double.ts
+#50A14F	#FAFAFA	none	source.ts string.quoted.double.ts punctuation.definition.string.begin.ts
+#50A14F	#FAFAFA	none	source.ts string.quoted.double.ts punctuation.definition.string.end.ts
+#383A42	#FAFAFA	none	source.yaml
+#A0A1A7	#FAFAFA	italic	source.yaml comment.line.number-sign.yaml
+#A0A1A7	#FAFAFA	italic	source.yaml comment.line.number-sign.yaml punctuation.definition.comment.yaml
+#986801	#FAFAFA	none	source.yaml constant.language.boolean.yaml
+#A626A4	#FAFAFA	none	source.yaml keyword.control.flow.block-scalar.literal.yaml
+#383A42	#FAFAFA	none	source.yaml punctuation.definition.block.sequence.item.yaml
+#383A42	#FAFAFA	none	source.yaml punctuation.separator.key-value.mapping.yaml
+#383A42	#FAFAFA	none	source.yaml punctuation.whitespace.comment.leading.yaml
+#50A14F	#FAFAFA	none	source.yaml string.quoted.single.yaml
+#50A14F	#FAFAFA	none	source.yaml string.quoted.single.yaml punctuation.definition.string.begin.yaml
+#50A14F	#FAFAFA	none	source.yaml string.quoted.single.yaml punctuation.definition.string.end.yaml
+#50A14F	#FAFAFA	none	source.yaml string.unquoted.block.yaml
+#50A14F	#FAFAFA	none	source.yaml string.unquoted.plain.out.yaml
+#E45649	#FAFAFA	none	source.yaml string.unquoted.plain.out.yaml entity.name.tag.yaml
+#383A42	#FAFAFA	none	text.html.basic
+#A0A1A7	#FAFAFA	italic	text.html.basic comment.block.html
+#A0A1A7	#FAFAFA	italic	text.html.basic comment.block.html punctuation.definition.comment.html
+#E45649	#FAFAFA	none	text.html.basic meta.embedded.block.html meta.tag.metadata.script.end.html entity.name.tag.html
+#383A42	#FAFAFA	none	text.html.basic meta.embedded.block.html meta.tag.metadata.script.end.html punctuation.definition.tag.begin.html
+#383A42	#FAFAFA	none	text.html.basic meta.embedded.block.html meta.tag.metadata.script.end.html punctuation.definition.tag.begin.html source.js-ignored-vscode
+#383A42	#FAFAFA	none	text.html.basic meta.embedded.block.html meta.tag.metadata.script.end.html punctuation.definition.tag.end.html
+#383A42	#FAFAFA	none	text.html.basic meta.embedded.block.html meta.tag.metadata.script.start.html
+#E45649	#FAFAFA	none	text.html.basic meta.embedded.block.html meta.tag.metadata.script.start.html entity.name.tag.html
+#986801	#FAFAFA	none	text.html.basic meta.embedded.block.html meta.tag.metadata.script.start.html meta.attribute.defer.html entity.other.attribute-name.html
+#986801	#FAFAFA	none	text.html.basic meta.embedded.block.html meta.tag.metadata.script.start.html meta.attribute.src.html entity.other.attribute-name.html
+#383A42	#FAFAFA	none	text.html.basic meta.embedded.block.html meta.tag.metadata.script.start.html meta.attribute.src.html punctuation.separator.key-value.html
+#50A14F	#FAFAFA	none	text.html.basic meta.embedded.block.html meta.tag.metadata.script.start.html meta.attribute.src.html string.quoted.double.html
+#50A14F	#FAFAFA	none	text.html.basic meta.embedded.block.html meta.tag.metadata.script.start.html meta.attribute.src.html string.quoted.double.html punctuation.definition.string.begin.html
+#50A14F	#FAFAFA	none	text.html.basic meta.embedded.block.html meta.tag.metadata.script.start.html meta.attribute.src.html string.quoted.double.html punctuation.definition.string.end.html
+#383A42	#FAFAFA	none	text.html.basic meta.embedded.block.html meta.tag.metadata.script.start.html punctuation.definition.tag.begin.html
+#383A42	#FAFAFA	none	text.html.basic meta.embedded.block.html meta.tag.metadata.script.start.html punctuation.definition.tag.end.html
+#E45649	#FAFAFA	none	text.html.basic meta.embedded.block.html meta.tag.metadata.style.end.html entity.name.tag.html
+#383A42	#FAFAFA	none	text.html.basic meta.embedded.block.html meta.tag.metadata.style.end.html punctuation.definition.tag.begin.html
+#383A42	#FAFAFA	none	text.html.basic meta.embedded.block.html meta.tag.metadata.style.end.html punctuation.definition.tag.begin.html source.css-ignored-vscode
+#383A42	#FAFAFA	none	text.html.basic meta.embedded.block.html meta.tag.metadata.style.end.html punctuation.definition.tag.end.html
+#383A42	#FAFAFA	none	text.html.basic meta.embedded.block.html meta.tag.metadata.style.start.html
+#E45649	#FAFAFA	none	text.html.basic meta.embedded.block.html meta.tag.metadata.style.start.html entity.name.tag.html
+#986801	#FAFAFA	none	text.html.basic meta.embedded.block.html meta.tag.metadata.style.start.html meta.attribute.class.html entity.other.attribute-name.html
+#383A42	#FAFAFA	none	text.html.basic meta.embedded.block.html meta.tag.metadata.style.start.html meta.attribute.class.html punctuation.separator.key-value.html
+#50A14F	#FAFAFA	none	text.html.basic meta.embedded.block.html meta.tag.metadata.style.start.html meta.attribute.class.html string.quoted.double.html
+#50A14F	#FAFAFA	none	text.html.basic meta.embedded.block.html meta.tag.metadata.style.start.html meta.attribute.class.html string.quoted.double.html punctuation.definition.string.begin.html
+#50A14F	#FAFAFA	none	text.html.basic meta.embedded.block.html meta.tag.metadata.style.start.html meta.attribute.class.html string.quoted.double.html punctuation.definition.string.end.html
+#383A42	#FAFAFA	none	text.html.basic meta.embedded.block.html meta.tag.metadata.style.start.html punctuation.definition.tag.begin.html
+#383A42	#FAFAFA	none	text.html.basic meta.embedded.block.html meta.tag.metadata.style.start.html punctuation.definition.tag.end.html
+#383A42	#FAFAFA	none	text.html.basic meta.embedded.block.html source.css
+#383A42	#FAFAFA	none	text.html.basic meta.embedded.block.html source.css meta.property-list.css
+#383A42	#FAFAFA	none	text.html.basic meta.embedded.block.html source.css meta.property-list.css meta.property-name.css support.type.property-name.css
+#0184BC	#FAFAFA	none	text.html.basic meta.embedded.block.html source.css meta.property-list.css meta.property-value.css constant.other.color.rgb-value.hex.css
+#986801	#FAFAFA	none	text.html.basic meta.embedded.block.html source.css meta.property-list.css meta.property-value.css constant.other.color.rgb-value.hex.css punctuation.definition.constant.css
+#383A42	#FAFAFA	none	text.html.basic meta.embedded.block.html source.css meta.property-list.css punctuation.section.property-list.begin.bracket.curly.css
+#383A42	#FAFAFA	none	text.html.basic meta.embedded.block.html source.css meta.property-list.css punctuation.section.property-list.end.bracket.curly.css
+#383A42	#FAFAFA	none	text.html.basic meta.embedded.block.html source.css meta.property-list.css punctuation.separator.key-value.css
+#383A42	#FAFAFA	none	text.html.basic meta.embedded.block.html source.css meta.property-list.css punctuation.terminator.rule.css
+#E45649	#FAFAFA	none	text.html.basic meta.embedded.block.html source.css meta.selector.css entity.name.tag.css
+#986801	#FAFAFA	none	text.html.basic meta.embedded.block.html source.css meta.selector.css entity.other.attribute-name.pseudo-element.css
+#986801	#FAFAFA	none	text.html.basic meta.embedded.block.html source.css meta.selector.css entity.other.attribute-name.pseudo-element.css punctuation.definition.entity.css
+#383A42	#FAFAFA	none	text.html.basic meta.tag.metadata.doctype.html
+#E45649	#FAFAFA	none	text.html.basic meta.tag.metadata.doctype.html entity.name.tag.html
+#986801	#FAFAFA	none	text.html.basic meta.tag.metadata.doctype.html entity.other.attribute-name.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.metadata.doctype.html punctuation.definition.tag.begin.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.metadata.doctype.html punctuation.definition.tag.end.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.metadata.link.void.html
+#E45649	#FAFAFA	none	text.html.basic meta.tag.metadata.link.void.html entity.name.tag.html
+#986801	#FAFAFA	none	text.html.basic meta.tag.metadata.link.void.html meta.attribute.href.html entity.other.attribute-name.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.metadata.link.void.html meta.attribute.href.html punctuation.separator.key-value.html
+#50A14F	#FAFAFA	none	text.html.basic meta.tag.metadata.link.void.html meta.attribute.href.html string.quoted.double.html
+#50A14F	#FAFAFA	none	text.html.basic meta.tag.metadata.link.void.html meta.attribute.href.html string.quoted.double.html punctuation.definition.string.begin.html
+#50A14F	#FAFAFA	none	text.html.basic meta.tag.metadata.link.void.html meta.attribute.href.html string.quoted.double.html punctuation.definition.string.end.html
+#986801	#FAFAFA	none	text.html.basic meta.tag.metadata.link.void.html meta.attribute.rel.html entity.other.attribute-name.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.metadata.link.void.html meta.attribute.rel.html punctuation.separator.key-value.html
+#50A14F	#FAFAFA	none	text.html.basic meta.tag.metadata.link.void.html meta.attribute.rel.html string.quoted.double.html
+#50A14F	#FAFAFA	none	text.html.basic meta.tag.metadata.link.void.html meta.attribute.rel.html string.quoted.double.html punctuation.definition.string.begin.html
+#50A14F	#FAFAFA	none	text.html.basic meta.tag.metadata.link.void.html meta.attribute.rel.html string.quoted.double.html punctuation.definition.string.end.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.metadata.link.void.html punctuation.definition.tag.begin.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.metadata.link.void.html punctuation.definition.tag.end.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.metadata.meta.void.html
+#E45649	#FAFAFA	none	text.html.basic meta.tag.metadata.meta.void.html entity.name.tag.html
+#986801	#FAFAFA	none	text.html.basic meta.tag.metadata.meta.void.html meta.attribute.charset.html entity.other.attribute-name.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.metadata.meta.void.html meta.attribute.charset.html punctuation.separator.key-value.html
+#50A14F	#FAFAFA	none	text.html.basic meta.tag.metadata.meta.void.html meta.attribute.charset.html string.quoted.double.html
+#50A14F	#FAFAFA	none	text.html.basic meta.tag.metadata.meta.void.html meta.attribute.charset.html string.quoted.double.html punctuation.definition.string.begin.html
+#50A14F	#FAFAFA	none	text.html.basic meta.tag.metadata.meta.void.html meta.attribute.charset.html string.quoted.double.html punctuation.definition.string.end.html
+#986801	#FAFAFA	none	text.html.basic meta.tag.metadata.meta.void.html meta.attribute.content.html entity.other.attribute-name.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.metadata.meta.void.html meta.attribute.content.html punctuation.separator.key-value.html
+#50A14F	#FAFAFA	none	text.html.basic meta.tag.metadata.meta.void.html meta.attribute.content.html string.quoted.double.html
+#50A14F	#FAFAFA	none	text.html.basic meta.tag.metadata.meta.void.html meta.attribute.content.html string.quoted.double.html punctuation.definition.string.begin.html
+#50A14F	#FAFAFA	none	text.html.basic meta.tag.metadata.meta.void.html meta.attribute.content.html string.quoted.double.html punctuation.definition.string.end.html
+#986801	#FAFAFA	none	text.html.basic meta.tag.metadata.meta.void.html meta.attribute.name.html entity.other.attribute-name.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.metadata.meta.void.html meta.attribute.name.html punctuation.separator.key-value.html
+#50A14F	#FAFAFA	none	text.html.basic meta.tag.metadata.meta.void.html meta.attribute.name.html string.quoted.double.html
+#50A14F	#FAFAFA	none	text.html.basic meta.tag.metadata.meta.void.html meta.attribute.name.html string.quoted.double.html punctuation.definition.string.begin.html
+#50A14F	#FAFAFA	none	text.html.basic meta.tag.metadata.meta.void.html meta.attribute.name.html string.quoted.double.html punctuation.definition.string.end.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.metadata.meta.void.html punctuation.definition.tag.begin.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.metadata.meta.void.html punctuation.definition.tag.end.html
+#E45649	#FAFAFA	none	text.html.basic meta.tag.metadata.title.end.html entity.name.tag.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.metadata.title.end.html punctuation.definition.tag.begin.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.metadata.title.end.html punctuation.definition.tag.end.html
+#E45649	#FAFAFA	none	text.html.basic meta.tag.metadata.title.start.html entity.name.tag.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.metadata.title.start.html punctuation.definition.tag.begin.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.metadata.title.start.html punctuation.definition.tag.end.html
+#E45649	#FAFAFA	none	text.html.basic meta.tag.object.video.end.html entity.name.tag.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.object.video.end.html punctuation.definition.tag.begin.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.object.video.end.html punctuation.definition.tag.end.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.object.video.start.html
+#E45649	#FAFAFA	none	text.html.basic meta.tag.object.video.start.html entity.name.tag.html
+#986801	#FAFAFA	none	text.html.basic meta.tag.object.video.start.html meta.attribute.controls.html entity.other.attribute-name.html
+#986801	#FAFAFA	none	text.html.basic meta.tag.object.video.start.html meta.attribute.poster.html entity.other.attribute-name.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.object.video.start.html meta.attribute.poster.html punctuation.separator.key-value.html
+#50A14F	#FAFAFA	none	text.html.basic meta.tag.object.video.start.html meta.attribute.poster.html string.quoted.double.html
+#50A14F	#FAFAFA	none	text.html.basic meta.tag.object.video.start.html meta.attribute.poster.html string.quoted.double.html punctuation.definition.string.begin.html
+#50A14F	#FAFAFA	none	text.html.basic meta.tag.object.video.start.html meta.attribute.poster.html string.quoted.double.html punctuation.definition.string.end.html
+#986801	#FAFAFA	none	text.html.basic meta.tag.object.video.start.html meta.attribute.src.html entity.other.attribute-name.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.object.video.start.html meta.attribute.src.html punctuation.separator.key-value.html
+#50A14F	#FAFAFA	none	text.html.basic meta.tag.object.video.start.html meta.attribute.src.html string.quoted.double.html
+#50A14F	#FAFAFA	none	text.html.basic meta.tag.object.video.start.html meta.attribute.src.html string.quoted.double.html punctuation.definition.string.begin.html
+#50A14F	#FAFAFA	none	text.html.basic meta.tag.object.video.start.html meta.attribute.src.html string.quoted.double.html punctuation.definition.string.end.html
+#986801	#FAFAFA	none	text.html.basic meta.tag.object.video.start.html meta.attribute.width.html entity.other.attribute-name.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.object.video.start.html meta.attribute.width.html punctuation.separator.key-value.html
+#50A14F	#FAFAFA	none	text.html.basic meta.tag.object.video.start.html meta.attribute.width.html string.quoted.double.html
+#50A14F	#FAFAFA	none	text.html.basic meta.tag.object.video.start.html meta.attribute.width.html string.quoted.double.html punctuation.definition.string.begin.html
+#50A14F	#FAFAFA	none	text.html.basic meta.tag.object.video.start.html meta.attribute.width.html string.quoted.double.html punctuation.definition.string.end.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.object.video.start.html punctuation.definition.tag.begin.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.object.video.start.html punctuation.definition.tag.end.html
+#E45649	#FAFAFA	none	text.html.basic meta.tag.structure.body.end.html entity.name.tag.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.structure.body.end.html punctuation.definition.tag.begin.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.structure.body.end.html punctuation.definition.tag.end.html
+#E45649	#FAFAFA	none	text.html.basic meta.tag.structure.body.start.html entity.name.tag.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.structure.body.start.html punctuation.definition.tag.begin.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.structure.body.start.html punctuation.definition.tag.end.html
+#E45649	#FAFAFA	none	text.html.basic meta.tag.structure.div.end.html entity.name.tag.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.structure.div.end.html punctuation.definition.tag.begin.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.structure.div.end.html punctuation.definition.tag.end.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.structure.div.start.html
+#E45649	#FAFAFA	none	text.html.basic meta.tag.structure.div.start.html entity.name.tag.html
+#986801	#FAFAFA	none	text.html.basic meta.tag.structure.div.start.html meta.attribute.class.html entity.other.attribute-name.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.structure.div.start.html meta.attribute.class.html punctuation.separator.key-value.html
+#50A14F	#FAFAFA	none	text.html.basic meta.tag.structure.div.start.html meta.attribute.class.html string.quoted.double.html
+#50A14F	#FAFAFA	none	text.html.basic meta.tag.structure.div.start.html meta.attribute.class.html string.quoted.double.html punctuation.definition.string.begin.html
+#50A14F	#FAFAFA	none	text.html.basic meta.tag.structure.div.start.html meta.attribute.class.html string.quoted.double.html punctuation.definition.string.end.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.structure.div.start.html punctuation.definition.tag.begin.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.structure.div.start.html punctuation.definition.tag.end.html
+#E45649	#FAFAFA	none	text.html.basic meta.tag.structure.head.end.html entity.name.tag.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.structure.head.end.html punctuation.definition.tag.begin.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.structure.head.end.html punctuation.definition.tag.end.html
+#E45649	#FAFAFA	none	text.html.basic meta.tag.structure.head.start.html entity.name.tag.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.structure.head.start.html punctuation.definition.tag.begin.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.structure.head.start.html punctuation.definition.tag.end.html
+#E45649	#FAFAFA	none	text.html.basic meta.tag.structure.html.end.html entity.name.tag.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.structure.html.end.html punctuation.definition.tag.begin.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.structure.html.end.html punctuation.definition.tag.end.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.structure.html.start.html
+#E45649	#FAFAFA	none	text.html.basic meta.tag.structure.html.start.html entity.name.tag.html
+#986801	#FAFAFA	none	text.html.basic meta.tag.structure.html.start.html meta.attribute.lang.html entity.other.attribute-name.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.structure.html.start.html meta.attribute.lang.html punctuation.separator.key-value.html
+#50A14F	#FAFAFA	none	text.html.basic meta.tag.structure.html.start.html meta.attribute.lang.html string.quoted.double.html
+#50A14F	#FAFAFA	none	text.html.basic meta.tag.structure.html.start.html meta.attribute.lang.html string.quoted.double.html punctuation.definition.string.begin.html
+#50A14F	#FAFAFA	none	text.html.basic meta.tag.structure.html.start.html meta.attribute.lang.html string.quoted.double.html punctuation.definition.string.end.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.structure.html.start.html punctuation.definition.tag.begin.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.structure.html.start.html punctuation.definition.tag.end.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.structure.input.void.html
+#E45649	#FAFAFA	none	text.html.basic meta.tag.structure.input.void.html entity.name.tag.html
+#986801	#FAFAFA	none	text.html.basic meta.tag.structure.input.void.html meta.attribute.id.html entity.other.attribute-name.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.structure.input.void.html meta.attribute.id.html punctuation.separator.key-value.html
+#50A14F	#FAFAFA	none	text.html.basic meta.tag.structure.input.void.html meta.attribute.id.html string.quoted.double.html
+#50A14F	#FAFAFA	none	text.html.basic meta.tag.structure.input.void.html meta.attribute.id.html string.quoted.double.html punctuation.definition.string.begin.html
+#50A14F	#FAFAFA	none	text.html.basic meta.tag.structure.input.void.html meta.attribute.id.html string.quoted.double.html punctuation.definition.string.end.html
+#986801	#FAFAFA	none	text.html.basic meta.tag.structure.input.void.html meta.attribute.type.html entity.other.attribute-name.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.structure.input.void.html meta.attribute.type.html punctuation.separator.key-value.html
+#50A14F	#FAFAFA	none	text.html.basic meta.tag.structure.input.void.html meta.attribute.type.html string.quoted.double.html
+#50A14F	#FAFAFA	none	text.html.basic meta.tag.structure.input.void.html meta.attribute.type.html string.quoted.double.html punctuation.definition.string.begin.html
+#50A14F	#FAFAFA	none	text.html.basic meta.tag.structure.input.void.html meta.attribute.type.html string.quoted.double.html punctuation.definition.string.end.html
+#986801	#FAFAFA	none	text.html.basic meta.tag.structure.input.void.html meta.attribute.value.html entity.other.attribute-name.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.structure.input.void.html meta.attribute.value.html punctuation.separator.key-value.html
+#50A14F	#FAFAFA	none	text.html.basic meta.tag.structure.input.void.html meta.attribute.value.html string.quoted.double.html
+#50A14F	#FAFAFA	none	text.html.basic meta.tag.structure.input.void.html meta.attribute.value.html string.quoted.double.html punctuation.definition.string.begin.html
+#50A14F	#FAFAFA	none	text.html.basic meta.tag.structure.input.void.html meta.attribute.value.html string.quoted.double.html punctuation.definition.string.end.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.structure.input.void.html punctuation.definition.tag.begin.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.structure.input.void.html punctuation.definition.tag.end.html
+#E45649	#FAFAFA	none	text.html.basic meta.tag.structure.section.end.html entity.name.tag.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.structure.section.end.html punctuation.definition.tag.begin.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.structure.section.end.html punctuation.definition.tag.end.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.structure.section.start.html
+#E45649	#FAFAFA	none	text.html.basic meta.tag.structure.section.start.html entity.name.tag.html
+#986801	#FAFAFA	none	text.html.basic meta.tag.structure.section.start.html meta.attribute.class.html entity.other.attribute-name.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.structure.section.start.html meta.attribute.class.html punctuation.separator.key-value.html
+#50A14F	#FAFAFA	none	text.html.basic meta.tag.structure.section.start.html meta.attribute.class.html string.quoted.double.html
+#50A14F	#FAFAFA	none	text.html.basic meta.tag.structure.section.start.html meta.attribute.class.html string.quoted.double.html punctuation.definition.string.begin.html
+#50A14F	#FAFAFA	none	text.html.basic meta.tag.structure.section.start.html meta.attribute.class.html string.quoted.double.html punctuation.definition.string.end.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.structure.section.start.html punctuation.definition.tag.begin.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.structure.section.start.html punctuation.definition.tag.end.html
+#E45649	#FAFAFA	none	text.html.basic meta.tag.structure.textarea.end.html entity.name.tag.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.structure.textarea.end.html punctuation.definition.tag.begin.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.structure.textarea.end.html punctuation.definition.tag.end.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.structure.textarea.start.html
+#E45649	#FAFAFA	none	text.html.basic meta.tag.structure.textarea.start.html entity.name.tag.html
+#986801	#FAFAFA	none	text.html.basic meta.tag.structure.textarea.start.html meta.attribute.class.html entity.other.attribute-name.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.structure.textarea.start.html meta.attribute.class.html punctuation.separator.key-value.html
+#50A14F	#FAFAFA	none	text.html.basic meta.tag.structure.textarea.start.html meta.attribute.class.html string.quoted.double.html
+#50A14F	#FAFAFA	none	text.html.basic meta.tag.structure.textarea.start.html meta.attribute.class.html string.quoted.double.html punctuation.definition.string.begin.html
+#50A14F	#FAFAFA	none	text.html.basic meta.tag.structure.textarea.start.html meta.attribute.class.html string.quoted.double.html punctuation.definition.string.end.html
+#986801	#FAFAFA	none	text.html.basic meta.tag.structure.textarea.start.html meta.attribute.style.html entity.other.attribute-name.html
+#50A14F	#FAFAFA	none	text.html.basic meta.tag.structure.textarea.start.html meta.attribute.style.html meta.embedded.line.css string.quoted.double.html punctuation.definition.string.begin.html
+#50A14F	#FAFAFA	none	text.html.basic meta.tag.structure.textarea.start.html meta.attribute.style.html meta.embedded.line.css string.quoted.double.html punctuation.definition.string.end.html source.css
+#383A42	#FAFAFA	none	text.html.basic meta.tag.structure.textarea.start.html meta.attribute.style.html meta.embedded.line.css string.quoted.double.html source.css
+#383A42	#FAFAFA	none	text.html.basic meta.tag.structure.textarea.start.html meta.attribute.style.html punctuation.separator.key-value.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.structure.textarea.start.html punctuation.definition.tag.begin.html
+#383A42	#FAFAFA	none	text.html.basic meta.tag.structure.textarea.start.html punctuation.definition.tag.end.html
+#383A42	#FAFAFA	none	text.html.basic punctuation.whitespace.embedded.leading.html
+#383A42	#FAFAFA	none	text.html.markdown
+#A0A1A7	#FAFAFA	italic	text.html.markdown comment.block.html
+#A0A1A7	#FAFAFA	italic	text.html.markdown comment.block.html punctuation.definition.comment.html
+#383A42	#FAFAFA	none	text.html.markdown markup.fenced_code.block.markdown
+#383A42	#FAFAFA	none	text.html.markdown markup.fenced_code.block.markdown fenced_code.block.language.markdown
+#383A42	#FAFAFA	none	text.html.markdown markup.fenced_code.block.markdown meta.embedded.block.python
+#A0A1A7	#FAFAFA	italic	text.html.markdown markup.fenced_code.block.markdown meta.embedded.block.python comment.line.number-sign.python
+#A0A1A7	#FAFAFA	italic	text.html.markdown markup.fenced_code.block.markdown meta.embedded.block.python comment.line.number-sign.python punctuation.definition.comment.python
+#A626A4	#FAFAFA	none	text.html.markdown markup.fenced_code.block.markdown meta.embedded.block.python keyword.control.flow.python
+#A626A4	#FAFAFA	none	text.html.markdown markup.fenced_code.block.markdown meta.embedded.block.python keyword.control.import.python
+#383A42	#FAFAFA	none	text.html.markdown markup.fenced_code.block.markdown meta.embedded.block.python meta.function-call.python meta.function-call.arguments.python
+#986801	#FAFAFA	none	text.html.markdown markup.fenced_code.block.markdown meta.embedded.block.python meta.function-call.python meta.function-call.arguments.python constant.numeric.dec.python
+#383A42	#FAFAFA	none	text.html.markdown markup.fenced_code.block.markdown meta.embedded.block.python meta.function-call.python punctuation.definition.arguments.begin.python
+#383A42	#FAFAFA	none	text.html.markdown markup.fenced_code.block.markdown meta.embedded.block.python meta.function-call.python punctuation.definition.arguments.end.python
+#0184BC	#FAFAFA	none	text.html.markdown markup.fenced_code.block.markdown meta.embedded.block.python meta.function-call.python support.function.builtin.python
+#986801	#FAFAFA	none	text.html.markdown markup.fenced_code.block.markdown meta.embedded.block.python meta.member.access.python meta.function-call.python meta.function-call.arguments.python constant.numeric.float.python
+#383A42	#FAFAFA	none	text.html.markdown markup.fenced_code.block.markdown meta.embedded.block.python meta.member.access.python meta.function-call.python meta.function-call.generic.python
+#383A42	#FAFAFA	none	text.html.markdown markup.fenced_code.block.markdown meta.embedded.block.python meta.member.access.python meta.function-call.python punctuation.definition.arguments.begin.python
+#383A42	#FAFAFA	none	text.html.markdown markup.fenced_code.block.markdown meta.embedded.block.python meta.member.access.python meta.function-call.python punctuation.definition.arguments.end.python
+#383A42	#FAFAFA	none	text.html.markdown markup.fenced_code.block.markdown meta.embedded.block.python meta.member.access.python punctuation.separator.period.python
+#383A42	#FAFAFA	none	text.html.markdown markup.fenced_code.block.markdown meta.embedded.block.python punctuation.separator.colon.python
+#383A42	#FAFAFA	none	text.html.markdown markup.fenced_code.block.markdown punctuation.definition.markdown
+#E45649	#FAFAFA	none	text.html.markdown markup.heading.markdown heading.3.markdown
+#E45649	#FAFAFA	none	text.html.markdown markup.heading.markdown heading.3.markdown entity.name.section.markdown
+#E45649	#FAFAFA	none	text.html.markdown markup.heading.markdown heading.3.markdown punctuation.definition.heading.markdown
+#383A42	#FAFAFA	none	text.html.markdown markup.list.numbered.markdown
+#383A42	#FAFAFA	none	text.html.markdown markup.list.numbered.markdown markup.list.unnumbered.markdown
+#383A42	#FAFAFA	none	text.html.markdown markup.list.numbered.markdown markup.list.unnumbered.markdown markup.list.unnumbered.markdown
+#383A42	#FAFAFA	none	text.html.markdown markup.list.numbered.markdown markup.list.unnumbered.markdown markup.list.unnumbered.markdown meta.paragraph.markdown
+#383A42	#FAFAFA	none	text.html.markdown markup.list.numbered.markdown markup.list.unnumbered.markdown markup.list.unnumbered.markdown punctuation.definition.list.begin.markdown
+#383A42	#FAFAFA	none	text.html.markdown markup.list.numbered.markdown markup.list.unnumbered.markdown meta.paragraph.markdown
+#383A42	#FAFAFA	none	text.html.markdown markup.list.numbered.markdown markup.list.unnumbered.markdown punctuation.definition.list.begin.markdown
+#383A42	#FAFAFA	none	text.html.markdown markup.list.numbered.markdown markup.raw.block.markdown
+#383A42	#FAFAFA	none	text.html.markdown markup.list.numbered.markdown meta.paragraph.markdown
+#383A42	#FAFAFA	none	text.html.markdown markup.list.numbered.markdown punctuation.definition.list.begin.markdown
+#383A42	#FAFAFA	none	text.html.markdown markup.list.unnumbered.markdown
+#383A42	#FAFAFA	none	text.html.markdown markup.list.unnumbered.markdown markup.list.unnumbered.markdown
+#383A42	#FAFAFA	none	text.html.markdown markup.list.unnumbered.markdown markup.list.unnumbered.markdown meta.paragraph.markdown
+#383A42	#FAFAFA	none	text.html.markdown markup.list.unnumbered.markdown markup.list.unnumbered.markdown punctuation.definition.list.begin.markdown
+#383A42	#FAFAFA	none	text.html.markdown markup.list.unnumbered.markdown meta.paragraph.markdown
+#986801	#FAFAFA	none	text.html.markdown markup.list.unnumbered.markdown meta.paragraph.markdown meta.link.reference.markdown punctuation.definition.link.title.begin.markdown
+#986801	#FAFAFA	none	text.html.markdown markup.list.unnumbered.markdown meta.paragraph.markdown meta.link.reference.markdown punctuation.definition.link.title.end.markdown
+#4078F2	#FAFAFA	none	text.html.markdown markup.list.unnumbered.markdown meta.paragraph.markdown meta.link.reference.markdown string.other.link.title.markdown
+#383A42	#FAFAFA	none	text.html.markdown markup.list.unnumbered.markdown punctuation.definition.list.begin.markdown
+#A0A1A7	#FAFAFA	italic	text.html.markdown markup.quote.markdown
+#A0A1A7	#FAFAFA	italic	text.html.markdown markup.quote.markdown meta.paragraph.markdown
+#A0A1A7	#FAFAFA	italic	text.html.markdown markup.quote.markdown punctuation.definition.quote.begin.markdown
+#383A42	#FAFAFA	none	text.html.markdown markup.raw.block.markdown
+#383A42	#FAFAFA	none	text.html.markdown markup.table.markdown
+#383A42	#FAFAFA	none	text.html.markdown markup.table.markdown punctuation.definition.table.markdown
+#383A42	#FAFAFA	none	text.html.markdown markup.table.markdown punctuation.separator.table.markdown
+#383A42	#FAFAFA	none	text.html.markdown meta.paragraph.markdown
+#0184BC	#FAFAFA	none	text.html.markdown meta.paragraph.markdown constant.character.escape.markdown
+#986801	#FAFAFA	bold	text.html.markdown meta.paragraph.markdown markup.bold.markdown
+#986801	#FAFAFA	bold	text.html.markdown meta.paragraph.markdown markup.bold.markdown punctuation.definition.bold.markdown
+#383A42	#FAFAFA	none	text.html.markdown meta.paragraph.markdown markup.heading.setext.1.markdown
+#383A42	#FAFAFA	none	text.html.markdown meta.paragraph.markdown markup.heading.setext.2.markdown
+#383A42	#FAFAFA	none	text.html.markdown meta.paragraph.markdown markup.inline.raw.string.markdown
+#383A42	#FAFAFA	none	text.html.markdown meta.paragraph.markdown markup.inline.raw.string.markdown punctuation.definition.raw.markdown
+#A626A4	#FAFAFA	italic	text.html.markdown meta.paragraph.markdown markup.italic.markdown
+#A626A4	#FAFAFA	italic	text.html.markdown meta.paragraph.markdown markup.italic.markdown punctuation.definition.italic.markdown
+#383A42	#FAFAFA	none	text.html.markdown meta.paragraph.markdown meta.image.inline.markdown
+#A626A4	#FAFAFA	none	text.html.markdown meta.paragraph.markdown meta.image.inline.markdown markup.underline.link.image.markdown
+#383A42	#FAFAFA	none	text.html.markdown meta.paragraph.markdown meta.image.inline.markdown punctuation.definition.link.description.begin.markdown
+#383A42	#FAFAFA	none	text.html.markdown meta.paragraph.markdown meta.image.inline.markdown punctuation.definition.link.description.end.markdown
+#A626A4	#FAFAFA	none	text.html.markdown meta.paragraph.markdown meta.image.inline.markdown punctuation.definition.metadata.markdown
+#4078F2	#FAFAFA	none	text.html.markdown meta.paragraph.markdown meta.image.inline.markdown string.other.link.description.markdown
+#E45649	#FAFAFA	none	text.html.markdown meta.paragraph.markdown meta.image.inline.markdown string.other.link.description.title.markdown
+#383A42	#FAFAFA	none	text.html.markdown meta.paragraph.markdown meta.image.inline.markdown string.other.link.description.title.markdown punctuation.definition.string.begin.markdown
+#383A42	#FAFAFA	none	text.html.markdown meta.paragraph.markdown meta.image.inline.markdown string.other.link.description.title.markdown punctuation.definition.string.end.markdown
+#A626A4	#FAFAFA	none	text.html.markdown meta.paragraph.markdown meta.link.inline.markdown markup.underline.link.markdown
+#986801	#FAFAFA	none	text.html.markdown meta.paragraph.markdown meta.link.inline.markdown punctuation.definition.link.title.begin.markdown
+#986801	#FAFAFA	none	text.html.markdown meta.paragraph.markdown meta.link.inline.markdown punctuation.definition.link.title.end.markdown
+#A626A4	#FAFAFA	none	text.html.markdown meta.paragraph.markdown meta.link.inline.markdown punctuation.definition.metadata.markdown
+#4078F2	#FAFAFA	none	text.html.markdown meta.paragraph.markdown meta.link.inline.markdown string.other.link.title.markdown
+#986801	#FAFAFA	none	text.html.markdown meta.paragraph.markdown meta.link.reference.markdown punctuation.definition.link.title.begin.markdown
+#986801	#FAFAFA	none	text.html.markdown meta.paragraph.markdown meta.link.reference.markdown punctuation.definition.link.title.end.markdown
+#4078F2	#FAFAFA	none	text.html.markdown meta.paragraph.markdown meta.link.reference.markdown string.other.link.title.markdown
+#383A42	#FAFAFA	none	text.html.markdown meta.paragraph.markdown meta.other.valid-ampersand.markdown
+#383A42	#FAFAFA	none	text.html.markdown meta.separator.markdown

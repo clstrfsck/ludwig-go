@@ -23,7 +23,7 @@ func detectedFileType(filename string, lines ...string) string {
 }
 
 func TestSyntaxDetection(t *testing.T) {
-	SyntaxInit(map[string]int{})
+	syntaxInitPlain()
 	tests := []struct {
 		filename string
 		lines    []string
@@ -48,7 +48,7 @@ func TestSyntaxDetection(t *testing.T) {
 // Each name here fits more than one language. A file's contents decide
 // between them, and the likelier language wins for a new, empty file.
 func TestAmbiguousNamesAreSettledByContents(t *testing.T) {
-	SyntaxInit(map[string]int{})
+	syntaxInitPlain()
 	forth := []string{": square ( n -- n*n ) dup * ;", "variable counter", "10 cells allot"}
 	fsharp := []string{"module Shapes", "open System", "", "// swap the order of the values", "let square x = x * x",
 		"type Shape = Circle of float | Square of float", "[<EntryPoint>]",
@@ -106,7 +106,7 @@ func TestAmbiguousNamesAreSettledByContents(t *testing.T) {
 }
 
 func TestSignatureIsSoughtInTheFirstLines(t *testing.T) {
-	SyntaxInit(map[string]int{})
+	syntaxInitPlain()
 	lines := make([]string, syntaxSignatureLines)
 	for i := range lines {
 		lines[i] = fmt.Sprintf("int f%d(void);", i)
@@ -126,7 +126,7 @@ func openHighlighted(t *testing.T, name string, lines []string) *Frame {
 // file's name.
 func openHighlightedWith(t *testing.T, options, name string, lines []string) *Frame {
 	t.Helper()
-	SyntaxInit(map[string]int{})
+	syntaxInitPlain()
 	frame, fs, dir, _ := fileTest(t)
 	path := filepath.Join(dir, name)
 	writeFile(t, path, strings.Join(lines, "\n")+"\n")
@@ -157,25 +157,23 @@ func TestSignatureAfterTheFirstLinesIsIgnored(t *testing.T) {
 }
 
 func TestFileOfNoLanguageHighlightsAddresses(t *testing.T) {
-	SyntaxInit(textMateTestStyles)
-	t.Cleanup(func() { SyntaxInit(map[string]int{}) })
+	initTextMateTestTheme(t)
 	h := syntaxDetect("notes.txt", nil)
 	require.NotNil(t, h)
 	assert.Equal(t, "unknown", h.language())
 	frame, line := contentLineInFrame("see https://example.com/a, or mail ann@example.com")
 	syntaxHighlightFrame(frame, h)
-	assert.Equal(t, []string{"- see ", "identifier https://example.com/a", "- , or mail ", "special ann@example.com"},
+	assert.Equal(t, []string{"- see ", "link https://example.com/a", "- , or mail ", "link ann@example.com"},
 		textMateSpans(line), "the URL ends before its comma")
 }
 
 // Twig includes HTML, which includes JavaScript in a script element; the
 // JavaScript rules must reach the Twig file.
 func TestIncludedGrammarIsIncludedAtAnyDepth(t *testing.T) {
-	SyntaxInit(textMateTestStyles)
-	t.Cleanup(func() { SyntaxInit(map[string]int{}) })
+	initTextMateTestTheme(t)
 	h := syntaxDetect("x.twig", nil)
 	require.NotNil(t, h)
 	frame, line := contentLineInFrame("<script>s = 'abc';</script>")
 	syntaxHighlightFrame(frame, h)
-	assert.Contains(t, textMateSpans(line), "constant.string 'abc'", "a JavaScript string")
+	assert.Contains(t, textMateSpans(line), "string 'abc'", "a JavaScript string")
 }

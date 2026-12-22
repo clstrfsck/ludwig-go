@@ -9,14 +9,13 @@ import (
 	"ludwig-go/internal/text"
 )
 
-const commentStyle = 5
+const commentStyle = 1
 
 // commentStyled sets up highlighting with comments, and nothing else, in a
 // style of their own.
 func commentStyled(t *testing.T) {
 	t.Helper()
-	SyntaxInit(map[string]int{"comment": commentStyle})
-	t.Cleanup(func() { SyntaxInit(map[string]int{}) })
+	initTestRules(t, []testRule{{"comment", "comment"}})
 }
 
 func isComment(line *text.Line) bool {
@@ -64,7 +63,7 @@ func TestReadingAFileHighlightsNothingUntilItIsShown(t *testing.T) {
 }
 
 func TestDrawingHighlightsAScreenfulAhead(t *testing.T) {
-	SyntaxInit(map[string]int{})
+	syntaxInitPlain()
 	frame, lines := goScreen(t, goLines(100), 0)
 	known := frame.highlighted.known
 	require.Positive(t, known)
@@ -95,7 +94,7 @@ func TestEditAboveTheScreenRecoloursLinesOnIt(t *testing.T) {
 }
 
 func TestInsertedLinesAreAllHighlighted(t *testing.T) {
-	SyntaxInit(map[string]int{})
+	syntaxInitPlain()
 	frame, lines := contentLinesInFrame([]string{"x := 1", "y := 2", "z := 3"})
 	syntaxHighlightFrame(frame, syntaxDetectFilename("x.go"))
 
@@ -124,7 +123,7 @@ func TestRemovingACommentStartRecoloursTheLinesAfter(t *testing.T) {
 }
 
 func TestLinesMovedToAFrameWithoutHighlightingLoseTheirColours(t *testing.T) {
-	SyntaxInit(map[string]int{})
+	syntaxInitPlain()
 	src, srcLines := contentLinesInFrame([]string{"x := 1", "y := 2"})
 	syntaxHighlightFrame(src, syntaxDetectFilename("x.go"))
 	require.NotNil(t, srcLines[0].HlRuns)

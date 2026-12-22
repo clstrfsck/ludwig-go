@@ -10,16 +10,13 @@ import (
 
 	"ludwig-go/internal/files"
 	"ludwig-go/internal/grammar"
+	"ludwig-go/internal/highlight"
 	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
 )
 
-// syntaxGroupStyles is the terminal style for each group the colour scheme
-// names. A group the scheme has no style for is drawn in defaultStyle.
-var (
-	syntaxGroupStyles map[string]int
-	defaultStyle      int
-)
+// defaultStyle is the terminal style of text the theme gives no style.
+var defaultStyle int
 
 // languageDef is how to detect a file of one language, and how to
 // highlight it.
@@ -30,7 +27,7 @@ type languageDef struct {
 	// language, or empty if it has none.
 	grammar string
 	// converted reports whether grammar was converted from the language's
-	// syntax file, so that its scopes are micro's groups.
+	// syntax file.
 	converted bool
 	// firstLine is the grammar's firstLineMatch, in Oniguruma's syntax.
 	firstLine string
@@ -49,16 +46,20 @@ func allLanguageDefs() []*languageDef {
 	return languages
 }
 
-// SyntaxInit reads the table of languages and sets the style of each
-// syntax group from groupStyles. Without groupStyles, there is no
-// highlighting.
-func SyntaxInit(groupStyles map[string]int) {
-	if groupStyles == nil {
+// SyntaxInit reads the table of languages and has tokens styled by theme,
+// each style drawn with the attribute value attr returns for it. Without a
+// theme, there is no highlighting.
+func SyntaxInit(theme *highlight.Theme, attr func(highlight.Style) int) {
+	if theme == nil {
 		return
 	}
+	setSyntaxTheme(theme, attr)
+	defaultStyle = attr(theme.DefaultStyle())
+	readSyntaxLanguages()
+}
+
+func readSyntaxLanguages() {
 	languageDefs, syntaxDefault = readLanguageDefs()
-	syntaxGroupStyles = groupStyles
-	defaultStyle = groupStyles["default"]
 	syntaxEnabled = len(languageDefs) > 0
 }
 

@@ -1,0 +1,974 @@
+{
+	"information_for_contributors": [
+		"Source: https://github.com/antfu/vsc-material-theme/blob/f09de7a2970defaed43d8e293b4d3ac4e350e71b/src/material.theme.config.ts",
+		"Fetched from: https://raw.githubusercontent.com/shikijs/textmate-grammars-themes/8f1828ebccc57930cf0adde9b35ae929584fe191/packages/tm-themes/themes/",
+		"Shiki's copy, built from the source.",
+		"Licence: Apache-2.0, as given at https://raw.githubusercontent.com/antfu/vsc-material-theme/f09de7a2970defaed43d8e293b4d3ac4e350e71b/LICENSE:",
+		"",
+		"                                 Apache License",
+		"                           Version 2.0, January 2004",
+		"                        http://www.apache.org/licenses/",
+		"",
+		"   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION",
+		"",
+		"   1. Definitions.",
+		"",
+		"      \"License\" shall mean the terms and conditions for use, reproduction,",
+		"      and distribution as defined by Sections 1 through 9 of this document.",
+		"",
+		"      \"Licensor\" shall mean the copyright owner or entity authorized by",
+		"      the copyright owner that is granting the License.",
+		"",
+		"      \"Legal Entity\" shall mean the union of the acting entity and all",
+		"      other entities that control, are controlled by, or are under common",
+		"      control with that entity. For the purposes of this definition,",
+		"      \"control\" means (i) the power, direct or indirect, to cause the",
+		"      direction or management of such entity, whether by contract or",
+		"      otherwise, or (ii) ownership of fifty percent (50%) or more of the",
+		"      outstanding shares, or (iii) beneficial ownership of such entity.",
+		"",
+		"      \"You\" (or \"Your\") shall mean an individual or Legal Entity",
+		"      exercising permissions granted by this License.",
+		"",
+		"      \"Source\" form shall mean the preferred form for making modifications,",
+		"      including but not limited to software source code, documentation",
+		"      source, and configuration files.",
+		"",
+		"      \"Object\" form shall mean any form resulting from mechanical",
+		"      transformation or translation of a Source form, including but",
+		"      not limited to compiled object code, generated documentation,",
+		"      and conversions to other media types.",
+		"",
+		"      \"Work\" shall mean the work of authorship, whether in Source or",
+		"      Object form, made available under the License, as indicated by a",
+		"      copyright notice that is included in or attached to the work",
+		"      (an example is provided in the Appendix below).",
+		"",
+		"      \"Derivative Works\" shall mean any work, whether in Source or Object",
+		"      form, that is based on (or derived from) the Work and for which the",
+		"      editorial revisions, annotations, elaborations, or other modifications",
+		"      represent, as a whole, an original work of authorship. For the purposes",
+		"      of this License, Derivative Works shall not include works that remain",
+		"      separable from, or merely link (or bind by name) to the interfaces of,",
+		"      the Work and Derivative Works thereof.",
+		"",
+		"      \"Contribution\" shall mean any work of authorship, including",
+		"      the original version of the Work and any modifications or additions",
+		"      to that Work or Derivative Works thereof, that is intentionally",
+		"      submitted to Licensor for inclusion in the Work by the copyright owner",
+		"      or by an individual or Legal Entity authorized to submit on behalf of",
+		"      the copyright owner. For the purposes of this definition, \"submitted\"",
+		"      means any form of electronic, verbal, or written communication sent",
+		"      to the Licensor or its representatives, including but not limited to",
+		"      communication on electronic mailing lists, source code control systems,",
+		"      and issue tracking systems that are managed by, or on behalf of, the",
+		"      Licensor for the purpose of discussing and improving the Work, but",
+		"      excluding communication that is conspicuously marked or otherwise",
+		"      designated in writing by the copyright owner as \"Not a Contribution.\"",
+		"",
+		"      \"Contributor\" shall mean Licensor and any individual or Legal Entity",
+		"      on behalf of whom a Contribution has been received by Licensor and",
+		"      subsequently incorporated within the Work.",
+		"",
+		"   2. Grant of Copyright License. Subject to the terms and conditions of",
+		"      this License, each Contributor hereby grants to You a perpetual,",
+		"      worldwide, non-exclusive, no-charge, royalty-free, irrevocable",
+		"      copyright license to reproduce, prepare Derivative Works of,",
+		"      publicly display, publicly perform, sublicense, and distribute the",
+		"      Work and such Derivative Works in Source or Object form.",
+		"",
+		"   3. Grant of Patent License. Subject to the terms and conditions of",
+		"      this License, each Contributor hereby grants to You a perpetual,",
+		"      worldwide, non-exclusive, no-charge, royalty-free, irrevocable",
+		"      (except as stated in this section) patent license to make, have made,",
+		"      use, offer to sell, sell, import, and otherwise transfer the Work,",
+		"      where such license applies only to those patent claims licensable",
+		"      by such Contributor that are necessarily infringed by their",
+		"      Contribution(s) alone or by combination of their Contribution(s)",
+		"      with the Work to which such Contribution(s) was submitted. If You",
+		"      institute patent litigation against any entity (including a",
+		"      cross-claim or counterclaim in a lawsuit) alleging that the Work",
+		"      or a Contribution incorporated within the Work constitutes direct",
+		"      or contributory patent infringement, then any patent licenses",
+		"      granted to You under this License for that Work shall terminate",
+		"      as of the date such litigation is filed.",
+		"",
+		"   4. Redistribution. You may reproduce and distribute copies of the",
+		"      Work or Derivative Works thereof in any medium, with or without",
+		"      modifications, and in Source or Object form, provided that You",
+		"      meet the following conditions:",
+		"",
+		"      (a) You must give any other recipients of the Work or",
+		"          Derivative Works a copy of this License; and",
+		"",
+		"      (b) You must cause any modified files to carry prominent notices",
+		"          stating that You changed the files; and",
+		"",
+		"      (c) You must retain, in the Source form of any Derivative Works",
+		"          that You distribute, all copyright, patent, trademark, and",
+		"          attribution notices from the Source form of the Work,",
+		"          excluding those notices that do not pertain to any part of",
+		"          the Derivative Works; and",
+		"",
+		"      (d) If the Work includes a \"NOTICE\" text file as part of its",
+		"          distribution, then any Derivative Works that You distribute must",
+		"          include a readable copy of the attribution notices contained",
+		"          within such NOTICE file, excluding those notices that do not",
+		"          pertain to any part of the Derivative Works, in at least one",
+		"          of the following places: within a NOTICE text file distributed",
+		"          as part of the Derivative Works; within the Source form or",
+		"          documentation, if provided along with the Derivative Works; or,",
+		"          within a display generated by the Derivative Works, if and",
+		"          wherever such third-party notices normally appear. The contents",
+		"          of the NOTICE file are for informational purposes only and",
+		"          do not modify the License. You may add Your own attribution",
+		"          notices within Derivative Works that You distribute, alongside",
+		"          or as an addendum to the NOTICE text from the Work, provided",
+		"          that such additional attribution notices cannot be construed",
+		"          as modifying the License.",
+		"",
+		"      You may add Your own copyright statement to Your modifications and",
+		"      may provide additional or different license terms and conditions",
+		"      for use, reproduction, or distribution of Your modifications, or",
+		"      for any such Derivative Works as a whole, provided Your use,",
+		"      reproduction, and distribution of the Work otherwise complies with",
+		"      the conditions stated in this License.",
+		"",
+		"   5. Submission of Contributions. Unless You explicitly state otherwise,",
+		"      any Contribution intentionally submitted for inclusion in the Work",
+		"      by You to the Licensor shall be under the terms and conditions of",
+		"      this License, without any additional terms or conditions.",
+		"      Notwithstanding the above, nothing herein shall supersede or modify",
+		"      the terms of any separate license agreement you may have executed",
+		"      with Licensor regarding such Contributions.",
+		"",
+		"   6. Trademarks. This License does not grant permission to use the trade",
+		"      names, trademarks, service marks, or product names of the Licensor,",
+		"      except as required for reasonable and customary use in describing the",
+		"      origin of the Work and reproducing the content of the NOTICE file.",
+		"",
+		"   7. Disclaimer of Warranty. Unless required by applicable law or",
+		"      agreed to in writing, Licensor provides the Work (and each",
+		"      Contributor provides its Contributions) on an \"AS IS\" BASIS,",
+		"      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or",
+		"      implied, including, without limitation, any warranties or conditions",
+		"      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A",
+		"      PARTICULAR PURPOSE. You are solely responsible for determining the",
+		"      appropriateness of using or redistributing the Work and assume any",
+		"      risks associated with Your exercise of permissions under this License.",
+		"",
+		"   8. Limitation of Liability. In no event and under no legal theory,",
+		"      whether in tort (including negligence), contract, or otherwise,",
+		"      unless required by applicable law (such as deliberate and grossly",
+		"      negligent acts) or agreed to in writing, shall any Contributor be",
+		"      liable to You for damages, including any direct, indirect, special,",
+		"      incidental, or consequential damages of any character arising as a",
+		"      result of this License or out of the use or inability to use the",
+		"      Work (including but not limited to damages for loss of goodwill,",
+		"      work stoppage, computer failure or malfunction, or any and all",
+		"      other commercial damages or losses), even if such Contributor",
+		"      has been advised of the possibility of such damages.",
+		"",
+		"   9. Accepting Warranty or Additional Liability. While redistributing",
+		"      the Work or Derivative Works thereof, You may choose to offer,",
+		"      and charge a fee for, acceptance of support, warranty, indemnity,",
+		"      or other liability obligations and/or rights consistent with this",
+		"      License. However, in accepting such obligations, You may act only",
+		"      on Your own behalf and on Your sole responsibility, not on behalf",
+		"      of any other Contributor, and only if You agree to indemnify,",
+		"      defend, and hold each Contributor harmless for any liability",
+		"      incurred by, or claims asserted against, such Contributor by reason",
+		"      of your accepting any such warranty or additional liability.",
+		"",
+		"   END OF TERMS AND CONDITIONS",
+		"",
+		"   APPENDIX: How to apply the Apache License to your work.",
+		"",
+		"      To apply the Apache License to your work, attach the following",
+		"      boilerplate notice, with the fields enclosed by brackets \"{}\"",
+		"      replaced with your own identifying information. (Don't include",
+		"      the brackets!)  The text should be enclosed in the appropriate",
+		"      comment syntax for the file format. We also recommend that a",
+		"      file or class name and description of purpose be included on the",
+		"      same \"printed page\" as the copyright notice for easier",
+		"      identification within third-party archives.",
+		"",
+		"   Copyright 2017 Mattia Astorino",
+		"",
+		"   Licensed under the Apache License, Version 2.0 (the \"License\");",
+		"   you may not use this file except in compliance with the License.",
+		"   You may obtain a copy of the License at",
+		"",
+		"       http://www.apache.org/licenses/LICENSE-2.0",
+		"",
+		"   Unless required by applicable law or agreed to in writing, software",
+		"   distributed under the License is distributed on an \"AS IS\" BASIS,",
+		"   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.",
+		"   See the License for the specific language governing permissions and",
+		"   limitations under the License."
+	],
+	"colors": {
+		"activityBar.activeBorder": "#80CBC4",
+		"activityBar.background": "#FAFAFA",
+		"activityBar.border": "#FAFAFA60",
+		"activityBar.dropBackground": "#E5393580",
+		"activityBar.foreground": "#90A4AE",
+		"activityBarBadge.background": "#80CBC4",
+		"activityBarBadge.foreground": "#000000",
+		"badge.background": "#CCD7DA30",
+		"badge.foreground": "#90A4AE",
+		"breadcrumb.activeSelectionForeground": "#80CBC4",
+		"breadcrumb.background": "#FAFAFA",
+		"breadcrumb.focusForeground": "#90A4AE",
+		"breadcrumb.foreground": "#758a95",
+		"breadcrumbPicker.background": "#FAFAFA",
+		"button.background": "#80CBC440",
+		"button.foreground": "#ffffff",
+		"debugConsole.errorForeground": "#E53935",
+		"debugConsole.infoForeground": "#39ADB5",
+		"debugConsole.warningForeground": "#E2931D",
+		"debugToolBar.background": "#FAFAFA",
+		"diffEditor.insertedTextBackground": "#39ADB520",
+		"diffEditor.removedTextBackground": "#FF537020",
+		"dropdown.background": "#FAFAFA",
+		"dropdown.border": "#00000010",
+		"editor.background": "#FAFAFA",
+		"editor.findMatchBackground": "#00000020",
+		"editor.findMatchBorder": "#80CBC4",
+		"editor.findMatchHighlight": "#90A4AE",
+		"editor.findMatchHighlightBackground": "#00000010",
+		"editor.findMatchHighlightBorder": "#00000030",
+		"editor.findRangeHighlightBackground": "#E2931D30",
+		"editor.foreground": "#90A4AE",
+		"editor.lineHighlightBackground": "#CCD7DA50",
+		"editor.lineHighlightBorder": "#CCD7DA00",
+		"editor.rangeHighlightBackground": "#FFFFFF0d",
+		"editor.selectionBackground": "#80CBC440",
+		"editor.selectionHighlightBackground": "#27272720",
+		"editor.wordHighlightBackground": "#FF537030",
+		"editor.wordHighlightStrongBackground": "#91B85930",
+		"editorBracketMatch.background": "#FAFAFA",
+		"editorBracketMatch.border": "#27272750",
+		"editorCursor.foreground": "#272727",
+		"editorError.foreground": "#E5393570",
+		"editorGroup.border": "#00000020",
+		"editorGroup.dropBackground": "#E5393580",
+		"editorGroup.focusedEmptyBorder": "#E53935",
+		"editorGroupHeader.tabsBackground": "#FAFAFA",
+		"editorGutter.addedBackground": "#91B85960",
+		"editorGutter.deletedBackground": "#E5393560",
+		"editorGutter.modifiedBackground": "#6182B860",
+		"editorHoverWidget.background": "#FAFAFA",
+		"editorHoverWidget.border": "#00000010",
+		"editorIndentGuide.activeBackground": "#B0BEC5",
+		"editorIndentGuide.background": "#B0BEC570",
+		"editorInfo.foreground": "#6182B870",
+		"editorLineNumber.activeForeground": "#758a95",
+		"editorLineNumber.foreground": "#CFD8DC",
+		"editorLink.activeForeground": "#90A4AE",
+		"editorMarkerNavigation.background": "#90A4AE05",
+		"editorOverviewRuler.border": "#FAFAFA",
+		"editorOverviewRuler.errorForeground": "#E5393540",
+		"editorOverviewRuler.findMatchForeground": "#80CBC4",
+		"editorOverviewRuler.infoForeground": "#6182B840",
+		"editorOverviewRuler.warningForeground": "#E2931D40",
+		"editorRuler.foreground": "#B0BEC5",
+		"editorSuggestWidget.background": "#FAFAFA",
+		"editorSuggestWidget.border": "#00000010",
+		"editorSuggestWidget.foreground": "#90A4AE",
+		"editorSuggestWidget.highlightForeground": "#80CBC4",
+		"editorSuggestWidget.selectedBackground": "#CCD7DA50",
+		"editorWarning.foreground": "#E2931D70",
+		"editorWhitespace.foreground": "#90A4AE40",
+		"editorWidget.background": "#FAFAFA",
+		"editorWidget.border": "#80CBC4",
+		"editorWidget.resizeBorder": "#80CBC4",
+		"extensionBadge.remoteForeground": "#90A4AE",
+		"extensionButton.prominentBackground": "#91B85990",
+		"extensionButton.prominentForeground": "#90A4AE",
+		"extensionButton.prominentHoverBackground": "#91B859",
+		"focusBorder": "#FFFFFF00",
+		"foreground": "#90A4AE",
+		"gitDecoration.conflictingResourceForeground": "#E2931D90",
+		"gitDecoration.deletedResourceForeground": "#E5393590",
+		"gitDecoration.ignoredResourceForeground": "#758a9590",
+		"gitDecoration.modifiedResourceForeground": "#6182B890",
+		"gitDecoration.untrackedResourceForeground": "#91B85990",
+		"input.background": "#EEEEEE",
+		"input.border": "#00000010",
+		"input.foreground": "#90A4AE",
+		"input.placeholderForeground": "#90A4AE60",
+		"inputOption.activeBackground": "#90A4AE30",
+		"inputOption.activeBorder": "#90A4AE30",
+		"inputValidation.errorBorder": "#E53935",
+		"inputValidation.infoBorder": "#6182B8",
+		"inputValidation.warningBorder": "#E2931D",
+		"list.activeSelectionBackground": "#FAFAFA",
+		"list.activeSelectionForeground": "#80CBC4",
+		"list.dropBackground": "#E5393580",
+		"list.focusBackground": "#90A4AE20",
+		"list.focusForeground": "#90A4AE",
+		"list.highlightForeground": "#80CBC4",
+		"list.hoverBackground": "#FAFAFA",
+		"list.hoverForeground": "#B1C7D3",
+		"list.inactiveSelectionBackground": "#CCD7DA50",
+		"list.inactiveSelectionForeground": "#80CBC4",
+		"listFilterWidget.background": "#CCD7DA50",
+		"listFilterWidget.noMatchesOutline": "#CCD7DA50",
+		"listFilterWidget.outline": "#CCD7DA50",
+		"menu.background": "#FAFAFA",
+		"menu.foreground": "#90A4AE",
+		"menu.selectionBackground": "#CCD7DA50",
+		"menu.selectionBorder": "#CCD7DA50",
+		"menu.selectionForeground": "#80CBC4",
+		"menu.separatorBackground": "#90A4AE",
+		"menubar.selectionBackground": "#CCD7DA50",
+		"menubar.selectionBorder": "#CCD7DA50",
+		"menubar.selectionForeground": "#80CBC4",
+		"notebook.focusedCellBorder": "#80CBC4",
+		"notebook.inactiveFocusedCellBorder": "#80CBC450",
+		"notificationLink.foreground": "#80CBC4",
+		"notifications.background": "#FAFAFA",
+		"notifications.foreground": "#90A4AE",
+		"panel.background": "#FAFAFA",
+		"panel.border": "#FAFAFA60",
+		"panel.dropBackground": "#90A4AE",
+		"panelTitle.activeBorder": "#80CBC4",
+		"panelTitle.activeForeground": "#000000",
+		"panelTitle.inactiveForeground": "#90A4AE",
+		"peekView.border": "#00000020",
+		"peekViewEditor.background": "#EEEEEE",
+		"peekViewEditor.matchHighlightBackground": "#80CBC440",
+		"peekViewEditorGutter.background": "#EEEEEE",
+		"peekViewResult.background": "#EEEEEE",
+		"peekViewResult.matchHighlightBackground": "#80CBC440",
+		"peekViewResult.selectionBackground": "#758a9570",
+		"peekViewTitle.background": "#EEEEEE",
+		"peekViewTitleDescription.foreground": "#90A4AE60",
+		"pickerGroup.border": "#FFFFFF1a",
+		"pickerGroup.foreground": "#80CBC4",
+		"progressBar.background": "#80CBC4",
+		"quickInput.background": "#FAFAFA",
+		"quickInput.foreground": "#758a95",
+		"quickInput.list.focusBackground": "#90A4AE20",
+		"sash.hoverBorder": "#80CBC450",
+		"scrollbar.shadow": "#00000020",
+		"scrollbarSlider.activeBackground": "#80CBC4",
+		"scrollbarSlider.background": "#90A4AE20",
+		"scrollbarSlider.hoverBackground": "#90A4AE10",
+		"selection.background": "#CCD7DA80",
+		"settings.checkboxBackground": "#FAFAFA",
+		"settings.checkboxForeground": "#90A4AE",
+		"settings.dropdownBackground": "#FAFAFA",
+		"settings.dropdownForeground": "#90A4AE",
+		"settings.headerForeground": "#80CBC4",
+		"settings.modifiedItemIndicator": "#80CBC4",
+		"settings.numberInputBackground": "#FAFAFA",
+		"settings.numberInputForeground": "#90A4AE",
+		"settings.textInputBackground": "#FAFAFA",
+		"settings.textInputForeground": "#90A4AE",
+		"sideBar.background": "#FAFAFA",
+		"sideBar.border": "#FAFAFA60",
+		"sideBar.foreground": "#758a95",
+		"sideBarSectionHeader.background": "#FAFAFA",
+		"sideBarSectionHeader.border": "#FAFAFA60",
+		"sideBarTitle.foreground": "#90A4AE",
+		"statusBar.background": "#FAFAFA",
+		"statusBar.border": "#FAFAFA60",
+		"statusBar.debuggingBackground": "#9C3EDA",
+		"statusBar.debuggingForeground": "#FFFFFF",
+		"statusBar.foreground": "#7E939E",
+		"statusBar.noFolderBackground": "#FAFAFA",
+		"statusBarItem.activeBackground": "#E5393580",
+		"statusBarItem.hoverBackground": "#90A4AE20",
+		"statusBarItem.remoteBackground": "#80CBC4",
+		"statusBarItem.remoteForeground": "#000000",
+		"tab.activeBackground": "#FAFAFA",
+		"tab.activeBorder": "#80CBC4",
+		"tab.activeForeground": "#000000",
+		"tab.activeModifiedBorder": "#758a95",
+		"tab.border": "#FAFAFA",
+		"tab.inactiveBackground": "#FAFAFA",
+		"tab.inactiveForeground": "#758a95",
+		"tab.inactiveModifiedBorder": "#89221f",
+		"tab.unfocusedActiveBorder": "#90A4AE",
+		"tab.unfocusedActiveForeground": "#90A4AE",
+		"tab.unfocusedActiveModifiedBorder": "#b72d2a",
+		"tab.unfocusedInactiveModifiedBorder": "#89221f",
+		"terminal.ansiBlack": "#000000",
+		"terminal.ansiBlue": "#6182B8",
+		"terminal.ansiBrightBlack": "#90A4AE",
+		"terminal.ansiBrightBlue": "#6182B8",
+		"terminal.ansiBrightCyan": "#39ADB5",
+		"terminal.ansiBrightGreen": "#91B859",
+		"terminal.ansiBrightMagenta": "#9C3EDA",
+		"terminal.ansiBrightRed": "#E53935",
+		"terminal.ansiBrightWhite": "#FFFFFF",
+		"terminal.ansiBrightYellow": "#E2931D",
+		"terminal.ansiCyan": "#39ADB5",
+		"terminal.ansiGreen": "#91B859",
+		"terminal.ansiMagenta": "#9C3EDA",
+		"terminal.ansiRed": "#E53935",
+		"terminal.ansiWhite": "#FFFFFF",
+		"terminal.ansiYellow": "#E2931D",
+		"terminalCursor.background": "#000000",
+		"terminalCursor.foreground": "#E2931D",
+		"textLink.activeForeground": "#90A4AE",
+		"textLink.foreground": "#80CBC4",
+		"titleBar.activeBackground": "#FAFAFA",
+		"titleBar.activeForeground": "#90A4AE",
+		"titleBar.border": "#FAFAFA60",
+		"titleBar.inactiveBackground": "#FAFAFA",
+		"titleBar.inactiveForeground": "#758a95",
+		"tree.indentGuidesStroke": "#B0BEC5",
+		"widget.shadow": "#00000020"
+	},
+	"displayName": "Material Theme Lighter",
+	"name": "material-theme-lighter",
+	"semanticHighlighting": true,
+	"tokenColors": [
+		{
+			"settings": {
+				"background": "#FAFAFA",
+				"foreground": "#90A4AE"
+			}
+		},
+		{
+			"scope": "string",
+			"settings": {
+				"foreground": "#91B859"
+			}
+		},
+		{
+			"scope": "punctuation, constant.other.symbol",
+			"settings": {
+				"foreground": "#39ADB5"
+			}
+		},
+		{
+			"scope": "constant.character.escape, text.html constant.character.entity.named",
+			"settings": {
+				"foreground": "#90A4AE"
+			}
+		},
+		{
+			"scope": "constant.language.boolean",
+			"settings": {
+				"foreground": "#FF5370"
+			}
+		},
+		{
+			"scope": "constant.numeric",
+			"settings": {
+				"foreground": "#F76D47"
+			}
+		},
+		{
+			"scope": "variable, variable.parameter, support.variable, variable.language, support.constant, meta.definition.variable entity.name.function, meta.function-call.arguments",
+			"settings": {
+				"foreground": "#90A4AE"
+			}
+		},
+		{
+			"scope": "keyword.other",
+			"settings": {
+				"foreground": "#F76D47"
+			}
+		},
+		{
+			"scope": "keyword, modifier, variable.language.this, support.type.object, constant.language",
+			"settings": {
+				"foreground": "#39ADB5"
+			}
+		},
+		{
+			"scope": "entity.name.function, support.function",
+			"settings": {
+				"foreground": "#6182B8"
+			}
+		},
+		{
+			"scope": "storage.type, storage.modifier, storage.control",
+			"settings": {
+				"foreground": "#9C3EDA"
+			}
+		},
+		{
+			"scope": "support.module, support.node",
+			"settings": {
+				"fontStyle": "italic",
+				"foreground": "#E53935"
+			}
+		},
+		{
+			"scope": "support.type, constant.other.key",
+			"settings": {
+				"foreground": "#E2931D"
+			}
+		},
+		{
+			"scope": "entity.name.type, entity.other.inherited-class, entity.other",
+			"settings": {
+				"foreground": "#E2931D"
+			}
+		},
+		{
+			"scope": "comment",
+			"settings": {
+				"fontStyle": "italic",
+				"foreground": "#90A4AE"
+			}
+		},
+		{
+			"scope": "comment punctuation.definition.comment, string.quoted.docstring",
+			"settings": {
+				"fontStyle": "italic",
+				"foreground": "#90A4AE"
+			}
+		},
+		{
+			"scope": "punctuation",
+			"settings": {
+				"foreground": "#39ADB5"
+			}
+		},
+		{
+			"scope": "entity.name, entity.name.type.class, support.type, support.class, meta.use",
+			"settings": {
+				"foreground": "#E2931D"
+			}
+		},
+		{
+			"scope": "variable.object.property, meta.field.declaration entity.name.function",
+			"settings": {
+				"foreground": "#E53935"
+			}
+		},
+		{
+			"scope": "meta.definition.method entity.name.function",
+			"settings": {
+				"foreground": "#E53935"
+			}
+		},
+		{
+			"scope": "meta.function entity.name.function",
+			"settings": {
+				"foreground": "#6182B8"
+			}
+		},
+		{
+			"scope": "template.expression.begin, template.expression.end, punctuation.definition.template-expression.begin, punctuation.definition.template-expression.end",
+			"settings": {
+				"foreground": "#39ADB5"
+			}
+		},
+		{
+			"scope": "meta.embedded, source.groovy.embedded, meta.template.expression",
+			"settings": {
+				"foreground": "#90A4AE"
+			}
+		},
+		{
+			"scope": "entity.name.tag.yaml",
+			"settings": {
+				"foreground": "#E53935"
+			}
+		},
+		{
+			"scope": "meta.object-literal.key, meta.object-literal.key string, support.type.property-name.json",
+			"settings": {
+				"foreground": "#E53935"
+			}
+		},
+		{
+			"scope": "constant.language.json",
+			"settings": {
+				"foreground": "#39ADB5"
+			}
+		},
+		{
+			"scope": "entity.other.attribute-name.class",
+			"settings": {
+				"foreground": "#E2931D"
+			}
+		},
+		{
+			"scope": "entity.other.attribute-name.id",
+			"settings": {
+				"foreground": "#F76D47"
+			}
+		},
+		{
+			"scope": "source.css entity.name.tag",
+			"settings": {
+				"foreground": "#E2931D"
+			}
+		},
+		{
+			"scope": "support.type.property-name.css",
+			"settings": {
+				"foreground": "#8796B0"
+			}
+		},
+		{
+			"scope": "meta.tag, punctuation.definition.tag",
+			"settings": {
+				"foreground": "#39ADB5"
+			}
+		},
+		{
+			"scope": "entity.name.tag",
+			"settings": {
+				"foreground": "#E53935"
+			}
+		},
+		{
+			"scope": "entity.other.attribute-name",
+			"settings": {
+				"foreground": "#9C3EDA"
+			}
+		},
+		{
+			"scope": "punctuation.definition.entity.html",
+			"settings": {
+				"foreground": "#90A4AE"
+			}
+		},
+		{
+			"scope": "markup.heading",
+			"settings": {
+				"foreground": "#39ADB5"
+			}
+		},
+		{
+			"scope": "text.html.markdown meta.link.inline, meta.link.reference",
+			"settings": {
+				"foreground": "#E53935"
+			}
+		},
+		{
+			"scope": "text.html.markdown beginning.punctuation.definition.list",
+			"settings": {
+				"foreground": "#39ADB5"
+			}
+		},
+		{
+			"scope": "markup.italic",
+			"settings": {
+				"fontStyle": "italic",
+				"foreground": "#E53935"
+			}
+		},
+		{
+			"scope": "markup.bold",
+			"settings": {
+				"fontStyle": "bold",
+				"foreground": "#E53935"
+			}
+		},
+		{
+			"scope": "markup.bold markup.italic, markup.italic markup.bold",
+			"settings": {
+				"fontStyle": "italic bold",
+				"foreground": "#E53935"
+			}
+		},
+		{
+			"scope": "markup.fenced_code.block.markdown punctuation.definition.markdown",
+			"settings": {
+				"foreground": "#91B859"
+			}
+		},
+		{
+			"scope": "markup.inline.raw.string.markdown",
+			"settings": {
+				"foreground": "#91B859"
+			}
+		},
+		{
+			"scope": "keyword.other.definition.ini",
+			"settings": {
+				"foreground": "#E53935"
+			}
+		},
+		{
+			"scope": "entity.name.section.group-title.ini",
+			"settings": {
+				"foreground": "#39ADB5"
+			}
+		},
+		{
+			"scope": "source.cs meta.class.identifier storage.type",
+			"settings": {
+				"foreground": "#E2931D"
+			}
+		},
+		{
+			"scope": "source.cs meta.method.identifier entity.name.function",
+			"settings": {
+				"foreground": "#E53935"
+			}
+		},
+		{
+			"scope": "source.cs meta.method-call meta.method, source.cs entity.name.function",
+			"settings": {
+				"foreground": "#6182B8"
+			}
+		},
+		{
+			"scope": "source.cs storage.type",
+			"settings": {
+				"foreground": "#E2931D"
+			}
+		},
+		{
+			"scope": "source.cs meta.method.return-type",
+			"settings": {
+				"foreground": "#E2931D"
+			}
+		},
+		{
+			"scope": "source.cs meta.preprocessor",
+			"settings": {
+				"foreground": "#90A4AE"
+			}
+		},
+		{
+			"scope": "source.cs entity.name.type.namespace",
+			"settings": {
+				"foreground": "#90A4AE"
+			}
+		},
+		{
+			"scope": "meta.jsx.children, SXNested",
+			"settings": {
+				"foreground": "#90A4AE"
+			}
+		},
+		{
+			"scope": "support.class.component",
+			"settings": {
+				"foreground": "#E2931D"
+			}
+		},
+		{
+			"scope": "source.cpp meta.block variable.other",
+			"settings": {
+				"foreground": "#90A4AE"
+			}
+		},
+		{
+			"scope": "source.python meta.member.access.python",
+			"settings": {
+				"foreground": "#E53935"
+			}
+		},
+		{
+			"scope": "source.python meta.function-call.python, meta.function-call.arguments",
+			"settings": {
+				"foreground": "#6182B8"
+			}
+		},
+		{
+			"scope": "meta.block",
+			"settings": {
+				"foreground": "#E53935"
+			}
+		},
+		{
+			"scope": "entity.name.function.call",
+			"settings": {
+				"foreground": "#6182B8"
+			}
+		},
+		{
+			"scope": "source.php support.other.namespace, source.php meta.use support.class",
+			"settings": {
+				"foreground": "#90A4AE"
+			}
+		},
+		{
+			"scope": "constant.keyword",
+			"settings": {
+				"fontStyle": "italic",
+				"foreground": "#39ADB5"
+			}
+		},
+		{
+			"scope": "entity.name.function",
+			"settings": {
+				"foreground": "#6182B8"
+			}
+		},
+		{
+			"settings": {
+				"background": "#FAFAFA",
+				"foreground": "#90A4AE"
+			}
+		},
+		{
+			"scope": [
+				"constant.other.placeholder"
+			],
+			"settings": {
+				"foreground": "#E53935"
+			}
+		},
+		{
+			"scope": [
+				"markup.deleted"
+			],
+			"settings": {
+				"foreground": "#E53935"
+			}
+		},
+		{
+			"scope": [
+				"markup.inserted"
+			],
+			"settings": {
+				"foreground": "#91B859"
+			}
+		},
+		{
+			"scope": [
+				"markup.underline"
+			],
+			"settings": {
+				"fontStyle": "underline"
+			}
+		},
+		{
+			"scope": [
+				"keyword.control"
+			],
+			"settings": {
+				"fontStyle": "italic",
+				"foreground": "#39ADB5"
+			}
+		},
+		{
+			"scope": [
+				"variable.parameter"
+			],
+			"settings": {
+				"fontStyle": "italic"
+			}
+		},
+		{
+			"scope": [
+				"variable.parameter.function.language.special.self.python"
+			],
+			"settings": {
+				"fontStyle": "italic",
+				"foreground": "#E53935"
+			}
+		},
+		{
+			"scope": [
+				"constant.character.format.placeholder.other.python"
+			],
+			"settings": {
+				"foreground": "#F76D47"
+			}
+		},
+		{
+			"scope": [
+				"markup.quote"
+			],
+			"settings": {
+				"fontStyle": "italic",
+				"foreground": "#39ADB5"
+			}
+		},
+		{
+			"scope": [
+				"markup.fenced_code.block"
+			],
+			"settings": {
+				"foreground": "#90A4AE90"
+			}
+		},
+		{
+			"scope": [
+				"punctuation.definition.quote"
+			],
+			"settings": {
+				"foreground": "#FF5370"
+			}
+		},
+		{
+			"scope": [
+				"meta.structure.dictionary.json support.type.property-name.json"
+			],
+			"settings": {
+				"foreground": "#9C3EDA"
+			}
+		},
+		{
+			"scope": [
+				"meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.dictionary.json support.type.property-name.json"
+			],
+			"settings": {
+				"foreground": "#E2931D"
+			}
+		},
+		{
+			"scope": [
+				"meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.dictionary.json support.type.property-name.json"
+			],
+			"settings": {
+				"foreground": "#F76D47"
+			}
+		},
+		{
+			"scope": [
+				"meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.dictionary.json support.type.property-name.json"
+			],
+			"settings": {
+				"foreground": "#E53935"
+			}
+		},
+		{
+			"scope": [
+				"meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.dictionary.json support.type.property-name.json"
+			],
+			"settings": {
+				"foreground": "#916b53"
+			}
+		},
+		{
+			"scope": [
+				"meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.dictionary.json support.type.property-name.json"
+			],
+			"settings": {
+				"foreground": "#6182B8"
+			}
+		},
+		{
+			"scope": [
+				"meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.dictionary.json support.type.property-name.json"
+			],
+			"settings": {
+				"foreground": "#FF5370"
+			}
+		},
+		{
+			"scope": [
+				"meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.dictionary.json support.type.property-name.json"
+			],
+			"settings": {
+				"foreground": "#9C3EDA"
+			}
+		},
+		{
+			"scope": [
+				"meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.dictionary.json support.type.property-name.json"
+			],
+			"settings": {
+				"foreground": "#91B859"
+			}
+		}
+	],
+	"type": "light"
+}

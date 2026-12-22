@@ -45,6 +45,10 @@ static int color_pair_attr(int pair) {
 	return (int)COLOR_PAIR(pair);
 }
 
+static int attr_pairs(void) {
+	return PAIR_NUMBER(A_COLOR) + 1;
+}
+
 // Helper functions for getyx and getmaxyx macros
 static void get_yx(WINDOW *win, int *y, int *x) {
 	getyx(win, *y, *x);
@@ -389,6 +393,13 @@ func Colors() int { return int(C.COLORS) }
 
 // ColorPairs returns the number of color pairs supported
 func ColorPairs() int { return int(C.COLOR_PAIRS) }
+
+// AttrPairs returns the number of colour pairs that an attribute value, as
+// ColorPair returns, can hold. The value for a pair at or above it is not
+// that pair's: newer ncurses masks it, so that it wraps to a lower pair,
+// and older ncurses, such as macOS's, lets it spill into other attributes'
+// bits, such as standout's.
+func AttrPairs() int { return int(C.attr_pairs()) }
 
 // CanChangeColor reports whether the terminal allows its colours to be
 // redefined.
