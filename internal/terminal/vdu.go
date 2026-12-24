@@ -37,10 +37,6 @@ const (
 // output goes back to after a stand-in character is drawn in reverse.
 var currentAttr = AttrNormal
 
-// currentStyle is the syntax highlighting style selected, if any, which
-// setting an attribute can partly undo.
-var currentStyle int
-
 // Terminal is the set of primitive operations Ludwig needs from a terminal.
 // Coordinates are 1-based, as they are throughout Ludwig.
 type Terminal interface {
@@ -77,7 +73,8 @@ type Terminal interface {
 	// NewSize re-reads the size after the terminal has been resized.
 	NewSize() (width, height int)
 
-	// Flush makes any pending output visible.
+	// Flush makes any pending output visible, with the cursor at its
+	// position.
 	Flush()
 
 	// Beep draws the user's attention.
@@ -111,31 +108,25 @@ type Terminal interface {
 	// InsertChars inserts n spaces at the cursor.
 	InsertChars(n int)
 
-	// DeleteChars deletes n characters at the cursor.
-	DeleteChars(n int)
-
 	// SetAttr selects the attribute that subsequent output is written with.
+	// It leaves the syntax highlighting style alone, and attrReverse is
+	// added to the attribute already selected.
 	SetAttr(attr Attr)
 
-	// StyleOn selects a syntax highlighting style, as InitColors returned.
-	StyleOn(style int)
+	// SetStyle selects the syntax highlighting style that subsequent output
+	// is written in, by a number that Colors.StyleNr gave; 0 is none.
+	SetStyle(style int)
 
-	// StyleOff deselects a syntax highlighting style.
-	StyleOff(style int)
-
-	// GetKey waits for and returns the next key, as a Ludwig key code.
-	GetKey() int
+	// ReadKey waits for and returns the next key, as a Ludwig key code. It
+	// neither flushes nor interprets the key; GetKey does both.
+	ReadKey() int
 
 	// UngetKey pushes a key back, to be returned by the next GetKey.
 	UngetKey(key int)
 
 	// KeyPending reports whether a key is already waiting, so that the next
-	// GetKey will not block. It does not consume the key.
+	// ReadKey will not block. It does not consume the key.
 	KeyPending() bool
-
-	// KeyNames returns the 1-based table of key names for this terminal.
-	// It is only valid after a successful Start.
-	KeyNames() []KeyNameRecord
 }
 
 // Constants
@@ -263,9 +254,6 @@ func printWithStandIns(str string) {
 			terminal.SetAttr(attrReverse)
 			terminal.PutChar(glyph)
 			terminal.SetAttr(currentAttr)
-			if currentStyle != 0 {
-				terminal.StyleOn(currentStyle)
-			}
 			start = i + size
 		}
 		i += size
@@ -365,11 +353,6 @@ func InsertChars(n int) {
 	terminal.InsertChars(n)
 }
 
-// DeleteChars deletes n characters at current position
-func DeleteChars(n int) {
-	terminal.DeleteChars(n)
-}
-
 // DisplayCrLf displays a carriage return / line feed, scrolling if the
 // cursor is on the bottom line.
 func DisplayCrLf() {
@@ -419,9 +402,32 @@ func KeyPending() bool {
 	return terminal.KeyPending()
 }
 
-// GetKey gets a single key from the user
+// GetKey shows what has been drawn and waits for the next key, which it
+// returns as a Ludwig key code. It returns 0 at once if an interrupt is
+// pending, as the command it was reading for is being abandoned, and 0 for
+// the interrupt character, which it turns into an interrupt. A suspend
+// asked for while a command ran happens first.
 func GetKey() int {
-	return terminal.GetKey()
+	if Interrupted() {
+		return 0
+	}
+	if suspendRequested.Load() {
+		Suspend()
+	}
+	terminal.Flush()
+
+	keyHooks.beforeWait()
+	key := terminal.ReadKey()
+	keyHooks.afterRead(key)
+
+	switch key {
+	case interruptChar:
+		Interrupt()
+		return 0
+	case specialKey(cursesKeyResize):
+		TtWinChanged = true
+	}
+	return key
 }
 
 // GetInput gets a line of input from the user with a prompt
@@ -553,7 +559,7 @@ func KeyboardInit(keyIntroducers map[int]struct{}) []KeyNameRecord {
 	for k := range keyIntroducers {
 		delete(keyIntroducers, k)
 	}
-	return terminal.KeyNames()
+	return keyNames()
 }
 
 // GetNewDimensions gets the new screen dimensions after resize
@@ -581,14 +587,8 @@ func setAttr(attr Attr) {
 	terminal.SetAttr(attr)
 }
 
-// StyleOn selects a syntax highlighting style.
-func StyleOn(style int) {
-	currentStyle = style
-	terminal.StyleOn(style)
-}
-
-// StyleOff deselects a syntax highlighting style.
-func StyleOff(style int) {
-	currentStyle = 0
-	terminal.StyleOff(style)
+// SetStyle selects the syntax highlighting style that output is drawn in,
+// by a number that Colors.StyleNr gave; 0 is none.
+func SetStyle(style int) {
+	terminal.SetStyle(style)
 }

@@ -36,8 +36,7 @@ func unusableTerminal(termType string, reason error) error {
 // at a cursor; so the terminal keeps the cursor, and the style that output
 // is drawn in.
 type tcellTerminal struct {
-	screen       tcell.Screen
-	setup        bool
+	screen       tcell.Screen // nil until Start, and after Stop
 	refreshDelay int
 
 	x, y int // the cursor, from 0
@@ -54,7 +53,7 @@ type tcellTerminal struct {
 	dim      bool
 	reverse  bool
 
-	keys    keyQueue
+	keys    *keyQueue
 	stop    chan struct{}
 	watched sync.WaitGroup
 
@@ -70,6 +69,10 @@ type keyQueue struct {
 	keys    []int
 	ready   chan struct{}
 	waiting atomic.Bool
+}
+
+func newKeyQueue() *keyQueue {
+	return &keyQueue{ready: make(chan struct{}, 1)}
 }
 
 func (q *keyQueue) push(keys ...int) {
@@ -177,11 +180,10 @@ func newTcellScreen(tty tcell.Tty) (tcell.Screen, error) {
 // attach starts drawing on an initialised screen, and reading its events.
 func (t *tcellTerminal) attach(screen tcell.Screen) {
 	t.screen = screen
-	t.setup = true
 	t.blank = tcell.StyleDefault
 	t.styles = []tcell.Style{tcell.StyleDefault}
 	t.styleNrs = map[highlight.Style]int{}
-	t.keys.ready = make(chan struct{}, 1)
+	t.keys = newKeyQueue()
 	t.watch()
 }
 
@@ -254,17 +256,13 @@ func (t *tcellTerminal) InitColors(theme string) (*Colors, error) {
 		return tcell.ColorDefault
 	}
 	tcellStyle := func(s highlight.Style) tcell.Style {
-		st := tcell.StyleDefault.Foreground(color(s.FG)).Background(color(s.BG))
-		st = st.Bold(s.Bold).Italic(s.Italic)
-		if s.Underline {
-			st = st.Underline(true)
-		}
-		return st
+		return tcell.StyleDefault.Foreground(color(s.FG)).Background(color(s.BG)).
+			Bold(s.Bold).Italic(s.Italic).Underline(s.Underline)
 	}
 	def := chosen.DefaultStyle()
 	t.blank = tcell.StyleDefault.Foreground(color(def.FG)).Background(color(def.BG))
 	t.screen.SetStyle(t.blank)
-	return &Colors{Theme: chosen, attr: func(s highlight.Style) int {
+	return &Colors{Theme: chosen, styleNr: func(s highlight.Style) int {
 		nr, ok := t.styleNrs[s]
 		if !ok {
 			nr = len(t.styles)
@@ -275,20 +273,16 @@ func (t *tcellTerminal) InitColors(theme string) (*Colors, error) {
 	}}, err
 }
 
-// Stop scrolls the screen, leaves the cursor on the bottom line and closes
-// the screen.
+// Stop closes the screen. It is drawn on the alternate screen, so the
+// terminal goes back to showing what it showed before the editor started.
 func (t *tcellTerminal) Stop() {
-	if !t.setup {
+	if t.screen == nil {
 		return
 	}
-	t.setup = false
-	t.Scroll(1)
-	_, height := t.Size()
-	t.MoveCursor(1, height)
-	t.Flush()
 	close(t.stop)
 	t.watched.Wait()
 	t.screen.Fini()
+	t.screen = nil
 	if t.stopInterrupts != nil {
 		t.stopInterrupts()
 		t.stopInterrupts = nil
@@ -299,24 +293,33 @@ func (t *tcellTerminal) Stop() {
 	}
 }
 
-// Lend hands the terminal back to the shell, below the last line so the
-// child's output does not overwrite the frame. The interrupt handler is
-// dropped for the duration, so that an interrupt meant for the child does
-// not reach the editor.
+// Lend hands the terminal back to the shell, leaving the alternate screen.
+// The interrupt handler is dropped for the duration, so that an interrupt
+// meant for the child does not reach the editor. tcell forgets the screen's
+// contents when it is suspended, so they are kept here and put back when the
+// terminal is reclaimed: whatever ran in the meantime drew on the normal
+// screen, and left the editor's alone.
 func (t *tcellTerminal) Lend() (reclaim func()) {
-	if !t.setup {
+	if t.screen == nil {
 		return func() {}
 	}
 	if t.stopInterrupts != nil {
 		t.stopInterrupts()
 		t.stopInterrupts = nil
 	}
-	_, height := t.Size()
-	t.MoveCursor(1, height)
-	t.Flush()
+	_, height := t.screen.Size()
+	rows := make([][]cell, height)
+	for y := range rows {
+		rows[y] = t.row(y)
+	}
 	_ = t.screen.Suspend()
 	return func() {
 		_ = t.screen.Resume()
+		t.screen.Fill(' ', t.blank)
+		for y, cells := range rows {
+			t.putRow(y, 0, cells)
+		}
+		t.screen.Show()
 		t.stopInterrupts = CatchInterrupts()
 	}
 }
@@ -338,7 +341,9 @@ func (t *tcellTerminal) NewSize() (int, int) {
 	return t.screen.Size()
 }
 
+// Flush shows what has been drawn, with the cursor where Ludwig left it.
 func (t *tcellTerminal) Flush() {
+	t.screen.ShowCursor(t.x, t.y)
 	t.screen.Show()
 	if t.refreshDelay > 0 {
 		time.Sleep(time.Duration(t.refreshDelay) * time.Millisecond)
@@ -565,15 +570,6 @@ func (t *tcellTerminal) InsertChars(n int) {
 	t.putRow(t.y, t.x+n, cells)
 }
 
-func (t *tcellTerminal) DeleteChars(n int) {
-	width, _ := t.screen.Size()
-	cells := t.row(t.y)
-	t.screen.FillArea(t.x, t.y, width-t.x, 1, ' ', t.blank)
-	if t.x+n < width {
-		t.putRow(t.y, t.x, cells[t.x+n:])
-	}
-}
-
 func (t *tcellTerminal) SetAttr(attr Attr) {
 	switch attr {
 	case attrBold:
@@ -588,44 +584,14 @@ func (t *tcellTerminal) SetAttr(attr Attr) {
 	}
 }
 
-func (t *tcellTerminal) StyleOn(style int) {
+func (t *tcellTerminal) SetStyle(style int) {
 	if style >= 0 && style < len(t.styles) {
 		t.style = style
 	}
 }
 
-func (t *tcellTerminal) StyleOff(style int) {
-	if t.style == style {
-		t.style = 0
-	}
-}
-
-func (t *tcellTerminal) GetKey() int {
-	// An interrupt already waiting means the editor should not sit waiting
-	// for a key: the command that was interrupted is being abandoned.
-	if Interrupted() {
-		return 0
-	}
-	if suspendRequested.Load() {
-		Suspend()
-		t.screen.Sync()
-	}
-	t.screen.ShowCursor(t.x, t.y)
-	t.Flush()
-
-	keyHooks.beforeWait()
-	key := t.keys.wait()
-	keyHooks.afterRead(key)
-	t.screen.HideCursor()
-
-	if key == interruptChar {
-		Interrupt()
-		return 0
-	}
-	if key == specialKey(cursesKeyResize) {
-		TtWinChanged = true
-	}
-	return key
+func (t *tcellTerminal) ReadKey() int {
+	return t.keys.wait()
 }
 
 func (t *tcellTerminal) KeyPending() bool {
@@ -634,9 +600,4 @@ func (t *tcellTerminal) KeyPending() bool {
 
 func (t *tcellTerminal) UngetKey(key int) {
 	t.keys.pushFront(key)
-}
-
-// KeyNames returns the 1-based table of key names.
-func (t *tcellTerminal) KeyNames() []KeyNameRecord {
-	return keyNames()
 }

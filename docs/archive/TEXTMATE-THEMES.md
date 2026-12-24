@@ -492,7 +492,8 @@ after each one. micro's schemes stay behind a switch until the last step.
 ## Later
 
 - **24-bit colour**, through ncurses direct-colour terminfo entries and
-  extended colour pairs, so that themes are drawn exactly.
+  extended colour pairs, so that themes are drawn exactly. Done since with
+  tcell, which replaced ncurses; see `NO-CGO.md`.
 - **`.tmTheme` files**, the plist form, for themes from Sublime Text and
   bat, and `tokenColors` that VS Code themes keep in a separate file.
 - **UI colours** from the theme's `colors`, such as the status line, if

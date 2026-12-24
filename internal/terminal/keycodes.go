@@ -10,6 +10,8 @@ import "strconv"
 const (
 	cursesKeyMin       = 0401 // KEY_MIN, the first curses key code
 	cursesKeyBackspace = 0407 // KEY_BACKSPACE
+	cursesKeyF0        = 0410 // KEY_F0; KEY_F(n) is KEY_F0 + n
+	cursesMaxF         = 63   // the highest n that KEY_F(n) has a name for
 	cursesKeyResize    = 0632 // KEY_RESIZE, an ncurses extension
 	cursesKeyMax       = 0777 // KEY_MAX, the last curses key code
 
@@ -45,30 +47,28 @@ func keyNames() []KeyNameRecord {
 	kl[33].KeyCode = DEL
 	kl[33].KeyName = "DELETE"
 
+	special := func(code int) *KeyNameRecord {
+		return &kl[numControlChars+1+code-cursesKeyMin]
+	}
 	for code := cursesKeyMin; code <= cursesKeyMax; code++ {
 		keyCode := specialKey(code)
 		if code == cursesKeyBackspace {
 			keyCode = DEL
 		}
-		kl[numControlChars+1+code-cursesKeyMin].KeyCode = keyCode
+		special(code).KeyCode = keyCode
 	}
 
 	for i, name := range []string{"BREAK", "DOWN-ARROW", "UP-ARROW", "LEFT-ARROW", "RIGHT-ARROW", "HOME", "BACKSPACE"} {
-		kl[numControlChars+1+i].KeyName = name
+		special(cursesKeyMin + i).KeyName = name
 	}
-	// FUNCTION-0 through FUNCTION-12 (indices NumControlChars+8 to NumControlChars+20)
-	for n := 0; n <= 12; n++ {
-		kl[numControlChars+8+n].KeyName = "FUNCTION-" + strconv.Itoa(n)
+	// F13 to F24 are named for the shifted F1 to F12 that xterm sends as them.
+	for n := 0; n <= cursesMaxF; n++ {
+		name := "FUNCTION-" + strconv.Itoa(n)
+		if n > 12 && n <= 24 {
+			name = "SHIFT-FUNCTION-" + strconv.Itoa(n-12)
+		}
+		special(cursesKeyF0 + n).KeyName = name
 	}
-	// SHIFT-FUNCTION-1 through SHIFT-FUNCTION-12 (indices NumControlChars+21 to NumControlChars+32)
-	for n := 1; n <= 12; n++ {
-		kl[numControlChars+20+n].KeyName = "SHIFT-FUNCTION-" + strconv.Itoa(n)
-	}
-	// FUNCTION-25 through FUNCTION-63 (indices NumControlChars+33 to NumControlChars+71)
-	for n := 25; n <= 63; n++ {
-		kl[numControlChars+8+n].KeyName = "FUNCTION-" + strconv.Itoa(n)
-	}
-	// Terminal-specific key names (indices NumControlChars+72 onward)
 	for i, name := range []string{
 		"DELETE-LINE", "INSERT-LINE", "DELETE-CHAR", "INSERT-CHAR",
 		"EIC", "CLEAR", "CLEAR-EOS", "CLEAR-EOL",
@@ -91,7 +91,7 @@ func keyNames() []KeyNameRecord {
 		"SHIFT-SUSPEND", "SHIFT-UNDO", "SUSPEND", "UNDO",
 		"MOUSE", "WINDOW-RESIZE-EVENT", "SOME-OTHER-EVENT",
 	} {
-		kl[numControlChars+72+i].KeyName = name
+		special(cursesKeyF0 + cursesMaxF + 1 + i).KeyName = name
 	}
 
 	return kl[:nrKeyNames:nrKeyNames]

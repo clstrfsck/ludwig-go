@@ -1,10 +1,9 @@
 """Suspending the editor with the suspend character (CTRL/Z).
 
-The key reader switches the terminal's signal characters off while it waits
-for a key, so CTRL/Z arrives as an ordinary key. Its default binding, UP,
-suspends the editor, so suspending must still work. Typed while a command
-runs, CTRL/Z arrives as a signal instead, which the editor acts on once the
-command is over.
+The terminal is in raw mode, so CTRL/Z always arrives as a key. Typed while
+the editor waits for a key, its default binding, UP, suspends the editor.
+Typed while a command runs, it asks for the editor to be suspended once the
+command is over. Either way, the editor redraws the screen when it resumes.
 """
 
 import time
@@ -21,7 +20,9 @@ def test_suspend_key_suspends_and_resumes(job_control_shell):
 
     shell.expect(r"PROMPT\$ ", timeout=5)
     shell.sendline("fg")
-    shell.expect(pexpect.TIMEOUT, timeout=1.5)
+    redrawn = shell.expect(["alpha", pexpect.TIMEOUT], timeout=5)
+    assert redrawn == 0, "after fg the editor should redraw the file"
+    shell.expect(pexpect.TIMEOUT, timeout=1.0)
 
     shell.send("\\Q\r")
     back = shell.expect([r"PROMPT\$ ", pexpect.TIMEOUT], timeout=6)
@@ -41,7 +42,9 @@ def test_suspend_typed_while_a_command_runs(job_control_shell):
 
     shell.expect(r"PROMPT\$ ", timeout=5)
     shell.sendline("fg")
-    shell.expect(pexpect.TIMEOUT, timeout=1.5)
+    redrawn = shell.expect(["alpha", pexpect.TIMEOUT], timeout=5)
+    assert redrawn == 0, "after fg the editor should redraw the file"
+    shell.expect(pexpect.TIMEOUT, timeout=1.0)
 
     shell.send("\\Q\r")
     back = shell.expect([r"PROMPT\$ ", pexpect.TIMEOUT], timeout=6)

@@ -46,12 +46,7 @@ var tcellShiftedKeys = map[tcell.Key]int{
 	tcell.KeyRight:  0622, // KEY_SRIGHT
 }
 
-const (
-	cursesKeyF0  = 0410 // KEY_F0; KEY_F(n) is KEY_F0 + n
-	cursesMaxF   = 63
-	escapeKey    = 27
-	ctrlModifier = tcell.ModCtrl
-)
+const escapeKey = 27
 
 // tcellKeys returns the Ludwig key codes for a key event: none for a key
 // that ncurses would not report either, two for a key typed with Alt, which
@@ -77,7 +72,7 @@ func tcellKey(k tcell.Key, str string, mod tcell.ModMask) (int, bool) {
 		if size == 0 || size != len(str) {
 			return 0, false
 		}
-		if mod&ctrlModifier != 0 {
+		if mod&tcell.ModCtrl != 0 {
 			return controlCode(r)
 		}
 		return int(r), true
@@ -87,7 +82,7 @@ func tcellKey(k tcell.Key, str string, mod tcell.ModMask) (int, bool) {
 		// The terminal sends DEL for the Backspace key, and tcell reports
 		// it as Backspace. CTRL/H, which tcell would report the same way,
 		// reaches it rewritten by ctrlHTty, so arrives with CTRL.
-		if mod&ctrlModifier != 0 {
+		if mod&tcell.ModCtrl != 0 {
 			return BS, true
 		}
 		return DEL, true

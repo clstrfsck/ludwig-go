@@ -208,16 +208,16 @@ func (e *textMateEngine) tokenizeLine(line string, prev *textmate.StateStack) te
 	return r
 }
 
-// syntaxTheme is the theme that styles tokens. syntaxThemeAttr gives the
-// attribute value that draws one of its styles.
+// syntaxTheme is the theme that styles tokens. syntaxStyleNr gives the
+// number that selects one of its styles, for terminal.SetStyle.
 var (
-	syntaxTheme     *highlight.Theme
-	syntaxThemeAttr func(highlight.Style) int
-	themePaths      map[themePathKey]*themePath
+	syntaxTheme   *highlight.Theme
+	syntaxStyleNr func(highlight.Style) int
+	themePaths    map[themePathKey]*themePath
 )
 
-// themePath is a scope path that syntaxTheme has styled, with the attribute
-// value that draws it.
+// themePath is a scope path that syntaxTheme has styled, with the number
+// of the style that draws it.
 type themePath struct {
 	path  *highlight.ScopePath
 	style int
@@ -230,8 +230,8 @@ type themePathKey struct {
 	scope  string
 }
 
-func setSyntaxTheme(theme *highlight.Theme, attr func(highlight.Style) int) {
-	syntaxTheme, syntaxThemeAttr = theme, attr
+func setSyntaxTheme(theme *highlight.Theme, styleNr func(highlight.Style) int) {
+	syntaxTheme, syntaxStyleNr = theme, styleNr
 	themePaths = map[themePathKey]*themePath{}
 }
 
@@ -260,7 +260,7 @@ func pushThemeScope(parent *themePath, scope string) *themePath {
 		parentPath = parent.path
 	}
 	path := syntaxTheme.Push(parentPath, scope)
-	p := &themePath{path: path, style: syntaxThemeAttr(path.Style())}
+	p := &themePath{path: path, style: syntaxStyleNr(path.Style())}
 	themePaths[key] = p
 	return p
 }

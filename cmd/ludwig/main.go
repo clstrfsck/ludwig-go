@@ -98,7 +98,7 @@ func startUp(ed *ludwig.Editor, argv []string) (*ludwig.Frame, bool) {
 			var colors *terminal.Colors
 			colors, colorErr = terminal.InitColors(ludwig.FileData.Theme)
 			if colors != nil {
-				ludwig.SyntaxInit(colors.Theme, colors.Attr)
+				ludwig.SyntaxInit(colors.Theme, colors.StyleNr)
 			}
 		}
 	}

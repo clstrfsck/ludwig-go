@@ -25,11 +25,7 @@ func mockTcell(t *testing.T, width, height int) (*tcellTerminal, vt.MockTerm) {
 	require.NoError(t, err)
 	term := &tcellTerminal{}
 	term.attach(screen)
-	t.Cleanup(func() {
-		close(term.stop)
-		term.watched.Wait()
-		screen.Fini()
-	})
+	t.Cleanup(term.Stop)
 	return term, mock
 }
 
@@ -193,25 +189,32 @@ func TestTcellInsertsAndDeletesLines(t *testing.T) {
 	assert.Equal(t, []string{"three", "", "", ""}, term.rows())
 }
 
-func TestTcellInsertsAndDeletesCharacters(t *testing.T) {
+func TestTcellInsertsCharacters(t *testing.T) {
 	term, _ := mockTcell(t, 8, 1)
 	term.Print("abc字de")
 	term.MoveCursor(2, 1)
 	term.InsertChars(2)
 	assert.Equal(t, "a  bc字d", term.rows()[0], "a wide character cut in two at the edge is left out")
-	term.DeleteChars(3)
-	assert.Equal(t, "ac字d", term.rows()[0])
+}
+
+func TestTcellLentTerminalComesBackAsItWas(t *testing.T) {
+	term, mock := mockTcell(t, 10, 2)
+	term.Print("ab字")
+	term.Flush()
+	reclaim := term.Lend()
+	reclaim()
+	assert.Equal(t, []string{"ab字", ""}, shown(term, mock))
 }
 
 func TestTcellStyles(t *testing.T) {
 	term, _ := mockTcell(t, 8, 1)
 	term.styles = append(term.styles, tcell.StyleDefault.Foreground(tcell.PaletteColor(2)).Italic(true))
-	term.StyleOn(1)
+	term.SetStyle(1)
 	term.Print("a")
 	term.SetAttr(attrReverse)
 	term.Print("b")
 	term.SetAttr(AttrNormal)
-	term.StyleOff(1)
+	term.SetStyle(0)
 	term.Print("c")
 
 	_, a, _ := term.screen.Get(0, 0)
@@ -247,9 +250,9 @@ func TestTcellReadsKeysAsNcursesReportsThem(t *testing.T) {
 	mock.SendRaw([]byte("a\x08\x7f\x01\t\r\x1b[A\x1b[1;2P\x1b[6~é"))
 	assert.Equal(t, []int{
 		'a', BS, DEL, 1, '\t', '\r',
-		specialKey(0403),             // KEY_UP
-		specialKey(cursesKeyF0 + 13), // Shift-F1, as ncurses' F13
-		specialKey(0522),             // KEY_NPAGE
+		namedKey(t, "UP-ARROW"),
+		namedKey(t, "SHIFT-FUNCTION-1"),
+		namedKey(t, "PAGE-DOWN"),
 		'é',
 	}, readKeys(t, term, 10))
 }
@@ -283,11 +286,45 @@ func TestTcellKeys(t *testing.T) {
 		{tcell.NewEventKey(tcell.KeyRune, "x", tcell.ModAlt), []int{escapeKey, 'x'}},
 		{tcell.NewEventKey(tcell.KeyCtrlZ, "", tcell.ModCtrl), []int{26}},
 		{tcell.NewEventKey(tcell.KeyRune, "]", tcell.ModCtrl), []int{0x1d}},
-		{tcell.NewEventKey(tcell.KeyF5, "", tcell.ModCtrl), []int{specialKey(cursesKeyF0 + 29)}},
-		{tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModShift), []int{specialKey(0611)}},
+		{tcell.NewEventKey(tcell.KeyF5, "", tcell.ModCtrl), []int{namedKey(t, "FUNCTION-29")}},
+		{tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModShift), []int{namedKey(t, "SHIFT-LEFT")}},
 		{tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModCtrl), nil},
 		{tcell.NewEventKey(tcell.KeyF64, "", tcell.ModNone), nil},
 	} {
 		assert.Equal(t, tc.want, tcellKeys(tc.ev), "%s", tc.ev.Name())
 	}
+}
+
+func TestGetKey(t *testing.T) {
+	ClearInterrupt()
+	t.Cleanup(ClearInterrupt)
+	term, mock := mockTcell(t, 10, 2)
+	old := Use(term)
+	t.Cleanup(func() { Use(old) })
+	var waits int
+	var read []int
+	SetKeyHooks(KeyHooks{BeforeWait: func() { waits++ }, AfterRead: func(key int) { read = append(read, key) }})
+	t.Cleanup(func() { SetKeyHooks(KeyHooks{}) })
+
+	term.Print("ab")
+	mock.SendRaw([]byte("x"))
+	assert.Equal(t, int('x'), GetKey())
+	assert.Equal(t, []string{"ab", ""}, shown(term, mock), "what was drawn is shown before waiting")
+
+	term.keys.push(interruptChar)
+	assert.Equal(t, 0, GetKey(), "the interrupt character is not returned")
+	assert.True(t, Interrupted(), "but interrupts")
+	waitsSoFar := waits
+	assert.Equal(t, 0, GetKey(), "with an interrupt pending, GetKey returns at once")
+	assert.Equal(t, waitsSoFar, waits, "without waiting")
+	ClearInterrupt()
+
+	TtWinChanged = false
+	t.Cleanup(func() { TtWinChanged = false })
+	term.keys.push(specialKey(cursesKeyResize))
+	assert.Equal(t, namedKey(t, "WINDOW-RESIZE-EVENT"), GetKey())
+	assert.True(t, TtWinChanged)
+
+	assert.Equal(t, 3, waits)
+	assert.Equal(t, []int{'x', interruptChar, specialKey(cursesKeyResize)}, read)
 }

@@ -551,7 +551,7 @@ func TestParameterDisplay(t *testing.T) {
 	t.Run("ShowsAKeyIntroducerByName", func(t *testing.T) {
 		oldList := keyNameList
 		t.Cleanup(func() { keyNameList = oldList })
-		keyNameList = newFakeTerminal(1, 1).KeyNames()
+		keyNameList = terminal.KeyboardInit(map[int]struct{}{})
 
 		screens, _, _ := parameterScreens(t, func(*Frame) {
 			CommandIntroducer = terminal.SpecialKeyBase + 1

@@ -255,6 +255,8 @@ Done:
   the other character classes, such as `IsLetter`.
 - This replaced an interim `terminal.ReadChar`, which put typed UTF-8 back
   together from single bytes wherever a key became text.
+- tcell has since replaced ncurses, and decodes keys itself; special keys
+  keep their codes. See `docs/archive/NO-CGO.md`.
 
 ### 5. Display width (large)
 

@@ -1,8 +1,8 @@
 # An event loop
 
 **Follows `docs/archive/NO-CGO.md`.** With tcell, keys arrive on a channel, so
-the wait described under "Waiting for a key or a task" becomes a `select`
-with no timeout. That section is to be revised before step 1.
+the wait described under "Waiting for a key or a task" is a `select` with
+no timeout.
 
 This plan lets Ludwig wait for something other than a key. Today the
 editor's only wait is for a key, so nothing can happen between keys: a
@@ -58,20 +58,21 @@ keys, and keeps the editor single-threaded.
   places in `internal/ludwig`: the command loop in `execimmed.go`, the
   typing loops, prompts through `terminal.GetInput`, and commands that read
   keys of their own, such as the arrow and case-edit commands.
-- `ncursesTerminal.GetKey` returns 0 at once if an interrupt is pending,
-  suspends the editor if one has been asked for, updates the screen, calls
-  the `BeforeWait` key hook, then blocks in `wget_wch` with the driver's
-  signal characters switched off. Switching them off makes CTRL/C and
-  CTRL/Z arrive as keys, because a signal does not end a read that Go's
-  `SA_RESTART` handlers resume. The interrupt character read as a key sets
-  the interrupt flag.
-- Interrupts are an atomic flag, set by a goroutine that catches `SIGINT`
-  while a command runs, and by `GetKey`. Long operations poll
+- `terminal.GetKey` returns 0 at once if an interrupt is pending, suspends
+  the editor if one has been asked for, flushes the screen, calls the
+  `BeforeWait` key hook, then blocks in the terminal's `ReadKey`. The
+  interrupt character read as a key sets the interrupt flag.
+- The terminal is in raw mode, and a goroutine reads tcell's events for as
+  long as the editor runs. It queues keys for `ReadKey`, which waits on the
+  queue's channel. While no `ReadKey` is waiting, it turns the interrupt
+  character into an interrupt at once, and the suspend character into a
+  request that `GetKey` acts on.
+- Interrupts are an atomic flag, set by that goroutine, by `GetKey`, and by
+  a goroutine that catches `SIGINT`. Long operations poll
   `terminal.Interrupted`.
-- `KeyPending` reads in no-delay mode and pushes a key back, which
-  `typeTextLive` uses to put off highlighting while a paste is arriving.
-  `TakeBackKey` pushes a key back with `ungetch`, so ncurses' queue can
-  hold keys the operating system no longer has.
+- `KeyPending` reports whether the queue holds a key, which `typeTextLive`
+  uses to put off highlighting while a paste is arriving. `TakeBackKey`
+  pushes a key back onto the front of the queue.
 - With `LUDWIG_KEY_LOG` set, `cmd/ludwig/keylog.go` logs `wait` before each
   wait and `key N` after each read. The interactive tests count the editor
   as finished with their input when `wait` is the latest entry and was
@@ -105,31 +106,23 @@ wait. In tests, the event loop panics if one does.
 ### Waiting for a key or a task
 
 `GetKey` keeps its signature, so its 16 callers do not change. While it
-waits, it reads with a timeout rather than blocking, and between reads
-runs whatever tasks are due:
+waits, it selects on the terminal's key channel and the event loop's own,
+and between keys runs whatever tasks are due:
 
 - With no task queued, no timer set and no idle work, it blocks as now, so
   an idle editor costs nothing.
-- With idle work, it reads without waiting between slices of the work, and
-  blocks once the work is done.
-- With a timer set, it waits no longer than until the timer is due.
-- While a goroutine that may post is running, such as a command's reader,
-  it waits at most 50 ms at a time and checks the queue between waits. A
-  task then waits at most 50 ms to run, which is soon enough for every use
-  this plan has.
+- With idle work, it checks for a key without waiting between slices of
+  the work, and blocks once the work is done.
+- With a timer set, the select also waits on the timer.
+- A posted task wakes the select at once, so it runs as soon as it arrives.
 
-Reading with a timeout keeps ncurses in charge of the input. Waiting on the
-terminal's file descriptor and a pipe with `poll` would wake a task
-promptly, but ncurses buffers input of its own: keys pushed back by
-`TakeBackKey`, and the rest of an escape sequence it has begun. `poll`
-sees neither, and would wait while a key is ready. If 50 ms proves too
-slow, a later step can wake the wait with a pipe and still read through
-ncurses in no-delay mode first.
+The terminal's queue holds whole keys, which the key watcher has already
+decoded, including keys pushed back by `TakeBackKey`, so the select never
+waits while a key is ready.
 
-The signal characters stay switched off for the whole wait, tasks
-included, as they are now for the wait. An interrupt or suspend asked for
-while a task runs is seen by `GetKey` when the task ends, before it waits
-again.
+An interrupt or suspend typed while a task runs is handled as one typed
+while a command runs: the key watcher sees that `ReadKey` is not waiting.
+The task is a command's worth of work, so that is what the user expects.
 
 After running tasks, `GetKey` puts the cursor back where its caller left
 it, flushes the screen, and calls the `BeforeWait` hook again. The key log
@@ -245,11 +238,10 @@ after each one.
 
 ## Risks
 
-- **Reading with a timeout.** A timeout must not split an escape sequence,
-  nor a UTF-8 character, into keys. ncurses' own escape delay governs the
-  first, and `wget_wch` returns a whole character or nothing, but both are
-  tested, with function keys and with pastes, before anything else is
-  built on step 1.
+- **The key watcher's view of waiting.** The watcher decides whether
+  CTRL/C is a key or an interrupt by whether `ReadKey` is waiting. A wait
+  that runs tasks must count as waiting only while it is blocked in the
+  select, which step 1 tests.
 - **Interactive tests.** The tests take `wait` as meaning the editor has
   finished. Idle work runs after a `wait` is logged, but draws nothing, so
   what a test sees does not change. Tasks that draw log `event` first, and

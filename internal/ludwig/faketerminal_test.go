@@ -19,8 +19,8 @@ type fakeTerminal struct {
 	cells         [][]string
 	x, y          int // 1-based cursor position
 	attr          terminal.Attr
-	keys          []int // keys GetKey will return, in order
-	// idle, if set, runs when GetKey finds no key queued: the moment a real
+	keys          []int // keys ReadKey will return, in order
+	// idle, if set, runs when ReadKey finds no key queued: the moment a real
 	// terminal would block. It may queue more keys.
 	idle    func()
 	beeps   int
@@ -104,7 +104,7 @@ func (t *fakeTerminal) Messages() string {
 	return strings.TrimSpace(b.String())
 }
 
-// Type queues keys for GetKey to return.
+// Type queues keys for ReadKey to return.
 func (t *fakeTerminal) Type(keys ...int) {
 	t.keys = append(t.keys, keys...)
 }
@@ -299,28 +299,18 @@ func (t *fakeTerminal) InsertChars(n int) {
 	}
 }
 
-func (t *fakeTerminal) DeleteChars(n int) {
-	row := t.cells[t.y-1]
-	for range n {
-		copy(row[t.x-1:], row[t.x:])
-		row[t.width-1] = " "
-	}
-}
-
 func (t *fakeTerminal) SetAttr(attr terminal.Attr) { t.attr = attr }
 
-func (t *fakeTerminal) StyleOn(style int) { t.style = style }
+func (t *fakeTerminal) SetStyle(style int) { t.style = style }
 
-func (t *fakeTerminal) StyleOff(int) { t.style = 0 }
-
-// GetKey returns the next queued key. If the queue is empty it reports
-// CONTROL-C, so that code waiting for input stops rather than hangs.
-func (t *fakeTerminal) GetKey() int {
+// ReadKey returns the next queued key. If the queue is empty it returns
+// CONTROL-C, the interrupt character, so that code waiting for input stops
+// rather than hangs.
+func (t *fakeTerminal) ReadKey() int {
 	if len(t.keys) == 0 && t.idle != nil {
 		t.idle()
 	}
 	if len(t.keys) == 0 {
-		terminal.Interrupt()
 		return 3
 	}
 	k := t.keys[0]
@@ -332,12 +322,4 @@ func (t *fakeTerminal) KeyPending() bool { return len(t.keys) > 0 }
 
 func (t *fakeTerminal) UngetKey(key int) {
 	t.keys = append([]int{key}, t.keys...)
-}
-
-func (t *fakeTerminal) KeyNames() []terminal.KeyNameRecord {
-	return []terminal.KeyNameRecord{
-		{},
-		{KeyName: "UP-ARROW", KeyCode: terminal.SpecialKeyBase},
-		{KeyName: "DOWN-ARROW", KeyCode: terminal.SpecialKeyBase + 1},
-	}
 }

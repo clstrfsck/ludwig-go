@@ -47,14 +47,14 @@ func allLanguageDefs() []*languageDef {
 }
 
 // SyntaxInit reads the table of languages and has tokens styled by theme,
-// each style drawn with the attribute value attr returns for it. Without a
-// theme, there is no highlighting.
-func SyntaxInit(theme *highlight.Theme, attr func(highlight.Style) int) {
+// each style drawn with the number styleNr gives it for terminal.SetStyle.
+// Without a theme, there is no highlighting.
+func SyntaxInit(theme *highlight.Theme, styleNr func(highlight.Style) int) {
 	if theme == nil {
 		return
 	}
-	setSyntaxTheme(theme, attr)
-	defaultStyle = attr(theme.DefaultStyle())
+	setSyntaxTheme(theme, styleNr)
+	defaultStyle = styleNr(theme.DefaultStyle())
 	readSyntaxLanguages()
 }
 
@@ -488,14 +488,8 @@ func syntaxDrawLine(line *text.Line, offset, strlen int) {
 	runs := line.HlRuns
 
 	currentStyle := defaultStyle
-	if currentStyle != 0 {
-		terminal.StyleOn(currentStyle)
-	}
-	defer func() {
-		if currentStyle != 0 {
-			terminal.StyleOff(currentStyle)
-		}
-	}()
+	terminal.SetStyle(currentStyle)
+	defer terminal.SetStyle(0)
 	if len(runs) == 0 {
 		terminal.DisplayStr(line.Str.Slice(offset+1, strlen), true)
 		return
@@ -520,13 +514,8 @@ func syntaxDrawLine(line *text.Line, offset, strlen int) {
 		}
 
 		if currentStyle != run.Style {
-			if currentStyle != 0 {
-				terminal.StyleOff(currentStyle)
-			}
 			currentStyle = run.Style
-			if currentStyle != 0 {
-				terminal.StyleOn(currentStyle)
-			}
+			terminal.SetStyle(currentStyle)
 		}
 	}
 
