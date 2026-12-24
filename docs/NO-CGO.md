@@ -216,18 +216,21 @@ still caught, as now. `disableSignalChars`, `controlchars.go` and the
 
 `Suspend` no longer needs C:
 
-1. it calls `Screen.Suspend`, which gives the terminal back;
-2. it stops catching `SIGTSTP`, starts catching `SIGCONT`, and sends itself
-   `SIGTSTP` with `syscall.Kill`;
+1. it returns false at once unless the editor's parent is in its session
+   but another process group, as a job-control shell is, since otherwise
+   nothing would continue the editor once stopped; and also if the editor
+   was started with `SIGTSTP` ignored, by a parent that does not want it
+   stopped;
+2. it gives the terminal back, starts catching `SIGCONT`, and sends itself
+   `SIGSTOP` with `syscall.Kill`;
 3. it waits for `SIGCONT`, so it returns only once the shell has continued
-   the editor, as now, whichever thread the stop reached first;
-4. it catches `SIGTSTP` again and calls `Screen.Resume`.
+   the editor, as now, whichever thread the stop reached first.
 
-The kernel discards a stop sent to an orphaned process group, which no
-shell would continue, so the editor would wait for ever. `Suspend` first
-checks that the editor does not lead its own session, as it does under
-`setsid` or a terminal started without a shell, and returns at once if it
-does, as `Suspend` does now with no job-control shell.
+It stops with `SIGSTOP`, not `SIGTSTP`. Once Go has caught `SIGTSTP`, its
+handler stays installed even after `signal.Reset`, so a `SIGTSTP` the
+editor sent itself would only be caught again. A shell reports the job as
+stopped by a signal, such as bash's `Stopped (signal)`, and `fg` continues
+it as usual.
 
 ### The event loop
 
@@ -254,6 +257,15 @@ after each one.
    `catchSuspends` ensures now.
    *Done when* `test_suspend.py` passes, and the editor started with
    `setsid` refuses to suspend rather than hanging.
+
+   *Done.* `SIGTSTP` could not be used: once caught, Go's runtime keeps its
+   handler even after `signal.Reset`, which restores the old disposition
+   only for signals the runtime would not otherwise handle, so the editor
+   stops itself with `SIGSTOP`. Instead of checking that the editor does
+   not lead its session, `Suspend` checks that its parent could continue
+   it, which also covers a parent that has gone. A new interactive test
+   checks that CTRL/Z is refused, rather than hanging the editor, when
+   pexpect starts the editor as a session leader.
 
 2. **Styles behind the terminal.** Move `styleAllocator` into
    `internal/terminal`, have `Colors.Attr` ask the terminal for a style

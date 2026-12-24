@@ -46,3 +46,12 @@ def test_suspend_typed_while_a_command_runs(job_control_shell):
     shell.send("\\Q\r")
     back = shell.expect([r"PROMPT\$ ", pexpect.TIMEOUT], timeout=6)
     assert back == 0, "after fg the editor should respond and quit to the shell"
+
+
+def test_suspend_key_is_refused_without_a_job_control_shell(editor):
+    # A process that pexpect spawns directly leads its own session, so once
+    # stopped, nothing would continue it.
+    ed = editor()
+    ed.suspend_key()
+    assert ed.waiting_for_key(), "the editor should not stop"
+    assert ed.quits_cleanly()
