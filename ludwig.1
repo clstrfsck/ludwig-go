@@ -251,16 +251,13 @@ before the name of a file read with FI or FE.  Whatever follows the options,
 spaces included, is the file name, and \fB\-\-\fR may end the options there
 too.
 .SH NOTES
-This version of Ludwig uses
-.I ncurses
-and its
-.I terminfo
-database for screen handling and function keys, so it works with any
-terminal described there that can position the cursor.  The terminal type is
-taken from the
+This version of Ludwig draws on the terminal with
+.IR tcell ,
+which takes the terminal to understand the escape sequences of
+.IR xterm ,
+as nearly every terminal in use does.  If
 .B TERM
-environment variable.  If it is unset, unknown, or names a terminal that
-cannot position the cursor, such as
+is unset, or is
 .BR dumb ,
 Ludwig says so and exits with status 1, leaving the files alone.
 .PP
@@ -269,9 +266,18 @@ batch mode, reading its commands from standard input.
 .SH ENVIRONMENT
 .TP
 .B TERM
-The terminal type, looked up in the
-.I terminfo
-database.
+The terminal type, which says how many colours the terminal has: 256 for
+a name ending in \-256color, such as xterm\-256color; 8 for xterm, linux,
+and names with color or ansi in them; none for vt100 and its kin; and 256
+for most others.
+.TP
+.B COLORTERM
+If truecolor or 24bit, the terminal can show any colour, and themes are
+drawn in their own colours rather than the nearest of 256.
+.TP
+.B NO_COLOR
+If set and not empty, the terminal is taken to have no colours, and syntax
+highlighting is off.
 .TP
 .B LUD_COLORSCHEME
 The theme for syntax highlighting, if

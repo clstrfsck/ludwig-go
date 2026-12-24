@@ -51,12 +51,3 @@ func TestInterruptCharDefault(t *testing.T) {
 	// stop CTRL/C being recognised on a terminal that cannot be queried.
 	assert.Equal(t, 3, interruptChar, "the interrupt character defaults to CTRL/C")
 }
-
-func TestDisableSignalCharsRestores(t *testing.T) {
-	// The tests run with standard input redirected, so the ioctls fail and
-	// the helper must leave the terminal alone and still return a usable
-	// restore function rather than panicking.
-	restore := disableSignalChars()
-	require.NotNil(t, restore)
-	assert.NotPanics(t, restore)
-}

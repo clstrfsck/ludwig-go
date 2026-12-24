@@ -1,6 +1,6 @@
 # An event loop
 
-**To follow `docs/NO-CGO.md`.** With tcell, keys arrive on a channel, so
+**Follows `docs/archive/NO-CGO.md`.** With tcell, keys arrive on a channel, so
 the wait described under "Waiting for a key or a task" becomes a `select`
 with no timeout. That section is to be revised before step 1.
 

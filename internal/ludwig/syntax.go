@@ -1,4 +1,4 @@
-// This module handles syntax highlighting using ncurses.
+// This module handles syntax highlighting.
 
 package ludwig
 

@@ -3,8 +3,8 @@
 // characters, and reading keys.
 //
 // The operations are package functions ([DisplayStr], [GetKey] and the
-// rest) that drive whichever [Terminal] is installed. The real one wraps
-// ncurses; [Use] installs another, which is how the tests run the screen
+// rest) that drive whichever [Terminal] is installed. The real one draws
+// with tcell; [Use] installs another, which is how the tests run the screen
 // against an in-memory fake. [Init] opens the terminal and records its name
 // and size in [TerminalInfo].
 //

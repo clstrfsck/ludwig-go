@@ -19,6 +19,10 @@ func mockTcell(t *testing.T, width, height int) (*tcellTerminal, vt.MockTerm) {
 	screen, err := newTcellScreen(mock)
 	require.NoError(t, err)
 	require.NoError(t, screen.Init())
+	// Grapheme cluster mode, so that the mock adds a combining mark to the
+	// character before it, as terminals do, rather than giving it a cell.
+	_, err = mock.Write([]byte("\x1b[?2027h"))
+	require.NoError(t, err)
 	term := &tcellTerminal{}
 	term.attach(screen)
 	t.Cleanup(func() {
@@ -76,12 +80,88 @@ func TestTcellMovesTheCursorByLudwigsWidths(t *testing.T) {
 	}
 }
 
-func TestTcellLeavesNothingForAZeroWidthCluster(t *testing.T) {
-	term, _ := mockTcell(t, 4, 1)
-	term.Print("abc")
-	term.MoveCursor(2, 1)
-	term.Print("\u0897")
-	assert.Equal(t, "abc", term.rows()[0])
+func shown(term *tcellTerminal, mock vt.MockTerm) []string {
+	term.Flush()
+	size := mock.Backend().GetSize()
+	var rows []string
+	for y := range size.Y {
+		var b strings.Builder
+		wide := false
+		for x := range size.X {
+			c := mock.Backend().GetCell(vt.Coord{X: x, Y: y})
+			switch {
+			case c.W > 0:
+				b.WriteString(c.C)
+			case !wide:
+				b.WriteString(" ") // a cell never written to
+			}
+			wide = c.W == 2
+		}
+		rows = append(rows, strings.TrimRight(b.String(), " "))
+	}
+	return rows
+}
+
+// The fake terminal of package ludwig draws the same cases alike; see
+// TestFakeTerminalDrawsAtTheEdgesLikeTcell.
+func TestTcellDrawsAtTheEdges(t *testing.T) {
+	const long = "abcdefghijklmn"
+	tests := []struct {
+		name   string
+		x, y   int
+		draw   func(term *tcellTerminal)
+		rows   []string
+		cursor [2]int
+	}{
+		{"PrintPastTheEdgeIsDropped", 6, 2, func(term *tcellTerminal) { term.Print(long) },
+			[]string{"", "     abcde", "", ""}, [2]int{11, 2}},
+		{"PutCharPastTheEdgeIsDropped", 6, 2, func(term *tcellTerminal) {
+			for _, ch := range long {
+				term.PutChar(ch)
+			}
+		}, []string{"", "     abcde", "", ""}, [2]int{11, 2}},
+		{"FillingTheBottomRowLeavesTheCursorPastTheEdge", 1, 4, func(term *tcellTerminal) { term.Print("0123456789") },
+			[]string{"", "", "", "0123456789"}, [2]int{11, 4}},
+		{"WideCharacterInTheLastColumnBlanksIt", 1, 2, func(term *tcellTerminal) {
+			term.Print("0123456789")
+			term.MoveCursor(10, 2)
+			term.Print("字x")
+		}, []string{"", "012345678", "", ""}, [2]int{11, 2}},
+		{"WideCharacterFillingARow", 9, 2, func(term *tcellTerminal) { term.Print("字x") },
+			[]string{"", "        字", "", ""}, [2]int{11, 2}},
+		{"CombiningMarkPrintedAloneJoinsTheCharacterBefore", 3, 2, func(term *tcellTerminal) {
+			term.Print("a")
+			term.Print("\u0301")
+		}, []string{"", "  a\u0301", "", ""}, [2]int{4, 2}},
+		{"CombiningMarkPrintedAloneJoinsAWideCharacter", 1, 1, func(term *tcellTerminal) {
+			term.Print("字")
+			term.PutChar('\u0301')
+		}, []string{"字\u0301", "", "", ""}, [2]int{3, 1}},
+		{"CombiningMarkAtTheEdgeJoinsTheLastCharacter", 1, 1, func(term *tcellTerminal) {
+			term.Print("0123456789")
+			term.Print("\u0301")
+		}, []string{"0123456789\u0301", "", "", ""}, [2]int{11, 1}},
+		{"DrawingOverTheRightHalfOfAWideCharacterBlanksTheLeft", 1, 1, func(term *tcellTerminal) {
+			term.Print("字字")
+			term.MoveCursor(2, 1)
+			term.Print("x")
+		}, []string{" x字", "", "", ""}, [2]int{3, 1}},
+		{"DrawingOverTheLeftHalfOfAWideCharacterBlanksTheRight", 1, 1, func(term *tcellTerminal) {
+			term.Print("字字")
+			term.MoveCursor(3, 1)
+			term.Print("x")
+		}, []string{"字x", "", "", ""}, [2]int{4, 1}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			term, mock := mockTcell(t, 10, 4)
+			term.MoveCursor(tt.x, tt.y)
+			tt.draw(term)
+			assert.Equal(t, tt.rows, shown(term, mock))
+			x, y := term.CursorPos()
+			assert.Equal(t, tt.cursor, [2]int{x, y}, "cursor")
+		})
+	}
 }
 
 func TestTcellClears(t *testing.T) {

@@ -24,14 +24,6 @@ var tstpIgnored bool
 
 // catchSuspends routes SIGTSTP to the editor, and returns a function that
 // stops doing so.
-//
-// It must be called before ncurses starts. ncurses installs its own SIGTSTP
-// handler if it finds the default action, and that handler does not work in
-// a multi-threaded process: it stops the process by sending the signal again
-// with kill, which any thread may take after the handler has been put back,
-// and each screen update sets the signal to be ignored while it runs, which
-// discards one still pending. Finding a handler already in place, ncurses
-// leaves the signal alone.
 func catchSuspends() (stop func()) {
 	tstpIgnored = signal.Ignored(syscall.SIGTSTP)
 	ch := make(chan os.Signal, 1)

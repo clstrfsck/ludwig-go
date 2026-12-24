@@ -1,9 +1,8 @@
 # Tree-sitter highlighting for Go
 
-**Paused.** The bindings this plan uses need CGo, which `docs/NO-CGO.md`
-removes. It resumes once tree-sitter can be used without CGo, such as
-compiled to WebAssembly and run by `wazero`, or if Ludwig keeps CGo after
-all.
+**Paused.** The bindings this plan uses need CGo, which `docs/archive/NO-CGO.md`
+removed. It resumes once tree-sitter can be used without CGo, such as
+compiled to WebAssembly and run by `wazero`.
 
 This plan adds a second highlighting engine, which parses Go with
 tree-sitter rather than tokenizing it line by line with a TextMate grammar.

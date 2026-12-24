@@ -4,11 +4,13 @@ package terminal
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"strconv"
 	"sync"
 	"sync/atomic"
 	"time"
+	"unicode/utf8"
 
 	"github.com/gdamore/tcell/v3"
 	"github.com/gdamore/tcell/v3/tty"
@@ -18,6 +20,16 @@ import (
 )
 
 var errCannotPositionCursor = errors.New("cannot position the cursor")
+
+// unusableTerminal explains why the editor cannot run on a terminal of type
+// termType, and what to do instead.
+func unusableTerminal(termType string, reason error) error {
+	const advice = "Ludwig needs a full-screen terminal, or input redirected for batch mode."
+	if termType == "" {
+		return fmt.Errorf("TERM is not set.\n%s", advice)
+	}
+	return fmt.Errorf("Terminal type %q %w.\n%s", termType, reason, advice)
+}
 
 // tcellTerminal drives a real terminal through tcell. tcell draws by
 // position, into cells that Show sends to the terminal, while Ludwig draws
@@ -362,10 +374,24 @@ func (t *tcellTerminal) current() tcell.Style {
 // tone; such a cluster is put a character at a time instead, without its
 // zero-width characters, and a character tcell would still draw at another
 // width is drawn as U+FFFD, padded to Ludwig's width.
+//
+// Text past the right edge is dropped, and the cursor stops one column past
+// it. A zero-width character with nothing before it in its cluster, such as
+// a combining mark printed alone, joins the character left of the cursor,
+// unless tcell would then draw that character wider or narrower.
 func (t *tcellTerminal) Print(str string) {
 	width, _ := t.screen.Size()
 	style := t.current()
-	for str != "" && t.x < width {
+	for str != "" {
+		if r, size := utf8.DecodeRuneInString(str); CharWidth(r) == 0 {
+			t.join(str[:size])
+			str = str[size:]
+			continue
+		}
+		if t.x >= width {
+			break
+		}
+		t.splitWide(t.x)
 		was, wasStyle, _ := t.screen.Get(t.x, t.y)
 		rest, w := t.screen.Put(t.x, t.y, str, style)
 		if rest == str {
@@ -380,13 +406,45 @@ func (t *tcellTerminal) Print(str string) {
 		}
 		t.x += w
 	}
+	t.x = min(t.x, width)
+}
+
+// splitWide blanks the wide character whose right half is at column x, which
+// is about to be drawn over, as a terminal would.
+func (t *tcellTerminal) splitWide(x int) {
+	if x == 0 {
+		return
+	}
+	if _, style, w := t.screen.Get(x-1, t.y); w == 2 {
+		t.screen.Put(x-1, t.y, " ", style)
+	}
+}
+
+func (t *tcellTerminal) join(mark string) {
+	x := t.x - 1
+	if x < 0 {
+		return
+	}
+	if x > 0 {
+		if _, _, w := t.screen.Get(x-1, t.y); w == 2 {
+			x--
+		}
+	}
+	str, style, w := t.screen.Get(x, t.y)
+	if _, joined := t.screen.Put(x, t.y, str+mark, style); joined != w {
+		t.screen.Put(x, t.y, str, style)
+	}
 }
 
 func (t *tcellTerminal) putEach(cluster string, style tcell.Style) {
+	width, _ := t.screen.Size()
 	for _, r := range cluster {
 		want := CharWidth(r)
 		if want == 0 {
 			continue
+		}
+		if t.x >= width {
+			return
 		}
 		if _, w := t.screen.Put(t.x, t.y, string(r), style); w != want {
 			t.screen.Put(t.x, t.y, "\uFFFD", style)

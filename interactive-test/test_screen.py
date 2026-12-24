@@ -1,9 +1,5 @@
 """What is left on the screen after drawing and after commands that take
 lines away.
-
-ncurses removes lines at the top of the screen by scrolling, with CSI S, so
-these tests also check that the emulator the tests read the screen through
-follows that scrolling.
 """
 
 

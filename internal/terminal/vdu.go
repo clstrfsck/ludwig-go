@@ -3,7 +3,7 @@
 
 //               The terminal primitives are behind the Terminal interface,
 //               so that screen handling can be tested without a real
-//               terminal. ncursesTerminal (vduncurses.go) is the real
+//               terminal. tcellTerminal (tcell.go) is the real
 //               implementation; tests use fakeTerminal.
 //
 //               The Vdu* functions are the rest of Ludwig's view of the
@@ -14,7 +14,6 @@
 package terminal
 
 import (
-	"os"
 	"unicode"
 	"unicode/utf8"
 
@@ -162,16 +161,8 @@ func IsSpecialKey(key int) bool {
 	return key >= SpecialKeyBase
 }
 
-// terminal is the terminal Ludwig is driving: ncurses, or tcell when
-// LUD_TERMINAL is tcell, except in tests.
-var terminal = chooseTerminal()
-
-func chooseTerminal() Terminal {
-	if os.Getenv("LUD_TERMINAL") == "tcell" {
-		return &tcellTerminal{}
-	}
-	return &ncursesTerminal{}
-}
+// terminal is the terminal Ludwig is driving, which tests replace.
+var terminal Terminal = &tcellTerminal{}
 
 // Use makes t the terminal Ludwig drives and returns the one it replaces.
 // Tests use it to install a fake terminal.
@@ -254,14 +245,8 @@ func DisplayStr(str string, clearToEol bool) {
 	curX, _ := terminal.CursorPos()
 	maxlen := width + 1 - curX
 
-	str = FirstCells(str, max(maxlen, 0))
-	// A wide character that would only half fit is left out, so the text
-	// can stop a cell short of the edge, and that cell still needs clearing.
-	hitMargin := StringWidth(str) >= maxlen
-
-	printWithStandIns(str)
-
-	if !hitMargin && clearToEol {
+	printWithStandIns(FirstCells(str, max(maxlen, 0)))
+	if clearToEol {
 		ClearEOL()
 	}
 }

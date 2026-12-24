@@ -3,9 +3,9 @@
 This plan replaces ncurses with tcell, a terminal library written in Go, so
 that Ludwig builds with `CGO_ENABLED=0`. ncurses is the only C that Ludwig
 uses, apart from a small helper that stops the process for CTRL/Z, which
-plain Go can do as well. None of the steps is done. "Why" and "How the
+plain Go can do as well. All six steps are done. "Why" and "How the
 terminal is driven now" record the starting point; "Design" describes what
-is to be built, and "Steps" the order to build it in.
+was built, and "Steps" what each step did and found.
 
 - **tcell v3** (`github.com/gdamore/tcell/v3`, Apache-2.0) draws the screen
   and reads the keys, behind the `Terminal` interface the editor already
@@ -20,7 +20,7 @@ is to be built, and "Steps" the order to build it in.
   keep working.
 
 `docs/TREE-SITTER.md` is paused, as its bindings need CGo. `docs/EVENT-LOOP.md`
-should follow this plan, which makes its wait simpler: see "The event loop"
+follows this plan, which makes its wait simpler: see "The event loop"
 below.
 
 ## Why
@@ -363,6 +363,27 @@ after each one.
    *Done when* `CGO_ENABLED=0 task check` passes, and Ludwig runs on Linux
    and macOS built on the same machine.
 
+   *Done.* `controlchars.go` and the `termios_*.go` files stay, cut down to
+   reading the interrupt and suspend characters, which the key watcher
+   needs: `golang.org/x/sys` has no portable name for the request that reads
+   them. `NO_COLOR` now turns highlighting off, as tcell honours it.
+
+   The fake terminal the unit tests draw on wrapped at the right edge, as
+   ncurses does, and now draws as the tcell terminal does, which drops text
+   past the edge. Both are checked against one table of cases at the edges,
+   the tcell terminal's through tcell's mock terminal. Writing that table
+   found three things to fix in the tcell terminal: drawing over the right
+   half of a wide character left its left half, a combining mark printed on
+   its own was dropped, and a wide character that did not fit left the
+   cursor two columns past the edge. Without wrapping, the screen no longer
+   has to avoid clearing to the end of a line that fills the width. The
+   interactive tests' emulator stops handling CSI S, CSI T and CSI b, which
+   tcell never sends, and the unknown terminal type is no longer refused.
+
+   `CGO_ENABLED=0 task check` passes, and so does the interactive suite, on
+   macOS and on Linux, in an Ubuntu 24.04 container, run against a static
+   binary built on macOS.
+
 ## Risks
 
 - **Widths.** A disagreement between Ludwig and tcell about a character's
@@ -374,7 +395,8 @@ after each one.
 - **Negotiation.** tcell queries the terminal at start-up, and pyte, which
   the interactive tests use, may not answer every query. Legacy keyboard
   reporting needs no answers; if the remaining queries slow the tests or
-  leave replies on screen, the tests set `TCELL_NEGOTIATE=disable`.
+  leave replies on screen, the tests set `TCELL_NEGOTIATE=disable`. In the
+  end the editor turns negotiation off itself; see step 4.
 - **Unusual terminals.** Without terminfo, a terminal that is not
   compatible with xterm is drawn as if it were. Physical VT220s and their
   emulators still work; a VT100's padding and a VT52 do not.

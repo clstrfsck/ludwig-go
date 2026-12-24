@@ -30,16 +30,6 @@ ROWS = 24
 # have caught up.
 QUIET = 0.15
 
-# Environment variables passed on to the editor from the tests' own
-# environment. LUD_TERMINAL chooses the terminal library the editor draws
-# with, so that the tests can be run against each.
-PASSED_ON = ["LUD_TERMINAL"]
-
-
-def passed_on() -> dict[str, str]:
-    return {name: os.environ[name] for name in PASSED_ON if name in os.environ}
-
-
 def _find_ludwig() -> Path:
     for name in LUDWIG_ENVS:
         if value := os.getenv(name):
@@ -63,51 +53,6 @@ def ludwig_exe() -> Path:
     return _find_ludwig()
 
 
-class _Screen(pyte.Screen):
-    """A pyte screen that also scrolls with CSI S and CSI T, and repeats
-    characters with CSI b.
-
-    ncurses uses CSI S and CSI T to delete and insert lines at the top of a
-    scroll region, such as when a command takes lines off the top of the
-    screen. Where the terminfo entry has rep, as Linux's xterm entry does, it
-    draws a run of one character as the character and CSI b. pyte ignores
-    all three, which leaves text on its screen that a terminal would have
-    scrolled away, and leaves out repeated characters.
-    """
-
-    _last_drawn = ""
-
-    def draw(self, data):
-        super().draw(data)
-        if data:
-            self._last_drawn = data[-1]
-
-    def repeat_last(self, count=1, *args, **kwargs):
-        if self._last_drawn:
-            self.draw(self._last_drawn * max(count, 1))
-
-    def scroll_up(self, count=1, *args, **kwargs):
-        self._scroll(max(count, 1))
-
-    def scroll_down(self, count=1, *args, **kwargs):
-        self._scroll(-max(count, 1))
-
-    def _scroll(self, count):
-        top, bottom = self.margins or pyte.screens.Margins(0, self.lines - 1)
-        rows = [self.buffer[y] for y in range(top, bottom + 1)]
-        for y in range(top, bottom + 1):
-            self.buffer.pop(y, None)
-        for i, row in enumerate(rows):
-            y = top + i - count
-            if top <= y <= bottom:
-                self.buffer[y] = row
-        self.dirty.update(range(top, bottom + 1))
-
-
-class _Stream(pyte.ByteStream):
-    csi = {**pyte.ByteStream.csi, "S": "scroll_up", "T": "scroll_down", "b": "repeat_last"}
-
-
 class Editor:
     """A running Ludwig, its pseudo-terminal, and what is on its screen.
 
@@ -120,8 +65,8 @@ class Editor:
         self.workdir = workdir
         self.key_log = key_log
         self.input_sent = datetime.now(timezone.utc)
-        self.screen = _Screen(COLUMNS, ROWS)
-        self.stream = _Stream(self.screen)
+        self.screen = pyte.Screen(COLUMNS, ROWS)
+        self.stream = pyte.ByteStream(self.screen)
         # Raw output since the last expect, for finding text that scrolls
         # off or is overdrawn before the screen can be read.
         self.output = b""
@@ -129,7 +74,7 @@ class Editor:
             str(exe),
             list(args),
             cwd=str(workdir),
-            env={**passed_on(), **env, "LUDWIG_KEY_LOG": str(key_log)},
+            env={**env, "LUDWIG_KEY_LOG": str(key_log)},
             timeout=10,
             dimensions=(ROWS, COLUMNS),
         )
@@ -400,7 +345,7 @@ def job_control_shell(ludwig_exe, tmp_path):
         (tmp_path / "f.txt").write_text(content)
         shell = pexpect.spawn(
             bash, _shell_args(bash), cwd=str(tmp_path), timeout=10,
-            env={**passed_on(), "TERM": "xterm", "PS1": "PROMPT$ "},
+            env={"TERM": "xterm", "PS1": "PROMPT$ "},
             dimensions=(ROWS, COLUMNS), encoding="utf-8",
         )
         shell.expect(r"PROMPT\$ ")
