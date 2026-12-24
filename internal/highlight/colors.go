@@ -1,4 +1,5 @@
-// This module sets up the terminal's colours for syntax highlighting.
+// This module chooses the theme syntax highlighting draws with, and maps its
+// colours onto a terminal's palette.
 
 package highlight
 
@@ -6,8 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"math"
-
-	nc "ludwig-go/internal/ncurses"
 )
 
 // Color is a colour in a theme: an index into the terminal's palette, a
@@ -37,49 +36,12 @@ func DefaultTheme(colors int) string {
 	return "basic"
 }
 
-// Colors is how syntax highlighting draws text: by a TextMate theme, which
-// styles scope paths.
-type Colors struct {
-	Theme *Theme
-
-	styles *styleAllocator
-}
-
-// Attr returns the ncurses attribute value that draws style, setting up a
-// colour pair for it if none has its colours yet.
-func (c *Colors) Attr(style Style) int {
-	return c.styles.attr(style)
-}
-
-// ColorInit sets up the terminal's colours for the theme name, or the
-// default theme if name is empty. The screen is painted with the theme's
-// default background. It returns nil if the terminal cannot show enough
-// colours. An unknown name is reported in the error, and the default used
-// instead. So is a theme that cannot be read, unless a shipped theme has
-// the name, which is used instead.
-func ColorInit(name string) (*Colors, error) {
-	if !nc.HasColors() {
-		return nil, nil
-	}
-	nc.StartColor()
-	colors := nc.Colors()
-	if colors < 8 {
-		return nil, nil
-	}
-	nc.UseDefaultColors()
-	styles := &styleAllocator{
-		colors:   colors,
-		maxPairs: min(nc.ColorPairs(), nc.AttrPairs()),
-		initPair: nc.InitPair,
-		pairs:    map[colorPair]int{},
-	}
-
-	theme, err := chooseTheme(name, DefaultTheme(colors), userThemeDir())
-	if theme == nil {
-		return nil, err
-	}
-	styles.paintBackground(theme.DefaultStyle())
-	return &Colors{Theme: theme, styles: styles}, err
+// ChooseTheme loads the theme name, or the default theme for a terminal of
+// colors colours if name is empty. An unknown name is reported in the
+// error, and the default used instead. So is a theme that cannot be read,
+// unless a shipped theme has the name, which is used instead.
+func ChooseTheme(name string, colors int) (*Theme, error) {
+	return chooseTheme(name, DefaultTheme(colors), userThemeDir())
 }
 
 // chooseTheme loads the theme name, or defaultName if name is empty, and
@@ -104,55 +66,6 @@ func chooseTheme(name, defaultName, userDir string) (*Theme, error) {
 	}
 	fallback, _ := loadTheme(defaultName, "")
 	return fallback, fmt.Errorf("Cannot read theme (%s): %v; using the default.", name, err)
-}
-
-type colorPair struct{ fg, bg int }
-
-// styleAllocator turns styles into ncurses attribute values, setting up a
-// colour pair for each different pair of terminal colours as it first
-// meets them. When the terminal has no pairs left, or none that an
-// attribute value can hold, pair 0 is used.
-type styleAllocator struct {
-	colors   int
-	maxPairs int
-	initPair func(pair, fg, bg int) bool
-	pairs    map[colorPair]int
-	next     int
-}
-
-func (a *styleAllocator) pair(style Style) int {
-	cp := colorPair{TerminalColor(style.FG, a.colors), TerminalColor(style.BG, a.colors)}
-	pair, ok := a.pairs[cp]
-	if !ok {
-		a.next++
-		pair = a.next
-		if pair >= a.maxPairs || !a.initPair(pair, cp.fg, cp.bg) {
-			pair = 0
-		}
-		a.pairs[cp] = pair
-	}
-	return pair
-}
-
-func (a *styleAllocator) attr(style Style) int {
-	attr := nc.ColorPair(a.pair(style))
-	if style.Bold {
-		attr |= nc.A_BOLD
-	}
-	if style.Italic {
-		attr |= nc.A_ITALIC
-	}
-	if style.Underline {
-		attr |= nc.A_UNDERLINE
-	}
-	return attr
-}
-
-// paintBackground makes the screen's background that of style.
-func (a *styleAllocator) paintBackground(style Style) {
-	if pair := a.pair(style); pair != 0 {
-		nc.BkColor(pair)
-	}
 }
 
 // paletteRGB returns the usual xterm colour for palette index i.

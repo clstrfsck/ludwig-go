@@ -43,7 +43,6 @@ graph TD
     TRM --> TXT
     TRM --> HL
     TRM --> NC
-    HL --> NC
     HL --> CFG
 
     classDef key fill:#e2f1e8,stroke:#1f7a4d,stroke-width:2px,color:#1c2420

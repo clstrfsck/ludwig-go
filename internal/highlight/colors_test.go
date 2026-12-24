@@ -32,30 +32,3 @@ func TestTerminalColor(t *testing.T) {
 		assert.Equal(t, tc.want, TerminalColor(tc.c, tc.colors), "%+v on %d colours", tc.c, tc.colors)
 	}
 }
-
-func TestStylesBeyondTheLastPairUsePairZero(t *testing.T) {
-	var initialised []int
-	a := &styleAllocator{
-		colors:   256,
-		maxPairs: 4,
-		initPair: func(pair, _, _ int) bool { initialised = append(initialised, pair); return true },
-		pairs:    map[colorPair]int{},
-	}
-	var got []int
-	for fg := range 5 {
-		got = append(got, a.pair(Style{FG: Color{Index: fg}, BG: DefaultColor}))
-	}
-	assert.Equal(t, []int{1, 2, 3, 0, 0}, got)
-	assert.Equal(t, []int{1, 2, 3}, initialised)
-	assert.Equal(t, 2, a.pair(Style{FG: Color{Index: 1}, BG: DefaultColor}), "a pair is reused")
-}
-
-func TestStylesWhosePairCannotBeInitialisedUsePairZero(t *testing.T) {
-	a := &styleAllocator{
-		colors:   256,
-		maxPairs: 256,
-		initPair: func(int, int, int) bool { return false },
-		pairs:    map[colorPair]int{},
-	}
-	assert.Equal(t, 0, a.pair(Style{FG: Color{Index: 1}, BG: DefaultColor}))
-}

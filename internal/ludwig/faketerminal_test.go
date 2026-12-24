@@ -4,7 +4,6 @@
 package ludwig
 
 import (
-	"ludwig-go/internal/highlight"
 	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
 	"strings"
@@ -132,7 +131,7 @@ func (t *fakeTerminal) Start() (terminal.TermInfo, bool, error) {
 	return terminal.TermInfo{Name: "fake", Width: t.width, Height: t.height}, true, nil
 }
 
-func (t *fakeTerminal) InitColors(string) (*highlight.Colors, error) { return nil, nil }
+func (t *fakeTerminal) InitColors(string) (*terminal.Colors, error) { return nil, nil }
 
 func (t *fakeTerminal) Stop() { t.started = false }
 

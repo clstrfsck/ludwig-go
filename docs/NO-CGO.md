@@ -273,6 +273,12 @@ after each one.
    *Done when* `internal/highlight` builds without CGo, and every test
    passes unchanged.
 
+   *Done.* `highlight` keeps themes and colour matching, and gains
+   `ChooseTheme`, which picks the theme for a terminal of so many colours.
+   `Colors` moved to `internal/terminal`, where each terminal fills in how
+   a style becomes a style number; the ncurses terminal's `pairAllocator`
+   is the old `styleAllocator`, and paints the background as before.
+
 3. **Key codes without ncurses.** Add the X/Open key codes as constants, and
    build `massageKey` and `KeyNames` from them.
    *Done when* `KeyNames` gives the same table as before, checked by a test

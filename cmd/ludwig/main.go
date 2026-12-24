@@ -95,7 +95,7 @@ func startUp(ed *ludwig.Editor, argv []string) (*ludwig.Frame, bool) {
 		terminal.LudwigMode = terminal.LudwigScreen
 		terminal.NewIntroducer(ludwig.CommandIntroducer)
 		if ludwig.FileData.Highlighting {
-			var colors *highlight.Colors
+			var colors *terminal.Colors
 			colors, colorErr = terminal.InitColors(ludwig.FileData.Theme)
 			if colors != nil {
 				ludwig.SyntaxInit(colors.Theme, colors.Attr)

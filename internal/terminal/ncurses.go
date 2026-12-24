@@ -11,7 +11,6 @@ import (
 
 	"golang.org/x/term"
 
-	"ludwig-go/internal/highlight"
 	nc "ludwig-go/internal/ncurses"
 )
 
@@ -111,8 +110,8 @@ func unusableTerminal(termType string, reason error) error {
 	return fmt.Errorf("Terminal type %q %w.\n%s", termType, reason, advice)
 }
 
-func (t *ncursesTerminal) InitColors(theme string) (*highlight.Colors, error) {
-	return highlight.ColorInit(theme)
+func (t *ncursesTerminal) InitColors(theme string) (*Colors, error) {
+	return ncursesColors(theme)
 }
 
 // Stop scrolls the screen, leaves the cursor on the bottom line and closes
