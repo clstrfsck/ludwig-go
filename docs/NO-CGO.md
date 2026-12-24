@@ -135,12 +135,20 @@ and `test_terminal.py` drops that case.
 
 ### Character widths
 
-tcell decides how many cells a character or grapheme cluster takes, and
-Ludwig decides too, with `terminal.CharWidth`, to place the cursor and
-trim lines. If they disagree, the cursor drifts from the text on lines with
-such characters. Step 4 compares them over wide East Asian characters,
-emoji, combining marks, zero-width characters and characters of ambiguous
-width, and makes Ludwig's agree with tcell's, which follow the terminal.
+tcell decides how many cells a grapheme cluster takes, and Ludwig decides
+how many each character takes, with `terminal.CharWidth`, to place the
+cursor and trim lines. If they disagree, the cursor drifts from the text on
+lines with such characters.
+
+They agree on every printable character but about a hundred: combining
+marks newer than tcell's tables, a regional indicator alone, and one Ahom
+letter. They disagree too on clusters that tcell measures as a whole, such
+as an emoji with a variation selector or a skin tone, which Ludwig, like
+ncurses, measures a character at a time. So the tcell terminal always moves
+the cursor by Ludwig's widths. A cluster tcell measures otherwise is put a
+character at a time, without its zero-width characters, and a character
+tcell still measures otherwise is drawn as U+FFFD, padded to Ludwig's
+width. Making Ludwig measure clusters is left for later.
 
 ### Styles
 
@@ -177,10 +185,19 @@ does not change:
 
 Each tcell key event becomes a Ludwig key code:
 
-- a character is its code point;
+- a character is its code point, and one typed with Alt is Escape and then
+  the character, as the terminal sends it and ncurses reports it;
 - CTRL with a letter, which tcell v3 reports as `KeyCtrlA` to `KeyCtrlZ`,
   is the control code, 1 to 26; Enter is CR, Tab is 9, Escape is 27, and
   Backspace is DEL, as ncurses' `KEY_BACKSPACE` becomes now;
+- tcell reports CTRL/H as Backspace too, but Ludwig binds CTRL/H to move
+  left and DEL to rub out. So the terminal reads its input through
+  `ctrlHTty`, which passes on the byte CTRL/H as the CSI u sequence for
+  CTRL with h, which tcell reports with CTRL; neither byte can occur inside
+  an escape sequence or a UTF-8 character;
+- a function key with Shift, CTRL, or both, is the higher function key
+  that xterm's description names it, as ncurses reports it: Shift with F1
+  is F13, so `SHIFT-FUNCTION-1`, and CTRL with F1 is F25;
 - every other key is a special key, numbered as now: `SpecialKeyBase` plus
   the ncurses key code's distance from 257. The ncurses codes, such as
   `KEY_DOWN` (258) and `KEY_F0` (264), are fixed by the X/Open curses
@@ -192,9 +209,8 @@ CTRL with an arrow. Those that ncurses has names for, such as
 `SHIFT-FUNCTION-1` and `SHIFT-LEFT`, keep them; the rest are dropped for
 now, and may be given names later.
 
-`UngetKey` and `KeyPending` work on a queue in the terminal, which
-`GetKey` reads before waiting. `KeyPending` moves any events waiting on
-tcell's channel into that queue without blocking.
+`UngetKey` and `KeyPending` work on a queue in the terminal, which the
+goroutine that watches tcell's events fills, and `GetKey` reads.
 
 ### Interrupts and suspends
 
@@ -202,11 +218,13 @@ tcell keeps the terminal in raw mode throughout, so CTRL/C and CTRL/Z
 never become signals. A goroutine started with the screen reads tcell's
 event channel for as long as the editor runs:
 
-- the interrupt character sets the interrupt flag, at once, even while a
-  command runs, and is also queued as a key, as `GetKey` returns it now;
-- the suspend character sets `suspendRequested`, which `GetKey` acts on, as
-  `SIGTSTP` does now;
-- every other event is queued for `GetKey`.
+- while a command runs, the interrupt character sets the interrupt flag at
+  once, and the suspend character sets `suspendRequested`, which `GetKey`
+  acts on, as `SIGINT` and `SIGTSTP` do now; neither is queued as a key;
+- while `GetKey` waits, both are queued as keys, as they arrive now with
+  the signal characters switched off;
+- every other key is queued for `GetKey`, and a change of size is queued as
+  `WINDOW-RESIZE-EVENT`.
 
 The interrupt and suspend characters are still read from the terminal's
 settings when the editor starts, with `golang.org/x/sys/unix`, so `stty`
@@ -300,12 +318,40 @@ after each one.
    *Done when* every interactive test passes with both terminals, but for
    the unknown terminal type, which tcell accepts.
 
+   *Done.* Under tcell the terminal is in raw mode throughout, so CTRL/C
+   typed while a command runs is never a signal. The interrupt tests could
+   pass only with the watcher of step 5, so it came in this step. Four
+   things the design did not foresee:
+
+   - tcell reads CTRL/H and DEL both as Backspace, hence `ctrlHTty`.
+   - tcell cannot interrupt a read of standard input, as macOS will not set
+     a deadline on it. The read left waiting while the subshell ran took
+     the first keys typed afterwards. The terminal opens `/dev/tty`
+     instead, as tcell does by default, which it closes to end the read.
+   - tcell measures emoji clusters as a whole, so the cursor moves by
+     Ludwig's widths, as "Character widths" describes.
+   - ncurses' beep is a flash of the screen. tcell can only ring the bell,
+     so the terminal flashes the screen itself, with DECSCNM.
+
+   tcell is set not to query the terminal, so that no reply can arrive
+   after the editor has stopped. The interactive tests pass on
+   `LUD_TERMINAL` to the editor; with tcell, the unknown terminal type is
+   skipped. Unit tests drive the tcell terminal over tcell's mock terminal.
+
+   Measured on macOS: tcell adds 0.5 MB to the 6.2 MB release binary, while
+   ncurses is still linked. Moving down 60 lines through a 300-line file
+   sent 10.9 KB with ncurses and 11.1 KB with tcell; through `screen.go`,
+   highlighted in Catppuccin Mocha on `xterm-256color`, 82 KB and 98 KB.
+
 5. **Interrupts and suspends from the key watcher.** Start the goroutine
    that watches tcell's events, and drop the switching of signal characters
    from the tcell terminal.
    *Done when* `test_interrupt.py`, `test_prompt_interrupt.py`,
    `test_suspend.py` and `test_subshell.py` pass with tcell, including
    CTRL/C and CTRL/Z typed while a command runs.
+
+   *Done in step 4*, which needed the watcher for the interrupt tests to
+   pass. The tcell terminal never switched the signal characters off.
 
 6. **tcell by default, and ncurses removed.** Remove `LUD_TERMINAL`,
    `internal/ncurses`, the ncurses terminal, `controlchars.go` and the

@@ -14,6 +14,7 @@
 package terminal
 
 import (
+	"os"
 	"unicode"
 	"unicode/utf8"
 
@@ -161,8 +162,16 @@ func IsSpecialKey(key int) bool {
 	return key >= SpecialKeyBase
 }
 
-// terminal is the terminal Ludwig is driving: ncurses, except in tests.
-var terminal Terminal = &ncursesTerminal{}
+// terminal is the terminal Ludwig is driving: ncurses, or tcell when
+// LUD_TERMINAL is tcell, except in tests.
+var terminal = chooseTerminal()
+
+func chooseTerminal() Terminal {
+	if os.Getenv("LUD_TERMINAL") == "tcell" {
+		return &tcellTerminal{}
+	}
+	return &ncursesTerminal{}
+}
 
 // Use makes t the terminal Ludwig drives and returns the one it replaces.
 // Tests use it to install a fake terminal.

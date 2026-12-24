@@ -1,0 +1,584 @@
+// The tcell implementation of the Terminal interface.
+
+package terminal
+
+import (
+	"errors"
+	"os"
+	"strconv"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"github.com/gdamore/tcell/v3"
+	"github.com/gdamore/tcell/v3/tty"
+	"golang.org/x/term"
+
+	"ludwig-go/internal/highlight"
+)
+
+var errCannotPositionCursor = errors.New("cannot position the cursor")
+
+// tcellTerminal drives a real terminal through tcell. tcell draws by
+// position, into cells that Show sends to the terminal, while Ludwig draws
+// at a cursor; so the terminal keeps the cursor, and the style that output
+// is drawn in.
+type tcellTerminal struct {
+	screen       tcell.Screen
+	setup        bool
+	refreshDelay int
+
+	x, y int // the cursor, from 0
+
+	// blank is the style of an empty cell and of text drawn in no style:
+	// the theme's default colours, or the terminal's.
+	blank tcell.Style
+	// styles are the highlighting styles InitColors set up, by number;
+	// style 0 is none.
+	styles   []tcell.Style
+	styleNrs map[highlight.Style]int
+	style    int
+	bold     bool
+	dim      bool
+	reverse  bool
+
+	keys    keyQueue
+	stop    chan struct{}
+	watched sync.WaitGroup
+
+	stopInterrupts func()
+	stopSuspends   func()
+}
+
+// keyQueue holds the keys read from the terminal but not yet taken, and any
+// put back. waiting is set while GetKey waits on it, so that the watcher can
+// tell whether a key was typed at a prompt or while a command ran.
+type keyQueue struct {
+	mu      sync.Mutex
+	keys    []int
+	ready   chan struct{}
+	waiting atomic.Bool
+}
+
+func (q *keyQueue) push(keys ...int) {
+	q.mu.Lock()
+	q.keys = append(q.keys, keys...)
+	q.mu.Unlock()
+	select {
+	case q.ready <- struct{}{}:
+	default:
+	}
+}
+
+func (q *keyQueue) pushFront(key int) {
+	q.mu.Lock()
+	q.keys = append([]int{key}, q.keys...)
+	q.mu.Unlock()
+}
+
+func (q *keyQueue) pending() bool {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	return len(q.keys) > 0
+}
+
+func (q *keyQueue) take() (int, bool) {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	if len(q.keys) == 0 {
+		return 0, false
+	}
+	key := q.keys[0]
+	q.keys = q.keys[1:]
+	return key, true
+}
+
+// wait returns the next key, waiting for one if there is none.
+func (q *keyQueue) wait() int {
+	for {
+		if key, ok := q.take(); ok {
+			return key
+		}
+		q.waiting.Store(true)
+		if key, ok := q.take(); ok {
+			q.waiting.Store(false)
+			return key
+		}
+		<-q.ready
+		q.waiting.Store(false)
+	}
+}
+
+// Start opens the terminal, if standard input and output are a terminal.
+func (t *tcellTerminal) Start() (TermInfo, bool, error) {
+	info := TermInfo{Name: "", Width: 80, Height: 4}
+	if v, err := strconv.Atoi(os.Getenv("LUD_REFRESH_DELAY")); err == nil && v > 0 {
+		t.refreshDelay = v
+	}
+	if !term.IsTerminal(int(os.Stdin.Fd())) || !term.IsTerminal(int(os.Stdout.Fd())) {
+		return info, false, nil
+	}
+	termType := os.Getenv("TERM")
+	if termType == "" || termType == "dumb" {
+		return info, false, unusableTerminal(termType, errCannotPositionCursor)
+	}
+	readControlChars()
+
+	// The controlling terminal, rather than standard input, as tcell
+	// cannot interrupt a read of standard input to give the terminal to a
+	// shell, and the read left waiting takes the next keys typed.
+	dev, err := tty.NewDevTty()
+	if err != nil {
+		return info, false, nil
+	}
+	screen, err := newTcellScreen(dev)
+	if err != nil {
+		return info, false, nil
+	}
+	t.stopSuspends = catchSuspends()
+	if err := screen.Init(); err != nil {
+		t.stopSuspends()
+		t.stopSuspends = nil
+		return info, false, nil
+	}
+	t.attach(screen)
+	t.stopInterrupts = CatchInterrupts()
+
+	info.Width, info.Height = screen.Size()
+	info.Name = termType
+	return info, true, nil
+}
+
+// newTcellScreen returns a screen on tty set up as Ludwig needs it. Its keys
+// are reported in the legacy form, where CTRL/I is TAB, as Ludwig's keys
+// are characters and control codes. It does not query the terminal, as
+// Ludwig needs nothing a reply would tell it, and a reply arriving after the
+// editor has stopped would be typed into the shell.
+func newTcellScreen(tty tcell.Tty) (tcell.Screen, error) {
+	return tcell.NewTerminfoScreenFromTty(&ctrlHTty{Tty: tty},
+		tcell.OptNegotiation(false),
+		tcell.OptKeyboardProtocol(tcell.LegacyKeyboard),
+		tcell.OptAltScreen(true),
+	)
+}
+
+// attach starts drawing on an initialised screen, and reading its events.
+func (t *tcellTerminal) attach(screen tcell.Screen) {
+	t.screen = screen
+	t.setup = true
+	t.blank = tcell.StyleDefault
+	t.styles = []tcell.Style{tcell.StyleDefault}
+	t.styleNrs = map[highlight.Style]int{}
+	t.keys.ready = make(chan struct{}, 1)
+	t.watch()
+}
+
+// watch starts a goroutine that reads the terminal's events for as long as
+// the editor runs, and turns them into keys. The interrupt character typed
+// while a command runs interrupts it at once, as it does in a terminal that
+// turns it into SIGINT, and the suspend character asks for the editor to be
+// suspended when the command is over. At a prompt, both are keys.
+func (t *tcellTerminal) watch() {
+	t.stop = make(chan struct{})
+	events := t.screen.EventQ()
+	w, h := t.screen.Size()
+	t.watched.Go(func() {
+		for {
+			select {
+			case <-t.stop:
+				return
+			case ev := <-events:
+				if resize, ok := ev.(*tcell.EventResize); ok {
+					if rw, rh := resize.Size(); rw != w || rh != h {
+						w, h = rw, rh
+						t.keys.push(specialKey(cursesKeyResize))
+					}
+					continue
+				}
+				t.handleEvent(ev)
+			}
+		}
+	})
+}
+
+func (t *tcellTerminal) handleEvent(ev tcell.Event) {
+	switch ev := ev.(type) {
+	case *tcell.EventKey:
+		keys := tcellKeys(ev)
+		if len(keys) == 1 && !t.keys.waiting.Load() {
+			switch keys[0] {
+			case interruptChar:
+				Interrupt()
+				return
+			case suspendChar:
+				suspendRequested.Store(true)
+				return
+			}
+		}
+		if len(keys) > 0 {
+			t.keys.push(keys...)
+		}
+	}
+}
+
+func (t *tcellTerminal) InitColors(theme string) (*Colors, error) {
+	colors := t.screen.Colors()
+	if colors < 8 {
+		return nil, nil
+	}
+	trueColor := colors > 256
+	colors = min(colors, 256)
+	chosen, err := highlight.ChooseTheme(theme, colors)
+	if chosen == nil {
+		return nil, err
+	}
+	color := func(c highlight.Color) tcell.Color {
+		if trueColor && c.RGB {
+			return tcell.NewRGBColor(int32(c.R), int32(c.G), int32(c.B))
+		}
+		if i := highlight.TerminalColor(c, colors); i >= 0 {
+			return tcell.PaletteColor(i)
+		}
+		return tcell.ColorDefault
+	}
+	tcellStyle := func(s highlight.Style) tcell.Style {
+		st := tcell.StyleDefault.Foreground(color(s.FG)).Background(color(s.BG))
+		st = st.Bold(s.Bold).Italic(s.Italic)
+		if s.Underline {
+			st = st.Underline(true)
+		}
+		return st
+	}
+	def := chosen.DefaultStyle()
+	t.blank = tcell.StyleDefault.Foreground(color(def.FG)).Background(color(def.BG))
+	t.screen.SetStyle(t.blank)
+	return &Colors{Theme: chosen, attr: func(s highlight.Style) int {
+		nr, ok := t.styleNrs[s]
+		if !ok {
+			nr = len(t.styles)
+			t.styles = append(t.styles, tcellStyle(s))
+			t.styleNrs[s] = nr
+		}
+		return nr
+	}}, err
+}
+
+// Stop scrolls the screen, leaves the cursor on the bottom line and closes
+// the screen.
+func (t *tcellTerminal) Stop() {
+	if !t.setup {
+		return
+	}
+	t.setup = false
+	t.Scroll(1)
+	_, height := t.Size()
+	t.MoveCursor(1, height)
+	t.Flush()
+	close(t.stop)
+	t.watched.Wait()
+	t.screen.Fini()
+	if t.stopInterrupts != nil {
+		t.stopInterrupts()
+		t.stopInterrupts = nil
+	}
+	if t.stopSuspends != nil {
+		t.stopSuspends()
+		t.stopSuspends = nil
+	}
+}
+
+// Lend hands the terminal back to the shell, below the last line so the
+// child's output does not overwrite the frame. The interrupt handler is
+// dropped for the duration, so that an interrupt meant for the child does
+// not reach the editor.
+func (t *tcellTerminal) Lend() (reclaim func()) {
+	if !t.setup {
+		return func() {}
+	}
+	if t.stopInterrupts != nil {
+		t.stopInterrupts()
+		t.stopInterrupts = nil
+	}
+	_, height := t.Size()
+	t.MoveCursor(1, height)
+	t.Flush()
+	_ = t.screen.Suspend()
+	return func() {
+		_ = t.screen.Resume()
+		t.stopInterrupts = CatchInterrupts()
+	}
+}
+
+func (t *tcellTerminal) MoveCursor(x, y int) {
+	t.x, t.y = x-1, y-1
+}
+
+func (t *tcellTerminal) CursorPos() (int, int) {
+	return t.x + 1, t.y + 1
+}
+
+func (t *tcellTerminal) Size() (int, int) {
+	return t.screen.Size()
+}
+
+func (t *tcellTerminal) NewSize() (int, int) {
+	t.screen.Sync()
+	return t.screen.Size()
+}
+
+func (t *tcellTerminal) Flush() {
+	t.screen.Show()
+	if t.refreshDelay > 0 {
+		time.Sleep(time.Duration(t.refreshDelay) * time.Millisecond)
+	}
+}
+
+// Beep flashes the screen, as ncurses' flash does on a terminal that can.
+func (t *tcellTerminal) Beep() {
+	t.screen.Show()
+	tty, ok := t.screen.Tty()
+	if !ok {
+		_ = t.screen.Beep()
+		return
+	}
+	_, _ = tty.Write([]byte("\x1b[?5h"))
+	time.Sleep(100 * time.Millisecond)
+	_, _ = tty.Write([]byte("\x1b[?5l"))
+}
+
+// current returns the style that output is drawn in.
+func (t *tcellTerminal) current() tcell.Style {
+	st := t.blank
+	if t.style != 0 {
+		st = t.styles[t.style]
+	}
+	return st.Bold(st.HasBold() || t.bold).Dim(t.dim).Reverse(t.reverse)
+}
+
+// Print puts str at the cursor a grapheme cluster at a time, and moves the
+// cursor on by the width Ludwig gives the cluster's characters, the sum of
+// CharWidth's, so that it stays where Ludwig expects. tcell measures some
+// clusters otherwise, such as an emoji with a variation selector or a skin
+// tone; such a cluster is put a character at a time instead, without its
+// zero-width characters, and a character tcell would still draw at another
+// width is drawn as U+FFFD, padded to Ludwig's width.
+func (t *tcellTerminal) Print(str string) {
+	width, _ := t.screen.Size()
+	style := t.current()
+	for str != "" && t.x < width {
+		was, wasStyle, _ := t.screen.Get(t.x, t.y)
+		rest, w := t.screen.Put(t.x, t.y, str, style)
+		if rest == str {
+			return
+		}
+		cluster := str[:len(str)-len(rest)]
+		str = rest
+		if want := StringWidth(cluster); w != want {
+			t.screen.Put(t.x, t.y, was, wasStyle)
+			t.putEach(cluster, style)
+			continue
+		}
+		t.x += w
+	}
+}
+
+func (t *tcellTerminal) putEach(cluster string, style tcell.Style) {
+	for _, r := range cluster {
+		want := CharWidth(r)
+		if want == 0 {
+			continue
+		}
+		if _, w := t.screen.Put(t.x, t.y, string(r), style); w != want {
+			t.screen.Put(t.x, t.y, "\uFFFD", style)
+			for i := 1; i < want; i++ {
+				t.screen.Put(t.x+i, t.y, " ", style)
+			}
+		}
+		t.x += want
+	}
+}
+
+func (t *tcellTerminal) PutChar(ch rune) {
+	if ch == BS {
+		t.x = max(t.x-1, 0)
+		return
+	}
+	t.Print(string(ch))
+}
+
+func (t *tcellTerminal) ClearToEOL() {
+	width, _ := t.screen.Size()
+	t.screen.FillArea(t.x, t.y, width-t.x, 1, ' ', t.blank)
+}
+
+func (t *tcellTerminal) ClearToEOS() {
+	width, height := t.screen.Size()
+	t.ClearToEOL()
+	t.screen.FillArea(0, t.y+1, width, height-t.y-1, ' ', t.blank)
+}
+
+func (t *tcellTerminal) ClearScreen() {
+	t.screen.Fill(' ', t.blank)
+	t.x, t.y = 0, 0
+}
+
+// cell is a cell's contents as tcell holds them.
+type cell struct {
+	str   string
+	style tcell.Style
+	width int
+}
+
+// row returns the cells of row y, one for each column; the column after a
+// wide character holds an empty cell.
+func (t *tcellTerminal) row(y int) []cell {
+	width, _ := t.screen.Size()
+	cells := make([]cell, width)
+	for x := 0; x < width; {
+		str, style, w := t.screen.Get(x, y)
+		cells[x] = cell{str, style, w}
+		for i := 1; i < w && x+i < width; i++ {
+			cells[x+i] = cell{"", style, 0}
+		}
+		x += max(w, 1)
+	}
+	return cells
+}
+
+// putRow writes cells into row y from column x, leaving out a wide
+// character that the row's end cuts in two.
+func (t *tcellTerminal) putRow(y, x int, cells []cell) {
+	width, _ := t.screen.Size()
+	for _, c := range cells {
+		if x >= width {
+			return
+		}
+		switch {
+		case c.width == 0:
+		case x+c.width > width:
+			t.screen.Put(x, y, " ", t.blank)
+		default:
+			t.screen.Put(x, y, c.str, c.style)
+		}
+		x++
+	}
+}
+
+// moveRows moves the rows from top to bottom, inclusive, by n rows: down if
+// n is positive, up if it is negative. The rows left behind are blanked.
+func (t *tcellTerminal) moveRows(top, bottom, n int) {
+	width, _ := t.screen.Size()
+	if n > 0 {
+		for y := bottom; y >= top+n; y-- {
+			t.screen.FillArea(0, y, width, 1, ' ', t.blank)
+			t.putRow(y, 0, t.row(y-n))
+		}
+		t.screen.FillArea(0, top, width, min(n, bottom-top+1), ' ', t.blank)
+		return
+	}
+	n = -n
+	for y := top; y <= bottom-n; y++ {
+		t.screen.FillArea(0, y, width, 1, ' ', t.blank)
+		t.putRow(y, 0, t.row(y+n))
+	}
+	from := max(bottom-n+1, top)
+	t.screen.FillArea(0, from, width, bottom-from+1, ' ', t.blank)
+}
+
+func (t *tcellTerminal) Scroll(n int) {
+	_, height := t.screen.Size()
+	t.moveRows(0, height-1, -n)
+}
+
+func (t *tcellTerminal) InsertLines(n int) {
+	_, height := t.screen.Size()
+	t.moveRows(t.y, height-1, n)
+}
+
+func (t *tcellTerminal) DeleteLines(n int) {
+	_, height := t.screen.Size()
+	t.moveRows(t.y, height-1, -n)
+}
+
+func (t *tcellTerminal) InsertChars(n int) {
+	width, _ := t.screen.Size()
+	cells := t.row(t.y)[t.x:]
+	t.screen.FillArea(t.x, t.y, width-t.x, 1, ' ', t.blank)
+	t.putRow(t.y, t.x+n, cells)
+}
+
+func (t *tcellTerminal) DeleteChars(n int) {
+	width, _ := t.screen.Size()
+	cells := t.row(t.y)
+	t.screen.FillArea(t.x, t.y, width-t.x, 1, ' ', t.blank)
+	if t.x+n < width {
+		t.putRow(t.y, t.x, cells[t.x+n:])
+	}
+}
+
+func (t *tcellTerminal) SetAttr(attr Attr) {
+	switch attr {
+	case attrBold:
+		t.bold, t.dim, t.reverse = true, false, false
+	case attrDim:
+		t.bold, t.dim, t.reverse = false, true, false
+	case attrReverse:
+		// Added to whatever is set, so a stand-in keeps its colour.
+		t.reverse = true
+	default:
+		t.bold, t.dim, t.reverse = false, false, false
+	}
+}
+
+func (t *tcellTerminal) StyleOn(style int) {
+	if style >= 0 && style < len(t.styles) {
+		t.style = style
+	}
+}
+
+func (t *tcellTerminal) StyleOff(style int) {
+	if t.style == style {
+		t.style = 0
+	}
+}
+
+func (t *tcellTerminal) GetKey() int {
+	// An interrupt already waiting means the editor should not sit waiting
+	// for a key: the command that was interrupted is being abandoned.
+	if Interrupted() {
+		return 0
+	}
+	if suspendRequested.Load() {
+		Suspend()
+		t.screen.Sync()
+	}
+	t.screen.ShowCursor(t.x, t.y)
+	t.Flush()
+
+	keyHooks.beforeWait()
+	key := t.keys.wait()
+	keyHooks.afterRead(key)
+	t.screen.HideCursor()
+
+	if key == interruptChar {
+		Interrupt()
+		return 0
+	}
+	if key == specialKey(cursesKeyResize) {
+		TtWinChanged = true
+	}
+	return key
+}
+
+func (t *tcellTerminal) KeyPending() bool {
+	return t.keys.pending()
+}
+
+func (t *tcellTerminal) UngetKey(key int) {
+	t.keys.pushFront(key)
+}
+
+// KeyNames returns the 1-based table of key names.
+func (t *tcellTerminal) KeyNames() []KeyNameRecord {
+	return keyNames()
+}

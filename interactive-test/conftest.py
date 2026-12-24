@@ -30,6 +30,15 @@ ROWS = 24
 # have caught up.
 QUIET = 0.15
 
+# Environment variables passed on to the editor from the tests' own
+# environment. LUD_TERMINAL chooses the terminal library the editor draws
+# with, so that the tests can be run against each.
+PASSED_ON = ["LUD_TERMINAL"]
+
+
+def passed_on() -> dict[str, str]:
+    return {name: os.environ[name] for name in PASSED_ON if name in os.environ}
+
 
 def _find_ludwig() -> Path:
     for name in LUDWIG_ENVS:
@@ -120,7 +129,7 @@ class Editor:
             str(exe),
             list(args),
             cwd=str(workdir),
-            env={**env, "LUDWIG_KEY_LOG": str(key_log)},
+            env={**passed_on(), **env, "LUDWIG_KEY_LOG": str(key_log)},
             timeout=10,
             dimensions=(ROWS, COLUMNS),
         )
@@ -391,7 +400,7 @@ def job_control_shell(ludwig_exe, tmp_path):
         (tmp_path / "f.txt").write_text(content)
         shell = pexpect.spawn(
             bash, _shell_args(bash), cwd=str(tmp_path), timeout=10,
-            env={"TERM": "xterm", "PS1": "PROMPT$ "},
+            env={**passed_on(), "TERM": "xterm", "PS1": "PROMPT$ "},
             dimensions=(ROWS, COLUMNS), encoding="utf-8",
         )
         shell.expect(r"PROMPT\$ ")

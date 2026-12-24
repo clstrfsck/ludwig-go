@@ -15,6 +15,10 @@ import (
 // as an ordinary key too, and its default binding, UP, suspends the editor.
 var interruptChar = 3
 
+// suspendChar is the terminal's suspend character, usually CTRL/Z, which the
+// tcell terminal reads as a key at all times, and so must recognise.
+var suspendChar = 26
+
 // readControlChars records the terminal's own interrupt character, so that
 // GetKey recognises whatever the user has configured rather than assuming
 // CTRL/C.
@@ -27,6 +31,9 @@ func readControlChars() {
 	// can type, so keeping the default is no worse.
 	if c := int(termios.Cc[unix.VINTR]); c > 0 && c < 0x7f {
 		interruptChar = c
+	}
+	if c := int(termios.Cc[unix.VSUSP]); c > 0 && c < 0x7f {
+		suspendChar = c
 	}
 }
 
