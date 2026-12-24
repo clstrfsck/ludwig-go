@@ -14,13 +14,6 @@ import (
 	nc "ludwig-go/internal/ncurses"
 )
 
-// Ncurses key range constants
-var (
-	minCursesKey   int
-	maxCursesKey   int
-	numNcursesKeys int
-)
-
 // ncursesTerminal drives a real terminal through ncurses.
 type ncursesTerminal struct {
 	stdscr       *nc.Window
@@ -34,17 +27,16 @@ type ncursesTerminal struct {
 
 // massageKey converts what ncurses read into a Ludwig key code. A character
 // is its own code point. A function key, reported with isKey set, becomes a
-// special key: SpecialKeyBase plus its distance from the first ncurses key
-// code, which keeps it clear of every character.
+// special key, which keeps it clear of every character.
 func massageKey(value int, isKey bool) int {
 	if !isKey {
 		return value
 	}
-	if value == nc.KEY_BACKSPACE {
+	if value == cursesKeyBackspace {
 		return DEL
 	}
-	if value >= minCursesKey && value <= maxCursesKey {
-		return SpecialKeyBase + value - minCursesKey
+	if value >= cursesKeyMin && value <= cursesKeyMax {
+		return specialKey(value)
 	}
 	return 0
 }
@@ -86,11 +78,6 @@ func (t *ncursesTerminal) Start() (TermInfo, bool, error) {
 	stdscr.Idlok(true)
 	stdscr.Idcok(true)
 	stdscr.ScrollOk(false)
-
-	// Initialize ncurses key range constants after Init
-	minCursesKey = 257
-	maxCursesKey = nc.KEY_MAX
-	numNcursesKeys = (maxCursesKey - minCursesKey) + 1
 
 	maxY, maxX := stdscr.MaxYX()
 	info.Width = maxX
@@ -314,7 +301,7 @@ func (t *ncursesTerminal) GetKey() int {
 		return 0
 	}
 
-	if isKey && value == nc.KEY_RESIZE {
+	if isKey && value == cursesKeyResize {
 		TtWinChanged = true
 	}
 	nc.CursSet(0)
@@ -340,7 +327,7 @@ func (t *ncursesTerminal) KeyPending() bool {
 
 func (t *ncursesTerminal) UngetKey(key int) {
 	if IsSpecialKey(key) {
-		nc.UnGetChar(nc.Char(key - SpecialKeyBase + minCursesKey))
+		nc.UnGetChar(nc.Char(key - SpecialKeyBase + cursesKeyMin))
 		return
 	}
 	if key >= 0 {
@@ -348,72 +335,7 @@ func (t *ncursesTerminal) UngetKey(key int) {
 	}
 }
 
-// KeyNames returns the 1-based table of key names for ncurses.
+// KeyNames returns the 1-based table of key names.
 func (t *ncursesTerminal) KeyNames() []KeyNameRecord {
-	nrKeyNames := numControlChars + numNcursesKeys
-	kl := make([]KeyNameRecord, nrKeyNames+1)
-
-	// Initialize control character names
-	for i := 1; i < numControlChars; i++ {
-		kl[i].KeyCode = i - 1
-	}
-	// Control character names: "CONTROL-X" with exceptions for special keys
-	ctrlOverrides := map[int]string{9: "BACKSPACE", 10: "TAB", 11: "LINE-FEED", 14: "RETURN"}
-	for i := 1; i <= 32; i++ {
-		if name, ok := ctrlOverrides[i]; ok {
-			kl[i].KeyName = name
-		} else {
-			kl[i].KeyName = "CONTROL-" + string(rune('@'+i-1))
-		}
-	}
-	kl[33].KeyCode = DEL
-	kl[33].KeyName = "DELETE"
-
-	// Initialize ncurses key names
-	for i := minCursesKey; i <= maxCursesKey; i++ {
-		kl[numControlChars+1+i-minCursesKey].KeyCode = massageKey(i, true)
-	}
-
-	for i, name := range []string{"BREAK", "DOWN-ARROW", "UP-ARROW", "LEFT-ARROW", "RIGHT-ARROW", "HOME", "BACKSPACE"} {
-		kl[numControlChars+1+i].KeyName = name
-	}
-	// FUNCTION-0 through FUNCTION-12 (indices NumControlChars+8 to NumControlChars+20)
-	for n := 0; n <= 12; n++ {
-		kl[numControlChars+8+n].KeyName = "FUNCTION-" + strconv.Itoa(n)
-	}
-	// SHIFT-FUNCTION-1 through SHIFT-FUNCTION-12 (indices NumControlChars+21 to NumControlChars+32)
-	for n := 1; n <= 12; n++ {
-		kl[numControlChars+20+n].KeyName = "SHIFT-FUNCTION-" + strconv.Itoa(n)
-	}
-	// FUNCTION-25 through FUNCTION-63 (indices NumControlChars+33 to NumControlChars+71)
-	for n := 25; n <= 63; n++ {
-		kl[numControlChars+8+n].KeyName = "FUNCTION-" + strconv.Itoa(n)
-	}
-	// Terminal-specific key names (indices NumControlChars+72 onward)
-	for i, name := range []string{
-		"DELETE-LINE", "INSERT-LINE", "DELETE-CHAR", "INSERT-CHAR",
-		"EIC", "CLEAR", "CLEAR-EOS", "CLEAR-EOL",
-		"SCROLL-FORWARD", "SCROLL-REVERSE", "PAGE-DOWN", "PAGE-UP",
-		"SET-TAB", "CLEAR-TAB", "CLEAR-ALL-TABS", "SEND",
-		"SOFT-RESET", "RESET", "PRINT", "LOWER-LEFT",
-		"KEY-A1", "KEY-A3", "KEY-B2", "KEY-C1", "KEY-C3",
-		"BACK-TAB", "BEGIN", "CANCEL", "CLOSE", "COMMAND",
-		"COPY", "CREATE", "END", "EXIT", "FIND", "HELP",
-		"MARK", "MESSAGE", "MOVE", "NEXT", "OPEN", "OPTIONS",
-		"PREVIOUS", "REDO", "REFERENCE", "REFRESH", "REPLACE",
-		"RESTART", "RESUME", "SAVE",
-		"SHIFT-BEGIN", "SHIFT-CANCEL", "SHIFT-COMMAND", "SHIFT-COPY",
-		"SHIFT-CREATE", "SHIFT-DELETE-CHAR", "SHIFT-DELETE-LINE",
-		"SELECT", "SEND", "SHIFT-CLEAR-EOL", "SHIFT-EXIT",
-		"SHIFT-FIND", "SHIFT-HELP", "SHIFT-HOME", "SHIFT-INSERT-CHAR",
-		"SHIFT-LEFT", "SHIFT-MESSAGE", "SHIFT-MOVE", "SHIFT-NEXT",
-		"SHIFT-OPTIONS", "SHIFT-PREVIOUS", "SHIFT-PRINT", "SHIFT-REDO",
-		"SHIFT-REPLACE", "SHIFT-RIGHT", "SHIFT-RESUME", "SHIFT-SAVE",
-		"SHIFT-SUSPEND", "SHIFT-UNDO", "SUSPEND", "UNDO",
-		"MOUSE", "WINDOW-RESIZE-EVENT", "SOME-OTHER-EVENT",
-	} {
-		kl[numControlChars+72+i].KeyName = name
-	}
-
-	return kl[:nrKeyNames:nrKeyNames]
+	return keyNames()
 }

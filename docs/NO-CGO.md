@@ -284,6 +284,12 @@ after each one.
    *Done when* `KeyNames` gives the same table as before, checked by a test
    against the ncurses build, and every test passes unchanged.
 
+   *Done.* `keycodes.go` holds the four curses codes Ludwig needs now, with
+   `specialKey` and the name table, `keyNames`, which no longer waits for
+   ncurses to start to learn `KEY_MAX`. A test checks the codes against
+   ncurses' while it is still linked. The table still stops one short of
+   `KEY_MAX`, as it did, which names no key.
+
 4. **The tcell terminal, behind a switch.** Add `tcellTerminal`, used when
    `LUD_TERMINAL=tcell`, with output, keys, resizing, `Lend`, styles and
    the refusal of unusable terminals. Interrupts and suspends still work as

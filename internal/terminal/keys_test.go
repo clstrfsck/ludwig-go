@@ -7,11 +7,13 @@ import (
 	nc "ludwig-go/internal/ncurses"
 )
 
-func TestMassageKey(t *testing.T) {
-	oldMin, oldMax := minCursesKey, maxCursesKey
-	t.Cleanup(func() { minCursesKey, maxCursesKey = oldMin, oldMax })
-	minCursesKey, maxCursesKey = 257, 511
+func TestCursesKeyCodesAreNcurses(t *testing.T) {
+	assert.Equal(t, nc.KEY_BREAK, cursesKeyMin)
+	assert.Equal(t, nc.KEY_BACKSPACE, cursesKeyBackspace)
+	assert.Equal(t, nc.KEY_RESIZE, cursesKeyResize)
+}
 
+func TestMassageKey(t *testing.T) {
 	assert.Equal(t, int('a'), massageKey('a', false))
 	assert.Equal(t, int('ж'), massageKey('ж', false), "a character is its own code point")
 	assert.Equal(t, int('ł'), massageKey('ł', false),
@@ -24,6 +26,26 @@ func TestMassageKey(t *testing.T) {
 	assert.NotEqual(t, left, massageKey(nc.KEY_RIGHT, true))
 	assert.False(t, IsSpecialKey(int('ł')))
 	assert.False(t, IsSpecialKey(0x10FFFF), "the largest character is not a special key")
+}
+
+func TestKeyNames(t *testing.T) {
+	codes := map[string]int{}
+	for _, k := range keyNames()[1:] {
+		if k.KeyName != "" {
+			if _, seen := codes[k.KeyName]; !seen {
+				codes[k.KeyName] = k.KeyCode
+			}
+		}
+	}
+	assert.Len(t, keyNames(), 1+numControlChars+numCursesKeys-1, "the table is 1-based, and stops short of KEY_MAX")
+	assert.Equal(t, 0, codes["CONTROL-@"])
+	assert.Equal(t, 8, codes["BACKSPACE"], "CTRL/H is named BACKSPACE, before the key")
+	assert.Equal(t, DEL, codes["DELETE"])
+	assert.Equal(t, massageKey(nc.KEY_UP, true), codes["UP-ARROW"])
+	assert.Equal(t, massageKey(nc.KEY_F0+12, true), codes["FUNCTION-12"])
+	assert.Equal(t, massageKey(nc.KEY_NPAGE, true), codes["PAGE-DOWN"])
+	assert.Equal(t, massageKey(nc.KEY_END, true), codes["END"])
+	assert.Equal(t, massageKey(nc.KEY_RESIZE, true), codes["WINDOW-RESIZE-EVENT"])
 }
 
 func TestEndsText(t *testing.T) {
