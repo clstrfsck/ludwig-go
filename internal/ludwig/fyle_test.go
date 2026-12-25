@@ -26,7 +26,7 @@ func literalTpar(s string) *text.TPar {
 
 // fileTest sets up the start-up frames, with an empty file table, and a
 // temporary directory to work in.
-func fileTest(t *testing.T) (*Frame, *FileState, string, *fakeTerminal) {
+func fileTest(t testing.TB) (*Frame, *FileState, string, *fakeTerminal) {
 	t.Helper()
 	frame, ed, ft := editorStructure(t)
 	fs := ed.Files()

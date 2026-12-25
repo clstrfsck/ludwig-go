@@ -14,7 +14,7 @@ import (
 // editorStructure builds the frames Ludwig creates at start-up (OOPS,
 // COMMAND, HEAP and LUDWIG) with FrameEdit, and returns the LUDWIG frame and
 // the special frames. Globals it touches are restored when the test ends.
-func editorStructure(t *testing.T) (*Frame, *Editor, *fakeTerminal) {
+func editorStructure(t testing.TB) (*Frame, *Editor, *fakeTerminal) {
 	t.Helper()
 	saveAndClearSpans(t)
 	ft := useFakeTerminal(t, 80, 24)
