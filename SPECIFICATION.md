@@ -53,6 +53,11 @@ mode:
 - At a prompt, a yes-or-no question, in the help pager, or in a command being typed, the
   mouse does nothing.
 
+A command that fails in screen mode rings the terminal's bell (BEL). The terminal's
+settings decide whether that is a sound, a flash or nothing. The Pascal editor flashed
+the screen instead, which is not seen on a screen drawn in explicit colours, as one with
+syntax highlighting is.
+
 Ludwig runs in screen mode when both standard input and standard output are terminals.
 The terminal type (`TERM`) must be one that can position the cursor; if it is unset,
 unknown, or cannot position the cursor (`dumb`, for example), Ludwig says why, discards

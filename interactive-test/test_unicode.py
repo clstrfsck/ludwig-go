@@ -5,6 +5,8 @@ has to show each character in one column, and has to turn the bytes the user
 types back into one character, not one character per byte.
 """
 
+import re
+
 UTF8 = {"LANG": "en_US.UTF-8", "LC_ALL": "en_US.UTF-8"}
 
 
@@ -48,8 +50,15 @@ def test_interrupt_takes_back_typed_characters(editor):
     assert _saved(ed) == "abc\n"
 
 
-# How the editor beeps: it flashes the screen.
-FLASH = b"\x1b[?5h"
+# How the editor beeps: it rings the terminal's bell.
+BELL = b"\x07"
+# An operating system command, such as setting the cursor colour, which BEL
+# can also end.
+OSC = re.compile(rb"\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)")
+
+
+def _bells(output):
+    return OSC.sub(b"", output).count(BELL)
 
 
 def test_character_rejected_at_the_margin_is_dropped_whole(editor):
@@ -63,7 +72,7 @@ def test_character_rejected_at_the_margin_is_dropped_whole(editor):
     before = len(ed.output)
     ed.send("€")
     assert ed.row(0) == "12345abc", "a character past the margin should be refused"
-    assert ed.output[before:].count(FLASH) == 1, (
+    assert _bells(ed.output[before:]) == 1, (
         "€ arrives as three bytes; refusing it should beep once, not run the "
         "other two as commands that beep again")
     assert _saved(ed) == "12345abc\n"

@@ -468,17 +468,13 @@ func (t *tcellTerminal) Flush() {
 	}
 }
 
-// Beep flashes the screen, as ncurses' flash does on a terminal that can.
+// Beep rings the terminal's bell, so that the terminal's own settings decide
+// whether it is a sound, a flash or nothing. Flashing the screen with
+// reverse video, as ncurses' flash does, is not seen on a screen drawn in
+// explicit colours.
 func (t *tcellTerminal) Beep() {
 	t.screen.Show()
-	tty, ok := t.screen.Tty()
-	if !ok {
-		_ = t.screen.Beep()
-		return
-	}
-	_, _ = tty.Write([]byte("\x1b[?5h"))
-	time.Sleep(100 * time.Millisecond)
-	_, _ = tty.Write([]byte("\x1b[?5l"))
+	_ = t.screen.Beep()
 }
 
 // current returns the style that output is drawn in.

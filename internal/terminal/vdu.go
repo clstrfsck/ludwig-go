@@ -310,7 +310,7 @@ func Flush() {
 	terminal.Flush()
 }
 
-// Beep produces a beep or flash
+// Beep rings the terminal's bell
 func Beep() {
 	terminal.Beep()
 }
