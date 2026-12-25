@@ -1,6 +1,8 @@
 package text
 
 import (
+	"math/rand/v2"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -113,5 +115,267 @@ func TestHistoryRecords(t *testing.T) {
 		require.True(t, Insert(false, 1, NewStrFrom("x"), 1, &Mark{Line: lines[0], Col: 1}))
 		EndStep()
 		assert.Nil(t, frame.History)
+	})
+}
+
+// snapshot is a frame's text and the state undo puts back.
+type snapshot struct {
+	lines        []string
+	dot          position
+	textModified bool
+}
+
+func snap(frame *Frame) snapshot {
+	var lines []string
+	for line := range frame.Lines() {
+		lines = append(lines, line.text())
+	}
+	return snapshot{lines: lines, dot: frame.positionOf(frame.Dot), textModified: frame.TextModified}
+}
+
+// spaceInUse is what a frame's space accounts for: what it has left and
+// what its lines hold.
+func spaceInUse(frame *Frame) int {
+	total := frame.SpaceLeft
+	for line := range frame.Lines() {
+		total += line.Len()
+	}
+	return total
+}
+
+var historyWords = []string{"a", "bc", "def", "é", "жук", " ", "xy z", "  q"}
+
+// randomEdit makes one random edit to frame, reporting it for failure
+// messages.
+func randomEdit(r *rand.Rand, frame *Frame) string {
+	lineCount := frame.LastLine().Number()
+	pick := func() *Line { return frame.LineFromNumber(1 + r.IntN(lineCount)) }
+	realLine := func() *Line {
+		if lineCount == 1 {
+			return nil
+		}
+		return frame.LineFromNumber(1 + r.IntN(lineCount-1))
+	}
+	col := func(line *Line) int { return 1 + r.IntN(line.Used+3) }
+	word := func() *Str { return NewStrFrom(historyWords[r.IntN(len(historyWords))]) }
+	// ordered returns two places with the first before the second.
+	ordered := func() (*Mark, *Mark) {
+		a, b := pick(), pick()
+		if a.Number() > b.Number() {
+			a, b = b, a
+		}
+		ca, cb := col(a), col(b)
+		if a == b && ca > cb {
+			ca, cb = cb, ca
+		}
+		return &Mark{Line: a, Col: ca}, &Mark{Line: b, Col: cb}
+	}
+
+	switch op := r.IntN(10); op {
+	case 0:
+		line, w := pick(), word()
+		Insert(true, 1+r.IntN(2), w, w.Len(), &Mark{Line: line, Col: col(line)})
+		return "insert"
+	case 1:
+		line, w := pick(), word()
+		Overtype(true, 1, w, w.Len(), &Mark{Line: line, Col: col(line)})
+		return "overtype"
+	case 2:
+		one, two := ordered()
+		if two.Line.flink != nil || one.Col == 1 {
+			Remove(one, two)
+		}
+		return "remove"
+	case 3:
+		one, two := ordered()
+		dst := pick()
+		dstNr := dst.Number()
+		dstMark := &Mark{Line: dst, Col: col(dst)}
+		inside := dstNr > one.Line.Number() && dstNr < two.Line.Number() ||
+			dst == one.Line && dstMark.Col >= one.Col && (dst != two.Line || dstMark.Col <= two.Col) ||
+			dst == two.Line && dst != one.Line && dstMark.Col <= two.Col
+		copying := r.IntN(2) == 0
+		// The editor moves only one copy: SC takes a count, ST does not.
+		count := 1
+		if copying {
+			count += r.IntN(2)
+		}
+		if (copying || !inside) && (two.Line.flink != nil || one.Col == 1) {
+			// Move keeps marks in place only if they are on their lines, as
+			// the editor's always are.
+			marks := []*Mark{
+				MarkCreate(one.Line, one.Col, nil),
+				MarkCreate(two.Line, two.Col, nil),
+				MarkCreate(dstMark.Line, dstMark.Col, nil),
+			}
+			Move(copying, count, marks[0], marks[1], marks[2], nil, nil)
+			for _, m := range marks {
+				MarkDestroy(m)
+			}
+		}
+		return "move"
+	case 4:
+		if line := realLine(); line != nil {
+			SplitLine(&Mark{Line: line, Col: col(line)}, r.IntN(3), nil)
+		}
+		return "split"
+	case 5:
+		line := pick()
+		first := &TPar{Str: NewStrFrom("ab"), Len: 2}
+		first.Con = &TPar{Str: NewStrFrom("жук"), Len: 3}
+		first.Con.Con = &TPar{Str: NewStrFrom("z"), Len: 1}
+		InsertTpar(first, &Mark{Line: line, Col: col(line)}, nil)
+		return "insert tpar"
+	case 6:
+		if line := realLine(); line != nil {
+			DeleteChars(&Mark{Line: line, Col: col(line)}, 1+r.IntN(3))
+		}
+		return "delete chars"
+	case 7:
+		first, last := LinesCreate(1 + r.IntN(3))
+		// Used never counts trailing spaces, as every edit trims them.
+		for line := range LinesBetween(first, last) {
+			fill(line, strings.TrimRight(historyWords[r.IntN(len(historyWords))], " "))
+		}
+		LinesInject(first, last, pick())
+		return "inject"
+	case 8:
+		if lineCount > 1 {
+			from := 1 + r.IntN(lineCount-1)
+			to := from + r.IntN(min(3, lineCount-from))
+			first, last := frame.LineFromNumber(from), frame.LineFromNumber(to)
+			MarksSqueeze(first, 1, last.flink, 1)
+			LinesExtract(first, last)
+		}
+		return "extract"
+	default:
+		frame.LastLine().RealizeNull()
+		return "realize null"
+	}
+}
+
+// TestUndoRedoAgainstSnapshots makes random steps of random edits, then
+// undoes them one at a time, checking after each that the frame is as it
+// was before the step, then redoes them, checking it is as it was after.
+func TestUndoRedoAgainstSnapshots(t *testing.T) {
+	t.Cleanup(EndStep)
+	for seed := range uint64(40) {
+		r := rand.New(rand.NewPCG(seed, 7))
+		frame, _ := historyFrame("one", "two", "three")
+		space := spaceInUse(frame)
+
+		var before, after []snapshot
+		var edits [][]string
+		var kept []int
+		for i := range 30 {
+			// Dot moves before a step, as a command moves it before editing.
+			line := frame.LineFromNumber(1 + r.IntN(frame.LastLine().Number()))
+			frame.Dot = MarkCreate(line, 1+r.IntN(line.Used+2), frame.Dot)
+			before = append(before, snap(frame))
+			BeginStep(frame)
+			var names []string
+			for range 1 + r.IntN(4) {
+				names = append(names, randomEdit(r, frame))
+				require.NoError(t, frame.Check(), "seed %d after %v", seed, names)
+			}
+			EndStep()
+			edits = append(edits, names)
+			after = append(after, snap(frame))
+			// A step that made no change is not kept, so undo skips it.
+			if frame.History.Steps() > len(kept) {
+				kept = append(kept, i)
+			} else {
+				require.Equal(t, before[i].lines, after[i].lines, "seed %d: a step not kept changed the text", seed)
+			}
+		}
+
+		for k := len(kept) - 1; k >= 0; k-- {
+			i := kept[k]
+			require.True(t, frame.Undo(), "seed %d", seed)
+			require.NoError(t, frame.Check(), "seed %d undoing %v", seed, edits[i])
+			require.Equal(t, before[i].lines, snap(frame).lines, "seed %d undoing step %d %v", seed, i, edits[i])
+			require.Equal(t, before[i].dot, snap(frame).dot, "seed %d undoing step %d %v", seed, i, edits[i])
+			require.Equal(t, before[i].textModified, frame.TextModified, "seed %d step %d", seed, i)
+			require.Equal(t, space, spaceInUse(frame), "seed %d: space should stay accounted for", seed)
+		}
+		require.False(t, frame.Undo(), "seed %d: nothing should be left to undo", seed)
+
+		for _, i := range kept {
+			require.True(t, frame.Redo(), "seed %d", seed)
+			require.NoError(t, frame.Check(), "seed %d redoing %v", seed, edits[i])
+			require.Equal(t, after[i].lines, snap(frame).lines, "seed %d redoing step %d %v", seed, i, edits[i])
+			require.Equal(t, after[i].dot, snap(frame).dot, "seed %d redoing step %d %v", seed, i, edits[i])
+		}
+		require.False(t, frame.Redo(), "seed %d: nothing should be left to redo", seed)
+	}
+}
+
+func TestUndo(t *testing.T) {
+	t.Cleanup(EndStep)
+
+	t.Run("ANewChangeDropsWhatCouldBeRedone", func(t *testing.T) {
+		frame, lines := historyFrame("abc")
+		for range 2 {
+			BeginStep(frame)
+			require.True(t, Insert(false, 1, NewStrFrom("x"), 1, &Mark{Line: lines[0], Col: 1}))
+		}
+		EndStep()
+		require.True(t, frame.Undo())
+		require.Equal(t, 1, frame.History.RedoSteps())
+
+		BeginStep(frame)
+		require.True(t, Insert(false, 1, NewStrFrom("y"), 1, &Mark{Line: frame.FirstLine(), Col: 1}))
+		EndStep()
+		assert.Zero(t, frame.History.RedoSteps())
+		assert.False(t, frame.Redo())
+	})
+
+	t.Run("UndoingAStepStillOpen", func(t *testing.T) {
+		frame, lines := historyFrame("abc")
+		BeginStep(frame)
+		require.True(t, Insert(false, 1, NewStrFrom("x"), 1, &Mark{Line: lines[0], Col: 1}))
+		require.True(t, frame.Undo())
+		EndStep()
+		assert.Equal(t, "abc", frame.FirstLine().text())
+		assert.Zero(t, frame.History.Steps())
+	})
+
+	t.Run("AMoveBetweenFramesUndoesInEachSeparately", func(t *testing.T) {
+		from, fromLines := historyFrame("source text")
+		to, toLines := historyFrame("target")
+		BeginStep(from)
+		_, _, err := Move(false, 1, &Mark{Line: fromLines[0], Col: 1}, &Mark{Line: fromLines[0], Col: 8},
+			&Mark{Line: toLines[0], Col: 1}, nil, nil)
+		require.NoError(t, err)
+		EndStep()
+		require.Equal(t, "text", from.FirstLine().text())
+		require.Equal(t, "source target", to.FirstLine().text())
+
+		require.True(t, to.Undo())
+		assert.Equal(t, "target", to.FirstLine().text())
+		assert.Equal(t, "text", from.FirstLine().text(), "undo acts on one frame")
+		require.True(t, from.Undo())
+		assert.Equal(t, "source text", from.FirstLine().text())
+	})
+
+	t.Run("TheModifiedMarkComesBack", func(t *testing.T) {
+		frame, lines := historyFrame("abc", "def")
+		require.Nil(t, frame.Marks[MarkModified])
+		BeginStep(frame)
+		_, err := SplitLine(&Mark{Line: lines[1], Col: 2}, 1, nil)
+		require.NoError(t, err)
+		EndStep()
+		require.NotNil(t, frame.Marks[MarkModified])
+		require.True(t, frame.TextModified)
+
+		require.True(t, frame.Undo())
+		assert.Nil(t, frame.Marks[MarkModified])
+		assert.False(t, frame.TextModified)
+	})
+
+	t.Run("NoHistory", func(t *testing.T) {
+		frame, _ := contentLinesFrame([]string{"abc"})
+		assert.False(t, frame.Undo())
+		assert.False(t, frame.Redo())
 	})
 }

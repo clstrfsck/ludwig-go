@@ -1,12 +1,15 @@
 package text
 
+import "unicode/utf8"
+
 // History records the changes made to a frame's text, a step at a time, so
-// that they can be undone. Changes are held by line number and column,
-// never by line, as lines are replaced as text is edited. A frame with a
-// nil History records nothing.
+// that they can be undone and redone. Changes are held by line number and
+// column, never by line, as lines are replaced as text is edited. A frame
+// with a nil History records nothing.
 type History struct {
-	done []*step
-	open *step
+	done   []*step
+	undone []*step
+	open   *step
 	// serial is the step that open belongs to.
 	serial int
 }
@@ -21,6 +24,7 @@ func NewHistory() *History {
 type step struct {
 	changes []change
 	before  frameState
+	after   frameState
 }
 
 // frameState is what undoing a step puts back besides the text.
@@ -55,6 +59,9 @@ type change struct {
 	line  int
 	count int
 	texts []string
+	// redo holds, once the change is undone, the text that redoing it
+	// puts back: the line's text after the change, or the lines injected.
+	redo []string
 }
 
 var (
@@ -65,8 +72,8 @@ var (
 	// step stepBefore holds.
 	stepFrame  *Frame
 	stepBefore frameState
-	// openHistories are the histories with a step open in this step.
-	openHistories []*History
+	// openFrames are the frames with a step open in this step.
+	openFrames []*Frame
 	// suspended counts the WithoutHistory calls in progress.
 	suspended int
 )
@@ -86,15 +93,23 @@ func BeginStep(frame *Frame) {
 // EndStep ends the step that BeginStep started, keeping it in each history
 // it changed.
 func EndStep() {
-	for _, h := range openHistories {
-		if h.open != nil && h.serial == stepSerial {
-			h.done = append(h.done, h.open)
-			h.open = nil
-		}
+	for _, f := range openFrames {
+		f.closeStep()
 	}
-	openHistories = openHistories[:0]
+	openFrames = openFrames[:0]
 	stepSerial = 0
 	stepFrame = nil
+}
+
+// closeStep keeps the frame's open step, with the frame's state now.
+func (f *Frame) closeStep() {
+	h := f.History
+	if h == nil || h.open == nil {
+		return
+	}
+	h.open.after = f.state()
+	h.done = append(h.done, h.open)
+	h.open = nil
 }
 
 // WithoutHistory runs f without recording the changes it makes. It is for
@@ -109,15 +124,27 @@ func WithoutHistory(f func()) {
 // Clear forgets every step.
 func (h *History) Clear() {
 	h.done = nil
+	h.undone = nil
 	h.open = nil
 }
 
-// Steps returns how many steps can be undone.
+// Steps returns how many steps can be undone, counting one still open.
 func (h *History) Steps() int {
 	if h == nil {
 		return 0
 	}
+	if h.open != nil {
+		return len(h.done) + 1
+	}
 	return len(h.done)
+}
+
+// RedoSteps returns how many undone steps can be redone.
+func (h *History) RedoSteps() int {
+	if h == nil {
+		return 0
+	}
+	return len(h.undone)
 }
 
 // recorder returns the history that a change to frame f goes in, opening a
@@ -134,15 +161,160 @@ func (f *Frame) recorder() *History {
 		return nil
 	}
 	if h.open == nil || h.serial != stepSerial {
+		f.closeStep()
 		before := f.state()
 		if f == stepFrame {
 			before = stepBefore
 		}
 		h.open = &step{before: before}
 		h.serial = stepSerial
-		openHistories = append(openHistories, h)
+		h.undone = nil
+		openFrames = append(openFrames, f)
 	}
 	return h
+}
+
+// Undo undoes the frame's most recent step, including one still open,
+// putting back its text, Dot, Modified mark and modified flag. It reports
+// whether there was a step to undo.
+func (f *Frame) Undo() bool {
+	h := f.History
+	if h == nil {
+		return false
+	}
+	f.closeStep()
+	if len(h.done) == 0 {
+		return false
+	}
+	s := h.done[len(h.done)-1]
+	h.done = h.done[:len(h.done)-1]
+	WithoutHistory(func() {
+		for i := len(s.changes) - 1; i >= 0; i-- {
+			f.revert(&s.changes[i])
+		}
+		f.restore(s.before)
+	})
+	h.undone = append(h.undone, s)
+	return true
+}
+
+// Redo redoes the step most recently undone, if no change has been made
+// since, and reports whether there was one.
+func (f *Frame) Redo() bool {
+	h := f.History
+	if h == nil {
+		return false
+	}
+	f.closeStep()
+	if len(h.undone) == 0 {
+		return false
+	}
+	s := h.undone[len(h.undone)-1]
+	h.undone = h.undone[:len(h.undone)-1]
+	WithoutHistory(func() {
+		for i := range s.changes {
+			f.reapply(&s.changes[i])
+		}
+		f.restore(s.after)
+	})
+	h.done = append(h.done, s)
+	return true
+}
+
+func (f *Frame) revert(c *change) {
+	switch c.kind {
+	case lineChanged:
+		line := f.LineFromNumber(c.line)
+		c.redo = []string{line.text()}
+		setText(line, c.texts[0])
+	case linesInjected:
+		c.redo = f.takeOutLines(c.line, c.count)
+	case linesExtracted:
+		f.putLines(c.line, c.texts)
+	}
+}
+
+func (f *Frame) reapply(c *change) {
+	switch c.kind {
+	case lineChanged:
+		setText(f.LineFromNumber(c.line), c.redo[0])
+	case linesInjected:
+		f.putLines(c.line, c.redo)
+	case linesExtracted:
+		f.takeOutLines(c.line, len(c.texts))
+	}
+}
+
+// setText replaces the text of line, which is in a frame, and shows it.
+func setText(line *Line, text string) {
+	fill(line, text)
+	display.TextDirtied(line.Frame(), line)
+	if line.ScrRowNr != 0 {
+		display.LineRedrawn(line)
+	}
+}
+
+func fill(line *Line, text string) {
+	n := utf8.RuneCountInString(text)
+	if n > line.Len() {
+		line.ChangeLength(n)
+	}
+	if line.Len() > 0 {
+		line.Str.FillCopyString(text, 1, line.Len(), ' ')
+	}
+	line.Used = n
+}
+
+// putLines puts lines holding texts in before line nr.
+func (f *Frame) putLines(nr int, texts []string) {
+	first, last := LinesCreate(len(texts))
+	line := first
+	for _, text := range texts {
+		fill(line, text)
+		line = line.flink
+	}
+	LinesInject(first, last, f.LineFromNumber(nr))
+}
+
+// takeOutLines takes out count lines from line nr, moving their marks to
+// the line after, and returns their texts.
+func (f *Frame) takeOutLines(nr, count int) []string {
+	first, last := f.LineFromNumber(nr), f.LineFromNumber(nr+count-1)
+	texts := make([]string, 0, count)
+	for line := range LinesBetween(first, last) {
+		texts = append(texts, line.text())
+	}
+	MarksSqueeze(first, 1, last.flink, 1)
+	LinesExtract(first, last)
+	return texts
+}
+
+// restore puts back the frame's Dot, Modified mark and modified flag.
+func (f *Frame) restore(st frameState) {
+	if line := f.lineAtPosition(st.dot); line != nil {
+		f.Dot = MarkCreate(line, st.dot.col, f.Dot)
+	}
+	if line := f.lineAtPosition(st.modified); line != nil {
+		f.Marks[MarkModified] = MarkCreate(line, st.modified.col, f.Marks[MarkModified])
+	} else {
+		f.Marks[MarkModified] = MarkDestroy(f.Marks[MarkModified])
+	}
+	f.TextModified = st.textModified
+}
+
+// lineAtPosition returns the line at p, or nil for no mark. A line beyond
+// the end, as lines may have been read in or out since, is the null line.
+func (f *Frame) lineAtPosition(p position) *Line {
+	switch {
+	case p.line == 0:
+		return nil
+	case p.atEOP:
+		return f.eop
+	}
+	if line := f.LineFromNumber(p.line); line != nil {
+		return line
+	}
+	return f.eop
 }
 
 func (f *Frame) state() frameState {
