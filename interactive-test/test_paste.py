@@ -5,6 +5,8 @@ breaks and any command introducer or interrupt character in it act as keys,
 and in command mode the whole paste runs as commands.
 """
 
+import time
+
 import pytest
 
 START, END = "\x1b[200~", "\x1b[201~"
@@ -79,4 +81,17 @@ def test_paste_within_a_command_is_part_of_it(editor):
     _paste(ed, "O=L")
     ed.send("'\r")
     assert ed.row(0) == "   1│ alpha", "the pasted option should be set"
+    assert ed.quits_cleanly()
+
+
+def test_paste_without_its_end_does_not_lock_up(editor):
+    ed = editor()
+    ed._sending()
+    ed.child.send(START + "abc")
+    time.sleep(2.5)
+    ed.settle()
+    assert ed.row(0) == "abcalpha", "the paste should be taken as ended"
+
+    ed.send("x")
+    assert ed.row(0) == "abcxalpha", "keys should be typed again"
     assert ed.quits_cleanly()

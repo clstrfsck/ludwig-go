@@ -24,7 +24,9 @@ to. Nothing in a paste runs as a command, and the interrupt and suspend characte
 are text. Dot is left after the paste and the Equals mark at its start. If a line
 would become too long, nothing is inserted. A paste once a command has begun, before
 the command ends, is typed into the command as if typed. At a prompt, a paste gives only
-its first line; the rest is dropped.
+its first line; the rest is dropped. A paste that pauses for two seconds is taken to
+have ended, so that a lost end, or a start typed rather than pasted, cannot leave
+every later key gathered into it.
 
 Ludwig runs in screen mode when both standard input and standard output are terminals.
 The terminal type (`TERM`) must be one that can position the cursor; if it is unset,

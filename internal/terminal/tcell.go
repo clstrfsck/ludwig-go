@@ -242,9 +242,15 @@ func (t *tcellTerminal) watch() {
 	w, h := t.screen.Size()
 	t.watched.Go(func() {
 		for {
+			var stalled <-chan time.Time
+			if t.pasting != nil {
+				stalled = time.After(pasteIdleTimeout)
+			}
 			select {
 			case <-t.stop:
 				return
+			case <-stalled:
+				t.endPaste()
 			case ev := <-events:
 				if resize, ok := ev.(*tcell.EventResize); ok {
 					if rw, rh := resize.Size(); rw != w || rh != h {
@@ -259,14 +265,27 @@ func (t *tcellTerminal) watch() {
 	})
 }
 
+// pasteIdleTimeout is how long a paste may go without a key before it is
+// taken to have ended. A terminal sends a paste in one burst, so a pause
+// means the end was lost, or the start was typed rather than pasted; without
+// a limit every key after it would be gathered into the paste, unseen.
+var pasteIdleTimeout = 2 * time.Second
+
+// endPaste queues the paste being collected, if there is one.
+func (t *tcellTerminal) endPaste() {
+	if t.pasting != nil {
+		t.keys.pushPaste(t.pasting.String())
+		t.pasting = nil
+	}
+}
+
 func (t *tcellTerminal) handleEvent(ev tcell.Event) {
 	switch ev := ev.(type) {
 	case *tcell.EventPaste:
 		if ev.Start() {
 			t.pasting = &strings.Builder{}
-		} else if t.pasting != nil {
-			t.keys.pushPaste(t.pasting.String())
-			t.pasting = nil
+		} else {
+			t.endPaste()
 		}
 	case *tcell.EventKey:
 		keys := tcellKeys(ev)

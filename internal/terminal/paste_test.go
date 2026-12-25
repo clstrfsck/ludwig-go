@@ -2,6 +2,7 @@ package terminal
 
 import (
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -39,6 +40,22 @@ func TestTcellPaste(t *testing.T) {
 		assert.Equal(t, []int{PasteKey}, readKeys(t, term, 1))
 		assert.Equal(t, "second", term.Pasted())
 	})
+}
+
+func TestTcellPasteWithoutItsEnd(t *testing.T) {
+	old := pasteIdleTimeout
+	pasteIdleTimeout = 50 * time.Millisecond
+	t.Cleanup(func() { pasteIdleTimeout = old })
+	term, mock := mockTcell(t, 20, 2)
+
+	mock.SendRaw([]byte(pasteStart + "abc"))
+
+	assert.Equal(t, []int{PasteKey}, readKeys(t, term, 1), "a pause should end the paste")
+	assert.Equal(t, "abc", term.Pasted())
+
+	mock.SendRaw([]byte("x" + pasteEnd + "y"))
+	assert.Equal(t, []int{'x', 'y'}, readKeys(t, term, 2),
+		"keys should be keys again, and the late end of the paste ignored")
 }
 
 func TestPastedLines(t *testing.T) {
