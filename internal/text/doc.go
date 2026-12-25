@@ -3,11 +3,11 @@
 // It is the base of the editor: every other package passes its types
 // around, and it imports none of them.
 //
-// A [Frame]'s [Line]s are linked in order, and held in groups of up to
-// [MaxGroupLines], private to this package, which are the leaves of a
-// B-tree that counts the lines under each node, so a line's number, and the
-// line with a number, are found in time that grows with the tree's depth
-// rather than with the frame's length. Walk the lines with [Line.Next] and
+// A [Frame]'s [Line]s are linked in order, and held, private to this
+// package, in a B-tree whose bottom nodes hold up to 64 lines each and
+// whose nodes count the lines under them, so a line's number, and
+// the line with a number, are found in time that grows with the tree's
+// depth rather than with the frame's length. Walk the lines with [Line.Next] and
 // [Line.Prev], or with the [Frame.Lines], [LinesFrom] and [LinesBetween]
 // iterators; [Line.Number] and [Frame.LineFromNumber] go between a line and
 // its number. A [LineChain] is a run of lines belonging to no frame, such as

@@ -2,21 +2,6 @@
 
 package text
 
-// lineEOPCreate creates a group containing only the EOP line
-func lineEOPCreate(inframe *Frame) *lineGroup {
-	newLine := &Line{}
-	newGroup := &lineGroup{}
-
-	newLine.group = newGroup
-
-	newGroup.frame = inframe
-	newGroup.firstLine = newLine
-	newGroup.lastLine = newLine
-	newGroup.nrLines = 1
-
-	return newGroup
-}
-
 // LinesCreate creates a linked list of lines
 func LinesCreate(lineCount int) (*Line, *Line) {
 	var topLine *Line
@@ -43,267 +28,52 @@ func LinesCreate(lineCount int) (*Line, *Line) {
 
 // LinesInject injects a linked list of lines into the data structure
 func LinesInject(firstLine *Line, lastLine *Line, beforeLine *Line) {
-	// Scan the lines to be inserted, counting lines and checking space used
-	var nrNewLines int
+	count := 0
 	var space int
-
-	thisLine := firstLine
-	for thisLine != nil {
-		space += thisLine.Len()
-		nrNewLines++
-		thisLine = thisLine.flink
+	for line := firstLine; line != nil; line = line.flink {
+		space += line.Len()
+		count++
 	}
+	thisFrame := beforeLine.node.frame
 
-	/* Define some useful pointers
-	 *                       +-------------+   +-------------+
-	 *                       | top_group   |   | top_line    |
-	 *                       +-------------+   +-------------+
-	 *                           |     ^           |     ^
-	 * insert groups here ===>   |     |           |     |   <=== insert lines here
-	 *                           v     |           v     |
-	 *     +-------------+   +-------------+   +-------------+
-	 *     | this_frame  |<--| end_group   |<--| before_line |
-	 *     +-------------+   +-------------+   +-------------+
-	 */
 	topLine := beforeLine.blink
-	endGroup := beforeLine.group
-	topGroup := endGroup.blink
-	thisFrame := endGroup.frame
-
-	// Determine number of free lines available in end_group and top_group
-	nrFreeLinesEnd := MaxGroupLines - endGroup.nrLines
-	var nrFreeLinesTop int
-	if topGroup != nil {
-		nrFreeLinesTop = MaxGroupLines - topGroup.nrLines
-	} else {
-		nrFreeLinesTop = 0
-	}
-	nrFreeLines := nrFreeLinesEnd + nrFreeLinesTop
-
-	// If insufficient free lines are available, insert some new groups
-	var adjustGroup *lineGroup
-	if nrNewLines > nrFreeLines {
-		// Create a chain of new groups
-		nrNewGroups := (nrNewLines-nrFreeLines-1)/MaxGroupLines + 1
-		var firstGroup *lineGroup
-		var lastGroup *lineGroup
-
-		for groupNr := 1; groupNr <= nrNewGroups; groupNr++ {
-			thisGroup := &lineGroup{
-				blink: lastGroup,
-				frame: thisFrame,
-			}
-
-			if firstGroup == nil {
-				firstGroup = thisGroup
-			}
-
-			if lastGroup != nil {
-				lastGroup.flink = thisGroup
-			}
-			lastGroup = thisGroup
-		}
-
-		// Link new groups into data structure between top_group and end_group
-		lastGroup.flink = endGroup
-		endGroup.blink = lastGroup
-		if topGroup != nil {
-			topGroup.flink = firstGroup
-			adjustGroup = topGroup
-		} else {
-			thisFrame.firstGroup = firstGroup
-			adjustGroup = firstGroup
-		}
-		firstGroup.blink = topGroup
-		for g := firstGroup; g != endGroup; g = g.flink {
-			thisFrame.insertGroupBefore(g, endGroup)
-		}
-	} else if nrNewLines > nrFreeLinesEnd {
-		adjustGroup = topGroup
-	} else {
-		adjustGroup = endGroup
-	}
-
-	// Insert lines into data structure between top_line and before_line
 	lastLine.flink = beforeLine
 	beforeLine.blink = lastLine
-	if beforeLine.offsetNr == 0 {
-		endGroup.firstLine = firstLine
-	}
 	if topLine != nil {
 		topLine.flink = firstLine
 	}
 	firstLine.blink = topLine
 
-	// Now put the data structure back together
-	nrLinesToAdjust := nrNewLines
-	var adjustLine *Line
-
-	if nrNewLines > nrFreeLinesEnd {
-		adjustLine = endGroup.firstLine
-		nrLinesToAdjust = nrLinesToAdjust + beforeLine.offsetNr
-		endGroup.nrLines = 0
-	} else {
-		adjustLine = firstLine
-		endGroup.nrLines = beforeLine.offsetNr
-	}
-	endGroupLastLine := endGroup.lastLine
-
-	for nrLinesToAdjust > 0 {
-		nrLinesToAdjustHere := min(MaxGroupLines-adjustGroup.nrLines, nrLinesToAdjust)
-
-		if adjustGroup.nrLines == 0 {
-			adjustGroup.firstLine = adjustLine
-		}
-
-		for offset := adjustGroup.nrLines; offset < adjustGroup.nrLines+nrLinesToAdjustHere; offset++ {
-			adjustLine.group = adjustGroup
-			adjustLine.offsetNr = offset
-			adjustLine = adjustLine.flink
-		}
-
-		adjustGroup.lastLine = adjustLine.blink
-		adjustGroup.nrLines += nrLinesToAdjustHere
-		nrLinesToAdjust -= nrLinesToAdjustHere
-		adjustGroup = adjustGroup.flink
-	}
-
-	nextGroupFirstLine := endGroupLastLine.flink
-	offset := endGroup.nrLines
-
-	for {
-		adjustLine.offsetNr = offset
-		offset++
-		adjustLine = adjustLine.flink
-		if adjustLine == nextGroupFirstLine {
-			break
-		}
-	}
-
-	endGroup.lastLine = endGroupLastLine
-	if adjustGroup == endGroup {
-		endGroup.firstLine = beforeLine
-	}
-	endGroup.nrLines = offset
-
-	changed := thisFrame.firstGroup
-	if topGroup != nil {
-		changed = topGroup
-	}
-	thisFrame.recountGroups(changed, endGroup)
-
+	thisFrame.insertLines(beforeLine.node, beforeLine.slot, firstLine, count)
 	thisFrame.SpaceLeft -= space
 
-	display.LinesInserted(firstLine, nrNewLines, beforeLine)
+	display.LinesInserted(firstLine, count, beforeLine)
 }
 
 // LinesExtract extracts lines from the data structure
 func LinesExtract(firstLine *Line, lastLine *Line) {
-	// Define some useful pointers
 	topLine := firstLine.blink
 	endLine := lastLine.flink
-
-	firstGroup := firstLine.group
-	lastGroup := lastLine.group
-	var topGroup *lineGroup
-	if topLine != nil {
-		topGroup = topLine.group
-	}
-	endGroup := endLine.group
-	thisFrame := endGroup.frame
-
-	firstLineOffsetNr := firstLine.offsetNr
-	nrLinesToRemove := lastLine.Number() - firstLine.Number() + 1
+	thisFrame := endLine.node.frame
 
 	display.LinesRemoved(thisFrame, firstLine, lastLine)
 
-	// Unlink the lines
+	thisFrame.removeRun(firstLine, lastLine)
+
 	if topLine != nil {
 		topLine.flink = endLine
+		thisFrame.mergeIfFits(topLine.node, endLine.node)
 	}
 	firstLine.blink = nil
 	lastLine.flink = nil
 	endLine.blink = topLine
 
-	// Determine the space being released by removing these lines
 	var space int
-	thisLine := firstLine
-	for lineNr := 1; lineNr <= nrLinesToRemove; lineNr++ {
-		space += thisLine.Len()
-		thisLine = thisLine.flink
+	for line := firstLine; line != nil; line = line.flink {
+		space += line.Len()
+		line.node, line.slot = nil, 0
 	}
 	thisFrame.SpaceLeft += space
-
-	// Adjust top_group and end_group
-	if topGroup != endGroup {
-		if topGroup != nil {
-			topGroup.lastLine = topLine
-		}
-		endGroup.firstLine = endLine
-	}
-
-	// Adjust first_group..last_group for removed lines
-	if firstGroup == topGroup {
-		nrLinesToRemove -= firstGroup.nrLines - firstLineOffsetNr
-		firstGroup.nrLines = firstLineOffsetNr
-		if firstGroup != lastGroup {
-			firstGroup = firstGroup.flink
-		}
-	}
-
-	thisGroup := firstGroup
-	for nrLinesToRemove > 0 {
-		nrLinesToRemove = nrLinesToRemove - thisGroup.nrLines
-		thisGroup.nrLines = 0
-		thisGroup = thisGroup.flink
-	}
-
-	// Adjust end_group for remaining lines
-	if nrLinesToRemove < 0 {
-		var offset int
-		if topGroup == endGroup {
-			offset = firstLineOffsetNr
-			endGroup.nrLines = offset - nrLinesToRemove
-		} else {
-			offset = 0
-			endGroup.nrLines = -nrLinesToRemove
-		}
-
-		thisLine = endLine
-		for ; offset < endGroup.nrLines; offset++ {
-			thisLine.offsetNr = offset
-			thisLine = thisLine.flink
-		}
-	}
-
-	// Dispose of empty groups
-	if firstGroup.nrLines == 0 {
-		lastGroup = firstGroup
-		endGroup = lastGroup.flink
-		for endGroup.nrLines == 0 {
-			lastGroup = endGroup
-			endGroup = endGroup.flink
-		}
-
-		topGroup = firstGroup.blink
-		if topGroup != nil {
-			topGroup.flink = endGroup
-		} else {
-			thisFrame.firstGroup = endGroup
-		}
-		firstGroup.blink = nil
-		lastGroup.flink = nil
-		endGroup.blink = topGroup
-		for g := firstGroup; g != nil; g = g.flink {
-			thisFrame.removeGroup(g)
-		}
-	}
-
-	changed := endGroup
-	if topGroup != nil {
-		changed = topGroup
-	}
-	thisFrame.recountGroups(changed, endGroup)
 }
 
 // ChangeLength changes the length of the allocated text of a line
@@ -325,29 +95,25 @@ func (line *Line) ChangeLength(newLength int) {
 	}
 
 	// Update the amount of free space available in the frame
-	if line.group != nil {
-		line.group.frame.SpaceLeft += line.Len() - newLength
+	if frame := line.Frame(); frame != nil {
+		frame.SpaceLeft += line.Len() - newLength
 	}
 
 	// Change line to refer to the new str_object
 	line.Str = newStr
 }
 
-// Number returns the 1-based number of the line within its frame.
+// Number returns the 1-based number of the line within its frame, or 0 if
+// it is in no frame.
 func (line *Line) Number() int {
-	return line.group.firstLineNr() + line.offsetNr
+	if line.node == nil {
+		return 0
+	}
+	return line.lineNumber()
 }
 
 // LineFromNumber returns the line with the given 1-based number, or nil
 // if the frame has no such line.
 func (frame *Frame) LineFromNumber(number int) *Line {
-	group, offset := frame.groupHolding(number)
-	if group == nil {
-		return nil
-	}
-	line := group.firstLine
-	for range offset {
-		line = line.flink
-	}
-	return line
+	return frame.lineAt(number)
 }

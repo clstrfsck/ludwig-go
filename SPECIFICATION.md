@@ -69,23 +69,23 @@ available.
 
 ### 3.1 Data Structure Hierarchy
 
-The underlying editor data structure is a doubly-linked list of lines, cut into
-groups, with a tree over the groups that counts their lines.
+The underlying editor data structure is a doubly-linked list of lines, also held
+in order by a tree that counts them.
 
 ```text
 Frame
-  ├─ Index (tree of nodes counting the lines under them; groups are its leaves)
-  └─ Group* (doubly-linked list)
-       └─ Line* (doubly-linked list within group)
-            ├─ Str (text content)
-            └─ Mark* (list of attached marks)
+  ├─ Index (tree of nodes counting the lines under them)
+  │    └─ Bottom node* (up to 64 lines each, in order)
+  └─ Line* (doubly-linked list)
+       ├─ Str (text content)
+       └─ Mark* (list of attached marks)
 ```
 
 ### 3.2 Frames
 
 A frame is an independent editing buffer. Each frame contains:
 
-- A doubly-linked list of groups containing the text
+- Its lines, held in a line index (3.3)
 - A cursor position called **Dot** (a mark)
 - Named marks (1-9 user marks, plus Equals and Modified)
 - Tab stops, margins, and option flags
@@ -105,14 +105,15 @@ A frame is an independent editing buffer. Each frame contains:
 
 Special frames cannot be killed with EK.
 
-### 3.3 Groups
+### 3.3 Line Index
 
-A group is a contiguous range of up to 64 lines within a frame. Groups are doubly-linked
-within the frame, and are the leaves of the frame's index, a tree whose nodes hold up to
-64 children and count the lines under them. A line's number is the sum of the counts
-before it on its path to the root, and the line with a number is found by going down the
-tree by counts, both in time that grows with the depth of the tree, three levels for
-2,500,000 lines. An insert or delete updates the counts on its path.
+A frame's index is a tree whose bottom nodes hold up to 64 of its lines each, in order,
+and whose other nodes hold up to 64 children. Every node counts the lines under it. A
+line's number is its place in its bottom node plus the counts before it at each level
+above, and the line with a number is found by going down the tree by counts, both in time
+that grows with the depth of the tree, four levels for 2,500,000 lines. An insert or delete
+changes only the nodes on its path, and the bottom nodes either side of a deleted run merge
+if their lines fit in one.
 
 ### 3.4 Lines
 

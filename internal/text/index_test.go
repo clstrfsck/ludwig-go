@@ -17,6 +17,19 @@ func indexDepth(frame *Frame) int {
 	return depth
 }
 
+// requireMerged checks that the bottom nodes either side of a cut just
+// before line, if it is in a different node from the line before it, could
+// not have been one.
+func requireMerged(t *testing.T, line *Line) {
+	t.Helper()
+	before := line.Prev()
+	if before == nil || before.node == line.node {
+		return
+	}
+	require.Greater(t, len(before.node.leaf)+len(line.node.leaf), indexFanout,
+		"the nodes either side of a cut should merge when their lines fit in one")
+}
+
 // TestIndexAgainstAList makes random inserts, removals and moves of runs of
 // lines, and after each checks the frame, every line's number and the line
 // with every number against a plain list of the lines.
@@ -54,12 +67,14 @@ func TestIndexAgainstAList(t *testing.T) {
 					to := run(from)
 					LinesExtract(lines[from], lines[to])
 					lines = slices.Delete(lines, from, to+1)
+					requireMerged(t, lineAt(from))
 				default:
 					from := r.IntN(len(lines))
 					to := run(from)
 					moved := slices.Clone(lines[from : to+1])
 					LinesExtract(moved[0], moved[len(moved)-1])
 					lines = slices.Delete(lines, from, to+1)
+					requireMerged(t, lineAt(from))
 					at := pick()
 					LinesInject(moved[0], moved[len(moved)-1], lineAt(at))
 					lines = slices.Insert(lines, at, moved...)

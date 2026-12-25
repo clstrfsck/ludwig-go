@@ -106,13 +106,7 @@ func doCmdDown(frame *Frame, rept LeadParam, count int, newEql *text.Mark, eopLi
 	switch rept {
 	case LeadParamNone, LeadParamPlus, LeadParamPInt:
 		if lineNr+count <= eopLineNr {
-			if count < text.MaxGroupLines/2 {
-				for counter := 1; dotLine != nil && counter <= count; counter++ {
-					dotLine = dotLine.Next()
-				}
-			} else {
-				dotLine = frame.LineFromNumber(lineNr + count)
-			}
+			dotLine = frame.LineFromNumber(lineNr + count)
 		}
 	case LeadParamPIndef:
 		dotLine = frame.LastLine()
@@ -194,13 +188,7 @@ func doCmdUp(frame *Frame, rept LeadParam, count int, newEql *text.Mark) bool {
 	switch rept {
 	case LeadParamNone, LeadParamPlus, LeadParamPInt:
 		if lineNr-count > 0 {
-			if count < text.MaxGroupLines/2 {
-				for counter := 1; counter <= count; counter++ {
-					dotLine = dotLine.Prev()
-				}
-			} else {
-				dotLine = frame.LineFromNumber(lineNr - count)
-			}
+			dotLine = frame.LineFromNumber(lineNr - count)
 		} else {
 			return false
 		}

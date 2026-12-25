@@ -2,22 +2,24 @@ package text
 
 import "slices"
 
-// indexFanout is the most children an indexNode holds. It is a variable so
-// that tests can build deep trees from a few groups.
+// indexFanout is the most lines a bottom node holds, and the most children
+// any other node holds. It is a variable so that tests can build deep trees
+// from a few lines.
 var indexFanout = 64
 
-// indexNode is a node of a frame's line index, a B-tree over its groups
-// that counts the lines under each node. A line's number is the sum of the
-// counts before it on its path to the root, and the line with a number is
-// found by going down by counts, both in time that grows with the depth of
-// the tree rather than with the number of groups. Bottom nodes hold groups;
-// the others hold nodes.
+// indexNode is a node of a frame's line index, a B-tree that holds the
+// frame's lines in order and counts the lines under each node. A line's
+// number is its slot plus the counts before it on its path to the root, and
+// the line with a number is found by going down by counts, both in time
+// that grows with the depth of the tree rather than with the frame's
+// length. Bottom nodes hold lines; the others hold nodes.
 type indexNode struct {
+	frame    *Frame
 	parent   *indexNode
 	slot     int
 	lines    int
 	children []*indexNode
-	groups   []*lineGroup
+	leaf     []*Line
 }
 
 func (n *indexNode) isBottom() bool {
@@ -26,98 +28,25 @@ func (n *indexNode) isBottom() bool {
 
 func (n *indexNode) size() int {
 	if n.isBottom() {
-		return len(n.groups)
+		return len(n.leaf)
 	}
 	return len(n.children)
 }
 
-// buildIndex indexes the frame's chain of groups afresh.
-func (f *Frame) buildIndex() {
-	f.index = &indexNode{groups: []*lineGroup{}}
-	for g := f.firstGroup; g != nil; g = g.flink {
-		f.appendGroup(g)
-	}
-}
-
-// appendGroup adds g after every group the index holds.
-func (f *Frame) appendGroup(g *lineGroup) {
-	n := f.index
-	for !n.isBottom() {
-		n = n.children[len(n.children)-1]
-	}
-	f.insertGroupAt(n, len(n.groups), g)
-}
-
-// insertGroupBefore adds g to the index just before next.
-func (f *Frame) insertGroupBefore(g, next *lineGroup) {
-	f.insertGroupAt(next.parent, next.slot, g)
-}
-
-func (f *Frame) insertGroupAt(n *indexNode, at int, g *lineGroup) {
-	n.groups = slices.Insert(n.groups, at, g)
-	renumberSlots(n, at)
-	f.recount(n)
-	f.splitIfFull(n)
-}
-
-// removeGroup takes g out of the index, along with any node it leaves
-// empty.
-func (f *Frame) removeGroup(g *lineGroup) {
-	n := g.parent
-	n.groups = slices.Delete(n.groups, g.slot, g.slot+1)
-	g.parent = nil
-	renumberSlots(n, g.slot)
-	for n.size() == 0 && n.parent != nil {
-		parent := n.parent
-		parent.children = slices.Delete(parent.children, n.slot, n.slot+1)
-		renumberSlots(parent, n.slot)
-		n = parent
-	}
-	f.recount(n)
-	for !f.index.isBottom() && len(f.index.children) == 1 {
-		f.index = f.index.children[0]
-		f.index.parent = nil
-	}
-}
-
-// recountGroups brings the index's counts up to date with the groups from
-// first to last, in order.
-func (f *Frame) recountGroups(first, last *lineGroup) {
-	var counted *indexNode
-	for g := first; g != nil; g = g.flink {
-		if g.parent != counted {
-			counted = g.parent
-			f.recount(counted)
-		}
-		if g == last {
-			return
-		}
-	}
-}
-
-// recount brings the counts of n and every node above it up to date with
-// the counts of n's children.
-func (f *Frame) recount(n *indexNode) {
+// addLines adds count, which may be negative, to the lines counted by n and
+// every node above it.
+func (n *indexNode) addLines(count int) {
 	for ; n != nil; n = n.parent {
-		lines := 0
-		if n.isBottom() {
-			for _, g := range n.groups {
-				lines += g.nrLines
-			}
-		} else {
-			for _, child := range n.children {
-				lines += child.lines
-			}
-		}
-		n.lines = lines
+		n.lines += count
 	}
 }
 
-// renumberSlots sets the parent and slot of n's children from position at.
+// renumberSlots sets the node and slot of n's lines or children from
+// position at.
 func renumberSlots(n *indexNode, at int) {
 	if n.isBottom() {
-		for i := at; i < len(n.groups); i++ {
-			n.groups[i].parent, n.groups[i].slot = n, i
+		for i := at; i < len(n.leaf); i++ {
+			n.leaf[i].node, n.leaf[i].slot = n, i
 		}
 		return
 	}
@@ -126,48 +55,186 @@ func renumberSlots(n *indexNode, at int) {
 	}
 }
 
-// splitIfFull splits n in two if it holds more than indexFanout children,
-// and its parent in turn, growing a new root if the root splits.
+// insertLines puts count lines, linked from first, into the bottom node n
+// from slot at. If they do not fit, n's lines and the new ones are dealt out
+// in order to as many nodes as they need, each slice made at its size, so
+// that reading in a large file allocates no more than it keeps.
+func (f *Frame) insertLines(n *indexNode, at int, first *Line, count int) {
+	total := len(n.leaf) + count
+	if total <= indexFanout {
+		n.leaf = slices.Grow(n.leaf, count)[:total]
+		copy(n.leaf[at+count:], n.leaf[at:total-count])
+		line := first
+		for i := at; i < at+count; i++ {
+			n.leaf[i] = line
+			line = line.flink
+		}
+		renumberSlots(n, at)
+		n.addLines(count)
+		return
+	}
+	old := n.leaf
+	next := first
+	lineAt := func(i int) *Line {
+		switch {
+		case i < at:
+			return old[i]
+		case i < at+count:
+			line := next
+			next = next.flink
+			return line
+		default:
+			return old[i-count]
+		}
+	}
+	n.addLines(count)
+	parts := (total + indexFanout - 1) / indexFanout
+	var siblings []*indexNode
+	i := 0
+	for part := range parts {
+		size := total*(part+1)/parts - total*part/parts
+		leaf := make([]*Line, size)
+		for j := range leaf {
+			leaf[j] = lineAt(i)
+			i++
+		}
+		if part == 0 {
+			n.leaf = leaf
+			n.lines = size
+			renumberSlots(n, 0)
+			continue
+		}
+		sibling := &indexNode{frame: f, leaf: leaf, lines: size}
+		renumberSlots(sibling, 0)
+		siblings = append(siblings, sibling)
+	}
+	parent := n.parent
+	if parent == nil {
+		parent = &indexNode{frame: f, children: []*indexNode{n}, lines: total}
+		n.parent, n.slot = parent, 0
+		f.index = parent
+	}
+	parent.children = slices.Insert(parent.children, n.slot+1, siblings...)
+	renumberSlots(parent, n.slot+1)
+	f.splitIfFull(parent)
+}
+
+// splitIfFull splits n into as many nodes as it needs to hold no more than
+// indexFanout lines or children each, and its parent in turn, growing a new
+// root if the root splits.
 func (f *Frame) splitIfFull(n *indexNode) {
 	for n.size() > indexFanout {
-		half := n.size() / 2
-		sibling := &indexNode{}
-		if n.isBottom() {
-			sibling.groups = slices.Clone(n.groups[half:])
-			n.groups = slices.Clip(n.groups[:half])
-		} else {
-			sibling.children = slices.Clone(n.children[half:])
-			n.children = slices.Clip(n.children[:half])
+		parts := (n.size() + indexFanout - 1) / indexFanout
+		total := n.lines
+		siblings := make([]*indexNode, 0, parts-1)
+		size := n.size()
+		for part := parts - 1; part >= 1; part-- {
+			from := size * part / parts
+			sibling := &indexNode{frame: f}
+			if n.isBottom() {
+				sibling.leaf = slices.Clone(n.leaf[from:])
+				n.leaf = n.leaf[:from]
+				sibling.lines = len(sibling.leaf)
+			} else {
+				sibling.children = slices.Clone(n.children[from:])
+				n.children = n.children[:from]
+				for _, child := range sibling.children {
+					sibling.lines += child.lines
+				}
+			}
+			renumberSlots(sibling, 0)
+			n.lines -= sibling.lines
+			siblings = append(siblings, sibling)
 		}
-		renumberSlots(sibling, 0)
-		f.recount(sibling)
-		n.lines -= sibling.lines
+		slices.Reverse(siblings)
+		// A copy, so that n does not keep the whole of a large insert's
+		// array alive.
+		if n.isBottom() {
+			n.leaf = slices.Clone(n.leaf)
+		} else {
+			n.children = slices.Clone(n.children)
+		}
 		parent := n.parent
 		if parent == nil {
-			parent = &indexNode{children: []*indexNode{n}, lines: n.lines}
+			parent = &indexNode{frame: f, children: []*indexNode{n}, lines: total}
 			n.parent, n.slot = parent, 0
 			f.index = parent
 		}
-		parent.children = slices.Insert(parent.children, n.slot+1, sibling)
+		parent.children = slices.Insert(parent.children, n.slot+1, siblings...)
 		renumberSlots(parent, n.slot+1)
-		parent.lines = 0
-		f.recount(parent)
 		n = parent
 	}
 }
 
-// firstLineNr returns the number of g's first line. A group taken out of
-// its frame is numbered as though it were the first.
-func (g *lineGroup) firstLineNr() int {
-	nr := 1
-	n := g.parent
-	if n == nil {
-		return nr
+// removeLines takes the lines in slots from to to, inclusive, out of the
+// bottom node n, removing n if that leaves it empty.
+func (f *Frame) removeLines(n *indexNode, from, to int) {
+	n.leaf = slices.Delete(n.leaf, from, to+1)
+	renumberSlots(n, from)
+	n.addLines(from - to - 1)
+	if len(n.leaf) == 0 {
+		f.removeNode(n)
 	}
-	for _, before := range n.groups[:g.slot] {
-		nr += before.nrLines
+}
+
+// mergeIfFits moves the lines of the bottom node b into a, the bottom node
+// before it, if they fit there, so that cutting lines out between them does
+// not leave a trail of nearly empty nodes.
+func (f *Frame) mergeIfFits(a, b *indexNode) {
+	if a == b || len(a.leaf)+len(b.leaf) > indexFanout {
+		return
 	}
-	for ; n.parent != nil; n = n.parent {
+	at := len(a.leaf)
+	a.leaf = append(a.leaf, b.leaf...)
+	renumberSlots(a, at)
+	a.addLines(len(b.leaf))
+	b.addLines(-len(b.leaf))
+	b.leaf = nil
+	f.removeNode(b)
+}
+
+// removeNode takes n, which counts no lines, out of the index, along with
+// any node that leaves empty, and drops roots with one child.
+func (f *Frame) removeNode(n *indexNode) {
+	for n.size() == 0 && n.parent != nil {
+		parent := n.parent
+		parent.children = slices.Delete(parent.children, n.slot, n.slot+1)
+		renumberSlots(parent, n.slot)
+		n.parent = nil
+		n = parent
+	}
+	for !f.index.isBottom() && len(f.index.children) == 1 {
+		f.index = f.index.children[0]
+		f.index.parent = nil
+	}
+}
+
+// removeRun takes the lines from first to last, which must still be linked,
+// out of the index.
+func (f *Frame) removeRun(first, last *Line) {
+	firstNode, lastNode := first.node, last.node
+	if firstNode == lastNode {
+		f.removeLines(firstNode, first.slot, last.slot)
+		return
+	}
+	var between []*indexNode
+	for n := firstNode.leaf[len(firstNode.leaf)-1].flink.node; n != lastNode; n = n.leaf[len(n.leaf)-1].flink.node {
+		between = append(between, n)
+	}
+	lastSlot := last.slot
+	f.removeLines(firstNode, first.slot, len(firstNode.leaf)-1)
+	for _, n := range between {
+		n.addLines(-n.lines)
+		n.leaf = nil
+		f.removeNode(n)
+	}
+	f.removeLines(lastNode, 0, lastSlot)
+}
+
+// lineNumber returns the number of line, counted from 1.
+func (line *Line) lineNumber() int {
+	nr := line.slot + 1
+	for n := line.node; n.parent != nil; n = n.parent {
 		for _, before := range n.parent.children[:n.slot] {
 			nr += before.lines
 		}
@@ -175,12 +242,12 @@ func (g *lineGroup) firstLineNr() int {
 	return nr
 }
 
-// groupHolding returns the group holding line number nr, counted from 1,
-// and the line's offset in it, or nil if the frame has no such line.
-func (f *Frame) groupHolding(nr int) (*lineGroup, int) {
+// lineAt returns the line numbered nr, counted from 1, or nil if the frame
+// has no such line.
+func (f *Frame) lineAt(nr int) *Line {
 	n := f.index
 	if n == nil || nr < 1 || nr > n.lines {
-		return nil, 0
+		return nil
 	}
 	nr--
 	for !n.isBottom() {
@@ -193,15 +260,12 @@ func (f *Frame) groupHolding(nr int) (*lineGroup, int) {
 			nr -= child.lines
 		}
 		if next == n {
-			return nil, 0
+			return nil
 		}
 		n = next
 	}
-	for _, g := range n.groups {
-		if nr < g.nrLines {
-			return g, nr
-		}
-		nr -= g.nrLines
+	if nr >= len(n.leaf) {
+		return nil
 	}
-	return nil, 0
+	return n.leaf[nr]
 }
