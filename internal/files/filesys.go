@@ -4,6 +4,7 @@ package files
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"ludwig-go/internal/text"
 	"os"
@@ -246,6 +247,26 @@ func Close(fyle *File, action int, msgs bool) error {
 		!strings.HasPrefix(fyle.Filename, "/usr/tmp/") &&
 		!strings.HasPrefix(fyle.Filename, "/var/tmp/") {
 		writeFilename(fyle.Memory, fyle.Filename)
+	}
+	return nil
+}
+
+// Abandon closes fyle for an editor winding up without a normal quit. An
+// output file is not put in place of the file it was to replace: what was
+// written to it is kept under its temporary name, Tnm, beside the untouched
+// original, and a temporary file with nothing written to it is removed. An
+// input file is simply closed.
+func Abandon(fyle *File) error {
+	if !fyle.OutputFlag {
+		return Close(fyle, 0, false)
+	}
+	if fyle.LCounter == 0 {
+		return Close(fyle, 1, false)
+	}
+	flushErr := fyle.Flush()
+	closeErr := fyle.OsFile.Close()
+	if err := errors.Join(flushErr, closeErr); err != nil {
+		return fmt.Errorf("Error writing (%s): %w", fyle.Tnm, err)
 	}
 	return nil
 }

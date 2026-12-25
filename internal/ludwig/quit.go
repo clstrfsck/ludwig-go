@@ -83,33 +83,54 @@ func doFrame(fs *FileState, f *Frame) bool {
 		}
 	}
 	// Close the output file
-	result := true
-	if !LudwigAborted {
+	var result bool
+	if LudwigAborted {
+		fs.Files[f.OutputFile], result = fileAbandon(fs.Files[f.OutputFile])
+	} else {
 		fs.Files[f.OutputFile], result = fileCloseDelete(fs.Files[f.OutputFile], !f.TextModified, f.TextModified)
 	}
 	f.detachOutput()
 	return result
 }
 
+// fileAbandon closes fp as files.Abandon does, keeping what was written to an
+// output file under its temporary name.
+func fileAbandon(fp *files.File) (*files.File, bool) {
+	if err := files.Abandon(fp); err != nil {
+		ShowMessage(err)
+		return fp, false
+	}
+	return nil, true
+}
+
+// closeAllFiles closes every file, writing out the frames that have output
+// files. A normal quit stops at the first file that cannot be closed, so
+// that the user can deal with it; an abort carries on, to save as much as
+// it can.
 func closeAllFiles(fs *FileState) bool {
+	closed := true
 	for span := range spans.frames() {
 		if !doFrame(fs, span.Frame) {
-			return false
+			if !LudwigAborted {
+				return false
+			}
+			closed = false
 		}
 	}
 
-	// Close all remaining files
-	if !LudwigAborted {
-		for fileIndex := 1; fileIndex <= maxFiles; fileIndex++ {
-			if fs.Files[fileIndex] != nil {
-				var ok bool
-				if fs.Files[fileIndex], ok = fileCloseDelete(fs.Files[fileIndex], false, true); !ok {
-					return false
-				}
-			}
+	for fileIndex := 1; fileIndex <= maxFiles; fileIndex++ {
+		if fs.Files[fileIndex] == nil {
+			continue
 		}
+		var ok bool
+		if LudwigAborted {
+			fs.Files[fileIndex], ok = fileAbandon(fs.Files[fileIndex])
+		} else if fs.Files[fileIndex], ok = fileCloseDelete(fs.Files[fileIndex], false, true); !ok {
+			return false
+		}
+		closed = closed && ok
 	}
-	return true
+	return closed
 }
 
 // QuitCloseFiles closes all files, for the Q command and also when the
