@@ -1066,7 +1066,9 @@ while it has the screen, and after an internal error. Each frame with an output 
 is written out in full to its temporary file, which is left beside the untouched
 original. A temporary file with nothing written to it is removed. Text being typed
 when the signal arrives is kept. The command that was running is interrupted, so the
-saved text may show it half done. Ludwig exits with status 1.
+saved text may show it half done. Unless its terminal has gone, Ludwig lists the
+temporary files the edits are kept in, one to a line and relative to the working
+directory where they are inside it. It exits with status 1.
 
 An output file is written in the encoding of the input file it replaces, so an edited
 file keeps its encoding; a file with no input, or an ASCII one, is written as UTF-8. The

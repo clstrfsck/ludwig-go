@@ -51,7 +51,7 @@ def test_terminate_keeps_the_edits(editor, args):
     assert _wait_for_exit(ed)
     assert ed.child.exitstatus == 1
     _assert_edits_kept(ed)
-    assert b"-lw" in ed.output, "the user should be told where the edits are"
+    assert b"the edits are kept in:\r\n  f.txt-lw\r\n" in ed.output, "the user should be told where the edits are"
 
 
 @TYPING
@@ -80,3 +80,4 @@ def test_unchanged_file_leaves_nothing_behind(editor):
     assert _wait_for_exit(ed)
     assert (ed.workdir / "f.txt").read_text() == "alpha\nbeta\ngamma\n"
     assert not (ed.workdir / "f.txt-lw").exists()
+    assert b"there were no edited files to keep" in ed.output

@@ -251,24 +251,25 @@ func Close(fyle *File, action int, msgs bool) error {
 	return nil
 }
 
-// Abandon closes fyle for an editor winding up without a normal quit. An
-// output file is not put in place of the file it was to replace: what was
-// written to it is kept under its temporary name, Tnm, beside the untouched
-// original, and a temporary file with nothing written to it is removed. An
-// input file is simply closed.
-func Abandon(fyle *File) error {
+// Abandon closes fyle for an editor winding up without a normal quit, and
+// reports whether it kept what was written to it. An output file is not put
+// in place of the file it was to replace: what was written to it is kept
+// under its temporary name, Tnm, beside the untouched original, and a
+// temporary file with nothing written to it is removed. An input file is
+// simply closed.
+func Abandon(fyle *File) (kept bool, err error) {
 	if !fyle.OutputFlag {
-		return Close(fyle, 0, false)
+		return false, Close(fyle, 0, false)
 	}
 	if fyle.LCounter == 0 {
-		return Close(fyle, 1, false)
+		return false, Close(fyle, 1, false)
 	}
 	flushErr := fyle.Flush()
 	closeErr := fyle.OsFile.Close()
 	if err := errors.Join(flushErr, closeErr); err != nil {
-		return fmt.Errorf("Error writing (%s): %w", fyle.Tnm, err)
+		return false, fmt.Errorf("Error writing (%s): %w", fyle.Tnm, err)
 	}
-	return nil
+	return true, nil
 }
 
 // entabs reports whether leading spaces are written to fyle as tabs. With

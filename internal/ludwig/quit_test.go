@@ -15,13 +15,16 @@ import (
 )
 
 // abortWindup closes the files as the editor does when it winds up without
-// a normal quit.
-func abortWindup(t *testing.T, fs *FileState) {
+// a normal quit, and returns the messages it showed.
+func abortWindup(t *testing.T, fs *FileState) []string {
 	t.Helper()
-	oldAborted, oldFreed := LudwigAborted, vduFreeFlag
-	t.Cleanup(func() { LudwigAborted, vduFreeFlag = oldAborted, oldFreed })
+	oldAborted, oldFreed, oldShow := LudwigAborted, vduFreeFlag, showMessageText
+	t.Cleanup(func() { LudwigAborted, vduFreeFlag, showMessageText = oldAborted, oldFreed, oldShow })
+	var shown []string
+	showMessageText = func(message string) { shown = append(shown, message) }
 	LudwigAborted = true
 	QuitCloseFiles(fs)
+	return shown
 }
 
 func readFile(t *testing.T, path string) string {
@@ -91,5 +94,47 @@ func TestAbortedWindup(t *testing.T) {
 
 		assert.NoFileExists(t, path)
 		assert.Equal(t, "line\n", readFile(t, path+"-lw"))
+	})
+}
+
+func TestAbortedWindupReport(t *testing.T) {
+	t.Run("NamesEachKeptFileOnALineOfItsOwn", func(t *testing.T) {
+		frame, fs, dir, _ := fileTest(t)
+		t.Chdir(dir)
+		first, second := filepath.Join(dir, "one.txt"), filepath.Join(dir, "two.txt")
+		writeFile(t, first, "a\n")
+		writeFile(t, second+"-lw", "left over from before\n")
+		require.True(t, fs.command(frame, CmdFileEdit, LeadParamNone, 0, literalTpar(first), true))
+		insertText(t, frame, "x")
+		require.True(t, fs.command(frame, CmdFileGlobalOutput, LeadParamNone, 0, literalTpar(second), true))
+		require.True(t, fs.command(frame, CmdFileWrite, LeadParamNone, 1, nil, true))
+
+		assert.Equal(t, []string{
+			string(MsgStoppedEditsKept),
+			string(MsgEditsKeptIn),
+			"  one.txt-lw",
+			"  two.txt-lw1",
+			string(MsgCommandCutShort),
+		}, abortWindup(t, fs))
+	})
+
+	t.Run("NamesAFileOutsideTheWorkingDirectoryInFull", func(t *testing.T) {
+		frame, fs, dir, _ := fileTest(t)
+		t.Chdir(t.TempDir())
+		path := filepath.Join(dir, "edit.txt")
+		writeFile(t, path, "a\n")
+		require.True(t, fs.command(frame, CmdFileEdit, LeadParamNone, 0, literalTpar(path), true))
+		insertText(t, frame, "x")
+
+		assert.Contains(t, abortWindup(t, fs), "  "+path+"-lw")
+	})
+
+	t.Run("SaysSoWhenThereIsNothingToKeep", func(t *testing.T) {
+		frame, fs, dir, _ := fileTest(t)
+		path := filepath.Join(dir, "same.txt")
+		writeFile(t, path, "a\n")
+		require.True(t, fs.command(frame, CmdFileEdit, LeadParamNone, 0, literalTpar(path), true))
+
+		assert.Equal(t, []string{string(MsgStoppedNoneToKeep)}, abortWindup(t, fs))
 	})
 }
