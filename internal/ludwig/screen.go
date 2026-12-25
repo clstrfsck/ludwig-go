@@ -49,6 +49,10 @@ type ScreenState struct {
 	// with, which differs from gutterWidth(Frame) once the frame's options
 	// or its number of lines call for a different one.
 	gutter int
+	// matchLine and matchCol are where the bracket matching the one at Dot
+	// is marked, or nil if none is.
+	matchLine *text.Line
+	matchCol  int
 }
 
 // Slide types
@@ -142,6 +146,9 @@ func (ss *ScreenState) drawLine(line *text.Line) {
 		} else {
 			terminal.DisplayStr(line.Str.Slice(offset+1, strlen), true)
 		}
+	}
+	if line == ss.matchLine {
+		ss.drawBracketMatch(line)
 	}
 
 	if line.ScrRowNr == ss.MsgRow {
@@ -989,6 +996,7 @@ func (ss *ScreenState) Fixup(frame *Frame) {
 		ss.NeedsFix = false
 		syntaxApplyDirty(frame)
 		ss.expand(true, true)
+		ss.showBracketMatch(frame)
 		terminal.MoveCurs(
 			dotScreenCol(frame),
 			frame.Dot.Line.ScrRowNr,

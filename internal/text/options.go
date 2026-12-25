@@ -4,13 +4,14 @@ package text
 type FrameOptionsElts int
 
 // The frame options, set with EO: automatic indent, word wrap, new line on
-// RETURN, line numbers in a gutter, and the flag that marks the special
-// frames.
+// RETURN, line numbers in a gutter, showing the bracket that matches the one
+// at Dot, and the flag that marks the special frames.
 const (
 	OptAutoIndent FrameOptionsElts = iota
 	OptAutoWrap
 	OptNewLine
 	OptLineNumbers
+	OptBracketMatch
 	OptSpecialFrame // OOPS,COMMAND,HEAP
 )
 

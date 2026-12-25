@@ -106,6 +106,7 @@ outerLoop:
 				}
 				if frame.Dot.Col != frame.MarginRight+1 {
 					Screen.position(frame.Dot.Line, frame.Dot.Col)
+					Screen.showBracketMatch(frame)
 					terminal.MoveCurs(
 						dotScreenCol(frame),
 						frame.Dot.Line.ScrRowNr,
@@ -242,10 +243,10 @@ func discardTypedChar() bool {
 // typeText reads a batch of typed text into the line at Dot, by whichever
 // of typeTextEchoed and typeTextLive suits the line. The echo assumes each
 // character takes one screen cell, so typing beside a wide character or a
-// combining mark, as well as typing that syntax highlighting must follow,
-// edits the line as it goes and redraws it.
+// combining mark, as well as typing that syntax highlighting or the matching
+// bracket must follow, edits the line as it goes and redraws it.
 func typeText(frame *Frame, maxLen int) (int, bool) {
-	if frame.Highlighter != nil || !allOneCell(frame.Dot.Line) {
+	if frame.Highlighter != nil || frame.Options.Has(text.OptBracketMatch) || !allOneCell(frame.Dot.Line) {
 		return typeTextLive(frame, maxLen)
 	}
 	return typeTextEchoed(frame, maxLen)
@@ -341,6 +342,7 @@ func typeTextLive(frame *Frame, maxLen int) (int, bool) {
 		// dirty, so the colours are never stale while the editor waits.
 		if !terminal.KeyPending() {
 			syntaxApplyDirty(frame)
+			Screen.showBracketMatch(frame)
 			terminal.MoveCurs(dotScreenCol(frame), line.ScrRowNr)
 		}
 	}
