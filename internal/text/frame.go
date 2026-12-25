@@ -181,17 +181,3 @@ func LinesBetween(first, last *Line) func(func(*Line) bool) {
 		}
 	}
 }
-
-// groups iterates over the frame's groups from the first, on the same terms
-// as Lines.
-func (f *Frame) groups() func(func(*lineGroup) bool) {
-	return func(yield func(*lineGroup) bool) {
-		for group := f.firstGroup; group != nil; {
-			next := group.flink
-			if !yield(group) {
-				return
-			}
-			group = next
-		}
-	}
-}

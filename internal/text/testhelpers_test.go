@@ -64,3 +64,52 @@ func contentLinesFrame(lines []string) (*Frame, []*Line) {
 	frame.Dot = MarkCreate(contentLines[0], 1, frame.Dot)
 	return frame, contentLines
 }
+
+// groupsFrame builds a frame whose groups hold the given numbers of lines,
+// with no text, followed by a group holding only the end-of-page line, for
+// tests that need groups laid out other than as LinesInject fills them. It
+// returns the groups, the end-of-page group last.
+func groupsFrame(sizes ...int) (*Frame, []*lineGroup) {
+	frame := &Frame{
+		SpaceLeft:   maxTestSpace,
+		SpaceLimit:  maxTestSpace,
+		ScrWidth:    80,
+		MarginLeft:  1,
+		MarginRight: MaxStrLen,
+	}
+	var groups []*lineGroup
+	var chain LineChain
+	lineNr := 1
+	for _, size := range sizes {
+		group := &lineGroup{frame: frame, nrLines: size}
+		for offset := range size {
+			line := &Line{group: group, offsetNr: offset}
+			chain.Append(line)
+			if offset == 0 {
+				group.firstLine = line
+			}
+			group.lastLine = line
+		}
+		lineNr += size
+		groups = append(groups, group)
+	}
+	eop := lineEOPCreate(frame)
+	chain.Append(eop.firstLine)
+	groups = append(groups, eop)
+	for i := 1; i < len(groups); i++ {
+		linkGroups(groups[i-1], groups[i])
+	}
+	frame.firstGroup, frame.lastGroup = groups[0], eop
+	frame.buildIndex()
+	return frame, groups
+}
+
+// linkGroups links two groups together
+func linkGroups(first, second *lineGroup) {
+	if first != nil {
+		first.flink = second
+	}
+	if second != nil {
+		second.blink = first
+	}
+}

@@ -11,7 +11,7 @@ func chainOf(n int) (LineChain, []*Line) {
 	var c LineChain
 	lines := make([]*Line, n)
 	for i := range lines {
-		lines[i] = &Line{offsetNr: i}
+		lines[i] = &Line{Used: i}
 		c.Append(lines[i])
 	}
 	return c, lines
