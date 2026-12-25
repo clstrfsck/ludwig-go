@@ -15,10 +15,10 @@ import (
 const (
 	MsgQuitting text.Error = "Quitting."
 
-	MsgStoppedEditsKept  text.Error = "Ludwig stopped without quitting. The original files are unchanged;"
-	MsgEditsKeptIn       text.Error = "the edits are kept in:"
-	MsgCommandCutShort   text.Error = "A command cut short may be incomplete."
-	MsgStoppedNoneToKeep text.Error = "Ludwig stopped without quitting; there were no edited files to keep."
+	MsgStoppedEditsKept   text.Error = "Ludwig stopped without quitting. The original files are unchanged;"
+	MsgEditsKeptIn        text.Error = "the edits have been kept in:"
+	MsgCommandInterrupted text.Error = "An interrupted command may be incomplete."
+	MsgStoppedNoneToKeep  text.Error = "Ludwig stopped without quitting; there were no edited files to keep."
 
 	noOutputFileMsg = "This frame has no output file--are you sure you want to QUIT? "
 )
@@ -107,7 +107,7 @@ func (k *keptFiles) report() {
 	for _, err := range k.failures {
 		ShowMessage(err)
 	}
-	ShowMessage(MsgCommandCutShort)
+	ShowMessage(MsgCommandInterrupted)
 }
 
 // displayPath returns path relative to the working directory if it is

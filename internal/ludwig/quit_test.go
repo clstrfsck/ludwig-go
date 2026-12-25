@@ -114,7 +114,7 @@ func TestAbortedWindupReport(t *testing.T) {
 			string(MsgEditsKeptIn),
 			"  one.txt-lw",
 			"  two.txt-lw1",
-			string(MsgCommandCutShort),
+			string(MsgCommandInterrupted),
 		}, abortWindup(t, fs))
 	})
 

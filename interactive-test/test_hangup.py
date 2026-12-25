@@ -51,7 +51,7 @@ def test_terminate_keeps_the_edits(editor, args):
     assert _wait_for_exit(ed)
     assert ed.child.exitstatus == 1
     _assert_edits_kept(ed)
-    assert b"the edits are kept in:\r\n  f.txt-lw\r\n" in ed.output, "the user should be told where the edits are"
+    assert b"the edits have been kept in:\r\n  f.txt-lw\r\n" in ed.output, "the user should be told where the edits are"
 
 
 @TYPING
