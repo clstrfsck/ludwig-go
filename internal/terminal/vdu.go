@@ -26,12 +26,14 @@ import (
 // Attr is a display attribute passed to Terminal.SetAttr.
 type Attr int
 
-// The display attributes: normal, bold, dim and reverse.
+// The display attributes: normal, bold, dim, reverse, and bold and
+// underlined together.
 const (
 	AttrNormal Attr = iota
 	attrBold
 	attrDim
 	attrReverse
+	attrBoldUnderline
 )
 
 // currentAttr is the attribute last chosen by Bold, Dim or Normal, which
@@ -664,6 +666,12 @@ func Bold() {
 // Dim turns on dim attribute
 func Dim() {
 	setAttr(attrDim)
+}
+
+// BoldUnderline turns on bold and underline together, which marks a
+// character out without changing its colour.
+func BoldUnderline() {
+	setAttr(attrBoldUnderline)
 }
 
 // Normal turns off all attributes
