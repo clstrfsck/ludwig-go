@@ -1,7 +1,10 @@
 package pattern
 
 import (
+	"fmt"
+	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -17,63 +20,73 @@ func TestNewTable(t *testing.T) {
 		require.NotNil(t, table)
 		assert.Equal(t, def, table.Definition)
 		assert.Zero(t, table.StatesUsed)
-		assert.Len(t, table.States, maxDFAStateRange+1,
-			"a fresh table holds the full state range for Convert to fill")
+		assert.Empty(t, table.States)
 	})
 
 	t.Run("ReusesAndClears", func(t *testing.T) {
 		table := NewTable(nil, def)
 		table.StatesUsed = 2
-		table.States[1].Transitions = &transition{}
+		table.States = make([]dfaState, 3)
 
 		other := Definition{Strng: *text.NewStrFrom("xyz"), Length: 3}
 		got := NewTable(table, other)
 
 		assert.Same(t, table, got, "an existing table should be reused")
 		assert.Zero(t, got.StatesUsed, "state count should be reset")
-		assert.Nil(t, got.States[1].Transitions, "transitions should be released")
+		assert.Empty(t, got.States, "the old states should go")
 		assert.Equal(t, other, got.Definition)
 	})
 }
 
-func TestRelease(t *testing.T) {
-	t.Run("ReleasesAndReturnsNil", func(t *testing.T) {
-		table := NewTable(nil, Definition{})
-		table.StatesUsed = 1
-		table.States[0].Transitions = &transition{}
-		table.States[0].NFAAttributes.EquivList = &stateElt{}
-
-		got := Release(table)
-
-		assert.Nil(t, got, "the result should be assigned back as nil")
-		assert.Nil(t, table.States[0].Transitions)
-		assert.Nil(t, table.States[0].NFAAttributes.EquivList)
-	})
-
-	t.Run("NilIsIgnored", func(t *testing.T) {
-		assert.Nil(t, Release(nil))
-	})
+// compile parses and converts pat, returning the first error.
+func compile(pat string) (*Table, error) {
+	tpar := text.TPar{Str: text.NewStrFrom(pat), Len: utf8.RuneCountInString(pat), Dlm: text.TpdSmart}
+	definition := Definition{Strng: *text.NewBlankStr(text.MaxStrLen)}
+	var nfaTable NFATable
+	nfa, err := Parse(noDeref, &tpar, &nfaTable, &definition)
+	if err != nil {
+		return nil, err
+	}
+	table := NewTable(nil, definition)
+	return table, Convert(&nfaTable, table, nfa, func() bool { return false })
 }
 
 func TestConvertSizesTableToPattern(t *testing.T) {
 	for _, pat := range []string{"'a'", "'hello'", "*'x'", "('ab'|'cd')*'e'"} {
-		tpar := text.TPar{Str: text.NewStrFrom(pat), Len: len(pat), Dlm: text.TpdSmart}
-		definition := Definition{Strng: *text.NewBlankStr(text.MaxStrLen)}
-		var nfaTable NFATable
-		nfa, err := Parse(noDeref, &tpar, &nfaTable, &definition)
-		require.NoError(t, err, "parsing %q", pat)
-
-		table := NewTable(nil, definition)
-		require.NoError(t, Convert(&nfaTable, table, nfa, func() bool { return false }), "converting %q", pat)
+		table, err := compile(pat)
+		require.NoError(t, err, "compiling %q", pat)
 
 		assert.Len(t, table.States, table.StatesUsed+1,
 			"%q: States should hold exactly the states used", pat)
-		assert.Less(t, cap(table.States), maxDFAStateRange,
-			"%q: the full-range backing array should not be retained", pat)
-		assert.Less(t, table.StatesUsed, maxDFAStateRange, "%q", pat)
-
-		// Reusing the table for a new pattern restores the full range.
-		reused := NewTable(table, definition)
-		assert.Len(t, reused.States, maxDFAStateRange+1, "%q: reuse restores capacity", pat)
+		assert.Equal(t, cap(table.States), len(table.States),
+			"%q: no spare capacity should be retained", pat)
 	}
+}
+
+// TestLargePatterns checks patterns that the fixed tables carried over
+// from the original could not hold: 200 NFA states, 255 DFA states and a
+// closure stack of 50.
+func TestLargePatterns(t *testing.T) {
+	var alternatives []string
+	for i := range 40 {
+		alternatives = append(alternatives, fmt.Sprintf("'word%c%c'", 'a'+i%26, 'a'+i/26))
+	}
+	ambiguous := "*('a'|'b')'a'" + strings.Repeat("('a'|'b')", 7)
+	long := strings.Repeat("x", 1000)
+	for _, c := range []struct{ name, pat, content string }{
+		{"ALongLiteral", "'" + long + "'", "y" + long + "y"},
+		{"ManyAlternatives", strings.Join(alternatives, "|"), "a wordnb here"},
+		{"AmbiguousRepeats", ambiguous, "ccabbbbbbbcc"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			_, err := compile(c.pat)
+			require.NoError(t, err)
+			assert.True(t, matchPattern(t, c.pat, c.content, 1).found)
+		})
+	}
+
+	t.Run("ABlowUpIsStillRefused", func(t *testing.T) {
+		_, err := compile("*('a'|'b')'a'" + strings.Repeat("('a'|'b')", 20))
+		assert.ErrorIs(t, err, msgPatPatternTooComplex)
+	})
 }

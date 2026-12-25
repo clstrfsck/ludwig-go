@@ -5,14 +5,18 @@ import "ludwig-go/internal/text"
 // Pattern matcher limits, NFA and DFA sentinel states, and the characters
 // of the pattern syntax.
 const (
-	maxNFAStateRange = 200 // no of states in NFA
-	maxDFAStateRange = 255 // no of states in DFA
-	patternNull      = 0   // acts as nil in array ptrs
-	patternNFAStart  = 1   // the first NFA state allocated
-	patternDFAKill   = 0   // the dfa killer state
-	patternDFAFail   = 0   // To keep old versions happy
-	patternDFAStart  = 2   // The DFA starting state
-	patternMaxDepth  = 20  // maximum recursion depth in parser
+	// maxNFAStates and maxDFAStates bound the work one pattern can make:
+	// repeat counts multiply its NFA states, and converting the NFA can
+	// make a DFA state for each set of NFA states.
+	maxNFAStates = 100_000
+	maxDFAStates = 10_000
+
+	patternNull     = 0  // acts as nil in array ptrs
+	patternNFAStart = 1  // the first NFA state allocated
+	patternDFAKill  = 0  // the dfa killer state
+	patternDFAFail  = 0  // To keep old versions happy
+	patternDFAStart = 2  // The DFA starting state
+	patternMaxDepth = 20 // maximum recursion depth in parser
 
 	// Symbols used in pattern specification
 	patternKStar       = '*' // Kleene star
@@ -68,24 +72,13 @@ type transition struct {
 	StartFlag           bool
 }
 
-// nfaAttributes represents NFA attributes
-type nfaAttributes struct {
-	GeneratorSet [maxNFAStateRange + 1]bool // bitset
-	EquivList    *stateElt
-	EquivSet     [maxNFAStateRange + 1]bool // bitset
-}
-
-// stateElt represents a state element
-type stateElt struct {
-	StateElt int
-	NextElt  *stateElt
-}
-
 // dfaState represents a DFA state
 type dfaState struct {
-	Transitions      *transition
-	Marked           bool
-	NFAAttributes    nfaAttributes
+	Transitions *transition
+	Marked      bool
+	// nfaStates are the NFA states this state stands for, in ascending
+	// order.
+	nfaStates        []int
 	PatternStart     bool
 	FinalAccept      bool
 	LeftTransition   bool
@@ -99,10 +92,8 @@ type Definition struct {
 	Length int
 }
 
-// Table is the compiled form of one search pattern. States is sized to the
-// states actually used once conversion finishes; during conversion it holds
-// the full maxDFAStateRange+1 capacity so that scratch pointers into it stay
-// valid.
+// Table is the compiled form of one search pattern. States holds the states
+// the pattern needs, StatesUsed+1 of them.
 type Table struct {
 	States     []dfaState
 	StatesUsed int
@@ -121,5 +112,6 @@ type nfaTransition struct {
 	AcceptSet charSet
 }
 
-// NFATable represents an NFA table
-type NFATable [maxNFAStateRange + 1]nfaTransition
+// NFATable holds the NFA states Parse builds, indexed by state number.
+// State patternNull, 0, is the null state.
+type NFATable []nfaTransition
