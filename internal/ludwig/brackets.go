@@ -1,5 +1,5 @@
-// Showing the brackets that match the one at Dot and the one before it,
-// with frame option B.
+// Finding the brackets that match the one at Dot and the one before it:
+// shown with frame option B, and used as the marks @( and @).
 
 package ludwig
 
@@ -21,6 +21,13 @@ var bracketPartners = map[rune]rune{
 func isOpeningBracket(r rune) bool {
 	return r == '(' || r == '[' || r == '{'
 }
+
+// The numbers a LeadParamMarker count gives the bracket marks, @( and @).
+// They are past the frame's own marks, as these are never held in a frame.
+const (
+	markOpeningBracket = text.MaxMarkNumber + 1 + iota
+	markClosingBracket
+)
 
 // matchTint is how much of a bracket's own colour is mixed into the
 // background it is marked with: enough to stand out on any theme, little
@@ -52,24 +59,58 @@ func bracketAt(line *text.Line, col int) (rune, bool) {
 // bracket.
 func findBracketMatches(dot *text.Mark, first, last *text.Line) []bracketPos {
 	var matches []bracketPos
-	if r, ok := bracketAt(dot.Line, dot.Col-1); ok && !isOpeningBracket(r) {
-		if m, ok := findPartner(bracketPos{dot.Line, dot.Col - 1}, first, last); ok {
-			matches = append(matches, m)
-		}
+	if m, ok := openerBefore(dot, first, last); ok {
+		matches = append(matches, m)
 	}
-	if r, ok := bracketAt(dot.Line, dot.Col); ok && isOpeningBracket(r) {
-		if m, ok := findPartner(bracketPos{dot.Line, dot.Col}, first, last); ok {
-			matches = append(matches, m)
-		}
+	if m, ok := closerAfter(dot, first, last); ok {
+		matches = append(matches, m)
 	}
 	return matches
+}
+
+// openerBefore returns the opening bracket that matches a closing bracket
+// just before Dot.
+func openerBefore(dot *text.Mark, first, last *text.Line) (bracketPos, bool) {
+	if r, ok := bracketAt(dot.Line, dot.Col-1); ok && !isOpeningBracket(r) {
+		return findPartner(bracketPos{dot.Line, dot.Col - 1}, first, last)
+	}
+	return bracketPos{}, false
+}
+
+// closerAfter returns the closing bracket that matches an opening bracket
+// at Dot.
+func closerAfter(dot *text.Mark, first, last *text.Line) (bracketPos, bool) {
+	if r, ok := bracketAt(dot.Line, dot.Col); ok && isOpeningBracket(r) {
+		return findPartner(bracketPos{dot.Line, dot.Col}, first, last)
+	}
+	return bracketPos{}, false
+}
+
+// bracketMark returns where the bracket mark nr is for Dot in frame. Each
+// is one end of a bracketed group, so that a span from Dot to it is the
+// whole group: markOpeningBracket, @(, is on the opening bracket that
+// matches a closing bracket just before Dot, and markClosingBracket, @),
+// is just after the closing bracket that matches an opening bracket at
+// Dot. The whole frame is searched. There is no mark if there is no such
+// bracket, or if the search is interrupted.
+func bracketMark(frame *Frame, nr int) (bracketPos, bool) {
+	first, last := frame.FirstGroup.FirstLine, frame.LastGroup.LastLine
+	switch nr {
+	case markOpeningBracket:
+		return openerBefore(frame.Dot, first, last)
+	case markClosingBracket:
+		m, ok := closerAfter(frame.Dot, first, last)
+		m.col++
+		return m, ok
+	}
+	return bracketPos{}, false
 }
 
 // findPartner returns the bracket that matches the one at from: forward for
 // an opening bracket, back for a closing one. Brackets of other kinds are
 // ignored, and so is whether a bracket is in a string or a comment. The
 // search goes no further back than first or forward than last, and finds
-// nothing if the match lies beyond them.
+// nothing if the match lies beyond them or it is interrupted.
 func findPartner(from bracketPos, first, last *text.Line) (bracketPos, bool) {
 	line, col := from.line, from.col
 	r := line.Str.Get(col)
@@ -90,6 +131,9 @@ func findPartner(from bracketPos, first, last *text.Line) (bracketPos, bool) {
 				}
 				depth--
 			}
+		}
+		if terminal.Interrupted() {
+			return bracketPos{}, false
 		}
 		if step > 0 {
 			if line == last || line.Next() == nil {

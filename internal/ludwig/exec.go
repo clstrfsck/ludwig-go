@@ -61,9 +61,22 @@ func Execute(
 		}
 	}
 
-	// Check the mark, assign theMark to the mark
+	// Check the mark, assign theMark to the mark. A bracket mark is worked
+	// out from Dot now and lasts only while the command runs, but it is on
+	// its line like any other, so the command's edits move it.
 	var theMark *text.Mark
-	if rept == LeadParamMarker {
+	switch {
+	case rept == LeadParamMarker && (count == markOpeningBracket || count == markClosingBracket):
+		pos, ok := bracketMark(currentFrame, count)
+		if !ok {
+			if !terminal.Interrupted() {
+				ShowMessage(MsgMarkNotDefined)
+			}
+			return
+		}
+		theMark = text.MarkCreate(pos.line, pos.col, nil)
+		defer text.MarkDestroy(theMark)
+	case rept == LeadParamMarker:
 		theMark = currentFrame.Marks[count]
 		if theMark == nil {
 			ShowMessage(MsgMarkNotDefined)
