@@ -11,43 +11,17 @@ import (
 
 // Helper functions for span tests
 
-// createTestSpanStructure creates a basic frame and span structure for testing
-func createTestSpanStructure() (*Frame, *text.Group, *text.Line) {
-	frame := ownFrame(&Frame{
-		Frame: &text.Frame{
-			SpaceLeft:  MaxSpace,
-			SpaceLimit: MaxSpace,
-		},
-	})
-
-	// Create a group with some lines
-	group := &text.Group{
-		Frame:       frame.Frame,
-		FirstLineNr: 1,
-		NrLines:     5,
-	}
-
-	// Create lines
+// createTestSpanStructure creates a frame of five lines of 20 characters,
+// and returns it with its first and last lines.
+func createTestSpanStructure() (*Frame, *text.Line, *text.Line) {
 	firstLine, lastLine := text.LinesCreate(5)
-
-	// Link lines to group
-	line := firstLine
-	for i := range 5 {
-		line.Group = group
-		line.OffsetNr = i
+	var lines []*text.Line
+	for line := range text.LinesBetween(firstLine, lastLine) {
 		line.ChangeLength(50)
 		line.Used = 20
-		if i < 5 {
-			line = line.Next()
-		}
+		lines = append(lines, line)
 	}
-
-	group.FirstLine = firstLine
-	group.LastLine = lastLine
-	frame.FirstGroup = group
-	frame.LastGroup = group
-
-	return frame, group, firstLine
+	return newTestFrame(lines), firstLine, lastLine
 }
 
 // saveAndClearSpans saves the current span state and clears it
@@ -84,7 +58,7 @@ func TestSpanLocate(t *testing.T) {
 	})
 
 	t.Run("FindSingleSpan", func(t *testing.T) {
-		frame, _, firstLine := createTestSpanStructure()
+		_, firstLine, _ := createTestSpanStructure()
 
 		var mark1, mark2 *text.Mark
 		mark1 = text.MarkCreate(firstLine, 1, mark1)
@@ -98,14 +72,10 @@ func TestSpanLocate(t *testing.T) {
 		assert.True(t, result, "Find should return true")
 		assert.Equal(t, span, ptr, "ptr should point to the span")
 		assert.Nil(t, oldp, "oldp should be nil for first span")
-
-		// Clean up
-		frame.FirstGroup = nil
-		frame.LastGroup = nil
 	})
 
 	t.Run("SpanNotFound", func(t *testing.T) {
-		frame, _, firstLine := createTestSpanStructure()
+		_, firstLine, _ := createTestSpanStructure()
 
 		var mark1, mark2 *text.Mark
 		mark1 = text.MarkCreate(firstLine, 1, mark1)
@@ -119,14 +89,10 @@ func TestSpanLocate(t *testing.T) {
 		assert.Nil(t, oldp, "oldp should be nil when inserting at start")
 
 		assert.False(t, result, "Find should return false for non-existent span")
-
-		// Clean up
-		frame.FirstGroup = nil
-		frame.LastGroup = nil
 	})
 
 	t.Run("FindInMiddleOfList", func(t *testing.T) {
-		frame, _, firstLine := createTestSpanStructure()
+		_, firstLine, _ := createTestSpanStructure()
 
 		var mark1, mark2 *text.Mark
 		mark1 = text.MarkCreate(firstLine, 1, mark1)
@@ -150,14 +116,10 @@ func TestSpanLocate(t *testing.T) {
 		assert.True(t, result, "Find should return true")
 		assert.Equal(t, span2, ptr, "ptr should point to span2")
 		assert.Equal(t, span1, oldp, "oldp should point to span1")
-
-		// Clean up
-		frame.FirstGroup = nil
-		frame.LastGroup = nil
 	})
 
 	t.Run("FindLastInList", func(t *testing.T) {
-		frame, _, firstLine := createTestSpanStructure()
+		_, firstLine, _ := createTestSpanStructure()
 
 		var mark1, mark2 *text.Mark
 		mark1 = text.MarkCreate(firstLine, 1, mark1)
@@ -176,14 +138,10 @@ func TestSpanLocate(t *testing.T) {
 		assert.True(t, result, "Find should return true")
 		assert.Equal(t, span2, ptr, "ptr should point to span2")
 		assert.Equal(t, span1, oldp, "oldp should point to span1")
-
-		// Clean up
-		frame.FirstGroup = nil
-		frame.LastGroup = nil
 	})
 
 	t.Run("SearchPastEnd", func(t *testing.T) {
-		frame, _, firstLine := createTestSpanStructure()
+		_, firstLine, _ := createTestSpanStructure()
 
 		var mark1, mark2 *text.Mark
 		mark1 = text.MarkCreate(firstLine, 1, mark1)
@@ -202,18 +160,13 @@ func TestSpanLocate(t *testing.T) {
 		assert.False(t, result, "Find should return false for name after all spans")
 		assert.Nil(t, ptr, "ptr should be nil")
 		assert.Equal(t, span2, oldp, "oldp should point to last span in list")
-
-		// Clean up
-		frame.FirstGroup = nil
-		frame.LastGroup = nil
 	})
 
 	t.Run("FindFrameSpan", func(t *testing.T) {
-		frame, group, firstLine := createTestSpanStructure()
+		frame, firstLine, lastLine := createTestSpanStructure()
 
 		var mark1, mark2 *text.Mark
 		mark1 = text.MarkCreate(firstLine, 1, mark1)
-		lastLine := group.LastLine
 		mark2 = text.MarkCreate(lastLine, 1, mark2)
 
 		// Create a frame span
@@ -231,10 +184,6 @@ func TestSpanLocate(t *testing.T) {
 		// but the marks should now point to FirstLine and LastLine of the frame
 		assert.Equal(t, frame.FirstGroup.FirstLine, span.MarkOne.Line, "MarkOne should point to frame's first line")
 		assert.Equal(t, frame.LastGroup.LastLine, span.MarkTwo.Line, "MarkTwo should point to frame's last line")
-
-		// Clean up
-		frame.FirstGroup = nil
-		frame.LastGroup = nil
 	})
 }
 
@@ -244,7 +193,7 @@ func TestSpanFind(t *testing.T) {
 	saveAndClearSpans(t)
 
 	t.Run("Found", func(t *testing.T) {
-		frame, _, firstLine := createTestSpanStructure()
+		_, firstLine, _ := createTestSpanStructure()
 
 		var mark1, mark2 *text.Mark
 		mark1 = text.MarkCreate(firstLine, 1, mark1)
@@ -257,14 +206,10 @@ func TestSpanFind(t *testing.T) {
 
 		assert.True(t, found, "Find should return true")
 		assert.Equal(t, span, ptr, "ptr should point to the span")
-
-		// Clean up
-		frame.FirstGroup = nil
-		frame.LastGroup = nil
 	})
 
 	t.Run("NotFound", func(t *testing.T) {
-		frame, _, firstLine := createTestSpanStructure()
+		_, firstLine, _ := createTestSpanStructure()
 
 		var mark1, mark2 *text.Mark
 		mark1 = text.MarkCreate(firstLine, 1, mark1)
@@ -276,10 +221,6 @@ func TestSpanFind(t *testing.T) {
 
 		assert.False(t, found, "Find should return false")
 		assert.Nil(t, ptr, "ptr should be nil when not found")
-
-		// Clean up
-		frame.FirstGroup = nil
-		frame.LastGroup = nil
 	})
 }
 
@@ -291,7 +232,7 @@ func TestSpanCreate(t *testing.T) {
 	saveAndClearSpans(t)
 
 	t.Run("CreateNewSpan", func(t *testing.T) {
-		frame, _, firstLine := createTestSpanStructure()
+		_, firstLine, _ := createTestSpanStructure()
 
 		var mark1, mark2 *text.Mark
 		mark1 = text.MarkCreate(firstLine, 1, mark1)
@@ -305,15 +246,11 @@ func TestSpanCreate(t *testing.T) {
 		assert.Nil(t, spans.first.Frame, "Span Frame should be nil")
 		assert.NotNil(t, spans.first.MarkOne, "MarkOne should be created")
 		assert.NotNil(t, spans.first.MarkTwo, "MarkTwo should be created")
-
-		// Clean up
-		frame.FirstGroup = nil
-		frame.LastGroup = nil
 		spans.first = nil
 	})
 
 	t.Run("CreateSpanWithCorrectOrder", func(t *testing.T) {
-		frame, _, firstLine := createTestSpanStructure()
+		_, firstLine, _ := createTestSpanStructure()
 
 		var mark1, mark2 *text.Mark
 		mark1 = text.MarkCreate(firstLine, 5, mark1)
@@ -324,15 +261,11 @@ func TestSpanCreate(t *testing.T) {
 		assert.NoError(t, err)
 		assert.Equal(t, 5, spans.first.MarkOne.Col, "MarkOne col should be 5")
 		assert.Equal(t, 15, spans.first.MarkTwo.Col, "MarkTwo col should be 15")
-
-		// Clean up
-		frame.FirstGroup = nil
-		frame.LastGroup = nil
 		spans.first = nil
 	})
 
 	t.Run("CreateSpanWithReverseOrder", func(t *testing.T) {
-		frame, _, firstLine := createTestSpanStructure()
+		_, firstLine, _ := createTestSpanStructure()
 
 		var mark1, mark2 *text.Mark
 		mark1 = text.MarkCreate(firstLine, 15, mark1)
@@ -344,15 +277,11 @@ func TestSpanCreate(t *testing.T) {
 		// Marks should be swapped to maintain correct order
 		assert.Equal(t, 5, spans.first.MarkOne.Col, "MarkOne col should be 5 (swapped)")
 		assert.Equal(t, 15, spans.first.MarkTwo.Col, "MarkTwo col should be 15 (swapped)")
-
-		// Clean up
-		frame.FirstGroup = nil
-		frame.LastGroup = nil
 		spans.first = nil
 	})
 
 	t.Run("CreateSpanAcrossLines", func(t *testing.T) {
-		frame, _, firstLine := createTestSpanStructure()
+		_, firstLine, _ := createTestSpanStructure()
 
 		var mark1, mark2 *text.Mark
 		mark1 = text.MarkCreate(firstLine, 10, mark1)
@@ -365,15 +294,11 @@ func TestSpanCreate(t *testing.T) {
 		// Should keep marks in original order since first line < second line
 		assert.Equal(t, firstLine, spans.first.MarkOne.Line, "MarkOne should be on first line")
 		assert.Equal(t, secondLine, spans.first.MarkTwo.Line, "MarkTwo should be on second line")
-
-		// Clean up
-		frame.FirstGroup = nil
-		frame.LastGroup = nil
 		spans.first = nil
 	})
 
 	t.Run("RedefineExistingSpan", func(t *testing.T) {
-		frame, _, firstLine := createTestSpanStructure()
+		_, firstLine, _ := createTestSpanStructure()
 
 		var mark1, mark2, mark3, mark4 *text.Mark
 		mark1 = text.MarkCreate(firstLine, 1, mark1)
@@ -396,19 +321,14 @@ func TestSpanCreate(t *testing.T) {
 		assert.Equal(t, originalSpan, spans.first, "Should reuse the same span object")
 		assert.Equal(t, 5, spans.first.MarkOne.Col, "MarkOne col should be updated to 5")
 		assert.Equal(t, 15, spans.first.MarkTwo.Col, "MarkTwo col should be updated to 15")
-
-		// Clean up
-		frame.FirstGroup = nil
-		frame.LastGroup = nil
 		spans.first = nil
 	})
 
 	t.Run("CannotRedefineFrame", func(t *testing.T) {
-		frame, group, firstLine := createTestSpanStructure()
+		frame, firstLine, lastLine := createTestSpanStructure()
 
 		var mark1, mark2, mark3, mark4 *text.Mark
 		mark1 = text.MarkCreate(firstLine, 1, mark1)
-		lastLine := group.LastLine
 		mark2 = text.MarkCreate(lastLine, 1, mark2)
 
 		// Create a frame span
@@ -423,15 +343,11 @@ func TestSpanCreate(t *testing.T) {
 		err := spans.create(newCompiler(), "framespan", mark3, mark4)
 
 		assert.ErrorIs(t, err, MsgFrameOfThatNameExists)
-
-		// Clean up
-		frame.FirstGroup = nil
-		frame.LastGroup = nil
 		spans.first = nil
 	})
 
 	t.Run("InsertSpanInAlphabeticalOrder", func(t *testing.T) {
-		frame, _, firstLine := createTestSpanStructure()
+		_, firstLine, _ := createTestSpanStructure()
 
 		var mark1, mark2 *text.Mark
 		mark1 = text.MarkCreate(firstLine, 1, mark1)
@@ -451,15 +367,11 @@ func TestSpanCreate(t *testing.T) {
 		assert.Nil(t, spans.first.BLink, "First span BLink should be nil")
 		assert.Equal(t, spans.first, spans.first.FLink.BLink, "Second span BLink should point to first")
 		assert.Equal(t, spans.first.FLink, spans.first.FLink.FLink.BLink, "Third span BLink should point to second")
-
-		// Clean up
-		frame.FirstGroup = nil
-		frame.LastGroup = nil
 		spans.first = nil
 	})
 
 	t.Run("CreateSpanSameLineEqualMarks", func(t *testing.T) {
-		frame, _, firstLine := createTestSpanStructure()
+		_, firstLine, _ := createTestSpanStructure()
 
 		var mark1, mark2 *text.Mark
 		mark1 = text.MarkCreate(firstLine, 10, mark1)
@@ -471,10 +383,6 @@ func TestSpanCreate(t *testing.T) {
 		// When marks are equal, order doesn't matter but should still succeed
 		assert.Equal(t, 10, spans.first.MarkOne.Col, "MarkOne col should be 10")
 		assert.Equal(t, 10, spans.first.MarkTwo.Col, "MarkTwo col should be 10")
-
-		// Clean up
-		frame.FirstGroup = nil
-		frame.LastGroup = nil
 		spans.first = nil
 	})
 }
@@ -494,7 +402,7 @@ func TestSpanDestroy(t *testing.T) {
 	saveAndClearSpans(t)
 
 	t.Run("DestroySingleSpan", func(t *testing.T) {
-		frame, _, firstLine := createTestSpanStructure()
+		_, firstLine, _ := createTestSpanStructure()
 
 		var mark1, mark2 *text.Mark
 		mark1 = text.MarkCreate(firstLine, 1, mark1)
@@ -508,18 +416,13 @@ func TestSpanDestroy(t *testing.T) {
 		assert.NoError(t, err)
 		assert.False(t, spanExists("test"), "span should not be found after destroy")
 		assert.Nil(t, spans.first, "Spans.first should be nil after destroying only span")
-
-		// Clean up
-		frame.FirstGroup = nil
-		frame.LastGroup = nil
 	})
 
 	t.Run("CannotDestroyFrame", func(t *testing.T) {
-		frame, group, firstLine := createTestSpanStructure()
+		frame, firstLine, lastLine := createTestSpanStructure()
 
 		var mark1, mark2 *text.Mark
 		mark1 = text.MarkCreate(firstLine, 1, mark1)
-		lastLine := group.LastLine
 		mark2 = text.MarkCreate(lastLine, 1, mark2)
 
 		span := createTestSpan("framespan", mark1, mark2)
@@ -531,15 +434,11 @@ func TestSpanDestroy(t *testing.T) {
 		assert.ErrorIs(t, err, MsgCantKillFrame)
 		assert.True(t, spanExists(span.Name), "span should still be found when destruction fails")
 		// Note: ScreenMessage will be called, but we can't easily verify it
-
-		// Clean up
-		frame.FirstGroup = nil
-		frame.LastGroup = nil
 		spans.first = nil
 	})
 
 	t.Run("DestroyFirstSpanInList", func(t *testing.T) {
-		frame, _, firstLine := createTestSpanStructure()
+		_, firstLine, _ := createTestSpanStructure()
 
 		var mark1, mark2 *text.Mark
 		mark1 = text.MarkCreate(firstLine, 1, mark1)
@@ -562,15 +461,11 @@ func TestSpanDestroy(t *testing.T) {
 		assert.False(t, spanExists("alpha"), "span1 should not be found after destroy")
 		assert.Equal(t, span2, spans.first, "Spans.first should now be span2")
 		assert.Nil(t, span2.BLink, "span2 BLink should be nil")
-
-		// Clean up
-		frame.FirstGroup = nil
-		frame.LastGroup = nil
 		spans.first = nil
 	})
 
 	t.Run("DestroyMiddleSpanInList", func(t *testing.T) {
-		frame, _, firstLine := createTestSpanStructure()
+		_, firstLine, _ := createTestSpanStructure()
 
 		var mark1, mark2 *text.Mark
 		mark1 = text.MarkCreate(firstLine, 1, mark1)
@@ -593,15 +488,11 @@ func TestSpanDestroy(t *testing.T) {
 		assert.False(t, spanExists("beta"), "span2 should not be found after destroy")
 		assert.Equal(t, span3, span1.FLink, "span1 should link to span3")
 		assert.Equal(t, span1, span3.BLink, "span3 should link back to span1")
-
-		// Clean up
-		frame.FirstGroup = nil
-		frame.LastGroup = nil
 		spans.first = nil
 	})
 
 	t.Run("DestroyLastSpanInList", func(t *testing.T) {
-		frame, _, firstLine := createTestSpanStructure()
+		_, firstLine, _ := createTestSpanStructure()
 
 		var mark1, mark2 *text.Mark
 		mark1 = text.MarkCreate(firstLine, 1, mark1)
@@ -620,15 +511,11 @@ func TestSpanDestroy(t *testing.T) {
 		assert.NoError(t, err)
 		assert.False(t, spanExists("beta"), "span2 should not be found after destroy")
 		assert.Nil(t, span1.FLink, "span1 FLink should be nil")
-
-		// Clean up
-		frame.FirstGroup = nil
-		frame.LastGroup = nil
 		spans.first = nil
 	})
 
 	t.Run("DestroySpanWithCode", func(t *testing.T) {
-		frame, _, firstLine := createTestSpanStructure()
+		_, firstLine, _ := createTestSpanStructure()
 
 		var mark1, mark2 *text.Mark
 		mark1 = text.MarkCreate(firstLine, 1, mark1)
@@ -646,10 +533,6 @@ func TestSpanDestroy(t *testing.T) {
 		assert.NoError(t, err)
 		assert.Equal(t, 1, code.Ref, "the span's reference to the code should be dropped")
 		assert.False(t, spanExists("withcode"), "span should not be found after destroy")
-
-		// Clean up
-		frame.FirstGroup = nil
-		frame.LastGroup = nil
 	})
 }
 
@@ -659,7 +542,7 @@ func TestSpanCreateFindDestroyIntegration(t *testing.T) {
 	saveAndClearSpans(t)
 
 	t.Run("CreateFindAndDestroy", func(t *testing.T) {
-		frame, _, firstLine := createTestSpanStructure()
+		_, firstLine, _ := createTestSpanStructure()
 
 		var mark1, mark2 *text.Mark
 		mark1 = text.MarkCreate(firstLine, 1, mark1)
@@ -681,14 +564,10 @@ func TestSpanCreateFindDestroyIntegration(t *testing.T) {
 		// Verify it's gone
 		_, result = spans.find("test")
 		assert.False(t, result, "Span should not be found after destruction")
-
-		// Clean up
-		frame.FirstGroup = nil
-		frame.LastGroup = nil
 	})
 
 	t.Run("MultipleSpanOperations", func(t *testing.T) {
-		frame, _, firstLine := createTestSpanStructure()
+		_, firstLine, _ := createTestSpanStructure()
 
 		var mark1, mark2 *text.Mark
 		mark1 = text.MarkCreate(firstLine, 1, mark1)
@@ -712,15 +591,11 @@ func TestSpanCreateFindDestroyIntegration(t *testing.T) {
 
 		// Verify span2 is gone
 		assert.False(t, spanExists("span2"), "span2 should not exist")
-
-		// Clean up
-		frame.FirstGroup = nil
-		frame.LastGroup = nil
 		spans.first = nil
 	})
 
 	t.Run("RedefineAndDestroy", func(t *testing.T) {
-		frame, _, firstLine := createTestSpanStructure()
+		_, firstLine, _ := createTestSpanStructure()
 
 		var mark1, mark2, mark3, mark4 *text.Mark
 		mark1 = text.MarkCreate(firstLine, 1, mark1)
@@ -744,10 +619,6 @@ func TestSpanCreateFindDestroyIntegration(t *testing.T) {
 
 		// Verify destruction
 		assert.False(t, spanExists("redef"), "Span should be destroyed")
-
-		// Clean up
-		frame.FirstGroup = nil
-		frame.LastGroup = nil
 	})
 }
 
@@ -757,7 +628,7 @@ func TestSpanListOrdering(t *testing.T) {
 	saveAndClearSpans(t)
 
 	t.Run("MaintainAlphabeticalOrder", func(t *testing.T) {
-		frame, _, firstLine := createTestSpanStructure()
+		_, firstLine, _ := createTestSpanStructure()
 
 		var mark1, mark2 *text.Mark
 		mark1 = text.MarkCreate(firstLine, 1, mark1)
@@ -779,15 +650,11 @@ func TestSpanListOrdering(t *testing.T) {
 			prevName = span.Name
 			span = span.FLink
 		}
-
-		// Clean up
-		frame.FirstGroup = nil
-		frame.LastGroup = nil
 		spans.first = nil
 	})
 
 	t.Run("VerifyBidirectionalLinks", func(t *testing.T) {
-		frame, _, firstLine := createTestSpanStructure()
+		_, firstLine, _ := createTestSpanStructure()
 
 		var mark1, mark2 *text.Mark
 		mark1 = text.MarkCreate(firstLine, 1, mark1)
@@ -807,10 +674,6 @@ func TestSpanListOrdering(t *testing.T) {
 			prev = span
 			span = span.FLink
 		}
-
-		// Clean up
-		frame.FirstGroup = nil
-		frame.LastGroup = nil
 		spans.first = nil
 	})
 }

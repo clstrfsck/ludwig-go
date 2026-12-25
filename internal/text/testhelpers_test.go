@@ -19,67 +19,49 @@ func contentFrame(content string) (*Frame, *Line) {
 	return frame, lines[0]
 }
 
-// contentLinesFrame creates a frame with a single group whose content
-// consists of the provided lines, followed by a trailing NULL/sentinel line.
-// The group's NrLines field counts only the real content lines; the extra
-// sentinel line (with FLink == nil) is added at the end of the linked list
-// to match the editor's internal layout.
-func contentLinesFrame(lines []string) (*Frame, []*Line) {
-	if len(lines) == 0 {
-		panic("Must have at least one line")
-	}
+// newTestFrame returns a frame holding lines, linked in order, followed by
+// its end-of-page line, built as the editor builds one. It has maxTestSpace
+// left once the lines are in.
+func newTestFrame(lines []*Line) *Frame {
 	frame := &Frame{
-		SpaceLeft:   maxTestSpace,
-		SpaceLimit:  maxTestSpace,
 		ScrWidth:    80,
 		MarginLeft:  1,
 		MarginRight: MaxStrLen,
 	}
-
-	group := &Group{
-		Frame:       frame,
-		FirstLineNr: 1,
-		NrLines:     len(lines),
+	eop := LineEOPCreate(frame)
+	frame.FirstGroup, frame.LastGroup = eop, eop
+	frame.SpaceLeft = maxTestSpace
+	for _, line := range lines {
+		frame.SpaceLeft += line.Len()
 	}
+	frame.SpaceLimit = frame.SpaceLeft
+	if len(lines) > 0 {
+		var chain LineChain
+		for _, line := range lines {
+			chain.Append(line)
+		}
+		LinesInject(chain.First, chain.Last, eop.FirstLine)
+	}
+	return frame
+}
 
-	var prevLine, firstLine *Line
+// contentLinesFrame creates a frame whose content consists of the provided
+// lines, followed by the end-of-page line.
+func contentLinesFrame(lines []string) (*Frame, []*Line) {
+	if len(lines) == 0 {
+		panic("Must have at least one line")
+	}
 	contentLines := make([]*Line, len(lines))
-
 	for i, content := range lines {
 		line := &Line{
-			Group:    group,
-			OffsetNr: i,
-			Used:     utf8.RuneCountInString(content),
-			Str:      NewBlankStr(MaxStrLen),
-			Marks:    make([]*Mark, 0),
+			Used:  utf8.RuneCountInString(content),
+			Str:   NewBlankStr(MaxStrLen),
+			Marks: make([]*Mark, 0),
 		}
-		contentLines[i] = line
 		line.Str.Assign(content)
-
-		if prevLine != nil {
-			prevLine.flink = line
-			line.blink = prevLine
-		} else {
-			firstLine = line
-		}
-		prevLine = line
+		contentLines[i] = line
 	}
-
-	nullLine := &Line{
-		Group:    group,
-		OffsetNr: len(lines),
-		blink:    prevLine,
-		Marks:    make([]*Mark, 0),
-	}
-	if prevLine != nil {
-		prevLine.flink = nullLine
-	}
-
-	group.FirstLine = firstLine
-	group.LastLine = nullLine
-	frame.FirstGroup = group
-	frame.LastGroup = group
-	frame.Dot = MarkCreate(firstLine, 1, frame.Dot)
-
+	frame := newTestFrame(contentLines)
+	frame.Dot = MarkCreate(contentLines[0], 1, frame.Dot)
 	return frame, contentLines
 }

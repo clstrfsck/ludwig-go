@@ -11,62 +11,14 @@ import (
 
 // Helper functions for text tests
 
-// setupLinkedLines creates a chain of lines
+// setupLinkedLines creates a frame of count blank lines, followed by the
+// end-of-page line.
 func setupLinkedLines(count int) (*Frame, []*Line) {
-	frame := &Frame{
-		SpaceLeft:    maxTestSpace,
-		SpaceLimit:   maxTestSpace,
-		ScrWidth:     80,
-		ScrOffset:    0,
-		MarginLeft:   1,
-		MarginRight:  MaxStrLen,
-		TextModified: false,
-		Options:      0,
-	}
-
-	group := &Group{
-		Frame:       frame,
-		FirstLineNr: 1,
-		NrLines:     count,
-	}
-
 	lines := make([]*Line, count)
-	for i := range count {
-		lines[i] = &Line{
-			Group:    group,
-			OffsetNr: i,
-			Used:     0,
-			ScrRowNr: 0,
-			Str:      NewBlankStr(MaxStrLen),
-		}
-
-		if i > 0 {
-			lines[i].blink = lines[i-1]
-			lines[i-1].flink = lines[i]
-		}
+	for i := range lines {
+		lines[i] = &Line{Str: NewBlankStr(MaxStrLen)}
 	}
-
-	// Add NULL line at the end
-	nullLine := &Line{
-		Group:    group,
-		OffsetNr: count,
-		flink:    nil,
-		blink:    lines[count-1],
-		Str:      nil,
-	}
-	lines[count-1].flink = nullLine
-
-	group.FirstLine = lines[0]
-	group.LastLine = nullLine
-	frame.FirstGroup = group
-	frame.LastGroup = group
-
-	// Create marks array for the frame
-	for i := range frame.Marks {
-		frame.Marks[i] = nil
-	}
-
-	return frame, lines
+	return newTestFrame(lines), lines
 }
 
 // TestReturnCol tests Line.ReturnCol
@@ -88,24 +40,11 @@ func TestReturnCol(t *testing.T) {
 	})
 
 	t.Run("AutoIndentDisabled", func(t *testing.T) {
-		frame, _ := emptyTestFrame()
+		frame, lines := contentLinesFrame([]string{"", "    A     "})
 		frame.MarginLeft = 5
 		frame.Options = 0 // No auto-indent
 
-		// Create next line
-		nextLine := &Line{
-			Group:    frame.FirstGroup,
-			OffsetNr: 1,
-			Used:     10,
-			Str:      NewBlankStr(MaxStrLen),
-			blink:    frame.FirstGroup.FirstLine,
-		}
-		frame.FirstGroup.FirstLine.flink = nextLine
-
-		// Set some content with leading spaces
-		nextLine.Str.Set(5, 'A')
-
-		newCol := frame.FirstGroup.FirstLine.ReturnCol(10, false)
+		newCol := lines[0].ReturnCol(10, false)
 		assert.Equal(t, 5, newCol, "Expected MarginLeft without auto-indent")
 	})
 
@@ -130,17 +69,8 @@ func TestReturnCol(t *testing.T) {
 // TestRealizeNull tests Line.RealizeNull
 func TestRealizeNull(t *testing.T) {
 	t.Run("RealizeNullLine", func(t *testing.T) {
-		frame, lines := setupLinkedLines(2)
-
-		// Create a null line
-		nullLine := &Line{
-			Group:    lines[0].Group,
-			OffsetNr: 2,
-			flink:    nil,
-			blink:    lines[1],
-			Str:      nil,
-		}
-		lines[1].flink = nullLine
+		frame, _ := setupLinkedLines(2)
+		nullLine := frame.LastLine()
 
 		// Create a dot mark (required for RealizeNull)
 		dot := &Mark{

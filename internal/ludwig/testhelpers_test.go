@@ -21,14 +21,9 @@ func syntaxHighlightFrame(frame *Frame, h *textMateEngine) {
 	syntaxHighlightThrough(frame, frame.LastGroup.LastLine)
 }
 
-// contentLinesInFrame creates a frame with a single group whose content
-// consists of the provided lines, followed by the end-of-file line (the one
-// with no successor). As in a real frame, the group's NrLines counts the
-// end-of-file line too.
-func contentLinesInFrame(lines []string) (*Frame, []*text.Line) {
-	if len(lines) == 0 {
-		panic("Must have at least one line")
-	}
+// newTestFrame returns a frame holding lines, linked in order, followed by
+// its end-of-page line, built as the editor builds one.
+func newTestFrame(lines []*text.Line) *Frame {
 	frame := ownFrame(&Frame{
 		Frame: &text.Frame{
 			SpaceLeft:   MaxSpace,
@@ -38,49 +33,36 @@ func contentLinesInFrame(lines []string) (*Frame, []*text.Line) {
 			MarginRight: text.MaxStrLen,
 		},
 	})
-
-	group := &text.Group{
-		Frame:       frame.Frame,
-		FirstLineNr: 1,
-		NrLines:     len(lines) + 1,
+	eop := text.LineEOPCreate(frame.Frame)
+	frame.FirstGroup, frame.LastGroup = eop, eop
+	if len(lines) > 0 {
+		var chain text.LineChain
+		for _, line := range lines {
+			chain.Append(line)
+		}
+		text.LinesInject(chain.First, chain.Last, eop.FirstLine)
 	}
+	return frame
+}
 
-	var chain text.LineChain
-	var textLines []*text.Line = make([]*text.Line, len(lines))
-
+// contentLinesInFrame creates a frame whose content consists of the
+// provided lines, followed by the end-of-file line.
+func contentLinesInFrame(lines []string) (*Frame, []*text.Line) {
+	if len(lines) == 0 {
+		panic("Must have at least one line")
+	}
+	textLines := make([]*text.Line, len(lines))
 	for i, content := range lines {
 		line := &text.Line{
-			Group:    group,
-			OffsetNr: i,
-			Used:     utf8.RuneCountInString(content),
-			Str:      text.NewBlankStr(text.MaxStrLen),
-			Marks:    make([]*text.Mark, 0), // Initialize marks slice
+			Used:  utf8.RuneCountInString(content),
+			Str:   text.NewBlankStr(text.MaxStrLen),
+			Marks: make([]*text.Mark, 0),
 		}
-
-		textLines[i] = line
-
-		// Copy content
 		line.Str.Assign(content)
-
-		chain.Append(line)
+		textLines[i] = line
 	}
-
-	// Add NULL line at the end
-	nullLine := &text.Line{
-		Group:    group,
-		OffsetNr: len(lines),
-		Marks:    make([]*text.Mark, 0),
-	}
-	chain.Append(nullLine)
-
-	group.FirstLine = chain.First
-	group.LastLine = nullLine
-	frame.FirstGroup = group
-	frame.LastGroup = group
-
-	// Create dot mark using MarkCreate
-	frame.Dot = text.MarkCreate(chain.First, 1, frame.Dot)
-
+	frame := newTestFrame(textLines)
+	frame.Dot = text.MarkCreate(textLines[0], 1, frame.Dot)
 	return frame, textLines
 }
 
