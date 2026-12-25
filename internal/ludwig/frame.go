@@ -17,11 +17,12 @@ import (
 // The final result is false if the range does not exist.
 // firstLine is nil if the range is empty.
 // The range returned WILL NOT include the null line.
-// It is assumed that the mark (if any) has been checked for validity.
+// mark is the mark a LeadParamMarker names, and is not used otherwise.
 func computeLineRange(
 	frame *Frame,
 	rept LeadParam,
 	count int,
+	mark *text.Mark,
 ) (firstLine, lastLine *text.Line, ok bool) {
 	firstLine = frame.Dot.Line
 	lastLine = frame.Dot.Line
@@ -89,7 +90,7 @@ func computeLineRange(
 		}
 
 	case LeadParamMarker:
-		markLine := frame.Marks[count].Line
+		markLine := mark.Line
 		if markLine == firstLine { // TRY TO OPTIMIZE MOST COMMON CASES
 			firstLine = nil
 		} else if markLine.Next() == firstLine {

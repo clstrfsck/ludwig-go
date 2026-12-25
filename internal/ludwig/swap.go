@@ -5,7 +5,7 @@ package ludwig
 import "ludwig-go/internal/text"
 
 // swapLine swaps the current line with another line
-func swapLine(frame *Frame, rept LeadParam, count int) error {
+func swapLine(frame *Frame, rept LeadParam, count int, mark *text.Mark) error {
 	// SW is implemented as a ST of the dot line to before the other line.
 
 	thisLine := frame.Dot.Line
@@ -50,7 +50,7 @@ func swapLine(frame *Frame, rept LeadParam, count int) error {
 	case LeadParamNIndef:
 		destLine = frame.FirstGroup.FirstLine
 	case LeadParamMarker:
-		destLine = frame.Marks[count].Line
+		destLine = mark.Line
 	}
 
 	topMark = text.MarkCreate(thisLine, 1, topMark)

@@ -214,7 +214,7 @@ func openLargeGo(t *testing.T, options string) (*Frame, *FileState) {
 	path := filepath.Join(dir, "large.go")
 	lines := goLines(syntaxMaxChars / 8)
 	writeFile(t, path, strings.Join(lines, "\n")+"\n")
-	require.True(t, fs.command(frame, CmdFileInput, LeadParamNone, 0, literalTpar(options+path), true))
+	require.True(t, fs.command(frame, CmdFileInput, LeadParamNone, 0, nil, literalTpar(options+path), true))
 	require.Equal(t, len(lines)+1, frame.LastLine().Number(), "the whole file should be read")
 	return frame, fs
 }

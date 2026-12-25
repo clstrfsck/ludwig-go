@@ -55,7 +55,7 @@ func execDeleteChar(s *execState) {
 
 func execDeleteLine(s *execState) {
 	// Establish which lines to kill, this is common to K and FW cmds
-	firstLine, lastLine, ok := computeLineRange(s.currentFrame, s.rept, s.count)
+	firstLine, lastLine, ok := computeLineRange(s.currentFrame, s.rept, s.count, s.theMark)
 	if !ok {
 		s.returned = true
 		return
@@ -221,7 +221,7 @@ func execWordAdvance(s *execState) {
 		s.cmdErr = wordAdvanceWord(s.currentFrame, s.rept, s.count)
 		s.cmdSuccess = s.cmdErr == nil
 	} else {
-		s.cmdSuccess = newwordAdvanceWord(s.currentFrame, s.rept, s.count)
+		s.cmdSuccess = newwordAdvanceWord(s.currentFrame, s.rept, s.count, s.theMark)
 	}
 }
 
@@ -230,17 +230,17 @@ func execWordDelete(s *execState) {
 		s.cmdErr = wordDeleteWord(s.currentFrame, s.ed.oopsFrame(), s.rept, s.count)
 		s.cmdSuccess = s.cmdErr == nil
 	} else {
-		s.cmdErr = newwordDeleteWord(s.currentFrame, s.ed.oopsFrame(), s.rept, s.count)
+		s.cmdErr = newwordDeleteWord(s.currentFrame, s.ed.oopsFrame(), s.rept, s.count, s.theMark)
 		s.cmdSuccess = s.cmdErr == nil
 	}
 }
 
 func execAdvanceParagraph(s *execState) {
-	s.cmdSuccess = newwordAdvanceParagraph(s.currentFrame, s.rept, s.count)
+	s.cmdSuccess = newwordAdvanceParagraph(s.currentFrame, s.rept, s.count, s.theMark)
 }
 
 func execDeleteParagraph(s *execState) {
-	s.cmdErr = newwordDeleteParagraph(s.currentFrame, s.ed.oopsFrame(), s.rept, s.count)
+	s.cmdErr = newwordDeleteParagraph(s.currentFrame, s.ed.oopsFrame(), s.rept, s.count, s.theMark)
 	s.cmdSuccess = s.cmdErr == nil
 }
 
@@ -310,6 +310,6 @@ func execSplitLine(s *execState) {
 }
 
 func execSwapLine(s *execState) {
-	s.cmdErr = swapLine(s.currentFrame, s.rept, s.count)
+	s.cmdErr = swapLine(s.currentFrame, s.rept, s.count, s.theMark)
 	s.cmdSuccess = s.cmdErr == nil
 }

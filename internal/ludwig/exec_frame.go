@@ -5,7 +5,7 @@ package ludwig
 import "ludwig-go/internal/text"
 
 func execFileCommand(s *execState) {
-	s.cmdSuccess = s.ed.Files().command(s.currentFrame, s.command, s.rept, s.count, s.tparam, s.fromSpan)
+	s.cmdSuccess = s.ed.Files().command(s.currentFrame, s.command, s.rept, s.count, s.theMark, s.tparam, s.fromSpan)
 }
 
 func execFileExecute(s *execState) {
@@ -26,7 +26,7 @@ func execFileExecute(s *execState) {
 			text.MarksSqueeze(firstLine, 1, lastLine.Next(), 1)
 			text.LinesExtract(firstLine, lastLine)
 		}
-		if s.ed.Files().command(s.currentFrame, CmdFileExecute, LeadParamNone, 0, &newTparam, false) {
+		if s.ed.Files().command(s.currentFrame, CmdFileExecute, LeadParamNone, 0, nil, &newTparam, false) {
 			s.currentFrame = s.currentFrame.ReturnFrame
 			// Recompile and execute frame COMMAND
 			if _, ok := spans.find(s.ed.cmdFrame().Span.Name); ok {

@@ -85,7 +85,7 @@ func TestLanguageOptionWithFE(t *testing.T) {
 	frame, fs, dir, _ := fileTest(t)
 	path := filepath.Join(dir, "greet")
 	writeFile(t, path, "my $name = shift;\n")
-	require.True(t, fs.command(frame, CmdFileEdit, LeadParamNone, 0, literalTpar("-L perl "+path), true))
+	require.True(t, fs.command(frame, CmdFileEdit, LeadParamNone, 0, nil, literalTpar("-L perl "+path), true))
 	require.NotNil(t, frame.Highlighter)
 	assert.Equal(t, "perl", frame.Highlighter.language())
 }
@@ -121,8 +121,8 @@ func TestNewFileKeepsItsLanguageWhenSavedElsewhere(t *testing.T) {
 			options = []string{"-L", tc.option}
 		}
 		frame, fs, dir := newFileFrame(t, tc.name, options...)
-		require.True(t, fs.command(frame, CmdFileOutput, LeadParamMinus, 0, nil, true))
-		require.True(t, fs.command(frame, CmdFileOutput, LeadParamNone, 0, literalTpar(filepath.Join(dir, "notes.txt")), true))
+		require.True(t, fs.command(frame, CmdFileOutput, LeadParamMinus, 0, nil, nil, true))
+		require.True(t, fs.command(frame, CmdFileOutput, LeadParamNone, 0, nil, literalTpar(filepath.Join(dir, "notes.txt")), true))
 		fs.Page(frame)
 		require.NotNil(t, frame.Highlighter, tc.name)
 		assert.Equal(t, tc.want, frame.Highlighter.language(), tc.name)
@@ -136,10 +136,10 @@ func TestLanguageLastsThroughFO(t *testing.T) {
 	frame, fs, dir, _ := fileTest(t)
 	path := filepath.Join(dir, "greet")
 	writeFile(t, path, "my $name = shift;\n")
-	require.True(t, fs.command(frame, CmdFileInput, LeadParamNone, 0, literalTpar("-L perl "+path), true))
-	require.False(t, fs.command(frame, CmdFileOutput, LeadParamNone, 0, literalTpar("-L python "+filepath.Join(dir, "x")), true),
+	require.True(t, fs.command(frame, CmdFileInput, LeadParamNone, 0, nil, literalTpar("-L perl "+path), true))
+	require.False(t, fs.command(frame, CmdFileOutput, LeadParamNone, 0, nil, literalTpar("-L python "+filepath.Join(dir, "x")), true),
 		"FO refuses -L")
-	require.True(t, fs.command(frame, CmdFileOutput, LeadParamNone, 0, literalTpar(filepath.Join(dir, "out")), true))
+	require.True(t, fs.command(frame, CmdFileOutput, LeadParamNone, 0, nil, literalTpar(filepath.Join(dir, "out")), true))
 	fs.Page(frame)
 	require.NotNil(t, frame.Highlighter)
 	assert.Equal(t, "perl", frame.Highlighter.language())
@@ -150,7 +150,7 @@ func TestGlobalInputRefusesALanguage(t *testing.T) {
 	frame, fs, dir, ft := fileTest(t)
 	path := filepath.Join(dir, "in.txt")
 	writeFile(t, path, "a\n")
-	assert.False(t, fs.command(frame, CmdFileGlobalInput, LeadParamNone, 0, literalTpar("-L perl "+path), true))
+	assert.False(t, fs.command(frame, CmdFileGlobalInput, LeadParamNone, 0, nil, literalTpar("-L perl "+path), true))
 	assert.Contains(t, ft.Shown(), "usage")
-	assert.True(t, fs.command(frame, CmdFileGlobalInput, LeadParamNone, 0, literalTpar(path), true))
+	assert.True(t, fs.command(frame, CmdFileGlobalInput, LeadParamNone, 0, nil, literalTpar(path), true))
 }

@@ -334,7 +334,7 @@ func TestNewwordAdvanceWord(t *testing.T) {
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 1
 
-		ok := newwordAdvanceWord(frame, LeadParamNone, 1)
+		ok := newwordAdvanceWord(frame, LeadParamNone, 1, nil)
 
 		assert.True(t, ok)
 		assert.Equal(t, 7, frame.Dot.Col) // start of "world"
@@ -345,7 +345,7 @@ func TestNewwordAdvanceWord(t *testing.T) {
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 1
 
-		ok := newwordAdvanceWord(frame, LeadParamPInt, 2)
+		ok := newwordAdvanceWord(frame, LeadParamPInt, 2, nil)
 
 		assert.True(t, ok)
 		assert.Equal(t, 13, frame.Dot.Col) // start of "foo"
@@ -357,7 +357,7 @@ func TestNewwordAdvanceWord(t *testing.T) {
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 9 // 'r' in "world"
 
-		ok := newwordAdvanceWord(frame, LeadParamPInt, 0)
+		ok := newwordAdvanceWord(frame, LeadParamPInt, 0, nil)
 
 		assert.True(t, ok)
 		assert.Equal(t, 7, frame.Dot.Col) // start of "world"
@@ -368,7 +368,7 @@ func TestNewwordAdvanceWord(t *testing.T) {
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 9 // 'r' in "world"
 
-		ok := newwordAdvanceWord(frame, LeadParamNInt, -1)
+		ok := newwordAdvanceWord(frame, LeadParamNInt, -1, nil)
 
 		assert.True(t, ok)
 		assert.Equal(t, 1, frame.Dot.Col) // start of "hello"
@@ -379,7 +379,7 @@ func TestNewwordAdvanceWord(t *testing.T) {
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 13 // start of "foo"
 
-		ok := newwordAdvanceWord(frame, LeadParamMinus, -1)
+		ok := newwordAdvanceWord(frame, LeadParamMinus, -1, nil)
 
 		assert.True(t, ok)
 		assert.Equal(t, 7, frame.Dot.Col) // start of "world"
@@ -391,7 +391,7 @@ func TestNewwordAdvanceWord(t *testing.T) {
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 1
 
-		ok := newwordAdvanceWord(frame, LeadParamPIndef, 0)
+		ok := newwordAdvanceWord(frame, LeadParamPIndef, 0, nil)
 
 		assert.True(t, ok)
 		assert.Equal(t, lines[0], frame.Dot.Line)
@@ -403,7 +403,7 @@ func TestNewwordAdvanceWord(t *testing.T) {
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 1
 
-		ok := newwordAdvanceWord(frame, LeadParamPIndef, 0)
+		ok := newwordAdvanceWord(frame, LeadParamPIndef, 0, nil)
 
 		assert.False(t, ok)
 	})
@@ -414,7 +414,7 @@ func TestNewwordAdvanceWord(t *testing.T) {
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 11 // 'd' end of "world"
 
-		ok := newwordAdvanceWord(frame, LeadParamNIndef, 0)
+		ok := newwordAdvanceWord(frame, LeadParamNIndef, 0, nil)
 
 		assert.True(t, ok)
 		assert.Equal(t, 1, frame.Dot.Col) // start of "hello"
@@ -429,7 +429,7 @@ func TestNewwordAdvanceWord(t *testing.T) {
 		frame.Marks[1] = text.MarkCreate(lines[0], 9, frame.Marks[1]) // mark 1 at 'r' in "world"
 		defer func() { frame.Marks[1] = text.MarkDestroy(frame.Marks[1]) }()
 
-		ok := newwordAdvanceWord(frame, LeadParamMarker, 1)
+		ok := newwordAdvanceWord(frame, LeadParamMarker, 1, frame.Marks[1])
 
 		assert.True(t, ok)
 		assert.Equal(t, 7, frame.Dot.Col) // start of "world"
@@ -441,7 +441,7 @@ func TestNewwordAdvanceWord(t *testing.T) {
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 1
 
-		ok := newwordAdvanceWord(frame, LeadParamNone, 1)
+		ok := newwordAdvanceWord(frame, LeadParamNone, 1, nil)
 
 		assert.False(t, ok)
 	})
@@ -452,7 +452,7 @@ func TestNewwordAdvanceWord(t *testing.T) {
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 1
 
-		ok := newwordAdvanceWord(frame, LeadParamNInt, -1)
+		ok := newwordAdvanceWord(frame, LeadParamNInt, -1, nil)
 
 		assert.False(t, ok)
 	})
@@ -595,7 +595,7 @@ func TestNewwordAdvanceParagraph(t *testing.T) {
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 1
 
-		ok := newwordAdvanceParagraph(frame, LeadParamNone, 1)
+		ok := newwordAdvanceParagraph(frame, LeadParamNone, 1, nil)
 
 		assert.True(t, ok)
 		assert.Equal(t, lines[2], frame.Dot.Line)
@@ -607,7 +607,7 @@ func TestNewwordAdvanceParagraph(t *testing.T) {
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 3
 
-		ok := newwordAdvanceParagraph(frame, LeadParamPInt, 1)
+		ok := newwordAdvanceParagraph(frame, LeadParamPInt, 1, nil)
 
 		assert.True(t, ok)
 		assert.Equal(t, lines[2], frame.Dot.Line)
@@ -620,7 +620,7 @@ func TestNewwordAdvanceParagraph(t *testing.T) {
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 5 // middle of "hello world"
 
-		ok := newwordAdvanceParagraph(frame, LeadParamPInt, 0)
+		ok := newwordAdvanceParagraph(frame, LeadParamPInt, 0, nil)
 
 		assert.True(t, ok)
 		assert.Equal(t, lines[0], frame.Dot.Line)
@@ -633,7 +633,7 @@ func TestNewwordAdvanceParagraph(t *testing.T) {
 		frame.Dot.Line = lines[2]
 		frame.Dot.Col = 3
 
-		ok := newwordAdvanceParagraph(frame, LeadParamNInt, -1)
+		ok := newwordAdvanceParagraph(frame, LeadParamNInt, -1, nil)
 
 		assert.True(t, ok)
 		assert.Equal(t, lines[0], frame.Dot.Line)
@@ -645,7 +645,7 @@ func TestNewwordAdvanceParagraph(t *testing.T) {
 		frame.Dot.Line = lines[2]
 		frame.Dot.Col = 1
 
-		ok := newwordAdvanceParagraph(frame, LeadParamMinus, -1)
+		ok := newwordAdvanceParagraph(frame, LeadParamMinus, -1, nil)
 
 		assert.True(t, ok)
 		assert.Equal(t, lines[0], frame.Dot.Line)
@@ -658,7 +658,7 @@ func TestNewwordAdvanceParagraph(t *testing.T) {
 		frame.Dot.Line = frame.FirstGroup.FirstLine
 		frame.Dot.Col = 1
 
-		ok := newwordAdvanceParagraph(frame, LeadParamPIndef, 0)
+		ok := newwordAdvanceParagraph(frame, LeadParamPIndef, 0, nil)
 
 		assert.True(t, ok)
 		assert.Equal(t, lastLine, frame.Dot.Line)
@@ -671,7 +671,7 @@ func TestNewwordAdvanceParagraph(t *testing.T) {
 		frame.Dot.Line = lines[2]
 		frame.Dot.Col = 3
 
-		ok := newwordAdvanceParagraph(frame, LeadParamNIndef, 0)
+		ok := newwordAdvanceParagraph(frame, LeadParamNIndef, 0, nil)
 
 		assert.True(t, ok)
 		assert.Equal(t, lines[0], frame.Dot.Line)
@@ -684,7 +684,7 @@ func TestNewwordAdvanceParagraph(t *testing.T) {
 		frame.Dot.Line = lines[0] // blank line at top
 		frame.Dot.Col = 1
 
-		ok := newwordAdvanceParagraph(frame, LeadParamNIndef, 0)
+		ok := newwordAdvanceParagraph(frame, LeadParamNIndef, 0, nil)
 
 		assert.False(t, ok)
 	})
@@ -695,7 +695,7 @@ func TestNewwordAdvanceParagraph(t *testing.T) {
 		frame.Dot.Line = lines[2]
 		frame.Dot.Col = 1
 
-		ok := newwordAdvanceParagraph(frame, LeadParamNone, 1)
+		ok := newwordAdvanceParagraph(frame, LeadParamNone, 1, nil)
 
 		assert.False(t, ok)
 	})
@@ -708,7 +708,7 @@ func TestNewwordAdvanceParagraph(t *testing.T) {
 		frame.Marks[1] = text.MarkCreate(lines[2], 3, frame.Marks[1]) // mark 1 in para2
 		defer func() { frame.Marks[1] = text.MarkDestroy(frame.Marks[1]) }()
 
-		ok := newwordAdvanceParagraph(frame, LeadParamMarker, 1)
+		ok := newwordAdvanceParagraph(frame, LeadParamMarker, 1, frame.Marks[1])
 
 		assert.True(t, ok)
 		// currentParagraph from lines[2] col 3 → lines[2] col 1
@@ -727,7 +727,7 @@ func TestNewwordDeleteWord(t *testing.T) {
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 1
 
-		err := newwordDeleteWord(frame, frame, LeadParamNone, 1)
+		err := newwordDeleteWord(frame, frame, LeadParamNone, 1, nil)
 
 		assert.NoError(t, err)
 		assert.Equal(t, "world", getLineContent(lines[0]))
@@ -739,7 +739,7 @@ func TestNewwordDeleteWord(t *testing.T) {
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 1
 
-		err := newwordDeleteWord(frame, frame, LeadParamNone, 1)
+		err := newwordDeleteWord(frame, frame, LeadParamNone, 1, nil)
 
 		assert.Error(t, err)
 		// Dot restored to original position
@@ -758,7 +758,7 @@ func TestNewwordDeleteParagraph(t *testing.T) {
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 1
 
-		err := newwordDeleteParagraph(frame, frame, LeadParamNone, 1)
+		err := newwordDeleteParagraph(frame, frame, LeadParamNone, 1, nil)
 
 		assert.NoError(t, err)
 	})
@@ -769,7 +769,7 @@ func TestNewwordDeleteParagraph(t *testing.T) {
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 3
 
-		err := newwordDeleteParagraph(frame, frame, LeadParamNone, 1)
+		err := newwordDeleteParagraph(frame, frame, LeadParamNone, 1, nil)
 
 		assert.Error(t, err)
 		assert.Equal(t, 3, frame.Dot.Col) // dot restored

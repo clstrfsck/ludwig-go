@@ -57,7 +57,7 @@ func loadLargeFile(tb testing.TB, path string) (*Frame, *Editor) {
 	tb.Cleanup(func() { FileData.Space = oldSpace })
 	FileData.Space = 1 << 40
 	frame.SpaceLimit, frame.SpaceLeft = FileData.Space, FileData.Space
-	require.True(tb, ed.Files().command(frame, CmdFileEdit, LeadParamNone, 0, literalTpar(path), true))
+	require.True(tb, ed.Files().command(frame, CmdFileEdit, LeadParamNone, 0, nil, literalTpar(path), true))
 	require.True(tb, ed.Files().Files[frame.InputFile].EOF, "the whole file should have been read")
 	return frame, ed
 }

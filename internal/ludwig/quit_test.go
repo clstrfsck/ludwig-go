@@ -39,7 +39,7 @@ func TestAbortedWindup(t *testing.T) {
 		frame, fs, dir, _ := fileTest(t)
 		path := filepath.Join(dir, "edit.txt")
 		writeFile(t, path, "a\nb\n")
-		require.True(t, fs.command(frame, CmdFileEdit, LeadParamNone, 0, literalTpar(path), true))
+		require.True(t, fs.command(frame, CmdFileEdit, LeadParamNone, 0, nil, literalTpar(path), true))
 		insertText(t, frame, "x")
 
 		abortWindup(t, fs)
@@ -58,8 +58,8 @@ func TestAbortedWindup(t *testing.T) {
 		}
 		writeFile(t, path, content.String())
 		frame.SpaceLimit, frame.SpaceLeft = 10000, 10000
-		require.True(t, fs.command(frame, CmdFileInput, LeadParamNone, 0, literalTpar(path), true))
-		require.True(t, fs.command(frame, CmdFileOutput, LeadParamNone, 0, literalTpar(path), true))
+		require.True(t, fs.command(frame, CmdFileInput, LeadParamNone, 0, nil, literalTpar(path), true))
+		require.True(t, fs.command(frame, CmdFileOutput, LeadParamNone, 0, nil, literalTpar(path), true))
 		require.False(t, fs.Files[frame.InputFile].EOF, "some of the file should be left unread")
 		frame.Dot = text.MarkCreate(frame.FirstGroup.FirstLine, 1, frame.Dot)
 		insertText(t, frame, "x")
@@ -74,7 +74,7 @@ func TestAbortedWindup(t *testing.T) {
 		frame, fs, dir, _ := fileTest(t)
 		path := filepath.Join(dir, "same.txt")
 		writeFile(t, path, "a\n")
-		require.True(t, fs.command(frame, CmdFileEdit, LeadParamNone, 0, literalTpar(path), true))
+		require.True(t, fs.command(frame, CmdFileEdit, LeadParamNone, 0, nil, literalTpar(path), true))
 
 		abortWindup(t, fs)
 
@@ -87,8 +87,8 @@ func TestAbortedWindup(t *testing.T) {
 		path := filepath.Join(dir, "gout.txt")
 		insertText(t, frame, "line")
 		frame.Dot = text.MarkCreate(frame.FirstGroup.FirstLine, 1, frame.Dot)
-		require.True(t, fs.command(frame, CmdFileGlobalOutput, LeadParamNone, 0, literalTpar(path), true))
-		require.True(t, fs.command(frame, CmdFileWrite, LeadParamNone, 1, nil, true))
+		require.True(t, fs.command(frame, CmdFileGlobalOutput, LeadParamNone, 0, nil, literalTpar(path), true))
+		require.True(t, fs.command(frame, CmdFileWrite, LeadParamNone, 1, nil, nil, true))
 
 		abortWindup(t, fs)
 
@@ -104,10 +104,10 @@ func TestAbortedWindupReport(t *testing.T) {
 		first, second := filepath.Join(dir, "one.txt"), filepath.Join(dir, "two.txt")
 		writeFile(t, first, "a\n")
 		writeFile(t, second+"-lw", "left over from before\n")
-		require.True(t, fs.command(frame, CmdFileEdit, LeadParamNone, 0, literalTpar(first), true))
+		require.True(t, fs.command(frame, CmdFileEdit, LeadParamNone, 0, nil, literalTpar(first), true))
 		insertText(t, frame, "x")
-		require.True(t, fs.command(frame, CmdFileGlobalOutput, LeadParamNone, 0, literalTpar(second), true))
-		require.True(t, fs.command(frame, CmdFileWrite, LeadParamNone, 1, nil, true))
+		require.True(t, fs.command(frame, CmdFileGlobalOutput, LeadParamNone, 0, nil, literalTpar(second), true))
+		require.True(t, fs.command(frame, CmdFileWrite, LeadParamNone, 1, nil, nil, true))
 
 		assert.Equal(t, []string{
 			string(MsgStoppedEditsKept),
@@ -123,7 +123,7 @@ func TestAbortedWindupReport(t *testing.T) {
 		t.Chdir(t.TempDir())
 		path := filepath.Join(dir, "edit.txt")
 		writeFile(t, path, "a\n")
-		require.True(t, fs.command(frame, CmdFileEdit, LeadParamNone, 0, literalTpar(path), true))
+		require.True(t, fs.command(frame, CmdFileEdit, LeadParamNone, 0, nil, literalTpar(path), true))
 		insertText(t, frame, "x")
 
 		assert.Contains(t, abortWindup(t, fs), "  "+path+"-lw")
@@ -133,7 +133,7 @@ func TestAbortedWindupReport(t *testing.T) {
 		frame, fs, dir, _ := fileTest(t)
 		path := filepath.Join(dir, "same.txt")
 		writeFile(t, path, "a\n")
-		require.True(t, fs.command(frame, CmdFileEdit, LeadParamNone, 0, literalTpar(path), true))
+		require.True(t, fs.command(frame, CmdFileEdit, LeadParamNone, 0, nil, literalTpar(path), true))
 
 		assert.Equal(t, []string{string(MsgStoppedNoneToKeep)}, abortWindup(t, fs))
 	})
