@@ -12,7 +12,7 @@ type CommandTable struct {
 	// Keys holds the command each key runs: one entry for each character
 	// up to U+00FF, then one for each special key. Look a key up with
 	// binding, which knows where its entry is.
-	Keys [text.OrdMaxChar + maxSpecialKeys + 1]keyBinding
+	Keys [text.MaxBindableChar + maxSpecialKeys + 1]keyBinding
 
 	// Expansions lists the second characters of two-character command
 	// names, grouped by prefix. ExpansionStart[prefix] is the index of that
@@ -37,8 +37,8 @@ type commandExpansion struct {
 func (t *CommandTable) binding(key int) *keyBinding {
 	slot := key
 	if terminal.IsSpecialKey(key) {
-		slot = text.OrdMaxChar + 1 + key - terminal.SpecialKeyBase
-	} else if key > text.OrdMaxChar {
+		slot = text.MaxBindableChar + 1 + key - terminal.SpecialKeyBase
+	} else if key > text.MaxBindableChar {
 		slot = -1
 	}
 	if slot < 0 || slot >= len(t.Keys) {

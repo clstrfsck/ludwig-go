@@ -265,7 +265,7 @@ func (p *tparParser) setCmdIntr() error {
 			ch, _ := utf8.DecodeRuneInString(keyNameStr)
 			// Characters beyond Latin-1 can be typed only as text, never as
 			// a key with a binding.
-			if ch > text.MaxSetRange || !text.IsDelimiter(ch) {
+			if ch > text.MaxBindableChar || !text.IsDelimiter(ch) {
 				return MsgInvalidCmdIntroducer
 			}
 			CommandIntroducer = int(ch)

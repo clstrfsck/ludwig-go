@@ -105,7 +105,7 @@ func TestLoadKeysAndNamesDiffersByVersion(t *testing.T) {
 func TestCommandTableBinding(t *testing.T) {
 	var tbl CommandTable
 	tbl.Keys['x'].Command = CmdInsertChar
-	tbl.Keys[text.OrdMaxChar+1+3].Command = CmdUp
+	tbl.Keys[text.MaxBindableChar+1+3].Command = CmdUp
 
 	assert.Equal(t, CmdInsertChar, tbl.binding('x').Command)
 	assert.Equal(t, CmdUp, tbl.binding(terminal.SpecialKeyBase+3).Command,

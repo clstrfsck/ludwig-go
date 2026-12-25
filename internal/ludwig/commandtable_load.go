@@ -5,7 +5,7 @@ import "ludwig-go/internal/text"
 // LoadKeysAndNames fills in the key bindings and the two-character command
 // names. oldVersion selects the pre-1987 command set.
 func (t *CommandTable) LoadKeysAndNames(oldVersion bool) {
-	for i := 0; i <= text.OrdMaxChar; i++ {
+	for i := 0; i <= text.MaxBindableChar; i++ {
 		t.Keys[i].Command = CmdNoop
 	}
 

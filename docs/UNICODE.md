@@ -175,7 +175,7 @@ Done. Other changes it needed:
   `dfa.go` builds its transitions has not been reviewed, so this part is not
   yet sized.
 - Character classes such as letter and digit use Unicode categories.
-- The `[MaxSetRange+1]bool` tables in `patparse.go` classify only pattern
+- The `[unicode.MaxLatin1+1]bool` tables in `patparse.go` classify only pattern
   syntax characters, so they stay ASCII.
 
 Done so far: `charSet` keeps its bitmap for U+0000 to U+00FF and holds
@@ -230,10 +230,10 @@ Then the classes, recorded in `SPECIFICATION.md` (10.2 and 10.4):
   `wgetch` returns one byte at a time.
 - Special keys use codes 257 up to ncurses' `KEY_MAX`, which collide with
   real code points. Move them above U+10FFFF.
-- `CmdTable.Keys` is an array sized by `OrdMaxChar` plus the special keys.
+- `CmdTable.Keys` is an array sized by U+00FF plus the special keys.
   It stays an array for control and special keys, and every other printable
   character is treated as text.
-- `EndsText` tests `key > OrdMaxChar`, which must follow these changes.
+- `EndsText` tests `key > U+00FF`, which must follow these changes.
 
 Done:
 

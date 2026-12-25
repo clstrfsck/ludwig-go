@@ -468,20 +468,25 @@ func TakeBackKey(key int) {
 // NewIntroducer sets up terminators for input
 func NewIntroducer(key int) {
 	terminators = make(map[int]bool)
-	for k := range 32 {
-		terminators[k] = true
+	for k := range unicode.MaxLatin1 + 1 {
+		if unicode.IsControl(k) {
+			terminators[int(k)] = true
+		}
 	}
-	terminators[127] = true
 	if key > 0 {
 		terminators[key] = true
 	}
 }
 
 // EndsText reports whether key ends a run of typed text, as it does for
-// [GetText]: control characters, DEL, the command introducer, the special
-// keys, and any other character that is not printable.
+// [GetText]: the control characters (C0, DEL and C1), the command
+// introducer, the special keys, and any character beyond Latin-1 that is
+// not printable. Latin-1's other non-printing characters, the no-break
+// space and the soft hyphen, are text.
 func EndsText(key int) bool {
-	if key >= 0 && key <= text.OrdMaxChar {
+	// The no-break space is typed on purpose, as Option-Space on a Mac,
+	// although unicode.IsPrint says it is not printable.
+	if key >= 0 && key <= unicode.MaxLatin1 {
 		return terminators[key]
 	}
 	return !unicode.IsPrint(rune(key))

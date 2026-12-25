@@ -51,10 +51,10 @@ func TestKeyNames(t *testing.T) {
 
 func TestEndsText(t *testing.T) {
 	NewIntroducer('\\')
-	for _, key := range []int{'a', 'é', 'ж', '€', 'ł', 0x1F642} {
+	for _, key := range []int{'a', 'é', 'ж', '€', 'ł', 0x1F642, 0xA0, 0xAD} {
 		assert.False(t, EndsText(key), "%q is text", rune(key))
 	}
-	for _, key := range []int{'\\', 13, 127, 0x200B, SpecialKeyBase, SpecialKeyBase + 5} {
+	for _, key := range []int{'\\', 13, 127, 0x80, 0x85, 0x9F, 0x200B, SpecialKeyBase, SpecialKeyBase + 5} {
 		assert.True(t, EndsText(key), "%#x ends typed text", key)
 	}
 }
