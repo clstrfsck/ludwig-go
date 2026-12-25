@@ -1,6 +1,9 @@
 package text
 
-import "testing"
+import (
+	"runtime"
+	"testing"
+)
 
 // benchLines is about the number of lines in a 100 MB file.
 const benchLines = 2_500_000
@@ -52,4 +55,28 @@ func BenchmarkInsertAndRemoveLineNearTop(b *testing.B) {
 		LinesInject(first, last, before)
 		LinesExtract(first, last)
 	}
+}
+
+// BenchmarkInjectAFile puts benchLines lines into an empty frame, as reading
+// in a file does. It also reports the memory the frame keeps for each line
+// beyond the line itself.
+func BenchmarkInjectAFile(b *testing.B) {
+	for b.Loop() {
+		b.StopTimer()
+		frame := newTestFrame(nil)
+		first, last := LinesCreate(benchLines)
+		b.StartTimer()
+		LinesInject(first, last, frame.LastLine())
+	}
+
+	frame := newTestFrame(nil)
+	first, last := LinesCreate(benchLines)
+	var before, after runtime.MemStats
+	runtime.GC()
+	runtime.ReadMemStats(&before)
+	LinesInject(first, last, frame.LastLine())
+	runtime.GC()
+	runtime.ReadMemStats(&after)
+	runtime.KeepAlive(frame)
+	b.ReportMetric(float64(after.HeapAlloc-before.HeapAlloc)/benchLines, "kept-B/line")
 }

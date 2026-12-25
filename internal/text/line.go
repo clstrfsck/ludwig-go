@@ -28,11 +28,11 @@ func LinesCreate(lineCount int) (*Line, *Line) {
 
 // LinesInject injects a linked list of lines into the data structure
 func LinesInject(firstLine *Line, lastLine *Line, beforeLine *Line) {
-	var lines []*Line
+	count := 0
 	var space int
 	for line := firstLine; line != nil; line = line.flink {
 		space += line.Len()
-		lines = append(lines, line)
+		count++
 	}
 	thisFrame := beforeLine.node.frame
 
@@ -44,10 +44,10 @@ func LinesInject(firstLine *Line, lastLine *Line, beforeLine *Line) {
 	}
 	firstLine.blink = topLine
 
-	thisFrame.insertLines(beforeLine.node, beforeLine.slot, lines)
+	thisFrame.insertLines(beforeLine.node, beforeLine.slot, firstLine, count)
 	thisFrame.SpaceLeft -= space
 
-	display.LinesInserted(firstLine, len(lines), beforeLine)
+	display.LinesInserted(firstLine, count, beforeLine)
 }
 
 // LinesExtract extracts lines from the data structure

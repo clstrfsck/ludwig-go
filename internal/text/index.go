@@ -55,13 +55,68 @@ func renumberSlots(n *indexNode, at int) {
 	}
 }
 
-// insertLines puts lines into the bottom node n from slot at, splitting
-// nodes that become too full.
-func (f *Frame) insertLines(n *indexNode, at int, lines []*Line) {
-	n.leaf = slices.Insert(n.leaf, at, lines...)
-	renumberSlots(n, at)
-	n.addLines(len(lines))
-	f.splitIfFull(n)
+// insertLines puts count lines, linked from first, into the bottom node n
+// from slot at. If they do not fit, n's lines and the new ones are dealt out
+// in order to as many nodes as they need, each slice made at its size, so
+// that reading in a large file allocates no more than it keeps.
+func (f *Frame) insertLines(n *indexNode, at int, first *Line, count int) {
+	total := len(n.leaf) + count
+	if total <= indexFanout {
+		n.leaf = slices.Grow(n.leaf, count)[:total]
+		copy(n.leaf[at+count:], n.leaf[at:total-count])
+		line := first
+		for i := at; i < at+count; i++ {
+			n.leaf[i] = line
+			line = line.flink
+		}
+		renumberSlots(n, at)
+		n.addLines(count)
+		return
+	}
+	old := n.leaf
+	next := first
+	lineAt := func(i int) *Line {
+		switch {
+		case i < at:
+			return old[i]
+		case i < at+count:
+			line := next
+			next = next.flink
+			return line
+		default:
+			return old[i-count]
+		}
+	}
+	n.addLines(count)
+	parts := (total + indexFanout - 1) / indexFanout
+	var siblings []*indexNode
+	i := 0
+	for part := range parts {
+		size := total*(part+1)/parts - total*part/parts
+		leaf := make([]*Line, size)
+		for j := range leaf {
+			leaf[j] = lineAt(i)
+			i++
+		}
+		if part == 0 {
+			n.leaf = leaf
+			n.lines = size
+			renumberSlots(n, 0)
+			continue
+		}
+		sibling := &indexNode{frame: f, leaf: leaf, lines: size}
+		renumberSlots(sibling, 0)
+		siblings = append(siblings, sibling)
+	}
+	parent := n.parent
+	if parent == nil {
+		parent = &indexNode{frame: f, children: []*indexNode{n}, lines: total}
+		n.parent, n.slot = parent, 0
+		f.index = parent
+	}
+	parent.children = slices.Insert(parent.children, n.slot+1, siblings...)
+	renumberSlots(parent, n.slot+1)
+	f.splitIfFull(parent)
 }
 
 // splitIfFull splits n into as many nodes as it needs to hold no more than
