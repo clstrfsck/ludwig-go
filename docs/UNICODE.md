@@ -66,8 +66,8 @@ characters, so a 40-character line has a 50-character buffer. A typical line
 of that length costs about 200 bytes now, and would cost about 350 with
 `[]rune`: roughly 1.75 times as much, not 4.
 
-The editor's space accounting (`SpaceLeft`, `MaxSpace` of 1,000,000 per
-frame) counts characters, not bytes, so the limits do not change with the
+The editor's space accounting (`SpaceLeft`, and `MaxSpace` of 1,000,000,000
+per frame) counts characters, not bytes, so the limits do not change with the
 representation. ASCII text should still not pay for Unicode it does not use.
 
 ### Options

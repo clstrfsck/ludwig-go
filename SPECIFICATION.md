@@ -67,7 +67,8 @@ A frame is an independent editing buffer. Each frame contains:
 - Tab stops, margins, and option flags
 - Optional input and output file associations
 - Default search/replace patterns and trailing parameters
-- A space limit (default 500,000 characters, max 1,000,000)
+- A space, which decides how much of its input file is read in (default 100,000,000
+  characters, max 1,000,000,000)
 
 **Special frames:**
 
@@ -213,7 +214,8 @@ Tab options via EP:
 - **H** (Height): Screen display height (1 to terminal height)
 - **W** (Width): Screen display width (10 to terminal width)
 - **C** (Command introducer): Character that enters command mode (default `\`)
-- **S** (Space): Memory limit per frame (max 1,000,000 characters)
+- **S** (Space): How much of its input file the frame reads in, in characters (default
+  100,000,000, set at start-up by `-s`, max 1,000,000,000)
 
 ## 6. Leading Parameters
 
@@ -1052,7 +1054,14 @@ accessible to all frames.
 ### 11.2 File Loading
 
 When an input file is opened (FI, FE), its contents are loaded into the frame
-automatically.
+automatically, until the frame's space (S) is nine-tenths full; FP reads more (11.6).
+The space counts each line as its length rounded up to a multiple of ten.
+
+A frame of more than 2,000,000 characters is not highlighted unless `-L` gave its
+language, and Ludwig says so, because lines are highlighted in order from the top, and a
+jump to the end of a larger file would leave the screen frozen while they are. An
+interrupt while lines are being highlighted stops it and turns the frame's highlighting
+off.
 
 A file is read as UTF-8 or Latin-1, decided by the first byte above ASCII: UTF-8 if
 that byte begins a valid UTF-8 sequence, Latin-1 otherwise. In a UTF-8 file, a byte that
@@ -1122,7 +1131,8 @@ spaces.
 ### 11.6 Paging (FP)
 
 FP writes all text above Dot to the output file, reads more text from the input file.
-This allows processing files larger than memory by working on them in sections.
+This allows processing files larger than the frame's space by working on them in
+sections.
 
 ## 12. Keyboard Interface
 
@@ -1148,7 +1158,8 @@ be remapped using the UK command.
 | Maximum line length | 32000 characters |
 | Maximum lines per group | 64 |
 | Maximum lines per frame | Unlimited (bounded by space limit) |
-| Maximum characters per frame | 1,000,000 |
+| Maximum frame space (S) | 1,000,000,000 characters |
+| Most characters highlighted without `-L` | 2,000,000 per frame |
 | Maximum open files | 100 |
 | Maximum marks per frame | 9 user marks + Equals + Modified |
 | Maximum span name length | 31 characters |
@@ -1169,7 +1180,7 @@ be remapped using the UK command.
 | `-r` | Read-only mode (mutually exclusive with `-c`) |
 | `-i file` | Initialization file (default: `~/.ludwigrc`) |
 | `-I` | No initialization file |
-| `-s N` | Frame space limit (characters) |
+| `-s N` | Frame space, in characters (default 100,000,000; see S in 5.5) |
 | `-m file` | Memory file for filename persistence |
 | `-M` | No memory file |
 | `-t` | Always entab (convert leading spaces to tabs on output) |
@@ -1180,7 +1191,7 @@ be remapped using the UK command.
 | `-o` | Use old command key bindings |
 | `-O` | Use new command key bindings |
 | `-u` | Display usage information |
-| `-h` | Enable syntax highlighting (default). The language is chosen when the file is read: by its name, or if no name fits, by its first line. A name that fits several languages, such as `x.h`, is settled by the first 100 lines. A new file is highlighted by its name. Each language is highlighted with a TextMate grammar, or one converted from micro's syntax file for it. In a file of no known language, URLs and email addresses are highlighted |
+| `-h` | Enable syntax highlighting (default). The language is chosen when the file is read: by its name, or if no name fits, by its first line. A name that fits several languages, such as `x.h`, is settled by the first 100 lines. A new file is highlighted by its name. Each language is highlighted with a TextMate grammar, or one converted from micro's syntax file for it. In a file of no known language, URLs and email addresses are highlighted. A frame of more than 2,000,000 characters is not highlighted unless `-L` gives its language (11.2) |
 | `-H` | Disable syntax highlighting |
 | `-C name` | Theme for syntax highlighting, a TextMate theme in VS Code's JSON form (default from `LUD_COLORSCHEME`, else `catppuccin-mocha` with 256 colours and `basic` with fewer). A theme `name` in the `themes` directory of the configuration directory (14.1), `themes/name.json`, replaces a shipped theme of that name. The names of micro's colour schemes that a theme replaced, such as `solarized-tc`, choose that theme, a user's replacement included. An unknown name is reported and the shipped default used. So is a user theme that cannot be read, unless the name chooses a shipped theme, which is used instead. `-C list` prints the theme names, shipped and the user's, sorted and each once, and exits |
 | `-L name` | Highlight the file as the language `name`, ignoring case, whatever its name and first lines; an unknown name is reported and no file opened. `-L list` prints the language names and exits |
