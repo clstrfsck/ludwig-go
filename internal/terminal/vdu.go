@@ -528,6 +528,17 @@ func GetKey() int {
 	return key
 }
 
+// GetKeyIgnoringMouse is GetKey for a reader that has no use for the mouse,
+// such as a prompt or a command being typed: a click or a turn of the
+// wheel there does nothing.
+func GetKeyIgnoringMouse() int {
+	for {
+		if key := GetKey(); key != MouseKey {
+			return key
+		}
+	}
+}
+
 // GetInput gets a line of input from the user with a prompt
 func GetInput(prompt string, getLen int) (*text.Str, int) {
 	Bold()
@@ -554,7 +565,7 @@ func GetInput(prompt string, getLen int) (*text.Str, int) {
 		terminal.PutChar(r)
 		return true
 	}
-	key := GetKey()
+	key := GetKeyIgnoringMouse()
 
 	// GetKey returns at once while an interrupt is pending, so the loop
 	// must stop on one rather than wait for a terminator; the caller sees
@@ -578,7 +589,7 @@ func GetInput(prompt string, getLen int) (*text.Str, int) {
 		case !accept(rune(key)):
 			Beep()
 		}
-		key = GetKey()
+		key = GetKeyIgnoringMouse()
 	}
 	return get, outlen
 }
