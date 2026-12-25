@@ -94,23 +94,24 @@ batch mode relies on.
 
 ## 3. How a frame stores its text
 
-A frame's lines are a doubly-linked list cut into *groups* of at most
-`MaxGroupLines` (64) lines. The groups are the leaves of a B-tree, the
-frame's *index*, whose nodes hold up to 64 children and count the lines under
-them. A line's number is the sum of the counts before it on its path to the
-root, and finding line *n* goes down the tree by counts, so both take time
-that grows with the depth of the tree: three levels for 2,500,000 lines,
-about a 100 MB file. An insert or delete brings the counts on its path up to
-date rather than renumbering every later group. A mark is a line pointer and
-a column, and each line keeps a list of the marks on it so that an edit can
-move them.
+A frame's lines are a doubly-linked list, and are also held in order by a
+B-tree, the frame's *index*. Its bottom nodes hold up to 64 lines each, and
+every other node up to 64 children, and each node counts the lines under it.
+A line records its bottom node and its slot there, so its number is that
+slot plus the counts before it at each level above, and finding line *n*
+goes down the tree by counts and indexes a bottom node. Both take time that
+grows with the depth of the tree: four levels for 2,500,000 lines, about a
+100 MB file. An insert or delete changes only the nodes on its path, and the
+bottom nodes either side of a deleted run merge if their lines fit in one.
+A mark is a line pointer and a column, and each line keeps a list of the
+marks on it so that an edit can move them.
 
 ```mermaid
 graph LR
     FR["Frame<br/><small>Dot, Marks[0..10]</small>"]
     IX["Index node<br/><small>97 lines under it</small>"]
-    G1["Group<br/><small>64 lines</small>"]
-    G2["Group<br/><small>33 lines</small>"]
+    B1["Bottom node<br/><small>64 lines</small>"]
+    B2["Bottom node<br/><small>33 lines</small>"]
     L1["line 1"]
     L2["line 2"]
     L65["line 65"]
@@ -118,11 +119,11 @@ graph LR
     DOT["Mark (Dot)<br/><small>Line, Col</small>"]
 
     FR --> |index| IX
-    IX --> G1
-    IX --> G2
-    G1 <--> |"Next / Prev"| G2
-    G1 --> |FirstLine| L1
-    G2 --> |FirstLine| L65
+    IX --> B1
+    IX --> B2
+    B1 --> |"slot 0"| L1
+    B1 --> |"slot 1"| L2
+    B2 --> |"slot 0"| L65
     L1 <--> L2
     L2 -.-> |"…"| L65
     L65 -.-> |"…"| EOF
@@ -139,10 +140,12 @@ sit on it. When text moves, the edit walks that line's own `Marks` and shifts
 them — which is why lines are long-lived objects rather than offsets into a
 buffer, and why a gap buffer or piece table would not drop in behind this.
 
-The links, the groups and the index are all private to `text`; callers use
-`Next`, `Prev`, the `Frame.Lines` iterator, `Line.Number` and
-`Frame.LineFromNumber`, and `Frame.Check` checks the whole structure. A run of lines that belongs to no frame, such as
-lines read ahead from a file, is a `text.LineChain`.
+The links and the index are private to `text`; callers use `Next`, `Prev`,
+the `Frame.Lines` iterator, `Line.Number` and `Frame.LineFromNumber`, and
+`Frame.Check` checks the whole structure. Bottom nodes have no links of
+their own, as the line links cross from one to the next. A run of lines
+that belongs to no frame, such as lines read ahead from a file, is a
+`text.LineChain`.
 
 ---
 
