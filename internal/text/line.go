@@ -46,6 +46,7 @@ func LinesInject(firstLine *Line, lastLine *Line, beforeLine *Line) {
 
 	thisFrame.insertLines(beforeLine.node, beforeLine.slot, firstLine, count)
 	thisFrame.SpaceLeft -= space
+	recordInject(firstLine, count)
 
 	display.LinesInserted(firstLine, count, beforeLine)
 }
@@ -56,6 +57,7 @@ func LinesExtract(firstLine *Line, lastLine *Line) {
 	endLine := lastLine.flink
 	thisFrame := endLine.node.frame
 
+	recordExtract(firstLine, lastLine)
 	display.LinesRemoved(thisFrame, firstLine, lastLine)
 
 	thisFrame.removeRun(firstLine, lastLine)

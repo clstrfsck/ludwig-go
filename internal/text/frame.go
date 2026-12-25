@@ -19,8 +19,11 @@ type Frame struct {
 	MarginRight  int
 	Options      FrameOptions
 	Owner        any
-	index        *indexNode
-	eop          *Line
+	// History records the frame's changes for undo, or is nil if they are
+	// not kept.
+	History *History
+	index   *indexNode
+	eop     *Line
 }
 
 // Line represents a line header
