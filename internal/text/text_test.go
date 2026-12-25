@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 // Helper functions for text tests
@@ -536,6 +537,21 @@ func TestTextSplitLine(t *testing.T) {
 
 // TestTextMove tests the TextMove function
 func TestTextMove(t *testing.T) {
+	t.Run("CopyALineBreakTwice", func(t *testing.T) {
+		// From past the end of one line to the start of the next is only
+		// the line break, so each copy is an empty line.
+		frame, lines := contentLinesFrame([]string{"ab", "cd", "ef"})
+		_, _, err := Move(true, 2, &Mark{Line: lines[0], Col: 5}, &Mark{Line: lines[1], Col: 1},
+			&Mark{Line: lines[2], Col: 1}, nil, nil)
+		require.NoError(t, err)
+		var got []string
+		for line := range frame.Lines() {
+			got = append(got, line.text())
+		}
+		assert.Equal(t, []string{"ab", "cd", "", "", "ef", ""}, got)
+		assert.NoError(t, frame.Check())
+	})
+
 	t.Run("CopySingleLine", func(t *testing.T) {
 		frame, line := contentFrame("Hello")
 

@@ -543,7 +543,12 @@ func textInterMove(
 			}
 		}
 		if i != 0 {
-			nextDstLine.Used = nextDstLine.Str.TrimmedLen(' ', colTwo-1+textLen)
+			// An empty copy has no text to trim: ChangeLength(0) leaves
+			// it none.
+			nextDstLine.Used = 0
+			if length := colTwo - 1 + textLen; length > 0 {
+				nextDstLine.Used = nextDstLine.Str.TrimmedLen(' ', length)
+			}
 		} else {
 			nextDstLine.Used = colTwo - 1
 		}
