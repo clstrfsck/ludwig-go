@@ -13,6 +13,7 @@ const (
 	cursesKeyF0        = 0410 // KEY_F0; KEY_F(n) is KEY_F0 + n
 	cursesMaxF         = 63   // the highest n that KEY_F(n) has a name for
 	cursesKeyResize    = 0632 // KEY_RESIZE, an ncurses extension
+	cursesKeyPaste     = 0634 // not a curses key; the one code Ludwig gives a whole paste
 	cursesKeyMax       = 0777 // KEY_MAX, the last curses key code
 
 	numCursesKeys = cursesKeyMax - cursesKeyMin + 1

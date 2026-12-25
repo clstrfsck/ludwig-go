@@ -14,6 +14,7 @@
 package terminal
 
 import (
+	"strings"
 	"unicode"
 	"unicode/utf8"
 
@@ -118,10 +119,16 @@ type Terminal interface {
 	SetStyle(style int)
 
 	// ReadKey waits for and returns the next key, as a Ludwig key code. It
-	// neither flushes nor interprets the key; GetKey does both.
+	// neither flushes nor interprets the key; GetKey does both. Text pasted
+	// into a terminal that brackets pastes is one key, PasteKey.
 	ReadKey() int
 
-	// UngetKey pushes a key back, to be returned by the next GetKey.
+	// Pasted returns the text of the paste that ReadKey last returned as
+	// PasteKey.
+	Pasted() string
+
+	// UngetKey pushes a key back, to be returned by the next GetKey. A
+	// PasteKey pushed back keeps the text Pasted gave for it.
 	UngetKey(key int)
 
 	// KeyPending reports whether a key is already waiting, so that the next
@@ -145,6 +152,49 @@ const (
 // every key code is either a character, which is its own code point, or a
 // special key.
 const SpecialKeyBase int = unicode.MaxRune + 1
+
+// PasteKey is the key GetKey returns for text pasted into a terminal that
+// brackets pastes, so that the text can be taken whole, by Pasted, rather
+// than as typed keys. TakeBackKey keeps its text.
+var PasteKey = specialKey(cursesKeyPaste)
+
+// Pasted returns the text of the paste that GetKey last returned as
+// PasteKey, with its line breaks as the terminal sent them.
+func Pasted() string {
+	return terminal.Pasted()
+}
+
+// TypePaste puts the text of the paste that GetKey last returned as PasteKey
+// back as the keys that typing it would give, each line break a RETURN, for
+// a reader of keys that has no use for a paste as a whole.
+func TypePaste() {
+	keys := pasteKeys(Pasted())
+	for i := len(keys) - 1; i >= 0; i-- {
+		terminal.UngetKey(keys[i])
+	}
+}
+
+// pasteKeys returns the keys that typing str would give: its characters,
+// with each line break, of whichever kind, a RETURN.
+func pasteKeys(str string) []int {
+	var keys []int
+	for i, line := range PastedLines(str) {
+		if i > 0 {
+			keys = append(keys, CR)
+		}
+		for _, r := range line {
+			keys = append(keys, int(r))
+		}
+	}
+	return keys
+}
+
+// PastedLines splits pasted text into its lines. A line may end in CR LF,
+// CR or LF, as different systems end them, and terminals often turn LF into
+// CR. Text that ends with a line break gives an empty last line.
+func PastedLines(str string) []string {
+	return strings.Split(strings.NewReplacer("\r\n", "\n", "\r", "\n").Replace(str), "\n")
+}
 
 // IsSpecialKey reports whether key is one of the terminal's special keys
 // rather than a character.
@@ -452,32 +502,54 @@ func GetInput(prompt string, getLen int) (*text.Str, int) {
 	getLen = min(getLen, text.MaxStrLen, cellsLeft)
 
 	outlen := 0
+	accept := func(r rune) bool {
+		if getLen == 0 || isControlChar(int(r)) || !unicode.IsPrint(r) || CharWidth(r) > cellsLeft {
+			return false
+		}
+		getLen--
+		cellsLeft -= CharWidth(r)
+		outlen++
+		get.Set(outlen, r)
+		terminal.PutChar(r)
+		return true
+	}
 	key := GetKey()
 
 	// GetKey returns at once while an interrupt is pending, so the loop
 	// must stop on one rather than wait for a terminator; the caller sees
 	// the interrupt and abandons the prompt.
 	for getLen > 0 && cellsLeft > 0 && key != CR && key != NL && !Interrupted() {
-		if outlen > 0 && (key == BS || key == DEL) {
+		switch {
+		case outlen > 0 && (key == BS || key == DEL):
 			removed := get.Get(outlen)
 			getLen++
 			outlen--
 			cellsLeft += CharWidth(removed)
 			eraseTyped(get, outlen, removed)
-		} else if isControlChar(key) || !unicode.IsPrint(rune(key)) {
+		case key == PasteKey:
+			// A reply is one line, so a paste gives only its first; the
+			// rest is dropped rather than typed, where a line break would
+			// end the reply and the lines after it run as commands.
+			if !acceptAll(PastedLines(Pasted())[0], accept) || strings.ContainsAny(Pasted(), "\r\n") {
+				Beep()
+			}
+		case !accept(rune(key)):
 			Beep()
-		} else if CharWidth(rune(key)) > cellsLeft {
-			Beep()
-		} else {
-			getLen--
-			cellsLeft -= CharWidth(rune(key))
-			outlen++
-			get.Set(outlen, rune(key))
-			terminal.PutChar(rune(key))
 		}
 		key = GetKey()
 	}
 	return get, outlen
+}
+
+// acceptAll passes each character of str to accept until it refuses one,
+// and reports whether it took them all.
+func acceptAll(str string, accept func(rune) bool) bool {
+	for _, r := range str {
+		if !accept(r) {
+			return false
+		}
+	}
+	return true
 }
 
 // eraseTyped removes removed, the character just rubbed out of a prompt's
