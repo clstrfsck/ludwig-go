@@ -228,6 +228,22 @@ func InsertTpar(tp *TPar, beforeMark *Mark, equalsMark *Mark) (*Mark, error) {
 	return equalsMark, nil
 }
 
+// DeleteChars deletes count characters at dot, closing up the rest of the
+// line. Unlike Remove, it leaves the line's marks where they are, and it
+// does not redraw the line.
+func DeleteChars(dot *Mark, count int) {
+	ln := dot.Line
+	if ln.Used+1-(dot.Col+count) > 0 {
+		ln.Str.Erase(count, dot.Col)
+		ln.Str.FillN(' ', count, ln.Used+1-count)
+		ln.Used -= count
+	} else if dot.Col <= ln.Used {
+		ln.Str.FillN(' ', ln.Used+1-dot.Col, dot.Col)
+		ln.Used = ln.Str.TrimmedLen(' ', dot.Col)
+	}
+	display.TextDirtied(ln.Frame(), ln)
+}
+
 // textIntraRemove removes text within a single line
 func textIntraRemove(markOne *Mark, size int) {
 	ln := markOne.Line

@@ -180,24 +180,7 @@ func charcmdDelete(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 		if cmdValid {
 			// Update the text of the line
 			oldUsed := frame.Dot.Line.Used
-			length := (frame.Dot.Line.Used + 1) - (frame.Dot.Col + count)
-			if length > 0 {
-				l := frame.Dot.Line
-				dotCol := frame.Dot.Col
-				l.Str.Erase(count, dotCol)
-				l.Str.FillN(' ', count, l.Used+1-count)
-				l.Used -= count
-			} else if frame.Dot.Col <= frame.Dot.Line.Used {
-				d := frame.Dot
-				d.Line.Str.FillN(' ', d.Line.Used+1-d.Col, d.Col)
-				d.Line.Used = d.Line.Str.TrimmedLen(' ', d.Col)
-			}
-			// This edits the line's buffer directly rather than through
-			// text.Remove, so the Display's TextDirtied is never called.
-			// Mark the line dirty before the Fixup below, so highlighting
-			// follows each deletion and does not wait for the key that ends
-			// the run.
-			syntaxMarkLineDirty(frame, frame.Dot.Line)
+			text.DeleteChars(frame.Dot, count)
 
 			if (frame.Dot.Line.ScrRowNr != 0) && (count != 0) && (frame.Dot.Col <= oldUsed) {
 				Screen.drawLine(frame.Dot.Line)

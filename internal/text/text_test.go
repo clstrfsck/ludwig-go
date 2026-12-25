@@ -269,6 +269,30 @@ func TestTextOvertype(t *testing.T) {
 }
 
 // TestTextRemove tests the TextRemove function
+func TestDeleteChars(t *testing.T) {
+	for _, c := range []struct {
+		name  string
+		col   int
+		count int
+		want  string
+	}{
+		{"FromTheMiddle", 3, 2, "abef"},
+		{"ToTheEnd", 4, 3, "abc"},
+		{"PastTheEnd", 5, 10, "abcd"},
+		{"BeyondTheText", 9, 2, "abcdef"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			_, line := contentFrame("abcdef")
+			other := MarkCreate(line, 6, nil)
+
+			DeleteChars(&Mark{Line: line, Col: c.col}, c.count)
+
+			assert.Equal(t, c.want, line.Str.Slice(1, line.Used))
+			assert.Equal(t, 6, other.Col, "the line's marks stay where they are")
+		})
+	}
+}
+
 func TestTextRemove(t *testing.T) {
 	t.Run("RemoveWithinSingleLine", func(t *testing.T) {
 		_, line := contentFrame("Hello World")
