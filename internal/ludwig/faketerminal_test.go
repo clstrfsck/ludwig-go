@@ -20,6 +20,10 @@ type fakeTerminal struct {
 	x, y          int // 1-based cursor position
 	attr          terminal.Attr
 	keys          []int // keys ReadKey will return, in order
+	// pastes are the pastes of the PasteKeys in keys, in order, and pasted
+	// that of the PasteKey ReadKey last returned.
+	pastes []terminal.Paste
+	pasted terminal.Paste
 	// idle, if set, runs when ReadKey finds no key queued: the moment a real
 	// terminal would block. It may queue more keys.
 	idle    func()
@@ -315,11 +319,31 @@ func (t *fakeTerminal) ReadKey() int {
 	}
 	k := t.keys[0]
 	t.keys = t.keys[1:]
+	if k == terminal.PasteKey {
+		t.pasted, t.pastes = t.pastes[0], t.pastes[1:]
+	}
 	return k
+}
+
+func (t *fakeTerminal) Pasted() terminal.Paste { return t.pasted }
+
+// Paste queues text as one paste, as a terminal that brackets pastes sends
+// it.
+func (t *fakeTerminal) Paste(text string) {
+	t.QueuePaste(terminal.Paste{Text: text})
+}
+
+// QueuePaste queues paste, as Paste does its text.
+func (t *fakeTerminal) QueuePaste(paste terminal.Paste) {
+	t.keys = append(t.keys, terminal.PasteKey)
+	t.pastes = append(t.pastes, paste)
 }
 
 func (t *fakeTerminal) KeyPending() bool { return len(t.keys) > 0 }
 
 func (t *fakeTerminal) UngetKey(key int) {
 	t.keys = append([]int{key}, t.keys...)
+	if key == terminal.PasteKey {
+		t.pastes = append([]terminal.Paste{t.pasted}, t.pastes...)
+	}
 }

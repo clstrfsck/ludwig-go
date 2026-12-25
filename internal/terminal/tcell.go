@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"strconv"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -56,6 +57,9 @@ type tcellTerminal struct {
 	keys    *keyQueue
 	stop    chan struct{}
 	watched sync.WaitGroup
+	// pasting collects the text of a paste between the events that bracket
+	// it; only the watcher touches it.
+	pasting *strings.Builder
 
 	stopInterrupts func()
 	stopSuspends   func()
@@ -67,9 +71,16 @@ type tcellTerminal struct {
 // tell whether a key was typed at a prompt or while a command ran.
 type keyQueue struct {
 	mu      sync.Mutex
-	keys    []int
+	keys    []queuedKey
+	pasted  Paste // the paste of the PasteKey last taken
 	ready   chan struct{}
 	waiting atomic.Bool
+}
+
+// queuedKey is a key in a keyQueue, with its paste if it is a PasteKey.
+type queuedKey struct {
+	key   int
+	paste Paste
 }
 
 func newKeyQueue() *keyQueue {
@@ -78,8 +89,21 @@ func newKeyQueue() *keyQueue {
 
 func (q *keyQueue) push(keys ...int) {
 	q.mu.Lock()
-	q.keys = append(q.keys, keys...)
+	for _, key := range keys {
+		q.keys = append(q.keys, queuedKey{key: key})
+	}
 	q.mu.Unlock()
+	q.wake()
+}
+
+func (q *keyQueue) pushPaste(paste Paste) {
+	q.mu.Lock()
+	q.keys = append(q.keys, queuedKey{key: PasteKey, paste: paste})
+	q.mu.Unlock()
+	q.wake()
+}
+
+func (q *keyQueue) wake() {
 	select {
 	case q.ready <- struct{}{}:
 	default:
@@ -88,7 +112,11 @@ func (q *keyQueue) push(keys ...int) {
 
 func (q *keyQueue) pushFront(key int) {
 	q.mu.Lock()
-	q.keys = append([]int{key}, q.keys...)
+	queued := queuedKey{key: key}
+	if key == PasteKey {
+		queued.paste = q.pasted
+	}
+	q.keys = append([]queuedKey{queued}, q.keys...)
 	q.mu.Unlock()
 }
 
@@ -104,9 +132,18 @@ func (q *keyQueue) take() (int, bool) {
 	if len(q.keys) == 0 {
 		return 0, false
 	}
-	key := q.keys[0]
+	queued := q.keys[0]
 	q.keys = q.keys[1:]
-	return key, true
+	if queued.key == PasteKey {
+		q.pasted = queued.paste
+	}
+	return queued.key, true
+}
+
+func (q *keyQueue) lastPaste() Paste {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	return q.pasted
 }
 
 // wait returns the next key, waiting for one if there is none.
@@ -182,7 +219,10 @@ func newTcellScreen(tty tcell.Tty) (tcell.Screen, error) {
 }
 
 // attach starts drawing on an initialised screen, and reading its events.
+// Pastes are bracketed, so that a paste reaches the editor as text rather
+// than as keys that would run as commands.
 func (t *tcellTerminal) attach(screen tcell.Screen) {
+	screen.EnablePaste()
 	t.screen = screen
 	t.blank = tcell.StyleDefault
 	t.styles = []tcell.Style{tcell.StyleDefault}
@@ -202,9 +242,15 @@ func (t *tcellTerminal) watch() {
 	w, h := t.screen.Size()
 	t.watched.Go(func() {
 		for {
+			var stalled <-chan time.Time
+			if t.pasting != nil {
+				stalled = time.After(pasteIdleTimeout)
+			}
 			select {
 			case <-t.stop:
 				return
+			case <-stalled:
+				t.endPaste(true)
 			case ev := <-events:
 				if resize, ok := ev.(*tcell.EventResize); ok {
 					if rw, rh := resize.Size(); rw != w || rh != h {
@@ -219,10 +265,42 @@ func (t *tcellTerminal) watch() {
 	})
 }
 
+// pasteIdleTimeout is how long a paste may go without a key before it is
+// taken to have ended. A terminal sends a paste in one burst, so a pause
+// means the end was lost, or the start was typed rather than pasted; without
+// a limit every key after it would be gathered into the paste, unseen.
+var pasteIdleTimeout = 2 * time.Second
+
+// endPaste queues the paste being collected, if there is one, noting
+// whether it stalled rather than ended.
+func (t *tcellTerminal) endPaste(stalled bool) {
+	if t.pasting != nil {
+		t.keys.pushPaste(Paste{Text: t.pasting.String(), Stalled: stalled})
+		t.pasting = nil
+	}
+}
+
 func (t *tcellTerminal) handleEvent(ev tcell.Event) {
 	switch ev := ev.(type) {
+	case *tcell.EventPaste:
+		if ev.Start() {
+			t.pasting = &strings.Builder{}
+		} else {
+			t.endPaste(false)
+		}
 	case *tcell.EventKey:
 		keys := tcellKeys(ev)
+		if t.pasting != nil {
+			// The keys of a paste are its text, even the interrupt and
+			// suspend characters. A special key has no text, so the
+			// terminal will not send one in a paste.
+			for _, key := range keys {
+				if !IsSpecialKey(key) {
+					t.pasting.WriteRune(rune(key))
+				}
+			}
+			return
+		}
 		if len(keys) == 1 && !t.keys.waiting.Load() {
 			switch keys[0] {
 			case interruptChar:
@@ -604,6 +682,10 @@ func (t *tcellTerminal) ReadKey() int {
 
 func (t *tcellTerminal) KeyPending() bool {
 	return t.keys.pending()
+}
+
+func (t *tcellTerminal) Pasted() Paste {
+	return t.keys.lastPaste()
 }
 
 func (t *tcellTerminal) UngetKey(key int) {

@@ -33,7 +33,15 @@ outerLoop:
 
 		var key int
 		if editMode == modeCommand {
-			key = CommandIntroducer
+			// A paste is inserted in command mode too, rather than run as
+			// commands; a paste once a command has begun is part of it.
+			key = terminal.GetKey()
+			if terminal.Interrupted() {
+				skipExec = true
+			} else if key != terminal.PasteKey {
+				terminal.TakeBackKey(key)
+				key = CommandIntroducer
+			}
 		} else {
 			// Typing in overtype or insert mode is handled here rather than
 			// as a command, because the text is drawn as it is typed.
@@ -156,7 +164,11 @@ outerLoop:
 		}
 
 		if !skipExec {
-			if key == CommandIntroducer {
+			if key == terminal.PasteKey {
+				err := insertPaste(frame)
+				ShowMessage(err)
+				cmdSuccess = err == nil
+			} else if key == CommandIntroducer {
 				var ok bool
 				frame, ok = codeCompile(frame, ed.codeStore(), &cmdSpan, false)
 				if ok {
