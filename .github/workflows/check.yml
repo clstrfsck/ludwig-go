@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [main]
 
+# Ludwig needs no C libraries, and is built without CGo so that it stays so.
+env:
+  CGO_ENABLED: "0"
+
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -24,9 +28,6 @@ jobs:
 
       - name: Install Task
         uses: go-task/setup-task@v2
-
-      - name: Install ncurses
-        run: sudo apt-get install -y libncurses-dev
 
       - name: Set up Python
         uses: actions/setup-python@v7
@@ -57,9 +58,6 @@ jobs:
 
       - name: Install Task
         uses: go-task/setup-task@v2
-
-      - name: Install ncurses
-        run: sudo apt-get install -y libncurses-dev
 
       - name: Install uv
         uses: astral-sh/setup-uv@v10.4.1

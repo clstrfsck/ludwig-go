@@ -219,7 +219,7 @@ func TestThemeSelectors(t *testing.T) {
 		{path: "source.go keyword.other, storage.type", fg: 7},
 		{path: "source.go keyword.control.flow.go", fg: 6},
 		{path: "source.go keyword.operator.new.go", fg: 6},
-		// Strikethrough is dropped, as ncurses cannot draw it.
+		// Strikethrough is dropped, as Ludwig does not draw it.
 		{path: "source.go entity.other", fg: 0, bold: true},
 		{path: "source.go entity.name.function", fg: 12, bold: true},
 		{path: "source.go string.quoted str", fg: 13, italic: true},

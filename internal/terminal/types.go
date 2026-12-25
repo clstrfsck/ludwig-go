@@ -18,7 +18,7 @@ var TtWinChanged bool
 // LudwigMode is the current run mode.
 var LudwigMode RunMode
 
-// TerminalInfo describes the terminal in use: its name, size and speed.
+// TerminalInfo describes the terminal in use: its name and size.
 var TerminalInfo TermInfo
 
 // KeyLen is the key length in the help file index.

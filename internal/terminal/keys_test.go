@@ -4,26 +4,49 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	nc "ludwig-go/internal/ncurses"
 )
 
-func TestMassageKey(t *testing.T) {
-	oldMin, oldMax := minCursesKey, maxCursesKey
-	t.Cleanup(func() { minCursesKey, maxCursesKey = oldMin, oldMax })
-	minCursesKey, maxCursesKey = 257, 511
+// namedKey returns the key code that keyNames gives name.
+func namedKey(t *testing.T, name string) int {
+	t.Helper()
+	for _, k := range keyNames()[1:] {
+		if k.KeyName == name {
+			return k.KeyCode
+		}
+	}
+	t.Fatalf("no key is named %s", name)
+	return 0
+}
 
-	assert.Equal(t, int('a'), massageKey('a', false))
-	assert.Equal(t, int('ж'), massageKey('ж', false), "a character is its own code point")
-	assert.Equal(t, int('ł'), massageKey('ł', false),
-		"ł is U+0142, inside the range ncurses uses for function keys, and must stay a character")
-	assert.Equal(t, DEL, massageKey(nc.KEY_BACKSPACE, true))
-
-	left := massageKey(nc.KEY_LEFT, true)
+func TestSpecialKeys(t *testing.T) {
+	left := namedKey(t, "LEFT-ARROW")
 	assert.True(t, IsSpecialKey(left))
-	assert.Equal(t, SpecialKeyBase+nc.KEY_LEFT-257, left)
-	assert.NotEqual(t, left, massageKey(nc.KEY_RIGHT, true))
-	assert.False(t, IsSpecialKey(int('ł')))
+	assert.NotEqual(t, left, namedKey(t, "RIGHT-ARROW"))
+	assert.False(t, IsSpecialKey(int('ł')),
+		"ł is U+0142, among the curses key codes, and must stay a character")
 	assert.False(t, IsSpecialKey(0x10FFFF), "the largest character is not a special key")
+}
+
+func TestKeyNames(t *testing.T) {
+	codes := map[string]int{}
+	for _, k := range keyNames()[1:] {
+		if k.KeyName != "" {
+			if _, seen := codes[k.KeyName]; !seen {
+				codes[k.KeyName] = k.KeyCode
+			}
+		}
+	}
+	assert.Len(t, keyNames(), 1+numControlChars+numCursesKeys-1, "the table is 1-based, and stops short of KEY_MAX")
+	assert.Equal(t, 0, codes["CONTROL-@"])
+	assert.Equal(t, 8, codes["BACKSPACE"], "CTRL/H is named BACKSPACE, before the key")
+	assert.Equal(t, DEL, codes["DELETE"])
+	assert.Equal(t, specialKey(0403), codes["UP-ARROW"])
+	assert.Equal(t, specialKey(cursesKeyF0+12), codes["FUNCTION-12"])
+	assert.Equal(t, specialKey(cursesKeyF0+13), codes["SHIFT-FUNCTION-1"])
+	assert.Equal(t, specialKey(cursesKeyF0+cursesMaxF), codes["FUNCTION-63"])
+	assert.Equal(t, specialKey(0522), codes["PAGE-DOWN"])
+	assert.Equal(t, specialKey(0550), codes["END"])
+	assert.Equal(t, specialKey(cursesKeyResize), codes["WINDOW-RESIZE-EVENT"])
 }
 
 func TestEndsText(t *testing.T) {

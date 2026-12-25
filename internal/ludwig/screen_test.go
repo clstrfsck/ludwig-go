@@ -101,8 +101,6 @@ func TestScreenDrawLine(t *testing.T) {
 	})
 
 	t.Run("HighlightedLineFillingTheWidthIsNotCleared", func(t *testing.T) {
-		// After a line fills the width, ncurses moves the cursor to the next
-		// row, so clearing to the end of the line would clear that row.
 		for name, runs := range map[string][]text.StyleRun{
 			"no runs":   {},
 			"with runs": {{Start: 0, Style: 1}, {Start: 2, Style: 2}},

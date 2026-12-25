@@ -31,6 +31,8 @@ There is also a C++ port available here:
 
 ## Building
 
+Ludwig needs only Go to build: no C compiler, and no C libraries.
+
 The easiest way to build is by using `task`.  The build is a multi-stage build
 where the indexed helpfile is embedded into the output binary.  This means the
 online help is always available.  The minor downside is that the build process

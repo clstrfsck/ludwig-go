@@ -48,7 +48,7 @@ def test_interrupt_takes_back_typed_characters(editor):
     assert _saved(ed) == "abc\n"
 
 
-# How the editor beeps on this terminal: ncurses flashes the screen.
+# How the editor beeps: it flashes the screen.
 FLASH = b"\x1b[?5h"
 
 
@@ -121,9 +121,9 @@ def test_control_characters_are_shown_and_kept(editor):
 
 
 def test_characters_where_function_key_codes_were_are_text(editor):
-    # ncurses gives its function keys codes from 257, so before special keys
-    # moved above U+10FFFF a character such as ł (U+0142) shared a code with
-    # one. 𝔸 is four bytes of UTF-8 but one column wide.
+    # Special keys are numbered after the curses key codes, from 257, so
+    # before they moved above U+10FFFF a character such as ł (U+0142) shared
+    # a code with one. 𝔸 is four bytes of UTF-8 but one column wide.
     ed = editor(content="abc\n", env=UTF8)
     ed.send("łŁ𝔸")
     ed.key("left-arrow")

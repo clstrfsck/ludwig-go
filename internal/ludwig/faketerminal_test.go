@@ -4,7 +4,6 @@
 package ludwig
 
 import (
-	"ludwig-go/internal/highlight"
 	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
 	"strings"
@@ -19,11 +18,9 @@ type fakeTerminal struct {
 	width, height int
 	cells         [][]string
 	x, y          int // 1-based cursor position
-	// lastX and lastY are the cell drawn last, which a combining mark joins.
-	lastX, lastY int
-	attr         terminal.Attr
-	keys         []int // keys GetKey will return, in order
-	// idle, if set, runs when GetKey finds no key queued: the moment a real
+	attr          terminal.Attr
+	keys          []int // keys ReadKey will return, in order
+	// idle, if set, runs when ReadKey finds no key queued: the moment a real
 	// terminal would block. It may queue more keys.
 	idle    func()
 	beeps   int
@@ -107,7 +104,7 @@ func (t *fakeTerminal) Messages() string {
 	return strings.TrimSpace(b.String())
 }
 
-// Type queues keys for GetKey to return.
+// Type queues keys for ReadKey to return.
 func (t *fakeTerminal) Type(keys ...int) {
 	t.keys = append(t.keys, keys...)
 }
@@ -132,7 +129,7 @@ func (t *fakeTerminal) Start() (terminal.TermInfo, bool, error) {
 	return terminal.TermInfo{Name: "fake", Width: t.width, Height: t.height}, true, nil
 }
 
-func (t *fakeTerminal) InitColors(string) (*highlight.Colors, error) { return nil, nil }
+func (t *fakeTerminal) InitColors(string) (*terminal.Colors, error) { return nil, nil }
 
 func (t *fakeTerminal) Stop() { t.started = false }
 
@@ -155,7 +152,6 @@ func (t *fakeTerminal) Lend() (reclaim func()) {
 func (t *fakeTerminal) MoveCursor(x, y int) {
 	t.x = min(max(x, 1), t.width)
 	t.y = min(max(y, 1), t.height)
-	t.lastX, t.lastY = max(t.x-1, 1), t.y
 }
 
 func (t *fakeTerminal) CursorPos() (int, int) { return t.x, t.y }
@@ -168,75 +164,66 @@ func (t *fakeTerminal) Flush() { t.flushes++ }
 
 func (t *fakeTerminal) Beep() { t.beeps++ }
 
-// Print writes str at the cursor as ncurses's waddstr does: it is PutChar for
-// each character, stopping at the first that fails, so text running past the
-// bottom-right corner is dropped.
+// Print writes str at the cursor a character at a time; see put.
 func (t *fakeTerminal) Print(str string) {
 	for _, ch := range str {
-		if !t.put(ch) {
-			return
-		}
+		t.put(ch)
 	}
 }
 
-// PutChar draws ch at the cursor as ncurses's waddch does with scrolling
-// off; see put.
 func (t *fakeTerminal) PutChar(ch rune) {
 	t.put(ch)
 }
 
-// put draws ch at the cursor and reports whether the cursor could move on
-// past it. A wide character takes its cell and the next, which is left
-// empty, and a combining mark is added to the cell drawn last rather than
-// taking one of its own. Text reaching the right edge wraps to the next row,
-// and a wide character with only one column left blanks that column and
-// wraps first. On the bottom row there is no next row: the cursor stays in
-// the last column, so each further character overwrites it, and a wide
-// character that does not fit is not drawn.
-func (t *fakeTerminal) put(ch rune) bool {
+// put draws ch at the cursor as the tcell terminal does. A wide character
+// takes its cell and the next, which is left empty, and a zero-width
+// character joins the character left of the cursor. Text past the right
+// edge is dropped, and the cursor stops one column past it; a wide
+// character with only one column left blanks that column instead. Drawing
+// over half of a wide character blanks its other half.
+func (t *fakeTerminal) put(ch rune) {
 	if ch == terminal.BS {
 		if t.x > 1 {
 			t.x--
 		}
-		return true
+		return
 	}
+	row := t.cells[t.y-1]
 	width := terminal.CharWidth(ch)
 	if width == 0 {
-		t.cells[t.lastY-1][t.lastX-1] += string(ch)
-		return true
+		x := t.x - 1
+		if x > 1 && row[x-1] == "" {
+			x--
+		}
+		if x >= 1 {
+			row[x-1] += string(ch)
+		}
+		return
+	}
+	if t.x > t.width {
+		return
 	}
 	if t.x+width-1 > t.width {
-		for x := t.x; x <= t.width; x++ {
-			t.cells[t.y-1][x-1] = " "
-			t.mark(x)
-		}
-		if !t.wrap() {
-			return false
-		}
+		t.set(t.x, " ")
+		t.x = t.width + 1
+		return
 	}
-	t.cells[t.y-1][t.x-1] = string(ch)
-	t.mark(t.x)
-	t.lastX, t.lastY = t.x, t.y
+	if t.x > 1 && row[t.x-1] == "" {
+		t.set(t.x-1, " ")
+	}
+	if after := t.x + width; after <= t.width && row[after-1] == "" {
+		t.set(after, " ")
+	}
+	t.set(t.x, string(ch))
 	if width == 2 {
-		t.cells[t.y-1][t.x] = ""
-		t.mark(t.x + 1)
+		t.set(t.x+1, "")
 	}
 	t.x += width
-	if t.x > t.width {
-		return t.wrap()
-	}
-	return true
 }
 
-// wrap moves the cursor to the start of the next row, or, on the bottom row,
-// leaves it in the last column and reports that it could not.
-func (t *fakeTerminal) wrap() bool {
-	if t.y == t.height {
-		t.x = t.width
-		return false
-	}
-	t.x, t.y = 1, t.y+1
-	return true
+func (t *fakeTerminal) set(x int, cell string) {
+	t.cells[t.y-1][x-1] = cell
+	t.mark(x)
 }
 
 func (t *fakeTerminal) mark(x int) {
@@ -277,7 +264,7 @@ func (t *fakeTerminal) ClearScreen() {
 	for y := range t.cells {
 		t.cells[y] = t.blankRow()
 	}
-	t.x, t.y, t.lastX, t.lastY = 1, 1, 1, 1
+	t.x, t.y = 1, 1
 }
 
 func (t *fakeTerminal) Scroll(n int) {
@@ -312,28 +299,18 @@ func (t *fakeTerminal) InsertChars(n int) {
 	}
 }
 
-func (t *fakeTerminal) DeleteChars(n int) {
-	row := t.cells[t.y-1]
-	for range n {
-		copy(row[t.x-1:], row[t.x:])
-		row[t.width-1] = " "
-	}
-}
-
 func (t *fakeTerminal) SetAttr(attr terminal.Attr) { t.attr = attr }
 
-func (t *fakeTerminal) StyleOn(style int) { t.style = style }
+func (t *fakeTerminal) SetStyle(style int) { t.style = style }
 
-func (t *fakeTerminal) StyleOff(int) { t.style = 0 }
-
-// GetKey returns the next queued key. If the queue is empty it reports
-// CONTROL-C, so that code waiting for input stops rather than hangs.
-func (t *fakeTerminal) GetKey() int {
+// ReadKey returns the next queued key. If the queue is empty it returns
+// CONTROL-C, the interrupt character, so that code waiting for input stops
+// rather than hangs.
+func (t *fakeTerminal) ReadKey() int {
 	if len(t.keys) == 0 && t.idle != nil {
 		t.idle()
 	}
 	if len(t.keys) == 0 {
-		terminal.Interrupt()
 		return 3
 	}
 	k := t.keys[0]
@@ -345,12 +322,4 @@ func (t *fakeTerminal) KeyPending() bool { return len(t.keys) > 0 }
 
 func (t *fakeTerminal) UngetKey(key int) {
 	t.keys = append([]int{key}, t.keys...)
-}
-
-func (t *fakeTerminal) KeyNames() []terminal.KeyNameRecord {
-	return []terminal.KeyNameRecord{
-		{},
-		{KeyName: "UP-ARROW", KeyCode: terminal.SpecialKeyBase},
-		{KeyName: "DOWN-ARROW", KeyCode: terminal.SpecialKeyBase + 1},
-	}
 }

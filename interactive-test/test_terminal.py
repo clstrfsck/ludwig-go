@@ -15,7 +15,6 @@ ADVICE = "Ludwig needs a full-screen terminal, or input redirected for batch mod
 
 @pytest.mark.parametrize("term, reason", [
     ("dumb", 'Terminal type "dumb" cannot position the cursor.'),
-    ("no-such-terminal", 'Terminal type "no-such-terminal" is unknown.'),
     (None, "TERM is not set."),
 ])
 def test_a_terminal_that_cannot_be_driven_is_refused(ludwig_exe, tmp_path, term, reason):

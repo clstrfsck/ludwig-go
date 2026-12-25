@@ -24,12 +24,11 @@ graph TD
     LUD["internal/ludwig<br/><small>the editor · 12.3k lines</small>"]
     PAT["pattern<br/><small>search · 2.1k</small>"]
     FIL["files<br/><small>file I/O · 1.5k</small>"]
-    TRM["terminal<br/><small>screen, keys · 1.0k</small>"]
+    TRM["terminal<br/><small>screen, keys · 1.8k</small>"]
     HL["highlight<br/><small>colour themes · 1.0k</small>"]
     CFG["config<br/><small>configuration directory · 0.03k</small>"]
     GRM["grammar<br/><small>TextMate grammars · 0.1k</small>"]
     TXT["text<br/><small>lines, marks, edits · 2.2k</small>"]
-    NC["ncurses<br/><small>cgo wrapper · 0.4k</small>"]
 
     CMD --> LUD
     LUD --> PAT
@@ -42,8 +41,6 @@ graph TD
     FIL --> TXT
     TRM --> TXT
     TRM --> HL
-    TRM --> NC
-    HL --> NC
     HL --> CFG
 
     classDef key fill:#e2f1e8,stroke:#1f7a4d,stroke-width:2px,color:#1c2420
@@ -55,7 +52,8 @@ editor and every service hand text around as `text`'s types (`Line`, `Mark`,
 `Str`). `text` imports none of the editor's own packages; a `Line` caches its
 highlighting as style runs and a state only the editor reads. `grammar`
 embeds the grammars and language table that `cmd/ludwiggrambld` builds; the
-editor tokenizes with textmate-go, outside this graph. Line counts are
+editor tokenizes with textmate-go, and `terminal` draws with tcell, both
+outside this graph. Line counts are
 non-test Go.
 
 ---
@@ -193,29 +191,30 @@ key so the colours keep up, and undoes the run itself if it is interrupted.
 ## 5. How an interrupt reaches the editor
 
 CTRL/C has to stop a command whether the editor is busy running one or idle
-waiting for a key, and those need different routes. While a key is being
-read, the terminal's signal characters are switched off, so CTRL/C arrives as
-an ordinary key. The rest of the time it arrives as a signal. Both set the
-same flag.
+waiting for a key. The terminal is in raw mode throughout, so the driver
+never turns CTRL/C into a signal: it arrives as a key, read by a goroutine
+that watches the terminal for as long as the editor runs. What the watcher
+does with it depends on whether `GetKey` is waiting.
 
 ```mermaid
 flowchart TD
     USER["user types CTRL/C"]
+    W["key watcher<br/><small>goroutine reading tcell's events</small>"]
 
-    IDLE["editor idle, waiting for a key"]
+    IDLE["GetKey waiting<br/><small>at a prompt or the main loop</small>"]
     BUSY["a command is running"]
-
-    GK["GetKey<br/><small>ISIG off · reads key 3</small>"]
-    SIG["CatchInterrupts<br/><small>ISIG on · SIGINT handler</small>"]
+    KILL["kill -INT"]
+    SIG["CatchInterrupts<br/><small>SIGINT handler</small>"]
 
     FLAG["interrupt flag<br/><small>atomic.Bool</small>"]
     USE["long loops and prompts check it;<br/>the main loop clears it and redraws"]
 
-    USER --> |"as a key"| IDLE
-    USER --> |"as SIGINT"| BUSY
-    IDLE --> GK
-    BUSY --> SIG
-    GK ==> |"Interrupt()"| FLAG
+    USER --> W
+    W --> |"queued as a key"| IDLE
+    W --> |"Interrupt()"| BUSY
+    KILL --> SIG
+    IDLE ==> |"Interrupt()"| FLAG
+    BUSY ==> FLAG
     SIG ==> |"Interrupt()"| FLAG
     FLAG --> USE
 
@@ -223,12 +222,13 @@ flowchart TD
     class FLAG key
 ```
 
-Two routes, one flag. A signal cannot end a blocking read here: Go installs
-its handlers with `SA_RESTART`, so the kernel resumes the interrupted read
-and `wgetch` keeps waiting until the next keystroke. A key typed at the
-prompt must therefore be caught as a key. A command that is busy never reads
-a key, so it must be caught as a signal. `GetKey` switches between the two
-around each read.
+At a prompt, the key is queued, and `GetKey` turns it into the interrupt when
+it reads it, so that it abandons the prompt rather than being typed. While a
+command runs, nothing reads keys, so the watcher sets the flag at once. The
+suspend character, usually CTRL/Z, takes the same two routes: queued as a
+key at a prompt, where its binding suspends the editor, and otherwise a
+request that `GetKey` acts on before it next waits. Signals sent from
+outside, SIGINT and SIGTSTP, are still caught, and do the same.
 
 This was missing from the published Pascal source, whose ncurses screen code
 never caught the interrupt at all; the behaviour is restored from an older

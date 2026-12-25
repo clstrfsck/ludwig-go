@@ -129,11 +129,7 @@ func (ss *ScreenState) drawLine(line *text.Line) {
 			terminal.Normal()
 		} else if line.HlRuns != nil {
 			syntaxDrawLine(line, offset, strlen)
-			// Text that fills the terminal's width leaves ncurses' cursor on
-			// the next row, which clearing to the end of the line would blank.
-			if cellOf(line, offset, offset+strlen+1)-1 < terminal.TerminalInfo.Width {
-				terminal.ClearEOL()
-			}
+			terminal.ClearEOL()
 		} else {
 			terminal.DisplayStr(line.Str.Slice(offset+1, strlen), true)
 		}
@@ -158,7 +154,7 @@ func (ss *ScreenState) redraw() {
 
 // slideLine redraws line after the window has moved sideways. Redrawing the
 // whole line, rather than moving the cells already on screen, keeps wide and
-// zero-width characters right; ncurses only sends the cells that changed.
+// zero-width characters right; tcell only sends the cells that changed.
 func (ss *ScreenState) slideLine(line *text.Line) {
 	if line.Next() == nil {
 		return
@@ -1388,7 +1384,7 @@ func screenHelpPrompt(prompt string) string {
 // The Display methods below report a change to one line. Each redraws the
 // whole line rather than moving the cells already on screen, which would
 // assume one cell to a character and go wrong for wide and zero-width ones;
-// ncurses only sends the cells that changed, so this costs no more.
+// tcell only sends the cells that changed, so this costs no more.
 
 // CharsInserted redraws line after count characters were inserted at col.
 func (ss *ScreenState) CharsInserted(line *text.Line, _, _ int) {
