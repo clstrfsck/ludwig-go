@@ -72,15 +72,15 @@ type tcellTerminal struct {
 type keyQueue struct {
 	mu      sync.Mutex
 	keys    []queuedKey
-	pasted  string // the text of the PasteKey last taken
+	pasted  Paste // the paste of the PasteKey last taken
 	ready   chan struct{}
 	waiting atomic.Bool
 }
 
-// queuedKey is a key in a keyQueue, with its text if it is a PasteKey.
+// queuedKey is a key in a keyQueue, with its paste if it is a PasteKey.
 type queuedKey struct {
 	key   int
-	paste string
+	paste Paste
 }
 
 func newKeyQueue() *keyQueue {
@@ -96,9 +96,9 @@ func (q *keyQueue) push(keys ...int) {
 	q.wake()
 }
 
-func (q *keyQueue) pushPaste(text string) {
+func (q *keyQueue) pushPaste(paste Paste) {
 	q.mu.Lock()
-	q.keys = append(q.keys, queuedKey{key: PasteKey, paste: text})
+	q.keys = append(q.keys, queuedKey{key: PasteKey, paste: paste})
 	q.mu.Unlock()
 	q.wake()
 }
@@ -140,7 +140,7 @@ func (q *keyQueue) take() (int, bool) {
 	return queued.key, true
 }
 
-func (q *keyQueue) lastPaste() string {
+func (q *keyQueue) lastPaste() Paste {
 	q.mu.Lock()
 	defer q.mu.Unlock()
 	return q.pasted
@@ -250,7 +250,7 @@ func (t *tcellTerminal) watch() {
 			case <-t.stop:
 				return
 			case <-stalled:
-				t.endPaste()
+				t.endPaste(true)
 			case ev := <-events:
 				if resize, ok := ev.(*tcell.EventResize); ok {
 					if rw, rh := resize.Size(); rw != w || rh != h {
@@ -271,10 +271,11 @@ func (t *tcellTerminal) watch() {
 // a limit every key after it would be gathered into the paste, unseen.
 var pasteIdleTimeout = 2 * time.Second
 
-// endPaste queues the paste being collected, if there is one.
-func (t *tcellTerminal) endPaste() {
+// endPaste queues the paste being collected, if there is one, noting
+// whether it stalled rather than ended.
+func (t *tcellTerminal) endPaste(stalled bool) {
 	if t.pasting != nil {
-		t.keys.pushPaste(t.pasting.String())
+		t.keys.pushPaste(Paste{Text: t.pasting.String(), Stalled: stalled})
 		t.pasting = nil
 	}
 }
@@ -285,7 +286,7 @@ func (t *tcellTerminal) handleEvent(ev tcell.Event) {
 		if ev.Start() {
 			t.pasting = &strings.Builder{}
 		} else {
-			t.endPaste()
+			t.endPaste(false)
 		}
 	case *tcell.EventKey:
 		keys := tcellKeys(ev)
@@ -683,7 +684,7 @@ func (t *tcellTerminal) KeyPending() bool {
 	return t.keys.pending()
 }
 
-func (t *tcellTerminal) Pasted() string {
+func (t *tcellTerminal) Pasted() Paste {
 	return t.keys.lastPaste()
 }
 

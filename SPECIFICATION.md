@@ -21,12 +21,15 @@ is inserted at Dot as it was copied, in every keyboard mode, overtype and comman
 included. Its line breaks split the line whatever the N option, and auto-indent and
 auto-wrap do not apply. Tabs become spaces, to the tab stops a file's tabs are expanded
 to. Nothing in a paste runs as a command, and the interrupt and suspend characters in it
-are text. Dot is left after the paste and the Equals mark at its start. If a line
+are text. Dot is left after the paste and the Equals mark at its start, and the paste is
+reported: `Pasted 3 lines (40 characters).`, counting the lines as copied and the
+characters inserted. If a line
 would become too long, nothing is inserted. A paste once a command has begun, before
 the command ends, is typed into the command as if typed. At a prompt, a paste gives only
 its first line; the rest is dropped. A paste that pauses for two seconds is taken to
 have ended, so that a lost end, or a start typed rather than pasted, cannot leave
-every later key gathered into it.
+every later key gathered into it; it is reported as
+`Paste stalled after 3 lines (40 characters).`, since what followed was read as keys.
 
 Ludwig runs in screen mode when both standard input and standard output are terminals.
 The terminal type (`TERM`) must be one that can position the cursor; if it is unset,

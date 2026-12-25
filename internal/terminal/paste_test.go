@@ -22,7 +22,7 @@ func TestTcellPaste(t *testing.T) {
 		mock.SendRaw([]byte("a" + pasteStart + "x\ry\x03z\x1a" + pasteEnd + "b"))
 
 		assert.Equal(t, []int{'a', PasteKey, 'b'}, readKeys(t, term, 3))
-		assert.Equal(t, "x\ry\x03z\x1a", term.Pasted())
+		assert.Equal(t, Paste{Text: "x\ry\x03z\x1a"}, term.Pasted())
 		assert.False(t, Interrupted(), "an interrupt character in a paste is text")
 		assert.False(t, suspendRequested.Load(), "and so is a suspend character")
 	})
@@ -31,14 +31,14 @@ func TestTcellPaste(t *testing.T) {
 		term, mock := mockTcell(t, 20, 2)
 		mock.SendRaw([]byte(pasteStart + "first" + pasteEnd + pasteStart + "second" + pasteEnd))
 		require.Equal(t, []int{PasteKey}, readKeys(t, term, 1))
-		require.Equal(t, "first", term.Pasted())
+		require.Equal(t, "first", term.Pasted().Text)
 
 		term.UngetKey(PasteKey)
 
 		assert.Equal(t, []int{PasteKey}, readKeys(t, term, 1))
-		assert.Equal(t, "first", term.Pasted())
+		assert.Equal(t, "first", term.Pasted().Text)
 		assert.Equal(t, []int{PasteKey}, readKeys(t, term, 1))
-		assert.Equal(t, "second", term.Pasted())
+		assert.Equal(t, "second", term.Pasted().Text)
 	})
 }
 
@@ -51,7 +51,7 @@ func TestTcellPasteWithoutItsEnd(t *testing.T) {
 	mock.SendRaw([]byte(pasteStart + "abc"))
 
 	assert.Equal(t, []int{PasteKey}, readKeys(t, term, 1), "a pause should end the paste")
-	assert.Equal(t, "abc", term.Pasted())
+	assert.Equal(t, Paste{Text: "abc", Stalled: true}, term.Pasted())
 
 	mock.SendRaw([]byte("x" + pasteEnd + "y"))
 	assert.Equal(t, []int{'x', 'y'}, readKeys(t, term, 2),

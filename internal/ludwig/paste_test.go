@@ -14,6 +14,12 @@ import (
 // line, and queues paste as the paste GetKey returns next.
 func pasteFrame(t *testing.T, lines []string, col int, paste string) (*Frame, []*text.Line, *fakeTerminal) {
 	t.Helper()
+	return pasteFrameOf(t, lines, col, terminal.Paste{Text: paste})
+}
+
+// pasteFrameOf is pasteFrame for any paste, stalled or not.
+func pasteFrameOf(t *testing.T, lines []string, col int, paste terminal.Paste) (*Frame, []*text.Line, *fakeTerminal) {
+	t.Helper()
 	ft := useFakeTerminal(t, 40, 8)
 	frame, textLines := screenFrame(t, 40, 8, lines)
 	frame.Dot.Col = col
@@ -22,7 +28,7 @@ func pasteFrame(t *testing.T, lines []string, col int, paste string) (*Frame, []
 	FileData.TabWidth = 8
 	t.Cleanup(func() { FileData.TabWidth = oldTabWidth })
 
-	ft.Paste(paste)
+	ft.QueuePaste(paste)
 	require.Equal(t, terminal.PasteKey, terminal.GetKey())
 	return frame, textLines, ft
 }
@@ -105,23 +111,65 @@ func TestInsertPaste(t *testing.T) {
 	})
 
 	t.Run("Empty", func(t *testing.T) {
-		frame, _, _ := pasteFrame(t, []string{"text"}, 2, "")
+		frame, _, ft := pasteFrame(t, []string{"text"}, 2, "")
 
 		require.NoError(t, insertPaste(frame))
 
 		assert.Equal(t, []string{"text"}, frameText(frame))
 		assert.False(t, frame.TextModified)
+		assert.Empty(t, ft.Shown(), "an empty paste should not be reported")
 	})
 
 	t.Run("LineTooLong", func(t *testing.T) {
 		long := strings.Repeat("x", text.MaxStrLen+1)
-		frame, _, _ := pasteFrame(t, []string{"abc"}, 2, "ok\n"+long+"\nok")
+		frame, _, ft := pasteFrame(t, []string{"abc"}, 2, "ok\n"+long+"\nok")
 
 		assert.Equal(t, text.MsgNoRoomOnLine, insertPaste(frame))
 
 		assert.Equal(t, []string{"abc"}, frameText(frame), "nothing should be inserted")
 		assert.False(t, frame.TextModified)
+		assert.Empty(t, ft.Shown(), "only the error should be shown, by the caller")
 	})
+}
+
+func TestPasteReport(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		paste terminal.Paste
+		want  string
+	}{
+		{"OneLine", terminal.Paste{Text: "hello"}, "Pasted 1 line (5 characters)."},
+		{"OneCharacter", terminal.Paste{Text: "x"}, "Pasted 1 line (1 character)."},
+		{"SeveralLines", terminal.Paste{Text: "ab\r\ncd\re"}, "Pasted 3 lines (5 characters)."},
+		{"EndingWithALineBreak", terminal.Paste{Text: "ab\ncd\n"}, "Pasted 2 lines (4 characters)."},
+		{"OnlyALineBreak", terminal.Paste{Text: "\n"}, "Pasted 1 line (0 characters)."},
+		{"TabsCountAsTheirSpaces", terminal.Paste{Text: "\tx"}, "Pasted 1 line (9 characters)."},
+		{"Stalled", terminal.Paste{Text: "ab\ncd", Stalled: true}, "Paste stalled after 2 lines (4 characters)."},
+		{"StalledEmpty", terminal.Paste{Stalled: true}, "Paste stalled after 0 lines (0 characters)."},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			frame, _, ft := pasteFrameOf(t, []string{"text"}, 1, tc.paste)
+
+			require.NoError(t, insertPaste(frame))
+
+			assert.Contains(t, ft.Messages(), tc.want)
+		})
+	}
+}
+
+func TestPasteReportWaitsForTheScreen(t *testing.T) {
+	// Lines inserted at the top of the screen go in above it, so the
+	// screen must move to show them; were the report up by then, the move
+	// would pause for RETURN.
+	frame, _, ft := pasteFrame(t, []string{"alpha", "beta"}, 2, "one\ntwo\n")
+	frame.MarginTop = 2
+
+	require.NoError(t, insertPaste(frame))
+
+	assert.Equal(t, []string{"aone", "two", "lpha", "beta"}, ft.Rows()[:4])
+	assert.Equal(t, text.Error("Pasted 2 lines (6 characters)."), ft.Shown())
+	assert.NotContains(t, ft.Messages(), "Pausing")
+	assert.False(t, terminal.Interrupted(), "no key should have been waited for")
 }
 
 func TestPasteWithinCommand(t *testing.T) {

@@ -123,12 +123,11 @@ type Terminal interface {
 	// into a terminal that brackets pastes is one key, PasteKey.
 	ReadKey() int
 
-	// Pasted returns the text of the paste that ReadKey last returned as
-	// PasteKey.
-	Pasted() string
+	// Pasted returns the paste that ReadKey last returned as PasteKey.
+	Pasted() Paste
 
 	// UngetKey pushes a key back, to be returned by the next GetKey. A
-	// PasteKey pushed back keeps the text Pasted gave for it.
+	// PasteKey pushed back keeps the paste Pasted gave for it.
 	UngetKey(key int)
 
 	// KeyPending reports whether a key is already waiting, so that the next
@@ -158,9 +157,19 @@ const SpecialKeyBase int = unicode.MaxRune + 1
 // than as typed keys. TakeBackKey keeps its text.
 var PasteKey = specialKey(cursesKeyPaste)
 
-// Pasted returns the text of the paste that GetKey last returned as
-// PasteKey, with its line breaks as the terminal sent them.
-func Pasted() string {
+// Paste is text pasted into a terminal that brackets pastes.
+type Paste struct {
+	// Text is what was pasted, with its line breaks as the terminal sent
+	// them.
+	Text string
+	// Stalled is set if the paste was taken to have ended because it
+	// paused, rather than because its end arrived; what came after the
+	// pause will have been read as keys.
+	Stalled bool
+}
+
+// Pasted returns the paste that GetKey last returned as PasteKey.
+func Pasted() Paste {
 	return terminal.Pasted()
 }
 
@@ -168,7 +177,7 @@ func Pasted() string {
 // back as the keys that typing it would give, each line break a RETURN, for
 // a reader of keys that has no use for a paste as a whole.
 func TypePaste() {
-	keys := pasteKeys(Pasted())
+	keys := pasteKeys(Pasted().Text)
 	for i := len(keys) - 1; i >= 0; i-- {
 		terminal.UngetKey(keys[i])
 	}
@@ -530,7 +539,8 @@ func GetInput(prompt string, getLen int) (*text.Str, int) {
 			// A reply is one line, so a paste gives only its first; the
 			// rest is dropped rather than typed, where a line break would
 			// end the reply and the lines after it run as commands.
-			if !acceptAll(PastedLines(Pasted())[0], accept) || strings.ContainsAny(Pasted(), "\r\n") {
+			pasted := Pasted().Text
+			if !acceptAll(PastedLines(pasted)[0], accept) || strings.ContainsAny(pasted, "\r\n") {
 				Beep()
 			}
 		case !accept(rune(key)):

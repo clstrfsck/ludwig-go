@@ -31,9 +31,11 @@ def test_paste_inserts_lines_at_the_cursor(editor, args):
     _paste(ed, "one\rtwo\r  three")
     assert [ed.row(i) for i in range(5)] == ["aone", "two", "  threelpha", "beta", "gamma"]
     assert (ed.screen.cursor.x, ed.screen.cursor.y) == (7, 2), "the cursor should follow the paste"
+    assert ed.rows()[-1] == "Pasted 3 lines (13 characters).", ed.rows()
 
     ed.send("x")
     assert ed.row(2) == "  threexlpha", "typing should carry on after the paste"
+    assert "Pasted" not in ed.rows()[-1], "the next key should clear the report"
     assert ed.quits_cleanly()
     assert (ed.workdir / "f.txt").read_text() == "aone\ntwo\n  threexlpha\nbeta\ngamma\n"
 
@@ -91,6 +93,7 @@ def test_paste_without_its_end_does_not_lock_up(editor):
     time.sleep(2.5)
     ed.settle()
     assert ed.row(0) == "abcalpha", "the paste should be taken as ended"
+    assert ed.rows()[-1] == "Paste stalled after 1 line (3 characters).", ed.rows()
 
     ed.send("x")
     assert ed.row(0) == "abcxalpha", "keys should be typed again"
