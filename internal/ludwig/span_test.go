@@ -51,7 +51,7 @@ func createTestSpanStructure() (*Frame, *text.Group, *text.Line) {
 }
 
 // saveAndClearSpans saves the current span state and clears it
-func saveAndClearSpans(t *testing.T) {
+func saveAndClearSpans(t testing.TB) {
 	t.Helper()
 	orig := spans
 	spans.clear()

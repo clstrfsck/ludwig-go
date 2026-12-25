@@ -312,6 +312,9 @@ type Frame struct {
 	highlighted   highlightProgress
 	// highlightedFile is the file Highlighter was chosen for.
 	highlightedFile *files.File
+	// tooLargeToHighlight records that the frame was left unhighlighted for
+	// its size, until the user has been told.
+	tooLargeToHighlight bool
 }
 
 // frameOf returns the editor frame that owns a text frame, which is how

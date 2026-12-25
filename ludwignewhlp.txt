@@ -1202,7 +1202,8 @@
           [' ','A'..'Z','a'..'z'], or any key name supported by the keyboard
           interface.  This parameter can only be defined in screen mode.
 
-     S    memory space limit (default 500000 characters)
+     S    how much of its input file a frame reads in (default 100000000
+          characters, at most 1000000000)
 
 !
 \%

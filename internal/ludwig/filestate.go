@@ -30,6 +30,19 @@ func (fs *FileState) warnOfSplitLines() {
 	}
 }
 
+// warnOfUnhighlightedFrames tells the user, once for each frame, that it
+// was too large to highlight. The command loop calls it with
+// warnOfSplitLines, since the frame may have been read before the screen
+// could show a message.
+func (fs *FileState) warnOfUnhighlightedFrames() {
+	for _, frame := range fs.Frames {
+		if frame != nil && frame.tooLargeToHighlight {
+			ShowMessage(MsgTooLargeToHighlight)
+			frame.tooLargeToHighlight = false
+		}
+	}
+}
+
 // Attach records that slot holds frame's input or output file, according to
 // the file's own direction.
 func (fs *FileState) Attach(slot int, frame *Frame) {

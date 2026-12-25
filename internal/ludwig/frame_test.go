@@ -178,7 +178,7 @@ func TestSetParamMemory(t *testing.T) {
 	t.Run("CappedAtMaxSpace", func(t *testing.T) {
 		frame, _ := paramTest(t)
 
-		require.NoError(t, setParams(frame, "S=99999999"))
+		require.NoError(t, setParams(frame, "S=9999999999"))
 
 		assert.Equal(t, MaxSpace, frame.SpaceLimit)
 	})
@@ -522,8 +522,8 @@ func TestParameterDisplay(t *testing.T) {
 		require.Len(t, screens, 1)
 		screen := screens[0]
 		assert.Contains(t, screen, "Parameters      Frame: LUDWIG")
-		assert.Contains(t, screen, "The number of lines in this frame    =        2")
-		assert.Contains(t, screen, "Current Line number in this frame    =        2")
+		assert.Contains(t, screen, "The number of lines in this frame    =         2")
+		assert.Contains(t, screen, "Current Line number in this frame    =         2")
 		assert.Contains(t, screen, "Keyboard Mode                      K = Insert Mode")
 		assert.Contains(t, screen, "Command introducer                 C = \\")
 		assert.Contains(t, screen, "Editing options                    O = (I,W)          --   (N)")

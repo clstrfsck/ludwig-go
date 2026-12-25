@@ -22,6 +22,12 @@ var defaultStyle int
 // without a theme, when they are drawn dim.
 var lineNumberStyle int
 
+// syntaxMaxChars is the most characters a frame may hold and still be
+// highlighted without its language given by -L. Lines are highlighted in
+// order from the top, at little more than a megabyte a second, so a jump to
+// the end of a larger file would leave the screen frozen for too long.
+const syntaxMaxChars = 2_000_000
+
 // languageDef is how to detect a file of one language, and how to
 // highlight it.
 type languageDef struct {
@@ -180,7 +186,8 @@ func syntaxDetectFilename(filename string) *textMateEngine {
 // file. Its language is the one -L gave, or else is detected from its name
 // and first lines. A new file keeps its language when its output file
 // changes, as the text is the same. Lines are highlighted only as they are
-// drawn.
+// drawn. A frame holding more than syntaxMaxChars is not highlighted unless
+// -L gave its language, and the command loop says so.
 func setupSyntaxHighlighting(frame *Frame) {
 	if !syntaxEnabled {
 		return
@@ -197,6 +204,11 @@ func setupSyntaxHighlighting(frame *Frame) {
 	if frame.Highlighter != nil && (file == frame.highlightedFile || frame.inputFileObj() == nil) {
 		return
 	}
+	if file.Language == "" && holdsMoreChars(frame, syntaxMaxChars) {
+		clearFrameHighlighting(frame)
+		frame.tooLargeToHighlight = true
+		return
+	}
 
 	buf := newLudwigBuffer(frame)
 	lines := make([][]byte, min(buf.LinesNum(), syntaxSignatureLines))
@@ -211,6 +223,17 @@ func setupSyntaxHighlighting(frame *Frame) {
 	}
 
 	clearFrameHighlighting(frame)
+}
+
+func holdsMoreChars(frame *Frame, limit int) bool {
+	chars := 0
+	for line := range frame.Lines() {
+		chars += line.Used
+		if chars > limit {
+			return true
+		}
+	}
+	return false
 }
 
 // clearFrameHighlighting removes any per-line syntax highlighting state from
@@ -451,7 +474,8 @@ func syntaxRehighlightDirty(frame *Frame) {
 // syntaxHighlightThrough makes sure the lines of frame up to line are
 // highlighted, ready to be drawn. If any are not, it goes a screenful
 // further, so that scrolling a line at a time does not highlight a line at
-// a time.
+// a time. An interrupt stops it and turns the frame's highlighting off,
+// since the redraw that follows an interrupt would otherwise start again.
 func syntaxHighlightThrough(frame *Frame, line *text.Line) {
 	p := &frame.highlighted
 	nr := line.Number()
@@ -462,6 +486,10 @@ func syntaxHighlightThrough(frame *Frame, line *text.Line) {
 	buf := newLudwigBuffer(frame)
 	last := min(nr+frame.ScrHeight, buf.LinesNum())
 	for n := p.known + 1; n <= last; n++ {
+		if terminal.Interrupted() {
+			clearFrameHighlighting(frame)
+			return
+		}
 		frame.Highlighter.highlightLine(buf, n-1)
 	}
 	p.known = max(p.known, last)

@@ -26,7 +26,7 @@ func literalTpar(s string) *text.TPar {
 
 // fileTest sets up the start-up frames, with an empty file table, and a
 // temporary directory to work in.
-func fileTest(t *testing.T) (*Frame, *FileState, string, *fakeTerminal) {
+func fileTest(t testing.TB) (*Frame, *FileState, string, *fakeTerminal) {
 	t.Helper()
 	frame, ed, ft := editorStructure(t)
 	fs := ed.Files()
@@ -82,6 +82,24 @@ func TestFileCommandInput(t *testing.T) {
 		require.True(t, ok)
 		assert.NotZero(t, frame.InputFile, "frame should have an input file")
 		assert.Equal(t, []string{"one", "two", "three"}, frameText(frame))
+	})
+
+	t.Run("DefaultSpaceReadsALargeFileWhole", func(t *testing.T) {
+		_, fs, dir, _ := fileTest(t)
+		FileData.Space = defaultSpace
+		frame, ok := FrameEdit(nil, "LARGE")
+		require.True(t, ok)
+		lines := make([]string, 20000)
+		for i := range lines {
+			lines[i] = fmt.Sprintf("line %06d of a file larger than a frame once held", i+1)
+		}
+		path := filepath.Join(dir, "large.txt")
+		writeFile(t, path, strings.Join(lines, "\n")+"\n")
+
+		require.True(t, fs.command(frame, CmdFileInput, LeadParamNone, 0, literalTpar(path), true))
+
+		assert.True(t, fs.Files[frame.InputFile].EOF, "the whole file should be read")
+		assert.Equal(t, lines, frameText(frame))
 	})
 
 	t.Run("SecondInputFileRejected", func(t *testing.T) {

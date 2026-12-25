@@ -113,8 +113,16 @@ func computeLineRange(
 }
 
 const (
-	// MaxSpace is the max chars allowed per frame
-	MaxSpace = 1000000
+	// MaxSpace is the largest a frame's space, its S parameter, may be set.
+	// The space decides how much of a file is read into the frame at once.
+	MaxSpace = 1_000_000_000
+
+	// defaultSpace is a new frame's space unless -s or EP $S sets another.
+	defaultSpace = 100_000_000
+
+	// epNumberWidth is the width of the numbers EP shows, enough for
+	// MaxSpace.
+	epNumberWidth = 10
 
 	// DefaultFrameName is the name of the frame a session starts in.
 	DefaultFrameName = "LUDWIG"
@@ -986,18 +994,18 @@ func (frame *Frame) parameter(tpar *text.TPar) error {
 		screenWritelnClel()
 		screenWritelnClel()
 		screenWriteStr(3, "Unused  memory available in frame    =")
-		screenWriteInt(frame.SpaceLeft, 9)
+		screenWriteInt(frame.SpaceLeft, epNumberWidth)
 		screenWritelnClel()
 		screenWriteStr(3, "The number of lines in this frame    =")
 		temp := frame.LastGroup.LastLine.Number() - 1
-		screenWriteInt(temp, 9)
+		screenWriteInt(temp, epNumberWidth)
 		screenWritelnClel()
 		screenWriteStr(3, "Lines read from input file so far    =")
-		screenWriteInt(frame.InputCount, 9)
+		screenWriteInt(frame.InputCount, epNumberWidth)
 		screenWritelnClel()
 		screenWriteStr(3, "Current Line number in this frame    =")
 		temp = frame.Dot.Line.Number()
-		screenWriteInt(temp, 9)
+		screenWriteInt(temp, epNumberWidth)
 		screenWritelnClel()
 		screenWritelnClel()
 		screenWriteStr(9, "Parameters")
@@ -1026,19 +1034,19 @@ func (frame *Frame) parameter(tpar *text.TPar) error {
 			screenWritelnClel()
 		}
 		screenWriteStr(3, "Maximum memory available in frame  S =")
-		screenWriteInt(frame.SpaceLimit, 9)
+		screenWriteInt(frame.SpaceLimit, epNumberWidth)
 		screenWriteStr(5, "  --  ")
-		screenWriteInt(FileData.Space, 9)
+		screenWriteInt(FileData.Space, epNumberWidth)
 		screenWritelnClel()
 		screenWriteStr(3, "Screen height  (lines displayed)   H =")
-		screenWriteInt(frame.ScrHeight, 9)
+		screenWriteInt(frame.ScrHeight, epNumberWidth)
 		screenWriteStr(5, "  --  ")
-		screenWriteInt(Defaults.ScrHeight, 9)
+		screenWriteInt(Defaults.ScrHeight, epNumberWidth)
 		screenWritelnClel()
 		screenWriteStr(3, "Screen width   (characters)        W =")
-		screenWriteInt(frame.ScrWidth, 9)
+		screenWriteInt(frame.ScrWidth, epNumberWidth)
 		screenWriteStr(5, "  --  ")
-		screenWriteInt(Defaults.ScrWidth, 9)
+		screenWriteInt(Defaults.ScrWidth, epNumberWidth)
 		screenWritelnClel()
 		screenWriteStr(3, "Editing options                    O =")
 		printOptions(frame.Options)

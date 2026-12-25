@@ -69,6 +69,8 @@ type File struct {
 	writer *bufio.Writer
 	// encoded is Write's buffer for a line's bytes, kept between lines.
 	encoded []byte
+	// decoded is Read's buffer for a line's characters, kept between lines.
+	decoded *text.Str
 
 	// Fields for controlling version backup
 	Purge    bool

@@ -113,7 +113,7 @@ func isASCII[T string | []byte](str T) bool {
 // NewBlankStr creates a new Str of the given size filled with
 // spaces
 func NewBlankStr(size int) *Str {
-	return &Str{narrow: []byte(strings.Repeat(" ", size))}
+	return &Str{narrow: bytes.Repeat([]byte{' '}, size)}
 }
 
 // NewStrFrom creates a new Str holding the characters of str, which is read
