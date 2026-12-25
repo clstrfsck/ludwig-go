@@ -13,6 +13,7 @@ import (
 var themeEditorColors = []string{
 	"editor.foreground", "editor.background",
 	"editorLineNumber.foreground", "editorGutter.background",
+	"editorCursor.foreground",
 }
 
 // shippedTheme is what the editor keeps of a theme: its notes, its name and

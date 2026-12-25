@@ -25,6 +25,7 @@ type Theme struct {
 
 	defaults    attributes
 	lineNumbers attributes
+	cursor      int // colour ID
 	root        *trieNode
 }
 
@@ -69,8 +70,10 @@ type themeFile struct {
 
 // ParseTheme reads a theme in VS Code's JSON form. Of its "colors" it reads
 // only "editor.foreground", "editor.background",
-// "editorLineNumber.foreground" and "editorGutter.background"; a theme
-// without them gets VS Code's defaults for its type. Rules without a scope are ignored,
+// "editorLineNumber.foreground", "editorGutter.background" and
+// "editorCursor.foreground"; a theme without the first four gets VS Code's
+// defaults for its type, and one without a cursor colour leaves the
+// terminal's. Rules without a scope are ignored,
 // as VS Code ignores them, and so is "include", as there is no directory to
 // find the file in. It fails if the JSON does not parse, or if
 // "tokenColors" names a separate file, which Ludwig cannot read.
@@ -196,6 +199,7 @@ func (file themeFile) build(extraRules []any) (*Theme, error) {
 		gutterBG = c
 	}
 	t.lineNumbers = attributes{font: fontNone, fg: colorID(lineNrFG, true), bg: colorID(gutterBG, true)}
+	t.cursor = colorID(parseThemeColor(file.Colors["editorCursor.foreground"]))
 
 	var parsed []parsedRule
 	for i, entry := range rules {
@@ -357,6 +361,15 @@ func (t *Theme) DefaultStyle() Style {
 // the text.
 func (t *Theme) LineNumberStyle() Style {
 	return t.style(t.lineNumbers)
+}
+
+// CursorColor returns the colour the theme draws the cursor in, and whether
+// it gives one as a red-green-blue value. A terminal's palette colours and
+// its default are not given, as a terminal is told its cursor colour as a
+// red-green-blue value.
+func (t *Theme) CursorColor() (Color, bool) {
+	c := t.styles[t.cursor]
+	return c, t.cursor != 0 && c.RGB
 }
 
 func (t *Theme) style(a attributes) Style {

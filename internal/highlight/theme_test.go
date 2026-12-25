@@ -153,6 +153,29 @@ func TestThemeLineNumberStyle(t *testing.T) {
 	}
 }
 
+func TestThemeCursorColor(t *testing.T) {
+	tests := []struct {
+		name, json string
+		want       Color
+		ok         bool
+	}{
+		{"cursor colour", `{"colors": {"editorCursor.foreground": "#dc8a78"}}`, rgb(0xdc, 0x8a, 0x78), true},
+		{"alpha blends into the editor background", `{"colors": {"editor.background": "#000000",
+			"editorCursor.foreground": "#ffffff80"}}`, rgb(0x80, 0x80, 0x80), true},
+		{"none", `{"colors": {"editor.background": "#000000"}}`, Color{}, false},
+		{"palette colour", `{"colors": {"editorCursor.foreground": "#03000000"}}`, Color{Index: 3}, false},
+		{"terminal default", `{"colors": {"editorCursor.foreground": "#00000001"}}`, DefaultColor, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, ok := parseTestTheme(t, tt.json).CursorColor()
+			if ok != tt.ok || (ok && got != tt.want) {
+				t.Errorf("got %+v, %v; want %+v, %v", got, ok, tt.want, tt.ok)
+			}
+		})
+	}
+}
+
 func TestThemeColors(t *testing.T) {
 	tests := []struct {
 		color string
