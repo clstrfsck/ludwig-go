@@ -117,6 +117,9 @@ const (
 	// The space decides how much of a file is read into the frame at once.
 	MaxSpace = 1_000_000_000
 
+	// defaultSpace is a new frame's space unless -s or EP $S sets another.
+	defaultSpace = 100_000_000
+
 	// epNumberWidth is the width of the numbers EP shows, enough for
 	// MaxSpace.
 	epNumberWidth = 10
