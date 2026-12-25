@@ -1080,9 +1080,16 @@ then converted to a DFA (Deterministic Finite Automaton) for efficient matching.
 
 Limits:
 
-- Maximum NFA states: 200
-- Maximum DFA states: 255
-- Maximum pattern recursion depth: 20
+- Maximum NFA states: 100,000
+- Maximum DFA states: 10,000
+- Maximum pattern recursion depth: 20. The pattern itself and each pair of parentheses count
+  two levels, so parentheses nest at most 9 deep, and spans a pattern dereferences count
+  too. Alternatives separated by `|` do not count.
+
+A pattern beyond these limits fails with "Pattern too complex". The original allowed 200 NFA
+states, 255 DFA states and 50 states on its closure stack, and counted each alternative
+as a level of recursion, so a literal of 200 characters, or 20 alternatives, was too
+complex.
 
 ## 11. File Operations Model
 
@@ -1201,7 +1208,6 @@ be remapped using the UK command.
 | Limit | Value |
 | ----- | ----- |
 | Maximum line length | 32000 characters |
-| Maximum lines per group | 64 |
 | Maximum lines per frame | Unlimited (bounded by space limit) |
 | Maximum frame space (S) | 1,000,000,000 characters |
 | Most characters highlighted without `-L` | 2,000,000 per frame |
@@ -1210,12 +1216,9 @@ be remapped using the UK command.
 | Maximum span name length | 31 characters |
 | Maximum compiled code | 4,000 instructions |
 | Maximum command recursion | 100 levels |
-| Maximum NFA states | 200 |
-| Maximum DFA states | 255 |
-| Maximum screen rows | 100 |
-| Maximum screen columns | 255 |
+| Maximum NFA states | 100,000 |
+| Maximum DFA states | 10,000 |
 | Maximum V commands per span | 256 |
-| Maximum input record size | 512 bytes |
 
 ## 14. Command-Line Options
 

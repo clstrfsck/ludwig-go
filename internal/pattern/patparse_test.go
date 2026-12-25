@@ -190,7 +190,7 @@ func TestPatternParser(t *testing.T) {
 		// Verify the accept set contains space
 		foundSpace := false
 		for i := patternNFAStart; i < nfa.statesUsed; i++ {
-			if !nfaTable[i].EpsilonOut && nfaTable[i].AcceptSet.Has(' ') {
+			if !(*nfaTable)[i].EpsilonOut && (*nfaTable)[i].AcceptSet.Has(' ') {
 				foundSpace = true
 				break
 			}

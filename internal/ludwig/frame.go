@@ -8,7 +8,6 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"ludwig-go/internal/pattern"
 	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
 )
@@ -737,9 +736,9 @@ func frameKill(frame *Frame, c *compiler, frameName string) error {
 	thisFrame.DestroyEOP()
 
 	// Step 4: Dispose of the frame header and any pattern tables attached
-	thisFrame.EqsPatternPtr = pattern.Release(thisFrame.EqsPatternPtr)
-	thisFrame.GetPatternPtr = pattern.Release(thisFrame.GetPatternPtr)
-	thisFrame.RepPatternPtr = pattern.Release(thisFrame.RepPatternPtr)
+	thisFrame.EqsPatternPtr = nil
+	thisFrame.GetPatternPtr = nil
+	thisFrame.RepPatternPtr = nil
 
 	return nil
 }
