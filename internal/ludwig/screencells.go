@@ -97,6 +97,23 @@ func cellOf(line *text.Line, offset, col int) int {
 	return cell
 }
 
+// colAtCell returns the column of line drawn at window cell cell, counting
+// from 1, when the window starts at column offset+1: the inverse of cellOf.
+// Either cell of a wide character gives its column, and a combining mark is
+// never given, as it is drawn over the character before it. Past the end of
+// the text, each cell is a column.
+func colAtCell(line *text.Line, offset, cell int) int {
+	col, start := offset+1, 1
+	for {
+		cells := cellsAt(line, offset, col)
+		if cells > 0 && cell < start+cells {
+			return col
+		}
+		start += cells
+		col++
+	}
+}
+
 // dotCell returns the cell of the text area where frame's Dot is drawn.
 func dotCell(frame *Frame) int {
 	return cellOf(frame.Dot.Line, frame.ScrOffset, frame.Dot.Col)

@@ -579,7 +579,7 @@ func Parse(
 	input *File,
 	output *File,
 ) bool {
-	const usage = "usage: ludwig [-c] [-r] [-h] [-H] [-C name] [-L name] [-i value] [-I] " +
+	const usage = "usage: ludwig [-c] [-r] [-h] [-H] [-p] [-P] [-C name] [-L name] [-i value] [-I] " +
 		"[-s value] [-m file] [-M] [-t] [-T] [-U] " +
 		"[-b value] [-B value] [-o] [-O] [-u] " +
 		"[-w value] [--] " +
@@ -598,6 +598,7 @@ func Parse(
 
 	entab := fileData.Entab
 	highlighting := fileData.Highlighting
+	mouse := fileData.Mouse
 	theme := fileData.Theme
 	space := fileData.Space
 	purge := fileData.Purge
@@ -684,6 +685,12 @@ func Parse(
 				startupOnlyFlag = true
 			case 'H':
 				highlighting = false
+				startupOnlyFlag = true
+			case 'p':
+				mouse = true
+				startupOnlyFlag = true
+			case 'P':
+				mouse = false
 				startupOnlyFlag = true
 			case 'C':
 				if optarg == "" {
@@ -784,6 +791,7 @@ func Parse(
 
 	if parseKind == ParseCommand {
 		fileData.Highlighting = highlighting
+		fileData.Mouse = mouse
 		fileData.Theme = theme
 		fileData.Entab = entab
 		fileData.Space = space

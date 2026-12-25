@@ -1,0 +1,108 @@
+// Clicks and the wheel, which arrive as the MOUSE key.
+
+package ludwig
+
+import (
+	"ludwig-go/internal/terminal"
+	"ludwig-go/internal/text"
+)
+
+// wheelLines is how many lines a step of the wheel scrolls. One line at a
+// time is the easiest to follow, and a trackpad sends many steps for one
+// swipe, so more would race through the text.
+const wheelLines = 1
+
+// mouseReporting is whether the terminal reports clicks and the wheel, which
+// EP P sets for the whole editor rather than a frame, as the terminal has
+// one setting.
+var mouseReporting bool
+
+// SetMouseReporting turns the reporting of clicks and the wheel on or off.
+// The terminal is told at once in screen mode, the only mode with a mouse.
+func SetMouseReporting(on bool) {
+	mouseReporting = on
+	if terminal.LudwigMode == terminal.LudwigScreen {
+		terminal.SetMouse(on)
+	}
+}
+
+func execMouse(s *execState) {
+	s.cmdSuccess = mouseCommand(s.currentFrame, terminal.MouseEvent())
+}
+
+// mouseCommand acts on a mouse event in frame, if the screen shows it. A
+// click moves Dot to the text clicked, setting the Equals mark to where Dot
+// was, as a jump does; on or below the null line it beeps and leaves Dot
+// alone, and outside the window it does nothing. A step of the wheel
+// scrolls the window, leaving Dot where it is unless it would leave the
+// screen or come within its margins, which would scroll the window back to
+// it, when it moves, in the same column, to the nearest line that does
+// not.
+func mouseCommand(frame *Frame, ev terminal.Mouse) bool {
+	if terminal.LudwigMode != terminal.LudwigScreen || frame != Screen.Frame {
+		return true
+	}
+	if ev.Wheel != 0 {
+		Screen.scroll(ev.Wheel*wheelLines, true)
+		if !Screen.keepsDotOn(frame, frame.Dot.Line) {
+			if line := Screen.nearestLineForDot(frame, ev.Wheel > 0); line != nil {
+				frame.Dot = text.MarkCreate(line, frame.Dot.Col, frame.Dot)
+			}
+		}
+		return true
+	}
+	line, col, inWindow := Screen.textAt(ev.X, ev.Y)
+	switch {
+	case !inWindow:
+	case line == nil:
+		terminal.Beep()
+	default:
+		frame.Marks[text.MarkEquals] = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkEquals])
+		frame.Dot = text.MarkCreate(line, col, frame.Dot)
+	}
+	return true
+}
+
+// nearestLineForDot returns the line nearest the top of the window, or the
+// bottom if fromTop is false, on which Dot can be without the window moving,
+// or nil if there is none.
+func (ss *ScreenState) nearestLineForDot(frame *Frame, fromTop bool) *text.Line {
+	line, last, step := ss.TopLine, ss.BotLine, (*text.Line).Next
+	if !fromTop {
+		line, last, step = ss.BotLine, ss.TopLine, (*text.Line).Prev
+	}
+	for ; line != nil; line = step(line) {
+		if ss.keepsDotOn(frame, line) {
+			return line
+		}
+		if line == last {
+			break
+		}
+	}
+	return nil
+}
+
+// textAt returns the line and column of the screen's frame drawn at the
+// 1-based screen cell (x, y), and whether the cell is in the frame's window.
+// A cell in the line-number gutter gives column 1 of its line. A cell on or
+// below the null line is in the window but gives no line. A cell above the
+// window, on a message row, or right of a window narrower than the screen is
+// not in it.
+func (ss *ScreenState) textAt(x, y int) (line *text.Line, col int, inWindow bool) {
+	frame := ss.Frame
+	if frame == nil || ss.TopLine == nil || y < ss.TopLine.ScrRowNr || y >= ss.MsgRow || x < 1 || x > frame.ScrWidth {
+		return nil, 0, false
+	}
+	for line = ss.TopLine; line.ScrRowNr != y; line = line.Next() {
+		if line == ss.BotLine {
+			return nil, 0, true
+		}
+	}
+	if line.Next() == nil {
+		return nil, 0, true
+	}
+	if x <= ss.gutter {
+		return line, 1, true
+	}
+	return line, colAtCell(line, frame.ScrOffset, x-ss.gutter), true
+}

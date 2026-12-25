@@ -952,6 +952,19 @@ func advance(line *text.Line, count int) *text.Line {
 	return line
 }
 
+// keepsDotOn reports whether the window can stay where it is with frame's
+// Dot on line: line is shown, and outside the top and bottom margins, unless
+// the window already shows the frame's first or last line on that side.
+func (ss *ScreenState) keepsDotOn(frame *Frame, line *text.Line) bool {
+	if line.ScrRowNr == 0 {
+		return false
+	}
+	inTopMargin := line.ScrRowNr-ss.TopLine.ScrRowNr < frame.MarginTop && ss.TopLine.Prev() != nil
+	inBottomMargin := terminal.TerminalInfo.Height-line.ScrRowNr < frame.MarginBottom &&
+		advance(ss.BotLine.Next(), terminal.TerminalInfo.Height-ss.BotLine.ScrRowNr) != nil
+	return !inTopMargin && !inBottomMargin
+}
+
 // Fixup makes sure the screen is correct
 func (ss *ScreenState) Fixup(frame *Frame) {
 	if terminal.TtWinChanged {
@@ -964,11 +977,7 @@ func (ss *ScreenState) Fixup(frame *Frame) {
 			ss.load(frame.Dot.Line)
 		} else {
 			ss.refreshGutter()
-			needsReposition := frame.Dot.Line.ScrRowNr == 0 ||
-				(frame.Dot.Line.ScrRowNr-ss.TopLine.ScrRowNr < frame.MarginTop &&
-					ss.TopLine.Prev() != nil) ||
-				(terminal.TerminalInfo.Height-frame.Dot.Line.ScrRowNr < frame.MarginBottom &&
-					advance(ss.BotLine.Next(), terminal.TerminalInfo.Height-ss.BotLine.ScrRowNr) != nil) ||
+			needsReposition := !ss.keepsDotOn(frame, frame.Dot.Line) ||
 				!onScreen(frame.Dot.Line, frame.ScrOffset, textWidth(frame), frame.Dot.Col)
 
 			if needsReposition {
@@ -1209,7 +1218,7 @@ func (ss *ScreenState) verify(frame *Frame, prompt string) verifyResponse {
 				dotScreenCol(frame),
 				frame.Dot.Line.ScrRowNr,
 			)
-			key = terminal.GetKey()
+			key = terminal.GetKeyIgnoringMouse()
 			if key >= 'a' && key <= 'z' {
 				key = key - 'a' + 'A'
 			}
@@ -1412,7 +1421,7 @@ func screenHelpPrompt(prompt string) string {
 		terminal.Normal()
 		terminated := false
 		for !terminated {
-			key := terminal.GetKey()
+			key := terminal.GetKeyIgnoringMouse()
 			// GetKey returns at once while an interrupt is pending, so this
 			// loop would spin if it waited for a terminator; the caller
 			// sees the interrupt and abandons the help.

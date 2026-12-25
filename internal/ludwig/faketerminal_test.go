@@ -24,6 +24,12 @@ type fakeTerminal struct {
 	// that of the PasteKey ReadKey last returned.
 	pastes []terminal.Paste
 	pasted terminal.Paste
+	// mice are the events of the MouseKeys in keys, in order, and mouse
+	// that of the MouseKey ReadKey last returned. mouseOn is whether mouse
+	// events are reported.
+	mice    []terminal.Mouse
+	mouse   terminal.Mouse
+	mouseOn bool
 	// idle, if set, runs when ReadKey finds no key queued: the moment a real
 	// terminal would block. It may queue more keys.
 	idle    func()
@@ -319,10 +325,30 @@ func (t *fakeTerminal) ReadKey() int {
 	}
 	k := t.keys[0]
 	t.keys = t.keys[1:]
-	if k == terminal.PasteKey {
+	switch k {
+	case terminal.PasteKey:
 		t.pasted, t.pastes = t.pastes[0], t.pastes[1:]
+	case terminal.MouseKey:
+		t.mouse, t.mice = t.mice[0], t.mice[1:]
 	}
 	return k
+}
+
+func (t *fakeTerminal) Mouse() terminal.Mouse { return t.mouse }
+
+func (t *fakeTerminal) SetMouse(on bool) { t.mouseOn = on }
+
+// Click queues a click at the 1-based cell (x, y).
+func (t *fakeTerminal) Click(x, y int) {
+	t.keys = append(t.keys, terminal.MouseKey)
+	t.mice = append(t.mice, terminal.Mouse{X: x, Y: y})
+}
+
+// Wheel queues a step of the wheel, -1 up or 1 down, over the 1-based cell
+// (x, y).
+func (t *fakeTerminal) Wheel(step, x, y int) {
+	t.keys = append(t.keys, terminal.MouseKey)
+	t.mice = append(t.mice, terminal.Mouse{X: x, Y: y, Wheel: step})
 }
 
 func (t *fakeTerminal) Pasted() terminal.Paste { return t.pasted }
@@ -343,7 +369,10 @@ func (t *fakeTerminal) KeyPending() bool { return len(t.keys) > 0 }
 
 func (t *fakeTerminal) UngetKey(key int) {
 	t.keys = append([]int{key}, t.keys...)
-	if key == terminal.PasteKey {
+	switch key {
+	case terminal.PasteKey:
 		t.pastes = append([]terminal.Paste{t.pasted}, t.pastes...)
+	case terminal.MouseKey:
+		t.mice = append([]terminal.Mouse{t.mouse}, t.mice...)
 	}
 }

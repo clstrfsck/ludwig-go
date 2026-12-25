@@ -31,6 +31,28 @@ have ended, so that a lost end, or a start typed rather than pasted, cannot leav
 every later key gathered into it; it is reported as
 `Paste stalled after 3 lines (40 characters).`, since what followed was read as keys.
 
+The terminal reports the mouse unless `-P` or `EP'P=OFF'` turns it off (5.5). Only
+button presses and the wheel are asked for, not motion, so dragging with the terminal's
+modifier key held, Shift in most terminals and Option in iTerm2, still selects text for
+the terminal to copy. Such a selection copies what is drawn, so it includes the
+line-number gutter when option `L` is on, and tabs come as the spaces they are drawn as.
+Each click or step of the wheel is the key `MOUSE`, bound by default to the mouse command
+and rebindable with `UK`; the command takes no leading parameter and acts only in screen
+mode:
+
+- A click of the primary button, where it is let go, moves Dot to the character clicked,
+  in any keyboard mode, or to that column past the end of a line. It allows for the
+  line-number gutter, where a click gives column 1, a window scrolled right, and wide and
+  combining characters. The Equals mark is set to where Dot was, as by a jump, so `=D` or
+  `=SD'name'` acts on the text between. A click on or below the null line beeps and
+  leaves Dot alone; one outside the window, such as on a message row or right of a window
+  narrower than the screen, does nothing. A click while typing ends the typed text first.
+- A step of the wheel scrolls the window one line. Dot stays where it is unless it
+  would leave the window or come within its top or bottom margin (5.3), when it moves to
+  the nearest line that does not, in the same column.
+- At a prompt, a yes-or-no question, in the help pager, or in a command being typed, the
+  mouse does nothing.
+
 Ludwig runs in screen mode when both standard input and standard output are terminals.
 The terminal type (`TERM`) must be one that can position the cursor; if it is unset,
 unknown, or cannot position the cursor (`dumb`, for example), Ludwig says why, discards
@@ -228,6 +250,9 @@ Tab options via EP:
 - **C** (Command introducer): Character that enters command mode (default `\`)
 - **S** (Space): How much of its input file the frame reads in, in characters (default
   100,000,000, set at start-up by `-s`, max 1,000,000,000)
+- **P** (Pointer): `ON` or `OFF`, whether the terminal reports the mouse (2.1). It is
+  one setting for the whole editor, not a frame, as the terminal has one; it is on by
+  default, `-P` starts with it off, and only screen mode tells the terminal
 
 ## 6. Leading Parameters
 
@@ -1206,6 +1231,8 @@ be remapped using the UK command.
 | `-u` | Display usage information |
 | `-h` | Enable syntax highlighting (default). The language is chosen when the file is read: by its name, or if no name fits, by its first line. A name that fits several languages, such as `x.h`, is settled by the first 100 lines. A new file is highlighted by its name. Each language is highlighted with a TextMate grammar, or one converted from micro's syntax file for it. In a file of no known language, URLs and email addresses are highlighted. A frame of more than 2,000,000 characters is not highlighted unless `-L` gives its language (11.2) |
 | `-H` | Disable syntax highlighting |
+| `-p` | Report the mouse (default; see 2.1) |
+| `-P` | Do not report the mouse, so that dragging selects text for the terminal without a modifier key |
 | `-C name` | Theme for syntax highlighting, a TextMate theme in VS Code's JSON form (default from `LUD_COLORSCHEME`, else `catppuccin-mocha` with 256 colours and `basic` with fewer). A theme `name` in the `themes` directory of the configuration directory (14.1), `themes/name.json`, replaces a shipped theme of that name. The names of micro's colour schemes that a theme replaced, such as `solarized-tc`, choose that theme, a user's replacement included. A theme's `editorCursor.foreground`, if it gives one as a red-green-blue colour, colours the terminal's cursor, set with OSC 12 where the terminal accepts it; the terminal's own cursor colour is put back with OSC 112 when Ludwig stops or suspends. An unknown name is reported and the shipped default used. So is a user theme that cannot be read, unless the name chooses a shipped theme, which is used instead. `-C list` prints the theme names, shipped and the user's, sorted and each once, and exits |
 | `-L name` | Highlight the file as the language `name`, ignoring case, whatever its name and first lines; an unknown name is reported and no file opened. `-L list` prints the language names and exits |
 | `-w N` | Tab stop width, 2 to 8 (default 8) |

@@ -168,6 +168,7 @@ var commands = map[Commands]commandSpec{
 	CmdPatternDummyPattern:    {lead: []LeadParam{}, tpars: []tparSpec{{prompt: PatternPrompt}}},
 	CmdPatternDummyText:       {lead: []LeadParam{}, tpars: []tparSpec{{prompt: TextPrompt}}},
 	CmdResizeWindow:           {lead: noLead, run: execResizeWindow},
+	CmdMouse:                  {lead: noLead, run: execMouse},
 }
 
 // loadCommandSpecs fills in the command attributes from commands. The

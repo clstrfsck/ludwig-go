@@ -149,6 +149,7 @@ const (
 	MsgSyntaxErrorInParamCmd text.Error = "Syntax error in parameter command."
 	MsgUnknownOption         text.Error = "Not a valid option."
 	MsgModeError             text.Error = "Illegal Mode specification -- must be O,C or I"
+	MsgMouseError            text.Error = "Illegal Mouse specification -- must be ON or OFF"
 	MsgUnrecognizedKeyName   text.Error = "Unrecognized key name"
 )
 
@@ -279,6 +280,25 @@ func (p *tparParser) setCmdIntr() error {
 		return nil
 	}
 	return MsgScreenModeOnly
+}
+
+// setMouse turns the reporting of clicks and the wheel on or off, from ON
+// or OFF up to the next comma.
+func (p *tparParser) setMouse() error {
+	var word strings.Builder
+	for p.pos <= p.request.Len && p.request.Str.Get(p.pos) != ',' {
+		word.WriteRune(unicode.ToUpper(p.request.Str.Get(p.pos)))
+		p.pos++
+	}
+	switch strings.TrimSpace(word.String()) {
+	case "ON":
+		SetMouseReporting(true)
+	case "OFF":
+		SetMouseReporting(false)
+	default:
+		return MsgMouseError
+	}
+	return nil
 }
 
 // setTabs sets tab stops for the current frame
@@ -912,6 +932,8 @@ func setparam(frame *Frame, request *text.TPar) error {
 			err = p.setTBMargin(frame, setInitial)
 		case 'K':
 			err = p.setMode()
+		case 'P':
+			err = p.setMouse()
 		default:
 			return MsgInvalidParameterCode
 		}
@@ -1049,6 +1071,13 @@ func (frame *Frame) parameter(tpar *text.TPar) error {
 				screenWriteStr(0, keyName)
 			} else {
 				screenWriteCh(0, byte(CommandIntroducer))
+			}
+			screenWritelnClel()
+			screenWriteStr(3, "Mouse (clicks and the wheel)       P = ")
+			if mouseReporting {
+				screenWriteStr(0, "On")
+			} else {
+				screenWriteStr(0, "Off")
 			}
 			screenWritelnClel()
 		}

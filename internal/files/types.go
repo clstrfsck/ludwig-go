@@ -119,6 +119,7 @@ const (
 type FileDefaults struct {
 	OldCmds      bool
 	Highlighting bool
+	Mouse        bool // whether clicks and the wheel are reported, in screen mode
 	Entab        Entab
 	Space        int
 	Initial      string

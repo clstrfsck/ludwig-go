@@ -148,6 +148,7 @@ func startUp(ed *ludwig.Editor, argv []string) (*ludwig.Frame, bool) {
 
 	if terminal.LudwigMode == terminal.LudwigScreen {
 		ludwig.UserKeyInitialize()
+		ludwig.SetMouseReporting(ludwig.FileData.Mouse)
 	}
 
 	// Hook our input and output files into the current frame.

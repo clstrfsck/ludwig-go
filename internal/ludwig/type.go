@@ -160,6 +160,7 @@ const (
 	CmdUserRecall
 
 	CmdResizeWindow
+	CmdMouse
 
 	// Miscellaneous
 	CmdHelp
