@@ -3,6 +3,7 @@
 package ludwig
 
 import (
+	"strconv"
 	"strings"
 	"testing"
 
@@ -152,4 +153,112 @@ func TestTextAt(t *testing.T) {
 
 		assert.Equal(t, place{-1, 0, false}, at(lines, 1, lines[0].ScrRowNr))
 	})
+}
+
+// mouseScreen shows lines on a fake terminal 20 by 6, in screen mode, with
+// Dot at the start of the line lineIdx.
+func mouseScreen(t *testing.T, lines []string, lineIdx int) (*Frame, []*text.Line, *fakeTerminal) {
+	t.Helper()
+	ft := useFakeTerminal(t, 20, 6)
+	frame, textLines := screenFrame(t, 20, 6, lines)
+	frame.Dot = text.MarkCreate(textLines[lineIdx], 1, frame.Dot)
+	Screen.Fixup(frame)
+	return frame, textLines, ft
+}
+
+func numberedLines(n int) []string {
+	var lines []string
+	for i := range n {
+		lines = append(lines, strconv.Itoa(i+1))
+	}
+	return lines
+}
+
+func TestAClickMovesDot(t *testing.T) {
+	frame, lines, ft := mouseScreen(t, []string{"one", "two"}, 0)
+	frame.Dot.Col = 2
+
+	require.True(t, mouseCommand(frame, terminal.Mouse{X: 3, Y: lines[1].ScrRowNr}))
+
+	assert.Equal(t, lines[1], frame.Dot.Line)
+	assert.Equal(t, 3, frame.Dot.Col)
+	equals := frame.Marks[text.MarkEquals]
+	require.NotNil(t, equals)
+	assert.Equal(t, [2]any{lines[0], 2}, [2]any{equals.Line, equals.Col}, "Equals is where Dot was")
+	assert.Zero(t, ft.beeps)
+}
+
+func TestAClickOnTheNullLineBeeps(t *testing.T) {
+	frame, lines, ft := mouseScreen(t, []string{"one"}, 0)
+	nullRow := lines[0].ScrRowNr + 1
+
+	require.True(t, mouseCommand(frame, terminal.Mouse{X: 3, Y: nullRow}))
+	require.True(t, mouseCommand(frame, terminal.Mouse{X: 3, Y: nullRow + 1}))
+
+	assert.Equal(t, 2, ft.beeps)
+	assert.Equal(t, lines[0], frame.Dot.Line, "Dot is left alone")
+	assert.Nil(t, frame.Marks[text.MarkEquals])
+}
+
+func TestAClickOutsideTheWindowDoesNothing(t *testing.T) {
+	ft := useFakeTerminal(t, 20, 6)
+	frame, lines := screenFrame(t, 10, 6, []string{"one"})
+	Screen.Fixup(frame)
+
+	require.True(t, mouseCommand(frame, terminal.Mouse{X: 15, Y: lines[0].ScrRowNr}))
+
+	assert.Equal(t, 1, frame.Dot.Col)
+	assert.Zero(t, ft.beeps)
+}
+
+func TestTheWheel(t *testing.T) {
+	t.Run("ScrollsDown", func(t *testing.T) {
+		frame, lines, _ := mouseScreen(t, numberedLines(30), 0)
+		top := lines[0].Number()
+
+		require.True(t, mouseCommand(frame, terminal.Mouse{X: 1, Y: 1, Wheel: 1}))
+		Screen.Fixup(frame)
+
+		assert.Equal(t, top+wheelLines, Screen.TopLine.Number(), "the window moves down three lines")
+		assert.Equal(t, Screen.TopLine, frame.Dot.Line, "Dot, scrolled off the top, moves to it")
+	})
+
+	t.Run("LeavesAVisibleDotAlone", func(t *testing.T) {
+		frame, lines, _ := mouseScreen(t, numberedLines(30), 0)
+		down := terminal.Mouse{X: 1, Y: 1, Wheel: 1}
+		require.True(t, mouseCommand(frame, down))
+		frame.Dot = text.MarkCreate(lines[4], 1, frame.Dot)
+		Screen.Fixup(frame)
+		dotRow := frame.Dot.Line.ScrRowNr
+
+		require.True(t, mouseCommand(frame, terminal.Mouse{X: 1, Y: 1, Wheel: -1}))
+		Screen.Fixup(frame)
+
+		assert.Equal(t, lines[4], frame.Dot.Line)
+		assert.Equal(t, dotRow+wheelLines, frame.Dot.Line.ScrRowNr, "the text moves down under Dot")
+	})
+
+	t.Run("ScrollsUpAndKeepsDotsColumn", func(t *testing.T) {
+		frame, lines, _ := mouseScreen(t, numberedLines(30), 0)
+		down := terminal.Mouse{X: 1, Y: 1, Wheel: 1}
+		require.True(t, mouseCommand(frame, down))
+		require.True(t, mouseCommand(frame, down))
+		frame.Dot = text.MarkCreate(lines[11], 2, frame.Dot)
+		Screen.Fixup(frame)
+		require.Equal(t, Screen.BotLine, lines[11], "Dot must be on the bottom row")
+
+		require.True(t, mouseCommand(frame, terminal.Mouse{X: 1, Y: 1, Wheel: -1}))
+		Screen.Fixup(frame)
+
+		assert.Equal(t, Screen.BotLine, frame.Dot.Line, "Dot, scrolled off the bottom, moves to it")
+		assert.Equal(t, lines[8], frame.Dot.Line)
+		assert.Equal(t, 2, frame.Dot.Col)
+	})
+}
+
+func TestTheMouseKeyRunsTheMouseCommand(t *testing.T) {
+	commandFrame(t)
+	UserKeyInitialize()
+
+	assert.Equal(t, CmdMouse, CmdTable.binding(terminal.MouseKey).Command)
 }

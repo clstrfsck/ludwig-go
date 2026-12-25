@@ -107,6 +107,9 @@ func UserKeyInitialize() {
 	if keyCode, found := userKeyNameToCode("WINDOW-RESIZE-EVENT"); found {
 		CmdTable.binding(keyCode).Command = CmdResizeWindow
 	}
+	if keyCode, found := userKeyNameToCode("MOUSE"); found {
+		CmdTable.binding(keyCode).Command = CmdMouse
+	}
 }
 
 // userCommandIntroducer enters command introducer into text in correct keyboard mode
