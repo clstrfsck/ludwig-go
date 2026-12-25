@@ -1218,10 +1218,7 @@ be remapped using the UK command.
 | Maximum command recursion | 100 levels |
 | Maximum NFA states | 100,000 |
 | Maximum DFA states | 10,000 |
-| Maximum screen rows | 100 |
-| Maximum screen columns | 255 |
 | Maximum V commands per span | 256 |
-| Maximum input record size | 512 bytes |
 
 ## 14. Command-Line Options
 
