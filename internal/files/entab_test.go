@@ -65,9 +65,8 @@ func TestEntabStartsWithTheFirstTabIndentedLine(t *testing.T) {
 	useTabWidth(t, 8)
 	in := newReadFyle(t, "        spaces\n\ttab\n")
 	out := newWriteFyle(t, in)
-	buf := text.NewBlankStr(text.MaxStrLen)
 	for range 2 {
-		n, ok := Read(in, buf)
+		buf, n, ok := Read(in)
 		require.True(t, ok)
 		require.True(t, Write(out, buf, n))
 	}

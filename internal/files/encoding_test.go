@@ -18,8 +18,7 @@ func readAll(t *testing.T, content string) ([][]rune, *File) {
 	fyle := newReadFyle(t, content)
 	var lines [][]rune
 	for {
-		buf := text.NewBlankStr(text.MaxStrLen)
-		n, ok := Read(fyle, buf)
+		buf, n, ok := Read(fyle)
 		if !ok {
 			break
 		}
@@ -253,10 +252,9 @@ func TestSaveAfterASwitch(t *testing.T) {
 	out := &File{Filename: name, OutputFlag: true}
 	require.NoError(t, createOpen(out, in, true))
 	t.Cleanup(func() { in.OsFile.Close(); out.OsFile.Close(); os.Remove(out.Tnm) })
-	buf := text.NewBlankStr(text.MaxStrLen)
 	readLine := func() string {
 		t.Helper()
-		n, ok := Read(in, buf)
+		buf, n, ok := Read(in)
 		require.True(t, ok)
 		return buf.Slice(1, n)
 	}
@@ -292,8 +290,7 @@ func TestSaveReadsBackInTheEncodingWritten(t *testing.T) {
 	require.NoError(t, createOpen(out, in, true))
 	t.Cleanup(func() { out.OsFile.Close(); os.Remove(out.Tnm) })
 
-	buf := text.NewBlankStr(text.MaxStrLen)
-	n, ok := Read(in, buf)
+	buf, n, ok := Read(in)
 	require.True(t, ok)
 	require.Equal(t, EncodingLatin1, in.Encoding)
 	require.True(t, Write(out, buf, n))
@@ -304,8 +301,7 @@ func TestSaveReadsBackInTheEncodingWritten(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "café\nnext\n", string(data), "-U should have written the file as UTF-8")
 	assert.Equal(t, EncodingUTF8, in.Encoding, "the saved file should be read back as UTF-8")
-	reread := text.NewBlankStr(text.MaxStrLen)
-	n, ok = Read(in, reread)
+	reread, n, ok := Read(in)
 	require.True(t, ok)
 	assert.Equal(t, "next", reread.Slice(1, n), "reading should carry on after the lines copied")
 	assert.Equal(t, "café", strings.TrimSpace(written(t, out)), "the copied line should be written as UTF-8 again")

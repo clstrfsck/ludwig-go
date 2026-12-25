@@ -286,16 +286,19 @@ func (fyle *File) entabs() bool {
 	return fyle.Source != nil && fyle.Source.TabIndented
 }
 
-// Read reads a line from a file.
-// Attempts to read MAX_STRLEN characters into buffer.
-// It returns the number of characters read and whether a line was read.
+// Read reads a line of at most MaxStrLen characters from a file. It returns
+// the line, its length and whether a line was read. The line is held in a
+// buffer of fyle's that the next Read overwrites.
 // Tabs are expanded to spaces; every other character, including control
 // characters, is kept, so that writing the line puts back what was read.
 // A longer line is split, the rest of it read as the next line, and counted
 // in SplitLines.
-func Read(fyle *File, outputBuffer *text.Str) (int, bool) {
-	_, outlen, ok := readPhysicalLine(fyle, outputBuffer, false)
-	return outlen, ok
+func Read(fyle *File) (*text.Str, int, bool) {
+	if fyle.decoded == nil {
+		fyle.decoded = text.NewBlankStr(text.MaxStrLen)
+	}
+	_, outlen, ok := readPhysicalLine(fyle, fyle.decoded, false)
+	return fyle.decoded, outlen, ok
 }
 
 // CopyRest copies the unread rest of in to out, and reports whether every
@@ -448,8 +451,6 @@ func Save(iFyle *File, oFyle *File, copyLines int) bool {
 
 	var inputEOF bool
 	var inputPosition int64
-	line := text.NewBlankStr(text.MaxStrLen)
-	var lineLen int
 
 	if iFyle != nil {
 		// remember things to be restored
@@ -504,8 +505,8 @@ func Save(iFyle *File, oFyle *File, copyLines int) bool {
 
 	// copy lines from the input file to the output file
 	for range copyLines {
-		var ok bool
-		if lineLen, ok = Read(iFyle, line); !ok {
+		line, lineLen, ok := Read(iFyle)
+		if !ok {
 			return false
 		}
 		if !Write(oFyle, line, lineLen) {

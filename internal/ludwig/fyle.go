@@ -190,9 +190,8 @@ func fileRead(fp *files.File, count int, bestTry bool) (*text.Line, *text.Line, 
 		return nil, nil, 0, files.MsgNotInputFile
 	}
 
-	buffer := text.NewBlankStr(text.MaxStrLen)
 	for count > fp.Pending.Count && !fp.EOF {
-		if outlen, ok := files.Read(fp, buffer); ok {
+		if buffer, outlen, ok := files.Read(fp); ok {
 			if outlen > 0 {
 				outlen = buffer.TrimmedLen(' ', outlen)
 			}

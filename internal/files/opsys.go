@@ -28,8 +28,7 @@ func Command(command *text.TPar) (*text.Line, *text.Line, int, bool) {
 	}()
 
 	for !mbx.EOF {
-		result := text.NewBlankStr(text.MaxStrLen)
-		if outlen, ok := Read(&mbx, result); ok {
+		if result, outlen, ok := Read(&mbx); ok {
 			line, _ := text.LinesCreate(1)
 			line.ChangeLength(outlen)
 			line.Str.FillCopy(result, 1, outlen, 1, line.Len(), ' ')

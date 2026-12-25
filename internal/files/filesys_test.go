@@ -30,10 +30,9 @@ func newReadFyle(t *testing.T, content string) *File {
 	return &File{OsFile: f, Reader: bufio.NewReader(f)}
 }
 
-// readLine reads one line via FilesysRead into a fresh MaxStrLen buffer.
+// readLine reads one line with Read.
 func readLine(fyle *File) (string, int, bool) {
-	buf := text.NewBlankStr(text.MaxStrLen)
-	outlen, ok := Read(fyle, buf)
+	buf, outlen, ok := Read(fyle)
 	return buf.Slice(1, outlen), outlen, ok
 }
 
@@ -48,8 +47,7 @@ func TestFilesysRead(t *testing.T) {
 	useTabWidth(t, 8)
 	t.Run("empty file returns false and sets Eof", func(t *testing.T) {
 		fyle := newReadFyle(t, "")
-		buf := text.NewBlankStr(text.MaxStrLen)
-		outlen, ok := Read(fyle, buf)
+		_, outlen, ok := Read(fyle)
 		assert.False(t, ok)
 		assert.True(t, fyle.EOF)
 		assert.Equal(t, 0, outlen)
