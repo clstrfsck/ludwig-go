@@ -181,7 +181,9 @@ version into Go.  There are a couple of noteworthy differences:
   variable; `ludwig -C list` lists them.  Without one, Ludwig uses
   `catppuccin-mocha` on terminals with 256 colours and `basic` on terminals
   with 8.  The names of micro's colour schemes that a theme replaced, such
-  as `solarized-tc` or `one-dark`, still work.  Your own themes go in
+  as `solarized-tc` or `one-dark`, still work.  A theme that gives a
+  cursor colour colours the cursor too, on terminals that allow it, until
+  Ludwig stops.  Your own themes go in
   `~/.config/ludwig/themes`, or `$XDG_CONFIG_HOME/ludwig/themes` if that is
   set, as `name.json` for `-C name`: a VS Code theme file can be copied there,
   one named after a shipped theme replaces it, and one can build on another

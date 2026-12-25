@@ -344,6 +344,11 @@ func (t *tcellTerminal) InitColors(theme string) (*Colors, error) {
 	def := chosen.DefaultStyle()
 	t.blank = tcell.StyleDefault.Foreground(color(def.FG)).Background(color(def.BG))
 	t.screen.SetStyle(t.blank)
+	// The cursor colour is sent as RGB whatever the palette's size, and
+	// tcell puts the terminal's own colour back when it stops or suspends.
+	if c, ok := chosen.CursorColor(); ok {
+		t.screen.SetCursorStyle(tcell.CursorStyleDefault, tcell.NewRGBColor(int32(c.R), int32(c.G), int32(c.B)))
+	}
 	return &Colors{Theme: chosen, styleNr: func(s highlight.Style) int {
 		nr, ok := t.styleNrs[s]
 		if !ok {

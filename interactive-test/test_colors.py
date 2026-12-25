@@ -53,6 +53,20 @@ def test_environment_chooses_a_theme_and_the_option_overrides_it(editor):
     assert ed.quits_cleanly()
 
 
+def test_the_cursor_takes_the_theme_colour_until_the_editor_stops(editor):
+    ed = _editor(editor, args=["-C", "catppuccin-latte"])
+    assert b"\x1b]12;#dc8a78\x07" in ed.output, "OSC 12 sets the theme's cursor colour"
+    ed.output = b""
+    assert ed.quits_cleanly()
+    assert b"\x1b]112\x07" in ed.output + ed.child.before, "OSC 112 puts the terminal's back"
+
+
+def test_a_theme_without_a_cursor_colour_leaves_the_terminal_s(editor):
+    ed = _editor(editor, args=["-C", "dracula"])
+    assert b"\x1b]12;" not in ed.output
+    assert ed.quits_cleanly()
+
+
 def test_unknown_theme_is_reported_and_the_default_used(editor):
     ed = _editor(editor, args=["-C", "nosuch"])
     assert "Unknown theme (nosuch); using the default." in ed.rows()

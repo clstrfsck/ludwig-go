@@ -666,6 +666,12 @@ func Dim() {
 	setAttr(attrDim)
 }
 
+// Reverse turns on reverse video, on top of whatever attribute is set, so
+// the characters keep their colours, swapped.
+func Reverse() {
+	setAttr(attrReverse)
+}
+
 // Normal turns off all attributes
 func Normal() {
 	setAttr(AttrNormal)

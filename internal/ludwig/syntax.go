@@ -64,7 +64,7 @@ func SyntaxInit(theme *highlight.Theme, styleNr func(highlight.Style) int) {
 		return
 	}
 	setSyntaxTheme(theme, styleNr)
-	defaultStyle = styleNr(theme.DefaultStyle())
+	defaultStyle = syntaxStyleNr(theme.DefaultStyle())
 	lineNumberStyle = styleNr(theme.LineNumberStyle())
 	readSyntaxLanguages()
 }

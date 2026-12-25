@@ -816,6 +816,13 @@ func showOptions(frame *Frame) {
 		screenWriteStr(0, "Off")
 	}
 	screenWriteln()
+	screenWriteStr(4, "Matching Brackets     B       ")
+	if frame.Options.Has(text.OptBracketMatch) {
+		screenWriteStr(0, "On")
+	} else {
+		screenWriteStr(0, "Off")
+	}
+	screenWriteln()
 	screenWriteln()
 	Screen.pause()
 	screenHome(true) // wipe out the display
@@ -849,6 +856,12 @@ func setOpt(frame *Frame, ch rune, seton bool, options *text.FrameOptions) error
 			options.Set(text.OptLineNumbers)
 		} else {
 			options.Clear(text.OptLineNumbers)
+		}
+	case 'B':
+		if seton {
+			options.Set(text.OptBracketMatch)
+		} else {
+			options.Clear(text.OptBracketMatch)
 		}
 	default:
 		return MsgUnknownOption
@@ -946,6 +959,11 @@ func printOptions(options text.FrameOptions) {
 	}
 	if options.Has(text.OptLineNumbers) {
 		displayOption('L', first)
+		first = false
+		count += 2
+	}
+	if options.Has(text.OptBracketMatch) {
+		displayOption('B', first)
 		first = false
 		count += 2
 	}
