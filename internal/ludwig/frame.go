@@ -729,6 +729,7 @@ func frameKill(frame *Frame, c *compiler, frameName string) error {
 	if err := spans.destroy(c, thisFrame.Span); err != nil {
 		return err
 	}
+	thisFrame.History = nil
 
 	thisFrame.Dot = text.MarkDestroy(thisFrame.Dot)
 	for i := 0; i <= text.MaxMarkNumber; i++ {

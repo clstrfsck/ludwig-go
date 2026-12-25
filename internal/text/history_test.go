@@ -279,6 +279,7 @@ func TestUndoRedoAgainstSnapshots(t *testing.T) {
 				require.NoError(t, frame.Check(), "seed %d after %v", seed, names)
 			}
 			EndStep()
+			require.Equal(t, heldText(frame.History), frame.History.size, "seed %d", seed)
 			edits = append(edits, names)
 			after = append(after, snap(frame))
 			// A step that made no change is not kept, so undo skips it.
@@ -297,6 +298,7 @@ func TestUndoRedoAgainstSnapshots(t *testing.T) {
 			require.Equal(t, before[i].dot, snap(frame).dot, "seed %d undoing step %d %v", seed, i, edits[i])
 			require.Equal(t, before[i].textModified, frame.TextModified, "seed %d step %d", seed, i)
 			require.Equal(t, space, spaceInUse(frame), "seed %d: space should stay accounted for", seed)
+			require.Equal(t, heldText(frame.History), frame.History.size, "seed %d", seed)
 		}
 		require.False(t, frame.Undo(), "seed %d: nothing should be left to undo", seed)
 
@@ -305,6 +307,7 @@ func TestUndoRedoAgainstSnapshots(t *testing.T) {
 			require.NoError(t, frame.Check(), "seed %d redoing %v", seed, edits[i])
 			require.Equal(t, after[i].lines, snap(frame).lines, "seed %d redoing step %d %v", seed, i, edits[i])
 			require.Equal(t, after[i].dot, snap(frame).dot, "seed %d redoing step %d %v", seed, i, edits[i])
+			require.Equal(t, heldText(frame.History), frame.History.size, "seed %d", seed)
 		}
 		require.False(t, frame.Redo(), "seed %d: nothing should be left to redo", seed)
 	}
@@ -377,5 +380,90 @@ func TestUndo(t *testing.T) {
 		frame, _ := contentLinesFrame([]string{"abc"})
 		assert.False(t, frame.Undo())
 		assert.False(t, frame.Redo())
+	})
+}
+
+// heldText recounts the old text a history's steps hold.
+func heldText(h *History) int {
+	size := 0
+	steps := append(append([]*step{}, h.done...), h.undone...)
+	if h.open != nil {
+		steps = append(steps, h.open)
+	}
+	for _, s := range steps {
+		for _, c := range s.changes {
+			size += textSize(c.texts)
+		}
+	}
+	return size
+}
+
+func TestHistoryLimit(t *testing.T) {
+	t.Cleanup(EndStep)
+	// typeOver puts text in a step of its own, keeping 4 bytes of old text:
+	// the line's text before, "abc", and its line break.
+	typeOver := func(t *testing.T, frame *Frame, s string) {
+		t.Helper()
+		BeginStep(frame)
+		require.True(t, Overtype(false, 1, NewStrFrom(s), len(s), &Mark{Line: frame.FirstLine(), Col: 1}))
+		EndStep()
+	}
+
+	t.Run("TheOldestStepsGo", func(t *testing.T) {
+		frame, _ := historyFrame("abc")
+		frame.SpaceLimit = 10
+		for _, s := range []string{"x", "y", "z"} {
+			typeOver(t, frame, s)
+		}
+		assert.Equal(t, 2, frame.History.Steps())
+		assert.Equal(t, heldText(frame.History), frame.History.size)
+		require.True(t, frame.Undo())
+		require.True(t, frame.Undo())
+		assert.False(t, frame.Undo())
+		assert.Equal(t, "xbc", frame.FirstLine().text(), "the first step should be gone")
+	})
+
+	t.Run("AStepTooLargeLeavesNothing", func(t *testing.T) {
+		frame, _ := historyFrame("abc", "def", "ghi")
+		frame.SpaceLimit = 10
+		typeOver(t, frame, "x")
+		BeginStep(frame)
+		for line := range frame.Lines() {
+			if line.flink != nil {
+				require.True(t, Overtype(false, 1, NewStrFrom("Q"), 1, &Mark{Line: line, Col: 1}))
+			}
+		}
+		assert.Zero(t, frame.History.Steps(), "the step outgrew the history")
+		require.True(t, Overtype(false, 1, NewStrFrom("R"), 1, &Mark{Line: frame.FirstLine(), Col: 1}))
+		EndStep()
+		assert.Zero(t, frame.History.Steps(), "the rest of the step is not recorded")
+		assert.Zero(t, frame.History.size)
+
+		typeOver(t, frame, "y")
+		assert.Equal(t, 1, frame.History.Steps(), "the next step is recorded")
+	})
+
+	t.Run("WhatCouldBeRedoneStopsCounting", func(t *testing.T) {
+		frame, _ := historyFrame("abc")
+		typeOver(t, frame, "x")
+		typeOver(t, frame, "y")
+		require.True(t, frame.Undo())
+		typeOver(t, frame, "z")
+		assert.Equal(t, heldText(frame.History), frame.History.size)
+	})
+
+	t.Run("ClearingRestartsTheStep", func(t *testing.T) {
+		frame, lines := historyFrame("abc", "def")
+		BeginStep(frame)
+		require.True(t, Overtype(false, 1, NewStrFrom("x"), 1, &Mark{Line: lines[0], Col: 1}))
+		frame.Dot = MarkCreate(lines[1], 2, frame.Dot)
+		frame.ClearHistory()
+		frame.Dot = MarkCreate(lines[1], 3, frame.Dot)
+		require.True(t, Overtype(false, 1, NewStrFrom("y"), 1, &Mark{Line: lines[1], Col: 1}))
+		EndStep()
+		assert.Equal(t, 1, frame.History.Steps())
+		require.True(t, frame.Undo())
+		assert.Equal(t, []string{"xbc", "def", ""}, snap(frame).lines)
+		assert.Equal(t, position{line: 2, col: 2}, snap(frame).dot, "Dot goes back to where it was when the history was cleared")
 	})
 }

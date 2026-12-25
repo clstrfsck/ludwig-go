@@ -6,12 +6,21 @@ import "unicode/utf8"
 // that they can be undone and redone. Changes are held by line number and
 // column, never by line, as lines are replaced as text is edited. A frame
 // with a nil History records nothing.
+//
+// A history keeps at most as much old text as its frame's SpaceLimit,
+// dropping its oldest steps to stay within it. A step that alone holds more
+// cannot be undone, and leaves nothing before it to undo either.
 type History struct {
 	done   []*step
 	undone []*step
 	open   *step
 	// serial is the step that open belongs to.
 	serial int
+	// size is the old text the steps hold, as counted by textSize.
+	size int
+	// overflowed is the step that outgrew the history, if any, which
+	// records nothing more.
+	overflowed int
 }
 
 // NewHistory returns an empty history.
@@ -25,6 +34,7 @@ type step struct {
 	changes []change
 	before  frameState
 	after   frameState
+	size    int
 }
 
 // frameState is what undoing a step puts back besides the text.
@@ -66,8 +76,9 @@ type change struct {
 
 var (
 	// stepSerial numbers the step that BeginStep opened, or is 0 outside
-	// any step.
+	// any step. Each step gets a number no other has had.
 	stepSerial int
+	stepsBegun int
 	// stepFrame is the frame BeginStep was given, whose state before the
 	// step stepBefore holds.
 	stepFrame  *Frame
@@ -83,7 +94,8 @@ var (
 // its Dot was before the command moved it.
 func BeginStep(frame *Frame) {
 	EndStep()
-	stepSerial++
+	stepsBegun++
+	stepSerial = stepsBegun
 	stepFrame = frame
 	if frame != nil {
 		stepBefore = frame.state()
@@ -121,11 +133,22 @@ func WithoutHistory(f func()) {
 	f()
 }
 
-// Clear forgets every step.
-func (h *History) Clear() {
+// ClearHistory forgets every step of the frame's history, for when lines
+// are put in or taken out without being recorded, so that the line numbers
+// in the history no longer hold.
+func (f *Frame) ClearHistory() {
+	if f.History == nil {
+		return
+	}
+	f.History.forget()
+	f.restartStep()
+}
+
+func (h *History) forget() {
 	h.done = nil
 	h.undone = nil
 	h.open = nil
+	h.size = 0
 }
 
 // Steps returns how many steps can be undone, counting one still open.
@@ -157,7 +180,10 @@ func (f *Frame) recorder() *History {
 		return nil
 	}
 	if stepSerial == 0 {
-		h.Clear()
+		h.forget()
+		return nil
+	}
+	if h.overflowed == stepSerial {
 		return nil
 	}
 	if h.open == nil || h.serial != stepSerial {
@@ -168,10 +194,45 @@ func (f *Frame) recorder() *History {
 		}
 		h.open = &step{before: before}
 		h.serial = stepSerial
+		for _, s := range h.undone {
+			h.size -= s.size
+		}
 		h.undone = nil
 		openFrames = append(openFrames, f)
 	}
 	return h
+}
+
+// add puts c in the open step, then drops the oldest steps while the
+// history holds more than limit.
+func (h *History) add(c change, limit int) {
+	h.open.changes = append(h.open.changes, c)
+	size := textSize(c.texts)
+	h.open.size += size
+	h.size += size
+	if h.size <= limit {
+		return
+	}
+	dropped := 0
+	for dropped < len(h.done) && h.size > limit {
+		h.size -= h.done[dropped].size
+		dropped++
+	}
+	h.done = append(h.done[:0], h.done[dropped:]...)
+	if h.size > limit {
+		h.forget()
+		h.overflowed = stepSerial
+	}
+}
+
+// textSize counts the bytes of texts, which are never fewer than their
+// characters, and a line break for each.
+func textSize(texts []string) int {
+	size := 0
+	for _, t := range texts {
+		size += len(t) + 1
+	}
+	return size
 }
 
 // Undo undoes the frame's most recent step, including one still open,
@@ -362,25 +423,23 @@ func recordLineChange(line *Line) {
 			return
 		}
 	}
-	h.open.changes = append(h.open.changes, change{
-		kind:  lineChanged,
-		line:  nr,
-		texts: []string{line.text()},
-	})
+	h.add(change{kind: lineChanged, line: nr, texts: []string{line.text()}}, frame.SpaceLimit)
 }
 
 // recordInject records that count lines from first have been put into its
 // frame.
 func recordInject(first *Line, count int) {
-	if h := first.Frame().recorder(); h != nil {
-		h.open.changes = append(h.open.changes, change{kind: linesInjected, line: first.Number(), count: count})
+	frame := first.Frame()
+	if h := frame.recorder(); h != nil {
+		h.add(change{kind: linesInjected, line: first.Number(), count: count}, frame.SpaceLimit)
 	}
 }
 
 // recordExtract records the lines from first to last, still in their
 // frame, before they are taken out.
 func recordExtract(first, last *Line) {
-	h := first.Frame().recorder()
+	frame := first.Frame()
+	h := frame.recorder()
 	if h == nil {
 		return
 	}
@@ -388,7 +447,7 @@ func recordExtract(first, last *Line) {
 	for line := range LinesBetween(first, last) {
 		texts = append(texts, line.text())
 	}
-	h.open.changes = append(h.open.changes, change{kind: linesExtracted, line: first.Number(), texts: texts})
+	h.add(change{kind: linesExtracted, line: first.Number(), texts: texts}, frame.SpaceLimit)
 }
 
 func (line *Line) text() string {

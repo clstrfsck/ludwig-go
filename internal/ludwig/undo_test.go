@@ -1,6 +1,9 @@
 package ludwig
 
 import (
+	"fmt"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -125,5 +128,79 @@ func TestUndoHistories(t *testing.T) {
 		frame, ok := runCommands(t, frame, ed, "ED'other'")
 		require.True(t, ok)
 		assert.NotNil(t, frame.History)
+	})
+}
+
+func TestUndoAndFiles(t *testing.T) {
+	// pagedFrame returns a frame reading a file too large for its space,
+	// so that only some of the file is read in.
+	pagedFrame := func(t *testing.T) (*Frame, *FileState, []string) {
+		_, fs, dir, _ := fileTest(t)
+		FileData.Space = 12000
+		frame, ok := FrameEdit(nil, "PAGED")
+		require.True(t, ok)
+		lines := make([]string, 2000)
+		for i := range lines {
+			lines[i] = fmt.Sprintf("line %06d of text", i+1)
+		}
+		path := filepath.Join(dir, "paged.txt")
+		writeFile(t, path, strings.Join(lines, "\n")+"\n")
+		require.True(t, fs.command(frame, CmdFileInput, LeadParamNone, 0, nil, literalTpar(path), true))
+		require.False(t, fs.Files[frame.InputFile].EOF, "the file should be too large to read whole")
+		return frame, fs, lines
+	}
+	edit := func(t *testing.T, frame *Frame) {
+		t.Helper()
+		text.BeginStep(frame.Frame)
+		insertText(t, frame, "x")
+		text.EndStep()
+	}
+
+	t.Run("ReadingInMoreKeepsTheHistory", func(t *testing.T) {
+		t.Cleanup(text.EndStep)
+		frame, fs, lines := pagedFrame(t)
+		edit(t, frame)
+		read := len(frameText(frame))
+		// More space, as EP $S gives, lets more of the file be read in.
+		frame.SpaceLimit += 12000
+		frame.SpaceLeft += 12000
+
+		text.BeginStep(frame.Frame)
+		require.True(t, fs.Page(frame))
+		text.EndStep()
+		require.Greater(t, len(frameText(frame)), read, "more of the file should be read in")
+
+		assert.Equal(t, 1, frame.History.Steps())
+		require.True(t, frame.Undo())
+		assert.Equal(t, lines[:len(frameText(frame))], frameText(frame))
+	})
+
+	t.Run("PagingOutForgetsTheHistory", func(t *testing.T) {
+		t.Cleanup(text.EndStep)
+		frame, fs, _ := pagedFrame(t)
+		edit(t, frame)
+		frame.Dot = text.MarkCreate(frame.FirstLine().Next().Next(), 1, frame.Dot)
+
+		text.BeginStep(frame.Frame)
+		require.True(t, fs.Page(frame))
+		text.EndStep()
+
+		assert.Zero(t, frame.History.Steps())
+		assert.False(t, frame.Undo())
+	})
+
+	t.Run("ClosingTheOutputForgetsTheHistory", func(t *testing.T) {
+		t.Cleanup(text.EndStep)
+		frame, fs, dir, _ := fileTest(t)
+		path := filepath.Join(dir, "out.txt")
+		require.True(t, fs.command(frame, CmdFileOutput, LeadParamNone, 0, nil, literalTpar(path), true))
+		edit(t, frame)
+
+		text.BeginStep(frame.Frame)
+		require.True(t, fs.command(frame, CmdFileOutput, LeadParamMinus, 0, nil, nil, true))
+		text.EndStep()
+
+		assert.Empty(t, frameText(frame))
+		assert.Zero(t, frame.History.Steps())
 	})
 }
