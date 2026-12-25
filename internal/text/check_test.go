@@ -54,9 +54,22 @@ func TestCheck(t *testing.T) {
 		{"BadLineOffset", func(_ *Frame, groups []*lineGroup) {
 			groups[0].firstLine.offsetNr = 5
 		}, DbgInvalidOffsetNr},
-		{"BadGroupLineNumber", func(_ *Frame, groups []*lineGroup) {
-			groups[1].firstLineNr = 7
-		}, DbgInvalidLineNr},
+		{"NoIndex", func(frame *Frame, _ []*lineGroup) {
+			frame.index = nil
+		}, DbgInvalidLineIndex},
+		{"WrongIndexCount", func(frame *Frame, _ []*lineGroup) {
+			frame.index.lines++
+		}, DbgInvalidLineIndex},
+		{"IndexOutOfOrder", func(_ *Frame, groups []*lineGroup) {
+			n := groups[0].parent
+			n.groups[0], n.groups[1] = n.groups[1], n.groups[0]
+		}, DbgInvalidLineIndex},
+		{"GroupMissingFromIndex", func(frame *Frame, groups []*lineGroup) {
+			frame.removeGroup(groups[1])
+		}, DbgInvalidLineIndex},
+		{"WrongSlot", func(_ *Frame, groups []*lineGroup) {
+			groups[2].slot = 0
+		}, DbgInvalidLineIndex},
 		{"BadGroupLineCount", func(_ *Frame, groups []*lineGroup) {
 			groups[1].nrLines = 7
 		}, DbgInvalidNrLines},

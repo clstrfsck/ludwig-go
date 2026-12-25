@@ -12,7 +12,6 @@ func lineEOPCreate(inframe *Frame) *lineGroup {
 	newGroup.frame = inframe
 	newGroup.firstLine = newLine
 	newGroup.lastLine = newLine
-	newGroup.firstLineNr = 1
 	newGroup.nrLines = 1
 
 	return newGroup
@@ -80,7 +79,6 @@ func LinesInject(firstLine *Line, lastLine *Line, beforeLine *Line) {
 		nrFreeLinesTop = 0
 	}
 	nrFreeLines := nrFreeLinesEnd + nrFreeLinesTop
-	lineNr := endGroup.firstLineNr
 
 	// If insufficient free lines are available, insert some new groups
 	var adjustGroup *lineGroup
@@ -92,9 +90,8 @@ func LinesInject(firstLine *Line, lastLine *Line, beforeLine *Line) {
 
 		for groupNr := 1; groupNr <= nrNewGroups; groupNr++ {
 			thisGroup := &lineGroup{
-				blink:       lastGroup,
-				frame:       thisFrame,
-				firstLineNr: lineNr,
+				blink: lastGroup,
+				frame: thisFrame,
 			}
 
 			if firstGroup == nil {
@@ -118,6 +115,9 @@ func LinesInject(firstLine *Line, lastLine *Line, beforeLine *Line) {
 			adjustGroup = firstGroup
 		}
 		firstGroup.blink = topGroup
+		for g := firstGroup; g != endGroup; g = g.flink {
+			thisFrame.insertGroupBefore(g, endGroup)
+		}
 	} else if nrNewLines > nrFreeLinesEnd {
 		adjustGroup = topGroup
 	} else {
@@ -154,7 +154,6 @@ func LinesInject(firstLine *Line, lastLine *Line, beforeLine *Line) {
 
 		if adjustGroup.nrLines == 0 {
 			adjustGroup.firstLine = adjustLine
-			adjustGroup.firstLineNr = lineNr
 		}
 
 		for offset := adjustGroup.nrLines; offset < adjustGroup.nrLines+nrLinesToAdjustHere; offset++ {
@@ -165,7 +164,6 @@ func LinesInject(firstLine *Line, lastLine *Line, beforeLine *Line) {
 
 		adjustGroup.lastLine = adjustLine.blink
 		adjustGroup.nrLines += nrLinesToAdjustHere
-		lineNr = adjustGroup.firstLineNr + adjustGroup.nrLines
 		nrLinesToAdjust -= nrLinesToAdjustHere
 		adjustGroup = adjustGroup.flink
 	}
@@ -184,16 +182,15 @@ func LinesInject(firstLine *Line, lastLine *Line, beforeLine *Line) {
 
 	endGroup.lastLine = endGroupLastLine
 	if adjustGroup == endGroup {
-		endGroup.firstLineNr = lineNr
 		endGroup.firstLine = beforeLine
 	}
 	endGroup.nrLines = offset
 
-	adjustGroup = endGroup.flink
-	for adjustGroup != nil {
-		adjustGroup.firstLineNr = adjustGroup.firstLineNr + nrNewLines
-		adjustGroup = adjustGroup.flink
+	changed := thisFrame.firstGroup
+	if topGroup != nil {
+		changed = topGroup
 	}
+	thisFrame.recountGroups(changed, endGroup)
 
 	thisFrame.SpaceLeft -= space
 
@@ -216,8 +213,7 @@ func LinesExtract(firstLine *Line, lastLine *Line) {
 	thisFrame := endGroup.frame
 
 	firstLineOffsetNr := firstLine.offsetNr
-	firstLineNr := firstGroup.firstLineNr + firstLineOffsetNr
-	nrLinesToRemove := lastGroup.firstLineNr + lastLine.offsetNr - firstLineNr + 1
+	nrLinesToRemove := lastLine.Number() - firstLine.Number() + 1
 
 	display.LinesRemoved(thisFrame, firstLine, lastLine)
 
@@ -244,14 +240,6 @@ func LinesExtract(firstLine *Line, lastLine *Line) {
 			topGroup.lastLine = topLine
 		}
 		endGroup.firstLine = endLine
-		endGroup.firstLineNr = firstLineNr
-	}
-
-	// Adjust groups below end_group
-	thisGroup := endGroup.flink
-	for thisGroup != nil {
-		thisGroup.firstLineNr -= nrLinesToRemove
-		thisGroup = thisGroup.flink
 	}
 
 	// Adjust first_group..last_group for removed lines
@@ -263,7 +251,7 @@ func LinesExtract(firstLine *Line, lastLine *Line) {
 		}
 	}
 
-	thisGroup = firstGroup
+	thisGroup := firstGroup
 	for nrLinesToRemove > 0 {
 		nrLinesToRemove = nrLinesToRemove - thisGroup.nrLines
 		thisGroup.nrLines = 0
@@ -306,7 +294,16 @@ func LinesExtract(firstLine *Line, lastLine *Line) {
 		firstGroup.blink = nil
 		lastGroup.flink = nil
 		endGroup.blink = topGroup
+		for g := firstGroup; g != nil; g = g.flink {
+			thisFrame.removeGroup(g)
+		}
 	}
+
+	changed := endGroup
+	if topGroup != nil {
+		changed = topGroup
+	}
+	thisFrame.recountGroups(changed, endGroup)
 }
 
 // ChangeLength changes the length of the allocated text of a line
@@ -338,29 +335,19 @@ func (line *Line) ChangeLength(newLength int) {
 
 // Number returns the 1-based number of the line within its frame.
 func (line *Line) Number() int {
-	return line.group.firstLineNr + line.offsetNr
+	return line.group.firstLineNr() + line.offsetNr
 }
 
 // LineFromNumber returns the line with the given 1-based number, or nil
+// if the frame has no such line.
 func (frame *Frame) LineFromNumber(number int) *Line {
-	thisGroup := frame.lastGroup
-
-	if number >= thisGroup.firstLineNr+thisGroup.nrLines || number < 1 {
+	group, offset := frame.groupHolding(number)
+	if group == nil {
 		return nil
 	}
-	for thisGroup.firstLineNr > number {
-		thisGroup = thisGroup.blink
-		if thisGroup == nil {
-			return nil
-		}
+	line := group.firstLine
+	for range offset {
+		line = line.flink
 	}
-
-	thisLine := thisGroup.firstLine
-	for lineNr := 1; lineNr <= number-thisGroup.firstLineNr; lineNr++ {
-		thisLine = thisLine.flink
-		if thisLine == nil {
-			return nil
-		}
-	}
-	return thisLine
+	return line
 }

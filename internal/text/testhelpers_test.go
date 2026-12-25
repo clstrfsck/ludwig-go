@@ -28,8 +28,7 @@ func newTestFrame(lines []*Line) *Frame {
 		MarginLeft:  1,
 		MarginRight: MaxStrLen,
 	}
-	eop := lineEOPCreate(frame)
-	frame.firstGroup, frame.lastGroup = eop, eop
+	eop := frame.CreateEOP()
 	frame.SpaceLeft = maxTestSpace
 	for _, line := range lines {
 		frame.SpaceLeft += line.Len()
@@ -40,7 +39,7 @@ func newTestFrame(lines []*Line) *Frame {
 		for _, line := range lines {
 			chain.Append(line)
 		}
-		LinesInject(chain.First, chain.Last, eop.firstLine)
+		LinesInject(chain.First, chain.Last, eop)
 	}
 	return frame
 }

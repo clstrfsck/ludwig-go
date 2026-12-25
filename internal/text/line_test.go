@@ -32,7 +32,7 @@ func groupsFrame(sizes ...int) (*Frame, []*lineGroup) {
 	var chain LineChain
 	lineNr := 1
 	for _, size := range sizes {
-		group := &lineGroup{frame: frame, firstLineNr: lineNr, nrLines: size}
+		group := &lineGroup{frame: frame, nrLines: size}
 		for offset := range size {
 			line := &Line{group: group, offsetNr: offset}
 			chain.Append(line)
@@ -45,13 +45,13 @@ func groupsFrame(sizes ...int) (*Frame, []*lineGroup) {
 		groups = append(groups, group)
 	}
 	eop := lineEOPCreate(frame)
-	eop.firstLineNr = lineNr
 	chain.Append(eop.firstLine)
 	groups = append(groups, eop)
 	for i := 1; i < len(groups); i++ {
 		linkGroups(groups[i-1], groups[i])
 	}
 	frame.firstGroup, frame.lastGroup = groups[0], eop
+	frame.buildIndex()
 	return frame, groups
 }
 
@@ -71,7 +71,7 @@ func validateGroupStructure(t *testing.T, group *lineGroup, expectedFirstLineNr 
 
 	assert.NotNil(t, group, "Group is nil")
 
-	assert.Equal(t, expectedFirstLineNr, group.firstLineNr, "Group FirstLineNr mismatch")
+	assert.Equal(t, expectedFirstLineNr, group.firstLineNr(), "Group FirstLineNr mismatch")
 
 	// Count lines and verify linkage
 	lineCount := 0
@@ -413,7 +413,7 @@ func TestLineEOPCreate(t *testing.T) {
 		assert.NotNil(t, group.firstLine, "FirstLine is nil")
 		assert.NotNil(t, group.lastLine, "LastLine is nil")
 		assert.Equal(t, group.lastLine, group.firstLine, "FirstLine should equal LastLine for EOP")
-		assert.Equal(t, 1, group.firstLineNr, "Expected FirstLineNr=1")
+		assert.Equal(t, 1, group.firstLineNr(), "Expected FirstLineNr=1")
 		assert.Equal(t, 1, group.nrLines, "Expected NrLines=1")
 	})
 
@@ -680,7 +680,7 @@ func TestLinesExtract_Basic(t *testing.T) {
 		assert.Equal(t, group3, frame.firstGroup.flink, "group2 should have been removed")
 
 		// Verify line numbering in remaining groups
-		assert.Equal(t, 11, group3.firstLineNr, "group3 FirstLineNr should be 11")
+		assert.Equal(t, 11, group3.firstLineNr(), "group3 FirstLineNr should be 11")
 
 		// Verify group1 now links directly to group3
 		assert.Equal(t, group3.firstLine, group1.lastLine.flink, "group1 should now link directly to group3")
@@ -741,10 +741,10 @@ func TestLinesExtract_MultipleGroups(t *testing.T) {
 		assert.Equal(t, 3, groupCount, "Expected 3 groups after removing empty group")
 
 		// Verify group3 line numbering adjusted
-		assert.Equal(t, 11, group3.firstLineNr, "group3 FirstLineNr: expected 11")
+		assert.Equal(t, 11, group3.firstLineNr(), "group3 FirstLineNr: expected 11")
 
 		// Verify eopGroup line numbering adjusted
-		assert.Equal(t, 21, eopGroup.firstLineNr, "eopGroup FirstLineNr: expected 21")
+		assert.Equal(t, 21, eopGroup.firstLineNr(), "eopGroup FirstLineNr: expected 21")
 	})
 }
 

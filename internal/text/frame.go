@@ -21,17 +21,19 @@ type Frame struct {
 	MarginRight  int
 	Options      FrameOptions
 	Owner        any
+	index        *indexNode
 }
 
 // lineGroup is a run of up to MaxGroupLines consecutive lines of a frame.
 type lineGroup struct {
-	flink       *lineGroup
-	blink       *lineGroup
-	frame       *Frame
-	firstLine   *Line
-	lastLine    *Line
-	firstLineNr int
-	nrLines     int
+	flink     *lineGroup
+	blink     *lineGroup
+	frame     *Frame
+	firstLine *Line
+	lastLine  *Line
+	nrLines   int
+	parent    *indexNode
+	slot      int
 }
 
 // Line represents a line header
@@ -105,13 +107,14 @@ func (line *Line) Frame() *Frame {
 func (f *Frame) CreateEOP() *Line {
 	group := lineEOPCreate(f)
 	f.firstGroup, f.lastGroup = group, group
+	f.buildIndex()
 	return group.firstLine
 }
 
 // DestroyEOP takes away a frame's end-of-page line, once every other line
 // has been taken out, leaving it with no lines.
 func (f *Frame) DestroyEOP() {
-	f.firstGroup, f.lastGroup = nil, nil
+	f.firstGroup, f.lastGroup, f.index = nil, nil, nil
 }
 
 // FirstLine returns the frame's first line, or nil if the frame has no
