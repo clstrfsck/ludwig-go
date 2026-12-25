@@ -45,6 +45,10 @@ type ScreenState struct {
 	BotLine  *text.Line
 	MsgRow   int
 	NeedsFix bool
+	// gutter is the width of the line-number gutter the screen is drawn
+	// with, which differs from gutterWidth(Frame) once the frame's options
+	// or its number of lines call for a different one.
+	gutter int
 }
 
 // Slide types
@@ -163,9 +167,17 @@ func drawGutter(line *text.Line, width int) {
 // refreshGutter redraws the numbers that lines inserted or removed have made
 // wrong. The screen makes room for inserted lines, and closes up after
 // removed ones, by moving the rows below, numbers and all; and lines
-// inserted or removed above the screen move nothing on it.
+// inserted or removed above the screen move nothing on it. If the gutter's
+// width has changed, so has the text area's, and every line is redrawn.
 func (ss *ScreenState) refreshGutter() {
 	width := gutterWidth(ss.Frame)
+	if width != ss.gutter {
+		ss.gutter = width
+		for line := range text.LinesBetween(ss.TopLine, ss.BotLine) {
+			ss.drawLine(line)
+		}
+		return
+	}
 	if width == 0 {
 		return
 	}
@@ -183,6 +195,7 @@ func (ss *ScreenState) redraw() {
 		terminal.ClearScr()
 		ss.MsgRow = terminal.TerminalInfo.Height + 1
 		ss.NeedsFix = false
+		ss.gutter = gutterWidth(ss.Frame)
 		for line := range text.LinesBetween(ss.TopLine, ss.BotLine) {
 			ss.drawLine(line)
 		}
@@ -679,6 +692,7 @@ func (ss *ScreenState) load(line *text.Line) {
 
 		// Load the screen
 		ss.Frame = frame
+		ss.gutter = gutterWidth(frame)
 		ss.BotLine = line
 		ss.TopLine = line
 		ss.drawLine(line)

@@ -210,3 +210,67 @@ func TestGutterAfterLinesChange(t *testing.T) {
 		assert.Equal(t, "  18 line 20", rowOf(ft, lines[19]))
 	})
 }
+
+func TestGutterWidthChange(t *testing.T) {
+	t.Run("TurningNumbersOnRedrawsTheScreen", func(t *testing.T) {
+		frame, _, ft := numberedFrame(t, 20, 5, []string{"a", "b"})
+		frame.Options.Clear(text.OptLineNumbers)
+		Screen.Fixup(frame)
+		require.Equal(t, "a", ft.Row(1))
+
+		require.NoError(t, setParams(frame, "O=L"))
+		Screen.Fixup(frame)
+
+		assert.Equal(t, []string{"   1 a", "   2 b"}, ft.Rows()[:2])
+		x, _ := ft.CursorPos()
+		assert.Equal(t, 6, x)
+	})
+
+	t.Run("TurningNumbersOffRedrawsTheScreen", func(t *testing.T) {
+		frame, _, ft := numberedFrame(t, 20, 5, []string{"a", "b"})
+		Screen.Fixup(frame)
+
+		require.NoError(t, setParams(frame, "O=(-L)"))
+		Screen.Fixup(frame)
+
+		assert.Equal(t, []string{"a", "b"}, ft.Rows()[:2])
+	})
+
+	t.Run("WidensForTheTenThousandthLine", func(t *testing.T) {
+		frame, lines, ft := numberedFrame(t, 20, 5, countedLines(9999))
+		frame.Dot = text.MarkCreate(lines[9997], 1, frame.Dot)
+		Screen.Fixup(frame)
+		require.Equal(t, "9998 line 9998", rowOf(ft, lines[9997]))
+
+		_, err := text.SplitLine(frame.Dot, 1, nil)
+		require.NoError(t, err)
+		Screen.Fixup(frame)
+
+		for line := range text.LinesBetween(Screen.TopLine, Screen.BotLine) {
+			if line.Next() != nil {
+				want := fmt.Sprintf("%5d %s", line.Number(), line.Str.Slice(1, line.Used))
+				assert.Equal(t, strings.TrimRight(want, " "), rowOf(ft, line))
+			}
+		}
+	})
+
+	t.Run("KeepsDotInTheNarrowerTextArea", func(t *testing.T) {
+		content := countedLines(9999)
+		content[0] = strings.Repeat("abcdefghij", 3)
+		frame, lines, ft := numberedFrame(t, 20, 5, content)
+		frame.Dot = text.MarkCreate(lines[0], 15, frame.Dot)
+		Screen.Fixup(frame)
+		require.Zero(t, frame.ScrOffset, "column 15 fits in the 15 cells of text")
+
+		_, err := text.SplitLine(text.MarkCreate(lines[9990], 1, nil), 1, nil)
+		require.NoError(t, err)
+		require.Equal(t, 6, gutterWidth(frame))
+		Screen.Fixup(frame)
+
+		assert.Positive(t, frame.ScrOffset, "column 15 is past the 14 cells now left for text")
+		assert.True(t, onScreen(lines[0], frame.ScrOffset, textWidth(frame), 15), "Dot should still be on screen")
+		x, _ := ft.CursorPos()
+		assert.Equal(t, dotScreenCol(frame), x)
+		assert.LessOrEqual(t, x, 20)
+	})
+}
