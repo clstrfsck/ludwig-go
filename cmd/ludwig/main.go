@@ -233,7 +233,6 @@ func main() {
 	// Parse command line, get files attached, etc.
 	if currentFrame, ok := startUp(ed, os.Args); ok {
 		ludwig.ExecuteImmed(currentFrame, ed)
-		files.ExitSuccess()
 	}
 	if ludwig.LudwigAborted {
 		files.ExitFailure()
