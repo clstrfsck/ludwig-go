@@ -801,6 +801,13 @@ func showOptions(frame *Frame) {
 		screenWriteStr(0, "Off")
 	}
 	screenWriteln()
+	screenWriteStr(4, "Line Numbers          L       ")
+	if frame.Options.Has(text.OptLineNumbers) {
+		screenWriteStr(0, "On")
+	} else {
+		screenWriteStr(0, "Off")
+	}
+	screenWriteln()
 	screenWriteln()
 	Screen.pause()
 	screenHome(true) // wipe out the display
@@ -828,6 +835,12 @@ func setOpt(frame *Frame, ch rune, seton bool, options *text.FrameOptions) error
 			options.Set(text.OptNewLine)
 		} else {
 			options.Clear(text.OptNewLine)
+		}
+	case 'L':
+		if seton {
+			options.Set(text.OptLineNumbers)
+		} else {
+			options.Clear(text.OptLineNumbers)
 		}
 	default:
 		return MsgUnknownOption
@@ -920,6 +933,11 @@ func printOptions(options text.FrameOptions) {
 	}
 	if options.Has(text.OptNewLine) {
 		displayOption('N', first)
+		first = false
+		count += 2
+	}
+	if options.Has(text.OptLineNumbers) {
+		displayOption('L', first)
 		first = false
 		count += 2
 	}

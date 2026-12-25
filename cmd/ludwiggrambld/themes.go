@@ -10,7 +10,10 @@ import (
 )
 
 // themeEditorColors are the only "colors" of a theme that the editor reads.
-var themeEditorColors = []string{"editor.foreground", "editor.background"}
+var themeEditorColors = []string{
+	"editor.foreground", "editor.background",
+	"editorLineNumber.foreground", "editorGutter.background",
+}
 
 // shippedTheme is what the editor keeps of a theme: its notes, its name and
 // type, its editor colours and its rules. The rules are kept as they are, in

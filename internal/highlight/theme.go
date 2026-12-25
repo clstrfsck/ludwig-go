@@ -23,8 +23,9 @@ type Theme struct {
 	colors []rgba // by colour ID; ID 0 is no colour
 	styles []Color
 
-	defaults attributes
-	root     *trieNode
+	defaults    attributes
+	lineNumbers attributes
+	root        *trieNode
 }
 
 // ScopePath is a scope and the scopes it is nested in, outermost first,
@@ -67,8 +68,9 @@ type themeFile struct {
 }
 
 // ParseTheme reads a theme in VS Code's JSON form. Of its "colors" it reads
-// only "editor.foreground" and "editor.background"; a theme without them
-// gets VS Code's defaults for its type. Rules without a scope are ignored,
+// only "editor.foreground", "editor.background",
+// "editorLineNumber.foreground" and "editorGutter.background"; a theme
+// without them gets VS Code's defaults for its type. Rules without a scope are ignored,
 // as VS Code ignores them, and so is "include", as there is no directory to
 // find the file in. It fails if the JSON does not parse, or if
 // "tokenColors" names a separate file, which Ludwig cannot read.
@@ -182,6 +184,18 @@ func (file themeFile) build(extraRules []any) (*Theme, error) {
 		bg = c
 	}
 	t.defaults = attributes{font: fontNone, fg: colorID(fg, true), bg: colorID(bg, true)}
+
+	lineNrFG, gutterBG := rgba{0x85, 0x85, 0x85, 0xff}, bg
+	if file.Type == "light" {
+		lineNrFG = rgba{0x23, 0x78, 0x93, 0xff}
+	}
+	if c, ok := parseThemeColor(file.Colors["editorLineNumber.foreground"]); ok {
+		lineNrFG = c
+	}
+	if c, ok := parseThemeColor(file.Colors["editorGutter.background"]); ok {
+		gutterBG = c
+	}
+	t.lineNumbers = attributes{font: fontNone, fg: colorID(lineNrFG, true), bg: colorID(gutterBG, true)}
 
 	var parsed []parsedRule
 	for i, entry := range rules {
@@ -337,6 +351,12 @@ func rgbColor(r, g, b uint8) Color {
 // the editor's foreground on its background.
 func (t *Theme) DefaultStyle() Style {
 	return t.style(t.defaults)
+}
+
+// LineNumberStyle returns how line numbers are drawn in the gutter beside
+// the text.
+func (t *Theme) LineNumberStyle() Style {
+	return t.style(t.lineNumbers)
 }
 
 func (t *Theme) style(a attributes) Style {

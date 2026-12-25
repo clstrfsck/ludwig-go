@@ -44,6 +44,10 @@ type Line struct {
 	Str      *Str
 	Used     int
 	ScrRowNr int
+	// GutterNr is the number last drawn beside the line on screen, so the
+	// screen can find the numbers that lines inserted or removed above have
+	// made wrong.
+	GutterNr int
 	// HlState is the syntax engine's state at the end of the line, which
 	// only the engine reads. HlRuns are the line's coloured runs, in order
 	// of their start; nil means the line is not highlighted.
