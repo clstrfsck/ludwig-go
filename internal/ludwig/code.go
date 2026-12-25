@@ -268,6 +268,13 @@ func scanLeadingParam(frame *Frame, ps *parseState) (*Frame, LeadParam, int, boo
 			return frame, repSym, repCount, false
 		}
 		repSym = LeadParamMarker
+		if ps.key == '(' || ps.key == ')' {
+			repCount = markOpeningBracket
+			if ps.key == ')' {
+				repCount = markClosingBracket
+			}
+			return frame, repSym, repCount, nextKey(ps)
+		}
 		frame, repCount, ok = getCount(frame, ps)
 		if !ok {
 			return frame, repSym, repCount, false

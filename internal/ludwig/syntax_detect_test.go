@@ -130,7 +130,7 @@ func openHighlightedWith(t *testing.T, options, name string, lines []string) *Fr
 	frame, fs, dir, _ := fileTest(t)
 	path := filepath.Join(dir, name)
 	writeFile(t, path, strings.Join(lines, "\n")+"\n")
-	require.True(t, fs.command(frame, CmdFileInput, LeadParamNone, 0, literalTpar(options+path), true))
+	require.True(t, fs.command(frame, CmdFileInput, LeadParamNone, 0, nil, literalTpar(options+path), true))
 	require.NotNil(t, frame.Highlighter)
 	return frame
 }

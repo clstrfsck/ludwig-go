@@ -121,6 +121,17 @@ auto-adjust when text is inserted or deleted:
 | 1-9 | `@1`..`@9` | User-defined marks, set with M command |
 | Equals (0) | `=` | Set automatically to pre-command Dot position or search result boundary |
 | Modified (10) | `%` | Set to the point of the last text modification |
+| Opening bracket | `@(` | With Dot just after a closing bracket, on the opening bracket that matches it |
+| Closing bracket | `@)` | With Dot on an opening bracket, just after the closing bracket that matches it |
+
+The bracket marks are not held in the frame: each is worked out from Dot as a command
+that uses it starts, and removed when the command ends. They cannot be set with `M`. Each is one end of the bracketed group,
+so the text from Dot to either is the whole group, both brackets included, and `@)J`
+from an opening bracket and then `@(J` return Dot to it. Brackets are matched as option
+`B` matches them (5.2), but the whole frame is searched, not only the lines on the screen,
+whether or not option `B` is on, and an interrupt stops the search. A command using a
+bracket mark fails with "Mark Not Defined." when Dot is by no such bracket or the bracket
+has no match. Line commands such as `@)K` and `@)A` work on lines, as with any mark.
 
 ### 3.7 Spans
 
@@ -232,6 +243,7 @@ Leading parameters modify how commands operate. They appear before the command l
 | `>` or `.` | Positive indefinite | To end of range (end-of-line, end-of-page, etc.) |
 | `<` or `,` | Negative indefinite | To start of range |
 | `@N` | Marker | Relative to user mark N (1-9) |
+| `@(`, `@)` | Marker | Relative to a bracket mark (3.6) |
 | `=` | Equals marker | Relative to Equals mark |
 | `%` | Modified marker | Relative to Modified mark |
 
@@ -319,7 +331,7 @@ Move Dot left or right within the current line.
 - `-J`, `-NJ`: Left N columns
 - `>J`: To end-of-line (Used + 1)
 - `<J`: To column 1
-- `@NJ`: To mark N's column
+- `@NJ`: To mark N, its line and column
 
 Fails if target column would exceed MaxStrLen (32000) or go below 1.
 

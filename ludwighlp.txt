@@ -2129,18 +2129,18 @@
  deleted, the mark becomes attached to the first character to the right of
  the deleted text.  The commands which use marks are { A D FGW J K SD SW };
  for example, @9J moves the Dot to the position of mark number 9.
+   The marks @( and @) are worked out from the Dot by each command using
+ them.  With the Dot just after a closing bracket, @( is on the opening
+ bracket it matches; with the Dot on an opening bracket, @) is just after
+ the closing bracket it matches.  The text between is the whole group.
 
  EXAMPLES:
 
     M    define mark number 1
    9M    define mark number 9.  Mark numbers range 1..9
   -9M    undefine mark number 9
-
-
-
-
-
-
+  @)J    move the Dot from a ( to just after its matching )
+  @(D    delete back from just after a ) to its matching (, inclusive
 
 
  LEADING PARAMETER: [none, + , - , +n , -n ,   ,   ,   ] M
