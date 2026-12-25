@@ -661,6 +661,7 @@ func FrameEdit(returnFrame *Frame, frameName string) (*Frame, bool) {
 	fptr.SpaceLimit = FileData.Space
 	fptr.SpaceLeft = FileData.Space
 	fptr.TextModified = false
+	fptr.History = text.NewHistory()
 	fptr.MarginLeft = Defaults.MarginLeft
 	fptr.MarginRight = Defaults.MarginRight
 	fptr.MarginTop = Defaults.MarginTop
@@ -684,6 +685,14 @@ func FrameEdit(returnFrame *Frame, frameName string) (*Frame, bool) {
 	eop.Str.FillCopyString(fname, eofLen, lineLen-eofLen, ' ')
 	eop.Used = 0 // Special feature of the NULL line!
 	return fptr, true
+}
+
+// MakeSpecial marks one of the editor's own frames, which cannot be killed
+// and keep no history: the editor refills COMMAND and HEAP itself, and OOPS
+// holds what other frames lose.
+func (frame *Frame) MakeSpecial() {
+	frame.Options.Set(text.OptSpecialFrame)
+	frame.History = nil
 }
 
 // frameKill destroys the specified frame.

@@ -121,19 +121,19 @@ func startUp(ed *ludwig.Editor, argv []string) (*ludwig.Frame, bool) {
 	}
 	oopsFrame.SpaceLimit = ludwig.MaxSpace     // Big !
 	oopsFrame.SpaceLeft = ludwig.MaxSpace - 50 // Big ! - space for <eop> line !!
-	oopsFrame.Options.Set(text.OptSpecialFrame)
+	oopsFrame.MakeSpecial()
 
 	cmdFrame, cmdOk := ludwig.FrameEdit(nil, frameNameCmd)
 	if !cmdOk {
 		return nil, false
 	}
-	cmdFrame.Options.Set(text.OptSpecialFrame)
+	cmdFrame.MakeSpecial()
 
 	heapFrame, heapOk := ludwig.FrameEdit(nil, frameNameHeap)
 	if !heapOk {
 		return nil, false
 	}
-	heapFrame.Options.Set(text.OptSpecialFrame)
+	heapFrame.MakeSpecial()
 
 	currentFrame, currentFrameOk := ludwig.FrameEdit(nil, ludwig.DefaultFrameName)
 	if !currentFrameOk {

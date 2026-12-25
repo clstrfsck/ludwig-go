@@ -21,11 +21,18 @@ func executeImmedScreen(frame *Frame, ed *Editor) {
 		Name: defaultSpanName,
 	}
 	jammed := false
+	// wrapping is set when typing wraps onto a new line, and so carries on
+	// the step the typing began.
+	wrapping := false
 	var cmdSuccess bool
 outerLoop:
 	for {
 		cmdSuccess = true
 		skipExec := false
+		if !wrapping {
+			text.BeginStep(frame.Frame)
+		}
+		wrapping = false
 
 		ed.Files().warnOfSplitLines()
 		ed.Files().warnOfUnhighlightedFrames()
@@ -140,6 +147,7 @@ outerLoop:
 							frame.Dot.Col = col1 + 1
 							frame.Marks[text.MarkEquals], _ = text.SplitLine(frame.Dot, 0, frame.Marks[text.MarkEquals])
 							frame.Dot.Col += frame.MarginRight - col1
+							wrapping = true
 							continue outerLoop
 						}
 						terminal.TakeBackKey(key)
@@ -166,6 +174,9 @@ outerLoop:
 		}
 
 		if !skipExec {
+			// The command is a step of its own, apart from what was typed
+			// before it.
+			text.BeginStep(frame.Frame)
 			if key == terminal.PasteKey {
 				err := insertPaste(frame)
 				ShowMessage(err)
@@ -207,6 +218,8 @@ outerLoop:
 				}
 			}
 		}
+
+		text.EndStep()
 
 		if terminal.Interrupted() {
 			terminal.ClearInterrupt()
@@ -388,7 +401,9 @@ func executeImmedBatch(frame *Frame, ed *Editor) {
 					var ok bool
 					frame, ok = codeCompile(frame, ed.codeStore(), &cmdSpan, true)
 					if ok {
+						text.BeginStep(frame.Frame)
 						frame, ok = codeInterpret(frame, ed, LeadParamNone, 1, cmdSpan.Code, true)
+						text.EndStep()
 						if !ok {
 							fmt.Println("\aCOMMAND FAILED")
 						}

@@ -195,6 +195,7 @@ func (f *Frame) Undo() bool {
 		f.restore(s.before)
 	})
 	h.undone = append(h.undone, s)
+	f.restartStep()
 	return true
 }
 
@@ -218,7 +219,17 @@ func (f *Frame) Redo() bool {
 		f.restore(s.after)
 	})
 	h.done = append(h.done, s)
+	f.restartStep()
 	return true
+}
+
+// restartStep makes the state undo or redo left f in the starting state of
+// changes made later in the step that undid or redid, which go in a step
+// of their own.
+func (f *Frame) restartStep() {
+	if f == stepFrame {
+		stepBefore = f.state()
+	}
 }
 
 func (f *Frame) revert(c *change) {
