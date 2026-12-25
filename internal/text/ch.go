@@ -80,13 +80,13 @@ func IsWordElement(set int, ch rune) bool {
 	}
 }
 
-// KeyToUpper uppercases a key code, leaving codes outside the character
-// range unchanged.
+// KeyToUpper uppercases a key code that can have a binding, up to
+// MaxBindableChar, leaving other codes unchanged.
 func KeyToUpper(key int) int {
-	if key >= 0 && key <= MaxSetRange {
+	if key >= 0 && key <= MaxBindableChar {
 		// A few Latin-1 letters, such as ÿ and µ, upper-case to characters
-		// beyond the key range, which would index the wrong binding.
-		if upper := int(unicode.ToUpper(rune(key))); upper <= MaxSetRange {
+		// beyond MaxBindableChar, which would index the wrong binding.
+		if upper := int(unicode.ToUpper(rune(key))); upper <= MaxBindableChar {
 			return upper
 		}
 	}
@@ -110,7 +110,7 @@ func FoldCase(ch rune) rune {
 // latin1Folds holds FoldCase for Latin-1, which covers most text, so that
 // case-blind searches and comparisons look a character up instead of
 // walking its case variants each time.
-var latin1Folds = func() (folds [MaxSetRange + 1]rune) {
+var latin1Folds = func() (folds [unicode.MaxLatin1 + 1]rune) {
 	for ch := range folds {
 		folds[ch] = foldCase(rune(ch))
 	}

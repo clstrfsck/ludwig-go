@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"ludwig-go/internal/text"
 )
 
 func TestCharSetBasics(t *testing.T) {
@@ -15,8 +14,8 @@ func TestCharSetBasics(t *testing.T) {
 	s.Add(0)
 	s.Add(63)
 	s.Add(64)
-	s.Add(text.MaxSetRange)
-	for _, elt := range []int{0, 63, 64, text.MaxSetRange} {
+	s.Add(lowLimit)
+	for _, elt := range []int{0, 63, 64, lowLimit} {
 		assert.True(t, s.Has(elt), "should contain %d", elt)
 	}
 	assert.False(t, s.Has(1))
@@ -118,7 +117,7 @@ func TestCharSetAddDoesNotChangeCopies(t *testing.T) {
 // TestCharSetMatchesBigInt checks charSet against the math/big code it
 // replaces, over every element and a spread of ranges.
 func TestCharSetMatchesBigInt(t *testing.T) {
-	ranges := [][2]int{{0, 0}, {0, 31}, {32, 126}, {48, 57}, {63, 64}, {100, 255}, {0, text.MaxSetRange}}
+	ranges := [][2]int{{0, 0}, {0, 31}, {32, 126}, {48, 57}, {63, 64}, {100, 255}, {0, lowLimit}}
 	for _, ra := range ranges {
 		for _, rb := range ranges {
 			var bigA, bigB big.Int
@@ -135,7 +134,7 @@ func TestCharSetMatchesBigInt(t *testing.T) {
 			and.And(&bigA, &bigB)
 			andNot.AndNot(&bigA, &bigB)
 			u, in, d := a.Union(b), a.Intersection(b), a.Difference(b)
-			for elt := 0; elt <= text.MaxSetRange; elt++ {
+			for elt := 0; elt <= lowLimit; elt++ {
 				assert.Equal(t, or.Bit(elt) == 1, u.Has(elt), "union %v %v at %d", ra, rb, elt)
 				assert.Equal(t, and.Bit(elt) == 1, in.Has(elt), "intersection %v %v at %d", ra, rb, elt)
 				assert.Equal(t, andNot.Bit(elt) == 1, d.Has(elt), "difference %v %v at %d", ra, rb, elt)

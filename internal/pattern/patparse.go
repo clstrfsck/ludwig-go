@@ -10,15 +10,15 @@ import (
 
 // Predefined accept sets for pattern parsing
 var (
-	quotedSet = func() [text.MaxSetRange + 1]bool {
-		var s [text.MaxSetRange + 1]bool
+	quotedSet = func() [unicode.MaxLatin1 + 1]bool {
+		var s [unicode.MaxLatin1 + 1]bool
 		s[text.TpdLit] = true
 		s[text.TpdExact] = true
 		return s
 	}()
 
-	delimitedSet = func() [text.MaxSetRange + 1]bool {
-		var s [text.MaxSetRange + 1]bool
+	delimitedSet = func() [unicode.MaxLatin1 + 1]bool {
+		var s [unicode.MaxLatin1 + 1]bool
 		s[patternKStar] = true
 		for d := byte('0'); d <= '9'; d++ {
 			s[d] = true
@@ -28,8 +28,8 @@ var (
 		return s
 	}()
 
-	charsetsSet = func() [text.MaxSetRange + 1]bool {
-		var s [text.MaxSetRange + 1]bool
+	charsetsSet = func() [unicode.MaxLatin1 + 1]bool {
+		var s [unicode.MaxLatin1 + 1]bool
 		s['s'] = true
 		s['S'] = true
 		s['a'] = true
@@ -47,8 +47,8 @@ var (
 		return s
 	}()
 
-	positionalsSet = func() [text.MaxSetRange + 1]bool {
-		var s [text.MaxSetRange + 1]bool
+	positionalsSet = func() [unicode.MaxLatin1 + 1]bool {
+		var s [unicode.MaxLatin1 + 1]bool
 		s['<'] = true
 		s['>'] = true
 		s['{'] = true
@@ -57,16 +57,16 @@ var (
 		return s
 	}()
 
-	chAndPosSet = func() [text.MaxSetRange + 1]bool {
-		var s [text.MaxSetRange + 1]bool
+	chAndPosSet = func() [unicode.MaxLatin1 + 1]bool {
+		var s [unicode.MaxLatin1 + 1]bool
 		for i := range s {
 			s[i] = charsetsSet[i] || positionalsSet[i]
 		}
 		return s
 	}()
 
-	syntaxSet = func() [text.MaxSetRange + 1]bool {
-		var s [text.MaxSetRange + 1]bool
+	syntaxSet = func() [unicode.MaxLatin1 + 1]bool {
+		var s [unicode.MaxLatin1 + 1]bool
 		chars := []byte{
 			text.TpdSpan, text.TpdPrompt, text.TpdExact, text.TpdLit,
 			patternLParen, patternLRangeDelim, patternKStar, patternPlus,
@@ -121,8 +121,8 @@ type patternRepeat struct {
 // inSyntaxTable reports whether ch is marked in one of the tables above.
 // They cover only the character range their pattern syntax uses, so any
 // character beyond it is not in them.
-func inSyntaxTable(table *[text.MaxSetRange + 1]bool, ch rune) bool {
-	return ch >= 0 && ch <= text.MaxSetRange && table[ch]
+func inSyntaxTable(table *[unicode.MaxLatin1 + 1]bool, ch rune) bool {
+	return ch >= 0 && ch <= unicode.MaxLatin1 && table[ch]
 }
 
 // patternScanner reads a pattern definition one character at a time. pos is

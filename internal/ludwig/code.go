@@ -322,7 +322,7 @@ func scanTrailingParam(frame *Frame, ps *parseState, command Commands, repSym Le
 			return frame, nil, false
 		}
 		parDelim := ps.key
-		if ps.key < 0 || ps.key > text.MaxSetRange || !text.IsDelimiter(rune(parDelim)) {
+		if ps.key < 0 || ps.key > text.MaxBindableChar || !text.IsDelimiter(rune(parDelim)) {
 			return errorMsg(frame, ps, "Illegal parameter delimiter"), nil, false
 		}
 
@@ -386,7 +386,7 @@ func scanCommand(frame *Frame, ps *parseState, fullScan bool) (*Frame, bool) {
 	}
 
 	ps.key = text.KeyToUpper(ps.key)
-	if ps.key > text.OrdMaxChar && !terminal.IsSpecialKey(ps.key) {
+	if ps.key > text.MaxBindableChar && !terminal.IsSpecialKey(ps.key) {
 		// Only characters up to U+00FF can be bound to commands.
 		return errorMsg(frame, ps, "Command not valid"), false
 	}

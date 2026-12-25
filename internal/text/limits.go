@@ -1,11 +1,12 @@
 package text
 
-const (
-	// OrdMaxChar is the highest character code.
-	OrdMaxChar = 255
+import "unicode"
 
-	// MaxSetRange is the highest element of a character or pattern set.
-	MaxSetRange = OrdMaxChar
+const (
+	// MaxBindableChar is the highest character that can be bound to a
+	// command, be the command introducer or delimit a trailing parameter.
+	// Characters beyond it can only be text.
+	MaxBindableChar = unicode.MaxLatin1
 
 	// MaxStrLen is the longest a line or string can be.
 	MaxStrLen = 32000

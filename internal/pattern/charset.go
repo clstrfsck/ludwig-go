@@ -8,7 +8,7 @@ import (
 
 // lowLimit is the largest element held in a charSet's bitmap. Larger
 // elements, characters beyond U+00FF, are held as ranges.
-const lowLimit = 0xFF
+const lowLimit = unicode.MaxLatin1
 
 // maxElement is the largest element a charSet can hold: the largest
 // character.

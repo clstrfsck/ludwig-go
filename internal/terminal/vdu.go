@@ -481,7 +481,7 @@ func NewIntroducer(key int) {
 // [GetText]: control characters, DEL, the command introducer, the special
 // keys, and any other character that is not printable.
 func EndsText(key int) bool {
-	if key >= 0 && key <= text.OrdMaxChar {
+	if key >= 0 && key <= unicode.MaxLatin1 {
 		return terminators[key]
 	}
 	return !unicode.IsPrint(rune(key))
