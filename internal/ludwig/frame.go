@@ -816,7 +816,7 @@ func showOptions(frame *Frame) {
 		screenWriteStr(0, "Off")
 	}
 	screenWriteln()
-	screenWriteStr(4, "Matching Bracket      B       ")
+	screenWriteStr(4, "Matching Brackets     B       ")
 	if frame.Options.Has(text.OptBracketMatch) {
 		screenWriteStr(0, "On")
 	} else {
