@@ -327,6 +327,13 @@ func (t *fakeTerminal) ReadKey() int {
 
 func (t *fakeTerminal) Pasted() string { return t.pasted }
 
+// Paste queues text as one paste, as a terminal that brackets pastes sends
+// it.
+func (t *fakeTerminal) Paste(text string) {
+	t.keys = append(t.keys, terminal.PasteKey)
+	t.pastes = append(t.pastes, text)
+}
+
 func (t *fakeTerminal) KeyPending() bool { return len(t.keys) > 0 }
 
 func (t *fakeTerminal) UngetKey(key int) {

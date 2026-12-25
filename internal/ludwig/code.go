@@ -102,6 +102,12 @@ func nextKey(ps *parseState) bool {
 	ps.eoln = false
 	if !ps.fromSpan {
 		ps.key = terminal.GetKey()
+		for ps.key == terminal.PasteKey {
+			// Within a command, a paste is the keys typing it would give,
+			// so that it can supply a command's text.
+			terminal.TypePaste()
+			ps.key = terminal.GetKey()
+		}
 		if terminal.Interrupted() {
 			return false
 		}

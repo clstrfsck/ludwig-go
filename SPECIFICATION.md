@@ -16,6 +16,16 @@ Typed characters are inserted or overtyped at the cursor position (Dot). Command
 entered by typing the command introducer character (default `\`) followed by the command
 sequence. The display is updated in real time.
 
+Text pasted into a terminal that marks pastes (bracketed paste, which Ludwig turns on)
+is inserted at Dot as it was copied, in every keyboard mode, overtype and command
+included. Its line breaks split the line whatever the N option, and auto-indent and
+auto-wrap do not apply. Tabs become spaces, to the tab stops a file's tabs are expanded
+to. Nothing in a paste runs as a command, and the interrupt and suspend characters in it
+are text. Dot is left after the paste and the Equals mark at its start. If a line
+would become too long, nothing is inserted. A paste once a command has begun, before
+the command ends, is typed into the command as if typed. At a prompt, a paste gives only
+its first line; the rest is dropped.
+
 Ludwig runs in screen mode when both standard input and standard output are terminals.
 The terminal type (`TERM`) must be one that can position the cursor; if it is unset,
 unknown, or cannot position the cursor (`dumb`, for example), Ludwig says why, discards

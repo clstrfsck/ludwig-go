@@ -219,7 +219,10 @@ func newTcellScreen(tty tcell.Tty) (tcell.Screen, error) {
 }
 
 // attach starts drawing on an initialised screen, and reading its events.
+// Pastes are bracketed, so that a paste reaches the editor as text rather
+// than as keys that would run as commands.
 func (t *tcellTerminal) attach(screen tcell.Screen) {
+	screen.EnablePaste()
 	t.screen = screen
 	t.blank = tcell.StyleDefault
 	t.styles = []tcell.Style{tcell.StyleDefault}

@@ -1,0 +1,142 @@
+package ludwig
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"ludwig-go/internal/terminal"
+	"ludwig-go/internal/text"
+)
+
+// pasteFrame loads lines onto a fake terminal with Dot at col of the first
+// line, and queues paste as the paste GetKey returns next.
+func pasteFrame(t *testing.T, lines []string, col int, paste string) (*Frame, []*text.Line, *fakeTerminal) {
+	t.Helper()
+	ft := useFakeTerminal(t, 40, 8)
+	frame, textLines := screenFrame(t, 40, 8, lines)
+	frame.Dot.Col = col
+	Screen.load(textLines[0])
+	oldTabWidth := FileData.TabWidth
+	FileData.TabWidth = 8
+	t.Cleanup(func() { FileData.TabWidth = oldTabWidth })
+
+	ft.Paste(paste)
+	require.Equal(t, terminal.PasteKey, terminal.GetKey())
+	return frame, textLines, ft
+}
+
+func TestInsertPaste(t *testing.T) {
+	t.Run("OneLine", func(t *testing.T) {
+		frame, lines, ft := pasteFrame(t, []string{"held", "two"}, 3, "llo wor")
+
+		require.NoError(t, insertPaste(frame))
+
+		assert.Equal(t, []string{"hello world", "two"}, frameText(frame))
+		assert.Equal(t, lines[0], frame.Dot.Line)
+		assert.Equal(t, 10, frame.Dot.Col, "Dot should be left after the paste")
+		assert.Equal(t, 3, frame.Marks[text.MarkEquals].Col, "Equals should mark its start")
+		assert.True(t, frame.TextModified)
+		assert.NotNil(t, frame.Marks[text.MarkModified])
+		assert.Equal(t, "hello world", ft.Row(1))
+	})
+
+	t.Run("SeveralLines", func(t *testing.T) {
+		frame, lines, ft := pasteFrame(t, []string{"ab", "end"}, 2, "1\r\n  2\r3")
+
+		require.NoError(t, insertPaste(frame))
+
+		assert.Equal(t, []string{"a1", "  2", "3b", "end"}, frameText(frame))
+		assert.Equal(t, lines[0], frame.Marks[text.MarkEquals].Line, "Equals should mark its start")
+		assert.Equal(t, 2, frame.Marks[text.MarkEquals].Col)
+		assert.Equal(t, "3b", frame.Dot.Line.Str.Slice(1, frame.Dot.Line.Used))
+		assert.Equal(t, 2, frame.Dot.Col, "Dot should be left after the paste")
+		assert.Equal(t, []string{"a1", "  2", "3b", "end"}, ft.Rows()[:4])
+	})
+
+	t.Run("EndingWithALineBreak", func(t *testing.T) {
+		frame, _, _ := pasteFrame(t, []string{"text"}, 1, "new\n")
+
+		require.NoError(t, insertPaste(frame))
+
+		assert.Equal(t, []string{"new", "text"}, frameText(frame))
+		assert.Equal(t, 1, frame.Dot.Col)
+	})
+
+	t.Run("IgnoresOptionsThatShapeTyping", func(t *testing.T) {
+		frame, _, _ := pasteFrame(t, []string{"    x"}, 6, "\nindented?\nno")
+		frame.Options.Set(text.OptAutoIndent)
+		frame.Options.Set(text.OptAutoWrap)
+		frame.MarginRight = 6
+
+		require.NoError(t, insertPaste(frame))
+
+		assert.Equal(t, []string{"    x", "indented?", "no"}, frameText(frame))
+	})
+
+	t.Run("InsertsInOvertypeMode", func(t *testing.T) {
+		oldMode := editMode
+		editMode = modeOvertype
+		t.Cleanup(func() { editMode = oldMode })
+		frame, _, _ := pasteFrame(t, []string{"abcd"}, 2, "XY")
+
+		require.NoError(t, insertPaste(frame))
+
+		assert.Equal(t, []string{"aXYbcd"}, frameText(frame))
+	})
+
+	t.Run("ExpandsTabs", func(t *testing.T) {
+		frame, _, _ := pasteFrame(t, []string{"ab"}, 3, "\tc\n\td\te")
+
+		require.NoError(t, insertPaste(frame))
+
+		assert.Equal(t, []string{"ab      c", "        d       e"}, frameText(frame),
+			"tabs should reach the tab stops of the columns they land in")
+	})
+
+	t.Run("AtTheEndOfTheFrame", func(t *testing.T) {
+		frame, lines, _ := pasteFrame(t, []string{"one"}, 1, "two\nthree")
+		frame.Dot = text.MarkCreate(lines[0].Next(), 1, frame.Dot)
+
+		require.NoError(t, insertPaste(frame))
+
+		assert.Equal(t, []string{"one", "two", "three"}, frameText(frame))
+	})
+
+	t.Run("Empty", func(t *testing.T) {
+		frame, _, _ := pasteFrame(t, []string{"text"}, 2, "")
+
+		require.NoError(t, insertPaste(frame))
+
+		assert.Equal(t, []string{"text"}, frameText(frame))
+		assert.False(t, frame.TextModified)
+	})
+
+	t.Run("LineTooLong", func(t *testing.T) {
+		long := strings.Repeat("x", text.MaxStrLen+1)
+		frame, _, _ := pasteFrame(t, []string{"abc"}, 2, "ok\n"+long+"\nok")
+
+		assert.Equal(t, text.MsgNoRoomOnLine, insertPaste(frame))
+
+		assert.Equal(t, []string{"abc"}, frameText(frame), "nothing should be inserted")
+		assert.False(t, frame.TextModified)
+	})
+}
+
+func TestPasteWithinCommand(t *testing.T) {
+	ft := useFakeTerminal(t, 40, 8)
+	ft.Type('F', '/')
+	ft.Paste("a\rb")
+	ft.Type('/')
+
+	var keys []int
+	ps := &parseState{}
+	for range 6 {
+		require.True(t, nextKey(ps))
+		keys = append(keys, ps.key)
+	}
+
+	assert.Equal(t, []int{'F', '/', 'a', terminal.CR, 'b', '/'}, keys,
+		"a paste should be typed into a command")
+}
