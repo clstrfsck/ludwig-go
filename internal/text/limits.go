@@ -24,9 +24,3 @@ const (
 	TpdPrompt      = '&'  // get parameter from user terminal
 	TpdEnvironment = '?'  // environment enquiry
 )
-
-const (
-	// MaxGroupLines is the maximum lines per group
-	MaxGroupLines      = 64
-	maxGroupLineOffset = MaxGroupLines - 1
-)

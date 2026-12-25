@@ -12,7 +12,7 @@ func TestCheck(t *testing.T) {
 		assert.NoError(t, frame.Check())
 
 		frame = newTestFrame(nil)
-		first, last := LinesCreate(3 * MaxGroupLines)
+		first, last := LinesCreate(3 * indexFanout)
 		LinesInject(first, last, frame.LastLine())
 		assert.NoError(t, frame.Check())
 	})

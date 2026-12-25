@@ -424,7 +424,7 @@ func TestLinesInject(t *testing.T) {
 	})
 
 	t.Run("BetweenBlocks", func(t *testing.T) {
-		frame, blocks := blocksFrame(MaxGroupLines, MaxGroupLines)
+		frame, blocks := blocksFrame(indexFanout, indexFanout)
 		first, last := LinesCreate(7)
 		injected := collect(LinesBetween(first, last))
 
@@ -434,7 +434,7 @@ func TestLinesInject(t *testing.T) {
 	})
 
 	t.Run("MoreThanABlockHolds", func(t *testing.T) {
-		for _, count := range []int{MaxGroupLines - 1, MaxGroupLines, MaxGroupLines + 10, 2 * MaxGroupLines, 10*MaxGroupLines + 3} {
+		for _, count := range []int{indexFanout - 1, indexFanout, indexFanout + 10, 2 * indexFanout, 10*indexFanout + 3} {
 			frame, eop := createTestFrameWithEOP()
 			first, last := LinesCreate(count)
 
@@ -445,8 +445,8 @@ func TestLinesInject(t *testing.T) {
 	})
 
 	t.Run("ManyIntoAFullBlock", func(t *testing.T) {
-		frame, blocks := blocksFrame(MaxGroupLines)
-		first, last := LinesCreate(3 * MaxGroupLines)
+		frame, blocks := blocksFrame(indexFanout)
+		first, last := LinesCreate(3 * indexFanout)
 		injected := collect(LinesBetween(first, last))
 
 		LinesInject(first, last, blocks[0][10])

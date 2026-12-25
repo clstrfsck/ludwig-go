@@ -5,7 +5,7 @@ import "slices"
 // indexFanout is the most lines a bottom node holds, and the most children
 // any other node holds. It is a variable so that tests can build deep trees
 // from a few lines.
-var indexFanout = MaxGroupLines
+var indexFanout = 64
 
 // indexNode is a node of a frame's line index, a B-tree that holds the
 // frame's lines in order and counts the lines under each node. A line's
@@ -120,6 +120,22 @@ func (f *Frame) removeLines(n *indexNode, from, to int) {
 	if len(n.leaf) == 0 {
 		f.removeNode(n)
 	}
+}
+
+// mergeIfFits moves the lines of the bottom node b into a, the bottom node
+// before it, if they fit there, so that cutting lines out between them does
+// not leave a trail of nearly empty nodes.
+func (f *Frame) mergeIfFits(a, b *indexNode) {
+	if a == b || len(a.leaf)+len(b.leaf) > indexFanout {
+		return
+	}
+	at := len(a.leaf)
+	a.leaf = append(a.leaf, b.leaf...)
+	renumberSlots(a, at)
+	a.addLines(len(b.leaf))
+	b.addLines(-len(b.leaf))
+	b.leaf = nil
+	f.removeNode(b)
 }
 
 // removeNode takes n, which counts no lines, out of the index, along with

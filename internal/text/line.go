@@ -62,6 +62,7 @@ func LinesExtract(firstLine *Line, lastLine *Line) {
 
 	if topLine != nil {
 		topLine.flink = endLine
+		thisFrame.mergeIfFits(topLine.node, endLine.node)
 	}
 	firstLine.blink = nil
 	lastLine.flink = nil

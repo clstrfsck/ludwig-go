@@ -4,8 +4,8 @@
 // around, and it imports none of them.
 //
 // A [Frame]'s [Line]s are linked in order, and held, private to this
-// package, in a B-tree whose bottom nodes hold up to [MaxGroupLines] lines
-// each and whose nodes count the lines under them, so a line's number, and
+// package, in a B-tree whose bottom nodes hold up to 64 lines each and
+// whose nodes count the lines under them, so a line's number, and
 // the line with a number, are found in time that grows with the tree's
 // depth rather than with the frame's length. Walk the lines with [Line.Next] and
 // [Line.Prev], or with the [Frame.Lines], [LinesFrom] and [LinesBetween]
