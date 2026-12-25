@@ -3,6 +3,9 @@
 package ludwig
 
 import (
+	"os"
+	"path/filepath"
+
 	"ludwig-go/internal/files"
 	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
@@ -10,9 +13,12 @@ import (
 
 // Messages shown while quitting.
 const (
-	MsgAbort      text.Error = "Aborted. Output Files may be CORRUPTED"
-	MsgQuitting   text.Error = "Quitting."
-	MsgNotRenamed text.Error = "Output Files have '-lw*' appended to filename"
+	MsgQuitting text.Error = "Quitting."
+
+	MsgStoppedEditsKept   text.Error = "Ludwig stopped without quitting. The original files are unchanged;"
+	MsgEditsKeptIn        text.Error = "the edits have been kept in:"
+	MsgCommandInterrupted text.Error = "An interrupted command may be incomplete."
+	MsgStoppedNoneToKeep  text.Error = "Ludwig stopped without quitting; there were no edited files to keep."
 
 	noOutputFileMsg = "This frame has no output file--are you sure you want to QUIT? "
 )
@@ -61,8 +67,65 @@ func quitCommand(frame *Frame, fs *FileState) (*Frame, bool) {
 	return frame, true // Given the exit above, this shouldn't happen
 }
 
+// keptFiles collects, as an abort closes the files, the temporary files it
+// keeps the edits in and the files it could not keep. They are reported once
+// the terminal is free, as a message shown on the screen before then would
+// vanish with it.
+type keptFiles struct {
+	names    []string
+	failures []error
+}
+
+// abandon closes fp as files.Abandon does, keeping what was written to an
+// output file under its temporary name.
+func (k *keptFiles) abandon(fp *files.File) (*files.File, bool) {
+	kept, err := files.Abandon(fp)
+	if err != nil {
+		k.failures = append(k.failures, err)
+		return fp, false
+	}
+	if kept {
+		k.names = append(k.names, fp.Tnm)
+	}
+	return nil, true
+}
+
+// report tells the user where the edits are, giving each temporary file a
+// line of its own, as their names can be long.
+func (k *keptFiles) report() {
+	if len(k.names) == 0 && len(k.failures) == 0 {
+		ShowMessage(MsgStoppedNoneToKeep)
+		return
+	}
+	ShowMessage(MsgStoppedEditsKept)
+	if len(k.names) > 0 {
+		ShowMessage(MsgEditsKeptIn)
+		for _, name := range k.names {
+			showMessageText("  " + displayPath(name))
+		}
+	}
+	for _, err := range k.failures {
+		ShowMessage(err)
+	}
+	ShowMessage(MsgCommandInterrupted)
+}
+
+// displayPath returns path relative to the working directory if it is
+// inside it, where that is shorter, and as it is otherwise.
+func displayPath(path string) string {
+	wd, err := os.Getwd()
+	if err != nil {
+		return path
+	}
+	rel, err := filepath.Rel(wd, path)
+	if err != nil || !filepath.IsLocal(rel) {
+		return path
+	}
+	return rel
+}
+
 // doFrame handles closing files for a single frame
-func doFrame(fs *FileState, f *Frame) bool {
+func doFrame(fs *FileState, f *Frame, kept *keptFiles) bool {
 	if f.OutputFile == 0 {
 		return true
 	}
@@ -76,47 +139,59 @@ func doFrame(fs *FileState, f *Frame) bool {
 	if f.InputFile != 0 {
 		if fs.Files[f.InputFile] != nil {
 			var ok bool
-			if fs.Files[f.InputFile], ok = fileCloseDelete(fs.Files[f.InputFile], false, true); !ok {
+			if fs.Files[f.InputFile], ok = fileCloseDelete(fs.Files[f.InputFile], false, !LudwigAborted); !ok {
 				return false
 			}
 			f.detachInput()
 		}
 	}
 	// Close the output file
-	result := true
-	if !LudwigAborted {
+	var result bool
+	if LudwigAborted {
+		fs.Files[f.OutputFile], result = kept.abandon(fs.Files[f.OutputFile])
+	} else {
 		fs.Files[f.OutputFile], result = fileCloseDelete(fs.Files[f.OutputFile], !f.TextModified, f.TextModified)
 	}
 	f.detachOutput()
 	return result
 }
 
-func closeAllFiles(fs *FileState) bool {
+// closeAllFiles closes every file, writing out the frames that have output
+// files. A normal quit stops at the first file that cannot be closed, so
+// that the user can deal with it; an abort carries on, to save as much as
+// it can, and returns what it kept.
+func closeAllFiles(fs *FileState) (bool, *keptFiles) {
+	kept := &keptFiles{}
+	closed := true
 	for span := range spans.frames() {
-		if !doFrame(fs, span.Frame) {
-			return false
+		if !doFrame(fs, span.Frame, kept) {
+			if !LudwigAborted {
+				return false, kept
+			}
+			closed = false
 		}
 	}
 
-	// Close all remaining files
-	if !LudwigAborted {
-		for fileIndex := 1; fileIndex <= maxFiles; fileIndex++ {
-			if fs.Files[fileIndex] != nil {
-				var ok bool
-				if fs.Files[fileIndex], ok = fileCloseDelete(fs.Files[fileIndex], false, true); !ok {
-					return false
-				}
-			}
+	for fileIndex := 1; fileIndex <= maxFiles; fileIndex++ {
+		if fs.Files[fileIndex] == nil {
+			continue
 		}
+		var ok bool
+		if LudwigAborted {
+			fs.Files[fileIndex], ok = kept.abandon(fs.Files[fileIndex])
+		} else if fs.Files[fileIndex], ok = fileCloseDelete(fs.Files[fileIndex], false, true); !ok {
+			return false, kept
+		}
+		closed = closed && ok
 	}
-	return true
+	return closed, kept
 }
 
 // QuitCloseFiles closes all files, for the Q command and also when the
 // editor winds up after a failure, so that no file is lost either way. It
 // reports whether every file was written and closed.
 func QuitCloseFiles(fs *FileState) bool {
-	closed := closeAllFiles(fs)
+	closed, kept := closeAllFiles(fs)
 
 	// Now free up the VDU, thus re-setting anything we have changed
 	if !vduFreeFlag { // Has it been called already?
@@ -125,8 +200,7 @@ func QuitCloseFiles(fs *FileState) bool {
 		terminal.LudwigMode = terminal.LudwigBatch
 	}
 	if LudwigAborted {
-		ShowMessage(MsgNotRenamed)
-		ShowMessage(MsgAbort)
+		kept.report()
 	}
 	return closed
 }

@@ -78,6 +78,9 @@ outerLoop:
 
 				inputLen, cmdSuccess = typeText(frame, inputLen)
 				if terminal.Interrupted() {
+					if terminal.WindingUp() && inputLen > 0 && cmdSuccess {
+						frame.TextModified = true
+					}
 					skipExec = true
 					break
 				}
@@ -238,8 +241,8 @@ func typeText(frame *Frame, maxLen int) (int, bool) {
 // typeTextEchoed reads a batch of typed text into the line at Dot. The
 // terminal echoes the keys as they arrive and the line is edited once, when a
 // terminator ends the batch, so an interrupt discards the batch by simply not
-// applying it. It returns how many characters were typed and whether they
-// were stored.
+// applying it; the interrupt of a windup keeps it, to be saved. It returns
+// how many characters were typed and whether they were stored.
 func typeTextEchoed(frame *Frame, maxLen int) (int, bool) {
 	if editMode == modeInsert {
 		terminal.InsertMode(true)
@@ -250,7 +253,7 @@ func typeTextEchoed(frame *Frame, maxLen int) (int, bool) {
 		terminal.InsertMode(false)
 		terminal.Flush() // Make sure in mode IS off!
 	}
-	if terminal.Interrupted() || inputLen == 0 {
+	if inputLen == 0 || terminal.Interrupted() && !terminal.WindingUp() {
 		return inputLen, true
 	}
 	var ok bool
@@ -270,9 +273,10 @@ func typeTextEchoed(frame *Frame, maxLen int) (int, bool) {
 // typeTextLive reads a batch of typed text into the line at Dot, editing the
 // line as each key arrives so that syntax highlighting keeps up with the
 // typing. Highlighting is put off while further keys are already waiting. The
-// batch still behaves as one edit: an interrupt, or a character
-// that will not fit, puts the line back as it was before the batch began. It
-// returns how many characters were typed and whether they were stored.
+// batch still behaves as one edit: an interrupt, other than that of a
+// windup, or a character that will not fit, puts the line back as it was
+// before the batch began. It returns how many characters were typed and
+// whether they were stored.
 func typeTextLive(frame *Frame, maxLen int) (int, bool) {
 	line := frame.Dot.Line
 	startCol := frame.Dot.Col
@@ -327,7 +331,7 @@ func typeTextLive(frame *Frame, maxLen int) (int, bool) {
 			terminal.MoveCurs(dotScreenCol(frame), line.ScrRowNr)
 		}
 	}
-	if terminal.Interrupted() && typed > 0 {
+	if terminal.Interrupted() && !terminal.WindingUp() && typed > 0 {
 		rollBack()
 	}
 	return typed, true
