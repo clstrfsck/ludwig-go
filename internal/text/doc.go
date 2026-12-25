@@ -4,14 +4,15 @@
 // around, and it imports none of them.
 //
 // A [Frame]'s [Line]s are linked in order, and held in groups of up to
-// [MaxGroupLines], private to this package, that record their first line's
-// number, so a line can be found by number without walking every line
-// before it. Walk the lines with [Line.Next] and [Line.Prev], or with the
-// [Frame.Lines], [LinesFrom] and [LinesBetween] iterators; [Line.Number]
-// and [Frame.LineFromNumber] go between a line and its number. A
-// [LineChain] is a run of lines belonging to no frame, such as lines read
-// ahead from a file. The last line of a frame is its end-of-page sentinel,
-// which [Frame.CreateEOP] gives a new frame.
+// [MaxGroupLines], private to this package, which are the leaves of a
+// B-tree that counts the lines under each node, so a line's number, and the
+// line with a number, are found in time that grows with the tree's depth
+// rather than with the frame's length. Walk the lines with [Line.Next] and
+// [Line.Prev], or with the [Frame.Lines], [LinesFrom] and [LinesBetween]
+// iterators; [Line.Number] and [Frame.LineFromNumber] go between a line and
+// its number. A [LineChain] is a run of lines belonging to no frame, such as
+// lines read ahead from a file. The last line of a frame is its end-of-page
+// sentinel, which [Frame.CreateEOP] gives a new frame.
 //
 // A [Mark] is a remembered position that the text operations keep up to
 // date as text moves around it, which is why insert, delete and move live
