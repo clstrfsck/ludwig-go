@@ -72,8 +72,8 @@ def test_the_wheel_scrolls(editor):
     ed = editor(content=content, args=["-M", "-I", "-H", "f.txt"])
     assert ed.row(0) == "line 1"
     _wheel_down(ed)
-    assert ed.row(0) == "line 4"
+    assert ed.row(0) == "line 2"
     _wheel_down(ed)
     _wheel_up(ed)
-    assert ed.row(0) == "line 4", "and back up"
+    assert ed.row(0) == "line 2", "and back up"
     assert ed.quits_cleanly()

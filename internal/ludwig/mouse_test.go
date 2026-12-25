@@ -219,7 +219,7 @@ func TestTheWheel(t *testing.T) {
 		require.True(t, mouseCommand(frame, terminal.Mouse{X: 1, Y: 1, Wheel: 1}))
 		Screen.Fixup(frame)
 
-		assert.Equal(t, top+wheelLines, Screen.TopLine.Number(), "the window moves down three lines")
+		assert.Equal(t, top+wheelLines, Screen.TopLine.Number(), "the window moves down a step")
 		assert.Equal(t, Screen.TopLine, frame.Dot.Line, "Dot, scrolled off the top, moves to it")
 	})
 
@@ -233,7 +233,7 @@ func TestTheWheel(t *testing.T) {
 		top := Screen.TopLine
 		Screen.Fixup(frame)
 
-		assert.Equal(t, lines[wheelLines], top, "the window moves down three lines")
+		assert.Equal(t, lines[wheelLines], top, "the window moves down a step")
 		assert.Equal(t, top, Screen.TopLine, "and stays there")
 		assert.Equal(t, 2, frame.Dot.Line.ScrRowNr-Screen.TopLine.ScrRowNr, "Dot is just below the top margin")
 	})
@@ -256,8 +256,12 @@ func TestTheWheel(t *testing.T) {
 	t.Run("ScrollsUpAndKeepsDotsColumn", func(t *testing.T) {
 		frame, lines, _ := mouseScreen(t, numberedLines(30), 0)
 		down := terminal.Mouse{X: 1, Y: 1, Wheel: 1}
-		require.True(t, mouseCommand(frame, down))
-		require.True(t, mouseCommand(frame, down))
+		for range len(lines) {
+			if Screen.BotLine == lines[11] {
+				break
+			}
+			require.True(t, mouseCommand(frame, down))
+		}
 		frame.Dot = text.MarkCreate(lines[11], 2, frame.Dot)
 		Screen.Fixup(frame)
 		require.Equal(t, Screen.BotLine, lines[11], "Dot must be on the bottom row")
@@ -266,7 +270,7 @@ func TestTheWheel(t *testing.T) {
 		Screen.Fixup(frame)
 
 		assert.Equal(t, Screen.BotLine, frame.Dot.Line, "Dot, scrolled off the bottom, moves to it")
-		assert.Equal(t, lines[8], frame.Dot.Line)
+		assert.Equal(t, lines[11-wheelLines], frame.Dot.Line)
 		assert.Equal(t, 2, frame.Dot.Col)
 	})
 }

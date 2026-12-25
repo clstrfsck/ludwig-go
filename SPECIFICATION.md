@@ -47,7 +47,7 @@ mode:
   `=SD'name'` acts on the text between. A click on or below the null line beeps and
   leaves Dot alone; one outside the window, such as on a message row or right of a window
   narrower than the screen, does nothing. A click while typing ends the typed text first.
-- A step of the wheel scrolls the window three lines. Dot stays where it is unless it
+- A step of the wheel scrolls the window one line. Dot stays where it is unless it
   would leave the window or come within its top or bottom margin (5.3), when it moves to
   the nearest line that does not, in the same column.
 - At a prompt, a yes-or-no question, in the help pager, or in a command being typed, the

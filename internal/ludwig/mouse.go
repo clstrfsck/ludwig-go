@@ -7,8 +7,10 @@ import (
 	"ludwig-go/internal/text"
 )
 
-// wheelLines is how many lines a step of the wheel scrolls.
-const wheelLines = 3
+// wheelLines is how many lines a step of the wheel scrolls. One line at a
+// time is the easiest to follow, and a trackpad sends many steps for one
+// swipe, so more would race through the text.
+const wheelLines = 1
 
 // mouseReporting is whether the terminal reports clicks and the wheel, which
 // EP P sets for the whole editor rather than a frame, as the terminal has
