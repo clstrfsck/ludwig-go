@@ -28,6 +28,7 @@ outerLoop:
 		skipExec := false
 
 		ed.Files().warnOfSplitLines()
+		ed.Files().warnOfUnhighlightedFrames()
 		// Make sure Dot is on the screen.
 		Screen.Fixup(frame)
 
@@ -366,6 +367,7 @@ func executeImmedBatch(frame *Frame, ed *Editor) {
 	if err == nil {
 		for {
 			ed.Files().warnOfSplitLines()
+			ed.Files().warnOfUnhighlightedFrames()
 			// Destroy all of cmd_span's contents.
 			if cmdSpan.MarkOne.Line != nil {
 				cmdSpan.MarkOne.Line = nil

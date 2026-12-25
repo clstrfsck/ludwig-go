@@ -2,10 +2,13 @@ package ludwig
 
 import (
 	"fmt"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
 )
 
@@ -198,4 +201,64 @@ func TestHighlightProgressFollowsLineNumbers(t *testing.T) {
 		tc.change(&p)
 		assert.Equal(t, tc.want, p, tc.name)
 	}
+}
+
+// openLargeGo reads a Go file of more than syntaxMaxChars characters into a
+// frame big enough to hold it all, with options for FI before its name.
+func openLargeGo(t *testing.T, options string) (*Frame, *FileState) {
+	t.Helper()
+	syntaxInitPlain()
+	frame, fs, dir, _ := fileTest(t)
+	FileData.Space = 4 * syntaxMaxChars
+	frame.SpaceLimit, frame.SpaceLeft = FileData.Space, FileData.Space
+	path := filepath.Join(dir, "large.go")
+	lines := goLines(syntaxMaxChars / 8)
+	writeFile(t, path, strings.Join(lines, "\n")+"\n")
+	require.True(t, fs.command(frame, CmdFileInput, LeadParamNone, 0, literalTpar(options+path), true))
+	require.Equal(t, len(lines)+1, frame.LastLine().Number(), "the whole file should be read")
+	return frame, fs
+}
+
+// shownMessages collects the messages shown from now on.
+func shownMessages(t *testing.T) *[]string {
+	t.Helper()
+	var shown []string
+	old := showMessageText
+	t.Cleanup(func() { showMessageText = old })
+	showMessageText = func(m string) { shown = append(shown, m) }
+	return &shown
+}
+
+func TestAFrameTooLargeIsNotHighlighted(t *testing.T) {
+	frame, fs := openLargeGo(t, "")
+	shown := shownMessages(t)
+
+	fs.warnOfUnhighlightedFrames()
+	fs.warnOfUnhighlightedFrames()
+
+	assert.Nil(t, frame.Highlighter)
+	assert.Equal(t, []string{string(MsgTooLargeToHighlight)}, *shown, "the user is told once")
+}
+
+func TestALargeFrameIsHighlightedWhenItsLanguageIsGiven(t *testing.T) {
+	frame, fs := openLargeGo(t, "-L go ")
+	shown := shownMessages(t)
+
+	fs.warnOfUnhighlightedFrames()
+
+	require.NotNil(t, frame.Highlighter)
+	assert.Equal(t, "go", frame.Highlighter.language())
+	assert.Empty(t, *shown)
+}
+
+func TestAnInterruptStopsHighlightingTheFrame(t *testing.T) {
+	frame := openHighlighted(t, "big.go", goLines(1000))
+	terminal.Interrupt()
+	t.Cleanup(terminal.ClearInterrupt)
+
+	syntaxHighlightThrough(frame, frame.LastLine().Prev())
+
+	assert.Nil(t, frame.Highlighter, "the frame should no longer be highlighted")
+	assert.Zero(t, frame.highlighted.known)
+	assert.Nil(t, frame.FirstLine().HlRuns)
 }
