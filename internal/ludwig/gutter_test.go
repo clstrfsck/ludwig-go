@@ -155,3 +155,58 @@ func TestGutterCursor(t *testing.T) {
 		assert.Equal(t, "   1 abxyz", ft.Row(1))
 	})
 }
+
+// removeLines takes lines first to last out of their frame, as deleting them
+// does.
+func removeLines(first, last *text.Line) {
+	text.MarksSqueeze(first, 1, last.Next(), 1)
+	text.LinesExtract(first, last)
+}
+
+// rowOf returns the screen row showing line.
+func rowOf(ft *fakeTerminal, line *text.Line) string {
+	return ft.Row(line.ScrRowNr)
+}
+
+func TestGutterAfterLinesChange(t *testing.T) {
+	t.Run("RenumbersLinesBelowAnInsertion", func(t *testing.T) {
+		frame, lines, ft := numberedFrame(t, 20, 6, []string{"a", "b", "c"})
+		Screen.Fixup(frame)
+
+		frame.Dot = text.MarkCreate(lines[1], 1, frame.Dot)
+		_, err := text.SplitLine(frame.Dot, 1, nil)
+		require.NoError(t, err)
+		Screen.Fixup(frame)
+
+		assert.Equal(t, []string{"   1 a", "   2", "   3 b", "   4 c"}, ft.Rows()[:4])
+	})
+
+	t.Run("RenumbersLinesBelowARemoval", func(t *testing.T) {
+		frame, lines, ft := numberedFrame(t, 20, 6, []string{"a", "b", "c", "d"})
+		Screen.Fixup(frame)
+
+		removeLines(lines[1], lines[1])
+		Screen.Fixup(frame)
+
+		assert.Equal(t, []string{"   1 a", "   2 c", "   3 d"}, ft.Rows()[:3])
+	})
+
+	t.Run("RenumbersTheScreenAfterAnEditAboveIt", func(t *testing.T) {
+		frame, lines, ft := numberedFrame(t, 20, 5, countedLines(30))
+		frame.Dot = text.MarkCreate(lines[19], 1, frame.Dot)
+		Screen.Fixup(frame)
+		require.Equal(t, "  20 line 20", rowOf(ft, lines[19]))
+		require.Zero(t, lines[0].ScrRowNr, "line 1 should be off the screen")
+
+		removeLines(lines[0], lines[1])
+		Screen.Fixup(frame)
+
+		for line := range text.LinesBetween(Screen.TopLine, Screen.BotLine) {
+			if line.Next() != nil {
+				want := fmt.Sprintf("%4d %s", line.Number(), line.Str.Slice(1, line.Used))
+				assert.Equal(t, want, rowOf(ft, line))
+			}
+		}
+		assert.Equal(t, "  18 line 20", rowOf(ft, lines[19]))
+	})
+}

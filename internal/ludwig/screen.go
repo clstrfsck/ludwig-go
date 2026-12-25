@@ -149,13 +149,32 @@ func (ss *ScreenState) drawLine(line *text.Line) {
 // wide, and leaves the cursor just right of it. The null line past the end
 // of the frame has no number.
 func drawGutter(line *text.Line, width int) {
+	line.GutterNr = 0
 	label := ""
 	if line.Next() != nil {
-		label = strconv.Itoa(line.Number())
+		line.GutterNr = line.Number()
+		label = strconv.Itoa(line.GutterNr)
 	}
 	terminal.Dim()
 	terminal.DisplayStr(fmt.Sprintf("%*s ", width-1, label), false)
 	terminal.Normal()
+}
+
+// refreshGutter redraws the numbers that lines inserted or removed have made
+// wrong. The screen makes room for inserted lines, and closes up after
+// removed ones, by moving the rows below, numbers and all; and lines
+// inserted or removed above the screen move nothing on it.
+func (ss *ScreenState) refreshGutter() {
+	width := gutterWidth(ss.Frame)
+	if width == 0 {
+		return
+	}
+	for line := range text.LinesBetween(ss.TopLine, ss.BotLine) {
+		if line.Next() != nil && line.GutterNr != line.Number() {
+			terminal.MoveCurs(1, line.ScrRowNr)
+			drawGutter(line, width)
+		}
+	}
 }
 
 // redraw redraws the screen exactly as is
@@ -921,6 +940,7 @@ func (ss *ScreenState) Fixup(frame *Frame) {
 			}
 			ss.load(frame.Dot.Line)
 		} else {
+			ss.refreshGutter()
 			needsReposition := frame.Dot.Line.ScrRowNr == 0 ||
 				(frame.Dot.Line.ScrRowNr-ss.TopLine.ScrRowNr < frame.MarginTop &&
 					ss.TopLine.Prev() != nil) ||
