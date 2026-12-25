@@ -328,3 +328,45 @@ func TestGetKey(t *testing.T) {
 	assert.Equal(t, 3, waits)
 	assert.Equal(t, []int{'x', interruptChar, specialKey(cursesKeyResize)}, read)
 }
+
+func TestTcellMouse(t *testing.T) {
+	term, _ := mockTcell(t, 20, 5)
+
+	term.handleEvent(tcell.NewEventMouse(3, 1, tcell.Button1, 0))
+	assert.False(t, term.KeyPending(), "pressing the button is not yet a click")
+	term.handleEvent(tcell.NewEventMouse(7, 2, tcell.ButtonNone, 0))
+	term.handleEvent(tcell.NewEventMouse(1, 0, tcell.WheelDown, 0))
+	term.handleEvent(tcell.NewEventMouse(1, 0, tcell.WheelUp, 0))
+	term.handleEvent(tcell.NewEventMouse(4, 4, tcell.Button2, 0))
+	term.handleEvent(tcell.NewEventMouse(4, 4, tcell.ButtonNone, 0))
+
+	var events []Mouse
+	for term.KeyPending() {
+		require.Equal(t, MouseKey, term.ReadKey())
+		events = append(events, term.Mouse())
+	}
+	assert.Equal(t, []Mouse{{X: 8, Y: 3}, {X: 2, Y: 1, Wheel: 1}, {X: 2, Y: 1, Wheel: -1}}, events,
+		"a click is where the button is let go, and other buttons are ignored")
+}
+
+func TestTcellMouseKeyPutBackKeepsItsEvent(t *testing.T) {
+	term, _ := mockTcell(t, 20, 5)
+	term.handleEvent(tcell.NewEventMouse(1, 1, tcell.WheelDown, 0))
+	require.Equal(t, MouseKey, term.ReadKey())
+
+	term.UngetKey(MouseKey)
+	term.keys.mouse = Mouse{}
+
+	require.Equal(t, MouseKey, term.ReadKey())
+	assert.Equal(t, Mouse{X: 2, Y: 2, Wheel: 1}, term.Mouse())
+}
+
+func TestTcellIgnoresTheMouseDuringAPaste(t *testing.T) {
+	term, _ := mockTcell(t, 20, 5)
+	term.handleEvent(tcell.NewEventPaste(true))
+	term.handleEvent(tcell.NewEventMouse(1, 1, tcell.WheelDown, 0))
+	term.handleEvent(tcell.NewEventPaste(false))
+
+	require.Equal(t, PasteKey, term.ReadKey())
+	assert.False(t, term.KeyPending())
+}

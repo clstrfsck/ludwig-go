@@ -126,8 +126,16 @@ type Terminal interface {
 	// Pasted returns the paste that ReadKey last returned as PasteKey.
 	Pasted() Paste
 
+	// Mouse returns the mouse event that ReadKey last returned as MouseKey.
+	Mouse() Mouse
+
+	// SetMouse turns the reporting of mouse events on or off. While it is
+	// on, a click or a turn of the wheel is one key, MouseKey.
+	SetMouse(on bool)
+
 	// UngetKey pushes a key back, to be returned by the next GetKey. A
-	// PasteKey pushed back keeps the paste Pasted gave for it.
+	// PasteKey or MouseKey pushed back keeps the event Pasted or Mouse gave
+	// for it.
 	UngetKey(key int)
 
 	// KeyPending reports whether a key is already waiting, so that the next
@@ -156,6 +164,30 @@ const SpecialKeyBase int = unicode.MaxRune + 1
 // brackets pastes, so that the text can be taken whole, by Pasted, rather
 // than as typed keys. TakeBackKey keeps its text.
 var PasteKey = specialKey(cursesKeyPaste)
+
+// MouseKey is the key GetKey returns for a click or a turn of the wheel,
+// while mouse events are reported, with the event itself from MouseEvent.
+// It is the key named MOUSE.
+var MouseKey = specialKey(cursesKeyMouse)
+
+// Mouse is a mouse event: a click of the primary button, at the cell where
+// the button was let go, or a step of the wheel, at the mouse's cell.
+type Mouse struct {
+	X, Y int // the 1-based cell
+	// Wheel is -1 for a step of the wheel up, 1 for a step down, and 0
+	// for a click.
+	Wheel int
+}
+
+// MouseEvent returns the mouse event that GetKey last returned as MouseKey.
+func MouseEvent() Mouse {
+	return terminal.Mouse()
+}
+
+// SetMouse turns the reporting of mouse events on or off.
+func SetMouse(on bool) {
+	terminal.SetMouse(on)
+}
 
 // Paste is text pasted into a terminal that brackets pastes.
 type Paste struct {
