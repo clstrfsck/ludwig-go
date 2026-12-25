@@ -57,6 +57,8 @@ func TestParseRejectsStartUpOptionsForFiles(t *testing.T) {
 	for _, args := range [][]string{
 		{"-h", "out.txt"},
 		{"-H", "out.txt"},
+		{"-p", "out.txt"},
+		{"-P", "out.txt"},
 		{"-w", "4", "out.txt"},
 		{"-C", "monokai", "out.txt"},
 	} {
@@ -89,6 +91,21 @@ func TestParseExpandsTheMemoryFile(t *testing.T) {
 	assert.False(t, Parse([]string{"-m", "~no-such-user-here/memory", filepath.Join(dir, "x.txt")}, ParseOutput, &fileData, nil, &unknown))
 	require.Len(t, *messages, 1)
 	assert.Contains(t, (*messages)[0], "usage")
+}
+
+func TestParseMouse(t *testing.T) {
+	for _, tc := range []struct {
+		args  []string
+		mouse bool
+	}{
+		{[]string{"-M", "-I"}, true},
+		{[]string{"-M", "-I", "-P"}, false},
+		{[]string{"-M", "-I", "-P", "-p"}, true},
+	} {
+		fileData := FileDefaults{Space: 1000, TabWidth: 8, Mouse: true}
+		require.True(t, Parse(tc.args, ParseCommand, &fileData, &File{}, &File{OutputFlag: true}), "%v", tc.args)
+		assert.Equal(t, tc.mouse, fileData.Mouse, "%v", tc.args)
+	}
 }
 
 func TestParseTheme(t *testing.T) {

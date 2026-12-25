@@ -10,6 +10,20 @@ import (
 // wheelLines is how many lines a step of the wheel scrolls.
 const wheelLines = 3
 
+// mouseReporting is whether the terminal reports clicks and the wheel, which
+// EP P sets for the whole editor rather than a frame, as the terminal has
+// one setting.
+var mouseReporting bool
+
+// SetMouseReporting turns the reporting of clicks and the wheel on or off.
+// The terminal is told at once in screen mode, the only mode with a mouse.
+func SetMouseReporting(on bool) {
+	mouseReporting = on
+	if terminal.LudwigMode == terminal.LudwigScreen {
+		terminal.SetMouse(on)
+	}
+}
+
 func execMouse(s *execState) {
 	s.cmdSuccess = mouseCommand(s.currentFrame, terminal.MouseEvent())
 }
@@ -19,19 +33,19 @@ func execMouse(s *execState) {
 // was, as a jump does; on or below the null line it beeps and leaves Dot
 // alone, and outside the window it does nothing. A step of the wheel
 // scrolls the window, leaving Dot where it is unless it would leave the
-// screen, when it moves to the window's edge in the same column.
+// screen or come within its margins, which would scroll the window back to
+// it, when it moves, in the same column, to the nearest line that does
+// not.
 func mouseCommand(frame *Frame, ev terminal.Mouse) bool {
 	if terminal.LudwigMode != terminal.LudwigScreen || frame != Screen.Frame {
 		return true
 	}
 	if ev.Wheel != 0 {
 		Screen.scroll(ev.Wheel*wheelLines, true)
-		if frame.Dot.Line.ScrRowNr == 0 {
-			edge := Screen.TopLine
-			if ev.Wheel < 0 {
-				edge = Screen.BotLine
+		if !Screen.keepsDotOn(frame, frame.Dot.Line) {
+			if line := Screen.nearestLineForDot(frame, ev.Wheel > 0); line != nil {
+				frame.Dot = text.MarkCreate(line, frame.Dot.Col, frame.Dot)
 			}
-			frame.Dot = text.MarkCreate(edge, frame.Dot.Col, frame.Dot)
 		}
 		return true
 	}
@@ -45,6 +59,25 @@ func mouseCommand(frame *Frame, ev terminal.Mouse) bool {
 		frame.Dot = text.MarkCreate(line, col, frame.Dot)
 	}
 	return true
+}
+
+// nearestLineForDot returns the line nearest the top of the window, or the
+// bottom if fromTop is false, on which Dot can be without the window moving,
+// or nil if there is none.
+func (ss *ScreenState) nearestLineForDot(frame *Frame, fromTop bool) *text.Line {
+	line, last, step := ss.TopLine, ss.BotLine, (*text.Line).Next
+	if !fromTop {
+		line, last, step = ss.BotLine, ss.TopLine, (*text.Line).Prev
+	}
+	for ; line != nil; line = step(line) {
+		if ss.keepsDotOn(frame, line) {
+			return line
+		}
+		if line == last {
+			break
+		}
+	}
+	return nil
 }
 
 // textAt returns the line and column of the screen's frame drawn at the

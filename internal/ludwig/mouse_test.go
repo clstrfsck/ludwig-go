@@ -223,6 +223,21 @@ func TestTheWheel(t *testing.T) {
 		assert.Equal(t, Screen.TopLine, frame.Dot.Line, "Dot, scrolled off the top, moves to it")
 	})
 
+	t.Run("KeepsDotOutOfTheMargins", func(t *testing.T) {
+		useFakeTerminal(t, 20, 12)
+		frame, lines := screenFrame(t, 20, 12, numberedLines(60))
+		frame.MarginTop, frame.MarginBottom = 2, 2
+		Screen.Fixup(frame)
+
+		require.True(t, mouseCommand(frame, terminal.Mouse{X: 1, Y: 1, Wheel: 1}))
+		top := Screen.TopLine
+		Screen.Fixup(frame)
+
+		assert.Equal(t, lines[wheelLines], top, "the window moves down three lines")
+		assert.Equal(t, top, Screen.TopLine, "and stays there")
+		assert.Equal(t, 2, frame.Dot.Line.ScrRowNr-Screen.TopLine.ScrRowNr, "Dot is just below the top margin")
+	})
+
 	t.Run("LeavesAVisibleDotAlone", func(t *testing.T) {
 		frame, lines, _ := mouseScreen(t, numberedLines(30), 0)
 		down := terminal.Mouse{X: 1, Y: 1, Wheel: 1}
@@ -261,4 +276,35 @@ func TestTheMouseKeyRunsTheMouseCommand(t *testing.T) {
 	UserKeyInitialize()
 
 	assert.Equal(t, CmdMouse, CmdTable.binding(terminal.MouseKey).Command)
+}
+
+func TestMouseParameter(t *testing.T) {
+	old := mouseReporting
+	t.Cleanup(func() { mouseReporting = old })
+	ft := useFakeTerminal(t, 20, 6)
+	frame, _ := screenFrame(t, 20, 6, []string{"one"})
+
+	require.NoError(t, setParams(frame, "P=OFF"))
+	assert.False(t, mouseReporting)
+	assert.False(t, ft.mouseOn, "the terminal is told at once")
+
+	require.NoError(t, setParams(frame, "P=on,K=I"))
+	assert.True(t, mouseReporting, "the value may be in either case and followed by more")
+	assert.True(t, ft.mouseOn)
+
+	assert.Equal(t, MsgMouseError, setParams(frame, "P=MAYBE"))
+	assert.True(t, mouseReporting, "a bad value changes nothing")
+}
+
+func TestMouseParameterOutsideScreenMode(t *testing.T) {
+	old := mouseReporting
+	t.Cleanup(func() { mouseReporting = old })
+	ft := useFakeTerminal(t, 20, 6)
+	terminal.LudwigMode = terminal.LudwigBatch
+	frame, _ := screenFrame(t, 20, 6, []string{"one"})
+
+	require.NoError(t, setParams(frame, "P=ON"))
+
+	assert.True(t, mouseReporting)
+	assert.False(t, ft.mouseOn, "only screen mode has a mouse")
 }
