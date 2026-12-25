@@ -2,15 +2,49 @@
 //
 // A column holds one character, but a character can take zero, one or two
 // screen cells (see terminal.CharWidth). The window shows a line from column
-// ScrOffset+1, across ScrWidth cells. These functions convert between the
-// two.
+// ScrOffset+1, across the cells of its text area: ScrWidth cells, less any
+// line-number gutter at the left. These functions convert between the two.
 
 package ludwig
 
 import (
+	"strconv"
+
 	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
 )
+
+const (
+	// minGutterDigits keeps the gutter from changing width, and so moving
+	// all the text on screen, each time a small file grows past a power of
+	// ten.
+	minGutterDigits = 4
+	// minTextWidth is the narrowest text area a gutter may leave, the
+	// narrowest window EP W= allows.
+	minTextWidth = 10
+)
+
+// gutterWidth returns how many cells at the left of frame's window show line
+// numbers: enough for the frame's last line and a space after it, or none if
+// the frame does not show line numbers or its window is too narrow to spare
+// the cells.
+func gutterWidth(frame *Frame) int {
+	if !frame.Options.Has(text.OptLineNumbers) {
+		return 0
+	}
+	lastNr := frame.LastGroup.LastLine.Number() - 1
+	width := max(len(strconv.Itoa(lastNr)), minGutterDigits) + 1
+	if frame.ScrWidth-width < minTextWidth {
+		return 0
+	}
+	return width
+}
+
+// textWidth returns how many cells of frame's window show text, right of any
+// line-number gutter.
+func textWidth(frame *Frame) int {
+	return frame.ScrWidth - gutterWidth(frame)
+}
 
 // charCells returns how many screen cells the character at column col of
 // line takes. Past the end of the text, each column is a one-cell blank.
@@ -59,9 +93,15 @@ func cellOf(line *text.Line, offset, col int) int {
 	return cell
 }
 
-// dotCell returns the window cell where frame's Dot is drawn.
+// dotCell returns the cell of the text area where frame's Dot is drawn.
 func dotCell(frame *Frame) int {
 	return cellOf(frame.Dot.Line, frame.ScrOffset, frame.Dot.Col)
+}
+
+// dotScreenCol returns the screen column where frame's Dot is drawn, for
+// placing the cursor.
+func dotScreenCol(frame *Frame) int {
+	return gutterWidth(frame) + dotCell(frame)
 }
 
 // onScreen reports whether column col of line lies wholly within a window

@@ -7,6 +7,7 @@ package ludwig
 import (
 	"bufio"
 	"fmt"
+	"strconv"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -99,6 +100,10 @@ func (ss *ScreenState) messageText(message string) {
 // drawLine draws a line if it is on the screen
 func (ss *ScreenState) drawLine(line *text.Line) {
 	terminal.MoveCurs(1, line.ScrRowNr)
+	gutter := gutterWidth(ss.Frame)
+	if gutter > 0 {
+		drawGutter(line, gutter)
+	}
 	offset := ss.Frame.ScrOffset
 	var strlen int
 
@@ -114,7 +119,7 @@ func (ss *ScreenState) drawLine(line *text.Line) {
 	if strlen <= 0 {
 		terminal.ClearEOL()
 	} else {
-		strlen = fittingChars(line, offset+1, strlen, ss.Frame.ScrWidth)
+		strlen = fittingChars(line, offset+1, strlen, ss.Frame.ScrWidth-gutter)
 		if !eopLine && charCells(line, offset+1) == 0 {
 			// A combining mark whose base is off the left of the window;
 			// see cellsAt.
@@ -138,6 +143,19 @@ func (ss *ScreenState) drawLine(line *text.Line) {
 	if line.ScrRowNr == ss.MsgRow {
 		ss.MsgRow++
 	}
+}
+
+// drawGutter draws line's number, right-aligned in a gutter width cells
+// wide, and leaves the cursor just right of it. The null line past the end
+// of the frame has no number.
+func drawGutter(line *text.Line, width int) {
+	label := ""
+	if line.Next() != nil {
+		label = strconv.Itoa(line.Number())
+	}
+	terminal.Dim()
+	terminal.DisplayStr(fmt.Sprintf("%*s ", width-1, label), false)
+	terminal.Normal()
 }
 
 // redraw redraws the screen exactly as is
@@ -629,14 +647,15 @@ func (ss *ScreenState) load(line *text.Line) {
 		line.ScrRowNr = newRow
 
 		// Move left or right in 1/2 window chunks until DOT on screen
-		halfWidth := max(frame.ScrWidth/2, 1)
+		width := textWidth(frame)
+		halfWidth := max(width/2, 1)
 		dotCol := frame.Dot.Col
 		for dotCol <= frame.ScrOffset {
 			frame.ScrOffset = max(frame.ScrOffset-halfWidth, 0)
 		}
-		if !onScreen(frame.Dot.Line, frame.ScrOffset, frame.ScrWidth, dotCol) {
-			frame.ScrOffset = offsetInStepsToShow(frame.Dot.Line, frame.ScrOffset, frame.ScrWidth,
-				halfWidth, text.MaxStrLenP-frame.ScrWidth, dotCol)
+		if !onScreen(frame.Dot.Line, frame.ScrOffset, width, dotCol) {
+			frame.ScrOffset = offsetInStepsToShow(frame.Dot.Line, frame.ScrOffset, width,
+				halfWidth, text.MaxStrLenP-width, dotCol)
 		}
 
 		// Load the screen
@@ -656,7 +675,7 @@ func (ss *ScreenState) position(newLine *text.Line, newCol int) {
 	}
 
 	offset := ss.Frame.ScrOffset
-	width := ss.Frame.ScrWidth
+	width := textWidth(ss.Frame)
 	topMargin := ss.Frame.MarginTop
 	botMargin := ss.Frame.MarginBottom
 
@@ -878,7 +897,7 @@ func (ss *ScreenState) resize(frame *Frame) {
 	ss.NeedsFix = false
 	ss.expand(true, true)
 	terminal.MoveCurs(
-		dotCell(frame),
+		dotScreenCol(frame),
 		frame.Dot.Line.ScrRowNr,
 	)
 }
@@ -907,7 +926,7 @@ func (ss *ScreenState) Fixup(frame *Frame) {
 					ss.TopLine.Prev() != nil) ||
 				(terminal.TerminalInfo.Height-frame.Dot.Line.ScrRowNr < frame.MarginBottom &&
 					advance(ss.BotLine.Next(), terminal.TerminalInfo.Height-ss.BotLine.ScrRowNr) != nil) ||
-				!onScreen(frame.Dot.Line, frame.ScrOffset, frame.ScrWidth, frame.Dot.Col)
+				!onScreen(frame.Dot.Line, frame.ScrOffset, textWidth(frame), frame.Dot.Col)
 
 			if needsReposition {
 				if ss.MsgRow <= terminal.TerminalInfo.Height {
@@ -916,7 +935,7 @@ func (ss *ScreenState) Fixup(frame *Frame) {
 				ss.position(frame.Dot.Line, frame.Dot.Col)
 			} else if ss.MsgRow <= terminal.TerminalInfo.Height {
 				terminal.MoveCurs(
-					dotCell(frame),
+					dotScreenCol(frame),
 					frame.Dot.Line.ScrRowNr,
 				)
 				key := terminal.GetKey()
@@ -931,7 +950,7 @@ func (ss *ScreenState) Fixup(frame *Frame) {
 		syntaxApplyDirty(frame)
 		ss.expand(true, true)
 		terminal.MoveCurs(
-			dotCell(frame),
+			dotScreenCol(frame),
 			frame.Dot.Line.ScrRowNr,
 		)
 	}
@@ -1143,7 +1162,7 @@ func (ss *ScreenState) verify(frame *Frame, prompt string) verifyResponse {
 			}
 			terminal.Normal()
 			terminal.MoveCurs(
-				dotCell(frame),
+				dotScreenCol(frame),
 				frame.Dot.Line.ScrRowNr,
 			)
 			key = terminal.GetKey()

@@ -81,14 +81,14 @@ func windowCommand(frame *Frame, command Commands, rept LeadParam, count int, fr
 		cmdSuccess = true
 		if Screen.Frame == frame {
 			if rept == LeadParamNone {
-				count = frame.ScrWidth / 2
+				count = textWidth(frame) / 2
 			}
 			if frame.ScrOffset < count {
 				count = frame.ScrOffset
 			}
 			Screen.slide(-count)
-			if frame.Dot.Col > frame.ScrOffset && !onScreen(frame.Dot.Line, frame.ScrOffset, frame.ScrWidth, frame.Dot.Col) {
-				frame.Dot.Col = lastOnScreen(frame.Dot.Line, frame.ScrOffset, frame.ScrWidth)
+			if frame.Dot.Col > frame.ScrOffset && !onScreen(frame.Dot.Line, frame.ScrOffset, textWidth(frame), frame.Dot.Col) {
+				frame.Dot.Col = lastOnScreen(frame.Dot.Line, frame.ScrOffset, textWidth(frame))
 			}
 		}
 
@@ -109,12 +109,12 @@ func windowCommand(frame *Frame, command Commands, rept LeadParam, count int, fr
 		cmdSuccess = true
 		if Screen.Frame == frame {
 			if rept == LeadParamNone {
-				count = frame.ScrWidth / 2
+				count = textWidth(frame) / 2
 			}
 			// The window goes no further right than shows the last column a
 			// line can have, which wide characters on Dot's line put
 			// further right than the screen width alone would.
-			limit := offsetToShow(frame.Dot.Line, 0, frame.ScrWidth, text.MaxStrLenP)
+			limit := offsetToShow(frame.Dot.Line, 0, textWidth(frame), text.MaxStrLenP)
 			count = min(count, max(limit-frame.ScrOffset, 0))
 			Screen.slide(count)
 			if frame.Dot.Col <= frame.ScrOffset {
@@ -141,13 +141,13 @@ func windowCommand(frame *Frame, command Commands, rept LeadParam, count int, fr
 				// If the dot is still visible and the command is interactive
 				// then support stay-behind mode
 				if !fromSpan && (frame.Dot.Line.ScrRowNr != 0) &&
-					onScreen(frame.Dot.Line, frame.ScrOffset, frame.ScrWidth, frame.Dot.Col) {
+					onScreen(frame.Dot.Line, frame.ScrOffset, textWidth(frame), frame.Dot.Col) {
 					if !cmdSuccess {
 						terminal.Beep()
 						cmdSuccess = true
 					}
 					terminal.MoveCurs(
-						dotCell(frame),
+						dotScreenCol(frame),
 						frame.Dot.Line.ScrRowNr,
 					)
 					key = terminal.GetKey()

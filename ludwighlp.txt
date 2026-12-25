@@ -1308,6 +1308,7 @@
           =I     Indentation tracker, <RETURN> to current indentation, not
                  margin
           =N     Newline when <RETURN> is pressed in insert mode
+          =L     Line numbers in a gutter at the left of the screen
 
      M    left and right margin settings (default is M=(1,terminal_width))
                  The character "." represents the column containing Dot.

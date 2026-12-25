@@ -165,6 +165,7 @@ for new frames (using `$` prefix).
 | I | Auto-indent | Off | New lines inherit leading whitespace from previous line |
 | W | Auto-wrap | Off | Text wraps at right margin during insert |
 | N | Newline | Off | Return/ZC in insert mode splits line (like SL) |
+| L | Line numbers | Off | Each line's number is shown in a gutter at the left of the window |
 
 Options are toggled: `EP'O=I'` toggles auto-indent. Use `EP'O=(-I)'` to explicitly clear.
 

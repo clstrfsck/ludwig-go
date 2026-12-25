@@ -55,8 +55,8 @@ outerLoop:
 				if frame.Dot.Col <= frame.MarginRight {
 					inputLen = frame.MarginRight - frame.Dot.Col + 1
 				}
-				if inputLen > frame.ScrWidth+1-tmpScrCol {
-					inputLen = frame.ScrWidth + 1 - tmpScrCol
+				if inputLen > textWidth(frame)+1-tmpScrCol {
+					inputLen = textWidth(frame) + 1 - tmpScrCol
 				}
 
 				// Dot is on the null line past the end of the frame.
@@ -95,7 +95,7 @@ outerLoop:
 				if frame.Dot.Col != frame.MarginRight+1 {
 					Screen.position(frame.Dot.Line, frame.Dot.Col)
 					terminal.MoveCurs(
-						dotCell(frame),
+						dotScreenCol(frame),
 						frame.Dot.Line.ScrRowNr,
 					)
 				} else {
@@ -134,7 +134,7 @@ outerLoop:
 						terminal.Beep()
 						frame.Dot.Col--
 						terminal.MoveCurs(
-							dotCell(frame),
+							dotScreenCol(frame),
 							frame.Dot.Line.ScrRowNr,
 						)
 						jammed = true
@@ -324,7 +324,7 @@ func typeTextLive(frame *Frame, maxLen int) (int, bool) {
 		// dirty, so the colours are never stale while the editor waits.
 		if !terminal.KeyPending() {
 			syntaxApplyDirty(frame)
-			terminal.MoveCurs(dotCell(frame), line.ScrRowNr)
+			terminal.MoveCurs(dotScreenCol(frame), line.ScrRowNr)
 		}
 	}
 	if terminal.Interrupted() && typed > 0 {

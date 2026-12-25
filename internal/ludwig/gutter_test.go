@@ -1,0 +1,157 @@
+// Tests for the line-number gutter, using the fake terminal.
+
+package ludwig
+
+import (
+	"fmt"
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"ludwig-go/internal/terminal"
+	"ludwig-go/internal/text"
+)
+
+// numberedFrame is screenFrame with line numbers turned on.
+func numberedFrame(t *testing.T, width, height int, lines []string) (*Frame, []*text.Line, *fakeTerminal) {
+	t.Helper()
+	ft := useFakeTerminal(t, width, height)
+	frame, textLines := screenFrame(t, width, height, lines)
+	frame.Options.Set(text.OptLineNumbers)
+	return frame, textLines, ft
+}
+
+// countedLines returns n lines reading "line 1", "line 2", ...
+func countedLines(n int) []string {
+	lines := make([]string, n)
+	for i := range lines {
+		lines[i] = fmt.Sprintf("line %d", i+1)
+	}
+	return lines
+}
+
+func TestLineNumbersOption(t *testing.T) {
+	t.Run("SetAndCleared", func(t *testing.T) {
+		frame, _ := paramTest(t)
+		frame.Options = 0
+
+		require.NoError(t, setParams(frame, "O=L"))
+		assert.True(t, frame.Options.Has(text.OptLineNumbers))
+
+		require.NoError(t, setParams(frame, "O=(-L)"))
+		assert.False(t, frame.Options.Has(text.OptLineNumbers))
+	})
+}
+
+func TestGutterWidth(t *testing.T) {
+	t.Run("NoneWhenOff", func(t *testing.T) {
+		useFakeTerminal(t, 40, 5)
+		frame, _ := screenFrame(t, 40, 5, []string{"one"})
+
+		assert.Equal(t, 0, gutterWidth(frame))
+		assert.Equal(t, 40, textWidth(frame))
+	})
+
+	t.Run("AtLeastFourDigitsAndASpace", func(t *testing.T) {
+		frame, _, _ := numberedFrame(t, 40, 5, []string{"one"})
+
+		assert.Equal(t, 5, gutterWidth(frame))
+		assert.Equal(t, 35, textWidth(frame))
+	})
+
+	t.Run("WideEnoughForTheLastLine", func(t *testing.T) {
+		frame, _, _ := numberedFrame(t, 40, 5, countedLines(10000))
+
+		assert.Equal(t, 6, gutterWidth(frame))
+	})
+
+	t.Run("NoneWhenTheWindowIsTooNarrow", func(t *testing.T) {
+		frame, _, _ := numberedFrame(t, 14, 5, []string{"one"})
+
+		assert.Equal(t, 0, gutterWidth(frame), "a 14-cell window would keep only 9 cells for text")
+	})
+}
+
+func TestGutterDrawing(t *testing.T) {
+	t.Run("NumbersEachLine", func(t *testing.T) {
+		_, lines, ft := numberedFrame(t, 20, 5, []string{"one", "two", "three"})
+
+		Screen.load(lines[0])
+
+		assert.Equal(t, []string{"   1 one", "   2 two", "   3 three"}, ft.Rows()[:3])
+	})
+
+	t.Run("NoNumberOnTheNullLine", func(t *testing.T) {
+		frame, lines, ft := numberedFrame(t, 30, 5, []string{"one"})
+
+		Screen.load(lines[0])
+
+		require.Equal(t, 2, frame.LastGroup.LastLine.ScrRowNr)
+		assert.Equal(t, "", ft.Row(2))
+	})
+
+	t.Run("NumbersAreDim", func(t *testing.T) {
+		_, lines, ft := numberedFrame(t, 20, 5, []string{"one"})
+
+		terminal.Dim()
+		dim := ft.attr
+		terminal.Normal()
+
+		Screen.load(lines[0])
+
+		assert.Equal(t, dim, ft.marked[[2]int{4, 1}], "the number should be dim")
+		assert.NotContains(t, ft.marked, [2]int{6, 1}, "the text should not be")
+		assert.Equal(t, terminal.AttrNormal, ft.attr, "attribute should be restored")
+	})
+
+	t.Run("TextFitsBesideTheGutter", func(t *testing.T) {
+		_, lines, ft := numberedFrame(t, 20, 5, []string{strings.Repeat("abcdefghij", 3)})
+
+		Screen.load(lines[0])
+
+		assert.Equal(t, "   1 abcdefghijabcde", ft.Row(1), "15 cells are left for text")
+	})
+}
+
+func TestGutterCursor(t *testing.T) {
+	t.Run("CursorIsRightOfTheGutter", func(t *testing.T) {
+		frame, lines, ft := numberedFrame(t, 20, 5, []string{"one", "two"})
+		frame.Dot = text.MarkCreate(lines[1], 3, frame.Dot)
+
+		Screen.Fixup(frame)
+
+		x, y := ft.CursorPos()
+		assert.Equal(t, []int{8, 2}, []int{x, y})
+	})
+
+	t.Run("WindowSlidesToKeepDotInTheTextArea", func(t *testing.T) {
+		frame, lines, ft := numberedFrame(t, 20, 5, []string{strings.Repeat("abcdefghij", 3)})
+		frame.Dot = text.MarkCreate(lines[0], 16, frame.Dot)
+
+		Screen.Fixup(frame)
+
+		require.Positive(t, frame.ScrOffset, "column 16 is past the 15 cells of text")
+		x, _ := ft.CursorPos()
+		assert.Equal(t, 5+16-frame.ScrOffset, x)
+		assert.True(t, strings.HasPrefix(ft.Row(1), "   1 "), "the gutter stays put")
+	})
+
+	t.Run("TypedTextEchoesRightOfTheGutter", func(t *testing.T) {
+		const ctrlR = 18
+		frame, lines, ft := numberedFrame(t, 20, 5, []string{"xyz"})
+		terminal.NewIntroducer(CommandIntroducer)
+		oldMode := editMode
+		editMode = modeInsert
+		t.Cleanup(func() { editMode = oldMode })
+		Screen.Fixup(frame)
+		ft.Type('a', 'b', ctrlR)
+
+		n, ok := typeTextEchoed(frame, 10)
+
+		require.True(t, ok)
+		assert.Equal(t, 2, n)
+		assert.Equal(t, "abxyz", lines[0].Str.Slice(1, lines[0].Used))
+		assert.Equal(t, "   1 abxyz", ft.Row(1))
+	})
+}
