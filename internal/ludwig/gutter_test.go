@@ -53,23 +53,23 @@ func TestGutterWidth(t *testing.T) {
 		assert.Equal(t, 40, textWidth(frame))
 	})
 
-	t.Run("AtLeastFourDigitsAndASpace", func(t *testing.T) {
+	t.Run("AtLeastFourDigitsAndTheRule", func(t *testing.T) {
 		frame, _, _ := numberedFrame(t, 40, 5, []string{"one"})
 
-		assert.Equal(t, 5, gutterWidth(frame))
-		assert.Equal(t, 35, textWidth(frame))
+		assert.Equal(t, 6, gutterWidth(frame))
+		assert.Equal(t, 34, textWidth(frame))
 	})
 
 	t.Run("WideEnoughForTheLastLine", func(t *testing.T) {
 		frame, _, _ := numberedFrame(t, 40, 5, countedLines(10000))
 
-		assert.Equal(t, 6, gutterWidth(frame))
+		assert.Equal(t, 7, gutterWidth(frame))
 	})
 
 	t.Run("NoneWhenTheWindowIsTooNarrow", func(t *testing.T) {
-		frame, _, _ := numberedFrame(t, 14, 5, []string{"one"})
+		frame, _, _ := numberedFrame(t, 15, 5, []string{"one"})
 
-		assert.Equal(t, 0, gutterWidth(frame), "a 14-cell window would keep only 9 cells for text")
+		assert.Equal(t, 0, gutterWidth(frame), "a 15-cell window would keep only 9 cells for text")
 	})
 }
 
@@ -79,16 +79,16 @@ func TestGutterDrawing(t *testing.T) {
 
 		Screen.load(lines[0])
 
-		assert.Equal(t, []string{"   1 one", "   2 two", "   3 three"}, ft.Rows()[:3])
+		assert.Equal(t, []string{"   1│ one", "   2│ two", "   3│ three"}, ft.Rows()[:3])
 	})
 
-	t.Run("NoNumberOnTheNullLine", func(t *testing.T) {
+	t.Run("RuleButNoNumberOnTheNullLine", func(t *testing.T) {
 		frame, lines, ft := numberedFrame(t, 30, 5, []string{"one"})
 
 		Screen.load(lines[0])
 
 		require.Equal(t, 2, frame.LastGroup.LastLine.ScrRowNr)
-		assert.Equal(t, "", ft.Row(2))
+		assert.Equal(t, "    │", ft.Row(2))
 	})
 
 	t.Run("NumbersAreDim", func(t *testing.T) {
@@ -101,7 +101,8 @@ func TestGutterDrawing(t *testing.T) {
 		Screen.load(lines[0])
 
 		assert.Equal(t, dim, ft.marked[[2]int{4, 1}], "the number should be dim")
-		assert.NotContains(t, ft.marked, [2]int{6, 1}, "the text should not be")
+		assert.Equal(t, dim, ft.marked[[2]int{5, 1}], "and so should the rule")
+		assert.NotContains(t, ft.marked, [2]int{7, 1}, "the text should not be")
 		assert.Equal(t, terminal.AttrNormal, ft.attr, "attribute should be restored")
 	})
 
@@ -114,8 +115,9 @@ func TestGutterDrawing(t *testing.T) {
 		Screen.load(lines[0])
 
 		assert.Equal(t, 7, ft.styled[[2]int{4, 1}], "the number should be in the theme's style")
+		assert.Equal(t, 7, ft.styled[[2]int{5, 1}], "and so should the rule")
 		assert.NotContains(t, ft.marked, [2]int{4, 1}, "and not dim")
-		assert.NotContains(t, ft.styled, [2]int{6, 1}, "the text should not take the style")
+		assert.NotContains(t, ft.styled, [2]int{7, 1}, "the text should not take the style")
 		assert.Zero(t, ft.style, "style should be restored")
 	})
 
@@ -124,7 +126,7 @@ func TestGutterDrawing(t *testing.T) {
 
 		Screen.load(lines[0])
 
-		assert.Equal(t, "   1 abcdefghijabcde", ft.Row(1), "15 cells are left for text")
+		assert.Equal(t, "   1│ abcdefghijabcd", ft.Row(1), "14 cells are left for text")
 	})
 }
 
@@ -136,19 +138,19 @@ func TestGutterCursor(t *testing.T) {
 		Screen.Fixup(frame)
 
 		x, y := ft.CursorPos()
-		assert.Equal(t, []int{8, 2}, []int{x, y})
+		assert.Equal(t, []int{9, 2}, []int{x, y})
 	})
 
 	t.Run("WindowSlidesToKeepDotInTheTextArea", func(t *testing.T) {
 		frame, lines, ft := numberedFrame(t, 20, 5, []string{strings.Repeat("abcdefghij", 3)})
-		frame.Dot = text.MarkCreate(lines[0], 16, frame.Dot)
+		frame.Dot = text.MarkCreate(lines[0], 15, frame.Dot)
 
 		Screen.Fixup(frame)
 
-		require.Positive(t, frame.ScrOffset, "column 16 is past the 15 cells of text")
+		require.Positive(t, frame.ScrOffset, "column 15 is past the 14 cells of text")
 		x, _ := ft.CursorPos()
-		assert.Equal(t, 5+16-frame.ScrOffset, x)
-		assert.True(t, strings.HasPrefix(ft.Row(1), "   1 "), "the gutter stays put")
+		assert.Equal(t, 6+15-frame.ScrOffset, x)
+		assert.True(t, strings.HasPrefix(ft.Row(1), "   1│ "), "the gutter stays put")
 	})
 
 	t.Run("TypedTextEchoesRightOfTheGutter", func(t *testing.T) {
@@ -166,7 +168,7 @@ func TestGutterCursor(t *testing.T) {
 		require.True(t, ok)
 		assert.Equal(t, 2, n)
 		assert.Equal(t, "abxyz", lines[0].Str.Slice(1, lines[0].Used))
-		assert.Equal(t, "   1 abxyz", ft.Row(1))
+		assert.Equal(t, "   1│ abxyz", ft.Row(1))
 	})
 }
 
@@ -192,7 +194,7 @@ func TestGutterAfterLinesChange(t *testing.T) {
 		require.NoError(t, err)
 		Screen.Fixup(frame)
 
-		assert.Equal(t, []string{"   1 a", "   2", "   3 b", "   4 c"}, ft.Rows()[:4])
+		assert.Equal(t, []string{"   1│ a", "   2│", "   3│ b", "   4│ c"}, ft.Rows()[:4])
 	})
 
 	t.Run("RenumbersLinesBelowARemoval", func(t *testing.T) {
@@ -202,14 +204,14 @@ func TestGutterAfterLinesChange(t *testing.T) {
 		removeLines(lines[1], lines[1])
 		Screen.Fixup(frame)
 
-		assert.Equal(t, []string{"   1 a", "   2 c", "   3 d"}, ft.Rows()[:3])
+		assert.Equal(t, []string{"   1│ a", "   2│ c", "   3│ d"}, ft.Rows()[:3])
 	})
 
 	t.Run("RenumbersTheScreenAfterAnEditAboveIt", func(t *testing.T) {
 		frame, lines, ft := numberedFrame(t, 20, 5, countedLines(30))
 		frame.Dot = text.MarkCreate(lines[19], 1, frame.Dot)
 		Screen.Fixup(frame)
-		require.Equal(t, "  20 line 20", rowOf(ft, lines[19]))
+		require.Equal(t, "  20│ line 20", rowOf(ft, lines[19]))
 		require.Zero(t, lines[0].ScrRowNr, "line 1 should be off the screen")
 
 		removeLines(lines[0], lines[1])
@@ -217,11 +219,11 @@ func TestGutterAfterLinesChange(t *testing.T) {
 
 		for line := range text.LinesBetween(Screen.TopLine, Screen.BotLine) {
 			if line.Next() != nil {
-				want := fmt.Sprintf("%4d %s", line.Number(), line.Str.Slice(1, line.Used))
+				want := fmt.Sprintf("%4d│ %s", line.Number(), line.Str.Slice(1, line.Used))
 				assert.Equal(t, want, rowOf(ft, line))
 			}
 		}
-		assert.Equal(t, "  18 line 20", rowOf(ft, lines[19]))
+		assert.Equal(t, "  18│ line 20", rowOf(ft, lines[19]))
 	})
 }
 
@@ -235,9 +237,9 @@ func TestGutterWidthChange(t *testing.T) {
 		require.NoError(t, setParams(frame, "O=L"))
 		Screen.Fixup(frame)
 
-		assert.Equal(t, []string{"   1 a", "   2 b"}, ft.Rows()[:2])
+		assert.Equal(t, []string{"   1│ a", "   2│ b"}, ft.Rows()[:2])
 		x, _ := ft.CursorPos()
-		assert.Equal(t, 6, x)
+		assert.Equal(t, 7, x)
 	})
 
 	t.Run("TurningNumbersOffRedrawsTheScreen", func(t *testing.T) {
@@ -254,7 +256,7 @@ func TestGutterWidthChange(t *testing.T) {
 		frame, lines, ft := numberedFrame(t, 20, 5, countedLines(9999))
 		frame.Dot = text.MarkCreate(lines[9997], 1, frame.Dot)
 		Screen.Fixup(frame)
-		require.Equal(t, "9998 line 9998", rowOf(ft, lines[9997]))
+		require.Equal(t, "9998│ line 9998", rowOf(ft, lines[9997]))
 
 		_, err := text.SplitLine(frame.Dot, 1, nil)
 		require.NoError(t, err)
@@ -262,7 +264,7 @@ func TestGutterWidthChange(t *testing.T) {
 
 		for line := range text.LinesBetween(Screen.TopLine, Screen.BotLine) {
 			if line.Next() != nil {
-				want := fmt.Sprintf("%5d %s", line.Number(), line.Str.Slice(1, line.Used))
+				want := fmt.Sprintf("%5d│ %s", line.Number(), line.Str.Slice(1, line.Used))
 				assert.Equal(t, strings.TrimRight(want, " "), rowOf(ft, line))
 			}
 		}
@@ -272,17 +274,17 @@ func TestGutterWidthChange(t *testing.T) {
 		content := countedLines(9999)
 		content[0] = strings.Repeat("abcdefghij", 3)
 		frame, lines, ft := numberedFrame(t, 20, 5, content)
-		frame.Dot = text.MarkCreate(lines[0], 15, frame.Dot)
+		frame.Dot = text.MarkCreate(lines[0], 14, frame.Dot)
 		Screen.Fixup(frame)
-		require.Zero(t, frame.ScrOffset, "column 15 fits in the 15 cells of text")
+		require.Zero(t, frame.ScrOffset, "column 14 fits in the 14 cells of text")
 
 		_, err := text.SplitLine(text.MarkCreate(lines[9990], 1, nil), 1, nil)
 		require.NoError(t, err)
-		require.Equal(t, 6, gutterWidth(frame))
+		require.Equal(t, 7, gutterWidth(frame))
 		Screen.Fixup(frame)
 
-		assert.Positive(t, frame.ScrOffset, "column 15 is past the 14 cells now left for text")
-		assert.True(t, onScreen(lines[0], frame.ScrOffset, textWidth(frame), 15), "Dot should still be on screen")
+		assert.Positive(t, frame.ScrOffset, "column 14 is past the 13 cells now left for text")
+		assert.True(t, onScreen(lines[0], frame.ScrOffset, textWidth(frame), 14), "Dot should still be on screen")
 		x, _ := ft.CursorPos()
 		assert.Equal(t, dotScreenCol(frame), x)
 		assert.LessOrEqual(t, x, 20)

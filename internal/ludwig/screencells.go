@@ -22,18 +22,22 @@ const (
 	// minTextWidth is the narrowest text area a gutter may leave, the
 	// narrowest window EP W= allows.
 	minTextWidth = 10
+	// gutterRule separates the line numbers from the text, which a space
+	// alone does poorly where the numbers cannot be coloured and a line
+	// starts with digits.
+	gutterRule = "│ "
 )
 
 // gutterWidth returns how many cells at the left of frame's window show line
-// numbers: enough for the frame's last line and a space after it, or none if
-// the frame does not show line numbers or its window is too narrow to spare
-// the cells.
+// numbers: enough for the frame's last line and the rule after it, or none
+// if the frame does not show line numbers or its window is too narrow to
+// spare the cells.
 func gutterWidth(frame *Frame) int {
 	if !frame.Options.Has(text.OptLineNumbers) {
 		return 0
 	}
 	lastNr := frame.LastGroup.LastLine.Number() - 1
-	width := max(len(strconv.Itoa(lastNr)), minGutterDigits) + 1
+	width := max(len(strconv.Itoa(lastNr)), minGutterDigits) + terminal.StringWidth(gutterRule)
 	if frame.ScrWidth-width < minTextWidth {
 		return 0
 	}

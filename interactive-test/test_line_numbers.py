@@ -24,15 +24,15 @@ def _numbered(editor, content="alpha\nbeta\ngamma\n", **kwargs):
 
 def test_lines_are_numbered(editor):
     ed = _numbered(editor)
-    assert [ed.row(i) for i in range(3)] == ["   1 alpha", "   2 beta", "   3 gamma"]
+    assert [ed.row(i) for i in range(3)] == ["   1│ alpha", "   2│ beta", "   3│ gamma"]
     assert ed.quits_cleanly()
 
 
 def test_typing_echoes_beside_the_gutter(editor):
     ed = _numbered(editor)
     ed.send("xy")
-    assert ed.row(0) == "   1 xyalpha"
-    assert (ed.screen.cursor.x, ed.screen.cursor.y) == (7, 0)
+    assert ed.row(0) == "   1│ xyalpha"
+    assert (ed.screen.cursor.x, ed.screen.cursor.y) == (8, 0)
     assert ed.quits_cleanly()
 
 
@@ -41,10 +41,10 @@ def test_numbers_follow_lines_inserted_and_removed(editor, args):
     # SL and K run as soon as they are typed; a RETURN would move Dot.
     ed = _numbered(editor, args=args)
     ed.send("\\SL")
-    assert [ed.row(i) for i in range(4)] == ["   1", "   2 alpha", "   3 beta", "   4 gamma"]
+    assert [ed.row(i) for i in range(4)] == ["   1│", "   2│ alpha", "   3│ beta", "   4│ gamma"]
 
     ed.send("\\2K")
-    assert [ed.row(i) for i in range(2)] == ["   1", "   2 gamma"]
+    assert [ed.row(i) for i in range(2)] == ["   1│", "   2│ gamma"]
     assert ed.quits_cleanly()
 
 
@@ -53,11 +53,11 @@ def test_numbers_follow_lines_removed_off_the_top_of_the_screen(editor, args):
     content = "".join(f"line {n}\n" for n in range(1, 101))
     ed = _numbered(editor, content=content, args=args)
     ed.send("\\80A")
-    assert "  81 line 81" in ed.rows(), ed.rows()
-    assert "  60 line 60" not in ed.rows(), "line 60 should be above the screen"
+    assert "  81│ line 81" in ed.rows(), ed.rows()
+    assert "  60│ line 60" not in ed.rows(), "line 60 should be above the screen"
 
     ed.send("\\-30K")
-    assert "  51 line 81" in ed.rows(), ed.rows()
+    assert "  51│ line 81" in ed.rows(), ed.rows()
     numbered = [(int(row[:4]), int(row.split()[-1])) for row in ed.rows() if row[:4].strip().isdigit()]
     assert len(numbered) > 10, ed.rows()
     assert all(nr == (n if n <= 50 else n - 30) for nr, n in numbered), numbered
@@ -68,7 +68,8 @@ def test_numbers_take_the_theme_colour(editor):
     ed = editor(content="package main\n", filename="m.go",
                 args=["-M", "-h", "-I", "m.go"], env={"TERM": "xterm-256color"})
     ed.command("EP'O=L'")
-    assert ed.row(0) == "   1 package main"
+    assert ed.row(0) == "   1│ package main"
     row = ed.screen.buffer[0]
-    assert row[3].fg != row[5].fg, "the number should not be in the text's colour"
+    assert row[3].fg == row[4].fg, "the rule should be in the number's colour"
+    assert row[3].fg != row[6].fg, "the number should not be in the text's colour"
     assert ed.quits_cleanly()

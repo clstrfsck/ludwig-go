@@ -150,8 +150,8 @@ func (ss *ScreenState) drawLine(line *text.Line) {
 }
 
 // drawGutter draws line's number, right-aligned in a gutter width cells
-// wide, and leaves the cursor just right of it. The null line past the end
-// of the frame has no number.
+// wide and followed by the rule, and leaves the cursor just right of it. The
+// null line past the end of the frame has the rule but no number.
 func drawGutter(line *text.Line, width int) {
 	line.GutterNr = 0
 	label := ""
@@ -166,7 +166,8 @@ func drawGutter(line *text.Line, width int) {
 		terminal.Dim()
 		defer terminal.Normal()
 	}
-	terminal.DisplayStr(fmt.Sprintf("%*s ", width-1, label), false)
+	digits := width - terminal.StringWidth(gutterRule)
+	terminal.DisplayStr(fmt.Sprintf("%*s", digits, label)+gutterRule, false)
 }
 
 // refreshGutter redraws the numbers that lines inserted or removed have made
