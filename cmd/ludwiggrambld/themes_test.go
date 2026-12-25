@@ -27,7 +27,8 @@ func TestThemesAreTrimmedToWhatTheEditorReads(t *testing.T) {
 	theme := `{
 		"information_for_contributors": ["Source: x", "Licence: MIT"],
 		"name": "X", "type": "dark", "displayName": "X Theme",
-		"colors": {"editor.foreground": "#ffffff", "editor.background": "#000000", "statusBar.background": "#ff0000"},
+		"colors": {"editor.foreground": "#ffffff", "editor.background": "#000000", "statusBar.background": "#ff0000",
+			"editorLineNumber.foreground": "#808080", "editorGutter.background": "#101010"},
 		"semanticTokenColors": {"variable": "#00ff00"},
 		"tokenColors": [{"scope": "string", "settings": {"foreground": "#00ff00"}}, {"scope": "comment", "settings": {}}]
 	}`
@@ -43,7 +44,10 @@ func TestThemesAreTrimmedToWhatTheEditorReads(t *testing.T) {
 	require.NoError(t, json.Unmarshal(data, &got))
 	assert.ElementsMatch(t, []string{"information_for_contributors", "name", "type", "colors", "tokenColors"},
 		slices.Collect(maps.Keys(got)))
-	assert.Equal(t, map[string]any{"editor.foreground": "#ffffff", "editor.background": "#000000"}, got["colors"])
+	assert.Equal(t, map[string]any{
+		"editor.foreground": "#ffffff", "editor.background": "#000000",
+		"editorLineNumber.foreground": "#808080", "editorGutter.background": "#101010",
+	}, got["colors"])
 	rules := got["tokenColors"].([]any)
 	require.Len(t, rules, 2)
 	assert.Equal(t, "string", rules[0].(map[string]any)["scope"])

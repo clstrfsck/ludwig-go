@@ -105,6 +105,20 @@ func TestGutterDrawing(t *testing.T) {
 		assert.Equal(t, terminal.AttrNormal, ft.attr, "attribute should be restored")
 	})
 
+	t.Run("NumbersTakeTheThemeStyle", func(t *testing.T) {
+		_, lines, ft := numberedFrame(t, 20, 5, []string{"one"})
+		oldStyle := lineNumberStyle
+		lineNumberStyle = 7
+		t.Cleanup(func() { lineNumberStyle = oldStyle })
+
+		Screen.load(lines[0])
+
+		assert.Equal(t, 7, ft.styled[[2]int{4, 1}], "the number should be in the theme's style")
+		assert.NotContains(t, ft.marked, [2]int{4, 1}, "and not dim")
+		assert.NotContains(t, ft.styled, [2]int{6, 1}, "the text should not take the style")
+		assert.Zero(t, ft.style, "style should be restored")
+	})
+
 	t.Run("TextFitsBesideTheGutter", func(t *testing.T) {
 		_, lines, ft := numberedFrame(t, 20, 5, []string{strings.Repeat("abcdefghij", 3)})
 

@@ -18,6 +18,10 @@ import (
 // defaultStyle is the terminal style of text the theme gives no style.
 var defaultStyle int
 
+// lineNumberStyle is the terminal style of the numbers in the gutter, or 0
+// without a theme, when they are drawn dim.
+var lineNumberStyle int
+
 // languageDef is how to detect a file of one language, and how to
 // highlight it.
 type languageDef struct {
@@ -55,6 +59,7 @@ func SyntaxInit(theme *highlight.Theme, styleNr func(highlight.Style) int) {
 	}
 	setSyntaxTheme(theme, styleNr)
 	defaultStyle = styleNr(theme.DefaultStyle())
+	lineNumberStyle = styleNr(theme.LineNumberStyle())
 	readSyntaxLanguages()
 }
 

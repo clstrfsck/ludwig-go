@@ -128,6 +128,31 @@ func TestThemeDefaultStyle(t *testing.T) {
 	}
 }
 
+func TestThemeLineNumberStyle(t *testing.T) {
+	tests := []struct {
+		name, json string
+		want       Style
+	}{
+		{"gutter colours", `{"colors": {"editor.background": "#000000",
+			"editorLineNumber.foreground": "#123456", "editorGutter.background": "#abc"}}`,
+			Style{FG: rgb(0x12, 0x34, 0x56), BG: rgb(0xaa, 0xbb, 0xcc)}},
+		{"gutter takes the editor background", `{"colors": {"editor.background": "#102030"}}`,
+			Style{FG: rgb(0x85, 0x85, 0x85), BG: rgb(0x10, 0x20, 0x30)}},
+		{"dark without colours", `{"type": "dark"}`, Style{FG: rgb(0x85, 0x85, 0x85), BG: rgb(0x1e, 0x1e, 0x1e)}},
+		{"light without colours", `{"type": "light"}`, Style{FG: rgb(0x23, 0x78, 0x93), BG: rgb(0xff, 0xff, 0xff)}},
+		{"alpha blends into the editor background", `{"colors": {"editor.background": "#000000",
+			"editorLineNumber.foreground": "#ffffff80"}}`,
+			Style{FG: rgb(0x80, 0x80, 0x80), BG: rgb(0, 0, 0)}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := parseTestTheme(t, tt.json).LineNumberStyle(); got != tt.want {
+				t.Errorf("got %+v, want %+v", got, tt.want)
+			}
+		})
+	}
+}
+
 func TestThemeColors(t *testing.T) {
 	tests := []struct {
 		color string

@@ -159,9 +159,14 @@ func drawGutter(line *text.Line, width int) {
 		line.GutterNr = line.Number()
 		label = strconv.Itoa(line.GutterNr)
 	}
-	terminal.Dim()
+	if lineNumberStyle != 0 {
+		terminal.SetStyle(lineNumberStyle)
+		defer terminal.SetStyle(0)
+	} else {
+		terminal.Dim()
+		defer terminal.Normal()
+	}
 	terminal.DisplayStr(fmt.Sprintf("%*s ", width-1, label), false)
-	terminal.Normal()
 }
 
 // refreshGutter redraws the numbers that lines inserted or removed have made
