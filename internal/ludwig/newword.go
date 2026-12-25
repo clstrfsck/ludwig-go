@@ -228,7 +228,7 @@ func newwordDeleteWord(frame *Frame, frameOops *Frame, rept LeadParam, count int
 	}
 	if frame != frameOops {
 		// Make sure oops_span is okay.
-		frameOops.Span.MarkTwo = text.MarkCreate(frameOops.LastGroup.LastLine, 1, frameOops.Span.MarkTwo)
+		frameOops.Span.MarkTwo = text.MarkCreate(frameOops.LastLine(), 1, frameOops.Span.MarkTwo)
 		frameOops.Marks[text.MarkEquals], frameOops.Dot, moveErr = text.Move(
 			false,                            // Don't copy, transfer
 			1,                                // One instance of
@@ -376,7 +376,7 @@ func newwordAdvanceParagraph(frame *Frame, rept LeadParam, count int, mark *text
 		frame.Dot = text.MarkCreate(newDot.Line, newDot.Col, frame.Dot)
 
 	case LeadParamPIndef:
-		frame.Dot = text.MarkCreate(frame.LastGroup.LastLine, frame.MarginLeft, frame.Dot)
+		frame.Dot = text.MarkCreate(frame.LastLine(), frame.MarginLeft, frame.Dot)
 
 	case LeadParamNIndef:
 		newLine := newDot.Line
@@ -388,7 +388,7 @@ func newwordAdvanceParagraph(frame *Frame, rept LeadParam, count int, mark *text
 		}
 		// OK we know that there is a paragraph behind us, so goto
 		// the top of the file and go down to the first paragraph
-		newLine = frame.FirstGroup.FirstLine
+		newLine = frame.FirstLine()
 		for newLine.Used == 0 {
 			newLine = newLine.Next()
 		}
@@ -442,7 +442,7 @@ func newwordDeleteParagraph(frame *Frame, frameOops *Frame, rept LeadParam, coun
 	}
 	if frame != frameOops {
 		// Make sure oops_span is okay.
-		frameOops.Span.MarkTwo = text.MarkCreate(frameOops.LastGroup.LastLine, 1, frameOops.Span.MarkTwo)
+		frameOops.Span.MarkTwo = text.MarkCreate(frameOops.LastLine(), 1, frameOops.Span.MarkTwo)
 		var moveErr error
 		frameOops.Marks[text.MarkEquals], frameOops.Dot, moveErr = text.Move(
 			false,                            // Don't copy, transfer

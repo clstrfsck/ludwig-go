@@ -36,7 +36,7 @@ func gutterWidth(frame *Frame) int {
 	if !frame.Options.Has(text.OptLineNumbers) {
 		return 0
 	}
-	lastNr := frame.LastGroup.LastLine.Number() - 1
+	lastNr := frame.LastLine().Number() - 1
 	width := max(len(strconv.Itoa(lastNr)), minGutterDigits) + terminal.StringWidth(gutterRule)
 	if frame.ScrWidth-width < minTextWidth {
 		return 0

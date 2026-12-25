@@ -63,10 +63,10 @@ func execAdvance(s *execState) {
 		s.cmdSuccess = true
 
 	case LeadParamPIndef:
-		newLine = s.currentFrame.LastGroup.LastLine
+		newLine = s.currentFrame.LastLine()
 
 	case LeadParamNIndef:
-		newLine = s.currentFrame.FirstGroup.FirstLine
+		newLine = s.currentFrame.FirstLine()
 
 	case LeadParamMarker:
 		newLine = s.theMark.Line

@@ -46,9 +46,9 @@ func swapLine(frame *Frame, rept LeadParam, count int, mark *text.Mark) error {
 			}
 		}
 	case LeadParamPIndef:
-		destLine = frame.LastGroup.LastLine
+		destLine = frame.LastLine()
 	case LeadParamNIndef:
-		destLine = frame.FirstGroup.FirstLine
+		destLine = frame.FirstLine()
 	case LeadParamMarker:
 		destLine = mark.Line
 	}

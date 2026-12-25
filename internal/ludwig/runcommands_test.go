@@ -21,16 +21,16 @@ import (
 func runCommands(t *testing.T, frame *Frame, ed *Editor, commands ...string) (*Frame, bool) {
 	t.Helper()
 	cmd := ed.cmdFrame()
-	first, last := cmd.FirstGroup.FirstLine, cmd.LastGroup.LastLine.Prev()
+	first, last := cmd.FirstLine(), cmd.LastLine().Prev()
 	if last != nil {
 		text.MarksSqueeze(first, 1, last.Next(), 1)
 		text.LinesExtract(first, last)
 	}
-	cmd.Dot = text.MarkCreate(cmd.LastGroup.LastLine, 1, cmd.Dot)
+	cmd.Dot = text.MarkCreate(cmd.LastLine(), 1, cmd.Dot)
 	var err error
 	cmd.Marks[text.MarkEquals], err = text.InsertTpar(linesTpar(commands), cmd.Dot, cmd.Marks[text.MarkEquals])
 	require.NoError(t, err, "put %q into frame COMMAND", commands)
-	cmd.Span.MarkOne = text.MarkCreate(cmd.FirstGroup.FirstLine, 1, cmd.Span.MarkOne)
+	cmd.Span.MarkOne = text.MarkCreate(cmd.FirstLine(), 1, cmd.Span.MarkOne)
 	cmd.Span.MarkTwo = text.MarkCreate(cmd.Dot.Line, cmd.Dot.Col, cmd.Span.MarkTwo)
 
 	oldAbort := ExitAbort
@@ -83,7 +83,7 @@ func commandFrame(t *testing.T, lines ...string) (*Frame, *Editor, *fakeTerminal
 		var err error
 		frame.Marks[text.MarkEquals], err = text.InsertTpar(linesTpar(lines), frame.Dot, frame.Marks[text.MarkEquals])
 		require.NoError(t, err)
-		frame.Dot = text.MarkCreate(frame.FirstGroup.FirstLine, 1, frame.Dot)
+		frame.Dot = text.MarkCreate(frame.FirstLine(), 1, frame.Dot)
 	}
 	return frame, ed, ft
 }

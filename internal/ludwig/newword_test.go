@@ -639,10 +639,10 @@ func TestNewwordAdvanceParagraph(t *testing.T) {
 	})
 
 	t.Run("PIndefMovesToLastLine", func(t *testing.T) {
-		// LeadParamPIndef → frame.LastGroup.LastLine at MarginLeft
+		// LeadParamPIndef → frame.LastLine() at MarginLeft
 		frame, _ := setup()
-		lastLine := frame.LastGroup.LastLine
-		frame.Dot.Line = frame.FirstGroup.FirstLine
+		lastLine := frame.LastLine()
+		frame.Dot.Line = frame.FirstLine()
 		frame.Dot.Col = 1
 
 		ok := newwordAdvanceParagraph(frame, LeadParamPIndef, 0, nil)

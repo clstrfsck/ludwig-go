@@ -18,7 +18,7 @@ func contentLineInFrame(content string) (*Frame, *text.Line) {
 func syntaxHighlightFrame(frame *Frame, h *textMateEngine) {
 	frame.Highlighter = h
 	frame.highlighted = highlightProgress{}
-	syntaxHighlightThrough(frame, frame.LastGroup.LastLine)
+	syntaxHighlightThrough(frame, frame.LastLine())
 }
 
 // newTestFrame returns a frame holding lines, linked in order, followed by
@@ -33,14 +33,13 @@ func newTestFrame(lines []*text.Line) *Frame {
 			MarginRight: text.MaxStrLen,
 		},
 	})
-	eop := text.LineEOPCreate(frame.Frame)
-	frame.FirstGroup, frame.LastGroup = eop, eop
+	eop := frame.CreateEOP()
 	if len(lines) > 0 {
 		var chain text.LineChain
 		for _, line := range lines {
 			chain.Append(line)
 		}
-		text.LinesInject(chain.First, chain.Last, eop.FirstLine)
+		text.LinesInject(chain.First, chain.Last, eop)
 	}
 	return frame
 }

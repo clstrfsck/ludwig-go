@@ -256,8 +256,8 @@ func (fs *FileState) windthru(current *Frame, fromSpan bool) bool {
 		}
 	}()
 
-	firstLine := current.FirstGroup.FirstLine
-	lastLine := current.LastGroup.LastLine.Prev()
+	firstLine := current.FirstLine()
+	lastLine := current.LastLine().Prev()
 
 	if firstLine != nil && lastLine != nil {
 		if current.TextModified {
@@ -326,7 +326,7 @@ func (fs *FileState) Page(currentFrame *Frame) bool {
 	defer func() {
 		setupSyntaxHighlighting(currentFrame)
 		if currentFrame.InputFile != 0 {
-			fileFixEOP(fs.Files[currentFrame.InputFile].EOF, currentFrame.LastGroup.LastLine)
+			fileFixEOP(fs.Files[currentFrame.InputFile].EOF, currentFrame.LastLine())
 		}
 	}()
 
@@ -346,7 +346,7 @@ func (fs *FileState) Page(currentFrame *Frame) bool {
 		if firstLine == nil {
 			return true
 		}
-		text.LinesInject(firstLine, lastLine, currentFrame.LastGroup.LastLine)
+		text.LinesInject(firstLine, lastLine, currentFrame.LastLine())
 
 		// If dot was on the null line, shift it onto the first line
 		if currentFrame.Dot.Line.Next() == nil {
@@ -400,7 +400,7 @@ func (fs *FileState) freeFile(slot int) error {
 		if slot == frame.OutputFile {
 			frame.detachOutput()
 		} else {
-			fileFixEOP(true, frame.LastGroup.LastLine)
+			fileFixEOP(true, frame.LastLine())
 			frame.detachInput()
 		}
 		fs.Frames[slot] = nil
@@ -758,8 +758,8 @@ func (fs *FileState) command(frame *Frame, command Commands, rept LeadParam, cou
 			}
 		}
 		linesWritten := fs.Files[frame.OutputFile].LCounter
-		first := frame.FirstGroup.FirstLine
-		last := frame.LastGroup.LastLine.Prev()
+		first := frame.FirstLine()
+		last := frame.LastLine().Prev()
 		if last != nil {
 			if !fileWrite(first, last, fs.Files[frame.OutputFile]) {
 				return false

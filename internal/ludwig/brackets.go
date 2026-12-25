@@ -94,7 +94,7 @@ func closerAfter(dot *text.Mark, first, last *text.Line) (bracketPos, bool) {
 // Dot. The whole frame is searched. There is no mark if there is no such
 // bracket, or if the search is interrupted.
 func bracketMark(frame *Frame, nr int) (bracketPos, bool) {
-	first, last := frame.FirstGroup.FirstLine, frame.LastGroup.LastLine
+	first, last := frame.FirstLine(), frame.LastLine()
 	switch nr {
 	case markOpeningBracket:
 		return openerBefore(frame.Dot, first, last)
@@ -175,7 +175,7 @@ func (ss *ScreenState) showBracketMatch(frame *Frame) {
 
 // isShown reports whether line is one of the screen's lines.
 func (ss *ScreenState) isShown(line *text.Line) bool {
-	return line.ScrRowNr != 0 && ss.Frame != nil && line.Group != nil && line.Group.Frame == ss.Frame.Frame
+	return line.ScrRowNr != 0 && ss.Frame != nil && line.Frame() == ss.Frame.Frame
 }
 
 // drawBracketMatches draws the marked brackets on line over their places,

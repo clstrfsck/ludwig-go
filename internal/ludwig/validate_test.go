@@ -65,26 +65,20 @@ func TestValidateCommand(t *testing.T) {
 		breakIt func(frame *Frame, ed *Editor)
 		want    text.Error
 	}{
-		{"NilCurrentFrame", nil, DbgInvalidFramePtr},
+		{"NilCurrentFrame", nil, text.DbgInvalidFramePtr},
 		{"NoSpans", func(*Frame, *Editor) { spans.first = nil }, DbgInvalidSpanPtr},
 		{"BadSpanBackLink", func(*Frame, *Editor) {
 			spans.first.FLink.BLink = nil
-		}, DbgInvalidBlink},
+		}, text.DbgInvalidBlink},
 		{"NilSpanMark", func(*Frame, *Editor) {
 			spans.first.MarkOne = nil
 		}, DbgMarkPtrIsNil},
-		{"BadLineOffset", func(frame *Frame, _ *Editor) {
-			frame.FirstGroup.FirstLine.OffsetNr = 5
-		}, DbgInvalidOffsetNr},
-		{"BadGroupLineCount", func(frame *Frame, _ *Editor) {
-			frame.FirstGroup.NrLines = 7
-		}, DbgInvalidNrLines},
 		{"UsedLongerThanLine", func(frame *Frame, _ *Editor) {
-			line := frame.FirstGroup.FirstLine
+			line := frame.FirstLine()
 			line.Used = line.Len() + 1
 		}, DbgInvalidLineUsedLength},
 		{"MarkPointsAtWrongLine", func(frame *Frame, _ *Editor) {
-			line := frame.FirstGroup.FirstLine
+			line := frame.FirstLine()
 			line.Marks = append(line.Marks, &text.Mark{Line: &text.Line{}})
 		}, DbgInvalidLinePtr},
 		{"MarginsReversed", func(frame *Frame, _ *Editor) {

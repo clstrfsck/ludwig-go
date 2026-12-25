@@ -10,21 +10,12 @@ import (
 // The bugcheck messages ValidateCommand reports, one per way the data
 // structure can be inconsistent.
 const (
-	DbgFirstNotAtTop         text.Error = "First Not at Top."
-	DbgInvalidBlink          text.Error = "Incorrect blink."
-	DbgInvalidFramePtr       text.Error = "Invalid frame ptr."
-	DbgInvalidGroupPtr       text.Error = "Invalid group ptr."
 	DbgInvalidLineLength     text.Error = "Invalid line length."
-	DbgInvalidLineNr         text.Error = "Invalid line nr."
 	DbgInvalidLinePtr        text.Error = "Invalid line ptr."
 	DbgInvalidLineUsedLength text.Error = "Invalid line used length."
-	DbgInvalidNrLines        text.Error = "Invalid nr lines."
-	DbgInvalidOffsetNr       text.Error = "Invalid offset nr."
 	DbgInvalidScrParam       text.Error = "Invalid SCR Parameter."
 	DbgInvalidScrRowNr       text.Error = "Invalid scr row nr."
 	DbgInvalidSpanPtr        text.Error = "Invalid span ptr."
-	DbgLastNotAtEnd          text.Error = "Last not at end."
-	DbgLinePtrIsNil          text.Error = "Line ptr is nil."
 	DbgMarkInWrongFrame      text.Error = "Mark in wrong frame."
 	DbgMarkPtrIsNil          text.Error = "Mark ptr is nil."
 	DbgMarksFromDiffFrames   text.Error = "Marks from diff frames."
@@ -48,10 +39,10 @@ func validateCommand(currentFrame *Frame, ed *Editor) error {
 	)
 
 	if currentFrame == nil || ed == nil {
-		return DbgInvalidFramePtr
+		return text.DbgInvalidFramePtr
 	}
 	if ed.oopsFrame() == nil || ed.cmdFrame() == nil || ed.heapFrame() == nil {
-		return DbgInvalidFramePtr
+		return text.DbgInvalidFramePtr
 	}
 
 	if spans.firstSpan() == nil {
@@ -66,7 +57,7 @@ func validateCommand(currentFrame *Frame, ed *Editor) error {
 
 	for thisSpan != nil {
 		if thisSpan.BLink != prevSpan {
-			return DbgInvalidBlink
+			return text.DbgInvalidBlink
 		}
 		if thisSpan.MarkOne == nil || thisSpan.MarkTwo == nil {
 			return DbgMarkPtrIsNil
@@ -87,108 +78,45 @@ func validateCommand(currentFrame *Frame, ed *Editor) error {
 				frameList |= heap
 			}
 
-			if thisFrame.FirstGroup == nil || thisFrame.LastGroup == nil {
-				return DbgInvalidGroupPtr
+			if err := thisFrame.Check(); err != nil {
+				return err
 			}
-			if thisFrame.FirstGroup.Prev() != nil {
-				return DbgFirstNotAtTop
-			}
-			endGroup := thisFrame.LastGroup.Next()
-			if endGroup != nil {
-				return DbgLastNotAtEnd
-			}
-			thisGroup := thisFrame.FirstGroup
-			var prevGroup *text.Group
-			thisLine := thisFrame.FirstGroup.FirstLine
-			var prevLine *text.Line
-			var endLine *text.Line
-			lineNr := 1
-
-			for thisGroup != endGroup {
-				if thisGroup.Prev() != prevGroup {
-					return DbgInvalidBlink
-				}
-				if frameOf(thisGroup.Frame) != thisFrame {
-					return DbgInvalidFramePtr
-				}
-				if thisGroup.FirstLine == nil || thisGroup.LastLine == nil {
-					return DbgLinePtrIsNil
-				}
-				if thisGroup.FirstLine != thisLine {
-					return DbgFirstNotAtTop
-				}
-				lineCount := 0
-				endLine = thisGroup.LastLine.Next()
-
-				for thisLine != endLine {
-					if thisLine.Prev() != prevLine {
-						return DbgInvalidBlink
+			for thisLine := range thisFrame.Lines() {
+				for _, thisMark := range thisLine.Marks {
+					if thisMark.Line != thisLine {
+						return DbgInvalidLinePtr
 					}
-					if thisLine.Group != thisGroup {
-						return DbgInvalidGroupPtr
-					}
-					if thisLine.OffsetNr != lineCount {
-						return DbgInvalidOffsetNr
-					}
-					for _, thisMark := range thisLine.Marks {
-						if thisMark.Line != thisLine {
-							return DbgInvalidLinePtr
-						}
-					}
-					if thisLine.Str == nil && thisLine.Len() != 0 {
-						return DbgInvalidLineLength
-					}
-					if thisLine.Used > thisLine.Len() {
-						return DbgInvalidLineUsedLength
-					}
-					if thisLine.ScrRowNr != scrRow {
-						if thisLine == Screen.TopLine {
-							scrRow = thisLine.ScrRowNr
-						} else {
-							return DbgInvalidScrRowNr
-						}
-					}
-					if scrRow != 0 {
-						if thisLine != Screen.BotLine {
-							scrRow++
-						} else {
-							scrRow = 0
-						}
-					}
-					lineCount++
-					prevLine = thisLine
-					thisLine = thisLine.Next()
 				}
-
-				if thisGroup.LastLine != prevLine {
-					return DbgLastNotAtEnd
+				if thisLine.Str == nil && thisLine.Len() != 0 {
+					return DbgInvalidLineLength
 				}
-				if thisGroup.FirstLineNr != lineNr {
-					return DbgInvalidLineNr
+				if thisLine.Used > thisLine.Len() {
+					return DbgInvalidLineUsedLength
 				}
-				if thisGroup.NrLines != lineCount {
-					return DbgInvalidNrLines
+				if thisLine.ScrRowNr != scrRow {
+					if thisLine == Screen.TopLine {
+						scrRow = thisLine.ScrRowNr
+					} else {
+						return DbgInvalidScrRowNr
+					}
 				}
-				lineNr = lineNr + thisGroup.NrLines
-				prevGroup = thisGroup
-				thisGroup = thisGroup.Next()
-			}
-
-			if thisFrame.FirstGroup.FirstLine.Prev() != nil {
-				return DbgFirstNotAtTop
-			}
-			if endLine != nil {
-				return DbgLastNotAtEnd
+				if scrRow != 0 {
+					if thisLine != Screen.BotLine {
+						scrRow++
+					} else {
+						scrRow = 0
+					}
+				}
 			}
 			if thisFrame.Dot == nil {
 				return DbgMarkPtrIsNil
 			}
-			if frameOf(thisFrame.Dot.Line.Group.Frame) != thisFrame {
+			if frameOf(thisFrame.Dot.Line.Frame()) != thisFrame {
 				return DbgMarkInWrongFrame
 			}
 			for markNr := 0; markNr <= text.MaxMarkNumber; markNr++ {
 				if thisFrame.Marks[markNr] != nil {
-					if frameOf(thisFrame.Marks[markNr].Line.Group.Frame) != thisFrame {
+					if frameOf(thisFrame.Marks[markNr].Line.Frame()) != thisFrame {
 						return DbgMarkInWrongFrame
 					}
 				}
@@ -205,11 +133,11 @@ func validateCommand(currentFrame *Frame, ed *Editor) error {
 			if thisFrame.MarginLeft >= thisFrame.MarginRight {
 				return MsgLeftMarginGeRight
 			}
-			if frameOf(thisSpan.MarkOne.Line.Group.Frame) != thisFrame ||
-				frameOf(thisSpan.MarkTwo.Line.Group.Frame) != thisFrame {
+			if frameOf(thisSpan.MarkOne.Line.Frame()) != thisFrame ||
+				frameOf(thisSpan.MarkTwo.Line.Frame()) != thisFrame {
 				return DbgMarkInWrongFrame
 			}
-		} else if thisSpan.MarkOne.Line.Group.Frame != thisSpan.MarkTwo.Line.Group.Frame {
+		} else if thisSpan.MarkOne.Line.Frame() != thisSpan.MarkTwo.Line.Frame() {
 			return DbgMarksFromDiffFrames
 		}
 		prevSpan = thisSpan

@@ -198,7 +198,7 @@ func TestScreenVerify(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			ft := useFakeTerminal(t, 20, 6)
 			_, lines := screenFrame(t, 20, 6, []string{"text"})
-			frame := frameOf(lines[0].Group.Frame)
+			frame := frameOf(lines[0].Frame())
 			Screen.load(lines[0])
 			ft.Type(c.keys...)
 
@@ -212,7 +212,7 @@ func TestScreenVerify(t *testing.T) {
 	t.Run("RestoresFrameHeightAndMargins", func(t *testing.T) {
 		ft := useFakeTerminal(t, 20, 10)
 		_, lines := screenFrame(t, 20, 10, []string{"text"})
-		frame := frameOf(lines[0].Group.Frame)
+		frame := frameOf(lines[0].Frame())
 		frame.MarginTop = 2
 		frame.MarginBottom = 3
 		Screen.load(lines[0])

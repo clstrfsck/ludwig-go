@@ -61,7 +61,7 @@ func TestAbortedWindup(t *testing.T) {
 		require.True(t, fs.command(frame, CmdFileInput, LeadParamNone, 0, nil, literalTpar(path), true))
 		require.True(t, fs.command(frame, CmdFileOutput, LeadParamNone, 0, nil, literalTpar(path), true))
 		require.False(t, fs.Files[frame.InputFile].EOF, "some of the file should be left unread")
-		frame.Dot = text.MarkCreate(frame.FirstGroup.FirstLine, 1, frame.Dot)
+		frame.Dot = text.MarkCreate(frame.FirstLine(), 1, frame.Dot)
 		insertText(t, frame, "x")
 
 		abortWindup(t, fs)
@@ -86,7 +86,7 @@ func TestAbortedWindup(t *testing.T) {
 		frame, fs, dir, _ := fileTest(t)
 		path := filepath.Join(dir, "gout.txt")
 		insertText(t, frame, "line")
-		frame.Dot = text.MarkCreate(frame.FirstGroup.FirstLine, 1, frame.Dot)
+		frame.Dot = text.MarkCreate(frame.FirstLine(), 1, frame.Dot)
 		require.True(t, fs.command(frame, CmdFileGlobalOutput, LeadParamNone, 0, nil, literalTpar(path), true))
 		require.True(t, fs.command(frame, CmdFileWrite, LeadParamNone, 1, nil, nil, true))
 

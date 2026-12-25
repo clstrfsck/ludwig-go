@@ -78,7 +78,7 @@ func computeLineRange(
 		if frame.Dot.Line.Next() == nil {
 			firstLine = nil
 		} else {
-			lastLine = frame.LastGroup.LastLine.Prev()
+			lastLine = frame.LastLine().Prev()
 		}
 
 	case LeadParamNIndef:
@@ -86,7 +86,7 @@ func computeLineRange(
 		if lastLine == nil {
 			firstLine = nil
 		} else {
-			firstLine = frame.FirstGroup.FirstLine
+			firstLine = frame.FirstLine()
 		}
 
 	case LeadParamMarker:
@@ -636,7 +636,7 @@ func FrameEdit(returnFrame *Frame, frameName string) (*Frame, bool) {
 	fptr := newFrame()
 	sptr := &Span{}
 
-	gptr := text.LineEOPCreate(fptr.Frame)
+	eop := fptr.CreateEOP()
 
 	spans.insert(sptr, oldp, ptr)
 	sptr.Name = fname
@@ -645,14 +645,12 @@ func FrameEdit(returnFrame *Frame, frameName string) (*Frame, bool) {
 	sptr.MarkTwo = nil
 	sptr.Code = nil
 
-	sptr.MarkOne = text.MarkCreate(gptr.FirstLine, 1, sptr.MarkOne)
-	sptr.MarkTwo = text.MarkCreate(gptr.LastLine, 1, sptr.MarkTwo)
+	sptr.MarkOne = text.MarkCreate(eop, 1, sptr.MarkOne)
+	sptr.MarkTwo = text.MarkCreate(eop, 1, sptr.MarkTwo)
 	fptr.Dot = nil
-	fptr.Dot = text.MarkCreate(gptr.FirstLine, Defaults.MarginLeft, fptr.Dot)
+	fptr.Dot = text.MarkCreate(eop, Defaults.MarginLeft, fptr.Dot)
 
 	// Initialize frame object
-	fptr.FirstGroup = gptr
-	fptr.LastGroup = gptr
 	fptr.Marks = Defaults.Marks
 	fptr.ScrHeight = Defaults.ScrHeight
 	fptr.ScrWidth = Defaults.ScrWidth
@@ -679,13 +677,13 @@ func FrameEdit(returnFrame *Frame, frameName string) (*Frame, bool) {
 	fptr.Rep2Tpar = text.TPar{}
 	fptr.VerifyTpar = text.TPar{}
 
-	gptr.LastLine.ChangeLength(nameLen + len(endOfFile))
+	eop.ChangeLength(nameLen + len(endOfFile))
 	// Copy end-of-file message and frame name
-	lineLen := gptr.LastLine.Len()
-	gptr.LastLine.Str.FillCopyString(endOfFile, 1, lineLen, ' ')
+	lineLen := eop.Len()
+	eop.Str.FillCopyString(endOfFile, 1, lineLen, ' ')
 	eofLen := len(endOfFile) + 1
-	gptr.LastLine.Str.FillCopyString(fname, eofLen, lineLen-eofLen, ' ')
-	gptr.LastLine.Used = 0 // Special feature of the NULL line!
+	eop.Str.FillCopyString(fname, eofLen, lineLen-eofLen, ' ')
+	eop.Used = 0 // Special feature of the NULL line!
 	return fptr, true
 }
 
@@ -712,7 +710,7 @@ func frameKill(frame *Frame, c *compiler, frameName string) error {
 			if span.Frame.ReturnFrame == thisFrame {
 				span.Frame.ReturnFrame = nil
 			}
-		} else if frameOf(span.MarkOne.Line.Group.Frame) == thisFrame {
+		} else if frameOf(span.MarkOne.Line.Frame()) == thisFrame {
 			if err := spans.destroy(c, span); err != nil {
 				return err
 			}
@@ -729,14 +727,14 @@ func frameKill(frame *Frame, c *compiler, frameName string) error {
 		thisFrame.Marks[i] = text.MarkDestroy(thisFrame.Marks[i])
 	}
 
-	ptr2 := thisFrame.LastGroup.LastLine.Prev()
+	ptr2 := thisFrame.LastLine().Prev()
 	if ptr2 != nil {
-		ptr1 := thisFrame.FirstGroup.FirstLine
+		ptr1 := thisFrame.FirstLine()
 		text.LinesExtract(ptr1, ptr2)
 	}
 
 	// Step 3b: Destroy the <eop> line
-	thisFrame.FirstGroup = nil
+	thisFrame.DestroyEOP()
 
 	// Step 4: Dispose of the frame header and any pattern tables attached
 	thisFrame.EqsPatternPtr = pattern.Release(thisFrame.EqsPatternPtr)
@@ -1038,7 +1036,7 @@ func (frame *Frame) parameter(tpar *text.TPar) error {
 		screenWriteInt(frame.SpaceLeft, epNumberWidth)
 		screenWritelnClel()
 		screenWriteStr(3, "The number of lines in this frame    =")
-		temp := frame.LastGroup.LastLine.Number() - 1
+		temp := frame.LastLine().Number() - 1
 		screenWriteInt(temp, epNumberWidth)
 		screenWritelnClel()
 		screenWriteStr(3, "Lines read from input file so far    =")

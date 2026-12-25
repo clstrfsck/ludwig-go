@@ -182,8 +182,8 @@ func TestSpanLocate(t *testing.T) {
 		// When finding a frame span, it should reset the frame's marks
 		// The marks are recreated in place, so the pointers stay the same
 		// but the marks should now point to FirstLine and LastLine of the frame
-		assert.Equal(t, frame.FirstGroup.FirstLine, span.MarkOne.Line, "MarkOne should point to frame's first line")
-		assert.Equal(t, frame.LastGroup.LastLine, span.MarkTwo.Line, "MarkTwo should point to frame's last line")
+		assert.Equal(t, frame.FirstLine(), span.MarkOne.Line, "MarkOne should point to frame's first line")
+		assert.Equal(t, frame.LastLine(), span.MarkTwo.Line, "MarkTwo should point to frame's last line")
 	})
 }
 

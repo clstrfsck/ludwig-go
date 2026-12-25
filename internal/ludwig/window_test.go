@@ -48,7 +48,7 @@ func TestWindowTopAndEnd(t *testing.T) {
 		ok := windowCommand(frame, CmdWindowEnd, LeadParamNone, 1, true)
 
 		require.True(t, ok)
-		assert.Same(t, frame.LastGroup.LastLine, frame.Dot.Line, "dot should be on the null line")
+		assert.Same(t, frame.LastLine(), frame.Dot.Line, "dot should be on the null line")
 		assert.Nil(t, frame.Dot.Line.Next())
 	})
 }
@@ -78,7 +78,7 @@ func TestWindowForwardAndBackward(t *testing.T) {
 		ok := windowCommand(frame, CmdWindowForward, LeadParamPInt, 3, true)
 
 		require.True(t, ok)
-		assert.Same(t, frame.LastGroup.LastLine, frame.Dot.Line, "dot should stop on the null line")
+		assert.Same(t, frame.LastLine(), frame.Dot.Line, "dot should stop on the null line")
 	})
 
 	t.Run("BackwardMovesByWindowHeight", func(t *testing.T) {
