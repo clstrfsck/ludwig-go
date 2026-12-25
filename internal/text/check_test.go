@@ -8,7 +8,7 @@ import (
 
 func TestCheck(t *testing.T) {
 	t.Run("ConsistentFramesPass", func(t *testing.T) {
-		frame, _ := groupsFrame(10, 20, 5)
+		frame, _ := blocksFrame(10, 20, 5)
 		assert.NoError(t, frame.Check())
 
 		frame = newTestFrame(nil)
@@ -17,70 +17,80 @@ func TestCheck(t *testing.T) {
 		assert.NoError(t, frame.Check())
 	})
 
-	// Each case breaks a frame of three groups in one way, and checks the
-	// error returned.
+	// Each case breaks a frame of three bottom nodes and the end-of-page
+	// line's in one way, and checks the error returned.
 	cases := []struct {
 		name    string
-		breakIt func(frame *Frame, groups []*lineGroup)
+		breakIt func(frame *Frame, blocks [][]*Line)
 		want    Error
 	}{
-		{"NoGroups", func(frame *Frame, _ []*lineGroup) {
-			frame.firstGroup = nil
-		}, DbgInvalidGroupPtr},
-		{"GroupBeforeTheFirst", func(frame *Frame, _ []*lineGroup) {
-			frame.firstGroup.blink = &lineGroup{}
-		}, DbgFirstNotAtTop},
-		{"GroupAfterTheLast", func(frame *Frame, _ []*lineGroup) {
-			frame.lastGroup.flink = &lineGroup{}
-		}, DbgLastNotAtEnd},
-		{"BadGroupBackLink", func(_ *Frame, groups []*lineGroup) {
-			groups[1].blink = nil
-		}, DbgInvalidBlink},
-		{"GroupInAnotherFrame", func(_ *Frame, groups []*lineGroup) {
-			groups[1].frame = &Frame{}
-		}, DbgInvalidFramePtr},
-		{"GroupWithNoLines", func(_ *Frame, groups []*lineGroup) {
-			groups[1].lastLine = nil
-		}, DbgLinePtrIsNil},
-		{"GroupStartingInTheWrongPlace", func(_ *Frame, groups []*lineGroup) {
-			groups[1].firstLine = groups[1].firstLine.flink
-		}, DbgFirstNotAtTop},
-		{"BadLineBackLink", func(_ *Frame, groups []*lineGroup) {
-			groups[0].firstLine.flink.blink = nil
-		}, DbgInvalidBlink},
-		{"LineInAnotherGroup", func(_ *Frame, groups []*lineGroup) {
-			groups[0].lastLine.group = groups[1]
-		}, DbgInvalidGroupPtr},
-		{"BadLineOffset", func(_ *Frame, groups []*lineGroup) {
-			groups[0].firstLine.offsetNr = 5
-		}, DbgInvalidOffsetNr},
-		{"NoIndex", func(frame *Frame, _ []*lineGroup) {
+		{"NoIndex", func(frame *Frame, _ [][]*Line) {
 			frame.index = nil
 		}, DbgInvalidLineIndex},
-		{"WrongIndexCount", func(frame *Frame, _ []*lineGroup) {
+		{"RootWithAParent", func(frame *Frame, _ [][]*Line) {
+			frame.index.parent = &indexNode{}
+		}, DbgInvalidLineIndex},
+		{"NoEndOfPageLine", func(frame *Frame, _ [][]*Line) {
+			frame.eop = nil
+		}, DbgLinePtrIsNil},
+		{"LineBeforeTheFirst", func(_ *Frame, blocks [][]*Line) {
+			blocks[0][0].blink = &Line{}
+		}, DbgFirstNotAtTop},
+		{"BadBackLink", func(_ *Frame, blocks [][]*Line) {
+			blocks[1][3].blink = nil
+		}, DbgInvalidBlink},
+		{"LineInNoNode", func(_ *Frame, blocks [][]*Line) {
+			blocks[1][3].node = nil
+		}, DbgInvalidFramePtr},
+		{"NodeInAnotherFrame", func(_ *Frame, blocks [][]*Line) {
+			blocks[1][3].node.frame = &Frame{}
+		}, DbgInvalidFramePtr},
+		{"WrongSlot", func(_ *Frame, blocks [][]*Line) {
+			blocks[1][3].slot = 4
+		}, DbgInvalidLineIndex},
+		{"SlotOutOfRange", func(_ *Frame, blocks [][]*Line) {
+			blocks[2][0].slot = 99
+		}, DbgInvalidLineIndex},
+		{"LineInTheWrongNode", func(_ *Frame, blocks [][]*Line) {
+			blocks[1][3].node = blocks[0][0].node
+		}, DbgInvalidLineIndex},
+		{"EndOfPageNotLast", func(frame *Frame, blocks [][]*Line) {
+			frame.eop = blocks[2][4]
+		}, DbgLastNotAtEnd},
+		{"LinesOutOfOrderInTheIndex", func(_ *Frame, blocks [][]*Line) {
+			n := blocks[1][0].node
+			n.leaf[0], n.leaf[1] = n.leaf[1], n.leaf[0]
+			n.leaf[0].slot, n.leaf[1].slot = 0, 1
+		}, DbgInvalidLineIndex},
+		{"WrongCount", func(frame *Frame, _ [][]*Line) {
 			frame.index.lines++
 		}, DbgInvalidLineIndex},
-		{"IndexOutOfOrder", func(_ *Frame, groups []*lineGroup) {
-			n := groups[0].parent
-			n.groups[0], n.groups[1] = n.groups[1], n.groups[0]
+		{"WrongBottomCount", func(_ *Frame, blocks [][]*Line) {
+			blocks[1][0].node.lines--
 		}, DbgInvalidLineIndex},
-		{"GroupMissingFromIndex", func(frame *Frame, groups []*lineGroup) {
-			frame.removeGroup(groups[1])
+		{"WrongChildSlot", func(_ *Frame, blocks [][]*Line) {
+			blocks[2][0].node.slot = 0
 		}, DbgInvalidLineIndex},
-		{"WrongSlot", func(_ *Frame, groups []*lineGroup) {
-			groups[2].slot = 0
+		{"EmptyNode", func(frame *Frame, _ [][]*Line) {
+			frame.index.children = append(frame.index.children, &indexNode{frame: frame, parent: frame.index, slot: 4})
 		}, DbgInvalidLineIndex},
-		{"BadGroupLineCount", func(_ *Frame, groups []*lineGroup) {
-			groups[1].nrLines = 7
-		}, DbgInvalidNrLines},
-		{"LastGroupNotReached", func(frame *Frame, groups []*lineGroup) {
-			frame.lastGroup = groups[1]
-		}, DbgLastNotAtEnd},
+		{"NodeTooFull", func(_ *Frame, blocks [][]*Line) {
+			n := blocks[0][0].node
+			for range indexFanout {
+				n.leaf = append(n.leaf, n.leaf[0])
+			}
+		}, DbgInvalidLineIndex},
+		{"BottomNodesAtDifferentDepths", func(frame *Frame, blocks [][]*Line) {
+			n := blocks[1][0].node
+			over := &indexNode{frame: frame, parent: n.parent, slot: n.slot, lines: n.lines, children: []*indexNode{n}}
+			n.parent.children[n.slot] = over
+			n.parent, n.slot = over, 0
+		}, DbgInvalidLineIndex},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			frame, groups := groupsFrame(10, 20, 5)
-			c.breakIt(frame, groups)
+			frame, blocks := blocksFrame(10, 20, 5)
+			c.breakIt(frame, blocks)
 
 			assert.ErrorIs(t, frame.Check(), c.want)
 		})

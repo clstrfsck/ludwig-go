@@ -8,8 +8,6 @@ type MarkArray [MaxMarkNumber + 1]*Mark
 // Owner is the Frame that embeds it, so code holding a line can find the
 // editor's frame through line.Frame().Owner.
 type Frame struct {
-	firstGroup   *lineGroup
-	lastGroup    *lineGroup
 	Dot          *Mark
 	Marks        MarkArray
 	ScrWidth     int
@@ -22,26 +20,15 @@ type Frame struct {
 	Options      FrameOptions
 	Owner        any
 	index        *indexNode
-}
-
-// lineGroup is a run of up to MaxGroupLines consecutive lines of a frame.
-type lineGroup struct {
-	flink     *lineGroup
-	blink     *lineGroup
-	frame     *Frame
-	firstLine *Line
-	lastLine  *Line
-	nrLines   int
-	parent    *indexNode
-	slot      int
+	eop          *Line
 }
 
 // Line represents a line header
 type Line struct {
 	flink    *Line
 	blink    *Line
-	group    *lineGroup
-	offsetNr int
+	node     *indexNode
+	slot     int
 	Marks    []*Mark
 	Str      *Str
 	Used     int
@@ -84,55 +71,47 @@ func (line *Line) Prev() *Line {
 	return line.blink
 }
 
-// Next returns the group after g, or nil if g is the last in its frame.
-func (g *lineGroup) Next() *lineGroup {
-	return g.flink
-}
-
-// Prev returns the group before g, or nil if g is the first in its frame.
-func (g *lineGroup) Prev() *lineGroup {
-	return g.blink
-}
-
 // Frame returns the frame that holds line, or nil if no frame does.
 func (line *Line) Frame() *Frame {
-	if line.group == nil {
+	if line.node == nil {
 		return nil
 	}
-	return line.group.frame
+	return line.node.frame
 }
 
 // CreateEOP gives a frame with no lines its end-of-page line, which every
 // frame has as its last, and returns it.
 func (f *Frame) CreateEOP() *Line {
-	group := lineEOPCreate(f)
-	f.firstGroup, f.lastGroup = group, group
-	f.buildIndex()
-	return group.firstLine
+	eop := &Line{}
+	f.index = &indexNode{frame: f, leaf: []*Line{eop}, lines: 1}
+	eop.node = f.index
+	f.eop = eop
+	return eop
 }
 
 // DestroyEOP takes away a frame's end-of-page line, once every other line
 // has been taken out, leaving it with no lines.
 func (f *Frame) DestroyEOP() {
-	f.firstGroup, f.lastGroup, f.index = nil, nil, nil
+	f.index, f.eop = nil, nil
 }
 
 // FirstLine returns the frame's first line, or nil if the frame has no
 // lines, which happens only while it is being created or destroyed.
 func (f *Frame) FirstLine() *Line {
-	if f.firstGroup == nil {
+	n := f.index
+	if n == nil {
 		return nil
 	}
-	return f.firstGroup.firstLine
+	for !n.isBottom() {
+		n = n.children[0]
+	}
+	return n.leaf[0]
 }
 
 // LastLine returns the frame's last line, its end-of-page sentinel, or nil
 // if the frame has no lines.
 func (f *Frame) LastLine() *Line {
-	if f.lastGroup == nil {
-		return nil
-	}
-	return f.lastGroup.lastLine
+	return f.eop
 }
 
 // Lines iterates over every line in the frame from the first, including the

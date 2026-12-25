@@ -3,22 +3,56 @@
 package text
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-// blocksFrame builds a frame of lines with no text, held in blocks of the
-// given sizes in the frame's own storage, followed by the end-of-page line
-// in a block of its own, for tests where the boundaries between blocks
-// matter. It returns the lines of each block, the end-of-page line's last.
+// blocksFrame builds a frame of lines with no text, held in bottom nodes
+// of the given sizes, followed by the end-of-page line in a node of its
+// own, for tests where the boundaries between nodes matter. It returns the
+// lines of each node, the end-of-page line's last.
 func blocksFrame(sizes ...int) (*Frame, [][]*Line) {
-	frame, groups := groupsFrame(sizes...)
-	blocks := make([][]*Line, len(groups))
-	for i, g := range groups {
-		blocks[i] = collect(LinesBetween(g.firstLine, g.lastLine))
+	frame := &Frame{
+		SpaceLeft:   maxTestSpace,
+		SpaceLimit:  maxTestSpace,
+		ScrWidth:    80,
+		MarginLeft:  1,
+		MarginRight: MaxStrLen,
 	}
+	eop := frame.CreateEOP()
+	var chain LineChain
+	var nodes []*indexNode
+	var blocks [][]*Line
+	for _, size := range sizes {
+		n := &indexNode{frame: frame, lines: size}
+		for range size {
+			line := &Line{}
+			chain.Append(line)
+			n.leaf = append(n.leaf, line)
+		}
+		renumberSlots(n, 0)
+		nodes = append(nodes, n)
+		blocks = append(blocks, slices.Clone(n.leaf))
+	}
+	chain.Append(eop)
+	nodes = append(nodes, frame.index)
+	blocks = append(blocks, []*Line{eop})
+	for len(nodes) > 1 {
+		var parents []*indexNode
+		for from := 0; from < len(nodes); from += indexFanout {
+			parent := &indexNode{frame: frame, children: slices.Clone(nodes[from:min(from+indexFanout, len(nodes))])}
+			for _, child := range parent.children {
+				parent.lines += child.lines
+			}
+			renumberSlots(parent, 0)
+			parents = append(parents, parent)
+		}
+		nodes = parents
+	}
+	frame.index = nodes[0]
 	return frame, blocks
 }
 
