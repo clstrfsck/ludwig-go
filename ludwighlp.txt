@@ -1319,8 +1319,8 @@
 
      V    top and bottom margin settings (default depends on terminal height)
 
-
-
+     P    mouse: =ON reports clicks and the wheel (default); =OFF leaves
+          the mouse to the terminal.  It is for the whole editor.
 
 
 

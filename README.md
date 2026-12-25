@@ -206,6 +206,12 @@ version into Go.  There are a couple of noteworthy differences:
 - The `US` command runs an interactive shell, `$SHELL` or `/bin/sh`, and
   returns to the editor when it exits.  In the published Pascal source this
   was a stub; it is likewise restored from the older Unix version.
+- The mouse works: a click moves Dot, setting the Equals mark to where Dot
+  was, and the wheel scrolls.  The published Pascal source had a mouse
+  handler for clicks, but neither of its Makefiles built it.  Dragging with
+  the terminal's modifier key, Shift in most terminals and Option in iTerm2,
+  still selects text for the terminal to copy; `-P`, or `EP'P=OFF'` while
+  editing, leaves the mouse to the terminal altogether.
 
 ## History
 
