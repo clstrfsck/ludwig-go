@@ -230,6 +230,14 @@ func main() {
 			files.ExitFailure()
 		}
 	}
+	// The signal may have interrupted a command part way, so the windup is
+	// an abort: the frames are written to their temporary output files and
+	// the originals are left alone.
+	terminal.OnHangup(func(lostTerminal bool) {
+		ludwig.LudwigAborted = true
+		progWindup(ed, lostTerminal)
+		files.ExitFailure()
+	})
 	// Parse command line, get files attached, etc.
 	if currentFrame, ok := startUp(ed, os.Args); ok {
 		ludwig.ExecuteImmed(currentFrame, ed)

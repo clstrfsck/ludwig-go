@@ -406,8 +406,12 @@ func KeyPending() bool {
 // returns as a Ludwig key code. It returns 0 at once if an interrupt is
 // pending, as the command it was reading for is being abandoned, and 0 for
 // the interrupt character, which it turns into an interrupt. A suspend
-// asked for while a command ran happens first.
+// asked for while a command ran happens first. If a signal has told the
+// editor to wind up, it winds up instead of waiting; see OnHangup. A signal
+// that arrives while it waits makes it return 0, as an interrupt does, so
+// that the work in hand can be kept before the windup.
 func GetKey() int {
+	windUpIfTold()
 	if Interrupted() {
 		return 0
 	}
@@ -418,6 +422,9 @@ func GetKey() int {
 
 	keyHooks.beforeWait()
 	key := terminal.ReadKey()
+	if WindingUp() {
+		return 0
+	}
 	keyHooks.afterRead(key)
 
 	switch key {

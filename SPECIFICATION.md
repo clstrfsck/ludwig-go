@@ -1060,6 +1060,14 @@ This differs from the Pascal editor, which dropped control characters.
 Output files use temporary names during writing (filename + "-lw" suffix). On successful
 completion (FS, -FO, -FE, Q), the temporary file is renamed to the target name.
 
+If the editor ends without a normal quit, the temporary files are not renamed. This
+happens when its terminal hangs up (SIGHUP), when it is told to terminate (SIGTERM)
+while it has the screen, and after an internal error. Each frame with an output file
+is written out in full to its temporary file, which is left beside the untouched
+original. A temporary file with nothing written to it is removed. Text being typed
+when the signal arrives is kept. The command that was running is interrupted, so the
+saved text may show it half done. Ludwig exits with status 1.
+
 An output file is written in the encoding of the input file it replaces, so an edited
 file keeps its encoding; a file with no input, or an ASCII one, is written as UTF-8. The
 `-U` option, given at start-up or with FO or FE, writes UTF-8 instead.

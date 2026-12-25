@@ -59,6 +59,7 @@ type tcellTerminal struct {
 
 	stopInterrupts func()
 	stopSuspends   func()
+	stopHangups    func()
 }
 
 // keyQueue holds the keys read from the terminal but not yet taken, and any
@@ -158,6 +159,9 @@ func (t *tcellTerminal) Start() (TermInfo, bool, error) {
 	}
 	t.attach(screen)
 	t.stopInterrupts = CatchInterrupts()
+	if windup != nil {
+		t.stopHangups = catchHangups(func() { t.keys.push(0) })
+	}
 
 	info.Width, info.Height = screen.Size()
 	info.Name = termType
@@ -290,6 +294,10 @@ func (t *tcellTerminal) Stop() {
 	if t.stopSuspends != nil {
 		t.stopSuspends()
 		t.stopSuspends = nil
+	}
+	if t.stopHangups != nil {
+		t.stopHangups()
+		t.stopHangups = nil
 	}
 }
 
