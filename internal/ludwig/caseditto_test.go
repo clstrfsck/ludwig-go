@@ -13,66 +13,17 @@ import (
 
 // Helper functions for CaseDittoCommand tests
 
-// setupTestFrame creates a minimal test frame with linked lines
+// setupTestFrame creates a frame of lineCount blank lines, with Dot on the
+// middle one.
 func setupTestFrame(lineCount int) (*Frame, []*text.Line) {
-	frame := ownFrame(&Frame{
-		Frame: &text.Frame{
-			SpaceLeft:    MaxSpace,
-			SpaceLimit:   MaxSpace,
-			ScrWidth:     80,
-			ScrOffset:    0,
-			MarginLeft:   1,
-			MarginRight:  text.MaxStrLen,
-			TextModified: false,
-			Options:      0,
-		},
-	})
-
-	group := &text.Group{
-		Frame:       frame.Frame,
-		FirstLineNr: 1,
-		NrLines:     lineCount,
-	}
-
 	lines := make([]*text.Line, lineCount)
-
-	// Create lines
-	for i := range lineCount {
+	for i := range lines {
 		lines[i] = &text.Line{
-			Group:    group,
-			OffsetNr: i,
-			Used:     0,
-			ScrRowNr: 0, // Set to 0 to disable screen updates
-			Str:      text.NewBlankStr(text.MaxStrLen),
-			Marks:    make([]*text.Mark, 0),
+			Str:   text.NewBlankStr(text.MaxStrLen),
+			Marks: make([]*text.Mark, 0),
 		}
 	}
-
-	// Create a null line (end marker)
-	nullLine := &text.Line{
-		Group:    group,
-		OffsetNr: lineCount,
-		Used:     0,
-		ScrRowNr: 0,
-		Str:      text.EmptyStr(),
-		Marks:    make([]*text.Mark, 0),
-	}
-
-	var chain text.LineChain
-	for _, line := range lines {
-		chain.Append(line)
-	}
-	chain.Append(nullLine)
-
-	group.FirstLine = lines[0]
-	group.LastLine = lines[lineCount-1]
-	frame.FirstGroup = group
-	frame.LastGroup = group
-
-	// Initialize marks array
-	for i := range frame.Marks {
-		frame.Marks[i] = nil
-	}
+	frame := newTestFrame(lines)
 
 	// Create dot mark on the middle line (or first line if only one)
 	dotLine := lines[lineCount/2]

@@ -787,7 +787,7 @@ func wordDeleteWord(frame *Frame, frameOops *Frame, rept LeadParam, count int) e
 	var moveErr error
 	if frame != frameOops {
 		// Make sure oops_span is okay
-		frameOops.Span.MarkTwo = text.MarkCreate(frameOops.LastGroup.LastLine, 1, frameOops.Span.MarkTwo)
+		frameOops.Span.MarkTwo = text.MarkCreate(frameOops.LastLine(), 1, frameOops.Span.MarkTwo)
 		frameOops.Marks[text.MarkEquals], frameOops.Dot, moveErr = text.Move(
 			false,
 			1,

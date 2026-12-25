@@ -28,7 +28,7 @@ func execDeleteChar(s *execState) {
 		}
 		if s.currentFrame != s.ed.oopsFrame() {
 			// Make sure oops_span is okay
-			s.ed.oopsFrame().Span.MarkTwo = text.MarkCreate(s.ed.oopsFrame().LastGroup.LastLine, 1, s.ed.oopsFrame().Span.MarkTwo)
+			s.ed.oopsFrame().Span.MarkTwo = text.MarkCreate(s.ed.oopsFrame().LastLine(), 1, s.ed.oopsFrame().Span.MarkTwo)
 			s.ed.oopsFrame().Marks[text.MarkEquals], s.ed.oopsFrame().Dot, s.cmdErr = text.Move(
 				false,                                   // Don't copy, transfer
 				1,                                       // One instance of
@@ -69,9 +69,9 @@ func execDeleteLine(s *execState) {
 		text.MarksSqueeze(firstLine, 1, lastLine.Next(), 1)
 		text.LinesExtract(firstLine, lastLine)
 		if s.currentFrame != s.ed.oopsFrame() {
-			text.LinesInject(firstLine, lastLine, s.ed.oopsFrame().LastGroup.LastLine)
+			text.LinesInject(firstLine, lastLine, s.ed.oopsFrame().LastLine())
 			s.ed.oopsFrame().Marks[text.MarkEquals] = text.MarkCreate(firstLine, 1, s.ed.oopsFrame().Marks[text.MarkEquals])
-			s.ed.oopsFrame().Dot = text.MarkCreate(s.ed.oopsFrame().LastGroup.LastLine, 1, s.ed.oopsFrame().Dot)
+			s.ed.oopsFrame().Dot = text.MarkCreate(s.ed.oopsFrame().LastLine(), 1, s.ed.oopsFrame().Dot)
 			s.ed.oopsFrame().TextModified = true
 			s.ed.oopsFrame().Marks[text.MarkModified] = text.MarkCreate(
 				s.ed.oopsFrame().Dot.Line,

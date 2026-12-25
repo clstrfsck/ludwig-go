@@ -50,7 +50,7 @@ func fileTest(t testing.TB) (*Frame, *FileState, string, *fakeTerminal) {
 // frameText returns the lines of frame, excluding the null line.
 func frameText(frame *Frame) []string {
 	var out []string
-	for line := frame.FirstGroup.FirstLine; line.Next() != nil; line = line.Next() {
+	for line := frame.FirstLine(); line.Next() != nil; line = line.Next() {
 		out = append(out, line.Str.Slice(1, line.Used))
 	}
 	return out
@@ -245,7 +245,7 @@ func TestFileCommandGlobalReadWrite(t *testing.T) {
 		frame, fs, dir, _ := fileTest(t)
 		path := filepath.Join(dir, "gout.txt")
 		insertText(t, frame, "line")
-		frame.Dot = text.MarkCreate(frame.FirstGroup.FirstLine, 1, frame.Dot)
+		frame.Dot = text.MarkCreate(frame.FirstLine(), 1, frame.Dot)
 		require.True(t, fs.command(frame, CmdFileGlobalOutput, LeadParamNone, 0, nil, literalTpar(path), true))
 
 		require.True(t, fs.command(frame, CmdFileWrite, LeadParamNone, 1, nil, nil, true))
@@ -521,7 +521,7 @@ func TestFailedSwitchWritesNoneOfTheLines(t *testing.T) {
 	frame.Dot.Line = frame.Dot.Line.Next()
 	insertText(t, frame, "€")
 	out := fs.Files[frame.OutputFile]
-	first, last := frame.FirstGroup.FirstLine, frame.LastGroup.LastLine.Prev()
+	first, last := frame.FirstLine(), frame.LastLine().Prev()
 
 	require.NoError(t, os.Chmod(dir, 0o500))
 	t.Cleanup(func() { os.Chmod(dir, 0o700) })
@@ -541,7 +541,7 @@ func TestFailedSwitchWritesNoneOfTheLines(t *testing.T) {
 
 func TestEndOfPageMarkerKeepsTheFrameName(t *testing.T) {
 	frame, fs, dir, _ := fileTest(t)
-	eop := frame.LastGroup.LastLine
+	eop := frame.LastLine()
 	marker := func() string { return strings.TrimRight(eop.Str.Slice(1, eop.Len()), " ") }
 	require.Equal(t, "<End of File>   LUDWIG", marker())
 
@@ -584,7 +584,7 @@ func TestLongLinesAreSplitWithAWarning(t *testing.T) {
 	writeFile(t, path, "short\n"+strings.Repeat("x", text.MaxStrLen)+"yz\n")
 
 	require.True(t, fs.command(frame, CmdFileEdit, LeadParamNone, 0, nil, literalTpar(path), true))
-	second := frame.FirstGroup.FirstLine.Next()
+	second := frame.FirstLine().Next()
 	assert.Equal(t, text.MaxStrLen, second.Used)
 	assert.Equal(t, "yz", second.Next().Str.Slice(1, second.Next().Used), "the rest is the next line")
 

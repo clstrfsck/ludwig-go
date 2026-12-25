@@ -27,7 +27,7 @@ func arrowCommand(frame *Frame, command Commands, rept LeadParam, count int, fro
 	cmdStatus := false
 	var newEql text.Mark
 	oldDot := *frame.Dot
-	eopLineNr := frame.LastGroup.FirstLineNr + frame.LastGroup.LastLine.OffsetNr
+	eopLineNr := frame.LastLine().Number()
 
 	var key int
 	for {
@@ -115,7 +115,7 @@ func doCmdDown(frame *Frame, rept LeadParam, count int, newEql *text.Mark, eopLi
 			}
 		}
 	case LeadParamPIndef:
-		dotLine = frame.LastGroup.LastLine
+		dotLine = frame.LastLine()
 	}
 	if dotLine == nil {
 		return false
@@ -205,7 +205,7 @@ func doCmdUp(frame *Frame, rept LeadParam, count int, newEql *text.Mark) bool {
 			return false
 		}
 	case LeadParamPIndef:
-		dotLine = frame.FirstGroup.FirstLine
+		dotLine = frame.FirstLine()
 	}
 	if dotLine == nil {
 		return false

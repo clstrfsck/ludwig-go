@@ -92,12 +92,12 @@ func TestLinesBetween(t *testing.T) {
 
 func TestFrameGroups(t *testing.T) {
 	frame, _ := iterFrame(t, 3)
-	groups := []*Group{}
-	for g := range frame.Groups() {
+	groups := []*lineGroup{}
+	for g := range frame.groups() {
 		groups = append(groups, g)
 	}
 	require.Len(t, groups, 1)
-	assert.Same(t, frame.FirstGroup, groups[0])
+	assert.Same(t, frame.firstGroup, groups[0])
 	assert.Nil(t, groups[0].Next())
 	assert.Nil(t, groups[0].Prev())
 }
@@ -112,11 +112,11 @@ func TestFrameGroupsMultiple(t *testing.T) {
 	}
 	LinesInject(first, last, frame.LastLine())
 
-	var groups []*Group
+	var groups []*lineGroup
 	total := 0
-	for g := range frame.Groups() {
+	for g := range frame.groups() {
 		groups = append(groups, g)
-		total += g.NrLines
+		total += g.nrLines
 	}
 	require.Greater(t, len(groups), 1, "expected the lines to span several groups")
 	assert.Equal(t, MaxGroupLines*3+2, total, "injected lines, the original and the sentinel")

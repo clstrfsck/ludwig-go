@@ -72,7 +72,7 @@ func TestSwapLine(t *testing.T) {
 		assert.NoError(t, err)
 		assert.True(t, frame.TextModified)
 		assert.Equal(t, []string{"beta", "alpha", "gamma", "delta"},
-			collectLineContents(frame.FirstGroup.FirstLine))
+			collectLineContents(frame.FirstLine()))
 	})
 
 	t.Run("Forward swap by two", func(t *testing.T) {
@@ -92,7 +92,7 @@ func TestSwapLine(t *testing.T) {
 
 		assert.NoError(t, err)
 		assert.Equal(t, []string{"beta", "gamma", "alpha", "delta", "epsilon"},
-			collectLineContents(frame.FirstGroup.FirstLine))
+			collectLineContents(frame.FirstLine()))
 	})
 
 	t.Run("Backward swap one", func(t *testing.T) {
@@ -111,7 +111,7 @@ func TestSwapLine(t *testing.T) {
 
 		assert.NoError(t, err)
 		assert.Equal(t, []string{"alpha", "gamma", "beta", "delta"},
-			collectLineContents(frame.FirstGroup.FirstLine))
+			collectLineContents(frame.FirstLine()))
 	})
 
 	t.Run("Backward swap two", func(t *testing.T) {
@@ -131,11 +131,11 @@ func TestSwapLine(t *testing.T) {
 
 		assert.NoError(t, err)
 		assert.Equal(t, []string{"alpha", "delta", "beta", "gamma", "epsilon"},
-			collectLineContents(frame.FirstGroup.FirstLine))
+			collectLineContents(frame.FirstLine()))
 	})
 
 	t.Run("Pindef moves to last line", func(t *testing.T) {
-		// destLine = LastGroup.LastLine = nullLine; content moves to end of buffer
+		// destLine = LastLine() = nullLine; content moves to end of buffer
 		// Before: first → second → third → fourth → fifth
 		// After:  second → third → fourth → fifth → first
 		frame, lines := setupSwapFrame(5)
@@ -151,11 +151,11 @@ func TestSwapLine(t *testing.T) {
 
 		assert.NoError(t, err)
 		assert.Equal(t, []string{"second", "third", "fourth", "fifth", "first"},
-			collectLineContents(frame.FirstGroup.FirstLine))
+			collectLineContents(frame.FirstLine()))
 	})
 
 	t.Run("Nindef moves to first line", func(t *testing.T) {
-		// destLine = FirstGroup.FirstLine = lines[0]; content moves to start of buffer
+		// destLine = FirstLine() = lines[0]; content moves to start of buffer
 		// Before: first → second → third → fourth → fifth
 		// After:  fourth → first → second → third → fifth
 		frame, lines := setupSwapFrame(5)
@@ -171,7 +171,7 @@ func TestSwapLine(t *testing.T) {
 
 		assert.NoError(t, err)
 		assert.Equal(t, []string{"fourth", "first", "second", "third", "fifth"},
-			collectLineContents(frame.FirstGroup.FirstLine))
+			collectLineContents(frame.FirstLine()))
 	})
 
 	t.Run("Marker swap", func(t *testing.T) {
@@ -193,7 +193,7 @@ func TestSwapLine(t *testing.T) {
 
 		assert.NoError(t, err)
 		assert.Equal(t, []string{"second", "third", "first", "fourth", "fifth"},
-			collectLineContents(frame.FirstGroup.FirstLine))
+			collectLineContents(frame.FirstLine()))
 	})
 
 	t.Run("Dot follows swapped line", func(t *testing.T) {

@@ -211,14 +211,14 @@ func TestCharcmdDelete(t *testing.T) {
 		frame.Options.Set(text.OptNewLine)
 
 		// Second line, first column
-		frame.Dot.Line = frame.FirstGroup.FirstLine.Next()
+		frame.Dot.Line = frame.FirstLine().Next()
 		frame.Dot.Col = 1
 
 		// Try to delete backward from start - should fail or join lines
 		result := charcmdDelete(frame, LeadParamNInt, -1, false)
 
 		assert.True(t, result, "Expected delete to succeed")
-		assert.Equal(t, getLineContent(frame.FirstGroup.FirstLine), "firstsecond", "Expected lines to be joined")
+		assert.Equal(t, getLineContent(frame.FirstLine()), "firstsecond", "Expected lines to be joined")
 	})
 
 	t.Run("DeleteUpdatesModifiedMark", func(t *testing.T) {
@@ -396,7 +396,7 @@ func TestJoinLines(t *testing.T) {
 		assert.True(t, result, "Expected join to succeed")
 		assert.True(t, frame.TextModified, "Expected frame to be marked as modified")
 		// After join, first line should contain both contents
-		firstLine := frame.FirstGroup.FirstLine
+		firstLine := frame.FirstLine()
 		assert.Equal(t, 10, firstLine.Used, "Expected combined length")
 	})
 
@@ -456,7 +456,7 @@ func TestJoinLines(t *testing.T) {
 		assert.True(t, result, "Expected join with empty line to succeed")
 		assert.True(t, frame.TextModified, "Expected frame to be marked as modified")
 		// After join, first line should still contain just "hello"
-		firstLine := frame.FirstGroup.FirstLine
+		firstLine := frame.FirstLine()
 		assert.Equal(t, 5, firstLine.Used, "Expected length to remain 5")
 		assert.Equal(t, "hello", getLineContent(firstLine), "Expected content unchanged")
 	})
@@ -473,7 +473,7 @@ func TestJoinLines(t *testing.T) {
 		result := joinLines(frame)
 
 		assert.True(t, result, "Expected join to succeed")
-		firstLine := frame.FirstGroup.FirstLine
+		firstLine := frame.FirstLine()
 		content := getLineContent(firstLine)
 		assert.Equal(t, "foobar", content, "Expected content to be concatenated")
 		assert.Equal(t, 6, firstLine.Used, "Expected combined length of 6")

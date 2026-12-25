@@ -261,15 +261,12 @@ type ludwigBuffer struct {
 	curLine  *text.Line
 }
 
-// newLudwigBuffer creates a LudwigBuffer for frame. It counts lines in
-// O(groups) time rather than walking every line.
+// newLudwigBuffer creates a LudwigBuffer for frame, of every line but the
+// end-of-page line.
 func newLudwigBuffer(frame *Frame) *ludwigBuffer {
 	total := 0
-	for g := range frame.Groups() {
-		total += g.NrLines
-	}
-	if total > 0 {
-		total-- // exclude the end-of-page sentinel
+	if eop := frame.LastLine(); eop != nil {
+		total = eop.Number() - 1
 	}
 	return &ludwigBuffer{frame: frame, numLines: total, curIdx: -1}
 }

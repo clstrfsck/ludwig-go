@@ -16,8 +16,8 @@ func (l *spanList) locate(spanName string) (ptr, oldp *Span, found bool) {
 		return ptr, oldp, false
 	}
 	if ptr.Frame != nil {
-		ptr.MarkOne = text.MarkCreate(ptr.Frame.FirstGroup.FirstLine, 1, ptr.MarkOne)
-		ptr.MarkTwo = text.MarkCreate(ptr.Frame.LastGroup.LastLine, 1, ptr.MarkTwo)
+		ptr.MarkOne = text.MarkCreate(ptr.Frame.FirstLine(), 1, ptr.MarkOne)
+		ptr.MarkTwo = text.MarkCreate(ptr.Frame.LastLine(), 1, ptr.MarkTwo)
 	}
 	return ptr, oldp, true
 }

@@ -250,7 +250,7 @@ func TestSetParamTabs(t *testing.T) {
 	t.Run("TemplateTabsFromDotLine", func(t *testing.T) {
 		frame, _ := paramTest(t)
 		insertText(t, frame, "ab  cd  ef")
-		frame.Dot = text.MarkCreate(frame.FirstGroup.FirstLine, 1, frame.Dot)
+		frame.Dot = text.MarkCreate(frame.FirstLine(), 1, frame.Dot)
 
 		require.NoError(t, setParams(frame, "T=T"))
 
@@ -265,7 +265,7 @@ func TestSetParamTabs(t *testing.T) {
 	t.Run("TemplateTabOnTheLastColumn", func(t *testing.T) {
 		frame, _ := paramTest(t)
 		insertText(t, frame, "ab c")
-		frame.Dot = text.MarkCreate(frame.FirstGroup.FirstLine, 1, frame.Dot)
+		frame.Dot = text.MarkCreate(frame.FirstLine(), 1, frame.Dot)
 		frame.TabStops[20] = true
 
 		require.NoError(t, setParams(frame, "T=T"))
@@ -339,7 +339,7 @@ func TestSetParamTabs(t *testing.T) {
 	t.Run("InsertsARuler", func(t *testing.T) {
 		frame, _ := paramTest(t)
 		insertText(t, frame, "text")
-		frame.Dot = text.MarkCreate(frame.FirstGroup.FirstLine, 3, frame.Dot)
+		frame.Dot = text.MarkCreate(frame.FirstLine(), 3, frame.Dot)
 		frame.TabStops = tabArray{}
 		frame.TabStops[5], frame.TabStops[text.MaxStrLen] = true, true
 		frame.MarginLeft, frame.MarginRight = 2, 9
@@ -352,7 +352,7 @@ func TestSetParamTabs(t *testing.T) {
 		require.Len(t, ruler, text.MaxStrLen, "a tab on the last column should be shown")
 		assert.Equal(t, byte('T'), ruler[text.MaxStrLen-1])
 		assert.Equal(t, "text", frameText(frame)[1])
-		assert.Equal(t, frame.FirstGroup.FirstLine, frame.Dot.Line, "Dot should be on the ruler")
+		assert.Equal(t, frame.FirstLine(), frame.Dot.Line, "Dot should be on the ruler")
 		assert.Equal(t, 3, frame.Dot.Col)
 		assert.True(t, frame.TextModified)
 	})
@@ -372,7 +372,7 @@ func TestSetParamTabs(t *testing.T) {
 		frame, _ := paramTest(t)
 		_, err := text.InsertTpar(linesTpar([]string{"  L t  T  R", "next"}), frame.Dot, nil)
 		require.NoError(t, err)
-		frame.Dot = text.MarkCreate(frame.FirstGroup.FirstLine, 1, frame.Dot)
+		frame.Dot = text.MarkCreate(frame.FirstLine(), 1, frame.Dot)
 		frame.TabStops[20] = true
 
 		require.NoError(t, setParams(frame, "T=R"))
@@ -387,7 +387,7 @@ func TestSetParamTabs(t *testing.T) {
 		t.Run("RejectsRuler"+ruler, func(t *testing.T) {
 			frame, _ := paramTest(t)
 			insertText(t, frame, ruler)
-			frame.Dot = text.MarkCreate(frame.FirstGroup.FirstLine, 1, frame.Dot)
+			frame.Dot = text.MarkCreate(frame.FirstLine(), 1, frame.Dot)
 
 			assert.ErrorIs(t, setParams(frame, "T=R"), MsgInvalidRuler)
 			assert.Equal(t, []string{ruler}, frameText(frame), "an invalid ruler should be left alone")
@@ -495,7 +495,7 @@ func parameterScreens(t *testing.T, setUp func(frame *Frame), replies ...string)
 	frame, ed, ft := commandFrame(t, "one", "two")
 	oldIntroducer, oldMode := CommandIntroducer, editMode
 	t.Cleanup(func() { CommandIntroducer, editMode = oldIntroducer, oldMode })
-	frame.Dot = text.MarkCreate(frame.FirstGroup.FirstLine.Next(), 1, frame.Dot)
+	frame.Dot = text.MarkCreate(frame.FirstLine().Next(), 1, frame.Dot)
 	if setUp != nil {
 		setUp(frame)
 	}

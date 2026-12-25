@@ -10,50 +10,53 @@ import (
 
 // Helper functions for test setup
 
-// createTestFrameWithEOP creates a frame with an EOP group
-func createTestFrameWithEOP() (*Frame, *Group) {
-	frame, _ := emptyTestFrame()
-	eopGroup := LineEOPCreate(frame)
-	frame.FirstGroup = eopGroup
-	frame.LastGroup = eopGroup
-	return frame, eopGroup
+// createTestFrameWithEOP creates a frame holding only its end-of-page line.
+func createTestFrameWithEOP() (*Frame, *lineGroup) {
+	frame := newTestFrame(nil)
+	return frame, frame.firstGroup
 }
 
-// createTestGroup creates a group with specified number of lines
-func createTestGroup(frame *Frame, firstLineNr int, nrLines int) *Group {
-	group := &Group{
-		Frame:       frame,
-		FirstLineNr: firstLineNr,
-		NrLines:     nrLines,
+// groupsFrame builds a frame whose groups hold the given numbers of lines,
+// with no text, followed by a group holding only the end-of-page line, for
+// tests that need groups laid out other than as LinesInject fills them. It
+// returns the groups, the end-of-page group last.
+func groupsFrame(sizes ...int) (*Frame, []*lineGroup) {
+	frame := &Frame{
+		SpaceLeft:   maxTestSpace,
+		SpaceLimit:  maxTestSpace,
+		ScrWidth:    80,
+		MarginLeft:  1,
+		MarginRight: MaxStrLen,
 	}
-
-	var prevLine *Line
-	for i := range nrLines {
-		line := &Line{
-			Group:    group,
-			OffsetNr: i,
-			Used:     0,
+	var groups []*lineGroup
+	var chain LineChain
+	lineNr := 1
+	for _, size := range sizes {
+		group := &lineGroup{frame: frame, nrLines: size}
+		for offset := range size {
+			line := &Line{group: group, offsetNr: offset}
+			chain.Append(line)
+			if offset == 0 {
+				group.firstLine = line
+			}
+			group.lastLine = line
 		}
-
-		if prevLine != nil {
-			prevLine.flink = line
-			line.blink = prevLine
-		} else {
-			group.FirstLine = line
-		}
-
-		prevLine = line
+		lineNr += size
+		groups = append(groups, group)
 	}
-
-	if prevLine != nil {
-		group.LastLine = prevLine
+	eop := lineEOPCreate(frame)
+	chain.Append(eop.firstLine)
+	groups = append(groups, eop)
+	for i := 1; i < len(groups); i++ {
+		linkGroups(groups[i-1], groups[i])
 	}
-
-	return group
+	frame.firstGroup, frame.lastGroup = groups[0], eop
+	frame.buildIndex()
+	return frame, groups
 }
 
 // linkGroups links two groups together
-func linkGroups(first, second *Group) {
+func linkGroups(first, second *lineGroup) {
 	if first != nil {
 		first.flink = second
 	}
@@ -63,21 +66,21 @@ func linkGroups(first, second *Group) {
 }
 
 // validateGroupStructure checks all invariants in a group
-func validateGroupStructure(t *testing.T, group *Group, expectedFirstLineNr int) {
+func validateGroupStructure(t *testing.T, group *lineGroup, expectedFirstLineNr int) {
 	t.Helper()
 
 	assert.NotNil(t, group, "Group is nil")
 
-	assert.Equal(t, expectedFirstLineNr, group.FirstLineNr, "Group FirstLineNr mismatch")
+	assert.Equal(t, expectedFirstLineNr, group.firstLineNr(), "Group FirstLineNr mismatch")
 
 	// Count lines and verify linkage
 	lineCount := 0
-	line := group.FirstLine
+	line := group.firstLine
 	var prevLine *Line
 
-	for line != nil && lineCount < group.NrLines {
-		assert.Equal(t, group, line.Group, "Line %d: group pointer mismatch", lineCount)
-		assert.Equal(t, lineCount, line.OffsetNr, "Line %d: OffsetNr mismatch", lineCount)
+	for line != nil && lineCount < group.nrLines {
+		assert.Equal(t, group, line.group, "Line %d: group pointer mismatch", lineCount)
+		assert.Equal(t, lineCount, line.offsetNr, "Line %d: OffsetNr mismatch", lineCount)
 		// Only check BLink if not the first line in the entire structure
 		if lineCount > 0 {
 			assert.Equal(t, prevLine, line.blink, "Line %d: BLink mismatch", lineCount)
@@ -91,21 +94,21 @@ func validateGroupStructure(t *testing.T, group *Group, expectedFirstLineNr int)
 		lineCount++
 	}
 
-	assert.Equal(t, group.NrLines, lineCount, "Group line count mismatch")
-	assert.Equal(t, prevLine, group.LastLine, "Group LastLine mismatch")
+	assert.Equal(t, group.nrLines, lineCount, "Group line count mismatch")
+	assert.Equal(t, prevLine, group.lastLine, "Group LastLine mismatch")
 }
 
 // validateFrameStructure validates all groups in a frame
 func validateFrameStructure(t *testing.T, frame *Frame) {
 	t.Helper()
 
-	if frame.FirstGroup == nil {
+	if frame.firstGroup == nil {
 		return // Empty frame is valid
 	}
 
-	group := frame.FirstGroup
+	group := frame.firstGroup
 	expectedLineNr := 1
-	var prevGroup *Group
+	var prevGroup *lineGroup
 
 	for group != nil {
 		assert.Equal(t, prevGroup, group.blink, "Group BLink mismatch at line %d", expectedLineNr)
@@ -114,138 +117,92 @@ func validateFrameStructure(t *testing.T, frame *Frame) {
 		}
 
 		validateGroupStructure(t, group, expectedLineNr)
-		expectedLineNr += group.NrLines
+		expectedLineNr += group.nrLines
 
 		prevGroup = group
 		group = group.flink
 	}
 
-	assert.Equal(t, prevGroup, frame.LastGroup, "Frame LastGroup mismatch")
+	assert.Equal(t, prevGroup, frame.lastGroup, "Frame LastGroup mismatch")
 }
 
 // Tests for Line.Number
 
 func TestLineNumber(t *testing.T) {
+	frame, groups := groupsFrame(10, 10)
+
 	t.Run("FirstLineInGroup", func(t *testing.T) {
-		frame, _ := emptyTestFrame()
-		group := createTestGroup(frame, 1, 5)
-
-		lineNr := group.FirstLine.Number()
-
-		assert.Equal(t, 1, lineNr, "Expected line number 1")
+		assert.Equal(t, 1, groups[0].firstLine.Number())
 	})
 
 	t.Run("LastLineInGroup", func(t *testing.T) {
-		frame, _ := emptyTestFrame()
-		group := createTestGroup(frame, 10, 5)
-
-		lineNr := group.LastLine.Number()
-
-		assert.Equal(t, 14, lineNr, "Expected line number 14")
+		assert.Equal(t, 10, groups[0].lastLine.Number())
 	})
 
 	t.Run("MiddleLineInGroup", func(t *testing.T) {
-		frame, _ := emptyTestFrame()
-		group := createTestGroup(frame, 100, 10)
-
-		// Get the middle line (offset 5, which is line 105)
-		line := group.FirstLine
+		line := groups[0].firstLine
 		for range 5 {
 			line = line.flink
 		}
-
-		lineNr := line.Number()
-
-		assert.Equal(t, 105, lineNr, "Expected line number 105")
+		assert.Equal(t, 6, line.Number())
 	})
 
 	t.Run("LineInSecondGroup", func(t *testing.T) {
-		frame, _ := emptyTestFrame()
-		group1 := createTestGroup(frame, 1, 10)
-		group2 := createTestGroup(frame, 11, 10)
-		linkGroups(group1, group2)
+		assert.Equal(t, 11, groups[1].firstLine.Number())
+	})
 
-		lineNr := group2.FirstLine.Number()
-
-		assert.Equal(t, 11, lineNr, "Expected line number 11")
+	t.Run("EndOfPageLine", func(t *testing.T) {
+		assert.Equal(t, 21, frame.LastLine().Number())
 	})
 }
 
 // Tests for Frame.LineFromNumber
 
 func TestLineFromNumber(t *testing.T) {
+	frame, groups := groupsFrame(20, 30, 25)
+
 	t.Run("FirstLine", func(t *testing.T) {
-		frame, _ := emptyTestFrame()
-		group := createTestGroup(frame, 1, 10)
-		frame.FirstGroup = group
-		frame.LastGroup = group
-
-		line := frame.LineFromNumber(1)
-
-		assert.Equal(t, group.FirstLine, line, "Did not return first line")
+		assert.Same(t, groups[0].firstLine, frame.LineFromNumber(1))
 	})
 
-	t.Run("LastLine", func(t *testing.T) {
-		frame, _ := emptyTestFrame()
-		group := createTestGroup(frame, 1, 10)
-		frame.FirstGroup = group
-		frame.LastGroup = group
-
-		line := frame.LineFromNumber(10)
-
-		assert.Equal(t, group.LastLine, line, "Did not return last line")
+	t.Run("LastLineInGroup", func(t *testing.T) {
+		assert.Same(t, groups[0].lastLine, frame.LineFromNumber(20))
 	})
 
 	t.Run("MiddleLine", func(t *testing.T) {
-		frame, _ := emptyTestFrame()
-		group := createTestGroup(frame, 1, 10)
-		frame.FirstGroup = group
-		frame.LastGroup = group
-
 		line := frame.LineFromNumber(5)
-
-		assert.Equal(t, 4, line.OffsetNr, "Expected offset 4")
+		assert.Same(t, groups[0], line.group)
+		assert.Equal(t, 4, line.offsetNr)
 	})
 
 	t.Run("LineInSecondGroup", func(t *testing.T) {
-		frame, _ := emptyTestFrame()
-		group1 := createTestGroup(frame, 1, 10)
-		group2 := createTestGroup(frame, 11, 10)
-		linkGroups(group1, group2)
-		frame.FirstGroup = group1
-		frame.LastGroup = group2
-
-		line := frame.LineFromNumber(15)
-
-		assert.Equal(t, group2, line.Group, "Line not in second group")
-		assert.Equal(t, 4, line.OffsetNr, "Expected offset 4")
+		line := frame.LineFromNumber(35)
+		assert.Same(t, groups[1], line.group)
+		assert.Equal(t, 14, line.offsetNr)
 	})
 
-	t.Run("LineNumberTooLarge", func(t *testing.T) {
-		frame, _ := emptyTestFrame()
-		group := createTestGroup(frame, 1, 10)
-		frame.FirstGroup = group
-		frame.LastGroup = group
-
-		line := frame.LineFromNumber(20)
-
-		assert.Nil(t, line, "Expected nil for out-of-range line number")
-	})
-
-	t.Run("MultipleGroupsSearch", func(t *testing.T) {
-		frame, _ := emptyTestFrame()
-		group1 := createTestGroup(frame, 1, 20)
-		group2 := createTestGroup(frame, 21, 30)
-		group3 := createTestGroup(frame, 51, 25)
-		linkGroups(group1, group2)
-		linkGroups(group2, group3)
-		frame.FirstGroup = group1
-		frame.LastGroup = group3
-
+	t.Run("LineInThirdGroup", func(t *testing.T) {
 		line := frame.LineFromNumber(60)
+		assert.Same(t, groups[2], line.group)
+		assert.Equal(t, 9, line.offsetNr)
+	})
 
-		assert.Equal(t, group3, line.Group, "Line not in third group")
-		assert.Equal(t, 9, line.OffsetNr, "Expected offset 9")
+	t.Run("EndOfPageLine", func(t *testing.T) {
+		assert.Same(t, frame.LastLine(), frame.LineFromNumber(76))
+	})
+
+	t.Run("LineNumberOutOfRange", func(t *testing.T) {
+		assert.Nil(t, frame.LineFromNumber(77))
+		assert.Nil(t, frame.LineFromNumber(0))
+	})
+
+	t.Run("EveryLine", func(t *testing.T) {
+		nr := 1
+		for line := range frame.Lines() {
+			assert.Same(t, line, frame.LineFromNumber(nr), "line %d", nr)
+			assert.Equal(t, nr, line.Number())
+			nr++
+		}
 	})
 }
 
@@ -253,9 +210,8 @@ func TestLineFromNumber(t *testing.T) {
 
 func TestChangeLength(t *testing.T) {
 	t.Run("ExpandFromZero", func(t *testing.T) {
-		frame, _ := emptyTestFrame()
-		group := createTestGroup(frame, 1, 1)
-		line := group.FirstLine
+		frame, groups := groupsFrame(1)
+		line := groups[0].firstLine
 
 		originalSpace := frame.SpaceLeft
 
@@ -268,9 +224,8 @@ func TestChangeLength(t *testing.T) {
 	})
 
 	t.Run("ExpandLength", func(t *testing.T) {
-		frame, _ := emptyTestFrame()
-		group := createTestGroup(frame, 1, 1)
-		line := group.FirstLine
+		frame, groups := groupsFrame(1)
+		line := groups[0].firstLine
 
 		// Set initial length
 		line.ChangeLength(10)
@@ -287,9 +242,8 @@ func TestChangeLength(t *testing.T) {
 	})
 
 	t.Run("ShrinkLength", func(t *testing.T) {
-		frame, _ := emptyTestFrame()
-		group := createTestGroup(frame, 1, 1)
-		line := group.FirstLine
+		frame, groups := groupsFrame(1)
+		line := groups[0].firstLine
 
 		// Set initial length
 		line.ChangeLength(100)
@@ -307,9 +261,8 @@ func TestChangeLength(t *testing.T) {
 	})
 
 	t.Run("SetToZero", func(t *testing.T) {
-		frame, _ := emptyTestFrame()
-		group := createTestGroup(frame, 1, 1)
-		line := group.FirstLine
+		frame, groups := groupsFrame(1)
+		line := groups[0].firstLine
 
 		// Set initial length
 		line.ChangeLength(50)
@@ -325,9 +278,8 @@ func TestChangeLength(t *testing.T) {
 	})
 
 	t.Run("QuantizationBehavior", func(t *testing.T) {
-		frame, _ := emptyTestFrame()
-		group := createTestGroup(frame, 1, 1)
-		line := group.FirstLine
+		_, groups := groupsFrame(1)
+		line := groups[0].firstLine
 
 		// Quantization formula: (newLength/10 + 1) * 10
 		// This always rounds UP to next 10
@@ -437,8 +389,8 @@ func TestLinesCreate(t *testing.T) {
 
 		line := firstLine
 		for line != nil {
-			assert.Nil(t, line.Group, "Line Group should be nil")
-			assert.Equal(t, 0, line.OffsetNr, "Line OffsetNr should be 0")
+			assert.Nil(t, line.group, "Line Group should be nil")
+			assert.Equal(t, 0, line.offsetNr, "Line OffsetNr should be 0")
 			assert.Nil(t, line.Marks, "Line Marks should be nil")
 			assert.Nil(t, line.Str, "Line Str should be nil")
 			assert.Equal(t, 0, line.Len(), "Line Len should be 0")
@@ -454,26 +406,26 @@ func TestLinesCreate(t *testing.T) {
 func TestLineEOPCreate(t *testing.T) {
 	t.Run("CreateEOPGroup", func(t *testing.T) {
 		frame, _ := emptyTestFrame()
-		group := LineEOPCreate(frame)
+		group := lineEOPCreate(frame)
 
 		assert.NotNil(t, group, "group is nil")
-		assert.Same(t, frame, group.Frame, "Group frame mismatch")
-		assert.NotNil(t, group.FirstLine, "FirstLine is nil")
-		assert.NotNil(t, group.LastLine, "LastLine is nil")
-		assert.Equal(t, group.LastLine, group.FirstLine, "FirstLine should equal LastLine for EOP")
-		assert.Equal(t, 1, group.FirstLineNr, "Expected FirstLineNr=1")
-		assert.Equal(t, 1, group.NrLines, "Expected NrLines=1")
+		assert.Same(t, frame, group.frame, "Group frame mismatch")
+		assert.NotNil(t, group.firstLine, "FirstLine is nil")
+		assert.NotNil(t, group.lastLine, "LastLine is nil")
+		assert.Equal(t, group.lastLine, group.firstLine, "FirstLine should equal LastLine for EOP")
+		assert.Equal(t, 1, group.firstLineNr(), "Expected FirstLineNr=1")
+		assert.Equal(t, 1, group.nrLines, "Expected NrLines=1")
 	})
 
 	t.Run("VerifyEOPLineInitialization", func(t *testing.T) {
 		frame, _ := emptyTestFrame()
-		group := LineEOPCreate(frame)
+		group := lineEOPCreate(frame)
 
-		line := group.FirstLine
+		line := group.firstLine
 		assert.Nil(t, line.flink, "EOP line FLink should be nil")
 		assert.Nil(t, line.blink, "EOP line BLink should be nil")
-		assert.Equal(t, group, line.Group, "EOP line Group mismatch")
-		assert.Equal(t, 0, line.OffsetNr, "EOP line OffsetNr should be 0")
+		assert.Equal(t, group, line.group, "EOP line Group mismatch")
+		assert.Equal(t, 0, line.offsetNr, "EOP line OffsetNr should be 0")
 		assert.Nil(t, line.Marks, "EOP line Marks should be nil")
 		assert.Nil(t, line.Str, "EOP line Str should be nil")
 		assert.Equal(t, 0, line.Len(), "EOP line Len should be 0")
@@ -486,7 +438,7 @@ func TestLineEOPCreate(t *testing.T) {
 func TestLinesInject_Basic(t *testing.T) {
 	t.Run("InjectIntoEOPGroup", func(t *testing.T) {
 		frame, eopGroup := createTestFrameWithEOP()
-		beforeLine := eopGroup.FirstLine
+		beforeLine := eopGroup.firstLine
 
 		// Create lines to inject
 		firstLine, lastLine := LinesCreate(3)
@@ -520,7 +472,7 @@ func TestLinesInject_Basic(t *testing.T) {
 
 	t.Run("InjectSingleLine", func(t *testing.T) {
 		frame, eopGroup := createTestFrameWithEOP()
-		beforeLine := eopGroup.FirstLine
+		beforeLine := eopGroup.firstLine
 
 		firstLine, lastLine := LinesCreate(1)
 
@@ -534,19 +486,17 @@ func TestLinesInject_Basic(t *testing.T) {
 	})
 
 	t.Run("InjectWithinGroupCapacity", func(t *testing.T) {
-		frame, _ := emptyTestFrame()
-		group := createTestGroup(frame, 1, 10)
-		frame.FirstGroup = group
-		frame.LastGroup = group
+		frame, groups := groupsFrame(10)
+		group := groups[0]
 
 		// Get a line in the middle to inject before
-		beforeLine := group.FirstLine
+		beforeLine := group.firstLine
 		for range 5 {
 			beforeLine = beforeLine.flink
 		}
 
 		originalGroupCount := 1
-		originalNrLines := group.NrLines
+		originalNrLines := group.nrLines
 
 		firstLine, lastLine := LinesCreate(5)
 
@@ -556,7 +506,7 @@ func TestLinesInject_Basic(t *testing.T) {
 
 		// Should still be one group if within capacity
 		groupCount := 0
-		g := frame.FirstGroup
+		g := frame.firstGroup
 		for g != nil {
 			groupCount++
 			g = g.flink
@@ -569,12 +519,12 @@ func TestLinesInject_Basic(t *testing.T) {
 
 		// Total lines should be correct
 		totalLines := 0
-		g = frame.FirstGroup
+		g = frame.firstGroup
 		for g != nil {
-			totalLines += g.NrLines
+			totalLines += g.nrLines
 			g = g.flink
 		}
-		expectedTotal := originalNrLines + 5
+		expectedTotal := originalNrLines + 5 + 1 // and the end-of-page line
 		assert.Equal(t, expectedTotal, totalLines, "Total lines: expected %d", expectedTotal)
 	})
 }
@@ -582,7 +532,7 @@ func TestLinesInject_Basic(t *testing.T) {
 func TestLinesInject_RequiringNewGroups(t *testing.T) {
 	t.Run("InjectExceedingGroupCapacity", func(t *testing.T) {
 		frame, eopGroup := createTestFrameWithEOP()
-		beforeLine := eopGroup.FirstLine
+		beforeLine := eopGroup.firstLine
 
 		// Create more lines than MaxGroupLines
 		lineCount := MaxGroupLines + 10
@@ -595,9 +545,9 @@ func TestLinesInject_RequiringNewGroups(t *testing.T) {
 		// Count total lines and groups
 		totalLines := 0
 		groupCount := 0
-		g := frame.FirstGroup
+		g := frame.firstGroup
 		for g != nil {
-			totalLines += g.NrLines
+			totalLines += g.nrLines
 			groupCount++
 			g = g.flink
 		}
@@ -611,7 +561,7 @@ func TestLinesInject_RequiringNewGroups(t *testing.T) {
 
 	t.Run("InjectTwoMaxGroupLines", func(t *testing.T) {
 		frame, eopGroup := createTestFrameWithEOP()
-		beforeLine := eopGroup.FirstLine
+		beforeLine := eopGroup.firstLine
 
 		// Create exactly 2 * MaxGroupLines
 		lineCount := 2 * MaxGroupLines
@@ -623,7 +573,7 @@ func TestLinesInject_RequiringNewGroups(t *testing.T) {
 
 		// Count groups
 		groupCount := 0
-		g := frame.FirstGroup
+		g := frame.firstGroup
 		for g != nil {
 			groupCount++
 			g = g.flink
@@ -638,13 +588,11 @@ func TestLinesInject_RequiringNewGroups(t *testing.T) {
 
 func TestLinesExtract_Basic(t *testing.T) {
 	t.Run("ExtractSingleLine", func(t *testing.T) {
-		frame, _ := emptyTestFrame()
-		group := createTestGroup(frame, 1, 10)
-		frame.FirstGroup = group
-		frame.LastGroup = group
+		frame, groups := groupsFrame(10)
+		group := groups[0]
 
 		// Extract the middle line (offset 5)
-		extractLine := group.FirstLine
+		extractLine := group.firstLine
 		for range 5 {
 			extractLine = extractLine.flink
 		}
@@ -658,7 +606,7 @@ func TestLinesExtract_Basic(t *testing.T) {
 		validateFrameStructure(t, frame)
 
 		// Should have 9 lines now
-		assert.Equal(t, 9, group.NrLines, "Expected 9 lines in group")
+		assert.Equal(t, 9, group.nrLines, "Expected 9 lines in group")
 
 		// Verify extracted line is unlinked
 		assert.Nil(t, extractLine.flink, "Extracted line FLink should be nil")
@@ -669,13 +617,11 @@ func TestLinesExtract_Basic(t *testing.T) {
 	})
 
 	t.Run("ExtractMultipleLines", func(t *testing.T) {
-		frame, _ := emptyTestFrame()
-		group := createTestGroup(frame, 1, 10)
-		frame.FirstGroup = group
-		frame.LastGroup = group
+		frame, groups := groupsFrame(10)
+		group := groups[0]
 
 		// Extract lines 3-5 (offsets 2-4)
-		firstLine := group.FirstLine
+		firstLine := group.firstLine
 		for range 2 {
 			firstLine = firstLine.flink
 		}
@@ -686,114 +632,72 @@ func TestLinesExtract_Basic(t *testing.T) {
 		validateFrameStructure(t, frame)
 
 		// Should have 7 lines now
-		assert.Equal(t, 7, group.NrLines, "Expected 7 lines in group")
+		assert.Equal(t, 7, group.nrLines, "Expected 7 lines in group")
 	})
 
 	t.Run("ExtractFirstLine", func(t *testing.T) {
-		frame, _ := emptyTestFrame()
-		group := createTestGroup(frame, 1, 10)
-		frame.FirstGroup = group
-		frame.LastGroup = group
+		frame, groups := groupsFrame(10)
+		group := groups[0]
 
-		firstLine := group.FirstLine
+		firstLine := group.firstLine
 
 		LinesExtract(firstLine, firstLine)
 
 		validateFrameStructure(t, frame)
 
-		assert.Equal(t, 9, group.NrLines, "Expected 9 lines")
-		assert.NotEqual(t, firstLine, group.FirstLine, "FirstLine should have changed")
+		assert.Equal(t, 9, group.nrLines, "Expected 9 lines")
+		assert.NotEqual(t, firstLine, group.firstLine, "FirstLine should have changed")
 	})
 
 	t.Run("ExtractLastLine", func(t *testing.T) {
-		frame, _ := emptyTestFrame()
-		group := createTestGroup(frame, 1, 10)
-		// Add an EOP group after the main group
-		eopGroup := LineEOPCreate(frame)
-		eopGroup.FirstLineNr = 11
+		frame, groups := groupsFrame(10)
+		group, eopGroup := groups[0], groups[1]
 
-		linkGroups(group, eopGroup)
-		// Link the last line of group to the EOP line
-		group.LastLine.flink = eopGroup.FirstLine
-		eopGroup.FirstLine.blink = group.LastLine
-
-		frame.FirstGroup = group
-		frame.LastGroup = eopGroup
-
-		lastLine := group.LastLine
+		lastLine := group.lastLine
 
 		LinesExtract(lastLine, lastLine)
 
 		validateFrameStructure(t, frame)
 
-		assert.Equal(t, 9, group.NrLines, "Expected 9 lines")
-		assert.NotEqual(t, lastLine, group.LastLine, "LastLine should have changed")
+		assert.Equal(t, 9, group.nrLines, "Expected 9 lines")
+		assert.NotEqual(t, lastLine, group.lastLine, "LastLine should have changed")
 		// Verify the group's last line now links to EOP
-		assert.Equal(t, eopGroup.FirstLine, group.LastLine.flink, "Group's last line should link to EOP")
+		assert.Equal(t, eopGroup.firstLine, group.lastLine.flink, "Group's last line should link to EOP")
 	})
 
 	t.Run("ExtractAllLinesInGroup", func(t *testing.T) {
-		frame, _ := emptyTestFrame()
-		group1 := createTestGroup(frame, 1, 10)
-		group2 := createTestGroup(frame, 11, 10)
-		group3 := createTestGroup(frame, 21, 10)
-		linkGroups(group1, group2)
-		linkGroups(group2, group3)
+		frame, groups := groupsFrame(10, 10, 10)
+		group1, group2, group3 := groups[0], groups[1], groups[2]
 
-		// Link lines between groups
-		group1.LastLine.flink = group2.FirstLine
-		group2.FirstLine.blink = group1.LastLine
-		group2.LastLine.flink = group3.FirstLine
-		group3.FirstLine.blink = group2.LastLine
-
-		frame.FirstGroup = group1
-		frame.LastGroup = group3
-
-		firstLine := group2.FirstLine
-		lastLine := group2.LastLine
+		firstLine := group2.firstLine
+		lastLine := group2.lastLine
 
 		LinesExtract(firstLine, lastLine)
 
 		validateFrameStructure(t, frame)
 
 		// group2 should be removed
-		assert.Equal(t, group3, frame.FirstGroup.flink, "group2 should have been removed")
+		assert.Equal(t, group3, frame.firstGroup.flink, "group2 should have been removed")
 
 		// Verify line numbering in remaining groups
-		assert.Equal(t, 11, group3.FirstLineNr, "group3 FirstLineNr should be 11")
+		assert.Equal(t, 11, group3.firstLineNr(), "group3 FirstLineNr should be 11")
 
 		// Verify group1 now links directly to group3
-		assert.Equal(t, group3.FirstLine, group1.LastLine.flink, "group1 should now link directly to group3")
+		assert.Equal(t, group3.firstLine, group1.lastLine.flink, "group1 should now link directly to group3")
 	})
 }
 
 func TestLinesExtract_MultipleGroups(t *testing.T) {
 	t.Run("ExtractSpanningTwoGroups", func(t *testing.T) {
-		frame, _ := emptyTestFrame()
-		group1 := createTestGroup(frame, 1, 20)
-		group2 := createTestGroup(frame, 21, 20)
-		linkGroups(group1, group2)
-
-		// Link lines between groups
-		group1.LastLine.flink = group2.FirstLine
-		group2.FirstLine.blink = group1.LastLine
-
-		// Add an EOP group at the end
-		eopGroup := LineEOPCreate(frame)
-		eopGroup.FirstLineNr = 41
-		linkGroups(group2, eopGroup)
-		group2.LastLine.flink = eopGroup.FirstLine
-		eopGroup.FirstLine.blink = group2.LastLine
-
-		frame.FirstGroup = group1
-		frame.LastGroup = eopGroup
+		frame, groups := groupsFrame(20, 20)
+		group1, group2 := groups[0], groups[1]
 
 		// Extract from line 15 to line 25 (spans both groups)
-		firstLine := group1.FirstLine
+		firstLine := group1.firstLine
 		for range 14 {
 			firstLine = firstLine.flink
 		}
-		lastLine := group2.FirstLine
+		lastLine := group2.firstLine
 		for range 4 {
 			lastLine = lastLine.flink
 		}
@@ -804,9 +708,9 @@ func TestLinesExtract_MultipleGroups(t *testing.T) {
 
 		// Count total remaining lines
 		totalLines := 0
-		g := frame.FirstGroup
+		g := frame.firstGroup
 		for g != nil {
-			totalLines += g.NrLines
+			totalLines += g.nrLines
 			g = g.flink
 		}
 
@@ -815,32 +719,12 @@ func TestLinesExtract_MultipleGroups(t *testing.T) {
 	})
 
 	t.Run("ExtractLeavingEmptyGroups", func(t *testing.T) {
-		frame, _ := emptyTestFrame()
-		group1 := createTestGroup(frame, 1, 10)
-		group2 := createTestGroup(frame, 11, 10)
-		group3 := createTestGroup(frame, 21, 10)
-		linkGroups(group1, group2)
-		linkGroups(group2, group3)
-
-		// Link lines between groups
-		group1.LastLine.flink = group2.FirstLine
-		group2.FirstLine.blink = group1.LastLine
-		group2.LastLine.flink = group3.FirstLine
-		group3.FirstLine.blink = group2.LastLine
-
-		// Add EOP after group3
-		eopGroup := LineEOPCreate(frame)
-		eopGroup.FirstLineNr = 31
-		linkGroups(group3, eopGroup)
-		group3.LastLine.flink = eopGroup.FirstLine
-		eopGroup.FirstLine.blink = group3.LastLine
-
-		frame.FirstGroup = group1
-		frame.LastGroup = eopGroup
+		frame, groups := groupsFrame(10, 10, 10)
+		group2, group3, eopGroup := groups[1], groups[2], groups[3]
 
 		// Extract all of group2
-		firstLine := group2.FirstLine
-		lastLine := group2.LastLine
+		firstLine := group2.firstLine
+		lastLine := group2.lastLine
 
 		LinesExtract(firstLine, lastLine)
 
@@ -848,7 +732,7 @@ func TestLinesExtract_MultipleGroups(t *testing.T) {
 
 		// Count groups (should be 3 now: group1, group3, eopGroup)
 		groupCount := 0
-		g := frame.FirstGroup
+		g := frame.firstGroup
 		for g != nil {
 			groupCount++
 			g = g.flink
@@ -857,10 +741,10 @@ func TestLinesExtract_MultipleGroups(t *testing.T) {
 		assert.Equal(t, 3, groupCount, "Expected 3 groups after removing empty group")
 
 		// Verify group3 line numbering adjusted
-		assert.Equal(t, 11, group3.FirstLineNr, "group3 FirstLineNr: expected 11")
+		assert.Equal(t, 11, group3.firstLineNr(), "group3 FirstLineNr: expected 11")
 
 		// Verify eopGroup line numbering adjusted
-		assert.Equal(t, 21, eopGroup.FirstLineNr, "eopGroup FirstLineNr: expected 21")
+		assert.Equal(t, 21, eopGroup.firstLineNr(), "eopGroup FirstLineNr: expected 21")
 	})
 }
 
@@ -869,7 +753,7 @@ func TestLinesExtract_MultipleGroups(t *testing.T) {
 func TestLinesInjectExtractIntegration(t *testing.T) {
 	t.Run("InjectThenExtractSameLines", func(t *testing.T) {
 		frame, eopGroup := createTestFrameWithEOP()
-		beforeLine := eopGroup.FirstLine
+		beforeLine := eopGroup.firstLine
 
 		// Create and inject lines
 		firstLine, lastLine := LinesCreate(5)
@@ -883,7 +767,7 @@ func TestLinesInjectExtractIntegration(t *testing.T) {
 		validateFrameStructure(t, frame)
 
 		// Should be back to just EOP
-		assert.Equal(t, 1, frame.FirstGroup.NrLines, "Expected 1 line (EOP)")
+		assert.Equal(t, 1, frame.firstGroup.nrLines, "Expected 1 line (EOP)")
 
 		// Space should be restored
 		assert.Equal(t, originalSpace, frame.SpaceLeft, "SpaceLeft: expected %d", originalSpace)
@@ -891,7 +775,7 @@ func TestLinesInjectExtractIntegration(t *testing.T) {
 
 	t.Run("MultipleInjectExtractOperations", func(t *testing.T) {
 		frame, eopGroup := createTestFrameWithEOP()
-		beforeLine := eopGroup.FirstLine
+		beforeLine := eopGroup.firstLine
 
 		// Operation 1: Inject 10 lines
 		first1, last1 := LinesCreate(10)
@@ -917,9 +801,9 @@ func TestLinesInjectExtractIntegration(t *testing.T) {
 
 		// Count total lines
 		totalLines := 0
-		g := frame.FirstGroup
+		g := frame.firstGroup
 		for g != nil {
-			totalLines += g.NrLines
+			totalLines += g.nrLines
 			g = g.flink
 		}
 

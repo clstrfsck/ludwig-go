@@ -138,7 +138,7 @@ func openHighlightedWith(t *testing.T, options, name string, lines []string) *Fr
 func TestFrameHighlighterIsChosenByTheFileContents(t *testing.T) {
 	cpp := openHighlighted(t, "shape.h", []string{"#pragma once", "", "class Shape {", "};"})
 	assert.Equal(t, "c++", cpp.Highlighter.language())
-	classLine := cpp.FirstGroup.FirstLine.Next().Next()
+	classLine := cpp.FirstLine().Next().Next()
 	syntaxHighlightThrough(cpp, classLine)
 	assert.NotEmpty(t, classLine.HlRuns, "class Shape { is highlighted")
 

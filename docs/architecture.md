@@ -95,23 +95,31 @@ batch mode relies on.
 ## 3. How a frame stores its text
 
 A frame's lines are a doubly-linked list cut into *groups* of at most
-`MaxGroupLines` (64) lines. Each group records the number of its first line,
-so finding line *n* walks the groups rather than every line. A mark is a line
-pointer and a column, and each line keeps a list of the marks on it so that
-an edit can move them.
+`MaxGroupLines` (64) lines. The groups are the leaves of a B-tree, the
+frame's *index*, whose nodes hold up to 64 children and count the lines under
+them. A line's number is the sum of the counts before it on its path to the
+root, and finding line *n* goes down the tree by counts, so both take time
+that grows with the depth of the tree: three levels for 2,500,000 lines,
+about a 100 MB file. An insert or delete brings the counts on its path up to
+date rather than renumbering every later group. A mark is a line pointer and
+a column, and each line keeps a list of the marks on it so that an edit can
+move them.
 
 ```mermaid
 graph LR
     FR["Frame<br/><small>Dot, Marks[0..10]</small>"]
-    G1["Group<br/><small>lines 1–64</small>"]
-    G2["Group<br/><small>lines 65–97</small>"]
+    IX["Index node<br/><small>97 lines under it</small>"]
+    G1["Group<br/><small>64 lines</small>"]
+    G2["Group<br/><small>33 lines</small>"]
     L1["line 1"]
     L2["line 2"]
     L65["line 65"]
     EOF["&lt;End of File&gt;<br/><small>sentinel</small>"]
     DOT["Mark (Dot)<br/><small>Line, Col</small>"]
 
-    FR --> |FirstGroup| G1
+    FR --> |index| IX
+    IX --> G1
+    IX --> G2
     G1 <--> |"Next / Prev"| G2
     G1 --> |FirstLine| L1
     G2 --> |FirstLine| L65
@@ -131,8 +139,9 @@ sit on it. When text moves, the edit walks that line's own `Marks` and shifts
 them — which is why lines are long-lived objects rather than offsets into a
 buffer, and why a gap buffer or piece table would not drop in behind this.
 
-The links themselves are unexported; callers use `Next`, `Prev` and the
-`Frame.Lines` iterator. A run of lines that belongs to no frame, such as
+The links, the groups and the index are all private to `text`; callers use
+`Next`, `Prev`, the `Frame.Lines` iterator, `Line.Number` and
+`Frame.LineFromNumber`, and `Frame.Check` checks the whole structure. A run of lines that belongs to no frame, such as
 lines read ahead from a file, is a `text.LineChain`.
 
 ---

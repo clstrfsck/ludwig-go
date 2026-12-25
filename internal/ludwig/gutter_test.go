@@ -87,7 +87,7 @@ func TestGutterDrawing(t *testing.T) {
 
 		Screen.load(lines[0])
 
-		require.Equal(t, 2, frame.LastGroup.LastLine.ScrRowNr)
+		require.Equal(t, 2, frame.LastLine().ScrRowNr)
 		assert.Equal(t, "    │", ft.Row(2))
 	})
 

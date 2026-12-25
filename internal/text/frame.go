@@ -6,10 +6,10 @@ type MarkArray [MaxMarkNumber + 1]*Mark
 // Frame is the part of a frame that the text operations work on: its
 // lines, marks and the layout they need to report changes to the display.
 // Owner is the Frame that embeds it, so code holding a line can find the
-// editor's frame through line.Group.Frame.Owner.
+// editor's frame through line.Frame().Owner.
 type Frame struct {
-	FirstGroup   *Group
-	LastGroup    *Group
+	firstGroup   *lineGroup
+	lastGroup    *lineGroup
 	Dot          *Mark
 	Marks        MarkArray
 	ScrWidth     int
@@ -21,25 +21,27 @@ type Frame struct {
 	MarginRight  int
 	Options      FrameOptions
 	Owner        any
+	index        *indexNode
 }
 
-// Group represents a group of lines
-type Group struct {
-	flink       *Group
-	blink       *Group
-	Frame       *Frame
-	FirstLine   *Line
-	LastLine    *Line
-	FirstLineNr int
-	NrLines     int
+// lineGroup is a run of up to MaxGroupLines consecutive lines of a frame.
+type lineGroup struct {
+	flink     *lineGroup
+	blink     *lineGroup
+	frame     *Frame
+	firstLine *Line
+	lastLine  *Line
+	nrLines   int
+	parent    *indexNode
+	slot      int
 }
 
 // Line represents a line header
 type Line struct {
 	flink    *Line
 	blink    *Line
-	Group    *Group
-	OffsetNr int
+	group    *lineGroup
+	offsetNr int
 	Marks    []*Mark
 	Str      *Str
 	Used     int
@@ -83,31 +85,54 @@ func (line *Line) Prev() *Line {
 }
 
 // Next returns the group after g, or nil if g is the last in its frame.
-func (g *Group) Next() *Group {
+func (g *lineGroup) Next() *lineGroup {
 	return g.flink
 }
 
 // Prev returns the group before g, or nil if g is the first in its frame.
-func (g *Group) Prev() *Group {
+func (g *lineGroup) Prev() *lineGroup {
 	return g.blink
 }
 
-// FirstLine returns the frame's first line, or nil if the frame has no
-// groups, which happens only while it is being destroyed.
-func (f *Frame) FirstLine() *Line {
-	if f.FirstGroup == nil {
+// Frame returns the frame that holds line, or nil if no frame does.
+func (line *Line) Frame() *Frame {
+	if line.group == nil {
 		return nil
 	}
-	return f.FirstGroup.FirstLine
+	return line.group.frame
+}
+
+// CreateEOP gives a frame with no lines its end-of-page line, which every
+// frame has as its last, and returns it.
+func (f *Frame) CreateEOP() *Line {
+	group := lineEOPCreate(f)
+	f.firstGroup, f.lastGroup = group, group
+	f.buildIndex()
+	return group.firstLine
+}
+
+// DestroyEOP takes away a frame's end-of-page line, once every other line
+// has been taken out, leaving it with no lines.
+func (f *Frame) DestroyEOP() {
+	f.firstGroup, f.lastGroup, f.index = nil, nil, nil
+}
+
+// FirstLine returns the frame's first line, or nil if the frame has no
+// lines, which happens only while it is being created or destroyed.
+func (f *Frame) FirstLine() *Line {
+	if f.firstGroup == nil {
+		return nil
+	}
+	return f.firstGroup.firstLine
 }
 
 // LastLine returns the frame's last line, its end-of-page sentinel, or nil
-// if the frame has no groups.
+// if the frame has no lines.
 func (f *Frame) LastLine() *Line {
-	if f.LastGroup == nil {
+	if f.lastGroup == nil {
 		return nil
 	}
-	return f.LastGroup.LastLine
+	return f.lastGroup.lastLine
 }
 
 // Lines iterates over every line in the frame from the first, including the
@@ -157,11 +182,11 @@ func LinesBetween(first, last *Line) func(func(*Line) bool) {
 	}
 }
 
-// Groups iterates over the frame's groups from the first, on the same terms
+// groups iterates over the frame's groups from the first, on the same terms
 // as Lines.
-func (f *Frame) Groups() func(func(*Group) bool) {
-	return func(yield func(*Group) bool) {
-		for group := f.FirstGroup; group != nil; {
+func (f *Frame) groups() func(func(*lineGroup) bool) {
+	return func(yield func(*lineGroup) bool) {
+		for group := f.firstGroup; group != nil; {
 			next := group.flink
 			if !yield(group) {
 				return

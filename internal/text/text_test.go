@@ -11,62 +11,14 @@ import (
 
 // Helper functions for text tests
 
-// setupLinkedLines creates a chain of lines
+// setupLinkedLines creates a frame of count blank lines, followed by the
+// end-of-page line.
 func setupLinkedLines(count int) (*Frame, []*Line) {
-	frame := &Frame{
-		SpaceLeft:    maxTestSpace,
-		SpaceLimit:   maxTestSpace,
-		ScrWidth:     80,
-		ScrOffset:    0,
-		MarginLeft:   1,
-		MarginRight:  MaxStrLen,
-		TextModified: false,
-		Options:      0,
-	}
-
-	group := &Group{
-		Frame:       frame,
-		FirstLineNr: 1,
-		NrLines:     count,
-	}
-
 	lines := make([]*Line, count)
-	for i := range count {
-		lines[i] = &Line{
-			Group:    group,
-			OffsetNr: i,
-			Used:     0,
-			ScrRowNr: 0,
-			Str:      NewBlankStr(MaxStrLen),
-		}
-
-		if i > 0 {
-			lines[i].blink = lines[i-1]
-			lines[i-1].flink = lines[i]
-		}
+	for i := range lines {
+		lines[i] = &Line{Str: NewBlankStr(MaxStrLen)}
 	}
-
-	// Add NULL line at the end
-	nullLine := &Line{
-		Group:    group,
-		OffsetNr: count,
-		flink:    nil,
-		blink:    lines[count-1],
-		Str:      nil,
-	}
-	lines[count-1].flink = nullLine
-
-	group.FirstLine = lines[0]
-	group.LastLine = nullLine
-	frame.FirstGroup = group
-	frame.LastGroup = group
-
-	// Create marks array for the frame
-	for i := range frame.Marks {
-		frame.Marks[i] = nil
-	}
-
-	return frame, lines
+	return newTestFrame(lines), lines
 }
 
 // TestReturnCol tests Line.ReturnCol
@@ -75,7 +27,7 @@ func TestReturnCol(t *testing.T) {
 		frame, _ := emptyTestFrame()
 		frame.MarginLeft = 10
 
-		newCol := frame.FirstGroup.FirstLine.ReturnCol(5, false)
+		newCol := frame.firstGroup.firstLine.ReturnCol(5, false)
 		assert.Equal(t, 1, newCol, "Expected column 1 when curCol < MarginLeft")
 	})
 
@@ -83,29 +35,16 @@ func TestReturnCol(t *testing.T) {
 		frame, _ := emptyTestFrame()
 		frame.MarginLeft = 10
 
-		newCol := frame.FirstGroup.FirstLine.ReturnCol(15, false)
+		newCol := frame.firstGroup.firstLine.ReturnCol(15, false)
 		assert.Equal(t, 10, newCol, "Expected column to be MarginLeft")
 	})
 
 	t.Run("AutoIndentDisabled", func(t *testing.T) {
-		frame, _ := emptyTestFrame()
+		frame, lines := contentLinesFrame([]string{"", "    A     "})
 		frame.MarginLeft = 5
 		frame.Options = 0 // No auto-indent
 
-		// Create next line
-		nextLine := &Line{
-			Group:    frame.FirstGroup,
-			OffsetNr: 1,
-			Used:     10,
-			Str:      NewBlankStr(MaxStrLen),
-			blink:    frame.FirstGroup.FirstLine,
-		}
-		frame.FirstGroup.FirstLine.flink = nextLine
-
-		// Set some content with leading spaces
-		nextLine.Str.Set(5, 'A')
-
-		newCol := frame.FirstGroup.FirstLine.ReturnCol(10, false)
+		newCol := lines[0].ReturnCol(10, false)
 		assert.Equal(t, 5, newCol, "Expected MarginLeft without auto-indent")
 	})
 
@@ -116,13 +55,13 @@ func TestReturnCol(t *testing.T) {
 
 		// Put content on the current line with leading spaces
 		for i := 1; i <= 4; i++ {
-			frame.FirstGroup.FirstLine.Str.Set(i, ' ')
+			frame.firstGroup.firstLine.Str.Set(i, ' ')
 		}
-		frame.FirstGroup.FirstLine.Str.Set(5, 'A')
-		frame.FirstGroup.FirstLine.Used = 5
+		frame.firstGroup.firstLine.Str.Set(5, 'A')
+		frame.firstGroup.firstLine.Used = 5
 
 		// The function should find the first non-space character
-		newCol := frame.FirstGroup.FirstLine.ReturnCol(10, false)
+		newCol := frame.firstGroup.firstLine.ReturnCol(10, false)
 		assert.Equal(t, 5, newCol, "Expected auto-indent to column 5")
 	})
 }
@@ -130,17 +69,8 @@ func TestReturnCol(t *testing.T) {
 // TestRealizeNull tests Line.RealizeNull
 func TestRealizeNull(t *testing.T) {
 	t.Run("RealizeNullLine", func(t *testing.T) {
-		frame, lines := setupLinkedLines(2)
-
-		// Create a null line
-		nullLine := &Line{
-			Group:    lines[0].Group,
-			OffsetNr: 2,
-			flink:    nil,
-			blink:    lines[1],
-			Str:      nil,
-		}
-		lines[1].flink = nullLine
+		frame, _ := setupLinkedLines(2)
+		nullLine := frame.LastLine()
 
 		// Create a dot mark (required for RealizeNull)
 		dot := &Mark{
@@ -160,7 +90,7 @@ func TestTextInsert(t *testing.T) {
 		frame, _ := emptyTestFrame()
 
 		mark := &Mark{
-			Line: frame.FirstGroup.FirstLine,
+			Line: frame.firstGroup.firstLine,
 			Col:  1,
 		}
 
@@ -171,16 +101,16 @@ func TestTextInsert(t *testing.T) {
 
 		result := Insert(false, 1, insertStr, 2, mark)
 		assert.True(t, result, "TextInsert should succeed")
-		assert.Equal(t, rune('H'), frame.FirstGroup.FirstLine.Str.Get(1), "First character should be 'H'")
-		assert.Equal(t, rune('i'), frame.FirstGroup.FirstLine.Str.Get(2), "Second character should be 'i'")
-		assert.Equal(t, 2, frame.FirstGroup.FirstLine.Used, "Line.Used should be 2")
+		assert.Equal(t, rune('H'), frame.firstGroup.firstLine.Str.Get(1), "First character should be 'H'")
+		assert.Equal(t, rune('i'), frame.firstGroup.firstLine.Str.Get(2), "Second character should be 'i'")
+		assert.Equal(t, 2, frame.firstGroup.firstLine.Used, "Line.Used should be 2")
 	})
 
 	t.Run("InsertInMiddleOfLine", func(t *testing.T) {
 		frame, _ := contentFrame("Hello")
 
 		mark := &Mark{
-			Line: frame.FirstGroup.FirstLine,
+			Line: frame.firstGroup.firstLine,
 			Col:  4, // Insert before 'l'
 		}
 
@@ -190,20 +120,20 @@ func TestTextInsert(t *testing.T) {
 
 		result := Insert(false, 1, insertStr, 2, mark)
 		assert.True(t, result, "TextInsert should succeed")
-		assert.Equal(t, rune('H'), frame.FirstGroup.FirstLine.Str.Get(1))
-		assert.Equal(t, rune('e'), frame.FirstGroup.FirstLine.Str.Get(2))
-		assert.Equal(t, rune('l'), frame.FirstGroup.FirstLine.Str.Get(3))
-		assert.Equal(t, rune('X'), frame.FirstGroup.FirstLine.Str.Get(4))
-		assert.Equal(t, rune('Y'), frame.FirstGroup.FirstLine.Str.Get(5))
-		assert.Equal(t, rune('l'), frame.FirstGroup.FirstLine.Str.Get(6))
-		assert.Equal(t, rune('o'), frame.FirstGroup.FirstLine.Str.Get(7))
+		assert.Equal(t, rune('H'), frame.firstGroup.firstLine.Str.Get(1))
+		assert.Equal(t, rune('e'), frame.firstGroup.firstLine.Str.Get(2))
+		assert.Equal(t, rune('l'), frame.firstGroup.firstLine.Str.Get(3))
+		assert.Equal(t, rune('X'), frame.firstGroup.firstLine.Str.Get(4))
+		assert.Equal(t, rune('Y'), frame.firstGroup.firstLine.Str.Get(5))
+		assert.Equal(t, rune('l'), frame.firstGroup.firstLine.Str.Get(6))
+		assert.Equal(t, rune('o'), frame.firstGroup.firstLine.Str.Get(7))
 	})
 
 	t.Run("InsertMultipleCopies", func(t *testing.T) {
 		frame, _ := emptyTestFrame()
 
 		mark := &Mark{
-			Line: frame.FirstGroup.FirstLine,
+			Line: frame.firstGroup.firstLine,
 			Col:  1,
 		}
 
@@ -212,17 +142,17 @@ func TestTextInsert(t *testing.T) {
 
 		result := Insert(false, 3, insertStr, 1, mark)
 		assert.True(t, result, "TextInsert should succeed")
-		assert.Equal(t, rune('A'), frame.FirstGroup.FirstLine.Str.Get(1))
-		assert.Equal(t, rune('A'), frame.FirstGroup.FirstLine.Str.Get(2))
-		assert.Equal(t, rune('A'), frame.FirstGroup.FirstLine.Str.Get(3))
-		assert.Equal(t, 3, frame.FirstGroup.FirstLine.Used)
+		assert.Equal(t, rune('A'), frame.firstGroup.firstLine.Str.Get(1))
+		assert.Equal(t, rune('A'), frame.firstGroup.firstLine.Str.Get(2))
+		assert.Equal(t, rune('A'), frame.firstGroup.firstLine.Str.Get(3))
+		assert.Equal(t, 3, frame.firstGroup.firstLine.Used)
 	})
 
 	t.Run("InsertExceedsMaxLength", func(t *testing.T) {
 		frame, _ := emptyTestFrame()
 
 		mark := &Mark{
-			Line: frame.FirstGroup.FirstLine,
+			Line: frame.firstGroup.firstLine,
 			Col:  1,
 		}
 
@@ -265,7 +195,7 @@ func TestTextOvertype(t *testing.T) {
 		frame, _ := emptyTestFrame()
 
 		mark := &Mark{
-			Line: frame.FirstGroup.FirstLine,
+			Line: frame.firstGroup.firstLine,
 			Col:  1,
 		}
 
@@ -275,9 +205,9 @@ func TestTextOvertype(t *testing.T) {
 
 		result := Overtype(false, 1, overtypeStr, 2, mark)
 		assert.True(t, result, "TextOvertype should succeed")
-		assert.Equal(t, rune('A'), frame.FirstGroup.FirstLine.Str.Get(1))
-		assert.Equal(t, rune('B'), frame.FirstGroup.FirstLine.Str.Get(2))
-		assert.Equal(t, 2, frame.FirstGroup.FirstLine.Used)
+		assert.Equal(t, rune('A'), frame.firstGroup.firstLine.Str.Get(1))
+		assert.Equal(t, rune('B'), frame.firstGroup.firstLine.Str.Get(2))
+		assert.Equal(t, 2, frame.firstGroup.firstLine.Used)
 		assert.Equal(t, 3, mark.Col, "Mark should advance to column 3")
 	})
 
@@ -305,7 +235,7 @@ func TestTextOvertype(t *testing.T) {
 
 	t.Run("OvertypeMultipleCopies", func(t *testing.T) {
 		frame, _ := emptyTestFrame()
-		line := frame.FirstGroup.FirstLine
+		line := frame.firstGroup.firstLine
 
 		mark := &Mark{
 			Line: line,
@@ -785,7 +715,7 @@ func TestTextMove(t *testing.T) {
 func TestTextInsertTpar(t *testing.T) {
 	t.Run("InsertSimpleTpar", func(t *testing.T) {
 		frame, _ := emptyTestFrame()
-		line := frame.FirstGroup.FirstLine
+		line := frame.firstGroup.firstLine
 
 		mark := &Mark{
 			Line: line,
@@ -821,7 +751,7 @@ func TestTextInsertTpar(t *testing.T) {
 
 	t.Run("InsertEmptyTpar", func(t *testing.T) {
 		frame, _ := emptyTestFrame()
-		line := frame.FirstGroup.FirstLine
+		line := frame.firstGroup.firstLine
 
 		mark := &Mark{
 			Line: line,
@@ -844,7 +774,7 @@ func TestTextInsertTpar(t *testing.T) {
 
 	t.Run("InsertMultiLineTpar", func(t *testing.T) {
 		frame, _ := emptyTestFrame()
-		line := frame.FirstGroup.FirstLine
+		line := frame.firstGroup.firstLine
 
 		// Set some initial content on the line
 		line.Str.Assign("Hello World")

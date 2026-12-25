@@ -63,7 +63,7 @@ func errorMsg(frame *Frame, ps *parseState, errText string) *Frame {
 
 		// Insert the error message into the span
 		if terminal.LudwigMode == terminal.LudwigScreen {
-			newFrame, ok := FrameEdit(frame, frameOf(ps.currentPoint.Line.Group.Frame).Span.Name)
+			newFrame, ok := FrameEdit(frame, frameOf(ps.currentPoint.Line.Frame()).Span.Name)
 			if !ok {
 				return frame
 			}

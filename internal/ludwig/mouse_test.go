@@ -21,7 +21,7 @@ func TestTheMouseIsIgnoredWhereNothingUsesIt(t *testing.T) {
 		ft.Click(2, 1)
 		ft.Type('Y')
 
-		got := Screen.verify(frameOf(lines[0].Group.Frame), "Sure? ")
+		got := Screen.verify(frameOf(lines[0].Frame()), "Sure? ")
 
 		require.False(t, terminal.Interrupted(), "the test ran out of keys")
 		assert.Equal(t, verifyReplyYes, got)

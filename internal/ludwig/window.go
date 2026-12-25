@@ -16,7 +16,7 @@ func windowCommand(frame *Frame, command Commands, rept LeadParam, count int, fr
 		lineNr := frame.Dot.Line.Number()
 		if lineNr <= frame.ScrHeight*count {
 			frame.Dot = text.MarkCreate(
-				frame.FirstGroup.FirstLine, frame.Dot.Col, frame.Dot,
+				frame.FirstLine(), frame.Dot.Col, frame.Dot,
 			)
 		} else {
 			newLine := frame.Dot.Line
@@ -43,16 +43,15 @@ func windowCommand(frame *Frame, command Commands, rept LeadParam, count int, fr
 		cmdSuccess = true
 
 	case CmdWindowEnd:
-		frame.Dot = text.MarkCreate(frame.LastGroup.LastLine, frame.Dot.Col, frame.Dot)
+		frame.Dot = text.MarkCreate(frame.LastLine(), frame.Dot.Col, frame.Dot)
 		cmdSuccess = true
 
 	case CmdWindowForward:
 		lineNr := frame.Dot.Line.Number()
-		lastGroup := frame.LastGroup
+		eop := frame.LastLine()
 		dot := frame.Dot
-		if lineNr+frame.ScrHeight*count >
-			lastGroup.FirstLineNr+lastGroup.LastLine.OffsetNr {
-			frame.Dot = text.MarkCreate(lastGroup.LastLine, dot.Col, frame.Dot)
+		if lineNr+frame.ScrHeight*count > eop.Number() {
+			frame.Dot = text.MarkCreate(eop, dot.Col, frame.Dot)
 		} else {
 			newLine := dot.Line
 			for i := 1; i <= frame.ScrHeight*count; i++ {
@@ -179,7 +178,7 @@ func windowCommand(frame *Frame, command Commands, rept LeadParam, count int, fr
 		cmdSuccess = err == nil
 
 	case CmdWindowTop:
-		frame.Dot = text.MarkCreate(frame.FirstGroup.FirstLine, frame.Dot.Col, frame.Dot)
+		frame.Dot = text.MarkCreate(frame.FirstLine(), frame.Dot.Col, frame.Dot)
 		cmdSuccess = true
 
 	case CmdWindowUpdate:

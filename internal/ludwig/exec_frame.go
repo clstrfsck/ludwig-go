@@ -20,8 +20,8 @@ func execFileExecute(s *execState) {
 		s.ed.cmdFrame().ReturnFrame = s.currentFrame
 		s.currentFrame = s.ed.cmdFrame()
 		// Zap frame COMMAND's current contents
-		firstLine := s.ed.cmdFrame().FirstGroup.FirstLine
-		lastLine := s.ed.cmdFrame().LastGroup.LastLine.Prev()
+		firstLine := s.ed.cmdFrame().FirstLine()
+		lastLine := s.ed.cmdFrame().LastLine().Prev()
 		if lastLine != nil {
 			text.MarksSqueeze(firstLine, 1, lastLine.Next(), 1)
 			text.LinesExtract(firstLine, lastLine)
@@ -122,12 +122,12 @@ func execSpanCommand(s *execState) {
 					newCol = newSpan.MarkTwo.Col
 					newLine = newSpan.MarkTwo.Line
 				}
-				if frameOf(newLine.Group.Frame) == s.currentFrame {
+				if frameOf(newLine.Frame()) == s.currentFrame {
 					s.currentFrame.Marks[text.MarkEquals] = text.MarkCreate(s.currentFrame.Dot.Line, s.currentFrame.Dot.Col, s.currentFrame.Marks[text.MarkEquals])
 					s.currentFrame.Dot = text.MarkCreate(newLine, newCol, s.currentFrame.Dot)
 					s.cmdSuccess = true
 				} else {
-					fr := frameOf(newLine.Group.Frame)
+					fr := frameOf(newLine.Frame())
 
 					if newFrame, ok := FrameEdit(s.currentFrame, fr.Span.Name); ok {
 						s.currentFrame = newFrame
@@ -220,7 +220,7 @@ func execSpanAssign(s *execState) {
 			}
 		} else {
 			// Make sure oops_span is okay
-			s.ed.oopsFrame().Span.MarkTwo = text.MarkCreate(s.ed.oopsFrame().LastGroup.LastLine, 1, s.ed.oopsFrame().Span.MarkTwo)
+			s.ed.oopsFrame().Span.MarkTwo = text.MarkCreate(s.ed.oopsFrame().LastLine(), 1, s.ed.oopsFrame().Span.MarkTwo)
 			if s.ed.oopsFrame().Marks[text.MarkEquals], s.ed.oopsFrame().Dot, s.cmdErr = text.Move(
 				false, // Don't copy, transfer
 				1,     // One instance of
@@ -236,7 +236,7 @@ func execSpanAssign(s *execState) {
 		}
 	} else {
 		// Create a span in frame "HEAP"
-		s.ed.heapFrame().Span.MarkTwo = text.MarkCreate(s.ed.heapFrame().LastGroup.LastLine, 1, s.ed.heapFrame().Span.MarkTwo)
+		s.ed.heapFrame().Span.MarkTwo = text.MarkCreate(s.ed.heapFrame().LastLine(), 1, s.ed.heapFrame().Span.MarkTwo)
 		if s.cmdErr = spans.create(s.ed.codeStore(), newName, s.ed.heapFrame().Span.MarkTwo, s.ed.heapFrame().Span.MarkTwo); s.cmdErr != nil {
 			s.returned = true
 			return
@@ -251,7 +251,7 @@ func execSpanAssign(s *execState) {
 		s.returned = true
 		return
 	}
-	fr := frameOf(newSpan.MarkTwo.Line.Group.Frame)
+	fr := frameOf(newSpan.MarkTwo.Line.Frame())
 	fr.TextModified = true
 	fr.Marks[text.MarkModified] = text.MarkCreate(newSpan.MarkTwo.Line, newSpan.MarkTwo.Col, fr.Marks[text.MarkModified])
 	s.cmdSuccess = true

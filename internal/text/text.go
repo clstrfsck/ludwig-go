@@ -15,13 +15,13 @@ func (line *Line) ReturnCol(curCol int, splitting bool) int {
 	newLine := line
 	var newCol int
 
-	if curCol >= line.Group.Frame.MarginLeft {
-		newCol = line.Group.Frame.MarginLeft
+	if curCol >= line.group.frame.MarginLeft {
+		newCol = line.group.frame.MarginLeft
 	} else {
 		newCol = 1
 	}
 
-	if line.Group.Frame.Options.Has(OptAutoIndent) && (newLine.flink != nil) {
+	if line.group.frame.Options.Has(OptAutoIndent) && (newLine.flink != nil) {
 		str1 := newLine.Str
 		used1 := newLine.Used
 		str2 := newLine.Str
@@ -58,11 +58,11 @@ func (line *Line) RealizeNull() {
 	newNull, _ := LinesCreate(1)
 	LinesInject(newNull, newNull, line)
 	MarksShift(line, 1, MaxStrLenP, newNull, 1)
-	newNull.Group.Frame.TextModified = true
-	newNull.Group.Frame.Marks[MarkModified] = MarkCreate(
-		newNull.Group.Frame.Dot.Line,
-		newNull.Group.Frame.Dot.Col,
-		newNull.Group.Frame.Marks[MarkModified],
+	newNull.group.frame.TextModified = true
+	newNull.group.frame.Marks[MarkModified] = MarkCreate(
+		newNull.group.frame.Dot.Line,
+		newNull.group.frame.Dot.Col,
+		newNull.group.frame.Marks[MarkModified],
 	)
 }
 
@@ -116,7 +116,7 @@ func Insert(
 		} else {
 			dstLine.Used += insertLen
 		}
-		display.TextDirtied(dstLine.Group.Frame, dstLine)
+		display.TextDirtied(dstLine.group.frame, dstLine)
 
 		if updateScreen && dstLine.ScrRowNr != 0 {
 			display.CharsInserted(dstLine, dstCol, insertLen)
@@ -158,7 +158,7 @@ func Overtype(
 		if newCol > dstLine.Used {
 			dstLine.Used = dstLine.Str.TrimmedLen(' ', dstLine.Len())
 		}
-		display.TextDirtied(dstLine.Group.Frame, dstLine)
+		display.TextDirtied(dstLine.group.frame, dstLine)
 
 		if updateScreen && dstLine.ScrRowNr != 0 {
 			display.LineChanged(dstLine, dst.Col, newCol-1)
@@ -260,7 +260,7 @@ func textIntraRemove(markOne *Mark, size int) {
 		}
 	}
 	ln.Used = ln.Str.TrimmedLen(' ', oldUsed)
-	display.TextDirtied(ln.Group.Frame, ln)
+	display.TextDirtied(ln.group.frame, ln)
 
 	if ln.ScrRowNr != 0 {
 		display.CharsDeleted(ln, colOne, colTwo-colOne, oldUsed)
@@ -430,7 +430,7 @@ func textInterMove(
 	// Predict dst.Col and dst.Line.Used just before insertion
 	dstCol := dst.Col
 	dstUsed := dst.Line.Used
-	if !copying && dst.Line.Group.Frame == lineOne.Group.Frame {
+	if !copying && dst.Line.group.frame == lineOne.group.frame {
 		lineDstNr := dst.Line.Number()
 		if (lineOneNr <= lineDstNr) && (lineDstNr <= lineTwoNr) {
 			if (lineTwoNr == lineDstNr) && (dstCol >= colTwo) {
@@ -588,14 +588,14 @@ func textInterMove(
 		dstLine.ChangeLength(dstCol + textLen - 1)
 		dstLine.Str.FillCopy(textStr, 1, textLen, dstCol, dstLine.Len()+1-dstCol, ' ')
 		dstLine.Used = dstCol + textLen - 1
-		display.TextDirtied(dstLine.Group.Frame, dstLine)
+		display.TextDirtied(dstLine.group.frame, dstLine)
 		if dstLine.ScrRowNr != 0 {
 			display.LineRedrawn(dstLine)
 		}
 	} else if dstCol <= dstLine.Used {
 		dstLine.Str.Fill(' ', dstCol, dstLine.Used)
 		dstLine.Used = dstLine.Str.TrimmedLen(' ', dstCol)
-		display.TextDirtied(dstLine.Group.Frame, dstLine)
+		display.TextDirtied(dstLine.group.frame, dstLine)
 		if dstLine.ScrRowNr != 0 {
 			display.LineRedrawn(dstLine)
 		}
@@ -633,11 +633,11 @@ func Move(
 			return newStart, newEnd, MsgNoRoomOnLine
 		}
 		if !copying {
-			markTwo.Line.Group.Frame.TextModified = true
-			markTwo.Line.Group.Frame.Marks[MarkModified] = MarkCreate(markTwo.Line, markTwo.Col, markTwo.Line.Group.Frame.Marks[MarkModified])
+			markTwo.Line.group.frame.TextModified = true
+			markTwo.Line.group.frame.Marks[MarkModified] = MarkCreate(markTwo.Line, markTwo.Col, markTwo.Line.group.frame.Marks[MarkModified])
 		}
-		newEnd.Line.Group.Frame.TextModified = true
-		newEnd.Line.Group.Frame.Marks[MarkModified] = MarkCreate(newEnd.Line, newEnd.Col, newEnd.Line.Group.Frame.Marks[MarkModified])
+		newEnd.Line.group.frame.TextModified = true
+		newEnd.Line.group.frame.Marks[MarkModified] = MarkCreate(newEnd.Line, newEnd.Col, newEnd.Line.group.frame.Marks[MarkModified])
 	}
 	return newStart, newEnd, nil
 }
@@ -689,7 +689,7 @@ func SplitLine(beforeMark *Mark, newCol int, equalsMark *Mark) (*Mark, error) {
 			newLine.Str.Copy(beforeMark.Line.Str, beforeMark.Col, length, newCol)
 			beforeMark.Line.Str.Fill(' ', beforeMark.Col, beforeMark.Col+length-1)
 			beforeMark.Line.Used = beforeMark.Line.Str.TrimmedLen(' ', beforeMark.Line.Used)
-			display.TextDirtied(beforeMark.Line.Group.Frame, beforeMark.Line)
+			display.TextDirtied(beforeMark.Line.group.frame, beforeMark.Line)
 			newLine.Used = newCol + length - 1
 			if beforeMark.Line.ScrRowNr != 0 {
 				display.LineTruncated(beforeMark.Line)
@@ -712,7 +712,7 @@ func SplitLine(beforeMark *Mark, newCol int, equalsMark *Mark) (*Mark, error) {
 			newLine.Used = newLine.Str.TrimmedLen(' ', shift)
 		}
 		LinesInject(newLine, newLine, beforeMark.Line)
-		display.TextDirtied(newLine.Group.Frame, newLine)
+		display.TextDirtied(newLine.group.frame, newLine)
 		if beforeMark.Col > 1 {
 			MarksShift(beforeMark.Line, 1, beforeMark.Col-1, newLine, 1)
 		}
@@ -744,8 +744,8 @@ func SplitLine(beforeMark *Mark, newCol int, equalsMark *Mark) (*Mark, error) {
 			}
 		}
 	}
-	beforeMark.Line.Group.Frame.Marks[MarkModified] = MarkCreate(beforeMark.Line, beforeMark.Col, beforeMark.Line.Group.Frame.Marks[MarkModified])
-	beforeMark.Line.Group.Frame.TextModified = true
+	beforeMark.Line.group.frame.Marks[MarkModified] = MarkCreate(beforeMark.Line, beforeMark.Col, beforeMark.Line.group.frame.Marks[MarkModified])
+	beforeMark.Line.group.frame.TextModified = true
 	equalsMark = MarkCreate(equalsLine, equalsCol, equalsMark)
 	return equalsMark, nil
 }

@@ -276,7 +276,7 @@ func (ss *ScreenState) scroll(count int, expand bool) {
 		var botLineNr int
 		if expand {
 			botLineNr = botLine.Number()
-			eopLineNr := ss.Frame.LastGroup.FirstLineNr + ss.Frame.LastGroup.LastLine.OffsetNr
+			eopLineNr := ss.Frame.LastLine().Number()
 			remainingLines := eopLineNr - botLineNr
 			if remainingLines < count {
 				count = remainingLines
@@ -660,7 +660,7 @@ func (ss *ScreenState) linesInject(firstLine *text.Line, count int, beforeLine *
 
 // load loads a screen centered on the given line
 func (ss *ScreenState) load(line *text.Line) {
-	frame := frameOf(line.Group.Frame)
+	frame := frameOf(line.Frame())
 
 	switch terminal.LudwigMode {
 	case terminal.LudwigBatch:
@@ -677,7 +677,7 @@ func (ss *ScreenState) load(line *text.Line) {
 
 		newRow := frame.ScrDotLine
 		lineNr := line.Number()
-		eopLineNr := frame.LastGroup.FirstLineNr + frame.LastGroup.NrLines - 1
+		eopLineNr := frame.LastLine().Number()
 		if (eopLineNr - lineNr) < (terminal.TerminalInfo.Height - newRow) {
 			newRow = terminal.TerminalInfo.Height - (eopLineNr - lineNr)
 		}
@@ -711,7 +711,7 @@ func (ss *ScreenState) load(line *text.Line) {
 
 // position positions the screen and cursor
 func (ss *ScreenState) position(newLine *text.Line, newCol int) {
-	if frameOf(newLine.Group.Frame) != ss.Frame {
+	if frameOf(newLine.Frame()) != ss.Frame {
 		ss.load(newLine)
 		return
 	}
@@ -1486,7 +1486,7 @@ func (ss *ScreenState) LineRedrawn(line *text.Line) {
 // LinesInserted shows lines inserted before beforeLine, unless they go
 // before the top of the screen.
 func (ss *ScreenState) LinesInserted(firstLine *text.Line, count int, beforeLine *text.Line) {
-	syntaxLinesInserted(frameOf(firstLine.Group.Frame), firstLine, count)
+	syntaxLinesInserted(frameOf(firstLine.Frame()), firstLine, count)
 	if beforeLine.ScrRowNr != 0 && beforeLine != ss.TopLine {
 		ss.linesInject(firstLine, count, beforeLine)
 	}
@@ -1499,16 +1499,15 @@ func (ss *ScreenState) LinesRemoved(frame *text.Frame, firstLine, lastLine *text
 	if frameOf(frame) != ss.Frame {
 		return
 	}
-	firstLineNr := firstLine.Group.FirstLineNr + firstLine.OffsetNr
 	var firstScrLine, lastScrLine *text.Line
 	if firstLine.ScrRowNr != 0 {
 		firstScrLine = firstLine
-	} else if firstLineNr < ss.TopLine.Group.FirstLineNr+ss.TopLine.OffsetNr {
+	} else if firstLine.Number() < ss.TopLine.Number() {
 		firstScrLine = ss.TopLine
 	}
 	if lastLine.ScrRowNr != 0 {
 		lastScrLine = lastLine
-	} else if lastLine.Group.FirstLineNr+lastLine.OffsetNr > ss.BotLine.Group.FirstLineNr+ss.BotLine.OffsetNr {
+	} else if lastLine.Number() > ss.BotLine.Number() {
 		lastScrLine = ss.BotLine
 	}
 	if firstScrLine != nil && lastScrLine != nil {

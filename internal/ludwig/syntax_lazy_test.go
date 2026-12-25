@@ -56,7 +56,7 @@ func goScreen(t *testing.T, lines []string, top int) (*Frame, []*text.Line) {
 func TestReadingAFileHighlightsNothingUntilItIsShown(t *testing.T) {
 	frame := openHighlighted(t, "big.go", goLines(10000))
 	assert.Zero(t, frame.highlighted.known, "reading the file should highlight none of it")
-	assert.Nil(t, frame.FirstGroup.FirstLine.HlRuns)
+	assert.Nil(t, frame.FirstLine().HlRuns)
 
 	Screen.Fixup(frame)
 
@@ -107,7 +107,7 @@ func TestInsertedLinesAreAllHighlighted(t *testing.T) {
 	syntaxApplyDirty(frame)
 
 	assert.Equal(t, 6, frame.highlighted.known)
-	for line := range text.LinesBetween(frame.FirstGroup.FirstLine, frame.LastGroup.LastLine.Prev()) {
+	for line := range text.LinesBetween(frame.FirstLine(), frame.LastLine().Prev()) {
 		assert.NotNil(t, line.HlRuns, "%q should be highlighted", line.Str.Slice(1, line.Used))
 	}
 }
@@ -122,7 +122,7 @@ func TestRemovingACommentStartRecoloursTheLinesAfter(t *testing.T) {
 	syntaxApplyDirty(frame)
 
 	assert.Equal(t, 3, frame.highlighted.known)
-	assert.False(t, isComment(frame.FirstGroup.FirstLine), "x := 1 is no longer in a comment")
+	assert.False(t, isComment(frame.FirstLine()), "x := 1 is no longer in a comment")
 }
 
 func TestLinesMovedToAFrameWithoutHighlightingLoseTheirColours(t *testing.T) {
@@ -135,7 +135,7 @@ func TestLinesMovedToAFrameWithoutHighlightingLoseTheirColours(t *testing.T) {
 	text.LinesExtract(srcLines[0], srcLines[0])
 	text.LinesInject(srcLines[0], srcLines[0], dstLines[0])
 
-	assert.Same(t, dst.FirstGroup.FirstLine, srcLines[0])
+	assert.Same(t, dst.FirstLine(), srcLines[0])
 	assert.Nil(t, srcLines[0].HlRuns)
 	assert.Nil(t, srcLines[0].HlState)
 }

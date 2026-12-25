@@ -31,8 +31,8 @@ func execStringCommand(s *execState) {
 		s.currentFrame = s.ed.cmdFrame()
 
 		// Zap frame COMMAND's current contents
-		firstLine := s.ed.cmdFrame().FirstGroup.FirstLine
-		lastLine := s.ed.cmdFrame().LastGroup.LastLine.Prev()
+		firstLine := s.ed.cmdFrame().FirstLine()
+		lastLine := s.ed.cmdFrame().LastLine().Prev()
 		if lastLine != nil {
 			text.MarksSqueeze(firstLine, 1, lastLine.Next(), 1)
 			text.LinesExtract(firstLine, lastLine)
