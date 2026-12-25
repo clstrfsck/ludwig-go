@@ -1218,6 +1218,8 @@
                  margin
           =N     Newline when <RETURN> is pressed in insert mode
           =L     Line numbers in a gutter at the left of the screen
+          =B     Matching bracket: the bracket that matches the one at Dot,
+                 or the one before Dot, is drawn bold and underlined
 
      M    left and right margin settings (default is M=(1,terminal_width))
                  The character "." represents the column containing Dot.
