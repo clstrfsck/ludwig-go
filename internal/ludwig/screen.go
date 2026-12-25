@@ -49,10 +49,8 @@ type ScreenState struct {
 	// with, which differs from gutterWidth(Frame) once the frame's options
 	// or its number of lines call for a different one.
 	gutter int
-	// matchLine and matchCol are where the bracket matching the one at Dot
-	// is marked, or nil if none is.
-	matchLine *text.Line
-	matchCol  int
+	// matches are the brackets marked as matching those by Dot.
+	matches []bracketPos
 }
 
 // Slide types
@@ -147,9 +145,7 @@ func (ss *ScreenState) drawLine(line *text.Line) {
 			terminal.DisplayStr(line.Str.Slice(offset+1, strlen), true)
 		}
 	}
-	if line == ss.matchLine {
-		ss.drawBracketMatch(line)
-	}
+	ss.drawBracketMatches(line)
 
 	if line.ScrRowNr == ss.MsgRow {
 		ss.MsgRow++

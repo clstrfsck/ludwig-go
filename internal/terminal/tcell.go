@@ -47,13 +47,12 @@ type tcellTerminal struct {
 	blank tcell.Style
 	// styles are the highlighting styles InitColors set up, by number;
 	// style 0 is none.
-	styles    []tcell.Style
-	styleNrs  map[highlight.Style]int
-	style     int
-	bold      bool
-	dim       bool
-	reverse   bool
-	underline bool
+	styles   []tcell.Style
+	styleNrs map[highlight.Style]int
+	style    int
+	bold     bool
+	dim      bool
+	reverse  bool
 
 	keys    *keyQueue
 	stop    chan struct{}
@@ -456,8 +455,7 @@ func (t *tcellTerminal) current() tcell.Style {
 	if t.style != 0 {
 		st = t.styles[t.style]
 	}
-	return st.Bold(st.HasBold() || t.bold).Dim(t.dim).Reverse(t.reverse).
-		Underline(st.HasUnderline() || t.underline)
+	return st.Bold(st.HasBold() || t.bold).Dim(t.dim).Reverse(t.reverse)
 }
 
 // Print puts str at the cursor a grapheme cluster at a time, and moves the
@@ -661,16 +659,14 @@ func (t *tcellTerminal) InsertChars(n int) {
 func (t *tcellTerminal) SetAttr(attr Attr) {
 	switch attr {
 	case attrBold:
-		t.bold, t.dim, t.reverse, t.underline = true, false, false, false
+		t.bold, t.dim, t.reverse = true, false, false
 	case attrDim:
-		t.bold, t.dim, t.reverse, t.underline = false, true, false, false
+		t.bold, t.dim, t.reverse = false, true, false
 	case attrReverse:
 		// Added to whatever is set, so a stand-in keeps its colour.
 		t.reverse = true
-	case attrBoldUnderline:
-		t.bold, t.dim, t.reverse, t.underline = true, false, false, true
 	default:
-		t.bold, t.dim, t.reverse, t.underline = false, false, false, false
+		t.bold, t.dim, t.reverse = false, false, false
 	}
 }
 

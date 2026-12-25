@@ -46,7 +46,7 @@ reported apart from the other checks.
 
 | File | Checks |
 |---|---|
-| `test_brackets.py` | With option B, the bracket matching the one at Dot is drawn bold and underlined in its own colour, after a command moves Dot and while typing |
+| `test_brackets.py` | With option B, typing a closing bracket marks its opener, in reverse video without a theme; an opening bracket at Dot marks its closer on a background tinted with its colour |
 | `test_colors.py` | `-C` and `LUD_COLORSCHEME` choose a theme whose background fills the screen; unknown themes and old scheme names, 8-colour terminals, text attributes, and `-C list` |
 | `test_highlight.py` | Go's grammar gives comments, plain text, function names and strings colours of their own; undoing an edit that opens a multi-line Go raw string puts the highlighting back |
 | `test_interrupt.py` | CTRL/C redraws the line at once; CTRL/C and SIGINT both stop a runaway command |

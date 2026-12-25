@@ -182,7 +182,7 @@ for new frames (using `$` prefix).
 | W | Auto-wrap | Off | Text wraps at right margin during insert |
 | N | Newline | Off | Return/ZC in insert mode splits line (like SL) |
 | L | Line numbers | Off | Each line's number is shown in a gutter at the left of the window |
-| B | Matching bracket | Off | The bracket that matches the one at Dot, or failing that the one just before Dot, is drawn bold and underlined. Parentheses, square brackets and braces each match only their own kind, skipping nested pairs, whether or not they are in strings or comments. Only the lines on the screen are searched, so a match off the screen is not shown |
+| B | Matching brackets | Off | The opening bracket that matches a closing bracket just before Dot is marked, as is the closing bracket that matches an opening bracket at Dot, so typing a closing bracket marks its partner, and Dot between `)` and `(` marks two. A marked bracket keeps its colour on a background mixed four parts of it to six of the usual background; without a theme, or with one in the terminal's palette colours, it is drawn in reverse video. Parentheses, square brackets and braces each match only their own kind, skipping nested pairs, whether or not they are in strings or comments. Only the lines on the screen are searched, so a match off the screen is not shown |
 
 Options are toggled: `EP'O=I'` toggles auto-indent. Use `EP'O=(-I)'` to explicitly clear.
 

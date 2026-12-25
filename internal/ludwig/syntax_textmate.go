@@ -209,10 +209,12 @@ func (e *textMateEngine) tokenizeLine(line string, prev *textmate.StateStack) te
 }
 
 // syntaxTheme is the theme that styles tokens. syntaxStyleNr gives the
-// number that selects one of its styles, for terminal.SetStyle.
+// number that selects one of its styles, for terminal.SetStyle, and
+// themeStyles records the style each number it has given selects.
 var (
 	syntaxTheme   *highlight.Theme
 	syntaxStyleNr func(highlight.Style) int
+	themeStyles   map[int]highlight.Style
 	themePaths    map[themePathKey]*themePath
 )
 
@@ -231,8 +233,15 @@ type themePathKey struct {
 }
 
 func setSyntaxTheme(theme *highlight.Theme, styleNr func(highlight.Style) int) {
-	syntaxTheme, syntaxStyleNr = theme, styleNr
+	syntaxTheme = theme
+	themeStyles = map[int]highlight.Style{}
+	syntaxStyleNr = func(s highlight.Style) int {
+		nr := styleNr(s)
+		themeStyles[nr] = s
+		return nr
+	}
 	themePaths = map[themePathKey]*themePath{}
+	tintedStyles = map[int]int{}
 }
 
 // themeTokenStyle returns how syntaxTheme draws a token with scopes,

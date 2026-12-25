@@ -226,22 +226,6 @@ func TestTcellStyles(t *testing.T) {
 	assert.Equal(t, term.blank, c)
 }
 
-func TestTcellBoldUnderlineKeepsTheStyle(t *testing.T) {
-	term, _ := mockTcell(t, 8, 1)
-	term.styles = append(term.styles, tcell.StyleDefault.Foreground(tcell.PaletteColor(2)))
-	term.SetStyle(1)
-	term.SetAttr(attrBoldUnderline)
-	term.Print("a")
-	term.SetAttr(AttrNormal)
-	term.Print("b")
-
-	_, a, _ := term.screen.Get(0, 0)
-	_, b, _ := term.screen.Get(1, 0)
-	assert.True(t, a.HasBold() && a.HasUnderline(), "the character is bold and underlined")
-	assert.Equal(t, tcell.PaletteColor(2), a.GetForeground(), "in its own colour")
-	assert.False(t, b.HasBold() || b.HasUnderline(), "normal turns both off")
-}
-
 // readKeys returns the next n keys the terminal reads.
 func readKeys(t *testing.T, term *tcellTerminal, n int) []int {
 	t.Helper()

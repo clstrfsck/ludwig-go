@@ -26,14 +26,12 @@ import (
 // Attr is a display attribute passed to Terminal.SetAttr.
 type Attr int
 
-// The display attributes: normal, bold, dim, reverse, and bold and
-// underlined together.
+// The display attributes: normal, bold, dim and reverse.
 const (
 	AttrNormal Attr = iota
 	attrBold
 	attrDim
 	attrReverse
-	attrBoldUnderline
 )
 
 // currentAttr is the attribute last chosen by Bold, Dim or Normal, which
@@ -668,10 +666,10 @@ func Dim() {
 	setAttr(attrDim)
 }
 
-// BoldUnderline turns on bold and underline together, which marks a
-// character out without changing its colour.
-func BoldUnderline() {
-	setAttr(attrBoldUnderline)
+// Reverse turns on reverse video, on top of whatever attribute is set, so
+// the characters keep their colours, swapped.
+func Reverse() {
+	setAttr(attrReverse)
 }
 
 // Normal turns off all attributes
