@@ -150,8 +150,8 @@ func SearchStr(
 		return 0, false
 	}
 	if exactcase && !target.isWide() && !str.isWide() {
-		want := target.narrow[st1-1 : st1-1+len1]
-		within := str.narrow[st2-1 : st2-1+len2]
+		want := target.narrow()[st1-1 : st1-1+len1]
+		within := str.narrow()[st2-1 : st2-1+len2]
 		var i int
 		if backwards {
 			i = bytes.LastIndex(within, want)

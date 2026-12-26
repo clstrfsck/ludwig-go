@@ -18,7 +18,7 @@ func TestHighlightColumnsWithNonASCIIText(t *testing.T) {
 	for _, src := range []string{`s := "ж" // c`, `s := "é" // c`, "s := \"e\u0301\" // c"} {
 		frame, line := contentLineInFrame(src)
 		syntaxHighlightFrame(frame, h)
-		want := positionsOf(asciiLine.HlRuns)
+		want := positionsOf(asciiLine.HlRuns())
 		if src == "s := \"e\u0301\" // c" {
 			// The combining accent is a column of its own, so everything
 			// after it is one column further on.
@@ -28,7 +28,7 @@ func TestHighlightColumnsWithNonASCIIText(t *testing.T) {
 				}
 			}
 		}
-		assert.Equal(t, want, positionsOf(line.HlRuns), "%q should be coloured by column", src)
+		assert.Equal(t, want, positionsOf(line.HlRuns()), "%q should be coloured by column", src)
 	}
 }
 

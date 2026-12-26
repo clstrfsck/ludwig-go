@@ -22,13 +22,13 @@ func (line *Line) ReturnCol(curCol int, splitting bool) int {
 	}
 
 	if line.Frame().Options.Has(OptAutoIndent) && (newLine.flink != nil) {
-		str1 := newLine.Str
+		str1 := &newLine.Str
 		used1 := newLine.Used
-		str2 := newLine.Str
+		str2 := &newLine.Str
 		used2 := newLine.Used
 
 		if (newLine.flink.flink != nil) && !splitting {
-			str2 = newLine.flink.Str
+			str2 = &newLine.flink.Str
 			used2 = newLine.flink.Used
 		}
 
@@ -119,7 +119,7 @@ func Insert(
 		}
 		display.TextDirtied(dstLine.Frame(), dstLine)
 
-		if updateScreen && dstLine.ScrRowNr != 0 {
+		if updateScreen && dstLine.ScrRowNr() != 0 {
 			display.CharsInserted(dstLine, dstCol, insertLen)
 		}
 	}
@@ -162,7 +162,7 @@ func Overtype(
 		}
 		display.TextDirtied(dstLine.Frame(), dstLine)
 
-		if updateScreen && dstLine.ScrRowNr != 0 {
+		if updateScreen && dstLine.ScrRowNr() != 0 {
 			display.LineChanged(dstLine, dst.Col, newCol-1)
 		}
 
@@ -283,7 +283,7 @@ func textIntraRemove(markOne *Mark, size int) {
 	ln.Used = ln.Str.TrimmedLen(' ', oldUsed)
 	display.TextDirtied(ln.Frame(), ln)
 
-	if ln.ScrRowNr != 0 {
+	if ln.ScrRowNr() != 0 {
 		display.CharsDeleted(ln, colOne, colTwo-colOne, oldUsed)
 	}
 }
@@ -314,7 +314,7 @@ func textInterRemove(markOne *Mark, markTwo *Mark) bool {
 	}
 	strng := NewBlankStr(MaxStrLen)
 	if markOne.Col > 1 {
-		strng.FillCopy(markOne.Line.Str, 1, textLen, 1, markOne.Col-1, ' ')
+		strng.FillCopy(&markOne.Line.Str, 1, textLen, 1, markOne.Col-1, ' ')
 	}
 	textLen = markOne.Col - 1
 	delta := markOne.Col - markTwo.Col
@@ -382,7 +382,7 @@ func textIntraMove(
 				textLen = markOne.Line.Used + 1 - colOne
 			}
 		}
-		textStr.FillCopy(markOne.Line.Str, colOne, textLen, 1, fullLen, ' ')
+		textStr.FillCopy(&markOne.Line.Str, colOne, textLen, 1, fullLen, ' ')
 		textLen = fullLen
 		for i := 1; i < count; i++ {
 			textStr.Copy(textStr, 1, textLen, 1+fullLen)
@@ -490,7 +490,7 @@ func textInterMove(
 	textLen := 0
 	if colOne <= lineOne.Used {
 		textLen = lineOne.Used + 1 - colOne
-		textStr.Copy(lineOne.Str, colOne, textLen, 1)
+		textStr.Copy(&lineOne.Str, colOne, textLen, 1)
 	}
 
 	// Take count copies
@@ -522,7 +522,7 @@ func textInterMove(
 		// Copy interior lines
 		for nextSrcLine != lineTwo {
 			nextDstLine.ChangeLength(nextSrcLine.Used)
-			nextDstLine.Str.Copy(nextSrcLine.Str, 1, nextSrcLine.Used, 1)
+			nextDstLine.Str.Copy(&nextSrcLine.Str, 1, nextSrcLine.Used, 1)
 			nextDstLine.Used = nextSrcLine.Used
 			nextSrcLine = nextSrcLine.flink
 			nextDstLine = nextDstLine.flink
@@ -537,9 +537,9 @@ func textInterMove(
 		}
 		if colTwo > 1 {
 			if colTwo <= nextSrcLine.Used {
-				nextDstLine.Str.Copy(nextSrcLine.Str, 1, colTwo-1, 1)
+				nextDstLine.Str.Copy(&nextSrcLine.Str, 1, colTwo-1, 1)
 			} else {
-				nextDstLine.Str.FillCopy(nextSrcLine.Str, 1, nextSrcLine.Used, 1, colTwo-1, ' ')
+				nextDstLine.Str.FillCopy(&nextSrcLine.Str, 1, nextSrcLine.Used, 1, colTwo-1, ' ')
 			}
 		}
 		if i != 0 {
@@ -569,7 +569,7 @@ func textInterMove(
 	i := dstLine.Used + 1 - dstCol
 	if i > 0 {
 		lastLine.ChangeLength(lastLine.Used + i)
-		lastLine.Str.Copy(dstLine.Str, dstCol, i, lastLineLength+1)
+		lastLine.Str.Copy(&dstLine.Str, dstCol, i, lastLineLength+1)
 		lastLine.Used = lastLine.Str.TrimmedLen(' ', lastLineLength+i)
 	} else if lastLineLength > 0 {
 		lastLine.Used = lastLine.Str.TrimmedLen(' ', lastLineLength)
@@ -616,7 +616,7 @@ func textInterMove(
 		dstLine.Str.FillCopy(textStr, 1, textLen, dstCol, dstLine.Len()+1-dstCol, ' ')
 		dstLine.Used = dstCol + textLen - 1
 		display.TextDirtied(dstLine.Frame(), dstLine)
-		if dstLine.ScrRowNr != 0 {
+		if dstLine.ScrRowNr() != 0 {
 			display.LineRedrawn(dstLine)
 		}
 	} else if dstCol <= dstLine.Used {
@@ -624,7 +624,7 @@ func textInterMove(
 		dstLine.Str.Fill(' ', dstCol, dstLine.Used)
 		dstLine.Used = dstLine.Str.TrimmedLen(' ', dstCol)
 		display.TextDirtied(dstLine.Frame(), dstLine)
-		if dstLine.ScrRowNr != 0 {
+		if dstLine.ScrRowNr() != 0 {
 			display.LineRedrawn(dstLine)
 		}
 	}
@@ -694,7 +694,7 @@ func SplitLine(beforeMark *Mark, newCol int, equalsMark *Mark) (*Mark, error) {
 	// Heuristic to decide which way to do the split
 	shift := newCol - beforeMark.Col
 	cost := math.MaxInt
-	if (beforeMark.Col <= beforeMark.Line.Used) && (beforeMark.Line.ScrRowNr != 0) {
+	if (beforeMark.Col <= beforeMark.Line.Used) && (beforeMark.Line.ScrRowNr() != 0) {
 		if shift == 0 {
 			cost = beforeMark.Col + beforeMark.Col
 		} else if shift > 0 {
@@ -715,12 +715,12 @@ func SplitLine(beforeMark *Mark, newCol int, equalsMark *Mark) (*Mark, error) {
 			recordLineChange(beforeMark.Line)
 			newLine.ChangeLength(newCol + length - 1)
 			newLine.Str.FillN(' ', newCol-1, 1)
-			newLine.Str.Copy(beforeMark.Line.Str, beforeMark.Col, length, newCol)
+			newLine.Str.Copy(&beforeMark.Line.Str, beforeMark.Col, length, newCol)
 			beforeMark.Line.Str.Fill(' ', beforeMark.Col, beforeMark.Col+length-1)
 			beforeMark.Line.Used = beforeMark.Line.Str.TrimmedLen(' ', beforeMark.Line.Used)
 			display.TextDirtied(beforeMark.Line.Frame(), beforeMark.Line)
 			newLine.Used = newCol + length - 1
-			if beforeMark.Line.ScrRowNr != 0 {
+			if beforeMark.Line.ScrRowNr() != 0 {
 				display.LineTruncated(beforeMark.Line)
 			}
 		}
@@ -737,7 +737,7 @@ func SplitLine(beforeMark *Mark, newCol int, equalsMark *Mark) (*Mark, error) {
 		}
 		if shift > 0 {
 			newLine.ChangeLength(shift)
-			newLine.Str.Copy(beforeMark.Line.Str, 1, shift, 1)
+			newLine.Str.Copy(&beforeMark.Line.Str, 1, shift, 1)
 			newLine.Used = newLine.Str.TrimmedLen(' ', shift)
 		}
 		LinesInject(newLine, newLine, beforeMark.Line)

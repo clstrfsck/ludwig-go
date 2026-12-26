@@ -117,7 +117,7 @@ func fileFixEOP(eof bool, eopLine *text.Line) {
 		marker = "<End of File>  "
 	}
 	eopLine.Str.FillCopyString(marker, 1, len(marker), ' ')
-	if eopLine.ScrRowNr != 0 {
+	if eopLine.ScrRowNr() != 0 {
 		terminal.Dim()
 		Screen.drawLine(eopLine)
 		terminal.Normal()
@@ -196,9 +196,7 @@ func fileRead(fp *files.File, count int, bestTry bool) (*text.Line, *text.Line, 
 				outlen = buffer.TrimmedLen(' ', outlen)
 			}
 			line, _ := text.LinesCreate(1)
-			line.ChangeLength(outlen)
-			line.Str.FillCopy(buffer, 1, outlen, 1, line.Len(), ' ')
-			line.Used = outlen
+			line.LoadText(buffer, outlen, &fp.Blocks)
 			fp.Pending.Append(line)
 		} else if !fp.EOF { //revive:disable-line:empty-block
 			// Unreachable in practice: files.Read sets EOF on every failure.
@@ -223,13 +221,13 @@ func fileRead(fp *files.File, count int, bestTry bool) (*text.Line, *text.Line, 
 // that fails leaves none of them written and they can be written again.
 func fileWrite(firstLine *text.Line, lastLine *text.Line, fp *files.File) bool {
 	for line := range text.LinesBetween(firstLine, lastLine) {
-		if err := files.PrepareFor(fp, line.Str, line.Used); err != nil {
+		if err := files.PrepareFor(fp, &line.Str, line.Used); err != nil {
 			ShowMessage(err)
 			return false
 		}
 	}
 	for line := range text.LinesBetween(firstLine, lastLine) {
-		if !files.Write(fp, line.Str, line.Used) {
+		if !files.Write(fp, &line.Str, line.Used) {
 			return false
 		}
 	}

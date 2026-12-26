@@ -22,10 +22,10 @@ func commentStyled(t *testing.T) {
 }
 
 func isComment(line *text.Line) bool {
-	if len(line.HlRuns) == 0 {
+	if len(line.HlRuns()) == 0 {
 		return false
 	}
-	for _, run := range line.HlRuns {
+	for _, run := range line.HlRuns() {
 		if run.Style != commentStyle {
 			return false
 		}
@@ -56,11 +56,11 @@ func goScreen(t *testing.T, lines []string, top int) (*Frame, []*text.Line) {
 func TestReadingAFileHighlightsNothingUntilItIsShown(t *testing.T) {
 	frame := openHighlighted(t, "big.go", goLines(10000))
 	assert.Zero(t, frame.highlighted.known, "reading the file should highlight none of it")
-	assert.Nil(t, frame.FirstLine().HlRuns)
+	assert.Nil(t, frame.FirstLine().HlRuns())
 
 	Screen.Fixup(frame)
 
-	assert.NotNil(t, frame.Dot.Line.HlRuns, "the line at Dot should be highlighted")
+	assert.NotNil(t, frame.Dot.Line.HlRuns(), "the line at Dot should be highlighted")
 	assert.LessOrEqual(t, frame.highlighted.known, 2*frame.ScrHeight,
 		"no more than the screen and a screenful after it should be highlighted")
 }
@@ -70,14 +70,14 @@ func TestDrawingHighlightsAScreenfulAhead(t *testing.T) {
 	frame, lines := goScreen(t, goLines(100), 0)
 	known := frame.highlighted.known
 	require.Positive(t, known)
-	assert.NotNil(t, lines[known-1].HlRuns)
-	assert.Nil(t, lines[known].HlRuns)
+	assert.NotNil(t, lines[known-1].HlRuns())
+	assert.Nil(t, lines[known].HlRuns())
 
 	Screen.load(lines[50])
 
 	assert.GreaterOrEqual(t, frame.highlighted.known, 51+frame.ScrHeight)
 	for _, line := range lines[:frame.highlighted.known] {
-		assert.NotNil(t, line.HlRuns, "the lines above the screen are highlighted first")
+		assert.NotNil(t, line.HlRuns(), "the lines above the screen are highlighted first")
 	}
 }
 
@@ -93,7 +93,7 @@ func TestEditAboveTheScreenRecoloursLinesOnIt(t *testing.T) {
 
 	assert.True(t, isComment(lines[42]), "a line on screen should now be in the comment")
 	assert.Equal(t, known, frame.highlighted.known, "highlighting should stop at the lines already known")
-	assert.Nil(t, lines[known].HlRuns, "lines past those known should be left until they are drawn")
+	assert.Nil(t, lines[known].HlRuns(), "lines past those known should be left until they are drawn")
 }
 
 func TestInsertedLinesAreAllHighlighted(t *testing.T) {
@@ -108,7 +108,7 @@ func TestInsertedLinesAreAllHighlighted(t *testing.T) {
 
 	assert.Equal(t, 6, frame.highlighted.known)
 	for line := range text.LinesBetween(frame.FirstLine(), frame.LastLine().Prev()) {
-		assert.NotNil(t, line.HlRuns, "%q should be highlighted", line.Str.Slice(1, line.Used))
+		assert.NotNil(t, line.HlRuns(), "%q should be highlighted", line.Str.Slice(1, line.Used))
 	}
 }
 
@@ -129,15 +129,15 @@ func TestLinesMovedToAFrameWithoutHighlightingLoseTheirColours(t *testing.T) {
 	syntaxInitPlain()
 	src, srcLines := contentLinesInFrame([]string{"x := 1", "y := 2"})
 	syntaxHighlightFrame(src, syntaxDetectFilename("x.go"))
-	require.NotNil(t, srcLines[0].HlRuns)
+	require.NotNil(t, srcLines[0].HlRuns())
 	dst, dstLines := contentLinesInFrame([]string{"plain"})
 
 	text.LinesExtract(srcLines[0], srcLines[0])
 	text.LinesInject(srcLines[0], srcLines[0], dstLines[0])
 
 	assert.Same(t, dst.FirstLine(), srcLines[0])
-	assert.Nil(t, srcLines[0].HlRuns)
-	assert.Nil(t, srcLines[0].HlState)
+	assert.Nil(t, srcLines[0].HlRuns())
+	assert.Nil(t, srcLines[0].HlState())
 }
 
 func TestHighlightProgressFollowsLineNumbers(t *testing.T) {
@@ -260,5 +260,5 @@ func TestAnInterruptStopsHighlightingTheFrame(t *testing.T) {
 
 	assert.Nil(t, frame.Highlighter, "the frame should no longer be highlighted")
 	assert.Zero(t, frame.highlighted.known)
-	assert.Nil(t, frame.FirstLine().HlRuns)
+	assert.Nil(t, frame.FirstLine().HlRuns())
 }

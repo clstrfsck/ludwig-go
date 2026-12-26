@@ -105,13 +105,13 @@ func TestTextAt(t *testing.T) {
 		useFakeTerminal(t, 20, 6)
 		frame, lines := screenFrame(t, 20, 6, []string{"one", "two"})
 		Screen.Fixup(frame)
-		row := lines[1].ScrRowNr
+		row := lines[1].ScrRowNr()
 
 		assert.Equal(t, place{1, 2, true}, at(lines, 2, row))
 		assert.Equal(t, place{1, 9, true}, at(lines, 9, row), "past the end of the line")
 		assert.Equal(t, place{-1, 0, true}, at(lines, 2, row+1), "the null line")
 		assert.Equal(t, place{-1, 0, true}, at(lines, 2, row+2), "below the null line")
-		assert.Equal(t, place{-1, 0, false}, at(lines, 2, lines[0].ScrRowNr-1), "above the window")
+		assert.Equal(t, place{-1, 0, false}, at(lines, 2, lines[0].ScrRowNr()-1), "above the window")
 	})
 
 	t.Run("TheGutter", func(t *testing.T) {
@@ -120,7 +120,7 @@ func TestTextAt(t *testing.T) {
 		frame.Options.Set(text.OptLineNumbers)
 		Screen.Fixup(frame)
 		gutter := gutterWidth(frame)
-		row := lines[0].ScrRowNr
+		row := lines[0].ScrRowNr()
 
 		assert.Equal(t, place{0, 1, true}, at(lines, 1, row))
 		assert.Equal(t, place{0, 1, true}, at(lines, gutter, row))
@@ -134,7 +134,7 @@ func TestTextAt(t *testing.T) {
 		Screen.Fixup(frame)
 		require.Positive(t, frame.ScrOffset)
 
-		assert.Equal(t, place{0, frame.ScrOffset + 1, true}, at(lines, 1, lines[0].ScrRowNr))
+		assert.Equal(t, place{0, frame.ScrOffset + 1, true}, at(lines, 1, lines[0].ScrRowNr()))
 	})
 
 	t.Run("RightOfANarrowWindow", func(t *testing.T) {
@@ -142,16 +142,16 @@ func TestTextAt(t *testing.T) {
 		frame, lines := screenFrame(t, 10, 6, []string{"one"})
 		Screen.Fixup(frame)
 
-		assert.Equal(t, place{-1, 0, false}, at(lines, 15, lines[0].ScrRowNr))
+		assert.Equal(t, place{-1, 0, false}, at(lines, 15, lines[0].ScrRowNr()))
 	})
 
 	t.Run("AMessageRow", func(t *testing.T) {
 		useFakeTerminal(t, 20, 6)
 		frame, lines := screenFrame(t, 20, 6, []string{"one"})
 		Screen.Fixup(frame)
-		Screen.MsgRow = lines[0].ScrRowNr
+		Screen.MsgRow = lines[0].ScrRowNr()
 
-		assert.Equal(t, place{-1, 0, false}, at(lines, 1, lines[0].ScrRowNr))
+		assert.Equal(t, place{-1, 0, false}, at(lines, 1, lines[0].ScrRowNr()))
 	})
 }
 
@@ -178,7 +178,7 @@ func TestAClickMovesDot(t *testing.T) {
 	frame, lines, ft := mouseScreen(t, []string{"one", "two"}, 0)
 	frame.Dot.Col = 2
 
-	require.True(t, mouseCommand(frame, terminal.Mouse{X: 3, Y: lines[1].ScrRowNr}))
+	require.True(t, mouseCommand(frame, terminal.Mouse{X: 3, Y: lines[1].ScrRowNr()}))
 
 	assert.Equal(t, lines[1], frame.Dot.Line)
 	assert.Equal(t, 3, frame.Dot.Col)
@@ -190,7 +190,7 @@ func TestAClickMovesDot(t *testing.T) {
 
 func TestAClickOnTheNullLineBeeps(t *testing.T) {
 	frame, lines, ft := mouseScreen(t, []string{"one"}, 0)
-	nullRow := lines[0].ScrRowNr + 1
+	nullRow := lines[0].ScrRowNr() + 1
 
 	require.True(t, mouseCommand(frame, terminal.Mouse{X: 3, Y: nullRow}))
 	require.True(t, mouseCommand(frame, terminal.Mouse{X: 3, Y: nullRow + 1}))
@@ -205,7 +205,7 @@ func TestAClickOutsideTheWindowDoesNothing(t *testing.T) {
 	frame, lines := screenFrame(t, 10, 6, []string{"one"})
 	Screen.Fixup(frame)
 
-	require.True(t, mouseCommand(frame, terminal.Mouse{X: 15, Y: lines[0].ScrRowNr}))
+	require.True(t, mouseCommand(frame, terminal.Mouse{X: 15, Y: lines[0].ScrRowNr()}))
 
 	assert.Equal(t, 1, frame.Dot.Col)
 	assert.Zero(t, ft.beeps)
@@ -235,7 +235,7 @@ func TestTheWheel(t *testing.T) {
 
 		assert.Equal(t, lines[wheelLines], top, "the window moves down a step")
 		assert.Equal(t, top, Screen.TopLine, "and stays there")
-		assert.Equal(t, 2, frame.Dot.Line.ScrRowNr-Screen.TopLine.ScrRowNr, "Dot is just below the top margin")
+		assert.Equal(t, 2, frame.Dot.Line.ScrRowNr()-Screen.TopLine.ScrRowNr(), "Dot is just below the top margin")
 	})
 
 	t.Run("LeavesAVisibleDotAlone", func(t *testing.T) {
@@ -244,13 +244,13 @@ func TestTheWheel(t *testing.T) {
 		require.True(t, mouseCommand(frame, down))
 		frame.Dot = text.MarkCreate(lines[4], 1, frame.Dot)
 		Screen.Fixup(frame)
-		dotRow := frame.Dot.Line.ScrRowNr
+		dotRow := frame.Dot.Line.ScrRowNr()
 
 		require.True(t, mouseCommand(frame, terminal.Mouse{X: 1, Y: 1, Wheel: -1}))
 		Screen.Fixup(frame)
 
 		assert.Equal(t, lines[4], frame.Dot.Line)
-		assert.Equal(t, dotRow+wheelLines, frame.Dot.Line.ScrRowNr, "the text moves down under Dot")
+		assert.Equal(t, dotRow+wheelLines, frame.Dot.Line.ScrRowNr(), "the text moves down under Dot")
 	})
 
 	t.Run("ScrollsUpAndKeepsDotsColumn", func(t *testing.T) {

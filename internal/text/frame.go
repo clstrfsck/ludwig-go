@@ -28,23 +28,27 @@ type Frame struct {
 
 // Line represents a line header
 type Line struct {
-	flink    *Line
-	blink    *Line
-	node     *indexNode
-	slot     int
-	Marks    []*Mark
-	Str      *Str
-	Used     int
-	ScrRowNr int
-	// GutterNr is the number last drawn beside the line on screen, so the
-	// screen can find the numbers that lines inserted or removed above have
-	// made wrong.
-	GutterNr int
-	// HlState is the syntax engine's state at the end of the line, which
-	// only the engine reads. HlRuns are the line's coloured runs, in order
-	// of their start; nil means the line is not highlighted.
-	HlState any
-	HlRuns  []StyleRun
+	flink *Line
+	blink *Line
+	node  *indexNode
+	Str   Str
+	Used  int
+	extra *lineExtras
+	// slot is the line's place in its index node, and scrRowNr the screen
+	// row it is drawn on, 0 if none. They are 32-bit, plenty for either,
+	// so that the line fits in 64 bytes.
+	slot     int32
+	scrRowNr int32
+}
+
+// ScrRowNr returns the screen row the line is drawn on, 0 if none.
+func (line *Line) ScrRowNr() int {
+	return int(line.scrRowNr)
+}
+
+// SetScrRowNr records the screen row the line is drawn on, 0 for none.
+func (line *Line) SetScrRowNr(row int) {
+	line.scrRowNr = int32(row)
 }
 
 // StyleRun is a run of a line drawn in one terminal style. It starts at
@@ -56,9 +60,6 @@ type StyleRun struct {
 
 // Len returns the length of the line's buffer, 0 if it has none.
 func (line *Line) Len() int {
-	if line.Str == nil {
-		return 0
-	}
 	return line.Str.Len()
 }
 

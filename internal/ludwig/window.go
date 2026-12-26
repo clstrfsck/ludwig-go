@@ -25,10 +25,10 @@ func windowCommand(frame *Frame, command Commands, rept LeadParam, count int, fr
 			}
 			if count == 1 {
 				line := frame.Dot.Line
-				if line.ScrRowNr != 0 {
-					if line.ScrRowNr > frame.ScrHeight-frame.MarginBottom {
+				if line.ScrRowNr() != 0 {
+					if line.ScrRowNr() > frame.ScrHeight-frame.MarginBottom {
 						Screen.scroll(
-							-2*frame.ScrHeight+line.ScrRowNr+frame.MarginBottom,
+							-2*frame.ScrHeight+line.ScrRowNr()+frame.MarginBottom,
 							true,
 						)
 					} else {
@@ -59,10 +59,10 @@ func windowCommand(frame *Frame, command Commands, rept LeadParam, count int, fr
 			}
 			if count == 1 {
 				line := dot.Line
-				if line.ScrRowNr != 0 {
-					if line.ScrRowNr <= frame.MarginTop {
+				if line.ScrRowNr() != 0 {
+					if line.ScrRowNr() <= frame.MarginTop {
 						Screen.scroll(
-							frame.ScrHeight+line.ScrRowNr-frame.MarginTop-1,
+							frame.ScrHeight+line.ScrRowNr()-frame.MarginTop-1,
 							true,
 						)
 					} else {
@@ -128,9 +128,9 @@ func windowCommand(frame *Frame, command Commands, rept LeadParam, count int, fr
 			for {
 				switch rept {
 				case LeadParamPIndef:
-					count = max(frame.Dot.Line.ScrRowNr-1, 0)
+					count = max(frame.Dot.Line.ScrRowNr()-1, 0)
 				case LeadParamNIndef:
-					count = frame.Dot.Line.ScrRowNr - frame.ScrHeight
+					count = frame.Dot.Line.ScrRowNr() - frame.ScrHeight
 				}
 				if rept != LeadParamNone {
 					Screen.scroll(count, true)
@@ -139,7 +139,7 @@ func windowCommand(frame *Frame, command Commands, rept LeadParam, count int, fr
 
 				// If the dot is still visible and the command is interactive
 				// then support stay-behind mode
-				if !fromSpan && (frame.Dot.Line.ScrRowNr != 0) &&
+				if !fromSpan && (frame.Dot.Line.ScrRowNr() != 0) &&
 					onScreen(frame.Dot.Line, frame.ScrOffset, textWidth(frame), frame.Dot.Col) {
 					if !cmdSuccess {
 						terminal.Beep()
@@ -147,7 +147,7 @@ func windowCommand(frame *Frame, command Commands, rept LeadParam, count int, fr
 					}
 					terminal.MoveCurs(
 						dotScreenCol(frame),
-						frame.Dot.Line.ScrRowNr,
+						frame.Dot.Line.ScrRowNr(),
 					)
 					key = terminal.GetKey()
 					if terminal.Interrupted() {

@@ -58,7 +58,7 @@ func strayMarks(frame *Frame) int {
 	}
 	stray := 0
 	for line := frame.FirstLine(); line != nil; line = line.Next() {
-		for _, m := range line.Marks {
+		for _, m := range line.Marks() {
 			if !owned[m] {
 				stray++
 			}

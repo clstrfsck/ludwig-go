@@ -7,8 +7,10 @@ import (
 	"bytes"
 	"fmt"
 	"math"
+	"slices"
 	"strings"
 	"unicode/utf8"
+	"unsafe"
 )
 
 const (
@@ -27,43 +29,74 @@ const (
 // while any other character can still be held. The switch is invisible to
 // callers: every method works in characters, whichever form is in use.
 type Str struct {
-	narrow []byte
-	// wide is non-nil exactly when the Str holds runes; narrow is then nil.
-	wide []rune
+	// chars points to the Str's n characters, runes if wide is set and
+	// bytes otherwise. A Str never changes size in place, so it needs no
+	// capacity, and a pointer and a count rather than a slice make it 16
+	// bytes, which every line pays. chars is read only through narrow and
+	// runes, and set only by narrowStr and wideStr, from a slice whose
+	// length becomes n, so that the two always agree.
+	chars unsafe.Pointer
+	n     int32
+	wide  bool
+}
+
+func narrowStr(chars []byte) Str {
+	return Str{chars: unsafe.Pointer(unsafe.SliceData(chars)), n: strLen(len(chars))}
+}
+
+func wideStr(chars []rune) Str {
+	return Str{chars: unsafe.Pointer(unsafe.SliceData(chars)), n: strLen(len(chars)), wide: true}
+}
+
+func strLen(n int) int32 {
+	if n > math.MaxInt32 {
+		panic("Str too long")
+	}
+	return int32(n)
+}
+
+// narrow returns the characters of a Str that is not wide.
+func (s *Str) narrow() []byte {
+	return unsafe.Slice((*byte)(s.chars), s.n)
+}
+
+// runes returns the characters of a Str that is wide.
+func (s *Str) runes() []rune {
+	return unsafe.Slice((*rune)(s.chars), s.n)
 }
 
 func (s *Str) isWide() bool {
-	return s.wide != nil
+	return s.wide
 }
 
 // at returns the character at 0-based position i.
 func (s *Str) at(i int) rune {
 	if s.isWide() {
-		return s.wide[i]
+		return s.runes()[i]
 	}
-	return rune(s.narrow[i])
+	return rune(s.narrow()[i])
 }
 
 // put stores r at 0-based position i, switching to runes if r needs it.
 func (s *Str) put(i int, r rune) {
 	if s.isWide() {
-		s.wide[i] = r
+		s.runes()[i] = r
 		return
 	}
 	if r < 0 || r > maxNarrow {
 		s.widen()
-		s.wide[i] = r
+		s.runes()[i] = r
 		return
 	}
-	s.narrow[i] = byte(r)
+	s.narrow()[i] = byte(r)
 }
 
 func (s *Str) widen() {
-	wide := make([]rune, len(s.narrow))
-	for i, b := range s.narrow {
+	wide := make([]rune, s.n)
+	for i, b := range s.narrow() {
 		wide[i] = rune(b)
 	}
-	s.wide, s.narrow = wide, nil
+	*s = wideStr(wide)
 }
 
 // checkIndex validates that an index with optional offset is within valid range
@@ -113,7 +146,8 @@ func isASCII[T string | []byte](str T) bool {
 // NewBlankStr creates a new Str of the given size filled with
 // spaces
 func NewBlankStr(size int) *Str {
-	return &Str{narrow: bytes.Repeat([]byte{' '}, size)}
+	s := narrowStr(bytes.Repeat([]byte{' '}, size))
+	return &s
 }
 
 // NewStrFrom creates a new Str holding the characters of str, which is read
@@ -121,14 +155,15 @@ func NewBlankStr(size int) *Str {
 // character with that value.
 func NewStrFrom(str string) *Str {
 	if isASCII(str) {
-		return &Str{narrow: []byte(str)}
+		s := narrowStr([]byte(str))
+		return &s
 	}
 	chars := decodeString(str)
-	s := &Str{narrow: make([]byte, len(chars))}
+	s := narrowStr(make([]byte, len(chars)))
 	for i, r := range chars {
 		s.put(i, r)
 	}
-	return s
+	return &s
 }
 
 // NewStrCopy creates a new Str by copying srcLen characters from
@@ -136,28 +171,26 @@ func NewStrFrom(str string) *Str {
 // dstLen > srcLen. The new Str holds bytes unless a copied character needs
 // a rune.
 func NewStrCopy(src *Str, srcIndex int, srcLen int, dstLen int) *Str {
-	s := &Str{narrow: make([]byte, dstLen)}
+	s := narrowStr(make([]byte, dstLen))
 	s.Copy(src, srcIndex, min(dstLen, srcLen), 1)
 	s.Fill(' ', srcLen+1, dstLen)
-	return s
+	return &s
 }
 
 // EmptyStr returns a Str with an empty, zero length string
 func EmptyStr() *Str {
-	// We return a fresh object, but could consider a shared object.
-	return &Str{narrow: make([]byte, 0)}
+	return &Str{}
 }
 
 // Clone creates a copy of the Str
 func (s *Str) Clone() *Str {
+	var clone Str
 	if s.isWide() {
-		wide := make([]rune, len(s.wide))
-		copy(wide, s.wide)
-		return &Str{wide: wide}
+		clone = wideStr(slices.Clone(s.runes()))
+	} else {
+		clone = narrowStr(slices.Clone(s.narrow()))
 	}
-	narrow := make([]byte, len(s.narrow))
-	copy(narrow, s.narrow)
-	return &Str{narrow: narrow}
+	return &clone
 }
 
 // Get returns the character at the given 1-based index
@@ -175,14 +208,14 @@ func (s *Str) Set(index int, value rune) {
 func (s *Str) Assign(str string) {
 	if isASCII(str) {
 		if s.isWide() || s.Len() < len(str) {
-			s.narrow, s.wide = make([]byte, max(s.Len(), len(str))), nil
+			*s = narrowStr(make([]byte, max(s.Len(), len(str))))
 		}
-		copy(s.narrow, str)
+		copy(s.narrow(), str)
 		s.Fill(' ', len(str)+1, s.Len())
 		return
 	}
 	chars := decodeString(str)
-	s.narrow, s.wide = make([]byte, max(s.Len(), len(chars))), nil
+	*s = narrowStr(make([]byte, max(s.Len(), len(chars))))
 	for i, r := range chars {
 		s.put(i, r)
 	}
@@ -199,7 +232,7 @@ func (s *Str) EqualAt(other *Str, n, srcOffset, dstOffset int) bool {
 	srcIdx := s.adjustIndex(srcOffset, 0)
 	dstIdx := other.adjustIndex(dstOffset, 0)
 	if !s.isWide() && !other.isWide() {
-		return bytes.Equal(s.narrow[srcIdx:srcIdx+n], other.narrow[dstIdx:dstIdx+n])
+		return bytes.Equal(s.narrow()[srcIdx:srcIdx+n], other.narrow()[dstIdx:dstIdx+n])
 	}
 	for i := range n {
 		if s.at(srcIdx+i) != other.at(dstIdx+i) {
@@ -232,9 +265,9 @@ func (s *Str) Copy(src *Str, srcOffset, count, dstOffset int) {
 	dstIdx := s.adjustIndex(dstOffset, 0)
 	switch {
 	case !s.isWide() && !src.isWide():
-		copy(s.narrow[dstIdx:dstIdx+count], src.narrow[srcIdx:srcIdx+count])
+		copy(s.narrow()[dstIdx:dstIdx+count], src.narrow()[srcIdx:srcIdx+count])
 	case s.isWide() && src.isWide():
-		copy(s.wide[dstIdx:dstIdx+count], src.wide[srcIdx:srcIdx+count])
+		copy(s.runes()[dstIdx:dstIdx+count], src.runes()[srcIdx:srcIdx+count])
 	default:
 		// The two forms differ, so src and s are different objects and the
 		// ranges cannot overlap.
@@ -251,21 +284,29 @@ func (s *Str) Erase(n, from int) {
 	}
 	dstIdx := s.adjustIndex(from, 0)
 	if s.isWide() {
-		copy(s.wide[dstIdx:], s.wide[dstIdx+n:])
+		copy(s.runes()[dstIdx:], s.runes()[dstIdx+n:])
 	} else {
-		copy(s.narrow[dstIdx:], s.narrow[dstIdx+n:])
+		copy(s.narrow()[dstIdx:], s.narrow()[dstIdx+n:])
 	}
 	s.Fill(' ', s.Len()-n+1, s.Len())
 }
 
 // Fill fills the range [start, end] with value
 func (s *Str) Fill(value rune, start, end int) {
-	if start <= end {
-		startIdx := s.adjustIndex(start, 0)
-		endIdx := s.adjustIndex(end, 0) + 1
-		for i := startIdx; i < endIdx; i++ {
-			s.put(i, value)
+	if start > end {
+		return
+	}
+	startIdx := s.adjustIndex(start, 0)
+	endIdx := s.adjustIndex(end, 0) + 1
+	if !s.isWide() && value >= 0 && value <= maxNarrow {
+		chunk := s.narrow()[startIdx:endIdx]
+		for i := range chunk {
+			chunk[i] = byte(value)
 		}
+		return
+	}
+	for i := startIdx; i < endIdx; i++ {
+		s.put(i, value)
 	}
 }
 
@@ -309,19 +350,16 @@ func (s *Str) Insert(n, at int) {
 	}
 	atIdx := s.adjustIndex(at, 0)
 	if s.isWide() {
-		copy(s.wide[atIdx+n:], s.wide[atIdx:len(s.wide)-n])
+		copy(s.runes()[atIdx+n:], s.runes()[atIdx:int(s.n)-n])
 	} else {
-		copy(s.narrow[atIdx+n:], s.narrow[atIdx:len(s.narrow)-n])
+		copy(s.narrow()[atIdx+n:], s.narrow()[atIdx:int(s.n)-n])
 	}
 }
 
 // Len returns the allocated size, which is also the largest valid 1-based
 // index. For a line this is its buffer, not its text; see Line.Used.
 func (s *Str) Len() int {
-	if s.isWide() {
-		return len(s.wide)
-	}
-	return len(s.narrow)
+	return int(s.n)
 }
 
 // TrimmedLen returns the position of the last character that is not equal to
@@ -343,7 +381,7 @@ func (s *Str) TrimmedLen(value rune, from int) int {
 // encode returns the characters at 0-based positions [from, to) as UTF-8.
 func (s *Str) encode(from, to int) string {
 	if !s.isWide() {
-		chunk := s.narrow[from:to]
+		chunk := s.narrow()[from:to]
 		if isASCII(chunk) {
 			return string(chunk)
 		}
@@ -381,9 +419,9 @@ func (s *Str) AppendRunes(dst []rune, index, length int) []rune {
 	s.checkIndex(index, length-1)
 	idx := s.adjustIndex(index, 0)
 	if s.isWide() {
-		return append(dst, s.wide[idx:idx+length]...)
+		return append(dst, s.runes()[idx:idx+length]...)
 	}
-	for _, b := range s.narrow[idx : idx+length] {
+	for _, b := range s.narrow()[idx : idx+length] {
 		dst = append(dst, rune(b))
 	}
 	return dst

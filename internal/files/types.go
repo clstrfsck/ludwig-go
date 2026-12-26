@@ -71,6 +71,8 @@ type File struct {
 	encoded []byte
 	// decoded is Read's buffer for a line's characters, kept between lines.
 	decoded *text.Str
+	// Blocks holds the text of the lines read from the file.
+	Blocks text.Blocks
 
 	// Fields for controlling version backup
 	Purge    bool

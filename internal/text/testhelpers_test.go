@@ -53,9 +53,8 @@ func contentLinesFrame(lines []string) (*Frame, []*Line) {
 	contentLines := make([]*Line, len(lines))
 	for i, content := range lines {
 		line := &Line{
-			Used:  utf8.RuneCountInString(content),
-			Str:   NewBlankStr(MaxStrLen),
-			Marks: make([]*Mark, 0),
+			Used: utf8.RuneCountInString(content),
+			Str:  *NewBlankStr(MaxStrLen),
 		}
 		line.Str.Assign(content)
 		contentLines[i] = line

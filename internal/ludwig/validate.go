@@ -10,7 +10,6 @@ import (
 // The bugcheck messages ValidateCommand reports, one per way the data
 // structure can be inconsistent.
 const (
-	DbgInvalidLineLength     text.Error = "Invalid line length."
 	DbgInvalidLinePtr        text.Error = "Invalid line ptr."
 	DbgInvalidLineUsedLength text.Error = "Invalid line used length."
 	DbgInvalidScrParam       text.Error = "Invalid SCR Parameter."
@@ -82,20 +81,17 @@ func validateCommand(currentFrame *Frame, ed *Editor) error {
 				return err
 			}
 			for thisLine := range thisFrame.Lines() {
-				for _, thisMark := range thisLine.Marks {
+				for _, thisMark := range thisLine.Marks() {
 					if thisMark.Line != thisLine {
 						return DbgInvalidLinePtr
 					}
 				}
-				if thisLine.Str == nil && thisLine.Len() != 0 {
-					return DbgInvalidLineLength
-				}
 				if thisLine.Used > thisLine.Len() {
 					return DbgInvalidLineUsedLength
 				}
-				if thisLine.ScrRowNr != scrRow {
+				if thisLine.ScrRowNr() != scrRow {
 					if thisLine == Screen.TopLine {
-						scrRow = thisLine.ScrRowNr
+						scrRow = thisLine.ScrRowNr()
 					} else {
 						return DbgInvalidScrRowNr
 					}

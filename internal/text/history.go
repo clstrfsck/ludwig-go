@@ -321,7 +321,7 @@ func (f *Frame) reapply(c *change) {
 func setText(line *Line, text string) {
 	fill(line, text)
 	display.TextDirtied(line.Frame(), line)
-	if line.ScrRowNr != 0 {
+	if line.ScrRowNr() != 0 {
 		display.LineRedrawn(line)
 	}
 }

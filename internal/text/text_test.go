@@ -17,7 +17,7 @@ import (
 func setupLinkedLines(count int) (*Frame, []*Line) {
 	lines := make([]*Line, count)
 	for i := range lines {
-		lines[i] = &Line{Str: NewBlankStr(MaxStrLen)}
+		lines[i] = &Line{Str: *NewBlankStr(MaxStrLen)}
 	}
 	return newTestFrame(lines), lines
 }

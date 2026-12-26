@@ -53,7 +53,7 @@ func textWidth(frame *Frame) int {
 // charCells returns how many screen cells the character at column col of
 // line takes. Past the end of the text, each column is a one-cell blank.
 func charCells(line *text.Line, col int) int {
-	if col < 1 || col > line.Used || line.Str == nil {
+	if col < 1 || col > line.Used || col > line.Len() {
 		return 1
 	}
 	return terminal.CharWidth(line.Str.Get(col))

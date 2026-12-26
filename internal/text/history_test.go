@@ -4,12 +4,35 @@ import (
 	"math/rand/v2"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 // historyFrame returns a frame of the given lines that keeps a history.
+// historyBlocks holds the text of lines loadText makes, so that the lines
+// the random edits work on sit next to one another, as lines read from a
+// file do, and an edit that wrote past its line would show.
+var historyBlocks Blocks
+
+func loadText(line *Line, text string) {
+	line.LoadText(NewStrFrom(text), utf8.RuneCountInString(text), &historyBlocks)
+}
+
+// loadedFrame returns a frame of lines whose text is loaded as from a file.
+func loadedFrame(texts ...string) *Frame {
+	lines := make([]*Line, len(texts))
+	for i, text := range texts {
+		lines[i] = &Line{}
+		loadText(lines[i], text)
+	}
+	frame := newTestFrame(lines)
+	frame.History = NewHistory()
+	frame.Dot = MarkCreate(lines[0], 1, nil)
+	return frame
+}
+
 func historyFrame(lines ...string) (*Frame, []*Line) {
 	frame, ls := contentLinesFrame(lines)
 	frame.History = NewHistory()
@@ -235,7 +258,7 @@ func randomEdit(r *rand.Rand, frame *Frame) string {
 		first, last := LinesCreate(1 + r.IntN(3))
 		// Used never counts trailing spaces, as every edit trims them.
 		for line := range LinesBetween(first, last) {
-			fill(line, strings.TrimRight(historyWords[r.IntN(len(historyWords))], " "))
+			loadText(line, strings.TrimRight(historyWords[r.IntN(len(historyWords))], " "))
 		}
 		LinesInject(first, last, pick())
 		return "inject"
@@ -261,7 +284,7 @@ func TestUndoRedoAgainstSnapshots(t *testing.T) {
 	t.Cleanup(EndStep)
 	for seed := range uint64(40) {
 		r := rand.New(rand.NewPCG(seed, 7))
-		frame, _ := historyFrame("one", "two", "three")
+		frame := loadedFrame("one", "two", "three")
 		space := spaceInUse(frame)
 
 		var before, after []snapshot

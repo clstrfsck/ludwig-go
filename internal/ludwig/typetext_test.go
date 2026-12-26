@@ -38,11 +38,11 @@ func TestTypeTextLive(t *testing.T) {
 
 	t.Run("HighlightsBeforeTheBatchEnds", func(t *testing.T) {
 		frame, lines, ft := liveTypingFrame(t, modeInsert, src)
-		before := lines[1].HlState
+		before := lines[1].HlState()
 		var whileWaiting any
 		ft.Type('`')
 		ft.idle = func() {
-			whileWaiting = lines[1].HlState
+			whileWaiting = lines[1].HlState()
 			ft.idle = nil
 			ft.Type(ctrlR)
 		}
@@ -59,7 +59,7 @@ func TestTypeTextLive(t *testing.T) {
 
 	t.Run("WaitsForQueuedKeys", func(t *testing.T) {
 		frame, lines, ft := liveTypingFrame(t, modeInsert, src)
-		before := lines[1].HlState
+		before := lines[1].HlState()
 		// A paste: the backquote and the text after it arrive together.
 		ft.Type('`', 'a', 'b', ctrlR)
 
@@ -68,11 +68,11 @@ func TestTypeTextLive(t *testing.T) {
 		assert.True(t, ok)
 		assert.Equal(t, 3, n)
 		assert.Equal(t, "`abx := 1", ft.Row(1), "the text should still be drawn")
-		assert.Equal(t, before, lines[1].HlState, "highlighting should wait while keys are queued")
+		assert.Equal(t, before, lines[1].HlState(), "highlighting should wait while keys are queued")
 		assert.NotZero(t, frame.highlighted.dirtyFrom, "the line should be left marked for highlighting")
 
 		Screen.Fixup(frame)
-		assert.NotEqual(t, before, lines[1].HlState, "the next screen fix-up should highlight it")
+		assert.NotEqual(t, before, lines[1].HlState(), "the next screen fix-up should highlight it")
 	})
 
 	t.Run("CharactersBeyondASCII", func(t *testing.T) {
@@ -119,8 +119,8 @@ func TestTypeTextLiveInterrupt(t *testing.T) {
 	for name, mode := range map[string]keyboardMode{"Insert": modeInsert, "Overtype": modeOvertype} {
 		t.Run(name, func(t *testing.T) {
 			frame, lines, ft := liveTypingFrame(t, mode, src)
-			before := lines[1].HlState
-			beforeRuns := lines[1].HlRuns
+			before := lines[1].HlState()
+			beforeRuns := lines[1].HlRuns()
 			// The fake terminal raises an interrupt when it runs out of keys.
 			ft.TypeString("`abcdefgh")
 
@@ -130,8 +130,8 @@ func TestTypeTextLiveInterrupt(t *testing.T) {
 			assert.Equal(t, "x := 1", lines[0].Str.Slice(1, lines[0].Used), "the batch should be undone")
 			assert.Equal(t, "x := 1", ft.Row(1), "the screen should show the original line")
 			assert.Equal(t, 1, frame.Dot.Col, "Dot should return to where typing began")
-			assert.Equal(t, before, lines[1].HlState, "the following line's highlight state should be restored")
-			assert.Equal(t, beforeRuns, lines[1].HlRuns, "the following line's colours should be restored")
+			assert.Equal(t, before, lines[1].HlState(), "the following line's highlight state should be restored")
+			assert.Equal(t, beforeRuns, lines[1].HlRuns(), "the following line's colours should be restored")
 		})
 	}
 }

@@ -146,7 +146,7 @@ func tparSubstitute(tpar *text.TPar, cmd Commands, thisTp int) error {
 			} else {
 				srclen = tpar.Len
 			}
-			tpar.Str.FillCopy(startMark.Line.Str, startMark.Col, srclen, 1, tpar.Len, ' ')
+			tpar.Str.FillCopy(&startMark.Line.Str, startMark.Col, srclen, 1, tpar.Len, ' ')
 		} else if !CmdTable.Attributes[cmd].TparInfo[thisTp].MlAllowed {
 			return MsgSpanMustBeOneLine
 		} else {
@@ -156,7 +156,7 @@ func tparSubstitute(tpar *text.TPar, cmd Commands, thisTp int) error {
 			} else {
 				tpar.Len = startMark.Line.Used - startMark.Col + 1
 			}
-			tpar.Str.Copy(startMark.Line.Str, startMark.Col, tpar.Len, 1)
+			tpar.Str.Copy(&startMark.Line.Str, startMark.Col, tpar.Len, 1)
 			// Anything between the start and end marks?
 			var tmpTp *text.TPar
 			startMark.Line = startMark.Line.Next()
@@ -174,7 +174,7 @@ func tparSubstitute(tpar *text.TPar, cmd Commands, thisTp int) error {
 				tmpTp.Nxt = nil
 				tmpTp.Con = nil
 				tmpTp.Len = startMark.Line.Used
-				tmpTp.Str.Copy(startMark.Line.Str, 1, tmpTp.Len, 1)
+				tmpTp.Str.Copy(&startMark.Line.Str, 1, tmpTp.Len, 1)
 				startMark.Line = startMark.Line.Next()
 			}
 			// Create new tpar for last line
@@ -191,7 +191,7 @@ func tparSubstitute(tpar *text.TPar, cmd Commands, thisTp int) error {
 			tmpTp.Nxt = nil
 			tmpTp.Con = nil
 			tmpTp.Len = endMark.Col - 1
-			tmpTp.Str.FillCopy(endMark.Line.Str, 1, endMark.Line.Used, 1, tmpTp.Len, ' ')
+			tmpTp.Str.FillCopy(&endMark.Line.Str, 1, endMark.Line.Used, 1, tmpTp.Len, ' ')
 		}
 	} else {
 		return MsgNoSuchSpan

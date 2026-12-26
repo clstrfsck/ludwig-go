@@ -114,7 +114,7 @@ func charcmdDelete(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 	cmdStatus := false
 	oldDotCol := frame.Dot.Col
 	oldStr := text.NewStrCopy(
-		frame.Dot.Line.Str,
+		&frame.Dot.Line.Str,
 		1,
 		frame.Dot.Line.Used,
 		frame.Dot.Line.Used,
@@ -182,7 +182,7 @@ func charcmdDelete(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 			oldUsed := frame.Dot.Line.Used
 			text.DeleteChars(frame.Dot, count)
 
-			if (frame.Dot.Line.ScrRowNr != 0) && (count != 0) && (frame.Dot.Col <= oldUsed) {
+			if (frame.Dot.Line.ScrRowNr() != 0) && (count != 0) && (frame.Dot.Col <= oldUsed) {
 				Screen.drawLine(frame.Dot.Line)
 			}
 			deleted += count
@@ -237,7 +237,7 @@ func charcmdRubout(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 	}
 	oldDotCol := frame.Dot.Col
 	dotUsed := frame.Dot.Line.Used
-	oldStr := text.NewStrCopy(frame.Dot.Line.Str, 1, dotUsed, dotUsed)
+	oldStr := text.NewStrCopy(&frame.Dot.Line.Str, 1, dotUsed, dotUsed)
 	var key int
 	var eqlCol int
 

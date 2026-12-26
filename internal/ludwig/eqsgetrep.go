@@ -108,7 +108,7 @@ func eqsGetRepEqs(frame *Frame, rept LeadParam, tpar text.TPar) bool {
 			tpar.Str,
 			1,
 			tpar.Len,
-			frame.Dot.Line.Str,
+			&frame.Dot.Line.Str,
 			startCol,
 			length,
 			exactcase,
@@ -178,7 +178,7 @@ outerLoop:
 				tpar.Str,
 				1,
 				newlen,
-				line.Str,
+				&line.Str,
 				startCol,
 				length,
 				exactcase,
@@ -538,7 +538,7 @@ func setPatternLine(pl *pattern.Line, frame *Frame, line *text.Line) {
 		MarginRight: frame.MarginRight,
 		DotCol:      frame.Dot.Col,
 	}
-	if len(line.Marks) > 0 {
+	if len(line.Marks()) > 0 {
 		for markNo, mark := range frame.Marks {
 			if mark != nil && mark.Line == line {
 				pl.MarkCols[markNo] = mark.Col
