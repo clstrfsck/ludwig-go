@@ -52,10 +52,8 @@ type ScreenState struct {
 	// matches are the brackets marked as matching those by Dot.
 	matches []bracketPos
 	// searchFrame is the frame whose last G target is shown wherever it
-	// matches, or nil, and searchLines the lines drawn with its matches
-	// since, which must be drawn again when they are no longer shown.
+	// matches, or nil.
 	searchFrame *Frame
-	searchLines []*text.Line
 }
 
 // Slide types

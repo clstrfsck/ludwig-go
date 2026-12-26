@@ -594,3 +594,62 @@ func TestShowOptions(t *testing.T) {
 	assert.Contains(t, screens[0], "Wrap at Right Margin  W       Off")
 	assert.Contains(t, screens[0], "Pausing until RETURN pressed:")
 }
+
+func TestEachOptionLetterSetsItsOwnFlag(t *testing.T) {
+	flags := map[rune]text.FrameOptionsElts{
+		'B': text.OptBracketMatch, 'G': text.OptSearchMatches, 'I': text.OptAutoIndent,
+		'L': text.OptLineNumbers, 'N': text.OptNewLine, 'W': text.OptAutoWrap,
+	}
+	for letter, flag := range flags {
+		t.Run(string(letter), func(t *testing.T) {
+			frame, _ := paramTest(t)
+			frame.Options = 0
+
+			require.NoError(t, setParams(frame, "O="+string(letter)))
+			want := text.FrameOptions(0)
+			want.Set(flag)
+			assert.Equal(t, want, frame.Options, "only its own flag is set")
+
+			frame.Options = ^text.FrameOptions(0)
+			require.NoError(t, setParams(frame, "O=(-"+string(letter)+")"))
+			assert.Equal(t, ^want, frame.Options, "only its own flag is cleared")
+		})
+	}
+	assert.Len(t, frameOptions, len(flags), "every option is tested")
+}
+
+func TestBothOptionOrdersHoldEveryOption(t *testing.T) {
+	var letters []rune
+	for _, opt := range frameOptions {
+		letters = append(letters, opt.letter)
+	}
+	assert.ElementsMatch(t, letters, []rune(setOptionOrder))
+}
+
+func TestShowOptionsListsEveryOptionInOrder(t *testing.T) {
+	frame, ed, ft := commandFrame(t)
+	frame.Options = 0
+	frame.Options.Set(text.OptLineNumbers)
+
+	screens, _, ok := runAnswering(t, frame, ed, ft, "EP'O=S'", "\r")
+
+	require.True(t, ok)
+	require.Len(t, screens, 1)
+	assert.Contains(t, screens[0], strings.Join([]string{
+		"    Show current options  S",
+		"    Matching Brackets     B       Off",
+		"    Search Matches        G       Off",
+		"    Auto-indenting        I       Off",
+		"    Line Numbers          L       On",
+		"    New Line              N       Off",
+		"    Wrap at Right Margin  W       Off",
+	}, "\n"))
+}
+
+func TestFrameOptionsPut(t *testing.T) {
+	var options text.FrameOptions
+	options.Put(text.OptNewLine, true)
+	assert.True(t, options.Has(text.OptNewLine))
+	options.Put(text.OptNewLine, false)
+	assert.False(t, options.Has(text.OptNewLine))
+}

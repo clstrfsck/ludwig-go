@@ -20,7 +20,11 @@ mkdir -p "$out/unit" "$out/system" "$out/bin" "$out/merged"
 pkgs=ludwig-go/...
 
 echo "== Unit tests"
-go test -cover -coverpkg="$pkgs" ./internal/... -args -test.gocoverdir="$out/unit" >/dev/null
+# The output is long with coverage, so it is shown only when a test fails.
+if ! go test -cover -coverpkg="$pkgs" ./internal/... -args -test.gocoverdir="$out/unit" >"$out/unit.log" 2>&1; then
+    cat "$out/unit.log"
+    exit 1
+fi
 
 echo "== System tests"
 go build -cover -coverpkg="$pkgs" -o "$out/bin/ludwig-cover" ./cmd/ludwig

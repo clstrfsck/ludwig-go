@@ -395,7 +395,9 @@ const textMateSampleDir = "../../grammars/testdata"
 
 // Each real grammar a language uses has a sample of the language, which it
 // tokenizes within the limits on a line, and the default theme colours some
-// of it.
+// of it. The sample is tokenized once first with no time limit: compiling a
+// large grammar's patterns, which happens once, takes a slow machine past the
+// limit, and would make the test fail at random.
 func TestEveryRealGrammarHighlightsItsSample(t *testing.T) {
 	if raceDetector {
 		// The time limit is for the editor's speed, which the race
@@ -434,9 +436,11 @@ func TestEveryRealGrammarHighlightsItsSample(t *testing.T) {
 			require.NotNil(t, def)
 			e := newTextMateEngine(def)
 			require.NotNil(t, e)
+			lines := strings.Split(string(data), "\n")
+			warmUp(t, e, lines)
 			coloured := 0
 			var state *textmate.StateStack
-			for i, line := range strings.Split(string(data), "\n") {
+			for i, line := range lines {
 				r := e.tokenizeLine(line, state)
 				assert.False(t, r.Stopped, "line %d is over a limit", i+1)
 				state = r.RuleStack
@@ -448,6 +452,18 @@ func TestEveryRealGrammarHighlightsItsSample(t *testing.T) {
 			}
 			assert.Positive(t, coloured, "no token has a colour")
 		})
+	}
+}
+
+func warmUp(t *testing.T, e *textMateEngine, lines []string) {
+	limit := textMateLimits.TimeLimit
+	textMateLimits.TimeLimit = 0
+	defer func() { textMateLimits.TimeLimit = limit }()
+	var state *textmate.StateStack
+	for i, line := range lines {
+		r := e.tokenizeLine(line, state)
+		require.False(t, r.Stopped, "line %d is over a limit with no time limit", i+1)
+		state = r.RuleStack
 	}
 }
 

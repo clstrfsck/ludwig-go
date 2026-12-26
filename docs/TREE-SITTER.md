@@ -14,7 +14,7 @@ is done. "Why" and "How highlighting works now" record the starting point;
 in.
 
 - **One language, Go**, with the official C library and Go grammar, through
-  their Go bindings. Ludwig already uses CGo for ncurses.
+  their Go bindings.
 - **Ludwig writes its own queries**, whose capture names are the TextMate
   scopes the Go grammar emits, so a theme colours both engines' tokens the
   same way.
@@ -109,12 +109,12 @@ laid over either engine.
 - `github.com/tree-sitter/tree-sitter-go/bindings/go`, the Go grammar's
   generated parser, MIT, at v0.25.0.
 
-Both compile C with the system's compiler, as Ludwig's CGo does already, so
-CI needs nothing new. Their objects hold C memory and must be closed: a
-frame's parser, tree and query cursor are closed when its engine is
-replaced or the frame is destroyed. The bindings attach finalizers too, but
-relying on them would keep a closed file's tree alive until the next
-collection.
+Both compile C with the system's compiler, so CI must build with CGo again,
+and needs a C compiler on every platform it builds for. Their objects hold C
+memory and must be closed: a frame's parser, tree and query cursor are
+closed when its engine is replaced or the frame is destroyed. The bindings
+attach finalizers too, but relying on them would keep a closed file's tree
+alive until the next collection.
 
 ### An engine interface
 

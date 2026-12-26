@@ -35,6 +35,15 @@ func (f *FrameOptions) Clear(opt FrameOptionsElts) {
 	*f &^= (1 << uint(opt))
 }
 
+// Put turns opt on if on is true, and off if it is not.
+func (f *FrameOptions) Put(opt FrameOptionsElts, on bool) {
+	if on {
+		f.Set(opt)
+	} else {
+		f.Clear(opt)
+	}
+}
+
 // Toggle flips opt.
 func (f *FrameOptions) Toggle(opt FrameOptionsElts) {
 	*f ^= (1 << uint(opt))

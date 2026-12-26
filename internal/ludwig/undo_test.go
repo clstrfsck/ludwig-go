@@ -213,19 +213,20 @@ func runStep(t *testing.T, frame *Frame, ed *Editor, commands string) (*Frame, b
 	return runCommands(t, frame, ed, commands)
 }
 
-func TestUserUndo(t *testing.T) {
-	// typed returns a frame in which a, b and c were each typed by a
-	// command line of their own.
-	typed := func(t *testing.T) (*Frame, *Editor) {
-		t.Cleanup(text.EndStep)
-		frame, ed, _ := commandFrame(t)
-		for _, s := range []string{"a", "b", "c"} {
-			var ok bool
-			frame, ok = runStep(t, frame, ed, "I'"+s+"'")
-			require.True(t, ok)
-		}
-		return frame, ed
+// typedSteps returns a frame in which a, b and c were each typed by a
+// command line of their own.
+func typedSteps(t *testing.T) (*Frame, *Editor) {
+	t.Cleanup(text.EndStep)
+	frame, ed, _ := commandFrame(t)
+	for _, s := range []string{"a", "b", "c"} {
+		var ok bool
+		frame, ok = runStep(t, frame, ed, "I'"+s+"'")
+		require.True(t, ok)
 	}
+	return frame, ed
+}
+
+func TestUserUndo(t *testing.T) {
 	tests := []struct {
 		name     string
 		commands []string
@@ -250,7 +251,7 @@ func TestUserUndo(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			frame, ed := typed(t)
+			frame, ed := typedSteps(t)
 			ok := true
 			for _, commands := range tc.commands {
 				frame, ok = runStep(t, frame, ed, commands)
@@ -265,7 +266,7 @@ func TestUserUndo(t *testing.T) {
 	}
 
 	t.Run("DotComesBack", func(t *testing.T) {
-		frame, ed := typed(t)
+		frame, ed := typedSteps(t)
 		frame, ok := runStep(t, frame, ed, "-2J 5I'-'")
 		require.True(t, ok)
 		require.Equal(t, 7, frame.Dot.Col)
@@ -303,7 +304,7 @@ func TestUserUndo(t *testing.T) {
 	})
 
 	t.Run("InTheNewCommandSet", func(t *testing.T) {
-		frame, ed := typed(t)
+		frame, ed := typedSteps(t)
 		FileData.OldCmds = false
 		loadCommandSpecs()
 		CmdTable.LoadKeysAndNames(FileData.OldCmds)
@@ -316,16 +317,6 @@ func TestUserUndo(t *testing.T) {
 
 func TestUndoKeys(t *testing.T) {
 	const undoKey, redoKey = 0x1f, 0x19
-	typed := func(t *testing.T) (*Frame, *Editor) {
-		t.Cleanup(text.EndStep)
-		frame, ed, _ := commandFrame(t)
-		for _, s := range []string{"a", "b", "c"} {
-			var ok bool
-			frame, ok = runStep(t, frame, ed, "I'"+s+"'")
-			require.True(t, ok)
-		}
-		return frame, ed
-	}
 	press := func(t *testing.T, frame *Frame, ed *Editor, key int) (*Frame, bool) {
 		t.Helper()
 		text.BeginStep(frame.Frame)
@@ -334,7 +325,7 @@ func TestUndoKeys(t *testing.T) {
 	}
 
 	t.Run("Pressed", func(t *testing.T) {
-		frame, ed := typed(t)
+		frame, ed := typedSteps(t)
 		for _, step := range []struct {
 			key  int
 			want string
@@ -354,7 +345,7 @@ func TestUndoKeys(t *testing.T) {
 	})
 
 	t.Run("InACommandLine", func(t *testing.T) {
-		frame, ed := typed(t)
+		frame, ed := typedSteps(t)
 		frame, ok := runStep(t, frame, ed, string(rune(undoKey)))
 		require.True(t, ok)
 		require.Equal(t, []string{"ab"}, frameText(frame))
@@ -368,7 +359,7 @@ func TestUndoKeys(t *testing.T) {
 	t.Run("WithALeadingParameterOfItsOwn", func(t *testing.T) {
 		oldAbort := ExitAbort
 		t.Cleanup(func() { ExitAbort = oldAbort })
-		frame, ed := typed(t)
+		frame, ed := typedSteps(t)
 		frame, ok := runStep(t, frame, ed, "2UU")
 		require.True(t, ok)
 
@@ -379,7 +370,7 @@ func TestUndoKeys(t *testing.T) {
 	})
 
 	t.Run("RebindingDropsTheLeadingParameter", func(t *testing.T) {
-		frame, ed := typed(t)
+		frame, ed := typedSteps(t)
 
 		_, err := userKey(frame, ed.codeStore(), ed.heapFrame(), literalTpar(string(rune(redoKey))), literalTpar("A"))
 

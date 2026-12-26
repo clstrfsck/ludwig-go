@@ -816,97 +816,62 @@ func showOptions(frame *Frame) {
 	screenWriteln()
 	screenWriteStr(4, "Show current options  S")
 	screenWriteln()
-	screenWriteStr(4, "Auto-indenting        I       ")
-	if frame.Options.Has(text.OptAutoIndent) {
-		screenWriteStr(0, "On")
-	} else {
-		screenWriteStr(0, "Off")
+	for _, opt := range frameOptions {
+		screenWriteStr(4, fmt.Sprintf("%-22s%c       ", opt.name, opt.letter))
+		if frame.Options.Has(opt.flag) {
+			screenWriteStr(0, "On")
+		} else {
+			screenWriteStr(0, "Off")
+		}
+		screenWriteln()
 	}
-	screenWriteln()
-	screenWriteStr(4, "New Line              N       ")
-	if frame.Options.Has(text.OptNewLine) {
-		screenWriteStr(0, "On")
-	} else {
-		screenWriteStr(0, "Off")
-	}
-	screenWriteln()
-	screenWriteStr(4, "Wrap at Right Margin  W       ")
-	if frame.Options.Has(text.OptAutoWrap) {
-		screenWriteStr(0, "On")
-	} else {
-		screenWriteStr(0, "Off")
-	}
-	screenWriteln()
-	screenWriteStr(4, "Line Numbers          L       ")
-	if frame.Options.Has(text.OptLineNumbers) {
-		screenWriteStr(0, "On")
-	} else {
-		screenWriteStr(0, "Off")
-	}
-	screenWriteln()
-	screenWriteStr(4, "Matching Brackets     B       ")
-	if frame.Options.Has(text.OptBracketMatch) {
-		screenWriteStr(0, "On")
-	} else {
-		screenWriteStr(0, "Off")
-	}
-	screenWriteln()
-	screenWriteStr(4, "Search Matches        G       ")
-	if frame.Options.Has(text.OptSearchMatches) {
-		screenWriteStr(0, "On")
-	} else {
-		screenWriteStr(0, "Off")
-	}
-	screenWriteln()
 	screenWriteln()
 	Screen.pause()
 	screenHome(true) // wipe out the display
 }
 
+// frameOption is a frame option as EP's O parameter names it.
+type frameOption struct {
+	letter rune
+	flag   text.FrameOptionsElts
+	name   string
+}
+
+// frameOptions lists the frame options, in the order EP'O=S' shows them.
+var frameOptions = []frameOption{
+	{'B', text.OptBracketMatch, "Matching Brackets"},
+	{'G', text.OptSearchMatches, "Search Matches"},
+	{'I', text.OptAutoIndent, "Auto-indenting"},
+	{'L', text.OptLineNumbers, "Line Numbers"},
+	{'N', text.OptNewLine, "New Line"},
+	{'W', text.OptAutoWrap, "Wrap at Right Margin"},
+}
+
+// setOptionOrder is the order the EP display lists the options set in,
+// which is the original's.
+const setOptionOrder = "IWNLBG"
+
+// frameOptionNamed returns the frame option whose letter is ch.
+func frameOptionNamed(ch rune) (frameOption, bool) {
+	for _, opt := range frameOptions {
+		if opt.letter == ch {
+			return opt, true
+		}
+	}
+	return frameOption{}, false
+}
+
 // setOpt sets a single option
 func setOpt(frame *Frame, ch rune, seton bool, options *text.FrameOptions) error {
-	switch ch {
-	case 'S':
+	if ch == 'S' {
 		showOptions(frame)
-	case 'I':
-		if seton {
-			options.Set(text.OptAutoIndent)
-		} else {
-			options.Clear(text.OptAutoIndent)
-		}
-	case 'W':
-		if seton {
-			options.Set(text.OptAutoWrap)
-		} else {
-			options.Clear(text.OptAutoWrap)
-		}
-	case 'N':
-		if seton {
-			options.Set(text.OptNewLine)
-		} else {
-			options.Clear(text.OptNewLine)
-		}
-	case 'L':
-		if seton {
-			options.Set(text.OptLineNumbers)
-		} else {
-			options.Clear(text.OptLineNumbers)
-		}
-	case 'B':
-		if seton {
-			options.Set(text.OptBracketMatch)
-		} else {
-			options.Clear(text.OptBracketMatch)
-		}
-	case 'G':
-		if seton {
-			options.Set(text.OptSearchMatches)
-		} else {
-			options.Clear(text.OptSearchMatches)
-		}
-	default:
+		return nil
+	}
+	opt, ok := frameOptionNamed(ch)
+	if !ok {
 		return MsgUnknownOption
 	}
+	options.Put(opt.flag, seton)
 	return nil
 }
 
@@ -985,35 +950,12 @@ func printOptions(options text.FrameOptions) {
 	count := 1
 	first := true
 	screenWriteCh(0, ' ')
-	if options.Has(text.OptAutoIndent) {
-		displayOption('I', first)
-		first = false
-		count += 2
-	}
-	if options.Has(text.OptAutoWrap) {
-		displayOption('W', first)
-		first = false
-		count += 2
-	}
-	if options.Has(text.OptNewLine) {
-		displayOption('N', first)
-		first = false
-		count += 2
-	}
-	if options.Has(text.OptLineNumbers) {
-		displayOption('L', first)
-		first = false
-		count += 2
-	}
-	if options.Has(text.OptBracketMatch) {
-		displayOption('B', first)
-		first = false
-		count += 2
-	}
-	if options.Has(text.OptSearchMatches) {
-		displayOption('G', first)
-		first = false
-		count += 2
+	for _, ch := range setOptionOrder {
+		if opt, _ := frameOptionNamed(ch); options.Has(opt.flag) {
+			displayOption(byte(ch), first)
+			first = false
+			count += 2
+		}
 	}
 	if first {
 		s := "  None    "
