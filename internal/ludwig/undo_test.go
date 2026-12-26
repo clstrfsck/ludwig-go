@@ -313,3 +313,77 @@ func TestUserUndo(t *testing.T) {
 		assert.Equal(t, []string{"ab"}, frameText(frame))
 	})
 }
+
+func TestUndoKeys(t *testing.T) {
+	const undoKey, redoKey = 0x1f, 0x19
+	typed := func(t *testing.T) (*Frame, *Editor) {
+		t.Cleanup(text.EndStep)
+		frame, ed, _ := commandFrame(t)
+		for _, s := range []string{"a", "b", "c"} {
+			var ok bool
+			frame, ok = runStep(t, frame, ed, "I'"+s+"'")
+			require.True(t, ok)
+		}
+		return frame, ed
+	}
+	press := func(t *testing.T, frame *Frame, ed *Editor, key int) (*Frame, bool) {
+		t.Helper()
+		text.BeginStep(frame.Frame)
+		defer text.EndStep()
+		return runBinding(frame, ed, CmdTable.binding(key))
+	}
+
+	t.Run("Pressed", func(t *testing.T) {
+		frame, ed := typed(t)
+		for _, step := range []struct {
+			key  int
+			want string
+		}{
+			{undoKey, "ab"},
+			{undoKey, "a"},
+			{redoKey, "ab"},
+			{redoKey, "abc"},
+		} {
+			var ok bool
+			frame, ok = press(t, frame, ed, step.key)
+			require.True(t, ok)
+			assert.Equal(t, []string{step.want}, frameText(frame))
+		}
+		_, ok := press(t, frame, ed, redoKey)
+		assert.False(t, ok, "with nothing to redo")
+	})
+
+	t.Run("InACommandLine", func(t *testing.T) {
+		frame, ed := typed(t)
+		frame, ok := runStep(t, frame, ed, string(rune(undoKey)))
+		require.True(t, ok)
+		require.Equal(t, []string{"ab"}, frameText(frame))
+
+		frame, ok = runStep(t, frame, ed, string(rune(redoKey)))
+
+		require.True(t, ok)
+		assert.Equal(t, []string{"abc"}, frameText(frame), "the redo key keeps its leading parameter")
+	})
+
+	t.Run("WithALeadingParameterOfItsOwn", func(t *testing.T) {
+		oldAbort := ExitAbort
+		t.Cleanup(func() { ExitAbort = oldAbort })
+		frame, ed := typed(t)
+		frame, ok := runStep(t, frame, ed, "2UU")
+		require.True(t, ok)
+
+		_, ok = runStep(t, frame, ed, "2"+string(rune(redoKey)))
+
+		assert.False(t, ok, "a key with a leading parameter takes no other")
+		assert.Equal(t, []string{"a"}, frameText(frame))
+	})
+
+	t.Run("RebindingDropsTheLeadingParameter", func(t *testing.T) {
+		frame, ed := typed(t)
+
+		_, err := userKey(frame, ed.codeStore(), ed.heapFrame(), literalTpar(string(rune(redoKey))), literalTpar("A"))
+
+		require.NoError(t, err)
+		assert.Equal(t, keyBinding{Command: CmdAdvance, Rep: LeadParamNone}, *CmdTable.binding(redoKey))
+	})
+}

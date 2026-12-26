@@ -192,6 +192,7 @@ func userKey(frame *Frame, c *compiler, frameHeap *Frame, key *text.TPar, strng 
 	// discard code_ptr, if it exists, NOW!
 	CmdTable.binding(keyCode).Code = c.discard(CmdTable.binding(keyCode).Code)
 	CmdTable.binding(keyCode).Tpar = nil
+	CmdTable.binding(keyCode).Rep = LeadParamNone
 
 	code := keySpan.Code
 	if (code.Len == 2) && (c.at(code.Code).Rep == LeadParamNone) &&

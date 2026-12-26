@@ -127,13 +127,13 @@
  CTRL/V                  Not used
  CTRL/W                  Advance Word                 { Same as AW }
  CTRL/X                  Not used
- CTRL/Y                  Not used
+ CTRL/Y                  Redo                         { Same as -UU }
  CTRL/Z                  Not used
  CTRL/[                  Not used        { Escape sequence introducer }
  CTRL/\                  Not used
  CTRL/]                  Not used
  CTRL/^                  Create Character             { Same as CC }
- CTRL/_                  Not used
+ CTRL/_                  Undo                         { Same as UU }
 
    Some control codes have a meaning attached to them by the operating
  system.  For example, CTRL/S and CTRL/Q are often used to control the output
@@ -2455,8 +2455,7 @@
    The command fails, changing nothing, if there are fewer steps than asked
  for.  Other marks are not put back.  Writing lines out to the frame's file
  forgets the steps before.  The frames OOPS, COMMAND and HEAP keep no steps.
-
-
+   In screen mode, CTRL/_ undoes the last step and CTRL/Y redoes one.
 
 
  LEADING PARAMETER: [none, + , - , +n , -n , > , < ,   ] UU

@@ -7,6 +7,7 @@ import "ludwig-go/internal/text"
 func (t *CommandTable) LoadKeysAndNames(oldVersion bool) {
 	for i := 0; i <= text.MaxBindableChar; i++ {
 		t.Keys[i].Command = CmdNoop
+		t.Keys[i].Rep = LeadParamNone
 	}
 
 	t.Keys[2].Command = CmdWindowBackward
@@ -25,8 +26,11 @@ func (t *CommandTable) LoadKeysAndNames(oldVersion bool) {
 	t.Keys[20].Command = CmdWindowTop
 	t.Keys[21].Command = CmdUp
 	t.Keys[23].Command = CmdWordAdvance
+	t.Keys[25].Command = CmdUserUndo
+	t.Keys[25].Rep = LeadParamMinus
 	t.Keys[26].Command = CmdUserParent
 	t.Keys[30].Command = CmdInsertChar
+	t.Keys[31].Command = CmdUserUndo
 	t.Keys['"'].Command = CmdDittoUp
 	t.Keys['\''].Command = CmdDittoDown
 	t.Keys['B'].Command = CmdPrefixB

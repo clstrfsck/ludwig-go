@@ -58,3 +58,36 @@ def test_typing_that_wraps_is_one_step(editor):
     _run(ed, "UU")
     assert [ed.row(i) for i in range(4)] == before
     assert ed.quits_cleanly()
+
+
+def test_control_underscore_undoes_and_control_y_redoes(editor):
+    ed = editor(args=ARGS)
+    ed.send("ab")
+    ed.key("right")
+    ed.send("cd")
+    assert ed.row(0) == "abacdlpha"
+
+    ed.send("\x1f")
+    assert ed.row(0) == "abalpha"
+    ed.send("\x1f")
+    assert ed.row(0) == "alpha"
+    ed.send("\x19")
+    assert ed.row(0) == "abalpha"
+    ed.send("\x19")
+    assert ed.row(0) == "abacdlpha"
+    assert ed.quits_cleanly()
+    assert (ed.workdir / "f.txt").read_text() == "abacdlpha\nbeta\ngamma\n"
+
+
+def test_the_keys_end_a_run_of_typing(editor):
+    ed = editor(args=ARGS)
+    ed.send("ab\x1fcd")
+    assert ed.row(0) == "cdalpha", "the undo key takes back the typing before it"
+
+    ed.send("\x1f")
+    assert ed.row(0) == "alpha", "and the typing after it is a step of its own"
+    ed.send("\x19")
+    assert ed.row(0) == "cdalpha"
+    ed.send("\x19")
+    assert ed.row(0) == "cdalpha", "typing after an undo drops what could be redone"
+    assert ed.quits_cleanly()
