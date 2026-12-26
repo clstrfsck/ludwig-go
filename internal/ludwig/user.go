@@ -45,6 +45,7 @@ func userKeyNameToCode(keyName string) (int, bool) {
 // UserKeyInitialize initializes terminal-defined key map table
 func UserKeyInitialize() {
 	keyNameList = terminal.KeyboardInit(keyIntroducers)
+	terminal.SetKeyBound(func(key int) bool { return CmdTable.binding(key).Command != CmdNoop })
 
 	if keyCode, found := userKeyNameToCode("UP-ARROW"); found {
 		CmdTable.binding(keyCode).Command = CmdUp

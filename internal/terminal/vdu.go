@@ -498,6 +498,18 @@ func KeyPending() bool {
 	return terminal.KeyPending()
 }
 
+// keyBound reports whether a key has a binding of its own; see SetKeyBound.
+var keyBound func(key int) bool
+
+// SetKeyBound tells GetKey which keys have bindings of their own. A key that
+// only a terminal's report tells apart from a plainer key, such as
+// SHIFT-RETURN from RETURN, is returned as the plainer key unless bound,
+// so that it does what it does on a terminal that sends no reports. Until
+// this is called, every key is returned as typed.
+func SetKeyBound(bound func(key int) bool) {
+	keyBound = bound
+}
+
 // GetKey shows what has been drawn and waits for the next key, which it
 // returns as a Ludwig key code. It returns 0 at once if an interrupt is
 // pending, as the command it was reading for is being abandoned, and 0 for
@@ -522,6 +534,9 @@ func GetKey() int {
 		return 0
 	}
 	keyHooks.afterRead(key)
+	if keyBound != nil && !keyBound(key) {
+		key = plainKey(key)
+	}
 
 	switch key {
 	case interruptChar:

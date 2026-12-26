@@ -1,7 +1,9 @@
 package terminal
 
 import (
+	"fmt"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -257,6 +259,152 @@ func TestTcellReadsKeysAsNcursesReportsThem(t *testing.T) {
 	}, readKeys(t, term, 10))
 }
 
+func TestTcellReadsControlShiftLetters(t *testing.T) {
+	var reports []byte
+	var want []int
+	for i := range 26 {
+		if 'A'+i == 'C' || 'A'+i == 'Z' {
+			// The watcher takes these as the interrupt and suspend when no
+			// key is wanted, as it does CTRL/C and CTRL/Z.
+			continue
+		}
+		name := namedKey(t, "CONTROL-SHIFT-"+string(rune('A'+i)))
+		// The CSI u form, as kitty sends it, and xterm's modifyOtherKeys form.
+		reports = fmt.Appendf(reports, "\x1b[%d;6u\x1b[27;6;%d~", 'a'+i, 'A'+i)
+		want = append(want, name, name)
+	}
+	term, mock := mockTcell(t, 10, 2)
+	mock.SendRaw(reports)
+	assert.Equal(t, want, readKeys(t, term, len(want)))
+}
+
+func TestTcellReadsModifiedReturnAndTab(t *testing.T) {
+	term, mock := mockTcell(t, 10, 2)
+	// Each in the CSI u form, then xterm's modifyOtherKeys form.
+	mock.SendRaw([]byte("\x1b[13;2u\x1b[27;2;13~\x1b[13;5u\x1b[27;5;13~\x1b[9;5u\x1b[27;5;9~\x1b[13;3u"))
+	shiftReturn, controlReturn, controlTab := namedKey(t, "SHIFT-RETURN"), namedKey(t, "CONTROL-RETURN"), namedKey(t, "CONTROL-TAB")
+	assert.Equal(t, []int{
+		shiftReturn, shiftReturn, controlReturn, controlReturn, controlTab, controlTab,
+		escapeKey, '\r',
+	}, readKeys(t, term, 8))
+}
+
+func TestTcellReturnAndTabStayPlain(t *testing.T) {
+	term, mock := mockTcell(t, 10, 2)
+	mock.SendRaw([]byte("\r\t\n\x1b[13u\x1b[105;5u\x1b[109;5u\x1b[27;5;105~\x1b[13;6u\x1b[9;2u"))
+	assert.Equal(t, []int{
+		'\r', '\t', '\n', '\r', '\t', '\r', '\t', '\r', namedKey(t, "BACK-TAB"),
+	}, readKeys(t, term, 9), "CTRL with I and M is TAB and RETURN, and CTRL and Shift with RETURN is RETURN")
+}
+
+func TestTcellControlShiftReportedWithoutShift(t *testing.T) {
+	term, mock := mockTcell(t, 10, 2)
+	mock.SendRaw([]byte("\x01\x1b[97;5u\x1b[105;5u\x1b[97;7u\x1b[91;6u"))
+	assert.Equal(t, []int{1, 1, '\t', escapeKey, 1, escapeKey}, readKeys(t, term, 6),
+		"CTRL alone, CTRL and Alt, and CTRL and Shift with a character that is not a letter, are as before")
+}
+
+func TestTcellReadsModifyOtherKeysAsLegacyKeys(t *testing.T) {
+	// What xterm sends in modifyOtherKeys mode 2 for keys that send a byte
+	// otherwise, and the byte. CTRL/C and CTRL/Z are left out, as the
+	// watcher takes them as the interrupt and suspend when no key is wanted.
+	cases := []struct {
+		report string
+		want   int
+	}{
+		{"\x1b[27;5;104~", BS}, {"\x1b[27;5;105~", '\t'},
+		{"\x1b[27;5;106~", NL}, {"\x1b[27;5;109~", CR},
+		{"\x1b[27;5;91~", escapeKey}, {"\x1b[27;5;32~", 0}, {"\x1b[27;6;64~", 0},
+		{"\x1b[27;6;94~", 0x1e}, {"\x1b[27;6;95~", 0x1f}, {"\x1b[27;5;50~", 0},
+		{"\x1b[27;5;54~", 0x1e}, {"\x1b[27;5;47~", 0x1f}, {"\x1b[27;5;49~", '1'},
+		{"\x1b[27;5;27~", escapeKey}, {"\x1b[27;2;32~", ' '}, {"\x1b[27;2;127~", DEL},
+		{"\x1b[27;6;9~", namedKey(t, "BACK-TAB")},
+	}
+	var reports []byte
+	var want []int
+	for _, c := range cases {
+		reports = append(reports, c.report...)
+		want = append(want, c.want)
+	}
+	term, mock := mockTcell(t, 10, 2)
+	mock.SendRaw(reports)
+	assert.Equal(t, want, readKeys(t, term, len(want)))
+}
+
+func TestTcellReadsKittyReportsAsLegacyKeys(t *testing.T) {
+	// What a terminal sends with the Kitty protocol's disambiguation, for
+	// keys that send a byte, or Escape and a byte, otherwise.
+	cases := []struct {
+		report string
+		want   []int
+	}{
+		{"\x1b[27u", []int{escapeKey}}, {"\x1b[97;5u", []int{1}}, {"\x1b[105;5u", []int{'\t'}},
+		{"\x1b[91;5u", []int{escapeKey}}, {"\x1b[127;5u", []int{BS}},
+		{"\x1b[120;3u", []int{escapeKey, 'x'}}, {"\x1b[97;4u", []int{escapeKey, 'A'}},
+		{"\x1b[233;4u", []int{escapeKey, 'É'}}, {"\x1b[97;7u", []int{escapeKey, 1}},
+		{"\x1b[13;3u", []int{escapeKey, CR}}, {"\x1b[1;3A", []int{escapeKey, namedKey(t, "UP-ARROW")}},
+		{"\x1b[1;5P", []int{namedKey(t, "CONTROL-FUNCTION-1")}},
+	}
+	var reports []byte
+	var want []int
+	for _, c := range cases {
+		reports = append(reports, c.report...)
+		want = append(want, c.want...)
+	}
+	term, mock := mockTcell(t, 10, 2)
+	mock.SendRaw(reports)
+	assert.Equal(t, want, readKeys(t, term, len(want)))
+}
+
+// recordingTty is a terminal that keeps what is written to it.
+type recordingTty struct {
+	tcell.Tty
+	mu      sync.Mutex
+	written strings.Builder
+}
+
+func (r *recordingTty) Write(b []byte) (int, error) {
+	r.mu.Lock()
+	r.written.Write(b)
+	r.mu.Unlock()
+	return r.Tty.Write(b)
+}
+
+func (r *recordingTty) take() string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	s := r.written.String()
+	r.written.Reset()
+	return s
+}
+
+func TestTcellAsksForKeyReportsWhileItHasTheScreen(t *testing.T) {
+	const kittyOn, kittyOff = "\x1b[=1u", "\x1b[=0u"
+	tty := &recordingTty{Tty: vt.NewMockTerm(vt.MockOptSize{X: 10, Y: 2})}
+	screen, err := newTcellScreen(tty)
+	require.NoError(t, err)
+	require.NoError(t, screen.Init())
+	term := &tcellTerminal{}
+	term.attach(screen)
+	written := tty.take()
+	assert.Contains(t, written, kittyOn, "both are asked for once the screen is up")
+	assert.Contains(t, written, modifyOtherKeysOn)
+
+	reclaim := term.Lend()
+	written = tty.take()
+	assert.Contains(t, written, kittyOff, "and neither while the terminal is lent")
+	assert.Contains(t, written, modifyOtherKeysOff)
+	reclaim()
+	written = tty.take()
+	assert.Contains(t, written, kittyOn, "and both again when it comes back")
+	assert.Contains(t, written, modifyOtherKeysOn)
+
+	term.Stop()
+	written = tty.take()
+	assert.Contains(t, written, kittyOff, "and neither once stopped")
+	assert.Contains(t, written, modifyOtherKeysOff)
+}
+
 func TestTcellInterruptTypedWhileACommandRuns(t *testing.T) {
 	ClearInterrupt()
 	t.Cleanup(ClearInterrupt)
@@ -277,6 +425,16 @@ func TestTcellInterruptTypedWhileACommandRuns(t *testing.T) {
 	assert.False(t, Interrupted())
 }
 
+func TestTcellControlShiftCInterruptsWhileACommandRuns(t *testing.T) {
+	ClearInterrupt()
+	t.Cleanup(ClearInterrupt)
+	term, mock := mockTcell(t, 10, 2)
+	mock.SendRaw([]byte("\x1b[27;6;67~"))
+	assert.Eventually(t, Interrupted, 2*time.Second, time.Millisecond,
+		"CTRL and Shift with C interrupts, as the byte it sends without reports does")
+	assert.False(t, term.KeyPending())
+}
+
 func TestTcellKeys(t *testing.T) {
 	for _, tc := range []struct {
 		ev   *tcell.EventKey
@@ -286,7 +444,21 @@ func TestTcellKeys(t *testing.T) {
 		{tcell.NewEventKey(tcell.KeyRune, "x", tcell.ModAlt), []int{escapeKey, 'x'}},
 		{tcell.NewEventKey(tcell.KeyCtrlZ, "", tcell.ModCtrl), []int{26}},
 		{tcell.NewEventKey(tcell.KeyRune, "]", tcell.ModCtrl), []int{0x1d}},
-		{tcell.NewEventKey(tcell.KeyF5, "", tcell.ModCtrl), []int{namedKey(t, "FUNCTION-29")}},
+		{tcell.NewEventKey(tcell.KeyRune, "2", tcell.ModCtrl), []int{0}},
+		{tcell.NewEventKey(tcell.KeyRune, "3", tcell.ModCtrl), []int{escapeKey}},
+		{tcell.NewEventKey(tcell.KeyRune, "6", tcell.ModCtrl), []int{0x1e}},
+		{tcell.NewEventKey(tcell.KeyRune, "7", tcell.ModCtrl), []int{0x1f}},
+		{tcell.NewEventKey(tcell.KeyRune, "8", tcell.ModCtrl), []int{DEL}},
+		{tcell.NewEventKey(tcell.KeyRune, "/", tcell.ModCtrl), []int{0x1f}},
+		{tcell.NewEventKey(tcell.KeyRune, "?", tcell.ModCtrl|tcell.ModShift), []int{DEL}},
+		{tcell.NewEventKey(tcell.KeyRune, "1", tcell.ModCtrl), []int{'1'}},
+		{tcell.NewEventKey(tcell.KeyRune, "é", tcell.ModCtrl), []int{'é'}},
+		{tcell.NewEventKey(tcell.KeyBacktab, "", tcell.ModCtrl), []int{namedKey(t, "BACK-TAB")}},
+		{tcell.NewEventKey(tcell.KeyRune, "q", tcell.ModCtrl|tcell.ModShift), []int{namedKey(t, "CONTROL-SHIFT-Q")}},
+		{tcell.NewEventKey(tcell.KeyRune, "Q", tcell.ModCtrl|tcell.ModShift|tcell.ModAlt), []int{escapeKey, namedKey(t, "CONTROL-SHIFT-Q")}},
+		{tcell.NewEventKey(tcell.KeyCtrlQ, "", tcell.ModCtrl|tcell.ModShift), []int{namedKey(t, "CONTROL-SHIFT-Q")}},
+		{tcell.NewEventKey(tcell.KeyF5, "", tcell.ModCtrl), []int{namedKey(t, "CONTROL-FUNCTION-5")}},
+		{tcell.NewEventKey(tcell.KeyF1, "", tcell.ModCtrl|tcell.ModShift), []int{namedKey(t, "CONTROL-SHIFT-FUNCTION-1")}},
 		{tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModShift), []int{namedKey(t, "SHIFT-LEFT")}},
 		{tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModCtrl), nil},
 		{tcell.NewEventKey(tcell.KeyF64, "", tcell.ModNone), nil},
@@ -327,6 +499,28 @@ func TestGetKey(t *testing.T) {
 
 	assert.Equal(t, 3, waits)
 	assert.Equal(t, []int{'x', interruptChar, specialKey(cursesKeyResize)}, read)
+}
+
+func TestGetKeyGivesAnUnboundReportedKeyAsThePlainKey(t *testing.T) {
+	ClearInterrupt()
+	t.Cleanup(ClearInterrupt)
+	term, _ := mockTcell(t, 10, 2)
+	old := Use(term)
+	t.Cleanup(func() { Use(old) })
+	shiftReturn, controlShiftA := namedKey(t, "SHIFT-RETURN"), namedKey(t, "CONTROL-SHIFT-A")
+
+	term.keys.push(shiftReturn)
+	assert.Equal(t, shiftReturn, GetKey(), "until told what is bound, keys are as typed")
+
+	bound := map[int]bool{controlShiftA: true}
+	SetKeyBound(func(key int) bool { return bound[key] })
+	t.Cleanup(func() { SetKeyBound(nil) })
+	term.keys.push(shiftReturn, namedKey(t, "CONTROL-RETURN"), namedKey(t, "CONTROL-TAB"), namedKey(t, "CONTROL-SHIFT-B"), controlShiftA)
+	assert.Equal(t, []int{CR, CR, '\t', 2, controlShiftA}, []int{GetKey(), GetKey(), GetKey(), GetKey(), GetKey()})
+
+	term.keys.push(namedKey(t, "CONTROL-SHIFT-C"))
+	assert.Equal(t, 0, GetKey(), "unbound, CTRL and Shift with C is the interrupt character")
+	assert.True(t, Interrupted())
 }
 
 func TestTcellMouse(t *testing.T) {

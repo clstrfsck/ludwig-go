@@ -8,6 +8,7 @@ vars:
   ludpkg: ./cmd/ludwig
   hlppkg: ./cmd/ludwighlpbld
   grmpkg: ./cmd/ludwiggrambld
+  keyspkg: ./cmd/ludwigkeys
 
 tasks:
   setup:
@@ -116,6 +117,19 @@ tasks:
       - ./bin/ludwighlpbld
     cmds:
       - go build -o {{.output_dir}}/ludwighlpbld -ldflags "-s -w" {{.hlppkg}}
+
+  build-keys:
+    desc: Build ludwigkeys, which shows the name of each key typed
+    deps: [setup]
+    sources:
+      - ./{{.keyspkg}}/*.go
+      - ./internal/terminal/*.go
+      - go.mod
+      - go.sum
+    generates:
+      - ./{{.output_dir}}/ludwigkeys
+    cmds:
+      - go build -o {{.output_dir}}/ludwigkeys -ldflags "-s -w" {{.keyspkg}}
 
   test:
     desc: Run tests
