@@ -372,13 +372,16 @@ func executeImmedBatch(frame *Frame, ed *Editor) {
 			}
 
 			// Read, compile, and execute the next lot of commands.
-			var readErr error
-			if cmdSpan.MarkOne.Line, cmdSpan.MarkTwo.Line, _, readErr = fileRead(
-				cmdFile,
-				maxInt,
-				true,
-			); readErr == nil {
-				if cmdSpan.MarkOne.Line != nil {
+			if lines, readErr := fileRead(cmdFile, maxInt, true); readErr == nil {
+				if len(lines) > 0 {
+					// The commands are held in a frame of their own, which
+					// nothing else sees, so that the span over them can be
+					// walked as a span in a frame is.
+					holder := newFrame()
+					holder.CreateEOP()
+					text.LinesInject(lines, holder.LastLine())
+					cmdSpan.MarkOne.Line = lines[0]
+					cmdSpan.MarkTwo.Line = lines[len(lines)-1]
 					cmdSpan.MarkTwo.Col = cmdSpan.MarkTwo.Line.Used + 1
 					var ok bool
 					frame, ok = codeCompile(frame, ed.codeStore(), &cmdSpan, true)

@@ -34,13 +34,7 @@ func newTestFrame(lines []*text.Line) *Frame {
 		},
 	})
 	eop := frame.CreateEOP()
-	if len(lines) > 0 {
-		var chain text.LineChain
-		for _, line := range lines {
-			chain.Append(line)
-		}
-		text.LinesInject(chain.First, chain.Last, eop)
-	}
+	text.LinesInject(lines, eop)
 	return frame
 }
 

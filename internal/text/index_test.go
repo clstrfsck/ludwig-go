@@ -59,9 +59,9 @@ func TestIndexAgainstAList(t *testing.T) {
 				switch op := r.IntN(10); {
 				case op < 5 || len(lines) == 0:
 					at := pick()
-					first, last := LinesCreate(1 + r.IntN(300))
-					LinesInject(first, last, lineAt(at))
-					lines = slices.Insert(lines, at, collect(LinesBetween(first, last))...)
+					added := LinesCreate(1 + r.IntN(300))
+					LinesInject(added, lineAt(at))
+					lines = slices.Insert(lines, at, added...)
 				case op < 8:
 					from := r.IntN(len(lines))
 					to := run(from)
@@ -71,12 +71,12 @@ func TestIndexAgainstAList(t *testing.T) {
 				default:
 					from := r.IntN(len(lines))
 					to := run(from)
-					moved := slices.Clone(lines[from : to+1])
-					LinesExtract(moved[0], moved[len(moved)-1])
+					moved := LinesExtract(lines[from], lines[to])
+					require.Equal(t, lines[from:to+1], moved, "step %d: the lines extracted", step)
 					lines = slices.Delete(lines, from, to+1)
 					requireMerged(t, lineAt(from))
 					at := pick()
-					LinesInject(moved[0], moved[len(moved)-1], lineAt(at))
+					LinesInject(moved, lineAt(at))
 					lines = slices.Insert(lines, at, moved...)
 				}
 

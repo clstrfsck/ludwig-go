@@ -24,21 +24,17 @@ func blocksFrame(sizes ...int) (*Frame, [][]*Line) {
 		MarginRight: MaxStrLen,
 	}
 	eop := frame.CreateEOP()
-	var chain LineChain
 	var nodes []*indexNode
 	var blocks [][]*Line
 	for _, size := range sizes {
 		n := &indexNode{frame: frame, lines: size}
 		for range size {
-			line := &Line{}
-			chain.Append(line)
-			n.leaf = append(n.leaf, line)
+			n.leaf = append(n.leaf, &Line{})
 		}
 		renumberSlots(n, 0)
 		nodes = append(nodes, n)
 		blocks = append(blocks, slices.Clone(n.leaf))
 	}
-	chain.Append(eop)
 	nodes = append(nodes, frame.index)
 	blocks = append(blocks, []*Line{eop})
 	for len(nodes) > 1 {
@@ -59,7 +55,7 @@ func blocksFrame(sizes ...int) (*Frame, [][]*Line) {
 
 // oneLineFrame returns a frame holding one line with no text.
 func oneLineFrame() (*Frame, *Line) {
-	line, _ := LinesCreate(1)
+	line := NewLine()
 	return newTestFrame([]*Line{line}), line
 }
 
@@ -275,78 +271,33 @@ func TestChangeLength(t *testing.T) {
 	})
 }
 
-// Tests for LinesCreate and LinesDestroy
+// Tests for LinesCreate
 
 func TestLinesCreate(t *testing.T) {
-	t.Run("CreateSingleLine", func(t *testing.T) {
-		firstLine, lastLine := LinesCreate(1)
-
-		assert.NotNil(t, firstLine, "firstLine is nil")
-		assert.NotNil(t, lastLine, "lastLine is nil")
-		assert.Equal(t, lastLine, firstLine, "For single line, firstLine should equal lastLine")
-		assert.Nil(t, firstLine.flink, "Single line FLink should be nil")
-		assert.Nil(t, firstLine.blink, "Single line BLink should be nil")
-	})
-
-	t.Run("CreateMultipleLines", func(t *testing.T) {
-		firstLine, lastLine := LinesCreate(5)
-
-		assert.NotNil(t, firstLine, "firstLine is nil")
-		assert.NotNil(t, lastLine, "lastLine is nil")
-
-		// Count lines
-		count := 0
-		line := firstLine
-		for line != nil {
-			count++
-			if line.flink == nil {
-				assert.Equal(t, lastLine, line, "Last line in chain doesn't match lastLine")
-				break
+	t.Run("CreateLines", func(t *testing.T) {
+		lines := LinesCreate(5)
+		require.Len(t, lines, 5)
+		for i, line := range lines {
+			assert.NotNil(t, line, "line %d", i)
+			for _, other := range lines[:i] {
+				assert.NotSame(t, other, line, "each line is new")
 			}
-			line = line.flink
 		}
-
-		assert.Equal(t, 5, count, "Expected 5 lines")
-	})
-
-	t.Run("VerifyLinkage", func(t *testing.T) {
-		firstLine, _ := LinesCreate(10)
-
-		// Verify forward and backward linkage
-		line := firstLine
-		var prevLine *Line
-		count := 0
-
-		for line != nil {
-			assert.Equal(t, prevLine, line.blink, "Line %d: BLink mismatch", count)
-			prevLine = line
-			line = line.flink
-			count++
-		}
-
-		assert.Equal(t, 10, count, "Expected 10 lines")
 	})
 
 	t.Run("ZeroLines", func(t *testing.T) {
-		firstLine, lastLine := LinesCreate(0)
-
-		assert.Nil(t, firstLine, "LinesCreate should return nil for zero lines")
-		assert.Nil(t, lastLine, "LinesCreate should return nil for zero lines")
+		assert.Empty(t, LinesCreate(0))
 	})
 
 	t.Run("VerifyInitialization", func(t *testing.T) {
-
-		firstLine, _ := LinesCreate(3)
-
-		line := firstLine
-		for line != nil {
+		for _, line := range LinesCreate(3) {
 			assert.Nil(t, line.Frame(), "Line should be in no frame")
+			assert.Nil(t, line.Next(), "a line in no frame has no next line")
+			assert.Nil(t, line.Prev(), "a line in no frame has no previous line")
 			assert.Nil(t, line.Marks(), "Line Marks should be nil")
 			assert.Zero(t, line.Len(), "a new line should have no buffer")
-			assert.Equal(t, 0, line.Len(), "Line Len should be 0")
 			assert.Equal(t, 0, line.Used, "Line Used should be 0")
 			assert.Equal(t, 0, line.ScrRowNr(), "Line ScrRowNr should be 0")
-			line = line.flink
 		}
 	})
 }
@@ -380,24 +331,24 @@ func TestCreateEOP(t *testing.T) {
 func TestLinesInject(t *testing.T) {
 	t.Run("IntoAnEmptyFrame", func(t *testing.T) {
 		frame, eop := createTestFrameWithEOP()
-		first, last := LinesCreate(3)
-		for line := range LinesBetween(first, last) {
+		lines := LinesCreate(3)
+		for _, line := range lines {
 			line.ChangeLength(10)
 			line.Used = 10
 		}
 		originalSpace := frame.SpaceLeft
 
-		LinesInject(first, last, eop)
+		LinesInject(lines, eop)
 
-		requireLines(t, frame, collect(LinesBetween(first, last)))
+		requireLines(t, frame, lines)
 		assert.Equal(t, originalSpace-3*20, frame.SpaceLeft, "each line's length, quantized from 10 to 20, is used")
 	})
 
 	t.Run("SingleLine", func(t *testing.T) {
 		frame, eop := createTestFrameWithEOP()
-		first, last := LinesCreate(1)
+		first := NewLine()
 
-		LinesInject(first, last, eop)
+		LinesInject([]*Line{first}, eop)
 
 		requireLines(t, frame, []*Line{first})
 		assert.Same(t, first, eop.Prev())
@@ -406,30 +357,27 @@ func TestLinesInject(t *testing.T) {
 
 	t.Run("IntoTheMiddleOfABlock", func(t *testing.T) {
 		frame, blocks := blocksFrame(10)
-		first, last := LinesCreate(5)
-		injected := collect(LinesBetween(first, last))
+		injected := LinesCreate(5)
 
-		LinesInject(first, last, blocks[0][5])
+		LinesInject(injected, blocks[0][5])
 
 		requireLines(t, frame, concat(blocks[0][:5], injected, blocks[0][5:]))
 	})
 
 	t.Run("BeforeTheFirstLine", func(t *testing.T) {
 		frame, blocks := blocksFrame(10, 10)
-		first, last := LinesCreate(3)
-		injected := collect(LinesBetween(first, last))
+		injected := LinesCreate(3)
 
-		LinesInject(first, last, blocks[0][0])
+		LinesInject(injected, blocks[0][0])
 
 		requireLines(t, frame, concat(injected, blocks[0], blocks[1]))
 	})
 
 	t.Run("BetweenBlocks", func(t *testing.T) {
 		frame, blocks := blocksFrame(indexFanout, indexFanout)
-		first, last := LinesCreate(7)
-		injected := collect(LinesBetween(first, last))
+		injected := LinesCreate(7)
 
-		LinesInject(first, last, blocks[1][0])
+		LinesInject(injected, blocks[1][0])
 
 		requireLines(t, frame, concat(blocks[0], injected, blocks[1]))
 	})
@@ -437,20 +385,19 @@ func TestLinesInject(t *testing.T) {
 	t.Run("MoreThanABlockHolds", func(t *testing.T) {
 		for _, count := range []int{indexFanout - 1, indexFanout, indexFanout + 10, 2 * indexFanout, 10*indexFanout + 3} {
 			frame, eop := createTestFrameWithEOP()
-			first, last := LinesCreate(count)
+			lines := LinesCreate(count)
 
-			LinesInject(first, last, eop)
+			LinesInject(lines, eop)
 
-			requireLines(t, frame, collect(LinesBetween(first, last)))
+			requireLines(t, frame, lines)
 		}
 	})
 
 	t.Run("ManyIntoAFullBlock", func(t *testing.T) {
 		frame, blocks := blocksFrame(indexFanout)
-		first, last := LinesCreate(3 * indexFanout)
-		injected := collect(LinesBetween(first, last))
+		injected := LinesCreate(3 * indexFanout)
 
-		LinesInject(first, last, blocks[0][10])
+		LinesInject(injected, blocks[0][10])
 
 		requireLines(t, frame, concat(blocks[0][:10], injected, blocks[0][10:]))
 	})
@@ -468,19 +415,21 @@ func TestLinesExtract(t *testing.T) {
 		LinesExtract(line, line)
 
 		requireLines(t, frame, without(blocks[0], 5, 5))
-		assert.Nil(t, line.Next(), "an extracted line is unlinked")
-		assert.Nil(t, line.Prev(), "an extracted line is unlinked")
+		assert.Nil(t, line.Next(), "an extracted line has no neighbours")
+		assert.Nil(t, line.Prev(), "an extracted line has no neighbours")
 		assert.Equal(t, originalSpace+line.Len(), frame.SpaceLeft, "its space is given back")
 	})
 
 	t.Run("SeveralLines", func(t *testing.T) {
 		frame, blocks := blocksFrame(10)
 
-		LinesExtract(blocks[0][2], blocks[0][4])
+		extracted := LinesExtract(blocks[0][2], blocks[0][4])
 
 		requireLines(t, frame, without(blocks[0], 2, 4))
-		assert.Equal(t, collect(LinesBetween(blocks[0][2], blocks[0][4])), blocks[0][2:5], "the extracted lines stay linked to each other")
-		assert.Nil(t, blocks[0][4].Next())
+		assert.Equal(t, blocks[0][2:5], extracted, "the extracted lines are returned in order")
+		for _, line := range extracted {
+			assert.Nil(t, line.Frame())
+		}
 	})
 
 	t.Run("FirstLine", func(t *testing.T) {
@@ -539,11 +488,11 @@ func TestLinesExtract(t *testing.T) {
 func TestLinesInjectExtractIntegration(t *testing.T) {
 	t.Run("InjectThenExtractSameLines", func(t *testing.T) {
 		frame, eop := createTestFrameWithEOP()
-		first, last := LinesCreate(5)
-		LinesInject(first, last, eop)
+		lines := LinesCreate(5)
+		LinesInject(lines, eop)
 		originalSpace := frame.SpaceLeft
 
-		LinesExtract(first, last)
+		LinesExtract(lines[0], lines[4])
 
 		requireLines(t, frame, nil)
 		assert.Equal(t, originalSpace, frame.SpaceLeft)
@@ -552,14 +501,12 @@ func TestLinesInjectExtractIntegration(t *testing.T) {
 	t.Run("MultipleInjectExtractOperations", func(t *testing.T) {
 		frame, eop := createTestFrameWithEOP()
 
-		first1, last1 := LinesCreate(10)
-		LinesInject(first1, last1, eop)
-		ten := collect(LinesBetween(first1, last1))
+		ten := LinesCreate(10)
+		LinesInject(ten, eop)
 		requireLines(t, frame, ten)
 
-		first2, last2 := LinesCreate(5)
-		LinesInject(first2, last2, first1)
-		five := collect(LinesBetween(first2, last2))
+		five := LinesCreate(5)
+		LinesInject(five, ten[0])
 		requireLines(t, frame, concat(five, ten))
 
 		LinesExtract(ten[0], ten[4])
@@ -570,8 +517,7 @@ func TestLinesInjectExtractIntegration(t *testing.T) {
 		frame, blocks := blocksFrame(10, 10)
 		lines := concat(blocks[0], blocks[1])
 
-		LinesExtract(lines[2], lines[6])
-		LinesInject(lines[2], lines[6], lines[15])
+		LinesInject(LinesExtract(lines[2], lines[6]), lines[15])
 
 		requireLines(t, frame, concat(lines[:2], lines[7:15], lines[2:7], lines[15:]))
 	})

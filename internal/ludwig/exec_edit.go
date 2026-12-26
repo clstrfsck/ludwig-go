@@ -67,9 +67,9 @@ func execDeleteLine(s *execState) {
 			return
 		}
 		text.MarksSqueeze(firstLine, 1, lastLine.Next(), 1)
-		text.LinesExtract(firstLine, lastLine)
+		lines := text.LinesExtract(firstLine, lastLine)
 		if s.currentFrame != s.ed.oopsFrame() {
-			text.LinesInject(firstLine, lastLine, s.ed.oopsFrame().LastLine())
+			text.LinesInject(lines, s.ed.oopsFrame().LastLine())
 			s.ed.oopsFrame().Marks[text.MarkEquals] = text.MarkCreate(firstLine, 1, s.ed.oopsFrame().Marks[text.MarkEquals])
 			s.ed.oopsFrame().Dot = text.MarkCreate(s.ed.oopsFrame().LastLine(), 1, s.ed.oopsFrame().Dot)
 			s.ed.oopsFrame().TextModified = true
@@ -92,8 +92,9 @@ func execInsertChar(s *execState) {
 
 func execInsertLine(s *execState) {
 	if s.count != 0 {
-		firstLine, lastLine := text.LinesCreate(text.Abs(s.count))
-		text.LinesInject(firstLine, lastLine, s.currentFrame.Dot.Line)
+		lines := text.LinesCreate(text.Abs(s.count))
+		firstLine := lines[0]
+		text.LinesInject(lines, s.currentFrame.Dot.Line)
 		if s.count > 0 {
 			s.currentFrame.Marks[text.MarkEquals] = text.MarkCreate(s.currentFrame.Dot.Line, s.currentFrame.Dot.Col, s.currentFrame.Marks[text.MarkEquals])
 			s.currentFrame.Dot = text.MarkCreate(firstLine, s.currentFrame.Dot.Col, s.currentFrame.Dot)

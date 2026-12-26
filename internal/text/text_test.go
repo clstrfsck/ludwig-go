@@ -168,7 +168,7 @@ func TestTextInsert(t *testing.T) {
 		frame, lines := setupLinkedLines(2)
 
 		// Get the null line at the end
-		nullLine := lines[1].flink
+		nullLine := lines[1].Next()
 
 		mark := &Mark{
 			Line: nullLine,
@@ -522,7 +522,7 @@ func TestTextSplitLine(t *testing.T) {
 
 	t.Run("CannotSplitNullLine", func(t *testing.T) {
 		_, lines := setupLinkedLines(2)
-		nullLine := lines[1].flink
+		nullLine := lines[1].Next()
 
 		mark := &Mark{
 			Line: nullLine,
@@ -870,17 +870,17 @@ func TestTextInsertTpar(t *testing.T) {
 		// Verify multi-line insertion succeeded
 		firstLine := equalsMark.Line
 		assert.NotNil(t, firstLine, "First line should exist")
-		assert.NotNil(t, firstLine.flink, "Should have created new lines")
+		assert.NotNil(t, firstLine.Next(), "Should have created new lines")
 		assert.Greater(t, firstLine.Used, 0, "First line should have content")
 
 		// Collect all line contents for verification
 		currentLine := firstLine
 		assert.Equal(t, "Hello Line1", currentLine.Str.Slice(1, firstLine.Used), "First line content should be 'Hello Line1'")
-		assert.NotNil(t, currentLine.flink, "First line should have a next line")
-		currentLine = currentLine.flink
+		assert.NotNil(t, currentLine.Next(), "First line should have a next line")
+		currentLine = currentLine.Next()
 		assert.Equal(t, "Line2", currentLine.Str.Slice(1, currentLine.Used), "Second line content should be 'Line2'")
-		assert.NotNil(t, currentLine.flink, "Second line should have a next line")
-		currentLine = currentLine.flink
+		assert.NotNil(t, currentLine.Next(), "Second line should have a next line")
+		currentLine = currentLine.Next()
 		assert.Equal(t, "Line3World", currentLine.Str.Slice(1, currentLine.Used), "Third line content should be 'Line3World'")
 	})
 }
@@ -890,7 +890,7 @@ func TestTextErrors(t *testing.T) {
 	// returned, so the caller decides when to show them.
 	t.Run("SplitNullLineFails", func(t *testing.T) {
 		frame, lines := contentLinesFrame([]string{"abc"})
-		nullLine := lines[0].flink
+		nullLine := lines[0].Next()
 		mark := MarkCreate(nullLine, 1, nil)
 		_ = frame
 

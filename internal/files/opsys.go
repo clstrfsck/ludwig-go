@@ -5,9 +5,10 @@ package files
 
 import "ludwig-go/internal/text"
 
-// Command executes a command in a subprocess and returns the output as lines
-func Command(command *text.TPar) (*text.Line, *text.Line, int, bool) {
-	var output text.LineChain
+// Command executes a command in a subprocess and returns its output as
+// lines in no frame, and whether it ran.
+func Command(command *text.TPar) ([]*text.Line, bool) {
+	var output []*text.Line
 
 	var mbx File
 	mbx.Valid = false
@@ -20,7 +21,7 @@ func Command(command *text.TPar) (*text.Line, *text.Line, int, bool) {
 
 	if err := createOpen(&mbx, nil, false); err != nil {
 		showError(err)
-		return nil, nil, 0, false
+		return nil, false
 	}
 
 	defer func() {
@@ -29,14 +30,14 @@ func Command(command *text.TPar) (*text.Line, *text.Line, int, bool) {
 
 	for !mbx.EOF {
 		if result, outlen, ok := Read(&mbx); ok {
-			line, _ := text.LinesCreate(1)
+			line := text.NewLine()
 			line.ChangeLength(outlen)
 			line.Str.FillCopy(result, 1, outlen, 1, line.Len(), ' ')
 			line.Used = outlen
-			output.Append(line)
+			output = append(output, line)
 		} else if !mbx.EOF { // Something terrible has happened!
-			return nil, nil, 0, false
+			return nil, false
 		}
 	}
-	return output.First, output.Last, output.Count, true
+	return output, true
 }

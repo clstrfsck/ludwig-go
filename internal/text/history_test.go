@@ -125,8 +125,7 @@ func TestHistoryRecords(t *testing.T) {
 		frame, lines := historyFrame("abc")
 		BeginStep(frame)
 		WithoutHistory(func() {
-			first, last := LinesCreate(2)
-			LinesInject(first, last, lines[0])
+			LinesInject(LinesCreate(2), lines[0])
 		})
 		EndStep()
 		assert.Zero(t, frame.History.Steps())
@@ -205,7 +204,7 @@ func randomEdit(r *rand.Rand, frame *Frame) string {
 		return "overtype"
 	case 2:
 		one, two := ordered()
-		if two.Line.flink != nil || one.Col == 1 {
+		if two.Line.Next() != nil || one.Col == 1 {
 			Remove(one, two)
 		}
 		return "remove"
@@ -223,7 +222,7 @@ func randomEdit(r *rand.Rand, frame *Frame) string {
 		if copying {
 			count += r.IntN(2)
 		}
-		if (copying || !inside) && (two.Line.flink != nil || one.Col == 1) {
+		if (copying || !inside) && (two.Line.Next() != nil || one.Col == 1) {
 			// Move keeps marks in place only if they are on their lines, as
 			// the editor's always are.
 			marks := []*Mark{
@@ -255,19 +254,19 @@ func randomEdit(r *rand.Rand, frame *Frame) string {
 		}
 		return "delete chars"
 	case 7:
-		first, last := LinesCreate(1 + r.IntN(3))
+		lines := LinesCreate(1 + r.IntN(3))
 		// Used never counts trailing spaces, as every edit trims them.
-		for line := range LinesBetween(first, last) {
+		for _, line := range lines {
 			loadText(line, strings.TrimRight(historyWords[r.IntN(len(historyWords))], " "))
 		}
-		LinesInject(first, last, pick())
+		LinesInject(lines, pick())
 		return "inject"
 	case 8:
 		if lineCount > 1 {
 			from := 1 + r.IntN(lineCount-1)
 			to := from + r.IntN(min(3, lineCount-from))
 			first, last := frame.LineFromNumber(from), frame.LineFromNumber(to)
-			MarksSqueeze(first, 1, last.flink, 1)
+			MarksSqueeze(first, 1, last.Next(), 1)
 			LinesExtract(first, last)
 		}
 		return "extract"
@@ -452,7 +451,7 @@ func TestHistoryLimit(t *testing.T) {
 		typeOver(t, frame, "x")
 		BeginStep(frame)
 		for line := range frame.Lines() {
-			if line.flink != nil {
+			if line.Next() != nil {
 				require.True(t, Overtype(false, 1, NewStrFrom("Q"), 1, &Mark{Line: line, Col: 1}))
 			}
 		}

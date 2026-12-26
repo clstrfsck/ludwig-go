@@ -60,12 +60,14 @@ func TestFrameLinesBreak(t *testing.T) {
 
 func TestFrameLinesUnlinkDuringWalk(t *testing.T) {
 	frame, all := iterFrame(t, 4)
-	// The successor is read before the body runs, so unlinking the current
-	// line does not cut the walk short.
+	// The successor is read before the body runs, so taking the current
+	// line out of the frame does not cut the walk short.
 	var seen []*Line
 	for line := range frame.Lines() {
 		seen = append(seen, line)
-		line.flink, line.blink = nil, nil
+		if line != frame.LastLine() {
+			LinesExtract(line, line)
+		}
 	}
 	assert.Equal(t, all, seen)
 }

@@ -339,13 +339,11 @@ func fill(line *Line, text string) {
 
 // putLines puts lines holding texts in before line nr.
 func (f *Frame) putLines(nr int, texts []string) {
-	first, last := LinesCreate(len(texts))
-	line := first
-	for _, text := range texts {
-		fill(line, text)
-		line = line.flink
+	lines := LinesCreate(len(texts))
+	for i, text := range texts {
+		fill(lines[i], text)
 	}
-	LinesInject(first, last, f.LineFromNumber(nr))
+	LinesInject(lines, f.LineFromNumber(nr))
 }
 
 // takeOutLines takes out count lines from line nr, moving their marks to
@@ -356,7 +354,7 @@ func (f *Frame) takeOutLines(nr, count int) []string {
 	for line := range LinesBetween(first, last) {
 		texts = append(texts, line.text())
 	}
-	MarksSqueeze(first, 1, last.flink, 1)
+	MarksSqueeze(first, 1, last.Next(), 1)
 	LinesExtract(first, last)
 	return texts
 }

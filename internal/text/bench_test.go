@@ -11,8 +11,7 @@ const benchLines = 2_500_000
 func benchFrame(b *testing.B) *Frame {
 	b.Helper()
 	frame := newTestFrame(nil)
-	first, last := LinesCreate(benchLines)
-	LinesInject(first, last, frame.LastLine())
+	LinesInject(LinesCreate(benchLines), frame.LastLine())
 	return frame
 }
 
@@ -51,9 +50,9 @@ func BenchmarkInsertAndRemoveLineNearTop(b *testing.B) {
 	frame := benchFrame(b)
 	before := frame.LineFromNumber(2)
 	for b.Loop() {
-		first, last := LinesCreate(1)
-		LinesInject(first, last, before)
-		LinesExtract(first, last)
+		line := NewLine()
+		LinesInject([]*Line{line}, before)
+		LinesExtract(line, line)
 	}
 }
 
@@ -64,20 +63,23 @@ func BenchmarkInjectAFile(b *testing.B) {
 	for b.Loop() {
 		b.StopTimer()
 		frame := newTestFrame(nil)
-		first, last := LinesCreate(benchLines)
+		lines := LinesCreate(benchLines)
 		b.StartTimer()
-		LinesInject(first, last, frame.LastLine())
+		LinesInject(lines, frame.LastLine())
 	}
 
 	frame := newTestFrame(nil)
-	first, last := LinesCreate(benchLines)
+	lines := LinesCreate(benchLines)
 	var before, after runtime.MemStats
 	runtime.GC()
 	runtime.ReadMemStats(&before)
-	LinesInject(first, last, frame.LastLine())
+	LinesInject(lines, frame.LastLine())
 	runtime.GC()
 	runtime.ReadMemStats(&after)
 	runtime.KeepAlive(frame)
+	// The slice that held the lines must not be freed while measuring, or
+	// it would offset what the index keeps.
+	runtime.KeepAlive(lines)
 	b.ReportMetric(float64(after.HeapAlloc-before.HeapAlloc)/benchLines, "kept-B/line")
 }
 

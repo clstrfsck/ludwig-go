@@ -71,7 +71,7 @@ func errorMsg(frame *Frame, ps *parseState, errText string) *Frame {
 			if frame.Marks[text.MarkEquals] != nil {
 				frame.Marks[text.MarkEquals] = text.MarkDestroy(frame.Marks[text.MarkEquals])
 			}
-			eLine, _ := text.LinesCreate(1)
+			eLine := text.NewLine()
 
 			str := text.NewBlankStr(text.MaxStrLen)
 			i := ps.currentPoint.Col
@@ -91,7 +91,7 @@ func errorMsg(frame *Frame, ps *parseState, errText string) *Frame {
 			// "i" can't be zero here, so e_line->str != nullptr
 			eLine.Str.Copy(str, 1, i, 1)
 			eLine.Used = str.TrimmedLen(' ', i)
-			text.LinesInject(eLine, eLine, ps.currentPoint.Line)
+			text.LinesInject([]*text.Line{eLine}, ps.currentPoint.Line)
 			frame.Dot = text.MarkCreate(eLine, ps.currentPoint.Col, frame.Dot)
 		}
 	}

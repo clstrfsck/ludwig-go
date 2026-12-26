@@ -45,7 +45,7 @@ type File struct {
 	Valid bool
 	// Pending holds lines read ahead from an input file that have not yet
 	// been taken into a frame.
-	Pending text.LineChain
+	Pending []*text.Line
 
 	// Fields set by "FILESYS", read by "FILE"
 	OutputFlag bool

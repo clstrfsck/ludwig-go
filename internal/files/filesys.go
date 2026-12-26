@@ -486,7 +486,7 @@ func Save(iFyle *File, oFyle *File, copyLines int) bool {
 	if iFyle == nil {
 		iFyle = &fyle
 		iFyle.OutputFlag = false
-		iFyle.Pending = text.LineChain{}
+		iFyle.Pending = nil
 	}
 	iFyle.Filename = oFyle.Filename
 	iFyle.OsFile = oFyle.OsFile

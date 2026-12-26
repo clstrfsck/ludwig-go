@@ -89,34 +89,26 @@ func renumberSlots(n *indexNode, at int) {
 	}
 }
 
-// insertLines puts count lines, linked from first, into the bottom node n
-// from slot at. If they do not fit, n's lines and the new ones are dealt out
-// in order to as many nodes as they need, each slice made at its size, so
-// that reading in a large file allocates no more than it keeps.
-func (f *Frame) insertLines(n *indexNode, at int, first *Line, count int) {
+// insertLines puts lines into the bottom node n from slot at. If they do
+// not fit, n's lines and the new ones are dealt out in order to as many
+// nodes as they need, each slice made at its size, so that reading in a
+// large file allocates no more than it keeps.
+func (f *Frame) insertLines(n *indexNode, at int, lines []*Line) {
+	count := len(lines)
 	total := len(n.leaf) + count
 	if total <= indexFanout {
-		n.leaf = slices.Grow(n.leaf, count)[:total]
-		copy(n.leaf[at+count:], n.leaf[at:total-count])
-		line := first
-		for i := at; i < at+count; i++ {
-			n.leaf[i] = line
-			line = line.flink
-		}
+		n.leaf = slices.Insert(n.leaf, at, lines...)
 		renumberSlots(n, at)
 		n.addLines(count)
 		return
 	}
 	old := n.leaf
-	next := first
 	lineAt := func(i int) *Line {
 		switch {
 		case i < at:
 			return old[i]
 		case i < at+count:
-			line := next
-			next = next.flink
-			return line
+			return lines[i-at]
 		default:
 			return old[i-count]
 		}

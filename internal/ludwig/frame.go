@@ -334,7 +334,7 @@ func (p *tparParser) setTabs(frame *Frame, setInitial bool) error {
 		}
 
 	case 'I': // insert tabs
-		firstLine, lastLine := text.LinesCreate(1)
+		firstLine := text.NewLine()
 		firstLine.ChangeLength(text.MaxStrLen)
 		if setInitial {
 			for i := 1; i <= text.MaxStrLen; i++ {
@@ -355,7 +355,7 @@ func (p *tparParser) setTabs(frame *Frame, setInitial bool) error {
 		}
 		// Calculate used length
 		firstLine.Used = firstLine.Str.TrimmedLen(' ', text.MaxStrLen)
-		text.LinesInject(firstLine, lastLine, frame.Dot.Line)
+		text.LinesInject([]*text.Line{firstLine}, frame.Dot.Line)
 		frame.Dot = text.MarkCreate(firstLine, frame.Dot.Col, frame.Dot)
 		frame.TextModified = true
 		frame.Marks[text.MarkModified] = text.MarkCreate(firstLine, frame.Dot.Col, frame.Marks[text.MarkModified])

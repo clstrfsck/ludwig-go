@@ -14,14 +14,12 @@ import (
 // createTestSpanStructure creates a frame of five lines of 20 characters,
 // and returns it with its first and last lines.
 func createTestSpanStructure() (*Frame, *text.Line, *text.Line) {
-	firstLine, lastLine := text.LinesCreate(5)
-	var lines []*text.Line
-	for line := range text.LinesBetween(firstLine, lastLine) {
+	lines := text.LinesCreate(5)
+	for _, line := range lines {
 		line.ChangeLength(50)
 		line.Used = 20
-		lines = append(lines, line)
 	}
-	return newTestFrame(lines), firstLine, lastLine
+	return newTestFrame(lines), lines[0], lines[len(lines)-1]
 }
 
 // saveAndClearSpans saves the current span state and clears it

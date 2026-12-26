@@ -11,7 +11,7 @@ import (
 
 func loaded(t *testing.T, blocks *Blocks, text string) *Line {
 	t.Helper()
-	line, _ := LinesCreate(1)
+	line := NewLine()
 	src := NewStrFrom(text)
 	line.LoadText(src, src.Len(), blocks)
 	return line

@@ -94,7 +94,7 @@ func MarksSqueeze(
 			}
 		}
 		currentLine.setMarks(marks)
-		currentLine = currentLine.flink
+		currentLine = currentLine.Next()
 		firstColumn = 1
 	}
 }

@@ -12,8 +12,7 @@ func TestCheck(t *testing.T) {
 		assert.NoError(t, frame.Check())
 
 		frame = newTestFrame(nil)
-		first, last := LinesCreate(3 * indexFanout)
-		LinesInject(first, last, frame.LastLine())
+		LinesInject(LinesCreate(3*indexFanout), frame.LastLine())
 		assert.NoError(t, frame.Check())
 	})
 
@@ -33,12 +32,6 @@ func TestCheck(t *testing.T) {
 		{"NoEndOfPageLine", func(frame *Frame, _ [][]*Line) {
 			frame.eop = nil
 		}, DbgLinePtrIsNil},
-		{"LineBeforeTheFirst", func(_ *Frame, blocks [][]*Line) {
-			blocks[0][0].blink = &Line{}
-		}, DbgFirstNotAtTop},
-		{"BadBackLink", func(_ *Frame, blocks [][]*Line) {
-			blocks[1][3].blink = nil
-		}, DbgInvalidBlink},
 		{"LineInNoNode", func(_ *Frame, blocks [][]*Line) {
 			blocks[1][3].node = nil
 		}, DbgInvalidFramePtr},
@@ -57,11 +50,6 @@ func TestCheck(t *testing.T) {
 		{"EndOfPageNotLast", func(frame *Frame, blocks [][]*Line) {
 			frame.eop = blocks[2][4]
 		}, DbgLastNotAtEnd},
-		{"LinesOutOfOrderInTheIndex", func(_ *Frame, blocks [][]*Line) {
-			n := blocks[1][0].node
-			n.leaf[0], n.leaf[1] = n.leaf[1], n.leaf[0]
-			n.leaf[0].slot, n.leaf[1].slot = 0, 1
-		}, DbgInvalidLineIndex},
 		{"WrongCount", func(frame *Frame, _ [][]*Line) {
 			frame.index.lines++
 		}, DbgInvalidLineIndex},

@@ -28,8 +28,6 @@ type Frame struct {
 
 // Line represents a line header
 type Line struct {
-	flink *Line
-	blink *Line
 	node  *indexNode
 	Str   Str
 	Used  int
@@ -63,9 +61,9 @@ func (line *Line) Len() int {
 	return line.Str.Len()
 }
 
-// Next returns the line after l, or nil if l is the last in its frame. The
-// last line of a frame is its end-of-page sentinel, so Next is nil only
-// there.
+// Next returns the line after l, or nil if l is the last in its frame or is
+// in no frame. The last line of a frame is its end-of-page sentinel, so in a
+// frame Next is nil only there.
 func (line *Line) Next() *Line {
 	if n := line.node; n != nil && int(line.slot)+1 < len(n.leaf) {
 		return n.leaf[line.slot+1]
@@ -80,7 +78,7 @@ func (line *Line) Next() *Line {
 //go:noinline
 func (line *Line) nextAcross() *Line {
 	if line.node == nil {
-		return line.flink
+		return nil
 	}
 	if n := line.node.nextBottom(); n != nil {
 		return n.leaf[0]
@@ -88,7 +86,8 @@ func (line *Line) nextAcross() *Line {
 	return nil
 }
 
-// Prev returns the line before l, or nil if l is the first in its frame.
+// Prev returns the line before l, or nil if l is the first in its frame or
+// is in no frame.
 func (line *Line) Prev() *Line {
 	if n := line.node; n != nil && line.slot > 0 {
 		return n.leaf[line.slot-1]
@@ -102,7 +101,7 @@ func (line *Line) Prev() *Line {
 //go:noinline
 func (line *Line) prevAcross() *Line {
 	if line.node == nil {
-		return line.blink
+		return nil
 	}
 	if n := line.node.prevBottom(); n != nil {
 		return n.leaf[len(n.leaf)-1]
