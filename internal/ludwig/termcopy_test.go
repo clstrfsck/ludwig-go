@@ -1,10 +1,14 @@
 package ludwig
 
 import (
+	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
+	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
 )
 
@@ -79,5 +83,123 @@ func TestTextBetween(t *testing.T) {
 	t.Run("WideCharacters", func(t *testing.T) {
 		_, wide := contentLinesInFrame([]string{"αβγ δ", "ε"})
 		assert.Equal(t, "γ δ\nε", textBetween(at(wide[0], 3), at(wide[1], 2)))
+	})
+}
+
+func TestUserTerminalCopy(t *testing.T) {
+	type state struct {
+		lines    []string
+		line     int
+		col      int
+		modified bool
+	}
+	stateOf := func(frame *Frame) state {
+		return state{frameText(frame), frame.Dot.Line.Number(), frame.Dot.Col, frame.TextModified}
+	}
+	lines := []string{"first line", "second", "third line"}
+
+	tests := []struct {
+		name    string
+		command string
+		col     int
+		mark    *[2]int
+		want    string
+	}{
+		{"TheCharacterAtDot", "UT", 3, nil, "r"},
+		{"Characters", "4UT", 3, nil, "rst "},
+		{"CharactersPastTheEndOfTheText", "20UT", 7, nil, "line"},
+		{"CharactersBeforeDot", "-3UT", 6, nil, "rst"},
+		{"ToTheEndOfTheLine", ">UT", 7, nil, "line"},
+		{"ToTheStartOfTheLine", "<UT", 7, nil, "first "},
+		{"ToAMarkAfterDot", "@1UT", 7, &[2]int{3, 6}, "line\nsecond\nthird"},
+		{"ToAMarkBeforeDot", "@1UT", 7, &[2]int{1, 3}, "rst "},
+		{"ToTheEqualsMark", "=UT", 2, &[2]int{2, 4}, "irst line\nsec"},
+	}
+	for _, oldCmds := range []bool{true, false} {
+		for _, tt := range tests {
+			t.Run(fmt.Sprintf("%s/OldCommands=%t", tt.name, oldCmds), func(t *testing.T) {
+				frame, ed, ft := commandFrame(t, lines...)
+				FileData.OldCmds = oldCmds
+				CmdTable.LoadKeysAndNames(oldCmds)
+				frame.Dot.Col = tt.col
+				if tt.mark != nil {
+					mark := text.MarkCreate(frame.LineFromNumber(tt.mark[0]), tt.mark[1], nil)
+					if tt.command[0] == '=' {
+						frame.Marks[text.MarkEquals] = mark
+					} else {
+						frame.Marks[1] = mark
+					}
+				}
+				before := stateOf(frame)
+
+				_, ok := runCommands(t, frame, ed, tt.command)
+
+				require.True(t, ok, ft.Messages())
+				assert.Equal(t, []string{tt.want}, ft.clipboard)
+				assert.Equal(t, before, stateOf(frame), "the frame should not change")
+				assert.Contains(t, ft.Messages(), "to the terminal.")
+			})
+		}
+	}
+
+	t.Run("Report", func(t *testing.T) {
+		frame, ed, ft := commandFrame(t, "αβγ", "δε")
+		frame.Marks[1] = text.MarkCreate(frame.LineFromNumber(2), 2, nil)
+		_, ok := runCommands(t, frame, ed, "@1UT")
+		require.True(t, ok)
+		assert.Equal(t, []string{"αβγ\nδ"}, ft.clipboard)
+		assert.Equal(t, "Sent 2 lines (4 characters) to the terminal.", ft.Messages())
+	})
+
+	failures := []struct {
+		name    string
+		command string
+		col     int
+		message text.Error
+	}{
+		{"NothingAtDot", "UT", 20, MsgNothingToCopy},
+		{"BeforeColumnOne", "-2UT", 2, ""},
+	}
+	for _, tt := range failures {
+		t.Run(tt.name, func(t *testing.T) {
+			frame, ed, ft := commandFrame(t, lines...)
+			frame.Dot.Col = tt.col
+			_, ok := runCommands(t, frame, ed, tt.command)
+			assert.False(t, ok)
+			assert.Empty(t, ft.clipboard)
+			if tt.message != "" {
+				assert.Contains(t, ft.Messages(), string(tt.message))
+			}
+		})
+	}
+
+	t.Run("TooMuch", func(t *testing.T) {
+		long := strings.Repeat("x", 30000)
+		frame, ed, ft := commandFrame(t, long, long, long)
+		frame.Marks[1] = text.MarkCreate(frame.LastLine(), 1, nil)
+		_, ok := runCommands(t, frame, ed, "@1UT")
+		assert.False(t, ok)
+		assert.Empty(t, ft.clipboard)
+		assert.Contains(t, ft.Messages(), string(MsgTooMuchToCopy))
+	})
+
+	t.Run("JustUnderTheLimit", func(t *testing.T) {
+		// Three lines and the two line breaks between them.
+		long := strings.Repeat("x", (maxTerminalCopy-2)/3)
+		last := long + strings.Repeat("x", (maxTerminalCopy-2)%3)
+		frame, ed, ft := commandFrame(t, long, long, last)
+		frame.Marks[1] = text.MarkCreate(frame.LineFromNumber(3), len(last)+1, nil)
+		_, ok := runCommands(t, frame, ed, "@1UT")
+		require.True(t, ok, ft.Messages())
+		require.Len(t, ft.clipboard, 1)
+		assert.Len(t, ft.clipboard[0], maxTerminalCopy)
+	})
+
+	t.Run("BatchMode", func(t *testing.T) {
+		frame, ed, ft := commandFrame(t, lines...)
+		terminal.LudwigMode = terminal.LudwigBatch
+		_, ok := runCommands(t, frame, ed, "UT")
+		assert.False(t, ok)
+		assert.Empty(t, ft.clipboard)
 	})
 }

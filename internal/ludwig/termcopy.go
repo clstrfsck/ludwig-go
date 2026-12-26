@@ -1,10 +1,53 @@
 package ludwig
 
 import (
+	"fmt"
 	"strings"
+	"unicode/utf8"
 
+	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
 )
+
+// maxTerminalCopy is the most text UT sends, in bytes of UTF-8. Terminals
+// limit the OSC 52 sequences they accept, many to 64 KiB or a little more,
+// and those that cut a sequence short give no sign of it.
+const maxTerminalCopy = 64 * 1024
+
+// execUserTerminalCopy sends the text D would delete to the terminal, for
+// it to put on the clipboard, and changes nothing in the frame.
+func execUserTerminalCopy(s *execState) {
+	if terminal.LudwigMode != terminal.LudwigScreen {
+		ShowMessage(MsgScreenModeOnly)
+		s.returned = true
+		return
+	}
+	dot := s.currentFrame.Dot
+	var copied string
+	if s.rept == LeadParamMarker {
+		copied = textBetween(dot, s.theMark)
+	} else {
+		from, length, ok := charRange(dot.Col, s.rept, s.count)
+		if !ok {
+			return
+		}
+		copied = lineText(dot.Line, from, length)
+	}
+	switch {
+	case copied == "":
+		ShowMessage(MsgNothingToCopy)
+		return
+	case len(copied) > maxTerminalCopy:
+		ShowMessage(MsgTooMuchToCopy)
+		return
+	}
+	terminal.SetClipboard(copied)
+	lines := strings.Count(copied, "\n") + 1
+	chars := utf8.RuneCountInString(copied) - (lines - 1)
+	showMessageText(fmt.Sprintf("Sent %d line%s (%d character%s) to the terminal.",
+		lines, plural(lines), chars, plural(chars)))
+	s.cmdSuccess = true
+}
 
 // lineText returns up to length characters of line from column from,
 // stopping at the end of its text.

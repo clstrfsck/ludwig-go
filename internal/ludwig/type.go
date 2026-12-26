@@ -158,6 +158,7 @@ const (
 	CmdUserUndo
 	CmdUserLearn
 	CmdUserRecall
+	CmdUserTerminalCopy
 
 	CmdResizeWindow
 	CmdMouse
