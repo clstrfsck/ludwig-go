@@ -2,80 +2,65 @@
 
 package text
 
-// LinesCreate creates a linked list of lines
-func LinesCreate(lineCount int) (*Line, *Line) {
-	var topLine *Line
-	var prevLine *Line
-	var thisLine *Line
-
-	for lineNr := 1; lineNr <= lineCount; lineNr++ {
-		thisLine = &Line{
-			blink: prevLine,
-		}
-
-		if topLine == nil {
-			topLine = thisLine
-		}
-
-		if prevLine != nil {
-			prevLine.flink = thisLine
-		}
-		prevLine = thisLine
-	}
-
-	return topLine, thisLine
+// NewLine returns a new line with no text, in no frame.
+func NewLine() *Line {
+	return &Line{}
 }
 
-// LinesInject injects a linked list of lines into the data structure
-func LinesInject(firstLine *Line, lastLine *Line, beforeLine *Line) {
-	count := 0
+// LinesCreate returns count new lines with no text, in no frame.
+func LinesCreate(count int) []*Line {
+	lines := make([]*Line, count)
+	for i := range lines {
+		lines[i] = NewLine()
+	}
+	return lines
+}
+
+// LinesInject puts lines, which must be in no frame, into beforeLine's
+// frame, in order, before beforeLine.
+func LinesInject(lines []*Line, beforeLine *Line) {
+	if len(lines) == 0 {
+		return
+	}
 	var space int
-	for line := firstLine; line != nil; line = line.flink {
+	for _, line := range lines {
 		space += line.Len()
-		count++
 	}
 	thisFrame := beforeLine.node.frame
-
-	topLine := beforeLine.blink
-	lastLine.flink = beforeLine
-	beforeLine.blink = lastLine
-	if topLine != nil {
-		topLine.flink = firstLine
-	}
-	firstLine.blink = topLine
-
-	thisFrame.insertLines(beforeLine.node, int(beforeLine.slot), firstLine, count)
+	thisFrame.insertLines(beforeLine.node, int(beforeLine.slot), lines)
 	thisFrame.SpaceLeft -= space
-	recordInject(firstLine, count)
+	recordInject(lines[0], len(lines))
 
-	display.LinesInserted(firstLine, count, beforeLine)
+	display.LinesInserted(lines[0], len(lines), beforeLine)
 }
 
-// LinesExtract extracts lines from the data structure
-func LinesExtract(firstLine *Line, lastLine *Line) {
-	topLine := firstLine.blink
-	endLine := lastLine.flink
+// LinesExtract takes the lines from firstLine to lastLine, which must not
+// include the end-of-page line, out of their frame, and returns them in
+// order.
+func LinesExtract(firstLine *Line, lastLine *Line) []*Line {
+	topLine := firstLine.Prev()
+	endLine := lastLine.Next()
 	thisFrame := endLine.node.frame
 
 	recordExtract(firstLine, lastLine)
 	display.LinesRemoved(thisFrame, firstLine, lastLine)
 
+	var lines []*Line
+	for line := range LinesBetween(firstLine, lastLine) {
+		lines = append(lines, line)
+	}
 	thisFrame.removeRun(firstLine, lastLine)
-
 	if topLine != nil {
-		topLine.flink = endLine
 		thisFrame.mergeIfFits(topLine.node, endLine.node)
 	}
-	firstLine.blink = nil
-	lastLine.flink = nil
-	endLine.blink = topLine
 
 	var space int
-	for line := firstLine; line != nil; line = line.flink {
+	for _, line := range lines {
 		space += line.Len()
 		line.node, line.slot = nil, 0
 	}
 	thisFrame.SpaceLeft += space
+	return lines
 }
 
 // ChangeLength changes the length of the allocated text of a line

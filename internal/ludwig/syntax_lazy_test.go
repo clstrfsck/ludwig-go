@@ -132,8 +132,7 @@ func TestLinesMovedToAFrameWithoutHighlightingLoseTheirColours(t *testing.T) {
 	require.NotNil(t, srcLines[0].HlRuns())
 	dst, dstLines := contentLinesInFrame([]string{"plain"})
 
-	text.LinesExtract(srcLines[0], srcLines[0])
-	text.LinesInject(srcLines[0], srcLines[0], dstLines[0])
+	text.LinesInject(text.LinesExtract(srcLines[0], srcLines[0]), dstLines[0])
 
 	assert.Same(t, dst.FirstLine(), srcLines[0])
 	assert.Nil(t, srcLines[0].HlRuns())

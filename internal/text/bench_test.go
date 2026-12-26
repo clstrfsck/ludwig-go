@@ -11,8 +11,7 @@ const benchLines = 2_500_000
 func benchFrame(b *testing.B) *Frame {
 	b.Helper()
 	frame := newTestFrame(nil)
-	first, last := LinesCreate(benchLines)
-	LinesInject(first, last, frame.LastLine())
+	LinesInject(LinesCreate(benchLines), frame.LastLine())
 	return frame
 }
 
@@ -51,9 +50,9 @@ func BenchmarkInsertAndRemoveLineNearTop(b *testing.B) {
 	frame := benchFrame(b)
 	before := frame.LineFromNumber(2)
 	for b.Loop() {
-		first, last := LinesCreate(1)
-		LinesInject(first, last, before)
-		LinesExtract(first, last)
+		line := NewLine()
+		LinesInject([]*Line{line}, before)
+		LinesExtract(line, line)
 	}
 }
 
@@ -64,19 +63,65 @@ func BenchmarkInjectAFile(b *testing.B) {
 	for b.Loop() {
 		b.StopTimer()
 		frame := newTestFrame(nil)
-		first, last := LinesCreate(benchLines)
+		lines := LinesCreate(benchLines)
 		b.StartTimer()
-		LinesInject(first, last, frame.LastLine())
+		LinesInject(lines, frame.LastLine())
 	}
 
 	frame := newTestFrame(nil)
-	first, last := LinesCreate(benchLines)
+	lines := LinesCreate(benchLines)
 	var before, after runtime.MemStats
 	runtime.GC()
 	runtime.ReadMemStats(&before)
-	LinesInject(first, last, frame.LastLine())
+	LinesInject(lines, frame.LastLine())
 	runtime.GC()
 	runtime.ReadMemStats(&after)
 	runtime.KeepAlive(frame)
+	// The slice that held the lines must not be freed while measuring, or
+	// it would offset what the index keeps.
+	runtime.KeepAlive(lines)
 	b.ReportMetric(float64(after.HeapAlloc-before.HeapAlloc)/benchLines, "kept-B/line")
+}
+
+// BenchmarkWalkAFrame visits every line of a frame, as search, writing a
+// file and highlighting do, and reports the time for each line.
+func BenchmarkWalkAFrame(b *testing.B) {
+	frame := benchFrame(b)
+	perLine := func(b *testing.B, walk func() int) {
+		var visited int
+		for b.Loop() {
+			visited = walk()
+		}
+		if visited != benchLines+1 {
+			b.Fatalf("visited %d lines, want %d", visited, benchLines+1)
+		}
+		b.ReportMetric(float64(b.Elapsed().Nanoseconds())/float64(b.N)/float64(visited), "ns/line")
+	}
+	b.Run("Next", func(b *testing.B) {
+		perLine(b, func() int {
+			n := 0
+			for line := frame.FirstLine(); line != nil; line = line.Next() {
+				n++
+			}
+			return n
+		})
+	})
+	b.Run("Prev", func(b *testing.B) {
+		perLine(b, func() int {
+			n := 0
+			for line := frame.LastLine(); line != nil; line = line.Prev() {
+				n++
+			}
+			return n
+		})
+	})
+	b.Run("Lines", func(b *testing.B) {
+		perLine(b, func() int {
+			n := 0
+			for range frame.Lines() {
+				n++
+			}
+			return n
+		})
+	})
 }

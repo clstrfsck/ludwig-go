@@ -28,8 +28,6 @@ type Frame struct {
 
 // Line represents a line header
 type Line struct {
-	flink *Line
-	blink *Line
 	node  *indexNode
 	Str   Str
 	Used  int
@@ -63,16 +61,52 @@ func (line *Line) Len() int {
 	return line.Str.Len()
 }
 
-// Next returns the line after l, or nil if l is the last in its frame. The
-// last line of a frame is its end-of-page sentinel, so Next is nil only
-// there.
+// Next returns the line after l, or nil if l is the last in its frame or is
+// in no frame. The last line of a frame is its end-of-page sentinel, so in a
+// frame Next is nil only there.
 func (line *Line) Next() *Line {
-	return line.flink
+	if n := line.node; n != nil && int(line.slot)+1 < len(n.leaf) {
+		return n.leaf[line.slot+1]
+	}
+	return line.nextAcross()
 }
 
-// Prev returns the line before l, or nil if l is the first in its frame.
+// nextAcross returns the line after line when it is not in line's node.
+// Not inlined, so that Next, which walks every line of a frame, stays small
+// enough to be.
+//
+//go:noinline
+func (line *Line) nextAcross() *Line {
+	if line.node == nil {
+		return nil
+	}
+	if n := line.node.nextBottom(); n != nil {
+		return n.leaf[0]
+	}
+	return nil
+}
+
+// Prev returns the line before l, or nil if l is the first in its frame or
+// is in no frame.
 func (line *Line) Prev() *Line {
-	return line.blink
+	if n := line.node; n != nil && line.slot > 0 {
+		return n.leaf[line.slot-1]
+	}
+	return line.prevAcross()
+}
+
+// prevAcross returns the line before line when it is not in line's node.
+// Not inlined, for the same reason as nextAcross.
+//
+//go:noinline
+func (line *Line) prevAcross() *Line {
+	if line.node == nil {
+		return nil
+	}
+	if n := line.node.prevBottom(); n != nil {
+		return n.leaf[len(n.leaf)-1]
+	}
+	return nil
 }
 
 // Frame returns the frame that holds line, or nil if no frame does.
@@ -119,48 +153,61 @@ func (f *Frame) LastLine() *Line {
 }
 
 // Lines iterates over every line in the frame from the first, including the
-// end-of-page sentinel last. The successor is read before the body runs, so
-// the body may unlink the line it is given.
+// end-of-page sentinel last. Each line's successor, as Next gives it, is
+// read before the body runs and the walk goes on from it, so the body may
+// take out the line it is given or change the frame elsewhere.
 func (f *Frame) Lines() func(func(*Line) bool) {
-	return func(yield func(*Line) bool) {
-		for line := f.FirstLine(); line != nil; {
-			next := line.flink
-			if !yield(line) {
-				return
-			}
-			line = next
-		}
-	}
+	return LinesBetween(f.FirstLine(), nil)
 }
 
 // LinesFrom iterates forwards from line to the end of the frame, on the same
 // terms as Lines.
 func LinesFrom(line *Line) func(func(*Line) bool) {
-	return func(yield func(*Line) bool) {
-		for line != nil {
-			next := line.flink
-			if !yield(line) {
-				return
-			}
-			line = next
-		}
-	}
+	return LinesBetween(line, nil)
 }
 
 // LinesBetween iterates forwards from first up to and including last, on the
 // same terms as Lines. It stops at the end of the frame if last is not
 // reached, so passing a last that does not follow first walks to the end.
+//
+// The lines are taken from their bottom nodes' lists rather than through
+// Next, which must read each line before it can find the next and so takes
+// about three times as long.
 func LinesBetween(first, last *Line) func(func(*Line) bool) {
 	return func(yield func(*Line) bool) {
-		for line := first; line != nil; {
-			next := line.flink
-			if !yield(line) {
+		line := first
+		for line != nil {
+			n := line.node
+			if n == nil {
+				yield(line)
 				return
 			}
-			if line == last {
-				return
+			leaf := n.leaf
+			i := int(line.slot)
+			line = nil
+			for ; i < len(leaf); i++ {
+				cur := leaf[i]
+				if i+1 == len(leaf) {
+					line = cur.nextAcross()
+					if !yield(cur) || cur == last {
+						return
+					}
+					break
+				}
+				next := leaf[i+1]
+				if !yield(cur) || cur == last {
+					return
+				}
+				// The index changes a node's lines only by changing the
+				// list's length, giving it a new array, or setting it to
+				// nil, so a list with the same array and length that still
+				// has next in its place still holds the lines after it.
+				// Otherwise the walk goes on from wherever next now is.
+				if len(n.leaf) != len(leaf) || &n.leaf[0] != &leaf[0] || leaf[i+1] != next {
+					line = next
+					break
+				}
 			}
-			line = next
 		}
 	}
 }

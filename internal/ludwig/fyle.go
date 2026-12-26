@@ -184,20 +184,21 @@ func fileCloseDelete(fp *files.File, delet bool, msgs bool) (*files.File, bool) 
 	return fp, false
 }
 
-// fileRead reads a series of lines from input file.
-func fileRead(fp *files.File, count int, bestTry bool) (*text.Line, *text.Line, int, error) {
+// fileRead reads count lines from an input file and returns them, in no
+// frame. With bestTry, it returns what is left if that is fewer.
+func fileRead(fp *files.File, count int, bestTry bool) ([]*text.Line, error) {
 	if fp.OutputFlag {
-		return nil, nil, 0, files.MsgNotInputFile
+		return nil, files.MsgNotInputFile
 	}
 
-	for count > fp.Pending.Count && !fp.EOF {
+	for count > len(fp.Pending) && !fp.EOF {
 		if buffer, outlen, ok := files.Read(fp); ok {
 			if outlen > 0 {
 				outlen = buffer.TrimmedLen(' ', outlen)
 			}
-			line, _ := text.LinesCreate(1)
+			line := text.NewLine()
 			line.LoadText(buffer, outlen, &fp.Blocks)
-			fp.Pending.Append(line)
+			fp.Pending = append(fp.Pending, line)
 		} else if !fp.EOF { //revive:disable-line:empty-block
 			// Unreachable in practice: files.Read sets EOF on every failure.
 			// The Pascal original ignored a failed read here, and this keeps
@@ -205,15 +206,19 @@ func fileRead(fp *files.File, count int, bestTry bool) (*text.Line, *text.Line, 
 		}
 	}
 
-	if fp.Pending.Count < count {
+	if len(fp.Pending) < count {
 		if !bestTry {
-			return nil, nil, 0, files.MsgNotEnoughInputLeft
+			return nil, files.MsgNotEnoughInputLeft
 		}
-		count = fp.Pending.Count
+		count = len(fp.Pending)
 	}
 
-	taken := fp.Pending.TakeFirst(count)
-	return taken.First, taken.Last, taken.Count, nil
+	taken := fp.Pending[:count:count]
+	fp.Pending = fp.Pending[count:]
+	if len(fp.Pending) == 0 {
+		fp.Pending = nil
+	}
+	return taken, nil
 }
 
 // fileWrite writes a series of lines to an output file. If the file must
@@ -266,7 +271,7 @@ func (fs *FileState) windthru(current *Frame, fromSpan bool) bool {
 		current.dropLines(firstLine, lastLine)
 		if current.InputFile != 0 {
 			if fs.Files[current.InputFile] != nil {
-				fs.Files[current.InputFile].Pending.Count = 0
+				fs.Files[current.InputFile].Pending = nil
 			}
 		}
 	}
@@ -300,9 +305,7 @@ func (frame *Frame) dropLines(first, last *text.Line) {
 // fileRewind rewinds a file.
 func fileRewind(fp *files.File) bool {
 	if fp != nil {
-		if fp.Pending.First != nil {
-			fp.Pending = text.LineChain{}
-		}
+		fp.Pending = nil
 	}
 	files.Rewind(fp)
 	return true
@@ -342,26 +345,25 @@ func (fs *FileState) Page(currentFrame *Frame) bool {
 		return true
 	}
 	for (currentFrame.SpaceLeft*10 > currentFrame.SpaceLimit) && !terminal.Interrupted() {
-		var i int
-		var err error
-		if firstLine, lastLine, i, err = fileRead(fs.Files[currentFrame.InputFile], 50, true); err != nil {
+		lines, err := fileRead(fs.Files[currentFrame.InputFile], 50, true)
+		if err != nil {
 			ShowMessage(err)
 			return false
 		}
-		currentFrame.InputCount += i
+		currentFrame.InputCount += len(lines)
 
-		if firstLine == nil {
+		if len(lines) == 0 {
 			return true
 		}
 		// Lines read in at the end leave the numbers of those before as
 		// they were, so the history still holds.
 		text.WithoutHistory(func() {
-			text.LinesInject(firstLine, lastLine, currentFrame.LastLine())
+			text.LinesInject(lines, currentFrame.LastLine())
 		})
 
 		// If dot was on the null line, shift it onto the first line
 		if currentFrame.Dot.Line.Next() == nil {
-			currentFrame.Dot = text.MarkCreate(firstLine, currentFrame.Dot.Col, currentFrame.Dot)
+			currentFrame.Dot = text.MarkCreate(lines[0], currentFrame.Dot.Col, currentFrame.Dot)
 		}
 	}
 	return true
@@ -687,12 +689,13 @@ func (fs *FileState) command(frame *Frame, command Commands, rept LeadParam, cou
 		if rept == LeadParamPIndef {
 			linesToRead = maxInt
 		}
-		var first, last *text.Line
-		if first, last, _, err = fileRead(fs.Files[fs.GlobalInput], linesToRead, rept == LeadParamPIndef); err != nil {
+		var lines []*text.Line
+		if lines, err = fileRead(fs.Files[fs.GlobalInput], linesToRead, rept == LeadParamPIndef); err != nil {
 			return false
 		}
-		if first != nil {
-			text.LinesInject(first, last, frame.Dot.Line)
+		if len(lines) > 0 {
+			first, last := lines[0], lines[len(lines)-1]
+			text.LinesInject(lines, frame.Dot.Line)
 			frame.Marks[text.MarkEquals] = text.MarkCreate(first, 1, frame.Marks[text.MarkEquals])
 			frame.TextModified = true
 			frame.Marks[text.MarkModified] = text.MarkCreate(last.Next(), 1, frame.Marks[text.MarkModified])

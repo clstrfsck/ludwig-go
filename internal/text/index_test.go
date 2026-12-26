@@ -59,9 +59,9 @@ func TestIndexAgainstAList(t *testing.T) {
 				switch op := r.IntN(10); {
 				case op < 5 || len(lines) == 0:
 					at := pick()
-					first, last := LinesCreate(1 + r.IntN(300))
-					LinesInject(first, last, lineAt(at))
-					lines = slices.Insert(lines, at, collect(LinesBetween(first, last))...)
+					added := LinesCreate(1 + r.IntN(300))
+					LinesInject(added, lineAt(at))
+					lines = slices.Insert(lines, at, added...)
 				case op < 8:
 					from := r.IntN(len(lines))
 					to := run(from)
@@ -71,12 +71,12 @@ func TestIndexAgainstAList(t *testing.T) {
 				default:
 					from := r.IntN(len(lines))
 					to := run(from)
-					moved := slices.Clone(lines[from : to+1])
-					LinesExtract(moved[0], moved[len(moved)-1])
+					moved := LinesExtract(lines[from], lines[to])
+					require.Equal(t, lines[from:to+1], moved, "step %d: the lines extracted", step)
 					lines = slices.Delete(lines, from, to+1)
 					requireMerged(t, lineAt(from))
 					at := pick()
-					LinesInject(moved[0], moved[len(moved)-1], lineAt(at))
+					LinesInject(moved, lineAt(at))
 					lines = slices.Insert(lines, at, moved...)
 				}
 
@@ -96,6 +96,13 @@ func TestIndexAgainstAList(t *testing.T) {
 					}
 				}
 				require.Len(t, all, nr, "step %d", step)
+				for line := eop; line != nil; line = line.Prev() {
+					nr--
+					if nr < 0 || line != all[nr] {
+						t.Fatalf("step %d: walking back, line %d is not the one expected", step, nr+1)
+					}
+				}
+				require.Zero(t, nr, "step %d: walking back should reach the first line", step)
 				require.Nil(t, frame.LineFromNumber(0))
 				require.Nil(t, frame.LineFromNumber(len(all)+1))
 				deepest = max(deepest, indexDepth(frame))

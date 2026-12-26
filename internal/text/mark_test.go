@@ -10,44 +10,21 @@ import (
 
 // Helper functions for test setup
 
-// createTestLine creates a simple test line with text
+// createTestLine returns a line in a frame of its own.
 func createTestLine() *Line {
-	line := &Line{
-		Used: MaxStrLen,
-	}
-	line.flink = line
-	line.blink = line
-	return line
+	return createLinkedLines(1)[0]
 }
 
-// createLinkedLines creates a sequence of linked lines
+// createLinkedLines returns count lines in order in a frame of their own.
 func createLinkedLines(count int) []*Line {
 	if count < 1 {
 		return nil
 	}
-
 	lines := make([]*Line, count)
 	for i := range count {
-		lines[i] = &Line{
-			Used: MaxStrLen,
-		}
+		lines[i] = &Line{Used: MaxStrLen}
 	}
-
-	// Link them together
-	for i := range count {
-		if i == 0 {
-			lines[i].blink = lines[count-1]
-		} else {
-			lines[i].blink = lines[i-1]
-		}
-
-		if i == count-1 {
-			lines[i].flink = lines[0]
-		} else {
-			lines[i].flink = lines[i+1]
-		}
-	}
-
+	newTestFrame(lines)
 	return lines
 }
 

@@ -111,14 +111,14 @@ func execCommand(s *execState) {
 func execOpSysCommand(s *execState) {
 	var request text.TPar
 	if s.cmdErr = tparGet1(s.currentFrame, s.tparam, s.command, &request); s.cmdErr == nil {
-		var firstLine, lastLine *text.Line
-		var ok bool
-		if firstLine, lastLine, _, ok = files.Command(&request); !ok {
+		lines, ok := files.Command(&request)
+		if !ok {
 			s.returned = true
 			return
 		}
-		if firstLine != nil {
-			text.LinesInject(firstLine, lastLine, s.currentFrame.Dot.Line)
+		if len(lines) > 0 {
+			firstLine, lastLine := lines[0], lines[len(lines)-1]
+			text.LinesInject(lines, s.currentFrame.Dot.Line)
 			s.currentFrame.Marks[text.MarkEquals] = text.MarkCreate(firstLine, 1, s.currentFrame.Marks[text.MarkEquals])
 			s.currentFrame.TextModified = true
 			s.currentFrame.Marks[text.MarkModified] = text.MarkCreate(lastLine.Next(), 1, s.currentFrame.Marks[text.MarkModified])

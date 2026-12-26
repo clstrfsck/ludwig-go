@@ -34,13 +34,7 @@ func newTestFrame(lines []*Line) *Frame {
 		frame.SpaceLeft += line.Len()
 	}
 	frame.SpaceLimit = frame.SpaceLeft
-	if len(lines) > 0 {
-		var chain LineChain
-		for _, line := range lines {
-			chain.Append(line)
-		}
-		LinesInject(chain.First, chain.Last, eop)
-	}
+	LinesInject(lines, eop)
 	return frame
 }
 

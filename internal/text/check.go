@@ -3,7 +3,6 @@ package text
 // The errors Frame.Check reports, one per way a frame's lines and the index
 // holding them can be inconsistent.
 const (
-	DbgFirstNotAtTop    Error = "First Not at Top."
 	DbgInvalidBlink     Error = "Incorrect blink."
 	DbgInvalidFramePtr  Error = "Invalid frame ptr."
 	DbgInvalidLineIndex Error = "Invalid line index."
@@ -12,7 +11,7 @@ const (
 )
 
 // Check reports whether the frame's lines and the index that holds them
-// are linked and counted consistently. It returns the first problem found.
+// are placed and counted consistently. It returns the first problem found.
 func (f *Frame) Check() error {
 	if f.index == nil || f.index.parent != nil {
 		return DbgInvalidLineIndex
@@ -20,35 +19,40 @@ func (f *Frame) Check() error {
 	if f.eop == nil {
 		return DbgLinePtrIsNil
 	}
-	first := f.FirstLine()
-	if first.blink != nil {
-		return DbgFirstNotAtTop
-	}
-	var prev *Line
-	for line := first; line != nil; line = line.flink {
-		if line.blink != prev {
-			return DbgInvalidBlink
-		}
+	var last *Line
+	for _, line := range f.index.allLines() {
 		if line.node == nil || line.node.frame != f {
 			return DbgInvalidFramePtr
 		}
 		if line.slot < 0 || int(line.slot) >= len(line.node.leaf) || line.node.leaf[line.slot] != line {
 			return DbgInvalidLineIndex
 		}
-		prev = line
+		last = line
 	}
-	if prev != f.eop {
+	if last != f.eop {
 		return DbgLastNotAtEnd
 	}
-	return f.checkIndex(first)
+	return f.checkIndex()
 }
 
-// checkIndex reports whether the frame's index holds its lines in order
-// from first, all at the same depth, with each node's frame, count, parent
-// and slot right.
-func (f *Frame) checkIndex(first *Line) error {
+// allLines returns the lines under n in order, trusting nothing but the
+// nodes' lists of children and lines.
+func (n *indexNode) allLines() []*Line {
+	if n.isBottom() {
+		return n.leaf
+	}
+	var lines []*Line
+	for _, child := range n.children {
+		lines = append(lines, child.allLines()...)
+	}
+	return lines
+}
+
+// checkIndex reports whether the frame's index holds its lines all at the
+// same depth, with each node's frame, count, parent and slot, and each
+// line's node and slot, right.
+func (f *Frame) checkIndex() error {
 	root := f.index
-	next := first
 	bottom := -1
 	var walk func(n *indexNode, depth int) bool
 	walk = func(n *indexNode, depth int) bool {
@@ -63,11 +67,10 @@ func (f *Frame) checkIndex(first *Line) error {
 			if depth != bottom {
 				return false
 			}
-			for _, line := range n.leaf {
-				if line != next {
+			for i, line := range n.leaf {
+				if line.node != n || int(line.slot) != i {
 					return false
 				}
-				next = line.flink
 			}
 			lines = len(n.leaf)
 		} else {
@@ -80,7 +83,7 @@ func (f *Frame) checkIndex(first *Line) error {
 		}
 		return lines == n.lines
 	}
-	if !walk(root, 0) || next != nil {
+	if !walk(root, 0) {
 		return DbgInvalidLineIndex
 	}
 	return nil

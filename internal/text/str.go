@@ -10,7 +10,6 @@ import (
 	"slices"
 	"strings"
 	"unicode/utf8"
-	"unsafe"
 )
 
 const (
@@ -29,44 +28,34 @@ const (
 // while any other character can still be held. The switch is invisible to
 // callers: every method works in characters, whichever form is in use.
 type Str struct {
-	// chars points to the Str's n characters, runes if wide is set and
-	// bytes otherwise. A Str never changes size in place, so it needs no
-	// capacity, and a pointer and a count rather than a slice make it 16
-	// bytes, which every line pays. chars is read only through narrow and
-	// runes, and set only by narrowStr and wideStr, from a slice whose
-	// length becomes n, so that the two always agree.
-	chars unsafe.Pointer
-	n     int32
-	wide  bool
+	// narrowChars holds the characters while they are all bytes. Once one
+	// needs a rune, wideChars holds them all instead and narrowChars is nil.
+	// wideChars is a pointer so that a Str, which every line holds, costs a
+	// slice and a word rather than two slices, as few lines need runes.
+	narrowChars []byte
+	wideChars   *[]rune
 }
 
 func narrowStr(chars []byte) Str {
-	return Str{chars: unsafe.Pointer(unsafe.SliceData(chars)), n: strLen(len(chars))}
+	return Str{narrowChars: chars}
 }
 
 func wideStr(chars []rune) Str {
-	return Str{chars: unsafe.Pointer(unsafe.SliceData(chars)), n: strLen(len(chars)), wide: true}
-}
-
-func strLen(n int) int32 {
-	if n > math.MaxInt32 {
-		panic("Str too long")
-	}
-	return int32(n)
+	return Str{wideChars: &chars}
 }
 
 // narrow returns the characters of a Str that is not wide.
 func (s *Str) narrow() []byte {
-	return unsafe.Slice((*byte)(s.chars), s.n)
+	return s.narrowChars
 }
 
 // runes returns the characters of a Str that is wide.
 func (s *Str) runes() []rune {
-	return unsafe.Slice((*rune)(s.chars), s.n)
+	return *s.wideChars
 }
 
 func (s *Str) isWide() bool {
-	return s.wide
+	return s.wideChars != nil
 }
 
 // at returns the character at 0-based position i.
@@ -79,24 +68,22 @@ func (s *Str) at(i int) rune {
 
 // put stores r at 0-based position i, switching to runes if r needs it.
 func (s *Str) put(i int, r rune) {
-	if s.isWide() {
-		s.runes()[i] = r
-		return
-	}
-	if r < 0 || r > maxNarrow {
+	if !s.isWide() {
+		if r >= 0 && r <= maxNarrow {
+			s.narrowChars[i] = byte(r)
+			return
+		}
 		s.widen()
-		s.runes()[i] = r
-		return
 	}
-	s.narrow()[i] = byte(r)
+	(*s.wideChars)[i] = r
 }
 
 func (s *Str) widen() {
-	wide := make([]rune, s.n)
+	wide := make([]rune, len(s.narrowChars))
 	for i, b := range s.narrow() {
 		wide[i] = rune(b)
 	}
-	*s = wideStr(wide)
+	s.narrowChars, s.wideChars = nil, &wide
 }
 
 // checkIndex validates that an index with optional offset is within valid range
@@ -350,16 +337,19 @@ func (s *Str) Insert(n, at int) {
 	}
 	atIdx := s.adjustIndex(at, 0)
 	if s.isWide() {
-		copy(s.runes()[atIdx+n:], s.runes()[atIdx:int(s.n)-n])
+		copy(s.runes()[atIdx+n:], s.runes()[atIdx:s.Len()-n])
 	} else {
-		copy(s.narrow()[atIdx+n:], s.narrow()[atIdx:int(s.n)-n])
+		copy(s.narrow()[atIdx+n:], s.narrow()[atIdx:s.Len()-n])
 	}
 }
 
 // Len returns the allocated size, which is also the largest valid 1-based
 // index. For a line this is its buffer, not its text; see Line.Used.
 func (s *Str) Len() int {
-	return int(s.n)
+	if s.isWide() {
+		return len(*s.wideChars)
+	}
+	return len(s.narrowChars)
 }
 
 // TrimmedLen returns the position of the last character that is not equal to
