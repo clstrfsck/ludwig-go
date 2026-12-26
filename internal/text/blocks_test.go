@@ -3,7 +3,6 @@ package text
 import (
 	"strings"
 	"testing"
-	"unsafe"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -28,9 +27,9 @@ func TestLoadText(t *testing.T) {
 
 	t.Run("NeighboursShareABlock", func(t *testing.T) {
 		var blocks Blocks
-		one, two := loaded(t, &blocks, "one"), loaded(t, &blocks, "two")
-		assert.Equal(t, unsafe.Add(one.Str.chars, 3), two.Str.chars,
-			"the second line's text should follow the first's")
+		loaded(t, &blocks, "one")
+		loaded(t, &blocks, "two")
+		assert.Len(t, blocks.free, textBlockSize-6, "both lines' text should come from one block")
 	})
 
 	t.Run("AnEditInPlaceLeavesItsNeighbours", func(t *testing.T) {
