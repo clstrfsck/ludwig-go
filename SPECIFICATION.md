@@ -105,7 +105,7 @@ A frame is an independent editing buffer. Each frame contains:
 | ----- | ------- |
 | LUDWIG | Default editing frame |
 | COMMAND | Holds command procedures during execution (FX, ^, EX) |
-| OOPS | Accumulates all deleted text (undo buffer) |
+| OOPS | Accumulates all deleted text |
 | HEAP | Scratch storage used by SA (Span Assign) and UK (Key Mapping) |
 
 Special frames cannot be killed with EK.
@@ -205,6 +205,26 @@ When text is modified in a frame:
 - The `TextModified` flag is set
 - The Modified mark is updated to the modification point
 - The frame's `SpaceLeft` is adjusted
+- The change is recorded in the frame's history, so that `UU` can undo it
+
+### 4.5 History
+
+Each frame other than OOPS, COMMAND and HEAP keeps a history of the changes
+made to its text, a step at a time. A step is one top-level command: a command
+line, a key's command or span, or a paste. A run of typed text is one step too,
+across word wraps, ended by any command, such as RETURN or a cursor key.
+
+Undoing a step puts back the frame's text as it was before the step, with Dot,
+the Modified mark and the `TextModified` flag. Other marks moved by the step
+stay where it left them. Steps undone can be redone until the frame's text is
+changed again.
+
+The history is cleared when lines are written out to the frame's file, by
+paging or closing the output, since the line numbers it holds no longer apply.
+Reading more of the input file in at the end keeps it. A history holds at most
+as much old text as the frame's space (`EP $S`), dropping its oldest steps to
+stay within it; a step that alone holds more cannot be undone, and leaves
+nothing before it to undo.
 
 ## 5. Editor Parameters
 
@@ -908,6 +928,18 @@ Suspend the editor and return to the parent process/shell.
 #### US — Subprocess
 
 Launch a subprocess shell.
+
+#### UU — Undo
+
+Undo or redo steps of the current frame's history (section 4.5).
+
+- `UU`, `+UU`: Undo the last step
+- `NUU`: Undo the last N steps
+- `>UU`: Undo every step
+- `-UU`, `-NUU`: Redo the last 1 or N steps undone
+- `<UU`: Redo every step undone
+
+Fails, changing nothing, if there are fewer steps than asked for.
 
 #### { — Left Margin
 

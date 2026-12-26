@@ -204,3 +204,112 @@ func TestUndoAndFiles(t *testing.T) {
 		assert.Zero(t, frame.History.Steps())
 	})
 }
+
+// runStep runs commands as one step, as the editor runs a command line.
+func runStep(t *testing.T, frame *Frame, ed *Editor, commands string) (*Frame, bool) {
+	t.Helper()
+	text.BeginStep(frame.Frame)
+	defer text.EndStep()
+	return runCommands(t, frame, ed, commands)
+}
+
+func TestUserUndo(t *testing.T) {
+	// typed returns a frame in which a, b and c were each typed by a
+	// command line of their own.
+	typed := func(t *testing.T) (*Frame, *Editor) {
+		t.Cleanup(text.EndStep)
+		frame, ed, _ := commandFrame(t)
+		for _, s := range []string{"a", "b", "c"} {
+			var ok bool
+			frame, ok = runStep(t, frame, ed, "I'"+s+"'")
+			require.True(t, ok)
+		}
+		return frame, ed
+	}
+	tests := []struct {
+		name     string
+		commands []string
+		want     string
+		ok       bool
+	}{
+		{"UndoOne", []string{"UU"}, "ab", true},
+		{"UndoOneWithPlus", []string{"+UU"}, "ab", true},
+		{"UndoTwo", []string{"2UU"}, "a", true},
+		{"UndoThemAll", []string{">UU"}, "", true},
+		{"UndoTooMany", []string{"4UU"}, "abc", false},
+		{"RedoOne", []string{"2UU", "-UU"}, "ab", true},
+		{"RedoTwo", []string{">UU", "-2UU"}, "ab", true},
+		{"RedoThemAll", []string{">UU", "<UU"}, "abc", true},
+		{"RedoTooMany", []string{"UU", "-2UU"}, "ab", false},
+		{"RedoNothing", []string{"-UU"}, "abc", false},
+		{"UndoInTheSameLine", []string{"I'x' UU"}, "abc", true},
+		{"EditAfterUndoInTheSameLine", []string{"I'x' UU I'y'", "UU"}, "abc", true},
+		{"RedoAfterUndoInTheSameLine", []string{"I'x' UU I'y'", "UU", "-UU"}, "abcy", true},
+		{"AnEditDropsTheRedo", []string{"UU", "I'z'", "-UU"}, "abz", false},
+		{"UndoAnUndo", []string{"2UU", "UU"}, "", true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			frame, ed := typed(t)
+			ok := true
+			for _, commands := range tc.commands {
+				frame, ok = runStep(t, frame, ed, commands)
+			}
+			assert.Equal(t, tc.ok, ok)
+			got := ""
+			if lines := frameText(frame); len(lines) > 0 {
+				got = lines[0]
+			}
+			assert.Equal(t, tc.want, got)
+		})
+	}
+
+	t.Run("DotComesBack", func(t *testing.T) {
+		frame, ed := typed(t)
+		frame, ok := runStep(t, frame, ed, "-2J 5I'-'")
+		require.True(t, ok)
+		require.Equal(t, 7, frame.Dot.Col)
+
+		frame, ok = runStep(t, frame, ed, "UU")
+		require.True(t, ok)
+		assert.Equal(t, []string{"abc"}, frameText(frame))
+		assert.Equal(t, 4, frame.Dot.Col, "Dot is where it was before the command")
+	})
+
+	t.Run("NothingToUndo", func(t *testing.T) {
+		t.Cleanup(text.EndStep)
+		frame, ed, _ := commandFrame(t, "a")
+
+		frame, ok := runStep(t, frame, ed, "UU")
+
+		assert.False(t, ok)
+		assert.Equal(t, []string{"a"}, frameText(frame))
+	})
+
+	t.Run("OneStepOfManyLineChanges", func(t *testing.T) {
+		t.Cleanup(text.EndStep)
+		original := []string{"ab", "a", "a", "a", "a"}
+		frame, ed, _ := commandFrame(t, original...)
+		frame.TextModified = false // as for a file just read
+		frame, ok := runStep(t, frame, ed, "2R/a/z/ 3(I/x/A) -A K SL")
+		require.True(t, ok)
+		require.NotEqual(t, original, frameText(frame))
+
+		frame, ok = runStep(t, frame, ed, "UU")
+
+		require.True(t, ok)
+		assert.Equal(t, original, frameText(frame), "replaces, inserts, a kill and a split are undone together")
+		assert.False(t, frame.TextModified, "and the frame is unmodified again")
+	})
+
+	t.Run("InTheNewCommandSet", func(t *testing.T) {
+		frame, ed := typed(t)
+		FileData.OldCmds = false
+		loadCommandSpecs()
+		CmdTable.LoadKeysAndNames(FileData.OldCmds)
+
+		frame, ok := runStep(t, frame, ed, "UU")
+		require.True(t, ok)
+		assert.Equal(t, []string{"ab"}, frameText(frame))
+	})
+}

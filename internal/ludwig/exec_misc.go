@@ -178,8 +178,7 @@ func execUserSubprocess(s *execState) {
 }
 
 func execUserUndo(s *execState) {
-	s.cmdErr = userUndo()
-	s.cmdSuccess = s.cmdErr == nil
+	s.cmdSuccess = userUndo(s.currentFrame, s.rept, s.count)
 }
 
 func execValidate(s *execState) {

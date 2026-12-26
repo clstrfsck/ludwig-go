@@ -228,7 +228,25 @@ func userSubprocess() bool {
 	return ok
 }
 
-// userUndo performs undo operation (not implemented)
-func userUndo() error {
-	return MsgNotImplemented
+// userUndo undoes count steps of frame's history, or with a negative count
+// redoes as many of the steps undone, or with > or < all of them. It fails,
+// doing nothing, if there are fewer steps than count.
+func userUndo(frame *Frame, rept LeadParam, count int) bool {
+	step, steps := frame.Undo, frame.History.Steps()
+	switch rept {
+	case LeadParamMinus, LeadParamNInt, LeadParamNIndef:
+		step, steps = frame.Redo, frame.History.RedoSteps()
+		count = -count
+	}
+	switch rept {
+	case LeadParamPIndef, LeadParamNIndef:
+		count = steps
+	}
+	if count > steps {
+		return false
+	}
+	for range count {
+		step()
+	}
+	return true
 }

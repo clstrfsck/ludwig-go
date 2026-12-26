@@ -114,10 +114,6 @@ func TestUserCommandIntroducer(t *testing.T) {
 	})
 }
 
-func TestUserUndo(t *testing.T) {
-	assert.ErrorIs(t, userUndo(), MsgNotImplemented)
-}
-
 func TestSpecialCommand(t *testing.T) {
 	for _, cmd := range []Commands{CmdVerify, CmdExitAbort, CmdExitFail, CmdExitSuccess} {
 		assert.True(t, specialCommand(cmd), "command %d", cmd)
