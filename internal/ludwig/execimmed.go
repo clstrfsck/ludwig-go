@@ -101,6 +101,9 @@ outerLoop:
 					terminal.TakeBackKey(key)
 					if unicode.IsPrint(rune(key)) && key != CommandIntroducer {
 						Screen.hideSearch()
+						// Typing is echoed where the cursor is, which drawing
+						// the lines again has moved.
+						terminal.MoveCurs(dotScreenCol(frame), frame.Dot.Line.ScrRowNr())
 					}
 				}
 
