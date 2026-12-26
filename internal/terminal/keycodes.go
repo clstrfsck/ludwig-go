@@ -57,11 +57,11 @@ func keyNames() []KeyNameRecord {
 	nrKeyNames := numControlChars + numCursesKeys
 	kl := make([]KeyNameRecord, nrKeyNames+1)
 
-	// Initialize control character names
 	for i := 1; i < numControlChars; i++ {
 		kl[i].KeyCode = i - 1
 	}
-	// Control character names: "CONTROL-X" with exceptions for special keys
+	// The control characters are CONTROL-@ to CONTROL-_, except for the four
+	// that have keys of their own.
 	ctrlOverrides := map[int]string{9: "BACKSPACE", 10: "TAB", 11: "LINE-FEED", 14: "RETURN"}
 	for i := 1; i <= 32; i++ {
 		if name, ok := ctrlOverrides[i]; ok {
