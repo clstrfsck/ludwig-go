@@ -249,6 +249,7 @@ for new frames (using `$` prefix).
 | N | Newline | Off | Return/ZC in insert mode splits line (like SL) |
 | L | Line numbers | Off | Each line's number is shown in a gutter at the left of the window |
 | B | Matching brackets | Off | The opening bracket that matches a closing bracket just before Dot is marked, as is the closing bracket that matches an opening bracket at Dot, so typing a closing bracket marks its partner, and Dot between `)` and `(` marks two. A marked bracket keeps its colour on a background mixed four parts of it to six of the usual background; without a theme, or with one in the terminal's palette colours, it is drawn in reverse video. Parentheses, square brackets and braces each match only their own kind, skipping nested pairs, whether or not they are in strings or comments. Only the lines on the screen are searched, so a match off the screen is not shown |
+| G | Search matches | Off | After `G`, every match of its target on the screen is marked, as option `B` marks a bracket. The marks appear as `G` starts to search, so the "This one?" prompt shows them too. They stay while `G` is repeated. They also stay while the `W` commands or the mouse move the window or Dot, so the other matches can be looked over. Any other command, the first character typed or a failed `G` removes them. Only the lines drawn are searched, one scan each. Nothing is marked in batch mode |
 
 Options are toggled: `EP'O=I'` toggles auto-indent. Use `EP'O=(-I)'` to explicitly clear.
 
@@ -540,6 +541,7 @@ Search for the Nth occurrence of a pattern or string.
 
 On success, Dot moves to the character after the match; Equals mark is set to the start
 of the match. In interactive mode, the user is prompted to verify (Y/N/A/Q).
+With option `G` (5.2), the other matches of the target on the screen are marked as well.
 
 #### N — Next Character
 

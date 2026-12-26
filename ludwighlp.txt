@@ -1260,6 +1260,8 @@
           =B     Matching brackets: the opening bracket that matches a
                  closing bracket before Dot, and the closing bracket that
                  matches an opening bracket at Dot, are marked
+          =G     Search matches: after G, the other matches of its
+                 target on the screen are marked
 
      M    left and right margin settings (default is M=(1,terminal_width))
                  The character "." represents the column containing Dot.
@@ -1268,8 +1270,6 @@
 
      P    mouse: =ON reports clicks and the wheel (default); =OFF leaves
           the mouse to the terminal.  It is for the whole editor.
-
-
 
 
 !
