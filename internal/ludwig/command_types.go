@@ -52,11 +52,22 @@ type instruction struct {
 	Lbl  int
 }
 
-// keyBinding represents a command
+// keyBinding is what a key runs: a command with its leading parameter, none
+// or a bare minus, and its text, or compiled code if Command is CmdExtended.
 type keyBinding struct {
 	Command Commands
+	Rep     LeadParam
 	Code    *codeHeader
 	Tpar    *text.TPar
+}
+
+// count is the count a typed command with the binding's leading parameter
+// would have.
+func (b *keyBinding) count() int {
+	if b.Rep == LeadParamMinus {
+		return -1
+	}
+	return 1
 }
 
 // CmdAttributes represents command attributes

@@ -939,7 +939,8 @@ Undo or redo steps of the current frame's history (section 4.5).
 - `-UU`, `-NUU`: Redo the last 1 or N steps undone
 - `<UU`: Redo every step undone
 
-Fails, changing nothing, if there are fewer steps than asked for.
+Fails, changing nothing, if there are fewer steps than asked for. The keys `control-_`
+and `control-y` undo and redo a step (12.2).
 
 #### { — Left Margin
 
@@ -1273,6 +1274,11 @@ by its own name, bound or not.
 
 See Section 2 of the help file for the complete control code mapping. Key bindings can
 be remapped using the UK command.
+
+Besides the original's mapping, in both command sets `control-_` undoes a step, as
+`UU` does, and `control-y` redoes one, as `-UU` does. Most terminals send `control-_`
+for CTRL and `/` as well. Typed in a command line, `control-y` keeps its own leading
+parameter, so a leading parameter typed before it is an error.
 
 ## 13. Limits
 

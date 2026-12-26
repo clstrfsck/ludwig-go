@@ -197,25 +197,7 @@ outerLoop:
 					cmdSuccess = false
 				}
 			} else {
-				if CmdTable.binding(key).Command == CmdExtended {
-					frame, cmdSuccess = codeInterpret(
-						frame,
-						ed,
-						LeadParamNone,
-						1,
-						CmdTable.binding(key).Code,
-						true,
-					)
-				} else {
-					frame, cmdSuccess = ed.Execute(
-						frame,
-						CmdTable.binding(key).Command,
-						LeadParamNone,
-						1,
-						CmdTable.binding(key).Tpar,
-						false,
-					)
-				}
+				frame, cmdSuccess = runBinding(frame, ed, CmdTable.binding(key))
 			}
 		}
 
@@ -434,4 +416,13 @@ func ExecuteImmed(frame *Frame, ed *Editor) {
 	case terminal.LudwigBatch:
 		executeImmedBatch(frame, ed)
 	}
+}
+
+// runBinding runs what a key pressed in screen mode is bound to: a single
+// command as if typed, or compiled code as a span.
+func runBinding(frame *Frame, ed *Editor, b *keyBinding) (*Frame, bool) {
+	if b.Command == CmdExtended {
+		return codeInterpret(frame, ed, LeadParamNone, 1, b.Code, true)
+	}
+	return ed.Execute(frame, b.Command, b.Rep, b.count(), b.Tpar, false)
 }

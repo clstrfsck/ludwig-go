@@ -41,6 +41,11 @@ func TestLoadKeysAndNames(t *testing.T) {
 				assert.Equal(t, CmdReturn, tbl.Keys[13].Command)
 			})
 
+			t.Run("UndoAndRedoKeys", func(t *testing.T) {
+				assert.Equal(t, keyBinding{Command: CmdUserUndo, Rep: LeadParamNone}, tbl.Keys[0x1f], "CONTROL-_ undoes")
+				assert.Equal(t, keyBinding{Command: CmdUserUndo, Rep: LeadParamMinus}, tbl.Keys[0x19], "CONTROL-Y redoes")
+			})
+
 			t.Run("ExpansionsResolve", func(t *testing.T) {
 				cmd, ok := expandCommand(&tbl, CmdPrefixW, 'F')
 				require.True(t, ok)

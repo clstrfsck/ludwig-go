@@ -161,17 +161,9 @@ func TestUserKey(t *testing.T) {
 }
 
 func TestUserKeyBindingRunsAsTyped(t *testing.T) {
-	// pressKey runs the key as the screen loop does: a single command with
-	// its trailing parameter is run as typed, anything else as a span.
 	pressKey := func(t *testing.T, frame *Frame, ed *Editor, ft *fakeTerminal, key int) *Frame {
 		t.Helper()
-		b := CmdTable.binding(key)
-		var ok bool
-		if b.Command == CmdExtended {
-			frame, ok = codeInterpret(frame, ed, LeadParamNone, 1, b.Code, true)
-		} else {
-			frame, ok = ed.Execute(frame, b.Command, LeadParamNone, 1, b.Tpar, false)
-		}
+		frame, ok := runBinding(frame, ed, CmdTable.binding(key))
 		require.True(t, ok, "the message line says %q", ft.Rows()[len(ft.Rows())-1])
 		return frame
 	}

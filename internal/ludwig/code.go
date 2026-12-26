@@ -391,7 +391,14 @@ func scanCommand(frame *Frame, ps *parseState, fullScan bool) (*Frame, bool) {
 		return errorMsg(frame, ps, "Command not valid"), false
 	}
 
-	command := CmdTable.binding(ps.key).Command
+	bound := CmdTable.binding(ps.key)
+	command := bound.Command
+	if bound.Rep != LeadParamNone {
+		if repSym != LeadParamNone {
+			return errorMsg(frame, ps, "Illegal leading parameter"), false
+		}
+		repSym, repCount = bound.Rep, bound.count()
+	}
 	for command.isPrefix() {
 		if !nextKey(ps) {
 			return frame, false
