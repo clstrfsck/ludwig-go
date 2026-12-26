@@ -430,7 +430,8 @@ Delete N characters at/right of Dot (positive) or left of Dot (negative).
 
 #### I — Insert Text
 
-Set keyboard mode to insert. In command procedures, takes trailing parameter text.
+Set keyboard mode to insert. In command procedures, and in a key bound with UK, takes
+trailing parameter text.
 
 - `I/text/`: Insert "text" at Dot
 - `NI/text/`: Insert "text" N times
@@ -440,7 +441,8 @@ Fails if line would exceed 32000 characters or reach right margin (when wrap is 
 
 #### O — Overtype Text
 
-Set keyboard mode to overtype. In command procedures, takes trailing parameter text.
+Set keyboard mode to overtype. In command procedures, and in a key bound with UK, takes
+trailing parameter text.
 
 - `O/text/`: Overtype "text" at Dot
 - `NO/text/`: Overtype "text" N times
@@ -893,6 +895,11 @@ Insert the command introducer character as text.
 Map a command procedure onto a keyboard key.
 
 - `UK/key-name/procedure/`
+
+A key bound to a single command with no leading parameter runs it as if it were
+typed, so that a replace asks before each change, as a typed one does. Any other
+procedure, including one in brackets, runs as a command procedure, and so does I or
+O alone, so that the key puts in its text rather than switching modes.
 
 #### UP — Parent Process
 

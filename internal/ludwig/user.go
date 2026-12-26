@@ -16,6 +16,13 @@ const blankFrameName = ""
 // keyNameList maps key names to key codes, filled in by UserKeyInitialize.
 var keyNameList []terminal.KeyNameRecord
 
+// takesTextOnlyInSpans reports whether command uses its text only when run
+// from a span: typed, the old command set's I and O switch modes instead. A
+// key bound to one runs it as a span, so that the key puts the text in.
+func takesTextOnlyInSpans(command Commands) bool {
+	return command == CmdInsertText || command == CmdOvertypeText
+}
+
 // specialCommand checks if a command is a special command
 func specialCommand(cmd Commands) bool {
 	return cmd == CmdVerify || cmd == CmdExitAbort ||
@@ -188,7 +195,7 @@ func userKey(frame *Frame, c *compiler, frameHeap *Frame, key *text.TPar, strng 
 
 	code := keySpan.Code
 	if (code.Len == 2) && (c.at(code.Code).Rep == LeadParamNone) &&
-		!specialCommand(c.at(code.Code).Op) {
+		!specialCommand(c.at(code.Code).Op) && !takesTextOnlyInSpans(c.at(code.Code).Op) {
 		// simple command, put directly into lookup table
 		CmdTable.binding(keyCode).Command = c.at(code.Code).Op
 		CmdTable.binding(keyCode).Tpar = c.at(code.Code).Tpar
