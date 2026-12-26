@@ -1287,6 +1287,13 @@ Besides the original's mapping, in both command sets `control-_` undoes a step, 
 `control-y` keeps its own leading parameter, so a leading parameter typed before it is
 an error.
 
+While a command runs, the terminal's interrupt character, usually `control-c`,
+interrupts it, and its suspend character, usually `control-z`, suspends the editor,
+unless UK has bound it to a command other than the parent process command (UP, or OP
+in the new command set). Bound to another command, it waits to be read as a key once
+the command is done. Typed at other times each is a key like the rest, and
+`control-z` is bound to the parent process command.
+
 ## 13. Limits
 
 | Limit | Value |

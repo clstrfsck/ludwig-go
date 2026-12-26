@@ -447,6 +447,38 @@ func TestTcellLeavesTheKeyboardProtocolToTheUsersChoice(t *testing.T) {
 	}
 }
 
+func TestTcellSuspendTypedWhileACommandRuns(t *testing.T) {
+	term, _ := mockTcell(t, 10, 2)
+	old := Use(term)
+	t.Cleanup(func() {
+		Use(old)
+		SetKeySuspends(nil)
+		suspendRequested.Store(false)
+	})
+	typeControlZ := func() { term.handleEvent(tcell.NewEventKey(tcell.KeyCtrlZ, "", tcell.ModCtrl)) }
+
+	typeControlZ()
+	assert.True(t, suspendRequested.Load(), "until told what suspends, the suspend character does")
+	assert.False(t, term.KeyPending(), "and is not a key")
+	suspendRequested.Store(false)
+
+	suspends := false
+	SetKeySuspends(func(key int) bool { return key != suspendChar || suspends })
+	term.keys.push('x')
+	require.Equal(t, int('x'), GetKey())
+	typeControlZ()
+	assert.False(t, suspendRequested.Load(), "bound to another command, it does not suspend")
+	require.True(t, term.KeyPending(), "but waits as a key")
+	assert.Equal(t, suspendChar, GetKey(), "to be read once the command is done")
+
+	suspends = true
+	term.keys.push('y')
+	require.Equal(t, int('y'), GetKey())
+	typeControlZ()
+	assert.True(t, suspendRequested.Load(), "bound back, it suspends again")
+	assert.False(t, term.KeyPending())
+}
+
 func TestTcellInterruptTypedWhileACommandRuns(t *testing.T) {
 	ClearInterrupt()
 	t.Cleanup(ClearInterrupt)
