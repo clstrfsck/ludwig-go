@@ -108,7 +108,7 @@
  CTRL/E                  Window End                   { Same as WE }
  CTRL/F                  Window Forward               { Same as WF }
  CTRL/G                  Execute frame COMMAND        { Same as EX/COMMAND/ }
- CTRL/H or <BACKSPACE>   Cursor Left                  { Same as ZL }
+ CTRL/H or <BACKSPACE>   Delete                       { Same as ZZ }
  CTRL/I or <TAB>         Tab                          { Same as ZT }
  CTRL/J or <LINEFEED>    Cursor Down                  { Same as ZD }
  CTRL/K                  Kill Line                    { Same as K }
