@@ -42,7 +42,6 @@ func TestHiddenMatchesAreUnmarked(t *testing.T) {
 
 	assert.Empty(t, markedCells(ft))
 	assert.Nil(t, Screen.searchFrame)
-	assert.Empty(t, Screen.searchLines)
 }
 
 func TestMatchesSurviveARedraw(t *testing.T) {
@@ -80,6 +79,25 @@ func TestLinesDrawnLaterAreMarkedAndUnmarked(t *testing.T) {
 	assert.ElementsMatch(t, [][2]int{{1, row}, {2, row}}, markedCells(ft), "drawn when it comes into view")
 
 	Screen.hideSearch()
+	assert.Empty(t, markedCells(ft))
+}
+
+func TestScrollingThroughMatchesLeavesNoneMarked(t *testing.T) {
+	withoutTheme(t)
+	lines := make([]string, 100)
+	for i := range lines {
+		lines[i] = "x ab"
+	}
+	frame, textLines, ft := searchScreen(t, lines, "ab")
+	Screen.showSearch(frame)
+	for _, nr := range []int{30, 60, 99, 10} {
+		frame.Dot = text.MarkCreate(textLines[nr], 1, frame.Dot)
+		Screen.Fixup(frame)
+		require.NotEmpty(t, markedCells(ft), "the lines in view at line %d are marked", nr)
+	}
+
+	Screen.hideSearch()
+
 	assert.Empty(t, markedCells(ft))
 }
 

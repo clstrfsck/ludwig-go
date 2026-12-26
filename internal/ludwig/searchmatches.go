@@ -1,8 +1,6 @@
 package ludwig
 
 import (
-	"slices"
-
 	"ludwig-go/internal/pattern"
 	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
@@ -137,27 +135,29 @@ func keepsSearchShown(command Commands) bool {
 // before. Only the lines drawn are searched, so showing the matches never
 // costs more than drawing them.
 func (ss *ScreenState) showSearch(frame *Frame) {
-	ss.hideSearch()
+	ss.setSearch(frame)
+}
+
+// hideSearch stops showing the matches of a G target.
+func (ss *ScreenState) hideSearch() {
+	ss.setSearch(nil)
+}
+
+// setSearch makes frame, or none if it is nil, the frame whose G target is
+// shown, and draws the screen's lines again if that changes what they show.
+// Nothing edits the text while matches are shown, since any command but G
+// and the window commands hides them first, so the screen's lines are all
+// that can show them.
+func (ss *ScreenState) setSearch(frame *Frame) {
+	old := ss.searchFrame
+	if old == nil && frame == nil {
+		return
+	}
 	ss.searchFrame = frame
-	if ss.Frame != frame || ss.TopLine == nil {
+	if ss.Frame == nil || ss.TopLine == nil || (old != ss.Frame && frame != ss.Frame) {
 		return
 	}
 	for line := range text.LinesBetween(ss.TopLine, ss.BotLine) {
-		if len(searchMatches(frame, line)) > 0 && ss.isShown(line) {
-			ss.drawLine(line)
-		}
-	}
-}
-
-// hideSearch stops showing the matches of a G target, and draws again the
-// lines on the screen that were drawn with them.
-func (ss *ScreenState) hideSearch() {
-	if ss.searchFrame == nil {
-		return
-	}
-	lines := ss.searchLines
-	ss.searchFrame, ss.searchLines = nil, nil
-	for _, line := range lines {
 		if ss.isShown(line) {
 			ss.drawLine(line)
 		}
@@ -170,14 +170,7 @@ func (ss *ScreenState) drawSearchMatches(line *text.Line) {
 	if ss.searchFrame == nil || ss.searchFrame != ss.Frame {
 		return
 	}
-	matches := searchMatches(ss.Frame, line)
-	if len(matches) == 0 {
-		return
-	}
-	if !slices.Contains(ss.searchLines, line) {
-		ss.searchLines = append(ss.searchLines, line)
-	}
-	for _, m := range matches {
+	for _, m := range searchMatches(ss.Frame, line) {
 		ss.drawMarked(line, m.start, m.finish-1)
 	}
 }
