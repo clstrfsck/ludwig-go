@@ -188,25 +188,50 @@ func (ss *ScreenState) drawBracketMatches(line *text.Line) {
 	}
 }
 
-// drawBracketMatch draws the bracket at column col of line on a background
-// tinted with its own colour, or in reverse video where the colours cannot
-// be mixed: without a theme, or with one in a terminal's palette colours.
+// drawBracketMatch draws the bracket at column col of line marked, as
+// drawMarked does.
 func (ss *ScreenState) drawBracketMatch(line *text.Line, col int) {
-	r, ok := bracketAt(line, col)
-	if !ok || !onScreen(line, ss.Frame.ScrOffset, textWidth(ss.Frame), col) {
+	if _, ok := bracketAt(line, col); ok {
+		ss.drawMarked(line, col, col)
+	}
+}
+
+// drawMarked draws columns first to last of line, and any combining marks
+// on the last, over their places, each on a background tinted with its own
+// colour, or in reverse video where the colours cannot be mixed: without a
+// theme, or with one in a terminal's palette colours. Only the columns in
+// view are drawn.
+func (ss *ScreenState) drawMarked(line *text.Line, first, last int) {
+	offset, width := ss.Frame.ScrOffset, textWidth(ss.Frame)
+	for first <= last && charCells(line, first) == 0 {
+		first++
+	}
+	first = max(first, offset+1)
+	last = min(last, line.Used, lastOnScreen(line, offset, width))
+	if first > last {
 		return
 	}
-	terminal.MoveCurs(gutterWidth(ss.Frame)+cellOf(line, ss.Frame.ScrOffset, col), line.ScrRowNr())
-	style := styleAt(line, col)
-	if tinted, ok := tintedStyle(style); ok {
-		terminal.SetStyle(tinted)
-	} else {
-		terminal.SetStyle(style)
-		terminal.Reverse()
+	for last < line.Used && charCells(line, last+1) == 0 {
+		last++
 	}
-	terminal.DisplayCh(r)
-	terminal.Normal()
-	terminal.SetStyle(0)
+	for col := first; col <= last; {
+		style := styleAt(line, col)
+		end := col
+		for end < last && styleAt(line, end+1) == style {
+			end++
+		}
+		terminal.MoveCurs(gutterWidth(ss.Frame)+cellOf(line, offset, col), line.ScrRowNr())
+		if tinted, ok := tintedStyle(style); ok {
+			terminal.SetStyle(tinted)
+		} else {
+			terminal.SetStyle(style)
+			terminal.Reverse()
+		}
+		terminal.DisplayStr(line.Str.Slice(col, end-col+1), false)
+		terminal.Normal()
+		terminal.SetStyle(0)
+		col = end + 1
+	}
 }
 
 // styleAt returns the terminal style that column col of line is highlighted

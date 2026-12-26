@@ -105,6 +105,11 @@ func execArrowCommand(s *execState) {
 }
 
 func execGet(s *execState) {
+	defer func() {
+		if !s.cmdSuccess {
+			Screen.hideSearch()
+		}
+	}()
 	var request text.TPar
 	if s.cmdErr = tparGet1(s.currentFrame, s.tparam, s.command, &request); s.cmdErr == nil {
 		if request.Len == 0 {

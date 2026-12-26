@@ -100,6 +100,17 @@ func TestHelpEmbedded(t *testing.T) {
 		}
 	})
 
+	t.Run("BothFilesDescribeOptionG", func(t *testing.T) {
+		for _, oldCmds := range []bool{true, false} {
+			closedHelp(t)
+			require.True(t, HelpOpen(oldCmds))
+
+			entry := helpEntry(t, "EP")
+
+			assert.Contains(t, entry, "         =G     Search matches: after G, the other matches of its", "old commands %t", oldCmds)
+		}
+	})
+
 	t.Run("UnknownKeyIsNotFound", func(t *testing.T) {
 		closedHelp(t)
 		require.True(t, HelpOpen(true))

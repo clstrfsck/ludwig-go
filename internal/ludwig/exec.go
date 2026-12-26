@@ -43,6 +43,9 @@ func Execute(
 		ShowMessage(MsgCommandRecursionLimit)
 		return
 	}
+	if !keepsSearchShown(command) {
+		Screen.hideSearch()
+	}
 
 	// Fix commands which use marks without using @ in the syntax
 	switch command {

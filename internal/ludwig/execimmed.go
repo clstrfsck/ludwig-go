@@ -92,6 +92,21 @@ outerLoop:
 					Screen.Fixup(frame)
 				}
 
+				if Screen.searchFrame != nil {
+					key = terminal.GetKey()
+					if terminal.Interrupted() {
+						skipExec = true
+						break
+					}
+					terminal.TakeBackKey(key)
+					if unicode.IsPrint(rune(key)) && key != CommandIntroducer {
+						Screen.hideSearch()
+						// Typing is echoed where the cursor is, which drawing
+						// the lines again has moved.
+						terminal.MoveCurs(dotScreenCol(frame), frame.Dot.Line.ScrRowNr())
+					}
+				}
+
 				inputLen, cmdSuccess = typeText(frame, inputLen)
 				if terminal.Interrupted() {
 					if terminal.WindingUp() && inputLen > 0 && cmdSuccess {

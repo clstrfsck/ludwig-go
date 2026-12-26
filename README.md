@@ -221,6 +221,10 @@ version into Go.  There are a couple of noteworthy differences:
   `UT` takes the same leading parameters as `D`, but deletes nothing.  For
   example, `>UT` copies to the end of the line, and `@1UT` copies from Dot
   to mark 1.  To bring text back in, use the terminal's paste.
+- Option `G`, set with `EP'O=G'`, shows the other matches of a search.
+  After `G`, every match of its target on the screen is marked.  The marks
+  stay while `G` is repeated or the window moves.  The next other command,
+  or the first character typed, removes them.
 
 ## History
 
