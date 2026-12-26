@@ -196,9 +196,7 @@ func fileRead(fp *files.File, count int, bestTry bool) (*text.Line, *text.Line, 
 				outlen = buffer.TrimmedLen(' ', outlen)
 			}
 			line, _ := text.LinesCreate(1)
-			line.ChangeLength(outlen)
-			line.Str.FillCopy(buffer, 1, outlen, 1, line.Len(), ' ')
-			line.Used = outlen
+			line.LoadText(buffer, outlen, &fp.Blocks)
 			fp.Pending.Append(line)
 		} else if !fp.EOF { //revive:disable-line:empty-block
 			// Unreachable in practice: files.Read sets EOF on every failure.
