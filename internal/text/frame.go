@@ -67,12 +67,47 @@ func (line *Line) Len() int {
 // last line of a frame is its end-of-page sentinel, so Next is nil only
 // there.
 func (line *Line) Next() *Line {
-	return line.flink
+	if n := line.node; n != nil && int(line.slot)+1 < len(n.leaf) {
+		return n.leaf[line.slot+1]
+	}
+	return line.nextAcross()
+}
+
+// nextAcross returns the line after line when it is not in line's node.
+// Not inlined, so that Next, which walks every line of a frame, stays small
+// enough to be.
+//
+//go:noinline
+func (line *Line) nextAcross() *Line {
+	if line.node == nil {
+		return line.flink
+	}
+	if n := line.node.nextBottom(); n != nil {
+		return n.leaf[0]
+	}
+	return nil
 }
 
 // Prev returns the line before l, or nil if l is the first in its frame.
 func (line *Line) Prev() *Line {
-	return line.blink
+	if n := line.node; n != nil && line.slot > 0 {
+		return n.leaf[line.slot-1]
+	}
+	return line.prevAcross()
+}
+
+// prevAcross returns the line before line when it is not in line's node.
+// Not inlined, for the same reason as nextAcross.
+//
+//go:noinline
+func (line *Line) prevAcross() *Line {
+	if line.node == nil {
+		return line.blink
+	}
+	if n := line.node.prevBottom(); n != nil {
+		return n.leaf[len(n.leaf)-1]
+	}
+	return nil
 }
 
 // Frame returns the frame that holds line, or nil if no frame does.
@@ -124,7 +159,7 @@ func (f *Frame) LastLine() *Line {
 func (f *Frame) Lines() func(func(*Line) bool) {
 	return func(yield func(*Line) bool) {
 		for line := f.FirstLine(); line != nil; {
-			next := line.flink
+			next := line.Next()
 			if !yield(line) {
 				return
 			}
@@ -138,7 +173,7 @@ func (f *Frame) Lines() func(func(*Line) bool) {
 func LinesFrom(line *Line) func(func(*Line) bool) {
 	return func(yield func(*Line) bool) {
 		for line != nil {
-			next := line.flink
+			next := line.Next()
 			if !yield(line) {
 				return
 			}
@@ -153,7 +188,7 @@ func LinesFrom(line *Line) func(func(*Line) bool) {
 func LinesBetween(first, last *Line) func(func(*Line) bool) {
 	return func(yield func(*Line) bool) {
 		for line := first; line != nil; {
-			next := line.flink
+			next := line.Next()
 			if !yield(line) {
 				return
 			}

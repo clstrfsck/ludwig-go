@@ -96,6 +96,13 @@ func TestIndexAgainstAList(t *testing.T) {
 					}
 				}
 				require.Len(t, all, nr, "step %d", step)
+				for line := eop; line != nil; line = line.Prev() {
+					nr--
+					if nr < 0 || line != all[nr] {
+						t.Fatalf("step %d: walking back, line %d is not the one expected", step, nr+1)
+					}
+				}
+				require.Zero(t, nr, "step %d: walking back should reach the first line", step)
 				require.Nil(t, frame.LineFromNumber(0))
 				require.Nil(t, frame.LineFromNumber(len(all)+1))
 				deepest = max(deepest, indexDepth(frame))

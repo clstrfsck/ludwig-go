@@ -33,6 +33,40 @@ func (n *indexNode) size() int {
 	return len(n.children)
 }
 
+// nextBottom returns the bottom node after the bottom node n, or nil if n
+// is the last. Climbing to the first node with a sibling after it and down
+// that sibling's first children is short on average, as it happens only
+// once for every bottom node's lines.
+func (n *indexNode) nextBottom() *indexNode {
+	for n.parent != nil && n.slot == len(n.parent.children)-1 {
+		n = n.parent
+	}
+	if n.parent == nil {
+		return nil
+	}
+	n = n.parent.children[n.slot+1]
+	for !n.isBottom() {
+		n = n.children[0]
+	}
+	return n
+}
+
+// prevBottom returns the bottom node before the bottom node n, or nil if n
+// is the first.
+func (n *indexNode) prevBottom() *indexNode {
+	for n.parent != nil && n.slot == 0 {
+		n = n.parent
+	}
+	if n.parent == nil {
+		return nil
+	}
+	n = n.parent.children[n.slot-1]
+	for !n.isBottom() {
+		n = n.children[len(n.children)-1]
+	}
+	return n
+}
+
 // addLines adds count, which may be negative, to the lines counted by n and
 // every node above it.
 func (n *indexNode) addLines(count int) {
@@ -209,8 +243,7 @@ func (f *Frame) removeNode(n *indexNode) {
 	}
 }
 
-// removeRun takes the lines from first to last, which must still be linked,
-// out of the index.
+// removeRun takes the lines from first to last out of the index.
 func (f *Frame) removeRun(first, last *Line) {
 	firstNode, lastNode := first.node, last.node
 	if firstNode == lastNode {
@@ -218,7 +251,7 @@ func (f *Frame) removeRun(first, last *Line) {
 		return
 	}
 	var between []*indexNode
-	for n := firstNode.leaf[len(firstNode.leaf)-1].flink.node; n != lastNode; n = n.leaf[len(n.leaf)-1].flink.node {
+	for n := firstNode.nextBottom(); n != lastNode; n = n.nextBottom() {
 		between = append(between, n)
 	}
 	lastSlot := int(last.slot)
