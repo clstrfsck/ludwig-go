@@ -75,8 +75,11 @@ outerLoop:
 					inputLen = textWidth(frame) + 1 - tmpScrCol
 				}
 
-				// Dot is on the null line past the end of the frame.
-				if frame.Dot.Line.Next() == nil {
+				// A key about to be typed needs the null line past the end of
+				// the frame made real, and any shown matches hidden. Both
+				// redraw, so Fixup then puts the cursor back at Dot, where
+				// typing is echoed.
+				if frame.Dot.Line.Next() == nil || Screen.searchFrame != nil {
 					key = terminal.GetKey()
 					if terminal.Interrupted() {
 						skipExec = true
@@ -84,27 +87,12 @@ outerLoop:
 					}
 					terminal.TakeBackKey(key)
 					if unicode.IsPrint(rune(key)) && key != CommandIntroducer {
-						// If printing char, realize NULL, re-fix cursor.
-						frame.Dot.Line.RealizeNull()
-					}
-
-					// Make sure Dot is on the screen.
-					Screen.Fixup(frame)
-				}
-
-				if Screen.searchFrame != nil {
-					key = terminal.GetKey()
-					if terminal.Interrupted() {
-						skipExec = true
-						break
-					}
-					terminal.TakeBackKey(key)
-					if unicode.IsPrint(rune(key)) && key != CommandIntroducer {
+						if frame.Dot.Line.Next() == nil {
+							frame.Dot.Line.RealizeNull()
+						}
 						Screen.hideSearch()
-						// Typing is echoed where the cursor is, which drawing
-						// the lines again has moved.
-						terminal.MoveCurs(dotScreenCol(frame), frame.Dot.Line.ScrRowNr())
 					}
+					Screen.Fixup(frame)
 				}
 
 				inputLen, cmdSuccess = typeText(frame, inputLen)
