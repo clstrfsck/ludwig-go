@@ -375,8 +375,10 @@ func (t *tcellTerminal) handleEvent(ev tcell.Event) {
 				Interrupt()
 				return
 			case suspendChar:
-				suspendRequested.Store(true)
-				return
+				if !suspendCharIsKey.Load() {
+					suspendRequested.Store(true)
+					return
+				}
 			}
 		}
 		if len(keys) > 0 {

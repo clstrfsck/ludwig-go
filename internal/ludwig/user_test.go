@@ -210,3 +210,15 @@ func TestUserKeyBindingRunsAsTyped(t *testing.T) {
 		assert.Equal(t, "alpha", firstLine(frame))
 	})
 }
+
+func TestSuspendsEditor(t *testing.T) {
+	frame, ed, _ := commandFrame(t)
+	const controlZ, controlX = 0x1a, 0x18
+	assert.True(t, suspendsEditor(controlZ), "bound to the parent command, as it is at first")
+	assert.True(t, suspendsEditor(controlX), "or unbound")
+
+	_, err := userKey(frame, ed.codeStore(), ed.heapFrame(), literalTpar(string(rune(controlZ))), literalTpar("UU"))
+
+	require.NoError(t, err)
+	assert.False(t, suspendsEditor(controlZ), "bound to another command")
+}

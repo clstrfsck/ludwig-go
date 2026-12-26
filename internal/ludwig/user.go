@@ -49,10 +49,19 @@ func userKeyNameToCode(keyName string) (int, bool) {
 	return -1, false
 }
 
+// suspendsEditor reports whether the terminal's suspend character, if key,
+// suspends the editor while a command runs: unless it is bound to a command
+// other than the one that suspends, it does what it would do typed later.
+func suspendsEditor(key int) bool {
+	command := CmdTable.binding(key).Command
+	return command == CmdNoop || command == CmdUserParent
+}
+
 // UserKeyInitialize initializes terminal-defined key map table
 func UserKeyInitialize() {
 	keyNameList = terminal.KeyboardInit(keyIntroducers)
 	terminal.SetKeyBound(func(key int) bool { return CmdTable.binding(key).Command != CmdNoop })
+	terminal.SetKeySuspends(suspendsEditor)
 
 	if keyCode, found := userKeyNameToCode("UP-ARROW"); found {
 		CmdTable.binding(keyCode).Command = CmdUp

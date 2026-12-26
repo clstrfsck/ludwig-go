@@ -15,6 +15,7 @@ package terminal
 
 import (
 	"strings"
+	"sync/atomic"
 	"unicode"
 	"unicode/utf8"
 
@@ -510,6 +511,24 @@ func SetKeyBound(bound func(key int) bool) {
 	keyBound = bound
 }
 
+// keySuspends reports whether a key suspends the editor; see SetKeySuspends.
+var keySuspends func(key int) bool
+
+// suspendCharIsKey is set while the suspend character, typed as a command
+// runs, is a key rather than a suspend. GetKey sets it from keySuspends, as
+// the goroutine that reads the terminal may not look at the key bindings.
+var suspendCharIsKey atomic.Bool
+
+// SetKeySuspends tells GetKey which keys suspend the editor as the terminal's
+// suspend character does. Typed while a command runs, that character
+// suspends the editor at once only if suspends reports true for it; if not,
+// it waits to be read as a key, as a key bound to some other command must.
+// Until this is called, it always suspends.
+func SetKeySuspends(suspends func(key int) bool) {
+	keySuspends = suspends
+	suspendCharIsKey.Store(false)
+}
+
 // GetKey shows what has been drawn and waits for the next key, which it
 // returns as a Ludwig key code. It returns 0 at once if an interrupt is
 // pending, as the command it was reading for is being abandoned, and 0 for
@@ -525,6 +544,9 @@ func GetKey() int {
 	}
 	if suspendRequested.Load() {
 		Suspend()
+	}
+	if keySuspends != nil {
+		suspendCharIsKey.Store(!keySuspends(suspendChar))
 	}
 	terminal.Flush()
 
