@@ -153,48 +153,61 @@ func (f *Frame) LastLine() *Line {
 }
 
 // Lines iterates over every line in the frame from the first, including the
-// end-of-page sentinel last. The successor is read before the body runs, so
-// the body may unlink the line it is given.
+// end-of-page sentinel last. Each line's successor, as Next gives it, is
+// read before the body runs and the walk goes on from it, so the body may
+// take out the line it is given or change the frame elsewhere.
 func (f *Frame) Lines() func(func(*Line) bool) {
-	return func(yield func(*Line) bool) {
-		for line := f.FirstLine(); line != nil; {
-			next := line.Next()
-			if !yield(line) {
-				return
-			}
-			line = next
-		}
-	}
+	return LinesBetween(f.FirstLine(), nil)
 }
 
 // LinesFrom iterates forwards from line to the end of the frame, on the same
 // terms as Lines.
 func LinesFrom(line *Line) func(func(*Line) bool) {
-	return func(yield func(*Line) bool) {
-		for line != nil {
-			next := line.Next()
-			if !yield(line) {
-				return
-			}
-			line = next
-		}
-	}
+	return LinesBetween(line, nil)
 }
 
 // LinesBetween iterates forwards from first up to and including last, on the
 // same terms as Lines. It stops at the end of the frame if last is not
 // reached, so passing a last that does not follow first walks to the end.
+//
+// The lines are taken from their bottom nodes' lists rather than through
+// Next, which must read each line before it can find the next and so takes
+// about three times as long.
 func LinesBetween(first, last *Line) func(func(*Line) bool) {
 	return func(yield func(*Line) bool) {
-		for line := first; line != nil; {
-			next := line.Next()
-			if !yield(line) {
+		line := first
+		for line != nil {
+			n := line.node
+			if n == nil {
+				yield(line)
 				return
 			}
-			if line == last {
-				return
+			leaf := n.leaf
+			i := int(line.slot)
+			line = nil
+			for ; i < len(leaf); i++ {
+				cur := leaf[i]
+				if i+1 == len(leaf) {
+					line = cur.nextAcross()
+					if !yield(cur) || cur == last {
+						return
+					}
+					break
+				}
+				next := leaf[i+1]
+				if !yield(cur) || cur == last {
+					return
+				}
+				// The index changes a node's lines only by changing the
+				// list's length, giving it a new array, or setting it to
+				// nil, so a list with the same array and length that still
+				// has next in its place still holds the lines after it.
+				// Otherwise the walk goes on from wherever next now is.
+				if len(n.leaf) != len(leaf) || &n.leaf[0] != &leaf[0] || leaf[i+1] != next {
+					line = next
+					break
+				}
 			}
-			line = next
 		}
 	}
 }
