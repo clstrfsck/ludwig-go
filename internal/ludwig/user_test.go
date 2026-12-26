@@ -126,15 +126,13 @@ func TestSpecialCommand(t *testing.T) {
 }
 
 func TestUserKey(t *testing.T) {
-	// Only the paths that fail before compilation are covered here.
-	// Compiling a command string needs the state ValueInitializations
-	// builds, and calling that from a test resets globals the other tests
-	// share. The system tests cover UK end to end.
+	// The paths that fail. TestUserKeyBindingRunsAsTyped covers keys that
+	// are bound, and the interactive tests cover UK in the editor.
 	setup := func(t *testing.T) (*Frame, *Editor) {
 		t.Helper()
 		frame, ed, _ := editorStructure(t)
-		oldTable := CmdTable
-		t.Cleanup(func() { CmdTable = oldTable })
+		oldTable, oldAbort := CmdTable, ExitAbort
+		t.Cleanup(func() { CmdTable, ExitAbort = oldTable, oldAbort })
 		CmdTable.LoadKeysAndNames(false)
 		return frame, ed
 	}
@@ -163,5 +161,64 @@ func TestUserKey(t *testing.T) {
 
 		require.Error(t, err)
 		assert.False(t, spanExists(blankFrameName), "the working span should be destroyed")
+	})
+}
+
+func TestUserKeyBindingRunsAsTyped(t *testing.T) {
+	// pressKey runs the key as the screen loop does: a single command with
+	// its trailing parameter is run as typed, anything else as a span.
+	pressKey := func(t *testing.T, frame *Frame, ed *Editor, ft *fakeTerminal, key int) *Frame {
+		t.Helper()
+		b := CmdTable.binding(key)
+		var ok bool
+		if b.Command == CmdExtended {
+			frame, ok = codeInterpret(frame, ed, LeadParamNone, 1, b.Code, true)
+		} else {
+			frame, ok = ed.Execute(frame, b.Command, LeadParamNone, 1, b.Tpar, false)
+		}
+		require.True(t, ok, "the message line says %q", ft.Rows()[len(ft.Rows())-1])
+		return frame
+	}
+	const key = 0x17
+	setup := func(t *testing.T) (*Frame, *Editor, *fakeTerminal) {
+		t.Helper()
+		frame, ed, ft := commandFrame(t, "alpha")
+		oldAbort, oldMode := ExitAbort, editMode
+		t.Cleanup(func() { ExitAbort, editMode = oldAbort, oldMode })
+		ExitAbort = false
+		editMode = modeOvertype
+		return frame, ed, ft
+	}
+	firstLine := func(frame *Frame) string {
+		return string(frame.FirstLine().Str.Slice(1, frame.FirstLine().Used))
+	}
+
+	for _, tc := range []struct {
+		procedure string
+		want      string
+	}{
+		{`I"x"`, "xalpha"},
+		{`O"zz"`, "zzpha"},
+		{`(I"x")`, "xalpha"},
+	} {
+		t.Run(tc.procedure, func(t *testing.T) {
+			frame, ed, ft := setup(t)
+			_, err := userKey(frame, ed.codeStore(), ed.heapFrame(), literalTpar(string(rune(key))), literalTpar(tc.procedure))
+			require.NoError(t, err)
+
+			frame = pressKey(t, frame, ed, ft, key)
+
+			assert.Equal(t, tc.want, firstLine(frame), "the key puts its text in")
+			assert.Equal(t, modeOvertype, editMode, "and leaves the mode alone")
+		})
+	}
+
+	t.Run("TheOldInsertKeyStillSwitchesModes", func(t *testing.T) {
+		frame, ed, ft := setup(t)
+
+		frame = pressKey(t, frame, ed, ft, 'I')
+
+		assert.Equal(t, modeInsert, editMode)
+		assert.Equal(t, "alpha", firstLine(frame))
 	})
 }
