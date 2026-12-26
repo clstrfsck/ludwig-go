@@ -230,17 +230,36 @@ func (t *tcellTerminal) Start() (TermInfo, bool, error) {
 	return info, true, nil
 }
 
-// newTcellScreen returns a screen on tty set up as Ludwig needs it. Its keys
-// are reported in the legacy form, where CTRL/I is TAB, as Ludwig's keys
-// are characters and control codes. It does not query the terminal, as
-// Ludwig needs nothing a reply would tell it, and a reply arriving after the
-// editor has stopped would be typed into the shell.
+// newTcellScreen returns a screen on tty set up as Ludwig needs it. tcell
+// asks the terminal for the Kitty keyboard protocol while it has the screen,
+// and attach adds xterm's modifyOtherKeys, so that a terminal with either
+// tells apart keys such as SHIFT-RETURN and RETURN, which send the same byte
+// otherwise; a terminal with neither ignores the requests. It does not query
+// the terminal, as Ludwig needs nothing a reply would tell it, and a reply
+// arriving after the editor has stopped would be typed into the shell.
 func newTcellScreen(tty tcell.Tty) (tcell.Screen, error) {
 	return tcell.NewTerminfoScreenFromTty(&ctrlHTty{Tty: tty},
 		tcell.OptNegotiation(false),
-		tcell.OptKeyboardProtocol(tcell.LegacyKeyboard),
+		tcell.OptKeyboardProtocol(tcell.KittyKeyboard),
 		tcell.OptAltScreen(true),
 	)
+}
+
+// xterm's requests for modifyOtherKeys mode 2, which reports every key
+// with a modifier, and for its end. tcell manages only one keyboard
+// protocol, so Ludwig sends these itself; a terminal with both protocols
+// favours the Kitty one.
+const (
+	modifyOtherKeysOn  = "\x1b[>4;2m"
+	modifyOtherKeysOff = "\x1b[>4;0m"
+)
+
+// tellTerminal writes a request to the terminal itself, outside what tcell
+// draws.
+func (t *tcellTerminal) tellTerminal(request string) {
+	if tty, ok := t.screen.Tty(); ok {
+		_, _ = tty.Write([]byte(request))
+	}
 }
 
 // attach starts drawing on an initialised screen, and reading its events.
@@ -253,6 +272,7 @@ func (t *tcellTerminal) attach(screen tcell.Screen) {
 	t.styles = []tcell.Style{tcell.StyleDefault}
 	t.styleNrs = map[highlight.Style]int{}
 	t.keys = newKeyQueue()
+	t.tellTerminal(modifyOtherKeysOn)
 	t.watch()
 }
 
@@ -329,7 +349,9 @@ func (t *tcellTerminal) handleEvent(ev tcell.Event) {
 			return
 		}
 		if len(keys) == 1 && !t.keys.waiting.Load() {
-			switch keys[0] {
+			// As the plain key, so that CTRL and Shift with C interrupts as
+			// it does on a terminal that sends no reports.
+			switch plainKey(keys[0]) {
 			case interruptChar:
 				Interrupt()
 				return
@@ -395,6 +417,7 @@ func (t *tcellTerminal) Stop() {
 	}
 	close(t.stop)
 	t.watched.Wait()
+	t.tellTerminal(modifyOtherKeysOff)
 	t.screen.Fini()
 	t.screen = nil
 	if t.stopInterrupts != nil {
@@ -430,9 +453,11 @@ func (t *tcellTerminal) Lend() (reclaim func()) {
 	for y := range rows {
 		rows[y] = t.row(y)
 	}
+	t.tellTerminal(modifyOtherKeysOff)
 	_ = t.screen.Suspend()
 	return func() {
 		_ = t.screen.Resume()
+		t.tellTerminal(modifyOtherKeysOn)
 		t.screen.Fill(' ', t.blank)
 		for y, cells := range rows {
 			t.putRow(y, 0, cells)

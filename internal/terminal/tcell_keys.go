@@ -2,6 +2,7 @@ package terminal
 
 import (
 	"bytes"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/gdamore/tcell/v3"
@@ -73,10 +74,23 @@ func tcellKey(k tcell.Key, str string, mod tcell.ModMask) (int, bool) {
 			return 0, false
 		}
 		if mod&tcell.ModCtrl != 0 {
-			return controlCode(r)
+			if mod&tcell.ModShift != 0 {
+				if key, ok := controlShiftLetter(r); ok {
+					return key, true
+				}
+			}
+			return controlCode(r), true
+		}
+		if mod&tcell.ModShift != 0 {
+			// The Kitty protocol reports Alt and Shift with a letter as the
+			// unshifted letter and Shift.
+			r = unicode.ToUpper(r)
 		}
 		return int(r), true
 	case k >= tcell.KeyCtrlA && k <= tcell.KeyCtrlZ:
+		if mod&tcell.ModShift != 0 {
+			return specialKey(cursesKeyControlShiftA + int(k-tcell.KeyCtrlA)), true
+		}
 		return int(k-tcell.KeyCtrlA) + 1, true
 	case k == tcell.KeyBackspace:
 		// The terminal sends DEL for the Backspace key, and tcell reports
@@ -86,6 +100,15 @@ func tcellKey(k tcell.Key, str string, mod tcell.ModMask) (int, bool) {
 			return BS, true
 		}
 		return DEL, true
+	case k == tcell.KeyEnter && mod == tcell.ModShift:
+		return specialKey(cursesKeyShiftReturn), true
+	case k == tcell.KeyEnter && mod == tcell.ModCtrl:
+		return specialKey(cursesKeyControlReturn), true
+	case k == tcell.KeyTab && mod == tcell.ModCtrl:
+		return specialKey(cursesKeyControlTab), true
+	case k == tcell.KeyBacktab:
+		// With CTRL too, as CTRL and Shift with TAB is reported.
+		return specialKey(tcellSpecialKeys[k]), true
 	case k == tcell.KeyTab, k == tcell.KeyEnter, k == tcell.KeyEsc:
 		return int(k), true
 	case k < ' ' || k == tcell.KeyDEL:
@@ -104,15 +127,35 @@ func tcellKey(k tcell.Key, str string, mod tcell.ModMask) (int, bool) {
 	return specialKey(code), ok
 }
 
-// controlCode returns the control character typed as CTRL with r.
-func controlCode(r rune) (int, bool) {
+// controlCode returns the key typed as CTRL with r, as a terminal sends it
+// when it sends no report: a control character where xterm has one, such as
+// CTRL/2 for NUL and CTRL/6 for RS, and otherwise r.
+func controlCode(r rune) int {
 	switch {
-	case r == ' ' || r == '@':
-		return 0, true
+	case r == ' ' || r == '@' || r == '2':
+		return 0
 	case r >= 'a' && r <= 'z':
-		return int(r-'a') + 1, true
+		return int(r-'a') + 1
 	case r >= 'A' && r <= '_':
-		return int(r - '@'), true
+		return int(r - '@')
+	case r >= '3' && r <= '7':
+		return escapeKey + int(r-'3')
+	case r == '8' || r == '?':
+		return DEL
+	case r == '/':
+		return 0x1f
+	}
+	return int(r)
+}
+
+// controlShiftLetter returns the key typed as CTRL and Shift with r, if r
+// is a letter, which a terminal may report in either case.
+func controlShiftLetter(r rune) (int, bool) {
+	switch {
+	case r >= 'a' && r <= 'z':
+		return specialKey(cursesKeyControlShiftA + int(r-'a')), true
+	case r >= 'A' && r <= 'Z':
+		return specialKey(cursesKeyControlShiftA + int(r-'A')), true
 	}
 	return 0, false
 }

@@ -1199,19 +1199,36 @@ Keys are referenced by name for the UK command and EP command introducer. Names
 are not case sensitive, and a single character names itself.
 
 - Control keys: `control-@` through `control-_`, except for the four below
+- Reported keys: `control-shift-a` through `control-shift-z`, `shift-return`,
+  `control-return` and `control-tab` (see below)
 - Standard keys: `backspace` (CTRL/H), `tab`, `line-feed`, `return`, `delete`, `back-tab`
 - Cursor keys: `up-arrow`, `down-arrow`, `left-arrow`, `right-arrow`, `home`, `end`
-- Function keys: `function-1` through `function-63`; xterm sends a shifted F1 to F12
-  as `shift-function-1` to `shift-function-12`, and CTRL with them as `function-25`
-  to `function-36`
+- Function keys: `function-1` through `function-12`, and with modifiers
+  `shift-function-1` to `shift-function-12`, `control-function-1` to
+  `control-function-12` and `control-shift-function-1` to `control-shift-function-12`.
+  xterm sends these as F13 to F48, and the Ctrl ones keep their former names,
+  `function-25` to `function-48`, as well. Higher keys are `function-49` to `function-63`
 - Editing keys: `insert-char`, `delete-char`, `page-up`, `page-down`, and the shifted
   forms that curses names, such as `scroll-reverse` and `scroll-forward` for a shifted
   up and down arrow
 - Keypad: `key-a1`, `key-a3`, `key-b2`, `key-c1`, `key-c3`
 - Events: `mouse` (2.1) and `window-resize-event`
 
+Most terminals send the same byte for CTRL and Shift with a letter as for CTRL with
+it, and the same for RETURN and TAB with or without a modifier. While the editor has
+the screen it asks the terminal for reports that tell these keys apart, in both forms
+that terminals offer: the Kitty keyboard protocol, which a terminal with both
+favours, and xterm's modifyOtherKeys, which tmux and xterm use. It also reads the CSI
+u reports that some terminals can be set to send. A reported key that has no binding
+of its own acts as the key the terminal would send without reports, so `shift-return`
+is `return` until UK binds it. A terminal that sends no reports ignores the requests,
+and its keys are as before. With the Kitty protocol, Alt and Shift with a digit or
+symbol arrives as Alt with the unshifted key, as the terminal does not say which
+symbol Shift gives.
+
 The `ludwigkeys` program shows the name of each key as it is typed, reading the
-keyboard as the editor does; the interrupt character ends it.
+keyboard as the editor does; the interrupt character ends it. It names a reported key
+by its own name, bound or not.
 
 ### 12.2 Default Key Bindings
 

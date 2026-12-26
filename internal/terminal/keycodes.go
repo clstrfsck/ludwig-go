@@ -17,8 +17,31 @@ const (
 	cursesKeyPaste     = 0634 // not a curses key; the one code Ludwig gives a whole paste
 	cursesKeyMax       = 0777 // KEY_MAX, the last curses key code
 
+	// Codes for keys that curses has no codes for, and that a terminal
+	// tells apart from a plainer key only in a report such as CSI u: CTRL
+	// and Shift with a letter, from CTRL with it, and RETURN and TAB with
+	// a modifier, from RETURN and TAB.
+	cursesKeyControlShiftA = 0635
+	cursesKeyShiftReturn   = cursesKeyControlShiftA + 26
+	cursesKeyControlReturn = cursesKeyShiftReturn + 1
+	cursesKeyControlTab    = cursesKeyControlReturn + 1
+
 	numCursesKeys = cursesKeyMax - cursesKeyMin + 1
 )
+
+// plainKey returns the key that a terminal sends for key when it sends no
+// reports, if key is one that only a report tells apart, and key otherwise.
+func plainKey(key int) int {
+	switch {
+	case key >= specialKey(cursesKeyControlShiftA) && key < specialKey(cursesKeyControlShiftA+26):
+		return key - specialKey(cursesKeyControlShiftA) + 1
+	case key == specialKey(cursesKeyShiftReturn), key == specialKey(cursesKeyControlReturn):
+		return CR
+	case key == specialKey(cursesKeyControlTab):
+		return '\t'
+	}
+	return key
+}
 
 // specialKey returns the key code of the special key whose curses key code
 // is code.
@@ -28,7 +51,8 @@ func specialKey(code int) int {
 
 // keyNames returns the 1-based table of key names: the control characters,
 // DELETE, and the special keys, named after the curses keys whose codes
-// they are numbered by.
+// they are numbered by, then other names for some of those keys. Looking a
+// key up by its code finds its first name.
 func keyNames() []KeyNameRecord {
 	nrKeyNames := numControlChars + numCursesKeys
 	kl := make([]KeyNameRecord, nrKeyNames+1)
@@ -63,11 +87,17 @@ func keyNames() []KeyNameRecord {
 	for i, name := range []string{"BREAK", "DOWN-ARROW", "UP-ARROW", "LEFT-ARROW", "RIGHT-ARROW", "HOME", "BACKSPACE"} {
 		special(cursesKeyMin + i).KeyName = name
 	}
-	// F13 to F24 are named for the shifted F1 to F12 that xterm sends as them.
+	// F13 to F48 are named for the F1 to F12 with Shift, CTRL, and both,
+	// that xterm sends as them. Ludwig once named F25 to F48 by number, so
+	// those names are kept as well, after the table.
+	var formerNames []KeyNameRecord
 	for n := 0; n <= cursesMaxF; n++ {
 		name := "FUNCTION-" + strconv.Itoa(n)
-		if n > 12 && n <= 24 {
-			name = "SHIFT-FUNCTION-" + strconv.Itoa(n-12)
+		if prefix, ok := functionKeyModifiers[(n-1)/12]; ok && n > 12 {
+			name = prefix + "FUNCTION-" + strconv.Itoa((n-1)%12+1)
+			if n > 24 {
+				formerNames = append(formerNames, KeyNameRecord{KeyName: "FUNCTION-" + strconv.Itoa(n), KeyCode: specialKey(cursesKeyF0 + n)})
+			}
 		}
 		special(cursesKeyF0 + n).KeyName = name
 	}
@@ -95,6 +125,16 @@ func keyNames() []KeyNameRecord {
 	} {
 		special(cursesKeyF0 + cursesMaxF + 1 + i).KeyName = name
 	}
+	for i := range 26 {
+		special(cursesKeyControlShiftA + i).KeyName = "CONTROL-SHIFT-" + string(rune('A'+i))
+	}
+	special(cursesKeyShiftReturn).KeyName = "SHIFT-RETURN"
+	special(cursesKeyControlReturn).KeyName = "CONTROL-RETURN"
+	special(cursesKeyControlTab).KeyName = "CONTROL-TAB"
 
-	return kl[:nrKeyNames:nrKeyNames]
+	return append(kl[:nrKeyNames:nrKeyNames], formerNames...)
 }
+
+// functionKeyModifiers gives the modifiers that xterm sends each further
+// twelve function keys for, after F1 to F12, in the order of their names.
+var functionKeyModifiers = map[int]string{1: "SHIFT-", 2: "CONTROL-", 3: "CONTROL-SHIFT-"}
