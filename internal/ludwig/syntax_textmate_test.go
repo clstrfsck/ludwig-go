@@ -397,6 +397,13 @@ const textMateSampleDir = "../../grammars/testdata"
 // tokenizes within the limits on a line, and the default theme colours some
 // of it.
 func TestEveryRealGrammarHighlightsItsSample(t *testing.T) {
+	if raceDetector {
+		// The time limit is for the editor's speed, which the race
+		// detector's slowing down says nothing about.
+		limit := textMateLimits.TimeLimit
+		t.Cleanup(func() { textMateLimits.TimeLimit = limit })
+		textMateLimits.TimeLimit = 20 * limit
+	}
 	theme, err := highlight.LoadTheme(highlight.DefaultTheme(256))
 	require.NoError(t, err)
 	plain := theme.DefaultStyle()

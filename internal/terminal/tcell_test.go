@@ -31,6 +31,18 @@ func mockTcell(t *testing.T, width, height int) (*tcellTerminal, vt.MockTerm) {
 	return term, mock
 }
 
+// unwatchedTcell is mockTcell for a test that hands the terminal its events
+// itself: the goroutine that would read them is stopped, so that the test
+// is the only caller of handleEvent, as that goroutine is in the editor.
+func unwatchedTcell(t *testing.T, width, height int) (*tcellTerminal, vt.MockTerm) {
+	t.Helper()
+	term, mock := mockTcell(t, width, height)
+	close(term.stop)
+	term.watched.Wait()
+	term.stop = make(chan struct{})
+	return term, mock
+}
+
 // rows returns what the terminal's cells hold, a string for each row with
 // its trailing spaces removed.
 func (t *tcellTerminal) rows() []string {
@@ -448,7 +460,7 @@ func TestTcellLeavesTheKeyboardProtocolToTheUsersChoice(t *testing.T) {
 }
 
 func TestTcellSuspendTypedWhileACommandRuns(t *testing.T) {
-	term, _ := mockTcell(t, 10, 2)
+	term, _ := unwatchedTcell(t, 10, 2)
 	old := Use(term)
 	t.Cleanup(func() {
 		Use(old)
@@ -599,7 +611,7 @@ func TestGetKeyGivesAnUnboundReportedKeyAsThePlainKey(t *testing.T) {
 }
 
 func TestTcellMouse(t *testing.T) {
-	term, _ := mockTcell(t, 20, 5)
+	term, _ := unwatchedTcell(t, 20, 5)
 
 	term.handleEvent(tcell.NewEventMouse(3, 1, tcell.Button1, 0))
 	assert.False(t, term.KeyPending(), "pressing the button is not yet a click")
@@ -619,7 +631,7 @@ func TestTcellMouse(t *testing.T) {
 }
 
 func TestTcellMouseKeyPutBackKeepsItsEvent(t *testing.T) {
-	term, _ := mockTcell(t, 20, 5)
+	term, _ := unwatchedTcell(t, 20, 5)
 	term.handleEvent(tcell.NewEventMouse(1, 1, tcell.WheelDown, 0))
 	require.Equal(t, MouseKey, term.ReadKey())
 
@@ -631,7 +643,7 @@ func TestTcellMouseKeyPutBackKeepsItsEvent(t *testing.T) {
 }
 
 func TestTcellIgnoresTheMouseDuringAPaste(t *testing.T) {
-	term, _ := mockTcell(t, 20, 5)
+	term, _ := unwatchedTcell(t, 20, 5)
 	term.handleEvent(tcell.NewEventPaste(true))
 	term.handleEvent(tcell.NewEventMouse(1, 1, tcell.WheelDown, 0))
 	term.handleEvent(tcell.NewEventPaste(false))
