@@ -47,6 +47,8 @@ task build
 task build-release
 # Run unit tests
 task test
+# Run unit tests under the race detector (slower; not part of check)
+task test-race
 # Check formatting, and run go vet, staticcheck and revive
 task lint
 # Build everything, lint, and run all available tests
