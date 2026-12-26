@@ -128,8 +128,8 @@ func tcellKey(k tcell.Key, str string, mod tcell.ModMask) (int, bool) {
 }
 
 // controlCode returns the key typed as CTRL with r, as a terminal sends it
-// when it sends no report: a control character where xterm has one, such as
-// CTRL/2 for NUL and CTRL/6 for RS, and otherwise r.
+// when it sends no report: a control character where terminals have one,
+// such as CTRL/2 for NUL, CTRL/6 for RS and CTRL/- for US, and otherwise r.
 func controlCode(r rune) int {
 	switch {
 	case r == ' ' || r == '@' || r == '2':
@@ -142,7 +142,7 @@ func controlCode(r rune) int {
 		return escapeKey + int(r-'3')
 	case r == '8' || r == '?':
 		return DEL
-	case r == '/':
+	case r == '/' || r == '-':
 		return 0x1f
 	}
 	return int(r)
