@@ -29,7 +29,9 @@ const (
 type Str struct {
 	narrow []byte
 	// wide is non-nil exactly when the Str holds runes; narrow is then nil.
-	wide []rune
+	// It is a pointer so that a Str, which every line holds, costs a slice
+	// and a word rather than two slices, as few lines need runes.
+	wide *[]rune
 }
 
 func (s *Str) isWide() bool {
@@ -39,7 +41,7 @@ func (s *Str) isWide() bool {
 // at returns the character at 0-based position i.
 func (s *Str) at(i int) rune {
 	if s.isWide() {
-		return s.wide[i]
+		return (*s.wide)[i]
 	}
 	return rune(s.narrow[i])
 }
@@ -47,12 +49,12 @@ func (s *Str) at(i int) rune {
 // put stores r at 0-based position i, switching to runes if r needs it.
 func (s *Str) put(i int, r rune) {
 	if s.isWide() {
-		s.wide[i] = r
+		(*s.wide)[i] = r
 		return
 	}
 	if r < 0 || r > maxNarrow {
 		s.widen()
-		s.wide[i] = r
+		(*s.wide)[i] = r
 		return
 	}
 	s.narrow[i] = byte(r)
@@ -63,7 +65,7 @@ func (s *Str) widen() {
 	for i, b := range s.narrow {
 		wide[i] = rune(b)
 	}
-	s.wide, s.narrow = wide, nil
+	s.wide, s.narrow = &wide, nil
 }
 
 // checkIndex validates that an index with optional offset is within valid range
@@ -151,9 +153,9 @@ func EmptyStr() *Str {
 // Clone creates a copy of the Str
 func (s *Str) Clone() *Str {
 	if s.isWide() {
-		wide := make([]rune, len(s.wide))
-		copy(wide, s.wide)
-		return &Str{wide: wide}
+		wide := make([]rune, len(*s.wide))
+		copy(wide, *s.wide)
+		return &Str{wide: &wide}
 	}
 	narrow := make([]byte, len(s.narrow))
 	copy(narrow, s.narrow)
@@ -234,7 +236,7 @@ func (s *Str) Copy(src *Str, srcOffset, count, dstOffset int) {
 	case !s.isWide() && !src.isWide():
 		copy(s.narrow[dstIdx:dstIdx+count], src.narrow[srcIdx:srcIdx+count])
 	case s.isWide() && src.isWide():
-		copy(s.wide[dstIdx:dstIdx+count], src.wide[srcIdx:srcIdx+count])
+		copy((*s.wide)[dstIdx:dstIdx+count], (*src.wide)[srcIdx:srcIdx+count])
 	default:
 		// The two forms differ, so src and s are different objects and the
 		// ranges cannot overlap.
@@ -251,7 +253,7 @@ func (s *Str) Erase(n, from int) {
 	}
 	dstIdx := s.adjustIndex(from, 0)
 	if s.isWide() {
-		copy(s.wide[dstIdx:], s.wide[dstIdx+n:])
+		copy((*s.wide)[dstIdx:], (*s.wide)[dstIdx+n:])
 	} else {
 		copy(s.narrow[dstIdx:], s.narrow[dstIdx+n:])
 	}
@@ -309,7 +311,7 @@ func (s *Str) Insert(n, at int) {
 	}
 	atIdx := s.adjustIndex(at, 0)
 	if s.isWide() {
-		copy(s.wide[atIdx+n:], s.wide[atIdx:len(s.wide)-n])
+		copy((*s.wide)[atIdx+n:], (*s.wide)[atIdx:len(*s.wide)-n])
 	} else {
 		copy(s.narrow[atIdx+n:], s.narrow[atIdx:len(s.narrow)-n])
 	}
@@ -319,7 +321,7 @@ func (s *Str) Insert(n, at int) {
 // index. For a line this is its buffer, not its text; see Line.Used.
 func (s *Str) Len() int {
 	if s.isWide() {
-		return len(s.wide)
+		return len(*s.wide)
 	}
 	return len(s.narrow)
 }
@@ -381,7 +383,7 @@ func (s *Str) AppendRunes(dst []rune, index, length int) []rune {
 	s.checkIndex(index, length-1)
 	idx := s.adjustIndex(index, 0)
 	if s.isWide() {
-		return append(dst, s.wide[idx:idx+length]...)
+		return append(dst, (*s.wide)[idx:idx+length]...)
 	}
 	for _, b := range s.narrow[idx : idx+length] {
 		dst = append(dst, rune(b))

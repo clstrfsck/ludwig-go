@@ -46,7 +46,7 @@ func (n *indexNode) addLines(count int) {
 func renumberSlots(n *indexNode, at int) {
 	if n.isBottom() {
 		for i := at; i < len(n.leaf); i++ {
-			n.leaf[i].node, n.leaf[i].slot = n, i
+			n.leaf[i].node, n.leaf[i].slot = n, int32(i)
 		}
 		return
 	}
@@ -214,15 +214,15 @@ func (f *Frame) removeNode(n *indexNode) {
 func (f *Frame) removeRun(first, last *Line) {
 	firstNode, lastNode := first.node, last.node
 	if firstNode == lastNode {
-		f.removeLines(firstNode, first.slot, last.slot)
+		f.removeLines(firstNode, int(first.slot), int(last.slot))
 		return
 	}
 	var between []*indexNode
 	for n := firstNode.leaf[len(firstNode.leaf)-1].flink.node; n != lastNode; n = n.leaf[len(n.leaf)-1].flink.node {
 		between = append(between, n)
 	}
-	lastSlot := last.slot
-	f.removeLines(firstNode, first.slot, len(firstNode.leaf)-1)
+	lastSlot := int(last.slot)
+	f.removeLines(firstNode, int(first.slot), len(firstNode.leaf)-1)
 	for _, n := range between {
 		n.addLines(-n.lines)
 		n.leaf = nil
@@ -233,7 +233,7 @@ func (f *Frame) removeRun(first, last *Line) {
 
 // lineNumber returns the number of line, counted from 1.
 func (line *Line) lineNumber() int {
-	nr := line.slot + 1
+	nr := int(line.slot) + 1
 	for n := line.node; n.parent != nil; n = n.parent {
 		for _, before := range n.parent.children[:n.slot] {
 			nr += before.lines

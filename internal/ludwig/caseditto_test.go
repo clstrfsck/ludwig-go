@@ -19,8 +19,7 @@ func setupTestFrame(lineCount int) (*Frame, []*text.Line) {
 	lines := make([]*text.Line, lineCount)
 	for i := range lines {
 		lines[i] = &text.Line{
-			Str:   text.NewBlankStr(text.MaxStrLen),
-			Marks: make([]*text.Mark, 0),
+			Str: *text.NewBlankStr(text.MaxStrLen),
 		}
 	}
 	frame := newTestFrame(lines)
@@ -44,7 +43,7 @@ func setLineContent(line *text.Line, content string) {
 
 // getLineContent extracts the used content from a line
 func getLineContent(line *text.Line) string {
-	if line == nil || line.Str == nil {
+	if line == nil {
 		return ""
 	}
 	return line.Str.Slice(1, line.Used)

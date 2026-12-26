@@ -5,6 +5,7 @@ package text
 import (
 	"slices"
 	"testing"
+	"unsafe"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -171,7 +172,7 @@ func TestChangeLength(t *testing.T) {
 
 		line.ChangeLength(15)
 
-		assert.NotNil(t, line.Str, "Str should not be nil")
+		assert.NotZero(t, line.Len(), "the line should have a buffer")
 		// Should be quantized to 20
 		assert.Equal(t, 20, line.Len(), "Expected length 20 (quantized)")
 		assert.Equal(t, originalSpace-20, frame.SpaceLeft, "SpaceLeft not updated correctly")
@@ -222,7 +223,7 @@ func TestChangeLength(t *testing.T) {
 		// Set to zero
 		line.ChangeLength(0)
 
-		assert.Nil(t, line.Str, "Str should be nil when length is 0")
+		assert.Zero(t, line.Len(), "the line should have no buffer when its length is 0")
 		assert.Equal(t, 0, line.Len(), "Expected length 0")
 		// All space should be freed
 		assert.Equal(t, space1+60, frame.SpaceLeft, "SpaceLeft not updated correctly")
@@ -263,7 +264,7 @@ func TestChangeLength(t *testing.T) {
 	t.Run("LineWithoutGroup", func(t *testing.T) {
 		// Line not attached to a group (no frame)
 		line := &Line{
-			Str: EmptyStr(),
+			Str: *EmptyStr(),
 		}
 
 		line.ChangeLength(20)
@@ -340,11 +341,11 @@ func TestLinesCreate(t *testing.T) {
 		line := firstLine
 		for line != nil {
 			assert.Nil(t, line.Frame(), "Line should be in no frame")
-			assert.Nil(t, line.Marks, "Line Marks should be nil")
-			assert.Nil(t, line.Str, "Line Str should be nil")
+			assert.Nil(t, line.Marks(), "Line Marks should be nil")
+			assert.Zero(t, line.Len(), "a new line should have no buffer")
 			assert.Equal(t, 0, line.Len(), "Line Len should be 0")
 			assert.Equal(t, 0, line.Used, "Line Used should be 0")
-			assert.Equal(t, 0, line.ScrRowNr, "Line ScrRowNr should be 0")
+			assert.Equal(t, 0, line.ScrRowNr(), "Line ScrRowNr should be 0")
 			line = line.flink
 		}
 	})
@@ -363,8 +364,8 @@ func TestCreateEOP(t *testing.T) {
 	assert.Same(t, eop, frame.LineFromNumber(1))
 	assert.Nil(t, eop.Next())
 	assert.Nil(t, eop.Prev())
-	assert.Nil(t, eop.Marks)
-	assert.Nil(t, eop.Str)
+	assert.Nil(t, eop.Marks())
+	assert.Zero(t, eop.Len())
 	assert.Equal(t, 0, eop.Used)
 	assert.NoError(t, frame.Check())
 
@@ -574,4 +575,11 @@ func TestLinesInjectExtractIntegration(t *testing.T) {
 
 		requireLines(t, frame, concat(lines[:2], lines[7:15], lines[2:7], lines[15:]))
 	})
+}
+
+func TestLineSize(t *testing.T) {
+	// A frame holds one of these for every line of its file, so a field
+	// that took it past 80 bytes would cost every line the next size class.
+	assert.LessOrEqual(t, unsafe.Sizeof(Line{}), uintptr(80))
+	assert.LessOrEqual(t, unsafe.Sizeof(Str{}), uintptr(32))
 }

@@ -175,7 +175,7 @@ func (ss *ScreenState) showBracketMatch(frame *Frame) {
 
 // isShown reports whether line is one of the screen's lines.
 func (ss *ScreenState) isShown(line *text.Line) bool {
-	return line.ScrRowNr != 0 && ss.Frame != nil && line.Frame() == ss.Frame.Frame
+	return line.ScrRowNr() != 0 && ss.Frame != nil && line.Frame() == ss.Frame.Frame
 }
 
 // drawBracketMatches draws the marked brackets on line over their places,
@@ -196,7 +196,7 @@ func (ss *ScreenState) drawBracketMatch(line *text.Line, col int) {
 	if !ok || !onScreen(line, ss.Frame.ScrOffset, textWidth(ss.Frame), col) {
 		return
 	}
-	terminal.MoveCurs(gutterWidth(ss.Frame)+cellOf(line, ss.Frame.ScrOffset, col), line.ScrRowNr)
+	terminal.MoveCurs(gutterWidth(ss.Frame)+cellOf(line, ss.Frame.ScrOffset, col), line.ScrRowNr())
 	style := styleAt(line, col)
 	if tinted, ok := tintedStyle(style); ok {
 		terminal.SetStyle(tinted)
@@ -212,11 +212,11 @@ func (ss *ScreenState) drawBracketMatch(line *text.Line, col int) {
 // styleAt returns the terminal style that column col of line is highlighted
 // in, or 0 if the line is not highlighted.
 func styleAt(line *text.Line, col int) int {
-	if line.HlRuns == nil {
+	if line.HlRuns() == nil {
 		return 0
 	}
 	style := defaultStyle
-	for _, run := range line.HlRuns {
+	for _, run := range line.HlRuns() {
 		if run.Start >= col {
 			break
 		}

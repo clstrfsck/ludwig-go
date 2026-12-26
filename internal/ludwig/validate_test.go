@@ -78,8 +78,8 @@ func TestValidateCommand(t *testing.T) {
 			line.Used = line.Len() + 1
 		}, DbgInvalidLineUsedLength},
 		{"MarkPointsAtWrongLine", func(frame *Frame, _ *Editor) {
-			line := frame.FirstLine()
-			line.Marks = append(line.Marks, &text.Mark{Line: &text.Line{}})
+			mark := text.MarkCreate(frame.FirstLine(), 1, nil)
+			mark.Line = &text.Line{}
 		}, DbgInvalidLinePtr},
 		{"MarginsReversed", func(frame *Frame, _ *Editor) {
 			frame.MarginLeft, frame.MarginRight = 10, 5

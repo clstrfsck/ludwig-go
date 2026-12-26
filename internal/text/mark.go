@@ -8,20 +8,6 @@ type Mark struct {
 	Col  int
 }
 
-// removeFromMarks removes a mark from a mark list.
-func removeFromMarks(markList *[]*Mark, mark *Mark) {
-	if markList == nil || len(*markList) == 0 {
-		return
-	}
-
-	for i, m := range *markList {
-		if m == mark {
-			*markList = append((*markList)[:i], (*markList)[i+1:]...)
-			return
-		}
-	}
-}
-
 // MarkCreate creates mark at the specified line and column, or moves it there
 // if it already exists, and returns it. The result must be assigned back to
 // the caller's variable:
@@ -33,7 +19,7 @@ func MarkCreate(inLine *Line, column int, mark *Mark) *Mark {
 			Line: inLine,
 			Col:  column,
 		}
-		inLine.Marks = append([]*Mark{mark}, inLine.Marks...)
+		inLine.addMark(mark)
 		return mark
 	}
 
@@ -45,8 +31,8 @@ func MarkCreate(inLine *Line, column int, mark *Mark) *Mark {
 	}
 
 	// Move mark from current line to new line
-	removeFromMarks(&currentLine.Marks, mark)
-	inLine.Marks = append([]*Mark{mark}, inLine.Marks...)
+	currentLine.removeMark(mark)
+	inLine.addMark(mark)
 	mark.Line = inLine
 	mark.Col = column
 	return mark
@@ -59,7 +45,7 @@ func MarkCreate(inLine *Line, column int, mark *Mark) *Mark {
 //	here = MarkDestroy(here)
 func MarkDestroy(mark *Mark) *Mark {
 	if mark != nil {
-		removeFromMarks(&mark.Line.Marks, mark)
+		mark.Line.removeMark(mark)
 	}
 	return nil
 }
@@ -73,7 +59,7 @@ func MarksSqueeze(
 ) {
 	if firstLine == lastLine {
 		// Simple case: all marks are on the same line
-		for _, mark := range lastLine.Marks {
+		for _, mark := range lastLine.Marks() {
 			if mark.Col >= firstColumn && mark.Col < lastColumn {
 				mark.Col = lastColumn
 			}
@@ -83,7 +69,7 @@ func MarksSqueeze(
 
 	// Multi-line case
 	// Move marks in last line that are before the last column
-	for _, mark := range lastLine.Marks {
+	for _, mark := range lastLine.Marks() {
 		if mark.Col < lastColumn {
 			mark.Col = lastColumn
 		}
@@ -92,7 +78,7 @@ func MarksSqueeze(
 	// Move marks from intermediate lines (first_line..last_line-1)
 	currentLine := firstLine
 	for currentLine != lastLine {
-		marks := currentLine.Marks
+		marks := currentLine.Marks()
 		i := 0
 		for i < len(marks) {
 			mark := marks[i]
@@ -100,14 +86,14 @@ func MarksSqueeze(
 				// Move this mark to the last line
 				mark.Col = lastColumn
 				mark.Line = lastLine
-				lastLine.Marks = append([]*Mark{mark}, lastLine.Marks...)
+				lastLine.addMark(mark)
 				// Remove from current list
 				marks = append(marks[:i], marks[i+1:]...)
 			} else {
 				i++
 			}
 		}
-		currentLine.Marks = marks
+		currentLine.setMarks(marks)
 		currentLine = currentLine.flink
 		firstColumn = 1
 	}
@@ -126,7 +112,7 @@ func MarksShift(
 
 	if sourceLine == destLine {
 		// Same line: just adjust column positions
-		for _, mark := range sourceLine.Marks {
+		for _, mark := range sourceLine.Marks() {
 			if mark.Col >= sourceColumn && mark.Col <= sourceEnd {
 				mark.Col = min(mark.Col+offset, MaxStrLenP)
 			}
@@ -135,7 +121,7 @@ func MarksShift(
 	}
 
 	// Different lines: move marks to destination line
-	marks := sourceLine.Marks
+	marks := sourceLine.Marks()
 	i := 0
 	for i < len(marks) {
 		mark := marks[i]
@@ -143,12 +129,12 @@ func MarksShift(
 			// Move mark to destination line with offset
 			mark.Line = destLine
 			mark.Col = min(mark.Col+offset, MaxStrLenP)
-			destLine.Marks = append([]*Mark{mark}, destLine.Marks...)
+			destLine.addMark(mark)
 			// Remove from source list (don't increment i)
 			marks = append(marks[:i], marks[i+1:]...)
 		} else {
 			i++
 		}
 	}
-	sourceLine.Marks = marks
+	sourceLine.setMarks(marks)
 }

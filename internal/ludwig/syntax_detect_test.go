@@ -140,7 +140,7 @@ func TestFrameHighlighterIsChosenByTheFileContents(t *testing.T) {
 	assert.Equal(t, "c++", cpp.Highlighter.language())
 	classLine := cpp.FirstLine().Next().Next()
 	syntaxHighlightThrough(cpp, classLine)
-	assert.NotEmpty(t, classLine.HlRuns, "class Shape { is highlighted")
+	assert.NotEmpty(t, classLine.HlRuns(), "class Shape { is highlighted")
 
 	c := openHighlighted(t, "shape.h", []string{"int area(void);"})
 	assert.Equal(t, "c", c.Highlighter.language())

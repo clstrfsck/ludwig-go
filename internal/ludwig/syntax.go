@@ -244,8 +244,8 @@ func clearFrameHighlighting(frame *Frame) {
 		return
 	}
 	for line := range frame.Lines() {
-		line.HlRuns = nil
-		line.HlState = nil
+		line.SetHlRuns(nil)
+		line.SetHlState(nil)
 	}
 	frame.Highlighter = nil
 	frame.highlightedFile = nil
@@ -311,7 +311,7 @@ func (b *ludwigBuffer) LineBytes(n int) []byte {
 
 func (b *ludwigBuffer) lineString(n int) string {
 	line := b.lineAt(n)
-	if line == nil || line.Str == nil || line.Used == 0 {
+	if line == nil || line.Used == 0 {
 		return ""
 	}
 	return line.Str.Slice(1, line.Used)
@@ -321,20 +321,20 @@ func (b *ludwigBuffer) LinesNum() int { return b.numLines }
 
 func (b *ludwigBuffer) state(n int) any {
 	if line := b.lineAt(n); line != nil {
-		return line.HlState
+		return line.HlState()
 	}
 	return nil
 }
 
 func (b *ludwigBuffer) setState(n int, s any) {
 	if line := b.lineAt(n); line != nil {
-		line.HlState = s
+		line.SetHlState(s)
 	}
 }
 
 func (b *ludwigBuffer) setRuns(n int, runs []text.StyleRun) {
 	if line := b.lineAt(n); line != nil {
-		line.HlRuns = runs
+		line.SetHlRuns(runs)
 	}
 }
 
@@ -431,8 +431,8 @@ func syntaxLinesInserted(frame *Frame, firstLine *text.Line, count int) {
 	if frame.Highlighter == nil {
 		line := firstLine
 		for range count {
-			line.HlRuns = nil
-			line.HlState = nil
+			line.SetHlRuns(nil)
+			line.SetHlState(nil)
 			line = line.Next()
 		}
 		return
@@ -515,7 +515,7 @@ func syntaxApplyDirty(frame *Frame) {
 // syntaxDrawLine renders line content with syntax highlighting.
 // offset and strlen are already computed by ScreenDrawLine.
 func syntaxDrawLine(line *text.Line, offset, strlen int) {
-	runs := line.HlRuns
+	runs := line.HlRuns()
 
 	currentStyle := defaultStyle
 	terminal.SetStyle(currentStyle)

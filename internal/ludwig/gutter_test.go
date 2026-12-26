@@ -87,7 +87,7 @@ func TestGutterDrawing(t *testing.T) {
 
 		Screen.load(lines[0])
 
-		require.Equal(t, 2, frame.LastLine().ScrRowNr)
+		require.Equal(t, 2, frame.LastLine().ScrRowNr())
 		assert.Equal(t, "    │", ft.Row(2))
 	})
 
@@ -181,7 +181,7 @@ func removeLines(first, last *text.Line) {
 
 // rowOf returns the screen row showing line.
 func rowOf(ft *fakeTerminal, line *text.Line) string {
-	return ft.Row(line.ScrRowNr)
+	return ft.Row(line.ScrRowNr())
 }
 
 func TestGutterAfterLinesChange(t *testing.T) {
@@ -212,7 +212,7 @@ func TestGutterAfterLinesChange(t *testing.T) {
 		frame.Dot = text.MarkCreate(lines[19], 1, frame.Dot)
 		Screen.Fixup(frame)
 		require.Equal(t, "  20│ line 20", rowOf(ft, lines[19]))
-		require.Zero(t, lines[0].ScrRowNr, "line 1 should be off the screen")
+		require.Zero(t, lines[0].ScrRowNr(), "line 1 should be off the screen")
 
 		removeLines(lines[0], lines[1])
 		Screen.Fixup(frame)

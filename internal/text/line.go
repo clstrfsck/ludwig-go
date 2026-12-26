@@ -44,7 +44,7 @@ func LinesInject(firstLine *Line, lastLine *Line, beforeLine *Line) {
 	}
 	firstLine.blink = topLine
 
-	thisFrame.insertLines(beforeLine.node, beforeLine.slot, firstLine, count)
+	thisFrame.insertLines(beforeLine.node, int(beforeLine.slot), firstLine, count)
 	thisFrame.SpaceLeft -= space
 	recordInject(firstLine, count)
 
@@ -80,7 +80,7 @@ func LinesExtract(firstLine *Line, lastLine *Line) {
 
 // ChangeLength changes the length of the allocated text of a line
 func (line *Line) ChangeLength(newLength int) {
-	var newStr *Str
+	var newStr Str
 
 	if newLength > 0 {
 		// Quantize the length to get some slack
@@ -91,9 +91,7 @@ func (line *Line) ChangeLength(newLength int) {
 		}
 
 		// Create a new str_object and copy the text from the old one
-		newStr = NewStrCopy(line.Str, 1, line.Len(), newLength)
-	} else {
-		newStr = nil
+		newStr = *NewStrCopy(&line.Str, 1, line.Len(), newLength)
 	}
 
 	// Update the amount of free space available in the frame

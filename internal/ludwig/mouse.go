@@ -90,10 +90,10 @@ func (ss *ScreenState) nearestLineForDot(frame *Frame, fromTop bool) *text.Line 
 // not in it.
 func (ss *ScreenState) textAt(x, y int) (line *text.Line, col int, inWindow bool) {
 	frame := ss.Frame
-	if frame == nil || ss.TopLine == nil || y < ss.TopLine.ScrRowNr || y >= ss.MsgRow || x < 1 || x > frame.ScrWidth {
+	if frame == nil || ss.TopLine == nil || y < ss.TopLine.ScrRowNr() || y >= ss.MsgRow || x < 1 || x > frame.ScrWidth {
 		return nil, 0, false
 	}
-	for line = ss.TopLine; line.ScrRowNr != y; line = line.Next() {
+	for line = ss.TopLine; line.ScrRowNr() != y; line = line.Next() {
 		if line == ss.BotLine {
 			return nil, 0, true
 		}

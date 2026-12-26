@@ -116,7 +116,7 @@ outerLoop:
 					Screen.showBracketMatch(frame)
 					terminal.MoveCurs(
 						dotScreenCol(frame),
-						frame.Dot.Line.ScrRowNr,
+						frame.Dot.Line.ScrRowNr(),
 					)
 				} else {
 					// Dot has reached the right margin.
@@ -156,7 +156,7 @@ outerLoop:
 						frame.Dot.Col--
 						terminal.MoveCurs(
 							dotScreenCol(frame),
-							frame.Dot.Line.ScrRowNr,
+							frame.Dot.Line.ScrRowNr(),
 						)
 						jammed = true
 					}
@@ -205,7 +205,7 @@ outerLoop:
 
 		if terminal.Interrupted() {
 			terminal.ClearInterrupt()
-			if frame.Dot.Line.ScrRowNr != 0 {
+			if frame.Dot.Line.ScrRowNr() != 0 {
 				Screen.redraw()
 			} else {
 				Screen.unload()
@@ -292,7 +292,7 @@ func typeTextLive(frame *Frame, maxLen int) (int, bool) {
 	oldUsed := line.Used
 	var oldStr *text.Str
 	if editMode == modeOvertype {
-		oldStr = text.NewStrCopy(line.Str, 1, oldUsed, oldUsed)
+		oldStr = text.NewStrCopy(&line.Str, 1, oldUsed, oldUsed)
 	}
 	rollBack := func() {
 		if editMode == modeOvertype {
@@ -338,7 +338,7 @@ func typeTextLive(frame *Frame, maxLen int) (int, bool) {
 		if !terminal.KeyPending() {
 			syntaxApplyDirty(frame)
 			Screen.showBracketMatch(frame)
-			terminal.MoveCurs(dotScreenCol(frame), line.ScrRowNr)
+			terminal.MoveCurs(dotScreenCol(frame), line.ScrRowNr())
 		}
 	}
 	if terminal.Interrupted() && !terminal.WindingUp() && typed > 0 {

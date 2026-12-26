@@ -565,7 +565,7 @@ func (p *tparParser) getMargins(
 		if lr {
 			lower = frame.Dot.Col
 		} else {
-			lower = frame.Dot.Line.ScrRowNr
+			lower = frame.Dot.Line.ScrRowNr()
 		}
 		ch = p.nextChar()
 	} else if ch, lower, err = p.getMar(ch, loBnd, hiBnd, lower); err != nil {
@@ -577,7 +577,7 @@ func (p *tparParser) getMargins(
 			if lr {
 				upper = frame.Dot.Col
 			} else {
-				upper = frame.ScrHeight - frame.Dot.Line.ScrRowNr
+				upper = frame.ScrHeight - frame.Dot.Line.ScrRowNr()
 			}
 			ch = p.nextChar()
 		} else if ch, upper, err = p.getMar(ch, loBnd, hiBnd, upper); err != nil {

@@ -13,8 +13,7 @@ import (
 // createTestLine creates a simple test line with text
 func createTestLine() *Line {
 	line := &Line{
-		Used:  MaxStrLen,
-		Marks: make([]*Mark, 0),
+		Used: MaxStrLen,
 	}
 	line.flink = line
 	line.blink = line
@@ -30,8 +29,7 @@ func createLinkedLines(count int) []*Line {
 	lines := make([]*Line, count)
 	for i := range count {
 		lines[i] = &Line{
-			Used:  MaxStrLen,
-			Marks: make([]*Mark, 0),
+			Used: MaxStrLen,
 		}
 	}
 
@@ -53,71 +51,43 @@ func createLinkedLines(count int) []*Line {
 	return lines
 }
 
-// Tests for removeFromMarks
+func TestRemoveMark(t *testing.T) {
+	mark1, mark2, mark3 := &Mark{}, &Mark{}, &Mark{}
+	lineWith := func(marks ...*Mark) *Line {
+		line := &Line{}
+		line.setMarks(marks)
+		return line
+	}
 
-func TestRemoveFromMarks(t *testing.T) {
-	t.Run("RemoveFromNilList", func(t *testing.T) {
-		mark := &Mark{}
-		assert.NotPanics(t, func() { removeFromMarks(nil, mark) })
+	t.Run("FromALineWithNone", func(t *testing.T) {
+		line := lineWith()
+		line.removeMark(mark1)
+		assert.Empty(t, line.Marks())
+		assert.Nil(t, line.extra, "a line with no marks has no extras")
 	})
 
-	t.Run("RemoveFromEmptyList", func(t *testing.T) {
-		marks := []*Mark{}
-		mark := &Mark{}
-		removeFromMarks(&marks, mark)
-		assert.Empty(t, marks, "Expected empty list")
-	})
+	for _, tc := range []struct {
+		name   string
+		remove *Mark
+		want   []*Mark
+	}{
+		{"First", mark1, []*Mark{mark2, mark3}},
+		{"Middle", mark2, []*Mark{mark1, mark3}},
+		{"Last", mark3, []*Mark{mark1, mark2}},
+		{"NotThere", &Mark{}, []*Mark{mark1, mark2, mark3}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			line := lineWith(mark1, mark2, mark3)
+			line.removeMark(tc.remove)
+			assert.Equal(t, tc.want, line.Marks())
+		})
+	}
 
-	t.Run("RemoveFirstMark", func(t *testing.T) {
-		mark1 := &Mark{}
-		mark2 := &Mark{}
-		mark3 := &Mark{}
-		marks := []*Mark{mark1, mark2, mark3}
-
-		removeFromMarks(&marks, mark1)
-
-		assert.Len(t, marks, 2, "Expected 2 marks")
-		assert.Equal(t, mark2, marks[0], "Expected mark2 at index 0")
-		assert.Equal(t, mark3, marks[1], "Expected mark3 at index 1")
-	})
-
-	t.Run("RemoveMiddleMark", func(t *testing.T) {
-		mark1 := &Mark{}
-		mark2 := &Mark{}
-		mark3 := &Mark{}
-		marks := []*Mark{mark1, mark2, mark3}
-
-		removeFromMarks(&marks, mark2)
-
-		assert.Len(t, marks, 2, "Expected 2 marks")
-		assert.Equal(t, mark1, marks[0], "Expected mark1 at index 0")
-		assert.Equal(t, mark3, marks[1], "Expected mark3 at index 1")
-	})
-
-	t.Run("RemoveLastMark", func(t *testing.T) {
-		mark1 := &Mark{}
-		mark2 := &Mark{}
-		mark3 := &Mark{}
-		marks := []*Mark{mark1, mark2, mark3}
-
-		removeFromMarks(&marks, mark3)
-
-		assert.Len(t, marks, 2, "Expected 2 marks")
-		assert.Equal(t, mark1, marks[0], "Expected mark1 at index 0")
-		assert.Equal(t, mark2, marks[1], "Expected mark2 at index 1")
-	})
-
-	t.Run("RemoveNonExistentMark", func(t *testing.T) {
-		mark1 := &Mark{}
-		mark2 := &Mark{}
-		markOther := &Mark{}
-		marks := []*Mark{mark1, mark2}
-
-		removeFromMarks(&marks, markOther)
-
-		assert.Len(t, marks, 2, "Expected 2 marks")
-		assert.Equal(t, mark1, marks[0], "Expected mark1 at index 0")
-		assert.Equal(t, mark2, marks[1], "Expected mark2 at index 1")
+	t.Run("TheOnlyOne", func(t *testing.T) {
+		line := lineWith(mark1)
+		line.removeMark(mark1)
+		assert.Empty(t, line.Marks())
+		assert.Nil(t, line.extra, "the extras go with the last mark")
 	})
 }
 
@@ -133,8 +103,8 @@ func TestMarkCreate(t *testing.T) {
 		assert.NotNil(t, mark, "Mark should be created")
 		assert.Equal(t, line, mark.Line, "Mark should be on the specified line")
 		assert.Equal(t, 10, mark.Col, "Mark column should be 10")
-		assert.Len(t, line.Marks, 1, "Line should have 1 mark")
-		assert.Equal(t, mark, line.Marks[0], "Line's first mark should be the created mark")
+		assert.Len(t, line.Marks(), 1, "Line should have 1 mark")
+		assert.Equal(t, mark, line.Marks()[0], "Line's first mark should be the created mark")
 	})
 
 	t.Run("MoveMarkOnSameLine", func(t *testing.T) {
@@ -146,7 +116,7 @@ func TestMarkCreate(t *testing.T) {
 
 		assert.Equal(t, line, mark.Line, "Mark should still be on the same line")
 		assert.Equal(t, 20, mark.Col, "Mark column should be 20")
-		assert.Len(t, line.Marks, 1, "Line should still have 1 mark")
+		assert.Len(t, line.Marks(), 1, "Line should still have 1 mark")
 	})
 
 	t.Run("MoveMarkToDifferentLine", func(t *testing.T) {
@@ -159,8 +129,8 @@ func TestMarkCreate(t *testing.T) {
 
 		assert.Equal(t, line2, mark.Line, "Mark should be on line2")
 		assert.Equal(t, 15, mark.Col, "Mark column should be 15")
-		assert.Empty(t, line1.Marks, "Line1 should have 0 marks")
-		assert.Len(t, line2.Marks, 1, "Line2 should have 1 mark")
+		assert.Empty(t, line1.Marks(), "Line1 should have 0 marks")
+		assert.Len(t, line2.Marks(), 1, "Line2 should have 1 mark")
 	})
 
 	t.Run("MultipleMarksOnSameLine", func(t *testing.T) {
@@ -171,11 +141,11 @@ func TestMarkCreate(t *testing.T) {
 		mark2 = MarkCreate(line, 20, mark2)
 		mark3 = MarkCreate(line, 30, mark3)
 
-		assert.Len(t, line.Marks, 3, "Line should have 3 marks")
+		assert.Len(t, line.Marks(), 3, "Line should have 3 marks")
 		// Marks are prepended, so order should be reversed
-		assert.Equal(t, mark3, line.Marks[0], "First mark should be mark3")
-		assert.Equal(t, mark2, line.Marks[1], "Second mark should be mark2")
-		assert.Equal(t, mark1, line.Marks[2], "Third mark should be mark1")
+		assert.Equal(t, mark3, line.Marks()[0], "First mark should be mark3")
+		assert.Equal(t, mark2, line.Marks()[1], "Second mark should be mark2")
+		assert.Equal(t, mark1, line.Marks()[2], "Third mark should be mark1")
 	})
 }
 
@@ -190,7 +160,7 @@ func TestMarkDestroy(t *testing.T) {
 		mark = MarkDestroy(mark)
 
 		assert.Nil(t, mark, "Mark should be nil after destruction")
-		assert.Empty(t, line.Marks, "Line should have 0 marks after destruction")
+		assert.Empty(t, line.Marks(), "Line should have 0 marks after destruction")
 	})
 
 	t.Run("DestroyNilMark", func(t *testing.T) {
@@ -212,10 +182,10 @@ func TestMarkDestroy(t *testing.T) {
 		mark2 = MarkDestroy(mark2)
 
 		assert.Nil(t, mark2, "mark2 should be nil after destruction")
-		assert.Len(t, line.Marks, 2, "Line should have 2 marks")
+		assert.Len(t, line.Marks(), 2, "Line should have 2 marks")
 		// mark3 was last created (prepended), mark1 was first
-		assert.Equal(t, mark3, line.Marks[0], "First mark should be mark3")
-		assert.Equal(t, mark1, line.Marks[1], "Second mark should be mark1")
+		assert.Equal(t, mark3, line.Marks()[0], "First mark should be mark3")
+		assert.Equal(t, mark1, line.Marks()[1], "Second mark should be mark1")
 	})
 }
 
@@ -237,7 +207,7 @@ func TestMarksSqueeze(t *testing.T) {
 		assert.Equal(t, 20, mark2.Col, "mark2 should move to column 20")
 		assert.Equal(t, 20, mark3.Col, "mark3 should move to column 20")
 		assert.Equal(t, 25, mark4.Col, "mark4 should stay at column 25")
-		assert.Len(t, line.Marks, 4, "Line should still have 4 marks")
+		assert.Len(t, line.Marks(), 4, "Line should still have 4 marks")
 	})
 
 	t.Run("SqueezeAcrossLines", func(t *testing.T) {
@@ -321,8 +291,8 @@ func TestMarksShift(t *testing.T) {
 		assert.Equal(t, 10, mark2.Col, "mark2 should move to line2 col 10")
 		assert.Equal(t, line1, mark3.Line)
 		assert.Equal(t, 25, mark3.Col, "mark3 should stay at line1 col 25")
-		assert.Len(t, line1.Marks, 1, "line1 should have 1 mark")
-		assert.Len(t, line2.Marks, 2, "line2 should have 2 marks")
+		assert.Len(t, line1.Marks(), 1, "line1 should have 1 mark")
+		assert.Len(t, line2.Marks(), 2, "line2 should have 2 marks")
 	})
 
 	t.Run("ShiftWithNegativeOffset", func(t *testing.T) {
@@ -384,16 +354,16 @@ func TestMarkIntegration(t *testing.T) {
 
 		// Create on line1
 		mark = MarkCreate(line1, 10, mark)
-		assert.Len(t, line1.Marks, 1, "line1 should have 1 mark")
+		assert.Len(t, line1.Marks(), 1, "line1 should have 1 mark")
 
 		// Move to line2
 		mark = MarkCreate(line2, 20, mark)
-		assert.Empty(t, line1.Marks, "line1 should have 0 marks")
-		assert.Len(t, line2.Marks, 1, "line2 should have 1 mark")
+		assert.Empty(t, line1.Marks(), "line1 should have 0 marks")
+		assert.Len(t, line2.Marks(), 1, "line2 should have 1 mark")
 
 		// Destroy
 		mark = MarkDestroy(mark)
-		assert.Empty(t, line2.Marks, "line2 should have 0 marks after destruction")
+		assert.Empty(t, line2.Marks(), "line2 should have 0 marks after destruction")
 		assert.Nil(t, mark, "mark should be nil")
 	})
 

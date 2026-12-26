@@ -89,10 +89,10 @@ func syntaxInitPlain() {
 func textMateSpans(line *text.Line) []string {
 	src := []rune(line.Str.Slice(1, line.Used))
 	var spans []string
-	for i, run := range line.HlRuns {
+	for i, run := range line.HlRuns() {
 		end := len(src)
-		if i+1 < len(line.HlRuns) {
-			end = line.HlRuns[i+1].Start
+		if i+1 < len(line.HlRuns()) {
+			end = line.HlRuns()[i+1].Start
 		}
 		name := "-"
 		if run.Style > 0 {
@@ -169,7 +169,7 @@ func TestTextMateLineOverTheLimitIsPlain(t *testing.T) {
 	frame, lines := contentLinesInFrame([]string{"/*", long, "*/", "y := 1"})
 	syntaxHighlightFrame(frame, syntaxDetectFilename("x.go"))
 
-	assert.Equal(t, []text.StyleRun{{Start: 0, Style: defaultStyle}}, lines[1].HlRuns)
+	assert.Equal(t, []text.StyleRun{{Start: 0, Style: defaultStyle}}, lines[1].HlRuns())
 	assert.Equal(t, []string{"comment */"}, textMateSpans(lines[2]), "the comment carries on past the long line")
 	assert.Equal(t, []string{"- y ", "operator :=", "-  ", "constant 1"}, textMateSpans(lines[3]))
 }
@@ -482,10 +482,10 @@ func (a *themeTestAttrs) attr(s highlight.Style) int {
 func (a *themeTestAttrs) spans(line *text.Line) []string {
 	src := []rune(line.Str.Slice(1, line.Used))
 	var spans []string
-	for i, run := range line.HlRuns {
+	for i, run := range line.HlRuns() {
 		end := len(src)
-		if i+1 < len(line.HlRuns) {
-			end = line.HlRuns[i+1].Start
+		if i+1 < len(line.HlRuns()) {
+			end = line.HlRuns()[i+1].Start
 		}
 		spans = append(spans, a.names[run.Style]+" "+string(src[run.Start:end]))
 	}

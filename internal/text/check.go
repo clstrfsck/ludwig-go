@@ -32,7 +32,7 @@ func (f *Frame) Check() error {
 		if line.node == nil || line.node.frame != f {
 			return DbgInvalidFramePtr
 		}
-		if line.slot < 0 || line.slot >= len(line.node.leaf) || line.node.leaf[line.slot] != line {
+		if line.slot < 0 || int(line.slot) >= len(line.node.leaf) || line.node.leaf[line.slot] != line {
 			return DbgInvalidLineIndex
 		}
 		prev = line

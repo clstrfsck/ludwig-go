@@ -71,7 +71,7 @@ func TestScreenDrawLine(t *testing.T) {
 		frame, lines := screenFrame(t, 20, 5, []string{"hello", "world"})
 		Screen.Frame = frame
 
-		lines[1].ScrRowNr = 2
+		lines[1].SetScrRowNr(2)
 		Screen.drawLine(lines[1])
 
 		assert.Equal(t, "world", ft.Row(2))
@@ -82,7 +82,7 @@ func TestScreenDrawLine(t *testing.T) {
 		frame, lines := screenFrame(t, 5, 5, []string{"abcdefghij"})
 		Screen.Frame = frame
 
-		lines[0].ScrRowNr = 1
+		lines[0].SetScrRowNr(1)
 		Screen.drawLine(lines[0])
 
 		assert.Equal(t, "abcde", ft.Row(1), "only ScrWidth characters should be drawn")
@@ -94,7 +94,7 @@ func TestScreenDrawLine(t *testing.T) {
 		frame.ScrOffset = 3
 		Screen.Frame = frame
 
-		lines[0].ScrRowNr = 1
+		lines[0].SetScrRowNr(1)
 		Screen.drawLine(lines[0])
 
 		assert.Equal(t, "defgh", ft.Row(1), "drawing should start at ScrOffset")
@@ -109,9 +109,9 @@ func TestScreenDrawLine(t *testing.T) {
 				ft := useFakeTerminal(t, 5, 5)
 				frame, lines := screenFrame(t, 5, 5, []string{"abcde"})
 				Screen.Frame = frame
-				lines[0].HlRuns = runs
+				lines[0].SetHlRuns(runs)
 
-				lines[0].ScrRowNr = 1
+				lines[0].SetScrRowNr(1)
 				Screen.drawLine(lines[0])
 
 				assert.Equal(t, "abcde", ft.Row(1))
@@ -128,11 +128,11 @@ func TestScreenDrawLine(t *testing.T) {
 				ft := useFakeTerminal(t, 5, 5)
 				frame, lines := screenFrame(t, 5, 5, []string{content})
 				Screen.Frame = frame
-				lines[0].HlRuns = []text.StyleRun{}
+				lines[0].SetHlRuns([]text.StyleRun{})
 				ft.MoveCursor(1, 1)
 				ft.Print("zzzzz")
 
-				lines[0].ScrRowNr = 1
+				lines[0].SetScrRowNr(1)
 				Screen.drawLine(lines[0])
 
 				assert.Equal(t, content[:min(len(content), 4)], strings.TrimRight(ft.Row(1), " "))
@@ -148,7 +148,7 @@ func TestScreenDrawLine(t *testing.T) {
 
 		ft.MoveCursor(1, 1)
 		ft.Print("stale content")
-		lines[0].ScrRowNr = 1
+		lines[0].SetScrRowNr(1)
 		Screen.drawLine(lines[0])
 
 		assert.Equal(t, "", ft.Row(1), "an empty line should clear the row")
@@ -163,7 +163,7 @@ func TestScreenLoad(t *testing.T) {
 		Screen.load(lines[0])
 
 		assert.Same(t, frame, Screen.Frame, "frame should be loaded")
-		assert.Equal(t, 1, lines[0].ScrRowNr, "first line should be on row 1")
+		assert.Equal(t, 1, lines[0].ScrRowNr(), "first line should be on row 1")
 		rows := ft.Rows()
 		assert.Equal(t, []string{"one", "two", "three"}, rows[:3])
 	})
