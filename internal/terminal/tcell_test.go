@@ -651,3 +651,13 @@ func TestTcellIgnoresTheMouseDuringAPaste(t *testing.T) {
 	require.Equal(t, PasteKey, term.ReadKey())
 	assert.False(t, term.KeyPending())
 }
+
+func TestTcellSetsTheClipboard(t *testing.T) {
+	term, mock := mockTcell(t, 20, 3)
+	clipboard, ok := mock.Backend().(vt.Clipboard)
+	require.True(t, ok, "the mock terminal should keep a clipboard")
+	term.SetClipboard("one\ntwo é")
+	term.Flush()
+	assert.Eventually(t, func() bool { return string(clipboard.GetClipboard()) == "one\ntwo é" },
+		time.Second, time.Millisecond, "the terminal should get the text through OSC 52")
+}

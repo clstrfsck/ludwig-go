@@ -134,6 +134,10 @@ type Terminal interface {
 	// on, a click or a turn of the wheel is one key, MouseKey.
 	SetMouse(on bool)
 
+	// SetClipboard asks the terminal to put text on the clipboard of the
+	// machine it runs on. The terminal does not reply, and may ignore it.
+	SetClipboard(text string)
+
 	// UngetKey pushes a key back, to be returned by the next GetKey. A
 	// PasteKey or MouseKey pushed back keeps the event Pasted or Mouse gave
 	// for it.
@@ -188,6 +192,12 @@ func MouseEvent() Mouse {
 // SetMouse turns the reporting of mouse events on or off.
 func SetMouse(on bool) {
 	terminal.SetMouse(on)
+}
+
+// SetClipboard asks the terminal to put text on the clipboard of the
+// machine it runs on. The terminal does not reply, and may ignore it.
+func SetClipboard(text string) {
+	terminal.SetClipboard(text)
 }
 
 // Paste is text pasted into a terminal that brackets pastes.
