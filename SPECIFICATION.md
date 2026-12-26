@@ -29,7 +29,8 @@ the command ends, is typed into the command as if typed. At a prompt, a paste gi
 its first line; the rest is dropped. A paste that pauses for two seconds is taken to
 have ended, so that a lost end, or a start typed rather than pasted, cannot leave
 every later key gathered into it; it is reported as
-`Paste stalled after 3 lines (40 characters).`, since what followed was read as keys.
+`Paste stalled after 3 lines (40 characters).`, since what followed was read as keys. Text
+goes the other way, from a frame to the terminal's clipboard, with `UT` (8.11).
 
 The terminal reports the mouse unless `-P` or `EP'P=OFF'` turns it off (5.5). Only
 button presses and the wheel are asked for, not motion, so dragging with the terminal's
@@ -928,6 +929,24 @@ Suspend the editor and return to the parent process/shell.
 #### US — Subprocess
 
 Launch a subprocess shell.
+
+#### UT — Terminal Copy
+
+Copy text to the terminal's paste buffer, without changing anything. It takes D's
+leading parameters and copies the text D would delete: N characters at or after Dot,
+or before it if negative, `>` to the end of the line, `<` from column 1, or `@N` and
+`=` from Dot to a mark, across lines, in either direction. Lines are joined by
+newlines, and nothing past the end of a line's text is copied. The text, Dot, the marks
+and the frame's history are left as they are.
+
+The text goes to the terminal in an OSC 52 sequence, which a terminal that supports it
+puts on the clipboard of the machine it runs on, over ssh as well. The terminal does
+not reply, so the command cannot tell whether it did; it reports what it sent:
+`Sent 2 lines (40 characters) to the terminal.`, counting the characters without the
+line breaks. It fails with "Nothing to copy." if there is no text, and with "Too much
+to copy: the terminal takes at most 64 KiB." if the text, as UTF-8, is longer than
+that, rather than leaving a terminal to cut it short. Allowed in screen mode only. The
+Pascal editor had no such command; the terminal's own paste brings text back in.
 
 #### UU — Undo
 

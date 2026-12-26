@@ -234,11 +234,12 @@
   TS     Text Swap           Swaps a pair of lines
   TX     Text Execute        Prompts for and executes a Command Procedure
   UC     Command Introducer  Types the command introducer into the text
+  UT     Terminal Copy       Copies text to the terminal's paste buffer
   UU     Undo                Undoes or redoes changes to the frame
   V      Verify              Command Procedure interactive verify
-  WB     Window Back         Moves the window back over the frame
 !
 \%
+  WB     Window Back         Moves the window back over the frame
   WC     Window Centre       Centres the window on Dot
   WE     Window End          Moves the window to the end of the frame
   WF     Window Forward      Moves the  window forward over the frame
@@ -259,7 +260,6 @@
   {      Left Margin         Resets the left margin
   }      Right Margin        Resets the right margin
   ?      Invisible Insert    Insert characters invisibly
-
 
 !
 \%
@@ -2352,6 +2352,30 @@
 
 
  LEADING PARAMETER: [none,   ,   ,    ,    ,   ,   ,   ] UC
+!
+\UT
+ UT      TERMINAL COPY
+ ==      =============
+
+   This command copies text to the terminal's paste buffer, which a
+ terminal that supports it puts on its clipboard, over ssh as well.  It
+ copies the text that D with the same leading parameter would delete, but
+ changes nothing: the text, Dot and the marks stay as they are.  Lines are
+ joined by newlines.  The terminal does not reply, so the command reports
+ what it sent; a terminal that ignores the request gives no sign.  Use the
+ terminal's own paste to bring text back in.  The command fails if there is
+ nothing to copy or more than 64 KiB, and is allowed only in screen mode.
+
+ EXAMPLES:
+
+   >UT   copy from Dot to the end of the line
+  @5UT   copy everything from Dot to mark 5
+   =UT   copy everything from Dot to the previous Dot position
+
+
+
+
+ LEADING PARAMETER: [none, + , - , +n , -n , > , < , @ ] UT
 !
 \UU
  UU      UNDO

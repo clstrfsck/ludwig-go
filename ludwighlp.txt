@@ -206,15 +206,16 @@
   UK     Key Mapping         Maps a command string onto a keyboard key
   UP     Parent Process      Attaches the terminal to the parent process
   US     Subprocess          Attaches the terminal to a subprocess
+  UT     Terminal Copy       Copies text to the terminal's paste buffer
   UU     Undo                Undoes or redoes changes to the frame
   V      Verify              Command Procedure interactive verify
   WB     Window Back         Moves the window back over the frame
   WE     Window End          Moves the window to the end of the frame
   WF     Window Forward      Moves the  window forward over the frame
   WH     Window Height       Sets the height of the window
-  WL     Window Left         Shifts the window left
 !
 \%
+  WL     Window Left         Shifts the window left
   WM     Window Middle       Centres the window on Dot
   WN     New Window          Redisplays the current window
   WR     Window Right        Shifts the window right
@@ -236,9 +237,9 @@
   ZC     Carriage Return     Same as <RETURN> key
   ZD     Cursor Down         Same as down arrow key
   ZH     Cursor Home         Same as <HOME> key
-  ZL     Cursor Left         Same as left arrow key
 !
 \%
+  ZL     Cursor Left         Same as left arrow key
   ZR     Cursor Right        Same as right arrow key
   ZT     Tab                 Same as <TAB> key
   ZU     Cursor Up           Same as up arrow key
@@ -252,7 +253,6 @@
   {      Left Margin         Resets the left margin
   }      Right Margin        Resets the right margin
   ?      Invisible Insert    Insert characters invisibly
-
 
 
 
@@ -2460,8 +2460,8 @@
   UK     Key Mapping         Maps a command string onto a keyboard key
   UP     Parent Process      Attaches the terminal to the parent process
   US     Subprocess          Attaches the terminal to a subprocess
+  UT     Terminal Copy       Copies text to the terminal's paste buffer
   UU     Undo                Undoes or redoes changes to the frame
-
 
 
 
@@ -2592,6 +2592,30 @@
 
 
  LEADING PARAMETER: [none,   ,   ,    ,    ,   ,   ,   ] US
+!
+\UT
+ UT      TERMINAL COPY
+ ==      =============
+
+   This command copies text to the terminal's paste buffer, which a
+ terminal that supports it puts on its clipboard, over ssh as well.  It
+ copies the text that D with the same leading parameter would delete, but
+ changes nothing: the text, Dot and the marks stay as they are.  Lines are
+ joined by newlines.  The terminal does not reply, so the command reports
+ what it sent; a terminal that ignores the request gives no sign.  Use the
+ terminal's own paste to bring text back in.  The command fails if there is
+ nothing to copy or more than 64 KiB, and is allowed only in screen mode.
+
+ EXAMPLES:
+
+   >UT   copy from Dot to the end of the line
+  @5UT   copy everything from Dot to mark 5
+   =UT   copy everything from Dot to the previous Dot position
+
+
+
+
+ LEADING PARAMETER: [none, + , - , +n , -n , > , < , @ ] UT
 !
 \UU
  UU      UNDO
