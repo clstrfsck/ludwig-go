@@ -36,7 +36,7 @@ type Line struct {
 	extra *lineExtras
 	// slot is the line's place in its index node, and scrRowNr the screen
 	// row it is drawn on, 0 if none. They are 32-bit, plenty for either,
-	// so that the line fits in 80 bytes.
+	// so that the line fits in 64 bytes.
 	slot     int32
 	scrRowNr int32
 }

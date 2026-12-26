@@ -579,7 +579,7 @@ func TestLinesInjectExtractIntegration(t *testing.T) {
 
 func TestLineSize(t *testing.T) {
 	// A frame holds one of these for every line of its file, so a field
-	// that took it past 80 bytes would cost every line the next size class.
-	assert.LessOrEqual(t, unsafe.Sizeof(Line{}), uintptr(80))
-	assert.LessOrEqual(t, unsafe.Sizeof(Str{}), uintptr(32))
+	// that took it past 64 bytes would cost every line the next size class.
+	assert.LessOrEqual(t, unsafe.Sizeof(Line{}), uintptr(64))
+	assert.LessOrEqual(t, unsafe.Sizeof(Str{}), uintptr(16))
 }
