@@ -1,6 +1,8 @@
 package ludwig
 
 import (
+	"slices"
+
 	"ludwig-go/internal/pattern"
 	"ludwig-go/internal/text"
 )
@@ -103,4 +105,54 @@ func patternMatches(frame *Frame, line *text.Line, table *pattern.Table) []searc
 		}
 	}
 	return matches
+}
+
+// showSearch shows frame's last G target wherever it matches on the screen,
+// and on each line drawn until hideSearch, in place of any target shown
+// before. Only the lines drawn are searched, so showing the matches never
+// costs more than drawing them.
+func (ss *ScreenState) showSearch(frame *Frame) {
+	ss.hideSearch()
+	ss.searchFrame = frame
+	if ss.Frame != frame || ss.TopLine == nil {
+		return
+	}
+	for line := range text.LinesBetween(ss.TopLine, ss.BotLine) {
+		if len(searchMatches(frame, line)) > 0 && ss.isShown(line) {
+			ss.drawLine(line)
+		}
+	}
+}
+
+// hideSearch stops showing the matches of a G target, and draws again the
+// lines on the screen that were drawn with them.
+func (ss *ScreenState) hideSearch() {
+	if ss.searchFrame == nil {
+		return
+	}
+	lines := ss.searchLines
+	ss.searchFrame, ss.searchLines = nil, nil
+	for _, line := range lines {
+		if ss.isShown(line) {
+			ss.drawLine(line)
+		}
+	}
+}
+
+// drawSearchMatches draws the matches of the shown G target on line over
+// their places, which drawLine has just drawn, where they are in view.
+func (ss *ScreenState) drawSearchMatches(line *text.Line) {
+	if ss.searchFrame == nil || ss.searchFrame != ss.Frame {
+		return
+	}
+	matches := searchMatches(ss.Frame, line)
+	if len(matches) == 0 {
+		return
+	}
+	if !slices.Contains(ss.searchLines, line) {
+		ss.searchLines = append(ss.searchLines, line)
+	}
+	for _, m := range matches {
+		ss.drawMarked(line, m.start, m.finish-1)
+	}
 }

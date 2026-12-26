@@ -51,6 +51,11 @@ type ScreenState struct {
 	gutter int
 	// matches are the brackets marked as matching those by Dot.
 	matches []bracketPos
+	// searchFrame is the frame whose last G target is shown wherever it
+	// matches, or nil, and searchLines the lines drawn with its matches
+	// since, which must be drawn again when they are no longer shown.
+	searchFrame *Frame
+	searchLines []*text.Line
 }
 
 // Slide types
@@ -144,6 +149,9 @@ func (ss *ScreenState) drawLine(line *text.Line) {
 		} else {
 			terminal.DisplayStr(line.Str.Slice(offset+1, strlen), true)
 		}
+	}
+	if !eopLine {
+		ss.drawSearchMatches(line)
 	}
 	ss.drawBracketMatches(line)
 
