@@ -378,8 +378,10 @@ func (r *recordingTty) take() string {
 	return s
 }
 
+const kittyOn, kittyOff = "\x1b[=1u", "\x1b[=0u"
+
 func TestTcellAsksForKeyReportsWhileItHasTheScreen(t *testing.T) {
-	const kittyOn, kittyOff = "\x1b[=1u", "\x1b[=0u"
+	t.Setenv(keyboardProtocolEnv, "")
 	tty := &recordingTty{Tty: vt.NewMockTerm(vt.MockOptSize{X: 10, Y: 2})}
 	screen, err := newTcellScreen(tty)
 	require.NoError(t, err)
@@ -403,6 +405,45 @@ func TestTcellAsksForKeyReportsWhileItHasTheScreen(t *testing.T) {
 	written = tty.take()
 	assert.Contains(t, written, kittyOff, "and neither once stopped")
 	assert.Contains(t, written, modifyOtherKeysOff)
+}
+
+func TestTcellLeavesTheKeyboardProtocolToTheUsersChoice(t *testing.T) {
+	for _, tc := range []struct {
+		protocol string
+		on, off  []string // asked for, once each, and ended
+		never    []string
+	}{
+		{"legacy", nil, nil, []string{kittyOn, modifyOtherKeysOn}},
+		{"kitty", []string{kittyOn}, []string{kittyOff}, []string{modifyOtherKeysOn}},
+		// tcell asks for modifyOtherKeys itself, and Ludwig adds nothing.
+		{"xterm", []string{modifyOtherKeysOn}, []string{modifyOtherKeysOff}, []string{kittyOn}},
+	} {
+		t.Run(tc.protocol, func(t *testing.T) {
+			t.Setenv(keyboardProtocolEnv, tc.protocol)
+			tty := &recordingTty{Tty: vt.NewMockTerm(vt.MockOptSize{X: 10, Y: 2})}
+			screen, err := newTcellScreen(tty)
+			require.NoError(t, err)
+			require.NoError(t, screen.Init())
+			term := &tcellTerminal{}
+			term.attach(screen)
+			check := func(written string, want []string, when string) {
+				t.Helper()
+				for _, request := range want {
+					assert.Equal(t, 1, strings.Count(written, request), "%q %s", request, when)
+				}
+				for _, request := range tc.never {
+					assert.NotContains(t, written, request, when)
+				}
+			}
+			check(tty.take(), tc.on, "at start")
+			reclaim := term.Lend()
+			check(tty.take(), tc.off, "when lent")
+			reclaim()
+			check(tty.take(), tc.on, "when back")
+			term.Stop()
+			check(tty.take(), tc.off, "when stopped")
+		})
+	}
 }
 
 func TestTcellInterruptTypedWhileACommandRuns(t *testing.T) {

@@ -1266,6 +1266,12 @@ and its keys are as before. With the Kitty protocol, Alt and Shift with a digit 
 symbol arrives as Alt with the unshifted key, as the terminal does not say which
 symbol Shift gives.
 
+Setting the environment variable `TCELL_KEYBOARD_PROTOCOL` replaces both requests
+with the one it names: `kitty` or `xterm` asks for that protocol alone, and `legacy`
+asks for none, for a terminal that handles the reports badly. `auto` leaves the
+choice to tcell, which does not query the terminal, so for most terminals it asks
+for none either.
+
 The `ludwigkeys` program shows the name of each key as it is typed, reading the
 keyboard as the editor does; the interrupt character ends it. It names a reported key
 by its own name, bound or not.

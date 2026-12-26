@@ -67,6 +67,10 @@ type tcellTerminal struct {
 	stopInterrupts func()
 	stopSuspends   func()
 	stopHangups    func()
+
+	// modifyOtherKeys is set if Ludwig asks for modifyOtherKeys itself,
+	// alongside the protocol tcell asks for.
+	modifyOtherKeys bool
 }
 
 // keyQueue holds the keys read from the terminal but not yet taken, and any
@@ -234,9 +238,12 @@ func (t *tcellTerminal) Start() (TermInfo, bool, error) {
 // asks the terminal for the Kitty keyboard protocol while it has the screen,
 // and attach adds xterm's modifyOtherKeys, so that a terminal with either
 // tells apart keys such as SHIFT-RETURN and RETURN, which send the same byte
-// otherwise; a terminal with neither ignores the requests. It does not query
-// the terminal, as Ludwig needs nothing a reply would tell it, and a reply
-// arriving after the editor has stopped would be typed into the shell.
+// otherwise; a terminal with neither ignores the requests. Setting
+// TCELL_KEYBOARD_PROTOCOL leaves the choice to tcell, which asks for the
+// protocol it names, or none for legacy, and attach then adds nothing. It
+// does not query the terminal, as Ludwig needs nothing a reply would tell
+// it, and a reply arriving after the editor has stopped would be typed into
+// the shell.
 func newTcellScreen(tty tcell.Tty) (tcell.Screen, error) {
 	return tcell.NewTerminfoScreenFromTty(&ctrlHTty{Tty: tty},
 		tcell.OptNegotiation(false),
@@ -254,9 +261,20 @@ const (
 	modifyOtherKeysOff = "\x1b[>4;0m"
 )
 
-// tellTerminal writes a request to the terminal itself, outside what tcell
-// draws.
-func (t *tcellTerminal) tellTerminal(request string) {
+// keyboardProtocolEnv is the variable through which tcell lets the user
+// choose its keyboard protocol.
+const keyboardProtocolEnv = "TCELL_KEYBOARD_PROTOCOL"
+
+// setModifyOtherKeys asks the terminal for modifyOtherKeys, or for its end,
+// unless the user has chosen tcell's keyboard protocol for it.
+func (t *tcellTerminal) setModifyOtherKeys(on bool) {
+	if !t.modifyOtherKeys {
+		return
+	}
+	request := modifyOtherKeysOff
+	if on {
+		request = modifyOtherKeysOn
+	}
 	if tty, ok := t.screen.Tty(); ok {
 		_, _ = tty.Write([]byte(request))
 	}
@@ -272,7 +290,8 @@ func (t *tcellTerminal) attach(screen tcell.Screen) {
 	t.styles = []tcell.Style{tcell.StyleDefault}
 	t.styleNrs = map[highlight.Style]int{}
 	t.keys = newKeyQueue()
-	t.tellTerminal(modifyOtherKeysOn)
+	t.modifyOtherKeys = os.Getenv(keyboardProtocolEnv) == ""
+	t.setModifyOtherKeys(true)
 	t.watch()
 }
 
@@ -417,7 +436,7 @@ func (t *tcellTerminal) Stop() {
 	}
 	close(t.stop)
 	t.watched.Wait()
-	t.tellTerminal(modifyOtherKeysOff)
+	t.setModifyOtherKeys(false)
 	t.screen.Fini()
 	t.screen = nil
 	if t.stopInterrupts != nil {
@@ -453,11 +472,11 @@ func (t *tcellTerminal) Lend() (reclaim func()) {
 	for y := range rows {
 		rows[y] = t.row(y)
 	}
-	t.tellTerminal(modifyOtherKeysOff)
+	t.setModifyOtherKeys(false)
 	_ = t.screen.Suspend()
 	return func() {
 		_ = t.screen.Resume()
-		t.tellTerminal(modifyOtherKeysOn)
+		t.setModifyOtherKeys(true)
 		t.screen.Fill(' ', t.blank)
 		for y, cells := range rows {
 			t.putRow(y, 0, cells)
