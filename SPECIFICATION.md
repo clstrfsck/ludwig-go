@@ -29,7 +29,8 @@ the command ends, is typed into the command as if typed. At a prompt, a paste gi
 its first line; the rest is dropped. A paste that pauses for two seconds is taken to
 have ended, so that a lost end, or a start typed rather than pasted, cannot leave
 every later key gathered into it; it is reported as
-`Paste stalled after 3 lines (40 characters).`, since what followed was read as keys.
+`Paste stalled after 3 lines (40 characters).`, since what followed was read as keys. Text
+goes the other way, from a frame to the terminal's clipboard, with `UT` (8.11).
 
 The terminal reports the mouse unless `-P` or `EP'P=OFF'` turns it off (5.5). Only
 button presses and the wheel are asked for, not motion, so dragging with the terminal's
@@ -928,6 +929,29 @@ Suspend the editor and return to the parent process/shell.
 #### US — Subprocess
 
 Launch a subprocess shell.
+
+#### UT — Terminal Copy
+
+Copy text to the terminal's paste buffer. UT copies the text that D would delete with
+the same leading parameter, but deletes nothing.
+
+- `UT`, `NUT`: Copy N characters at Dot. A negative N copies characters before Dot.
+- `>UT`: Copy to the end of the line
+- `<UT`: Copy from column 1
+- `@NUT`, `=UT`: Copy from Dot to a mark, across lines
+
+Lines are joined with newlines. Nothing past the end of a line's text is copied. The
+text, Dot, the marks and the frame's history do not change.
+
+The text is sent in an OSC 52 sequence. A terminal that supports it puts the text on its
+clipboard. This works over ssh too. The terminal does not reply, so UT cannot tell
+whether the copy worked. It reports what it sent, such as
+`Sent 2 lines (40 characters) to the terminal.` The count leaves out line breaks.
+
+UT fails with "Nothing to copy." if there is no text. It fails with "Too much to copy:
+the terminal takes at most 64 KiB." if the text is longer than 64 KiB in UTF-8. It works
+in screen mode only. To bring text back in, use the terminal's paste. The Pascal editor
+had no such command.
 
 #### UU — Undo
 

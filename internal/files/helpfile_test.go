@@ -87,6 +87,19 @@ func TestHelpEmbedded(t *testing.T) {
 		assert.Equal(t, "PREFIX A COMMANDS", entry[0])
 	})
 
+	t.Run("BothFilesDescribeUT", func(t *testing.T) {
+		for _, oldCmds := range []bool{true, false} {
+			closedHelp(t)
+			require.True(t, HelpOpen(oldCmds))
+
+			entry := helpEntry(t, "UT")
+
+			assert.Equal(t, "UT      TERMINAL COPY", entry[0], "old commands %t", oldCmds)
+			assert.Equal(t, "LEADING PARAMETER: [none, + , - , +n , -n , > , < , @ ] UT", entry[len(entry)-1],
+				"old commands %t", oldCmds)
+		}
+	})
+
 	t.Run("UnknownKeyIsNotFound", func(t *testing.T) {
 		closedHelp(t)
 		require.True(t, HelpOpen(true))

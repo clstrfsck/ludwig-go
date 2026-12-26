@@ -54,6 +54,8 @@ const (
 	MsgNotImplemented          text.Error = "Not implemented."
 	MsgParameterTooLong        text.Error = "Parameter is too long."
 	MsgScreenModeOnly          text.Error = "Command allowed in screen mode only."
+	MsgNothingToCopy           text.Error = "Nothing to copy."
+	MsgTooMuchToCopy           text.Error = "Too much to copy: the terminal takes at most 64 KiB."
 	MsgEnquiryMustBeOneLine    text.Error = "An enquiry item must be on one line."
 	MsgSyntaxError             text.Error = "Syntax error."
 	MsgTopMarginLssBottom      text.Error = "Top margin must be less than or equal to bottom margin."

@@ -30,6 +30,8 @@ type fakeTerminal struct {
 	mice    []terminal.Mouse
 	mouse   terminal.Mouse
 	mouseOn bool
+	// clipboard is the text of each SetClipboard, in order.
+	clipboard []string
 	// idle, if set, runs when ReadKey finds no key queued: the moment a real
 	// terminal would block. It may queue more keys.
 	idle    func()
@@ -337,6 +339,8 @@ func (t *fakeTerminal) ReadKey() int {
 func (t *fakeTerminal) Mouse() terminal.Mouse { return t.mouse }
 
 func (t *fakeTerminal) SetMouse(on bool) { t.mouseOn = on }
+
+func (t *fakeTerminal) SetClipboard(text string) { t.clipboard = append(t.clipboard, text) }
 
 // Click queues a click at the 1-based cell (x, y).
 func (t *fakeTerminal) Click(x, y int) {

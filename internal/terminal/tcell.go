@@ -514,6 +514,12 @@ func (t *tcellTerminal) Flush() {
 	}
 }
 
+// SetClipboard sends text to the terminal in an OSC 52 sequence, which
+// terminals that support it put on the clipboard, over ssh as well.
+func (t *tcellTerminal) SetClipboard(text string) {
+	t.screen.SetClipboard([]byte(text))
+}
+
 // Beep rings the terminal's bell, so that the terminal's own settings decide
 // whether it is a sound, a flash or nothing. Flashing the screen with
 // reverse video, as ncurses' flash does, is not seen on a screen drawn in

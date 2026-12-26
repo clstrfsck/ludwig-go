@@ -109,6 +109,24 @@ func joinLines(frame *Frame) bool {
 	return false
 }
 
+// charRange returns the columns a character command with lead rept and
+// count works on in a line, given Dot's column: length characters from
+// column from. A negative count reaches back from Dot. It returns false if
+// the range would go past either end of a line.
+func charRange(dotCol int, rept LeadParam, count int) (from, length int, ok bool) {
+	switch rept {
+	case LeadParamNone, LeadParamPlus, LeadParamPInt:
+		return dotCol, count, count <= text.MaxStrLenP-dotCol
+	case LeadParamPIndef:
+		return dotCol, text.MaxStrLenP - dotCol, true
+	case LeadParamMinus, LeadParamNInt:
+		return dotCol + count, -count, -count < dotCol
+	case LeadParamNIndef:
+		return 1, dotCol - 1, true
+	}
+	return dotCol, 0, false
+}
+
 // charcmdDelete handles character deletion commands
 func charcmdDelete(frame *Frame, rept LeadParam, count int, fromSpan bool) (result bool) {
 	cmdStatus := false
@@ -153,28 +171,14 @@ func charcmdDelete(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 	}()
 
 	for {
-		cmdValid := true
 		dotCol := frame.Dot.Col
-		switch rept {
-		case LeadParamNone, LeadParamPlus, LeadParamPInt:
-			if count > text.MaxStrLenP-dotCol {
-				cmdValid = false
-			}
-		case LeadParamPIndef:
-			count = text.MaxStrLenP - dotCol
-		case LeadParamMinus, LeadParamNInt:
-			count = -count
-			if count < dotCol {
-				frame.Dot.Col -= count
-			} else if !fromSpan && count == 1 && dotCol == 1 && joinLines(frame) {
-				frame.Marks[text.MarkEquals] = text.MarkDestroy(frame.Marks[text.MarkEquals])
-				return
-			} else {
-				cmdValid = false
-			}
-		case LeadParamNIndef:
-			count = frame.Dot.Col - 1
-			frame.Dot.Col = 1
+		from, length, cmdValid := charRange(dotCol, rept, count)
+		if cmdValid {
+			frame.Dot.Col, count = from, length
+		} else if (rept == LeadParamMinus || rept == LeadParamNInt) &&
+			!fromSpan && count == -1 && dotCol == 1 && joinLines(frame) {
+			frame.Marks[text.MarkEquals] = text.MarkDestroy(frame.Marks[text.MarkEquals])
+			return
 		}
 
 		if cmdValid {
