@@ -92,6 +92,18 @@ outerLoop:
 					Screen.Fixup(frame)
 				}
 
+				if Screen.searchFrame != nil {
+					key = terminal.GetKey()
+					if terminal.Interrupted() {
+						skipExec = true
+						break
+					}
+					terminal.TakeBackKey(key)
+					if unicode.IsPrint(rune(key)) && key != CommandIntroducer {
+						Screen.hideSearch()
+					}
+				}
+
 				inputLen, cmdSuccess = typeText(frame, inputLen)
 				if terminal.Interrupted() {
 					if terminal.WindingUp() && inputLen > 0 && cmdSuccess {

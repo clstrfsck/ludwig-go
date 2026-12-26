@@ -4,6 +4,7 @@ import (
 	"slices"
 
 	"ludwig-go/internal/pattern"
+	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
 )
 
@@ -105,6 +106,30 @@ func patternMatches(frame *Frame, line *text.Line, table *pattern.Table) []searc
 		}
 	}
 	return matches
+}
+
+// searchStarting shows frame's G target as G begins to look for it, so that
+// a "This one?" prompt shows the other matches too, if frame shows matches
+// with option G and the editor is in screen mode.
+func (ss *ScreenState) searchStarting(frame *Frame) {
+	if terminal.LudwigMode == terminal.LudwigScreen && frame.Options.Has(text.OptSearchMatches) {
+		ss.showSearch(frame)
+	}
+}
+
+// keepsSearchShown reports whether command leaves the matches of a shown G
+// target on the screen: another G, which shows its own, and the commands
+// that only move the window or follow the mouse, so that the other matches
+// can be looked over and gone to.
+func keepsSearchShown(command Commands) bool {
+	switch command {
+	case CmdGet, CmdMouse,
+		CmdWindowForward, CmdWindowBackward, CmdWindowLeft, CmdWindowRight,
+		CmdWindowScroll, CmdWindowTop, CmdWindowEnd, CmdWindowNew,
+		CmdWindowMiddle, CmdWindowSetHeight, CmdWindowUpdate:
+		return true
+	}
+	return false
 }
 
 // showSearch shows frame's last G target wherever it matches on the screen,

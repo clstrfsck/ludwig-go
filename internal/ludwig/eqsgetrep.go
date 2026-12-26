@@ -283,6 +283,7 @@ func eqsgetrepPatternGet(
 			return result
 		}
 		patternPtr = frame.GetPatternPtr
+		Screen.searchStarting(frame)
 	} else {
 		patternPtr = frame.RepPatternPtr
 	}
@@ -385,6 +386,7 @@ func eqsGetRepGet(frame *Frame, count int, tpar text.TPar, fromSpan bool) bool {
 	if tpar.Dlm == text.TpdSmart {
 		return eqsgetrepPatternGet(frame, count, tpar, fromSpan, false)
 	}
+	Screen.searchStarting(frame)
 	return eqsgetrepDumbGet(frame, count, tpar, fromSpan)
 }
 
