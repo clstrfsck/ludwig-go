@@ -1195,13 +1195,23 @@ sections.
 
 ### 12.1 Key Names
 
-Keys are referenced by name for the UK command and EP command introducer:
+Keys are referenced by name for the UK command and EP command introducer. Names
+are not case sensitive, and a single character names itself.
 
-- Control keys: `control-@` through `control-_`
-- Standard keys: `return`, `line-feed`, `tab`, `back-space`, `delete`, `back-tab`
-- Cursor keys: `up-arrow`, `down-arrow`, `left-arrow`, `right-arrow`, `home`
-- Function keys: `function-1` through `function-20`
-- Keypad: `keypad-0` through `keypad-9`, `keypad-minus`, `keypad-comma`, etc.
+- Control keys: `control-@` through `control-_`, except for the four below
+- Standard keys: `backspace` (CTRL/H), `tab`, `line-feed`, `return`, `delete`, `back-tab`
+- Cursor keys: `up-arrow`, `down-arrow`, `left-arrow`, `right-arrow`, `home`, `end`
+- Function keys: `function-1` through `function-63`; xterm sends a shifted F1 to F12
+  as `shift-function-1` to `shift-function-12`, and CTRL with them as `function-25`
+  to `function-36`
+- Editing keys: `insert-char`, `delete-char`, `page-up`, `page-down`, and the shifted
+  forms that curses names, such as `scroll-reverse` and `scroll-forward` for a shifted
+  up and down arrow
+- Keypad: `key-a1`, `key-a3`, `key-b2`, `key-c1`, `key-c3`
+- Events: `mouse` (2.1) and `window-resize-event`
+
+The `ludwigkeys` program shows the name of each key as it is typed, reading the
+keyboard as the editor does; the interrupt character ends it.
 
 ### 12.2 Default Key Bindings
 
