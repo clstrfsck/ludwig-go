@@ -27,6 +27,9 @@ tasks:
       - ./{{.ludpkg}}/*.go
       - ./internal/**/*.go
       - ./{{.theme_dir}}/*.json.gz
+      - ./{{.grammar_dir}}/*.json.gz
+      - ./{{.grammar_dir}}/languages.json
+      - ./{{.embed_dir}}/*.idx
       - go.mod
       - go.sum
     generates:
@@ -45,6 +48,9 @@ tasks:
       - ./{{.ludpkg}}/*.go
       - ./internal/**/*.go
       - ./{{.theme_dir}}/*.json.gz
+      - ./{{.grammar_dir}}/*.json.gz
+      - ./{{.grammar_dir}}/languages.json
+      - ./{{.embed_dir}}/*.idx
       - go.mod
       - go.sum
     generates:
