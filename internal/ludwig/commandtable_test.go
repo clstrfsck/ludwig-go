@@ -123,3 +123,268 @@ func TestCommandTableBinding(t *testing.T) {
 	assert.Equal(t, CmdNoop, tbl.binding(terminal.SpecialKeyBase+maxSpecialKeys+1).Command)
 	assert.Equal(t, CmdNoop, tbl.binding(-1).Command)
 }
+
+// oldCommandNames and newCommandNames are every command name of more than one
+// character in each command set, written out so that a slip in the tables,
+// such as a lost entry, shows up here.
+var oldCommandNames = map[string]Commands{
+	"*E":  CmdCaseEdit,
+	"*L":  CmdCaseLow,
+	"*U":  CmdCaseUp,
+	"BR":  CmdBridge,
+	"ED":  CmdFrameEdit,
+	"EK":  CmdFrameKill,
+	"EN":  CmdSpanExecuteNoRecompile,
+	"EO":  CmdPrefixEo,
+	"EP":  CmdFrameParameters,
+	"EQ":  CmdPrefixEq,
+	"ER":  CmdFrameReturn,
+	"EX":  CmdSpanExecute,
+	"EOF": CmdEqualEof,
+	"EOL": CmdEqualEol,
+	"EOP": CmdEqualEop,
+	"EQC": CmdEqualColumn,
+	"EQM": CmdEqualMark,
+	"EQS": CmdEqualString,
+	"FB":  CmdFileRewind,
+	"FE":  CmdFileEdit,
+	"FG":  CmdPrefixFg,
+	"FI":  CmdFileInput,
+	"FK":  CmdFileKill,
+	"FO":  CmdFileOutput,
+	"FP":  CmdPage,
+	"FS":  CmdFileSave,
+	"FT":  CmdFileTable,
+	"FX":  CmdFileExecute,
+	"FGB": CmdFileGlobalRewind,
+	"FGI": CmdFileGlobalInput,
+	"FGK": CmdFileGlobalKill,
+	"FGO": CmdFileGlobalOutput,
+	"FGR": CmdFileRead,
+	"FGW": CmdFileWrite,
+	"SA":  CmdSpanAssign,
+	"SC":  CmdSpanCopy,
+	"SD":  CmdSpanDefine,
+	"SI":  CmdSpanIndex,
+	"SJ":  CmdSpanJump,
+	"SL":  CmdSplitLine,
+	"SR":  CmdSpanCompile,
+	"ST":  CmdSpanTransfer,
+	"SW":  CmdSwapLine,
+	"UC":  CmdUserCommandIntroducer,
+	"UK":  CmdUserKey,
+	"UP":  CmdUserParent,
+	"US":  CmdUserSubprocess,
+	"UT":  CmdUserTerminalCopy,
+	"UU":  CmdUserUndo,
+	"WB":  CmdWindowBackward,
+	"WE":  CmdWindowEnd,
+	"WF":  CmdWindowForward,
+	"WH":  CmdWindowSetHeight,
+	"WL":  CmdWindowLeft,
+	"WM":  CmdWindowMiddle,
+	"WN":  CmdWindowNew,
+	"WR":  CmdWindowRight,
+	"WS":  CmdWindowScroll,
+	"WT":  CmdWindowTop,
+	"WU":  CmdWindowUpdate,
+	"XA":  CmdExitAbort,
+	"XF":  CmdExitFail,
+	"XS":  CmdExitSuccess,
+	"YA":  CmdWordAdvance,
+	"YC":  CmdLineCentre,
+	"YD":  CmdWordDelete,
+	"YF":  CmdLineFill,
+	"YJ":  CmdLineJustify,
+	"YL":  CmdLineLeft,
+	"YR":  CmdLineRight,
+	"YS":  CmdLineSquash,
+	"ZB":  CmdBacktab,
+	"ZC":  CmdReturn,
+	"ZD":  CmdDown,
+	"ZH":  CmdHome,
+	"ZL":  CmdLeft,
+	"ZR":  CmdRight,
+	"ZT":  CmdTab,
+	"ZU":  CmdUp,
+	"ZZ":  CmdRubout,
+	"~D":  CmdDump,
+	"~V":  CmdValidate,
+}
+
+var newCommandNames = map[string]Commands{
+	"AC":  CmdJump,
+	"AL":  CmdAdvance,
+	"AO":  CmdBridge,
+	"AP":  CmdAdvanceParagraph,
+	"AS":  CmdNoop,
+	"AT":  CmdNext,
+	"AW":  CmdWordAdvance,
+	"BB":  CmdNoop,
+	"BC":  CmdNoop,
+	"BD":  CmdNoop,
+	"BI":  CmdNoop,
+	"BK":  CmdNoop,
+	"BM":  CmdNoop,
+	"BO":  CmdNoop,
+	"CC":  CmdInsertChar,
+	"CL":  CmdInsertLine,
+	"DC":  CmdDeleteChar,
+	"DL":  CmdDeleteLine,
+	"DP":  CmdDeleteParagraph,
+	"DS":  CmdNoop,
+	"DW":  CmdWordDelete,
+	"ED":  CmdFrameEdit,
+	"EK":  CmdFrameKill,
+	"EO":  CmdPrefixEo,
+	"EP":  CmdFrameParameters,
+	"EQ":  CmdPrefixEq,
+	"ER":  CmdFrameReturn,
+	"EOF": CmdEqualEof,
+	"EOL": CmdEqualEol,
+	"EOP": CmdEqualEop,
+	"EQC": CmdEqualColumn,
+	"EQL": CmdNoop,
+	"EQM": CmdEqualMark,
+	"EQS": CmdEqualString,
+	"FB":  CmdFileRewind,
+	"FE":  CmdFileEdit,
+	"FG":  CmdPrefixFg,
+	"FI":  CmdFileInput,
+	"FK":  CmdFileKill,
+	"FO":  CmdFileOutput,
+	"FP":  CmdPage,
+	"FS":  CmdFileSave,
+	"FT":  CmdFileTable,
+	"FX":  CmdFileExecute,
+	"FGB": CmdFileGlobalRewind,
+	"FGI": CmdFileGlobalInput,
+	"FGK": CmdFileGlobalKill,
+	"FGO": CmdFileGlobalOutput,
+	"FGR": CmdFileRead,
+	"FGW": CmdFileWrite,
+	"KB":  CmdBacktab,
+	"KC":  CmdReturn,
+	"KD":  CmdDown,
+	"KH":  CmdHome,
+	"KI":  CmdInsertMode,
+	"KL":  CmdLeft,
+	"KM":  CmdUserKey,
+	"KO":  CmdOvertypeMode,
+	"KR":  CmdRight,
+	"KT":  CmdTab,
+	"KU":  CmdUp,
+	"KX":  CmdRubout,
+	"LR":  CmdNoop,
+	"LS":  CmdNoop,
+	"OP":  CmdUserParent,
+	"OS":  CmdUserSubprocess,
+	"OX":  CmdOpSysCommand,
+	"PC":  CmdPositionColumn,
+	"PL":  CmdPositionLine,
+	"SA":  CmdSpanAssign,
+	"SC":  CmdSpanCopy,
+	"SD":  CmdSpanDefine,
+	"SE":  CmdSpanExecuteNoRecompile,
+	"SJ":  CmdSpanJump,
+	"SM":  CmdSpanTransfer,
+	"SR":  CmdSpanCompile,
+	"ST":  CmdSpanIndex,
+	"SX":  CmdSpanExecute,
+	"TB":  CmdSplitLine,
+	"TC":  CmdPrefixTc,
+	"TF":  CmdPrefixTf,
+	"TI":  CmdInsertText,
+	"TN":  CmdInsertInvisible,
+	"TO":  CmdOvertypeText,
+	"TR":  CmdNoop,
+	"TS":  CmdSwapLine,
+	"TX":  CmdExecuteString,
+	"TCE": CmdCaseEdit,
+	"TCL": CmdCaseLow,
+	"TCU": CmdCaseUp,
+	"TFC": CmdLineCentre,
+	"TFF": CmdLineFill,
+	"TFJ": CmdLineJustify,
+	"TFL": CmdLineLeft,
+	"TFR": CmdLineRight,
+	"TFS": CmdLineSquash,
+	"UC":  CmdUserCommandIntroducer,
+	"UT":  CmdUserTerminalCopy,
+	"UU":  CmdUserUndo,
+	"WB":  CmdWindowBackward,
+	"WC":  CmdWindowMiddle,
+	"WE":  CmdWindowEnd,
+	"WF":  CmdWindowForward,
+	"WH":  CmdWindowSetHeight,
+	"WL":  CmdWindowLeft,
+	"WM":  CmdWindowScroll,
+	"WN":  CmdWindowNew,
+	"WO":  CmdNoop,
+	"WR":  CmdWindowRight,
+	"WS":  CmdNoop,
+	"WT":  CmdWindowTop,
+	"WU":  CmdWindowUpdate,
+	"XA":  CmdExitAbort,
+	"XF":  CmdExitFail,
+	"XS":  CmdExitSuccess,
+	"~D":  CmdDump,
+	"~V":  CmdValidate,
+}
+
+// commandNames lists every command name that can be typed, by following each
+// key bound to a prefix through the expansions it leads to, and any name the
+// tables hold more than once.
+func commandNames(tbl *CommandTable) (names map[string]Commands, repeated []string) {
+	names = map[string]Commands{}
+	var walk func(name string, prefix Commands)
+	walk = func(name string, prefix Commands) {
+		for i := tbl.ExpansionStart[prefix]; i < tbl.ExpansionStart[prefix+1]; i++ {
+			e := tbl.Expansions[i]
+			full := name + string(e.Extn)
+			if _, seen := names[full]; seen {
+				repeated = append(repeated, full)
+				continue
+			}
+			names[full] = e.Command
+			if e.Command.isPrefix() {
+				walk(full, e.Command)
+			}
+		}
+	}
+	for key := '!'; key <= '~'; key++ {
+		if cmd := tbl.Keys[key].Command; cmd.isPrefix() {
+			walk(string(key), cmd)
+		}
+	}
+	return names, repeated
+}
+
+// commandText spells out each command, so that a failure names the commands
+// rather than giving their numbers.
+func commandText(names map[string]Commands) map[string]string {
+	text := make(map[string]string, len(names))
+	for name, cmd := range names {
+		text[name] = cmd.String()
+	}
+	return text
+}
+
+func TestCommandNames(t *testing.T) {
+	for _, set := range []struct {
+		name string
+		old  bool
+		want map[string]Commands
+	}{
+		{"old", true, oldCommandNames},
+		{"current", false, newCommandNames},
+	} {
+		t.Run(set.name, func(t *testing.T) {
+			var tbl CommandTable
+			tbl.LoadKeysAndNames(set.old)
+			names, repeated := commandNames(&tbl)
+			assert.Equal(t, commandText(set.want), commandText(names))
+			assert.Empty(t, repeated, "a repeated name can never be reached")
+		})
+	}
+}
