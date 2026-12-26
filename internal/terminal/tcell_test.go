@@ -299,8 +299,8 @@ func TestTcellReturnAndTabStayPlain(t *testing.T) {
 
 func TestTcellControlShiftReportedWithoutShift(t *testing.T) {
 	term, mock := mockTcell(t, 10, 2)
-	mock.SendRaw([]byte("\x01\x1b[97;5u\x1b[105;5u\x1b[97;7u\x1b[91;6u"))
-	assert.Equal(t, []int{1, 1, '\t', escapeKey, 1, escapeKey}, readKeys(t, term, 6),
+	mock.SendRaw([]byte("\x01\x1b[97;5u\x1b[105;5u\x1b[97;7u\x1b[91;6u\x1b[45;5u"))
+	assert.Equal(t, []int{1, 1, '\t', escapeKey, 1, escapeKey, 0x1f}, readKeys(t, term, 7),
 		"CTRL alone, CTRL and Alt, and CTRL and Shift with a character that is not a letter, are as before")
 }
 
@@ -316,7 +316,8 @@ func TestTcellReadsModifyOtherKeysAsLegacyKeys(t *testing.T) {
 		{"\x1b[27;5;106~", NL}, {"\x1b[27;5;109~", CR},
 		{"\x1b[27;5;91~", escapeKey}, {"\x1b[27;5;32~", 0}, {"\x1b[27;6;64~", 0},
 		{"\x1b[27;6;94~", 0x1e}, {"\x1b[27;6;95~", 0x1f}, {"\x1b[27;5;50~", 0},
-		{"\x1b[27;5;54~", 0x1e}, {"\x1b[27;5;47~", 0x1f}, {"\x1b[27;5;49~", '1'},
+		{"\x1b[27;5;54~", 0x1e}, {"\x1b[27;5;47~", 0x1f}, {"\x1b[27;5;45~", 0x1f},
+		{"\x1b[27;5;49~", '1'},
 		{"\x1b[27;5;27~", escapeKey}, {"\x1b[27;2;32~", ' '}, {"\x1b[27;2;127~", DEL},
 		{"\x1b[27;6;9~", namedKey(t, "BACK-TAB")},
 	}
@@ -491,6 +492,7 @@ func TestTcellKeys(t *testing.T) {
 		{tcell.NewEventKey(tcell.KeyRune, "7", tcell.ModCtrl), []int{0x1f}},
 		{tcell.NewEventKey(tcell.KeyRune, "8", tcell.ModCtrl), []int{DEL}},
 		{tcell.NewEventKey(tcell.KeyRune, "/", tcell.ModCtrl), []int{0x1f}},
+		{tcell.NewEventKey(tcell.KeyRune, "-", tcell.ModCtrl), []int{0x1f}},
 		{tcell.NewEventKey(tcell.KeyRune, "?", tcell.ModCtrl|tcell.ModShift), []int{DEL}},
 		{tcell.NewEventKey(tcell.KeyRune, "1", tcell.ModCtrl), []int{'1'}},
 		{tcell.NewEventKey(tcell.KeyRune, "é", tcell.ModCtrl), []int{'é'}},
