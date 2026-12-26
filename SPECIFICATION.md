@@ -1282,9 +1282,10 @@ See Section 2 of the help file for the complete control code mapping. Key bindin
 be remapped using the UK command.
 
 Besides the original's mapping, in both command sets `control-_` undoes a step, as
-`UU` does, and `control-y` redoes one, as `-UU` does. Most terminals send `control-_`
-for CTRL and `/` as well. Typed in a command line, `control-y` keeps its own leading
-parameter, so a leading parameter typed before it is an error.
+`UU` does, and `control-y` redoes one, as `-UU` does. Most terminals also send
+`control-_` for CTRL and `/`, and for CTRL and `-`. Typed in a command line,
+`control-y` keeps its own leading parameter, so a leading parameter typed before it is
+an error.
 
 ## 13. Limits
 

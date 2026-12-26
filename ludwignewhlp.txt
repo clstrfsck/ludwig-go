@@ -128,19 +128,19 @@
  CTRL/W                  Advance Word                 { Same as AW }
  CTRL/X                  Not used
  CTRL/Y                  Redo                         { Same as -UU }
- CTRL/Z                  Not used
+ CTRL/Z                  Op. Sys. Parent              { Same as OP }
  CTRL/[                  Not used        { Escape sequence introducer }
  CTRL/\                  Not used
  CTRL/]                  Not used
  CTRL/^                  Create Character             { Same as CC }
  CTRL/_                  Undo                         { Same as UU }
 
-   Some control codes have a meaning attached to them by the operating
- system.  For example, CTRL/S and CTRL/Q are often used to control the output
- from the system to the terminal, and CTRL/C is often used to abort a
- program. Under VMS CTRL/T may be enabled to produce process statistics.
- Under Unix CTRL/Z may be used to suspend a process.  These control codes can
- be mapped by Ludwig but will be ineffective.
+   While a command runs, the terminal's interrupt character, usually CTRL/C,
+ interrupts it, and its suspend character, usually CTRL/Z, suspends Ludwig.
+ Typed at other times they are keys like the rest, and can be mapped.  While
+ Ludwig has the screen the terminal gives other control codes no meaning of
+ its own, so CTRL/S and CTRL/Q do not stop and start output, though a
+ terminal program or multiplexer may still take some keys for itself.
 !
 \3
 +  3. Complete Command Summary
@@ -558,77 +558,24 @@
 +  6. Keyboard Interface
    =====================
 
-   The Key Mapping command KM defines keys by name. There is a standard set
- of names which are used to define commonly provided keys:
+   The Key Mapping command KM defines keys by name.  Names are not case
+ sensitive, and a single character names itself.
 
      control keys: control-@ .. control-_
-     standard keys generating control characters: return, line-feed, tab,
-         back-space, delete
-     cursor movement keys: up-arrow, down-arrow, left-arrow, right-arrow,
-         home, back-tab
-     the PFn keys: pf1 .. pf4
-     numeric keypad keys: keypad-0 .. keypad-9, keypad-minus, keypad-comma,
-         keypad-period, ..., enter
-     other common keys: insert-char, delete-char, insert-line, delete-line,
-         insert-mode, replace-mode, set-tab, clear-tab, erase-page,
-         erase-line, erase-field, find, insert-here, remove, select,
-         prev-screen, next-screen, help, do
-     general function keys: function-1, ..., shift-function-1, ...,
-         control-function-1, ..., control-shift-function-1, ...,
-         meta-function-1, ..., meta-shift-function-1, ...,
-         meta-control-function-1, ..., meta-control-shift-function-1, ...
+     standard keys: backspace, tab, line-feed, return, delete, back-tab
+     cursor keys: up-arrow, down-arrow, left-arrow, right-arrow, home, end
+     function keys: function-1 .. function-12, shift-function-1 ..,
+         control-function-1 .., control-shift-function-1 ..
+     editing keys: insert-char, delete-char, page-up, page-down
+     keypad keys: key-a1, key-a3, key-b2, key-c1, key-c3
+     reported keys: control-shift-a .. control-shift-z, shift-return,
+         control-return, control-tab
+     events: mouse, window-resize-event
+
+   Only a terminal that reports keys tells the reported keys apart, and
+ until KM binds one it acts as the key the terminal would send otherwise.
+ The ludwigkeys program shows the name of each key as it is typed.
 !
-{#if vms}
-{##\%}
-{##   The key names are defined in a terminal description file.  This is}
-{## accessed by the logical name TERMDESC which normally translates to a}
-{## directory.  The name of the terminal description file is obtained from the}
-{## logical name TRMHND which defines the terminal handler for the terminal.}
-{##   If the logical name TERMDESC translates to a file, that file is used.}
-{##   The default file type for terminal description files is ".BIN".}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##!}
-{#elseif unix}
-{##\%}
-{##   The key names are defined in a terminal description file.  This is}
-{## accessed by the environment variable TERMDESC which normally contains a}
-{## directory path.  If the environment variable TERMDESC is not defined, the}
-{## directory path "/usr/local/lib/termdesc" is used.  The name of the terminal}
-{## description file is obtained from the environment variable TERM which}
-{## defines the termcap entry for the terminal.}
-{##   If the environment variable TERMDESC contains a file path, that file is}
-{## used.}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##!}
-{#endif}
 \7
 +  7. Changes between V4.0 and V4.1
       =============================
