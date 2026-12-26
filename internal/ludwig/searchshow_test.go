@@ -152,3 +152,56 @@ func TestKeepsSearchShown(t *testing.T) {
 		assert.Equal(t, want, keepsSearchShown(cmd), "%v", cmd)
 	}
 }
+
+func TestSearchMatchesOption(t *testing.T) {
+	t.Run("OffByDefault", func(t *testing.T) {
+		frame, _ := paramTest(t)
+
+		assert.False(t, frame.Options.Has(text.OptSearchMatches))
+	})
+
+	t.Run("SetAndCleared", func(t *testing.T) {
+		frame, _ := paramTest(t)
+
+		require.NoError(t, setParams(frame, "O=G"))
+		assert.True(t, frame.Options.Has(text.OptSearchMatches))
+
+		require.NoError(t, setParams(frame, "O=(-G)"))
+		assert.False(t, frame.Options.Has(text.OptSearchMatches))
+	})
+
+	t.Run("DollarSetsTheDefaultForNewFrames", func(t *testing.T) {
+		frame, _ := paramTest(t)
+
+		require.NoError(t, setParams(frame, "$O=G"))
+
+		assert.True(t, Defaults.Options.Has(text.OptSearchMatches))
+		other, ok := FrameEdit(nil, "OTHER")
+		require.True(t, ok)
+		assert.True(t, other.Options.Has(text.OptSearchMatches))
+	})
+
+	t.Run("ShownWithTheOtherOptions", func(t *testing.T) {
+		frame, ed, ft := commandFrame(t)
+		frame.Options = 0
+		frame.Options.Set(text.OptSearchMatches)
+
+		screens, _, ok := runAnswering(t, frame, ed, ft, "EP'O=S'", "\r")
+
+		require.True(t, ok)
+		require.Len(t, screens, 1)
+		assert.Contains(t, screens[0], "Search Matches        G       On")
+		assert.Contains(t, screens[0], "Matching Brackets     B       Off")
+	})
+
+	t.Run("ShownByEP", func(t *testing.T) {
+		screens, _, _ := parameterScreens(t, func(frame *Frame) {
+			frame.Options = 0
+			frame.Options.Set(text.OptBracketMatch)
+			frame.Options.Set(text.OptSearchMatches)
+		}, "\r")
+
+		require.Len(t, screens, 1)
+		assert.Contains(t, screens[0], "Editing options                    O = (B,G)")
+	})
+}

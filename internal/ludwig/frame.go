@@ -851,6 +851,13 @@ func showOptions(frame *Frame) {
 		screenWriteStr(0, "Off")
 	}
 	screenWriteln()
+	screenWriteStr(4, "Search Matches        G       ")
+	if frame.Options.Has(text.OptSearchMatches) {
+		screenWriteStr(0, "On")
+	} else {
+		screenWriteStr(0, "Off")
+	}
+	screenWriteln()
 	screenWriteln()
 	Screen.pause()
 	screenHome(true) // wipe out the display
@@ -890,6 +897,12 @@ func setOpt(frame *Frame, ch rune, seton bool, options *text.FrameOptions) error
 			options.Set(text.OptBracketMatch)
 		} else {
 			options.Clear(text.OptBracketMatch)
+		}
+	case 'G':
+		if seton {
+			options.Set(text.OptSearchMatches)
+		} else {
+			options.Clear(text.OptSearchMatches)
 		}
 	default:
 		return MsgUnknownOption
@@ -994,6 +1007,11 @@ func printOptions(options text.FrameOptions) {
 	}
 	if options.Has(text.OptBracketMatch) {
 		displayOption('B', first)
+		first = false
+		count += 2
+	}
+	if options.Has(text.OptSearchMatches) {
+		displayOption('G', first)
 		first = false
 		count += 2
 	}
