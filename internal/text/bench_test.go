@@ -80,3 +80,46 @@ func BenchmarkInjectAFile(b *testing.B) {
 	runtime.KeepAlive(frame)
 	b.ReportMetric(float64(after.HeapAlloc-before.HeapAlloc)/benchLines, "kept-B/line")
 }
+
+// BenchmarkWalkAFrame visits every line of a frame, as search, writing a
+// file and highlighting do, and reports the time for each line.
+func BenchmarkWalkAFrame(b *testing.B) {
+	frame := benchFrame(b)
+	perLine := func(b *testing.B, walk func() int) {
+		var visited int
+		for b.Loop() {
+			visited = walk()
+		}
+		if visited != benchLines+1 {
+			b.Fatalf("visited %d lines, want %d", visited, benchLines+1)
+		}
+		b.ReportMetric(float64(b.Elapsed().Nanoseconds())/float64(b.N)/float64(visited), "ns/line")
+	}
+	b.Run("Next", func(b *testing.B) {
+		perLine(b, func() int {
+			n := 0
+			for line := frame.FirstLine(); line != nil; line = line.Next() {
+				n++
+			}
+			return n
+		})
+	})
+	b.Run("Prev", func(b *testing.B) {
+		perLine(b, func() int {
+			n := 0
+			for line := frame.LastLine(); line != nil; line = line.Prev() {
+				n++
+			}
+			return n
+		})
+	})
+	b.Run("Lines", func(b *testing.B) {
+		perLine(b, func() int {
+			n := 0
+			for range frame.Lines() {
+				n++
+			}
+			return n
+		})
+	})
+}
