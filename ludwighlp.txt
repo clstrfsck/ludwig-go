@@ -2597,22 +2597,22 @@
  UT      TERMINAL COPY
  ==      =============
 
-   This command copies text to the terminal's paste buffer, which a
- terminal that supports it puts on its clipboard, over ssh as well.  It
- copies the text that D with the same leading parameter would delete, but
- changes nothing: the text, Dot and the marks stay as they are.  Lines are
- joined by newlines.  The terminal does not reply, so the command reports
- what it sent; a terminal that ignores the request gives no sign.  Use the
- terminal's own paste to bring text back in.  The command fails if there is
- nothing to copy or more than 64 KiB, and is allowed only in screen mode.
+   This command copies text to the terminal's paste buffer.  The terminal
+ then puts the text on its clipboard, if it supports this.  This works over
+ ssh too.
+   UT copies the text that D would delete with the same leading parameter.
+ It does not delete anything.  The text, Dot and the marks do not change.
+ Lines are joined with newlines.
+   The terminal does not reply, so UT cannot tell whether the copy worked.
+ It reports what it sent.  To bring text back in, use the terminal's paste.
+   UT fails if there is nothing to copy, or more than 64 KiB.  It works only
+ in screen mode.
 
  EXAMPLES:
 
    >UT   copy from Dot to the end of the line
   @5UT   copy everything from Dot to mark 5
    =UT   copy everything from Dot to the previous Dot position
-
-
 
 
  LEADING PARAMETER: [none, + , - , +n , -n , > , < , @ ] UT

@@ -932,21 +932,26 @@ Launch a subprocess shell.
 
 #### UT — Terminal Copy
 
-Copy text to the terminal's paste buffer, without changing anything. It takes D's
-leading parameters and copies the text D would delete: N characters at or after Dot,
-or before it if negative, `>` to the end of the line, `<` from column 1, or `@N` and
-`=` from Dot to a mark, across lines, in either direction. Lines are joined by
-newlines, and nothing past the end of a line's text is copied. The text, Dot, the marks
-and the frame's history are left as they are.
+Copy text to the terminal's paste buffer. UT copies the text that D would delete with
+the same leading parameter, but deletes nothing.
 
-The text goes to the terminal in an OSC 52 sequence, which a terminal that supports it
-puts on the clipboard of the machine it runs on, over ssh as well. The terminal does
-not reply, so the command cannot tell whether it did; it reports what it sent:
-`Sent 2 lines (40 characters) to the terminal.`, counting the characters without the
-line breaks. It fails with "Nothing to copy." if there is no text, and with "Too much
-to copy: the terminal takes at most 64 KiB." if the text, as UTF-8, is longer than
-that, rather than leaving a terminal to cut it short. Allowed in screen mode only. The
-Pascal editor had no such command; the terminal's own paste brings text back in.
+- `UT`, `NUT`: Copy N characters at Dot. A negative N copies characters before Dot.
+- `>UT`: Copy to the end of the line
+- `<UT`: Copy from column 1
+- `@NUT`, `=UT`: Copy from Dot to a mark, across lines
+
+Lines are joined with newlines. Nothing past the end of a line's text is copied. The
+text, Dot, the marks and the frame's history do not change.
+
+The text is sent in an OSC 52 sequence. A terminal that supports it puts the text on its
+clipboard. This works over ssh too. The terminal does not reply, so UT cannot tell
+whether the copy worked. It reports what it sent, such as
+`Sent 2 lines (40 characters) to the terminal.` The count leaves out line breaks.
+
+UT fails with "Nothing to copy." if there is no text. It fails with "Too much to copy:
+the terminal takes at most 64 KiB." if the text is longer than 64 KiB in UTF-8. It works
+in screen mode only. To bring text back in, use the terminal's paste. The Pascal editor
+had no such command.
 
 #### UU — Undo
 

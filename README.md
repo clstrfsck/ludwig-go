@@ -216,11 +216,11 @@ version into Go.  There are a couple of noteworthy differences:
   the terminal's modifier key, Shift in most terminals and Option in iTerm2,
   still selects text for the terminal to copy; `-P`, or `EP'P=OFF'` while
   editing, leaves the mouse to the terminal altogether.
-- `UT` copies text to the terminal's paste buffer, through OSC 52, which
-  terminals that support it put on the clipboard, over ssh as well.  It
-  takes `D`'s leading parameters but changes nothing: `>UT` copies to the
-  end of the line, and `@1UT` from Dot to mark 1.  The terminal's own paste
-  brings text back in.
+- `UT` copies text to the terminal's paste buffer, using OSC 52.  A
+  terminal that supports it puts the text on its clipboard, over ssh too.
+  `UT` takes the same leading parameters as `D`, but deletes nothing.  For
+  example, `>UT` copies to the end of the line, and `@1UT` copies from Dot
+  to mark 1.  To bring text back in, use the terminal's paste.
 
 ## History
 
