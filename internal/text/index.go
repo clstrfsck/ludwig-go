@@ -134,15 +134,7 @@ func (f *Frame) insertLines(n *indexNode, at int, lines []*Line) {
 		renumberSlots(sibling, 0)
 		siblings = append(siblings, sibling)
 	}
-	parent := n.parent
-	if parent == nil {
-		parent = &indexNode{frame: f, children: []*indexNode{n}, lines: total}
-		n.parent, n.slot = parent, 0
-		f.index = parent
-	}
-	parent.children = slices.Insert(parent.children, n.slot+1, siblings...)
-	renumberSlots(parent, n.slot+1)
-	f.splitIfFull(parent)
+	f.splitIfFull(f.addSiblings(n, siblings, total))
 }
 
 // splitIfFull splits n into as many nodes as it needs to hold no more than
@@ -180,16 +172,23 @@ func (f *Frame) splitIfFull(n *indexNode) {
 		} else {
 			n.children = slices.Clone(n.children)
 		}
-		parent := n.parent
-		if parent == nil {
-			parent = &indexNode{frame: f, children: []*indexNode{n}, lines: total}
-			n.parent, n.slot = parent, 0
-			f.index = parent
-		}
-		parent.children = slices.Insert(parent.children, n.slot+1, siblings...)
-		renumberSlots(parent, n.slot+1)
-		n = parent
+		n = f.addSiblings(n, siblings, total)
 	}
+}
+
+// addSiblings puts siblings into n's parent just after n, and returns the
+// parent. If n is the root, a new root is grown above it first, holding
+// lines lines in all.
+func (f *Frame) addSiblings(n *indexNode, siblings []*indexNode, lines int) *indexNode {
+	parent := n.parent
+	if parent == nil {
+		parent = &indexNode{frame: f, children: []*indexNode{n}, lines: lines}
+		n.parent, n.slot = parent, 0
+		f.index = parent
+	}
+	parent.children = slices.Insert(parent.children, n.slot+1, siblings...)
+	renumberSlots(parent, n.slot+1)
+	return parent
 }
 
 // removeLines takes the lines in slots from to to, inclusive, out of the
