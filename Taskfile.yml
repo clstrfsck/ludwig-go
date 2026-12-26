@@ -143,6 +143,12 @@ tasks:
     cmds:
       - go test -shuffle=on ./internal/... ./cmd/...
 
+  test-race:
+    desc: Run tests under the race detector; several times slower, so not part of check
+    deps: [build-help, build-grammars, build-themes]
+    cmds:
+      - go test -race -shuffle=on ./internal/... ./cmd/...
+
   coverage:
     desc: Run unit tests with coverage
     deps: [build-help, build-grammars, build-themes]

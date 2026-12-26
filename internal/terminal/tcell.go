@@ -245,7 +245,7 @@ func (t *tcellTerminal) Start() (TermInfo, bool, error) {
 // it, and a reply arriving after the editor has stopped would be typed into
 // the shell.
 func newTcellScreen(tty tcell.Tty) (tcell.Screen, error) {
-	return tcell.NewTerminfoScreenFromTty(&ctrlHTty{Tty: tty},
+	return tcell.NewTerminfoScreenFromTty(newOrderedTty(&ctrlHTty{Tty: tty}),
 		tcell.OptNegotiation(false),
 		tcell.OptKeyboardProtocol(tcell.KittyKeyboard),
 		tcell.OptAltScreen(true),
