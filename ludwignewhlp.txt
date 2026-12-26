@@ -379,11 +379,7 @@
          ludwig-insert_mode
          ludwig-overtype_mode
          ludwig-opsys
-{#if vms}
-{##         lnm-<logical-name>}
-{#elseif unix}
          env-<environment-variable>
-{#endif}
 
 !
 \%
@@ -1733,32 +1729,6 @@
 
  LEADING PARAMETER: [none,   ,   ,    ,    ,   ,   ,   ] FT
 !
-{#if vms}
-{##\FX}
-{## FX      FILE EXECUTE}
-{## ==      ============}
-{##}
-{##   Opens and reads a file into frame COMMAND, closes the file, and then}
-{## executes frame COMMAND as a Command Procedure.  The previous contents of}
-{## frame COMMAND (if any) are placed in frame OOPS.}
-{##   The default file type is ".LUD".}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{## LEADING PARAMETER: [none, + ,   , +n ,    , > ,   ,   ] FX}
-{##!}
-{#else}
 \FX
  FX      FILE EXECUTE
  ==      ============
@@ -1783,7 +1753,6 @@
 
  LEADING PARAMETER: [none, + ,   , +n ,    , > ,   ,   ] FX
 !
-{#endif}
 \G
  G       GET
  =       ===
@@ -2455,108 +2424,54 @@
 
 
 !
-{#if vms}
-{##\OP}
-{## OP      OPERATING SYSTEM PARENT}
-{## ==      =======================}
-{##}
-{##   This command attaches the terminal to the parent process of the process}
-{## running Ludwig (if there is one).  The Ludwig session will be resumed when}
-{## the terminal is re-attached to the process running Ludwig.  This command is}
-{## not allowed in non-interactive mode.}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{## LEADING PARAMETER: [none,   ,   ,    ,    ,   ,   ,   ] OP}
-{##!}
-{#elseif unix}
-{##\OP}
-{## OP      OPERATING SYSTEM PARENT}
-{## ==      =======================}
-{##}
-{##   This command suspends the process running Ludwig and transfers control}
-{## to the parent shell process.  The shell "fg" command can be used to}
-{## resume the suspended process.  This command is not allowed in}
-{## non-interactive mode.}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{## LEADING PARAMETER: [none,   ,   ,    ,    ,   ,   ,   ] OP}
-{##!}
-{#endif}
-{#if vms}
-{##\OS}
-{## OS      OPERATING SYSTEM SUBPROCESS}
-{## ==      ===========================}
-{##}
-{##   This command attaches the terminal to a subprocess of the process running}
-{## Ludwig.  The Ludwig session will be resumed when the terminal is re-attached}
-{## to the process running Ludwig.  The first time this command is executed, it}
-{## will create a new process; on subsequent executions it will attach to the}
-{## same process if it still exists, or create a new process.  This command is}
-{## not allowed in non-interactive mode.}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{## LEADING PARAMETER: [none,   ,   ,    ,    ,   ,   ,   ] OS}
-{##!}
-{#elseif unix}
-{##\OS}
-{## OS      OPERATING SYSTEM SHELL}
-{## ==      ======================}
-{##}
-{##   This command creates a subprocess running the shell specificed by the}
-{## environment variable SHELL, or "/bin/sh" if the environment variable is}
-{## not defined.  The Ludwig process will be resumed when the shell process}
-{## terminates.  This command is not allowed in non-interactive mode.}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{##}
-{## LEADING PARAMETER: [none,   ,   ,    ,    ,   ,   ,   ] OS}
-{##!}
-{#endif}
+\OP
+ OP      OPERATING SYSTEM PARENT
+ ==      =======================
+
+   This command suspends the process running Ludwig and transfers control
+ to the parent shell process.  The shell "fg" command can be used to
+ resume the suspended process.  This command is not allowed in
+ non-interactive mode.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ LEADING PARAMETER: [none,   ,   ,    ,    ,   ,   ,   ] OP
+!
+\OS
+ OS      OPERATING SYSTEM SHELL
+ ==      ======================
+
+   This command creates a subprocess running the shell specified by the
+ environment variable SHELL, or "/bin/sh" if the environment variable is
+ not defined.  The Ludwig process will be resumed when the shell process
+ terminates.  This command is not allowed in non-interactive mode.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ LEADING PARAMETER: [none,   ,   ,    ,    ,   ,   ,   ] OS
+!
 \OX
  OX      OPERATING SYSTEM EXECUTE
  ==      ========================
