@@ -34,7 +34,7 @@ func editorStructure(t testing.TB) (*Frame, *Editor, *fakeTerminal) {
 		frames[name] = f
 	}
 	for _, name := range []string{"OOPS", "COMMAND", "HEAP"} {
-		frames[name].Options.Set(text.OptSpecialFrame)
+		frames[name].MakeSpecial()
 	}
 	ed := NewEditor()
 	ed.SetFrames(frames["COMMAND"], frames["HEAP"], frames["OOPS"])

@@ -234,11 +234,12 @@
   TS     Text Swap           Swaps a pair of lines
   TX     Text Execute        Prompts for and executes a Command Procedure
   UC     Command Introducer  Types the command introducer into the text
+  UU     Undo                Undoes or redoes changes to the frame
   V      Verify              Command Procedure interactive verify
   WB     Window Back         Moves the window back over the frame
-  WC     Window Centre       Centres the window on Dot
 !
 \%
+  WC     Window Centre       Centres the window on Dot
   WE     Window End          Moves the window to the end of the frame
   WF     Window Forward      Moves the  window forward over the frame
   WH     Window Height       Sets the height of the window
@@ -258,7 +259,6 @@
   {      Left Margin         Resets the left margin
   }      Right Margin        Resets the right margin
   ?      Invisible Insert    Insert characters invisibly
-
 
 
 !
@@ -2436,6 +2436,30 @@
 
 
  LEADING PARAMETER: [none,   ,   ,    ,    ,   ,   ,   ] UC
+!
+\UU
+ UU      UNDO
+ ==      ====
+
+   This command undoes the changes made to the current frame, a step at a
+ time.  A step is a command line, a key's command, or a run of typed text.
+ Undoing a step puts back the frame's text, Dot, and modified flag as they
+ were before it.  A negative leading parameter redoes steps undone, as long
+ as no other change has been made since.
+         UU    undoes the last step
+        nUU    undoes the last n steps
+        >UU    undoes every step
+        -UU    redoes the last step undone
+       -nUU    redoes the last n steps undone
+        <UU    redoes every step undone
+   The command fails, changing nothing, if there are fewer steps than asked
+ for.  Other marks are not put back.  Writing lines out to the frame's file
+ forgets the steps before.  The frames OOPS, COMMAND and HEAP keep no steps.
+
+
+
+
+ LEADING PARAMETER: [none, + , - , +n , -n , > , < ,   ] UU
 !
 \KM
  KM      KEY MAPPING

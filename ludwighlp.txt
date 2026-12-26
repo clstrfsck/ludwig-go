@@ -206,15 +206,16 @@
   UK     Key Mapping         Maps a command string onto a keyboard key
   UP     Parent Process      Attaches the terminal to the parent process
   US     Subprocess          Attaches the terminal to a subprocess
+  UU     Undo                Undoes or redoes changes to the frame
   V      Verify              Command Procedure interactive verify
   WB     Window Back         Moves the window back over the frame
   WE     Window End          Moves the window to the end of the frame
   WF     Window Forward      Moves the  window forward over the frame
   WH     Window Height       Sets the height of the window
   WL     Window Left         Shifts the window left
-  WM     Window Middle       Centres the window on Dot
 !
 \%
+  WM     Window Middle       Centres the window on Dot
   WN     New Window          Redisplays the current window
   WR     Window Right        Shifts the window right
   WS     Window Scroll       Enables scrolling with arrow keys
@@ -236,9 +237,9 @@
   ZD     Cursor Down         Same as down arrow key
   ZH     Cursor Home         Same as <HOME> key
   ZL     Cursor Left         Same as left arrow key
-  ZR     Cursor Right        Same as right arrow key
 !
 \%
+  ZR     Cursor Right        Same as right arrow key
   ZT     Tab                 Same as <TAB> key
   ZU     Cursor Up           Same as up arrow key
   ZZ     Delete              Same as <DELETE> key
@@ -251,7 +252,6 @@
   {      Left Margin         Resets the left margin
   }      Right Margin        Resets the right margin
   ?      Invisible Insert    Insert characters invisibly
-
 
 
 
@@ -2540,7 +2540,7 @@
   UK     Key Mapping         Maps a command string onto a keyboard key
   UP     Parent Process      Attaches the terminal to the parent process
   US     Subprocess          Attaches the terminal to a subprocess
-
+  UU     Undo                Undoes or redoes changes to the frame
 
 
 
@@ -2727,6 +2727,30 @@
  LEADING PARAMETER: [none,   ,   ,    ,    ,   ,   ,   ] US
 !
 {#endif}
+\UU
+ UU      UNDO
+ ==      ====
+
+   This command undoes the changes made to the current frame, a step at a
+ time.  A step is a command line, a key's command, or a run of typed text.
+ Undoing a step puts back the frame's text, Dot, and modified flag as they
+ were before it.  A negative leading parameter redoes steps undone, as long
+ as no other change has been made since.
+         UU    undoes the last step
+        nUU    undoes the last n steps
+        >UU    undoes every step
+        -UU    redoes the last step undone
+       -nUU    redoes the last n steps undone
+        <UU    redoes every step undone
+   The command fails, changing nothing, if there are fewer steps than asked
+ for.  Other marks are not put back.  Writing lines out to the frame's file
+ forgets the steps before.  The frames OOPS, COMMAND and HEAP keep no steps.
+
+
+
+
+ LEADING PARAMETER: [none, + , - , +n , -n , > , < ,   ] UU
+!
 \V
  V       VERIFY
  =       ======

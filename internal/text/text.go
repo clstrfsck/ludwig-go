@@ -93,6 +93,7 @@ func Insert(
 			dstLine.RealizeNull()
 			dstLine = dstLine.blink
 		}
+		recordLineChange(dstLine)
 
 		if finalLen > dstLine.Len() {
 			dstLine.ChangeLength(finalLen)
@@ -144,6 +145,7 @@ func Overtype(
 			dst.Line.RealizeNull()
 			dstLine = dstLine.blink
 		}
+		recordLineChange(dstLine)
 
 		if finalLen > dstLine.Len() {
 			dstLine.ChangeLength(finalLen)
@@ -228,6 +230,24 @@ func InsertTpar(tp *TPar, beforeMark *Mark, equalsMark *Mark) (*Mark, error) {
 	return equalsMark, nil
 }
 
+// DeleteChars deletes count characters at dot, closing up the rest of the
+// line. Unlike Remove, it leaves the line's marks where they are, and it
+// does not redraw the line.
+func DeleteChars(dot *Mark, count int) {
+	ln := dot.Line
+	if ln.Used+1-(dot.Col+count) > 0 {
+		recordLineChange(ln)
+		ln.Str.Erase(count, dot.Col)
+		ln.Str.FillN(' ', count, ln.Used+1-count)
+		ln.Used -= count
+	} else if dot.Col <= ln.Used {
+		recordLineChange(ln)
+		ln.Str.FillN(' ', ln.Used+1-dot.Col, dot.Col)
+		ln.Used = ln.Str.TrimmedLen(' ', dot.Col)
+	}
+	display.TextDirtied(ln.Frame(), ln)
+}
+
 // textIntraRemove removes text within a single line
 func textIntraRemove(markOne *Mark, size int) {
 	ln := markOne.Line
@@ -243,6 +263,7 @@ func textIntraRemove(markOne *Mark, size int) {
 	if colOne > oldUsed {
 		return
 	}
+	recordLineChange(ln)
 	dstLen := oldUsed + 1 - colOne
 	if colTwo <= oldUsed {
 		// Shift data down
@@ -522,7 +543,12 @@ func textInterMove(
 			}
 		}
 		if i != 0 {
-			nextDstLine.Used = nextDstLine.Str.TrimmedLen(' ', colTwo-1+textLen)
+			// An empty copy has no text to trim: ChangeLength(0) leaves
+			// it none.
+			nextDstLine.Used = 0
+			if length := colTwo - 1 + textLen; length > 0 {
+				nextDstLine.Used = nextDstLine.Str.TrimmedLen(' ', length)
+			}
 		} else {
 			nextDstLine.Used = colTwo - 1
 		}
@@ -585,6 +611,7 @@ func textInterMove(
 	MarksShift(dstLine, dstCol, MaxStrLenP+1-dstCol, lastLine, colTwo)
 	firstLine = nil
 	if textLen > 0 {
+		recordLineChange(dstLine)
 		dstLine.ChangeLength(dstCol + textLen - 1)
 		dstLine.Str.FillCopy(textStr, 1, textLen, dstCol, dstLine.Len()+1-dstCol, ' ')
 		dstLine.Used = dstCol + textLen - 1
@@ -593,6 +620,7 @@ func textInterMove(
 			display.LineRedrawn(dstLine)
 		}
 	} else if dstCol <= dstLine.Used {
+		recordLineChange(dstLine)
 		dstLine.Str.Fill(' ', dstCol, dstLine.Used)
 		dstLine.Used = dstLine.Str.TrimmedLen(' ', dstCol)
 		display.TextDirtied(dstLine.Frame(), dstLine)
@@ -684,6 +712,7 @@ func SplitLine(beforeMark *Mark, newCol int, equalsMark *Mark) (*Mark, error) {
 		equalsCol = beforeMark.Col
 		equalsLine = beforeMark.Line
 		if length > 0 {
+			recordLineChange(beforeMark.Line)
 			newLine.ChangeLength(newCol + length - 1)
 			newLine.Str.FillN(' ', newCol-1, 1)
 			newLine.Str.Copy(beforeMark.Line.Str, beforeMark.Col, length, newCol)

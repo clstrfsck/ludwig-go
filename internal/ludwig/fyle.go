@@ -265,8 +265,7 @@ func (fs *FileState) windthru(current *Frame, fromSpan bool) bool {
 				return false
 			}
 		}
-		text.MarksSqueeze(firstLine, 1, lastLine.Next(), 1)
-		text.LinesExtract(firstLine, lastLine)
+		current.dropLines(firstLine, lastLine)
 		if current.InputFile != 0 {
 			if fs.Files[current.InputFile] != nil {
 				fs.Files[current.InputFile].Pending.Count = 0
@@ -287,6 +286,17 @@ func (fs *FileState) windthru(current *Frame, fromSpan bool) bool {
 		}
 	}
 	return result
+}
+
+// dropLines takes the lines from first to last out of the frame as they
+// are written to its file, which renumbers the lines after, so the frame's
+// history no longer holds.
+func (frame *Frame) dropLines(first, last *text.Line) {
+	text.WithoutHistory(func() {
+		text.MarksSqueeze(first, 1, last.Next(), 1)
+		text.LinesExtract(first, last)
+	})
+	frame.ClearHistory()
 }
 
 // fileRewind rewinds a file.
@@ -319,8 +329,7 @@ func (fs *FileState) Page(currentFrame *Frame) bool {
 		if lastLine.Next() == nil {
 			return false
 		}
-		text.MarksSqueeze(firstLine, 1, lastLine.Next(), 1)
-		text.LinesExtract(firstLine, lastLine)
+		currentFrame.dropLines(firstLine, lastLine)
 	}
 
 	defer func() {
@@ -346,7 +355,11 @@ func (fs *FileState) Page(currentFrame *Frame) bool {
 		if firstLine == nil {
 			return true
 		}
-		text.LinesInject(firstLine, lastLine, currentFrame.LastLine())
+		// Lines read in at the end leave the numbers of those before as
+		// they were, so the history still holds.
+		text.WithoutHistory(func() {
+			text.LinesInject(firstLine, lastLine, currentFrame.LastLine())
+		})
 
 		// If dot was on the null line, shift it onto the first line
 		if currentFrame.Dot.Line.Next() == nil {
