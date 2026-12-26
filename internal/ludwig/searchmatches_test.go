@@ -1,6 +1,7 @@
 package ludwig
 
 import (
+	"strings"
 	"testing"
 	"unicode/utf8"
 
@@ -95,4 +96,42 @@ func TestSearchMatchesWithoutATarget(t *testing.T) {
 
 	frame.GetTpar = text.TPar{Dlm: text.TpdSmart, Len: 2, Str: text.NewStrFrom("+N")}
 	assert.Nil(t, searchMatches(frame, lines[0]), "a pattern G has not compiled has no matches")
+}
+
+// TestGetWithATrailingSpace checks how G matches a target that ends in a
+// space: before a space, or at the end of a line that is not full.
+func TestGetWithATrailingSpace(t *testing.T) {
+	get := func(frame *Frame, line *text.Line, col, count int) (int, int, bool) {
+		frame.Dot = text.MarkCreate(line, col, frame.Dot)
+		tpar := text.TPar{Dlm: '/', Len: 3, Str: text.NewStrFrom("ab ")}
+		if !eqsGetRepGet(frame, count, tpar, true) {
+			return 0, 0, false
+		}
+		return frame.Dot.Col, frame.Marks[text.MarkEquals].Col, true
+	}
+
+	t.Run("Forwards", func(t *testing.T) {
+		frame, lines := contentLinesInFrame([]string{"ab abc ab"})
+		dot, equals, ok := get(frame, lines[0], 1, 2)
+		require.True(t, ok)
+		assert.Equal(t, [2]int{11, 8}, [2]int{dot, equals}, "abc is passed over, and the end of the line is a space")
+	})
+
+	t.Run("Backwards", func(t *testing.T) {
+		frame, lines := contentLinesInFrame([]string{"ab abc ab"})
+		dot, equals, ok := get(frame, lines[0], 10, -1)
+		require.True(t, ok)
+		assert.Equal(t, [2]int{8, 11}, [2]int{dot, equals})
+
+		dot, equals, ok = get(frame, lines[0], 8, -1)
+		require.True(t, ok)
+		assert.Equal(t, [2]int{1, 4}, [2]int{dot, equals}, "abc is passed over")
+	})
+
+	t.Run("NotAtTheEndOfAFullLine", func(t *testing.T) {
+		full := strings.Repeat("x", text.MaxStrLen-2) + "ab"
+		frame, lines := contentLinesInFrame([]string{full})
+		_, _, ok := get(frame, lines[0], 1, 1)
+		assert.False(t, ok)
+	})
 }

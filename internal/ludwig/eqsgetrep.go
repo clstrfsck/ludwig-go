@@ -187,27 +187,13 @@ outerLoop:
 		}
 		if found {
 			processMatch := true
-			if tailSpace {
-				var tailChar rune
-				if startCol+offset+newlen <= line.Used {
-					tailChar = line.Str.Get(startCol + offset + newlen)
-				} else if startCol+offset+newlen == line.Used+1 {
-					if line.Used+1 == text.MaxStrLenP {
-						tailChar = 0
-					} else {
-						tailChar = ' '
-					}
+			if tailSpace && !spaceAt(line, startCol+offset+newlen) {
+				if backwards {
+					startCol = startCol + offset + newlen - 1
 				} else {
-					tailChar = 0
+					startCol += offset + 1
 				}
-				if tailChar != ' ' {
-					if backwards {
-						startCol = startCol + offset + newlen - 1
-					} else {
-						startCol++
-					}
-					processMatch = false
-				}
+				processMatch = false
 			}
 			if processMatch {
 				startCol += offset
