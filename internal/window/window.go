@@ -313,6 +313,11 @@ func (g game) Update() error {
 		g.w.repeatTimer.Stop()
 	}
 	g.w.readMouse()
+	if dropped := ebiten.DroppedFiles(); dropped != nil {
+		if names := droppedNames(dropped); len(names) > 0 {
+			g.w.grid.RequestOpen(names...)
+		}
+	}
 	return nil
 }
 

@@ -36,6 +36,10 @@ func openFiles(frame *Frame, ed *Editor, names []string) (*Frame, bool) {
 // if that is empty, or in a new one named after the file.
 func openFile(current *Frame, ed *Editor, name string) (*Frame, bool) {
 	fs := ed.Files()
+	if info, err := os.Stat(name); err == nil && info.IsDir() {
+		ShowMessage(text.Error(fmt.Sprintf("(%s) is a directory", name)))
+		return current, false
+	}
 	if frame := fs.frameEditing(name); frame != nil {
 		if frame == current {
 			return current, true

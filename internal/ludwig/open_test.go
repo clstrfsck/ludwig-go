@@ -81,6 +81,10 @@ func TestAFileThatCannotBeOpenedLeavesNoFrame(t *testing.T) {
 	_, found := spans.find("GONE")
 	assert.False(t, found)
 
+	_, ok = openFiles(frame, ed, []string{dir})
+	assert.False(t, ok)
+	assert.Contains(t, ft.Messages(), "is a directory")
+
 	readOnly := filepath.Join(dir, "read-only")
 	writeFile(t, readOnly, "a\n")
 	require.NoError(t, os.Chmod(readOnly, 0o400))
