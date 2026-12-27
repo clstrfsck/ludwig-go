@@ -28,6 +28,7 @@ const (
 	fileToRead            // an existing file
 	fileToEdit            // an existing file, whose language -L can give
 	fileToWrite           // any file, or a new one
+	directory             // an existing directory
 	keyToBind             // a character or a key's name
 	helpTopic             // an entry in the help file
 	otherText             // not what the command's own prompt asks for
@@ -109,11 +110,13 @@ func helpFor(kind nameKind) promptHelp {
 		help = nameRules{names: spansThat(isKillable), unsuitable: anySpanIs("That cannot be killed"),
 			missing: "No such frame"}.help()
 	case fileToRead:
-		help = helpWithFiles(files.CheckFileToRead, nil, false)
+		help = helpWithFiles(files.CheckFileToRead, files.FileNames{}, false)
 	case fileToEdit:
-		help = helpWithFiles(files.CheckFileToRead, SyntaxLanguages, false)
+		help = helpWithFiles(files.CheckFileToRead, files.FileNames{Languages: SyntaxLanguages}, false)
 	case fileToWrite:
-		help = helpWithFiles(files.CheckFileToWrite, nil, true)
+		help = helpWithFiles(files.CheckFileToWrite, files.FileNames{}, true)
+	case directory:
+		help = helpWithFiles(files.CheckDirectory, files.FileNames{DirectoriesOnly: true}, false)
 	case keyToBind:
 		help = nameRules{names: keyNamesToBind, alsoRight: isOneCharacter, missing: "No such key"}.help()
 	case helpTopic:
@@ -298,11 +301,9 @@ func spanDetail(span *Span) string {
 	return `"` + strings.TrimLeft(start, " ") + `"`
 }
 
-// helpWithFiles offers file names, and languages for -L unless that is nil.
-// writes says that the command writes the
-// file, so that it matters whether there is one already.
-func helpWithFiles(check func(string) string, languages func() []string, writes bool) promptHelp {
-	known := files.FileNames{Languages: languages}
+// helpWithFiles offers the names that known completes. writes says that the
+// command writes the file, so that it matters whether there is one already.
+func helpWithFiles(check func(string) string, known files.FileNames, writes bool) promptHelp {
 	return promptHelp{
 		ReplyHelp: terminal.ReplyHelp{Complete: known.Complete, Check: check},
 		matches: func(typed, reply string) replyMatches {

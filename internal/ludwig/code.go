@@ -61,6 +61,11 @@ func errorMsg(frame *Frame, ps *parseState, errText string) *Frame {
 			ps.currentPoint.Col--
 		}
 
+		if holder := frameOf(ps.currentPoint.Line.Frame()); refusesEdits(holder) {
+			ps.status = text.Error("Syntax error: " + errText + ".")
+			return frame
+		}
+
 		// Insert the error message into the span
 		if terminal.LudwigMode == terminal.LudwigScreen {
 			newFrame, ok := FrameEdit(frame, frameOf(ps.currentPoint.Line.Frame()).Span.Name)

@@ -1,0 +1,219 @@
+package ludwig
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"ludwig-go/internal/files"
+	"ludwig-go/internal/text"
+)
+
+// directoryTest returns a frame to run commands in, and a directory holding
+// a.txt, b.txt, .hidden, and a directory sub, which holds c.txt.
+func directoryTest(t *testing.T) (*Frame, *Editor, string, *fakeTerminal) {
+	t.Helper()
+	frame, ed, ft := commandFrame(t)
+	t.Cleanup(func() {
+		for _, f := range ed.Files().Files {
+			if f != nil && f.OsFile != nil {
+				f.OsFile.Close()
+			}
+		}
+	})
+	dir := t.TempDir()
+	require.NoError(t, os.Mkdir(filepath.Join(dir, "sub"), 0o700))
+	for _, name := range []string{"a.txt", "b.txt", ".hidden", "sub/c.txt"} {
+		writeFile(t, filepath.Join(dir, name), "x\n")
+	}
+	return frame, ed, dir, ft
+}
+
+// listed returns the directory that frame shows, and the names under it.
+func listed(t *testing.T, frame *Frame) (string, []string) {
+	t.Helper()
+	require.Equal(t, DirectoryFrameName, frame.Span.Name)
+	lines := frameText(frame)
+	var names []string
+	for i, line := range lines[1:] {
+		name := frame.listing.nameAt(i + 2)
+		assert.Contains(t, line, "  "+name)
+		names = append(names, name)
+	}
+	return lines[0], names
+}
+
+func nameAtDot(frame *Frame) string {
+	return frame.listing.nameAt(frame.Dot.Line.Number())
+}
+
+func TestFDListsADirectory(t *testing.T) {
+	frame, ed, dir, _ := directoryTest(t)
+
+	listing, ok := runCommands(t, frame, ed, "FD'"+dir+"'")
+
+	require.True(t, ok)
+	shown, names := listed(t, listing)
+	assert.Equal(t, dir, shown)
+	assert.Equal(t, []string{"..", "a.txt", "b.txt", "sub"}, names)
+	assert.Equal(t, "a.txt", nameAtDot(listing))
+	assert.Equal(t, 3, listing.Dot.Col)
+	assert.Same(t, frame, listing.ReturnFrame)
+	assert.False(t, listing.TextModified)
+	assert.NoError(t, validateCommand(listing, ed))
+
+	assert.Equal(t, MsgCantKillFrame, frameKill(frame, ed.codeStore(), DirectoryFrameName))
+	_, ok = runCommands(t, listing, ed, "I'x'")
+	assert.False(t, ok)
+
+	again, ok := runCommands(t, listing, ed, "FD'"+dir+"/sub'")
+	require.True(t, ok)
+	assert.Same(t, listing, again)
+	assert.Same(t, frame, again.ReturnFrame)
+	shown, names = listed(t, again)
+	assert.Equal(t, filepath.Join(dir, "sub"), shown)
+	assert.Equal(t, []string{"..", "c.txt"}, names)
+}
+
+func TestFDWithNoNameListsTheFilesDirectory(t *testing.T) {
+	frame, ed, dir, _ := directoryTest(t)
+	frame, ok := runCommands(t, frame, ed, "FE'"+dir+"/b.txt'")
+	require.True(t, ok)
+
+	listing, ok := runCommands(t, frame, ed, "FD''")
+
+	require.True(t, ok)
+	shown, _ := listed(t, listing)
+	assert.Equal(t, dir, shown)
+	assert.Equal(t, "b.txt", nameAtDot(listing))
+}
+
+func TestFDWithNoNameOrFileListsTheWorkingDirectory(t *testing.T) {
+	frame, ed, dir, _ := directoryTest(t)
+	t.Chdir(filepath.Join(dir, "sub"))
+
+	listing, ok := runCommands(t, frame, ed, "FD''")
+
+	require.True(t, ok)
+	_, names := listed(t, listing)
+	assert.Equal(t, []string{"..", "c.txt"}, names)
+}
+
+func TestFDWithNoNameInAListingReadsItAgain(t *testing.T) {
+	frame, ed, dir, _ := directoryTest(t)
+	listing, ok := runCommands(t, frame, ed, "FD'"+dir+"' A")
+	require.True(t, ok)
+	require.Equal(t, "b.txt", nameAtDot(listing))
+	writeFile(t, filepath.Join(dir, "aa.txt"), "x\n")
+
+	listing, ok = runCommands(t, listing, ed, "FD''")
+
+	require.True(t, ok)
+	_, names := listed(t, listing)
+	assert.Equal(t, []string{"..", "a.txt", "aa.txt", "b.txt", "sub"}, names)
+	assert.Equal(t, "b.txt", nameAtDot(listing))
+
+	require.NoError(t, os.Remove(filepath.Join(dir, "b.txt")))
+	listing, ok = runCommands(t, listing, ed, "FD''")
+	require.True(t, ok)
+	assert.Equal(t, "sub", nameAtDot(listing), "Dot should go to the nearest entry")
+}
+
+func TestFDThatFailsKeepsTheListing(t *testing.T) {
+	frame, ed, dir, ft := directoryTest(t)
+	listing, ok := runCommands(t, frame, ed, "FD'"+dir+"'")
+	require.True(t, ok)
+	before := frameText(listing)
+
+	for _, tc := range []struct{ name, message string }{
+		{dir + "/gone", "No such directory."},
+		{dir + "/sbu", "No such directory (sub?)."},
+		{dir + "/a.txt", "That is not a directory."},
+	} {
+		after, ok := runCommands(t, frame, ed, "FD'"+tc.name+"'")
+		assert.False(t, ok)
+		assert.Same(t, frame, after)
+		assert.Equal(t, text.Error(tc.message), ft.Shown())
+		assert.Equal(t, before, frameText(listing))
+	}
+}
+
+func TestFDLeavesAFrameOfItsNameAlone(t *testing.T) {
+	frame, ed, dir, ft := directoryTest(t)
+	taken := newNamedFrame(t, DirectoryFrameName)
+
+	after, ok := runCommands(t, frame, ed, "FD'"+dir+"'")
+
+	assert.False(t, ok)
+	assert.Same(t, frame, after)
+	assert.Equal(t, text.Error("The name FILEDIR is already in use."), ft.Shown())
+	assert.Empty(t, frameText(taken))
+}
+
+func TestListingText(t *testing.T) {
+	now := time.Date(2026, 12, 27, 12, 0, 0, 0, time.Local)
+	file := func(name string, size int64, date time.Time) files.DirEntry {
+		return files.DirEntry{Name: name, Known: true, Regular: true, Size: size, ModTime: date}
+	}
+	listing := directoryListing{dir: "/home/me", entries: []files.DirEntry{
+		{Name: "..", IsDir: true},
+		{Name: "inner", IsDir: true, Known: true, ModTime: time.Date(2026, 12, 12, 9, 14, 0, 0, time.Local)},
+		file("main.c", 4300, time.Date(2026, 12, 7, 11, 2, 0, 0, time.Local)),
+		file("old\n", 12, time.Date(2024, 1, 2, 3, 4, 0, 0, time.Local)),
+		file("日本", 1<<20, now),
+		{Name: "broken"},
+	}}
+
+	assert.Equal(t, []string{
+		"/home/me",
+		"  ../",
+		"  inner/                            12 Dec 09:14",
+		"  main.c                     4.2K    7 Dec 11:02",
+		"  old?                         12    2 Jan  2024",
+		"  日本                       1.0M   27 Dec 12:00",
+		"  broken",
+	}, listing.text(now))
+}
+
+func TestShownSize(t *testing.T) {
+	for size, want := range map[int64]string{
+		0: "0", 1023: "1023", 1024: "1.0K", 10189: "10K", 10 * 1024: "10K",
+		1<<20 - 1: "1.0M", 1023 * 1024: "1023K", 5 << 40: "5.0T",
+	} {
+		assert.Equal(t, want, shownSize(size), "%d", size)
+	}
+}
+
+func TestAListingIsShownFromItsTop(t *testing.T) {
+	frame, ed, dir, ft := directoryTest(t)
+	long := filepath.Join(dir, "long")
+	require.NoError(t, os.Mkdir(long, 0o700))
+	for i := range 60 {
+		writeFile(t, filepath.Join(long, fmt.Sprintf("f%02d", i)), "")
+	}
+	Screen.Fixup(frame)
+
+	listing, ok := runCommands(t, frame, ed, "FD'"+long+"'")
+	require.True(t, ok)
+	Screen.Fixup(listing)
+	assert.Equal(t, "  ../", ft.Row(2))
+
+	listing, ok = runCommands(t, listing, ed, "40A")
+	require.True(t, ok)
+	Screen.Fixup(listing)
+	before := ft.Rows()
+	listing, ok = runCommands(t, listing, ed, "FD''")
+	require.True(t, ok)
+	Screen.Fixup(listing)
+	assert.Equal(t, before, ft.Rows(), "reading it again should not move the window")
+
+	listing, ok = runCommands(t, listing, ed, "FD'"+dir+"'")
+	require.True(t, ok)
+	Screen.Fixup(listing)
+	assert.Equal(t, "  ../", ft.Row(2))
+	assert.Empty(t, ft.Row(24), "nothing of the longer listing should be left")
+}

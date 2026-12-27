@@ -1,0 +1,104 @@
+package files
+
+import (
+	"errors"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"ludwig-go/internal/text"
+)
+
+// DirEntry is a file or directory in a directory. Known is false if nothing
+// but its name could be found out, as for a link to nothing.
+type DirEntry struct {
+	Name    string
+	IsDir   bool
+	Known   bool
+	Regular bool
+	Size    int64
+	ModTime time.Time
+}
+
+// ReadDirectory returns what is in the directory dir, in name order, leaving
+// out hidden files. A link is described by what it leads to.
+func ReadDirectory(dir string) ([]DirEntry, error) {
+	read, err := os.ReadDir(dir)
+	if err != nil {
+		return nil, text.Error(directoryProblem(dir, err) + ".")
+	}
+	var entries []DirEntry
+	for _, r := range read {
+		if strings.HasPrefix(r.Name(), ".") {
+			continue
+		}
+		entry := DirEntry{Name: r.Name(), IsDir: r.IsDir()}
+		if info, err := os.Stat(filepath.Join(dir, r.Name())); err == nil {
+			entry.IsDir, entry.Known, entry.Regular = info.IsDir(), true, info.Mode().IsRegular()
+			entry.Size, entry.ModTime = info.Size(), info.ModTime()
+		}
+		entries = append(entries, entry)
+	}
+	return entries, nil
+}
+
+// DirectoryNamed returns the full name of the directory that param names,
+// which may start with ~ for a home directory.
+func DirectoryNamed(param string) (string, error) {
+	name := strings.TrimSpace(param)
+	if !expandFilename(&name) {
+		return "", text.Error(noSuchHome + ".")
+	}
+	return name, nil
+}
+
+// CheckDirectory returns what is wrong with the directory that param names, or
+// nothing if it can be read or none is named.
+func CheckDirectory(param string) string {
+	name := strings.TrimSpace(param)
+	if name == "" {
+		return ""
+	}
+	if !expandFilename(&name) {
+		return noSuchHome
+	}
+	dir, err := os.Open(name)
+	if err != nil {
+		return directoryProblem(name, err)
+	}
+	defer dir.Close()
+	if info, err := dir.Stat(); err == nil && !info.IsDir() {
+		return notADirectory
+	}
+	return ""
+}
+
+const (
+	noSuchHome    = "No such home directory"
+	notADirectory = "That is not a directory"
+)
+
+// directoryProblem says why the directory name could not be read, given the
+// error from trying to.
+func directoryProblem(name string, err error) string {
+	if errors.Is(err, fs.ErrNotExist) {
+		return "No such directory" + text.Suggestion(filepath.Base(name), directoriesIn(filepath.Dir(name)))
+	}
+	if info, statErr := os.Stat(name); statErr == nil && !info.IsDir() {
+		return notADirectory
+	}
+	return "That directory cannot be read"
+}
+
+func directoriesIn(dir string) []string {
+	entries, _ := os.ReadDir(dir)
+	var names []string
+	for _, entry := range entries {
+		if isDir(dir, entry) {
+			names = append(names, entry.Name())
+		}
+	}
+	return names
+}

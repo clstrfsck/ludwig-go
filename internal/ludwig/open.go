@@ -67,7 +67,7 @@ func openFile(current *Frame, ed *Editor, name string) (*Frame, bool) {
 // can be edited there.
 func isBlank(frame *Frame) bool {
 	return frame.InputFile == 0 && frame.OutputFile == 0 &&
-		!frame.Options.Has(text.OptSpecialFrame) && frame.FirstLine().Next() == nil
+		!frame.Options.Has(text.OptSpecialFrame) && !refusesEdits(frame) && frame.FirstLine().Next() == nil
 }
 
 // frameEditing returns the frame that reads or writes the file name, or nil.

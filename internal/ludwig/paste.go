@@ -20,6 +20,9 @@ import (
 // knows it was taken as a paste, and knows when it stalled, since then what
 // followed it was read as keys.
 func insertPaste(frame *Frame) error {
+	if refusesEdits(frame) {
+		return readOnlyError(frame)
+	}
 	paste := terminal.Pasted()
 	if paste.Text == "" {
 		if paste.Stalled {

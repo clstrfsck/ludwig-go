@@ -55,8 +55,11 @@ outerLoop:
 			// as a command, because the text is drawn as it is typed.
 			for {
 				// Check for boundaries where text cannot be accepted.
-				if jammed || frame.Dot.Col == text.MaxStrLenP {
+				if jammed || frame.Dot.Col == text.MaxStrLenP || refusesEdits(frame) {
 					if discardTypedChar() {
+						if refusesEdits(frame) {
+							ShowMessage(readOnlyError(frame))
+						}
 						cmdSuccess = false
 						skipExec = true
 					} else if terminal.Interrupted() {

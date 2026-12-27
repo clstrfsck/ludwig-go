@@ -22,6 +22,9 @@ var leftoverName = regexp.MustCompile(`(~|-lw)\d*$`)
 type FileNames struct {
 	// Languages gives the names that -L takes, if the command takes -L.
 	Languages func() []string
+	// DirectoriesOnly is for a parameter that names a directory, and has no
+	// options.
+	DirectoriesOnly bool
 
 	read map[string][]os.DirEntry
 }
@@ -37,7 +40,12 @@ type partialName struct {
 
 // splitPartialName splits param, and reports whether it has come to a file
 // name rather than being still in the options.
-func splitPartialName(param string) (partialName, bool) {
+func (n *FileNames) splitPartialName(param string) (partialName, bool) {
+	if n.DirectoriesOnly {
+		name := strings.TrimLeft(param, " ")
+		dir, base := filepath.Split(name)
+		return partialName{options: strings.TrimSuffix(param, name), dir: dir, base: base, optionsEnded: true}, true
+	}
 	split := splitFileParam(strings.TrimLeft(param, " "))
 	if split.needsValue || split.name == "" && len(split.options) > 0 && !strings.HasSuffix(param, " ") {
 		return partialName{}, false
@@ -59,7 +67,7 @@ func splitPartialName(param string) (partialName, bool) {
 // Hidden files are left out unless the component starts with ".", and backups
 // and unfinished output unless nothing else matches.
 func (n *FileNames) Complete(param string) []string {
-	if partial, ok := splitPartialName(param); ok {
+	if partial, ok := n.splitPartialName(param); ok {
 		if partial.dir == "" && partial.base == "~" || partial.base == ".." {
 			return []string{param + "/"}
 		}
@@ -104,7 +112,7 @@ func searchedDir(dir string) (string, bool) {
 // and then the rest of each. It reports whether it knows, which it does if
 // Complete has read the directory.
 func (n *FileNames) Known(param string) (prefix string, names []string, known bool) {
-	partial, ok := splitPartialName(param)
+	partial, ok := n.splitPartialName(param)
 	if !ok {
 		return n.knownLanguages(param)
 	}
@@ -118,6 +126,9 @@ func (n *FileNames) Known(param string) (prefix string, names []string, known bo
 	}
 	searched, _ := searchedDir(partial.dir)
 	var leftovers []string
+	if n.DirectoriesOnly && (partial.base == "." || partial.base == ".." || partial.dir == "" && partial.base == "~") {
+		names = append(names, partial.base+"/")
+	}
 	for _, entry := range entries {
 		file := entry.Name()
 		if !strings.HasPrefix(file, partial.base) ||
@@ -128,6 +139,7 @@ func (n *FileNames) Known(param string) (prefix string, names []string, known bo
 		switch {
 		case isDir(searched, entry):
 			names = append(names, file+"/")
+		case n.DirectoriesOnly:
 		case strings.HasSuffix(file, " "):
 			// Trailing spaces are not taken as part of a file name.
 		case leftoverName.MatchString(file):
@@ -238,7 +250,7 @@ func CheckFileToWrite(param string) string {
 func namedFile(param string) (name, problem string) {
 	name = splitFileParam(strings.TrimSpace(param)).name
 	if name != "" && !expandFilename(&name) {
-		return "", "No such home directory"
+		return "", noSuchHome
 	}
 	return name, ""
 }

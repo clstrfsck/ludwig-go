@@ -121,8 +121,8 @@ available.
 
 ### 2.4 Help with Replies
 
-In screen mode, TAB completes the reply to a prompt for a span, a frame, a file, a key's
-name or a help topic:
+In screen mode, TAB completes the reply to a prompt for a span, a frame, a file, a
+directory, a key's name or a help topic:
 
 - It completes as far as all the names that match agree, and beeps if more than one still
   matches. TAB again then goes to each match in turn, and BACK-TAB goes back through
@@ -136,6 +136,8 @@ name or a help topic:
   unfinished output (`-lw`) only if nothing else matches. Names that could not be typed as
   they are at that place, such as one that starts with `-` where an option could be, are
   not offered.
+- FD offers only directories, and takes a leading `-` as part of a name, as it has no
+  options.
 - The value of `-L`, for FI and FE, is completed as the name of a language.
 - SD offers only spans, and ED and EK only frames, EK leaving out the editor's own.
 
@@ -169,6 +171,7 @@ procedure. What is asked about:
   editor's own frames for EK.
 - A file that does not exist, is a directory or cannot be read, for FI, FE, FX and FGI;
   or that cannot be written, or whose directory does not exist, for FO and FGO.
+- A directory that does not exist or cannot be read, or is a file, for FD.
 - A key name that UK does not know, before it asks for the command.
 - A topic that is not in the help file, for H.
 
@@ -220,8 +223,21 @@ A frame is an independent editing buffer. Each frame contains:
 | COMMAND | Holds command procedures during execution (FX, ^, EX) |
 | OOPS | Accumulates all deleted text |
 | HEAP | Scratch storage used by SA (Span Assign) and UK (Key Mapping) |
+| FILEDIR | Lists a directory; created by the first FD, and read-only |
 
-Special frames cannot be killed with EK.
+Special frames, other than LUDWIG, cannot be killed with EK.
+
+**Read-only frames.** A frame can be read-only, though FILEDIR is the only one that is, as
+no command makes a frame so. The editor can change such a frame, but the user cannot:
+
+- Text typed or pasted into it is refused, as is any command that would change its text or
+  give it a file, with the message `Frame FILEDIR is read-only.` The command fails, before
+  it prompts for anything, and leaves the frame, its marks and OOPS as they were.
+- Commands run in another frame cannot change it either. `SC` can copy a span out of it,
+  but `ST` cannot move one out, nor `SA` replace its text. A syntax error in a span
+  executed there is shown as a message, not inserted beside the error.
+- RETURN moves down a line, but is refused where it would add or split one.
+- Dot can be moved, and marks and spans set.
 
 ### 3.3 Line Index
 
@@ -322,7 +338,7 @@ When text is modified in a frame:
 
 ### 4.5 History
 
-Each frame other than OOPS, COMMAND and HEAP keeps a history of the changes
+Each frame other than OOPS, COMMAND, HEAP and FILEDIR keeps a history of the changes
 made to its text, a step at a time. A step is one top-level command: a command
 line, a key's command or span, or a paste. A run of typed text is one step too,
 across word wraps, ended by any command, such as RETURN or a cursor key.
@@ -850,6 +866,25 @@ The current line is not written.
 
 Save the current frame: write to output file, copy remaining input, rename from temporary
 name, create backup versions. Then open a new output file.
+
+#### FD — File Directory
+
+List a directory in the frame FILEDIR and move to that frame, leaving a back-reference for
+ER to return. A second FD replaces the listing.
+
+- `FD/name/`: List directory `name`, which may start with `~` or `~user`
+- `FD//`: List the directory of the current frame's file, with Dot on the file, or the
+  working directory if the frame has no file. In FILEDIR, read the directory shown again,
+  keeping Dot on the same entry, or on the nearest if that has gone
+
+The first line is the directory's full name. Each other line is an entry, in name order:
+its name, with `/` after a directory's, its size if it is a file, and when it last
+changed, with the time for the last six months and otherwise the year. `../` comes first,
+except in the root directory. Files whose names start with `.` are left out, a link is
+shown as what it leads to, and any character that cannot be printed is shown as `?`.
+
+If the directory cannot be read, FD fails and says why, and any earlier listing stays. It
+fails too if there is already a span or frame named FILEDIR that FD did not create.
 
 #### FT — File Table
 

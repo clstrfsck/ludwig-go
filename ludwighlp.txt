@@ -164,9 +164,10 @@
   ER     Edit Return         Returns to frame which called current frame
   EX     Execute             Compiles and executes commands in a span
   FB     File Back           Rewinds the input file of the current frame
-  FE     File Edit           Opens input and output files for current frame
+  FD     File Directory      Lists a directory in frame FILEDIR
 !
 \%
+  FE     File Edit           Opens input and output files for current frame
   FGB    Global File Back    Rewinds the global input file
   FGI    Global Input File   Opens the global input file (- to close)
   FGK    Global File Kill    Closes and deletes the global output file
@@ -188,9 +189,9 @@
   L      Insert Line         Inserts n blank lines above Dot
   M      Mark                Defines a mark; nM defines mark 1..9
   N      Next Character      Get nth occurrence of any of a set of characters
-  O      Overtype            Overtype mode--typed text overwrites existing
 !
 \%
+  O      Overtype            Overtype mode--typed text overwrites existing
   Q      Quit                Exits from editor
   R      Replace             Replaces one string with another
   SA     Span Assign         Assigns text to a span
@@ -212,9 +213,9 @@
   WB     Window Back         Moves the window back over the frame
   WE     Window End          Moves the window to the end of the frame
   WF     Window Forward      Moves the  window forward over the frame
-  WH     Window Height       Sets the height of the window
 !
 \%
+  WH     Window Height       Sets the height of the window
   WL     Window Left         Shifts the window left
   WM     Window Middle       Centres the window on Dot
   WN     New Window          Redisplays the current window
@@ -236,9 +237,9 @@
   ZB     Backtab             Same as <BACKTAB> key
   ZC     Carriage Return     Same as <RETURN> key
   ZD     Cursor Down         Same as down arrow key
-  ZH     Cursor Home         Same as <HOME> key
 !
 \%
+  ZH     Cursor Home         Same as <HOME> key
   ZL     Cursor Left         Same as left arrow key
   ZR     Cursor Right        Same as right arrow key
   ZT     Tab                 Same as <TAB> key
@@ -253,7 +254,6 @@
   {      Left Margin         Resets the left margin
   }      Right Margin        Resets the right margin
   ?      Invisible Insert    Insert characters invisibly
-
 
 
 
@@ -1112,11 +1112,11 @@
               and execute them.
       OOPS    all text deleted from any other frame is placed here.
       HEAP    a special scratch frame.  Used especially by SA and UK.
+    The command FD creates FILEDIR, which lists a directory.
     ED     Edit frame          Changes frames, possibly creating a new one
     EK     Kill Edit frame     Destroys a frame and its attributes
     EP     Edit Parameters     Show and/or change editor parameters.
     ER     Edit Return         Returns to frame which called current frame
-               ------------------------------------
  2. EX and EN execute the contents of spans as Ludwig command code.
     EX     Execute             Compiles and executes commands in a span
     EN     Execute Norecompile Executes commands in a span; no recompilation
@@ -1154,8 +1154,8 @@
 
    Deletes a frame and its text.  The command will fail if there are files
  attached to the frame, the frame is currently being edited, or the
- frame is a special frame (COMMAND, OOPS, HEAP).  The default frame can be
- deleted.
+ frame is a special frame (COMMAND, OOPS, HEAP, FILEDIR).  The default
+ frame can be deleted.
 
 
 
@@ -1523,6 +1523,7 @@
  Global files are not attached to frames.  (See help entry FG)
 
   FB     File Back           Rewinds the input file of the current frame
+  FD     File Directory      Lists a directory in frame FILEDIR
   FE     File Edit           Opens input and output files for current frame
   FI     File Input          Opens input file for current frame (- to close)
   FK     File Kill           Closes and deletes an output file
@@ -1531,7 +1532,6 @@
   FS     File Save           Saves contents of current frame
   FT     File Table          Displays a table of currently open files
   FX     File Execute        Read file into frame COMMAND, compile & execute
-
 
 
 
@@ -1560,6 +1560,30 @@
 
 
  LEADING PARAMETER: [none,   ,   ,    ,    ,   ,   ,   ] FB
+!
+\FD
+ FD      FILE DIRECTORY
+ ==      ==============
+
+   Lists a directory in the frame FILEDIR, and changes to that frame.  The
+ command ER returns to the frame before.  If no directory is given, the one
+ holding the current frame's file is listed, with Dot on the file, or the
+ working directory if the frame has no file.  In FILEDIR, the directory shown
+ is read again.
+   Each line after the first gives the name of a file or directory, a file's
+ size, and when it last changed.  Files whose names start with "." are not
+ listed.
+   Frame FILEDIR is read-only.  Text cannot be typed into it, and commands
+ that would change it fail.  Spans can be defined in it, and copied from it
+ with SC.
+
+
+
+
+
+
+
+ LEADING PARAMETER: [none,   ,   ,    ,    ,   ,   ,   ] FD
 !
 \FE
  FE      FILE EDIT
@@ -2706,7 +2730,7 @@
         <UU    redoes every step undone
    The command fails, changing nothing, if there are fewer steps than asked
  for.  Other marks are not put back.  Writing lines out to the frame's file
- forgets the steps before.  The frames OOPS, COMMAND and HEAP keep no steps.
+ forgets the steps before.  The editor's own frames, such as OOPS, keep none.
    In screen mode, CTRL/_ undoes the last step and CTRL/Y redoes one.
 
 

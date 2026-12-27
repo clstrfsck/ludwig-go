@@ -148,6 +148,10 @@ func execSpanCommand(s *execState) {
 
 		case CmdSpanCopy, CmdSpanTransfer:
 			if newSpan, ok := spans.find(newName); ok {
+				if source := frameOf(newSpan.MarkOne.Line.Frame()); s.command == CmdSpanTransfer && refusesEdits(source) {
+					s.cmdErr = readOnlyError(source)
+					return
+				}
 				s.currentFrame.Marks[text.MarkEquals], s.currentFrame.Dot, s.cmdErr = text.Move(
 					s.command == CmdSpanCopy,
 					s.count,
@@ -216,6 +220,11 @@ func execSpanAssign(s *execState) {
 	newName := request.Str.Slice(1, request.Len)
 	newSpan, found := spans.find(newName)
 	if found {
+		if holder := frameOf(newSpan.MarkOne.Line.Frame()); refusesEdits(holder) {
+			s.cmdErr = readOnlyError(holder)
+			s.returned = true
+			return
+		}
 		// Grunge the old one
 		if newSpan == s.ed.oopsFrame().Span {
 			if !text.Remove(s.ed.oopsFrame().Span.MarkOne, s.ed.oopsFrame().Span.MarkTwo) {

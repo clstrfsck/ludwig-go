@@ -334,6 +334,9 @@ func (p *tparParser) setTabs(frame *Frame, setInitial bool) error {
 		}
 
 	case 'I': // insert tabs
+		if refusesEdits(frame) {
+			return readOnlyError(frame)
+		}
 		firstLine := text.NewLine()
 		firstLine.ChangeLength(text.MaxStrLen)
 		if setInitial {
@@ -361,6 +364,9 @@ func (p *tparParser) setTabs(frame *Frame, setInitial bool) error {
 		frame.Marks[text.MarkModified] = text.MarkCreate(firstLine, frame.Dot.Col, frame.Marks[text.MarkModified])
 
 	case 'R': // Template Ruler
+		if refusesEdits(frame) {
+			return readOnlyError(frame)
+		}
 		i := 1
 		legal := true
 		const (

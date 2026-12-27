@@ -21,7 +21,7 @@ type CommandTable struct {
 	ExpansionStart [CmdNoSuch + 1]int
 
 	Attributes [CmdNoSuch + 1]CmdAttributes
-	Prompts    [PatternSetPrompt + 1]string
+	Prompts    [DirectoryPrompt + 1]string
 }
 
 // commandExpansion is one two-character command name: the character that
