@@ -236,7 +236,8 @@ no command makes a frame so. The editor can change such a frame, but the user ca
 - Commands run in another frame cannot change it either. `SC` can copy a span out of it,
   but `ST` cannot move one out, nor `SA` replace its text. A syntax error in a span
   executed there is shown as a message, not inserted beside the error.
-- RETURN moves down a line, but is refused where it would add or split one.
+- RETURN moves down a line, but is refused where it would add or split one. In FILEDIR it
+  has a meaning of its own (see FD).
 - Dot can be moved, and marks and spans set.
 
 ### 3.3 Line Index
@@ -885,6 +886,20 @@ shown as what it leads to, and any character that cannot be printed is shown as 
 
 If the directory cannot be read, FD fails and says why, and any earlier listing stays. It
 fails too if there is already a span or frame named FILEDIR that FD did not create.
+
+In screen mode these keys have meanings of their own in FILEDIR, whatever they are bound
+to and in command mode too. In a command, and in every other frame, they are as usual.
+
+| Key | What it does |
+| --- | ------------ |
+| RETURN | Edits the file at Dot, or lists the directory at Dot |
+| BACKSPACE, DELETE | Lists the parent, with Dot on the directory just left; beeps in the root directory |
+
+- A file is edited in the frame that has it already, or else in a new frame named after
+  it. ER then goes back to the listing. RETURN on the first line beeps, and on something
+  that is neither a file nor a directory, such as a pipe, it is refused.
+- When a directory is listed again, Dot goes back to the entry it was on, or to the
+  nearest line if that has gone.
 
 #### FT — File Table
 

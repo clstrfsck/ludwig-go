@@ -1480,9 +1480,9 @@
    Frame FILEDIR is read-only.  Text cannot be typed into it, and commands
  that would change it fail.  Spans can be defined in it, and copied from it
  with SC.
-
-
-
+   In FILEDIR, RETURN edits the file at Dot, or lists the directory at Dot.
+ ER goes back to the listing from the file.  BACKSPACE and DELETE list the
+ parent directory.  Dot returns to where it was in each directory.
 
 
 

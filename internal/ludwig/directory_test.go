@@ -4,12 +4,14 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"syscall"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"ludwig-go/internal/files"
+	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
 )
 
@@ -216,4 +218,153 @@ func TestAListingIsShownFromItsTop(t *testing.T) {
 	Screen.Fixup(listing)
 	assert.Equal(t, "  ../", ft.Row(2))
 	assert.Empty(t, ft.Row(24), "nothing of the longer listing should be left")
+}
+
+// press does what key does in frame, which must give it a meaning of its own.
+func press(t *testing.T, frame *Frame, ed *Editor, key int) (*Frame, bool) {
+	t.Helper()
+	own := frame.ownKey(key)
+	require.NotNil(t, own)
+	return own(frame, ed)
+}
+
+// goTo puts Dot on the entry name.
+func goTo(t *testing.T, frame *Frame, name string) {
+	t.Helper()
+	nr := frame.listing.lineOf(name)
+	require.NotZero(t, nr, name)
+	frame.Dot = text.MarkCreate(frame.LineFromNumber(nr), 1, frame.Dot)
+}
+
+func TestReturnOpensTheEntryAtDot(t *testing.T) {
+	frame, ed, dir, _ := directoryTest(t)
+	odd := " -odd ~name\n"
+	require.NoError(t, os.Mkdir(filepath.Join(dir, odd), 0o700))
+	writeFile(t, filepath.Join(dir, odd, "deep.txt"), "deep\n")
+	listing, ok := runCommands(t, frame, ed, "FD'"+dir+"'")
+	require.True(t, ok)
+
+	goTo(t, listing, "b.txt")
+	opened, ok := press(t, listing, ed, terminal.CR)
+	require.True(t, ok)
+	assert.Equal(t, "B.TXT", opened.Span.Name)
+	assert.Equal(t, []string{"x"}, frameText(opened))
+	assert.Same(t, listing, opened.ReturnFrame)
+
+	again, ok := press(t, listing, ed, terminal.CR)
+	require.True(t, ok)
+	assert.Same(t, opened, again, "the frame that has the file should be used")
+
+	goTo(t, listing, odd)
+	listing, ok = press(t, listing, ed, terminal.CR)
+	require.True(t, ok)
+	_, names := listed(t, listing)
+	assert.Equal(t, []string{"..", "deep.txt"}, names)
+	assert.Equal(t, filepath.Join(dir, odd), listing.listing.dir)
+
+	goTo(t, listing, "..")
+	listing, ok = press(t, listing, ed, terminal.CR)
+	require.True(t, ok)
+	assert.Equal(t, dir, listing.listing.dir)
+	assert.Equal(t, odd, nameAtDot(listing))
+}
+
+func TestReturnOnWhatCannotBeOpened(t *testing.T) {
+	frame, ed, dir, ft := directoryTest(t)
+	require.NoError(t, syscall.Mkfifo(filepath.Join(dir, "pipe"), 0o600))
+	require.NoError(t, os.Symlink("nowhere", filepath.Join(dir, "broken")))
+	listing, ok := runCommands(t, frame, ed, "FD'"+dir+"'")
+	require.True(t, ok)
+	require.NoError(t, os.Remove(filepath.Join(dir, "sub", "c.txt")))
+	require.NoError(t, os.Remove(filepath.Join(dir, "sub")))
+	before := frameText(listing)
+
+	for _, tc := range []struct{ name, message string }{
+		{"pipe", "That is not an ordinary file."},
+		{"broken", "as input"},
+		{"sub", "as input"},
+	} {
+		goTo(t, listing, tc.name)
+		after, ok := press(t, listing, ed, terminal.CR)
+		assert.False(t, ok, tc.name)
+		assert.Same(t, listing, after)
+		assert.Contains(t, ft.Messages(), tc.message)
+		assert.Equal(t, before, frameText(listing))
+	}
+	for _, line := range []*text.Line{listing.FirstLine(), listing.LastLine()} {
+		listing.Dot = text.MarkCreate(line, 1, listing.Dot)
+		after, ok := press(t, listing, ed, terminal.CR)
+		assert.False(t, ok)
+		assert.Same(t, listing, after)
+	}
+}
+
+func TestBackspaceListsTheParent(t *testing.T) {
+	frame, ed, dir, _ := directoryTest(t)
+	for _, key := range []int{terminal.BS, terminal.DEL} {
+		listing, ok := runCommands(t, frame, ed, "FD'"+dir+"/sub'")
+		require.True(t, ok)
+
+		listing, ok = press(t, listing, ed, key)
+
+		require.True(t, ok)
+		assert.Equal(t, dir, listing.listing.dir)
+		assert.Equal(t, "sub", nameAtDot(listing))
+	}
+
+	root, ok := runCommands(t, frame, ed, "FD'/'")
+	require.True(t, ok)
+	assert.Zero(t, root.listing.lineOf(".."))
+	before := frameText(root)
+	_, ok = press(t, root, ed, terminal.BS)
+	assert.False(t, ok)
+	assert.Equal(t, before, frameText(root))
+}
+
+func TestDotGoesBackToItsPlaceInEachDirectory(t *testing.T) {
+	frame, ed, dir, _ := directoryTest(t)
+	writeFile(t, filepath.Join(dir, "sub", "d.txt"), "")
+	writeFile(t, filepath.Join(dir, "sub", "e.txt"), "")
+	listing, ok := runCommands(t, frame, ed, "FD'"+dir+"/sub'")
+	require.True(t, ok)
+	goTo(t, listing, "d.txt")
+
+	listing, ok = press(t, listing, ed, terminal.BS)
+	require.True(t, ok)
+	listing, ok = press(t, listing, ed, terminal.CR)
+	require.True(t, ok)
+	assert.Equal(t, "d.txt", nameAtDot(listing))
+
+	listing, ok = press(t, listing, ed, terminal.BS)
+	require.True(t, ok)
+	goTo(t, listing, "a.txt")
+	listing, ok = runCommands(t, listing, ed, "FD'"+dir+"/sub' FD'"+dir+"'")
+	require.True(t, ok)
+	assert.Equal(t, "a.txt", nameAtDot(listing))
+
+	require.NoError(t, os.Remove(filepath.Join(dir, "sub", "d.txt")))
+	listing, ok = runCommands(t, listing, ed, "FD'"+dir+"/sub'")
+	require.True(t, ok)
+	assert.Equal(t, "e.txt", nameAtDot(listing), "Dot should go to the nearest entry")
+}
+
+func TestOnlyAListingHasKeysOfItsOwn(t *testing.T) {
+	frame, ed, dir, _ := directoryTest(t)
+	assert.Nil(t, frame.ownKey(terminal.CR))
+	listing, ok := runCommands(t, frame, ed, "FD'"+dir+"'")
+	require.True(t, ok)
+	assert.Nil(t, listing.ownKey('x'))
+}
+
+func TestCursorKeysLeaveAListingsOwnKeysToIt(t *testing.T) {
+	frame, ed, dir, ft := directoryTest(t)
+	listing, ok := runCommands(t, frame, ed, "FD'"+dir+"'")
+	require.True(t, ok)
+	Screen.Fixup(listing)
+	ft.Type(terminal.CR)
+
+	require.True(t, arrowCommand(listing, CmdDown, LeadParamNone, 1, false))
+
+	assert.Equal(t, "b.txt", nameAtDot(listing))
+	assert.Equal(t, terminal.CR, terminal.GetKey())
 }

@@ -46,7 +46,8 @@ outerLoop:
 			key = terminal.GetKey()
 			if terminal.Interrupted() {
 				skipExec = true
-			} else if key != terminal.PasteKey && key != terminal.CloseKey && key != terminal.OpenKey {
+			} else if key != terminal.PasteKey && key != terminal.CloseKey && key != terminal.OpenKey &&
+				frame.ownKey(key) == nil {
 				terminal.TakeBackKey(key)
 				key = CommandIntroducer
 			}
@@ -206,6 +207,9 @@ outerLoop:
 				} else {
 					cmdSuccess = false
 				}
+			} else if own := frame.ownKey(key); own != nil {
+				Screen.hideSearch()
+				frame, cmdSuccess = own(frame, ed)
 			} else {
 				frame, cmdSuccess = runBinding(frame, ed, CmdTable.binding(key))
 			}

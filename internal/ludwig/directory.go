@@ -4,6 +4,7 @@ package ludwig
 
 import (
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 	"time"
@@ -16,6 +17,10 @@ import (
 
 // DirectoryFrameName is the name of the frame that FD lists directories in.
 const DirectoryFrameName = "FILEDIR"
+
+// MsgNotAnOrdinaryFile is shown for an entry that is neither a file with text
+// to edit nor a directory, such as a pipe.
+const MsgNotAnOrdinaryFile text.Error = "That is not an ordinary file."
 
 const (
 	parentEntry = ".."
@@ -33,6 +38,15 @@ const (
 type directoryListing struct {
 	dir     string
 	entries []files.DirEntry
+	// places is where Dot was in each directory the frame has listed, by the
+	// directory's full name.
+	places map[string]listingPlace
+}
+
+// listingPlace is the entry that Dot was on, or "" for none, and its line.
+type listingPlace struct {
+	name string
+	line int
 }
 
 // lineOf returns the number of the line that lists name, or 0 if none does.
@@ -51,6 +65,20 @@ func (l *directoryListing) nameAt(nr int) string {
 		return ""
 	}
 	return l.entries[nr-2].Name
+}
+
+// lineToReturnTo returns the number of the line for Dot to go back to: that of
+// the entry it was on, or the nearest if that has gone, or that of the first
+// entry if the directory has not been listed before.
+func (l *directoryListing) lineToReturnTo() int {
+	place, visited := l.places[l.dir]
+	if !visited {
+		return l.firstLine()
+	}
+	if nr := l.lineOf(place.name); nr != 0 {
+		return nr
+	}
+	return min(place.line, len(l.entries)+1)
 }
 
 // firstLine returns the number of the line to start at: that of the first
@@ -83,6 +111,13 @@ func openDirectory(current *Frame, param string) (*Frame, error) {
 	if err != nil {
 		return current, err
 	}
+	return listDirectory(current, dir, file)
+}
+
+// listDirectory is openDirectory for the full name of a directory. Dot goes to
+// the entry name if there is one, and otherwise back to where it last was in
+// the directory.
+func listDirectory(current *Frame, dir, name string) (*Frame, error) {
 	listing, err := readListing(dir)
 	if err != nil {
 		return current, err
@@ -91,18 +126,79 @@ func openDirectory(current *Frame, param string) (*Frame, error) {
 	if err != nil {
 		return current, err
 	}
-	nr := listing.lineOf(file)
-	if nr == 0 && frame.listing != nil && frame.listing.dir == dir {
+	listing.places = map[string]listingPlace{}
+	if old := frame.listing; old != nil {
 		dotLine := frame.Dot.Line.Number()
-		if nr = listing.lineOf(frame.listing.nameAt(dotLine)); nr == 0 {
-			nr = min(dotLine, len(listing.entries)+1)
-		}
+		listing.places = old.places
+		listing.places[old.dir] = listingPlace{old.nameAt(dotLine), dotLine}
 	}
+	nr := listing.lineOf(name)
 	if nr == 0 {
-		nr = listing.firstLine()
+		nr = listing.lineToReturnTo()
 	}
 	frame.showListing(listing, nr)
 	return frame, nil
+}
+
+// frameKey is what a key does in a frame that gives it a meaning of its own.
+// It returns the frame the editor is left in and whether it succeeded.
+type frameKey func(frame *Frame, ed *Editor) (*Frame, bool)
+
+// directoryKeys are the keys with meanings of their own in a frame that lists
+// a directory. A terminal's Backspace key sends DEL.
+var directoryKeys = map[int]frameKey{
+	terminal.CR:  openEntryAtDot,
+	terminal.BS:  listParent,
+	terminal.DEL: listParent,
+}
+
+// ownKey returns what key does in frame, or nil if it does what it is bound to
+// as in any other.
+func (frame *Frame) ownKey(key int) frameKey {
+	if frame.listing == nil {
+		return nil
+	}
+	return directoryKeys[key]
+}
+
+// openEntryAtDot edits the file on Dot's line, or lists the directory.
+func openEntryAtDot(frame *Frame, ed *Editor) (*Frame, bool) {
+	listing := frame.listing
+	name := listing.nameAt(frame.Dot.Line.Number())
+	switch name {
+	case "":
+		return frame, false
+	case parentEntry:
+		return listParent(frame, ed)
+	}
+	path := filepath.Join(listing.dir, name)
+	info, err := os.Stat(path)
+	if err == nil && info.IsDir() {
+		return showListingOf(frame, path, "")
+	}
+	if err == nil && !info.Mode().IsRegular() {
+		// Opening a pipe would wait for something to write to it.
+		ShowMessage(MsgNotAnOrdinaryFile)
+		return frame, false
+	}
+	return openFile(frame, ed, path)
+}
+
+// listParent lists the parent of the directory that frame lists, with Dot on
+// that directory. It fails if there is no parent.
+func listParent(frame *Frame, _ *Editor) (*Frame, bool) {
+	dir := frame.listing.dir
+	parent := filepath.Dir(dir)
+	if parent == dir {
+		return frame, false
+	}
+	return showListingOf(frame, parent, filepath.Base(dir))
+}
+
+func showListingOf(frame *Frame, dir, name string) (*Frame, bool) {
+	frame, err := listDirectory(frame, dir, name)
+	ShowMessage(err)
+	return frame, err == nil
 }
 
 // directoryToList returns the directory that param means in current, and the

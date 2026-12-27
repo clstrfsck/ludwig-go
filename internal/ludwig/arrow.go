@@ -86,7 +86,7 @@ func arrowCommand(frame *Frame, command Commands, rept LeadParam, count int, fro
 		if (command == CmdReturn) && (editMode == modeInsert) {
 			command = CmdSplitLine
 		}
-		if !isArrowCommand(command) {
+		if !isArrowCommand(command) || frame.ownKey(key) != nil {
 			terminal.TakeBackKey(key)
 			break
 		}

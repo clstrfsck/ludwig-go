@@ -55,21 +55,20 @@ def test_fd_queries_a_directory_that_does_not_exist(editor):
     assert any("No such directory (source?)" in r for r in ed.rows())
 
 
-@pytest.mark.parametrize("keys", ["x", "\x04", "\x7f", "\x1b[200~one\rtwo\x1b[201~"],
-                         ids=["typing", "delete-char", "delete", "paste"])
+@pytest.mark.parametrize("keys", ["x", "\x04", "\x1b[200~one\rtwo\x1b[201~"],
+                         ids=["typing", "delete-char", "paste"])
 @pytest.mark.parametrize("mode", ["insert", "overtype", "command"])
 def test_the_listing_cannot_be_edited(editor, keys, mode):
     ed = _listing(editor)
     if mode == "command" and keys == "x":
         pytest.skip("a letter is a command")
-    ed.send("\\" + {"insert": "I", "overtype": "O", "command": "\\"}[mode])
+    ed.send("\\" + {"insert": "I", "overtype": "O", "command": "-\\"}[mode])
     before = ed.screen.display[:20]
     ed.child.send(keys)
     ed.settle()
 
     assert ed.waiting_for_key()
-    if mode != "command" or keys.startswith("\x1b"):
-        assert any("Frame FILEDIR is read-only." in r for r in ed.rows())
+    assert any("Frame FILEDIR is read-only." in r for r in ed.rows())
     assert ed.screen.display[:20] == before
 
 
@@ -78,10 +77,11 @@ def test_typing_at_the_end_of_the_listing_adds_no_line(editor):
     ed.send("\\>A")
     before = ed.screen.display[:20]
 
-    for keys in ("x", "\r"):
-        ed.send(keys)
-        assert any("Frame FILEDIR is read-only." in r for r in ed.rows())
-        assert ed.screen.display[:20] == before
+    ed.send("\r")
+    assert ed.screen.display[:20] == before
+    ed.send("x")
+    assert any("Frame FILEDIR is read-only." in r for r in ed.rows())
+    assert ed.screen.display[:20] == before
 
 
 def test_an_edit_works_again_after_the_listing_is_left(editor):
@@ -91,3 +91,35 @@ def test_an_edit_works_again_after_the_listing_is_left(editor):
     ed.send("y")
     assert ed.row(0) == "yalpha"
     assert ed.is_running()
+
+
+@pytest.mark.parametrize("mode", ["insert", "command"])
+@pytest.mark.parametrize("back", ["\x7f", "\x08"], ids=["delete", "backspace"])
+def test_moving_around_and_opening_a_file(editor, mode, back):
+    ed = _listing(editor)
+    if mode == "command":
+        ed.send("\\-\\")
+
+    while ed.screen.cursor.y != _row_of(ed, "sub/"):
+        ed.key("down-arrow")
+    ed.send("\r")
+    assert [r.split()[0] for r in ed.rows()[1:3]] == ["../", "inner.txt"]
+    assert ed.screen.cursor.y == 2
+
+    ed.send(back)
+    assert ed.screen.cursor.y == _row_of(ed, "sub/")
+    ed.send("\r\r")
+    assert ed.row(0) == "x"
+
+    ed.send("ER" if mode == "command" else "\\ER")
+    assert ed.row(2).startswith("  inner.txt")
+    assert ed.screen.cursor.y == 2
+
+
+def test_return_goes_to_the_frame_that_has_the_file(editor):
+    ed = _listing(editor)
+    ed.send("\\ER")
+    ed.send("z")
+    ed.send("\\FD")
+    ed.send("\r\r")
+    assert ed.row(0) == "zalpha"
