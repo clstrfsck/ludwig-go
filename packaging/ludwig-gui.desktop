@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Ludwig
+GenericName=Text Editor
+Comment=Edit text files
+Exec=ludwig-gui %f
+Icon=ludwig-gui
+Terminal=false
+Categories=Utility;TextEditor;
+MimeType=text/plain;
+StartupWMClass=Ludwig

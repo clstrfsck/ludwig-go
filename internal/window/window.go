@@ -44,7 +44,7 @@ type Window struct {
 	scheduleFrame func() // asks for a frame; tests replace it
 	frameTimer    *time.Timer
 
-	quitHandled bool // onQuitRequest has been called
+	started bool // the first update has come
 
 	keyboard    *keyboard
 	mouse       *mouse
@@ -271,8 +271,9 @@ type game struct{ w *Window }
 
 func (g game) Update() error {
 	g.w.noteOpen()
-	if !g.w.quitHandled {
-		g.w.quitHandled = true
+	if !g.w.started {
+		g.w.started = true
+		setIcon()
 		// Without it, only quitting from outside the window is slow.
 		_ = onQuitRequest(g.w.grid.RequestClose)
 	}

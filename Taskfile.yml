@@ -69,6 +69,7 @@ tasks:
     sources:
       - ./{{.guipkg}}/*.go
       - ./internal/**/*.go
+      - ./internal/window/icon.png
       - ./{{.theme_dir}}/*.json.gz
       - ./{{.grammar_dir}}/*.json.gz
       - ./{{.grammar_dir}}/languages.json
@@ -81,6 +82,29 @@ tasks:
       CGO_ENABLED: "0"
     cmds:
       - go build -o {{.output_dir}}/ludwig-gui -ldflags "-s -w" {{.guipkg}}
+
+  build-app:
+    desc: Build Ludwig.app, ludwig-gui as a macOS application
+    platforms: [darwin]
+    deps: [build-gui]
+    cmds:
+      - ./scripts/build-app.sh
+
+  install-desktop:
+    desc: Install ludwig-gui in the applications menu, for the current user on Linux
+    platforms: [linux]
+    deps: [build-gui]
+    cmds:
+      - ./scripts/install-desktop.sh
+
+  build-icon:
+    desc: Draw the icon that ludwig-gui embeds from packaging/icon.svg (needs rsvg-convert)
+    sources:
+      - packaging/icon.svg
+    generates:
+      - internal/window/icon.png
+    cmds:
+      - rsvg-convert -w 1024 -h 1024 packaging/icon.svg -o internal/window/icon.png
 
   build-help:
     desc: Build help documentation

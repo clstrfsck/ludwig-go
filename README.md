@@ -192,6 +192,12 @@ width = 120                # characters
 height = 40                # lines
 ```
 
+`task build-app` makes `bin/Ludwig.app`, to put in the Applications folder of a
+Mac.  On Linux, `task install-desktop` installs `ludwig-gui` in `~/.local`, with
+an entry in the applications menu.  Started from either without a file, it edits
+the last file edited, as `ludwig` does.  The icon is drawn in
+`packaging/icon.svg`; after changing it, run `task build-icon`.
+
 Closing the window asks whether to save any unsaved edits.  A window has no
 shell to go back to or to lend, so `UP` and `US` fail in one.
 

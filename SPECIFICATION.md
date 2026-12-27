@@ -84,6 +84,8 @@ the editor in a terminal only as follows.
   not given to the editor.
 - Cmd-V on a Mac, and Ctrl-Shift-V elsewhere, pastes from the system's clipboard, as a
   paste in a terminal that marks pastes does. `UT` puts text on that clipboard.
+- As a macOS application it works in the directory of the shell that starts it, or in
+  the home directory if the Dock or Finder does.
 - There is no shell to go back to, so UP fails, and none can be run, so US says so and
   fails. There is no bell.
 

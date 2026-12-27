@@ -86,6 +86,9 @@ jobs:
       - name: Run checks
         run: task check
 
+      - name: Build the application
+        run: task build-app
+
   # Like the interactive tests, this depends on timing.
   window-test:
     runs-on: ubuntu-latest

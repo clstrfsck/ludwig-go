@@ -13,6 +13,7 @@ import (
 )
 
 func main() {
+	restoreDirectory()
 	settings, problems := window.LoadSettings()
 	w := window.New(settings)
 	terminal.Use(w.Terminal())
