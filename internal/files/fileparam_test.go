@@ -263,3 +263,24 @@ func TestParseProgramOptions(t *testing.T) {
 	assert.False(t, ok, "it is only for starting up")
 	assert.Equal(t, []string{"9x9"}, set)
 }
+
+func TestParseADirectoryToList(t *testing.T) {
+	dir, err := filepath.EvalSymlinks(t.TempDir())
+	require.NoError(t, err)
+	t.Chdir(dir)
+	require.NoError(t, os.Mkdir("src", 0o700))
+	captureMessages(t)
+
+	for _, tc := range []struct{ name, want string }{
+		{".", dir}, {"./", dir}, {"src/", filepath.Join(dir, "src")}, {dir + "/src", filepath.Join(dir, "src")},
+	} {
+		fileData := FileDefaults{Space: 1000, TabWidth: 8}
+		in, out := File{}, File{OutputFlag: true}
+		require.True(t, Parse([]string{"-M", "-I", tc.name}, ParseCommand, &fileData, &in, &out), tc.name)
+		assert.Equal(t, tc.want, fileData.Directory)
+		assert.False(t, in.Valid || out.Valid, "no files are opened")
+	}
+	entries, err := os.ReadDir(dir)
+	require.NoError(t, err)
+	assert.Len(t, entries, 1, "no output file is left")
+}

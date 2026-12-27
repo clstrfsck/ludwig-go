@@ -126,6 +126,14 @@ func openDirectory(current *Frame, param string) (*Frame, error) {
 	return listDirectory(current, dir, file)
 }
 
+// ListDirectory lists the directory dir, given by its full name, and returns
+// the frame it is listed in. If it cannot be listed, it says why and returns
+// current.
+func ListDirectory(current *Frame, dir string) *Frame {
+	frame, _ := showListingOf(current, dir, "")
+	return frame
+}
+
 // listDirectory is openDirectory for the full name of a directory. Dot goes to
 // the entry name if there is one, and otherwise back to where it last was in
 // the directory.

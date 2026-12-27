@@ -1533,6 +1533,11 @@ the command is done. Typed at other times each is a key like the rest, and
 
 ## 14. Command-Line Options
 
+`ludwig [options] [--] [file [file]]` edits the first file, and writes it to the second if
+there is one. If the only name given is that of a directory, the editor starts in FILEDIR
+with that directory listed, as FD lists it, once any initialization file has been run. No
+file is opened, and ER goes to the empty frame LUDWIG.
+
 | Flag | Description |
 | ---- | ----------- |
 | `-c` | Create new file (mutually exclusive with `-r`) |

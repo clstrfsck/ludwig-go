@@ -76,6 +76,16 @@ func DirectoryNamed(param string) (string, error) {
 	return name, nil
 }
 
+// directoryGiven returns the full name of the directory that name gives, or
+// false if it is not a directory.
+func directoryGiven(name string) (string, bool) {
+	if name == "" || !expandFilename(&name) {
+		return "", false
+	}
+	info, err := os.Stat(name)
+	return name, err == nil && info.IsDir()
+}
+
 // NameIn returns the full name of the file that name gives, which is in the
 // directory dir unless name is itself a full name or starts with ~. It fails if
 // there is no such home directory.

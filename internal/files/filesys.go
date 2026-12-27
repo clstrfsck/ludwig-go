@@ -870,6 +870,12 @@ func Parse(
 
 	switch parseKind {
 	case ParseCommand, ParseEdit:
+		if parseKind == ParseCommand && len(file) == 1 {
+			if dir, ok := directoryGiven(file[0]); ok {
+				fileData.Directory = dir
+				return true
+			}
+		}
 		if len(file) > 0 {
 			input.Filename = file[0]
 		} else if memory != "" {

@@ -219,3 +219,40 @@ def test_the_listing_is_coloured(editor):
     ed.send("\\ED")
     ed.send("FILEDIR\r")
     assert ed.screen.buffer[sub][NAME_COLUMN].fg == directory.fg
+
+
+@pytest.mark.parametrize("name", ["./", "sub"])
+def test_starting_with_a_directory_lists_it(editor, tmp_path, name):
+    (tmp_path / "sub").mkdir()
+    (tmp_path / "sub" / "inner.txt").write_text("x\n")
+    ed = editor(content="alpha\n", args=["-M", "-I", name])
+    assert ed.row(0) == str((tmp_path / name).resolve())[:80]
+    first = "f.txt" if name == "./" else "inner.txt"
+    assert ed.screen.cursor.y == 2 == _row_of(ed, first)
+    assert not list(tmp_path.rglob("*-lw*"))
+
+    ed.send("\r")
+    assert ed.row(0) == ("alpha" if name == "./" else "x")
+    ed.send("\\ER")
+    ed.send("\\ER")
+    assert ed.row(0).startswith("<End of File>")
+    assert "LUDWIG" in ed.row(0)
+
+
+def test_the_initialization_file_runs_before_the_listing(editor, tmp_path):
+    (tmp_path / "start").write_text("I'hello'\n")
+    ed = editor(content="alpha\n", args=["-M", "-i", "start", "."])
+    assert ed.row(1).endswith("../")
+    ed.send("\\ER")
+    assert ed.row(0) == "hello"
+
+
+def test_starting_with_a_directory_that_cannot_be_read_says_so(editor, tmp_path):
+    closed = tmp_path / "closed"
+    closed.mkdir(mode=0)
+    try:
+        ed = editor(content="alpha\n", args=["-M", "-I", "closed"])
+        assert any("cannot be read" in r for r in ed.rows())
+        assert ed.is_running()
+    finally:
+        closed.chmod(0o700)
