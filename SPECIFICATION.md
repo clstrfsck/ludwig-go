@@ -1565,7 +1565,7 @@ file is opened, and ER goes to the empty frame LUDWIG.
 | `-C name` | Theme for syntax highlighting, a TextMate theme in VS Code's JSON form (default from `LUD_COLORSCHEME`, else `catppuccin-mocha` with 256 colours and `basic` with fewer). A theme `name` in the `themes` directory of the configuration directory (14.1), `themes/name.json`, replaces a shipped theme of that name. The names of micro's colour schemes that a theme replaced, such as `solarized-tc`, choose that theme, a user's replacement included. A theme's `editorCursor.foreground`, if it gives one as a red-green-blue colour, colours the terminal's cursor, set with OSC 12 where the terminal accepts it; the terminal's own cursor colour is put back with OSC 112 when Ludwig stops or suspends. An unknown name is reported and the shipped default used. So is a user theme that cannot be read, unless the name chooses a shipped theme, which is used instead. `-C list` prints the theme names, shipped and the user's, sorted and each once, and exits |
 | `-L name` | Highlight the file as the language `name`, ignoring case, whatever its name and first lines; an unknown name is reported and no file opened. `-L list` prints the language names and exits |
 | `-w N` | Tab stop width, 2 to 8 (default 8) |
-| `-F font` | `ludwig-gui` only. The font's family, its size in points, or both, as in `-F "JetBrains Mono 14"` or `-F 14`. A last word that is a number from 4 to 200 is the size. `-F list` prints the families of the monospaced fonts installed and exits |
+| `-F font` | `ludwig-gui` only. The font's family, its size in points, or both, as in `-F "JetBrains Mono 14"` or `-F 14`. A last word that is a number from 4 to 200 is the size. `-F list` prints the families of the monospaced fonts, built in and installed, and exits |
 | `-G size` | `ludwig-gui` only. The size of the window as it opens, in characters and lines, as in `-G 120x40`. It opens no larger than the screen |
 | `--` | End of options, for a file name that starts with `-` |
 
@@ -1582,9 +1582,9 @@ Ludwig's configuration directory is `$XDG_CONFIG_HOME/ludwig`, or `~/.config/lud
 | Setting | Meaning | Default |
 | ------- | ------- | ------- |
 | `theme` | The theme, as for `-C`. It is used in preference to `LUD_COLORSCHEME` | None |
-| `font.family` | The family of an installed font | Go Mono, which is built in |
+| `font.family` | The family of an installed font, or of one built in: Monaspace Neon Var or Go Mono | Monaspace Neon Var |
 | `font.size` | The font's size in points, 4 to 200 | 14 |
 | `window.width` | The window's width in characters, 20 to 1000 | 80 |
 | `window.height` | The window's height in lines, 5 to 1000 | 24 |
 
-What is wrong with the settings is reported in the window once it opens. A setting that does not exist is reported with its line and ignored; one out of range is reported and its default used. If the file is not valid TOML, or a value has the wrong type, that is reported with its line and none of the file is used. A font that cannot be found is reported and Go Mono used. One that is not monospaced is reported and used, with every character as wide as its widest letter.
+What is wrong with the settings is reported in the window once it opens. A setting that does not exist is reported with its line and ignored; one out of range is reported and its default used. If the file is not valid TOML, or a value has the wrong type, that is reported with its line and none of the file is used. A font that cannot be found is reported and Monaspace Neon Var used. One that is not monospaced is reported and used, with every character as wide as its widest letter.

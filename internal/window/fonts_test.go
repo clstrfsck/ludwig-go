@@ -1,32 +1,55 @@
 package window
 
 import (
+	"image"
 	"testing"
 
+	"github.com/hajimehoshi/ebiten/v2/text/v2"
+	"github.com/hajimehoshi/ebiten/v2/vector"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-func TestFontsChooseGoMonoForWhatItHas(t *testing.T) {
+func TestFontsUseWhatIsBuiltInFirst(t *testing.T) {
 	f, err := newFonts("")
 	require.NoError(t, err)
 	for _, tc := range []struct {
 		cluster      string
 		bold, italic bool
 		drawn        string
-		font         int
+		font         *loadedFont
 	}{
-		{"a", false, false, "a", 0},
-		{"ж", true, false, "ж", 1},
-		{"a", false, true, "a", 2},
-		{"a", true, true, "a", 3},
-		{"e\u0301", false, false, "é", 0},
+		{"a", false, false, "a", f.chosen[0]},
+		{"ж", true, false, "ж", f.chosen[1]},
+		{"a", false, true, "a", f.chosen[2]},
+		{"a", true, true, "a", f.chosen[3]},
+		{"e\u0301", false, false, "é", f.chosen[0]},
+		{"♠", false, false, "♠", f.goMono[0]},
+		{"♠", true, true, "♠", f.goMono[3]},
 	} {
 		drawn, font := f.find(tc.cluster, tc.bold, tc.italic)
 		assert.Equal(t, tc.drawn, drawn, "%+q", tc.cluster)
-		assert.Same(t, f.goMono[tc.font], font, "%+q", tc.cluster)
+		assert.Same(t, tc.font, font, "%+q", tc.cluster)
 	}
 	assert.Empty(t, f.system, "no system font should be loaded until it is needed")
+}
+
+func TestMonaspaceStylesDifferInShapeButNotWidth(t *testing.T) {
+	f, err := newFonts("")
+	require.NoError(t, err)
+	assert.True(t, f.chosen[0].chars.IsMonospace())
+	const size = 1000
+	bounds := func(style int) image.Rectangle {
+		var path vector.Path
+		text.AppendVectorPath(&path, "l", f.chosen[style].at(size), nil)
+		return path.Bounds()
+	}
+	seen := map[image.Rectangle]bool{}
+	for style := range f.chosen {
+		assert.InDelta(t, 620, advanceOf("l", f.chosen[style].at(size)), 0.5)
+		seen[bounds(style)] = true
+	}
+	assert.Len(t, seen, len(f.chosen), "each style should have its own shape")
 }
 
 func TestFontsAlwaysFindOne(t *testing.T) {
@@ -46,7 +69,7 @@ func TestPainterMeasuresCells(t *testing.T) {
 	require.NoError(t, err)
 	p := &painter{fonts: f}
 	p.setSize(14)
-	assert.Equal(t, 8, p.cellW)
+	assert.Equal(t, 9, p.cellW)
 	small := *p
 	p.setSize(28)
 	assert.Equal(t, 17, p.cellW)
@@ -59,12 +82,18 @@ func TestPainterMeasuresCells(t *testing.T) {
 func TestFontsReportOneThatIsNotInstalled(t *testing.T) {
 	f, err := newFonts("No Such Font")
 	require.NoError(t, err)
-	assert.EqualError(t, f.problem, "Cannot find the font (No Such Font); using Go Mono.")
-	assert.Equal(t, f.goMono, f.chosen)
+	assert.EqualError(t, f.problem, "Cannot find the font (No Such Font); using Monaspace Neon Var.")
+	assertMonaspace(t, f)
 }
 
-func TestGoMonoCanBeNamed(t *testing.T) {
-	for _, name := range []string{"", "Go Mono", "go mono"} {
+func TestFontsBuiltInCanBeNamed(t *testing.T) {
+	for _, name := range []string{"", "Monaspace Neon Var", "monaspace neon var"} {
+		f, err := newFonts(name)
+		require.NoError(t, err)
+		assert.NoError(t, f.problem, name)
+		assertMonaspace(t, f)
+	}
+	for _, name := range []string{"Go Mono", "go mono"} {
 		f, err := newFonts(name)
 		require.NoError(t, err)
 		assert.NoError(t, f.problem, name)
@@ -72,12 +101,17 @@ func TestGoMonoCanBeNamed(t *testing.T) {
 	}
 }
 
+func assertMonaspace(t *testing.T, f *fonts) {
+	t.Helper()
+	assert.Equal(t, monaspaceFamily, f.chosen[0].chars.Describe().Family)
+}
+
 func TestFontsUseTheChosenFamilyFirst(t *testing.T) {
 	names, err := MonospacedFonts()
 	require.NoError(t, err)
-	require.Contains(t, names, "Go Mono")
+	require.Subset(t, names, []string{goMonoFamily, monaspaceFamily})
 	for _, name := range names {
-		if name == "Go Mono" {
+		if name == goMonoFamily || name == monaspaceFamily {
 			continue
 		}
 		f, err := newFonts(name)

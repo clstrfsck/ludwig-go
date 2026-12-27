@@ -70,6 +70,7 @@ tasks:
       - ./{{.guipkg}}/*.go
       - ./internal/**/*.go
       - ./internal/window/icon.png
+      - ./internal/window/fonts/*.ttf
       - ./{{.theme_dir}}/*.json.gz
       - ./{{.grammar_dir}}/*.json.gz
       - ./{{.grammar_dir}}/languages.json

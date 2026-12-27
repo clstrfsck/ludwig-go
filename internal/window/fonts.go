@@ -2,6 +2,7 @@ package window
 
 import (
 	"bytes"
+	_ "embed"
 	"fmt"
 	"io"
 	"log"
@@ -24,9 +25,22 @@ import (
 	"golang.org/x/text/unicode/norm"
 )
 
-const goMonoFamily = "Go Mono"
+// The families built in.
+const (
+	monaspaceFamily = "Monaspace Neon Var" // the default
+	goMonoFamily    = "Go Mono"
+)
 
-var weightAxis = text.MustParseTag("wght")
+//go:embed fonts/MonaspaceNeonVar.ttf
+var monaspaceTTF []byte
+
+// monaspaceItalic is the greatest slant Monaspace has.
+const monaspaceItalic = -11
+
+var (
+	weightAxis = text.MustParseTag("wght")
+	slantAxis  = text.MustParseTag("slnt")
+)
 
 // loadedFont is a font to draw with.
 type loadedFont struct {
@@ -35,6 +49,9 @@ type loadedFont struct {
 	chars *font.Face
 	// weight is the weight to draw a variable font at, or 0 for its default.
 	weight font.Weight
+	// slant is the slant to draw a variable font at, in degrees
+	// anticlockwise, or 0 for upright.
+	slant float32
 }
 
 func newLoadedFont(source *text.GoTextFaceSource) (*loadedFont, error) {
@@ -49,6 +66,9 @@ func (f *loadedFont) at(size float64) *text.GoTextFace {
 	face := &text.GoTextFace{Source: f.source, Size: size}
 	if f.weight != 0 {
 		face.SetVariation(weightAxis, float32(f.weight))
+	}
+	if f.slant != 0 {
+		face.SetVariation(slantAxis, f.slant)
 	}
 	return face
 }
@@ -91,33 +111,70 @@ type systemFont struct {
 	*loadedFont
 }
 
-// newFonts chooses the installed font family, or Go Mono if family is empty or
-// cannot be used.
+// newFonts chooses the font family, which is built in or installed, or
+// Monaspace Neon if family is empty or cannot be found.
 func newFonts(family string) (*fonts, error) {
 	f := &fonts{
 		fallbacks: map[string]*loadedFont{},
 	}
-	for i, ttf := range [][]byte{gomono.TTF, gomonobold.TTF, gomonoitalic.TTF, gomonobolditalic.TTF} {
-		source, err := text.NewGoTextFaceSource(bytes.NewReader(ttf))
-		if err != nil {
-			return nil, err
-		}
-		if f.goMono[i], err = newLoadedFont(source); err != nil {
-			return nil, err
-		}
+	var err error
+	if f.goMono, err = loadGoMono(); err != nil {
+		return nil, err
 	}
-	f.chosen = f.goMono
-	if family != "" && font.NormalizeFamily(family) != font.NormalizeFamily(goMonoFamily) {
-		if chosen, ok := f.loadFamily(family); !ok {
-			f.problem = fmt.Errorf("Cannot find the font (%s); using %s.", family, goMonoFamily)
-		} else {
+	switch font.NormalizeFamily(family) {
+	case font.NormalizeFamily(goMonoFamily):
+		f.chosen = f.goMono
+		return f, nil
+	case "", font.NormalizeFamily(monaspaceFamily):
+	default:
+		if chosen, ok := f.loadFamily(family); ok {
 			f.chosen = chosen
 			if !chosen[0].chars.IsMonospace() {
 				f.problem = fmt.Errorf("The font (%s) is not monospaced.", family)
 			}
+			return f, nil
+		}
+		f.problem = fmt.Errorf("Cannot find the font (%s); using %s.", family, monaspaceFamily)
+	}
+	f.chosen, err = loadMonaspace()
+	return f, err
+}
+
+func loadGoMono() (styles fontStyles, err error) {
+	for i, ttf := range [][]byte{gomono.TTF, gomonobold.TTF, gomonoitalic.TTF, gomonobolditalic.TTF} {
+		if styles[i], err = loadBuiltIn(ttf); err != nil {
+			return styles, err
 		}
 	}
-	return f, nil
+	return styles, nil
+}
+
+func loadMonaspace() (styles fontStyles, err error) {
+	loaded, err := loadBuiltIn(monaspaceTTF)
+	if err != nil {
+		return styles, err
+	}
+	for i := range styles {
+		style := *loaded
+		// The font's own default is extra light.
+		style.weight = font.WeightNormal
+		if i&1 != 0 {
+			style.weight = font.WeightBold
+		}
+		if i&2 != 0 {
+			style.slant = monaspaceItalic
+		}
+		styles[i] = &style
+	}
+	return styles, nil
+}
+
+func loadBuiltIn(ttf []byte) (*loadedFont, error) {
+	source, err := text.NewGoTextFaceSource(bytes.NewReader(ttf))
+	if err != nil {
+		return nil, err
+	}
+	return newLoadedFont(source)
 }
 
 func (f *fonts) loadFamily(family string) (fontStyles, bool) {
@@ -246,7 +303,10 @@ func MonospacedFonts() ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	names := map[string]string{font.NormalizeFamily(goMonoFamily): goMonoFamily}
+	names := map[string]string{
+		font.NormalizeFamily(monaspaceFamily): monaspaceFamily,
+		font.NormalizeFamily(goMonoFamily):    goMonoFamily,
+	}
 	seen := map[string]bool{}
 	for _, footprint := range installed {
 		// The names of the system's own hidden fonts start with a dot.
