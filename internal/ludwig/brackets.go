@@ -192,16 +192,17 @@ func (ss *ScreenState) drawBracketMatches(line *text.Line) {
 // drawMarked does.
 func (ss *ScreenState) drawBracketMatch(line *text.Line, col int) {
 	if _, ok := bracketAt(line, col); ok {
-		ss.drawMarked(line, col, col)
+		ss.drawMarked(line, col, col, false)
 	}
 }
 
 // drawMarked draws columns first to last of line, and any combining marks
 // on the last, over their places, each on a background tinted with its own
 // colour, or in reverse video where the colours cannot be mixed: without a
-// theme, or with one in a terminal's palette colours. Only the columns in
-// view are drawn.
-func (ss *ScreenState) drawMarked(line *text.Line, first, last int) {
+// theme, or with one in a terminal's palette colours. If they are to stand
+// out, they are in bold and reverse video instead. Only the columns in view
+// are drawn.
+func (ss *ScreenState) drawMarked(line *text.Line, first, last int, standOut bool) {
 	offset, width := ss.Frame.ScrOffset, textWidth(ss.Frame)
 	for first <= last && charCells(line, first) == 0 {
 		first++
@@ -221,7 +222,11 @@ func (ss *ScreenState) drawMarked(line *text.Line, first, last int) {
 			end++
 		}
 		terminal.MoveCurs(gutterWidth(ss.Frame)+cellOf(line, offset, col), line.ScrRowNr())
-		if tinted, ok := tintedStyle(style); ok {
+		if standOut {
+			terminal.SetStyle(style)
+			terminal.Bold()
+			terminal.Reverse()
+		} else if tinted, ok := tintedStyle(style); ok {
 			terminal.SetStyle(tinted)
 		} else {
 			terminal.SetStyle(style)

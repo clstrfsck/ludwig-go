@@ -25,12 +25,18 @@ func searchFrame(t *testing.T, lines []string, dlm rune, target string) (*Frame,
 	return frame, textLines, tpar
 }
 
+func lastTarget(frame *Frame) searchTarget {
+	return searchTarget{frame.GetTpar, frame.GetPatternPtr, frame.Dot.Col}
+}
+
 // assertGetAgrees checks that G with count n from column 1 of line lands on
-// the nth of matches, and that one more count leaves the line.
+// the nth of matches, and that one more count leaves the line. A pattern can
+// depend on where the marks are, so Dot and Equals are put back for each.
 func assertGetAgrees(t *testing.T, frame *Frame, line *text.Line, tpar text.TPar, matches []searchMatch) {
 	t.Helper()
 	get := func(count int) bool {
 		frame.Dot = text.MarkCreate(line, 1, frame.Dot)
+		frame.Marks[text.MarkEquals] = text.MarkDestroy(frame.Marks[text.MarkEquals])
 		request := tpar
 		request.Str = tpar.Str.Clone()
 		return eqsGetRepGet(frame, count, request, true)
@@ -71,7 +77,7 @@ func TestSearchMatches(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			frame, lines, tpar := searchFrame(t, []string{tc.line, "a1 ab"}, tc.dlm, tc.target)
-			matches := searchMatches(frame, lines[0])
+			matches := lastTarget(frame).matchesOn(frame, lines[0])
 			assert.Equal(t, tc.want, matches)
 			assertGetAgrees(t, frame, lines[0], tpar, matches)
 		})
@@ -80,22 +86,55 @@ func TestSearchMatches(t *testing.T) {
 
 func TestSearchMatchesLeavesTheTargetAlone(t *testing.T) {
 	frame, lines, _ := searchFrame(t, []string{"AB"}, '/', "AB")
-	require.Len(t, searchMatches(frame, lines[0]), 1)
+	require.Len(t, lastTarget(frame).matchesOn(frame, lines[0]), 1)
 	assert.Equal(t, "AB", frame.GetTpar.Str.Slice(1, 2))
 }
 
-func TestSearchMatchesLeaveOutEmptyMatches(t *testing.T) {
+func TestSearchingAfterEachMatchFindsTheSameMatches(t *testing.T) {
 	useFakeTerminal(t, 80, 24)
-	frame, lines, _ := searchFrame(t, []string{"a1b22c"}, text.TpdSmart, "*N")
-	assert.Equal(t, []searchMatch{{2, 3}, {4, 6}}, searchMatches(frame, lines[0]))
+	content := []string{"a1b22c", "", "bab", "abba 12", "b", "aab"}
+	for _, target := range []string{"*N", "*'b'", ">", "<", "*'a'", "+'b'", "'b'", "'a',*'b'", "*'b',>", "*A", "^"} {
+		t.Run(target, func(t *testing.T) {
+			frame, lines, tpar := searchFrame(t, content, text.TpdSmart, target)
+			var want []searchHit
+			target := lastTarget(frame)
+			target.dotCol = 1
+			for _, line := range lines {
+				frame.Marks[text.MarkEquals] = text.MarkDestroy(frame.Marks[text.MarkEquals])
+				matches := target.matchesOn(frame, line)
+				for _, m := range matches {
+					want = append(want, searchHit{line, m})
+				}
+				assertGetAgrees(t, frame, line, tpar, matches)
+			}
+			frame.Marks[text.MarkEquals] = text.MarkDestroy(frame.Marks[text.MarkEquals])
+			start := text.Mark{Line: lines[0], Col: 1}
+			never := func() bool { return false }
+
+			var found []searchHit
+			hit, ok := newSearch(frame, target, start, false).next(never)
+			for ok && len(found) <= len(want) && hit.line.Next() != nil {
+				found = append(found, hit)
+				hit, ok = searchAfter(frame, target, hit).next(never)
+			}
+			assert.Equal(t, want, found)
+
+			f := &finder{frame: frame}
+			for i := len(want) - 1; i > 0; i-- {
+				hit, state := f.before(target, want[i], never)
+				assert.Equal(t, findHit, state)
+				assert.Equal(t, want[i-1], hit)
+			}
+		})
+	}
 }
 
 func TestSearchMatchesWithoutATarget(t *testing.T) {
 	frame, lines := contentLinesInFrame([]string{"abc"})
-	assert.Nil(t, searchMatches(frame, lines[0]))
+	assert.Nil(t, lastTarget(frame).matchesOn(frame, lines[0]))
 
 	frame.GetTpar = text.TPar{Dlm: text.TpdSmart, Len: 2, Str: text.NewStrFrom("+N")}
-	assert.Nil(t, searchMatches(frame, lines[0]), "a pattern G has not compiled has no matches")
+	assert.Nil(t, lastTarget(frame).matchesOn(frame, lines[0]), "a pattern G has not compiled has no matches")
 }
 
 // TestGetWithATrailingSpace checks how G matches a target that ends in a

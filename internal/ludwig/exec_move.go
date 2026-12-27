@@ -110,8 +110,17 @@ func execGet(s *execState) {
 			Screen.hideSearch()
 		}
 	}()
+	tparam := s.tparam
+	if findsAsTyped(s) {
+		found, reply := Screen.findAsTyped(s.currentFrame, tparam, s.count)
+		if reply == nil {
+			s.cmdSuccess = found
+			return
+		}
+		tparam = reply
+	}
 	var request text.TPar
-	if s.cmdErr = tparGet1(s.currentFrame, s.tparam, s.command, &request); s.cmdErr == nil {
+	if s.cmdErr = tparGet1(s.currentFrame, tparam, s.command, &request); s.cmdErr == nil {
 		if request.Len == 0 {
 			// If didn't specify, use default
 			request = s.currentFrame.GetTpar

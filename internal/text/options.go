@@ -5,8 +5,9 @@ type FrameOptionsElts int
 
 // The frame options, set with EO: automatic indent, word wrap, new line on
 // RETURN, line numbers in a gutter, showing the bracket that matches the one
-// at Dot, showing the other matches of a G target, and the flags that mark
-// the special frames and those whose text commands may not change.
+// at Dot, showing the other matches of a G target, finding a G target as it is
+// typed, and the flags that mark the special frames and those whose text
+// commands may not change.
 const (
 	OptAutoIndent FrameOptionsElts = iota
 	OptAutoWrap
@@ -14,6 +15,7 @@ const (
 	OptLineNumbers
 	OptBracketMatch
 	OptSearchMatches
+	OptFindAsTyped
 	OptSpecialFrame // OOPS,COMMAND,HEAP,FILEDIR
 	OptReadOnly
 )

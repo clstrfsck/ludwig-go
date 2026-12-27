@@ -1332,8 +1332,9 @@
           =B     Matching brackets: the opening bracket that matches a
                  closing bracket before Dot, and the closing bracket that
                  matches an opening bracket at Dot, are marked
-          =G     Search matches: after G, the other matches of its
-                 target on the screen are marked
+          =G     Search matches: after G, and while R asks, the other
+                 matches of the target on the screen are marked
+          =F     Find as typed: G goes to its target as it is typed
 
      M    left and right margin settings (default is M=(1,terminal_width))
                  The character "." represents the column containing Dot.
@@ -1342,7 +1343,6 @@
 
      P    mouse: =ON reports clicks and the wheel (default); =OFF leaves
           the mouse to the terminal.  It is for the whole editor.
-
 
 !
 \%
@@ -2004,15 +2004,15 @@
                position of Dot)
     G'cat'=D   delete the found string
 
+ With EP'O=F', G goes to its target as it is typed at the prompt, and:
 
+    <TAB>         goes to the next match
+    <BACK-TAB>    goes to the match before
+    <BACKSPACE>   takes back the last key, <TAB> included
+    <RETURN>      accepts the match shown, which is not then verified
+    CTRL/C        goes back to where Dot was
 
-
-
-
-
-
-
-
+ <TAB> before anything is typed goes to the next match of the last pattern.
 
 
  LEADING PARAMETER: [none, + , - , +n , -n ,   ,   ,   ] G

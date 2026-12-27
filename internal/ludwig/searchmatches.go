@@ -14,46 +14,27 @@ type searchMatch struct {
 	start, finish int
 }
 
-// searchMatches returns the matches of frame's last G target on line, from
-// column 1, in order and without overlapping, as G with each count from
-// column 1 would find them. A pattern uses the table G compiled for it.
-func searchMatches(frame *Frame, line *text.Line) []searchMatch {
-	target := frame.GetTpar
-	if target.Len == 0 || target.Str == nil {
-		return nil
-	}
-	if target.Dlm == text.TpdSmart {
-		return patternMatches(frame, line, frame.GetPatternPtr)
-	}
-	return plainMatches(line, target)
+// searchTarget is what a search looks for: a target, and if that is a pattern,
+// the table it is compiled in and the column it is to take Dot to be in.
+type searchTarget struct {
+	text.TPar
+	table  *pattern.Table
+	dotCol int
 }
 
-// plainMatches returns the matches of a target that is not a pattern on
-// line, matched as eqsgetrepDumbGet matches it.
-func plainMatches(line *text.Line, target text.TPar) []searchMatch {
-	// eqsgetrepExactcase folds the target in place, so fold a copy and
-	// leave the frame's target as G stored it.
-	target.Str = target.Str.Clone()
-	exactcase := eqsgetrepExactcase(&target)
-	n := target.Len
-	tailSpace := n > 1 && target.Str.Get(n) == ' '
-	if tailSpace {
-		n--
+// matchesOn returns the target's matches on line, which is in frame, from
+// column 1, in order and without overlapping, as G with each count from
+// column 1 would find them. A pattern can match no text at all.
+func (t searchTarget) matchesOn(frame *Frame, line *text.Line) []searchMatch {
+	if t.Len == 0 || t.Str == nil || t.Dlm == text.TpdSmart && t.table == nil {
+		return nil
 	}
 	var matches []searchMatch
-	col := 1
-	for col <= line.Used {
-		offset, found := text.SearchStr(target.Str, 1, n, &line.Str, col, line.Used+1-col, exactcase, false)
-		if !found {
-			break
+	s := newSearch(frame, t, text.Mark{Line: line, Col: 1}, false)
+	for s.line == line {
+		if hit, found := s.look(); found {
+			matches = append(matches, hit.searchMatch)
 		}
-		start := col + offset
-		if tailSpace && !spaceAt(line, start+n) {
-			col = start + 1
-			continue
-		}
-		matches = append(matches, searchMatch{start, start + target.Len})
-		col = start + target.Len
 	}
 	return matches
 }
@@ -70,48 +51,12 @@ func spaceAt(line *text.Line, col int) bool {
 	return false
 }
 
-// patternMatches returns the matches of the pattern compiled in table on
-// line, matched as eqsgetrepPatternGet matches it. A pattern can match no
-// text at all, which leaves nothing to show, so such matches are left out.
-func patternMatches(frame *Frame, line *text.Line, table *pattern.Table) []searchMatch {
-	if table == nil {
-		return nil
-	}
-	var searched pattern.Line
-	setPatternLine(&searched, frame, line)
-	var matches []searchMatch
-	col, markFlag := 1, false
-	for {
-		wasMarkFlag := markFlag
-		match, found := pattern.Recognize(table, &searched, col, &markFlag)
-		if !found {
-			break
-		}
-		if match.Finish > match.Start {
-			matches = append(matches, searchMatch{match.Start, match.Finish})
-		}
-		if match.Finish == col && wasMarkFlag {
-			// Nothing moved on since the last match, so the scan would
-			// repeat it for ever.
-			break
-		}
-		col = match.Finish
-		if col == match.Start {
-			markFlag = true
-		}
-		if col > line.Used {
-			break
-		}
-	}
-	return matches
-}
-
-// searchStarting shows frame's G target as G begins to look for it, so that
+// searchStarting shows target, which G or R is looking for in frame, so that
 // a "This one?" prompt shows the other matches too, if frame shows matches
 // with option G and the editor is in screen mode.
-func (ss *ScreenState) searchStarting(frame *Frame) {
+func (ss *ScreenState) searchStarting(frame *Frame, target searchTarget) {
 	if terminal.LudwigMode == terminal.LudwigScreen && frame.Options.Has(text.OptSearchMatches) {
-		ss.showSearch(frame)
+		ss.showSearch(frame, target)
 	}
 }
 
@@ -130,30 +75,31 @@ func keepsSearchShown(command Commands) bool {
 	return false
 }
 
-// showSearch shows frame's last G target wherever it matches on the screen,
-// and on each line drawn until hideSearch, in place of any target shown
-// before. Only the lines drawn are searched, so showing the matches never
-// costs more than drawing them.
-func (ss *ScreenState) showSearch(frame *Frame) {
-	ss.setSearch(frame)
+// showSearch shows target wherever it matches in frame on the screen, and on
+// each line drawn until hideSearch, in place of any target shown before. Only
+// the lines drawn are searched, so showing the matches never costs more than
+// drawing them.
+func (ss *ScreenState) showSearch(frame *Frame, target searchTarget) {
+	ss.setSearch(frame, target, searchHit{})
 }
 
-// hideSearch stops showing the matches of a G target.
+// hideSearch stops showing the matches of a target.
 func (ss *ScreenState) hideSearch() {
-	ss.setSearch(nil)
+	ss.setSearch(nil, searchTarget{}, searchHit{})
 }
 
-// setSearch makes frame, or none if it is nil, the frame whose G target is
-// shown, and draws the screen's lines again if that changes what they show.
-// Nothing edits the text while matches are shown, since any command but G
-// and the window commands hides them first, so the screen's lines are all
-// that can show them.
-func (ss *ScreenState) setSearch(frame *Frame) {
+// setSearch makes frame, or none if it is nil, the frame target is shown in,
+// with the match current standing out from the others if its line is not nil,
+// and draws the screen's lines again if that changes what they show. Nothing
+// edits the text while matches are shown, since any command but G and the
+// window commands hides them first, so the screen's lines are all that can
+// show them.
+func (ss *ScreenState) setSearch(frame *Frame, target searchTarget, current searchHit) {
 	old := ss.searchFrame
 	if old == nil && frame == nil {
 		return
 	}
-	ss.searchFrame = frame
+	ss.searchFrame, ss.searchTarget, ss.searchCurrent = frame, target, current
 	if ss.Frame == nil || ss.TopLine == nil || (old != ss.Frame && frame != ss.Frame) {
 		return
 	}
@@ -164,13 +110,18 @@ func (ss *ScreenState) setSearch(frame *Frame) {
 	}
 }
 
-// drawSearchMatches draws the matches of the shown G target on line over
+// drawSearchMatches draws the matches of the shown target on line over
 // their places, which drawLine has just drawn, where they are in view.
 func (ss *ScreenState) drawSearchMatches(line *text.Line) {
 	if ss.searchFrame == nil || ss.searchFrame != ss.Frame {
 		return
 	}
-	for _, m := range searchMatches(ss.Frame, line) {
-		ss.drawMarked(line, m.start, m.finish-1)
+	for _, m := range ss.searchTarget.matchesOn(ss.Frame, line) {
+		if m.start < m.finish {
+			ss.drawMarked(line, m.start, m.finish-1, false)
+		}
+	}
+	if current := ss.searchCurrent; current.line == line {
+		ss.drawMarked(line, current.start, current.finish-1, true)
 	}
 }

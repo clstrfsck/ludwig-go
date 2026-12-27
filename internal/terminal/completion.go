@@ -25,6 +25,12 @@ type ReplyHelp struct {
 	// oldest first. ShowLast starts with the last of them shown.
 	Earlier  []string
 	ShowLast bool
+	// Key is offered each key but RETURN before the prompt acts on it, with
+	// the reply so far. If it handles the key, it returns what the reply
+	// becomes, and whether to accept that without a beep.
+	Key func(key int, reply string) (becomes string, ok, handled bool)
+	// Note returns what to show beside the reply, or nothing.
+	Note func() string
 }
 
 // completion is what TAB and BACK-TAB do at a prompt. While they go through

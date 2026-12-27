@@ -41,27 +41,36 @@ func eqsgetrepSamePatternDef(pattern1 *pattern.Definition, pattern2 *pattern.Def
 // caller should assign back, and whether compilation succeeded.
 func eqsgetrepPatternBuild(frame *Frame, tpar text.TPar, table *pattern.Table) (*pattern.Table, bool) {
 	// A pattern that fails to compile leaves ExitAbort set, which stops a
-	// REPLACE loop in progress.
+	// REPLACE loop in progress. A $span$ or &prompt& in it sees that too.
 	ExitAbort = true
-	patternDefinition := pattern.Definition{Strng: *text.NewBlankStr(text.MaxStrLen)}
-	var nfaTable pattern.NFATable
-	nfa, err := pattern.Parse(patternDeref(frame), &tpar, &nfaTable, &patternDefinition)
+	table, err := compilePattern(patternDeref(frame), tpar, table, terminal.Interrupted)
 	if err != nil {
 		ShowMessage(err)
 		return table, false
 	}
 	ExitAbort = false
+	return table, true
+}
+
+// compilePattern is eqsgetrepPatternBuild for a pattern whose spans and
+// prompts deref resolves. It fails if stopped says to give up.
+func compilePattern(
+	deref pattern.Dereference,
+	tpar text.TPar,
+	table *pattern.Table,
+	stopped func() bool,
+) (*pattern.Table, error) {
+	patternDefinition := pattern.Definition{Strng: *text.NewBlankStr(text.MaxStrLen)}
+	var nfaTable pattern.NFATable
+	nfa, err := pattern.Parse(deref, &tpar, &nfaTable, &patternDefinition)
+	if err != nil {
+		return table, err
+	}
 	if table != nil && eqsgetrepSamePatternDef(&patternDefinition, &table.Definition) {
-		return table, true
+		return table, nil
 	}
 	table = pattern.NewTable(table, patternDefinition)
-	ExitAbort = true
-	if err := pattern.Convert(&nfaTable, table, nfa, func() bool { return terminal.Interrupted() }); err != nil {
-		ShowMessage(err)
-		return table, false
-	}
-	ExitAbort = false
-	return table, true
+	return table, pattern.Convert(&nfaTable, table, nfa, stopped)
 }
 
 func eqsGetRepEqs(frame *Frame, rept LeadParam, tpar text.TPar) bool {
@@ -134,246 +143,16 @@ func eqsGetRepEqs(frame *Frame, rept LeadParam, tpar text.TPar) bool {
 	return success
 }
 
-func eqsgetrepDumbGet(frame *Frame, count int, tpar text.TPar, fromSpan bool) bool {
-	result := (count == 0)
-
-	dotLine := frame.Dot.Line
-	dotCol := frame.Dot.Col
-	exactcase := eqsgetrepExactcase(&tpar)
-	line := dotLine
-	newlen := tpar.Len
-	var tailSpace bool
-	if newlen > 1 && tpar.Str.Get(newlen) == ' ' {
-		tailSpace = true
-		newlen--
-	} else {
-		tailSpace = false
-	}
-	var backwards bool
-	var startCol int
-	var length int
-	if count < 0 {
-		count = -count
-		backwards = true
-		startCol = 1
-		length = min(frame.Dot.Col-1, line.Used)
-	} else {
-		backwards = false
-		startCol = frame.Dot.Col
-		if startCol > line.Used {
-			length = 0
-		} else {
-			length = line.Used + 1 - startCol
-		}
-	}
-
-outerLoop:
-	for count > 0 && !terminal.Interrupted() {
-		var found bool
-		var offset int
-		if length == 0 {
-			found = false
-		} else {
-			offset, found = text.SearchStr(
-				tpar.Str,
-				1,
-				newlen,
-				&line.Str,
-				startCol,
-				length,
-				exactcase,
-				backwards,
-			)
-		}
-		if found {
-			processMatch := true
-			if tailSpace && !spaceAt(line, startCol+offset+newlen) {
-				if backwards {
-					startCol = startCol + offset + newlen - 1
-				} else {
-					startCol += offset + 1
-				}
-				processMatch = false
-			}
-			if processMatch {
-				startCol += offset
-				if !backwards {
-					startCol += tpar.Len
-				}
-				count--
-				if count == 0 {
-					frame.Dot = text.MarkCreate(line, startCol, frame.Dot)
-					verified := true
-					if !fromSpan {
-						switch Screen.verify(frame, thisOne) {
-						case verifyReplyAlways, verifyReplyYes:
-							// accepted
-						case verifyReplyQuit, verifyReplyNo:
-							count = 1
-							frame.Dot = text.MarkCreate(dotLine, dotCol, frame.Dot)
-							verified = false
-							if ExitAbort {
-								break outerLoop
-							}
-						}
-					}
-					if verified {
-						if backwards {
-							frame.Marks[text.MarkEquals] = text.MarkCreate(line, startCol+tpar.Len, frame.Marks[text.MarkEquals])
-						} else {
-							frame.Marks[text.MarkEquals] = text.MarkCreate(line, startCol-tpar.Len, frame.Marks[text.MarkEquals])
-						}
-						result = true
-						break outerLoop
-					}
-				}
-			}
-			// Update startCol/length for next search
-			if backwards {
-				length = startCol - 1
-				startCol = 1
-			} else if startCol > line.Used {
-				length = 0
-			} else {
-				length = line.Used + 1 - startCol
-			}
-		} else {
-			if backwards {
-				line = line.Prev()
-			} else {
-				line = line.Next()
-			}
-			if line == nil {
-				break
-			}
-			startCol = 1
-			length = line.Used
-		}
-	}
-	return result
-}
-
-func eqsgetrepPatternGet(
-	frame *Frame,
-	count int,
-	tpar text.TPar,
-	fromSpan bool,
-	replaceFlag bool,
-) bool {
-	result := (count == 0)
-
-	var patternPtr *pattern.Table
-	if !replaceFlag {
-		var ok bool
-		if frame.GetPatternPtr, ok = eqsgetrepPatternBuild(frame, tpar, frame.GetPatternPtr); !ok {
-			return result
-		}
-		patternPtr = frame.GetPatternPtr
-		Screen.searchStarting(frame)
-	} else {
-		patternPtr = frame.RepPatternPtr
-	}
-
-	dotLine := frame.Dot.Line
-	dotCol := frame.Dot.Col
-	line := dotLine
-	markFlag := false
-	backwards := count < 0
-	var startCol int
-	if backwards {
-		startCol = 1
-	} else {
-		startCol = dotCol
-	}
-	count = text.Abs(count)
-	if startCol > line.Used {
-		startCol = line.Used + 1
-	}
-
-	var searched pattern.Line
-outerLoop:
-	for count > 0 && !terminal.Interrupted() {
-		setPatternLine(&searched, frame, line)
-		if match, found := pattern.Recognize(patternPtr, &searched, startCol, &markFlag); found {
-			matchedStartCol, matchedFinishCol := match.Start, match.Finish
-			if !((line == dotLine) && (matchedFinishCol >= dotCol) && backwards) {
-				count--
-				if count == 0 {
-					if backwards {
-						frame.Dot = text.MarkCreate(line, matchedStartCol, frame.Dot)
-					} else {
-						frame.Dot = text.MarkCreate(line, matchedFinishCol, frame.Dot)
-					}
-					verified := true
-					if !fromSpan {
-						switch Screen.verify(frame, thisOne) {
-						case verifyReplyAlways, verifyReplyYes:
-							// accepted
-						case verifyReplyQuit, verifyReplyNo:
-							count = 1
-							frame.Dot = text.MarkCreate(dotLine, dotCol, frame.Dot)
-							verified = false
-							if ExitAbort {
-								break outerLoop
-							}
-						}
-					}
-					if verified {
-						if backwards {
-							frame.Marks[text.MarkEquals] = text.MarkCreate(line, matchedFinishCol, frame.Marks[text.MarkEquals])
-						} else {
-							frame.Marks[text.MarkEquals] = text.MarkCreate(line, matchedStartCol, frame.Marks[text.MarkEquals])
-						}
-						result = true
-						break outerLoop
-					}
-				}
-				startCol = matchedFinishCol
-				if startCol == matchedStartCol {
-					markFlag = true
-				}
-				if startCol > line.Used {
-					if backwards {
-						line = line.Prev()
-					} else {
-						line = line.Next()
-					}
-					if line == nil {
-						break
-					}
-					markFlag = false
-					startCol = 1
-				}
-			} else {
-				line = line.Prev()
-				if line == nil {
-					break
-				}
-				markFlag = false
-				startCol = 1
-			}
-		} else {
-			if backwards {
-				line = line.Prev()
-			} else {
-				line = line.Next()
-			}
-			if line == nil {
-				break
-			}
-			markFlag = false
-			startCol = 1
-		}
-	}
-	return result
-}
-
 func eqsGetRepGet(frame *Frame, count int, tpar text.TPar, fromSpan bool) bool {
 	if tpar.Dlm == text.TpdSmart {
-		return eqsgetrepPatternGet(frame, count, tpar, fromSpan, false)
+		var ok bool
+		if frame.GetPatternPtr, ok = eqsgetrepPatternBuild(frame, tpar, frame.GetPatternPtr); !ok {
+			return count == 0
+		}
 	}
-	Screen.searchStarting(frame)
-	return eqsgetrepDumbGet(frame, count, tpar, fromSpan)
+	target := searchTarget{tpar, frame.GetPatternPtr, frame.Dot.Col}
+	Screen.searchStarting(frame, target)
+	return newSearch(frame, target, *frame.Dot, count < 0).get(count, !fromSpan)
 }
 
 func eqsGetRepRep(
@@ -426,18 +205,19 @@ outerLoop:
 			if terminal.Interrupted() || ExitAbort {
 				break outerLoop
 			}
-			if tpar.Dlm == text.TpdSmart {
-				if !eqsgetrepPatternGet(frame, getcount, tpar, true, true) {
-					break outerLoop
-				}
-			} else if !eqsgetrepDumbGet(frame, getcount, tpar, true) {
+			target := searchTarget{tpar, frame.RepPatternPtr, frame.Dot.Col}
+			if !newSearch(frame, target, *frame.Dot, getcount < 0).get(getcount, false) {
 				break outerLoop
 			}
 			if terminal.Interrupted() || ExitAbort {
 				break outerLoop
 			}
 			if !fromSpan {
-				switch Screen.verify(frame, replaceThisOne) {
+				Screen.searchStarting(frame, target)
+				reply := Screen.verify(frame, replaceThisOne)
+				// The replacement edits the text that the matches are drawn on.
+				Screen.hideSearch()
+				switch reply {
 				case verifyReplyAlways:
 					fromSpan = true
 				case verifyReplyYes:

@@ -26,7 +26,7 @@ func TestShownMatchesAreMarked(t *testing.T) {
 	frame, _, ft := searchScreen(t, []string{"ab x ab", "cab", "none"}, "ab")
 	require.Empty(t, markedCells(ft))
 
-	Screen.showSearch(frame)
+	Screen.showSearch(frame, lastTarget(frame))
 
 	assert.ElementsMatch(t, [][2]int{{1, 1}, {2, 1}, {6, 1}, {7, 1}, {2, 2}, {3, 2}}, markedCells(ft))
 	assert.Equal(t, []string{"ab x ab", "cab", "none"}, ft.Rows()[:3], "the text is drawn as it was")
@@ -35,7 +35,7 @@ func TestShownMatchesAreMarked(t *testing.T) {
 func TestHiddenMatchesAreUnmarked(t *testing.T) {
 	withoutTheme(t)
 	frame, _, ft := searchScreen(t, []string{"ab", "x", "ab"}, "ab")
-	Screen.showSearch(frame)
+	Screen.showSearch(frame, lastTarget(frame))
 	require.NotEmpty(t, markedCells(ft))
 
 	Screen.hideSearch()
@@ -47,7 +47,7 @@ func TestHiddenMatchesAreUnmarked(t *testing.T) {
 func TestMatchesSurviveARedraw(t *testing.T) {
 	withoutTheme(t)
 	frame, lines, ft := searchScreen(t, []string{"x", "ab"}, "ab")
-	Screen.showSearch(frame)
+	Screen.showSearch(frame, lastTarget(frame))
 
 	ft.marked = nil
 	Screen.drawLine(lines[1])
@@ -58,10 +58,10 @@ func TestMatchesSurviveARedraw(t *testing.T) {
 func TestANewTargetReplacesTheShownOne(t *testing.T) {
 	withoutTheme(t)
 	frame, _, ft := searchScreen(t, []string{"ab cd"}, "ab")
-	Screen.showSearch(frame)
+	Screen.showSearch(frame, lastTarget(frame))
 
 	frame.GetTpar = text.TPar{Dlm: '/', Len: 2, Str: text.NewStrFrom("cd")}
-	Screen.showSearch(frame)
+	Screen.showSearch(frame, lastTarget(frame))
 
 	assert.ElementsMatch(t, [][2]int{{4, 1}, {5, 1}}, markedCells(ft))
 }
@@ -69,7 +69,7 @@ func TestANewTargetReplacesTheShownOne(t *testing.T) {
 func TestLinesDrawnLaterAreMarkedAndUnmarked(t *testing.T) {
 	withoutTheme(t)
 	frame, lines, ft := searchScreen(t, []string{"x", "x", "x", "x", "x", "x", "x", "x", "ab"}, "ab")
-	Screen.showSearch(frame)
+	Screen.showSearch(frame, lastTarget(frame))
 	require.Empty(t, markedCells(ft), "the match is off the screen")
 
 	frame.Dot = text.MarkCreate(lines[8], 1, frame.Dot)
@@ -89,7 +89,7 @@ func TestScrollingThroughMatchesLeavesNoneMarked(t *testing.T) {
 		lines[i] = "x ab"
 	}
 	frame, textLines, ft := searchScreen(t, lines, "ab")
-	Screen.showSearch(frame)
+	Screen.showSearch(frame, lastTarget(frame))
 	for _, nr := range []int{30, 60, 99, 10} {
 		frame.Dot = text.MarkCreate(textLines[nr], 1, frame.Dot)
 		Screen.Fixup(frame)
@@ -108,12 +108,12 @@ func TestOnlyTheColumnsInViewAreMarked(t *testing.T) {
 	Screen.Fixup(frame)
 	frame.ScrOffset = 3
 	Screen.redraw()
-	Screen.showSearch(frame)
+	Screen.showSearch(frame, lastTarget(frame))
 
 	assert.ElementsMatch(t, [][2]int{{1, 1}, {2, 1}, {3, 1}}, markedCells(ft), "d to f, as c is off the left")
 
 	frame.GetTpar = text.TPar{Dlm: '/', Len: 4, Str: text.NewStrFrom("vwxy")}
-	Screen.showSearch(frame)
+	Screen.showSearch(frame, lastTarget(frame))
 	assert.ElementsMatch(t, [][2]int{{19, 1}, {20, 1}}, markedCells(ft), "v and w, as x is off the right")
 }
 
@@ -124,7 +124,7 @@ func TestMatchesAreMarkedRightOfTheGutter(t *testing.T) {
 	frame.Options.Set(text.OptLineNumbers)
 	frame.GetTpar = text.TPar{Dlm: '/', Len: 2, Str: text.NewStrFrom("ab")}
 	Screen.Fixup(frame)
-	Screen.showSearch(frame)
+	Screen.showSearch(frame, lastTarget(frame))
 
 	gutter := gutterWidth(frame)
 	assert.ElementsMatch(t, [][2]int{{gutter + 3, 1}, {gutter + 4, 1}}, markedCellsRightOf(ft, gutter))
@@ -133,7 +133,7 @@ func TestMatchesAreMarkedRightOfTheGutter(t *testing.T) {
 func TestAMatchKeepsTheMarksOnItsLastCharacter(t *testing.T) {
 	withoutTheme(t)
 	frame, _, ft := searchScreen(t, []string{"xe\u0301y"}, "xe")
-	Screen.showSearch(frame)
+	Screen.showSearch(frame, lastTarget(frame))
 
 	assert.Equal(t, "xe\u0301y", ft.Row(1))
 	assert.ElementsMatch(t, [][2]int{{1, 1}, {2, 1}}, markedCells(ft))
@@ -145,7 +145,7 @@ func TestAnotherFramesSearchIsNotShown(t *testing.T) {
 	other, _ := contentLinesInFrame([]string{"ab"})
 	other.GetTpar = frame.GetTpar
 
-	Screen.showSearch(other)
+	Screen.showSearch(other, lastTarget(other))
 
 	assert.Empty(t, markedCells(ft))
 }
@@ -155,7 +155,7 @@ func TestBracketMatchesAreDrawnOverSearchMatches(t *testing.T) {
 	frame, _, ft := searchScreen(t, []string{"(ab)"}, "ab)")
 	frame.Options.Set(text.OptBracketMatch)
 	Screen.Fixup(frame)
-	Screen.showSearch(frame)
+	Screen.showSearch(frame, lastTarget(frame))
 
 	assert.ElementsMatch(t, [][2]int{{2, 1}, {3, 1}, {4, 1}}, markedCells(ft))
 	assert.Equal(t, "(ab)", ft.Row(1))
@@ -164,7 +164,7 @@ func TestBracketMatchesAreDrawnOverSearchMatches(t *testing.T) {
 func TestWithAThemeMatchesAreOnATintedBackground(t *testing.T) {
 	styles := numberedStyles(t)
 	frame, _, ft := searchScreen(t, []string{"ab"}, "ab")
-	Screen.showSearch(frame)
+	Screen.showSearch(frame, lastTarget(frame))
 
 	style := styles[ft.styled[[2]int{1, 1}]]
 	white := highlight.Color{Index: -1, RGB: true, R: 255, G: 255, B: 255}
@@ -179,7 +179,7 @@ func TestMatchesStopAtTheWindowsRightEdge(t *testing.T) {
 	frame, _ := screenFrame(t, 20, 6, []string{"abcdefghijklmnopqrstuvwxyz"})
 	frame.GetTpar = text.TPar{Dlm: '/', Len: 6, Str: text.NewStrFrom("rstuvw")}
 	Screen.Fixup(frame)
-	Screen.showSearch(frame)
+	Screen.showSearch(frame, lastTarget(frame))
 
 	assert.ElementsMatch(t, [][2]int{{18, 1}, {19, 1}, {20, 1}}, markedCells(ft), "r to t, in a window 20 wide")
 	assert.Equal(t, "abcdefghijklmnopqrst", ft.Row(1), "nothing is drawn right of the window")

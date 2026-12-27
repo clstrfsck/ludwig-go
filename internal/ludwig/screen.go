@@ -51,9 +51,13 @@ type ScreenState struct {
 	gutter int
 	// matches are the brackets marked as matching those by Dot.
 	matches []bracketPos
-	// searchFrame is the frame whose last G target is shown wherever it
+	// searchFrame is the frame searchTarget is shown in, wherever it
 	// matches, or nil.
-	searchFrame *Frame
+	searchFrame  *Frame
+	searchTarget searchTarget
+	// searchCurrent is the match that stands out from the others, if its
+	// line is not nil.
+	searchCurrent searchHit
 	// replies are the replies given to each kind of prompt, oldest first.
 	replies map[Prompt][]string
 }
