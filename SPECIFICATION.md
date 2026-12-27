@@ -137,7 +137,6 @@ name or a help topic:
   they are at that place, such as one that starts with `-` where an option could be, are
   not offered.
 - The value of `-L`, for FI and FE, is completed as the name of a language.
-
 - SD offers only spans, and ED and EK only frames, EK leaving out the editor's own.
 
 At any other prompt TAB beeps.
@@ -148,7 +147,8 @@ the reply ends.
 
 - Spans and frames are shown with the start of their text, if there is room for that.
   Where both are offered, spans come first, headed `Spans:`, then frames, headed
-  `Frames:`, and TAB goes through them in that order. If the names do not all fit, `+N` says how many more there are.
+  `Frames:`, and TAB goes through them in that order. If the names do not all fit, `+N`
+  says how many more there are.
 - While TAB goes through the matches they stay shown, with the current one in bold.
 - What the command would do with the reply as it stands comes first, where that matters:
   `[New span]`, `[Redefines this span]` or `[Replaces its text]` for SD and SA,

@@ -448,8 +448,8 @@
  starts with "." is offered only once the "." is typed, and a backup only if
  nothing else matches.  Files in another directory are shown after <TAB>.
 
-   After -L, the names of the languages for highlighting are offered to
- commands that read a file, such as FE.
+   After -L, the FI and FE commands are offered the names of the languages
+ for highlighting.
 
 
 

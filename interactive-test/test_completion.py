@@ -1,4 +1,4 @@
-"""Completing the reply to a prompt with TAB."""
+"""Help with the reply to a prompt: matches, TAB, queries and recall."""
 
 
 def _row_with(ed, text):
