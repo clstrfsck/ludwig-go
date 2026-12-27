@@ -677,6 +677,16 @@ func GetHelpedInput(prompt string, getLen int, help ReplyHelp) (*text.Str, int) 
 	}
 	completing := completion{complete: help.Complete, maxLen: getLen}
 	problem := ""
+	showReply := func() {
+		// What is known of the reply can wait while more is being typed.
+		if help.Changed != nil && !KeyPending() {
+			str := reply.Slice(1, outlen)
+			help.Changed(completing.typedOf(str), str)
+		}
+		MoveCurs(startX, row)
+		drawReply(reply, outlen, cells, problem)
+	}
+	showReply()
 	key := GetPromptKey()
 
 	// GetKey returns at once while an interrupt is pending, so the loop
@@ -720,8 +730,7 @@ func GetHelpedInput(prompt string, getLen int, help ReplyHelp) (*text.Str, int) 
 		case !accept(rune(key)):
 			Beep()
 		}
-		MoveCurs(startX, row)
-		drawReply(reply, outlen, cells, problem)
+		showReply()
 		key = GetPromptKey()
 	}
 	return reply, outlen

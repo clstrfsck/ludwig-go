@@ -1089,7 +1089,7 @@ func (ss *ScreenState) getLineP(
 	prompt string,
 	maxTp int,
 	thisTp int,
-	help terminal.ReplyHelp,
+	help promptHelp,
 ) (*text.Str, int) {
 	maxTp = text.Abs(maxTp)
 
@@ -1130,10 +1130,20 @@ func (ss *ScreenState) getLineP(
 	if promptRegion[thisTp].LineNr != 0 {
 		terminal.MoveCurs(1, promptRegion[thisTp].LineNr)
 	}
-	outbuf, outlen := terminal.GetHelpedInput(prompt, text.MaxStrLen, help)
+	matchesRow := 0
+	if help.matches != nil {
+		matchesRow = ss.matchesRow(thisTp, maxTp)
+	}
+	if matchesRow != 0 {
+		help.Changed = func(typed, reply string) { ss.showMatches(matchesRow, help.matches(typed, reply), reply) }
+	}
+	outbuf, outlen := terminal.GetHelpedInput(prompt, text.MaxStrLen, help.ReplyHelp)
 
 	if terminal.Interrupted() {
 		return nil, 0
+	}
+	if matchesRow != 0 {
+		ss.restoreRow(matchesRow)
 	}
 
 	if outlen == 0 {
@@ -1243,9 +1253,9 @@ func (ss *ScreenState) verify(frame *Frame, prompt string) verifyResponse {
 			var response *text.Str
 			var respLen int
 			if usePrompt {
-				response, respLen = ss.getLineP(frame, prompt, 1, 1, terminal.ReplyHelp{})
+				response, respLen = ss.getLineP(frame, prompt, 1, 1, promptHelp{})
 			} else {
-				response, respLen = ss.getLineP(frame, ynaqmMsg, 1, 1, terminal.ReplyHelp{})
+				response, respLen = ss.getLineP(frame, ynaqmMsg, 1, 1, promptHelp{})
 			}
 			if respLen == 0 {
 				key = 'N'

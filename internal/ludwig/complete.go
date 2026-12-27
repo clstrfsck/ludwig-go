@@ -40,37 +40,70 @@ func kindWithin(delim rune, kind nameKind) nameKind {
 	return kind
 }
 
+// promptHelp is the help a prompt gives with a reply. matches returns what a
+// reply could be completed to, for showing, and may be nil.
+type promptHelp struct {
+	terminal.ReplyHelp
+	matches func(typed, reply string) replyMatches
+}
+
+// replyMatches is what is known of a reply: what it could be completed to,
+// each of names after prefix, and the effect of the reply as it is, if that is
+// worth saying.
+type replyMatches struct {
+	prefix string
+	names  []matchingName
+	effect string
+}
+
+const noMatch = "No match"
+
+// matchingName is a name that matches a reply, with what is known of it.
+type matchingName struct {
+	name, detail string
+}
+
 // helpFor returns what helps with a reply that names a kind.
-func helpFor(kind nameKind) terminal.ReplyHelp {
-	var help terminal.ReplyHelp
+func helpFor(kind nameKind) promptHelp {
+	var help promptHelp
 	switch kind {
 	case spanToUse:
-		help = helpWithSpans(isAnySpan, "No such span", "")
+		help = spanRules{suits: isAnySpan, missing: "No such span"}.help()
 	case spanToSet:
-		help = helpWithSpans(isAnySpan, "", "")
+		help = spanRules{suits: isAnySpan, onNew: "New span", onOld: "Replaces its text"}.help()
 	case spanToDefine:
-		help = helpWithSpans(isNotFrame, "", "That is a frame")
+		help = spanRules{suits: isNotFrame, unsuitable: "That is a frame",
+			onNew: "New span", onOld: "Redefines this span"}.help()
 	case spanToDelete:
-		help = helpWithSpans(isNotFrame, "No such span", "That is a frame")
+		help = spanRules{suits: isNotFrame, missing: "No such span", unsuitable: "That is a frame"}.help()
 	case frameToEdit:
-		help = helpWithSpans(isFrame, "", "That is a span")
+		help = spanRules{suits: isFrame, unsuitable: "That is a span",
+			onNew: "New frame", onOld: "Existing frame"}.help()
 	case frameToKill:
-		help = helpWithSpans(isKillable, "No such frame", "That cannot be killed")
+		help = spanRules{suits: isKillable, missing: "No such frame", unsuitable: "That cannot be killed"}.help()
 	case fileToRead:
-		help = terminal.ReplyHelp{Complete: files.CompleteFileParam, Check: files.CheckFileToRead}
+		help = helpWithFiles(files.CheckFileToRead, false)
 	case fileToWrite:
-		help = terminal.ReplyHelp{Complete: files.CompleteFileParam, Check: files.CheckFileToWrite}
+		help = helpWithFiles(files.CheckFileToWrite, true)
 	case keyToBind:
-		help = terminal.ReplyHelp{Check: checkKeyName}
+		help.Check = checkKeyName
 	default:
 		return help
 	}
-	check := help.Check
+	check, matches := help.Check, help.matches
 	help.Check = func(reply string) string {
 		if isNested(reply) {
 			return ""
 		}
 		return check(reply)
+	}
+	if matches != nil {
+		help.matches = func(typed, reply string) replyMatches {
+			if isNested(reply) {
+				return replyMatches{}
+			}
+			return matches(typed, reply)
+		}
 	}
 	return help
 }
@@ -90,34 +123,121 @@ func isKillable(span *Span) bool {
 	return span.Frame != nil && !span.Frame.Options.Has(text.OptSpecialFrame)
 }
 
-// helpWithSpans offers the names of the spans and frames that suits accepts.
-// missing is what is wrong with a name that nothing has, and unsuitable with
-// the name of something that suits refuses; either is empty if that is all
-// right.
-func helpWithSpans(suits func(*Span) bool, missing, unsuitable string) terminal.ReplyHelp {
-	namesStarting := func(prefix string) []string {
-		var names []string
-		for span := range spans.all() {
-			if span.Name != "" && strings.HasPrefix(span.Name, prefix) && suits(span) {
-				names = append(names, span.Name)
-			}
-		}
-		return names
+// spanRules is which spans and frames a reply may name. missing is what is
+// wrong with a name that nothing has, and unsuitable with the name of
+// something that suits refuses; either is empty if that is all right. onNew
+// and onOld are what the command does with a name that nothing has, and with
+// one that something has.
+type spanRules struct {
+	suits               func(*Span) bool
+	missing, unsuitable string
+	onNew, onOld        string
+}
+
+func (r spanRules) help() promptHelp {
+	return promptHelp{
+		ReplyHelp: terminal.ReplyHelp{
+			Complete: func(reply string) []string { return spanNames(r.starting(trimmedName(reply))) },
+			Check:    r.check,
+		},
+		matches: r.matches,
 	}
-	return terminal.ReplyHelp{
-		Complete: func(reply string) []string { return namesStarting(trimmedName(reply)) },
-		Check: func(reply string) string {
-			name := trimmedName(reply)
-			span, _, found := spans.locatePosition(name)
-			switch {
-			case name == "" || found && suits(span):
-				return ""
-			case found:
-				return unsuitable
-			case missing == "":
-				return ""
+}
+
+// starting returns the spans that suit and whose names start with prefix.
+func (r spanRules) starting(prefix string) []*Span {
+	var found []*Span
+	for span := range spans.all() {
+		if span.Name != "" && strings.HasPrefix(span.Name, prefix) && r.suits(span) {
+			found = append(found, span)
+		}
+	}
+	return found
+}
+
+func (r spanRules) check(reply string) string {
+	name := trimmedName(reply)
+	span, _, found := spans.locatePosition(name)
+	switch {
+	case name == "" || found && r.suits(span):
+		return ""
+	case found:
+		return r.unsuitable
+	case r.missing == "":
+		return ""
+	}
+	return r.missing + text.Suggestion(name, spanNames(r.starting("")))
+}
+
+func (r spanRules) matches(typed, reply string) replyMatches {
+	var m replyMatches
+	for _, span := range r.starting(trimmedName(typed)) {
+		m.names = append(m.names, matchingName{name: span.Name, detail: spanDetail(span)})
+	}
+	if name := trimmedName(reply); name != "" {
+		span, _, found := spans.locatePosition(name)
+		switch {
+		case !found:
+			m.effect = r.onNew
+		case r.suits(span):
+			m.effect = r.onOld
+		default:
+			m.effect = r.unsuitable
+		}
+		if m.effect == "" && len(m.names) == 0 {
+			m.effect = noMatch
+		}
+	}
+	return m
+}
+
+func spanNames(list []*Span) []string {
+	var names []string
+	for _, span := range list {
+		names = append(names, span.Name)
+	}
+	return names
+}
+
+// spanDetail returns the start of a span's text, in quotes, or that it is a
+// frame.
+func spanDetail(span *Span) string {
+	const maxChars = 20
+	if span.Frame != nil {
+		return "(frame)"
+	}
+	start, more := spanStart(span, maxChars)
+	if more {
+		start += "..."
+	}
+	return `"` + strings.TrimLeft(start, " ") + `"`
+}
+
+// helpWithFiles offers file names. writes says that the command writes the
+// file, so that it matters whether there is one already.
+func helpWithFiles(check func(string) string, writes bool) promptHelp {
+	var known files.FileNames
+	return promptHelp{
+		ReplyHelp: terminal.ReplyHelp{Complete: known.Complete, Check: check},
+		matches: func(typed, reply string) replyMatches {
+			prefix, names, ok := known.Known(typed)
+			if !ok {
+				return replyMatches{}
 			}
-			return missing + text.Suggestion(name, namesStarting(""))
+			m := replyMatches{prefix: prefix}
+			for _, name := range names {
+				m.names = append(m.names, matchingName{name: name})
+			}
+			switch {
+			case reply == prefix || strings.HasSuffix(reply, "/"):
+			case writes && files.NamesExistingFile(reply):
+				m.effect = "Replaces this file"
+			case writes:
+				m.effect = "New file"
+			case len(names) == 0:
+				m.effect = noMatch
+			}
+			return m
 		},
 	}
 }

@@ -140,6 +140,20 @@ In screen mode, TAB completes the reply to a prompt for a span, a frame or a fil
 
 At any other prompt TAB beeps.
 
+The names that match are shown as the reply is typed, in the row below the prompt, or
+above it if the prompt is at the bottom of the screen. What the row held is put back when
+the reply ends.
+
+- Spans are shown with the start of their text, and frames marked `(frame)`, if there is
+  room for that. If the names do not all fit, `+N` says how many more there are.
+- While TAB goes through the matches they stay shown, with the current one in bold.
+- What the command would do with the reply as it stands comes first, where that matters:
+  `[New span]`, `[Redefines this span]` or `[Replaces its text]` for SD and SA,
+  `[New frame]` or `[Existing frame]` for ED, and `[New file]` or `[Replaces this file]`
+  for FO and FGO. Where a name must exist, `[No match]` says that none starts so.
+- Files are shown only once TAB has read their directory, since that can be slow. They are
+  then shown as more is typed, without reading it again.
+
 RETURN on a reply that the command could not use beeps and says why beside the reply,
 with the name most like it if there is one, as in
 `Span   :haeder  No such span (HEADER?); RETURN again to use it`. The reply can then be

@@ -54,7 +54,9 @@ func TestCompleteFileParam(t *testing.T) {
 		{"LeadingSpaces", "  ma", []string{"  main.go"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			assert.Equal(t, tc.want, CompleteFileParam(tc.param))
+			var names FileNames
+
+			assert.Equal(t, tc.want, names.Complete(tc.param))
 		})
 	}
 }

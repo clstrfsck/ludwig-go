@@ -15,59 +15,125 @@ import (
 // written to before it is renamed.
 var leftoverName = regexp.MustCompile(`(~|-lw)\d*$`)
 
-// CompleteFileParam returns what the parameter of a file command could be
-// completed to by one more component of its file name, in name order. The
-// options and directory typed are kept as they are, and a directory's name
-// ends with "/". Hidden files are left out unless the component starts with
-// ".", and backups and unfinished output unless nothing else matches.
-func CompleteFileParam(param string) []string {
+// FileNames completes the file name in the parameter of a file command. It
+// remembers the directory it last read, so that what matches can be shown as
+// more is typed without reading the directory again, which may be slow.
+type FileNames struct {
+	dir     string
+	entries []os.DirEntry
+	isRead  bool
+}
+
+// partialName is the parameter of a file command, split so that its file
+// name's last component can be completed.
+type partialName struct {
+	options      string // as typed, with the spaces after them
+	dir          string // as typed, with its last "/"
+	base         string
+	optionsEnded bool
+}
+
+// splitPartialName splits param, and reports whether it has come to a file
+// name rather than being still in the options.
+func splitPartialName(param string) (partialName, bool) {
 	options, name, needsValue := splitFileParam(strings.TrimLeft(param, " "))
 	if needsValue || name == "" && len(options) > 0 && !strings.HasSuffix(param, " ") {
+		return partialName{}, false
+	}
+	dir, base := filepath.Split(name)
+	return partialName{
+		options:      strings.TrimSuffix(param, name),
+		dir:          dir,
+		base:         base,
+		optionsEnded: len(options) > 0 && options[len(options)-1] == "--",
+	}, true
+}
+
+// Complete returns what param could be completed to by one more component of
+// its file name, in name order, reading the directory. The options and
+// directory typed are kept as they are, and a directory's name ends with "/".
+// Hidden files are left out unless the component starts with ".", and backups
+// and unfinished output unless nothing else matches.
+func (n *FileNames) Complete(param string) []string {
+	partial, ok := splitPartialName(param)
+	if !ok {
 		return nil
 	}
-	typed := strings.TrimSuffix(param, name)
-
-	dir, base := filepath.Split(name)
-	if name == "~" || base == ".." {
+	if partial.dir == "" && partial.base == "~" || partial.base == ".." {
 		return []string{param + "/"}
 	}
-	searched := dir
-	if searched == "" {
-		searched = "."
+	n.read(partial.dir)
+	prefix, names, _ := n.Known(param)
+	var matches []string
+	for _, name := range names {
+		matches = append(matches, prefix+name)
 	}
-	if !expandFilename(&searched) {
-		return nil
+	return matches
+}
+
+// read reads the directory dir, given as it was typed.
+func (n *FileNames) read(dir string) {
+	n.isRead = false
+	searched, ok := searchedDir(dir)
+	if !ok {
+		return
 	}
 	entries, err := os.ReadDir(searched)
 	if err != nil {
-		return nil
+		return
 	}
+	n.dir, n.entries, n.isRead = dir, entries, true
+}
 
-	optionsEnded := len(options) > 0 && options[len(options)-1] == "--"
-	var matches, leftovers []string
-	for _, entry := range entries {
+// searchedDir returns the full name of dir, given as it was typed.
+func searchedDir(dir string) (string, bool) {
+	if dir == "" {
+		dir = "."
+	}
+	ok := expandFilename(&dir)
+	return dir, ok
+}
+
+// Known returns what Complete would, without reading the directory: the part
+// that all the matches start with, and then the rest of each. It reports
+// whether it knows, which it does if the directory was the last read.
+func (n *FileNames) Known(param string) (prefix string, names []string, known bool) {
+	partial, ok := splitPartialName(param)
+	if !ok || !n.isRead || partial.dir != n.dir {
+		return "", nil, false
+	}
+	searched, _ := searchedDir(n.dir)
+	var leftovers []string
+	for _, entry := range n.entries {
 		file := entry.Name()
-		if !strings.HasPrefix(file, base) ||
-			strings.HasPrefix(file, ".") && base == "" ||
-			dir == "" && readOtherwise(file, optionsEnded) {
+		if !strings.HasPrefix(file, partial.base) ||
+			strings.HasPrefix(file, ".") && partial.base == "" ||
+			partial.dir == "" && readOtherwise(file, partial.optionsEnded) {
 			continue
 		}
-		match := typed + dir + file
 		switch {
 		case isDir(searched, entry):
-			matches = append(matches, match+"/")
+			names = append(names, file+"/")
 		case strings.HasSuffix(file, " "):
 			// Trailing spaces are not taken as part of a file name.
 		case leftoverName.MatchString(file):
-			leftovers = append(leftovers, match)
+			leftovers = append(leftovers, file)
 		default:
-			matches = append(matches, match)
+			names = append(names, file)
 		}
 	}
-	if len(matches) == 0 {
-		return leftovers
+	if len(names) == 0 {
+		names = leftovers
 	}
-	return matches
+	return partial.options + partial.dir, names, true
+}
+
+// NamesExistingFile reports whether the parameter of a file command names a
+// file that exists, and that is not a directory.
+func NamesExistingFile(param string) bool {
+	name, _ := namedFile(param)
+	info, err := os.Stat(name)
+	return err == nil && !info.IsDir()
 }
 
 // readOtherwise reports whether file, given with no directory, would be read

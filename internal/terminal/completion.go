@@ -11,12 +11,16 @@ import (
 // what would be added.
 type Completer func(reply string) []string
 
-// ReplyHelp is the help a prompt gives with its reply. Either part may be nil.
+// ReplyHelp is the help a prompt gives with its reply. Any part may be nil.
 type ReplyHelp struct {
 	Complete Completer
 	// Check returns what is wrong with a reply, or nothing. The prompt then
 	// asks before it takes the reply.
 	Check func(reply string) string
+	// Changed is called when the reply has changed, and first when the prompt
+	// is shown, to show what is known of it elsewhere on the screen. It may
+	// move the cursor. typed is the reply without the match that TAB chose.
+	Changed func(typed, reply string)
 }
 
 // completion is what TAB and BACK-TAB do at a prompt. While they go through
@@ -24,6 +28,7 @@ type ReplyHelp struct {
 type completion struct {
 	complete Completer
 	maxLen   int
+	typed    string // the reply before going through matches
 	matches  []string
 	current  int
 }
@@ -44,7 +49,7 @@ func (c *completion) press(reply string, back bool) (string, bool) {
 		if prefix := commonPrefix(matches); utf8.RuneCountInString(prefix) > utf8.RuneCountInString(reply) {
 			return prefix, false
 		}
-		c.matches = matches
+		c.typed, c.matches = reply, matches
 		c.current = slices.Index(matches, reply)
 		if back && c.current < 0 {
 			c.current = 0
@@ -56,6 +61,14 @@ func (c *completion) press(reply string, back bool) (string, bool) {
 	}
 	c.current = (c.current + step) % len(c.matches)
 	return c.matches[c.current], true
+}
+
+// typedOf returns reply, or what it was before going through matches.
+func (c *completion) typedOf(reply string) string {
+	if c.matches != nil {
+		return c.typed
+	}
+	return reply
 }
 
 // reset makes the next press look for matches afresh.

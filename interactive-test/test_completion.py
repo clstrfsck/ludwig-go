@@ -76,3 +76,42 @@ def test_an_unknown_key_is_queried_before_its_command_is_asked_for(editor):
     ed.send("page-dwon\r")
     assert "No such key (PAGE-DOWN?)" in _row_with(ed, "Key    :")
     assert _row_with(ed, "Command:") == ""
+
+
+def test_matches_are_shown_as_the_reply_is_typed(editor):
+    ed = editor(content="".join(f"line {n}\n" for n in range(1, 60)))
+    ed.send("\\5A")
+    for name in ("header", "heading"):
+        ed.send("\\SA")
+        ed.send(name + "\r")
+        ed.send("text\r")
+    before = ed.rows()
+
+    ed.send("\\SC")
+    ed.send("h")
+    assert ed.row(1).split() == ["HEADER", '"text"', "HEADING", '"text"', "HEAP", "(frame)"]
+    ed.send("eadi")
+    assert ed.row(1) == 'HEADING "text"'
+    ed.send("x")
+    assert ed.row(1) == "[No match]"
+    for _ in "heading":
+        ed.key("rubout")
+    ed.send("\r")
+
+    assert ed.waiting_for_key()
+    assert [r for r in ed.rows() if "No such span" not in r][:20] == before[:20]
+
+
+def test_files_are_listed_once_tab_has_read_the_directory(editor):
+    ed = editor(content="".join(f"line {n}\n" for n in range(1, 60)))
+    for name in ("one.c", "one.h", "two.c"):
+        (ed.workdir / name).write_text("x\n")
+    ed.send("\\5A")
+
+    ed.send("\\FGI")
+    ed.send("on")
+    assert ed.row(1) == "line 2"
+    ed.send("\t")
+    assert ed.row(1) == "one.c  one.h"
+    ed.send("h")
+    assert ed.row(1) == "one.h"

@@ -1056,7 +1056,7 @@ func (frame *Frame) parameter(tpar *text.TPar) error {
 	for {
 		screenHome(false) // Don't clear the screen here!
 		frame.showParameters()
-		request.Str, request.Len = Screen.getLineP(frame, newValues, 1, 1, terminal.ReplyHelp{})
+		request.Str, request.Len = Screen.getLineP(frame, newValues, 1, 1, promptHelp{})
 		if request.Len > 0 {
 			request.Str.ApplyN(unicode.ToUpper, request.Len, 1)
 			if err := setparam(frame, &request); err != nil {

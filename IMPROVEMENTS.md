@@ -346,8 +346,7 @@ save several such pieces and undo them in reverse.
          `-lw` files only if nothing else matches, so that a file with a
          backup still completes at once.
        - A directory is read only on TAB, as it may be large or remote.
-    3. **Querying a doubtful name.** (Done, but saying whether a name that
-       may be new is new is left to step 4.) RETURN on a name that must exist but
+    3. **Querying a doubtful name.** (Done.) RETURN on a name that must exist but
        does not beeps, says so, with a near match if there is one, and
        keeps the reply for editing. A second
        RETURN submits it anyway, so a procedure that expects the command to
@@ -362,14 +361,13 @@ save several such pieces and undo them in reverse.
        `UK` checks its key name before it asks for the command. What is
        wrong is shown on the prompt's own row, after the reply.
     4. **Matches shown as the reply is typed,** on a line by the prompt,
-       spans with the start of their text as `SI` shows them. It also says
+       spans with the start of their text as `SI` shows them. (Done, in
+       `matchesrow.go`. Files are shown only once TAB has read their
+       directory.) It also says
        whether a name that may be new is: a typo in `ED` makes an empty
        frame, `SD` redefines a span and `FO` replaces a file, all silently.
        A message after the command would not do, as one shown when `ED`
-       changes frame makes the editor pause for RETURN. This has the
-       most display risk: the line must be put back afterwards as prompts
-       are, through `promptRegion`, also when Dot is near the top of the
-       screen and the prompt moves to the bottom.
+       changes frame makes the editor pause for RETURN.
     5. **Recall and the other prompts.** UP-ARROW brings back earlier
        replies, kept separately for each kind of prompt, which is the main
        help free text can have. Completion extends to key names, help
@@ -522,6 +520,6 @@ mostly cosmetic and could each be a short branch, as could item 13, which
 builds on item 9. Item 15 is done: the counted tree came ahead of undo,
 which leans on finding lines by number, and the smaller line, without
 links, and shared blocks followed. Item 19 has the most
-everyday value of what is left; its first three steps, long replies, completion and querying
-names, are done. Its clearer errors are postponed, as they could
+everyday value of what is left; its first four steps are done, leaving recall and the other
+prompts. Its clearer errors are postponed, as they could
 change many system tests.
