@@ -682,6 +682,10 @@ func (ss *ScreenState) load(line *text.Line) {
 		}
 
 		newRow := frame.ScrDotLine
+		if newRow > terminal.TerminalInfo.Height {
+			// The screen has shrunk since the frame was last on it.
+			newRow = max(terminal.TerminalInfo.Height-frame.MarginBottom, 1)
+		}
 		lineNr := line.Number()
 		eopLineNr := frame.LastLine().Number()
 		if (eopLineNr - lineNr) < (terminal.TerminalInfo.Height - newRow) {
@@ -973,6 +977,7 @@ func (ss *ScreenState) keepsDotOn(frame *Frame, line *text.Line) bool {
 
 // Fixup makes sure the screen is correct
 func (ss *ScreenState) Fixup(frame *Frame) {
+	showDocument(frame, false)
 	if terminal.TtWinChanged {
 		ss.resize(frame)
 	} else {
@@ -1224,7 +1229,7 @@ func (ss *ScreenState) verify(frame *Frame, prompt string) verifyResponse {
 				dotScreenCol(frame),
 				frame.Dot.Line.ScrRowNr(),
 			)
-			key = terminal.GetKeyIgnoringMouse()
+			key = terminal.GetPromptKey()
 			if key >= 'a' && key <= 'z' {
 				key = key - 'a' + 'A'
 			}
@@ -1417,7 +1422,7 @@ func screenHelpPrompt(prompt string) string {
 		terminal.Normal()
 		terminated := false
 		for !terminated {
-			key := terminal.GetKeyIgnoringMouse()
+			key := terminal.GetPromptKey()
 			// GetKey returns at once while an interrupt is pending, so this
 			// loop would spin if it waited for a terminator; the caller
 			// sees the interrupt and abandons the help.

@@ -56,7 +56,10 @@ func Suspend() bool {
 	if !catchingSuspends || tstpIgnored || !jobControlParent() {
 		return false
 	}
-	reclaim := Lend()
+	reclaim, err := Lend()
+	if err != nil {
+		return false
+	}
 	defer reclaim()
 	stopProcess()
 	return true

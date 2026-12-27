@@ -24,9 +24,9 @@
 .\"  ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 .\"  CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 .\"  SOFTWARE.
-.TH LUDWIG 1 "2026-11-30" "ludwig-go"
+.TH LUDWIG 1 "2026-12-27" "ludwig-go"
 .SH NAME
-ludwig \- an interactive, screen-oriented text editor.
+ludwig, ludwig\-gui \- an interactive, screen-oriented text editor.
 .SH SYNTAX
 .B ludwig
 [
@@ -83,6 +83,21 @@ value
 value
 ] [
 .B \-\-
+] [
+file
+[
+file
+] ]
+.PP
+.B ludwig\-gui
+[
+.B \-F
+font
+] [
+.B \-G
+size
+] [
+.I options of ludwig
 ] [
 file
 [
@@ -268,6 +283,53 @@ FI, FO, FE, FX, FGI and FGO commands, as in FO/\-U my file.txt/, and \fB\-L\fR
 before the name of a file read with FI or FE.  Whatever follows the options,
 spaces included, is the file name, and \fB\-\-\fR may end the options there
 too.
+.SH LUDWIG\-GUI
+.I ludwig\-gui
+is Ludwig in a window of its own, on macOS and Linux.  It takes the options
+above, and two more:
+.TP
+.B \-F font
+Use this font.
+.I font
+is the family name of an installed font, its size in points, or both, as in
+.B "\-F \(dqJetBrains Mono 14\(dq"
+or
+.BR "\-F 14" .
+.B "\-F list"
+prints the names of the monospaced fonts and exits without editing.
+.TP
+.B \-G size
+Open the window at this size in characters and lines, as in
+.BR "\-G 120x40" .
+.PP
+The file
+.I ~/.config/ludwig/ludwig\-gui.toml
+sets the same things for good, and the theme.  Everything in it is optional,
+and the options override it:
+.PP
+.nf
+.RS
+theme = \(dqcatppuccin\-mocha\(dq
+
+[font]
+family = \(dqJetBrains Mono\(dq
+size = 14       # points
+
+[window]
+width = 120     # characters
+height = 40     # lines
+.RE
+.fi
+.PP
+Closing the window quits, after asking whether to save any unsaved edits.
+Cmd\-V on a Mac, or Ctrl\-Shift\-V elsewhere, pastes from the clipboard; on
+Linux this needs
+.IR xclip ,
+.I xsel
+or
+.IR wl\-clipboard .
+A window has no shell behind it, so the UP and US commands fail, or OP and OS
+in the new command language.
 .SH NOTES
 This version of Ludwig draws on the terminal with
 .IR tcell ,
@@ -336,3 +398,9 @@ If
 is an absolute path, they are in
 .I $XDG_CONFIG_HOME/ludwig/themes
 instead.
+.TP
+.I ~/.config/ludwig/ludwig\-gui.toml
+The settings of
+.IR ludwig\-gui ,
+in the same directory as
+.IR themes .

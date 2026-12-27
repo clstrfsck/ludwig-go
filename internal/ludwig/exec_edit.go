@@ -167,7 +167,7 @@ func execInsertInvisible(s *execState) {
 	newStr := blankString.Clone()
 	i = 0
 	for i < s.count {
-		key := terminal.GetKeyIgnoringMouse()
+		key := terminal.GetPromptKey()
 		if terminal.Interrupted() {
 			s.returned = true
 			return

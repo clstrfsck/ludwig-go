@@ -9,6 +9,7 @@ import (
 	"ludwig-go/internal/text"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -579,10 +580,10 @@ func Parse(
 	input *File,
 	output *File,
 ) bool {
-	const usage = "usage: ludwig [-c] [-r] [-h] [-H] [-p] [-P] [-C name] [-L name] [-i value] [-I] " +
+	const usage = "usage: %s [-c] [-r] [-h] [-H] [-p] [-P] [-C name] [-L name] [-i value] [-I] " +
 		"[-s value] [-m file] [-M] [-t] [-T] [-U] " +
 		"[-b value] [-B value] [-o] [-O] [-u] " +
-		"[-w value] [--] " +
+		"[-w value] %s[--] " +
 		"[file [file]]"
 	const fileUsage = "usage: [-L name] [-m file] [-M] [-t] [-T] [-U] [-b n] [-B n] " +
 		"[--] [file]"
@@ -769,6 +770,22 @@ func Parse(
 				}
 			case '?', 'u':
 				usageFlag = true
+			default:
+				i := slices.IndexFunc(ProgramOptions, func(o ProgramOption) bool { return o.Letter == c })
+				switch {
+				case i < 0:
+				case optarg == "":
+					errors++
+				case parseKind != ParseCommand:
+					startupOnlyFlag = true
+					optind++
+				default:
+					if err := ProgramOptions[i].Set(optarg); err != nil {
+						showError(err)
+						return false
+					}
+					optind++
+				}
 			}
 		}
 	}
@@ -782,7 +799,11 @@ func Parse(
 
 	if usageFlag || errors > 0 {
 		if parseKind == ParseCommand {
-			showMessage(usage)
+			var extra strings.Builder
+			for _, option := range ProgramOptions {
+				fmt.Fprintf(&extra, "[-%c %s] ", option.Letter, option.Usage)
+			}
+			showMessage(fmt.Sprintf(usage, ProgramName, &extra))
 		} else {
 			showMessage(fileUsage)
 		}
@@ -897,11 +918,11 @@ func Parse(
 				openInputErr(err, input.Filename)
 				return false
 			}
-			if createOpen(output, input, true) == nil {
-				output.Valid = true
-			} else {
+			if err := createOpen(output, input, true); err != nil {
+				showError(err)
 				return false
 			}
+			output.Valid = true
 		}
 
 	case ParseInput, ParseGlobalInput:

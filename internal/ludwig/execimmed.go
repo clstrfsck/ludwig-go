@@ -46,7 +46,7 @@ outerLoop:
 			key = terminal.GetKey()
 			if terminal.Interrupted() {
 				skipExec = true
-			} else if key != terminal.PasteKey {
+			} else if key != terminal.PasteKey && key != terminal.CloseKey && key != terminal.OpenKey {
 				terminal.TakeBackKey(key)
 				key = CommandIntroducer
 			}
@@ -184,6 +184,10 @@ outerLoop:
 				err := insertPaste(frame)
 				ShowMessage(err)
 				cmdSuccess = err == nil
+			} else if key == terminal.CloseKey {
+				frame, cmdSuccess = closeCommand(frame, ed.Files())
+			} else if key == terminal.OpenKey {
+				frame, cmdSuccess = openFiles(frame, ed, terminal.FilesToOpen())
 			} else if key == CommandIntroducer {
 				var ok bool
 				frame, ok = codeCompile(frame, ed.codeStore(), &cmdSpan, false)
@@ -244,6 +248,14 @@ func discardTypedChar() bool {
 // combining mark, as well as typing that syntax highlighting or the matching
 // bracket must follow, edits the line as it goes and redraws it.
 func typeText(frame *Frame, maxLen int) (int, bool) {
+	// The frame is marked as modified only once the batch ends, which may be
+	// long after its first character.
+	if key := terminal.GetKey(); !terminal.Interrupted() {
+		terminal.TakeBackKey(key)
+		if !terminal.EndsText(key) {
+			showDocument(frame, true)
+		}
+	}
 	if frame.Highlighter != nil || frame.Options.Has(text.OptBracketMatch) || !allOneCell(frame.Dot.Line) {
 		return typeTextLive(frame, maxLen)
 	}

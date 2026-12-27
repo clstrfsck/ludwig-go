@@ -60,8 +60,9 @@ type Terminal interface {
 	// Lend gives the terminal back to the shell for another program to use,
 	// and returns a function that takes it back. The editor must redraw
 	// afterwards: whatever ran in the meantime will have left its own
-	// output on the screen.
-	Lend() (reclaim func())
+	// output on the screen. It returns an error if there is no terminal to
+	// give.
+	Lend() (reclaim func(), err error)
 
 	// MoveCursor moves the cursor to the 1-based position (x, y).
 	MoveCursor(x, y int)
@@ -130,9 +131,18 @@ type Terminal interface {
 	// Mouse returns the mouse event that ReadKey last returned as MouseKey.
 	Mouse() Mouse
 
+	// FilesToOpen returns the files asked for since it was last called, after
+	// ReadKey has returned OpenKey.
+	FilesToOpen() []string
+
 	// SetMouse turns the reporting of mouse events on or off. While it is
 	// on, a click or a turn of the wheel is one key, MouseKey.
 	SetMouse(on bool)
+
+	// SetDocument tells the terminal which file is on the screen, by its
+	// name without a directory, or "" for none, and whether it has unsaved
+	// edits.
+	SetDocument(name string, edited bool)
 
 	// SetClipboard asks the terminal to put text on the clipboard of the
 	// machine it runs on. The terminal does not reply, and may ignore it.
@@ -153,6 +163,7 @@ const (
 	BS  = 8
 	NL  = 10
 	CR  = 13
+	ESC = 27
 	SPC = 32
 	DEL = 127
 
@@ -175,6 +186,22 @@ var PasteKey = specialKey(cursesKeyPaste)
 // It is the key named MOUSE.
 var MouseKey = specialKey(cursesKeyMouse)
 
+// CloseKey is the key GetKey returns when the user has asked for the window
+// the editor is in to be closed. It has no name, so nothing can be bound to
+// it.
+var CloseKey = specialKey(cursesKeyCloseWindow)
+
+// OpenKey is the key GetKey returns when the user has asked for files to be
+// opened from outside the editor, which FilesToOpen names. Like CloseKey, it
+// has no name.
+var OpenKey = specialKey(cursesKeyOpenFiles)
+
+// FilesToOpen returns the full names of the files that the user has asked to
+// have opened since it was last called.
+func FilesToOpen() []string {
+	return terminal.FilesToOpen()
+}
+
 // Mouse is a mouse event: a click of the primary button, at the cell where
 // the button was let go, or a step of the wheel, at the mouse's cell.
 type Mouse struct {
@@ -192,6 +219,13 @@ func MouseEvent() Mouse {
 // SetMouse turns the reporting of mouse events on or off.
 func SetMouse(on bool) {
 	terminal.SetMouse(on)
+}
+
+// SetDocument tells the terminal which file is on the screen, by its name
+// without a directory, or "" for none, and whether it has unsaved edits. A
+// window shows them in its title.
+func SetDocument(name string, edited bool) {
+	terminal.SetDocument(name, edited)
 }
 
 // SetClipboard asks the terminal to put text on the clipboard of the
@@ -307,7 +341,8 @@ func Free() {
 
 // Lend gives the terminal back to the shell so another program can use it,
 // and returns a function that takes it back. The caller redraws afterwards.
-func Lend() (reclaim func()) {
+// It returns an error if there is no terminal to give, as in a window.
+func Lend() (reclaim func(), err error) {
 	return terminal.Lend()
 }
 
@@ -580,12 +615,19 @@ func GetKey() int {
 	return key
 }
 
-// GetKeyIgnoringMouse is GetKey for a reader that has no use for the mouse,
-// such as a prompt or a command being typed: a click or a turn of the
-// wheel there does nothing.
-func GetKeyIgnoringMouse() int {
+// GetPromptKey is GetKey for a prompt or a command being typed. A click or a
+// turn of the wheel there does nothing. A request to close the window or open
+// a file interrupts, so that the prompt is abandoned, and is kept for the
+// command loop to read next.
+func GetPromptKey() int {
 	for {
-		if key := GetKey(); key != MouseKey {
+		switch key := GetKey(); key {
+		case MouseKey:
+		case CloseKey, OpenKey:
+			TakeBackKey(key)
+			Interrupt()
+			return 0
+		default:
 			return key
 		}
 	}
@@ -617,7 +659,7 @@ func GetInput(prompt string, getLen int) (*text.Str, int) {
 		terminal.PutChar(r)
 		return true
 	}
-	key := GetKeyIgnoringMouse()
+	key := GetPromptKey()
 
 	// GetKey returns at once while an interrupt is pending, so the loop
 	// must stop on one rather than wait for a terminator; the caller sees
@@ -641,7 +683,7 @@ func GetInput(prompt string, getLen int) (*text.Str, int) {
 		case !accept(rune(key)):
 			Beep()
 		}
-		key = GetKeyIgnoringMouse()
+		key = GetPromptKey()
 	}
 	return get, outlen
 }

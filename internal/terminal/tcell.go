@@ -6,10 +6,12 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
+	"syscall"
 	"time"
 	"unicode/utf8"
 
@@ -106,6 +108,29 @@ func (q *keyQueue) push(keys ...int) {
 	q.wake()
 }
 
+// pressed queues the keys that one key press gave. The interrupt character
+// typed while a command runs interrupts it at once instead, and the suspend
+// character asks for the editor to be suspended when the command is over.
+func (q *keyQueue) pressed(keys []int) {
+	if len(keys) == 1 && !q.waiting.Load() {
+		// As the plain key, so that CTRL and Shift with C interrupts as it
+		// does on a terminal that sends no reports.
+		switch plainKey(keys[0]) {
+		case interruptChar:
+			Interrupt()
+			return
+		case suspendChar:
+			if !suspendCharIsKey.Load() {
+				suspendRequested.Store(true)
+				return
+			}
+		}
+	}
+	if len(keys) > 0 {
+		q.push(keys...)
+	}
+}
+
 func (q *keyQueue) pushPaste(paste Paste) {
 	q.mu.Lock()
 	q.keys = append(q.keys, queuedKey{key: PasteKey, paste: paste})
@@ -118,6 +143,19 @@ func (q *keyQueue) pushMouse(mouse Mouse) {
 	q.keys = append(q.keys, queuedKey{key: MouseKey, mouse: mouse})
 	q.mu.Unlock()
 	q.wake()
+}
+
+// pushOnce queues key unless it is queued already, and reports whether it was
+// not.
+func (q *keyQueue) pushOnce(key int) bool {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	if slices.ContainsFunc(q.keys, func(k queuedKey) bool { return k.key == key }) {
+		return false
+	}
+	q.keys = append(q.keys, queuedKey{key: key})
+	q.wake()
+	return true
 }
 
 func (q *keyQueue) wake() {
@@ -226,7 +264,7 @@ func (t *tcellTerminal) Start() (TermInfo, bool, error) {
 	t.attach(screen)
 	t.stopInterrupts = CatchInterrupts()
 	if windup != nil {
-		t.stopHangups = catchHangups(func() { t.keys.push(0) })
+		t.stopHangups = catchHangups(func() { t.keys.push(0) }, syscall.SIGHUP, syscall.SIGTERM)
 	}
 
 	info.Width, info.Height = screen.Size()
@@ -296,10 +334,7 @@ func (t *tcellTerminal) attach(screen tcell.Screen) {
 }
 
 // watch starts a goroutine that reads the terminal's events for as long as
-// the editor runs, and turns them into keys. The interrupt character typed
-// while a command runs interrupts it at once, as it does in a terminal that
-// turns it into SIGINT, and the suspend character asks for the editor to be
-// suspended when the command is over. At a prompt, both are keys.
+// the editor runs, and turns them into keys.
 func (t *tcellTerminal) watch() {
 	t.stop = make(chan struct{})
 	events := t.screen.EventQ()
@@ -367,23 +402,7 @@ func (t *tcellTerminal) handleEvent(ev tcell.Event) {
 			}
 			return
 		}
-		if len(keys) == 1 && !t.keys.waiting.Load() {
-			// As the plain key, so that CTRL and Shift with C interrupts as
-			// it does on a terminal that sends no reports.
-			switch plainKey(keys[0]) {
-			case interruptChar:
-				Interrupt()
-				return
-			case suspendChar:
-				if !suspendCharIsKey.Load() {
-					suspendRequested.Store(true)
-					return
-				}
-			}
-		}
-		if len(keys) > 0 {
-			t.keys.push(keys...)
-		}
+		t.keys.pressed(keys)
 	}
 }
 
@@ -461,9 +480,9 @@ func (t *tcellTerminal) Stop() {
 // contents when it is suspended, so they are kept here and put back when the
 // terminal is reclaimed: whatever ran in the meantime drew on the normal
 // screen, and left the editor's alone.
-func (t *tcellTerminal) Lend() (reclaim func()) {
+func (t *tcellTerminal) Lend() (reclaim func(), err error) {
 	if t.screen == nil {
-		return func() {}
+		return func() {}, nil
 	}
 	if t.stopInterrupts != nil {
 		t.stopInterrupts()
@@ -485,7 +504,7 @@ func (t *tcellTerminal) Lend() (reclaim func()) {
 		}
 		t.screen.Show()
 		t.stopInterrupts = CatchInterrupts()
-	}
+	}, nil
 }
 
 func (t *tcellTerminal) MoveCursor(x, y int) {
@@ -513,6 +532,10 @@ func (t *tcellTerminal) Flush() {
 		time.Sleep(time.Duration(t.refreshDelay) * time.Millisecond)
 	}
 }
+
+// SetDocument does nothing, as the title of the terminal's window belongs to
+// the shell.
+func (t *tcellTerminal) SetDocument(string, bool) {}
 
 // SetClipboard sends text to the terminal in an OSC 52 sequence, which
 // terminals that support it put on the clipboard, over ssh as well.
@@ -767,6 +790,9 @@ func (t *tcellTerminal) KeyPending() bool {
 func (t *tcellTerminal) Pasted() Paste {
 	return t.keys.lastPaste()
 }
+
+// FilesToOpen returns nothing, as a terminal has no way to ask.
+func (t *tcellTerminal) FilesToOpen() []string { return nil }
 
 func (t *tcellTerminal) Mouse() Mouse {
 	return t.keys.lastMouse()

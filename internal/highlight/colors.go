@@ -20,6 +20,20 @@ type Color struct {
 // DefaultColor is the terminal's own foreground or background.
 var DefaultColor = Color{Index: -1}
 
+// Exact returns c as red, green and blue, for a screen that can show any
+// colour, and false if c is the default. A palette colour is the usual
+// xterm one.
+func (c Color) Exact() (r, g, b uint8, ok bool) {
+	switch {
+	case c.RGB:
+		return uint8(c.R), uint8(c.G), uint8(c.B), true
+	case c.Index >= 0 && c.Index < 256:
+		r, g, b := paletteRGB(c.Index)
+		return uint8(r), uint8(g), uint8(b), true
+	}
+	return 0, 0, 0, false
+}
+
 // Style is how a token is drawn.
 type Style struct {
 	FG, BG                  Color

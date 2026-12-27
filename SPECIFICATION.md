@@ -64,7 +64,54 @@ The terminal type (`TERM`) must be one that can position the cursor; if it is un
 unknown, or cannot position the cursor (`dumb`, for example), Ludwig says why, discards
 the output file, and exits with a failure status.
 
-### 2.2 Batch Mode
+### 2.2 In a Window
+
+`ludwig-gui` is the editor in screen mode in a window of its own, which shows the same
+grid of characters that a terminal would. It runs on macOS and Linux. It differs from
+the editor in a terminal only as follows.
+
+- It does not use standard input or output, and has no batch mode. If it cannot open a
+  window, it says why, discards the output file, and exits with a failure status.
+- The font and its size, the size of the window and the theme are settings (14.2), which
+  the options `-F`, `-G` and `-C` override. Themes are always drawn in their exact
+  colours. What the font lacks is drawn from the built-in Go Mono or a font of the
+  system's.
+- Its title is the name of the file in the frame on the screen, after a `•` if the frame
+  has unsaved edits. On a Mac the close button then has a dot in it.
+- A narrow blank margin at the left, right and bottom keeps the text clear of a Mac
+  window's rounded corners. A click there is taken to be in the nearest cell.
+- The window can be resized, as a terminal can, to no less than 20 columns by 5 lines.
+- Every key is told apart (12.1). On a Mac, Option with a character key types a character
+  rather than acting as Alt. Keys pressed with Command, or the Windows key elsewhere, are
+  not given to the editor.
+- Cmd-V on a Mac, and Ctrl-Shift-V elsewhere, pastes from the system's clipboard, as a
+  paste in a terminal that marks pastes does. `UT` puts text on that clipboard.
+- As a macOS application it works in the directory of the shell that starts it, or in
+  the home directory if the Dock or Finder does.
+- Files dropped on the window are edited in it, as are those that the Finder opens with
+  the macOS application or that are dropped on its icon in the Dock. A file goes in the current frame if that is empty and
+  has no file, and otherwise in a new frame named after it, in capitals, and numbered if
+  the name is taken. One already being edited is shown instead. A prompt or a command
+  being typed is abandoned first, as is the question about unsaved edits below, and a
+  command that is running is left to finish. If the application is started to open files,
+  it does not edit the last file edited.
+- There is no shell to go back to, so UP fails, and none can be run, so US says so and
+  fails. There is no bell.
+
+Asking for the window to be closed, or for the program to quit, as the Dock and logging
+out do on a Mac, acts as Q does, but first asks about unsaved edits:
+
+- Edits in frames with an output file can be saved, as FS saves them, discarded, or kept
+  by cancelling: `Save changes to f.txt? S(ave),D(iscard),C(ancel)`. One question covers
+  every such file. If one cannot be saved, the window stays open.
+- A modified frame with no output file is shown, and asked about by itself, before that.
+  Its edits can only be discarded or kept. This includes a frame with no file at all,
+  unless it is empty, though Q does not ask about one.
+- Escape and the interrupt character cancel. A prompt or a command being typed is
+  abandoned to ask. A command that is running is left to finish, unless the window is
+  closed again, which interrupts it.
+
+### 2.3 Batch Mode
 
 Non-interactive mode, used when standard input or standard output is not a terminal.
 Commands are read from standard input, and from spans or files, and
@@ -926,11 +973,12 @@ O alone, so that the key puts in its text rather than switching modes.
 
 #### UP — Parent Process
 
-Suspend the editor and return to the parent process/shell.
+Suspend the editor and return to the parent process/shell. It fails if there is none to
+return to, as in a window (2.2).
 
 #### US — Subprocess
 
-Launch a subprocess shell.
+Launch a subprocess shell. It cannot in a window (2.2).
 
 #### UT — Terminal Copy
 
@@ -1215,7 +1263,8 @@ original. A temporary file with nothing written to it is removed. Text being typ
 when the signal arrives is kept. The command that was running is interrupted, so the
 saved text may show it half done. Unless its terminal has gone, Ludwig lists the
 temporary files the edits are kept in, one to a line and relative to the working
-directory where they are inside it. It exits with status 1.
+directory where they are inside it. It exits with status 1. In a window (2.2) SIGINT
+does the same, and so does a failure of the window, but closing it does not.
 
 An output file is written in the encoding of the input file it replaces, so an edited
 file keeps its encoding; a file with no input, or an ASCII one, is written as UTF-8. The
@@ -1298,6 +1347,9 @@ asks for none, for a terminal that handles the reports badly. `auto` leaves the
 choice to tcell, which does not query the terminal, so for most terminals it asks
 for none either.
 
+In a window (2.2) every key is told apart without reports. CTRL with a key that has no
+control character, such as `1`, does nothing.
+
 The `ludwigkeys` program shows the name of each key as it is typed, reading the
 keyboard as the editor does; the interrupt character ends it. It names a reported key
 by its own name, bound or not.
@@ -1363,6 +1415,8 @@ the command is done. Typed at other times each is a key like the rest, and
 | `-C name` | Theme for syntax highlighting, a TextMate theme in VS Code's JSON form (default from `LUD_COLORSCHEME`, else `catppuccin-mocha` with 256 colours and `basic` with fewer). A theme `name` in the `themes` directory of the configuration directory (14.1), `themes/name.json`, replaces a shipped theme of that name. The names of micro's colour schemes that a theme replaced, such as `solarized-tc`, choose that theme, a user's replacement included. A theme's `editorCursor.foreground`, if it gives one as a red-green-blue colour, colours the terminal's cursor, set with OSC 12 where the terminal accepts it; the terminal's own cursor colour is put back with OSC 112 when Ludwig stops or suspends. An unknown name is reported and the shipped default used. So is a user theme that cannot be read, unless the name chooses a shipped theme, which is used instead. `-C list` prints the theme names, shipped and the user's, sorted and each once, and exits |
 | `-L name` | Highlight the file as the language `name`, ignoring case, whatever its name and first lines; an unknown name is reported and no file opened. `-L list` prints the language names and exits |
 | `-w N` | Tab stop width, 2 to 8 (default 8) |
+| `-F font` | `ludwig-gui` only. The font's family, its size in points, or both, as in `-F "JetBrains Mono 14"` or `-F 14`. A last word that is a number from 4 to 200 is the size. `-F list` prints the families of the monospaced fonts installed and exits |
+| `-G size` | `ludwig-gui` only. The size of the window as it opens, in characters and lines, as in `-G 120x40`. It opens no larger than the screen |
 | `--` | End of options, for a file name that starts with `-` |
 
 ### 14.1 Configuration Directory
@@ -1370,3 +1424,17 @@ the command is done. Typed at other times each is a key like the rest, and
 Ludwig's configuration directory is `$XDG_CONFIG_HOME/ludwig`, or `~/.config/ludwig` where `XDG_CONFIG_HOME` is unset, empty or not an absolute path, on every platform. Where the home directory is unknown or not an absolute path either, there is none. A missing directory is not an error. `~/.ludwigrc` and `~/.lud_memory` are not in it.
 
 `themes/*.json` holds the user's themes, in VS Code's JSON form, named by their file names without `.json`. A file named `list.json` or `.json` is ignored, as is anything at `themes/name.json` that is not a file, such as a directory, which leaves the name to a shipped theme. A user theme is read only when it is chosen, and must have `tokenColors`, which may be empty. Its `include` may name a theme file in the same directory, such as `./base.json`, or a shipped theme by its name and `.json`: the included theme's rules come before the including theme's own, and the including theme's `colors`, `name` and `type` override the included theme's. A user theme that includes its own name builds on the shipped theme of that name. A missing include, an include loop, or JSON that does not parse makes the theme one that cannot be read.
+
+### 14.2 Window Settings
+
+`ludwig-gui.toml` in the configuration directory (14.1) holds settings that only `ludwig-gui` reads, in TOML. The file and every setting in it are optional.
+
+| Setting | Meaning | Default |
+| ------- | ------- | ------- |
+| `theme` | The theme, as for `-C`. It is used in preference to `LUD_COLORSCHEME` | None |
+| `font.family` | The family of an installed font | Go Mono, which is built in |
+| `font.size` | The font's size in points, 4 to 200 | 14 |
+| `window.width` | The window's width in characters, 20 to 1000 | 80 |
+| `window.height` | The window's height in lines, 5 to 1000 | 24 |
+
+What is wrong with the settings is reported in the window once it opens. A setting that does not exist is reported with its line and ignored; one out of range is reported and its default used. If the file is not valid TOML, or a value has the wrong type, that is reported with its line and none of the file is used. A font that cannot be found is reported and Go Mono used. One that is not monospaced is reported and used, with every character as wide as its widest letter.

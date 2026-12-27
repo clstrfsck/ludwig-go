@@ -1,6 +1,7 @@
 package files
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
@@ -217,4 +218,47 @@ func TestParseRejectsBadLanguages(t *testing.T) {
 		assert.Contains(t, (*messages)[0], tc.message, "%v", tc.args)
 	}
 	assert.NoFileExists(t, filepath.Join(dir, "out.txt"))
+}
+
+func TestParseProgramOptions(t *testing.T) {
+	quietMessages := captureMessages(t)
+	oldName, oldOptions := ProgramName, ProgramOptions
+	t.Cleanup(func() { ProgramName, ProgramOptions = oldName, oldOptions })
+	var set []string
+	ProgramName = "test"
+	ProgramOptions = []ProgramOption{{Letter: 'G', Usage: "size", Set: func(value string) error {
+		if value == "bad" {
+			return errors.New("bad size")
+		}
+		set = append(set, value)
+		return nil
+	}}}
+	parse := func(kind ParseKind, args ...string) (bool, *File) {
+		*quietMessages = nil
+		input := &File{}
+		fileData := FileDefaults{TabWidth: 8}
+		ok := Parse(args, kind, &fileData, input, &File{})
+		return ok, input
+	}
+
+	path := filepath.Join(t.TempDir(), "f.txt")
+	require.NoError(t, os.WriteFile(path, nil, 0o644))
+	ok, input := parse(ParseCommand, "-hG", "9x9", "-M", path)
+	assert.True(t, ok)
+	assert.Equal(t, []string{"9x9"}, set)
+	assert.Equal(t, path, input.Filename, "the value should not be taken for a file")
+	input.OsFile.Close()
+
+	ok, _ = parse(ParseCommand, "-G", "bad")
+	assert.False(t, ok)
+	assert.Equal(t, []string{"bad size"}, *quietMessages)
+
+	ok, _ = parse(ParseCommand, "-G")
+	assert.False(t, ok, "it needs a value")
+	require.Len(t, *quietMessages, 1)
+	assert.Regexp(t, `^usage: test .*\[-G size\] \[--\]`, (*quietMessages)[0])
+
+	ok, _ = parse(ParseEdit, "-G", "8x8", path)
+	assert.False(t, ok, "it is only for starting up")
+	assert.Equal(t, []string{"9x9"}, set)
 }

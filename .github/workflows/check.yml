@@ -67,3 +67,47 @@ jobs:
 
       - name: Run interactive tests
         run: task interactive-test -- -v
+
+  # Only macOS builds the macOS parts of ludwig-gui.
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+
+      - name: Install Task
+        uses: go-task/setup-task@v2
+
+      # Without the system tests, which check leaves out as they are absent.
+      - name: Run checks
+        run: task check
+
+      - name: Build the application
+        run: task build-app
+
+  # Like the interactive tests, this depends on timing.
+  window-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+
+      - name: Install Task
+        uses: go-task/setup-task@v2
+
+      - name: Install a display to test on
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb openbox wmctrl xdotool imagemagick \
+            libgl1 libgl1-mesa-dri libegl1 libxcursor1 libxrandr2 libxinerama1 libxi6
+
+      - name: Test the window
+        run: task window-test

@@ -27,9 +27,12 @@ type fakeTerminal struct {
 	// mice are the events of the MouseKeys in keys, in order, and mouse
 	// that of the MouseKey ReadKey last returned. mouseOn is whether mouse
 	// events are reported.
-	mice    []terminal.Mouse
-	mouse   terminal.Mouse
-	mouseOn bool
+	mice           []terminal.Mouse
+	mouse          terminal.Mouse
+	mouseOn        bool
+	document       string
+	documentEdited bool
+	filesToOpen    []string
 	// clipboard is the text of each SetClipboard, in order.
 	clipboard []string
 	// idle, if set, runs when ReadKey finds no key queued: the moment a real
@@ -148,7 +151,7 @@ func (t *fakeTerminal) Stop() { t.started = false }
 // Lend records that the terminal was handed to another program, and scribbles
 // on the screen the way that program's output would, so a test can check the
 // editor redraws on the way back.
-func (t *fakeTerminal) Lend() (reclaim func()) {
+func (t *fakeTerminal) Lend() (reclaim func(), err error) {
 	t.lent++
 	t.lentNow = true
 	return func() {
@@ -158,7 +161,7 @@ func (t *fakeTerminal) Lend() (reclaim func()) {
 				t.cells[y][x] = "#"
 			}
 		}
-	}
+	}, nil
 }
 
 func (t *fakeTerminal) MoveCursor(x, y int) {
@@ -171,6 +174,16 @@ func (t *fakeTerminal) CursorPos() (int, int) { return t.x, t.y }
 func (t *fakeTerminal) Size() (int, int) { return t.width, t.height }
 
 func (t *fakeTerminal) NewSize() (int, int) { return t.width, t.height }
+
+// resize changes the terminal's size, and tells the editor as GetKey does.
+func (t *fakeTerminal) resize(width, height int) {
+	t.width, t.height = width, height
+	t.cells = make([][]string, height)
+	for y := range t.cells {
+		t.cells[y] = t.blankRow()
+	}
+	terminal.TtWinChanged = true
+}
 
 func (t *fakeTerminal) Flush() { t.flushes++ }
 
@@ -338,7 +351,17 @@ func (t *fakeTerminal) ReadKey() int {
 
 func (t *fakeTerminal) Mouse() terminal.Mouse { return t.mouse }
 
+func (t *fakeTerminal) FilesToOpen() []string {
+	names := t.filesToOpen
+	t.filesToOpen = nil
+	return names
+}
+
 func (t *fakeTerminal) SetMouse(on bool) { t.mouseOn = on }
+
+func (t *fakeTerminal) SetDocument(name string, edited bool) {
+	t.document, t.documentEdited = name, edited
+}
 
 func (t *fakeTerminal) SetClipboard(text string) { t.clipboard = append(t.clipboard, text) }
 

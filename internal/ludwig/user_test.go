@@ -6,6 +6,7 @@
 package ludwig
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -221,4 +222,16 @@ func TestSuspendsEditor(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.False(t, suspendsEditor(controlZ), "bound to another command")
+}
+
+func TestSubprocessThatCannotRunSaysWhy(t *testing.T) {
+	ft := useFakeTerminal(t, 80, 6)
+	_, lines := screenFrame(t, 80, 6, []string{"text"})
+	Screen.load(lines[0])
+	t.Setenv("SHELL", "/none")
+
+	assert.False(t, userSubprocess())
+
+	assert.Equal(t, "text", strings.TrimSpace(ft.Row(1)), "the text is drawn again")
+	assert.Contains(t, ft.Messages(), "Cannot run /none")
 }

@@ -2,6 +2,7 @@ package terminal
 
 import (
 	"os"
+	"os/signal"
 	"sync/atomic"
 	"syscall"
 	"testing"
@@ -49,7 +50,7 @@ func TestCatchHangups(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			testWindup(t)
 			var woken atomic.Bool
-			stop := catchHangups(func() { woken.Store(true) })
+			stop := catchHangups(func() { woken.Store(true) }, tc.sig)
 			defer stop()
 
 			// The editor must survive the signal, to write out the frames.
@@ -101,4 +102,43 @@ func TestGetKeyWindsUp(t *testing.T) {
 
 		assert.Equal(t, int('x'), GetKey())
 	})
+}
+
+func TestGridWindsUp(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		tell func(*testing.T, *GridTerminal)
+		want woundUp
+	}{
+		{"WhenTheWindowFails", func(_ *testing.T, term *GridTerminal) { term.HangUp() }, woundUp{false}},
+		{"OnSIGHUP", killWith(syscall.SIGHUP), woundUp{true}},
+		{"OnSIGTERM", killWith(syscall.SIGTERM), woundUp{false}},
+		{"OnSIGINT", killWith(syscall.SIGINT), woundUp{false}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			testWindup(t)
+			term, _ := testGrid(10, 2)
+			old := Use(term)
+			t.Cleanup(func() { Use(old) })
+			_, _, err := term.Start()
+			require.NoError(t, err)
+			defer term.Stop()
+
+			tc.tell(t, term)
+			assert.Equal(t, 0, term.ReadKey(), "the wait for a key ends")
+			assert.Equal(t, tc.want, getKeyWindingUp(t))
+		})
+	}
+}
+
+func killWith(sig syscall.Signal) func(*testing.T, *GridTerminal) {
+	return func(t *testing.T, _ *GridTerminal) {
+		require.NoError(t, syscall.Kill(os.Getpid(), sig))
+	}
+}
+
+func TestUnignoredLeavesOutIgnoredSignals(t *testing.T) {
+	signal.Ignore(syscall.SIGUSR1)
+	t.Cleanup(func() { signal.Reset(syscall.SIGUSR1) })
+	assert.Equal(t, []os.Signal{syscall.SIGUSR2}, unignored(syscall.SIGUSR1, syscall.SIGUSR2))
 }

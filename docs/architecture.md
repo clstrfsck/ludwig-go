@@ -12,25 +12,35 @@ way, and what was deliberately left alone, see [`archive/`](archive/).
 
 ## 1. Packages and their dependencies
 
-Nine packages under `internal/`, plus `cmd/ludwig`, which starts the
-editor. The build tools under `cmd/` are left out.
+Eleven packages under `internal/`, plus `cmd/ludwig`, whose `main` only calls
+`app.Run`, and `cmd/ludwig-gui`, which does so with the terminal that
+`window` shows. The build tools under `cmd/` are left out.
 Imports only ever point one way, so the graph is acyclic. `internal/ludwig`
 is the editor itself; `internal/text` is the base whose types every other
 editing layer passes around.
 
 ```mermaid
 graph TD
-    CMD["cmd/ludwig<br/><small>start-up, shutdown</small>"]
+    CMD["cmd/ludwig"]
+    GUI["cmd/ludwig-gui"]
+    WIN["window<br/><small>a window on a grid terminal · 1.8k</small>"]
+    APP["app<br/><small>start-up, shutdown · 0.3k</small>"]
     LUD["internal/ludwig<br/><small>the editor · 12.3k lines</small>"]
     PAT["pattern<br/><small>search · 2.1k</small>"]
     FIL["files<br/><small>file I/O · 1.5k</small>"]
-    TRM["terminal<br/><small>screen, keys · 1.8k</small>"]
+    TRM["terminal<br/><small>screen, keys · 2.9k</small>"]
     HL["highlight<br/><small>colour themes · 1.0k</small>"]
     CFG["config<br/><small>configuration directory · 0.03k</small>"]
     GRM["grammar<br/><small>TextMate grammars · 0.1k</small>"]
     TXT["text<br/><small>lines, marks, edits · 2.2k</small>"]
 
-    CMD --> LUD
+    CMD --> APP
+    GUI --> APP
+    GUI --> WIN
+    WIN --> TRM
+    WIN --> HL
+    WIN --> CFG
+    APP --> LUD
     LUD --> PAT
     LUD --> FIL
     LUD --> TRM
@@ -52,8 +62,9 @@ editor and every service hand text around as `text`'s types (`Line`, `Mark`,
 `Str`). `text` imports none of the editor's own packages; a `Line` caches its
 highlighting as style runs and a state only the editor reads. `grammar`
 embeds the grammars and language table that `cmd/ludwiggrambld` builds; the
-editor tokenizes with textmate-go, and `terminal` draws with tcell, both
-outside this graph. Line counts are
+editor tokenizes with textmate-go, and `terminal` draws with tcell and
+`window` with Ebitengine, all outside this graph. `cmd/ludwig` must not
+import `window`, as Ebitengine makes a Linux binary need glibc. Line counts are
 non-test Go.
 
 ---
