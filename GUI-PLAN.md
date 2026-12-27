@@ -1,0 +1,255 @@
+# Ludwig in a window of its own
+
+This plan gives Ludwig a native window on macOS, Linux and Windows, as an
+alternative to a terminal. The window shows the same character grid a
+terminal does. Commands, frames, highlighting and themes do not change.
+The spike is done, and found that Ebitengine can do the job. None of the
+other steps is done.
+
+- **Ebitengine** (`github.com/hajimehoshi/ebiten/v2`, Apache-2.0) opens the
+  window, draws the text and reads the keys. Since version 2.10 it needs
+  no C on any desktop platform, so Ludwig still builds with
+  `CGO_ENABLED=0`. It needs Go 1.25 or later; Ludwig uses 1.26.
+- **A cell grid behind the `Terminal` interface** holds what the window
+  shows. It knows nothing of Ebitengine, and is tested without a window.
+- **A second program, `ludwig-gui`.** `ludwig` keeps the terminal and
+  batch mode, untouched, and so are their tests. Ebitengine cannot be
+  linked into `ludwig` itself: on Linux it makes the binary need glibc,
+  and `ludwig` would stop running on Alpine.
+
+## Why
+
+A terminal stands between Ludwig and the keyboard. Many key combinations
+reach Ludwig only if the terminal and Ludwig agree on a keyboard protocol,
+and some never do. Fonts, colours and the clipboard are the terminal's
+choice, not Ludwig's. And Ludwig cannot be started like other
+applications, from a dock or a file manager. A window of its own fixes all
+of these.
+
+A browser front end was considered and rejected: it would still be a
+terminal, in a browser tab, behind a local web server that has to be
+secured.
+
+## How the screen is driven now
+
+- The editor draws and reads keys only through the `Terminal` interface in
+  `internal/terminal/vdu.go`. Its 28 methods move the cursor, write
+  characters, clear, scroll, insert and delete lines, and read keys.
+- Keys are ints. Special keys are numbered after the curses key codes, in
+  `keycodes.go`. A paste and a mouse event each arrive as one key,
+  `PasteKey` or `MouseKey`, with `Pasted` and `Mouse` giving the details.
+- Styles are ints too. `InitColors` turns a theme into style numbers, and
+  `SetStyle` selects one.
+- `tcellTerminal` (`tcell.go`) is the only real terminal. `Use` installs
+  another, which only the tests do now, with a fake in
+  `internal/ludwig/faketerminal_test.go`.
+- Its key reader runs in a goroutine and fills a queue that `ReadKey`
+  waits on. It records CTRL/C with `Interrupt`, and a resize as a key.
+- `Lend` gives the terminal to the shell. Two things use it: `Shell` in
+  `files/sys.go`, and `Suspend` for CTRL/Z.
+- `OnHangup` sets what the editor does on SIGHUP or SIGTERM.
+
+## Design
+
+### A cell grid
+
+`gridTerminal` implements `Terminal` over a grid of cells. Each cell holds
+a grapheme cluster, its width, an attribute and a style number. A wide
+character fills two cells, as in a terminal. The drawing methods change
+the grid under a mutex, and `Flush` asks the window to draw it again.
+The key queue is the one `tcellTerminal` already uses.
+
+The grid is plain Go with no window, so its unit tests check what each
+method leaves in the grid. The test fake could later be replaced by it.
+
+### The window
+
+- **Threads.** Ebitengine's `RunGame` must have the main goroutine. The
+  editor runs in a goroutine of its own, and `ReadKey` blocks on the
+  queue as it does now. When the editor ends, the window closes.
+- **Drawing.** Text is drawn in the font the settings choose, or else in
+  Go Mono, from `golang.org/x/image` (BSD), embedded in the binary. The
+  cell size comes from the font's metrics. Colours
+  are always the theme's exact RGB. The cursor is a block in the theme's
+  cursor colour.
+- **Fallback fonts.** Go Mono lacks CJK, emoji and many combining marks.
+  go-text's `fontscan` finds a system font for a character, in plain Go.
+  Each cell's cluster is drawn from the first font that has all of its
+  characters, so a letter and its marks come from one font. Ebitengine's
+  `MultiFace` splits a cluster between fonts and misplaces the marks.
+  Fonts are opened as files, not read into memory, and found only when a
+  character first needs one. The emoji font costs 200 MB once loaded, so
+  it is loaded only when an emoji is drawn.
+- **Box drawing.** The line-drawing characters are drawn as lines filling
+  the cell, as terminals do, since a font's glyphs leave gaps between
+  rows.
+- **Redrawing.** Ebitengine redraws every frame unless told otherwise.
+  The window draws only after a `Flush` or an input event, so an idle
+  editor uses no CPU.
+- **Keys.** Typed characters come from Ebitengine's input characters,
+  which carry the system's key repeat and dead keys. Other keys arrive
+  once, when pressed, with their modifiers, and become Ludwig's key codes,
+  including the control-shift, control-return and control-tab codes.
+  Ludwig repeats a held key itself, at the system's repeat rate. A key
+  that also gives a character, such as Option-x giving `≈`, is taken as
+  the character. CTRL/C also calls `Interrupt`, as the tcell reader does.
+- **Mouse.** Clicks and the wheel become `MouseKey`, in cells. A
+  trackpad's wheel moves in fractions of a line, which are added up into
+  whole lines.
+- **Clipboard.** `github.com/atotto/clipboard` (BSD) reads and writes the
+  system clipboard without C. It uses `pbcopy` on macOS and the Windows
+  API, but needs `xsel`, `xclip` or `wl-copy` installed on Linux.
+  `SetClipboard` writes it. Cmd-V, or Ctrl-Shift-V off macOS, reads it and
+  queues a `PasteKey`.
+- **Resizing.** A new window size becomes a new grid size and a resize
+  key, as a terminal's does.
+- **Closing.** Closing the window does what SIGHUP does now, through the
+  same `OnHangup` path.
+
+### What a window cannot lend
+
+There is no shell behind the window to suspend to. `Suspend` refuses, as
+it does now when no job-control shell started the editor. `Shell` reports
+that it cannot run in a window. Opening a terminal window for it is left
+for later.
+
+### Starting
+
+`cmd/ludwig-gui` takes the same arguments as `ludwig`, installs the grid
+terminal with `terminal.Use`, and runs the editor in a goroutine. With no
+window system, Ebitengine returns an error, which `ludwig-gui` reports
+before it exits. Ebitengine drops whatever is written to standard error
+once its window code starts, so messages must be shown in the window or
+before it opens.
+
+### Settings
+
+The font, its size and the window's size are settings of `ludwig-gui`
+alone. A program started from the Dock or a file manager does not see
+the shell's environment, so they are kept in a file, and command-line
+options override the file for one run.
+
+The file is `ludwig-gui.toml` in Ludwig's configuration directory, beside
+`themes/`. TOML allows comments, gives values types, and is read by
+`github.com/BurntSushi/toml` (MIT), which the tools already use.
+
+```toml
+theme = "catppuccin-mocha"
+
+[font]
+family = "JetBrains Mono"
+size = 14       # points
+
+[window]
+width = 120     # characters
+height = 40     # lines
+```
+
+- **`family`** is the family name of an installed font, found with
+  `fontscan`. Without one, or if it is not installed, Go Mono is used,
+  and the fallback fonts still fill in what the font lacks. A font that
+  is not monospaced is reported, and used on the grid of its widest
+  letter.
+- **`size`** is in points. Ebitengine sizes fonts in pixels, so a point
+  is one logical pixel on macOS and 4/3 of one on Windows and Linux, as
+  other applications there count them. The screen's scale multiplies it.
+- **`width`** and **`height`** are in characters and lines, as a
+  terminal's 80 by 24 are. The window's pixel size follows from the
+  font. `EP`'s `W` and `H` keep their meaning within the window.
+- **`theme`** names a theme as `-C` does, since `LUD_COLORSCHEME` is not
+  seen from the Dock either.
+- **Unknown keys** and values of the wrong type are reported, with their
+  line, before the window opens.
+
+The options are `-F "JetBrains Mono 14"` for the font and its size, or
+`-F 14` for the size alone, and `-G 120x40` for the window's size. Both
+letters are unused by `ludwig`. `-F list` prints the installed
+monospaced fonts, as `-C list` prints the themes.
+
+### Windows
+
+`ludwig` does not build for Windows. `internal/files` uses umask and
+wait4, and `internal/terminal` uses termios and job control. The window
+build needs those behind build tags, with Windows versions or none. A
+terminal `ludwig` for Windows is a separate question, left for later.
+
+## Steps
+
+The steps are committed one by one on a single branch, `gui`, and the
+editor works after each one.
+
+1. **Spike.** A small throwaway program on its own branch, never merged,
+   answers these questions. The answers are recorded here.
+   - Does text draw correctly: combining marks, wide characters, and the
+     stand-ins for characters that cannot be drawn?
+   - Does an idle window use no CPU when it redraws only on demand?
+   - Do typed keys arrive with the system's key repeat? Do control-shift
+     letters, control-return, alt and the function keys arrive
+     distinctly? Do dead keys and an input method compose characters?
+   - Can the clipboard be read and written, without C?
+   - Does a binary that includes Ebitengine start in a terminal on Linux
+     with no display and no graphics libraries?
+   - How much bigger does the binary get?
+   *Done when* each question has an answer. If typing or the clipboard
+   cannot be made to work, the plan stops, and Gio is weighed instead.
+   Gio would bring C back, for the window build only.
+
+   *Done*, with the spike in `cmd/guispike` on the branch `gui-spike`.
+   - It builds without C for macOS, Linux and Windows.
+   - Text draws correctly with the fallback fonts above, including
+     combining marks, CJK and colour emoji. Box-drawing glyphs leave gaps
+     between rows.
+   - An idle window used no CPU over 15 seconds. With Go Mono alone it
+     used 74 MB; with the CJK and Korean fallbacks, 99 MB; with the emoji
+     font, 304 MB. Finding the fallback fonts took 0.12 to 0.22 seconds.
+   - Typed text, key repeat and the dead key Option-e then `e` all
+     arrived as characters. Ctrl-A, Ctrl-Shift-A, Ctrl-Return, Ctrl-Tab,
+     Shift-Tab, Option-x, Cmd-x, Escape, Home, End, Page Up, Page Down,
+     forward Delete and F5 all arrived distinctly. Control keys gave no
+     character, so nothing is typed twice. Not yet checked: an input
+     method, a held arrow key, a right-click, and resizing.
+   - The clipboard round-trips Unicode and several lines on macOS.
+   - Without a display, opening the window returns an error. A binary
+     with Ebitengine starts in a terminal on Debian, but not at all on
+     Alpine, so the window is a second program.
+   - Ebitengine and the font code add about 10.5 MB to a stripped binary:
+     `ludwig` is 6.6 to 7.3 MB.
+   - `ludwig` does not build for Windows; see "Windows" above.
+2. **The grid terminal.** `gridTerminal`, with unit tests for every
+   method, and no window yet.
+3. **A window that draws the grid.** A first `cmd/ludwig-gui`, with
+   typed text only. It opens a file, and the text can be edited.
+4. **Every key.** The full key mapping, with a test for each key code.
+5. **Mouse, clipboard and paste.**
+6. **Resizing, closing, and what cannot be lent.**
+7. **Settings.** `ludwig-gui.toml`, `-F` and `-G`, as "Settings"
+   describes. Unit tests read settings files, good and bad, and convert
+   point sizes, without a window.
+8. **Building for Windows.** The Unix-only parts of `internal/files` and
+   `internal/terminal` go behind build tags, so that `ludwig-gui` builds
+   for Windows.
+9. **Documentation and CI.** README, `SPECIFICATION.md` and both help
+   files. CI builds `ludwig-gui` on all three platforms.
+
+## Risks
+
+- **Ebitengine is a game engine.** The spike found text input and keys
+  good enough, but an input method is not yet tried, and the clipboard
+  comes from another library.
+- **Memory.** Fonts dominate it. The emoji font alone costs 200 MB once
+  loaded.
+- **Linux libraries.** Without C, Ebitengine loads the window system's
+  libraries when it runs. A machine without them must still run the
+  terminal editor.
+- **No end-to-end tests.** The system and interactive tests drive a
+  terminal. The window's own code is only the drawing and the key
+  mapping, and those have unit tests.
+- **Accessibility.** A grid drawn as pixels is invisible to screen
+  readers, as a terminal's grid is to most of them.
+
+## Later
+
+- Changing the font size while editing, such as with Cmd-plus and
+  Cmd-minus.
+- Opening a terminal window for `Shell`.
+- Menus, and opening files from the file manager.
