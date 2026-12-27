@@ -22,16 +22,17 @@ type DirEntry struct {
 	ModTime time.Time
 }
 
-// ReadDirectory returns what is in the directory dir, in name order, leaving
-// out hidden files. A link is described by what it leads to.
-func ReadDirectory(dir string) ([]DirEntry, error) {
+// ReadDirectory returns what is in the directory dir, in name order. Unless
+// hidden is set it leaves out hidden files, and the unfinished output of files
+// being edited. A link is described by what it leads to.
+func ReadDirectory(dir string, hidden bool) ([]DirEntry, error) {
 	read, err := os.ReadDir(dir)
 	if err != nil {
 		return nil, text.Error(directoryProblem(dir, err) + ".")
 	}
 	var entries []DirEntry
 	for _, r := range read {
-		if strings.HasPrefix(r.Name(), ".") {
+		if !hidden && (strings.HasPrefix(r.Name(), ".") || unfinishedName.MatchString(r.Name())) {
 			continue
 		}
 		entry := DirEntry{Name: r.Name(), IsDir: r.IsDir()}
@@ -52,6 +53,37 @@ func DirectoryNamed(param string) (string, error) {
 		return "", text.Error(noSuchHome + ".")
 	}
 	return name, nil
+}
+
+// NameIn returns the full name of the file that name gives, which is in the
+// directory dir unless name is itself a full name or starts with ~. It fails if
+// there is no such home directory.
+func NameIn(dir, name string) (string, error) {
+	name = strings.TrimSpace(name)
+	if !filepath.IsAbs(name) && !strings.HasPrefix(name, "~") {
+		name = filepath.Join(dir, name)
+	}
+	if !expandFilename(&name) {
+		return "", text.Error(noSuchHome + ".")
+	}
+	return name, nil
+}
+
+// CheckNameIn returns what is wrong with name as that of a file to open or
+// create, or nothing. It is taken as NameIn takes it.
+func CheckNameIn(dir, name string) string {
+	full, err := NameIn(dir, name)
+	if err != nil {
+		return noSuchHome
+	}
+	if _, err := os.Stat(full); err == nil {
+		return ""
+	}
+	parent, err := os.Stat(filepath.Dir(full))
+	if err != nil || !parent.IsDir() || strings.HasSuffix(strings.TrimSpace(name), "/") {
+		return "No such directory"
+	}
+	return ""
 }
 
 // CheckDirectory returns what is wrong with the directory that param names, or

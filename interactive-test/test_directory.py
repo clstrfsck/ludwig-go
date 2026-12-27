@@ -123,3 +123,71 @@ def test_return_goes_to_the_frame_that_has_the_file(editor):
     ed.send("\\FD")
     ed.send("\r\r")
     assert ed.row(0) == "zalpha"
+
+
+@pytest.mark.parametrize("mode", ["insert", "overtype", "command"])
+def test_a_new_file_is_listed_once_it_is_saved(editor, mode):
+    ed = _listing(editor)
+    ed.send("\\" + {"insert": "I", "overtype": "O", "command": "-\\"}[mode])
+    ed.send("n")
+    ed.send("beta.txt")
+    assert any("[New file]" in r for r in ed.rows())
+    ed.send("\r")
+    assert ed.row(0).startswith("<End of File>")
+    if mode == "command":
+        ed.send("I")
+    ed.send("hello")
+    ed.send("\\ER")
+    assert not any("beta" in r for r in ed.rows())
+
+    ed.send("\\ED")
+    ed.send("BETA.TXT\r")
+    ed.send("\\-FO")
+    assert (ed.workdir / "beta.txt").read_text() == "hello\n"
+    ed.send("\\ER")
+    assert _row_of(ed, "beta.txt") == _row_of(ed, "a.txt") + 1
+
+
+def test_g_and_returning_read_the_directory_again(editor):
+    ed = _listing(editor)
+    (ed.workdir / "b.txt").write_text("x\n")
+    assert not any("b.txt" in r for r in ed.rows())
+    ed.send("g")
+    assert ed.screen.cursor.y == _row_of(ed, "f.txt") == _row_of(ed, "b.txt") + 1
+
+    ed.send("\\ER")
+    (ed.workdir / "c.txt").write_text("x\n")
+    ed.send("\\ED")
+    ed.send("FILEDIR\r")
+    assert ed.screen.cursor.y == _row_of(ed, "f.txt") == _row_of(ed, "c.txt") + 1
+
+
+def test_returning_to_a_directory_that_has_gone_says_so(editor):
+    ed = _listing(editor)
+    while ed.screen.cursor.y != _row_of(ed, "sub/"):
+        ed.key("down-arrow")
+    ed.send("\r")
+    ed.send("\\ER")
+    (ed.workdir / "sub" / "inner.txt").unlink()
+    (ed.workdir / "sub").rmdir()
+    ed.send("\\ED")
+    ed.send("FILEDIR\r")
+    assert any("No such directory" in r for r in ed.rows())
+    assert ed.row(2).startswith("  inner.txt")
+
+
+def test_dot_shows_and_hides_hidden_files(editor):
+    ed = _listing(editor)
+    (ed.workdir / ".secret").write_text("x\n")
+    ed.key("down-arrow")
+    ed.send(".")
+    assert any(r.startswith("  .secret") for r in ed.rows())
+    ed.send(".")
+    assert not any(r.startswith("  .secret") for r in ed.rows())
+    assert not any("read-only" in r for r in ed.rows())
+
+
+def test_other_letters_are_still_refused(editor):
+    ed = _listing(editor)
+    ed.send("G")
+    assert any("Frame FILEDIR is read-only." in r for r in ed.rows())

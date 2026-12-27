@@ -368,3 +368,122 @@ func TestCursorKeysLeaveAListingsOwnKeysToIt(t *testing.T) {
 	assert.Equal(t, "b.txt", nameAtDot(listing))
 	assert.Equal(t, terminal.CR, terminal.GetKey())
 }
+
+func TestDotGoesNearAnEntryThatIsHidden(t *testing.T) {
+	frame, ed, dir, _ := directoryTest(t)
+	writeFile(t, filepath.Join(dir, "a.txt-lw"), "")
+	listing, ok := runCommands(t, frame, ed, "FD'"+dir+"'")
+	require.True(t, ok)
+	goTo(t, listing, "b.txt")
+
+	listing, ok = press(t, listing, ed, '.')
+	require.True(t, ok)
+	_, names := listed(t, listing)
+	assert.Equal(t, []string{"..", ".hidden", "a.txt", "a.txt-lw", "b.txt", "sub"}, names)
+	assert.Equal(t, "b.txt", nameAtDot(listing))
+
+	goTo(t, listing, "sub")
+	listing, ok = press(t, listing, ed, terminal.CR)
+	require.True(t, ok)
+	assert.True(t, listing.listing.hidden, "hidden files should stay shown in other directories")
+	listing, ok = press(t, listing, ed, terminal.BS)
+	require.True(t, ok)
+
+	goTo(t, listing, "a.txt-lw")
+	listing, ok = press(t, listing, ed, '.')
+	require.True(t, ok)
+	_, names = listed(t, listing)
+	assert.Equal(t, []string{"..", "a.txt", "b.txt", "sub"}, names)
+	assert.Equal(t, "b.txt", nameAtDot(listing))
+}
+
+func TestReloadingAListing(t *testing.T) {
+	frame, ed, dir, ft := directoryTest(t)
+	gone := filepath.Join(dir, "sub")
+	listing, ok := runCommands(t, frame, ed, "FD'"+gone+"'")
+	require.True(t, ok)
+	mark := text.MarkCreate(listing.Dot.Line, 1, nil)
+	listing.Marks[1] = mark
+
+	listing, ok = press(t, listing, ed, 'g')
+	require.True(t, ok)
+	assert.Same(t, mark, listing.Marks[1], "a listing that has not changed should be left alone")
+
+	writeFile(t, filepath.Join(gone, "b.txt"), "x\n")
+	listing, ok = press(t, listing, ed, 'g')
+	require.True(t, ok)
+	_, names := listed(t, listing)
+	assert.Equal(t, []string{"..", "b.txt", "c.txt"}, names)
+	assert.Equal(t, "c.txt", nameAtDot(listing))
+
+	require.NoError(t, os.RemoveAll(gone))
+	before := frameText(listing)
+	for _, key := range []int{'g', '.'} {
+		_, ok = press(t, listing, ed, key)
+		assert.False(t, ok)
+		assert.Contains(t, ft.Messages(), "No such directory")
+		assert.Equal(t, before, frameText(listing))
+		assert.False(t, listing.listing.hidden)
+	}
+}
+
+func TestStartingAFileFromAListing(t *testing.T) {
+	frame, ed, dir, ft := directoryTest(t)
+	listing, ok := runCommands(t, frame, ed, "FD'"+dir+"'")
+	require.True(t, ok)
+	reply := func(from *Frame, name string) (*Frame, bool) {
+		Screen.Fixup(from)
+		ft.TypeString(name + "\r")
+		return press(t, from, ed, 'n')
+	}
+
+	started, ok := reply(listing, "new.go")
+	require.True(t, ok)
+	assert.Equal(t, "NEW.GO", started.Span.Name)
+	assert.Same(t, listing, started.ReturnFrame)
+	require.NotNil(t, started.outputFileObj())
+	assert.Equal(t, filepath.Join(dir, "new.go"), started.outputFileObj().Filename)
+	assert.NoFileExists(t, filepath.Join(dir, "new.go"))
+
+	again, ok := reply(listing, "new.go")
+	require.True(t, ok)
+	assert.Same(t, started, again, "the frame that has the new file should be used")
+
+	listing, ok = press(t, listing, ed, 'g')
+	require.True(t, ok)
+	_, names := listed(t, listing)
+	assert.Equal(t, []string{"..", "a.txt", "b.txt", "sub"}, names)
+
+	existing, ok := reply(listing, "b.txt")
+	require.True(t, ok)
+	assert.Equal(t, []string{"x"}, frameText(existing))
+
+	same, ok := reply(listing, "")
+	assert.True(t, ok)
+	assert.Same(t, listing, same)
+
+	inSub, ok := reply(listing, "sub/d.txt")
+	require.True(t, ok)
+	assert.Equal(t, filepath.Join(dir, "sub", "d.txt"), inSub.outputFileObj().Filename)
+
+	listing, ok = reply(listing, "sub")
+	require.True(t, ok)
+	assert.Equal(t, filepath.Join(dir, "sub"), listing.listing.dir)
+}
+
+func TestAFileThatCannotBeStartedLeavesNoFrame(t *testing.T) {
+	frame, ed, dir, ft := directoryTest(t)
+	listing, ok := runCommands(t, frame, ed, "FD'"+dir+"'")
+	require.True(t, ok)
+	Screen.Fixup(listing)
+
+	// The first RETURN is queried, and the second takes the name as it is.
+	ft.TypeString("nowhere/x.txt\r\r")
+	after, ok := press(t, listing, ed, 'n')
+
+	assert.False(t, ok)
+	assert.Same(t, listing, after)
+	_, found := spans.find("X.TXT")
+	assert.False(t, found)
+	assert.NotEmpty(t, ft.Messages())
+}

@@ -15,6 +15,10 @@ import (
 // written to before it is renamed.
 var leftoverName = regexp.MustCompile(`(~|-lw)\d*$`)
 
+// unfinishedName matches the names of the files that output is written to
+// before it is renamed.
+var unfinishedName = regexp.MustCompile(`-lw\d*$`)
+
 // FileNames completes the file name in the parameter of a file command. It
 // remembers the directories it has read, by their names as typed, so that what
 // matches can be shown as more is typed without reading them again, which may

@@ -881,8 +881,9 @@ ER to return. A second FD replaces the listing.
 The first line is the directory's full name. Each other line is an entry, in name order:
 its name, with `/` after a directory's, its size if it is a file, and when it last
 changed, with the time for the last six months and otherwise the year. `../` comes first,
-except in the root directory. Files whose names start with `.` are left out, a link is
-shown as what it leads to, and any character that cannot be printed is shown as `?`.
+except in the root directory. Hidden files are left out: those whose names start with `.`,
+and the `-lw` files that hold the unfinished output of files being edited. A link is shown
+as what it leads to, and any character that cannot be printed is shown as `?`.
 
 If the directory cannot be read, FD fails and says why, and any earlier listing stays. It
 fails too if there is already a span or frame named FILEDIR that FD did not create.
@@ -894,12 +895,24 @@ to and in command mode too. In a command, and in every other frame, they are as 
 | --- | ------------ |
 | RETURN | Edits the file at Dot, or lists the directory at Dot |
 | BACKSPACE, DELETE | Lists the parent, with Dot on the directory just left; beeps in the root directory |
+| `n` | Prompts for a name and starts a new file of that name in the directory shown |
+| `g` | Reads the directory again |
+| `.` | Shows hidden files, or hides them again |
+
+Only the lower case letters do this, so in command mode `G` is still Get.
 
 - A file is edited in the frame that has it already, or else in a new frame named after
   it. ER then goes back to the listing. RETURN on the first line beeps, and on something
   that is neither a file nor a directory, such as a pipe, it is refused.
-- When a directory is listed again, Dot goes back to the entry it was on, or to the
-  nearest line if that has gone.
+- A new file is edited in a new frame, and as with FO it is not on the disk until its text
+  is saved, so it is not listed before then. The name can include a directory. If there is
+  a file or directory of that name, it is opened or listed instead. An empty reply does
+  nothing.
+- The directory is read again when a command leaves another frame for FILEDIR, as ER does.
+  If it cannot be read, the old listing stays and the reason is shown.
+- When a directory is listed again, Dot goes back to the entry it was on, or to the one
+  after it in order if that has gone. Marks set in FILEDIR are lost if the listing has
+  changed.
 
 #### FT — File Table
 

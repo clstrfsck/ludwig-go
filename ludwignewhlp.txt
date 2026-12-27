@@ -1475,16 +1475,16 @@
  working directory if the frame has no file.  In FILEDIR, the directory shown
  is read again.
    Each line after the first gives the name of a file or directory, a file's
- size, and when it last changed.  Files whose names start with "." are not
- listed.
+ size, and when it last changed.  Names that start with "." are left out.
    Frame FILEDIR is read-only.  Text cannot be typed into it, and commands
  that would change it fail.  Spans can be defined in it, and copied from it
  with SC.
    In FILEDIR, RETURN edits the file at Dot, or lists the directory at Dot.
  ER goes back to the listing from the file.  BACKSPACE and DELETE list the
  parent directory.  Dot returns to where it was in each directory.
-
-
+   There too, n prompts for a name and starts a new file in the directory, g
+ reads the directory again, and . shows hidden files or hides them again.
+ The directory is also read again on each return to the frame.
 
 
  LEADING PARAMETER: [none,   ,   ,    ,    ,   ,   ,   ] FD

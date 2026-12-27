@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 	"unicode"
@@ -38,6 +39,9 @@ const (
 type directoryListing struct {
 	dir     string
 	entries []files.DirEntry
+	lines   []string // the frame's text
+	readAt  time.Time
+	hidden  bool // whether hidden files are listed
 	// places is where Dot was in each directory the frame has listed, by the
 	// directory's full name.
 	places map[string]listingPlace
@@ -68,8 +72,8 @@ func (l *directoryListing) nameAt(nr int) string {
 }
 
 // lineToReturnTo returns the number of the line for Dot to go back to: that of
-// the entry it was on, or the nearest if that has gone, or that of the first
-// entry if the directory has not been listed before.
+// the entry it was on, or the one after that in order if it has gone, or that of
+// the first entry if the directory has not been listed before.
 func (l *directoryListing) lineToReturnTo() int {
 	place, visited := l.places[l.dir]
 	if !visited {
@@ -78,7 +82,16 @@ func (l *directoryListing) lineToReturnTo() int {
 	if nr := l.lineOf(place.name); nr != 0 {
 		return nr
 	}
-	return min(place.line, len(l.entries)+1)
+	last := len(l.entries) + 1
+	if place.name == "" {
+		return min(place.line, last)
+	}
+	for i, entry := range l.entries {
+		if entry.Name != parentEntry && entry.Name > place.name {
+			return i + 2
+		}
+	}
+	return last
 }
 
 // firstLine returns the number of the line to start at: that of the first
@@ -118,7 +131,11 @@ func openDirectory(current *Frame, param string) (*Frame, error) {
 // the entry name if there is one, and otherwise back to where it last was in
 // the directory.
 func listDirectory(current *Frame, dir, name string) (*Frame, error) {
-	listing, err := readListing(dir)
+	hidden := false
+	if span, found := spans.find(DirectoryFrameName); found && span.Frame != nil && span.Frame.listing != nil {
+		hidden = span.Frame.listing.hidden
+	}
+	listing, err := readListing(dir, hidden)
 	if err != nil {
 		return current, err
 	}
@@ -150,6 +167,9 @@ var directoryKeys = map[int]frameKey{
 	terminal.CR:  openEntryAtDot,
 	terminal.BS:  listParent,
 	terminal.DEL: listParent,
+	'n':          startFileInListing,
+	'g':          reloadListing,
+	'.':          toggleHidden,
 }
 
 // ownKey returns what key does in frame, or nil if it does what it is bound to
@@ -171,7 +191,11 @@ func openEntryAtDot(frame *Frame, ed *Editor) (*Frame, bool) {
 	case parentEntry:
 		return listParent(frame, ed)
 	}
-	path := filepath.Join(listing.dir, name)
+	return openPath(frame, ed, filepath.Join(listing.dir, name))
+}
+
+// openPath edits the file path, or lists it in frame if it is a directory.
+func openPath(frame *Frame, ed *Editor, path string) (*Frame, bool) {
 	info, err := os.Stat(path)
 	if err == nil && info.IsDir() {
 		return showListingOf(frame, path, "")
@@ -193,6 +217,79 @@ func listParent(frame *Frame, _ *Editor) (*Frame, bool) {
 		return frame, false
 	}
 	return showListingOf(frame, parent, filepath.Base(dir))
+}
+
+// startFileInListing prompts for the name of a new file in the directory that
+// frame lists, and edits it. If there is one already, it opens that.
+func startFileInListing(frame *Frame, ed *Editor) (*Frame, bool) {
+	dir := frame.listing.dir
+	str, length := Screen.getLineP(frame, CmdTable.Prompts[FilePrompt], 1, 1, helpWithNameIn(dir))
+	if terminal.Interrupted() {
+		return frame, false
+	}
+	reply := strings.TrimSpace(str.Slice(1, length))
+	if reply == "" {
+		return frame, true
+	}
+	path, err := files.NameIn(dir, reply)
+	if err != nil {
+		ShowMessage(err)
+		return frame, false
+	}
+	if _, err := os.Stat(path); err == nil {
+		return openPath(frame, ed, path)
+	}
+	return startFile(frame, ed, path)
+}
+
+// helpWithNameIn says what a name given for a file in dir would do.
+func helpWithNameIn(dir string) promptHelp {
+	return promptHelp{
+		ReplyHelp: terminal.ReplyHelp{Check: func(reply string) string {
+			if strings.TrimSpace(reply) == "" {
+				return ""
+			}
+			return files.CheckNameIn(dir, reply)
+		}},
+		matches: func(_, reply string) replyMatches {
+			path, err := files.NameIn(dir, reply)
+			if err != nil || strings.TrimSpace(reply) == "" || files.CheckNameIn(dir, reply) != "" {
+				return replyMatches{}
+			}
+			info, err := os.Stat(path)
+			switch {
+			case err != nil:
+				return replyMatches{effect: "New file"}
+			case info.IsDir():
+				return replyMatches{effect: "Lists this directory"}
+			}
+			return replyMatches{effect: "Opens this file"}
+		},
+	}
+}
+
+func reloadListing(frame *Frame, _ *Editor) (*Frame, bool) {
+	err := frame.readListingAgain()
+	ShowMessage(err)
+	return frame, err == nil
+}
+
+// toggleHidden lists hidden files as well, or leaves them out again.
+func toggleHidden(frame *Frame, ed *Editor) (*Frame, bool) {
+	listing := frame.listing
+	listing.hidden = !listing.hidden
+	_, ok := reloadListing(frame, ed)
+	if !ok {
+		listing.hidden = !listing.hidden
+	}
+	return frame, ok
+}
+
+// readListingAgain brings the frame's listing up to date. If the directory
+// cannot be read, the listing stays as it was.
+func (frame *Frame) readListingAgain() error {
+	_, err := listDirectory(frame, frame.listing.dir, "")
+	return err
 }
 
 func showListingOf(frame *Frame, dir, name string) (*Frame, bool) {
@@ -221,15 +318,18 @@ func directoryToList(current *Frame, param string) (dir, file string, err error)
 	return dir, "", err
 }
 
-func readListing(dir string) (*directoryListing, error) {
-	entries, err := files.ReadDirectory(dir)
+func readListing(dir string, hidden bool) (*directoryListing, error) {
+	now := time.Now()
+	entries, err := files.ReadDirectory(dir, hidden)
 	if err != nil {
 		return nil, err
 	}
 	if filepath.Dir(dir) != dir {
 		entries = append([]files.DirEntry{{Name: parentEntry, IsDir: true}}, entries...)
 	}
-	return &directoryListing{dir: dir, entries: entries}, nil
+	listing := &directoryListing{dir: dir, entries: entries, hidden: hidden, readAt: now}
+	listing.lines = listing.text(now)
+	return listing, nil
 }
 
 // directoryFrame returns the frame that lists directories, creating it the
@@ -251,8 +351,16 @@ func directoryFrame(current *Frame) (*Frame, error) {
 }
 
 // showListing makes listing the frame's text, with Dot on line nr. The frame's
-// marks were on lines that have gone, so they are removed.
+// marks were on lines that have gone, so they are removed, unless the text is
+// the same as before.
 func (frame *Frame) showListing(listing *directoryListing, nr int) {
+	if frame.listing != nil && slices.Equal(frame.listing.lines, listing.lines) {
+		frame.listing = listing
+		if frame.Dot.Line.Number() != nr {
+			frame.Dot = text.MarkCreate(frame.LineFromNumber(nr), listingNameCol, frame.Dot)
+		}
+		return
+	}
 	if Screen.Frame == frame {
 		Screen.unload()
 	}
@@ -269,7 +377,7 @@ func (frame *Frame) showListing(listing *directoryListing, nr int) {
 		text.LinesExtract(frame.FirstLine(), last)
 	}
 	var lines []*text.Line
-	for _, s := range listing.text(time.Now()) {
+	for _, s := range listing.lines {
 		lines = append(lines, listingLine(s))
 	}
 	text.LinesInject(lines, frame.LastLine())

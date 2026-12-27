@@ -409,7 +409,7 @@ save several such pieces and undo them in reverse.
       where parameters are typed with their delimiters and not prompted
       for. `^` already prompts for a whole procedure.
 
-20. **Directory browser.** Completion (item 19) suits a name that is roughly
+20. **Directory browser.** (Done.) Completion (item 19) suits a name that is roughly
     known. It is less use for exploring an unfamiliar tree, for a directory
     with more files than fit in a row, or for choosing by date or size. A
     frame would list a directory, to move around and open files from:
@@ -589,7 +589,7 @@ likewise keeps the line storage.
 
 ## Suggested order
 
-Items 1 to 4, 7, 9, 10, 13, 15 and 16 are done, as are the five steps of
+Items 1 to 4, 7, 9, 10, 13, 15, 16 and 20 are done, as are the five steps of
 item 19 and the highlighting in item 8. Of what is left:
 
 1. **Line length (item 18),** starting with how a line's buffer grows and is
@@ -602,6 +602,5 @@ item 19 and the highlighting in item 8. Of what is left:
 
 Items 5, 14 and 17 are independent of these and of each other, and could
 each be a branch at any time. Items 11 and 12 change how the screen is drawn
-and need plans of their own. Item 20 stands alone too, and its riskiest
-part, a frame that refuses edits, comes first. The clearer errors in item 19
-are postponed, as they could change many system tests.
+and need plans of their own. The clearer errors in item 19 are postponed, as
+they could change many system tests.

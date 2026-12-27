@@ -4,6 +4,7 @@ package ludwig
 
 import (
 	"fmt"
+	"time"
 	"unicode"
 
 	"ludwig-go/internal/files"
@@ -25,6 +26,8 @@ func executeImmedScreen(frame *Frame, ed *Editor) {
 	// the step the typing began.
 	wrapping := false
 	var cmdSuccess bool
+	var previous *Frame
+	var lastCommand time.Time
 outerLoop:
 	for {
 		cmdSuccess = true
@@ -36,6 +39,14 @@ outerLoop:
 
 		ed.Files().warnOfSplitLines()
 		ed.Files().warnOfUnhighlightedFrames()
+		if frame != previous && frame.listing != nil && frame.listing.readAt.Before(lastCommand) {
+			if err := frame.readListingAgain(); err != nil {
+				// Showing the frame clears any messages.
+				Screen.Fixup(frame)
+				ShowMessage(err)
+			}
+		}
+		previous, lastCommand = frame, time.Now()
 		// Make sure Dot is on the screen.
 		Screen.Fixup(frame)
 
@@ -57,7 +68,7 @@ outerLoop:
 			for {
 				// Check for boundaries where text cannot be accepted.
 				if jammed || frame.Dot.Col == text.MaxStrLenP || refusesEdits(frame) {
-					if discardTypedChar() {
+					if discardTypedChar(frame) {
 						if refusesEdits(frame) {
 							ShowMessage(readOnlyError(frame))
 						}
@@ -234,15 +245,15 @@ outerLoop:
 	}
 }
 
-// discardTypedChar reads the next key when the line has no room for more
-// text. A typed character is dropped, and it reports that it dropped one;
-// any other key is put back for the command loop.
-func discardTypedChar() bool {
+// discardTypedChar reads the next key when frame has no room at Dot for more
+// text, or takes none. A typed character is dropped, and it reports that it
+// dropped one; any other key is put back for the command loop.
+func discardTypedChar(frame *Frame) bool {
 	key := terminal.GetKey()
 	if terminal.Interrupted() {
 		return false
 	}
-	if unicode.IsPrint(rune(key)) && key != CommandIntroducer {
+	if unicode.IsPrint(rune(key)) && key != CommandIntroducer && frame.ownKey(key) == nil {
 		return true
 	}
 	terminal.TakeBackKey(key)
