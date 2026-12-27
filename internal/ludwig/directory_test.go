@@ -508,3 +508,24 @@ func TestDotGoesToTheNextEntryIgnoringCase(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, "Bean", nameAtDot(listing))
 }
+
+func TestHiddenFilesAreShownIfDotBelongsOnOne(t *testing.T) {
+	frame, ed, dir, _ := directoryTest(t)
+	require.NoError(t, os.Mkdir(filepath.Join(dir, ".git"), 0o700))
+	file, ok := runCommands(t, frame, ed, "FE'"+dir+"/.hidden'")
+	require.True(t, ok)
+
+	listing, ok := runCommands(t, file, ed, "FD''")
+	require.True(t, ok)
+	assert.Equal(t, ".hidden", nameAtDot(listing))
+
+	listing, ok = press(t, listing, ed, '.')
+	require.True(t, ok)
+	assert.Zero(t, listing.listing.lineOf(".hidden"))
+
+	listing, ok = runCommands(t, listing, ed, "FD'"+dir+"/.git'")
+	require.True(t, ok)
+	listing, ok = press(t, listing, ed, terminal.BS)
+	require.True(t, ok)
+	assert.Equal(t, ".git", nameAtDot(listing))
+}

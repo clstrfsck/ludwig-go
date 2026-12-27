@@ -154,3 +154,17 @@ func TestGlobalInputRefusesALanguage(t *testing.T) {
 	assert.Contains(t, ft.Shown(), "usage")
 	assert.True(t, fs.command(frame, CmdFileGlobalInput, LeadParamNone, 0, nil, literalTpar(path), true))
 }
+
+func TestAnOutputFileDecidesHowNewTextIsHighlighted(t *testing.T) {
+	frame, ed, dir, ft := directoryTest(t)
+	initTestRules(t, []testRule{{"keyword", "keyword"}})
+	insertText(t, frame, "x")
+	Screen.Fixup(frame)
+
+	frame, ok := runCommands(t, frame, ed, "FO'"+dir+"/new.go'")
+
+	require.True(t, ok)
+	require.NotNil(t, frame.Highlighter)
+	assert.NotNil(t, frame.FirstLine().HlRuns(), "text on the screen should be drawn again")
+	assert.Equal(t, "x", ft.Row(1))
+}

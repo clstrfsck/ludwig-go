@@ -19,10 +19,6 @@ import (
 // DirectoryFrameName is the name of the frame that FD lists directories in.
 const DirectoryFrameName = "FILEDIR"
 
-// MsgNotAnOrdinaryFile is shown for an entry that is neither a file with text
-// to edit nor a directory, such as a pipe.
-const MsgNotAnOrdinaryFile text.Error = "That is not an ordinary file."
-
 const (
 	parentEntry = ".."
 
@@ -135,12 +131,12 @@ func ListDirectory(current *Frame, dir string) *Frame {
 }
 
 // listDirectory is openDirectory for the full name of a directory. Dot goes to
-// the entry name if there is one, and otherwise back to where it last was in
-// the directory.
+// the entry name if there is one, and hidden files are shown if it is one;
+// otherwise Dot goes back to where it last was in the directory.
 func listDirectory(current *Frame, dir, name string) (*Frame, error) {
-	hidden := false
+	hidden := files.IsLeftOut(name)
 	if span, found := spans.find(DirectoryFrameName); found && span.Frame != nil && span.Frame.listing != nil {
-		hidden = span.Frame.listing.hidden
+		hidden = hidden || span.Frame.listing.hidden
 	}
 	listing, err := readListing(dir, hidden)
 	if err != nil {
@@ -198,21 +194,7 @@ func openEntryAtDot(frame *Frame, ed *Editor) (*Frame, bool) {
 	case parentEntry:
 		return listParent(frame, ed)
 	}
-	return openPath(frame, ed, filepath.Join(listing.dir, name))
-}
-
-// openPath edits the file path, or lists it in frame if it is a directory.
-func openPath(frame *Frame, ed *Editor, path string) (*Frame, bool) {
-	info, err := os.Stat(path)
-	if err == nil && info.IsDir() {
-		return showListingOf(frame, path, "")
-	}
-	if err == nil && !info.Mode().IsRegular() {
-		// Opening a pipe would wait for something to write to it.
-		ShowMessage(MsgNotAnOrdinaryFile)
-		return frame, false
-	}
-	return openFile(frame, ed, path)
+	return openFile(frame, ed, filepath.Join(listing.dir, name))
 }
 
 // listParent lists the parent of the directory that frame lists, with Dot on
@@ -244,7 +226,7 @@ func startFileInListing(frame *Frame, ed *Editor) (*Frame, bool) {
 		return frame, false
 	}
 	if _, err := os.Stat(path); err == nil {
-		return openPath(frame, ed, path)
+		return openFile(frame, ed, path)
 	}
 	return startFile(frame, ed, path)
 }

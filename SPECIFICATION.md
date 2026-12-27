@@ -92,7 +92,7 @@ the editor in a terminal only as follows.
 - Files dropped on the window are edited in it, as are those that the Finder opens with
   the macOS application or that are dropped on its icon in the Dock. A file goes in the current frame if that is empty and
   has no file, and otherwise in a new frame named after it, in capitals, and numbered if
-  the name is taken. One already being edited is shown instead. A prompt or a command
+  the name is taken. One already being edited is shown instead, and a directory is listed, as by FD. A prompt or a command
   being typed is abandoned first, as is the question about unsaved edits below, and a
   command that is running is left to finish. If the application is started to open files,
   it does not edit the last file edited.
@@ -845,6 +845,7 @@ Open an input file for the current frame. File contents are loaded into the fram
 
 Open an output file for the current frame. If no parameter, defaults to the input
 filename. `-FO` writes frame contents and remaining input to output, then closes.
+If the frame has no input file, its text is highlighted by the output file's name.
 
 #### FE — File Edit
 
@@ -917,6 +918,8 @@ Only the lower case letters do this, so in command mode `G` is still Get.
   nothing.
 - The directory is read again when a command leaves another frame for FILEDIR, as ER does.
   If it cannot be read, the old listing stays and the reason is shown.
+- Where Dot belongs on something hidden, as when FD is used on a hidden file, hidden files
+  are shown.
 - When a directory is listed again, Dot goes back to the entry it was on, or to the one
   after it in order if that has gone. Marks set in FILEDIR are lost if the listing has
   changed.

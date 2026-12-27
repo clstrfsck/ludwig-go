@@ -26,9 +26,8 @@ type DirEntry struct {
 }
 
 // ReadDirectory returns what is in the directory dir, in the order of
-// CompareNames. Unless hidden is set it leaves out hidden files, and the
-// unfinished output of files being edited. A link is described by what it
-// leads to, if that exists.
+// CompareNames. Unless hidden is set it leaves out what IsLeftOut says to. A
+// link is described by what it leads to, if that exists.
 func ReadDirectory(dir string, hidden bool) ([]DirEntry, error) {
 	read, err := os.ReadDir(dir)
 	if err != nil {
@@ -36,7 +35,7 @@ func ReadDirectory(dir string, hidden bool) ([]DirEntry, error) {
 	}
 	var entries []DirEntry
 	for _, r := range read {
-		if !hidden && (IsHidden(r.Name()) || unfinishedName.MatchString(r.Name())) {
+		if !hidden && IsLeftOut(r.Name()) {
 			continue
 		}
 		entry := DirEntry{Name: r.Name(), IsDir: r.IsDir()}
@@ -59,6 +58,11 @@ func ReadDirectory(dir string, hidden bool) ([]DirEntry, error) {
 func CompareNames(a, b string) int {
 	return cmp.Or(strings.Compare(strings.ToLower(a), strings.ToLower(b)), strings.Compare(a, b))
 }
+
+// IsLeftOut reports whether name is left out of a listing that does not show
+// hidden files: whether it is hidden, or the unfinished output of a file being
+// edited.
+func IsLeftOut(name string) bool { return IsHidden(name) || unfinishedName.MatchString(name) }
 
 // IsHidden reports whether name is that of a hidden file.
 func IsHidden(name string) bool { return strings.HasPrefix(name, ".") && name != ".." }

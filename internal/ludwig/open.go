@@ -8,7 +8,6 @@ import (
 	"path/filepath"
 	"strings"
 
-	"ludwig-go/internal/files"
 	"ludwig-go/internal/text"
 )
 
@@ -33,23 +32,33 @@ func openFiles(frame *Frame, ed *Editor, names []string) (*Frame, bool) {
 	return frame, len(failed) == 0
 }
 
+// MsgNotAnOrdinaryFile is shown for something that is neither a file with text
+// to edit nor a directory, such as a pipe.
+const MsgNotAnOrdinaryFile text.Error = "That is not an ordinary file."
+
 // openFile edits a file in the frame that has it already, in the current frame
-// if that is empty, or in a new one named after the file.
+// if that is empty, or in a new one named after the file. If name is that of a
+// directory, it lists that.
 func openFile(current *Frame, ed *Editor, name string) (*Frame, bool) {
-	fs := ed.Files()
-	if info, err := os.Stat(name); err == nil && info.IsDir() {
-		ShowMessage(text.Error(fmt.Sprintf("(%s) is a directory", name)))
-		return current, false
+	if info, err := os.Stat(name); err == nil {
+		if info.IsDir() {
+			return showListingOf(current, name, "")
+		}
+		if !info.Mode().IsRegular() {
+			// Opening a pipe would wait for something to write to it.
+			ShowMessage(MsgNotAnOrdinaryFile)
+			return current, false
+		}
 	}
 	return openWith(current, ed, name, func(target *Frame) error {
-		return fs.editFile(target, func() ([]string, error) { return []string{name}, nil }, true)
+		return ed.Files().editFile(target, func() ([]string, error) { return []string{name}, nil }, true)
 	})
 }
 
 // startFile is openFile for a file that does not exist yet.
 func startFile(current *Frame, ed *Editor, name string) (*Frame, bool) {
 	return openWith(current, ed, name, func(target *Frame) error {
-		return ed.Files().createFile(target, name)
+		return ed.Files().openOutput(target, func() ([]string, error) { return []string{name}, nil })
 	})
 }
 
@@ -84,20 +93,6 @@ func openWith(current *Frame, ed *Editor, name string, open func(*Frame) error) 
 func isBlank(frame *Frame) bool {
 	return frame.InputFile == 0 && frame.OutputFile == 0 &&
 		!frame.Options.Has(text.OptSpecialFrame) && !refusesEdits(frame) && frame.FirstLine().Next() == nil
-}
-
-// createFile gives frame, which must have no files, the new file name to write.
-func (fs *FileState) createFile(frame *Frame, name string) error {
-	slot, err := fs.getFreeSlot(0)
-	if err != nil {
-		return err
-	}
-	if _, fs.Files[slot], err = FileCreateOpen([]string{name}, files.ParseOutput, nil, fs.Files[slot]); err != nil {
-		return err
-	}
-	fs.Attach(slot, frame)
-	setupSyntaxHighlighting(frame)
-	return nil
 }
 
 // frameEditing returns the frame that reads or writes the file name, or nil. A
