@@ -264,8 +264,9 @@ editor works after each one.
    - The order of keys pressed within one frame, about 16 ms, is not
      known. Characters are taken first. The same key pressed twice in one
      frame counts once, which no one types fast enough to meet.
-   - Checked with real key events on Linux, under Xvfb with `xdotool`. On
-     macOS that was not possible, so typing there needs a person to try it.
+   - Checked with real key events on Linux, under Xvfb with `xdotool`, and
+     by hand on macOS: Option-e then `e` gives an accented letter, a held
+     arrow key repeats, and Control-Tab and F1 can be bound with `UK`.
    - Not done: an input method. While one is composing, RETURN and the
      arrow keys reach the editor as well.
 5. **Mouse, clipboard and paste.**
