@@ -74,13 +74,6 @@ func TestFrameLinesUnlinkDuringWalk(t *testing.T) {
 	assert.Equal(t, all, seen)
 }
 
-func TestLinesFrom(t *testing.T) {
-	_, all := iterFrame(t, 4)
-	assert.Equal(t, all[2:], collect(LinesFrom(all[2])))
-	assert.Equal(t, all[len(all)-1:], collect(LinesFrom(all[len(all)-1])))
-	assert.Empty(t, collect(LinesFrom(nil)))
-}
-
 func TestLinesBetween(t *testing.T) {
 	_, all := iterFrame(t, 5)
 

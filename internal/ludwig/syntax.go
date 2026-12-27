@@ -175,12 +175,6 @@ func syntaxForFile(file *files.File, lines [][]byte) *textMateEngine {
 	return syntaxDetect(file.Filename, lines)
 }
 
-// syntaxDetectFilename returns a highlighter for a file of the given name
-// whose contents are not known.
-func syntaxDetectFilename(filename string) *textMateEngine {
-	return syntaxDetect(filename, nil)
-}
-
 // setupSyntaxHighlighting chooses the language of a file newly read into a
 // frame. The file is the frame's input file, or for a new file, its output
 // file. Its language is the one -L gave, or else is detected from its name
