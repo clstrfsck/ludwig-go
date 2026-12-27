@@ -542,11 +542,19 @@ likewise keeps the line storage.
 
 ## Suggested order
 
-Items 1 and 2, which stop real loss of work and text, are done, and so is
-item 4. Undo is the biggest usability gain but is a project of its own.
-Items 6 to 9 are mostly cosmetic and could each be a short branch, as could
-item 13, which builds on item 9. Item 15 is done: the counted tree came
-ahead of undo, which leans on finding lines by number, and the smaller line,
-without links, and shared blocks followed. The five steps of item 19 are
-done, and item 20 would follow on from them. The clearer errors in item 19
-are postponed, as they could change many system tests.
+Items 1 to 4, 7, 9, 10, 13, 15 and 16 are done, as are the five steps of
+item 19 and the highlighting in item 8. Of what is left:
+
+1. **Line length (item 18),** starting with how a line's buffer grows and is
+   trimmed, which is worth doing even at the present limit. This is the only
+   item left where Ludwig changes a file without being asked: a longer line
+   is split, and saving writes the added line breaks.
+2. **Status on request (item 6),** which is small and useful every day.
+3. **Incremental search (item 8),** the feature that users of other editors
+   are likely to miss most.
+
+Items 5, 14 and 17 are independent of these and of each other, and could
+each be a branch at any time. Items 11 and 12 change how the screen is drawn
+and need plans of their own. Item 20 can wait until completion and recall
+have been in use for a while. The clearer errors in item 19 are postponed,
+as they could change many system tests.
