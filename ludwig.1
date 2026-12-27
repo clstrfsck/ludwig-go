@@ -78,6 +78,8 @@ value
 .B \-U
 ] [
 .B \-u
+|
+.B \-?
 ] [
 .B \-w
 value
@@ -114,24 +116,37 @@ in further text and enter commands to modify the text. The
 changes made to the text will in most cases be immediately
 visible on the screen. Ludwig may also be used in shell
 scripts, but it is primarily an interactive screen editor.
+.PP
+With one file, the edited text replaces it.  With two, the first is read and
+the edited text is written to the second.  With none, Ludwig edits the last
+file edited, if it still exists; see
+.BR \-m .
 .SH OPTIONS
 .TP
 .B \-b value
-Create backup copies of the output files, such that if more than
+Keep the file that an output file replaces as a backup, named after it with
+.B ~
+and a number added, as in
+.IR file~1 .
+If there are already
 .I value
-versions already exist the oldest version is deleted. The default value, if
+backups or more, the oldest one is deleted.  The default value, if
 .B \-B
-is not used, is 1.
+is not used, is 1.  If it is 0, a backup is made only if there is one already.
 .TP
 .B \-B value
 Similar to the
 .B \-b
 option except that at most
 .I value
-versions of the file are kept. All extra versions are deleted.
+backups are kept.  All the extra ones are deleted.  If
+.I value
+is 0, all the backups are deleted and none is made.
 .TP
 .B \-c
-Create an output file, checking that it doesn't exist already.
+Create an output file, checking that it doesn't exist already.  It cannot be
+used with
+.BR \-r .
 .TP
 .B \-h
 Enable syntax highlighting.  The language, one of more than 200, is
@@ -224,7 +239,8 @@ loaded but before editing may commence, the default file is ~/.ludwigrc.
 Do not perform any initialization.
 .TP
 .B \-m file
-Use the first line in the named file as the name of the file to edit.
+If no file is given, use the first line in the named file as the name of the
+file to edit.
 Ludwig will update this file with the path of the current output file,
 by default this file is ~/.lud_memory.
 .TP
@@ -241,10 +257,13 @@ facility of the new version of Ludwig.
 .TP
 .B \-r
 Open the file without an output file, i.e. in read\-only mode.
+It cannot be used with
+.BR \-c .
 .TP
 .B \-s value
-The number of characters of text allowed in the default frame. The default
-value, if this option is not used, is 500000.
+How much of its input file each new frame reads in, in characters.  Whatever
+is beyond that is read in as text is written out with the FP command.  The
+default value, if this option is not used, is 100000000.
 .TP
 .B \-t
 Entab all output files: write the leading spaces of each line as tabs.
@@ -264,8 +283,8 @@ written in the encoding it was read in: UTF\-8, or Latin\-1 if it is not
 valid UTF\-8.  A Latin\-1 file that gains a character outside of the
 Latin\-1 character set is written as UTF\-8, even without this option.
 .TP
-.B \-u
-Display a brief usage message as reminder of the various options available.
+.BR \-u ", " \-?
+Display a usage message with a brief description of each option.
 .TP
 .B \-w value
 Set the tab stop width, between 2 and 8, used when converting between tabs
@@ -277,10 +296,10 @@ End the options, so that a following file name that starts with
 .B \-
 is taken as a name.
 .PP
-The options \fB\-b\fR, \fB\-B\fR, \fB\-m\fR, \fB\-M\fR, \fB\-t\fR, \fB\-T\fR
-and \fB\-U\fR may also be given before the file name in the parameter of the
-FI, FO, FE, FX, FGI and FGO commands, as in FO/\-U my file.txt/, and \fB\-L\fR
-before the name of a file read with FI or FE.  Whatever follows the options,
+The options \fB\-b\fR, \fB\-B\fR, \fB\-m\fR, \fB\-M\fR, \fB\-t\fR and \fB\-T\fR
+may also be given before the file name in the parameter of the
+FI, FO, FE, FX, FGI and FGO commands, \fB\-U\fR in that of FO, FE and FGO, as
+in FO/\-U my file.txt/, and \fB\-L\fR in that of FI and FE.  Whatever follows the options,
 spaces included, is the file name, and \fB\-\-\fR may end the options there
 too.
 .SH LUDWIG\-GUI

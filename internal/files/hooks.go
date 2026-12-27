@@ -37,8 +37,9 @@ var Language = func(name string) (string, bool) { return name, true }
 
 // ProgramOption is a start-up option that only the program running takes.
 type ProgramOption struct {
-	Letter rune
-	Usage  string // what the usage message calls its value
+	Letter      rune
+	Usage       string // what the usage message calls its value
+	Description string // what the usage message says it does
 	// Set acts on the option's value. If it returns an error, which is shown
 	// unless it is text.ErrQuiet, the session does not start.
 	Set func(value string) error

@@ -226,7 +226,7 @@ func TestParseProgramOptions(t *testing.T) {
 	t.Cleanup(func() { ProgramName, ProgramOptions = oldName, oldOptions })
 	var set []string
 	ProgramName = "test"
-	ProgramOptions = []ProgramOption{{Letter: 'G', Usage: "size", Set: func(value string) error {
+	ProgramOptions = []ProgramOption{{Letter: 'G', Usage: "size", Description: "how big", Set: func(value string) error {
 		if value == "bad" {
 			return errors.New("bad size")
 		}
@@ -256,7 +256,8 @@ func TestParseProgramOptions(t *testing.T) {
 	ok, _ = parse(ParseCommand, "-G")
 	assert.False(t, ok, "it needs a value")
 	require.Len(t, *quietMessages, 1)
-	assert.Regexp(t, `^usage: test .*\[-G size\] \[--\]`, (*quietMessages)[0])
+	assert.Regexp(t, `^usage: test `, (*quietMessages)[0])
+	assert.Regexp(t, `(?m)^  -G size +how big$`, (*quietMessages)[0])
 
 	ok, _ = parse(ParseEdit, "-G", "8x8", path)
 	assert.False(t, ok, "it is only for starting up")

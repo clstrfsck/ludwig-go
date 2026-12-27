@@ -330,7 +330,7 @@ Tab options via EP:
 - **W** (Width): Screen display width (10 to terminal width)
 - **C** (Command introducer): Character that enters command mode (default `\`)
 - **S** (Space): How much of its input file the frame reads in, in characters (default
-  100,000,000, set at start-up by `-s`, max 1,000,000,000)
+  100,000,000, set at start-up by `-s`; EP sets at most 1,000,000,000)
 - **P** (Pointer): `ON` or `OFF`, whether the terminal reports the mouse (2.1). It is
   one setting for the whole editor, not a frame, as the terminal has one; it is on by
   default, `-P` starts with it off, and only screen mode tells the terminal
@@ -744,8 +744,8 @@ View or change editor parameters. See Section 5 for details.
 ### 8.7 File Commands
 
 The parameter of FI, FO, FE, FX, FGI and FGO is a file name, which may be preceded by
-the options of Section 14 that apply to a single file: `-m file`, `-M`, `-t`, `-T`, `-U`,
-`-b N` and `-B N`, and with FI and FE, `-L name`. Leading words that start with `-` are options; the rest of the
+the options of Section 14 that apply to a single file: `-m file`, `-M`, `-t`, `-T`,
+`-b N` and `-B N`, with FO, FE and FGO, `-U`, and with FI and FE, `-L name`. Leading words that start with `-` are options; the rest of the
 parameter, spaces included, is the file name, so `FO/-U my file.txt/` writes
 `my file.txt` as UTF-8. `--` ends the options, for a name that starts with `-`. A file
 name, and the value of `-m`, may start with `~` or `~user` for a home directory. Options
@@ -1268,7 +1268,7 @@ does the same, and so does a failure of the window, but closing it does not.
 
 An output file is written in the encoding of the input file it replaces, so an edited
 file keeps its encoding; a file with no input, or an ASCII one, is written as UTF-8. The
-`-U` option, given at start-up or with FO or FE, writes UTF-8 instead.
+`-U` option, given at start-up or with FO, FE or FGO, writes UTF-8 instead.
 
 A Latin-1 output that is given a character Latin-1 cannot hold switches to UTF-8: what
 has been written so far is converted, which loses nothing, and Ludwig reports the switch
@@ -1279,8 +1279,15 @@ could not be written.
 
 ### 11.4 Backup Versions
 
-FS creates backup copies. The number of backup versions is configurable (default 1).
-Backups use numeric suffixes.
+When an output file replaces a file, by FS or by being closed, the file replaced is
+kept as a backup, named after it with `~` and a number one more than the highest in use:
+`file~1`, `file~2` and so on.
+
+- `-b N`, the default with N = 1, first deletes the oldest backup if there are already N
+  or more. It deletes only one, so extra backups stay. With N = 0, a backup is made only
+  if there is one already.
+- `-B N` deletes as many of the oldest as it takes to leave N, counting the new one. With
+  N = 0, it deletes them all and makes none.
 
 ### 11.5 Entab
 
@@ -1398,16 +1405,16 @@ the command is done. Typed at other times each is a key like the rest, and
 | `-i file` | Initialization file (default: `~/.ludwigrc`) |
 | `-I` | No initialization file |
 | `-s N` | Frame space, in characters (default 100,000,000; see S in 5.5) |
-| `-m file` | Memory file for filename persistence |
+| `-m file` | Memory file, which holds the name of the last file edited, to edit if no file is given (default: `~/.lud_memory`) |
 | `-M` | No memory file |
 | `-t` | Always entab (convert leading spaces to tabs on output) |
 | `-T` | Never entab; by default an output is entabbed if its input is indented with tabs |
 | `-U` | Write the output file as UTF-8 (see 11.3) |
-| `-b N` | Keep N backup versions |
-| `-B N` | Keep N backup versions and purge extras |
-| `-o` | Use old command key bindings |
-| `-O` | Use new command key bindings |
-| `-u` | Display usage information |
+| `-b N` | Back up output files, deleting the oldest backup if there are N already (default 1; see 11.4) |
+| `-B N` | Back up output files, deleting all but N backups (see 11.4) |
+| `-o` | Use the old command language (default) |
+| `-O` | Use the new command language |
+| `-u`, `-?` | Display a usage message with a brief description of each option |
 | `-h` | Enable syntax highlighting (default). The language is chosen when the file is read: by its name, or if no name fits, by its first line. A name that fits several languages, such as `x.h`, is settled by the first 100 lines. A new file is highlighted by its name. Each language is highlighted with a TextMate grammar, or one converted from micro's syntax file for it. In a file of no known language, URLs and email addresses are highlighted. A frame of more than 2,000,000 characters is not highlighted unless `-L` gives its language (11.2) |
 | `-H` | Disable syntax highlighting |
 | `-p` | Report the mouse (default; see 2.1) |
