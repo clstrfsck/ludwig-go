@@ -102,16 +102,23 @@ def test_matches_are_shown_as_the_reply_is_typed(editor):
     assert [r for r in ed.rows() if "No such span" not in r][:20] == before[:20]
 
 
-def test_files_are_listed_once_tab_has_read_the_directory(editor):
+def test_files_are_listed_as_the_reply_is_typed(editor):
     ed = editor(content="".join(f"line {n}\n" for n in range(1, 60)))
-    for name in ("one.c", "one.h", "two.c"):
+    (ed.workdir / "src").mkdir()
+    for name in ("one.c", "one.h", "src/two.c"):
         (ed.workdir / name).write_text("x\n")
     ed.send("\\5A")
 
-    ed.send("\\FGI")
-    ed.send("on")
-    assert ed.row(1) == "line 2"
-    ed.send("\t")
-    assert ed.row(1) == "one.c  one.h"
+    ed.send("\\FGO")
+    assert "one.c  one.h  src/" in ed.row(1)
+    ed.send("one.")
+    assert ed.row(1) == "[New file]  one.c  one.h"
     ed.send("h")
-    assert ed.row(1) == "one.h"
+    assert ed.row(1) == "[Replaces this file]  one.h"
+    for _ in "one.h":
+        ed.key("rubout")
+
+    ed.send("src/t")
+    assert ed.row(1) == "line 2", "only TAB reads another directory"
+    ed.send("\t")
+    assert ed.row(1) == "[Replaces this file]  two.c"

@@ -85,14 +85,15 @@ func TestMatchesRowIsPutBack(t *testing.T) {
 func TestMatchesRowIsNotTakenWithNothingToShow(t *testing.T) {
 	frame, _, ft := promptScreen(t, 30, 5)
 	t.Chdir(t.TempDir())
-	require.NoError(t, os.WriteFile("main.go", nil, 0o644))
+	require.NoError(t, os.Mkdir("src", 0o755))
+	require.NoError(t, os.WriteFile("src/main.go", nil, 0o644))
 
-	ft.TypeString("m")
+	ft.TypeString("src/m")
 	_ = askFor(frame, CmdFileInput)
 	assert.Equal(t, "row2", ft.Row(2), "the directory has not been read")
 
 	terminal.ClearInterrupt()
-	ft.TypeString("m\t\x7f")
+	ft.TypeString("src/m\t\x7f")
 	_ = askFor(frame, CmdFileInput)
 	assert.Equal(t, "main.go", ft.Row(2))
 }
@@ -125,8 +126,6 @@ func TestMatchesSayTheEffectOfAReply(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			help := helpFor(tc.kind)
-			help.Complete("")
-
 			assert.Equal(t, tc.want, help.matches(tc.reply, tc.reply).effect)
 		})
 	}

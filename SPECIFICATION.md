@@ -152,8 +152,9 @@ the reply ends.
   `[New span]`, `[Redefines this span]` or `[Replaces its text]` for SD and SA,
   `[New frame]` or `[Existing frame]` for ED, and `[New file]` or `[Replaces this file]`
   for FO and FGO. Where a name must exist, `[No match]` says that none starts so.
-- Files are shown only once TAB has read their directory, since that can be slow. They are
-  then shown as more is typed, without reading it again.
+- Files in the current directory are shown at once. Those in another are shown only once
+  TAB has read it, since that can be slow, and then as more is typed, without reading it
+  again.
 
 RETURN on a reply that the command could not use beeps and says why beside the reply,
 with the name most like it if there is one, as in

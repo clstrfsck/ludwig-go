@@ -98,3 +98,29 @@ func TestCheckFiles(t *testing.T) {
 		})
 	}
 }
+
+func TestKnownFileNames(t *testing.T) {
+	t.Chdir(t.TempDir())
+	require.NoError(t, os.Mkdir("sub", 0o755))
+	require.NoError(t, os.WriteFile("main.go", nil, 0o644))
+	require.NoError(t, os.WriteFile("sub/inner.txt", nil, 0o644))
+	var files FileNames
+
+	_, names, known := files.Known("")
+	assert.True(t, known, "the current directory is read without being asked for")
+	assert.Equal(t, []string{"main.go", "sub/"}, names)
+
+	_, _, known = files.Known("sub/")
+	assert.False(t, known, "another is not")
+
+	files.Complete("sub/")
+	require.NoError(t, os.WriteFile("late.go", nil, 0o644))
+	prefix, names, known := files.Known("sub/i")
+	assert.True(t, known)
+	assert.Equal(t, "sub/", prefix)
+	assert.Equal(t, []string{"inner.txt"}, names)
+
+	_, names, _ = files.Known("")
+	assert.Equal(t, []string{"main.go", "sub/"}, names, "a directory is not read again")
+	assert.Contains(t, files.Complete(""), "late.go", "until it is completed in")
+}

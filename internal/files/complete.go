@@ -16,12 +16,11 @@ import (
 var leftoverName = regexp.MustCompile(`(~|-lw)\d*$`)
 
 // FileNames completes the file name in the parameter of a file command. It
-// remembers the directory it last read, so that what matches can be shown as
-// more is typed without reading the directory again, which may be slow.
+// remembers the directories it has read, by their names as typed, so that what
+// matches can be shown as more is typed without reading them again, which may
+// be slow.
 type FileNames struct {
-	dir     string
-	entries []os.DirEntry
-	isRead  bool
+	read map[string][]os.DirEntry
 }
 
 // partialName is the parameter of a file command, split so that its file
@@ -62,7 +61,7 @@ func (n *FileNames) Complete(param string) []string {
 	if partial.dir == "" && partial.base == "~" || partial.base == ".." {
 		return []string{param + "/"}
 	}
-	n.read(partial.dir)
+	n.readDir(partial.dir)
 	prefix, names, _ := n.Known(param)
 	var matches []string
 	for _, name := range names {
@@ -71,9 +70,9 @@ func (n *FileNames) Complete(param string) []string {
 	return matches
 }
 
-// read reads the directory dir, given as it was typed.
-func (n *FileNames) read(dir string) {
-	n.isRead = false
+// readDir reads the directory dir, given as it was typed.
+func (n *FileNames) readDir(dir string) {
+	delete(n.read, dir)
 	searched, ok := searchedDir(dir)
 	if !ok {
 		return
@@ -82,7 +81,10 @@ func (n *FileNames) read(dir string) {
 	if err != nil {
 		return
 	}
-	n.dir, n.entries, n.isRead = dir, entries, true
+	if n.read == nil {
+		n.read = map[string][]os.DirEntry{}
+	}
+	n.read[dir] = entries
 }
 
 // searchedDir returns the full name of dir, given as it was typed.
@@ -94,17 +96,26 @@ func searchedDir(dir string) (string, bool) {
 	return dir, ok
 }
 
-// Known returns what Complete would, without reading the directory: the part
-// that all the matches start with, and then the rest of each. It reports
-// whether it knows, which it does if the directory was the last read.
+// Known returns what Complete would, without reading any directory but the
+// current one, and that only once: the part that all the matches start with,
+// and then the rest of each. It reports whether it knows, which it does if
+// Complete has read the directory.
 func (n *FileNames) Known(param string) (prefix string, names []string, known bool) {
 	partial, ok := splitPartialName(param)
-	if !ok || !n.isRead || partial.dir != n.dir {
+	if !ok {
 		return "", nil, false
 	}
-	searched, _ := searchedDir(n.dir)
+	entries, isRead := n.read[partial.dir]
+	if !isRead && partial.dir == "" {
+		n.readDir("")
+		entries, isRead = n.read[""]
+	}
+	if !isRead {
+		return "", nil, false
+	}
+	searched, _ := searchedDir(partial.dir)
 	var leftovers []string
-	for _, entry := range n.entries {
+	for _, entry := range entries {
 		file := entry.Name()
 		if !strings.HasPrefix(file, partial.base) ||
 			strings.HasPrefix(file, ".") && partial.base == "" ||

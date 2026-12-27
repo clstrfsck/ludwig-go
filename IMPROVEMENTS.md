@@ -345,7 +345,8 @@ save several such pieces and undo them in reverse.
        - Dotfiles are offered only after a typed `.`, and `~` backups and
          `-lw` files only if nothing else matches, so that a file with a
          backup still completes at once.
-       - A directory is read only on TAB, as it may be large or remote.
+       - A directory other than the current one is read only on TAB, as it
+         may be large or remote.
     3. **Querying a doubtful name.** (Done.) RETURN on a name that must exist but
        does not beeps, says so, with a near match if there is one, and
        keeps the reply for editing. A second
@@ -362,8 +363,8 @@ save several such pieces and undo them in reverse.
        wrong is shown on the prompt's own row, after the reply.
     4. **Matches shown as the reply is typed,** on a line by the prompt,
        spans with the start of their text as `SI` shows them. (Done, in
-       `matchesrow.go`. Files are shown only once TAB has read their
-       directory.) It also says
+       `matchesrow.go`. Files outside the current directory are shown
+       only once TAB has read theirs.) It also says
        whether a name that may be new is: a typo in `ED` makes an empty
        frame, `SD` redefines a span and `FO` replaces a file, all silently.
        A message after the command would not do, as one shown when `ED`
