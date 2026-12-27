@@ -163,6 +163,7 @@ const (
 	BS  = 8
 	NL  = 10
 	CR  = 13
+	ESC = 27
 	SPC = 32
 	DEL = 127
 

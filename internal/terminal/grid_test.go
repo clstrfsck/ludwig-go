@@ -461,7 +461,7 @@ func TestGridPressKey(t *testing.T) {
 		{"ControlCharacter", tcell.KeyRune, 'a', tcell.ModCtrl, []int{1}},
 		{"ControlWithoutAControlCharacter", tcell.KeyRune, '1', tcell.ModCtrl, nil},
 		{"AltAndControlWithoutAControlCharacter", tcell.KeyRune, '1', tcell.ModCtrl | tcell.ModAlt, nil},
-		{"Alt", tcell.KeyRune, 'x', tcell.ModAlt, []int{escapeKey, 'x'}},
+		{"Alt", tcell.KeyRune, 'x', tcell.ModAlt, []int{ESC, 'x'}},
 		{"Special", tcell.KeyUp, 0, 0, []int{namedKey(t, "UP-ARROW")}},
 		{"SpecialWithoutACode", tcell.KeyUp, 0, tcell.ModCtrl, nil},
 	} {

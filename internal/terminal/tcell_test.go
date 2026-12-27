@@ -298,7 +298,7 @@ func TestTcellReadsModifiedReturnAndTab(t *testing.T) {
 	shiftReturn, controlReturn, controlTab := namedKey(t, "SHIFT-RETURN"), namedKey(t, "CONTROL-RETURN"), namedKey(t, "CONTROL-TAB")
 	assert.Equal(t, []int{
 		shiftReturn, shiftReturn, controlReturn, controlReturn, controlTab, controlTab,
-		escapeKey, '\r',
+		ESC, '\r',
 	}, readKeys(t, term, 8))
 }
 
@@ -313,7 +313,7 @@ func TestTcellReturnAndTabStayPlain(t *testing.T) {
 func TestTcellControlShiftReportedWithoutShift(t *testing.T) {
 	term, mock := mockTcell(t, 10, 2)
 	mock.SendRaw([]byte("\x01\x1b[97;5u\x1b[105;5u\x1b[97;7u\x1b[91;6u\x1b[45;5u"))
-	assert.Equal(t, []int{1, 1, '\t', escapeKey, 1, escapeKey, 0x1f}, readKeys(t, term, 7),
+	assert.Equal(t, []int{1, 1, '\t', ESC, 1, ESC, 0x1f}, readKeys(t, term, 7),
 		"CTRL alone, CTRL and Alt, and CTRL and Shift with a character that is not a letter, are as before")
 }
 
@@ -327,11 +327,11 @@ func TestTcellReadsModifyOtherKeysAsLegacyKeys(t *testing.T) {
 	}{
 		{"\x1b[27;5;104~", BS}, {"\x1b[27;5;105~", '\t'},
 		{"\x1b[27;5;106~", NL}, {"\x1b[27;5;109~", CR},
-		{"\x1b[27;5;91~", escapeKey}, {"\x1b[27;5;32~", 0}, {"\x1b[27;6;64~", 0},
+		{"\x1b[27;5;91~", ESC}, {"\x1b[27;5;32~", 0}, {"\x1b[27;6;64~", 0},
 		{"\x1b[27;6;94~", 0x1e}, {"\x1b[27;6;95~", 0x1f}, {"\x1b[27;5;50~", 0},
 		{"\x1b[27;5;54~", 0x1e}, {"\x1b[27;5;47~", 0x1f}, {"\x1b[27;5;45~", 0x1f},
 		{"\x1b[27;5;49~", '1'},
-		{"\x1b[27;5;27~", escapeKey}, {"\x1b[27;2;32~", ' '}, {"\x1b[27;2;127~", DEL},
+		{"\x1b[27;5;27~", ESC}, {"\x1b[27;2;32~", ' '}, {"\x1b[27;2;127~", DEL},
 		{"\x1b[27;6;9~", namedKey(t, "BACK-TAB")},
 	}
 	var reports []byte
@@ -352,11 +352,11 @@ func TestTcellReadsKittyReportsAsLegacyKeys(t *testing.T) {
 		report string
 		want   []int
 	}{
-		{"\x1b[27u", []int{escapeKey}}, {"\x1b[97;5u", []int{1}}, {"\x1b[105;5u", []int{'\t'}},
-		{"\x1b[91;5u", []int{escapeKey}}, {"\x1b[127;5u", []int{BS}},
-		{"\x1b[120;3u", []int{escapeKey, 'x'}}, {"\x1b[97;4u", []int{escapeKey, 'A'}},
-		{"\x1b[233;4u", []int{escapeKey, 'É'}}, {"\x1b[97;7u", []int{escapeKey, 1}},
-		{"\x1b[13;3u", []int{escapeKey, CR}}, {"\x1b[1;3A", []int{escapeKey, namedKey(t, "UP-ARROW")}},
+		{"\x1b[27u", []int{ESC}}, {"\x1b[97;5u", []int{1}}, {"\x1b[105;5u", []int{'\t'}},
+		{"\x1b[91;5u", []int{ESC}}, {"\x1b[127;5u", []int{BS}},
+		{"\x1b[120;3u", []int{ESC, 'x'}}, {"\x1b[97;4u", []int{ESC, 'A'}},
+		{"\x1b[233;4u", []int{ESC, 'É'}}, {"\x1b[97;7u", []int{ESC, 1}},
+		{"\x1b[13;3u", []int{ESC, CR}}, {"\x1b[1;3A", []int{ESC, namedKey(t, "UP-ARROW")}},
 		{"\x1b[1;5P", []int{namedKey(t, "CONTROL-FUNCTION-1")}},
 	}
 	var reports []byte
@@ -530,11 +530,11 @@ func TestTcellKeys(t *testing.T) {
 		want []int
 	}{
 		{tcell.NewEventKey(tcell.KeyRune, "ж", tcell.ModNone), []int{'ж'}},
-		{tcell.NewEventKey(tcell.KeyRune, "x", tcell.ModAlt), []int{escapeKey, 'x'}},
+		{tcell.NewEventKey(tcell.KeyRune, "x", tcell.ModAlt), []int{ESC, 'x'}},
 		{tcell.NewEventKey(tcell.KeyCtrlZ, "", tcell.ModCtrl), []int{26}},
 		{tcell.NewEventKey(tcell.KeyRune, "]", tcell.ModCtrl), []int{0x1d}},
 		{tcell.NewEventKey(tcell.KeyRune, "2", tcell.ModCtrl), []int{0}},
-		{tcell.NewEventKey(tcell.KeyRune, "3", tcell.ModCtrl), []int{escapeKey}},
+		{tcell.NewEventKey(tcell.KeyRune, "3", tcell.ModCtrl), []int{ESC}},
 		{tcell.NewEventKey(tcell.KeyRune, "6", tcell.ModCtrl), []int{0x1e}},
 		{tcell.NewEventKey(tcell.KeyRune, "7", tcell.ModCtrl), []int{0x1f}},
 		{tcell.NewEventKey(tcell.KeyRune, "8", tcell.ModCtrl), []int{DEL}},
@@ -545,7 +545,7 @@ func TestTcellKeys(t *testing.T) {
 		{tcell.NewEventKey(tcell.KeyRune, "é", tcell.ModCtrl), []int{'é'}},
 		{tcell.NewEventKey(tcell.KeyBacktab, "", tcell.ModCtrl), []int{namedKey(t, "BACK-TAB")}},
 		{tcell.NewEventKey(tcell.KeyRune, "q", tcell.ModCtrl|tcell.ModShift), []int{namedKey(t, "CONTROL-SHIFT-Q")}},
-		{tcell.NewEventKey(tcell.KeyRune, "Q", tcell.ModCtrl|tcell.ModShift|tcell.ModAlt), []int{escapeKey, namedKey(t, "CONTROL-SHIFT-Q")}},
+		{tcell.NewEventKey(tcell.KeyRune, "Q", tcell.ModCtrl|tcell.ModShift|tcell.ModAlt), []int{ESC, namedKey(t, "CONTROL-SHIFT-Q")}},
 		{tcell.NewEventKey(tcell.KeyCtrlQ, "", tcell.ModCtrl|tcell.ModShift), []int{namedKey(t, "CONTROL-SHIFT-Q")}},
 		{tcell.NewEventKey(tcell.KeyF5, "", tcell.ModCtrl), []int{namedKey(t, "CONTROL-FUNCTION-5")}},
 		{tcell.NewEventKey(tcell.KeyF1, "", tcell.ModCtrl|tcell.ModShift), []int{namedKey(t, "CONTROL-SHIFT-FUNCTION-1")}},

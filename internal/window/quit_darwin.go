@@ -1,16 +1,6 @@
 package window
 
-import (
-	"iter"
-
-	"github.com/ebitengine/purego/objc"
-)
-
-// The four-character codes of the event that asks an application to quit.
-const (
-	coreEventClass  = uint32('a')<<24 | 'e'<<16 | 'v'<<8 | 't'
-	quitApplication = uint32('q')<<24 | 'u'<<16 | 'i'<<8 | 't'
-)
+import "github.com/ebitengine/purego/objc"
 
 // onQuitRequest calls quit, on the main thread, when the system asks the
 // application to quit, as the Dock and logging out do. Ebitengine would see
@@ -19,25 +9,20 @@ const (
 // called once the application is running, as it replaces the handler that
 // AppKit installs then.
 func onQuitRequest(quit func()) error {
-	install := objc.RegisterName("install")
 	handle := objc.RegisterName("handleQuit:withReply:")
-	class, err := objc.RegisterClass("LudwigQuitHandler", objc.GetClass("NSObject"), nil, nil, []objc.MethodDef{
-		{Cmd: install, Fn: func(self objc.ID, _ objc.SEL) {
-			manager := objc.ID(objc.GetClass("NSAppleEventManager")).Send(objc.RegisterName("sharedAppleEventManager"))
-			manager.Send(objc.RegisterName("setEventHandler:andSelector:forEventClass:andEventID:"),
-				self, handle, coreEventClass, quitApplication)
+	handler, err := newHandler("LudwigQuitHandler",
+		objc.MethodDef{Cmd: objc.RegisterName("install:"), Fn: func(self objc.ID, _ objc.SEL, _ objc.ID) {
+			handleAppleEvent("quit", self, handle)
 		}},
-		{Cmd: handle, Fn: func(_ objc.ID, _ objc.SEL, _, _ objc.ID) {
+		objc.MethodDef{Cmd: handle, Fn: func(_ objc.ID, _ objc.SEL, _, _ objc.ID) {
 			showApplication()
 			quit()
 		}},
-	})
+	)
 	if err != nil {
 		return err
 	}
-	// The manager does not keep the handler alive, so it is never released.
-	handler := objc.ID(class).Send(objc.RegisterName("new"))
-	handler.Send(objc.RegisterName("performSelectorOnMainThread:withObject:waitUntilDone:"), install, objc.ID(0), false)
+	onMainThread(handler, "install:", 0)
 	return nil
 }
 
@@ -50,19 +35,4 @@ func showApplication() {
 		}
 	}
 	application().Send(objc.RegisterName("activateIgnoringOtherApps:"), true)
-}
-
-func application() objc.ID {
-	return objc.ID(objc.GetClass("NSApplication")).Send(objc.RegisterName("sharedApplication"))
-}
-
-func applicationWindows() iter.Seq[objc.ID] {
-	return func(yield func(objc.ID) bool) {
-		windows := application().Send(objc.RegisterName("windows"))
-		for i := range objc.Send[uint](windows, objc.RegisterName("count")) {
-			if !yield(windows.Send(objc.RegisterName("objectAtIndex:"), i)) {
-				return
-			}
-		}
-	}
 }

@@ -15,8 +15,6 @@ import (
 // not be saved.
 const MsgNotAllSaved text.Error = "Not everything could be saved, so the window has been left open."
 
-const escapeKey = 27
-
 // closeCommand quits, as the user has asked for the window to be closed,
 // unless settleEdits stops it.
 func closeCommand(frame *Frame, fs *FileState) (*Frame, bool) {
@@ -100,7 +98,7 @@ func askOnClose(frame *Frame, question, answers string) rune {
 		case key == terminal.OpenKey:
 			terminal.TakeBackKey(key)
 			return 0
-		case upper == 'C', key == escapeKey:
+		case upper == 'C', key == terminal.ESC:
 			return 0
 		case !terminal.IsSpecialKey(key) && strings.ContainsRune(answers, rune(upper)):
 			return rune(upper)

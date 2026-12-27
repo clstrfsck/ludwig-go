@@ -47,8 +47,6 @@ var tcellShiftedKeys = map[tcell.Key]int{
 	tcell.KeyRight:  0622, // KEY_SRIGHT
 }
 
-const escapeKey = 27
-
 // tcellKeys returns the Ludwig key codes for a key event: none for a key
 // that ncurses would not report either, two for a key typed with Alt, which
 // a terminal sends as Escape and then the key, and one otherwise.
@@ -63,7 +61,7 @@ func pressedKeys(k tcell.Key, str string, mod tcell.ModMask) []int {
 	case !ok:
 		return nil
 	case alt:
-		return []int{escapeKey, key}
+		return []int{ESC, key}
 	default:
 		return []int{key}
 	}
@@ -142,7 +140,7 @@ func controlCode(r rune) int {
 	case r >= 'A' && r <= '_':
 		return int(r - '@')
 	case r >= '3' && r <= '7':
-		return escapeKey + int(r-'3')
+		return ESC + int(r-'3')
 	case r == '8' || r == '?':
 		return DEL
 	case r == '/' || r == '-':

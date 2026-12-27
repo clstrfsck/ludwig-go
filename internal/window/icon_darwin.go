@@ -15,7 +15,5 @@ func setIcon() {
 	image := objc.ID(objc.GetClass("NSImage")).Send(objc.RegisterName("alloc")).
 		Send(objc.RegisterName("initWithData:"), data)
 	data.Send(objc.RegisterName("release"))
-	app := objc.ID(objc.GetClass("NSApplication")).Send(objc.RegisterName("sharedApplication"))
-	app.Send(objc.RegisterName("performSelectorOnMainThread:withObject:waitUntilDone:"),
-		objc.RegisterName("setApplicationIconImage:"), image, false)
+	onMainThread(application(), "setApplicationIconImage:", image)
 }

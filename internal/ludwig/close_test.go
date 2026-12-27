@@ -59,7 +59,7 @@ func TestClosingAsksAboutAnEditedFile(t *testing.T) {
 		{"SaveInLowerCase", []int{'s'}, true, false, "xa\n"},
 		{"Discard", []int{'d'}, true, false, "a\n"},
 		{"Cancel", []int{'c'}, false, true, "a\n"},
-		{"Escape", []int{escapeKey}, false, true, "a\n"},
+		{"Escape", []int{terminal.ESC}, false, true, "a\n"},
 		{"Interrupt", []int{3}, false, true, "a\n"},
 		{"OtherKeysAskAgain", []int{'y', 13, terminal.PasteKey, terminal.CloseKey, 'd'}, true, false, "a\n"},
 	} {

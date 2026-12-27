@@ -260,7 +260,8 @@ func (t *gridTerminal) FilesToOpen() []string {
 	return names
 }
 
-// HangUp is called by the window when it has failed. The editor winds up, as OnHangup describes, as if told to terminate.
+// HangUp is called by the window when it has failed. The editor winds up, as
+// OnHangup describes, as if told to terminate.
 func (t *gridTerminal) HangUp() {
 	hangUp(syscall.SIGTERM, t.wake)
 }

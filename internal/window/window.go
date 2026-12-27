@@ -148,14 +148,19 @@ func (w *Window) Run(edit func()) {
 	<-done
 }
 
+// requestFrame asks for a frame, and keeps asking until it is no longer needed.
+func (w *Window) requestFrame() {
+	w.scheduleFrame()
+	w.frameTimer.Reset(frameRetry)
+}
+
 // retryFrame asks again for a frame that has not come. Ebitengine loses a
 // request made while it is still opening the window, or while files are being
 // dropped on it, and would then wait for the next event, such as a key.
 func (w *Window) retryFrame() {
 	waiting := w.closing.Load() || w.updatesWanted.Load() > 0 || w.grid.View() != w.drawn.Load()
 	if waiting && !w.closed.Load() {
-		w.scheduleFrame()
-		w.frameTimer.Reset(frameRetry)
+		w.requestFrame()
 	}
 }
 
@@ -163,8 +168,7 @@ func (w *Window) retryFrame() {
 func (w *Window) wake() {
 	// One update may have begun already, before there was anything to see.
 	w.updatesWanted.Store(2)
-	w.scheduleFrame()
-	w.frameTimer.Reset(frameRetry)
+	w.requestFrame()
 }
 
 // noteUpdate counts an update towards those that wake wants.
@@ -209,7 +213,7 @@ func (w *Window) runGame() error {
 	// The editor may have edits to ask about, and closes the window itself.
 	ebiten.SetWindowClosingHandled(true)
 	ebiten.SetScreenClearedEveryFrame(false)
-	//lint:ignore SA1019 Only this mode waits for an event before each frame, so that an idle editor uses no CPU.
+	//lint:ignore SA1019 Only this mode waits for events, so that an idle editor uses no CPU.
 	ebiten.SetFPSMode(ebiten.FPSModeVsyncOffMinimum)
 	// One update for each frame. At a fixed rate, a frame soon after another
 	// has none, and a key pressed then would wait for the next event.
@@ -266,8 +270,7 @@ func (g gridWindow) Open() error {
 }
 
 func (g gridWindow) Redraw() {
-	g.w.scheduleFrame()
-	g.w.frameTimer.Reset(frameRetry)
+	g.w.requestFrame()
 }
 
 // Beep is silent, as Ebitengine has no way to ring the system's bell.
