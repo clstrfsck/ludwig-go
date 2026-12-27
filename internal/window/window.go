@@ -281,6 +281,8 @@ func (g game) Update() error {
 	if !g.w.started {
 		g.w.started = true
 		setIcon()
+		// Without it, some changes only show at the next key or movement.
+		_ = wakeForTheSystem(g.w.scheduleFrame)
 		// Without it, only quitting from outside the window is slow.
 		_ = onQuitRequest(g.w.grid.RequestClose)
 	}
