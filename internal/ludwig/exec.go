@@ -59,7 +59,7 @@ func Execute(
 			return
 		}
 	case CmdSpanDefine:
-		if rept == LeadParamNone || rept == LeadParamPInt {
+		if rept == LeadParamNone || rept == LeadParamPlus || rept == LeadParamPInt {
 			if count == 0 || count > text.MaxUserMarkNumber {
 				ShowMessage(MsgIllegalMarkNumber)
 				return

@@ -700,3 +700,29 @@ func TestSpanCommandReportsErrorOnce(t *testing.T) {
 		assert.Equal(t, MsgFrameOfThatNameExists, ft.Shown())
 	})
 }
+
+func TestSpanDefineWithPlusUsesMarkOne(t *testing.T) {
+	t.Run("MarkSet", func(t *testing.T) {
+		frame, ed, _ := editorStructure(t)
+		frame.Marks[1] = text.MarkCreate(frame.Dot.Line, 1, frame.Marks[1])
+		frame.Dot.Col = 5
+
+		_, ok := Execute(frame, ed, CmdSpanDefine, LeadParamPlus, 1, literalTpar("PLUS"), true)
+
+		assert.True(t, ok)
+		span, found := spans.find("PLUS")
+		if assert.True(t, found) {
+			assert.Equal(t, 1, span.MarkOne.Col)
+			assert.Equal(t, 5, span.MarkTwo.Col)
+		}
+	})
+
+	t.Run("MarkNotSet", func(t *testing.T) {
+		frame, ed, ft := editorStructure(t)
+
+		_, ok := Execute(frame, ed, CmdSpanDefine, LeadParamPlus, 1, literalTpar("PLUS"), true)
+
+		assert.False(t, ok)
+		assert.Equal(t, MsgMarkNotDefined, ft.Shown())
+	})
+}
