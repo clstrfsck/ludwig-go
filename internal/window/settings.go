@@ -32,7 +32,8 @@ type Settings struct {
 	// Theme names the theme for syntax highlighting, or is empty if none is
 	// chosen.
 	Theme string
-	// FontFamily names an installed font, or is empty for Go Mono.
+	// FontFamily names a font that is built in or installed, or is empty for
+	// Monaspace Neon.
 	FontFamily string
 	FontPoints float64
 	// Columns and Rows are the size of the window when it opens, in

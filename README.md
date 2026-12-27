@@ -188,7 +188,7 @@ if that is set.  Every setting may be left out:
 theme = "catppuccin-mocha"
 
 [font]
-family = "JetBrains Mono"  # Go Mono, which is built in, if left out
+family = "JetBrains Mono"  # Monaspace Neon Var, which is built in, if left out
 size = 14                  # points
 
 [window]
