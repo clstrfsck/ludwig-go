@@ -131,6 +131,10 @@ type Terminal interface {
 	// Mouse returns the mouse event that ReadKey last returned as MouseKey.
 	Mouse() Mouse
 
+	// FilesToOpen returns the files asked for since it was last called, after
+	// ReadKey has returned OpenKey.
+	FilesToOpen() []string
+
 	// SetMouse turns the reporting of mouse events on or off. While it is
 	// on, a click or a turn of the wheel is one key, MouseKey.
 	SetMouse(on bool)
@@ -180,6 +184,17 @@ var MouseKey = specialKey(cursesKeyMouse)
 // the editor is in to be closed. It has no name, so nothing can be bound to
 // it.
 var CloseKey = specialKey(cursesKeyCloseWindow)
+
+// OpenKey is the key GetKey returns when the user has asked for files to be
+// opened from outside the editor, which FilesToOpen names. Like CloseKey, it
+// has no name.
+var OpenKey = specialKey(cursesKeyOpenFiles)
+
+// FilesToOpen returns the full names of the files that the user has asked to
+// have opened since it was last called.
+func FilesToOpen() []string {
+	return terminal.FilesToOpen()
+}
 
 // Mouse is a mouse event: a click of the primary button, at the cell where
 // the button was let go, or a step of the wheel, at the mouse's cell.
@@ -588,14 +603,14 @@ func GetKey() int {
 }
 
 // GetPromptKey is GetKey for a prompt or a command being typed. A click or a
-// turn of the wheel there does nothing. A request to close the window
-// interrupts, so that the prompt is abandoned, and is kept for the command
-// loop to read next.
+// turn of the wheel there does nothing. A request to close the window or open
+// a file interrupts, so that the prompt is abandoned, and is kept for the
+// command loop to read next.
 func GetPromptKey() int {
 	for {
 		switch key := GetKey(); key {
 		case MouseKey:
-		case CloseKey:
+		case CloseKey, OpenKey:
 			TakeBackKey(key)
 			Interrupt()
 			return 0

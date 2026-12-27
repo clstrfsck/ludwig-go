@@ -6,14 +6,17 @@ import (
 	"strings"
 )
 
+// inApplication reports whether the program is in a macOS application, such as
+// Ludwig.app.
+func inApplication() bool {
+	program, err := os.Executable()
+	return err == nil && strings.Contains(program, ".app/Contents/MacOS/")
+}
+
 // restoreDirectory undoes what Ebitengine does before main in a macOS
 // application, which is to move into the application's own Resources
 // directory, where file names would be looked for and new files written.
 func restoreDirectory() {
-	program, err := os.Executable()
-	if err != nil || !strings.Contains(program, ".app/Contents/MacOS/") {
-		return
-	}
 	home, err := os.UserHomeDir()
 	if err != nil {
 		home = "/"

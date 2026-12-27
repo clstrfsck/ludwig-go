@@ -918,11 +918,11 @@ func Parse(
 				openInputErr(err, input.Filename)
 				return false
 			}
-			if createOpen(output, input, true) == nil {
-				output.Valid = true
-			} else {
+			if err := createOpen(output, input, true); err != nil {
+				showError(err)
 				return false
 			}
+			output.Valid = true
 		}
 
 	case ParseInput, ParseGlobalInput:

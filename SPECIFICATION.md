@@ -86,6 +86,13 @@ the editor in a terminal only as follows.
   paste in a terminal that marks pastes does. `UT` puts text on that clipboard.
 - As a macOS application it works in the directory of the shell that starts it, or in
   the home directory if the Dock or Finder does.
+- Files opened from the Finder or dropped on the Dock's icon are edited in the one
+  window of the macOS application. A file goes in the current frame if that is empty and
+  has no file, and otherwise in a new frame named after it, in capitals, and numbered if
+  the name is taken. One already being edited is shown instead. A prompt or a command
+  being typed is abandoned first, as is the question about unsaved edits below, and a
+  command that is running is left to finish. If the application is started to open files,
+  it does not edit the last file edited.
 - There is no shell to go back to, so UP fails, and none can be run, so US says so and
   fails. There is no bell.
 

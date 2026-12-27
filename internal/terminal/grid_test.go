@@ -542,3 +542,14 @@ func TestGridRequestClose(t *testing.T) {
 	assert.Equal(t, []int{'a', CloseKey}, []int{term.ReadKey(), term.ReadKey()})
 	assert.False(t, term.KeyPending(), "the requests should be answered once")
 }
+
+func TestGridRequestOpen(t *testing.T) {
+	term, _ := testGrid(10, 2)
+	term.RequestOpen("/a", "/b")
+	term.RequestOpen("/c")
+
+	assert.Equal(t, OpenKey, term.ReadKey())
+	assert.False(t, term.KeyPending(), "the requests should be answered once")
+	assert.Equal(t, []string{"/a", "/b", "/c"}, term.FilesToOpen())
+	assert.Empty(t, term.FilesToOpen())
+}

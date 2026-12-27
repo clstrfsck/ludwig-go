@@ -387,8 +387,7 @@ editor works after each one.
 - Changing the font size while editing, such as with Cmd-plus and
   Cmd-minus.
 - Opening a terminal window for `Shell`.
-- Menus, and opening files from the Finder or by dropping them on the
-  Dock, which macOS sends as an event rather than an argument.
+- Menus.
 - Input methods, as for typing Japanese or Chinese. Ebitengine's
   `textinput` package composes text; while it does, RETURN and the arrow
   keys must not reach the editor.

@@ -787,6 +787,9 @@ func (t *tcellTerminal) Pasted() Paste {
 	return t.keys.lastPaste()
 }
 
+// FilesToOpen returns nothing, as a terminal has no way to ask.
+func (t *tcellTerminal) FilesToOpen() []string { return nil }
+
 func (t *tcellTerminal) Mouse() Mouse {
 	return t.keys.lastMouse()
 }

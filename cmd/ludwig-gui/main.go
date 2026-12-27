@@ -13,7 +13,10 @@ import (
 )
 
 func main() {
-	restoreDirectory()
+	application := inApplication()
+	if application {
+		restoreDirectory()
+	}
 	settings, problems := window.LoadSettings()
 	w := window.New(settings)
 	terminal.Use(w.Terminal())
@@ -31,7 +34,12 @@ func main() {
 		},
 		Notices: func() []error { return append(problems, w.FontProblem()) },
 	}
-	w.Run(func() { app.Run(os.Args, program) })
+	args := os.Args
+	if application && w.ReceiveFiles() && len(args) == 1 {
+		// Those files are opened instead of the last one edited.
+		args = append(args, "-M")
+	}
+	w.Run(func() { app.Run(args, program) })
 }
 
 // listFonts prints the fonts that -F can name. It returns an error even if it

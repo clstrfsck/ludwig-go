@@ -84,6 +84,7 @@ func hasUnsavedEdits(frame *Frame) bool {
 
 // askOnClose shows frame and asks question until it is answered with one of
 // the letters in answers, which it returns, or cancelled, when it returns 0.
+// Asking for a file to be opened cancels it.
 func askOnClose(frame *Frame, question, answers string) rune {
 	ScreenBeep()
 	for {
@@ -96,6 +97,9 @@ func askOnClose(frame *Frame, question, answers string) rune {
 			return 0
 		}
 		switch upper := text.KeyToUpper(key); {
+		case key == terminal.OpenKey:
+			terminal.TakeBackKey(key)
+			return 0
 		case upper == 'C', key == escapeKey:
 			return 0
 		case !terminal.IsSpecialKey(key) && strings.ContainsRune(answers, rune(upper)):

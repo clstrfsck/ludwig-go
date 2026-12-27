@@ -92,6 +92,7 @@ type gridTerminal struct {
 	styles      []highlight.Style
 	cursorColor highlight.Color
 	mouseOn     bool
+	filesToOpen []string
 
 	view *GridView // as of the last flush
 
@@ -235,6 +236,24 @@ func (t *gridTerminal) RequestClose() {
 	if !t.keys.pushOnce(CloseKey) {
 		Interrupt()
 	}
+}
+
+// RequestOpen is called by the window when the user asks for files to be
+// opened, by their full names. The editor is told by OpenKey, once it has done
+// what it is doing.
+func (t *gridTerminal) RequestOpen(names ...string) {
+	t.mu.Lock()
+	t.filesToOpen = append(t.filesToOpen, names...)
+	t.mu.Unlock()
+	t.keys.pushOnce(OpenKey)
+}
+
+func (t *gridTerminal) FilesToOpen() []string {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	names := t.filesToOpen
+	t.filesToOpen = nil
+	return names
 }
 
 // HangUp is called by the window when it has failed. The editor winds up, as OnHangup describes, as if told to terminate.

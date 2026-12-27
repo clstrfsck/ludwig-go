@@ -942,6 +942,9 @@
      Closing the window quits.  If there are unsaved edits, Ludwig asks
      whether to save them, discard them, or cancel.
 
+     Files opened from the Finder or dropped on the Dock's icon each get a
+     frame, named after the file.
+
      Cmd-V on a Mac, or Ctrl-Shift-V elsewhere, pastes from the clipboard.
 
      All the keys named in section 6 can be told apart.

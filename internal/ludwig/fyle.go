@@ -444,6 +444,47 @@ func getFileArgs(frame *Frame, tparam *text.TPar, command Commands) ([]string, e
 	return files.FileParamArgs(tpFileName.Str.Slice(1, tpFileName.Len)), nil
 }
 
+// editFile gives frame, which must have no files, the files that args names to
+// read and write.
+func (fs *FileState) editFile(frame *Frame, args func() ([]string, error), fromSpan bool) error {
+	if err := checkSlotAllocation(frame.InputFile, false); err != nil {
+		return err
+	}
+	if err := checkSlotAllocation(frame.OutputFile, false); err != nil {
+		return err
+	}
+	in, err := fs.getFreeSlot(0)
+	if err != nil {
+		return err
+	}
+	out, err := fs.getFreeSlot(in)
+	if err != nil {
+		return err
+	}
+	fileArgs, err := args()
+	if err != nil {
+		return err
+	}
+	if fs.Files[in], fs.Files[out], err = FileCreateOpen(fileArgs, files.ParseEdit, fs.Files[in], fs.Files[out]); err != nil {
+		// The input may have opened though the output could not.
+		fs.Files[in], _ = fileCloseDelete(fs.Files[in], false, false)
+		return err
+	}
+	fs.Attach(in, frame)
+	fs.Attach(out, frame)
+	if !fromSpan {
+		ShowMessage(files.MsgLoadingFile)
+		if terminal.LudwigMode == terminal.LudwigScreen {
+			terminal.Flush()
+		}
+	}
+	fs.Page(frame)
+	if !fromSpan {
+		Screen.ClearMsgs(false)
+	}
+	return nil
+}
+
 // command executes file commands.
 func (fs *FileState) command(frame *Frame, command Commands, rept LeadParam, count int, mark *text.Mark, tparam *text.TPar, fromSpan bool) bool {
 	savedCmd := command
@@ -507,37 +548,8 @@ func (fs *FileState) command(frame *Frame, command Commands, rept LeadParam, cou
 		fs.GlobalInput = fileSlot
 
 	case CmdFileEdit:
-		if err = checkSlotAllocation(frame.InputFile, false); err != nil {
+		if err = fs.editFile(frame, func() ([]string, error) { return getFileArgs(frame, tparam, command) }, fromSpan); err != nil {
 			return false
-		}
-		if err = checkSlotAllocation(frame.OutputFile, false); err != nil {
-			return false
-		}
-		if fileSlot, err = fs.getFreeSlot(fileSlot); err != nil {
-			return false
-		}
-		var fileSlot2 int
-		if fileSlot2, err = fs.getFreeSlot(fileSlot); err != nil {
-			return false
-		}
-		var fileArgs []string
-		if fileArgs, err = getFileArgs(frame, tparam, command); err != nil {
-			return false
-		}
-		if fs.Files[fileSlot], fs.Files[fileSlot2], err = FileCreateOpen(fileArgs, files.ParseEdit, fs.Files[fileSlot], fs.Files[fileSlot2]); err != nil {
-			return false
-		}
-		fs.Attach(fileSlot, frame)
-		fs.Attach(fileSlot2, frame)
-		if !fromSpan {
-			ShowMessage(files.MsgLoadingFile)
-			if terminal.LudwigMode == terminal.LudwigScreen {
-				terminal.Flush()
-			}
-		}
-		fs.Page(frame)
-		if !fromSpan {
-			Screen.ClearMsgs(false)
 		}
 
 	case CmdFileExecute:
