@@ -146,25 +146,26 @@ func keepsSearchShown(command Commands) bool {
 // the lines drawn are searched, so showing the matches never costs more than
 // drawing them.
 func (ss *ScreenState) showSearch(frame *Frame, target searchTarget) {
-	ss.setSearch(frame, target)
+	ss.setSearch(frame, target, searchHit{})
 }
 
 // hideSearch stops showing the matches of a target.
 func (ss *ScreenState) hideSearch() {
-	ss.setSearch(nil, searchTarget{})
+	ss.setSearch(nil, searchTarget{}, searchHit{})
 }
 
 // setSearch makes frame, or none if it is nil, the frame target is shown in,
+// with the match current standing out from the others if its line is not nil,
 // and draws the screen's lines again if that changes what they show. Nothing
 // edits the text while matches are shown, since any command but G and the
 // window commands hides them first, so the screen's lines are all that can
 // show them.
-func (ss *ScreenState) setSearch(frame *Frame, target searchTarget) {
+func (ss *ScreenState) setSearch(frame *Frame, target searchTarget, current searchHit) {
 	old := ss.searchFrame
 	if old == nil && frame == nil {
 		return
 	}
-	ss.searchFrame, ss.searchTarget = frame, target
+	ss.searchFrame, ss.searchTarget, ss.searchCurrent = frame, target, current
 	if ss.Frame == nil || ss.TopLine == nil || (old != ss.Frame && frame != ss.Frame) {
 		return
 	}
@@ -182,6 +183,9 @@ func (ss *ScreenState) drawSearchMatches(line *text.Line) {
 		return
 	}
 	for _, m := range ss.searchTarget.matchesOn(ss.Frame, line) {
-		ss.drawMarked(line, m.start, m.finish-1)
+		ss.drawMarked(line, m.start, m.finish-1, false)
+	}
+	if current := ss.searchCurrent; current.line == line {
+		ss.drawMarked(line, current.start, current.finish-1, true)
 	}
 }

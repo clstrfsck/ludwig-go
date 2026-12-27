@@ -55,6 +55,9 @@ type ScreenState struct {
 	// matches, or nil.
 	searchFrame  *Frame
 	searchTarget searchTarget
+	// searchCurrent is the match that stands out from the others, if its
+	// line is not nil.
+	searchCurrent searchHit
 	// replies are the replies given to each kind of prompt, oldest first.
 	replies map[Prompt][]string
 }

@@ -41,27 +41,36 @@ func eqsgetrepSamePatternDef(pattern1 *pattern.Definition, pattern2 *pattern.Def
 // caller should assign back, and whether compilation succeeded.
 func eqsgetrepPatternBuild(frame *Frame, tpar text.TPar, table *pattern.Table) (*pattern.Table, bool) {
 	// A pattern that fails to compile leaves ExitAbort set, which stops a
-	// REPLACE loop in progress.
+	// REPLACE loop in progress. A $span$ or &prompt& in it sees that too.
 	ExitAbort = true
-	patternDefinition := pattern.Definition{Strng: *text.NewBlankStr(text.MaxStrLen)}
-	var nfaTable pattern.NFATable
-	nfa, err := pattern.Parse(patternDeref(frame), &tpar, &nfaTable, &patternDefinition)
+	table, err := compilePattern(patternDeref(frame), tpar, table, terminal.Interrupted)
 	if err != nil {
 		ShowMessage(err)
 		return table, false
 	}
 	ExitAbort = false
+	return table, true
+}
+
+// compilePattern is eqsgetrepPatternBuild for a pattern whose spans and
+// prompts deref resolves. It fails if stopped says to give up.
+func compilePattern(
+	deref pattern.Dereference,
+	tpar text.TPar,
+	table *pattern.Table,
+	stopped func() bool,
+) (*pattern.Table, error) {
+	patternDefinition := pattern.Definition{Strng: *text.NewBlankStr(text.MaxStrLen)}
+	var nfaTable pattern.NFATable
+	nfa, err := pattern.Parse(deref, &tpar, &nfaTable, &patternDefinition)
+	if err != nil {
+		return table, err
+	}
 	if table != nil && eqsgetrepSamePatternDef(&patternDefinition, &table.Definition) {
-		return table, true
+		return table, nil
 	}
 	table = pattern.NewTable(table, patternDefinition)
-	ExitAbort = true
-	if err := pattern.Convert(&nfaTable, table, nfa, func() bool { return terminal.Interrupted() }); err != nil {
-		ShowMessage(err)
-		return table, false
-	}
-	ExitAbort = false
-	return table, true
+	return table, pattern.Convert(&nfaTable, table, nfa, stopped)
 }
 
 func eqsGetRepEqs(frame *Frame, rept LeadParam, tpar text.TPar) bool {

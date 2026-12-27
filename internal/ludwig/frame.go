@@ -849,6 +849,7 @@ type frameOption struct {
 // display them.
 var frameOptions = []frameOption{
 	{'B', text.OptBracketMatch, "Matching Brackets"},
+	{'F', text.OptFindAsTyped, "Find as Typed"},
 	{'G', text.OptSearchMatches, "Search Matches"},
 	{'I', text.OptAutoIndent, "Auto-indenting"},
 	{'L', text.OptLineNumbers, "Line Numbers"},

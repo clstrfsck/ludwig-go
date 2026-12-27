@@ -23,13 +23,7 @@ func GetInput(prompt string, getLen int) (*text.Str, int) {
 // a reply that has something wrong says what, beside it, and leaves it to be
 // changed; RETURN again takes it as it is.
 func GetHelpedInput(prompt string, getLen int, help ReplyHelp) (*text.Str, int) {
-	width, _ := terminal.Size()
-	curX, _ := terminal.CursorPos()
-	promptCells := width + 1 - curX - min(minReplyCells, width/2)
-
-	Bold()
-	DisplayStr(FirstCells(prompt, max(promptCells, 0)), true)
-	Normal()
+	ShowPrompt(prompt)
 
 	reply := newReplyLine(getLen, help)
 	reply.show()
@@ -42,6 +36,18 @@ func GetHelpedInput(prompt string, getLen int, help ReplyHelp) (*text.Str, int) 
 		key = GetPromptKey()
 	}
 	return reply.str, reply.len
+}
+
+// ShowPrompt draws a prompt at the cursor as GetHelpedInput does, cut short if
+// it would leave too little room for the reply.
+func ShowPrompt(prompt string) {
+	width, _ := terminal.Size()
+	curX, _ := terminal.CursorPos()
+	promptCells := width + 1 - curX - min(minReplyCells, width/2)
+
+	Bold()
+	DisplayStr(FirstCells(prompt, max(promptCells, 0)), true)
+	Normal()
 }
 
 // replyLine is the reply to a prompt as it is typed.
@@ -92,9 +98,18 @@ func (l *replyLine) press(key int) bool {
 	if !tabbed {
 		l.completing.reset()
 	}
+	ends := key == CR || key == NL
+	if l.help.Key != nil && !ends {
+		if becomes, ok, handled := l.help.Key(key, l.typed()); handled {
+			if !l.replace(becomes, ok) {
+				Beep()
+			}
+			return false
+		}
+	}
 	ok := true
 	switch {
-	case key == CR || key == NL:
+	case ends:
 		if queried || l.help.Check == nil {
 			return true
 		}
@@ -162,11 +177,19 @@ func (l *replyLine) show() {
 		l.help.Changed(l.completing.typedOf(l.typed()), l.typed())
 	}
 	MoveCurs(l.column, l.row)
-	if l.problem == "" {
+	note := ""
+	switch {
+	case l.problem != "":
+		note = "  " + l.problem + "; RETURN again to use it"
+	case l.help.Note != nil:
+		if known := l.help.Note(); known != "" {
+			note = "  [" + known + "]"
+		}
+	}
+	if note == "" {
 		DisplayStr(l.tail(l.cells), true)
 		return
 	}
-	note := "  " + l.problem + "; RETURN again to use it"
 	noteCells := min(StringWidth(note), max(l.cells-minReplyCells, 0))
 	DisplayStr(l.tail(l.cells-noteCells), true)
 	x, y := terminal.CursorPos()
