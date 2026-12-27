@@ -71,7 +71,7 @@ func TestSearchMatches(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			frame, lines, tpar := searchFrame(t, []string{tc.line, "a1 ab"}, tc.dlm, tc.target)
-			matches := searchMatches(frame, lines[0])
+			matches := lastTarget(frame).matchesOn(frame, lines[0])
 			assert.Equal(t, tc.want, matches)
 			assertGetAgrees(t, frame, lines[0], tpar, matches)
 		})
@@ -80,22 +80,22 @@ func TestSearchMatches(t *testing.T) {
 
 func TestSearchMatchesLeavesTheTargetAlone(t *testing.T) {
 	frame, lines, _ := searchFrame(t, []string{"AB"}, '/', "AB")
-	require.Len(t, searchMatches(frame, lines[0]), 1)
+	require.Len(t, lastTarget(frame).matchesOn(frame, lines[0]), 1)
 	assert.Equal(t, "AB", frame.GetTpar.Str.Slice(1, 2))
 }
 
 func TestSearchMatchesLeaveOutEmptyMatches(t *testing.T) {
 	useFakeTerminal(t, 80, 24)
 	frame, lines, _ := searchFrame(t, []string{"a1b22c"}, text.TpdSmart, "*N")
-	assert.Equal(t, []searchMatch{{2, 3}, {4, 6}}, searchMatches(frame, lines[0]))
+	assert.Equal(t, []searchMatch{{2, 3}, {4, 6}}, lastTarget(frame).matchesOn(frame, lines[0]))
 }
 
 func TestSearchMatchesWithoutATarget(t *testing.T) {
 	frame, lines := contentLinesInFrame([]string{"abc"})
-	assert.Nil(t, searchMatches(frame, lines[0]))
+	assert.Nil(t, lastTarget(frame).matchesOn(frame, lines[0]))
 
 	frame.GetTpar = text.TPar{Dlm: text.TpdSmart, Len: 2, Str: text.NewStrFrom("+N")}
-	assert.Nil(t, searchMatches(frame, lines[0]), "a pattern G has not compiled has no matches")
+	assert.Nil(t, lastTarget(frame).matchesOn(frame, lines[0]), "a pattern G has not compiled has no matches")
 }
 
 // TestGetWithATrailingSpace checks how G matches a target that ends in a
