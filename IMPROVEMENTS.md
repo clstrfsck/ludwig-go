@@ -459,18 +459,26 @@ save several such pieces and undo them in reverse.
       or cannot be read, the old listing stays and the reason is shown.
     - **Keeping the place.** The entry Dot was on is remembered for each
       directory visited, and Dot goes back to it.
-    - **No edits.** Typing, pastes and commands that would change the frame
-      are refused. No frame can refuse edits now, and commands run from
-      another frame can change it too, such as `ST` moving a span out of it,
-      so this is the main risk and comes first. The entry behind each line
-      is remembered, not read back from its text, so an edit that slips
-      through cannot open the wrong file.
+    - **No edits.** `FILEDIR` is read-only, which is a property that any
+      frame can have rather than a check for this one. No frame can refuse
+      edits now, so this is the main risk and comes first.
+      - Typing, pastes and commands that would change a read-only frame are
+        refused with a message, and leave its text, its marks and `OOPS` as
+        they were. That includes commands run from another frame: `SC` can
+        copy text out of it, but `ST` cannot move it out.
+      - The editor itself can still change the frame, to fill in and reload
+        the listing.
+      - Users have no way to set it yet. An option such as `EP'O=R'`, for
+        viewing a file, could follow, but would have to settle what happens
+        to an output file the frame already has.
+      - The entry behind each line is remembered, not read back from its
+        text, so an edit that slips through cannot open the wrong file.
     - **Browsing only.** Nothing here renames, copies or deletes. Those
       could follow if they are missed, and would raise harder questions:
       files open in a frame, confirmation, and whether deleting uses the
       trash.
-    - **Steps,** a commit each: the frame that refuses edits, its listing
-      and `FD`; RETURN, BACKSPACE and the remembered places; then `n`,
+    - **Steps,** a commit each: read-only frames, with `FILEDIR`, its
+      listing and `FD`; RETURN, BACKSPACE and the remembered places; then `n`,
       reloading and hidden files.
     - **Instead of a file picker,** a list opened from a file prompt to fill
       in the reply. That would also serve `FO` and `FX`, but TAB does most
