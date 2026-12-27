@@ -43,6 +43,7 @@ type Window struct {
 
 	scheduleFrame func() // asks for a frame; tests replace it
 	frameTimer    *time.Timer
+	updatesWanted atomic.Int32 // see wake
 
 	started bool // the first update has come
 
@@ -148,13 +149,28 @@ func (w *Window) Run(edit func()) {
 }
 
 // retryFrame asks again for a frame that has not come. Ebitengine loses a
-// request made while it is still opening the window, and would then wait for
-// the next event, such as a key, with nothing drawn.
+// request made while it is still opening the window, or while files are being
+// dropped on it, and would then wait for the next event, such as a key.
 func (w *Window) retryFrame() {
-	waiting := w.closing.Load() || w.grid.View() != w.drawn.Load()
+	waiting := w.closing.Load() || w.updatesWanted.Load() > 0 || w.grid.View() != w.drawn.Load()
 	if waiting && !w.closed.Load() {
 		w.scheduleFrame()
 		w.frameTimer.Reset(frameRetry)
+	}
+}
+
+// wake has the window look at what the system has done to it.
+func (w *Window) wake() {
+	// One update may have begun already, before there was anything to see.
+	w.updatesWanted.Store(2)
+	w.scheduleFrame()
+	w.frameTimer.Reset(frameRetry)
+}
+
+// noteUpdate counts an update towards those that wake wants.
+func (w *Window) noteUpdate() {
+	if n := w.updatesWanted.Load(); n > 0 {
+		w.updatesWanted.CompareAndSwap(n, n-1)
 	}
 }
 
@@ -278,11 +294,12 @@ type game struct{ w *Window }
 
 func (g game) Update() error {
 	g.w.noteOpen()
+	g.w.noteUpdate()
 	if !g.w.started {
 		g.w.started = true
 		setIcon()
 		// Without it, some changes only show at the next key or movement.
-		_ = wakeForTheSystem(g.w.scheduleFrame)
+		_ = wakeForTheSystem(g.w.wake)
 		// Without it, only quitting from outside the window is slow.
 		_ = onQuitRequest(g.w.grid.RequestClose)
 	}

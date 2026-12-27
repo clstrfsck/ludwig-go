@@ -151,6 +151,18 @@ func TestAFrameIsAskedForUntilItComes(t *testing.T) {
 	time.Sleep(3 * frameRetry)
 	assert.Empty(t, asked, "nothing should be asked for once the view is drawn")
 
+	w.wake()
+	expectAsked("waking should ask for a frame")
+	expectAsked("waking should ask again until there is an update")
+	w.noteUpdate()
+	w.noteUpdate()
+	time.Sleep(3 * frameRetry)
+	for len(asked) > 0 {
+		<-asked
+	}
+	time.Sleep(3 * frameRetry)
+	assert.Empty(t, asked, "nothing should be asked for once the updates have come")
+
 	gridWindow{w}.Close()
 	expectAsked("closing should ask for a frame")
 	expectAsked("closing should ask again too")
