@@ -29,7 +29,7 @@ func searchMatches(frame *Frame, line *text.Line) []searchMatch {
 }
 
 // plainMatches returns the matches of a target that is not a pattern on
-// line, matched as eqsgetrepDumbGet matches it.
+// line, matched as search matches it.
 func plainMatches(line *text.Line, target text.TPar) []searchMatch {
 	// eqsgetrepExactcase folds the target in place, so fold a copy and
 	// leave the frame's target as G stored it.
@@ -71,7 +71,7 @@ func spaceAt(line *text.Line, col int) bool {
 }
 
 // patternMatches returns the matches of the pattern compiled in table on
-// line, matched as eqsgetrepPatternGet matches it. A pattern can match no
+// line, matched as search matches it. A pattern can match no
 // text at all, which leaves nothing to show, so such matches are left out.
 func patternMatches(frame *Frame, line *text.Line, table *pattern.Table) []searchMatch {
 	if table == nil {

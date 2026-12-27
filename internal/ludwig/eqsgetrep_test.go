@@ -23,14 +23,14 @@ func TestCaseBlindGetFolds(t *testing.T) {
 	} {
 		frame, _ := contentLineInFrame(tc.line)
 
-		found := eqsgetrepDumbGet(frame, 1, caseBlindTpar(tc.target, '/'), true)
+		found := eqsGetRepGet(frame, 1, caseBlindTpar(tc.target, '/'), true)
 
 		assert.True(t, found, "%q should find %q", tc.target, tc.line)
 		assert.Equal(t, 3, frame.Dot.Col, "Dot should be after the match")
 	}
 
 	frame, _ := contentLineInFrame("x\u1e9ey")
-	assert.False(t, eqsgetrepDumbGet(frame, 1, caseBlindTpar("\u00df", '"'), true),
+	assert.False(t, eqsGetRepGet(frame, 1, caseBlindTpar("\u00df", '"'), true),
 		"in double quotes the case must match exactly")
 }
 
