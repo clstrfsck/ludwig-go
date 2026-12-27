@@ -215,7 +215,8 @@ func TestTcellLentTerminalComesBackAsItWas(t *testing.T) {
 	term, mock := mockTcell(t, 10, 2)
 	term.Print("ab字")
 	term.Flush()
-	reclaim := term.Lend()
+	reclaim, err := term.Lend()
+	require.NoError(t, err)
 	reclaim()
 	assert.Equal(t, []string{"ab字", ""}, shown(term, mock))
 }
@@ -405,7 +406,8 @@ func TestTcellAsksForKeyReportsWhileItHasTheScreen(t *testing.T) {
 	assert.Contains(t, written, kittyOn, "both are asked for once the screen is up")
 	assert.Contains(t, written, modifyOtherKeysOn)
 
-	reclaim := term.Lend()
+	reclaim, err := term.Lend()
+	require.NoError(t, err)
 	written = tty.take()
 	assert.Contains(t, written, kittyOff, "and neither while the terminal is lent")
 	assert.Contains(t, written, modifyOtherKeysOff)
@@ -449,7 +451,8 @@ func TestTcellLeavesTheKeyboardProtocolToTheUsersChoice(t *testing.T) {
 				}
 			}
 			check(tty.take(), tc.on, "at start")
-			reclaim := term.Lend()
+			reclaim, err := term.Lend()
+			require.NoError(t, err)
 			check(tty.take(), tc.off, "when lent")
 			reclaim()
 			check(tty.take(), tc.on, "when back")

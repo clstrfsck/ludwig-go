@@ -1,6 +1,7 @@
 package files
 
 import (
+	"errors"
 	"os"
 	"os/signal"
 	"syscall"
@@ -22,13 +23,13 @@ func TestShellRunsTheConfiguredShell(t *testing.T) {
 	lent := 0
 	reclaimed := 0
 	old := LendTerminal
-	LendTerminal = func() func() {
+	LendTerminal = func() (func(), error) {
 		lent++
-		return func() { reclaimed++ }
+		return func() { reclaimed++ }, nil
 	}
 	t.Cleanup(func() { LendTerminal = old })
 
-	assert.True(t, Shell(), "a shell that exits zero has run")
+	assert.NoError(t, Shell(), "a shell that exits zero has run")
 	assert.FileExists(t, marker, "the shell named by $SHELL should have run")
 	assert.Equal(t, 1, lent, "the terminal should be lent to the shell")
 	assert.Equal(t, 1, reclaimed, "and taken back afterwards")
@@ -37,18 +38,28 @@ func TestShellRunsTheConfiguredShell(t *testing.T) {
 func TestShellReportsAShellThatCannotStart(t *testing.T) {
 	t.Setenv("SHELL", t.TempDir()+"/does-not-exist")
 
-	var messages []string
-	oldShow := ShowMessage
-	ShowMessage = func(m string) { messages = append(messages, m) }
 	oldLend := LendTerminal
 	reclaimed := false
-	LendTerminal = func() func() { return func() { reclaimed = true } }
-	t.Cleanup(func() { ShowMessage, LendTerminal = oldShow, oldLend })
+	LendTerminal = func() (func(), error) { return func() { reclaimed = true }, nil }
+	t.Cleanup(func() { LendTerminal = oldLend })
 
-	assert.False(t, Shell(), "a shell that cannot be started is a failure")
+	assert.ErrorContains(t, Shell(), "Cannot run")
 	assert.True(t, reclaimed, "the terminal must come back even then")
-	require.Len(t, messages, 1)
-	assert.Contains(t, messages[0], "Cannot run")
+}
+
+func TestShellDoesNotRunWithoutATerminalToLend(t *testing.T) {
+	dir := t.TempDir()
+	marker := dir + "/ran"
+	script := dir + "/fake-shell"
+	require.NoError(t, os.WriteFile(script, []byte("#!/bin/sh\necho ran > "+marker+"\n"), 0o755))
+	t.Setenv("SHELL", script)
+	noTerminal := errors.New("no terminal")
+	old := LendTerminal
+	LendTerminal = func() (func(), error) { return nil, noTerminal }
+	t.Cleanup(func() { LendTerminal = old })
+
+	assert.ErrorIs(t, Shell(), noTerminal)
+	assert.NoFileExists(t, marker)
 }
 
 func TestShellKeepsANonZeroExit(t *testing.T) {
@@ -58,10 +69,10 @@ func TestShellKeepsANonZeroExit(t *testing.T) {
 	t.Setenv("SHELL", script)
 
 	old := LendTerminal
-	LendTerminal = func() func() { return func() {} }
+	LendTerminal = func() (func(), error) { return func() {}, nil }
 	t.Cleanup(func() { LendTerminal = old })
 
-	assert.True(t, Shell(), "a shell that exits non-zero has still run")
+	assert.NoError(t, Shell(), "a shell that exits non-zero has still run")
 }
 
 func TestIgnoreJobSignalsDoesNotIgnoreAcrossExec(t *testing.T) {

@@ -130,10 +130,10 @@ func TestGridAsksTheWindow(t *testing.T) {
 	}
 }
 
-func TestGridLendLeavesTheScreenAlone(t *testing.T) {
+func TestGridCannotBeLent(t *testing.T) {
 	term := gridOf(5, "ab", "字")
-	reclaim := term.Lend()
-	reclaim()
+	_, err := term.Lend()
+	assert.Error(t, err)
 	assert.Equal(t, []string{"ab", "字"}, gridRows(t, term))
 	assert.Equal(t, [2]int{3, 2}, cursorOf(term))
 }
@@ -400,7 +400,7 @@ func TestGridResizes(t *testing.T) {
 	term := gridOf(6, "abcdef", "ab字ef", "third")
 	term.MoveCursor(7, 3)
 
-	term.resize(3, 2)
+	term.Resize(3, 2)
 	assert.Equal(t, []int{specialKey(cursesKeyResize)}, takeKeys(term))
 	width, height := term.Size()
 	assert.Equal(t, [2]int{6, 3}, [2]int{width, height}, "the grid keeps its size until the editor asks for the new one")
@@ -412,14 +412,14 @@ func TestGridResizes(t *testing.T) {
 	assert.Equal(t, []string{"abc", "ab"}, gridRows(t, term), "a wide character cut in two is left out")
 	assert.Equal(t, [2]int{4, 2}, cursorOf(term), "the cursor stays on the grid")
 
-	term.resize(3, 2)
+	term.Resize(3, 2)
 	assert.Empty(t, takeKeys(term), "the same size again is no change")
 
-	term.resize(5, 3)
+	term.Resize(5, 3)
 	term.NewSize()
 	assert.Equal(t, []string{"abc", "ab", ""}, gridRows(t, term))
 
-	term.resize(0, -1)
+	term.Resize(0, -1)
 	width, height = term.NewSize()
 	assert.Equal(t, [2]int{1, 1}, [2]int{width, height}, "there is always a cell")
 }

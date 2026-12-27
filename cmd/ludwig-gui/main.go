@@ -2,7 +2,6 @@
 package main
 
 import (
-	"fmt"
 	"os"
 
 	"ludwig-go/internal/app"
@@ -13,8 +12,5 @@ import (
 func main() {
 	w := window.New(80, 24)
 	terminal.Use(w.Terminal())
-	if err := w.Run(func() { app.Run(os.Args) }); err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
-	}
+	w.Run(func() { app.Run(os.Args) })
 }

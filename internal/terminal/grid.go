@@ -3,9 +3,13 @@
 package terminal
 
 import (
+	"errors"
+	"os"
+	"os/signal"
 	"slices"
 	"strings"
 	"sync"
+	"syscall"
 
 	"github.com/clipperhouse/uax29/v2/graphemes"
 	"github.com/gdamore/tcell/v3"
@@ -90,7 +94,11 @@ type gridTerminal struct {
 	mouseOn     bool
 
 	view *GridView // as of the last flush
+
+	stopHangups func()
 }
+
+var errNoTerminalToLend = errors.New("A shell cannot be run in a window.")
 
 var _ Terminal = (*GridTerminal)(nil)
 
@@ -158,9 +166,9 @@ func fillBlank(cells []GridCell) {
 	}
 }
 
-// resize is called by the window when it has room for a grid of a new size.
+// Resize is called by the window when it has room for a grid of a new size.
 // The editor is told by a key, and the grid changes when it calls NewSize.
-func (t *gridTerminal) resize(width, height int) {
+func (t *gridTerminal) Resize(width, height int) {
 	width, height = max(width, 1), max(height, 1)
 	t.mu.Lock()
 	changed := width != t.newWidth || height != t.newHeight
@@ -195,7 +203,26 @@ func (t *gridTerminal) Start() (TermInfo, bool, error) {
 	if err := t.window.Open(); err != nil {
 		return info, false, err
 	}
+	if windup != nil {
+		t.stopHangups = catchHangups(t.wake, unignored(syscall.SIGHUP, syscall.SIGTERM, syscall.SIGINT)...)
+	}
 	return info, true, nil
+}
+
+// unignored returns those of signals that the program was not started
+// ignoring, as nohup starts one so that it outlives the terminal.
+func unignored(signals ...os.Signal) []os.Signal {
+	return slices.DeleteFunc(signals, signal.Ignored)
+}
+
+func (t *gridTerminal) wake() {
+	t.keys.push(0)
+}
+
+// HangUp is called by the window when it is asked to close, or has failed. The
+// editor winds up, as OnHangup describes, as if told to terminate.
+func (t *gridTerminal) HangUp() {
+	hangUp(syscall.SIGTERM, t.wake)
 }
 
 // InitColors gives styles the theme's own colours, as a window can show any.
@@ -227,13 +254,16 @@ func (t *gridTerminal) InitColors(theme string) (*Colors, error) {
 }
 
 func (t *gridTerminal) Stop() {
+	if t.stopHangups != nil {
+		t.stopHangups()
+		t.stopHangups = nil
+	}
 	t.window.Close()
 }
 
-// Lend does nothing, as there is no shell behind the window to lend it to,
-// and whatever runs in the meantime cannot draw on it.
-func (t *gridTerminal) Lend() (reclaim func()) {
-	return func() {}
+// Lend refuses, as no other program can draw on the grid.
+func (t *gridTerminal) Lend() (reclaim func(), err error) {
+	return nil, errNoTerminalToLend
 }
 
 func (t *gridTerminal) MoveCursor(x, y int) {

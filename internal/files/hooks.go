@@ -21,8 +21,9 @@ var Stdin = bufio.NewReader(os.Stdin)
 // LendTerminal hands the terminal to another program and returns a function
 // that takes it back, for Shell to run an interactive shell in. The editor
 // sets it to lend out the screen; until then it does nothing, which is what
-// the tests and the batch modes want.
-var LendTerminal = func() (reclaim func()) { return func() {} }
+// the tests and the batch modes want. It returns an error if there is no
+// terminal to hand over.
+var LendTerminal = func() (reclaim func(), err error) { return func() {}, nil }
 
 // TabWidth returns the tab stop width used when entabbing and detabbing
 // files, clamped to 2..8 when used. The editor sets it to read the width

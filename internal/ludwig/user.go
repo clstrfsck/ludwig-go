@@ -228,14 +228,16 @@ func userParent() bool {
 }
 
 // userSubprocess runs an interactive shell, then redraws, since whatever
-// ran in the shell has left its own output on the screen.
+// ran in the shell has left its own output on the screen. An error is shown
+// after that, as redrawing clears the messages.
 func userSubprocess() bool {
-	ok := files.Shell()
+	err := files.Shell()
 	if terminal.LudwigMode == terminal.LudwigScreen {
 		Screen.redraw()
 		terminal.Flush()
 	}
-	return ok
+	ShowMessage(err)
+	return err == nil
 }
 
 // userUndo undoes count steps of frame's history, or with a negative count

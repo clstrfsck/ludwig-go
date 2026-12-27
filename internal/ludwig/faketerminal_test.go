@@ -148,7 +148,7 @@ func (t *fakeTerminal) Stop() { t.started = false }
 // Lend records that the terminal was handed to another program, and scribbles
 // on the screen the way that program's output would, so a test can check the
 // editor redraws on the way back.
-func (t *fakeTerminal) Lend() (reclaim func()) {
+func (t *fakeTerminal) Lend() (reclaim func(), err error) {
 	t.lent++
 	t.lentNow = true
 	return func() {
@@ -158,7 +158,7 @@ func (t *fakeTerminal) Lend() (reclaim func()) {
 				t.cells[y][x] = "#"
 			}
 		}
-	}
+	}, nil
 }
 
 func (t *fakeTerminal) MoveCursor(x, y int) {

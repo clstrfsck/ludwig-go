@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"image"
 	"math"
+	"os"
 	"runtime"
 	"sync"
 	"sync/atomic"
@@ -23,6 +24,12 @@ import (
 
 const defaultFontPoints = 14
 
+// The smallest window leaves room for some text and a message.
+const (
+	minColumns = 20
+	minRows    = 5
+)
+
 // Window is a window that shows a grid terminal.
 type Window struct {
 	grid *terminal.GridTerminal
@@ -32,6 +39,8 @@ type Window struct {
 	opened    chan error
 	isOpen    sync.Once
 	closing   atomic.Bool
+
+	quitHandled bool // onQuitRequest has been called
 
 	keyboard    *keyboard
 	mouse       *mouse
@@ -74,10 +83,11 @@ func (w *Window) Terminal() *terminal.GridTerminal {
 
 // Run calls edit on a goroutine of its own and shows the window while it
 // runs. It must be called on the main goroutine, which the window system
-// needs. It returns once edit has, or with an error if the window fails
-// after it has opened. A window that cannot be opened is reported to the
-// editor, as its terminal's error.
-func (w *Window) Run(edit func()) error {
+// needs. It returns once edit has. A window that cannot be opened is reported
+// to the editor, as its terminal's error. If the window fails after it has
+// opened, which Run reports on standard error, the editor is told to wind up,
+// so that what was edited is kept.
+func (w *Window) Run(edit func()) {
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
@@ -86,7 +96,7 @@ func (w *Window) Run(edit func()) error {
 	select {
 	case <-w.openAsked:
 	case <-done:
-		return nil
+		return
 	}
 	err := w.show()
 	w.isOpen.Do(func() {
@@ -94,11 +104,11 @@ func (w *Window) Run(edit func()) error {
 		err = nil
 	})
 	if err != nil {
-		return fmt.Errorf("The window failed: %w", err)
+		fmt.Fprintln(os.Stderr, "The window failed:", err)
+		w.grid.HangUp()
 	}
 	// The editor may still be writing its files out.
 	<-done
-	return nil
 }
 
 // noteOpen tells the editor, the first time, that the window is open.
@@ -128,8 +138,13 @@ func (w *Window) runGame() error {
 		int(math.Ceil(float64(columns*w.painter.cellW)/scale)),
 		int(math.Ceil(float64(rows*w.painter.cellH)/scale)),
 	)
-	// The window does not close when asked to, as that would lose what has
-	// been edited.
+	ebiten.SetWindowResizingMode(ebiten.WindowResizingModeEnabled)
+	ebiten.SetWindowSizeLimits(
+		int(math.Ceil(float64(minColumns*w.painter.cellW)/scale)),
+		int(math.Ceil(float64(minRows*w.painter.cellH)/scale)),
+		-1, -1,
+	)
+	// The window stays until the editor has kept what was edited.
 	ebiten.SetWindowClosingHandled(true)
 	ebiten.SetScreenClearedEveryFrame(false)
 	//lint:ignore SA1019 Only this mode waits for an event before each frame, so that an idle editor uses no CPU.
@@ -205,8 +220,16 @@ type game struct{ w *Window }
 
 func (g game) Update() error {
 	g.w.noteOpen()
+	if !g.w.quitHandled {
+		g.w.quitHandled = true
+		// Without it, only quitting from outside the window is slow.
+		_ = onQuitRequest(g.w.grid.HangUp)
+	}
 	if g.w.closing.Load() {
 		return ebiten.Termination
+	}
+	if ebiten.IsWindowBeingClosed() {
+		g.w.grid.HangUp()
 	}
 	now := time.Now()
 	g.w.keyboard.read(keyFrame{
@@ -258,8 +281,15 @@ func (g game) LayoutF(width, height float64) (float64, float64) {
 		_ = g.w.setScale(m.DeviceScaleFactor())
 	}
 	width, height = math.Ceil(width*g.w.scale), math.Ceil(height*g.w.scale)
-	g.w.screen = image.Pt(int(width), int(height))
+	g.w.setScreen(image.Pt(int(width), int(height)))
 	return width, height
+}
+
+// setScreen gives the grid as many whole cells as fit on a screen of the given
+// size.
+func (w *Window) setScreen(size image.Point) {
+	w.screen = size
+	w.grid.Resize(size.X/w.painter.cellW, size.Y/w.painter.cellH)
 }
 
 // Layout is not called, as there is a LayoutF.

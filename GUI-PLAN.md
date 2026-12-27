@@ -4,8 +4,9 @@ This plan gives Ludwig a native window on macOS, Linux and Windows, as an
 alternative to a terminal. The window shows the same character grid a
 terminal does. Commands, frames, highlighting and themes do not change.
 The spike is done, and found that Ebitengine can do the job. Steps 2
-to 5 are done too: a window opens and shows the editor, and takes every
-key, the mouse and pastes. Resizing and closing are not done.
+to 6 are done too: a window opens and shows the editor, takes every key,
+the mouse and pastes, and can be resized and closed. It has no settings
+yet.
 
 - **Ebitengine** (`github.com/hajimehoshi/ebiten/v2`, Apache-2.0) opens the
   window, draws the text and reads the keys. Since version 2.10 it needs
@@ -222,9 +223,10 @@ editor works after each one.
 
    *Done*, in `internal/terminal/grid.go`. What it asks of the window is
    the interface `GridWindow`: open, redraw, beep, set the clipboard and
-   close. The window calls `PressKeys`, `resize` and `postMouse`. A resize queues a key, and
-   the grid changes size only when the editor calls `NewSize`. Signals are
-   not caught yet; that belongs to step 6.
+   close. The window calls `PressKey`, `Paste`, `PostMouse`, `Resize` and
+   `HangUp`. A resize queues a key, and
+   the grid changes size only when the editor calls `NewSize`. Signals
+   are caught since step 6.
 3. **A window that draws the grid.** A first `cmd/ludwig-gui`, with
    typed text only. It opens a file, and the text can be edited.
 
@@ -240,10 +242,7 @@ editor works after each one.
    - A window of 80 by 24 used 60 MB, or 114 MB with CJK and 334 MB with
      emoji, by macOS's physical footprint. The resident size is higher, as
      it counts memory already given back.
-   - Until step 6, asking the window to close does nothing, as closing it
-     would lose what was edited; the editor's own commands end it. The
-     window cannot be resized, and Beep is silent, as Ebitengine cannot
-     ring the system's bell.
+   - Beep is silent, as Ebitengine cannot ring the system's bell.
 4. **Every key.** The full key mapping, with a test for each key code.
 
    *Done*, in `internal/window/keys.go`. The window turns each press into
@@ -285,6 +284,29 @@ editor works after each one.
      Ctrl-Shift-V and `UT`. On macOS a test reads and writes a pasteboard;
      the mouse and Cmd-V there need a person to try them.
 6. **Resizing, closing, and what cannot be lent.**
+
+   *Done.*
+   - The grid has as many whole cells as fit in the window, which can be
+     made no smaller than 20 by 5.
+   - Closing the window winds the editor up as SIGTERM does: the original
+     files are left alone, and the edits are kept beside them in `-lw`
+     files. The message that says so goes to standard output, so it is not
+     seen if the program was started from the Dock. A file that was not
+     edited leaves nothing behind. If the window fails, the same happens.
+   - SIGHUP, SIGTERM and SIGINT wind the editor up too, unless the program
+     was started ignoring them, as by `nohup`.
+   - On a Mac, a request to quit from the Dock or a logout does not wake
+     Ebitengine, which would also refuse it. `quit_darwin.go` handles it
+     instead.
+   - `US` says that a shell cannot be run in a window. `UP` and CTRL/Z fail
+     without a message, and Beep is silent.
+   - Two faults of the terminal editor were mended. When the screen shrank
+     above Dot's row, Dot was left off it. And a message that a shell could
+     not be run was wiped at once.
+   - Checked with real events on Linux, under Xvfb: resizing, and closing
+     while idle, at a prompt and during a command. On macOS the request to
+     quit was checked; dragging the window's edge and its close button need
+     a person to try them.
 7. **Settings.** `ludwig-gui.toml`, `-F` and `-G`, as "Settings"
    describes. Unit tests read settings files, good and bad, and convert
    point sizes, without a window.

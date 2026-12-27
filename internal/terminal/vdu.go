@@ -60,8 +60,9 @@ type Terminal interface {
 	// Lend gives the terminal back to the shell for another program to use,
 	// and returns a function that takes it back. The editor must redraw
 	// afterwards: whatever ran in the meantime will have left its own
-	// output on the screen.
-	Lend() (reclaim func())
+	// output on the screen. It returns an error if there is no terminal to
+	// give.
+	Lend() (reclaim func(), err error)
 
 	// MoveCursor moves the cursor to the 1-based position (x, y).
 	MoveCursor(x, y int)
@@ -307,7 +308,8 @@ func Free() {
 
 // Lend gives the terminal back to the shell so another program can use it,
 // and returns a function that takes it back. The caller redraws afterwards.
-func Lend() (reclaim func()) {
+// It returns an error if there is no terminal to give, as in a window.
+func Lend() (reclaim func(), err error) {
 	return terminal.Lend()
 }
 

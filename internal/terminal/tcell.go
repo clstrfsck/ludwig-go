@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"syscall"
 	"time"
 	"unicode/utf8"
 
@@ -249,7 +250,7 @@ func (t *tcellTerminal) Start() (TermInfo, bool, error) {
 	t.attach(screen)
 	t.stopInterrupts = CatchInterrupts()
 	if windup != nil {
-		t.stopHangups = catchHangups(func() { t.keys.push(0) })
+		t.stopHangups = catchHangups(func() { t.keys.push(0) }, syscall.SIGHUP, syscall.SIGTERM)
 	}
 
 	info.Width, info.Height = screen.Size()
@@ -465,9 +466,9 @@ func (t *tcellTerminal) Stop() {
 // contents when it is suspended, so they are kept here and put back when the
 // terminal is reclaimed: whatever ran in the meantime drew on the normal
 // screen, and left the editor's alone.
-func (t *tcellTerminal) Lend() (reclaim func()) {
+func (t *tcellTerminal) Lend() (reclaim func(), err error) {
 	if t.screen == nil {
-		return func() {}
+		return func() {}, nil
 	}
 	if t.stopInterrupts != nil {
 		t.stopInterrupts()
@@ -489,7 +490,7 @@ func (t *tcellTerminal) Lend() (reclaim func()) {
 		}
 		t.screen.Show()
 		t.stopInterrupts = CatchInterrupts()
-	}
+	}, nil
 }
 
 func (t *tcellTerminal) MoveCursor(x, y int) {

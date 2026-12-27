@@ -31,18 +31,22 @@ type fileStatus struct {
 }
 
 // Shell runs an interactive shell, with the terminal handed over to it, and
-// returns whether it ran. $SHELL is used if set, /bin/sh otherwise.
+// returns an error if it could not run. $SHELL is used if set, /bin/sh
+// otherwise.
 //
 // While the shell has the terminal, the editor catches and discards the
 // signals the terminal driver sends to the foreground job, so that a CTRL/C
 // meant for a command in the shell does not also stop the editor.
-func Shell() bool {
+func Shell() error {
 	shell, ok := getEnv("SHELL")
 	if !ok || shell == "" {
 		shell = "/bin/sh"
 	}
 
-	reclaim := LendTerminal()
+	reclaim, err := LendTerminal()
+	if err != nil {
+		return err
+	}
 	defer reclaim()
 
 	ignored := ignoreJobSignals()
@@ -55,11 +59,10 @@ func Shell() bool {
 		// reports; only a shell that could not be started is a failure.
 		var exitErr *exec.ExitError
 		if !errors.As(err, &exitErr) {
-			showMessage(fmt.Sprintf("Cannot run %s: %s", shell, err))
-			return false
+			return fmt.Errorf("Cannot run %s: %w", shell, err)
 		}
 	}
-	return true
+	return nil
 }
 
 // ignoreJobSignals stops the editor acting on the signals the terminal

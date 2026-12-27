@@ -27,20 +27,27 @@ func OnHangup(f func(lostTerminal bool)) {
 	windup = f
 }
 
-// catchHangups routes SIGHUP and SIGTERM to the editor, interrupting the
-// command running and calling wake to stop the key reader waiting, and
-// returns a function that stops doing so.
-func catchHangups(wake func()) (stop func()) {
+// hangUp tells the editor to wind up as sig does, interrupting the command
+// running and calling wake to stop the key reader waiting.
+func hangUp(sig syscall.Signal, wake func()) {
+	hangupSignal.CompareAndSwap(0, int32(sig))
+	Interrupt()
+	wake()
+}
+
+// catchHangups has each of signals tell the editor to wind up, and returns a
+// function that stops doing so.
+func catchHangups(wake func(), signals ...os.Signal) (stop func()) {
 	ch := make(chan os.Signal, 1)
-	signal.Notify(ch, syscall.SIGHUP, syscall.SIGTERM)
+	for _, sig := range signals {
+		signal.Notify(ch, sig)
+	}
 	done := make(chan struct{})
 	go func() {
 		for {
 			select {
 			case sig := <-ch:
-				hangupSignal.CompareAndSwap(0, int32(sig.(syscall.Signal)))
-				Interrupt()
-				wake()
+				hangUp(sig.(syscall.Signal), wake)
 			case <-done:
 				return
 			}

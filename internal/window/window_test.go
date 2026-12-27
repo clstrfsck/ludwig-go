@@ -2,26 +2,28 @@ package window
 
 import (
 	"errors"
+	"image"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
+
+	"ludwig-go/internal/terminal"
 )
 
-// runWith runs edit on a window whose showing is replaced by show, and
-// returns what Run does.
-func runWith(t *testing.T, w *Window, show func() error, edit func()) error {
+// runWith runs edit on a window whose showing is replaced by show.
+func runWith(t *testing.T, w *Window, show func() error, edit func()) {
 	t.Helper()
 	w.show = show
-	result := make(chan error, 1)
-	go func() { result <- w.Run(edit) }()
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		w.Run(edit)
+	}()
 	select {
-	case err := <-result:
-		return err
+	case <-done:
 	case <-time.After(5 * time.Second):
 		t.Fatal("Run did not return")
-		return nil
 	}
 }
 
@@ -30,7 +32,7 @@ func TestRunWithoutATerminalOpensNoWindow(t *testing.T) {
 		t.Error("the window was opened")
 		return nil
 	}
-	assert.NoError(t, runWith(t, New(10, 2), show, func() {}))
+	runWith(t, New(10, 2), show, func() {})
 }
 
 func TestRunWaitsForTheEditorOnceTheWindowCloses(t *testing.T) {
@@ -44,7 +46,7 @@ func TestRunWaitsForTheEditorOnceTheWindowCloses(t *testing.T) {
 		close(closed)
 		return nil
 	}
-	require.NoError(t, runWith(t, w, show, func() {
+	runWith(t, w, show, func() {
 		info, opened, err := w.Terminal().Start()
 		assert.NoError(t, err)
 		assert.True(t, opened)
@@ -53,7 +55,7 @@ func TestRunWaitsForTheEditorOnceTheWindowCloses(t *testing.T) {
 		<-closed
 		time.Sleep(20 * time.Millisecond)
 		written = true
-	}))
+	})
 	assert.True(t, written)
 }
 
@@ -61,25 +63,45 @@ func TestRunTellsTheEditorIfTheWindowCannotOpen(t *testing.T) {
 	w := New(10, 2)
 	noDisplay := errors.New("no display")
 	var startErr error
-	require.NoError(t, runWith(t, w, func() error { return noDisplay }, func() {
+	runWith(t, w, func() error { return noDisplay }, func() {
 		_, _, startErr = w.Terminal().Start()
-	}), "the editor reports it")
+	})
 	assert.ErrorIs(t, startErr, noDisplay)
 }
 
-func TestRunReportsAWindowThatFailsLater(t *testing.T) {
+func TestAWindowThatFailsLaterWindsTheEditorUp(t *testing.T) {
+	defer terminal.ClearInterrupt()
 	w := New(10, 2)
-	lost := errors.New("lost")
-	stop := make(chan struct{})
-	t.Cleanup(func() { close(stop) })
-	err := runWith(t, w, func() error {
+	failed := make(chan struct{})
+	runWith(t, w, func() error {
 		w.noteOpen()
-		return lost
+		<-failed
+		return errors.New("lost")
 	}, func() {
-		_, _, _ = w.Terminal().Start()
-		<-stop
+		_, _, err := w.Terminal().Start()
+		assert.NoError(t, err)
+		close(failed)
+		assert.Equal(t, 0, w.Terminal().ReadKey())
+		assert.True(t, terminal.WindingUp())
 	})
-	assert.ErrorIs(t, err, lost)
+}
+
+func TestTheGridFillsTheScreen(t *testing.T) {
+	w := New(10, 4)
+	w.painter = &painter{cellW: 8, cellH: 16}
+	for _, tc := range []struct {
+		screen        image.Point
+		columns, rows int
+	}{
+		{image.Pt(80, 64), 10, 4},
+		{image.Pt(87, 79), 10, 4},
+		{image.Pt(88, 80), 11, 5},
+		{image.Pt(40, 32), 5, 2},
+	} {
+		w.setScreen(tc.screen)
+		columns, rows := w.grid.NewSize()
+		assert.Equal(t, [2]int{tc.columns, tc.rows}, [2]int{columns, rows}, "on a screen of %v", tc.screen)
+	}
 }
 
 func TestPixelsPerPoint(t *testing.T) {
