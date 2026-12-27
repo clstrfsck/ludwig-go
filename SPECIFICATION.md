@@ -378,7 +378,8 @@ for new frames (using `$` prefix).
 | N | Newline | Off | Return/ZC in insert mode splits line (like SL) |
 | L | Line numbers | Off | Each line's number is shown in a gutter at the left of the window |
 | B | Matching brackets | Off | The opening bracket that matches a closing bracket just before Dot is marked, as is the closing bracket that matches an opening bracket at Dot, so typing a closing bracket marks its partner, and Dot between `)` and `(` marks two. A marked bracket keeps its colour on a background mixed four parts of it to six of the usual background; without a theme, or with one in the terminal's palette colours, it is drawn in reverse video. Parentheses, square brackets and braces each match only their own kind, skipping nested pairs, whether or not they are in strings or comments. Only the lines on the screen are searched, so a match off the screen is not shown |
-| G | Search matches | Off | After `G`, every match of its target on the screen is marked, as option `B` marks a bracket. The marks appear as `G` starts to search, so the "This one?" prompt shows them too. They stay while `G` is repeated. They also stay while the `W` commands or the mouse move the window or Dot, so the other matches can be looked over. Any other command, the first character typed or a failed `G` removes them. Only the lines drawn are searched, one scan each. Nothing is marked in batch mode |
+| G | Search matches | Off | After `G`, every match of its target on the screen is marked, as option `B` marks a bracket. The marks appear as `G` starts to search, so the "This one?" prompt shows them too. They stay while `G` is repeated. They also stay while the `W` commands or the mouse move the window or Dot, so the other matches can be looked over. Any other command, the first character typed or a failed `G` removes them. Only the lines drawn are searched, one scan each. `R`'s matches are marked in the same way while it asks "Replace this one?". Nothing is marked in batch mode |
+| F | Find as typed | Off | `G` finds its target as it is typed at its prompt (8.3) |
 
 Options are toggled: `EP'O=I'` toggles auto-indent. Use `EP'O=(-I)'` to explicitly clear.
 
@@ -672,6 +673,34 @@ On success, Dot moves to the character after the match; Equals mark is set to th
 of the match. In interactive mode, the user is prompted to verify (Y/N/A/Q).
 With option `G` (5.2), the other matches of the target on the screen are marked as well.
 
+**Finding as typed.** With option `F` (5.2), a `G` whose target is typed at its prompt goes
+to the match as the target is typed. The prompt is on the bottom row. The match stands out in
+bold and reverse video, and the others on the screen are marked as option `G` marks them.
+
+| Key | What it does |
+| --- | ------------ |
+| A character | Finds the target as it now is: the Nth match from Dot, as `G` would, until TAB is pressed. After that the search goes on from the match shown, which is kept if it still matches |
+| TAB | Goes to the next match, backwards for `-G`. A key bound to `G` does the same |
+| BACK-TAB | Goes to the match before, forwards for `-G` |
+| BACKSPACE | Takes back the last key, whether a character or TAB: both the target and the match shown are as they were before it |
+| UP-ARROW, DOWN-ARROW | Bring back earlier replies (2.4), found from where Dot was |
+| RETURN | Accepts the match shown, setting Dot and Equals as `G` does, without asking about it |
+| The interrupt character | Puts Dot and the window back where they were |
+
+- With nothing typed, TAB brings back the frame's last target and goes to its first match
+  from Dot, and RETURN does what it does without the option.
+- TAB beeps if there are no more matches. The search does not go round to the other end of
+  the frame.
+- If nothing matches, the prompt says `[No match]` and the window goes back to where it was.
+  RETURN then fails, leaving Dot there.
+- A target in quotes, or a pattern, is found once its closing quote is typed. One that
+  contains a span or another prompt, such as `$name$`, is not found as it is typed. RETURN
+  on it does what it does without the option.
+- A search that takes a while stops when another key is typed, except that RETURN and TAB
+  wait for it.
+- It has no effect in batch mode, in command procedures, or in a window of fewer than three
+  lines.
+
 #### N — Next Character
 
 Search for the Nth occurrence of a character from a set.
@@ -740,7 +769,8 @@ Replace occurrences of one string with another.
 - `-R/search/replace/`: Search backward
 
 In interactive mode, each match is verified (Y/N/A/Q/M). In command procedures, no
-verification (use explicit V command).
+verification (use explicit V command). With option `G` (5.2), the other matches on the
+screen are marked while it asks.
 
 ### 8.4 Mark Commands
 

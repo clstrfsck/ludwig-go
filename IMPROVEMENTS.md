@@ -222,12 +222,15 @@ save several such pieces and undo them in reverse.
    gap.
 7. **Mouse.** Clicking to move Dot and wheel scrolling, which tcell makes
    easy. (Done: on by default; `EP P` and `-P` turn it off.)
-8. **Search feedback.** `G` jumps to a match, but other matches are not
-   highlighted and there is no incremental search. (Highlighting done:
-   option `G` marks the other matches on the screen from the moment `G`
-   searches until the next command other than `G`, a window command or the
-   mouse, or the first character typed. Still to do: `R`'s matches during
-   "Replace this one?", and incremental search.)
+8. **Search feedback.** (Done.) `G` jumped to a match, but other matches were
+   not highlighted and there was no incremental search. Option `G` marks the
+   other matches on the screen from the moment `G` searches until the next
+   command other than `G`, a window command or the mouse, or the first
+   character typed, and `R`'s while it asks "Replace this one?". Option `F`
+   finds the target of `G` as it is typed. TAB, rather than `G` again, goes to
+   the next match, as `G` is typed `\G` and both characters can be searched
+   for. A search does not go round from the end of the frame to its start,
+   which could be added.
 9. **Matching brackets** shown as Dot moves. (Done: option `B`.)
 10. **System clipboard.** Copying a span through OSC 52, which also works
     over ssh. (Done: `UT` copies the text `D` would delete, with `D`'s
@@ -593,16 +596,14 @@ likewise keeps the line storage.
 
 ## Suggested order
 
-Items 1 to 4, 7, 9, 10, 13, 15, 16 and 20 are done, as are the five steps of
-item 19 and the highlighting in item 8. Of what is left:
+Items 1 to 4, 7 to 10, 13, 15, 16 and 20 are done, as are the five steps of
+item 19. Of what is left:
 
 1. **Line length (item 18),** starting with how a line's buffer grows and is
    trimmed, which is worth doing even at the present limit. This is the only
    item left where Ludwig changes a file without being asked: a longer line
    is split, and saving writes the added line breaks.
 2. **Status on request (item 6),** which is small and useful every day.
-3. **Incremental search (item 8),** the feature that users of other editors
-   are likely to miss most.
 
 Items 5, 14 and 17 are independent of these and of each other, and could
 each be a branch at any time. Items 11 and 12 change how the screen is drawn

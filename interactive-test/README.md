@@ -49,6 +49,7 @@ reported apart from the other checks.
 | `test_brackets.py` | With option B, typing a closing bracket marks its opener, in reverse video without a theme; an opening bracket at Dot marks its closer on a background tinted with its colour |
 | `test_colors.py` | `-C` and `LUD_COLORSCHEME` choose a theme whose background fills the screen; the theme's cursor colour, set and put back, unknown themes and old scheme names, 8-colour terminals, text attributes, and `-C list` |
 | `test_completion.py` | Prompts show and complete the names that match, ask about one the command could not use, and bring back earlier replies; a refused `EP` reply can be corrected |
+| `test_find_typed.py` | With option F, `G` moves the window to its target as it is typed; TAB, BACK-TAB, BACKSPACE, RETURN and CTRL/C at its prompt |
 | `test_highlight.py` | Go's grammar gives comments, plain text, function names and strings colours of their own; undoing an edit that opens a multi-line Go raw string puts the highlighting back |
 | `test_interrupt.py` | CTRL/C redraws the line at once; CTRL/C and SIGINT both stop a runaway command |
 | `test_language.py` | The language to highlight comes from the file's name or `-L`, including for a new file; unknown languages and `-L list` |

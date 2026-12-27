@@ -47,6 +47,7 @@ New editor parameters:
 | Parameter | What it does |
 |---|---|
 | `EP'O=B'` | Marks [matching brackets](#matching-brackets) |
+| `EP'O=F'` | Finds the target of `G` [as it is typed](#searching-and-patterns) |
 | `EP'O=G'` | Marks the [other matches](#searching-and-patterns) of a search |
 | `EP'O=L'` | Shows [line numbers](#display) |
 | `EP'P=ON'`, `EP'P=OFF'` | Turns the [mouse](#mouse-paste-and-clipboard) on or off |
@@ -98,9 +99,14 @@ editing.
 
 ## Searching and patterns
 
+- Option `F`, set with `EP'O=F'`, finds the target of `G` as it is typed.  TAB
+  goes to the next match and BACK-TAB to the one before.  BACKSPACE takes back
+  the last key, TAB included.  RETURN accepts the match shown, and CTRL/C goes
+  back to where Dot was.  `\G` and then TAB carries on the last search.
 - Option `G`, set with `EP'O=G'`, marks every match on the screen of the
   target of `G`.  The marks stay while `G` is repeated or the window moves.
-  The next other command, or the first character typed, removes them.
+  The next other command, or the first character typed, removes them.  `R`'s
+  matches are marked too, while it asks about each.
 - Searches that ignore case, and pattern sets such as `A` and `P`, work on all
   of [Unicode](#unicode).
 - Patterns can be far larger: up to 100,000 NFA and 10,000 DFA states, where

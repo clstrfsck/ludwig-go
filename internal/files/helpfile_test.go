@@ -108,7 +108,8 @@ func TestHelpEmbedded(t *testing.T) {
 
 			entry := helpEntry(t, "EP")
 
-			assert.Contains(t, entry, "         =G     Search matches: after G, the other matches of its", "old commands %t", oldCmds)
+			assert.Contains(t, entry, "         =G     Search matches: after G, and while R asks, the other", "old commands %t", oldCmds)
+			assert.Contains(t, entry, "         =F     Find as typed: G goes to its target as it is typed", "old commands %t", oldCmds)
 		}
 	})
 
