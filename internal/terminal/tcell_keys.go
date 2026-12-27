@@ -27,7 +27,7 @@ var tcellSpecialKeys = map[tcell.Key]int{
 	tcell.KeyCenter:    0536, // KEY_B2
 	tcell.KeyDownLeft:  0537, // KEY_C1
 	tcell.KeyDownRight: 0540, // KEY_C3
-	tcell.KeyBacktab:   0541, // KEY_BTAB
+	tcell.KeyBacktab:   cursesKeyBacktab,
 	tcell.KeyCancel:    0543, // KEY_CANCEL
 	tcell.KeyEnd:       0550, // KEY_END
 	tcell.KeyExit:      0551, // KEY_EXIT

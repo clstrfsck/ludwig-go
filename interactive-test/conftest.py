@@ -191,7 +191,7 @@ class Editor:
     def key(self, name: str) -> None:
         """Send one control key by name, and let the screen catch up."""
         codes = {"right": "\x12", "delete-char": "\x04", "left-arrow": "\x1bOD",
-                 "rubout": "\x7f"}
+                 "rubout": "\x7f", "back-tab": "\x1b[Z"}
         self._sending()
         self.child.send(codes[name])
         self.settle()

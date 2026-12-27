@@ -330,8 +330,21 @@ func tparEnquire(frame *Frame, tpar *text.TPar) error {
 	return MsgUnknownItem
 }
 
-// tparAnalyse analyses and processes trailing parameters
-func tparAnalyse(frame *Frame, cmd Commands, tran *text.TPar, depth int, thisTp int) error {
+// asksForWithin returns what a prompt asks for when it is nested in a
+// parameter that is delimited by delim and asks for asksFor.
+func asksForWithin(delim rune, asksFor Prompt) Prompt {
+	switch delim {
+	case text.TpdSpan:
+		return SpanPrompt
+	case text.TpdEnvironment, text.TpdPrompt:
+		return NoPrompt
+	}
+	return asksFor
+}
+
+// tparAnalyse analyses and processes trailing parameters. asksFor says what
+// a prompt in the parameter asks for, so that the reply can be completed.
+func tparAnalyse(frame *Frame, cmd Commands, tran *text.TPar, depth int, thisTp int, asksFor Prompt) error {
 	if depth > maxTparRecursion {
 		return MsgTparTooDeep
 	}
@@ -350,7 +363,7 @@ func tparAnalyse(frame *Frame, cmd Commands, tran *text.TPar, depth int, thisTp 
 						tran.Len -= 2
 						// Erase first char
 						tran.Str.Erase(1, 1)
-						if err := tparAnalyse(frame, cmd, tran, depth+1, thisTp); err != nil {
+						if err := tparAnalyse(frame, cmd, tran, depth+1, thisTp, asksForWithin(delim, asksFor)); err != nil {
 							return err
 						}
 					}
@@ -370,7 +383,7 @@ func tparAnalyse(frame *Frame, cmd Commands, tran *text.TPar, depth int, thisTp 
 						tran.Len--
 						tran.Str.Erase(1, 1)
 						tmpTp.Len--
-						if err := tparAnalyse(frame, cmd, tran, depth+1, thisTp); err != nil {
+						if err := tparAnalyse(frame, cmd, tran, depth+1, thisTp, asksForWithin(delim, asksFor)); err != nil {
 							return err
 						}
 					}
@@ -412,13 +425,13 @@ func tparAnalyse(frame *Frame, cmd Commands, tran *text.TPar, depth int, thisTp 
 						tran.Len = 1
 					} else if tran.Len == 0 {
 						prompt := CmdTable.Prompts[CmdTable.Attributes[cmd].TparInfo[thisTp].PromptName]
-						tran.Str, tran.Len = Screen.getLineP(frame, prompt, CmdTable.Attributes[cmd].TpCount, thisTp)
+						tran.Str, tran.Len = Screen.getLineP(frame, prompt, CmdTable.Attributes[cmd].TpCount, thisTp, completerFor(asksFor))
 					} else {
 						if tran.Con != nil {
 							return MsgPromptsAreOneLine
 						}
 						prompt := tran.Str.Slice(1, tran.Len)
-						tran.Str, tran.Len = Screen.getLineP(frame, prompt, CmdTable.Attributes[cmd].TpCount, thisTp)
+						tran.Str, tran.Len = Screen.getLineP(frame, prompt, CmdTable.Attributes[cmd].TpCount, thisTp, completerFor(asksFor))
 					}
 					tran.Dlm = '\x00'
 				} else {
@@ -466,7 +479,7 @@ func tparGet1(frame *Frame, tpar *text.TPar, cmd Commands, tran *text.TPar) erro
 	}
 	tparDuplicateCon(tpar, tran)
 
-	if err := tparAnalyse(frame, cmd, tran, 1, 1); err != nil {
+	if err := tparAnalyse(frame, cmd, tran, 1, 1, CmdTable.Attributes[cmd].TparInfo[1].PromptName); err != nil {
 		return err
 	}
 	if CmdTable.Attributes[cmd].TparInfo[1].TrimReply {
@@ -484,11 +497,11 @@ func tparGet2(frame *Frame, tpar *text.TPar, cmd Commands, trn1 *text.TPar, trn2
 	tparDuplicateCon(tpar, trn1)
 	tparDuplicateCon(tpar.Nxt, trn2)
 
-	if err := tparAnalyse(frame, cmd, trn1, 1, 1); err != nil {
+	if err := tparAnalyse(frame, cmd, trn1, 1, 1, CmdTable.Attributes[cmd].TparInfo[1].PromptName); err != nil {
 		return err
 	}
 	if trn1.Len != 0 {
-		if err := tparAnalyse(frame, cmd, trn2, 1, 2); err != nil {
+		if err := tparAnalyse(frame, cmd, trn2, 1, 2, CmdTable.Attributes[cmd].TparInfo[2].PromptName); err != nil {
 			return err
 		}
 	}

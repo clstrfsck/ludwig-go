@@ -27,8 +27,8 @@ characters inserted. If a line
 would become too long, nothing is inserted. A paste once a command has begun, before
 the command ends, is typed into the command as if typed. At a prompt, a paste gives only
 its first line; the rest is dropped. A reply too long for the rest of its row scrolls
-sideways, and ends only at RETURN. A paste that pauses for two seconds is taken to
-have ended, so that a lost end, or a start typed rather than pasted, cannot leave
+sideways, and ends only at RETURN. TAB completes a reply (2.4). A paste that pauses for
+two seconds is taken to have ended, so that a lost end, or a start typed rather than pasted, cannot leave
 every later key gathered into it; it is reported as
 `Paste stalled after 3 lines (40 characters).`, since what followed was read as keys. Text
 goes the other way, from a frame to the terminal's clipboard, with `UT` (8.11).
@@ -118,6 +118,25 @@ Non-interactive mode, used when standard input or standard output is not a termi
 Commands are read from standard input, and from spans or files, and
 executed without user interaction. Interactive commands (H, UP, US, UC, ?) are not
 available.
+
+### 2.4 Completing Replies
+
+In screen mode, TAB completes the reply to a prompt for a span, a frame or a file:
+
+- It completes as far as all the names that match agree, and beeps if more than one still
+  matches. TAB again then goes to each match in turn, and BACK-TAB goes back through
+  them. Typing anything else keeps the match shown. It beeps too if nothing matches.
+- A prompt for a span offers frames as well, since a frame can be used as a span. A
+  prompt inside `$...$` asks for a span whatever its command, so `G/$&Name: &$/`
+  completes span names. One inside `&...&` or `?...?` is not completed.
+- A file name is completed one directory at a time, with `/` added to a directory's name.
+  What was typed before, options, `~` and relative directories included, is kept as it is.
+- Names that start with `.` are offered only once a `.` is typed, and backups (`~`) and
+  unfinished output (`-lw`) only if nothing else matches. Names that could not be typed as
+  they are at that place, such as one that starts with `-` where an option could be, are
+  not offered.
+
+At any other prompt TAB beeps.
 
 ## 3. Core Data Model
 

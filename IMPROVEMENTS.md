@@ -335,15 +335,16 @@ save several such pieces and undo them in reverse.
        RETURN ends it.) `GetInput` ended a reply that reached the
        right-hand edge of the screen as if RETURN were pressed, so a long
        path was cut off and used.
-    2. **Completion on TAB,** for spans, frames and files. TAB completes as
-       far as is unambiguous, then goes through the matches, and BACK-TAB
-       goes back. Control characters only beep at a prompt now, so TAB is
-       free. Files are done with spans because they test the design harder:
+    2. **Completion on TAB,** for spans, frames and files. (Done.) TAB
+       completes as far as is unambiguous, then goes through the matches,
+       and BACK-TAB goes back. Files were done with spans because they test
+       the design harder:
        - A path completes one component at a time, with `/` added to a
          directory, and `~` and relative paths are kept as typed.
        - Leading options are skipped by the rules of `FileParamArgs`.
        - Dotfiles are offered only after a typed `.`, and `~` backups and
-         `-lw` files last.
+         `-lw` files only if nothing else matches, so that a file with a
+         backup still completes at once.
        - A directory is read only on TAB, as it may be large or remote.
     3. **Querying a doubtful name.** RETURN on a name that must exist but
        does not beeps, says so, with a near match if there is one, and
@@ -372,11 +373,12 @@ save several such pieces and undo them in reverse.
        topics and `-L` languages. After a mistake, `EP`'s `New Values:`
        prompt should keep the reply for editing.
 
-    - **Where it goes.** `tparSpec` in `commands.go` gains what the
-      parameter names. `tparAnalyse` passes it through `getLineP` to
-      `GetInput` as an interface that gives the matches for a prefix and
-      says whether a reply is acceptable, so `internal/terminal` knows
-      nothing of spans or files.
+    - **Where it goes.** A parameter's `prompt` in `commands.go` says what
+      it names. `tparAnalyse` turns that into a `terminal.Completer`, which
+      gives the matches for a reply, and passes it through `getLineP` to
+      `GetCompletedInput`, so `internal/terminal` knows nothing of spans or
+      files. Step 3 needs more: whether the name must exist, which depends
+      on the command, and a check of the reply.
     - **Indirect replies.** `$name$`, `?item?` and `&prompt&` are replies
       too, so one that starts with a delimiter is not checked. In
       `G/$&Name: &$/` the prompt wants a span name though `G` takes free
@@ -518,5 +520,5 @@ mostly cosmetic and could each be a short branch, as could item 13, which
 builds on item 9. Item 15 is done: the counted tree came ahead of undo,
 which leans on finding lines by number, and the smaller line, without
 links, and shared blocks followed. Item 19 has the most
-everyday value of what is left; its first step, long replies, is done. Its clearer errors are postponed, as they could
+everyday value of what is left; its first two steps, long replies and completion, are done. Its clearer errors are postponed, as they could
 change many system tests.

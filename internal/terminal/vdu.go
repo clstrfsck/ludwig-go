@@ -181,6 +181,10 @@ const SpecialKeyBase int = unicode.MaxRune + 1
 // than as typed keys. TakeBackKey keeps its text.
 var PasteKey = specialKey(cursesKeyPaste)
 
+// BackTabKey is the key GetKey returns for TAB with Shift, the key named
+// BACK-TAB.
+var BackTabKey = specialKey(cursesKeyBacktab)
+
 // MouseKey is the key GetKey returns for a click or a turn of the wheel,
 // while mouse events are reported, with the event itself from MouseEvent.
 // It is the key named MOUSE.
@@ -641,6 +645,12 @@ const minReplyCells = 10
 // ends at RETURN or an interrupt. It returns the reply and its length. A
 // reply too long for the row scrolls sideways, so that its end is shown.
 func GetInput(prompt string, getLen int) (*text.Str, int) {
+	return GetCompletedInput(prompt, getLen, nil)
+}
+
+// GetCompletedInput is GetInput with the reply completed by complete on TAB
+// and BACK-TAB, unless complete is nil.
+func GetCompletedInput(prompt string, getLen int, complete Completer) (*text.Str, int) {
 	width, _ := terminal.Size()
 	curX, _ := terminal.CursorPos()
 	promptCells := width + 1 - curX - min(minReplyCells, width/2)
@@ -664,13 +674,26 @@ func GetInput(prompt string, getLen int) (*text.Str, int) {
 		reply.Set(outlen, r)
 		return true
 	}
+	completing := completion{complete: complete, maxLen: getLen}
 	key := GetPromptKey()
 
 	// GetKey returns at once while an interrupt is pending, so the loop
 	// must stop on one rather than wait for a terminator; the caller sees
 	// the interrupt and abandons the prompt.
 	for key != CR && key != NL && !Interrupted() {
+		tabbed := complete != nil && (key == '\t' || key == BackTabKey)
+		if !tabbed {
+			completing.reset()
+		}
 		switch {
+		case tabbed:
+			completed, ok := completing.press(reply.Slice(1, outlen), key == BackTabKey)
+			reply.Fill(' ', 1, outlen)
+			outlen = 0
+			acceptAll(completed, accept)
+			if !ok {
+				Beep()
+			}
 		case outlen > 0 && (key == BS || key == DEL):
 			reply.Set(outlen, ' ')
 			outlen--
