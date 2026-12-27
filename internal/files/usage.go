@@ -33,7 +33,7 @@ var commonOptions = []optionHelp{
 	{"-p", "use the mouse in the editor (default)"},
 	{"-P", "leave the mouse to the terminal"},
 	{"-r", "read only: open the file without an output file"},
-	{"-s n", "space allowed for each frame, in characters"},
+	{"-s n", "characters of its file that a frame reads in (100000000)"},
 	{"-t", "always write leading spaces as tabs"},
 	{"-T", "never write leading spaces as tabs (default: as the input)"},
 	{"-u, -?", "show this message"},
