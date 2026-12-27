@@ -400,7 +400,7 @@ Tab options via EP:
 - `T=D`: Reset to default tabs
 - `T=S`: Set tab at current column
 - `T=C`: Clear tab at current column
-- `T=W(n)`: Set uniform tabs every n columns
+- `T=Wn`: Set uniform tabs every n columns
 - `T=(c1,c2,...)`: Set explicit tab columns
 - `T=T`: Template from current line (tab at each non-space-to-space transition)
 - `T=I`: Insert a ruler line showing current tab stops
