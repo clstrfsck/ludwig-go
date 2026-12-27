@@ -123,6 +123,8 @@ func TestMatchesSayTheEffectOfAReply(t *testing.T) {
 		{"OldFile", fileToWrite, "main.go", "Replaces this file"},
 		{"FileThatMustExist", fileToRead, "mai", ""},
 		{"UnknownFileThatMustExist", fileToRead, "zz", "No match"},
+		{"ParentDirectory", directory, "..", ""},
+		{"UnknownDirectory", directory, "main", "No match"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			help := helpFor(tc.kind)

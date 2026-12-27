@@ -137,4 +137,7 @@ type FileDefaults struct {
 	// ListLanguages is set by "-L list", which asks for the names of the
 	// languages -L takes, in the same way.
 	ListLanguages bool
+	// Directory is the full name of the directory given on the command line
+	// in place of a file, to be listed, or empty.
+	Directory string
 }

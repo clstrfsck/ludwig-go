@@ -409,16 +409,16 @@ save several such pieces and undo them in reverse.
       where parameters are typed with their delimiters and not prompted
       for. `^` already prompts for a whole procedure.
 
-20. **Directory browser.** Completion (item 19) suits a name that is roughly
+20. **Directory browser.** (Done.) Completion (item 19) suits a name that is roughly
     known. It is less use for exploring an unfamiliar tree, for a directory
     with more files than fit in a row, or for choosing by date or size. A
     frame would list a directory, to move around and open files from:
 
         /home/me/project/src
-          ../
-          inner/                    12 Dec 09:14
-          main.c             4.2K   27 Dec 11:02
-          main.h             1.1K   20 Dec 16:40
+                               ../
+                 12 Dec 09:14  inner/
+           4.2K  27 Dec 11:02  main.c
+           1.1K  20 Dec 16:40  main.h
 
     - **One frame,** `FILEDIR`, one of the editor's own as `OOPS` is, so it
       cannot be killed, keeps no history and is never saved. Entering a
@@ -430,7 +430,11 @@ save several such pieces and undo them in reverse.
       sets. It prompts for a directory, with completion and recall. An empty
       reply means the current file's directory, with Dot on that file, or in
       `FILEDIR` the directory shown. `FE` will not do, as it fails before it
-      prompts in a frame that has a file. `ludwig src/` could open it too.
+      prompts in a frame that has a file. `ludwig src/` opens it too.
+    - **Colours** come from the theme, and are given to the parts of a line
+      directly, as the editor knows what each is; a grammar would have to
+      guess from the text. Directories stand out and sizes and dates are
+      quiet. Icons are left out, as they need a font that has them.
     - **Keys in the frame.** These are looked for before the normal
       bindings, for this frame only. All others keep their meaning, as do
       commands after the introducer, so `G` searches the listing.
@@ -455,22 +459,30 @@ save several such pieces and undo them in reverse.
     - **Reloading.** `g` reads the directory again, as does `FD` with an
       empty reply in `FILEDIR`, which a procedure can use. It is also read
       again on each return to the frame. Dot stays on the same entry, or
-      goes to the nearest if that has gone. If the directory itself has gone
+      goes to the next in order if that has gone. If the directory itself has gone
       or cannot be read, the old listing stays and the reason is shown.
     - **Keeping the place.** The entry Dot was on is remembered for each
       directory visited, and Dot goes back to it.
-    - **No edits.** Typing, pastes and commands that would change the frame
-      are refused. No frame can refuse edits now, and commands run from
-      another frame can change it too, such as `ST` moving a span out of it,
-      so this is the main risk and comes first. The entry behind each line
-      is remembered, not read back from its text, so an edit that slips
-      through cannot open the wrong file.
+    - **No edits.** `FILEDIR` is read-only, which is a property that any
+      frame can have rather than a check for this one. No frame can refuse
+      edits now, so this is the main risk and comes first.
+      - Typing, pastes and commands that would change a read-only frame are
+        refused with a message, and leave its text, its marks and `OOPS` as
+        they were. That includes commands run from another frame: `SC` can
+        copy text out of it, but `ST` cannot move it out.
+      - The editor itself can still change the frame, to fill in and reload
+        the listing.
+      - Users have no way to set it yet. An option such as `EP'O=R'`, for
+        viewing a file, could follow, but would have to settle what happens
+        to an output file the frame already has.
+      - The entry behind each line is remembered, not read back from its
+        text, so an edit that slips through cannot open the wrong file.
     - **Browsing only.** Nothing here renames, copies or deletes. Those
       could follow if they are missed, and would raise harder questions:
       files open in a frame, confirmation, and whether deleting uses the
       trash.
-    - **Steps,** a commit each: the frame that refuses edits, its listing
-      and `FD`; RETURN, BACKSPACE and the remembered places; then `n`,
+    - **Steps,** a commit each: read-only frames, with `FILEDIR`, its
+      listing and `FD`; RETURN, BACKSPACE and the remembered places; then `n`,
       reloading and hidden files.
     - **Instead of a file picker,** a list opened from a file prompt to fill
       in the reply. That would also serve `FO` and `FX`, but TAB does most
@@ -581,7 +593,7 @@ likewise keeps the line storage.
 
 ## Suggested order
 
-Items 1 to 4, 7, 9, 10, 13, 15 and 16 are done, as are the five steps of
+Items 1 to 4, 7, 9, 10, 13, 15, 16 and 20 are done, as are the five steps of
 item 19 and the highlighting in item 8. Of what is left:
 
 1. **Line length (item 18),** starting with how a line's buffer grows and is
@@ -594,6 +606,5 @@ item 19 and the highlighting in item 8. Of what is left:
 
 Items 5, 14 and 17 are independent of these and of each other, and could
 each be a branch at any time. Items 11 and 12 change how the screen is drawn
-and need plans of their own. Item 20 stands alone too, and its riskiest
-part, a frame that refuses edits, comes first. The clearer errors in item 19
-are postponed, as they could change many system tests.
+and need plans of their own. The clearer errors in item 19 are postponed, as
+they could change many system tests.

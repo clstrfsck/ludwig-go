@@ -43,6 +43,10 @@ func Execute(
 		ShowMessage(MsgCommandRecursionLimit)
 		return
 	}
+	if refusesEdits(frame) && editsFrame(frame, command, rept, fromSpan) {
+		cmdErr = readOnlyError(frame)
+		return
+	}
 	if !keepsSearchShown(command) {
 		Screen.hideSearch()
 	}
@@ -137,8 +141,12 @@ func Execute(
 // in from the command definitions at package initialization.
 var commandHandlers [CmdNoSuch + 1]func(*execState)
 
+// commandEdits says when each command changes the frame it is run in.
+var commandEdits [CmdNoSuch + 1]editsWhen
+
 func init() {
 	for cmd, spec := range commands {
 		commandHandlers[cmd] = spec.run
+		commandEdits[cmd] = spec.edits
 	}
 }

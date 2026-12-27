@@ -485,6 +485,34 @@ func (fs *FileState) editFile(frame *Frame, args func() ([]string, error), fromS
 	return nil
 }
 
+// openOutput gives frame, which must have no output file, the file that args
+// names to write. If the frame has no input file, the file's name decides how
+// the text is highlighted.
+func (fs *FileState) openOutput(frame *Frame, args func() ([]string, error)) error {
+	if err := checkSlotAllocation(frame.OutputFile, false); err != nil {
+		return err
+	}
+	slot, err := fs.getFreeSlot(0)
+	if err != nil {
+		return err
+	}
+	fileArgs, err := args()
+	if err != nil {
+		return err
+	}
+	if _, fs.Files[slot], err = FileCreateOpen(fileArgs, files.ParseOutput, frame.inputFileObj(), nil); err != nil {
+		return err
+	}
+	fs.Attach(slot, frame)
+	if frame.InputFile == 0 && frame.Highlighter == nil {
+		setupSyntaxHighlighting(frame)
+		if frame.Highlighter != nil && Screen.Frame == frame {
+			Screen.redraw()
+		}
+	}
+	return nil
+}
+
 // command executes file commands.
 func (fs *FileState) command(frame *Frame, command Commands, rept LeadParam, count int, mark *text.Mark, tparam *text.TPar, fromSpan bool) bool {
 	savedCmd := command
@@ -654,26 +682,9 @@ func (fs *FileState) command(frame *Frame, command Commands, rept LeadParam, cou
 		}
 
 	case CmdFileOutput:
-		if err = checkSlotAllocation(frame.OutputFile, false); err != nil {
+		if err = fs.openOutput(frame, func() ([]string, error) { return getFileArgs(frame, tparam, command) }); err != nil {
 			return false
 		}
-		if fileSlot, err = fs.getFreeSlot(fileSlot); err != nil {
-			return false
-		}
-		var fileArgs []string
-		if fileArgs, err = getFileArgs(frame, tparam, command); err != nil {
-			return false
-		}
-		if frame.InputFile != 0 {
-			if fs.Files[frame.InputFile], fs.Files[fileSlot], err = FileCreateOpen(fileArgs, files.ParseOutput, fs.Files[frame.InputFile], fs.Files[fileSlot]); err != nil {
-				return false
-			}
-		} else {
-			if _, fs.Files[fileSlot], err = FileCreateOpen(fileArgs, files.ParseOutput, nil, fs.Files[fileSlot]); err != nil {
-				return false
-			}
-		}
-		fs.Attach(fileSlot, frame)
 
 	case CmdFileGlobalOutput:
 		if err = checkSlotAllocation(fs.GlobalOutput, false); err != nil {

@@ -146,6 +146,7 @@ const (
 	CmdFileExecute
 	CmdFileSave
 	CmdFileTable
+	CmdFileDirectory
 	CmdFileGlobalInput
 	CmdFileGlobalOutput
 	CmdFileGlobalRewind
@@ -277,6 +278,7 @@ const (
 	VerifyPrompt
 	PatternPrompt
 	PatternSetPrompt
+	DirectoryPrompt
 )
 
 // Data structures
@@ -314,6 +316,8 @@ type Frame struct {
 	highlighted   highlightProgress
 	// highlightedFile is the file Highlighter was chosen for.
 	highlightedFile *files.File
+	// listing is the directory that the frame lists, or nil.
+	listing *directoryListing
 	// tooLargeToHighlight records that the frame was left unhighlighted for
 	// its size, until the user has been told.
 	tooLargeToHighlight bool

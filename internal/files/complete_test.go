@@ -152,3 +152,34 @@ func TestCompleteLanguages(t *testing.T) {
 		assert.Empty(t, new(FileNames).Complete("-L g"))
 	})
 }
+
+func TestCompleteDirectories(t *testing.T) {
+	t.Chdir(t.TempDir())
+	for _, dir := range []string{"sub/deep", "sum", ".git", "-dash"} {
+		require.NoError(t, os.MkdirAll(dir, 0o755))
+	}
+	for _, name := range []string{"suffix", "sub/file"} {
+		require.NoError(t, os.WriteFile(name, nil, 0o644))
+	}
+	require.NoError(t, os.Symlink("sub", "sulink"))
+
+	for _, tc := range []struct {
+		name, param string
+		want        []string
+	}{
+		{"Everything", "", []string{"-dash/", "sub/", "sulink/", "sum/"}},
+		{"Start", "su", []string{"sub/", "sulink/", "sum/"}},
+		{"InADirectory", "sub/", []string{"sub/deep/"}},
+		{"NotAnOption", "-d", []string{"-dash/"}},
+		{"Hidden", ".g", []string{".git/"}},
+		{"Dot", ".", []string{"./", ".git/"}},
+		{"Parent", "..", []string{"../"}},
+		{"Home", "~", []string{"~/"}},
+		{"AFile", "suf", nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			names := FileNames{DirectoriesOnly: true}
+			assert.Equal(t, tc.want, names.Complete(tc.param))
+		})
+	}
+}

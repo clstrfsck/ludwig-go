@@ -16,14 +16,8 @@ func openTest(t *testing.T) (*Frame, *Editor, string, *fakeTerminal) {
 	t.Helper()
 	frame, ed, ft := editorStructure(t)
 	oldFileData := FileData
-	t.Cleanup(func() {
-		for _, f := range ed.Files().Files {
-			if f != nil && f.OsFile != nil {
-				f.OsFile.Close()
-			}
-		}
-		FileData = oldFileData
-	})
+	closeFilesAfter(t, ed.Files())
+	t.Cleanup(func() { FileData = oldFileData })
 	FileData.Versions = 1
 	FileData.TabWidth = 8
 	FileData.Space = MaxSpace
@@ -81,10 +75,6 @@ func TestAFileThatCannotBeOpenedLeavesNoFrame(t *testing.T) {
 	_, found := spans.find("GONE")
 	assert.False(t, found)
 
-	_, ok = openFiles(frame, ed, []string{dir})
-	assert.False(t, ok)
-	assert.Contains(t, ft.Messages(), "is a directory")
-
 	readOnly := filepath.Join(dir, "read-only")
 	writeFile(t, readOnly, "a\n")
 	require.NoError(t, os.Chmod(readOnly, 0o400))
@@ -120,4 +110,18 @@ func TestOpeningAFileCancelsClosing(t *testing.T) {
 	require.NoError(t, err)
 	assert.False(t, settled)
 	assert.Equal(t, []int{terminal.OpenKey}, ft.keys, "the command loop should read it next")
+}
+
+func TestADirectoryIsListed(t *testing.T) {
+	frame, ed, dir, _ := openTest(t)
+	path := filepath.Join(dir, "f.txt")
+	writeFile(t, path, "a\n")
+
+	opened, ok := openFiles(frame, ed, []string{dir})
+	require.True(t, ok)
+	assert.Equal(t, dir, opened.listing.dir)
+
+	opened, ok = openFiles(opened, ed, []string{path})
+	require.True(t, ok)
+	assert.Equal(t, "F.TXT", opened.Span.Name)
 }

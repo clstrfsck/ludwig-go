@@ -27,7 +27,7 @@ func TestDiscardTypedChar(t *testing.T) {
 			ft := useFakeTerminal(t, 20, 5)
 			ft.Type(tt.keys...)
 
-			assert.Equal(t, tt.rejected, discardTypedChar())
+			assert.Equal(t, tt.rejected, discardTypedChar(&Frame{}))
 			assert.Equal(t, tt.leftover, ft.keys, "only a dropped character should be read")
 		})
 	}

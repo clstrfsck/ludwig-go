@@ -24,6 +24,17 @@ func literalTpar(s string) *text.TPar {
 	return &text.TPar{Dlm: text.TpdLit, Len: str.Len(), Str: str}
 }
 
+// closeFilesAfter closes any files of fs still open at the end of the test.
+func closeFilesAfter(t testing.TB, fs *FileState) {
+	t.Cleanup(func() {
+		for _, f := range fs.Files {
+			if f != nil && f.OsFile != nil {
+				f.OsFile.Close()
+			}
+		}
+	})
+}
+
 // fileTest sets up the start-up frames, with an empty file table, and a
 // temporary directory to work in.
 func fileTest(t testing.TB) (*Frame, *FileState, string, *fakeTerminal) {
@@ -32,14 +43,8 @@ func fileTest(t testing.TB) (*Frame, *FileState, string, *fakeTerminal) {
 	fs := ed.Files()
 
 	oldFileData := FileData
-	t.Cleanup(func() {
-		for _, f := range fs.Files {
-			if f != nil && f.OsFile != nil {
-				f.OsFile.Close()
-			}
-		}
-		FileData = oldFileData
-	})
+	closeFilesAfter(t, fs)
+	t.Cleanup(func() { FileData = oldFileData })
 	FileData.Versions = 1
 	FileData.TabWidth = 8
 	FileData.Space = MaxSpace

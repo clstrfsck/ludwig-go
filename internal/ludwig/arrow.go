@@ -28,9 +28,16 @@ func arrowCommand(frame *Frame, command Commands, rept LeadParam, count int, fro
 	var newEql text.Mark
 	oldDot := *frame.Dot
 	eopLineNr := frame.LastLine().Number()
+	refused := false
 
 	var key int
 	for {
+		if command == CmdReturn && refusesEdits(frame) && frame.Dot.Line.Number()+count > eopLineNr {
+			// RETURN from the null line makes a line of it.
+			ShowMessage(readOnlyError(frame))
+			refused = true
+			break
+		}
 		cmdValid := false
 		switch command {
 		case CmdReturn:
@@ -79,7 +86,7 @@ func arrowCommand(frame *Frame, command Commands, rept LeadParam, count int, fro
 		if (command == CmdReturn) && (editMode == modeInsert) {
 			command = CmdSplitLine
 		}
-		if !isArrowCommand(command) {
+		if !isArrowCommand(command) || frame.ownKey(key) != nil {
 			terminal.TakeBackKey(key)
 			break
 		}
@@ -97,7 +104,7 @@ func arrowCommand(frame *Frame, command Commands, rept LeadParam, count int, fro
 			}
 		}
 	}
-	return cmdStatus || !fromSpan
+	return !refused && (cmdStatus || !fromSpan)
 }
 
 func doCmdDown(frame *Frame, rept LeadParam, count int, newEql *text.Mark, eopLineNr int) bool {

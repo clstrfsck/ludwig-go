@@ -216,6 +216,10 @@ func startUp(ed *ludwig.Editor, argv []string, program Program) (*ludwig.Frame, 
 		}
 	}
 
+	if dir := ludwig.FileData.Directory; dir != "" {
+		currentFrame, _ = ludwig.ListDirectory(currentFrame, dir, "")
+	}
+
 	// Set the Abort Flag now.  This will suppress spurious start-up messages
 	ludwig.LudwigAborted = true
 	return currentFrame, true

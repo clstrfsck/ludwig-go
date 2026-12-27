@@ -92,7 +92,7 @@ the editor in a terminal only as follows.
 - Files dropped on the window are edited in it, as are those that the Finder opens with
   the macOS application or that are dropped on its icon in the Dock. A file goes in the current frame if that is empty and
   has no file, and otherwise in a new frame named after it, in capitals, and numbered if
-  the name is taken. One already being edited is shown instead. A prompt or a command
+  the name is taken. One already being edited is shown instead, and a directory is listed, as by FD. A prompt or a command
   being typed is abandoned first, as is the question about unsaved edits below, and a
   command that is running is left to finish. If the application is started to open files,
   it does not edit the last file edited.
@@ -121,8 +121,8 @@ available.
 
 ### 2.4 Help with Replies
 
-In screen mode, TAB completes the reply to a prompt for a span, a frame, a file, a key's
-name or a help topic:
+In screen mode, TAB completes the reply to a prompt for a span, a frame, a file, a
+directory, a key's name or a help topic:
 
 - It completes as far as all the names that match agree, and beeps if more than one still
   matches. TAB again then goes to each match in turn, and BACK-TAB goes back through
@@ -136,6 +136,8 @@ name or a help topic:
   unfinished output (`-lw`) only if nothing else matches. Names that could not be typed as
   they are at that place, such as one that starts with `-` where an option could be, are
   not offered.
+- FD offers only directories, and takes a leading `-` as part of a name, as it has no
+  options.
 - The value of `-L`, for FI and FE, is completed as the name of a language.
 - SD offers only spans, and ED and EK only frames, EK leaving out the editor's own.
 
@@ -169,6 +171,7 @@ procedure. What is asked about:
   editor's own frames for EK.
 - A file that does not exist, is a directory or cannot be read, for FI, FE, FX and FGI;
   or that cannot be written, or whose directory does not exist, for FO and FGO.
+- A directory that does not exist or cannot be read, or is a file, for FD.
 - A key name that UK does not know, before it asks for the command.
 - A topic that is not in the help file, for H.
 
@@ -220,8 +223,22 @@ A frame is an independent editing buffer. Each frame contains:
 | COMMAND | Holds command procedures during execution (FX, ^, EX) |
 | OOPS | Accumulates all deleted text |
 | HEAP | Scratch storage used by SA (Span Assign) and UK (Key Mapping) |
+| FILEDIR | Lists a directory; created by the first FD, and read-only |
 
-Special frames cannot be killed with EK.
+Special frames, other than LUDWIG, cannot be killed with EK.
+
+**Read-only frames.** A frame can be read-only, though FILEDIR is the only one that is, as
+no command makes a frame so. The editor can change such a frame, but the user cannot:
+
+- Text typed or pasted into it is refused, as is any command that would change its text or
+  give it a file, with the message `Frame FILEDIR is read-only.` The command fails, before
+  it prompts for anything, and leaves the frame, its marks and OOPS as they were.
+- Commands run in another frame cannot change it either. `SC` can copy a span out of it,
+  but `ST` cannot move one out, nor `SA` replace its text. A syntax error in a span
+  executed there is shown as a message, not inserted beside the error.
+- RETURN moves down a line, but is refused where it would add or split one. In FILEDIR it
+  has a meaning of its own (see FD).
+- Dot can be moved, and marks and spans set.
 
 ### 3.3 Line Index
 
@@ -322,7 +339,7 @@ When text is modified in a frame:
 
 ### 4.5 History
 
-Each frame other than OOPS, COMMAND and HEAP keeps a history of the changes
+Each frame other than OOPS, COMMAND, HEAP and FILEDIR keeps a history of the changes
 made to its text, a step at a time. A step is one top-level command: a command
 line, a key's command or span, or a paste. A run of typed text is one step too,
 across word wraps, ended by any command, such as RETURN or a cursor key.
@@ -828,6 +845,7 @@ Open an input file for the current frame. File contents are loaded into the fram
 
 Open an output file for the current frame. If no parameter, defaults to the input
 filename. `-FO` writes frame contents and remaining input to output, then closes.
+If the frame has no input file, its text is highlighted by the output file's name.
 
 #### FE — File Edit
 
@@ -850,6 +868,61 @@ The current line is not written.
 
 Save the current frame: write to output file, copy remaining input, rename from temporary
 name, create backup versions. Then open a new output file.
+
+#### FD — File Directory
+
+List a directory in the frame FILEDIR and move to that frame, leaving a back-reference for
+ER to return. A second FD replaces the listing.
+
+- `FD/name/`: List directory `name`, which may start with `~` or `~user`
+- `FD//`: List the directory of the current frame's file, with Dot on the file, or the
+  working directory if the frame has no file. In FILEDIR, read the directory shown again,
+  keeping Dot on the same entry, or on the nearest if that has gone
+
+The first line is the directory's full name. Each other line is an entry, in name order
+ignoring case: its size if it is a file, when it last changed, with the time for the last
+six months and otherwise the year, and its name, with `/` after a directory's. `../`
+comes first, except in the root directory. Hidden files are left out: those whose names
+start with `.`, and the `-lw` files that hold the unfinished output of files being
+edited. A link has the size and date of what it leads to, which is named after it, as in
+`name -> target`. Any character that cannot be printed is shown as `?`.
+
+With a theme (`-C`), the listing is coloured. Directories are bold, in the theme's colour
+for functions. Sizes, dates, what links lead to, and the names of hidden files, backups and
+unfinished output are in its colour for comments, and a link to nothing is in its colour
+for errors, or red if it has none. A colour too faint to read easily on the theme's
+background is moved towards that of plain text.
+
+If the directory cannot be read, FD fails and says why, and any earlier listing stays. It
+fails too if there is already a span or frame named FILEDIR that FD did not create.
+
+In screen mode these keys have meanings of their own in FILEDIR, whatever they are bound
+to and in command mode too. In a command, and in every other frame, they are as usual.
+
+| Key | What it does |
+| --- | ------------ |
+| RETURN | Edits the file at Dot, or lists the directory at Dot |
+| BACKSPACE, DELETE | Lists the parent, with Dot on the directory just left; beeps in the root directory |
+| `n` | Prompts for a name and starts a new file of that name in the directory shown |
+| `g` | Reads the directory again |
+| `.` | Shows hidden files, or hides them again |
+
+Only the lower case letters do this, so in command mode `G` is still Get.
+
+- A file is edited in the frame that has it already, or else in a new frame named after
+  it. ER then goes back to the listing. RETURN on the first line beeps, and on something
+  that is neither a file nor a directory, such as a pipe, it is refused.
+- A new file is edited in a new frame, and as with FO it is not on the disk until its text
+  is saved, so it is not listed before then. The name can include a directory. If there is
+  a file or directory of that name, it is opened or listed instead. An empty reply does
+  nothing.
+- The directory is read again when a command leaves another frame for FILEDIR, as ER does.
+  If it cannot be read, the old listing stays and the reason is shown.
+- Where Dot belongs on something hidden, as when FD is used on a hidden file, hidden files
+  are shown.
+- When a directory is listed again, Dot goes back to the entry it was on, or to the one
+  after it in order if that has gone. Marks set in FILEDIR are lost if the listing has
+  changed.
 
 #### FT — File Table
 
@@ -1462,6 +1535,11 @@ the command is done. Typed at other times each is a key like the rest, and
 | Maximum V commands per span | 256 |
 
 ## 14. Command-Line Options
+
+`ludwig [options] [--] [file [file]]` edits the first file, and writes it to the second if
+there is one. If the only name given is that of a directory, the editor starts in FILEDIR
+with that directory listed, as FD lists it, once any initialization file has been run. No
+file is opened, and ER goes to the empty frame LUDWIG.
 
 | Flag | Description |
 | ---- | ----------- |

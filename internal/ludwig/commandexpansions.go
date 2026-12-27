@@ -52,6 +52,7 @@ var oldExpansions = []expansionGroup{
 	{
 		CmdPrefixF, []commandExpansion{
 			{'B', CmdFileRewind},
+			{'D', CmdFileDirectory},
 			{'E', CmdFileEdit},
 			{'G', CmdPrefixFg},
 			{'I', CmdFileInput},
@@ -220,6 +221,7 @@ var newExpansions = []expansionGroup{
 	{
 		CmdPrefixF, []commandExpansion{
 			{'B', CmdFileRewind},
+			{'D', CmdFileDirectory},
 			{'E', CmdFileEdit},
 			{'G', CmdPrefixFg},
 			{'I', CmdFileInput},

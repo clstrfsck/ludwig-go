@@ -195,6 +195,13 @@ func numberedStyles(t *testing.T) map[int]highlight.Style {
 	t.Helper()
 	theme, err := highlight.ParseTheme([]byte(`{"colors": {"editor.foreground": "#ffffff", "editor.background": "#000000"}}`))
 	require.NoError(t, err)
+	return numberStylesOf(t, theme)
+}
+
+// numberStylesOf has highlighting draw with theme, and numbers each style as
+// numberedStyles does.
+func numberStylesOf(t *testing.T, theme *highlight.Theme) map[int]highlight.Style {
+	t.Helper()
 	styles := map[int]highlight.Style{}
 	numbers := map[highlight.Style]int{}
 	SyntaxInit(theme, func(s highlight.Style) int {

@@ -59,7 +59,7 @@ func commandUsage() string {
 	options = append(options, optionHelp{"--", "end the options, for a file name that starts with -"})
 
 	var b strings.Builder
-	fmt.Fprintf(&b, "usage: %s [options] [--] [file [file]]\n\n", ProgramName)
+	fmt.Fprintf(&b, "usage: %s [options] [--] [file [file] | directory]\n\n", ProgramName)
 	b.WriteString("A second file is where to write the edited text.  Defaults are in parentheses.\n")
 	for _, o := range options {
 		fmt.Fprintf(&b, "\n  %-8s  %s", o.option, o.description)

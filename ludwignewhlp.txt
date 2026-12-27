@@ -170,6 +170,7 @@
   EQS    Equal String        String match at Dot
   ER     Edit Return         Returns to frame which called current frame
   FB     File Back           Rewinds the input file of the current frame
+  FD     File Directory      Lists a directory in frame FILEDIR
   FE     File Edit           Opens input and output files for current frame
   FGB    Global File Back    Rewinds the global input file
   FGI    Global Input File   Opens the global input file (- to close)
@@ -188,9 +189,9 @@
   H      Help                Displays help on a command or topic
   KB     Backtab             Same as <BACKTAB> key
   KC     Carriage Return     Same as <RETURN> key
-  KD     Keyboard Down       Same as down arrow key
 !
 \%
+  KD     Keyboard Down       Same as down arrow key
   KH     Keyboard Home       Same as <HOME> key
   KI     Keyboard Insert     Insert option--typed text is inserted
   KL     Keyboard Left       Same as left arrow key
@@ -212,9 +213,9 @@
   SC     Span Copy           Copies a previously defined span
   SD     Span Define         Defines and names a span
   SE     Span Re-execute     Executes commands in a span; no recompilation
-  SJ     Span Jump           Jumps to the beginning or end of a span
 !
 \%
+  SJ     Span Jump           Jumps to the beginning or end of a span
   SM     Span Move           Moves a previously defined span (not a copy)
   SR     Span Recompile      Recompiles a span
   ST     Span Table          Lists all spans and frames
@@ -236,9 +237,9 @@
   UC     Command Introducer  Types the command introducer into the text
   UT     Terminal Copy       Copies text to the terminal's paste buffer
   UU     Undo                Undoes or redoes changes to the frame
-  V      Verify              Command Procedure interactive verify
 !
 \%
+  V      Verify              Command Procedure interactive verify
   WB     Window Back         Moves the window back over the frame
   WC     Window Centre       Centres the window on Dot
   WE     Window End          Moves the window to the end of the frame
@@ -260,7 +261,6 @@
   {      Left Margin         Resets the left margin
   }      Right Margin        Resets the right margin
   ?      Invisible Insert    Insert characters invisibly
-
 !
 \%
   Special Keys
@@ -679,7 +679,7 @@
      whether to save them, discard them, or cancel.
 
      Files dropped on the window, or opened from the Finder, each get a
-     frame, named after the file.
+     frame, named after the file.  A directory dropped on it is listed.
 
      Cmd-V on a Mac, or Ctrl-Shift-V elsewhere, pastes from the clipboard.
 
@@ -1016,6 +1016,7 @@
               compile and execute them.
       OOPS    all text deleted from any other frame is placed here.
       HEAP    a special scratch frame.  Used especially by SA and KM.
+    The command FD creates FILEDIR, which lists a directory.
     ED     Edit frame          Changes frames, possibly creating a new one
     EK     Kill Edit frame     Destroys a frame and its attributes
     EP     Edit Parameters     Show and/or change editor parameters.
@@ -1023,7 +1024,6 @@
                ------------------------------------
  2. EQ*    The EQUALS commands           (see EQ)
  3. EO*    The END OF commands           (see EO)
-
 
 
 
@@ -1058,8 +1058,8 @@
 
    Deletes a frame and its text.  The command will fail if there are files
  attached to the frame, the frame is currently being edited, or the
- frame is a special frame (COMMAND, OOPS, HEAP).  The default frame can be
- deleted.
+ frame is a special frame (COMMAND, OOPS, HEAP, FILEDIR).  The default
+ frame can be deleted.
 
 
 
@@ -1427,6 +1427,7 @@
  Global files are not attached to frames.  (See help entry FG)
 
   FB     File Back           Rewinds the input file of the current frame
+  FD     File Directory      Lists a directory in frame FILEDIR
   FE     File Edit           Opens input and output files for current frame
   FI     File Input          Opens input file for current frame (- to close)
   FK     File Kill           Closes and deletes an output file
@@ -1435,7 +1436,6 @@
   FS     File Save           Saves contents of current frame
   FT     File Table          Displays a table of currently open files
   FX     File Execute        Read file into frame COMMAND, compile & execute
-
 
 
 
@@ -1464,6 +1464,54 @@
 
 
  LEADING PARAMETER: [none,   ,   ,    ,    ,   ,   ,   ] FB
+!
+\FD
+ FD      FILE DIRECTORY
+ ==      ==============
+
+   Lists a directory in the frame FILEDIR, and changes to that frame.  The
+ command ER returns to the frame before.  If no directory is given, the one
+ holding the current frame's file is listed, with Dot on the file, or the
+ working directory if the frame has no file.  In FILEDIR, the directory shown
+ is read again.
+
+   Each line after the first gives a file's size, when it last changed, and
+ its name.  Hidden files, whose names start with ".", are left out unless Dot
+ belongs on one, as when FD is used on a hidden file.
+
+   Frame FILEDIR is read-only.  Text cannot be typed into it, and commands
+ that would change it fail.  Spans can be defined in it, and copied from it
+ with SC.
+
+   Starting Ludwig with the name of a directory, as in "ludwig src/", lists
+ that directory.
+
+
+
+!
+\%
+ Keys in the frame FILEDIR.
+
+   In screen mode these keys have meanings of their own in FILEDIR:
+
+     <RETURN>      Edits the file at Dot, or lists the directory at Dot
+     <BACKSPACE>   Lists the parent directory
+     <DELETE>      Lists the parent directory
+     n             Prompts for a name, and starts a new file in the directory,
+                   or opens the file if there is one already
+     g             Reads the directory again
+     .             Shows hidden files, or hides them again
+
+   ER goes back to the listing from a file, and the directory is then read
+ again.  Dot returns to where it was in each directory.
+
+
+
+
+
+
+
+ LEADING PARAMETER: [none,   ,   ,    ,    ,   ,   ,   ] FD
 !
 \FE
  FE      FILE EDIT
@@ -1713,12 +1761,12 @@
  given, and an input file is attached to the current frame, the output file
  specification defaults to that of the input file, with the version number
  field removed.
+   If the frame has no input file, the output file's name decides how its
+ text is highlighted.
    The command -FO writes the contents of the frame to the output file,
  copies any lines left in the input file (if any) to the output file, and
  closes the output file.  No output file is created if the frame has not been
  modified.
-
-
 
 
 
@@ -2466,7 +2514,7 @@
         <UU    redoes every step undone
    The command fails, changing nothing, if there are fewer steps than asked
  for.  Other marks are not put back.  Writing lines out to the frame's file
- forgets the steps before.  The frames OOPS, COMMAND and HEAP keep no steps.
+ forgets the steps before.  The editor's own frames, such as OOPS, keep none.
    In screen mode, CTRL/_ undoes the last step and CTRL/Y redoes one.
 
 

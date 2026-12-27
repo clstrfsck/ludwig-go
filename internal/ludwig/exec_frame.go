@@ -20,12 +20,7 @@ func execFileExecute(s *execState) {
 		s.ed.cmdFrame().ReturnFrame = s.currentFrame
 		s.currentFrame = s.ed.cmdFrame()
 		// Zap frame COMMAND's current contents
-		firstLine := s.ed.cmdFrame().FirstLine()
-		lastLine := s.ed.cmdFrame().LastLine().Prev()
-		if lastLine != nil {
-			text.MarksSqueeze(firstLine, 1, lastLine.Next(), 1)
-			text.LinesExtract(firstLine, lastLine)
-		}
+		s.ed.cmdFrame().removeLines()
 		if s.ed.Files().command(s.currentFrame, CmdFileExecute, LeadParamNone, 0, nil, &newTparam, false) {
 			s.currentFrame = s.currentFrame.ReturnFrame
 			// Recompile and execute frame COMMAND
@@ -148,6 +143,11 @@ func execSpanCommand(s *execState) {
 
 		case CmdSpanCopy, CmdSpanTransfer:
 			if newSpan, ok := spans.find(newName); ok {
+				if s.command == CmdSpanTransfer {
+					if s.cmdErr = checkEditable(frameOf(newSpan.MarkOne.Line.Frame())); s.cmdErr != nil {
+						return
+					}
+				}
 				s.currentFrame.Marks[text.MarkEquals], s.currentFrame.Dot, s.cmdErr = text.Move(
 					s.command == CmdSpanCopy,
 					s.count,
@@ -216,6 +216,10 @@ func execSpanAssign(s *execState) {
 	newName := request.Str.Slice(1, request.Len)
 	newSpan, found := spans.find(newName)
 	if found {
+		if s.cmdErr = checkEditable(frameOf(newSpan.MarkOne.Line.Frame())); s.cmdErr != nil {
+			s.returned = true
+			return
+		}
 		// Grunge the old one
 		if newSpan == s.ed.oopsFrame().Span {
 			if !text.Remove(s.ed.oopsFrame().Span.MarkOne, s.ed.oopsFrame().Span.MarkTwo) {

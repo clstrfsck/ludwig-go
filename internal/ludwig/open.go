@@ -32,15 +32,40 @@ func openFiles(frame *Frame, ed *Editor, names []string) (*Frame, bool) {
 	return frame, len(failed) == 0
 }
 
+// MsgNotAnOrdinaryFile is shown for something that is neither a file with text
+// to edit nor a directory, such as a pipe.
+const MsgNotAnOrdinaryFile text.Error = "That is not an ordinary file."
+
 // openFile edits a file in the frame that has it already, in the current frame
-// if that is empty, or in a new one named after the file.
+// if that is empty, or in a new one named after the file. If name is that of a
+// directory, it lists that.
 func openFile(current *Frame, ed *Editor, name string) (*Frame, bool) {
-	fs := ed.Files()
-	if info, err := os.Stat(name); err == nil && info.IsDir() {
-		ShowMessage(text.Error(fmt.Sprintf("(%s) is a directory", name)))
-		return current, false
+	if info, err := os.Stat(name); err == nil {
+		if info.IsDir() {
+			return ListDirectory(current, name, "")
+		}
+		if !info.Mode().IsRegular() {
+			// Opening a pipe would wait for something to write to it.
+			ShowMessage(MsgNotAnOrdinaryFile)
+			return current, false
+		}
 	}
-	if frame := fs.frameEditing(name); frame != nil {
+	return openWith(current, ed, name, func(target *Frame) error {
+		return ed.Files().editFile(target, func() ([]string, error) { return []string{name}, nil }, true)
+	})
+}
+
+// startFile is openFile for a file that does not exist yet.
+func startFile(current *Frame, ed *Editor, name string) (*Frame, bool) {
+	return openWith(current, ed, name, func(target *Frame) error {
+		return ed.Files().openOutput(target, func() ([]string, error) { return []string{name}, nil })
+	})
+}
+
+// openWith chooses the frame for a file as openFile does, and calls open to
+// give the file to a frame that does not have it.
+func openWith(current *Frame, ed *Editor, name string, open func(*Frame) error) (*Frame, bool) {
+	if frame := ed.Files().frameEditing(name); frame != nil {
 		if frame == current {
 			return current, true
 		}
@@ -53,7 +78,7 @@ func openFile(current *Frame, ed *Editor, name string) (*Frame, bool) {
 			return current, false
 		}
 	}
-	if err := fs.editFile(target, func() ([]string, error) { return []string{name}, nil }, true); err != nil {
+	if err := open(target); err != nil {
 		ShowMessage(err)
 		if target != current {
 			ShowMessage(frameKill(current, ed.codeStore(), target.Span.Name))
@@ -67,21 +92,27 @@ func openFile(current *Frame, ed *Editor, name string) (*Frame, bool) {
 // can be edited there.
 func isBlank(frame *Frame) bool {
 	return frame.InputFile == 0 && frame.OutputFile == 0 &&
-		!frame.Options.Has(text.OptSpecialFrame) && frame.FirstLine().Next() == nil
+		!frame.Options.Has(text.OptSpecialFrame) && !refusesEdits(frame) && frame.FirstLine().Next() == nil
 }
 
-// frameEditing returns the frame that reads or writes the file name, or nil.
+// frameEditing returns the frame that reads or writes the file name, or nil. A
+// new file is not on the disk until it is saved, so it is known by its name.
 func (fs *FileState) frameEditing(name string) *Frame {
 	wanted, err := os.Stat(name)
-	if err != nil {
-		return nil
-	}
+	isNew := err != nil
 	for span := range spans.frames() {
 		for _, slot := range []int{span.Frame.OutputFile, span.Frame.InputFile} {
 			if slot == 0 || fs.Files[slot] == nil {
 				continue
 			}
-			if info, err := os.Stat(fs.Files[slot].Filename); err == nil && os.SameFile(info, wanted) {
+			filename := fs.Files[slot].Filename
+			if isNew {
+				if filename == name {
+					return span.Frame
+				}
+				continue
+			}
+			if info, err := os.Stat(filename); err == nil && os.SameFile(info, wanted) {
 				return span.Frame
 			}
 		}

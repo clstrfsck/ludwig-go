@@ -334,6 +334,9 @@ func (p *tparParser) setTabs(frame *Frame, setInitial bool) error {
 		}
 
 	case 'I': // insert tabs
+		if err := checkEditable(frame); err != nil {
+			return err
+		}
 		firstLine := text.NewLine()
 		firstLine.ChangeLength(text.MaxStrLen)
 		if setInitial {
@@ -361,6 +364,9 @@ func (p *tparParser) setTabs(frame *Frame, setInitial bool) error {
 		frame.Marks[text.MarkModified] = text.MarkCreate(firstLine, frame.Dot.Col, frame.Marks[text.MarkModified])
 
 	case 'R': // Template Ruler
+		if err := checkEditable(frame); err != nil {
+			return err
+		}
 		i := 1
 		legal := true
 		const (
@@ -685,6 +691,14 @@ func FrameEdit(returnFrame *Frame, frameName string) (*Frame, bool) {
 	eop.Str.FillCopyString(fname, eofLen, lineLen-eofLen, ' ')
 	eop.Used = 0 // Special feature of the NULL line!
 	return fptr, true
+}
+
+// removeLines empties the frame, leaving its marks at the end.
+func (frame *Frame) removeLines() {
+	if last := frame.LastLine().Prev(); last != nil {
+		text.MarksSqueeze(frame.FirstLine(), 1, frame.LastLine(), 1)
+		text.LinesExtract(frame.FirstLine(), last)
+	}
 }
 
 // MakeSpecial marks one of the editor's own frames, which cannot be killed
