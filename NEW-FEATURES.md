@@ -1,0 +1,346 @@
+# New features
+
+This is what Ludwig in Go has that the
+[Pascal version](https://github.com/cjbarter/ludwig) does not.  The commands
+of the original are all still here, in both the old and the new command sets,
+and the new commands have the same names in both.  The examples here use the
+old command set, the default, in which `D`, `J`, `I` and `UK` are what the new
+one calls `DC`, `AC`, `TI` and `KM`.
+
+The built-in help (`\h`) and `man ./ludwig.1` describe how to use most of
+these, and [`SPECIFICATION.md`](SPECIFICATION.md) gives the details.
+
+- [At a glance](#at-a-glance)
+- [Editing](#editing)
+- [Searching and patterns](#searching-and-patterns)
+- [Display](#display)
+- [Syntax highlighting](#syntax-highlighting)
+- [Mouse, paste and clipboard](#mouse-paste-and-clipboard)
+- [Prompts](#prompts)
+- [Keys](#keys)
+- [Files and directories](#files-and-directories)
+- [Unicode](#unicode)
+- [Ludwig in a window](#ludwig-in-a-window)
+- [Building and installing](#building-and-installing)
+- [Restored from older versions](#restored-from-older-versions)
+- [Behaviour that differs](#behaviour-that-differs)
+
+## At a glance
+
+New commands:
+
+| Command | What it does |
+|---|---|
+| `FD` | [Lists a directory](#browsing-directories), to open files from |
+| `UT` | [Copies text](#mouse-paste-and-clipboard) to the terminal's clipboard |
+| `UU` | [Undoes and redoes](#undo-and-redo) changes; it was "Not implemented" in the original |
+
+New marks, for any command that takes a mark:
+
+| Mark | Where it is |
+|---|---|
+| `@(` | On the bracket that opens the group ending just before Dot |
+| `@)` | Just after the bracket that closes the group starting at Dot |
+
+New editor parameters:
+
+| Parameter | What it does |
+|---|---|
+| `EP'O=B'` | Marks [matching brackets](#matching-brackets) |
+| `EP'O=G'` | Marks the [other matches](#searching-and-patterns) of a search |
+| `EP'O=L'` | Shows [line numbers](#display) |
+| `EP'P=ON'`, `EP'P=OFF'` | Turns the [mouse](#mouse-paste-and-clipboard) on or off |
+| `EP'T=Wn'` | Sets a tab stop every `n` columns |
+
+New command-line options:
+
+| Option | What it does |
+|---|---|
+| `-C name` | Chooses the [theme](#themes); `-C list` lists them |
+| `-h`, `-H` | Turns [syntax highlighting](#syntax-highlighting) on (the default) or off |
+| `-L name` | Gives the language to highlight; `-L list` lists them |
+| `-p`, `-P` | Turns the [mouse](#mouse-paste-and-clipboard) on (the default) or off |
+| `-U` | Writes the output file as [UTF-8](#unicode) |
+| `-w n` | Sets the [tab width](#tabs), from 2 to 8 |
+| `-F font`, `-G size` | `ludwig-gui` only: the [window's](#ludwig-in-a-window) font and size |
+
+## Editing
+
+### Undo and redo
+
+`UU` undoes the last step, `nUU` the last `n` and `>UU` all of them.  `-UU`,
+`-nUU` and `<UU` redo them.  CTRL/_ undoes a step and CTRL/Y redoes one; most
+terminals send CTRL/_ for CTRL and `/` too.  A step is a command line, a key's
+command, a paste or a run of typed text.  Each frame has a history of its own,
+which is cleared when lines are written out to the frame's file.
+
+### Matching brackets
+
+- Option `B`, set with `EP'O=B'`, marks the bracket on the screen that matches
+  the one at Dot, or the one just typed.
+- The marks `@(` and `@)` are the two ends of a bracketed group, for any
+  command that takes a mark.  With Dot on an opening bracket, `@)D` deletes
+  the whole group, `@)SD'name'` makes it a span, and `@)J` jumps past its end;
+  `@(J` then jumps back.  They work whether or not option `B` is set, and find
+  a match anywhere in the frame.
+
+### Joining lines
+
+With option `N` set, BACKSPACE at the start of a line in insert mode joins it
+to the line before, as RETURN there splits it.
+
+### Tabs
+
+`-w 4` converts each tab in an input file to stops every four columns rather
+than eight, does the reverse when writing entabbed files, and spaces the
+default tab stops to match.  `EP'T=W4'` sets only the tab stops, while
+editing.
+
+## Searching and patterns
+
+- Option `G`, set with `EP'O=G'`, marks every match on the screen of the
+  target of `G`.  The marks stay while `G` is repeated or the window moves.
+  The next other command, or the first character typed, removes them.
+- Searches that ignore case, and pattern sets such as `A` and `P`, work on all
+  of [Unicode](#unicode).
+- Patterns can be far larger: up to 100,000 NFA and 10,000 DFA states, where
+  the original allowed 200 and 255.  A literal of 200 characters, or 20
+  alternatives, used to be too complex.
+
+## Display
+
+- [Syntax highlighting](#syntax-highlighting) in colour.
+- Option `L`, set with `EP'O=L'`, numbers the lines in a gutter at the left of
+  the window.
+- A failed command rings the terminal's bell, so that the terminal's settings
+  decide whether that is a sound, a flash or nothing.  The original flashed
+  the screen.
+
+## Syntax highlighting
+
+Highlighting is on by default, and `-H` turns it off.  More than 200 languages
+are highlighted with
+[TextMate grammars](https://macromates.com/manual/en/language_grammars), the
+format VS Code uses, through
+[textmate-go](https://github.com/eugenioenko/textmate-go).  A language with no
+suitable grammar uses one converted, when Ludwig is built, from the syntax file
+of the [micro text editor](https://micro-editor.github.io/).
+
+The language is detected from the file's name and first lines.  `-L name` gives
+it instead, and `ludwig -L list` lists the languages.  A frame of more than
+2,000,000 characters is highlighted only if `-L` is given, as highlighting a
+large file takes time.
+
+### Themes
+
+The colours come from
+[TextMate themes](https://code.visualstudio.com/api/extension-guides/color-theme),
+as VS Code uses them.  Those included are from the
+[Shiki](https://github.com/shikijs/textmate-grammars-themes) project's
+collection, along with Ludwig's own:
+
+- `basic` and `simple`, in the terminal's palette colours
+- `greenscreen`, in shades of green on black
+- `oblivion`, in the colours of the Oblivion keycap set
+
+[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) gives the licences of the
+themes and the grammars.
+
+Choose a theme with `-C name` or the `LUD_COLORSCHEME` environment variable;
+`ludwig -C list` lists them.  Without one, Ludwig uses `catppuccin-mocha` on
+terminals with 256 colours and `basic` on terminals with 8.  The names of
+micro's colour schemes that a theme replaced, such as `solarized-tc` or
+`one-dark`, still work.  A theme that gives a cursor colour colours the cursor
+too, on terminals that allow it, until Ludwig stops.
+
+Your own themes go in `~/.config/ludwig/themes`, or
+`$XDG_CONFIG_HOME/ludwig/themes` if that is set, as `name.json` for `-C name`:
+
+- A VS Code theme file can be copied there.
+- One named after an included theme replaces it.
+- One can build on another by `"include": "./other.json"`, or on an included
+  theme, such as `"include": "dracula.json"`.
+
+## Mouse, paste and clipboard
+
+- **Mouse.** A click moves Dot, setting the Equals mark to where Dot was, and
+  the wheel scrolls.  Dragging with the terminal's modifier key, Shift in most
+  terminals and Option in iTerm2, still selects text for the terminal to copy.
+  `-P`, or `EP'P=OFF'` while editing, leaves the mouse to the terminal
+  altogether.  The published Pascal source had a handler for clicks, but
+  neither of its Makefiles enabled it.
+- **Paste.** Text pasted from the terminal is inserted as one block, just as it
+  was copied, in every keyboard mode.  Auto-indent and auto-wrap do not alter
+  it, and nothing in it runs as a command.
+- **Copy.** `UT` copies text to the terminal's clipboard, using OSC 52, which
+  works over ssh too if the terminal supports it.  It takes the same leading
+  parameters as `D`, but deletes nothing: `>UT` copies to the end of the line,
+  and `@1UT` copies from Dot to mark 1.
+
+## Prompts
+
+- TAB completes the name of a span, frame, file, directory, key or help topic,
+  and the language after `-L`.  TAB again goes through the matches, and
+  BACK-TAB goes back.
+- The names that match are shown beside the prompt as you type, spans and
+  frames with the start of their text.  Where it matters, the prompt also says
+  what the reply would do, such as `[New frame]` or `[Replaces this file]`.
+- RETURN on a name that the command could not use says why, with the name most
+  like it, and lets you correct it.  RETURN again uses it anyway.
+- UP-ARROW and DOWN-ARROW go through earlier replies.
+- A reply too long for the screen scrolls sideways, rather than ending at the
+  edge.
+
+## Keys
+
+- Keys that most terminals do not tell apart can be bound separately with `UK`,
+  on a terminal that reports them: CTRL and Shift with a letter, SHIFT-RETURN,
+  CONTROL-RETURN and CONTROL-TAB.  Until one is bound it acts as the plainer
+  key.  Set `TCELL_KEYBOARD_PROTOCOL` to `legacy` if a terminal handles this
+  badly.
+- Function keys with CTRL, Shift or both have names of their own, such as
+  CONTROL-FUNCTION-1.
+- A key can be bound directly to `I` or `O` with text, as in
+  `UK/function-5/I"text"/`, and puts the text in.
+- `ludwigkeys`, built by `task build-keys`, shows the name of each key typed.
+
+## Files and directories
+
+### Browsing directories
+
+`FD` lists a directory in the frame `FILEDIR`, as does starting Ludwig with a
+directory's name, as in `ludwig src/`.  With no name, `FD` lists the directory
+of the current file.  In the listing:
+
+| Key | What it does |
+|---|---|
+| RETURN | Edits the file at Dot, or lists the directory at Dot |
+| BACKSPACE | Lists the parent directory |
+| `n` | Starts a new file in the directory |
+| `g` | Reads the directory again |
+| `.` | Shows hidden files, or hides them again |
+
+`ER` goes back to the listing from a file.
+
+### Large files and long lines
+
+- A frame reads in up to 100,000,000 characters of its file by default, and
+  `EP'S=n'` or `-s` sets up to 1,000,000,000.  The original's default was
+  500,000 and its most 1,000,000, beyond which a file had to be paged with
+  `FP`.
+- A line can be 32,000 characters long, where the original allowed 400.  Ludwig
+  says so if it has to split a longer line.
+
+### Saving work when the editor is killed
+
+If the terminal goes away (SIGHUP), or Ludwig is told to terminate (SIGTERM) or
+has an internal error, unsaved edits are kept in the files' temporary outputs,
+named with `-lw` on the end, and the originals are left as they were.  Ludwig
+lists the files kept, if it still has a terminal.
+
+### Options and names in file commands
+
+- A file name in `FI`, `FO`, `FE`, `FX`, `FGI` or `FGO` can contain spaces.
+- `-U` can be given in the parameter of `FO`, `FE` and `FGO`, and `-L` in that
+  of `FI` and `FE`, as in `FO/-U my file.txt/`.
+
+## Unicode
+
+The original kept only ASCII: it dropped the top bit of each character as it
+read a file, and then any control characters.  Now:
+
+- A file is read as UTF-8, or as Latin-1 if it is not UTF-8, and written back
+  in the same encoding.  A Latin-1 file that gains a character Latin-1 lacks is
+  written as UTF-8, and Ludwig says so.  `-U` always writes UTF-8.
+- Control characters and invalid bytes are shown in reverse video and written
+  back unchanged.
+- Each column holds one character, whatever its size in bytes.  Wide
+  characters, such as CJK and most emoji, and combining marks are drawn
+  correctly.
+- Changing case, searching without regard to case, and the character sets in
+  patterns use Unicode's rules.
+
+## Ludwig in a window
+
+`ludwig-gui` is the same editor in a window of its own, on macOS and Linux,
+rather than in a terminal.  `task build-gui` builds it.  It takes the same
+options and the same commands, and every key reaches it, such as CTRL with
+Shift and a letter, or CTRL with RETURN, whatever the terminal would do with
+them.  Paste with Cmd-V on a Mac, or Ctrl-Shift-V elsewhere.
+
+On Linux it needs an X11 display, OpenGL and glibc, and `xclip`, `xsel` or
+`wl-clipboard` to use the clipboard.  `ludwig` needs none of them.
+
+### Font, size and theme
+
+`-F "JetBrains Mono 14"` sets the font and its size in points, and
+`-G 120x40` the size of the window in characters and lines.  `-F list` lists
+the monospaced fonts.  To set them for good, put them in
+`~/.config/ludwig/ludwig-gui.toml`, or `$XDG_CONFIG_HOME/ludwig/ludwig-gui.toml`
+if that is set.  Every setting may be left out:
+
+```toml
+theme = "catppuccin-mocha"
+
+[font]
+family = "JetBrains Mono"  # Monaspace Neon Var, which is built in, if left out
+size = 14                  # points
+
+[window]
+width = 120                # characters
+height = 40                # lines
+```
+
+### As an application
+
+`task build-app` makes `bin/Ludwig.app`, to put in the Applications folder of a
+Mac.  On Linux, `task install-desktop` installs `ludwig-gui` in `~/.local`, with
+an entry in the applications menu.  Started from either without a file, it edits
+the last file edited, as `ludwig` does.
+
+Files dropped on the window each get a frame of their own in the one window, as
+do those opened with Ludwig in the Finder, or dropped on its icon in the Dock,
+on a Mac.  `ED` moves between frames.  A directory dropped on the window is
+listed.
+
+Closing the window asks whether to save any unsaved edits.  A window has no
+shell to go back to or to lend, so `UP` and `US` (`OP` and `OS` in the new
+command set) fail in one.
+
+The icon is drawn in `packaging/icon.svg`; after changing it, run
+`task build-icon`.
+
+## Building and installing
+
+- Ludwig is a single executable that needs no other files.  The help for both
+  command sets, the grammars and the themes are embedded in it.
+- It needs only Go to build: no C compiler, and no C libraries such as ncurses.
+- `ludwig -u`, or `-?`, describes each option.
+
+## Restored from older versions
+
+An older Unix version of Ludwig had these, but the published Pascal source had
+lost them:
+
+- The interrupt key (normally CTRL/C) works.  It stops a command that would
+  otherwise run for ever, and abandons a prompt.  In the published source the
+  ncurses screen code never caught the interrupt, so the only way out of a
+  runaway command was to kill the editor.
+- The `US` command (`OS` in the new command set) runs an interactive shell,
+  `$SHELL` or `/bin/sh`, and returns to the editor when it exits.  In the
+  published source it was a stub.
+
+## Behaviour that differs
+
+A few things that worked one way in the Pascal version work another way here:
+
+- A file indented with tabs keeps its tabs when it is edited: its output is
+  entabbed unless `-T` is given, where the Pascal version entabbed only with
+  `-t`.
+- The file commands take one file name.  The Pascal version split the parameter
+  at spaces, so `FE` also accepted an input and an output name.
+- The pattern set `P` is Unicode's punctuation.  It now also matches
+  ``#%&*-/@[\]_{}``, and no longer matches the backquote.
+- `UK` uses different names for some keys.  Section 6 of the built-in help lists
+  them.
+- There is no hardcopy mode, for terminals that print on paper.

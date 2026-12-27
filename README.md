@@ -29,6 +29,10 @@ available here: [cjbarter/ludwig](https://github.com/cjbarter/ludwig).
 There is also a C++ port available here:
 [clstrfsck/ludwig-c](https://github.com/clstrfsck/ludwig-c).
 
+For the most part this is a direct translation of the original, with a good
+deal added, such as undo, syntax highlighting, Unicode and mouse support.
+[`NEW-FEATURES.md`](NEW-FEATURES.md) lists everything that is new or different.
+
 ## Building
 
 Ludwig needs only Go to build: no C compiler, and no C libraries.
@@ -163,116 +167,9 @@ Once in the editor, typing `\h` will bring up the help information, assuming
 you have installed the help file in the appropriate spot.  Use `\q` to quit
 the editor.
 
-At a prompt for a name, such as that of a file, a span or a help topic, TAB
-completes what you have typed.  At those and most other prompts, UP-ARROW
-brings back earlier replies.
-
-## Ludwig in a window
-
-`ludwig-gui` is the same editor in a window of its own, on macOS and Linux,
-rather than in a terminal.  `task build-gui` builds it.  It takes the same
-options and the same commands, and every key reaches it, such as CTRL with
-Shift and a letter, or CTRL with RETURN, whatever the terminal would do with
-them.  Paste with Cmd-V on a Mac, or Ctrl-Shift-V elsewhere.
-
-On Linux it needs an X11 display, OpenGL and glibc, and `xclip`, `xsel` or
-`wl-clipboard` to use the clipboard.  `ludwig` needs none of them.
-
-`-F "JetBrains Mono 14"` sets the font and its size in points, and
-`-G 120x40` the size of the window in characters and lines.  `-F list` lists
-the monospaced fonts.  To set them for good, put them in
-`~/.config/ludwig/ludwig-gui.toml`, or `$XDG_CONFIG_HOME/ludwig/ludwig-gui.toml`
-if that is set.  Every setting may be left out:
-
-```toml
-theme = "catppuccin-mocha"
-
-[font]
-family = "JetBrains Mono"  # Monaspace Neon Var, which is built in, if left out
-size = 14                  # points
-
-[window]
-width = 120                # characters
-height = 40                # lines
-```
-
-`task build-app` makes `bin/Ludwig.app`, to put in the Applications folder of a
-Mac.  On Linux, `task install-desktop` installs `ludwig-gui` in `~/.local`, with
-an entry in the applications menu.  Started from either without a file, it edits
-the last file edited, as `ludwig` does.  Files dropped on the window, and on a Mac
-those opened with Ludwig in the Finder or dropped on its icon in the Dock, each get a frame of their own in the
-one window; `ED` moves between frames.  A directory dropped on the window is listed.  The icon is drawn in
-`packaging/icon.svg`; after changing it, run `task build-icon`.
-
-Closing the window asks whether to save any unsaved edits.  A window has no
-shell to go back to or to lend, so `UP` and `US` fail in one.
-
-## Divergence from the original
-
-For the most part, this is a fairly direct translation of the original Pascal
-version into Go.  There are a couple of noteworthy differences:
-
-- The help files for both the old and new command sets are embedded into the
-  executable using the Go `embed` package.  This makes the executable completely
-  stand-alone.
-- The Go version includes syntax highlighting, which is enabled by default and
-  can be disabled with the `-H` option.  More than 200 languages are
-  highlighted with [TextMate grammars](https://macromates.com/manual/en/language_grammars),
-  the format VS Code uses, through
-  [textmate-go](https://github.com/eugenioenko/textmate-go).  A language with
-  no suitable grammar uses one converted, when Ludwig is built, from the
-  syntax file of the [micro text editor](https://micro-editor.github.io/).
-  The colours come from [TextMate themes](https://code.visualstudio.com/api/extension-guides/color-theme),
-  as VS Code uses them, from the
-  [Shiki](https://github.com/shikijs/textmate-grammars-themes) project's
-  collection, along with Ludwig's own `basic` and `simple` themes in the
-  terminal's palette colours, `greenscreen`, in shades of green on
-  black, and `oblivion`, in the colours of the Oblivion keycap set.
-  `THIRD_PARTY_NOTICES.md` gives the licences of these and the grammars.
-  Choose a theme with `-C name` or the `LUD_COLORSCHEME` environment
-  variable; `ludwig -C list` lists them.  Without one, Ludwig uses
-  `catppuccin-mocha` on terminals with 256 colours and `basic` on terminals
-  with 8.  The names of micro's colour schemes that a theme replaced, such
-  as `solarized-tc` or `one-dark`, still work.  A theme that gives a
-  cursor colour colours the cursor too, on terminals that allow it, until
-  Ludwig stops.  Your own themes go in
-  `~/.config/ludwig/themes`, or `$XDG_CONFIG_HOME/ludwig/themes` if that is
-  set, as `name.json` for `-C name`: a VS Code theme file can be copied there,
-  one named after a shipped theme replaces it, and one can build on another
-  by `"include": "./other.json"`, or on a shipped theme, such as
-  `"include": "dracula.json"`.  The language is detected from the file's
-  name and first lines; `-L name` gives it instead, and `ludwig -L list`
-  lists the languages.
-- The Go version also has an option to set the width of tabstops on startup.
-  For example, if you use option `-w 4`, tabs in input files will be converted
-  to four spaces and vice-versa when writing entabbed files.  The default tabs
-  will also be set to be spaced at the interval specified.
-- A file indented with tabs keeps its tabs when it is edited: its output is
-  entabbed unless `-T` is given, where the Pascal version entabbed only with
-  `-t`.
-- The interrupt key (normally CTRL/C) works.  It stops a command that would
-  otherwise run for ever, and abandons a prompt.  The published Pascal source
-  had lost this: its ncurses screen code never caught the interrupt, so the
-  only way out of a runaway command was to kill the editor.  The behaviour is
-  restored from an older Unix version of Ludwig.
-- The `US` command runs an interactive shell, `$SHELL` or `/bin/sh`, and
-  returns to the editor when it exits.  In the published Pascal source this
-  was a stub; it is likewise restored from the older Unix version.
-- The mouse works: a click moves Dot, setting the Equals mark to where Dot
-  was, and the wheel scrolls.  The published Pascal source had a mouse
-  handler for clicks, but neither of its Makefiles built it.  Dragging with
-  the terminal's modifier key, Shift in most terminals and Option in iTerm2,
-  still selects text for the terminal to copy; `-P`, or `EP'P=OFF'` while
-  editing, leaves the mouse to the terminal altogether.
-- `UT` copies text to the terminal's paste buffer, using OSC 52.  A
-  terminal that supports it puts the text on its clipboard, over ssh too.
-  `UT` takes the same leading parameters as `D`, but deletes nothing.  For
-  example, `>UT` copies to the end of the line, and `@1UT` copies from Dot
-  to mark 1.  To bring text back in, use the terminal's paste.
-- Option `G`, set with `EP'O=G'`, shows the other matches of a search.
-  After `G`, every match of its target on the screen is marked.  The marks
-  stay while `G` is repeated or the window moves.  The next other command,
-  or the first character typed, removes them.
+`ludwig-gui`, built by `task build-gui`, is the same editor in a window of its
+own on macOS and Linux.
+[`NEW-FEATURES.md`](NEW-FEATURES.md#ludwig-in-a-window) describes it.
 
 ## History
 
