@@ -19,6 +19,7 @@ type painter struct {
 	cellW, cellH int
 	baseline     int // down from the top of a cell
 	thickness    int // of a light line
+	margin       int // left blank at the left, right and bottom of the screen
 }
 
 func (p *painter) setSize(size float64) {
@@ -72,7 +73,17 @@ func (p *painter) draw(screen *ebiten.Image, view *terminal.GridView) {
 }
 
 func (p *painter) cellRect(x, y, width int) image.Rectangle {
-	return image.Rect(x*p.cellW, y*p.cellH, (x+width)*p.cellW, (y+1)*p.cellH)
+	return image.Rect(x*p.cellW, y*p.cellH, (x+width)*p.cellW, (y+1)*p.cellH).Add(image.Pt(p.margin, 0))
+}
+
+// screenSize returns the size of a screen that just holds a grid.
+func (p *painter) screenSize(columns, rows int) image.Point {
+	return image.Pt(columns*p.cellW+2*p.margin, rows*p.cellH+p.margin)
+}
+
+// gridSize returns how many whole cells fit on a screen.
+func (p *painter) gridSize(screen image.Point) (columns, rows int) {
+	return (screen.X - 2*p.margin) / p.cellW, (screen.Y - p.margin) / p.cellH
 }
 
 func (p *painter) drawText(screen *ebiten.Image, x, y int, cell terminal.GridCell, l look) {

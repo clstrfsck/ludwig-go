@@ -25,6 +25,10 @@ import (
 // frameRetry is how long to wait for a frame before asking for it again.
 const frameRetry = 50 * time.Millisecond
 
+// margin keeps the text clear of the rounded corners of a window on macOS, in
+// logical pixels.
+const margin = 6
+
 // Window is a window that shows a grid terminal.
 type Window struct {
 	grid     *terminal.GridTerminal
@@ -174,19 +178,15 @@ func (w *Window) runGame() error {
 	}
 	columns, rows := w.grid.Size()
 	ebiten.SetWindowTitle("Ludwig")
-	width := int(math.Ceil(float64(columns*w.painter.cellW) / scale))
-	height := int(math.Ceil(float64(rows*w.painter.cellH) / scale))
+	width, height := w.logicalSize(columns, rows)
 	if m := ebiten.Monitor(); m != nil {
 		monitorWidth, monitorHeight := m.Size()
 		width, height = min(width, monitorWidth), min(height, monitorHeight)
 	}
 	ebiten.SetWindowSize(width, height)
 	ebiten.SetWindowResizingMode(ebiten.WindowResizingModeEnabled)
-	ebiten.SetWindowSizeLimits(
-		int(math.Ceil(float64(minColumns*w.painter.cellW)/scale)),
-		int(math.Ceil(float64(minRows*w.painter.cellH)/scale)),
-		-1, -1,
-	)
+	minWidth, minHeight := w.logicalSize(minColumns, minRows)
+	ebiten.SetWindowSizeLimits(minWidth, minHeight, -1, -1)
 	// The editor may have edits to ask about, and closes the window itself.
 	ebiten.SetWindowClosingHandled(true)
 	ebiten.SetScreenClearedEveryFrame(false)
@@ -199,6 +199,13 @@ func (w *Window) runGame() error {
 		X11ClassName:    "Ludwig",
 		X11InstanceName: "ludwig-gui",
 	})
+}
+
+// logicalSize returns the size of a window that just holds a grid, in logical
+// pixels.
+func (w *Window) logicalSize(columns, rows int) (width, height int) {
+	size := w.painter.screenSize(columns, rows)
+	return int(math.Ceil(float64(size.X) / w.scale)), int(math.Ceil(float64(size.Y) / w.scale))
 }
 
 // setScale sizes the text for a screen with the given scale.
@@ -215,6 +222,7 @@ func (w *Window) setScale(scale float64) error {
 		w.painter = &painter{fonts: fonts}
 	}
 	w.painter.setSize(size)
+	w.painter.margin = roundInt(margin * scale)
 	w.scale = scale
 	w.drawn.Store(nil)
 	return nil
@@ -299,11 +307,12 @@ func (w *Window) readMouse() {
 	x, y := ebiten.CursorPosition()
 	_, wheel := ebiten.Wheel()
 	columns, rows := w.grid.Size()
+	origin := w.painter.cellRect(0, 0, 1).Min
 	w.mouse.read(mouseFrame{
-		at:      image.Pt(x, y),
+		at:      image.Pt(x, y).Sub(origin),
 		clicked: inpututil.IsMouseButtonJustReleased(ebiten.MouseButtonLeft),
 		wheel:   wheel,
-	}, w.screen, image.Pt(w.painter.cellW, w.painter.cellH), columns, rows)
+	}, image.Rectangle{Max: w.screen}.Sub(origin), image.Pt(w.painter.cellW, w.painter.cellH), columns, rows)
 }
 
 // Draw draws the grid only if it has changed, as Ebitengine keeps what was
@@ -333,7 +342,7 @@ func (g game) LayoutF(width, height float64) (float64, float64) {
 // size.
 func (w *Window) setScreen(size image.Point) {
 	w.screen = size
-	w.grid.Resize(size.X/w.painter.cellW, size.Y/w.painter.cellH)
+	w.grid.Resize(w.painter.gridSize(size))
 }
 
 // Layout is not called, as there is a LayoutF.

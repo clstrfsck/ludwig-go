@@ -94,20 +94,30 @@ func TestAWindowThatFailsLaterWindsTheEditorUp(t *testing.T) {
 
 func TestTheGridFillsTheScreen(t *testing.T) {
 	w := newWindow(10, 4)
-	w.painter = &painter{cellW: 8, cellH: 16}
+	w.painter = &painter{cellW: 8, cellH: 16, margin: 3}
 	for _, tc := range []struct {
 		screen        image.Point
 		columns, rows int
 	}{
-		{image.Pt(80, 64), 10, 4},
-		{image.Pt(87, 79), 10, 4},
-		{image.Pt(88, 80), 11, 5},
-		{image.Pt(40, 32), 5, 2},
+		{image.Pt(86, 67), 10, 4},
+		{image.Pt(93, 82), 10, 4},
+		{image.Pt(94, 83), 11, 5},
+		{image.Pt(46, 35), 5, 2},
+		{image.Pt(2, 2), 1, 1},
 	} {
 		w.setScreen(tc.screen)
 		columns, rows := w.grid.NewSize()
 		assert.Equal(t, [2]int{tc.columns, tc.rows}, [2]int{columns, rows}, "on a screen of %v", tc.screen)
 	}
+}
+
+func TestCellsKeepClearOfTheMargin(t *testing.T) {
+	p := &painter{cellW: 8, cellH: 16, margin: 3}
+	size := p.screenSize(10, 4)
+	columns, rows := p.gridSize(size)
+	assert.Equal(t, [2]int{10, 4}, [2]int{columns, rows})
+	assert.Equal(t, image.Pt(3, 0), p.cellRect(0, 0, 1).Min)
+	assert.Equal(t, size.Sub(image.Pt(3, 3)), p.cellRect(9, 3, 1).Max)
 }
 
 func TestPixelsPerPoint(t *testing.T) {

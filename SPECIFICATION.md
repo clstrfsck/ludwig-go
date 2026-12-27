@@ -76,6 +76,8 @@ the editor in a terminal only as follows.
   the options `-F`, `-G` and `-C` override. Themes are always drawn in their exact
   colours. What the font lacks is drawn from the built-in Go Mono or a font of the
   system's.
+- A narrow blank margin at the left, right and bottom keeps the text clear of a Mac
+  window's rounded corners. A click there is taken to be in the nearest cell.
 - The window can be resized, as a terminal can, to no less than 20 columns by 5 lines.
 - Every key is told apart (12.1). On a Mac, Option with a character key types a character
   rather than acting as Alt. Keys pressed with Command, or the Windows key elsewhere, are

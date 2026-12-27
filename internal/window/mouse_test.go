@@ -10,12 +10,13 @@ import (
 )
 
 // mouseEvents returns the events that frames give on a screen of 10 by 4
-// cells of 8 by 16 pixels, with 3 pixels over on the right and 5 below.
+// cells of 8 by 16 pixels, with 2 pixels over on the left, 3 on
+// the right and 5 below.
 func mouseEvents(frames ...mouseFrame) []terminal.Mouse {
 	var events []terminal.Mouse
 	m := &mouse{post: func(event terminal.Mouse) { events = append(events, event) }}
 	for _, f := range frames {
-		m.read(f, image.Pt(83, 69), image.Pt(8, 16), 10, 4)
+		m.read(f, image.Rect(-2, 0, 83, 69), image.Pt(8, 16), 10, 4)
 	}
 	return events
 }
@@ -32,7 +33,8 @@ func TestClicks(t *testing.T) {
 		{"PastTheLastCell", 82, 68, []terminal.Mouse{{X: 10, Y: 4}}},
 		{"RightOfTheScreen", 83, 20, nil},
 		{"BelowTheScreen", 20, 69, nil},
-		{"LeftOfTheScreen", -1, 20, nil},
+		{"BeforeTheFirstCell", -2, 20, []terminal.Mouse{{X: 1, Y: 2}}},
+		{"LeftOfTheScreen", -3, 20, nil},
 		{"AboveTheScreen", 20, -1, nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
