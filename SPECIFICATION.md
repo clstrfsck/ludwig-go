@@ -144,8 +144,9 @@ The names that match are shown as the reply is typed, in the row below the promp
 above it if the prompt is at the bottom of the screen. What the row held is put back when
 the reply ends.
 
-- Spans and frames are shown with the start of their text, if there is room for that. A
-  frame is marked `(frame)` where spans are offered too. If the names do not all fit, `+N` says how many more there are.
+- Spans and frames are shown with the start of their text, if there is room for that.
+  Where both are offered, spans come first, headed `Spans:`, then frames, headed
+  `Frames:`, and TAB goes through them in that order. If the names do not all fit, `+N` says how many more there are.
 - While TAB goes through the matches they stay shown, with the current one in bold.
 - What the command would do with the reply as it stands comes first, where that matters:
   `[New span]`, `[Redefines this span]` or `[Replaces its text]` for SD and SA,

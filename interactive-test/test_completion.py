@@ -89,9 +89,9 @@ def test_matches_are_shown_as_the_reply_is_typed(editor):
 
     ed.send("\\SC")
     ed.send("h")
-    assert ed.row(1) == 'HEADER "text"  HEADING "text"  HEAP (frame) "text..."'
+    assert ed.row(1) == 'Spans: HEADER "text"  HEADING "text"  Frames: HEAP "text..."'
     ed.send("eadi")
-    assert ed.row(1) == 'HEADING "text"'
+    assert ed.row(1) == 'Spans: HEADING "text"'
     ed.send("x")
     assert ed.row(1) == "[No match]"
     for _ in "heading":

@@ -142,10 +142,10 @@ func TestMatchesShowTheStartOfText(t *testing.T) {
 		reply string
 		want  matchingName
 	}{
-		{"Span", spanToUse, "header", matchingName{"HEADER", `"row1"`}},
-		{"FrameAmongSpans", spanToUse, name, matchingName{name, `(frame) "row1..."`}},
-		{"FrameAmongFrames", frameToEdit, name, matchingName{name, `"row1..."`}},
-		{"EmptyFrame", frameToEdit, "oops", matchingName{"OOPS", `""`}},
+		{"Span", spanToUse, "header", matchingName{"Spans", "HEADER", `"row1"`}},
+		{"FrameAmongSpans", spanToUse, name, matchingName{"Frames", name, `"row1..."`}},
+		{"FrameAmongFrames", frameToEdit, name, matchingName{"", name, `"row1..."`}},
+		{"EmptyFrame", frameToEdit, "oops", matchingName{"", "OOPS", `""`}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			assert.Equal(t, []matchingName{tc.want}, helpFor(tc.kind).matches(tc.reply, tc.reply).names)
@@ -155,7 +155,10 @@ func TestMatchesShowTheStartOfText(t *testing.T) {
 
 func TestDrawMatches(t *testing.T) {
 	long := replyMatches{names: []matchingName{
-		{"ALPHA", `"aaaa"`}, {"BETA", `"bbbb"`}, {"GAMMA", `"cccc"`}, {"DELTA", `"dddd"`},
+		{"", "ALPHA", `"aaaa"`}, {"", "BETA", `"bbbb"`}, {"", "GAMMA", `"cccc"`}, {"", "DELTA", `"dddd"`},
+	}}
+	grouped := replyMatches{names: []matchingName{
+		{"Spans", "ALPHA", `"aaaa"`}, {"Spans", "BETA", `"bbbb"`}, {"Frames", "GAMMA", `"cccc"`}, {"Frames", "DELTA", `"dddd"`},
 	}}
 	for _, tc := range []struct {
 		name  string
@@ -169,6 +172,10 @@ func TestDrawMatches(t *testing.T) {
 		{"AsManyAsFit", 20, long, "", "ALPHA  BETA  +2"},
 		{"AlwaysTheOneChosen", 20, long, "DELTA", "GAMMA  DELTA"},
 		{"OnlyTheEffect", 40, replyMatches{effect: "No match"}, "zz", "[No match]"},
+		{"Grouped", 70, grouped, "", `Spans: ALPHA "aaaa"  BETA "bbbb"  Frames: GAMMA "cccc"  DELTA "dddd"`},
+		{"GroupedWithoutDetails", 45, grouped, "", "Spans: ALPHA  BETA  Frames: GAMMA  DELTA"},
+		{"GroupedAsManyAsFit", 34, grouped, "", "Spans: ALPHA  BETA  +2"},
+		{"HeadingOfTheFirstShown", 26, grouped, "DELTA", "Frames: GAMMA  DELTA"},
 		{"NoRoomForAny", 5, long, "", "+4"},
 		{"AfterTheEffect", 40, replyMatches{effect: "New span", names: long.names}, "", "[New span]  ALPHA  BETA  GAMMA  DELTA"},
 	} {

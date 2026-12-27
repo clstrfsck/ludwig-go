@@ -113,6 +113,10 @@ func TestPromptsQueryNames(t *testing.T) {
 		})
 	}
 
+	t.Run("OffersSpansBeforeFrames", func(t *testing.T) {
+		assert.Equal(t, []string{"FOOTER", "HEADER", "COMMAND", "HEAP", DefaultFrameName, "OOPS"}, helpFor(spanToUse).Complete(""))
+	})
+
 	t.Run("OffersOnlyWhatSuits", func(t *testing.T) {
 		assert.Equal(t, []string{"FOOTER", "HEADER"}, helpFor(spanToDefine).Complete(""))
 		assert.Equal(t, []string{DefaultFrameName}, helpFor(frameToKill).Complete(""))

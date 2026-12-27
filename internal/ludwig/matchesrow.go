@@ -2,6 +2,7 @@ package ludwig
 
 import (
 	"fmt"
+	"slices"
 
 	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
@@ -47,71 +48,89 @@ func (ss *ScreenState) showMatches(row int, m replyMatches, reply string) {
 	drawMatches(row, m, reply)
 }
 
-// drawMatches shows in a row what is known of reply: its effect, then as many of the names that match as fit, and how many more
-// there are. If reply is one of them, that one is always shown, and is bold.
+// matchGap is how many cells are left after each thing in the row of matches.
+const matchGap = 2
+
+// drawMatches shows in a row what is known of reply: its effect, then as many
+// of the names that match as fit, under the headings of their groups, and how
+// many more there are. If reply is one of them, that one is always shown, and
+// is bold.
 func drawMatches(row int, m replyMatches, reply string) {
-	const gap = 2
 	terminal.MoveCurs(1, row)
 	left := terminal.TerminalInfo.Width - 1
 	if m.effect != "" {
 		effect := "[" + m.effect + "]"
-		terminal.DisplayStr(effect+spc(gap), false)
-		left -= terminal.StringWidth(effect) + gap
+		terminal.DisplayStr(effect+spc(matchGap), false)
+		left -= terminal.StringWidth(effect) + matchGap
 	}
 
-	labels := make([]string, len(m.names))
-	current, total := 0, 0
-	for i, name := range m.names {
-		labels[i] = name.name
-		if name.detail != "" {
-			labels[i] += " " + name.detail
-		}
-		total += terminal.StringWidth(labels[i]) + gap
-		if m.prefix+name.name == reply {
-			current = i
+	names := slices.Clone(m.names)
+	last := len(names) - 1
+	if matchCells(names, 0, last) > left {
+		for i := range names {
+			names[i].detail = ""
 		}
 	}
-	if total-gap > left {
-		for i, name := range m.names {
-			labels[i] = name.name
-		}
-	}
-
-	for i := firstShown(labels, current, left, gap); i < len(labels); i++ {
-		cells := terminal.StringWidth(labels[i])
-		more := fmt.Sprintf("+%d", len(labels)-i)
+	isReply := func(name matchingName) bool { return m.prefix+name.name == reply }
+	first := firstShown(names, max(slices.IndexFunc(names, isReply), 0), left)
+	for i := first; i <= last; i++ {
+		heading, label := names[i].heading(names, i, first), names[i].label()
+		cells := terminal.StringWidth(heading + label)
+		more := fmt.Sprintf("+%d", last+1-i)
 		needed := cells
-		if i < len(labels)-1 {
-			needed += gap + len(more)
+		if i < last {
+			needed += matchGap + len(more)
 		}
 		if needed > left {
 			terminal.DisplayStr(more, false)
 			break
 		}
-		if m.prefix+m.names[i].name == reply {
+		terminal.DisplayStr(heading, false)
+		if isReply(names[i]) {
 			terminal.Bold()
 		} else {
 			terminal.Dim()
 		}
-		terminal.DisplayStr(labels[i], false)
+		terminal.DisplayStr(label, false)
 		terminal.Normal()
-		terminal.DisplayStr(spc(gap), false)
-		left -= cells + gap
+		terminal.DisplayStr(spc(matchGap), false)
+		left -= cells + matchGap
 	}
 	terminal.ClearEOL()
 }
 
-// firstShown returns the first label to show so that the one numbered current
+func (n matchingName) label() string {
+	if n.detail == "" {
+		return n.name
+	}
+	return n.name + " " + n.detail
+}
+
+// heading returns what goes before n, which is names[i], if the names are
+// shown from first: its group's heading if it is the first shown of its group.
+func (n matchingName) heading(names []matchingName, i, first int) string {
+	if n.group == "" || i > first && names[i-1].group == n.group {
+		return ""
+	}
+	return n.group + ": "
+}
+
+// matchCells returns how many cells the names numbered first to last take.
+func matchCells(names []matchingName, first, last int) int {
+	cells := -matchGap
+	for i := first; i <= last; i++ {
+		cells += terminal.StringWidth(names[i].heading(names, i, first)+names[i].label()) + matchGap
+	}
+	return cells
+}
+
+// firstShown returns the first name to show so that the one numbered current
 // fits in cells screen cells, with room for how many more there are.
-func firstShown(labels []string, current, cells, gap int) int {
-	room := cells - len(fmt.Sprintf("+%d", len(labels)))
+func firstShown(names []matchingName, current, cells int) int {
+	room := cells - matchGap - len(fmt.Sprintf("+%d", len(names)))
 	first := current
-	for i := min(current, len(labels)-1); i >= 0; i-- {
-		room -= terminal.StringWidth(labels[i]) + gap
-		if room < 0 {
-			break
-		}
-		first = i
+	for first > 0 && matchCells(names, first-1, current) <= room {
+		first--
 	}
 	return first
 }

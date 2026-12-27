@@ -59,8 +59,9 @@ type replyMatches struct {
 const noMatch = "No match"
 
 // matchingName is a name that matches a reply, with what is known of it.
+// group is the heading to show it under, if any; names of a group are together.
 type matchingName struct {
-	name, detail string
+	group, name, detail string
 }
 
 // helpFor returns what helps with a reply that names a kind.
@@ -68,19 +69,19 @@ func helpFor(kind nameKind) promptHelp {
 	var help promptHelp
 	switch kind {
 	case spanToUse:
-		help = spanRules{suits: isAnySpan, missing: "No such span"}.help()
+		help = spanRules{suits: isAnySpan, grouped: true, missing: "No such span"}.help()
 	case spanToSet:
-		help = spanRules{suits: isAnySpan, onNew: "New span", onOld: "Replaces its text"}.help()
+		help = spanRules{suits: isAnySpan, grouped: true, onNew: "New span", onOld: "Replaces its text"}.help()
 	case spanToDefine:
 		help = spanRules{suits: isNotFrame, unsuitable: "That is a frame",
 			onNew: "New span", onOld: "Redefines this span"}.help()
 	case spanToDelete:
 		help = spanRules{suits: isNotFrame, missing: "No such span", unsuitable: "That is a frame"}.help()
 	case frameToEdit:
-		help = spanRules{suits: isFrame, framesOnly: true, unsuitable: "That is a span",
+		help = spanRules{suits: isFrame, unsuitable: "That is a span",
 			onNew: "New frame", onOld: "Existing frame"}.help()
 	case frameToKill:
-		help = spanRules{suits: isKillable, framesOnly: true, missing: "No such frame", unsuitable: "That cannot be killed"}.help()
+		help = spanRules{suits: isKillable, missing: "No such frame", unsuitable: "That cannot be killed"}.help()
 	case fileToRead:
 		help = helpWithFiles(files.CheckFileToRead, false)
 	case fileToWrite:
@@ -132,7 +133,7 @@ type spanRules struct {
 	suits               func(*Span) bool
 	missing, unsuitable string
 	onNew, onOld        string
-	framesOnly          bool
+	grouped             bool // both spans and frames suit, so say which is which
 }
 
 func (r spanRules) help() promptHelp {
@@ -145,15 +146,20 @@ func (r spanRules) help() promptHelp {
 	}
 }
 
-// starting returns the spans that suit and whose names start with prefix.
+// starting returns the spans that suit and whose names start with prefix,
+// with spans before frames, as SI lists them.
 func (r spanRules) starting(prefix string) []*Span {
-	var found []*Span
+	var found, frames []*Span
 	for span := range spans.all() {
 		if span.Name != "" && strings.HasPrefix(span.Name, prefix) && r.suits(span) {
-			found = append(found, span)
+			if isFrame(span) {
+				frames = append(frames, span)
+			} else {
+				found = append(found, span)
+			}
 		}
 	}
-	return found
+	return append(found, frames...)
 }
 
 func (r spanRules) check(reply string) string {
@@ -173,7 +179,14 @@ func (r spanRules) check(reply string) string {
 func (r spanRules) matches(typed, reply string) replyMatches {
 	var m replyMatches
 	for _, span := range r.starting(trimmedName(typed)) {
-		m.names = append(m.names, matchingName{name: span.Name, detail: r.detail(span)})
+		match := matchingName{name: span.Name, detail: spanDetail(span)}
+		if r.grouped {
+			match.group = "Spans"
+			if isFrame(span) {
+				match.group = "Frames"
+			}
+		}
+		m.names = append(m.names, match)
 	}
 	if name := trimmedName(reply); name != "" {
 		span, _, found := spans.locatePosition(name)
@@ -200,15 +213,10 @@ func spanNames(list []*Span) []string {
 	return names
 }
 
-// detail returns the start of a span's or frame's text, in quotes, marking a
-// frame as one where spans are offered too.
-func (r spanRules) detail(span *Span) string {
+// spanDetail returns the start of a span's or frame's text, in quotes.
+func spanDetail(span *Span) string {
 	const maxChars = 20
-	kind := ""
 	if span.Frame != nil {
-		if !r.framesOnly {
-			kind = "(frame) "
-		}
 		// A frame's own marks are only brought up to date when it is looked up.
 		span = &Span{
 			MarkOne: &text.Mark{Line: span.Frame.FirstLine(), Col: 1},
@@ -219,7 +227,7 @@ func (r spanRules) detail(span *Span) string {
 	if more {
 		start += "..."
 	}
-	return kind + `"` + strings.TrimLeft(start, " ") + `"`
+	return `"` + strings.TrimLeft(start, " ") + `"`
 }
 
 // helpWithFiles offers file names. writes says that the command writes the
