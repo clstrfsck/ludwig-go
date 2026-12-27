@@ -32,6 +32,7 @@ var oldExpansions = []expansionGroup{
 			{'P', CmdFrameParameters},
 			{'Q', CmdPrefixEq},
 			{'R', CmdFrameReturn},
+			{'S', CmdFrameStatus},
 			{'X', CmdSpanExecute},
 		},
 	},
@@ -201,6 +202,7 @@ var newExpansions = []expansionGroup{
 			{'P', CmdFrameParameters},
 			{'Q', CmdPrefixEq},
 			{'R', CmdFrameReturn},
+			{'S', CmdFrameStatus},
 		},
 	},
 	{

@@ -135,6 +135,7 @@ var commands = map[Commands]commandSpec{
 	CmdSpanExecute:            {lead: forwardOrAll, tpars: []tparSpec{{prompt: SpanPrompt, names: spanToUse, trim: true}}, run: execSpanCommand},
 	CmdSpanExecuteNoRecompile: {lead: forwardOrAll, tpars: []tparSpec{{prompt: SpanPrompt, names: spanToUse, trim: true}}, run: execSpanCommand},
 	CmdFrameParameters:        {lead: noLead, tpars: []tparSpec{{prompt: ParamPrompt, trim: true}}, run: execFrameParameters},
+	CmdFrameStatus:            {lead: noLead, run: execFrameStatus},
 	CmdFileInput:              {lead: plusOrMinus, tpars: []tparSpec{{prompt: FilePrompt, names: fileToEdit}}, noTparsWithMinus: true, edits: unlessMinus, run: execFileCommand},
 	CmdFileOutput:             {lead: plusOrMinus, tpars: []tparSpec{{prompt: FilePrompt, names: fileToWrite}}, noTparsWithMinus: true, edits: unlessMinus, run: execFileCommand},
 	CmdFileEdit:               {lead: plusOrMinus, tpars: []tparSpec{{prompt: FilePrompt, names: fileToEdit}}, edits: unlessMinus, run: execFileCommand},
