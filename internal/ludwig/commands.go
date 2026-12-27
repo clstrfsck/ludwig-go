@@ -17,10 +17,11 @@ type commandSpec struct {
 }
 
 // tparSpec describes one trailing parameter: the prompt used when it is
-// asked for, whether the reply has its trailing spaces removed, and whether
+// asked for, what it names, if anything, whether the reply has its trailing spaces removed, and whether
 // it may span several lines.
 type tparSpec struct {
 	prompt    Prompt
+	names     nameKind
 	trim      bool
 	multiLine bool
 }
@@ -115,39 +116,39 @@ var commands = map[Commands]commandSpec{
 	CmdWordDelete:             {lead: allLeadParams, run: execWordDelete},
 	CmdAdvanceParagraph:       {lead: allLeadParams, equals: eqOld, run: execAdvanceParagraph},
 	CmdDeleteParagraph:        {lead: allLeadParams, run: execDeleteParagraph},
-	CmdSpanDefine:             {lead: []LeadParam{LeadParamNone, LeadParamPlus, LeadParamMinus, LeadParamPInt, LeadParamMarker}, tpars: []tparSpec{{prompt: SpanPrompt, trim: true}}, run: execSpanCommand},
-	CmdSpanTransfer:           {lead: noLead, tpars: []tparSpec{{prompt: SpanPrompt, trim: true}}, run: execSpanCommand},
-	CmdSpanCopy:               {lead: forwardCount, tpars: []tparSpec{{prompt: SpanPrompt, trim: true}}, run: execSpanCommand},
-	CmdSpanCompile:            {lead: noLead, tpars: []tparSpec{{prompt: SpanPrompt, trim: true}}, run: execSpanCommand},
-	CmdSpanJump:               {lead: plusOrMinus, tpars: []tparSpec{{prompt: SpanPrompt, trim: true}}, run: execSpanCommand},
+	CmdSpanDefine:             {lead: []LeadParam{LeadParamNone, LeadParamPlus, LeadParamMinus, LeadParamPInt, LeadParamMarker}, tpars: []tparSpec{{prompt: SpanPrompt, names: spanToDefine, trim: true}}, run: execSpanCommand},
+	CmdSpanTransfer:           {lead: noLead, tpars: []tparSpec{{prompt: SpanPrompt, names: spanToUse, trim: true}}, run: execSpanCommand},
+	CmdSpanCopy:               {lead: forwardCount, tpars: []tparSpec{{prompt: SpanPrompt, names: spanToUse, trim: true}}, run: execSpanCommand},
+	CmdSpanCompile:            {lead: noLead, tpars: []tparSpec{{prompt: SpanPrompt, names: spanToUse, trim: true}}, run: execSpanCommand},
+	CmdSpanJump:               {lead: plusOrMinus, tpars: []tparSpec{{prompt: SpanPrompt, names: spanToUse, trim: true}}, run: execSpanCommand},
 	CmdSpanIndex:              {lead: noLead, run: execSpanIndex},
-	CmdSpanAssign:             {lead: []LeadParam{LeadParamNone, LeadParamPlus, LeadParamMinus, LeadParamPInt, LeadParamNInt, LeadParamPIndef}, tpars: []tparSpec{{prompt: SpanPrompt, trim: true}, {prompt: TextPrompt, multiLine: true}}, run: execSpanAssign},
+	CmdSpanAssign:             {lead: []LeadParam{LeadParamNone, LeadParamPlus, LeadParamMinus, LeadParamPInt, LeadParamNInt, LeadParamPIndef}, tpars: []tparSpec{{prompt: SpanPrompt, names: spanToSet, trim: true}, {prompt: TextPrompt, multiLine: true}}, run: execSpanAssign},
 	CmdBlockDefine:            {lead: []LeadParam{LeadParamNone, LeadParamPlus, LeadParamMinus, LeadParamPInt, LeadParamMarker}, tpars: []tparSpec{{prompt: NoPrompt}}, run: execBlockCommand},
 	CmdBlockTransfer:          {lead: noLead, tpars: []tparSpec{{prompt: NoPrompt}}, run: execBlockCommand},
 	CmdBlockCopy:              {lead: forwardCount, tpars: []tparSpec{{prompt: NoPrompt}}, run: execBlockCommand},
-	CmdFrameKill:              {lead: noLead, tpars: []tparSpec{{prompt: FramePrompt, trim: true}}, run: execFrameKill},
-	CmdFrameEdit:              {lead: noLead, tpars: []tparSpec{{prompt: FramePrompt, trim: true}}, run: execFrameEdit},
+	CmdFrameKill:              {lead: noLead, tpars: []tparSpec{{prompt: FramePrompt, names: frameToKill, trim: true}}, run: execFrameKill},
+	CmdFrameEdit:              {lead: noLead, tpars: []tparSpec{{prompt: FramePrompt, names: frameToEdit, trim: true}}, run: execFrameEdit},
 	CmdFrameReturn:            {lead: forwardCount, run: execFrameReturn},
-	CmdSpanExecute:            {lead: forwardOrAll, tpars: []tparSpec{{prompt: SpanPrompt, trim: true}}, run: execSpanCommand},
-	CmdSpanExecuteNoRecompile: {lead: forwardOrAll, tpars: []tparSpec{{prompt: SpanPrompt, trim: true}}, run: execSpanCommand},
+	CmdSpanExecute:            {lead: forwardOrAll, tpars: []tparSpec{{prompt: SpanPrompt, names: spanToUse, trim: true}}, run: execSpanCommand},
+	CmdSpanExecuteNoRecompile: {lead: forwardOrAll, tpars: []tparSpec{{prompt: SpanPrompt, names: spanToUse, trim: true}}, run: execSpanCommand},
 	CmdFrameParameters:        {lead: noLead, tpars: []tparSpec{{prompt: ParamPrompt, trim: true}}, run: execFrameParameters},
-	CmdFileInput:              {lead: plusOrMinus, tpars: []tparSpec{{prompt: FilePrompt}}, noTparsWithMinus: true, run: execFileCommand},
-	CmdFileOutput:             {lead: plusOrMinus, tpars: []tparSpec{{prompt: FilePrompt}}, noTparsWithMinus: true, run: execFileCommand},
-	CmdFileEdit:               {lead: plusOrMinus, tpars: []tparSpec{{prompt: FilePrompt}}, run: execFileCommand},
+	CmdFileInput:              {lead: plusOrMinus, tpars: []tparSpec{{prompt: FilePrompt, names: fileToRead}}, noTparsWithMinus: true, run: execFileCommand},
+	CmdFileOutput:             {lead: plusOrMinus, tpars: []tparSpec{{prompt: FilePrompt, names: fileToWrite}}, noTparsWithMinus: true, run: execFileCommand},
+	CmdFileEdit:               {lead: plusOrMinus, tpars: []tparSpec{{prompt: FilePrompt, names: fileToRead}}, run: execFileCommand},
 	CmdFileRead:               {lead: forwardOrAll, run: execFileCommand},
 	CmdFileWrite:              {lead: allLeadParams, run: execFileCommand},
 	CmdFileClose:              {lead: noLead},
 	CmdFileRewind:             {lead: noLead, run: execFileCommand},
 	CmdFileKill:               {lead: noLead, run: execFileCommand},
-	CmdFileExecute:            {lead: forwardOrAll, tpars: []tparSpec{{prompt: FilePrompt}}, run: execFileExecute},
+	CmdFileExecute:            {lead: forwardOrAll, tpars: []tparSpec{{prompt: FilePrompt, names: fileToRead}}, run: execFileExecute},
 	CmdFileSave:               {lead: noLead, run: execFileCommand},
 	CmdFileTable:              {lead: noLead, run: execFileTable},
-	CmdFileGlobalInput:        {lead: plusOrMinus, tpars: []tparSpec{{prompt: FilePrompt}}, noTparsWithMinus: true, run: execFileCommand},
-	CmdFileGlobalOutput:       {lead: plusOrMinus, tpars: []tparSpec{{prompt: FilePrompt}}, noTparsWithMinus: true, run: execFileCommand},
+	CmdFileGlobalInput:        {lead: plusOrMinus, tpars: []tparSpec{{prompt: FilePrompt, names: fileToRead}}, noTparsWithMinus: true, run: execFileCommand},
+	CmdFileGlobalOutput:       {lead: plusOrMinus, tpars: []tparSpec{{prompt: FilePrompt, names: fileToWrite}}, noTparsWithMinus: true, run: execFileCommand},
 	CmdFileGlobalRewind:       {lead: noLead, run: execFileCommand},
 	CmdFileGlobalKill:         {lead: noLead, run: execFileCommand},
 	CmdUserCommandIntroducer:  {lead: noLead, equals: eqOld, run: execUserCommandIntroducer},
-	CmdUserKey:                {lead: noLead, tpars: []tparSpec{{prompt: KeyPrompt, trim: true}, {prompt: CmdPrompt, multiLine: true}}, run: execUserKey},
+	CmdUserKey:                {lead: noLead, tpars: []tparSpec{{prompt: KeyPrompt, names: keyToBind, trim: true}, {prompt: CmdPrompt, multiLine: true}}, run: execUserKey},
 	CmdUserParent:             {lead: noLead, run: execUserParent},
 	CmdUserSubprocess:         {lead: noLead, run: execUserSubprocess},
 	CmdUserUndo:               {lead: signedOrAll, run: execUserUndo},
@@ -190,6 +191,7 @@ func loadCommandSpecs() {
 		for i, tp := range spec.tpars {
 			attr.TparInfo[i+1] = tParAttribute{
 				PromptName: tp.prompt,
+				Names:      tp.names,
 				TrimReply:  tp.trim,
 				MlAllowed:  tp.multiLine,
 			}

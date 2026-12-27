@@ -330,21 +330,19 @@ func tparEnquire(frame *Frame, tpar *text.TPar) error {
 	return MsgUnknownItem
 }
 
-// asksForWithin returns what a prompt asks for when it is nested in a
-// parameter that is delimited by delim and asks for asksFor.
-func asksForWithin(delim rune, asksFor Prompt) Prompt {
+// isNestingDelimiter reports whether delim starts a parameter nested in
+// another.
+func isNestingDelimiter(delim rune) bool {
 	switch delim {
-	case text.TpdSpan:
-		return SpanPrompt
-	case text.TpdEnvironment, text.TpdPrompt:
-		return NoPrompt
+	case text.TpdSpan, text.TpdPrompt, text.TpdEnvironment, text.TpdSmart, text.TpdExact, text.TpdLit:
+		return true
 	}
-	return asksFor
+	return false
 }
 
-// tparAnalyse analyses and processes trailing parameters. asksFor says what
-// a prompt in the parameter asks for, so that the reply can be completed.
-func tparAnalyse(frame *Frame, cmd Commands, tran *text.TPar, depth int, thisTp int, asksFor Prompt) error {
+// tparAnalyse analyses and processes trailing parameters. kind is what
+// the parameter names, so that a prompt in it can help with the reply.
+func tparAnalyse(frame *Frame, cmd Commands, tran *text.TPar, depth int, thisTp int, kind nameKind) error {
 	if depth > maxTparRecursion {
 		return MsgTparTooDeep
 	}
@@ -356,14 +354,13 @@ func tparAnalyse(frame *Frame, cmd Commands, tran *text.TPar, depth int, thisTp 
 				if tran.Len > 1 {
 					ts1 := tran.Str.Get(1)
 					if (ts1 == tran.Str.Get(tran.Len)) &&
-						(ts1 == text.TpdSpan || ts1 == text.TpdPrompt || ts1 == text.TpdEnvironment ||
-							ts1 == text.TpdSmart || ts1 == text.TpdExact || ts1 == text.TpdLit) {
+						isNestingDelimiter(ts1) {
 						// Nested delimiters
 						tran.Dlm = ts1
 						tran.Len -= 2
 						// Erase first char
 						tran.Str.Erase(1, 1)
-						if err := tparAnalyse(frame, cmd, tran, depth+1, thisTp, asksForWithin(delim, asksFor)); err != nil {
+						if err := tparAnalyse(frame, cmd, tran, depth+1, thisTp, kindWithin(delim, kind)); err != nil {
 							return err
 						}
 					}
@@ -376,14 +373,13 @@ func tparAnalyse(frame *Frame, cmd Commands, tran *text.TPar, depth int, thisTp 
 				if (tran.Len != 0) && (tmpTp.Len != 0) {
 					ts1 := tran.Str.Get(1)
 					if (ts1 == tmpTp.Str.Get(tmpTp.Len)) &&
-						(ts1 == text.TpdSpan || ts1 == text.TpdPrompt || ts1 == text.TpdEnvironment ||
-							ts1 == text.TpdSmart || ts1 == text.TpdExact || ts1 == text.TpdLit) {
+						isNestingDelimiter(ts1) {
 						// Nested delimiters
 						tran.Dlm = ts1
 						tran.Len--
 						tran.Str.Erase(1, 1)
 						tmpTp.Len--
-						if err := tparAnalyse(frame, cmd, tran, depth+1, thisTp, asksForWithin(delim, asksFor)); err != nil {
+						if err := tparAnalyse(frame, cmd, tran, depth+1, thisTp, kindWithin(delim, kind)); err != nil {
 							return err
 						}
 					}
@@ -425,13 +421,13 @@ func tparAnalyse(frame *Frame, cmd Commands, tran *text.TPar, depth int, thisTp 
 						tran.Len = 1
 					} else if tran.Len == 0 {
 						prompt := CmdTable.Prompts[CmdTable.Attributes[cmd].TparInfo[thisTp].PromptName]
-						tran.Str, tran.Len = Screen.getLineP(frame, prompt, CmdTable.Attributes[cmd].TpCount, thisTp, completerFor(asksFor))
+						tran.Str, tran.Len = Screen.getLineP(frame, prompt, CmdTable.Attributes[cmd].TpCount, thisTp, helpFor(kind))
 					} else {
 						if tran.Con != nil {
 							return MsgPromptsAreOneLine
 						}
 						prompt := tran.Str.Slice(1, tran.Len)
-						tran.Str, tran.Len = Screen.getLineP(frame, prompt, CmdTable.Attributes[cmd].TpCount, thisTp, completerFor(asksFor))
+						tran.Str, tran.Len = Screen.getLineP(frame, prompt, CmdTable.Attributes[cmd].TpCount, thisTp, helpFor(kind))
 					}
 					tran.Dlm = '\x00'
 				} else {
@@ -474,12 +470,18 @@ func trim(request *text.TPar) {
 
 // tparGet1 gets and processes the first trailing parameter
 func tparGet1(frame *Frame, tpar *text.TPar, cmd Commands, tran *text.TPar) error {
+	return tparGetNaming(frame, tpar, cmd, tran, CmdTable.Attributes[cmd].TparInfo[1].Names)
+}
+
+// tparGetNaming is tparGet1 for a parameter that names a kind other than the
+// command's usual one.
+func tparGetNaming(frame *Frame, tpar *text.TPar, cmd Commands, tran *text.TPar, kind nameKind) error {
 	if tpar == nil {
 		return text.ErrQuiet
 	}
 	tparDuplicateCon(tpar, tran)
 
-	if err := tparAnalyse(frame, cmd, tran, 1, 1, CmdTable.Attributes[cmd].TparInfo[1].PromptName); err != nil {
+	if err := tparAnalyse(frame, cmd, tran, 1, 1, kind); err != nil {
 		return err
 	}
 	if CmdTable.Attributes[cmd].TparInfo[1].TrimReply {
@@ -497,11 +499,11 @@ func tparGet2(frame *Frame, tpar *text.TPar, cmd Commands, trn1 *text.TPar, trn2
 	tparDuplicateCon(tpar, trn1)
 	tparDuplicateCon(tpar.Nxt, trn2)
 
-	if err := tparAnalyse(frame, cmd, trn1, 1, 1, CmdTable.Attributes[cmd].TparInfo[1].PromptName); err != nil {
+	if err := tparAnalyse(frame, cmd, trn1, 1, 1, CmdTable.Attributes[cmd].TparInfo[1].Names); err != nil {
 		return err
 	}
 	if trn1.Len != 0 {
-		if err := tparAnalyse(frame, cmd, trn2, 1, 2, CmdTable.Attributes[cmd].TparInfo[2].PromptName); err != nil {
+		if err := tparAnalyse(frame, cmd, trn2, 1, 2, CmdTable.Attributes[cmd].TparInfo[2].Names); err != nil {
 			return err
 		}
 	}

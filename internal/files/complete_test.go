@@ -58,3 +58,41 @@ func TestCompleteFileParam(t *testing.T) {
 		})
 	}
 }
+
+func TestCheckFiles(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Chdir(home)
+	require.NoError(t, os.Mkdir("sub", 0o755))
+	for _, name := range []string{"main.go", "main.go~", "my file.txt", "secret"} {
+		require.NoError(t, os.WriteFile(name, nil, 0o644))
+	}
+	require.NoError(t, os.Chmod("secret", 0))
+	unreadable, unwritable := "That file cannot be read", "That file cannot be written"
+	if os.Geteuid() == 0 {
+		unreadable, unwritable = "", ""
+	}
+
+	for _, tc := range []struct {
+		name, param string
+		read, write string
+	}{
+		{"Exists", "main.go", "", ""},
+		{"InHome", "~/main.go", "", ""},
+		{"SpacesInTheName", " my file.txt ", "", ""},
+		{"AfterOptions", "-L go main.go", "", ""},
+		{"NoName", "", "", ""},
+		{"OnlyOptions", "-m memory", "", ""},
+		{"Missing", "zzz", "No such file", ""},
+		{"MissingButLikeAnother", "mian.go", "No such file (main.go?)", ""},
+		{"MissingDirectory", "nowhere/f", "No such file", "No such directory"},
+		{"ADirectory", "sub", "That is a directory", ""},
+		{"NotAllowed", "secret", unreadable, unwritable},
+		{"UnknownHome", "~no-such-user/f", "No such home directory", "No such home directory"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.read, CheckFileToRead(tc.param))
+			assert.Equal(t, tc.write, CheckFileToWrite(tc.param))
+		})
+	}
+}

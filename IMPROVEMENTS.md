@@ -346,7 +346,8 @@ save several such pieces and undo them in reverse.
          `-lw` files only if nothing else matches, so that a file with a
          backup still completes at once.
        - A directory is read only on TAB, as it may be large or remote.
-    3. **Querying a doubtful name.** RETURN on a name that must exist but
+    3. **Querying a doubtful name.** (Done, but saying whether a name that
+       may be new is new is left to step 4.) RETURN on a name that must exist but
        does not beeps, says so, with a near match if there is one, and
        keeps the reply for editing. A second
        RETURN submits it anyway, so a procedure that expects the command to
@@ -355,15 +356,17 @@ save several such pieces and undo them in reverse.
        | Reply | Commands | On RETURN |
        |---|---|---|
        | Must exist | `SC`, `ST`, `SJ`, `SR`, `EX`, `EN`, `-SD`, `EK`, `FI`, `FE`, `FX`, `FGI` | Query an unknown name |
-       | May be new | `SD`, `SA`, `ED`, `FO`, `FGO` | Accept, and say which it is |
+       | May be new | `SD`, `SA`, `ED`, `FO`, `FGO` | Accept, unless it cannot work, such as a frame's name for `SD` |
        | Free text | `G`, `R`, `I` and others | Accept |
 
-       Saying which it is matters because a typo in `ED` makes an empty
-       frame, `SD` redefines a span and `FO` replaces a file, all silently.
-       `UK` should check its key name before it asks for the command; now
-       it asks for both first.
+       `UK` checks its key name before it asks for the command. What is
+       wrong is shown on the prompt's own row, after the reply.
     4. **Matches shown as the reply is typed,** on a line by the prompt,
-       spans with the start of their text as `SI` shows them. This has the
+       spans with the start of their text as `SI` shows them. It also says
+       whether a name that may be new is: a typo in `ED` makes an empty
+       frame, `SD` redefines a span and `FO` replaces a file, all silently.
+       A message after the command would not do, as one shown when `ED`
+       changes frame makes the editor pause for RETURN. This has the
        most display risk: the line must be put back afterwards as prompts
        are, through `promptRegion`, also when Dot is near the top of the
        screen and the prompt moves to the bottom.
@@ -373,12 +376,11 @@ save several such pieces and undo them in reverse.
        topics and `-L` languages. After a mistake, `EP`'s `New Values:`
        prompt should keep the reply for editing.
 
-    - **Where it goes.** A parameter's `prompt` in `commands.go` says what
-      it names. `tparAnalyse` turns that into a `terminal.Completer`, which
-      gives the matches for a reply, and passes it through `getLineP` to
-      `GetCompletedInput`, so `internal/terminal` knows nothing of spans or
-      files. Step 3 needs more: whether the name must exist, which depends
-      on the command, and a check of the reply.
+    - **Where it goes.** A parameter's `names` in `commands.go` says what it
+      names. `tparAnalyse` turns that into a `terminal.ReplyHelp`, which
+      gives the matches for a reply and says what is wrong with one, and
+      passes it through `getLineP` to `GetHelpedInput`, so
+      `internal/terminal` knows nothing of spans or files.
     - **Indirect replies.** `$name$`, `?item?` and `&prompt&` are replies
       too, so one that starts with a delimiter is not checked. In
       `G/$&Name: &$/` the prompt wants a span name though `G` takes free
@@ -520,5 +522,6 @@ mostly cosmetic and could each be a short branch, as could item 13, which
 builds on item 9. Item 15 is done: the counted tree came ahead of undo,
 which leans on finding lines by number, and the smaller line, without
 links, and shared blocks followed. Item 19 has the most
-everyday value of what is left; its first two steps, long replies and completion, are done. Its clearer errors are postponed, as they could
+everyday value of what is left; its first three steps, long replies, completion and querying
+names, are done. Its clearer errors are postponed, as they could
 change many system tests.

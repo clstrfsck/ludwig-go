@@ -645,12 +645,13 @@ const minReplyCells = 10
 // ends at RETURN or an interrupt. It returns the reply and its length. A
 // reply too long for the row scrolls sideways, so that its end is shown.
 func GetInput(prompt string, getLen int) (*text.Str, int) {
-	return GetCompletedInput(prompt, getLen, nil)
+	return GetHelpedInput(prompt, getLen, ReplyHelp{})
 }
 
-// GetCompletedInput is GetInput with the reply completed by complete on TAB
-// and BACK-TAB, unless complete is nil.
-func GetCompletedInput(prompt string, getLen int, complete Completer) (*text.Str, int) {
+// GetHelpedInput is GetInput with help for the reply. TAB and BACK-TAB
+// complete it. RETURN on a reply that has something wrong says what, beside
+// it, and leaves it to be changed; RETURN again takes it as it is.
+func GetHelpedInput(prompt string, getLen int, help ReplyHelp) (*text.Str, int) {
 	width, _ := terminal.Size()
 	curX, _ := terminal.CursorPos()
 	promptCells := width + 1 - curX - min(minReplyCells, width/2)
@@ -674,18 +675,29 @@ func GetCompletedInput(prompt string, getLen int, complete Completer) (*text.Str
 		reply.Set(outlen, r)
 		return true
 	}
-	completing := completion{complete: complete, maxLen: getLen}
+	completing := completion{complete: help.Complete, maxLen: getLen}
+	problem := ""
 	key := GetPromptKey()
 
 	// GetKey returns at once while an interrupt is pending, so the loop
 	// must stop on one rather than wait for a terminator; the caller sees
 	// the interrupt and abandons the prompt.
-	for key != CR && key != NL && !Interrupted() {
-		tabbed := complete != nil && (key == '\t' || key == BackTabKey)
+	for !Interrupted() {
+		entered := key == CR || key == NL
+		if entered && (problem != "" || help.Check == nil) {
+			break
+		}
+		problem = ""
+		tabbed := help.Complete != nil && (key == '\t' || key == BackTabKey)
 		if !tabbed {
 			completing.reset()
 		}
 		switch {
+		case entered:
+			if problem = help.Check(reply.Slice(1, outlen)); problem == "" {
+				return reply, outlen
+			}
+			Beep()
 		case tabbed:
 			completed, ok := completing.press(reply.Slice(1, outlen), key == BackTabKey)
 			reply.Fill(' ', 1, outlen)
@@ -709,10 +721,28 @@ func GetCompletedInput(prompt string, getLen int, complete Completer) (*text.Str
 			Beep()
 		}
 		MoveCurs(startX, row)
-		DisplayStr(replyTail(reply, outlen, cells), true)
+		drawReply(reply, outlen, cells, problem)
 		key = GetPromptKey()
 	}
 	return reply, outlen
+}
+
+// drawReply draws the end of the first outlen characters of reply in cells
+// screen cells, with what is wrong with it beside it, and leaves the cursor
+// after the reply.
+func drawReply(reply *text.Str, outlen, cells int, problem string) {
+	if problem == "" {
+		DisplayStr(replyTail(reply, outlen, cells), true)
+		return
+	}
+	note := "  " + problem + "; RETURN again to use it"
+	noteCells := min(StringWidth(note), max(cells-minReplyCells, 0))
+	DisplayStr(replyTail(reply, outlen, cells-noteCells), true)
+	x, y := terminal.CursorPos()
+	Bold()
+	DisplayStr(FirstCells(note, noteCells), false)
+	Normal()
+	MoveCurs(x, y)
 }
 
 // acceptAll passes each character of str to accept until it refuses one,

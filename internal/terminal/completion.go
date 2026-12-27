@@ -11,6 +11,14 @@ import (
 // what would be added.
 type Completer func(reply string) []string
 
+// ReplyHelp is the help a prompt gives with its reply. Either part may be nil.
+type ReplyHelp struct {
+	Complete Completer
+	// Check returns what is wrong with a reply, or nothing. The prompt then
+	// asks before it takes the reply.
+	Check func(reply string) string
+}
+
 // completion is what TAB and BACK-TAB do at a prompt. While they go through
 // matches, matches holds them and current is the one shown.
 type completion struct {

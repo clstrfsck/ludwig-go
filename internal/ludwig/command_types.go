@@ -81,6 +81,7 @@ type CmdAttributes struct {
 // tParAttribute represents trailing parameter attributes
 type tParAttribute struct {
 	PromptName Prompt
+	Names      nameKind
 	TrimReply  bool
 	MlAllowed  bool
 }

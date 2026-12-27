@@ -1,10 +1,14 @@
 package files
 
 import (
+	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
+
+	"ludwig-go/internal/text"
 )
 
 // leftoverName matches the names of backups and of the files that output is
@@ -81,4 +85,74 @@ func isDir(dir string, entry os.DirEntry) bool {
 	}
 	info, err := os.Stat(filepath.Join(dir, entry.Name()))
 	return err == nil && info.IsDir()
+}
+
+// CheckFileToRead returns what is wrong with the file that the parameter of a
+// file command names to be read, or nothing if it can be read or none is
+// named.
+func CheckFileToRead(param string) string {
+	name, problem := namedFile(param)
+	if name == "" {
+		return problem
+	}
+	info, err := os.Stat(name)
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		return "No such file" + text.Suggestion(filepath.Base(name), namesIn(filepath.Dir(name)))
+	case err != nil:
+		return "That file cannot be read"
+	case info.IsDir():
+		return "That is a directory"
+	case !info.Mode().IsRegular():
+		// Opening a pipe would wait for something to write to it.
+		return ""
+	}
+	file, err := os.Open(name)
+	if err != nil {
+		return "That file cannot be read"
+	}
+	file.Close()
+	return ""
+}
+
+// CheckFileToWrite returns what is wrong with the file that the parameter of
+// a file command names to be written, or nothing if it can be written or none
+// is named. A directory may be all right, as a command that also has an input
+// file writes one of the same name there.
+func CheckFileToWrite(param string) string {
+	name, problem := namedFile(param)
+	if name == "" {
+		return problem
+	}
+	if info, err := os.Stat(filepath.Dir(name)); err != nil || !info.IsDir() {
+		return "No such directory"
+	}
+	if info, err := os.Stat(name); err == nil && info.Mode().IsRegular() && !fileWriteable(name) {
+		return "That file cannot be written"
+	}
+	return ""
+}
+
+// namedFile returns the full name of the file that the parameter of a file
+// command names. If it names none, or a home directory that is not known, it
+// returns no name and, for the latter, what is wrong.
+func namedFile(param string) (name, problem string) {
+	_, name, _ = splitFileParam(strings.TrimSpace(param))
+	if name != "" && !expandFilename(&name) {
+		return "", "No such home directory"
+	}
+	return name, ""
+}
+
+// namesIn returns the names of what is in dir, without the leftovers of
+// saving files.
+func namesIn(dir string) []string {
+	entries, _ := os.ReadDir(dir)
+	var names []string
+	for _, entry := range entries {
+		if !leftoverName.MatchString(entry.Name()) {
+			names = append(names, entry.Name())
+		}
+	}
+	return names
 }

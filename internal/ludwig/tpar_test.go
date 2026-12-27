@@ -114,7 +114,7 @@ func TestTparAnalyseRecursionLimit(t *testing.T) {
 	frame, _ := contentLineInFrame("text")
 	tran := literalTpar("x")
 
-	err := tparAnalyse(frame, CmdSpanDefine, tran, maxTparRecursion+1, 1, SpanPrompt)
+	err := tparAnalyse(frame, CmdSpanDefine, tran, maxTparRecursion+1, 1, spanToDefine)
 
 	assert.ErrorIs(t, err, MsgTparTooDeep)
 }

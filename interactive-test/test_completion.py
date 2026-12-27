@@ -41,3 +41,38 @@ def test_tab_goes_through_span_names_and_back_tab_goes_back(editor):
     ed.send("\r")
 
     assert ed.row(0) == "textalpha"
+
+
+def test_an_unknown_name_is_queried_and_can_be_corrected(editor):
+    ed = editor(content="alpha\n")
+    ed.send("\\SA")
+    ed.send("header\r")
+    ed.send("text\r")
+
+    ed.send("\\SC")
+    ed.send("haeder\r")
+    assert _row_with(ed, "Span   :") == (
+        "Span   :haeder  No such span (HEADER?); RETURN again to use it")
+    for _ in "aeder":
+        ed.key("rubout")
+    assert _row_with(ed, "Span   :") == "Span   :h"
+    ed.send("eader\r")
+
+    assert ed.row(0) == "textalpha"
+
+
+def test_a_second_return_uses_an_unknown_name(editor):
+    ed = editor(content="alpha\n")
+    ed.send("\\SC")
+    ed.send("zebra\r")
+    assert "No such span;" in _row_with(ed, "Span   :")
+    ed.send("\r")
+    assert _row_with(ed, "No such span") == "No such span."
+
+
+def test_an_unknown_key_is_queried_before_its_command_is_asked_for(editor):
+    ed = editor(content="alpha\n")
+    ed.send("\\UK")
+    ed.send("page-dwon\r")
+    assert "No such key (PAGE-DOWN?)" in _row_with(ed, "Key    :")
+    assert _row_with(ed, "Command:") == ""

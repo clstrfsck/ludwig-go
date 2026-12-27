@@ -119,7 +119,7 @@ Commands are read from standard input, and from spans or files, and
 executed without user interaction. Interactive commands (H, UP, US, UC, ?) are not
 available.
 
-### 2.4 Completing Replies
+### 2.4 Help with Replies
 
 In screen mode, TAB completes the reply to a prompt for a span, a frame or a file:
 
@@ -136,7 +136,24 @@ In screen mode, TAB completes the reply to a prompt for a span, a frame or a fil
   they are at that place, such as one that starts with `-` where an option could be, are
   not offered.
 
+- SD offers only spans, and ED and EK only frames, EK leaving out the editor's own.
+
 At any other prompt TAB beeps.
+
+RETURN on a reply that the command could not use beeps and says why beside the reply,
+with the name most like it if there is one, as in
+`Span   :haeder  No such span (HEADER?); RETURN again to use it`. The reply can then be
+changed, or RETURN takes it as it is, and the command fails as it would in a command
+procedure. What is asked about:
+
+- A span or frame that does not exist, for SC, ST, SJ, SR, EX, EN, `-SD`, EK and
+  `$...$`. Also a frame's name for SD and `-SD`, a span's for ED, and one of the
+  editor's own frames for EK.
+- A file that does not exist, is a directory or cannot be read, for FI, FE, FX and FGI;
+  or that cannot be written, or whose directory does not exist, for FO and FGO.
+- A key name that UK does not know, before it asks for the command.
+
+An empty reply is not asked about, nor is one in delimiters of its own, such as `$name$`.
 
 ## 3. Core Data Model
 

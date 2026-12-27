@@ -61,7 +61,7 @@ func TestCompletionPress(t *testing.T) {
 	}
 }
 
-func TestGetCompletedInput(t *testing.T) {
+func TestTabAtAPrompt(t *testing.T) {
 	const shiftTab = "\x1b[Z"
 	for _, tc := range []struct {
 		name, keys, want string
@@ -78,7 +78,7 @@ func TestGetCompletedInput(t *testing.T) {
 			t.Cleanup(func() { Use(old) })
 			mock.SendRaw([]byte(tc.keys))
 
-			reply, n := GetCompletedInput("? ", 20, amongWords("a1", "a2", "a3", "xyz"))
+			reply, n := GetHelpedInput("? ", 20, ReplyHelp{Complete: amongWords("a1", "a2", "a3", "xyz")})
 
 			require.False(t, Interrupted())
 			assert.Equal(t, tc.want, reply.Slice(1, n))

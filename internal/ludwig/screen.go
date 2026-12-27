@@ -1083,14 +1083,13 @@ func (ss *ScreenState) restorePromptLines(maxTp int) {
 	}
 }
 
-// getLineP gets a line from the user. In screen mode, complete, unless it is
-// nil, completes it on TAB.
+// getLineP gets a line from the user. In screen mode, help helps with it.
 func (ss *ScreenState) getLineP(
 	frame *Frame,
 	prompt string,
 	maxTp int,
 	thisTp int,
-	complete terminal.Completer,
+	help terminal.ReplyHelp,
 ) (*text.Str, int) {
 	maxTp = text.Abs(maxTp)
 
@@ -1131,7 +1130,7 @@ func (ss *ScreenState) getLineP(
 	if promptRegion[thisTp].LineNr != 0 {
 		terminal.MoveCurs(1, promptRegion[thisTp].LineNr)
 	}
-	outbuf, outlen := terminal.GetCompletedInput(prompt, text.MaxStrLen, complete)
+	outbuf, outlen := terminal.GetHelpedInput(prompt, text.MaxStrLen, help)
 
 	if terminal.Interrupted() {
 		return nil, 0
@@ -1244,9 +1243,9 @@ func (ss *ScreenState) verify(frame *Frame, prompt string) verifyResponse {
 			var response *text.Str
 			var respLen int
 			if usePrompt {
-				response, respLen = ss.getLineP(frame, prompt, 1, 1, nil)
+				response, respLen = ss.getLineP(frame, prompt, 1, 1, terminal.ReplyHelp{})
 			} else {
-				response, respLen = ss.getLineP(frame, ynaqmMsg, 1, 1, nil)
+				response, respLen = ss.getLineP(frame, ynaqmMsg, 1, 1, terminal.ReplyHelp{})
 			}
 			if respLen == 0 {
 				key = 'N'
