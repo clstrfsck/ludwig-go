@@ -886,6 +886,12 @@ and the `-lw` files that hold the unfinished output of files being edited. A lin
 the size and date of what it leads to, which is named after it, as in `name -> target`.
 Any character that cannot be printed is shown as `?`.
 
+With a theme (`-C`), the listing is coloured. Directories are bold, in the theme's colour
+for functions. Sizes, dates, what links lead to, and the names of hidden files, backups and
+unfinished output are in its colour for comments, and a link to nothing is in its colour
+for errors, or red if it has none. A colour too faint to read easily on the theme's
+background is moved towards that of plain text.
+
 If the directory cannot be read, FD fails and says why, and any earlier listing stays. It
 fails too if there is already a span or frame named FILEDIR that FD did not create.
 

@@ -34,7 +34,7 @@ func ReadDirectory(dir string, hidden bool) ([]DirEntry, error) {
 	}
 	var entries []DirEntry
 	for _, r := range read {
-		if !hidden && (strings.HasPrefix(r.Name(), ".") || unfinishedName.MatchString(r.Name())) {
+		if !hidden && (IsHidden(r.Name()) || unfinishedName.MatchString(r.Name())) {
 			continue
 		}
 		entry := DirEntry{Name: r.Name(), IsDir: r.IsDir()}
@@ -50,6 +50,12 @@ func ReadDirectory(dir string, hidden bool) ([]DirEntry, error) {
 	}
 	return entries, nil
 }
+
+// IsHidden reports whether name is that of a hidden file.
+func IsHidden(name string) bool { return strings.HasPrefix(name, ".") && name != ".." }
+
+// IsLeftover reports whether name is that of a backup or of unfinished output.
+func IsLeftover(name string) bool { return leftoverName.MatchString(name) }
 
 // DirectoryNamed returns the full name of the directory that param names,
 // which may start with ~ for a home directory.

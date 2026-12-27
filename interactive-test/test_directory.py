@@ -198,3 +198,24 @@ def test_other_letters_are_still_refused(editor):
     ed = _listing(editor)
     ed.send("G")
     assert any("Frame FILEDIR is read-only." in r for r in ed.rows())
+
+
+def test_the_listing_is_coloured(editor):
+    ed = editor(content="alpha\n", args=["-M", "-h", "-I", "f.txt"], env={"TERM": "xterm-256color"})
+    (ed.workdir / "sub").mkdir()
+    ed.send("\\FD")
+    ed.send("\r")
+    sub, file = _row_of(ed, "sub/"), _row_of(ed, "f.txt")
+    directory, name = ed.screen.buffer[sub][NAME_COLUMN], ed.screen.buffer[file][NAME_COLUMN]
+    date = ed.screen.buffer[file][NAME_COLUMN - 3]
+    assert directory.bold and not name.bold
+    assert len({directory.fg, name.fg, date.fg}) == 3
+    assert directory.bg == name.bg == date.bg
+
+    ed.key("down-arrow")
+    ed.send("\\G")
+    ed.send("sub\r")
+    ed.send("\\ER")
+    ed.send("\\ED")
+    ed.send("FILEDIR\r")
+    assert ed.screen.buffer[sub][NAME_COLUMN].fg == directory.fg

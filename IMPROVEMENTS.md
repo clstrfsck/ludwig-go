@@ -431,6 +431,10 @@ save several such pieces and undo them in reverse.
       reply means the current file's directory, with Dot on that file, or in
       `FILEDIR` the directory shown. `FE` will not do, as it fails before it
       prompts in a frame that has a file. `ludwig src/` could open it too.
+    - **Colours** come from the theme, and are given to the parts of a line
+      directly, as the editor knows what each is; a grammar would have to
+      guess from the text. Directories stand out and sizes and dates are
+      quiet. Icons are left out, as they need a font that has them.
     - **Keys in the frame.** These are looked for before the normal
       bindings, for this frame only. All others keep their meaning, as do
       commands after the introducer, so `G` searches the listing.

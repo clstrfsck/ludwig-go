@@ -380,6 +380,13 @@ func (frame *Frame) showListing(listing *directoryListing, nr int) {
 		lines = append(lines, listingLine(s))
 	}
 	text.LinesInject(lines, frame.LastLine())
+	// Lines lose any colours when they are put in a frame.
+	if styles, ok := newListingStyles(); ok {
+		lines[0].SetHlRuns([]text.StyleRun{{Start: 0, Style: styles.directory}})
+		for i, entry := range listing.entries {
+			lines[i+1].SetHlRuns(styles.runs(entry))
+		}
+	}
 	frame.listing = listing
 	frame.Dot = text.MarkCreate(frame.LineFromNumber(nr), listingNameCol, frame.Dot)
 }
@@ -404,7 +411,7 @@ func (l *directoryListing) text(now time.Time) []string {
 		if entry.Regular {
 			size = shownSize(entry.Size)
 		}
-		lines = append(lines, fmt.Sprintf("%*s  %*s  %s", listingSizeCells, size, listingDateCells, date, shownName(entry)))
+		lines = append(lines, fmt.Sprintf("%*s  %*s  %s", listingSizeCells, size, listingDateCells, date, shownName(entry)+shownTarget(entry)))
 	}
 	return lines
 }
@@ -414,10 +421,14 @@ func shownName(entry files.DirEntry) string {
 	if entry.IsDir {
 		name += "/"
 	}
-	if entry.Target != "" {
-		name += " -> " + printable(entry.Target)
-	}
 	return name
+}
+
+func shownTarget(entry files.DirEntry) string {
+	if entry.Target == "" {
+		return ""
+	}
+	return " -> " + printable(entry.Target)
 }
 
 // printable returns name with anything that a line of text cannot show, such
