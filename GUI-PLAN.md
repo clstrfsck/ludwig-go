@@ -3,8 +3,8 @@
 This plan gives Ludwig a native window on macOS, Linux and Windows, as an
 alternative to a terminal. The window shows the same character grid a
 terminal does. Commands, frames, highlighting and themes do not change.
-The spike is done, and found that Ebitengine can do the job. None of the
-other steps is done.
+The spike is done, and found that Ebitengine can do the job. So is the
+grid terminal, step 2. None of the other steps is done.
 
 - **Ebitengine** (`github.com/hajimehoshi/ebiten/v2`, Apache-2.0) opens the
   window, draws the text and reads the keys. Since version 2.10 it needs
@@ -217,6 +217,12 @@ editor works after each one.
    - `ludwig` does not build for Windows; see "Windows" above.
 2. **The grid terminal.** `gridTerminal`, with unit tests for every
    method, and no window yet.
+
+   *Done*, in `internal/terminal/grid.go`. What it asks of the window is
+   the interface `gridWindow`: redraw, beep, set the clipboard and close.
+   The window calls `resize` and `postMouse`. A resize queues a key, and
+   the grid changes size only when the editor calls `NewSize`. Signals are
+   not caught yet; that belongs to step 6.
 3. **A window that draws the grid.** A first `cmd/ludwig-gui`, with
    typed text only. It opens a file, and the text can be edited.
 4. **Every key.** The full key mapping, with a test for each key code.
