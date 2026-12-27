@@ -15,56 +15,26 @@ type searchMatch struct {
 }
 
 // searchTarget is what a search looks for: a target, and if that is a pattern,
-// the table it is compiled in.
+// the table it is compiled in and the column it is to take Dot to be in.
 type searchTarget struct {
 	text.TPar
-	table *pattern.Table
-}
-
-// lastTarget returns the target of frame's last G.
-func lastTarget(frame *Frame) searchTarget {
-	return searchTarget{frame.GetTpar, frame.GetPatternPtr}
+	table  *pattern.Table
+	dotCol int
 }
 
 // matchesOn returns the target's matches on line, which is in frame, from
 // column 1, in order and without overlapping, as G with each count from
-// column 1 would find them.
+// column 1 would find them. A pattern can match no text at all.
 func (t searchTarget) matchesOn(frame *Frame, line *text.Line) []searchMatch {
-	if t.Len == 0 || t.Str == nil {
+	if t.Len == 0 || t.Str == nil || t.Dlm == text.TpdSmart && t.table == nil {
 		return nil
 	}
-	if t.Dlm == text.TpdSmart {
-		return patternMatches(frame, line, t.table)
-	}
-	return plainMatches(line, t.TPar)
-}
-
-// plainMatches returns the matches of a target that is not a pattern on
-// line, matched as search matches it.
-func plainMatches(line *text.Line, target text.TPar) []searchMatch {
-	// eqsgetrepExactcase folds the target in place, so fold a copy and
-	// leave the frame's target as G stored it.
-	target.Str = target.Str.Clone()
-	exactcase := eqsgetrepExactcase(&target)
-	n := target.Len
-	tailSpace := n > 1 && target.Str.Get(n) == ' '
-	if tailSpace {
-		n--
-	}
 	var matches []searchMatch
-	col := 1
-	for col <= line.Used {
-		offset, found := text.SearchStr(target.Str, 1, n, &line.Str, col, line.Used+1-col, exactcase, false)
-		if !found {
-			break
+	s := newSearch(frame, t, text.Mark{Line: line, Col: 1}, false)
+	for s.line == line {
+		if hit, found := s.look(); found {
+			matches = append(matches, hit.searchMatch)
 		}
-		start := col + offset
-		if tailSpace && !spaceAt(line, start+n) {
-			col = start + 1
-			continue
-		}
-		matches = append(matches, searchMatch{start, start + target.Len})
-		col = start + target.Len
 	}
 	return matches
 }
@@ -79,42 +49,6 @@ func spaceAt(line *text.Line, col int) bool {
 		return line.Used+1 != text.MaxStrLenP
 	}
 	return false
-}
-
-// patternMatches returns the matches of the pattern compiled in table on
-// line, matched as search matches it. A pattern can match no
-// text at all, which leaves nothing to show, so such matches are left out.
-func patternMatches(frame *Frame, line *text.Line, table *pattern.Table) []searchMatch {
-	if table == nil {
-		return nil
-	}
-	var searched pattern.Line
-	setPatternLine(&searched, frame, line)
-	var matches []searchMatch
-	col, markFlag := 1, false
-	for {
-		wasMarkFlag := markFlag
-		match, found := pattern.Recognize(table, &searched, col, &markFlag)
-		if !found {
-			break
-		}
-		if match.Finish > match.Start {
-			matches = append(matches, searchMatch{match.Start, match.Finish})
-		}
-		if match.Finish == col && wasMarkFlag {
-			// Nothing moved on since the last match, so the scan would
-			// repeat it for ever.
-			break
-		}
-		col = match.Finish
-		if col == match.Start {
-			markFlag = true
-		}
-		if col > line.Used {
-			break
-		}
-	}
-	return matches
 }
 
 // searchStarting shows target, which G or R is looking for in frame, so that
@@ -183,7 +117,9 @@ func (ss *ScreenState) drawSearchMatches(line *text.Line) {
 		return
 	}
 	for _, m := range ss.searchTarget.matchesOn(ss.Frame, line) {
-		ss.drawMarked(line, m.start, m.finish-1, false)
+		if m.start < m.finish {
+			ss.drawMarked(line, m.start, m.finish-1, false)
+		}
 	}
 	if current := ss.searchCurrent; current.line == line {
 		ss.drawMarked(line, current.start, current.finish-1, true)

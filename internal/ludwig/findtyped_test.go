@@ -135,6 +135,12 @@ func TestFindingAsTyped(t *testing.T) {
 			[][2]int{none, {2, 1}, {2, 4}, {3, 1}}, true, [4]int{3, 3, 3, 1}},
 		{"APatternOnceItIsClosed", 1, 1, 1, []any{"`'bd'`", tabKey, retKey},
 			[][2]int{none, none, none, none, none, none, {3, 6}, {4, 3}}, true, [4]int{4, 5, 4, 3}},
+		{"BackwardsTypingPastTheMatch", -1, 4, 5, []any{"ab", tabKey, "c", retKey},
+			[][2]int{none, {4, 2}, {4, 2}, {3, 5}, {3, 1}}, true, [4]int{3, 1, 3, 4}},
+		{"TabGoesThroughEmptyMatches", 1, 1, 1, []any{"`>`", tabKey, tabKey, terminal.BackTabKey, retKey},
+			[][2]int{none, none, none, {1, 4}, {2, 7}, {3, 8}, {2, 7}}, true, [4]int{2, 7, 2, 7}},
+		{"BackwardsThroughEmptyMatches", -1, 4, 5, []any{"`<`", tabKey, tabKey, terminal.BackTabKey, retKey},
+			[][2]int{none, none, none, {4, 1}, {3, 1}, {2, 1}, {3, 1}}, true, [4]int{3, 1, 3, 1}},
 		{"ExactCase", 1, 1, 1, []any{`"AB`, `"`, retKey},
 			[][2]int{none, none, none, none, none}, false, [4]int{}},
 	} {
@@ -356,4 +362,52 @@ func TestWithoutTheOptionGPromptsAsBefore(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, thisOne, screens[3].rows[ft.height-1])
 	assert.Equal(t, [2]int{}, screens[2].at)
+}
+
+func TestAPatternWithASpanIsLeftToG(t *testing.T) {
+	frame, ed, ft := findFrame(t, "x", "ab", "'ab'")
+	pattern := frame.LineFromNumber(3)
+	require.NoError(t, spans.create(ed.compiler, "LETTERS",
+		text.MarkCreate(pattern, 1, nil), text.MarkCreate(pattern, 5, nil)))
+
+	screens, ok := findTyping(t, frame, ed, ft, 1, "`$letters$`", retKey, "Y")
+
+	require.True(t, ok)
+	assert.Equal(t, thisOne, screens[len(screens)-1].rows[ft.height-1])
+	assert.Equal(t, 2, frame.Dot.Line.Number())
+}
+
+func TestResizingTheScreenWhileFinding(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		found bool
+		dot   int
+	}{{"Found", true, 50}, {"Interrupted", false, 1}} {
+		t.Run(tc.name, func(t *testing.T) {
+			frame, ed, ft := longFrame(t)
+			waits := 0
+			ft.idle = func() {
+				waits++
+				switch {
+				case waits == 1:
+					ft.TypeString("line 5")
+				case waits == 2:
+					ft.resize(ft.width, ft.height-3)
+					ft.Type('0')
+				case waits == 3 && tc.found:
+					ft.Type(retKey)
+				}
+			}
+
+			_, ok := Execute(frame, ed, CmdGet, LeadParamNone, 1, &text.TPar{Dlm: text.TpdPrompt, Str: text.EmptyStr()}, false)
+			Screen.Fixup(frame)
+
+			assert.Equal(t, tc.found, ok)
+			assert.Equal(t, tc.dot, frame.Dot.Line.Number())
+			assert.NotZero(t, frame.Dot.Line.ScrRowNr(), "Dot is on the screen")
+			rows := ft.Rows()
+			Screen.redraw()
+			assert.Equal(t, ft.Rows(), rows, "nothing is left behind")
+		})
+	}
 }

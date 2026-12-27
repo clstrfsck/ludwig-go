@@ -112,12 +112,12 @@ func execGet(s *execState) {
 	}()
 	tparam := s.tparam
 	if findsAsTyped(s) {
-		reply, state := Screen.findAsTyped(s.currentFrame, tparam, s.count)
-		if state != findNothing {
-			s.cmdSuccess = state == findHit
+		found, reply := Screen.findAsTyped(s.currentFrame, tparam, s.count)
+		if reply == nil {
+			s.cmdSuccess = found
 			return
 		}
-		tparam = &reply
+		tparam = reply
 	}
 	var request text.TPar
 	if s.cmdErr = tparGet1(s.currentFrame, tparam, s.command, &request); s.cmdErr == nil {

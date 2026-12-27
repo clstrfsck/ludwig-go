@@ -3,6 +3,7 @@
 package ludwig
 
 import (
+	"slices"
 	"strings"
 	"unicode"
 
@@ -74,17 +75,41 @@ func findsAsTyped(s *execState) bool {
 }
 
 // findAsTyped prompts for the target of G in frame, showing the match that
-// count leads to as the target is typed. If the reply is a target that can be
-// looked for so, it does what G does with it, except that the match has been
-// seen and is not asked about, and returns findHit or findMissing. If not, it
-// returns findNothing and the reply, for G to deal with. It returns
-// findPending if it is interrupted, with everything put back as it was.
-func (ss *ScreenState) findAsTyped(frame *Frame, tparam *text.TPar, count int) (text.TPar, findState) {
+// count leads to as the target is typed, and reports whether G has found it.
+// The match has been seen, so it is not asked about. If the reply is not a
+// target that can be looked for so, it is returned for G to deal with.
+func (ss *ScreenState) findAsTyped(frame *Frame, tparam *text.TPar, count int) (found bool, reply *text.TPar) {
 	ss.hideSearch()
 	ss.Fixup(frame)
 	if terminal.Interrupted() {
-		return text.TPar{}, findPending
+		return false, nil
 	}
+	f := newFinder(ss, frame, tparam, count)
+	place := f.ask()
+	if place == nil {
+		f.goBack()
+		return false, nil
+	}
+	ss.keepReply(GetPrompt, place.reply)
+	if place.state == findNothing {
+		f.goBack()
+		str := text.NewStrFrom(place.reply)
+		return false, &text.TPar{Str: str, Len: str.Len()}
+	}
+
+	frame.GetTpar = place.target.TPar
+	if place.target.table != nil {
+		frame.GetPatternPtr = place.target.table
+	}
+	if place.state == findMissing {
+		f.goBack()
+		return false, nil
+	}
+	f.accept(place)
+	return true, nil
+}
+
+func newFinder(ss *ScreenState, frame *Frame, tparam *text.TPar, count int) *finder {
 	f := &finder{
 		ss:        ss,
 		frame:     frame,
@@ -102,52 +127,43 @@ func (ss *ScreenState) findAsTyped(frame *Frame, tparam *text.TPar, count int) (
 	if tparam.Len != 0 {
 		f.prompt = tparam.Str.Slice(1, tparam.Len)
 	}
+	return f
+}
 
+// ask prompts for the target, and returns the place for the reply once that
+// has been looked for, or nil if it is interrupted.
+func (f *finder) ask() *findPlace {
 	// The prompt covers the bottom row, so keep the matches off it.
-	marginBottom := frame.MarginBottom
-	frame.MarginBottom = max(marginBottom, 1)
-	defer func() { frame.MarginBottom = marginBottom }()
+	marginBottom := f.frame.MarginBottom
+	f.frame.MarginBottom = max(marginBottom, 1)
+	defer func() { f.frame.MarginBottom = marginBottom }()
+	defer f.ss.restoreRow(f.row)
 
 	terminal.MoveCurs(1, f.row)
 	reply, length := terminal.GetHelpedInput(f.prompt, text.MaxStrLen, terminal.ReplyHelp{
 		Changed: func(_, reply string) { f.changed(reply) },
-		Earlier: ss.replies[GetPrompt],
+		Earlier: f.ss.replies[GetPrompt],
 		Key:     f.press,
 		Note:    f.note,
 	})
-	var place *findPlace
-	if !terminal.Interrupted() {
-		place = f.follow(reply.Slice(1, length))
-		f.look(place, terminal.Interrupted)
-	}
-	ss.restoreRow(f.row)
 	if terminal.Interrupted() {
-		f.goBack()
-		return text.TPar{}, findPending
+		return nil
 	}
-	ss.keepReply(GetPrompt, place.reply)
-	if place.state == findNothing {
-		f.goBack()
-		return text.TPar{Str: reply, Len: length}, findNothing
+	place := f.follow(reply.Slice(1, length))
+	f.look(place, terminal.Interrupted)
+	if terminal.Interrupted() {
+		return nil
 	}
+	return place
+}
 
-	frame.GetTpar = place.target.TPar
-	if place.target.table != nil {
-		frame.GetPatternPtr = place.target.table
-	}
-	if place.state == findMissing {
-		f.goBack()
-		return text.TPar{}, findMissing
-	}
-	dotCol, equalsCol := place.hit.ends(f.backwards)
-	frame.Dot = text.MarkCreate(place.hit.line, dotCol, frame.Dot)
-	frame.Marks[text.MarkEquals] = text.MarkCreate(place.hit.line, equalsCol, frame.Marks[text.MarkEquals])
-	if frame.Options.Has(text.OptSearchMatches) {
-		ss.showSearch(frame, place.target)
-	} else {
-		ss.hideSearch()
-	}
-	return text.TPar{}, findHit
+// accept moves Dot and Equals to the match at place, and leaves the matches
+// shown if option G is on.
+func (f *finder) accept(place *findPlace) {
+	place.hit.moveDot(f.frame, f.backwards)
+	place.hit.moveEquals(f.frame, f.backwards)
+	f.ss.hideSearch()
+	f.ss.searchStarting(f.frame, place.target)
 }
 
 func (f *finder) last() *findPlace {
@@ -215,7 +231,7 @@ func (f *finder) step(place *findPlace, backwards bool) bool {
 		if backwards == f.backwards {
 			count = f.count
 		}
-		next.hit, next.state = f.search(next.target, f.origin, backwards, false, count, terminal.Interrupted)
+		next.hit, next.state = find(newSearch(f.frame, next.target, f.origin, backwards), count, terminal.Interrupted)
 		next.stepped = next.state == findHit
 		f.places = append(f.places, next)
 		return true
@@ -226,12 +242,10 @@ func (f *finder) step(place *findPlace, backwards bool) bool {
 		return false
 	}
 	next.target = place.target
-	hit := place.hit
 	if backwards {
-		next.hit, next.state = f.before(next.target, hit.line, hit.start, terminal.Interrupted)
+		next.hit, next.state = f.before(next.target, place.hit, terminal.Interrupted)
 	} else {
-		dot := text.Mark{Line: hit.line, Col: hit.finish}
-		next.hit, next.state = f.search(next.target, dot, false, hit.start == hit.finish, 1, terminal.Interrupted)
+		next.hit, next.state = find(searchAfter(f.frame, next.target, place.hit), 1, terminal.Interrupted)
 	}
 	if next.state != findHit {
 		return false
@@ -248,7 +262,7 @@ func (f *finder) look(place *findPlace, stopped func() bool) {
 	}
 	switch from := place.from; {
 	case from.line == nil:
-		place.hit, place.state = f.search(place.target, f.origin, f.backwards, false, f.count, stopped)
+		place.hit, place.state = find(newSearch(f.frame, place.target, f.origin, f.backwards), f.count, stopped)
 	case f.backwards:
 		for _, m := range place.target.matchesOn(f.frame, from.line) {
 			if m.start == from.start {
@@ -256,30 +270,19 @@ func (f *finder) look(place *findPlace, stopped func() bool) {
 				return
 			}
 		}
-		place.hit, place.state = f.before(place.target, from.line, from.start, stopped)
+		place.hit, place.state = f.before(place.target, from, stopped)
 	default:
-		dot := text.Mark{Line: from.line, Col: from.start}
-		place.hit, place.state = f.search(place.target, dot, false, false, 1, stopped)
+		start := text.Mark{Line: from.line, Col: from.start}
+		place.hit, place.state = find(newSearch(f.frame, place.target, start, false), 1, stopped)
 	}
 }
 
-// search finds the last of count matches of target from dot. afterEmpty is
-// whether dot is at a match of no text, which is not to be found again.
-func (f *finder) search(
-	target searchTarget,
-	dot text.Mark,
-	backwards, afterEmpty bool,
-	count int,
-	stopped func() bool,
-) (searchHit, findState) {
-	f.frame.Dot = text.MarkCreate(dot.Line, dot.Col, f.frame.Dot)
-	s := newSearch(f.frame, target.TPar, target.table, backwards)
-	s.stopped = stopped
-	s.markFlag = afterEmpty
+// find returns the last of count matches of s.
+func find(s *search, count int, stopped func() bool) (searchHit, findState) {
 	var hit searchHit
 	for range count {
 		var found bool
-		if hit, found = s.next(); !found {
+		if hit, found = s.next(stopped); !found {
 			if s.line != nil {
 				return searchHit{}, findPending
 			}
@@ -289,19 +292,17 @@ func (f *finder) search(
 	return hit, findHit
 }
 
-// before finds the last match of target that ends by column col of line.
-func (f *finder) before(target searchTarget, line *text.Line, col int, stopped func() bool) (searchHit, findState) {
-	for ; line != nil; line = line.Prev() {
+// before finds the last match of target before hit.
+func (f *finder) before(target searchTarget, hit searchHit, stopped func() bool) (searchHit, findState) {
+	for line := hit.line; line != nil; line = line.Prev() {
 		if stopped() {
 			return searchHit{}, findPending
 		}
-		matches := target.matchesOn(f.frame, line)
-		for i := len(matches) - 1; i >= 0; i-- {
-			if matches[i].finish <= col {
-				return searchHit{line, matches[i]}, findHit
+		for _, m := range slices.Backward(target.matchesOn(f.frame, line)) {
+			if line != hit.line || m.finish <= hit.start && m != hit.searchMatch {
+				return searchHit{line, m}, findHit
 			}
 		}
-		col = text.MaxStrLenP
 	}
 	return searchHit{}, findMissing
 }
@@ -326,7 +327,7 @@ func (f *finder) readTarget(place *findPlace, stopped func() bool) bool {
 		target.Len -= 2
 		target.Str = text.NewStrCopy(target.Str, 2, target.Len, target.Len)
 	}
-	place.target = searchTarget{TPar: target}
+	place.target = searchTarget{TPar: target, dotCol: f.origin.Col}
 	if target.Dlm != text.TpdSmart {
 		return true
 	}
@@ -394,8 +395,7 @@ func (f *finder) show(place findPlace) {
 	}
 	f.ss.restoreRow(f.row)
 	if place.state == findHit {
-		dotCol, _ := place.hit.ends(f.backwards)
-		f.frame.Dot = text.MarkCreate(place.hit.line, dotCol, f.frame.Dot)
+		place.hit.moveDot(f.frame, f.backwards)
 		f.ss.setSearch(f.frame, place.target, place.hit)
 		f.ss.Fixup(f.frame)
 	} else {
