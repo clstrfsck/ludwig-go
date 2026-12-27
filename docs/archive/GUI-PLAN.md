@@ -1,5 +1,8 @@
 # Ludwig in a window of its own
 
+> **Archived.** This plan is complete, but for building for Windows, and is
+> kept as a historical record. "Later" lists what was left out.
+
 This plan gives Ludwig a native window on macOS and Linux, as an
 alternative to a terminal. The window shows the same character grid a
 terminal does. Commands, frames, highlighting and themes do not change.
@@ -361,6 +364,23 @@ editor works after each one.
    - A task, `window-test`, opens the window under Xvfb without touching
      it and checks that its text is drawn, and that closing it saves what
      was typed when told to. CI runs it on Linux.
+
+10. **An application.** Not planned, but found to be needed on trying the
+    result.
+
+    *Done.*
+    - `task build-app` makes `Ludwig.app`, and `task install-desktop` a
+      desktop entry on Linux. The icon is drawn in `packaging/icon.svg`.
+    - Files opened from the Finder, or dropped on the Dock's icon or the
+      window, are edited in frames of their own.
+    - The title names the file and marks unsaved edits, and a margin keeps
+      the text clear of a Mac window's rounded corners.
+    - In a Mac application, Ebitengine moves to the `Resources` directory
+      before `main`, which has to be undone.
+    - On a Mac, Ebitengine sleeps through a dropped file and through its
+      window being uncovered. It has to be woken for both, and more than
+      once for a drop, as macOS discards an event sent while a drag is
+      ending.
 
 ## Risks
 
