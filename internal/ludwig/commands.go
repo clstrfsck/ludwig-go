@@ -17,8 +17,8 @@ type commandSpec struct {
 }
 
 // tparSpec describes one trailing parameter: the prompt used when it is
-// asked for, what it names, if anything, whether the reply has its trailing spaces removed, and whether
-// it may span several lines.
+// asked for, what it names, if anything, whether the reply has its trailing
+// spaces removed, and whether it may span several lines.
 type tparSpec struct {
 	prompt    Prompt
 	names     nameKind
@@ -132,9 +132,9 @@ var commands = map[Commands]commandSpec{
 	CmdSpanExecute:            {lead: forwardOrAll, tpars: []tparSpec{{prompt: SpanPrompt, names: spanToUse, trim: true}}, run: execSpanCommand},
 	CmdSpanExecuteNoRecompile: {lead: forwardOrAll, tpars: []tparSpec{{prompt: SpanPrompt, names: spanToUse, trim: true}}, run: execSpanCommand},
 	CmdFrameParameters:        {lead: noLead, tpars: []tparSpec{{prompt: ParamPrompt, trim: true}}, run: execFrameParameters},
-	CmdFileInput:              {lead: plusOrMinus, tpars: []tparSpec{{prompt: FilePrompt, names: fileToRead}}, noTparsWithMinus: true, run: execFileCommand},
+	CmdFileInput:              {lead: plusOrMinus, tpars: []tparSpec{{prompt: FilePrompt, names: fileToEdit}}, noTparsWithMinus: true, run: execFileCommand},
 	CmdFileOutput:             {lead: plusOrMinus, tpars: []tparSpec{{prompt: FilePrompt, names: fileToWrite}}, noTparsWithMinus: true, run: execFileCommand},
-	CmdFileEdit:               {lead: plusOrMinus, tpars: []tparSpec{{prompt: FilePrompt, names: fileToRead}}, run: execFileCommand},
+	CmdFileEdit:               {lead: plusOrMinus, tpars: []tparSpec{{prompt: FilePrompt, names: fileToEdit}}, run: execFileCommand},
 	CmdFileRead:               {lead: forwardOrAll, run: execFileCommand},
 	CmdFileWrite:              {lead: allLeadParams, run: execFileCommand},
 	CmdFileClose:              {lead: noLead},

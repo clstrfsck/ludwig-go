@@ -207,3 +207,16 @@ func TestOnlyTheLatestRepliesAreKept(t *testing.T) {
 	assert.Equal(t, "149", ss.replies[GetPrompt][99])
 	assert.Empty(t, ss.replies[NoPrompt])
 }
+
+func TestLanguagesAreOfferedWhereTheyAreTaken(t *testing.T) {
+	attributes := CmdTable.Attributes
+	t.Cleanup(func() { CmdTable.Attributes = attributes })
+	loadCommandSpecs()
+	for cmd, takesLanguage := range map[Commands]bool{
+		CmdFileInput: true, CmdFileEdit: true,
+		CmdFileExecute: false, CmdFileGlobalInput: false, CmdFileOutput: false, CmdFileGlobalOutput: false,
+	} {
+		offered := helpFor(CmdTable.Attributes[cmd].TparInfo[1].Names).Complete("-L pyth")
+		assert.Equal(t, takesLanguage, len(offered) > 0, cmd.String())
+	}
+}
