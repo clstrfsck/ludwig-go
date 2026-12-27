@@ -805,25 +805,19 @@ func setwidth(frame *Frame, wid int, setInitial bool) error {
 	return MsgScreenWidthInvalid
 }
 
-// showOptions displays the current frame options
+// showOptions shows each frame option and whether frame has it, until a key
+// is pressed.
 func showOptions(frame *Frame) {
 	Screen.unload()
 	screenHome(true)
-	screenWriteStr(0, "    Ludwig Option         Code    State")
-	screenWriteln()
-	screenWriteStr(0, "    --------------------  ----    -----")
-	screenWriteln()
-	screenWriteln()
-	screenWriteStr(4, "Show current options  S")
-	screenWriteln()
+	screenWriteLines(
+		"    Ludwig Option         Code    State",
+		"    --------------------  ----    -----",
+		"",
+		"    Show current options  S",
+	)
 	for _, opt := range frameOptions {
-		screenWriteStr(4, fmt.Sprintf("%-22s%c       ", opt.name, opt.letter))
-		if frame.Options.Has(opt.flag) {
-			screenWriteStr(0, "On")
-		} else {
-			screenWriteStr(0, "Off")
-		}
-		screenWriteln()
+		screenWriteLines(fmt.Sprintf("    %-22s%c       %s", opt.name, opt.letter, onOff(frame.Options.Has(opt.flag))))
 	}
 	screenWriteln()
 	Screen.pause()
@@ -837,7 +831,8 @@ type frameOption struct {
 	name   string
 }
 
-// frameOptions lists the frame options, in the order EP'O=S' shows them.
+// frameOptions lists the frame options, in the order EP and EP'O=S'
+// display them.
 var frameOptions = []frameOption{
 	{'B', text.OptBracketMatch, "Matching Brackets"},
 	{'G', text.OptSearchMatches, "Search Matches"},
@@ -846,10 +841,6 @@ var frameOptions = []frameOption{
 	{'N', text.OptNewLine, "New Line"},
 	{'W', text.OptAutoWrap, "Wrap at Right Margin"},
 }
-
-// setOptionOrder is the order the EP display lists the options set in,
-// which is the original's.
-const setOptionOrder = "IWNLBG"
 
 // frameOptionNamed returns the frame option whose letter is ch.
 func frameOptionNamed(ch rune) (frameOption, bool) {
@@ -934,47 +925,120 @@ func setparam(frame *Frame, request *text.TPar) error {
 	return nil
 }
 
-// displayOption displays a single option character, preceded by '(' if it
-// is the first option displayed or ',' otherwise.
-func displayOption(ch byte, first bool) {
-	if first {
-		screenWriteCh(0, '(')
-	} else {
-		screenWriteCh(0, ',')
+// showParameters writes the EP display: frame's counts, then each of its
+// parameters beside its default, then its margins and tab stops as a ruler.
+func (frame *Frame) showParameters() {
+	version := "Ludwig " + ludwigVersion
+	lines := []string{
+		fmt.Sprintf(" %s     Parameters      Frame: %.*s", version, nameLen, frame.Span.Name),
+		fmt.Sprintf(" %s     ==========      =====", strings.Repeat("=", len(version))),
+		"",
+		fmt.Sprintf("   Unused  memory available in frame    =%*d", epNumberWidth, frame.SpaceLeft),
+		fmt.Sprintf("   The number of lines in this frame    =%*d", epNumberWidth, frame.LastLine().Number()-1),
+		fmt.Sprintf("   Lines read from input file so far    =%*d", epNumberWidth, frame.InputCount),
+		fmt.Sprintf("   Current Line number in this frame    =%*d", epNumberWidth, frame.Dot.Line.Number()),
+		"",
+		fmt.Sprintf("%9s%-51s%s", "", "Parameters", "Defaults"),
+		fmt.Sprintf("%9s%-51s%s", "", "----------", "--------"),
+		epSetting("Keyboard Mode", 'K', keyboardModeNames[editMode], nil),
 	}
-	screenWriteCh(0, ch)
+	if terminal.LudwigMode == terminal.LudwigScreen {
+		lines = append(lines,
+			epSetting("Command introducer", 'C', commandIntroducerName(), nil),
+			epSetting("Mouse (clicks and the wheel)", 'P', onOff(mouseReporting), nil),
+		)
+	}
+	lines = append(lines,
+		epSetting("Maximum memory available in frame", 'S', frame.SpaceLimit, FileData.Space),
+		epSetting("Screen height  (lines displayed)", 'H', frame.ScrHeight, Defaults.ScrHeight),
+		epSetting("Screen width   (characters)", 'W', frame.ScrWidth, Defaults.ScrWidth),
+		epSetting("Editing options", 'O', optionList(frame.Options), optionList(Defaults.Options)),
+		epSetting("Horizontal margins", 'M', marginPair(frame.MarginLeft, frame.MarginRight),
+			marginPair(Defaults.MarginLeft, Defaults.MarginRight)),
+		epSetting("Vertical margins", 'V', marginPair(frame.MarginTop, frame.MarginBottom),
+			marginPair(Defaults.MarginTop, Defaults.MarginBottom)),
+		epSetting("Tab settings", 'T', "", nil),
+		tabRuler(frame),
+		"",
+	)
+	screenWriteLines(lines...)
 }
 
-// printOptions prints the frame options
-func printOptions(options text.FrameOptions) {
-	count := 1
-	first := true
-	screenWriteCh(0, ' ')
-	for _, ch := range setOptionOrder {
-		if opt, _ := frameOptionNamed(ch); options.Has(opt.flag) {
-			displayOption(byte(ch), first)
-			first = false
-			count += 2
+// epSetting is a line of the EP display: a parameter's name and letter, its
+// value, and its default unless that is nil. A number is right-aligned in
+// epNumberWidth columns, and anything else follows a space.
+func epSetting(name string, letter rune, value, deflt any) string {
+	line := fmt.Sprintf("   %-35s%c =%s", name, letter, epValue(value))
+	if deflt != nil {
+		line = fmt.Sprintf("%-55s  --  %s", line, epValue(deflt))
+	}
+	return line
+}
+
+func epValue(v any) string {
+	if n, ok := v.(int); ok {
+		return fmt.Sprintf("%*d", epNumberWidth, n)
+	}
+	return fmt.Sprint(" ", v)
+}
+
+var keyboardModeNames = map[keyboardMode]string{
+	modeOvertype: "Overtype Mode",
+	modeInsert:   "Insert Mode",
+	modeCommand:  "Command Mode",
+}
+
+func commandIntroducerName() string {
+	if name, found := userKeyCodeToName(CommandIntroducer); found {
+		return name
+	}
+	return string(rune(byte(CommandIntroducer)))
+}
+
+func onOff(on bool) string {
+	if on {
+		return "On"
+	}
+	return "Off"
+}
+
+// optionList lists the letters of the options set, as EP's O parameter
+// takes them.
+func optionList(options text.FrameOptions) string {
+	var letters []string
+	for _, opt := range frameOptions {
+		if options.Has(opt.flag) {
+			letters = append(letters, string(opt.letter))
 		}
 	}
-	if first {
-		s := "  None    "
-		screenWriteStr(0, s)
-		count += len(s)
-	} else {
-		screenWriteCh(0, ')')
-		count++
+	if len(letters) == 0 {
+		return "  None"
 	}
-	// Pad to 14 characters
-	if count < 14 {
-		screenWriteStr(0, strings.Repeat(" ", 14-count))
-	}
+	return "(" + strings.Join(letters, ",") + ")"
 }
 
-// printMargins prints margin values
-func printMargins(m1 int, m2 int) {
-	s := fmt.Sprintf(" (%d,%d)", m1, m2)
-	screenWriteStr(0, fmt.Sprintf("%-14s", s))
+func marginPair(m1, m2 int) string {
+	return fmt.Sprintf("(%d,%d)", m1, m2)
+}
+
+// tabRuler marks frame's left and right margins and its tab stops in the
+// columns of its screen width.
+func tabRuler(frame *Frame) string {
+	ruler := make([]byte, frame.ScrWidth)
+	for i := range ruler {
+		col := i + 1
+		switch {
+		case col == frame.MarginLeft:
+			ruler[i] = 'L'
+		case col == frame.MarginRight:
+			ruler[i] = 'R'
+		case frame.TabStops[col]:
+			ruler[i] = 'T'
+		default:
+			ruler[i] = ' '
+		}
+	}
+	return string(ruler)
 }
 
 // parameter handles the frame parameters (EP) command
@@ -987,112 +1051,11 @@ func (frame *Frame) parameter(tpar *text.TPar) error {
 		return setparam(frame, &request)
 	}
 
-	// Display parameters and stats
 	Screen.unload()
 	screenHome(true)
 	for {
 		screenHome(false) // Don't clear the screen here!
-		screenWriteStr(0, " Ludwig ")
-		screenWriteStr(0, ludwigVersion)
-		screenWriteStr(5, "Parameters      Frame: ")
-		screenWriteNameStr(0, frame.Span.Name, nameLen)
-		screenWritelnClel()
-		screenWriteStr(1, strings.Repeat("=", 7+len(ludwigVersion)))
-		screenWriteStr(0, "     ==========      =====")
-		screenWritelnClel()
-		screenWritelnClel()
-		screenWriteStr(3, "Unused  memory available in frame    =")
-		screenWriteInt(frame.SpaceLeft, epNumberWidth)
-		screenWritelnClel()
-		screenWriteStr(3, "The number of lines in this frame    =")
-		temp := frame.LastLine().Number() - 1
-		screenWriteInt(temp, epNumberWidth)
-		screenWritelnClel()
-		screenWriteStr(3, "Lines read from input file so far    =")
-		screenWriteInt(frame.InputCount, epNumberWidth)
-		screenWritelnClel()
-		screenWriteStr(3, "Current Line number in this frame    =")
-		temp = frame.Dot.Line.Number()
-		screenWriteInt(temp, epNumberWidth)
-		screenWritelnClel()
-		screenWritelnClel()
-		screenWriteStr(9, "Parameters")
-		screenWriteStr(41, "Defaults")
-		screenWritelnClel()
-		screenWriteStr(9, "----------")
-		screenWriteStr(41, "--------")
-		screenWritelnClel()
-		screenWriteStr(3, "Keyboard Mode                      K =")
-		switch editMode {
-		case modeOvertype:
-			screenWriteStr(1, "Overtype Mode")
-		case modeInsert:
-			screenWriteStr(1, "Insert Mode")
-		case modeCommand:
-			screenWriteStr(1, "Command Mode")
-		}
-		screenWritelnClel()
-		if terminal.LudwigMode == terminal.LudwigScreen {
-			screenWriteStr(3, "Command introducer                 C = ")
-			if keyName, found := userKeyCodeToName(CommandIntroducer); found {
-				screenWriteStr(0, keyName)
-			} else {
-				screenWriteCh(0, byte(CommandIntroducer))
-			}
-			screenWritelnClel()
-			screenWriteStr(3, "Mouse (clicks and the wheel)       P = ")
-			if mouseReporting {
-				screenWriteStr(0, "On")
-			} else {
-				screenWriteStr(0, "Off")
-			}
-			screenWritelnClel()
-		}
-		screenWriteStr(3, "Maximum memory available in frame  S =")
-		screenWriteInt(frame.SpaceLimit, epNumberWidth)
-		screenWriteStr(5, "  --  ")
-		screenWriteInt(FileData.Space, epNumberWidth)
-		screenWritelnClel()
-		screenWriteStr(3, "Screen height  (lines displayed)   H =")
-		screenWriteInt(frame.ScrHeight, epNumberWidth)
-		screenWriteStr(5, "  --  ")
-		screenWriteInt(Defaults.ScrHeight, epNumberWidth)
-		screenWritelnClel()
-		screenWriteStr(3, "Screen width   (characters)        W =")
-		screenWriteInt(frame.ScrWidth, epNumberWidth)
-		screenWriteStr(5, "  --  ")
-		screenWriteInt(Defaults.ScrWidth, epNumberWidth)
-		screenWritelnClel()
-		screenWriteStr(3, "Editing options                    O =")
-		printOptions(frame.Options)
-		screenWriteStr(0, "  --  ")
-		printOptions(Defaults.Options)
-		screenWritelnClel()
-		screenWriteStr(3, "Horizontal margins                 M =")
-		printMargins(frame.MarginLeft, frame.MarginRight)
-		screenWriteStr(0, "  --  ")
-		printMargins(Defaults.MarginLeft, Defaults.MarginRight)
-		screenWritelnClel()
-		screenWriteStr(3, "Vertical margins                   V =")
-		printMargins(frame.MarginTop, frame.MarginBottom)
-		screenWriteStr(0, "  --  ")
-		printMargins(Defaults.MarginTop, Defaults.MarginBottom)
-		screenWritelnClel()
-		screenWriteStr(3, "Tab settings                       T =")
-		screenWritelnClel()
-		for i := 1; i <= frame.ScrWidth; i++ {
-			if i == frame.MarginLeft {
-				screenWriteCh(0, 'L')
-			} else if i == frame.MarginRight {
-				screenWriteCh(0, 'R')
-			} else if frame.TabStops[i] {
-				screenWriteCh(0, 'T')
-			} else {
-				screenWriteCh(0, ' ')
-			}
-		}
-		screenWriteln()
-		screenWritelnClel()
+		frame.showParameters()
 		request.Str, request.Len = Screen.getLineP(frame, newValues, 1, 1)
 		if request.Len > 0 {
 			request.Str.ApplyN(unicode.ToUpper, request.Len, 1)
