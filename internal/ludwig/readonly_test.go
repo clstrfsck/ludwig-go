@@ -74,9 +74,6 @@ func TestNoCommandEditsAReadOnlyFrame(t *testing.T) {
 			fromSpan bool
 		}{{"Typed", 2, false}, {"InASpan", 2, true}, {"TypedAtTheEnd", 5, false}, {"InASpanAtTheEnd", 5, true}} {
 			for _, rept := range spec.lead {
-				if cmd == CmdSpanDefine && rept == LeadParamPlus {
-					continue // It has no mark to use, and panics.
-				}
 				t.Run(cmd.String()+"/"+where.name+"/"+rept.String(), func(t *testing.T) {
 					frame, ed, _ := readOnlyFrame(t, append(readOnlyText, "")...)
 					closeFilesAfter(t, ed.Files())
