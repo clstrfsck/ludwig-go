@@ -121,7 +121,8 @@ available.
 
 ### 2.4 Help with Replies
 
-In screen mode, TAB completes the reply to a prompt for a span, a frame or a file:
+In screen mode, TAB completes the reply to a prompt for a span, a frame, a file, a key's
+name or a help topic:
 
 - It completes as far as all the names that match agree, and beeps if more than one still
   matches. TAB again then goes to each match in turn, and BACK-TAB goes back through
@@ -135,6 +136,7 @@ In screen mode, TAB completes the reply to a prompt for a span, a frame or a fil
   unfinished output (`-lw`) only if nothing else matches. Names that could not be typed as
   they are at that place, such as one that starts with `-` where an option could be, are
   not offered.
+- The value of `-L`, for FI and FE, is completed as the name of a language.
 
 - SD offers only spans, and ED and EK only frames, EK leaving out the editor's own.
 
@@ -168,8 +170,18 @@ procedure. What is asked about:
 - A file that does not exist, is a directory or cannot be read, for FI, FE, FX and FGI;
   or that cannot be written, or whose directory does not exist, for FO and FGO.
 - A key name that UK does not know, before it asks for the command.
+- A topic that is not in the help file, for H.
 
 An empty reply is not asked about, nor is one in delimiters of its own, such as `$name$`.
+
+UP-ARROW brings back earlier replies, the latest first, to be changed or used again, and
+DOWN-ARROW goes forward through them to what had been typed. Prompts for spans share
+their replies whatever the command, as do those for frames and those for files; any other
+prompt has its own, so `Get    :` recalls only what G was given. The latest 100 of each
+are kept until the editor ends.
+
+If EP's `New Values:` are refused, the reply is left to be corrected. DOWN-ARROW clears
+it, and RETURN then leaves EP.
 
 ## 3. Core Data Model
 

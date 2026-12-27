@@ -124,3 +124,31 @@ func TestKnownFileNames(t *testing.T) {
 	assert.Equal(t, []string{"main.go", "sub/"}, names, "a directory is not read again")
 	assert.Contains(t, files.Complete(""), "late.go", "until it is completed in")
 }
+
+func TestCompleteLanguages(t *testing.T) {
+	t.Chdir(t.TempDir())
+	require.NoError(t, os.WriteFile("go.txt", nil, 0o644))
+	names := FileNames{Languages: func() []string { return []string{"go", "Groovy", "two words", "vim"} }}
+
+	for _, tc := range []struct {
+		name, param string
+		want        []string
+	}{
+		{"Start", "-L g", []string{"-L go", "-L Groovy"}},
+		{"AnyCase", "-L GR", []string{"-L Groovy"}},
+		{"All", "-L ", []string{"-L go", "-L Groovy", "-L vim"}},
+		{"AfterAnotherOption", "-t -L v", []string{"-t -L vim"}},
+		{"WithAnotherOption", "-bL 3 v", []string{"-bL 3 vim"}},
+		{"NotYetAValue", "-L", nil},
+		{"AnotherOptionsValue", "-b g", nil},
+		{"NotTheEndOfOptions", "-L -- -L v", []string{"-L -- -L vim"}},
+		{"ThenAFile", "-L go g", []string{"-L go go.txt"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.want, names.Complete(tc.param))
+		})
+	}
+	t.Run("OnlyIfTheCommandTakesThem", func(t *testing.T) {
+		assert.Empty(t, new(FileNames).Complete("-L g"))
+	})
+}

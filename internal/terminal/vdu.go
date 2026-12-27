@@ -185,6 +185,13 @@ var PasteKey = specialKey(cursesKeyPaste)
 // BACK-TAB.
 var BackTabKey = specialKey(cursesKeyBacktab)
 
+// UpKey and DownKey are the keys GetKey returns for the arrows named UP-ARROW
+// and DOWN-ARROW.
+var (
+	UpKey   = specialKey(cursesKeyUp)
+	DownKey = specialKey(cursesKeyDown)
+)
+
 // MouseKey is the key GetKey returns for a click or a turn of the wheel,
 // while mouse events are reported, with the event itself from MouseEvent.
 // It is the key named MOUSE.
@@ -649,8 +656,9 @@ func GetInput(prompt string, getLen int) (*text.Str, int) {
 }
 
 // GetHelpedInput is GetInput with help for the reply. TAB and BACK-TAB
-// complete it. RETURN on a reply that has something wrong says what, beside
-// it, and leaves it to be changed; RETURN again takes it as it is.
+// complete it, and UP-ARROW and DOWN-ARROW bring back earlier ones. RETURN on
+// a reply that has something wrong says what, beside it, and leaves it to be
+// changed; RETURN again takes it as it is.
 func GetHelpedInput(prompt string, getLen int, help ReplyHelp) (*text.Str, int) {
 	width, _ := terminal.Size()
 	curX, _ := terminal.CursorPos()
@@ -675,7 +683,17 @@ func GetHelpedInput(prompt string, getLen int, help ReplyHelp) (*text.Str, int) 
 		reply.Set(outlen, r)
 		return true
 	}
+	setReply := func(str string) {
+		reply.Fill(' ', 1, outlen)
+		outlen = 0
+		acceptAll(str, accept)
+	}
 	completing := completion{complete: help.Complete, maxLen: getLen}
+	recalling := recall{replies: help.Earlier, at: len(help.Earlier)}
+	if help.ShowLast {
+		last, _ := recalling.press("", true)
+		setReply(last)
+	}
 	problem := ""
 	showReply := func() {
 		// What is known of the reply can wait while more is being typed.
@@ -710,9 +728,13 @@ func GetHelpedInput(prompt string, getLen int, help ReplyHelp) (*text.Str, int) 
 			Beep()
 		case tabbed:
 			completed, ok := completing.press(reply.Slice(1, outlen), key == BackTabKey)
-			reply.Fill(' ', 1, outlen)
-			outlen = 0
-			acceptAll(completed, accept)
+			setReply(completed)
+			if !ok {
+				Beep()
+			}
+		case key == UpKey, key == DownKey:
+			recalled, ok := recalling.press(reply.Slice(1, outlen), key == UpKey)
+			setReply(recalled)
 			if !ok {
 				Beep()
 			}

@@ -122,3 +122,39 @@ def test_files_are_listed_as_the_reply_is_typed(editor):
     assert ed.row(1) == "line 2", "only TAB reads another directory"
     ed.send("\t")
     assert ed.row(1) == "[Replaces this file]  two.c"
+
+
+def test_up_arrow_brings_back_an_earlier_reply(editor):
+    ed = editor(content="alpha\nbeta\nalpha\n")
+    ed.send("\\G")
+    ed.send("beta\r")
+    ed.send("y")
+    ed.send("\\G")
+    ed.key("up-arrow")
+    assert _row_with(ed, "Get    :") == "Get    :beta"
+    ed.key("down-arrow")
+    assert _row_with(ed, "Get    :") == "Get    :"
+
+
+def test_a_mistaken_ep_reply_can_be_corrected_or_dropped(editor):
+    ed = editor(content="alpha\n")
+    ed.send("\\EP")
+    ed.send("\r")
+    ed.send("h=2x\r")
+    assert _row_with(ed, "New Values:").endswith("New Values: h=2x")
+    ed.key("down-arrow")
+    assert _row_with(ed, "New Values:").endswith("New Values:")
+    ed.send("\r")
+    assert ed.settle_until(lambda: ed.row(0) == "alpha")
+
+
+def test_help_topics_are_shown_and_completed(editor):
+    ed = editor(content="".join(f"line {n}\n" for n in range(1, 60)))
+    ed.send("\\5A")
+    ed.send("\\H")
+    ed.send("eo")
+    assert ed.row(1) == "EO  EOF  EOL  EOP"
+    ed.send("f")
+    assert ed.row(1) == 'EOF "END OF FILE"'
+    ed.send("\r")
+    assert _row_with(ed, "END OF FILE").split() == ["EOF", "END", "OF", "FILE"]

@@ -547,26 +547,35 @@ const optionsWithValue = "bBCLimsw"
 // spaces included, is a single file name. "--" ends the options, for a name
 // that starts with "-".
 func FileParamArgs(param string) []string {
-	args, name, _ := splitFileParam(strings.TrimSpace(param))
-	if name != "" || len(args) == 0 {
-		args = append(args, name)
+	split := splitFileParam(strings.TrimSpace(param))
+	args := split.options
+	if split.name != "" || len(args) == 0 {
+		args = append(args, split.name)
 	}
 	return args
 }
 
+// fileParam is the parameter of a file command, split up.
+type fileParam struct {
+	options    []string // with their values
+	name       string
+	valueFor   rune // the option that the last of options is a value for, or that needs one
+	needsValue bool // valueFor has no value
+}
+
 // splitFileParam splits the parameter of a file command, which has no leading
-// spaces, into its options, with their values, and the file name after them.
-// needsValue reports that the last option takes a value and has none.
-func splitFileParam(param string) (options []string, name string, needsValue bool) {
-	rest := param
+// spaces.
+func splitFileParam(param string) fileParam {
+	split := fileParam{name: param}
 	nextWord := func() string {
-		word, after, _ := strings.Cut(rest, " ")
-		rest = strings.TrimLeft(after, " ")
+		word, after, _ := strings.Cut(split.name, " ")
+		split.name = strings.TrimLeft(after, " ")
 		return word
 	}
-	for strings.HasPrefix(rest, "-") {
+	for strings.HasPrefix(split.name, "-") {
 		option := nextWord()
-		options = append(options, option)
+		split.options = append(split.options, option)
+		split.valueFor = 0
 		if option == "--" {
 			break
 		}
@@ -574,14 +583,15 @@ func splitFileParam(param string) (options []string, name string, needsValue boo
 			if !strings.ContainsRune(optionsWithValue, c) {
 				continue
 			}
-			if rest == "" {
-				needsValue = true
+			split.valueFor = c
+			if split.name == "" {
+				split.needsValue = true
 			} else {
-				options = append(options, nextWord())
+				split.options = append(split.options, nextWord())
 			}
 		}
 	}
-	return options, rest, needsValue
+	return split
 }
 
 // Parse parses command line arguments for file operations

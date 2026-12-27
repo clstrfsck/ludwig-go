@@ -153,7 +153,7 @@ var commands = map[Commands]commandSpec{
 	CmdUserSubprocess:         {lead: noLead, run: execUserSubprocess},
 	CmdUserUndo:               {lead: signedOrAll, run: execUserUndo},
 	CmdUserTerminalCopy:       {lead: allLeadParams, run: execUserTerminalCopy},
-	CmdHelp:                   {lead: noLead, tpars: []tparSpec{{prompt: TopicPrompt, trim: true}}, run: execHelp},
+	CmdHelp:                   {lead: noLead, tpars: []tparSpec{{prompt: TopicPrompt, names: helpTopic, trim: true}}, run: execHelp},
 	CmdVerify:                 {lead: noLead, tpars: []tparSpec{{prompt: VerifyPrompt, trim: true}}},
 	CmdCommand:                {lead: plusOrMinus, run: execCommand},
 	CmdMark:                   {lead: signedCount, run: execMark},

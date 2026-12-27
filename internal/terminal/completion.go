@@ -21,6 +21,10 @@ type ReplyHelp struct {
 	// is shown, to show what is known of it elsewhere on the screen. It may
 	// move the cursor. typed is the reply without the match that TAB chose.
 	Changed func(typed, reply string)
+	// Earlier are the replies that UP-ARROW and DOWN-ARROW go through,
+	// oldest first. ShowLast starts with the last of them shown.
+	Earlier  []string
+	ShowLast bool
 }
 
 // completion is what TAB and BACK-TAB do at a prompt. While they go through

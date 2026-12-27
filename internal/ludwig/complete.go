@@ -3,6 +3,7 @@ package ludwig
 import (
 	"slices"
 	"strings"
+	"sync"
 	"unicode"
 	"unicode/utf8"
 
@@ -26,6 +27,8 @@ const (
 	fileToRead            // an existing file
 	fileToWrite           // any file, or a new one
 	keyToBind             // a character or a key's name
+	helpTopic             // an entry in the help file
+	otherText             // not what the command's own prompt asks for
 )
 
 // kindWithin returns what a prompt asks for when it is nested in a parameter
@@ -35,15 +38,17 @@ func kindWithin(delim rune, kind nameKind) nameKind {
 	case text.TpdSpan:
 		return spanToUse
 	case text.TpdEnvironment, text.TpdPrompt:
-		return noName
+		return otherText
 	}
 	return kind
 }
 
 // promptHelp is the help a prompt gives with a reply. matches returns what a
-// reply could be completed to, for showing, and may be nil.
+// reply could be completed to, for showing, and may be nil. Replies are kept to
+// be recalled at prompts with the same keptAs, unless it is NoPrompt.
 type promptHelp struct {
 	terminal.ReplyHelp
+	keptAs  Prompt
 	matches func(typed, reply string) replyMatches
 }
 
@@ -62,6 +67,23 @@ const noMatch = "No match"
 // group is the heading to show it under, if any; names of a group are together.
 type matchingName struct {
 	group, name, detail string
+}
+
+// keptAs returns which replies to recall at a prompt for a kind: those that
+// name the same sort of thing, whatever the command, or else those to the same
+// prompt, which is the command's own.
+func (kind nameKind) keptAs(prompt Prompt) Prompt {
+	switch kind {
+	case spanToUse, spanToSet, spanToDefine, spanToDelete:
+		return SpanPrompt
+	case frameToEdit, frameToKill:
+		return FramePrompt
+	case fileToRead, fileToWrite:
+		return FilePrompt
+	case otherText:
+		return NoPrompt
+	}
+	return prompt
 }
 
 // helpFor returns what helps with a reply that names a kind.
@@ -87,7 +109,9 @@ func helpFor(kind nameKind) promptHelp {
 	case fileToWrite:
 		help = helpWithFiles(files.CheckFileToWrite, true)
 	case keyToBind:
-		help.Check = checkKeyName
+		help = helpWithNames(keyNamesToBind, isOneCharacter, "No such key")
+	case helpTopic:
+		help = helpWithNames(helpTopics, func(string) bool { return false }, "No such topic")
 	default:
 		return help
 	}
@@ -234,6 +258,9 @@ func spanDetail(span *Span) string {
 // file, so that it matters whether there is one already.
 func helpWithFiles(check func(string) string, writes bool) promptHelp {
 	var known files.FileNames
+	if !writes {
+		known.Languages = SyntaxLanguages
+	}
 	return promptHelp{
 		ReplyHelp: terminal.ReplyHelp{Complete: known.Complete, Check: check},
 		matches: func(typed, reply string) replyMatches {
@@ -259,20 +286,75 @@ func helpWithFiles(check func(string) string, writes bool) promptHelp {
 	}
 }
 
-func checkKeyName(reply string) string {
-	name := trimmedName(reply)
-	if utf8.RuneCountInString(name) <= 1 {
-		return ""
+// helpWithNames offers names, which are worked out when first wanted. missing
+// is what is wrong with a name that is not one of them, unless allows accepts
+// it.
+func helpWithNames(names func() []matchingName, allows func(string) bool, missing string) promptHelp {
+	names = sync.OnceValue(names)
+	starting := func(reply string) []matchingName {
+		var found []matchingName
+		for _, name := range names() {
+			if strings.HasPrefix(name.name, trimmedName(reply)) {
+				found = append(found, name)
+			}
+		}
+		return found
 	}
-	if _, found := userKeyNameToCode(name); found {
-		return ""
+	isRight := func(name string) bool {
+		return name == "" || allows(name) ||
+			slices.ContainsFunc(names(), func(n matchingName) bool { return n.name == name })
 	}
-	var names []string
-	for _, key := range keyNameList {
-		names = append(names, key.KeyName)
+	return promptHelp{
+		ReplyHelp: terminal.ReplyHelp{
+			Complete: func(reply string) []string { return justNames(starting(reply)) },
+			Check: func(reply string) string {
+				name := trimmedName(reply)
+				if isRight(name) {
+					return ""
+				}
+				return missing + text.Suggestion(name, justNames(names()))
+			},
+		},
+		matches: func(typed, reply string) replyMatches {
+			m := replyMatches{names: starting(typed)}
+			if len(m.names) == 0 && !isRight(trimmedName(reply)) {
+				m.effect = noMatch
+			}
+			return m
+		},
 	}
-	return "No such key" + text.Suggestion(name, slices.DeleteFunc(names, func(n string) bool { return n == "" }))
 }
+
+func justNames(list []matchingName) []string {
+	var names []string
+	for _, name := range list {
+		names = append(names, name.name)
+	}
+	return names
+}
+
+// keyNamesToBind returns the names of the keys, in order. Some keys have the
+// same name.
+func keyNamesToBind() []matchingName {
+	var names []matchingName
+	for _, key := range keyNameList {
+		if key.KeyName != "" {
+			names = append(names, matchingName{name: key.KeyName})
+		}
+	}
+	slices.SortFunc(names, func(a, b matchingName) int { return strings.Compare(a.name, b.name) })
+	return slices.Compact(names)
+}
+
+func helpTopics() []matchingName {
+	var names []matchingName
+	for _, topic := range files.HelpTopics(FileData.OldCmds) {
+		names = append(names, matchingName{name: topic.Key, detail: `"` + topic.Title + `"`})
+	}
+	return names
+}
+
+func isOneCharacter(name string) bool { return utf8.RuneCountInString(name) == 1 }
 
 // trimmedName returns reply as trim leaves a parameter: without its leading
 // spaces, and in upper case.

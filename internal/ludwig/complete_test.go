@@ -2,6 +2,7 @@ package ludwig
 
 import (
 	"os"
+	"strconv"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -66,6 +67,9 @@ func TestPromptsCompleteNames(t *testing.T) {
 func TestPromptsQueryNames(t *testing.T) {
 	_, _, ft := editorStructure(t)
 	terminal.LudwigMode = terminal.LudwigScreen
+	oldCmds := FileData.OldCmds
+	t.Cleanup(func() { FileData.OldCmds = oldCmds })
+	FileData.OldCmds = true
 	UserKeyInitialize()
 	line := text.LinesCreate(1)[0]
 	for _, name := range []string{"HEADER", "FOOTER"} {
@@ -106,6 +110,8 @@ func TestPromptsQueryNames(t *testing.T) {
 		{"SpecialFrameToKill", frameToKill, "oops", "That cannot be killed"},
 		{"Key", keyToBind, "page-down", ""},
 		{"Character", keyToBind, "x", ""},
+		{"Topic", helpTopic, "sd", ""},
+		{"UnknownTopic", helpTopic, "zzzz", "No such topic"},
 		{"UnknownKey", keyToBind, "page-dwon", "No such key (PAGE-DOWN?)"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -115,6 +121,13 @@ func TestPromptsQueryNames(t *testing.T) {
 
 	t.Run("OffersSpansBeforeFrames", func(t *testing.T) {
 		assert.Equal(t, []string{"FOOTER", "HEADER", "COMMAND", "HEAP", DefaultFrameName, "OOPS"}, helpFor(spanToUse).Complete(""))
+	})
+
+	t.Run("OffersKeysAndTopics", func(t *testing.T) {
+		assert.Equal(t, []string{"PAGE-DOWN", "PAGE-UP"}, helpFor(keyToBind).Complete("page"))
+		assert.Equal(t, []matchingName{{name: "SD", detail: `"SPAN DEFINE"`}}, helpFor(helpTopic).matches("sd", "sd").names)
+		assert.Equal(t, "No match", helpFor(keyToBind).matches("zz", "zz").effect)
+		assert.Empty(t, helpFor(keyToBind).matches("~", "~").effect, "a character is a key")
 	})
 
 	t.Run("OffersOnlyWhatSuits", func(t *testing.T) {
@@ -139,4 +152,58 @@ func TestDeletingASpanAsksForOneThatExists(t *testing.T) {
 	_, found := spans.find("HEADER")
 	assert.False(t, found, "the corrected name should be deleted")
 	assert.Equal(t, 1, ft.beeps)
+}
+
+func TestRepliesAreRecalled(t *testing.T) {
+	frame, ed, ft := promptScreen(t, 3, 1)
+	require.NoError(t, spans.create(ed.codeStore(), "FOOTER", frame.Dot, frame.Dot))
+	ask := func(cmd Commands, nested string, keys ...int) string {
+		t.Helper()
+		tpar := &text.TPar{Dlm: text.TpdPrompt, Str: text.EmptyStr()}
+		if nested != "" {
+			tpar = literalTpar(nested)
+			tpar.Dlm = '/'
+		}
+		ft.Type(keys...)
+		ft.Type('\r')
+		var got text.TPar
+		require.NoError(t, tparGet1(frame, tpar, cmd, &got))
+		return got.Str.Slice(1, got.Len)
+	}
+	typed := func(str string) []int {
+		var keys []int
+		for _, r := range str {
+			keys = append(keys, int(r))
+		}
+		return keys
+	}
+	up, down := terminal.UpKey, terminal.DownKey
+
+	ask(CmdSpanCopy, "", typed("header")...)
+	ask(CmdSpanJump, "", typed("footer")...)
+	ask(CmdGet, "", typed("target")...)
+
+	assert.Equal(t, "FOOTER", ask(CmdSpanCopy, "", up), "span prompts share their replies")
+	assert.Equal(t, "HEADER", ask(CmdSpanCopy, "", up, up))
+	assert.Equal(t, "HEADER", ask(CmdSpanCopy, "", up), "a reply used again is the latest")
+	assert.Equal(t, "target", ask(CmdGet, "", up), "other prompts have their own")
+	assert.Equal(t, "x", ask(CmdGet, "", 'x', up, down), "what was typed comes back")
+	assert.Equal(t, "row1", ask(CmdGet, "$&Name: &$", up), "a nested prompt is for a span")
+	assert.Equal(t, 0, ft.beeps)
+
+	ask(CmdGet, "", up, up, up, up)
+	assert.Equal(t, 2, ft.beeps, "there is nothing before the oldest")
+}
+
+func TestOnlyTheLatestRepliesAreKept(t *testing.T) {
+	var ss ScreenState
+	for i := range 150 {
+		ss.keepReply(GetPrompt, strconv.Itoa(i))
+	}
+	ss.keepReply(GetPrompt, "")
+	ss.keepReply(NoPrompt, "x")
+
+	assert.Len(t, ss.replies[GetPrompt], 100)
+	assert.Equal(t, "149", ss.replies[GetPrompt][99])
+	assert.Empty(t, ss.replies[NoPrompt])
 }

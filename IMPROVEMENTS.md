@@ -369,11 +369,11 @@ save several such pieces and undo them in reverse.
        frame, `SD` redefines a span and `FO` replaces a file, all silently.
        A message after the command would not do, as one shown when `ED`
        changes frame makes the editor pause for RETURN.
-    5. **Recall and the other prompts.** UP-ARROW brings back earlier
-       replies, kept separately for each kind of prompt, which is the main
-       help free text can have. Completion extends to key names, help
-       topics and `-L` languages. After a mistake, `EP`'s `New Values:`
-       prompt should keep the reply for editing.
+    5. **Recall and the other prompts.** (Done.) UP-ARROW brings back
+       earlier replies, kept separately for each kind of prompt, which is
+       the main help free text can have. Completion extends to key names,
+       help topics and `-L` languages. After a mistake, `EP`'s
+       `New Values:` prompt keeps the reply for editing.
 
     - **Where it goes.** A parameter's `names` in `commands.go` says what it
       names. `tparAnalyse` turns that into a `terminal.ReplyHelp`, which
@@ -408,6 +408,34 @@ save several such pieces and undo them in reverse.
       letters that can follow; and echo what is typed inside a `(` group,
       where parameters are typed with their delimiters and not prompted
       for. `^` already prompts for a whole procedure.
+
+20. **File picker.** Completion (item 19) suits a name that is roughly
+    known. It is less use for exploring an unfamiliar tree, for a directory
+    with more files than fit in a row, or for choosing by date or size. A
+    key at a file prompt would open a list of the directory over the whole
+    screen, as `SI` and help are shown:
+
+        File   :src/
+          ../
+          inner/                    12 Dec 09:14
+        > main.c             4.2K   27 Dec 11:02
+          main.h             1.1K   20 Dec 16:40
+
+    - **Moving around.** UP-ARROW and DOWN-ARROW move, RIGHT-ARROW or RETURN
+      enters a directory, and LEFT-ARROW goes up. Typing narrows the list.
+    - **It fills in the reply.** Choosing a file puts its name in the reply
+      rather than opening it, so options can still be added, the reply is
+      still checked, and every file command has the picker with no change
+      of its own.
+    - **The prompt stays.** It is quicker for a known name, takes options
+      and new names, and is what `&` in a procedure uses.
+    - **What it builds on.** `files.FileNames` reads and matches directories
+      already. A size and date need each file to be looked up, which may be
+      slow on a remote directory.
+    - **To decide:** the key. UP-ARROW and DOWN-ARROW recall replies.
+    - **Not a file manager.** Renaming and deleting are left to the shell.
+    - **Worth waiting** to see how much is still missing with completion and
+      recall in use, since the file wanted is often a recent one.
 
 ## Internals
 
@@ -514,13 +542,11 @@ likewise keeps the line storage.
 
 ## Suggested order
 
-Items 1 and 2, which stop real loss of work and text, are done, and so
-is item 4. Undo is
-the biggest usability gain but is a project of its own. Items 6 to 9 are
-mostly cosmetic and could each be a short branch, as could item 13, which
-builds on item 9. Item 15 is done: the counted tree came ahead of undo,
-which leans on finding lines by number, and the smaller line, without
-links, and shared blocks followed. Item 19 has the most
-everyday value of what is left; its first four steps are done, leaving recall and the other
-prompts. Its clearer errors are postponed, as they could
-change many system tests.
+Items 1 and 2, which stop real loss of work and text, are done, and so is
+item 4. Undo is the biggest usability gain but is a project of its own.
+Items 6 to 9 are mostly cosmetic and could each be a short branch, as could
+item 13, which builds on item 9. Item 15 is done: the counted tree came
+ahead of undo, which leans on finding lines by number, and the smaller line,
+without links, and shared blocks followed. The five steps of item 19 are
+done, and item 20 would follow on from them. The clearer errors in item 19
+are postponed, as they could change many system tests.

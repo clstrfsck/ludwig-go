@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -190,4 +191,14 @@ func TestHelpFromFile(t *testing.T) {
 			assert.False(t, HelpOpen(true))
 		})
 	}
+}
+
+func TestHelpTopics(t *testing.T) {
+	closedHelp(t)
+
+	topics := HelpTopics(true)
+
+	assert.Contains(t, topics, HelpTopic{Key: "SD", Title: "SPAN DEFINE"})
+	assert.Contains(t, topics, HelpTopic{Key: "0", Title: "Help for Ludwig users"})
+	assert.True(t, slices.IsSortedFunc(topics, func(a, b HelpTopic) int { return strings.Compare(a.Key, b.Key) }))
 }

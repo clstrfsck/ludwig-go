@@ -20,6 +20,9 @@ var leftoverName = regexp.MustCompile(`(~|-lw)\d*$`)
 // matches can be shown as more is typed without reading them again, which may
 // be slow.
 type FileNames struct {
+	// Languages gives the names that -L takes, if the command takes -L.
+	Languages func() []string
+
 	read map[string][]os.DirEntry
 }
 
@@ -35,33 +38,33 @@ type partialName struct {
 // splitPartialName splits param, and reports whether it has come to a file
 // name rather than being still in the options.
 func splitPartialName(param string) (partialName, bool) {
-	options, name, needsValue := splitFileParam(strings.TrimLeft(param, " "))
-	if needsValue || name == "" && len(options) > 0 && !strings.HasSuffix(param, " ") {
+	split := splitFileParam(strings.TrimLeft(param, " "))
+	if split.needsValue || split.name == "" && len(split.options) > 0 && !strings.HasSuffix(param, " ") {
 		return partialName{}, false
 	}
-	dir, base := filepath.Split(name)
+	dir, base := filepath.Split(split.name)
+	last := len(split.options) - 1
 	return partialName{
-		options:      strings.TrimSuffix(param, name),
+		options:      strings.TrimSuffix(param, split.name),
 		dir:          dir,
 		base:         base,
-		optionsEnded: len(options) > 0 && options[len(options)-1] == "--",
+		optionsEnded: last >= 0 && split.options[last] == "--" && split.valueFor == 0,
 	}, true
 }
 
-// Complete returns what param could be completed to by one more component of
-// its file name, in name order, reading the directory. The options and
-// directory typed are kept as they are, and a directory's name ends with "/".
+// Complete returns what param could be completed to by the value of -L, or by
+// one more component of its file name, in name order, reading the directory.
+// The options and directory typed are kept as they are, and a directory's name
+// ends with "/".
 // Hidden files are left out unless the component starts with ".", and backups
 // and unfinished output unless nothing else matches.
 func (n *FileNames) Complete(param string) []string {
-	partial, ok := splitPartialName(param)
-	if !ok {
-		return nil
+	if partial, ok := splitPartialName(param); ok {
+		if partial.dir == "" && partial.base == "~" || partial.base == ".." {
+			return []string{param + "/"}
+		}
+		n.readDir(partial.dir)
 	}
-	if partial.dir == "" && partial.base == "~" || partial.base == ".." {
-		return []string{param + "/"}
-	}
-	n.readDir(partial.dir)
 	prefix, names, _ := n.Known(param)
 	var matches []string
 	for _, name := range names {
@@ -103,7 +106,7 @@ func searchedDir(dir string) (string, bool) {
 func (n *FileNames) Known(param string) (prefix string, names []string, known bool) {
 	partial, ok := splitPartialName(param)
 	if !ok {
-		return "", nil, false
+		return n.knownLanguages(param)
 	}
 	entries, isRead := n.read[partial.dir]
 	if !isRead && partial.dir == "" {
@@ -137,6 +140,25 @@ func (n *FileNames) Known(param string) (prefix string, names []string, known bo
 		names = leftovers
 	}
 	return partial.options + partial.dir, names, true
+}
+
+// knownLanguages is Known for a parameter that has come to the value of -L.
+func (n *FileNames) knownLanguages(param string) (prefix string, names []string, known bool) {
+	split := splitFileParam(strings.TrimLeft(param, " "))
+	if n.Languages == nil || split.valueFor != 'L' || split.needsValue && !strings.HasSuffix(param, " ") {
+		return "", nil, false
+	}
+	value := ""
+	if !split.needsValue {
+		value = split.options[len(split.options)-1]
+	}
+	for _, name := range n.Languages() {
+		// An option's value is one word.
+		if strings.HasPrefix(strings.ToLower(name), strings.ToLower(value)) && !strings.Contains(name, " ") {
+			names = append(names, name)
+		}
+	}
+	return strings.TrimSuffix(param, value), names, true
 }
 
 // NamesExistingFile reports whether the parameter of a file command names a
@@ -214,7 +236,7 @@ func CheckFileToWrite(param string) string {
 // command names. If it names none, or a home directory that is not known, it
 // returns no name and, for the latter, what is wrong.
 func namedFile(param string) (name, problem string) {
-	_, name, _ = splitFileParam(strings.TrimSpace(param))
+	name = splitFileParam(strings.TrimSpace(param)).name
 	if name != "" && !expandFilename(&name) {
 		return "", "No such home directory"
 	}

@@ -85,3 +85,29 @@ func TestTabAtAPrompt(t *testing.T) {
 		})
 	}
 }
+
+func TestRecallPress(t *testing.T) {
+	r := recall{replies: []string{"old", "new"}, at: 2}
+	for i, step := range []struct {
+		back bool
+		want string
+		ok   bool
+	}{
+		{false, "typed", false},
+		{true, "new", true},
+		{true, "old", true},
+		{true, "old", false},
+		{false, "new", true},
+		{false, "typed", true},
+	} {
+		reply := "typed"
+		if i > 1 {
+			reply = "old"
+		}
+
+		got, ok := r.press(reply, step.back)
+
+		assert.Equal(t, step.want, got, "press %d", i+1)
+		assert.Equal(t, step.ok, ok, "press %d", i+1)
+	}
+}

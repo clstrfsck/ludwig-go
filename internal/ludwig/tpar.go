@@ -399,10 +399,13 @@ func tparAnalyse(frame *Frame, cmd Commands, tran *text.TPar, depth int, thisTp 
 				}
 			case text.TpdPrompt:
 				if terminal.LudwigMode != terminal.LudwigBatch {
+					promptName := CmdTable.Attributes[cmd].TparInfo[thisTp].PromptName
+					help := helpFor(kind)
+					help.keptAs = kind.keptAs(promptName)
 					if cmd == CmdVerify {
 						var verifyReply verifyResponse
 						if tran.Len == 0 {
-							prompt := CmdTable.Prompts[CmdTable.Attributes[cmd].TparInfo[thisTp].PromptName]
+							prompt := CmdTable.Prompts[promptName]
 							verifyReply = Screen.verify(frame, prompt)
 						} else {
 							prompt := tran.Str.Slice(1, tran.Len)
@@ -420,14 +423,14 @@ func tparAnalyse(frame *Frame, cmd Commands, tran *text.TPar, depth int, thisTp 
 						}
 						tran.Len = 1
 					} else if tran.Len == 0 {
-						prompt := CmdTable.Prompts[CmdTable.Attributes[cmd].TparInfo[thisTp].PromptName]
-						tran.Str, tran.Len = Screen.getLineP(frame, prompt, CmdTable.Attributes[cmd].TpCount, thisTp, helpFor(kind))
+						prompt := CmdTable.Prompts[promptName]
+						tran.Str, tran.Len = Screen.getLineP(frame, prompt, CmdTable.Attributes[cmd].TpCount, thisTp, help)
 					} else {
 						if tran.Con != nil {
 							return MsgPromptsAreOneLine
 						}
 						prompt := tran.Str.Slice(1, tran.Len)
-						tran.Str, tran.Len = Screen.getLineP(frame, prompt, CmdTable.Attributes[cmd].TpCount, thisTp, helpFor(kind))
+						tran.Str, tran.Len = Screen.getLineP(frame, prompt, CmdTable.Attributes[cmd].TpCount, thisTp, help)
 					}
 					tran.Dlm = '\x00'
 				} else {
