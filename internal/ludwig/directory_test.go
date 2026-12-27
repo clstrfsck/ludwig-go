@@ -490,3 +490,21 @@ func TestAFileThatCannotBeStartedLeavesNoFrame(t *testing.T) {
 	assert.False(t, found)
 	assert.NotEmpty(t, ft.Messages())
 }
+
+func TestDotGoesToTheNextEntryIgnoringCase(t *testing.T) {
+	frame, ed, dir, _ := directoryTest(t)
+	for _, name := range []string{"Apple", "Bean"} {
+		writeFile(t, filepath.Join(dir, name), "")
+	}
+	listing, ok := runCommands(t, frame, ed, "FD'"+dir+"'")
+	require.True(t, ok)
+	_, names := listed(t, listing)
+	require.Equal(t, []string{"..", "a.txt", "Apple", "b.txt", "Bean", "sub"}, names)
+	goTo(t, listing, "b.txt")
+	require.NoError(t, os.Remove(filepath.Join(dir, "b.txt")))
+
+	listing, ok = press(t, listing, ed, 'g')
+
+	require.True(t, ok)
+	assert.Equal(t, "Bean", nameAtDot(listing))
+}

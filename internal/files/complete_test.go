@@ -3,6 +3,7 @@ package files
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -216,4 +217,31 @@ func TestReadDirectoryDescribesLinks(t *testing.T) {
 	assert.True(t, entries[1].Regular)
 	assert.Equal(t, int64(4), entries[1].Size)
 	assert.Equal(t, DirEntry{Name: "lost", Target: "nowhere"}, entries[2])
+}
+
+func TestCompareNamesIgnoresCase(t *testing.T) {
+	want := []string{".git", "_x", "bin", "CLAUDE.md", "cmd", "Émile", "émile", "Étude"}
+	names := []string{"Étude", "cmd", "émile", "_x", "CLAUDE.md", "Émile", ".git", "bin"}
+
+	slices.SortFunc(names, CompareNames)
+
+	assert.Equal(t, want, names)
+	assert.Negative(t, CompareNames("Makefile", "makefile"))
+	assert.Zero(t, CompareNames("a", "a"))
+}
+
+func TestReadDirectoryIgnoresCaseInItsOrder(t *testing.T) {
+	dir := t.TempDir()
+	for _, name := range []string{"README.md", "Zoo", "bin", "revive.toml"} {
+		require.NoError(t, os.WriteFile(filepath.Join(dir, name), nil, 0o600))
+	}
+
+	entries, err := ReadDirectory(dir, false)
+
+	require.NoError(t, err)
+	var names []string
+	for _, entry := range entries {
+		names = append(names, entry.Name)
+	}
+	assert.Equal(t, []string{"bin", "README.md", "revive.toml", "Zoo"}, names)
 }

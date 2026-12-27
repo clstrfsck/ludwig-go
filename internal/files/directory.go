@@ -1,10 +1,12 @@
 package files
 
 import (
+	"cmp"
 	"errors"
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -23,10 +25,10 @@ type DirEntry struct {
 	ModTime time.Time
 }
 
-// ReadDirectory returns what is in the directory dir, in name order. Unless
-// hidden is set it leaves out hidden files, and the unfinished output of files
-// being edited. A link is described by what it leads to, if
-// that exists.
+// ReadDirectory returns what is in the directory dir, in the order of
+// CompareNames. Unless hidden is set it leaves out hidden files, and the
+// unfinished output of files being edited. A link is described by what it
+// leads to, if that exists.
 func ReadDirectory(dir string, hidden bool) ([]DirEntry, error) {
 	read, err := os.ReadDir(dir)
 	if err != nil {
@@ -48,7 +50,14 @@ func ReadDirectory(dir string, hidden bool) ([]DirEntry, error) {
 		}
 		entries = append(entries, entry)
 	}
+	slices.SortFunc(entries, func(a, b DirEntry) int { return CompareNames(a.Name, b.Name) })
 	return entries, nil
+}
+
+// CompareNames orders file names without regard to case, except that names
+// differing only in case are in the order of their characters.
+func CompareNames(a, b string) int {
+	return cmp.Or(strings.Compare(strings.ToLower(a), strings.ToLower(b)), strings.Compare(a, b))
 }
 
 // IsHidden reports whether name is that of a hidden file.

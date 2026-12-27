@@ -86,7 +86,7 @@ func (l *directoryListing) lineToReturnTo() int {
 		return min(place.line, last)
 	}
 	for i, entry := range l.entries {
-		if entry.Name != parentEntry && entry.Name > place.name {
+		if entry.Name != parentEntry && files.CompareNames(entry.Name, place.name) > 0 {
 			return i + 2
 		}
 	}
