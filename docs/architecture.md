@@ -12,15 +12,16 @@ way, and what was deliberately left alone, see [`archive/`](archive/).
 
 ## 1. Packages and their dependencies
 
-Nine packages under `internal/`, plus `cmd/ludwig`, which starts the
-editor. The build tools under `cmd/` are left out.
+Ten packages under `internal/`, plus `cmd/ludwig`, whose `main` only calls
+`app.Run`. The build tools under `cmd/` are left out.
 Imports only ever point one way, so the graph is acyclic. `internal/ludwig`
 is the editor itself; `internal/text` is the base whose types every other
 editing layer passes around.
 
 ```mermaid
 graph TD
-    CMD["cmd/ludwig<br/><small>start-up, shutdown</small>"]
+    CMD["cmd/ludwig"]
+    APP["app<br/><small>start-up, shutdown · 0.3k</small>"]
     LUD["internal/ludwig<br/><small>the editor · 12.3k lines</small>"]
     PAT["pattern<br/><small>search · 2.1k</small>"]
     FIL["files<br/><small>file I/O · 1.5k</small>"]
@@ -30,7 +31,8 @@ graph TD
     GRM["grammar<br/><small>TextMate grammars · 0.1k</small>"]
     TXT["text<br/><small>lines, marks, edits · 2.2k</small>"]
 
-    CMD --> LUD
+    CMD --> APP
+    APP --> LUD
     LUD --> PAT
     LUD --> FIL
     LUD --> TRM

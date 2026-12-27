@@ -73,7 +73,7 @@ keys, and keeps the editor single-threaded.
 - `KeyPending` reports whether the queue holds a key, which `typeTextLive`
   uses to put off highlighting while a paste is arriving. `TakeBackKey`
   pushes a key back onto the front of the queue.
-- With `LUDWIG_KEY_LOG` set, `cmd/ludwig/keylog.go` logs `wait` before each
+- With `LUDWIG_KEY_LOG` set, `internal/app/keylog.go` logs `wait` before each
   wait and `key N` after each read. The interactive tests count the editor
   as finished with their input when `wait` is the latest entry and was
   logged after the input was sent.
