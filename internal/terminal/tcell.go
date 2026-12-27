@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -142,6 +143,19 @@ func (q *keyQueue) pushMouse(mouse Mouse) {
 	q.keys = append(q.keys, queuedKey{key: MouseKey, mouse: mouse})
 	q.mu.Unlock()
 	q.wake()
+}
+
+// pushOnce queues key unless it is queued already, and reports whether it was
+// not.
+func (q *keyQueue) pushOnce(key int) bool {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	if slices.ContainsFunc(q.keys, func(k queuedKey) bool { return k.key == key }) {
+		return false
+	}
+	q.keys = append(q.keys, queuedKey{key: key})
+	q.wake()
+	return true
 }
 
 func (q *keyQueue) wake() {

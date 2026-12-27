@@ -528,3 +528,17 @@ func TestGridMouse(t *testing.T) {
 	term.PostMouse(Mouse{X: 1, Y: 1, Wheel: 1})
 	assert.False(t, term.KeyPending())
 }
+
+func TestGridRequestClose(t *testing.T) {
+	t.Cleanup(ClearInterrupt)
+	term, _ := testGrid(10, 2)
+	term.PressKey(tcell.KeyRune, 'a', 0)
+
+	term.RequestClose()
+	assert.False(t, Interrupted(), "what the editor is doing should be left to end")
+	term.RequestClose()
+	assert.True(t, Interrupted(), "asking again should stop it")
+
+	assert.Equal(t, []int{'a', CloseKey}, []int{term.ReadKey(), term.ReadKey()})
+	assert.False(t, term.KeyPending(), "the requests should be answered once")
+}

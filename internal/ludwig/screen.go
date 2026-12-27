@@ -1228,7 +1228,7 @@ func (ss *ScreenState) verify(frame *Frame, prompt string) verifyResponse {
 				dotScreenCol(frame),
 				frame.Dot.Line.ScrRowNr(),
 			)
-			key = terminal.GetKeyIgnoringMouse()
+			key = terminal.GetPromptKey()
 			if key >= 'a' && key <= 'z' {
 				key = key - 'a' + 'A'
 			}
@@ -1421,7 +1421,7 @@ func screenHelpPrompt(prompt string) string {
 		terminal.Normal()
 		terminated := false
 		for !terminated {
-			key := terminal.GetKeyIgnoringMouse()
+			key := terminal.GetPromptKey()
 			// GetKey returns at once while an interrupt is pending, so this
 			// loop would spin if it waited for a terminator; the caller
 			// sees the interrupt and abandons the help.

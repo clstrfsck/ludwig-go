@@ -176,6 +176,11 @@ var PasteKey = specialKey(cursesKeyPaste)
 // It is the key named MOUSE.
 var MouseKey = specialKey(cursesKeyMouse)
 
+// CloseKey is the key GetKey returns when the user has asked for the window
+// the editor is in to be closed. It has no name, so nothing can be bound to
+// it.
+var CloseKey = specialKey(cursesKeyCloseWindow)
+
 // Mouse is a mouse event: a click of the primary button, at the cell where
 // the button was let go, or a step of the wheel, at the mouse's cell.
 type Mouse struct {
@@ -582,12 +587,19 @@ func GetKey() int {
 	return key
 }
 
-// GetKeyIgnoringMouse is GetKey for a reader that has no use for the mouse,
-// such as a prompt or a command being typed: a click or a turn of the
-// wheel there does nothing.
-func GetKeyIgnoringMouse() int {
+// GetPromptKey is GetKey for a prompt or a command being typed. A click or a
+// turn of the wheel there does nothing. A request to close the window
+// interrupts, so that the prompt is abandoned, and is kept for the command
+// loop to read next.
+func GetPromptKey() int {
 	for {
-		if key := GetKey(); key != MouseKey {
+		switch key := GetKey(); key {
+		case MouseKey:
+		case CloseKey:
+			TakeBackKey(key)
+			Interrupt()
+			return 0
+		default:
 			return key
 		}
 	}
@@ -619,7 +631,7 @@ func GetInput(prompt string, getLen int) (*text.Str, int) {
 		terminal.PutChar(r)
 		return true
 	}
-	key := GetKeyIgnoringMouse()
+	key := GetPromptKey()
 
 	// GetKey returns at once while an interrupt is pending, so the loop
 	// must stop on one rather than wait for a terminator; the caller sees
@@ -643,7 +655,7 @@ func GetInput(prompt string, getLen int) (*text.Str, int) {
 		case !accept(rune(key)):
 			Beep()
 		}
-		key = GetKeyIgnoringMouse()
+		key = GetPromptKey()
 	}
 	return get, outlen
 }

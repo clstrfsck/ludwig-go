@@ -106,8 +106,9 @@ method leaves in the grid. The test fake could later be replaced by it.
   queues a `PasteKey`.
 - **Resizing.** A new window size becomes a new grid size and a resize
   key, as a terminal's does.
-- **Closing.** Closing the window does what SIGHUP does now, through the
-  same `OnHangup` path.
+- **Closing.** Closing the window asks what to do with any unsaved edits,
+  and then quits. If the window itself fails, the editor winds up as it
+  does on SIGHUP, through the same `OnHangup` path.
 
 ### What a window cannot lend
 
@@ -223,8 +224,8 @@ editor works after each one.
 
    *Done*, in `internal/terminal/grid.go`. What it asks of the window is
    the interface `GridWindow`: open, redraw, beep, set the clipboard and
-   close. The window calls `PressKey`, `Paste`, `PostMouse`, `Resize` and
-   `HangUp`. A resize queues a key, and
+   close. The window calls `PressKey`, `Paste`, `PostMouse`, `Resize`,
+   `RequestClose` and `HangUp`. A resize queues a key, and
    the grid changes size only when the editor calls `NewSize`. Signals
    are caught since step 6.
 3. **A window that draws the grid.** A first `cmd/ludwig-gui`, with
@@ -288,13 +289,10 @@ editor works after each one.
    *Done.*
    - The grid has as many whole cells as fit in the window, which can be
      made no smaller than 20 by 5.
-   - Closing the window winds the editor up as SIGTERM does: the original
-     files are left alone, and the edits are kept beside them in `-lw`
-     files. The message that says so goes to standard output, so it is not
-     seen if the program was started from the Dock. A file that was not
-     edited leaves nothing behind. If the window fails, the same happens.
-   - SIGHUP, SIGTERM and SIGINT wind the editor up too, unless the program
-     was started ignoring them, as by `nohup`.
+   - SIGHUP, SIGTERM and SIGINT wind the editor up, unless the program was
+     started ignoring them, as by `nohup`. The original files are left
+     alone, and the edits are kept beside them in `-lw` files. If the window
+     fails, the same happens. Closing the window did too, until step 6a.
    - On a Mac, a request to quit from the Dock or a logout does not wake
      Ebitengine, which would also refuse it. `quit_darwin.go` handles it
      instead.
@@ -307,6 +305,24 @@ editor works after each one.
      while idle, at a prompt and during a command. On macOS the request to
      quit was checked; dragging the window's edge and its close button need
      a person to try them.
+6a. **Asking before closing.** Added after step 6, as the message about
+   `-lw` files is not seen when the program was started from the Dock.
+
+   *Done*, in `internal/ludwig/close.go`.
+   - Closing the window, or quitting from the Dock or by logging out, asks
+     whether to save the edited files, discard the edits or cancel. With
+     nothing to save it quits at once, as `Q` does.
+   - Text in a frame with no output file is asked about first, frame by
+     frame, as it can only be discarded. Cancelling leaves the user in that
+     frame. `Q` still discards text in a frame with no file at all without
+     asking.
+   - Files are saved as `FS` saves them, before the window closes, so if one
+     cannot be saved the window stays open and says so.
+   - The request is a key, `CloseKey`, so text being typed is kept. A prompt
+     is abandoned. A command that is running is left to finish; closing
+     again interrupts it.
+   - On a Mac, a request to quit brings a hidden or minimised window into
+     view, so that the question is seen.
 7. **Settings.** `ludwig-gui.toml`, `-F` and `-G`, as "Settings"
    describes. Unit tests read settings files, good and bad, and convert
    point sizes, without a window.

@@ -101,12 +101,12 @@ func errorMsg(frame *Frame, ps *parseState, errText string) *Frame {
 func nextKey(ps *parseState) bool {
 	ps.eoln = false
 	if !ps.fromSpan {
-		ps.key = terminal.GetKeyIgnoringMouse()
+		ps.key = terminal.GetPromptKey()
 		for ps.key == terminal.PasteKey {
 			// Within a command, a paste is the keys typing it would give,
 			// so that it can supply a command's text.
 			terminal.TypePaste()
-			ps.key = terminal.GetKeyIgnoringMouse()
+			ps.key = terminal.GetPromptKey()
 		}
 		if terminal.Interrupted() {
 			return false

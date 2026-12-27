@@ -144,7 +144,7 @@ func (w *Window) runGame() error {
 		int(math.Ceil(float64(minRows*w.painter.cellH)/scale)),
 		-1, -1,
 	)
-	// The window stays until the editor has kept what was edited.
+	// The editor may have edits to ask about, and closes the window itself.
 	ebiten.SetWindowClosingHandled(true)
 	ebiten.SetScreenClearedEveryFrame(false)
 	//lint:ignore SA1019 Only this mode waits for an event before each frame, so that an idle editor uses no CPU.
@@ -223,13 +223,13 @@ func (g game) Update() error {
 	if !g.w.quitHandled {
 		g.w.quitHandled = true
 		// Without it, only quitting from outside the window is slow.
-		_ = onQuitRequest(g.w.grid.HangUp)
+		_ = onQuitRequest(g.w.grid.RequestClose)
 	}
 	if g.w.closing.Load() {
 		return ebiten.Termination
 	}
 	if ebiten.IsWindowBeingClosed() {
-		g.w.grid.HangUp()
+		g.w.grid.RequestClose()
 	}
 	now := time.Now()
 	g.w.keyboard.read(keyFrame{

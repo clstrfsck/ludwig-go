@@ -110,7 +110,7 @@ func TestGridWindsUp(t *testing.T) {
 		tell func(*testing.T, *GridTerminal)
 		want woundUp
 	}{
-		{"WhenTheWindowCloses", func(_ *testing.T, term *GridTerminal) { term.HangUp() }, woundUp{false}},
+		{"WhenTheWindowFails", func(_ *testing.T, term *GridTerminal) { term.HangUp() }, woundUp{false}},
 		{"OnSIGHUP", killWith(syscall.SIGHUP), woundUp{true}},
 		{"OnSIGTERM", killWith(syscall.SIGTERM), woundUp{false}},
 		{"OnSIGINT", killWith(syscall.SIGINT), woundUp{false}},

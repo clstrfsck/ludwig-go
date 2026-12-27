@@ -26,6 +26,8 @@ const (
 	cursesKeyControlReturn = cursesKeyShiftReturn + 1
 	cursesKeyControlTab    = cursesKeyControlReturn + 1
 
+	cursesKeyCloseWindow = cursesKeyControlTab + 1 // not a curses key; see CloseKey
+
 	numCursesKeys = cursesKeyMax - cursesKeyMin + 1
 )
 

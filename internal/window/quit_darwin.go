@@ -23,7 +23,10 @@ func onQuitRequest(quit func()) error {
 			manager.Send(objc.RegisterName("setEventHandler:andSelector:forEventClass:andEventID:"),
 				self, handle, coreEventClass, quitApplication)
 		}},
-		{Cmd: handle, Fn: func(_ objc.ID, _ objc.SEL, _, _ objc.ID) { quit() }},
+		{Cmd: handle, Fn: func(_ objc.ID, _ objc.SEL, _, _ objc.ID) {
+			showApplication()
+			quit()
+		}},
 	})
 	if err != nil {
 		return err
@@ -32,4 +35,18 @@ func onQuitRequest(quit func()) error {
 	handler := objc.ID(class).Send(objc.RegisterName("new"))
 	handler.Send(objc.RegisterName("performSelectorOnMainThread:withObject:waitUntilDone:"), install, objc.ID(0), false)
 	return nil
+}
+
+// showApplication brings the application's window into view, as it may be
+// hidden or behind others when the editor has a question to ask.
+func showApplication() {
+	app := objc.ID(objc.GetClass("NSApplication")).Send(objc.RegisterName("sharedApplication"))
+	windows := app.Send(objc.RegisterName("windows"))
+	for i := range objc.Send[uint](windows, objc.RegisterName("count")) {
+		window := windows.Send(objc.RegisterName("objectAtIndex:"), i)
+		if objc.Send[bool](window, objc.RegisterName("isMiniaturized")) {
+			window.Send(objc.RegisterName("deminiaturize:"), objc.ID(0))
+		}
+	}
+	app.Send(objc.RegisterName("activateIgnoringOtherApps:"), true)
 }

@@ -219,8 +219,16 @@ func (t *gridTerminal) wake() {
 	t.keys.push(0)
 }
 
-// HangUp is called by the window when it is asked to close, or has failed. The
-// editor winds up, as OnHangup describes, as if told to terminate.
+// RequestClose is called by the window when the user asks for it to be closed.
+// The editor is told by CloseKey, once it has done what it is doing. Asking
+// again before then interrupts that, as it may never end.
+func (t *gridTerminal) RequestClose() {
+	if !t.keys.pushOnce(CloseKey) {
+		Interrupt()
+	}
+}
+
+// HangUp is called by the window when it has failed. The editor winds up, as OnHangup describes, as if told to terminate.
 func (t *gridTerminal) HangUp() {
 	hangUp(syscall.SIGTERM, t.wake)
 }

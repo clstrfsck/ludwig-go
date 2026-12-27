@@ -46,7 +46,7 @@ outerLoop:
 			key = terminal.GetKey()
 			if terminal.Interrupted() {
 				skipExec = true
-			} else if key != terminal.PasteKey {
+			} else if key != terminal.PasteKey && key != terminal.CloseKey {
 				terminal.TakeBackKey(key)
 				key = CommandIntroducer
 			}
@@ -184,6 +184,8 @@ outerLoop:
 				err := insertPaste(frame)
 				ShowMessage(err)
 				cmdSuccess = err == nil
+			} else if key == terminal.CloseKey {
+				frame, cmdSuccess = closeCommand(frame, ed.Files())
 			} else if key == CommandIntroducer {
 				var ok bool
 				frame, ok = codeCompile(frame, ed.codeStore(), &cmdSpan, false)
