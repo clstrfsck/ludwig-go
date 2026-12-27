@@ -340,6 +340,10 @@ editor works after each one.
    - The window opens no larger than the screen, whatever its settings.
    - A number at the end of `-F` is part of the font's name if it cannot be
      a size, as in "IBM 3270".
+   - Mended as well: the window could stay blank until the first key or
+     movement of the mouse, as Ebitengine loses a request for a frame made
+     while it is still opening the window. It is now asked again until the
+     frame comes.
    - Checked on Linux, under Xvfb: the settings file, good and bad, the
      options, a font that is not monospaced, and that the window is not
      blank.

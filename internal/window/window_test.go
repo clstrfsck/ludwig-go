@@ -115,3 +115,34 @@ func TestPixelsPerPoint(t *testing.T) {
 	assert.InDelta(t, 96.0/72, pixelsPerPoint("linux"), 1e-9)
 	assert.InDelta(t, 96.0/72, pixelsPerPoint("windows"), 1e-9)
 }
+
+func TestAFrameIsAskedForUntilItComes(t *testing.T) {
+	w := newWindow(10, 2)
+	asked := make(chan struct{}, 100)
+	w.scheduleFrame = func() { asked <- struct{}{} }
+	expectAsked := func(why string) {
+		t.Helper()
+		select {
+		case <-asked:
+		case <-time.After(5 * time.Second):
+			t.Fatal(why)
+		}
+	}
+
+	w.grid.Flush()
+	expectAsked("a flush should ask for a frame")
+	expectAsked("a frame that was lost should be asked for again")
+
+	w.drawn.Store(w.grid.View())
+	time.Sleep(3 * frameRetry)
+	for len(asked) > 0 {
+		<-asked
+	}
+	time.Sleep(3 * frameRetry)
+	assert.Empty(t, asked, "nothing should be asked for once the view is drawn")
+
+	gridWindow{w}.Close()
+	expectAsked("closing should ask for a frame")
+	expectAsked("closing should ask again too")
+	w.closed.Store(true)
+}

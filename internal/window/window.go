@@ -22,6 +22,9 @@ import (
 	"ludwig-go/internal/terminal"
 )
 
+// frameRetry is how long to wait for a frame before asking for it again.
+const frameRetry = 50 * time.Millisecond
+
 // Window is a window that shows a grid terminal.
 type Window struct {
 	grid     *terminal.GridTerminal
@@ -32,6 +35,10 @@ type Window struct {
 	opened    chan error
 	isOpen    sync.Once
 	closing   atomic.Bool
+	closed    atomic.Bool
+
+	scheduleFrame func() // asks for a frame; tests replace it
+	frameTimer    *time.Timer
 
 	quitHandled bool // onQuitRequest has been called
 
@@ -43,7 +50,7 @@ type Window struct {
 	painter *painter
 	scale   float64     // device pixels in each of the system's logical pixels
 	screen  image.Point // its size, in the device's pixels
-	drawn   *terminal.GridView
+	drawn   atomic.Pointer[terminal.GridView]
 	drawnOn image.Point // the size of the screen drawn was drawn on
 }
 
@@ -56,6 +63,10 @@ func New(settings Settings) *Window {
 		opened:    make(chan error, 1),
 	}
 	w.show = w.runGame
+	//lint:ignore SA1019 It wakes the window in the mode that waits for events.
+	w.scheduleFrame = ebiten.ScheduleFrame
+	w.frameTimer = time.AfterFunc(math.MaxInt64, w.retryFrame)
+	w.frameTimer.Stop()
 	w.grid = terminal.NewGridTerminal(gridWindow{w}, settings.Columns, settings.Rows)
 	w.keyboard = &keyboard{
 		press:      w.grid.PressKey,
@@ -65,7 +76,7 @@ func New(settings Settings) *Window {
 	}
 	w.mouse = &mouse{post: w.grid.PostMouse}
 	w.clipboard = systemClipboard()
-	w.repeatTimer = time.AfterFunc(math.MaxInt64, gridWindow{w}.Redraw)
+	w.repeatTimer = time.AfterFunc(math.MaxInt64, w.scheduleFrame)
 	w.repeatTimer.Stop()
 	return w
 }
@@ -116,6 +127,7 @@ func (w *Window) Run(edit func()) {
 		return
 	}
 	err := w.show()
+	w.closed.Store(true)
 	w.isOpen.Do(func() {
 		w.opened <- fmt.Errorf("Cannot open a window: %w", err)
 		err = nil
@@ -126,6 +138,17 @@ func (w *Window) Run(edit func()) {
 	}
 	// The editor may still be writing its files out.
 	<-done
+}
+
+// retryFrame asks again for a frame that has not come. Ebitengine loses a
+// request made while it is still opening the window, and would then wait for
+// the next event, such as a key, with nothing drawn.
+func (w *Window) retryFrame() {
+	waiting := w.closing.Load() || w.grid.View() != w.drawn.Load()
+	if waiting && !w.closed.Load() {
+		w.scheduleFrame()
+		w.frameTimer.Reset(frameRetry)
+	}
 }
 
 // noteOpen tells the editor, the first time, that the window is open.
@@ -193,7 +216,7 @@ func (w *Window) setScale(scale float64) error {
 	}
 	w.painter.setSize(size)
 	w.scale = scale
-	w.drawn = nil
+	w.drawn.Store(nil)
 	return nil
 }
 
@@ -216,8 +239,8 @@ func (g gridWindow) Open() error {
 }
 
 func (g gridWindow) Redraw() {
-	//lint:ignore SA1019 It wakes the window in the mode that waits for events.
-	ebiten.ScheduleFrame()
+	g.w.scheduleFrame()
+	g.w.frameTimer.Reset(frameRetry)
 }
 
 // Beep is silent, as Ebitengine has no way to ring the system's bell.
@@ -287,11 +310,12 @@ func (w *Window) readMouse() {
 // drawn before.
 func (g game) Draw(screen *ebiten.Image) {
 	view, size := g.w.grid.View(), screen.Bounds().Size()
-	if view == g.w.drawn && size == g.w.drawnOn {
+	if view == g.w.drawn.Load() && size == g.w.drawnOn {
 		return
 	}
 	g.w.painter.draw(screen, view)
-	g.w.drawn, g.w.drawnOn = view, size
+	g.w.drawn.Store(view)
+	g.w.drawnOn = size
 }
 
 // LayoutF makes the screen's pixels the device's own, so that text is sharp.
