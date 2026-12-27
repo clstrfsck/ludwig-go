@@ -682,6 +682,10 @@ func (ss *ScreenState) load(line *text.Line) {
 		}
 
 		newRow := frame.ScrDotLine
+		if newRow > terminal.TerminalInfo.Height {
+			// The screen has shrunk since the frame was last on it.
+			newRow = max(terminal.TerminalInfo.Height-frame.MarginBottom, 1)
+		}
 		lineNr := line.Number()
 		eopLineNr := frame.LastLine().Number()
 		if (eopLineNr - lineNr) < (terminal.TerminalInfo.Height - newRow) {

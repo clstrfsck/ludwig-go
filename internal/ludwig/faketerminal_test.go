@@ -172,6 +172,16 @@ func (t *fakeTerminal) Size() (int, int) { return t.width, t.height }
 
 func (t *fakeTerminal) NewSize() (int, int) { return t.width, t.height }
 
+// resize changes the terminal's size, and tells the editor as GetKey does.
+func (t *fakeTerminal) resize(width, height int) {
+	t.width, t.height = width, height
+	t.cells = make([][]string, height)
+	for y := range t.cells {
+		t.cells[y] = t.blankRow()
+	}
+	terminal.TtWinChanged = true
+}
+
 func (t *fakeTerminal) Flush() { t.flushes++ }
 
 func (t *fakeTerminal) Beep() { t.beeps++ }
