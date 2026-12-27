@@ -53,9 +53,12 @@ const escapeKey = 27
 // that ncurses would not report either, two for a key typed with Alt, which
 // a terminal sends as Escape and then the key, and one otherwise.
 func tcellKeys(ev *tcell.EventKey) []int {
-	mod := ev.Modifiers()
+	return pressedKeys(ev.Key(), ev.Str(), ev.Modifiers())
+}
+
+func pressedKeys(k tcell.Key, str string, mod tcell.ModMask) []int {
 	alt := mod&(tcell.ModAlt|tcell.ModMeta) != 0
-	key, ok := tcellKey(ev.Key(), ev.Str(), mod&^(tcell.ModAlt|tcell.ModMeta))
+	key, ok := tcellKey(k, str, mod&^(tcell.ModAlt|tcell.ModMeta))
 	switch {
 	case !ok:
 		return nil

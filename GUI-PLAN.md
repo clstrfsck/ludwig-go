@@ -4,8 +4,8 @@ This plan gives Ludwig a native window on macOS, Linux and Windows, as an
 alternative to a terminal. The window shows the same character grid a
 terminal does. Commands, frames, highlighting and themes do not change.
 The spike is done, and found that Ebitengine can do the job. Steps 2
-and 3 are done too: a window opens and shows the editor, but takes only
-typed text, RETURN and BACKSPACE.
+to 4 are done too: a window opens and shows the editor, and takes every
+key. The mouse, clipboard, resizing and closing are not done.
 
 - **Ebitengine** (`github.com/hajimehoshi/ebiten/v2`, Apache-2.0) opens the
   window, draws the text and reads the keys. Since version 2.10 it needs
@@ -234,7 +234,7 @@ editor works after each one.
      mistakes on the command line need no window. If it cannot open, the
      editor reports why, as for any terminal it cannot use.
    - RETURN and BACKSPACE are taken as well as text, since a prompt cannot
-     be answered without them. They do not repeat when held until step 4.
+     be answered without them.
    - Straight box-drawing characters and rounded corners are drawn as
      lines. Dashes, diagonals and blocks still come from a font.
    - A window of 80 by 24 used 60 MB, or 114 MB with CJK and 334 MB with
@@ -245,6 +245,29 @@ editor works after each one.
      window cannot be resized, and Beep is silent, as Ebitengine cannot
      ring the system's bell.
 4. **Every key.** The full key mapping, with a test for each key code.
+
+   *Done*, in `internal/window/keys.go`. The window turns each press into
+   tcell's name for it, and `PressKey` gives the code that the terminal
+   editor gives, so the two programs cannot differ.
+   - CTRL with a letter follows the keyboard layout. A key whose letter is
+     not ASCII, such as a Cyrillic one, is taken as the US key in its
+     place.
+   - Alt with a key gives Escape and then the key, as in a terminal. On a
+     Mac, Option with a character key only types characters. Elsewhere the
+     right Alt key does, as AltGr.
+   - CTRL with a key that has no control character, such as CTRL-1, does
+     nothing, where a terminal types the character. Combinations with
+     Command or the Windows key are ignored.
+   - A held key repeats at the rate in the Mac's keyboard settings. On
+     other systems it is 500 ms and then 30 a second, whatever the
+     settings; reading them on Windows is left for step 8.
+   - The order of keys pressed within one frame, about 16 ms, is not
+     known. Characters are taken first. The same key pressed twice in one
+     frame counts once, which no one types fast enough to meet.
+   - Checked with real key events on Linux, under Xvfb with `xdotool`. On
+     macOS that was not possible, so typing there needs a person to try it.
+   - Not done: an input method. While one is composing, RETURN and the
+     arrow keys reach the editor as well.
 5. **Mouse, clipboard and paste.**
 6. **Resizing, closing, and what cannot be lent.**
 7. **Settings.** `ludwig-gui.toml`, `-F` and `-G`, as "Settings"

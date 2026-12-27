@@ -12,7 +12,7 @@ import (
 	"runtime"
 	"sync"
 	"sync/atomic"
-	"unicode"
+	"time"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
@@ -32,6 +32,9 @@ type Window struct {
 	isOpen    sync.Once
 	closing   atomic.Bool
 
+	keyboard    *keyboard
+	repeatTimer *time.Timer
+
 	painter *painter
 	scale   float64 // device pixels in each of the system's logical pixels
 	drawn   *terminal.GridView
@@ -48,6 +51,13 @@ func New(width, height int) *Window {
 	}
 	w.show = w.runGame
 	w.grid = terminal.NewGridTerminal(gridWindow{w}, width, height)
+	w.keyboard = &keyboard{
+		press:       w.grid.PressKey,
+		optionTypes: runtime.GOOS == "darwin",
+		repeatRate:  systemRepeatRate,
+	}
+	w.repeatTimer = time.AfterFunc(math.MaxInt64, gridWindow{w}.Redraw)
+	w.repeatTimer.Stop()
 	return w
 }
 
@@ -110,6 +120,9 @@ func (w *Window) runGame() error {
 	ebiten.SetScreenClearedEveryFrame(false)
 	//lint:ignore SA1019 Only this mode waits for an event before each frame, so that an idle editor uses no CPU.
 	ebiten.SetFPSMode(ebiten.FPSModeVsyncOffMinimum)
+	// One update for each frame. At a fixed rate, a frame soon after another
+	// has none, and a key pressed then would wait for the next event.
+	ebiten.SetTPS(ebiten.SyncWithFPS)
 	return ebiten.RunGameWithOptions(game{w}, &ebiten.RunGameOptions{
 		X11ClassName:    "Ludwig",
 		X11InstanceName: "ludwig-gui",
@@ -178,28 +191,24 @@ func (g game) Update() error {
 	if g.w.closing.Load() {
 		return ebiten.Termination
 	}
-	if keys := typedKeys(ebiten.AppendInputChars(nil), inpututil.IsKeyJustPressed); len(keys) > 0 {
-		g.w.grid.PressKeys(keys...)
+	now := time.Now()
+	g.w.keyboard.read(keyFrame{
+		now:      now,
+		chars:    ebiten.AppendInputChars(nil),
+		pressed:  inpututil.AppendJustPressedKeys(nil),
+		down:     ebiten.IsKeyPressed,
+		released: inpututil.IsKeyJustReleased,
+		name:     ebiten.KeyName,
+		numLock:  ebiten.IsNumLockOn(),
+	})
+	if repeat, ok := g.w.keyboard.nextRepeat(); ok {
+		// No event comes while a key is held, so the frame that repeats it
+		// has to be asked for.
+		g.w.repeatTimer.Reset(repeat.Sub(now))
+	} else {
+		g.w.repeatTimer.Stop()
 	}
 	return nil
-}
-
-// typedKeys returns the keys for the characters typed since the last frame,
-// and for the keys RETURN and BACKSPACE, which give no character.
-func typedKeys(chars []rune, justPressed func(ebiten.Key) bool) []int {
-	var keys []int
-	for _, r := range chars {
-		if !unicode.IsControl(r) {
-			keys = append(keys, int(r))
-		}
-	}
-	if justPressed(ebiten.KeyBackspace) {
-		keys = append(keys, terminal.DEL)
-	}
-	if justPressed(ebiten.KeyEnter) || justPressed(ebiten.KeyNumpadEnter) {
-		keys = append(keys, terminal.CR)
-	}
-	return keys
 }
 
 // Draw draws the grid only if it has changed, as Ebitengine keeps what was

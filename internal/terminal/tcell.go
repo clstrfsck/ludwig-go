@@ -106,6 +106,29 @@ func (q *keyQueue) push(keys ...int) {
 	q.wake()
 }
 
+// pressed queues the keys that one key press gave. The interrupt character
+// typed while a command runs interrupts it at once instead, and the suspend
+// character asks for the editor to be suspended when the command is over.
+func (q *keyQueue) pressed(keys []int) {
+	if len(keys) == 1 && !q.waiting.Load() {
+		// As the plain key, so that CTRL and Shift with C interrupts as it
+		// does on a terminal that sends no reports.
+		switch plainKey(keys[0]) {
+		case interruptChar:
+			Interrupt()
+			return
+		case suspendChar:
+			if !suspendCharIsKey.Load() {
+				suspendRequested.Store(true)
+				return
+			}
+		}
+	}
+	if len(keys) > 0 {
+		q.push(keys...)
+	}
+}
+
 func (q *keyQueue) pushPaste(paste Paste) {
 	q.mu.Lock()
 	q.keys = append(q.keys, queuedKey{key: PasteKey, paste: paste})
@@ -296,10 +319,7 @@ func (t *tcellTerminal) attach(screen tcell.Screen) {
 }
 
 // watch starts a goroutine that reads the terminal's events for as long as
-// the editor runs, and turns them into keys. The interrupt character typed
-// while a command runs interrupts it at once, as it does in a terminal that
-// turns it into SIGINT, and the suspend character asks for the editor to be
-// suspended when the command is over. At a prompt, both are keys.
+// the editor runs, and turns them into keys.
 func (t *tcellTerminal) watch() {
 	t.stop = make(chan struct{})
 	events := t.screen.EventQ()
@@ -367,23 +387,7 @@ func (t *tcellTerminal) handleEvent(ev tcell.Event) {
 			}
 			return
 		}
-		if len(keys) == 1 && !t.keys.waiting.Load() {
-			// As the plain key, so that CTRL and Shift with C interrupts as
-			// it does on a terminal that sends no reports.
-			switch plainKey(keys[0]) {
-			case interruptChar:
-				Interrupt()
-				return
-			case suspendChar:
-				if !suspendCharIsKey.Load() {
-					suspendRequested.Store(true)
-					return
-				}
-			}
-		}
-		if len(keys) > 0 {
-			t.keys.push(keys...)
-		}
+		t.keys.pressed(keys)
 	}
 }
 

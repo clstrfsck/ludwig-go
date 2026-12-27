@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/gdamore/tcell/v3"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -435,11 +436,54 @@ func takeKeys(term *GridTerminal) []int {
 func TestGridKeys(t *testing.T) {
 	term, _ := testGrid(10, 2)
 	assert.False(t, term.KeyPending())
-	term.PressKeys('a', 'b')
+	term.keys.push('a', 'b')
 	assert.True(t, term.KeyPending())
 	assert.Equal(t, int('a'), term.ReadKey())
 	term.UngetKey('z')
 	assert.Equal(t, []int{'z', 'b'}, takeKeys(term))
+}
+
+func TestGridPressKey(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		key  tcell.Key
+		char rune
+		mod  tcell.ModMask
+		want []int
+	}{
+		{"Character", tcell.KeyRune, 'é', 0, []int{'é'}},
+		{"ControlCharacter", tcell.KeyRune, 'a', tcell.ModCtrl, []int{1}},
+		{"ControlWithoutAControlCharacter", tcell.KeyRune, '1', tcell.ModCtrl, nil},
+		{"AltAndControlWithoutAControlCharacter", tcell.KeyRune, '1', tcell.ModCtrl | tcell.ModAlt, nil},
+		{"Alt", tcell.KeyRune, 'x', tcell.ModAlt, []int{escapeKey, 'x'}},
+		{"Special", tcell.KeyUp, 0, 0, []int{namedKey(t, "UP-ARROW")}},
+		{"SpecialWithoutACode", tcell.KeyUp, 0, tcell.ModCtrl, nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			term, _ := testGrid(10, 2)
+			term.PressKey(tc.key, tc.char, tc.mod)
+			assert.Equal(t, tc.want, takeKeys(term))
+		})
+	}
+}
+
+func TestGridInterruptsAtOnceWhileACommandRuns(t *testing.T) {
+	ClearInterrupt()
+	t.Cleanup(ClearInterrupt)
+	for _, mod := range []tcell.ModMask{tcell.ModCtrl, tcell.ModCtrl | tcell.ModShift} {
+		term, _ := testGrid(10, 2)
+		term.PressKey(tcell.KeyRune, 'c', mod)
+		assert.True(t, Interrupted())
+		assert.False(t, term.KeyPending())
+		ClearInterrupt()
+
+		read := make(chan int, 1)
+		go func() { read <- term.ReadKey() }()
+		require.Eventually(t, term.keys.waiting.Load, 2*time.Second, time.Millisecond)
+		term.PressKey(tcell.KeyRune, 'c', mod)
+		assert.Equal(t, interruptChar, plainKey(<-read), "typed at a prompt, it is a key")
+		assert.False(t, Interrupted())
+	}
 }
 
 func TestGridReadKeyWaits(t *testing.T) {
@@ -447,7 +491,7 @@ func TestGridReadKeyWaits(t *testing.T) {
 	read := make(chan int, 1)
 	go func() { read <- term.ReadKey() }()
 	require.Eventually(t, term.keys.waiting.Load, 2*time.Second, time.Millisecond)
-	term.PressKeys('x')
+	term.PressKey(tcell.KeyRune, 'x', 0)
 	select {
 	case key := <-read:
 		assert.Equal(t, int('x'), key)

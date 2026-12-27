@@ -2,15 +2,11 @@ package window
 
 import (
 	"errors"
-	"slices"
 	"testing"
 	"time"
 
-	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"ludwig-go/internal/terminal"
 )
 
 // runWith runs edit on a window whose showing is replaced by show, and
@@ -84,28 +80,6 @@ func TestRunReportsAWindowThatFailsLater(t *testing.T) {
 		<-stop
 	})
 	assert.ErrorIs(t, err, lost)
-}
-
-func TestTypedKeys(t *testing.T) {
-	for _, tc := range []struct {
-		name    string
-		chars   string
-		pressed []ebiten.Key
-		want    []int
-	}{
-		{"Nothing", "", nil, nil},
-		{"Characters", `é\字`, nil, []int{'é', '\\', '字'}},
-		{"NoControlCharacters", "a\x01\r\x7fb", nil, []int{'a', 'b'}},
-		{"Return", "", []ebiten.Key{ebiten.KeyEnter}, []int{terminal.CR}},
-		{"KeypadEnter", "", []ebiten.Key{ebiten.KeyNumpadEnter}, []int{terminal.CR}},
-		{"Backspace", "", []ebiten.Key{ebiten.KeyBackspace}, []int{terminal.DEL}},
-		{"CharactersThenReturn", "ab", []ebiten.Key{ebiten.KeyB, ebiten.KeyEnter}, []int{'a', 'b', terminal.CR}},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			justPressed := func(key ebiten.Key) bool { return slices.Contains(tc.pressed, key) }
-			assert.Equal(t, tc.want, typedKeys([]rune(tc.chars), justPressed))
-		})
-	}
 }
 
 func TestPixelsPerPoint(t *testing.T) {

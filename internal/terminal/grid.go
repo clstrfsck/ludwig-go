@@ -8,6 +8,7 @@ import (
 	"sync"
 
 	"github.com/clipperhouse/uax29/v2/graphemes"
+	"github.com/gdamore/tcell/v3"
 
 	"ludwig-go/internal/highlight"
 )
@@ -135,9 +136,16 @@ func (t *gridTerminal) updateView() {
 	}
 }
 
-// PressKeys is called by the window to queue keys typed, as Ludwig key codes.
-func (t *gridTerminal) PressKeys(keys ...int) {
-	t.keys.push(keys...)
+// PressKey is called by the window for each key press: tcell.KeyRune with the
+// character typed, or another key. It gives the editor the key codes that the
+// press gives in a terminal, except that CTRL with a character that has no
+// control character gives nothing, where a terminal types the character.
+func (t *gridTerminal) PressKey(key tcell.Key, char rune, mod tcell.ModMask) {
+	keys := pressedKeys(key, string(char), mod)
+	if key == tcell.KeyRune && mod&tcell.ModCtrl != 0 && keys[len(keys)-1] == int(char) {
+		return
+	}
+	t.keys.pressed(keys)
 }
 
 func blankCells(n int) []GridCell {
