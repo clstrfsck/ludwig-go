@@ -409,33 +409,72 @@ save several such pieces and undo them in reverse.
       where parameters are typed with their delimiters and not prompted
       for. `^` already prompts for a whole procedure.
 
-20. **File picker.** Completion (item 19) suits a name that is roughly
+20. **Directory browser.** Completion (item 19) suits a name that is roughly
     known. It is less use for exploring an unfamiliar tree, for a directory
     with more files than fit in a row, or for choosing by date or size. A
-    key at a file prompt would open a list of the directory over the whole
-    screen, as `SI` and help are shown:
+    frame would list a directory, to move around and open files from:
 
-        File   :src/
+        /home/me/project/src
           ../
           inner/                    12 Dec 09:14
-        > main.c             4.2K   27 Dec 11:02
+          main.c             4.2K   27 Dec 11:02
           main.h             1.1K   20 Dec 16:40
 
-    - **Moving around.** UP-ARROW and DOWN-ARROW move, RIGHT-ARROW or RETURN
-      enters a directory, and LEFT-ARROW goes up. Typing narrows the list.
-    - **It fills in the reply.** Choosing a file puts its name in the reply
-      rather than opening it, so options can still be added, the reply is
-      still checked, and every file command has the picker with no change
-      of its own.
-    - **The prompt stays.** It is quicker for a known name, takes options
-      and new names, and is what `&` in a procedure uses.
-    - **What it builds on.** `files.FileNames` reads and matches directories
-      already. A size and date need each file to be looked up, which may be
-      slow on a remote directory.
-    - **To decide:** the key. UP-ARROW and DOWN-ARROW recall replies.
-    - **Not a file manager.** Renaming and deleting are left to the shell.
-    - **Worth waiting** to see how much is still missing with completion and
-      recall in use, since the file wanted is often a recent one.
+    - **One frame,** `FILEDIR`, one of the editor's own as `OOPS` is, so it
+      cannot be killed, keeps no history and is never saved. Entering a
+      directory replaces the listing. A frame for each directory would leave
+      many behind, with names that clash, and `ER` would step back through
+      them all. The directory and its entries belong to the frame rather
+      than to a global, so that more than one stays possible.
+    - **A new command, `FD`,** opens it, as `FD` is free in both command
+      sets. It prompts for a directory, with completion and recall. An empty
+      reply means the current file's directory, with Dot on that file, or in
+      `FILEDIR` the directory shown. `FE` will not do, as it fails before it
+      prompts in a frame that has a file. `ludwig src/` could open it too.
+    - **Keys in the frame.** These are looked for before the normal
+      bindings, for this frame only. All others keep their meaning, as do
+      commands after the introducer, so `G` searches the listing.
+
+      | Key | What it does |
+      |---|---|
+      | RETURN | Opens the file at Dot, or lists the directory at Dot |
+      | BACKSPACE | Lists the parent, with Dot on the directory just left; beeps at the top |
+      | `n` | Prompts for a name and starts a new file of that name in the directory |
+      | `g` | Reloads the listing, as in Emacs's Dired |
+      | `.` | Shows hidden files, or hides them again |
+
+      `r`, `c`, `d`, `m` and `x` are left free, for renaming, copying,
+      deleting and marking if those are ever added.
+
+    - **Opening a file** goes to the frame that has it, if there is one, or
+      else makes a new one, as `openFile` does already. `ER` goes back to
+      the listing.
+    - **A new file** is not on the disk until some text is saved, as with
+      `FO`, so it is not listed until then. If the name exists, that file is
+      opened.
+    - **Reloading.** `g` reads the directory again, as does `FD` with an
+      empty reply in `FILEDIR`, which a procedure can use. It is also read
+      again on each return to the frame. Dot stays on the same entry, or
+      goes to the nearest if that has gone. If the directory itself has gone
+      or cannot be read, the old listing stays and the reason is shown.
+    - **Keeping the place.** The entry Dot was on is remembered for each
+      directory visited, and Dot goes back to it.
+    - **No edits.** Typing, pastes and commands that would change the frame
+      are refused. No frame can refuse edits now, and commands run from
+      another frame can change it too, such as `ST` moving a span out of it,
+      so this is the main risk and comes first. The entry behind each line
+      is remembered, not read back from its text, so an edit that slips
+      through cannot open the wrong file.
+    - **Browsing only.** Nothing here renames, copies or deletes. Those
+      could follow if they are missed, and would raise harder questions:
+      files open in a frame, confirmation, and whether deleting uses the
+      trash.
+    - **Steps,** a commit each: the frame that refuses edits, its listing
+      and `FD`; RETURN, BACKSPACE and the remembered places; then `n`,
+      reloading and hidden files.
+    - **Instead of a file picker,** a list opened from a file prompt to fill
+      in the reply. That would also serve `FO` and `FX`, but TAB does most
+      of that.
 
 ## Internals
 
@@ -542,11 +581,19 @@ likewise keeps the line storage.
 
 ## Suggested order
 
-Items 1 and 2, which stop real loss of work and text, are done, and so is
-item 4. Undo is the biggest usability gain but is a project of its own.
-Items 6 to 9 are mostly cosmetic and could each be a short branch, as could
-item 13, which builds on item 9. Item 15 is done: the counted tree came
-ahead of undo, which leans on finding lines by number, and the smaller line,
-without links, and shared blocks followed. The five steps of item 19 are
-done, and item 20 would follow on from them. The clearer errors in item 19
+Items 1 to 4, 7, 9, 10, 13, 15 and 16 are done, as are the five steps of
+item 19 and the highlighting in item 8. Of what is left:
+
+1. **Line length (item 18),** starting with how a line's buffer grows and is
+   trimmed, which is worth doing even at the present limit. This is the only
+   item left where Ludwig changes a file without being asked: a longer line
+   is split, and saving writes the added line breaks.
+2. **Status on request (item 6),** which is small and useful every day.
+3. **Incremental search (item 8),** the feature that users of other editors
+   are likely to miss most.
+
+Items 5, 14 and 17 are independent of these and of each other, and could
+each be a branch at any time. Items 11 and 12 change how the screen is drawn
+and need plans of their own. Item 20 stands alone too, and its riskiest
+part, a frame that refuses edits, comes first. The clearer errors in item 19
 are postponed, as they could change many system tests.
