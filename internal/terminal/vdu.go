@@ -633,30 +633,35 @@ func GetPromptKey() int {
 	}
 }
 
-// GetInput gets a line of input from the user with a prompt
+// minReplyCells is how many cells of a row a prompt leaves for the reply, on
+// a screen at least twice as wide.
+const minReplyCells = 10
+
+// GetInput shows a prompt and reads a reply of up to getLen characters, which
+// ends at RETURN or an interrupt. It returns the reply and its length. A
+// reply too long for the row scrolls sideways, so that its end is shown.
 func GetInput(prompt string, getLen int) (*text.Str, int) {
+	width, _ := terminal.Size()
+	curX, _ := terminal.CursorPos()
+	promptCells := width + 1 - curX - min(minReplyCells, width/2)
+
 	Bold()
-	DisplayStr(prompt, true)
+	DisplayStr(FirstCells(prompt, max(promptCells, 0)), true)
 	Normal()
 
-	// Fill get with spaces
-	get := text.NewBlankStr(text.MaxStrLen)
-
-	curX, _ := terminal.CursorPos()
-	width, _ := terminal.Size()
-	cellsLeft := width + 1 - curX
-	getLen = min(getLen, text.MaxStrLen, cellsLeft)
+	reply := text.NewBlankStr(text.MaxStrLen)
+	getLen = min(getLen, text.MaxStrLen)
+	startX, row := terminal.CursorPos()
+	// The last cell is kept for the cursor.
+	cells := width - startX
 
 	outlen := 0
 	accept := func(r rune) bool {
-		if getLen == 0 || isControlChar(int(r)) || !unicode.IsPrint(r) || CharWidth(r) > cellsLeft {
+		if outlen >= getLen || isControlChar(int(r)) || !unicode.IsPrint(r) {
 			return false
 		}
-		getLen--
-		cellsLeft -= CharWidth(r)
 		outlen++
-		get.Set(outlen, r)
-		terminal.PutChar(r)
+		reply.Set(outlen, r)
 		return true
 	}
 	key := GetPromptKey()
@@ -664,14 +669,11 @@ func GetInput(prompt string, getLen int) (*text.Str, int) {
 	// GetKey returns at once while an interrupt is pending, so the loop
 	// must stop on one rather than wait for a terminator; the caller sees
 	// the interrupt and abandons the prompt.
-	for getLen > 0 && cellsLeft > 0 && key != CR && key != NL && !Interrupted() {
+	for key != CR && key != NL && !Interrupted() {
 		switch {
 		case outlen > 0 && (key == BS || key == DEL):
-			removed := get.Get(outlen)
-			getLen++
+			reply.Set(outlen, ' ')
 			outlen--
-			cellsLeft += CharWidth(removed)
-			eraseTyped(get, outlen, removed)
 		case key == PasteKey:
 			// A reply is one line, so a paste gives only its first; the
 			// rest is dropped rather than typed, where a line break would
@@ -683,9 +685,11 @@ func GetInput(prompt string, getLen int) (*text.Str, int) {
 		case !accept(rune(key)):
 			Beep()
 		}
+		MoveCurs(startX, row)
+		DisplayStr(replyTail(reply, outlen, cells), true)
 		key = GetPromptKey()
 	}
-	return get, outlen
+	return reply, outlen
 }
 
 // acceptAll passes each character of str to accept until it refuses one,
@@ -699,36 +703,22 @@ func acceptAll(str string, accept func(rune) bool) bool {
 	return true
 }
 
-// eraseTyped removes removed, the character just rubbed out of a prompt's
-// reply, from the screen. The first outlen characters of reply are what is
-// left. A combining mark shares its base character's cell, so that cell is
-// drawn again without it.
-func eraseTyped(reply *text.Str, outlen int, removed rune) {
-	if cells := CharWidth(removed); cells > 0 {
-		for range cells {
-			terminal.PutChar(BS)
+// replyTail returns as much of the end of the first outlen characters of
+// reply as fits in cells screen cells. It does not start with a combining
+// mark whose base character does not fit.
+func replyTail(reply *text.Str, outlen, cells int) string {
+	first := outlen + 1
+	for i := outlen; i > 0; i-- {
+		charCells := CharWidth(reply.Get(i))
+		if charCells > cells {
+			break
 		}
-		for range cells {
-			terminal.PutChar(SPC)
+		cells -= charCells
+		if charCells > 0 || i == 1 {
+			first = i
 		}
-		for range cells {
-			terminal.PutChar(BS)
-		}
-		return
 	}
-	base := outlen
-	for base > 0 && CharWidth(reply.Get(base)) == 0 {
-		base--
-	}
-	if base == 0 {
-		return
-	}
-	for range CharWidth(reply.Get(base)) {
-		terminal.PutChar(BS)
-	}
-	for i := base; i <= outlen; i++ {
-		terminal.PutChar(reply.Get(i))
-	}
+	return reply.Slice(first, outlen-first+1)
 }
 
 // InsertMode sets insert mode on or off

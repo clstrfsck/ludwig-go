@@ -26,7 +26,8 @@ reported: `Pasted 3 lines (40 characters).`, counting the lines as copied and th
 characters inserted. If a line
 would become too long, nothing is inserted. A paste once a command has begun, before
 the command ends, is typed into the command as if typed. At a prompt, a paste gives only
-its first line; the rest is dropped. A paste that pauses for two seconds is taken to
+its first line; the rest is dropped. A reply too long for the rest of its row scrolls
+sideways, and ends only at RETURN. A paste that pauses for two seconds is taken to
 have ended, so that a lost end, or a start typed rather than pasted, cannot leave
 every later key gathered into it; it is reported as
 `Paste stalled after 3 lines (40 characters).`, since what followed was read as keys. Text

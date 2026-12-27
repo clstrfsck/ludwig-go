@@ -296,13 +296,51 @@ func TestVduGetInput(t *testing.T) {
 		assert.Equal(t, "a", str.Slice(1, outlen))
 	})
 
-	t.Run("StopsAtRequestedLength", func(t *testing.T) {
+	t.Run("RefusesMoreThanRequestedLength", func(t *testing.T) {
 		ft := useFakeTerminal(t, 40, 3)
 		ft.TypeString("abcde")
+		ft.Type(terminal.CR)
 
-		_, outlen := terminal.GetInput("", 3)
+		str, outlen := terminal.GetInput("", 3)
 
-		assert.Equal(t, 3, outlen, "no more than getLen characters should be read")
+		assert.False(t, terminal.Interrupted(), "RETURN should end the reply")
+		assert.Equal(t, "abc", str.Slice(1, outlen))
+		assert.Equal(t, 2, ft.beeps, "each character refused should beep")
+	})
+
+	t.Run("ScrollsALongReply", func(t *testing.T) {
+		ft := useFakeTerminal(t, 12, 3)
+		ft.TypeString("abcdefghijklmnop")
+		ft.Type(terminal.CR)
+
+		str, outlen := terminal.GetInput("P: ", text.MaxStrLen)
+
+		assert.False(t, terminal.Interrupted(), "RETURN should end the reply")
+		assert.Equal(t, "abcdefghijklmnop", str.Slice(1, outlen))
+		assert.Equal(t, "P: ijklmnop", ft.Row(1))
+		assert.Zero(t, ft.beeps)
+	})
+
+	t.Run("ScrollsBackAsCharactersAreRubbedOut", func(t *testing.T) {
+		ft := useFakeTerminal(t, 12, 3)
+		ft.TypeString("abcdefghijkl")
+		ft.Type(terminal.DEL, terminal.DEL, terminal.DEL, terminal.DEL, terminal.DEL, terminal.CR)
+
+		str, outlen := terminal.GetInput("P: ", text.MaxStrLen)
+
+		assert.Equal(t, "abcdefg", str.Slice(1, outlen))
+		assert.Equal(t, "P: abcdefg", ft.Row(1))
+	})
+
+	t.Run("CutsAPromptThatLeavesNoRoom", func(t *testing.T) {
+		ft := useFakeTerminal(t, 24, 3)
+		ft.TypeString("abc")
+		ft.Type(terminal.CR)
+
+		str, outlen := terminal.GetInput("A prompt as wide as this", text.MaxStrLen)
+
+		assert.Equal(t, "abc", str.Slice(1, outlen))
+		assert.Equal(t, "A prompt as wiabc", ft.Row(1))
 	})
 }
 
