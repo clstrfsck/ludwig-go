@@ -1,10 +1,10 @@
 # Ludwig in a window of its own
 
-This plan gives Ludwig a native window on macOS, Linux and Windows, as an
+This plan gives Ludwig a native window on macOS and Linux, as an
 alternative to a terminal. The window shows the same character grid a
 terminal does. Commands, frames, highlighting and themes do not change.
-The spike is done, and found that Ebitengine can do the job. Steps 2
-to 7 are done too: a window opens and shows the editor, takes every key,
+Every step is done but building for Windows, which is left for
+later: a window opens and shows the editor, takes every key,
 the mouse and pastes, can be resized and closed, and has settings.
 
 - **Ebitengine** (`github.com/hajimehoshi/ebiten/v2`, Apache-2.0) opens the
@@ -174,6 +174,7 @@ monospaced fonts, as `-C list` prints the themes.
 
 ### Windows
 
+Windows is left for later, as there is no one to test it.
 `ludwig` does not build for Windows. `internal/files` uses umask and
 wait4, and `internal/terminal` uses termios and job control. The window
 build needs those behind build tags, with Windows versions or none. A
@@ -262,7 +263,7 @@ editor works after each one.
      Command or the Windows key are ignored.
    - A held key repeats at the rate in the Mac's keyboard settings. On
      other systems it is 500 ms and then 30 a second, whatever the
-     settings; reading them on Windows is left for step 8.
+     settings.
    - The order of keys pressed within one frame, about 16 ms, is not
      known. Characters are taken first. The same key pressed twice in one
      frame counts once, which no one types fast enough to meet.
@@ -347,11 +348,19 @@ editor works after each one.
    - Checked on Linux, under Xvfb: the settings file, good and bad, the
      options, a font that is not monospaced, and that the window is not
      blank.
-8. **Building for Windows.** The Unix-only parts of `internal/files` and
-   `internal/terminal` go behind build tags, so that `ludwig-gui` builds
-   for Windows.
+8. **Building for Windows.** Moved to "Later".
 9. **Documentation and CI.** README, `SPECIFICATION.md` and both help
-   files. CI builds `ludwig-gui` on all three platforms.
+   files. CI builds `ludwig-gui` on macOS and Linux.
+
+   *Done.*
+   - The manual page describes `ludwig-gui` too, and
+     `THIRD_PARTY_NOTICES.md` covers the libraries that only it has.
+   - `task check` already built `ludwig-gui`, so CI did on Linux. A second
+     job runs the checks on macOS, whose parts of the window are otherwise
+     never built or tested. The system tests need not run there.
+   - A task, `window-test`, opens the window under Xvfb without touching
+     it and checks that its text is drawn, and that closing it saves what
+     was typed when told to. CI runs it on Linux.
 
 ## Risks
 
@@ -371,6 +380,10 @@ editor works after each one.
 
 ## Later
 
+- Windows. `ludwig-gui` needs the Unix-only parts of `internal/files` and
+  `internal/terminal` behind build tags, and someone with a Windows
+  machine to test it. Saving is the part to look at first, as `Save`
+  renames a file that is still open, which Windows may refuse.
 - Changing the font size while editing, such as with Cmd-plus and
   Cmd-minus.
 - Opening a terminal window for `Shell`.

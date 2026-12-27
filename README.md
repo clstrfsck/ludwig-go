@@ -51,6 +51,10 @@ task test
 task test-race
 # Check formatting, and run go vet, staticcheck and revive
 task lint
+# Build bin/ludwig-gui, the editor in a window of its own
+task build-gui
+# Open ludwig-gui under Xvfb and check it (Linux, or in a container)
+task window-test
 # Build everything, lint, and run all available tests
 task check
 # Report known vulnerabilities in code the editor calls (needs network)
@@ -158,6 +162,38 @@ man ./ludwig.1
 Once in the editor, typing `\h` will bring up the help information, assuming
 you have installed the help file in the appropriate spot.  Use `\q` to quit
 the editor.
+
+## Ludwig in a window
+
+`ludwig-gui` is the same editor in a window of its own, on macOS and Linux,
+rather than in a terminal.  `task build-gui` builds it.  It takes the same
+options and the same commands, and every key reaches it, such as CTRL with
+Shift and a letter, or CTRL with RETURN, whatever the terminal would do with
+them.  Paste with Cmd-V on a Mac, or Ctrl-Shift-V elsewhere.
+
+On Linux it needs an X11 display, OpenGL and glibc, and `xclip`, `xsel` or
+`wl-clipboard` to use the clipboard.  `ludwig` needs none of them.
+
+`-F "JetBrains Mono 14"` sets the font and its size in points, and
+`-G 120x40` the size of the window in characters and lines.  `-F list` lists
+the monospaced fonts.  To set them for good, put them in
+`~/.config/ludwig/ludwig-gui.toml`, or `$XDG_CONFIG_HOME/ludwig/ludwig-gui.toml`
+if that is set.  Every setting may be left out:
+
+```toml
+theme = "catppuccin-mocha"
+
+[font]
+family = "JetBrains Mono"  # Go Mono, which is built in, if left out
+size = 14                  # points
+
+[window]
+width = 120                # characters
+height = 40                # lines
+```
+
+Closing the window asks whether to save any unsaved edits.  A window has no
+shell to go back to or to lend, so `UP` and `US` fail in one.
 
 ## Divergence from the original
 

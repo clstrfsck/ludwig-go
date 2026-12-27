@@ -228,6 +228,12 @@ tasks:
     cmds:
       - uv run pytest {{.CLI_ARGS}}
 
+  window-test:
+    desc: Open ludwig-gui under Xvfb and check it (Linux only); not part of check
+    deps: [build-gui]
+    cmds:
+      - ./scripts/window-test.sh {{.CLI_ARGS}}
+
   check:
     desc: Run all checks
     cmds:

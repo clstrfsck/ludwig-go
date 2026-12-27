@@ -23,7 +23,7 @@ editing layer passes around.
 graph TD
     CMD["cmd/ludwig"]
     GUI["cmd/ludwig-gui"]
-    WIN["window<br/><small>a window on a grid terminal · 0.8k</small>"]
+    WIN["window<br/><small>a window on a grid terminal · 1.8k</small>"]
     APP["app<br/><small>start-up, shutdown · 0.3k</small>"]
     LUD["internal/ludwig<br/><small>the editor · 12.3k lines</small>"]
     PAT["pattern<br/><small>search · 2.1k</small>"]
