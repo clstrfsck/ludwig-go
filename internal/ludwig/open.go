@@ -42,7 +42,7 @@ const MsgNotAnOrdinaryFile text.Error = "That is not an ordinary file."
 func openFile(current *Frame, ed *Editor, name string) (*Frame, bool) {
 	if info, err := os.Stat(name); err == nil {
 		if info.IsDir() {
-			return showListingOf(current, name, "")
+			return ListDirectory(current, name, "")
 		}
 		if !info.Mode().IsRegular() {
 			// Opening a pipe would wait for something to write to it.

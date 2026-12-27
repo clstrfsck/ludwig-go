@@ -91,17 +91,18 @@ func luminance(c highlight.Color) float64 {
 
 // runs returns the coloured runs of the line that lists entry.
 func (s listingStyles) runs(entry files.DirEntry) []text.StyleRun {
+	broken := entry.Target != "" && !entry.Known
 	name := s.plain
 	switch {
 	case entry.IsDir:
 		name = s.directory
-	case entry.Target != "" && !entry.Known:
+	case broken:
 		name = s.broken
 	case files.IsHidden(entry.Name) || files.IsLeftover(entry.Name):
 		name = s.quiet
 	}
 	runs := []text.StyleRun{{Start: 0, Style: s.quiet}, {Start: listingNameCol - 1, Style: name}}
-	if entry.Target != "" && name != s.broken {
+	if entry.Target != "" && !broken {
 		nameEnd := listingNameCol - 1 + len([]rune(shownName(entry)))
 		runs = append(runs, text.StyleRun{Start: nameEnd, Style: s.quiet})
 	}

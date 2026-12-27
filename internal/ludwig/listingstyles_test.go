@@ -18,16 +18,7 @@ func styledListing(t *testing.T, theme string) (*Frame, *Editor, func(name strin
 	frame, ed, dir, _ := directoryTest(t)
 	loaded, err := highlight.LoadTheme(theme)
 	require.NoError(t, err)
-	styles := map[int]highlight.Style{}
-	numbers := map[highlight.Style]int{}
-	SyntaxInit(loaded, func(s highlight.Style) int {
-		if numbers[s] == 0 {
-			numbers[s] = len(numbers) + 1
-			styles[numbers[s]] = s
-		}
-		return numbers[s]
-	})
-	t.Cleanup(syntaxInitPlain)
+	styles := numberStylesOf(t, loaded)
 	writeFile(t, filepath.Join(dir, "b.txt~1"), "")
 	require.NoError(t, os.Symlink("a.txt", filepath.Join(dir, "日本")))
 	require.NoError(t, os.Symlink("sub", filepath.Join(dir, "todir")))

@@ -70,29 +70,9 @@ func IsHidden(name string) bool { return strings.HasPrefix(name, ".") && name !=
 // IsLeftover reports whether name is that of a backup or of unfinished output.
 func IsLeftover(name string) bool { return leftoverName.MatchString(name) }
 
-// DirectoryNamed returns the full name of the directory that param names,
-// which may start with ~ for a home directory.
-func DirectoryNamed(param string) (string, error) {
-	name := strings.TrimSpace(param)
-	if !expandFilename(&name) {
-		return "", text.Error(noSuchHome + ".")
-	}
-	return name, nil
-}
-
-// directoryGiven returns the full name of the directory that name gives, or
-// false if it is not a directory.
-func directoryGiven(name string) (string, bool) {
-	if name == "" || !expandFilename(&name) {
-		return "", false
-	}
-	info, err := os.Stat(name)
-	return name, err == nil && info.IsDir()
-}
-
-// NameIn returns the full name of the file that name gives, which is in the
-// directory dir unless name is itself a full name or starts with ~. It fails if
-// there is no such home directory.
+// NameIn returns the full name of the file or directory that name gives, which
+// is in the directory dir unless name is itself a full name or starts with ~. It
+// fails if there is no such home directory.
 func NameIn(dir, name string) (string, error) {
 	name = strings.TrimSpace(name)
 	if !filepath.IsAbs(name) && !strings.HasPrefix(name, "~") {
@@ -104,21 +84,10 @@ func NameIn(dir, name string) (string, error) {
 	return name, nil
 }
 
-// CheckNameIn returns what is wrong with name as that of a file to open or
-// create, or nothing. It is taken as NameIn takes it.
-func CheckNameIn(dir, name string) string {
-	full, err := NameIn(dir, name)
-	if err != nil {
-		return noSuchHome
-	}
-	if _, err := os.Stat(full); err == nil {
-		return ""
-	}
-	parent, err := os.Stat(filepath.Dir(full))
-	if err != nil || !parent.IsDir() || strings.HasSuffix(strings.TrimSpace(name), "/") {
-		return "No such directory"
-	}
-	return ""
+// IsDirectory reports whether name is that of a directory, or of a link to one.
+func IsDirectory(name string) bool {
+	info, err := os.Stat(name)
+	return err == nil && info.IsDir()
 }
 
 // CheckDirectory returns what is wrong with the directory that param names, or
@@ -136,11 +105,14 @@ func CheckDirectory(param string) string {
 		return directoryProblem(name, err)
 	}
 	defer dir.Close()
-	if info, err := dir.Stat(); err == nil && !info.IsDir() {
+	if !IsDirectory(name) {
 		return notADirectory
 	}
 	return ""
 }
+
+// NoSuchDirectory is what is wrong with a name in a directory that is not there.
+const NoSuchDirectory = "No such directory"
 
 const (
 	noSuchHome    = "No such home directory"
@@ -151,7 +123,7 @@ const (
 // error from trying to.
 func directoryProblem(name string, err error) string {
 	if errors.Is(err, fs.ErrNotExist) {
-		return "No such directory" + text.Suggestion(filepath.Base(name), directoriesIn(filepath.Dir(name)))
+		return NoSuchDirectory + text.Suggestion(filepath.Base(name), directoriesIn(filepath.Dir(name)))
 	}
 	if info, statErr := os.Stat(name); statErr == nil && !info.IsDir() {
 		return notADirectory

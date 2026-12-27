@@ -39,12 +39,8 @@ outerLoop:
 
 		ed.Files().warnOfSplitLines()
 		ed.Files().warnOfUnhighlightedFrames()
-		if frame != previous && frame.listing != nil && frame.listing.readAt.Before(lastCommand) {
-			if err := frame.readListingAgain(); err != nil {
-				// Showing the frame clears any messages.
-				Screen.Fixup(frame)
-				ShowMessage(err)
-			}
+		if frame != previous {
+			frame.refreshListing(lastCommand)
 		}
 		previous, lastCommand = frame, time.Now()
 		// Make sure Dot is on the screen.

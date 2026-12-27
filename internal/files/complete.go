@@ -136,7 +136,7 @@ func (n *FileNames) Known(param string) (prefix string, names []string, known bo
 	for _, entry := range entries {
 		file := entry.Name()
 		if !strings.HasPrefix(file, partial.base) ||
-			strings.HasPrefix(file, ".") && partial.base == "" ||
+			IsHidden(file) && partial.base == "" ||
 			partial.dir == "" && readOtherwise(file, partial.optionsEnded) {
 			continue
 		}
@@ -198,8 +198,7 @@ func isDir(dir string, entry os.DirEntry) bool {
 	if entry.Type()&os.ModeSymlink == 0 {
 		return entry.IsDir()
 	}
-	info, err := os.Stat(filepath.Join(dir, entry.Name()))
-	return err == nil && info.IsDir()
+	return IsDirectory(filepath.Join(dir, entry.Name()))
 }
 
 // CheckFileToRead returns what is wrong with the file that the parameter of a
@@ -239,8 +238,8 @@ func CheckFileToWrite(param string) string {
 	if name == "" {
 		return problem
 	}
-	if info, err := os.Stat(filepath.Dir(name)); err != nil || !info.IsDir() {
-		return "No such directory"
+	if !IsDirectory(filepath.Dir(name)) {
+		return NoSuchDirectory
 	}
 	if info, err := os.Stat(name); err == nil && info.Mode().IsRegular() && !fileWriteable(name) {
 		return "That file cannot be written"

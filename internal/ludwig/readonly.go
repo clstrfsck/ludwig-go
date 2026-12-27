@@ -52,6 +52,14 @@ func refusesEdits(frame *Frame) bool {
 	return frame.Options.Has(text.OptReadOnly)
 }
 
+// checkEditable returns the error for an edit to frame if it refuses them.
+func checkEditable(frame *Frame) error {
+	if refusesEdits(frame) {
+		return readOnlyError(frame)
+	}
+	return nil
+}
+
 func readOnlyError(frame *Frame) error {
 	return text.Error(fmt.Sprintf("Frame %s is read-only.", frame.Span.Name))
 }

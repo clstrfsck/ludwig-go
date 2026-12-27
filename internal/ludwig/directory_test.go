@@ -21,13 +21,7 @@ import (
 func directoryTest(t *testing.T) (*Frame, *Editor, string, *fakeTerminal) {
 	t.Helper()
 	frame, ed, ft := commandFrame(t)
-	t.Cleanup(func() {
-		for _, f := range ed.Files().Files {
-			if f != nil && f.OsFile != nil {
-				f.OsFile.Close()
-			}
-		}
-	})
+	closeFilesAfter(t, ed.Files())
 	dir := t.TempDir()
 	require.NoError(t, os.Mkdir(filepath.Join(dir, "sub"), 0o700))
 	for _, name := range []string{"a.txt", "b.txt", ".hidden", "sub/c.txt"} {
@@ -528,4 +522,23 @@ func TestHiddenFilesAreShownIfDotBelongsOnOne(t *testing.T) {
 	listing, ok = press(t, listing, ed, terminal.BS)
 	require.True(t, ok)
 	assert.Equal(t, ".git", nameAtDot(listing))
+}
+
+func TestEffectOfNameIn(t *testing.T) {
+	_, _, dir, _ := directoryTest(t)
+	for name, want := range map[string][2]string{
+		" ":              {},
+		"new":            {"New file", ""},
+		"sub/new":        {"New file", ""},
+		"a.txt":          {"Opens this file", ""},
+		"sub":            {"Lists this directory", ""},
+		"sub/":           {"Lists this directory", ""},
+		"new/":           {"", "No such directory"},
+		"gone/new":       {"", "No such directory"},
+		"a.txt/new":      {"", "No such directory"},
+		"~no-such-user/": {"", "No such home directory"},
+	} {
+		effect, problem := effectOfNameIn(dir, name)
+		assert.Equal(t, want, [2]string{effect, problem}, name)
+	}
 }

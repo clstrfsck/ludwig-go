@@ -31,12 +31,7 @@ func execStringCommand(s *execState) {
 		s.currentFrame = s.ed.cmdFrame()
 
 		// Zap frame COMMAND's current contents
-		firstLine := s.ed.cmdFrame().FirstLine()
-		lastLine := s.ed.cmdFrame().LastLine().Prev()
-		if lastLine != nil {
-			text.MarksSqueeze(firstLine, 1, lastLine.Next(), 1)
-			text.LinesExtract(firstLine, lastLine)
-		}
+		s.ed.cmdFrame().removeLines()
 
 		// Insert the new tpar into frame COMMAND
 		if s.ed.cmdFrame().Marks[text.MarkEquals], s.cmdErr = text.InsertTpar(&request, s.ed.cmdFrame().Dot, s.ed.cmdFrame().Marks[text.MarkEquals]); s.cmdErr != nil {

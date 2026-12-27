@@ -430,7 +430,7 @@ save several such pieces and undo them in reverse.
       sets. It prompts for a directory, with completion and recall. An empty
       reply means the current file's directory, with Dot on that file, or in
       `FILEDIR` the directory shown. `FE` will not do, as it fails before it
-      prompts in a frame that has a file. `ludwig src/` could open it too.
+      prompts in a frame that has a file. `ludwig src/` opens it too.
     - **Colours** come from the theme, and are given to the parts of a line
       directly, as the editor knows what each is; a grammar would have to
       guess from the text. Directories stand out and sizes and dates are
@@ -459,7 +459,7 @@ save several such pieces and undo them in reverse.
     - **Reloading.** `g` reads the directory again, as does `FD` with an
       empty reply in `FILEDIR`, which a procedure can use. It is also read
       again on each return to the frame. Dot stays on the same entry, or
-      goes to the nearest if that has gone. If the directory itself has gone
+      goes to the next in order if that has gone. If the directory itself has gone
       or cannot be read, the old listing stays and the reason is shown.
     - **Keeping the place.** The entry Dot was on is remembered for each
       directory visited, and Dot goes back to it.

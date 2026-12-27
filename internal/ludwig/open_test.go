@@ -16,14 +16,8 @@ func openTest(t *testing.T) (*Frame, *Editor, string, *fakeTerminal) {
 	t.Helper()
 	frame, ed, ft := editorStructure(t)
 	oldFileData := FileData
-	t.Cleanup(func() {
-		for _, f := range ed.Files().Files {
-			if f != nil && f.OsFile != nil {
-				f.OsFile.Close()
-			}
-		}
-		FileData = oldFileData
-	})
+	closeFilesAfter(t, ed.Files())
+	t.Cleanup(func() { FileData = oldFileData })
 	FileData.Versions = 1
 	FileData.TabWidth = 8
 	FileData.Space = MaxSpace

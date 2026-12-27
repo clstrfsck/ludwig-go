@@ -79,13 +79,7 @@ func TestNoCommandEditsAReadOnlyFrame(t *testing.T) {
 				}
 				t.Run(cmd.String()+"/"+where.name+"/"+rept.String(), func(t *testing.T) {
 					frame, ed, _ := readOnlyFrame(t, append(readOnlyText, "")...)
-					t.Cleanup(func() {
-						for _, f := range ed.Files().Files {
-							if f != nil && f.OsFile != nil {
-								f.OsFile.Close()
-							}
-						}
-					})
+					closeFilesAfter(t, ed.Files())
 					t.Chdir(t.TempDir())
 					frame.Options.Set(text.OptNewLine)
 					frame.Dot = text.MarkCreate(frame.LineFromNumber(where.line), 3, frame.Dot)

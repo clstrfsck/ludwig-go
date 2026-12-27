@@ -871,7 +871,7 @@ func Parse(
 	switch parseKind {
 	case ParseCommand, ParseEdit:
 		if parseKind == ParseCommand && len(file) == 1 {
-			if dir, ok := directoryGiven(file[0]); ok {
+			if dir := file[0]; expandFilename(&dir) && IsDirectory(dir) {
 				fileData.Directory = dir
 				return true
 			}
