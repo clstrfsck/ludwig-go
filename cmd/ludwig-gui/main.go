@@ -24,13 +24,13 @@ func main() {
 		Name:  "ludwig-gui",
 		Theme: settings.Theme,
 		Options: []files.ProgramOption{
-			{Letter: 'F', Usage: "font", Set: func(value string) error {
+			{Letter: 'F', Usage: "font", Description: `font name, size or both; "-F list" lists them`, Set: func(value string) error {
 				if value == "list" {
 					return listFonts()
 				}
 				return w.SetFont(value)
 			}},
-			{Letter: 'G', Usage: "size", Set: w.SetSize},
+			{Letter: 'G', Usage: "size", Description: "window size in characters and lines, as in 120x40", Set: w.SetSize},
 		},
 		Notices: func() []error { return append(problems, w.FontProblem()) },
 	}

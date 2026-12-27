@@ -580,14 +580,6 @@ func Parse(
 	input *File,
 	output *File,
 ) bool {
-	const usage = "usage: %s [-c] [-r] [-h] [-H] [-p] [-P] [-C name] [-L name] [-i value] [-I] " +
-		"[-s value] [-m file] [-M] [-t] [-T] [-U] " +
-		"[-b value] [-B value] [-o] [-O] [-u] " +
-		"[-w value] %s[--] " +
-		"[file [file]]"
-	const fileUsage = "usage: [-L name] [-m file] [-M] [-t] [-T] [-U] [-b n] [-B n] " +
-		"[--] [file]"
-
 	if parseKind == ParseStdin {
 		input.Valid = true
 		input.OsFile = os.Stdin
@@ -799,11 +791,7 @@ func Parse(
 
 	if usageFlag || errors > 0 {
 		if parseKind == ParseCommand {
-			var extra strings.Builder
-			for _, option := range ProgramOptions {
-				fmt.Fprintf(&extra, "[-%c %s] ", option.Letter, option.Usage)
-			}
-			showMessage(fmt.Sprintf(usage, ProgramName, &extra))
+			showMessage(commandUsage())
 		} else {
 			showMessage(fileUsage)
 		}
