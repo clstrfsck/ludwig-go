@@ -150,7 +150,7 @@ func eqsGetRepGet(frame *Frame, count int, tpar text.TPar, fromSpan bool) bool {
 			return count == 0
 		}
 	}
-	Screen.searchStarting(frame)
+	Screen.searchStarting(frame, lastTarget(frame))
 	return newSearch(frame, tpar, frame.GetPatternPtr, count < 0).get(count, !fromSpan)
 }
 
@@ -211,7 +211,11 @@ outerLoop:
 				break outerLoop
 			}
 			if !fromSpan {
-				switch Screen.verify(frame, replaceThisOne) {
+				Screen.searchStarting(frame, searchTarget{tpar, frame.RepPatternPtr})
+				reply := Screen.verify(frame, replaceThisOne)
+				// The replacement edits the text that the matches are drawn on.
+				Screen.hideSearch()
+				switch reply {
 				case verifyReplyAlways:
 					fromSpan = true
 				case verifyReplyYes:

@@ -145,6 +145,31 @@ func TestAFailedGHidesTheMatches(t *testing.T) {
 	assert.Empty(t, markedText(ft, frame))
 }
 
+func TestRShowsItsMatchesWhileItAsks(t *testing.T) {
+	frame, ed, ft := searchCommandFrame(t, "ab ab", "ab")
+	var marked [][][2]int
+	replies := []int{'Y', 'N', 'Y'}
+	ft.idle = func() {
+		marked = append(marked, markedText(ft, frame))
+		if len(replies) > 0 {
+			ft.Type(replies[0])
+			replies = replies[1:]
+		}
+	}
+	target := &text.TPar{Dlm: '/', Len: 2, Str: text.NewStrFrom("ab")}
+	target.Nxt = &text.TPar{Dlm: '/', Len: 1, Str: text.NewStrFrom("x")}
+
+	_, ok := Execute(frame, ed, CmdReplace, LeadParamPInt, 2, target, false)
+
+	require.True(t, ok)
+	assert.Equal(t, "x ab", frame.FirstLine().Str.Slice(1, frame.FirstLine().Used))
+	require.Len(t, marked, 3)
+	assert.Len(t, marked[0], 6)
+	assert.Len(t, marked[1], 4, "the one replaced is no longer a match")
+	assert.Nil(t, Screen.searchFrame)
+	assert.Empty(t, markedText(ft, frame))
+}
+
 func TestKeepsSearchShown(t *testing.T) {
 	for cmd := Commands(0); cmd <= CmdNoSuch; cmd++ {
 		want := cmd == CmdGet || cmd == CmdMouse ||

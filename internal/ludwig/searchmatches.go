@@ -117,12 +117,12 @@ func patternMatches(frame *Frame, line *text.Line, table *pattern.Table) []searc
 	return matches
 }
 
-// searchStarting shows frame's G target as G begins to look for it, so that
+// searchStarting shows target, which G or R is looking for in frame, so that
 // a "This one?" prompt shows the other matches too, if frame shows matches
 // with option G and the editor is in screen mode.
-func (ss *ScreenState) searchStarting(frame *Frame) {
+func (ss *ScreenState) searchStarting(frame *Frame, target searchTarget) {
 	if terminal.LudwigMode == terminal.LudwigScreen && frame.Options.Has(text.OptSearchMatches) {
-		ss.showSearch(frame, lastTarget(frame))
+		ss.showSearch(frame, target)
 	}
 }
 
