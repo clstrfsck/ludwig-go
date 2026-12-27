@@ -163,6 +163,10 @@ Once in the editor, typing `\h` will bring up the help information, assuming
 you have installed the help file in the appropriate spot.  Use `\q` to quit
 the editor.
 
+At a prompt for a name, such as that of a file, a span or a help topic, TAB
+completes what you have typed.  At those and most other prompts, UP-ARROW
+brings back earlier replies.
+
 ## Ludwig in a window
 
 `ludwig-gui` is the same editor in a window of its own, on macOS and Linux,

@@ -296,13 +296,51 @@ func TestVduGetInput(t *testing.T) {
 		assert.Equal(t, "a", str.Slice(1, outlen))
 	})
 
-	t.Run("StopsAtRequestedLength", func(t *testing.T) {
+	t.Run("RefusesMoreThanRequestedLength", func(t *testing.T) {
 		ft := useFakeTerminal(t, 40, 3)
 		ft.TypeString("abcde")
+		ft.Type(terminal.CR)
 
-		_, outlen := terminal.GetInput("", 3)
+		str, outlen := terminal.GetInput("", 3)
 
-		assert.Equal(t, 3, outlen, "no more than getLen characters should be read")
+		assert.False(t, terminal.Interrupted(), "RETURN should end the reply")
+		assert.Equal(t, "abc", str.Slice(1, outlen))
+		assert.Equal(t, 2, ft.beeps, "each character refused should beep")
+	})
+
+	t.Run("ScrollsALongReply", func(t *testing.T) {
+		ft := useFakeTerminal(t, 12, 3)
+		ft.TypeString("abcdefghijklmnop")
+		ft.Type(terminal.CR)
+
+		str, outlen := terminal.GetInput("P: ", text.MaxStrLen)
+
+		assert.False(t, terminal.Interrupted(), "RETURN should end the reply")
+		assert.Equal(t, "abcdefghijklmnop", str.Slice(1, outlen))
+		assert.Equal(t, "P: ijklmnop", ft.Row(1))
+		assert.Zero(t, ft.beeps)
+	})
+
+	t.Run("ScrollsBackAsCharactersAreRubbedOut", func(t *testing.T) {
+		ft := useFakeTerminal(t, 12, 3)
+		ft.TypeString("abcdefghijkl")
+		ft.Type(terminal.DEL, terminal.DEL, terminal.DEL, terminal.DEL, terminal.DEL, terminal.CR)
+
+		str, outlen := terminal.GetInput("P: ", text.MaxStrLen)
+
+		assert.Equal(t, "abcdefg", str.Slice(1, outlen))
+		assert.Equal(t, "P: abcdefg", ft.Row(1))
+	})
+
+	t.Run("CutsAPromptThatLeavesNoRoom", func(t *testing.T) {
+		ft := useFakeTerminal(t, 24, 3)
+		ft.TypeString("abc")
+		ft.Type(terminal.CR)
+
+		str, outlen := terminal.GetInput("A prompt as wide as this", text.MaxStrLen)
+
+		assert.Equal(t, "abc", str.Slice(1, outlen))
+		assert.Equal(t, "A prompt as wiabc", ft.Row(1))
 	})
 }
 
@@ -356,4 +394,45 @@ func TestVduDisplayCrLf(t *testing.T) {
 		assert.Equal(t, 3, y, "cursor should stay on the bottom line")
 		assert.Equal(t, "", ft.Row(1), "the screen should have scrolled up")
 	})
+}
+
+func TestQueryAtAPrompt(t *testing.T) {
+	help := terminal.ReplyHelp{Check: func(reply string) string {
+		if reply == "bad" {
+			return "Wrong"
+		}
+		return ""
+	}}
+	for _, tc := range []struct {
+		name, keys, want string
+		row              string
+		interrupted      bool
+	}{
+		{"TakesAGoodReply", "good\r", "good", "? good", false},
+		{"SaysWhatIsWrong", "bad\r", "bad", "? bad  Wrong; RETURN again to use it", true},
+		{"TakesItOnASecondReturn", "bad\r\r", "bad", "? bad  Wrong; RETURN again to use it", false},
+		{"KeepsItToBeChanged", "bad\r\x7fr\r", "bar", "? bar", false},
+		{"AsksAgainOnceChanged", "bad\r\x7fd\r", "bad", "? bad  Wrong; RETURN again to use it", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ft := useFakeTerminal(t, 50, 2)
+			ft.TypeString(tc.keys)
+
+			reply, n := terminal.GetHelpedInput("? ", 20, help)
+
+			assert.Equal(t, tc.interrupted, terminal.Interrupted())
+			assert.Equal(t, tc.want, reply.Slice(1, n))
+			assert.Equal(t, tc.row, ft.Row(1))
+		})
+	}
+}
+
+func TestQueryLeavesRoomForTheReply(t *testing.T) {
+	ft := useFakeTerminal(t, 24, 2)
+	ft.TypeString("abcdefghijklmnop\r\r")
+
+	reply, n := terminal.GetHelpedInput("? ", 20, terminal.ReplyHelp{Check: func(string) string { return "Wrong" }})
+
+	assert.Equal(t, "abcdefghijklmnop", reply.Slice(1, n))
+	assert.Equal(t, "? ghijklmnop  Wrong; RE", ft.Row(1))
 }

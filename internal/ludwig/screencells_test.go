@@ -288,7 +288,8 @@ func TestPromptWithWideCharacters(t *testing.T) {
 		{"RuboutErasesBothCells", 20, []int{'字', del, 'a', 13}, "a", []string{"P", ":", " ", "a", " ", " "}},
 		{"RuboutThenAWideCharacter", 20, []int{'a', del, '字', 13}, "字", []string{"P", ":", " ", "字", "", " "}},
 		{"RuboutKeepsTheBaseOfAMark", 20, []int{'e', '\u0301', del, 13}, "e", []string{"P", ":", " ", "e", " ", " "}},
-		{"StopsWhenTheCellsAreFull", 6, []int{'字', '字', 'b'}, "字b", []string{"P", ":", " ", "字", "", "b"}},
+		{"ScrollsByWholeCharacters", 8, []int{'字', '字', 'b', 13}, "字字b", []string{"P", ":", " ", "字", "", "b", " ", " "}},
+		{"ScrollsAMarkOffWithItsBase", 7, []int{'e', '\u0301', 'a', 'b', 'c', 13}, "e\u0301abc", []string{"P", ":", " ", "a", "b", "c", " "}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			ft := useFakeTerminal(t, tc.width, 5)

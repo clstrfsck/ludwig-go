@@ -11,8 +11,8 @@ import (
 // tcellSpecialKeys gives the curses key code that ncurses reports for each
 // of tcell's special keys, under the usual xterm description.
 var tcellSpecialKeys = map[tcell.Key]int{
-	tcell.KeyDown:      0402, // KEY_DOWN
-	tcell.KeyUp:        0403, // KEY_UP
+	tcell.KeyDown:      cursesKeyDown,
+	tcell.KeyUp:        cursesKeyUp,
 	tcell.KeyLeft:      0404, // KEY_LEFT
 	tcell.KeyRight:     0405, // KEY_RIGHT
 	tcell.KeyHome:      0406, // KEY_HOME
@@ -27,7 +27,7 @@ var tcellSpecialKeys = map[tcell.Key]int{
 	tcell.KeyCenter:    0536, // KEY_B2
 	tcell.KeyDownLeft:  0537, // KEY_C1
 	tcell.KeyDownRight: 0540, // KEY_C3
-	tcell.KeyBacktab:   0541, // KEY_BTAB
+	tcell.KeyBacktab:   cursesKeyBacktab,
 	tcell.KeyCancel:    0543, // KEY_CANCEL
 	tcell.KeyEnd:       0550, // KEY_END
 	tcell.KeyExit:      0551, // KEY_EXIT

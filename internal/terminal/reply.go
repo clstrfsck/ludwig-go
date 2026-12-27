@@ -1,0 +1,194 @@
+package terminal
+
+import (
+	"strings"
+	"unicode"
+
+	"ludwig-go/internal/text"
+)
+
+// minReplyCells is how many cells of a row a prompt leaves for the reply, on
+// a screen at least twice as wide.
+const minReplyCells = 10
+
+// GetInput shows a prompt and reads a reply of up to getLen characters, which
+// ends at RETURN or an interrupt. It returns the reply and its length. A
+// reply too long for the row scrolls sideways, so that its end is shown.
+func GetInput(prompt string, getLen int) (*text.Str, int) {
+	return GetHelpedInput(prompt, getLen, ReplyHelp{})
+}
+
+// GetHelpedInput is GetInput with help for the reply. TAB and BACK-TAB
+// complete it, and UP-ARROW and DOWN-ARROW bring back earlier ones. RETURN on
+// a reply that has something wrong says what, beside it, and leaves it to be
+// changed; RETURN again takes it as it is.
+func GetHelpedInput(prompt string, getLen int, help ReplyHelp) (*text.Str, int) {
+	width, _ := terminal.Size()
+	curX, _ := terminal.CursorPos()
+	promptCells := width + 1 - curX - min(minReplyCells, width/2)
+
+	Bold()
+	DisplayStr(FirstCells(prompt, max(promptCells, 0)), true)
+	Normal()
+
+	reply := newReplyLine(getLen, help)
+	reply.show()
+	key := GetPromptKey()
+	// GetKey returns at once while an interrupt is pending, so the loop
+	// must stop on one rather than wait for a terminator; the caller sees
+	// the interrupt and abandons the prompt.
+	for !Interrupted() && !reply.press(key) {
+		reply.show()
+		key = GetPromptKey()
+	}
+	return reply.str, reply.len
+}
+
+// replyLine is the reply to a prompt as it is typed.
+type replyLine struct {
+	help       ReplyHelp
+	str        *text.Str
+	len        int
+	maxLen     int
+	column     int // where on the screen the reply starts
+	row        int
+	cells      int // how many cells of the row it has
+	completing completion
+	recalling  recall
+	problem    string // what RETURN found wrong, until another key is pressed
+}
+
+// newReplyLine returns a reply that starts at the cursor.
+func newReplyLine(maxLen int, help ReplyHelp) *replyLine {
+	width, _ := terminal.Size()
+	column, row := terminal.CursorPos()
+	maxLen = min(maxLen, text.MaxStrLen)
+	l := &replyLine{
+		help:   help,
+		str:    text.NewBlankStr(text.MaxStrLen),
+		maxLen: maxLen,
+		column: column,
+		row:    row,
+		// The last cell is kept for the cursor.
+		cells:      width - column,
+		completing: completion{complete: help.Complete, maxLen: maxLen},
+		recalling:  recall{replies: help.Earlier, at: len(help.Earlier)},
+	}
+	if help.ShowLast {
+		l.replace(l.recalling.press("", true))
+	}
+	return l
+}
+
+func (l *replyLine) typed() string {
+	return l.str.Slice(1, l.len)
+}
+
+// press does what key does to the reply, and reports whether it ends it.
+func (l *replyLine) press(key int) bool {
+	queried := l.problem != ""
+	l.problem = ""
+	tabbed := l.help.Complete != nil && (key == '\t' || key == BackTabKey)
+	if !tabbed {
+		l.completing.reset()
+	}
+	ok := true
+	switch {
+	case key == CR || key == NL:
+		if queried || l.help.Check == nil {
+			return true
+		}
+		l.problem = l.help.Check(l.typed())
+		if l.problem == "" {
+			return true
+		}
+		ok = false
+	case tabbed:
+		ok = l.replace(l.completing.press(l.typed(), key == BackTabKey))
+	case key == UpKey, key == DownKey:
+		ok = l.replace(l.recalling.press(l.typed(), key == UpKey))
+	case l.len > 0 && (key == BS || key == DEL):
+		l.str.Set(l.len, ' ')
+		l.len--
+	case key == PasteKey:
+		// A reply is one line, so a paste gives only its first; the
+		// rest is dropped rather than typed, where a line break would
+		// end the reply and the lines after it run as commands.
+		pasted := Pasted().Text
+		ok = l.addAll(PastedLines(pasted)[0]) && !strings.ContainsAny(pasted, "\r\n")
+	default:
+		ok = l.add(rune(key))
+	}
+	if !ok {
+		Beep()
+	}
+	return false
+}
+
+// add adds r to the reply, and reports whether it could.
+func (l *replyLine) add(r rune) bool {
+	if l.len >= l.maxLen || isControlChar(int(r)) || !unicode.IsPrint(r) {
+		return false
+	}
+	l.len++
+	l.str.Set(l.len, r)
+	return true
+}
+
+// addAll adds each character of str until one cannot be, and reports whether
+// they all were.
+func (l *replyLine) addAll(str string) bool {
+	for _, r := range str {
+		if !l.add(r) {
+			return false
+		}
+	}
+	return true
+}
+
+// replace makes str the reply. It returns ok, which came with str.
+func (l *replyLine) replace(str string, ok bool) bool {
+	l.str.Fill(' ', 1, l.len)
+	l.len = 0
+	l.addAll(str)
+	return ok
+}
+
+// show draws as much of the end of the reply as fits, with what is wrong with
+// it beside it, and leaves the cursor after the reply.
+func (l *replyLine) show() {
+	// What is known of the reply can wait while more is being typed.
+	if l.help.Changed != nil && !KeyPending() {
+		l.help.Changed(l.completing.typedOf(l.typed()), l.typed())
+	}
+	MoveCurs(l.column, l.row)
+	if l.problem == "" {
+		DisplayStr(l.tail(l.cells), true)
+		return
+	}
+	note := "  " + l.problem + "; RETURN again to use it"
+	noteCells := min(StringWidth(note), max(l.cells-minReplyCells, 0))
+	DisplayStr(l.tail(l.cells-noteCells), true)
+	x, y := terminal.CursorPos()
+	Bold()
+	DisplayStr(FirstCells(note, noteCells), false)
+	Normal()
+	MoveCurs(x, y)
+}
+
+// tail returns as much of the end of the reply as fits in cells screen cells.
+// It does not start with a combining mark whose base character does not fit.
+func (l *replyLine) tail(cells int) string {
+	first := l.len + 1
+	for i := l.len; i > 0; i-- {
+		charCells := CharWidth(l.str.Get(i))
+		if charCells > cells {
+			break
+		}
+		cells -= charCells
+		if charCells > 0 || i == 1 {
+			first = i
+		}
+	}
+	return l.str.Slice(first, l.len-first+1)
+}

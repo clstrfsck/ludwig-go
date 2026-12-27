@@ -584,11 +584,12 @@ func TestParameterDisplay(t *testing.T) {
 	})
 
 	t.Run("ReportsABadValueAndAsksAgain", func(t *testing.T) {
-		screens, _, ft := parameterScreens(t, nil, "z=1\r", "\r")
+		screens, _, ft := parameterScreens(t, nil, "z=1\r", "\x7f\x7f\x7f\r")
 
 		require.Len(t, screens, 2)
 		assert.Equal(t, 1, ft.beeps)
 		assert.Contains(t, screens[1], string(MsgInvalidParameterCode))
+		assert.Contains(t, screens[1], "New Values: z=1", "the reply should be there to correct")
 	})
 }
 

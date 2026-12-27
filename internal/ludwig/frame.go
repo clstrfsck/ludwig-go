@@ -1053,15 +1053,18 @@ func (frame *Frame) parameter(tpar *text.TPar) error {
 
 	Screen.unload()
 	screenHome(true)
+	help := promptHelp{keptAs: ParamPrompt}
 	for {
 		screenHome(false) // Don't clear the screen here!
 		frame.showParameters()
-		request.Str, request.Len = Screen.getLineP(frame, newValues, 1, 1)
+		request.Str, request.Len = Screen.getLineP(frame, newValues, 1, 1, help)
+		help.ShowLast = false
 		if request.Len > 0 {
 			request.Str.ApplyN(unicode.ToUpper, request.Len, 1)
 			if err := setparam(frame, &request); err != nil {
 				ShowMessage(err)
 				ScreenBeep()
+				help.ShowLast = true
 			}
 		}
 		if terminal.Interrupted() || request.Len == 0 {

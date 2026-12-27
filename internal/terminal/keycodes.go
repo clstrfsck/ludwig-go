@@ -9,9 +9,12 @@ import "strconv"
 // that reads the keys.
 const (
 	cursesKeyMin       = 0401 // KEY_MIN, the first curses key code
+	cursesKeyDown      = 0402 // KEY_DOWN
+	cursesKeyUp        = 0403 // KEY_UP
 	cursesKeyBackspace = 0407 // KEY_BACKSPACE
 	cursesKeyF0        = 0410 // KEY_F0; KEY_F(n) is KEY_F0 + n
 	cursesMaxF         = 63   // the highest n that KEY_F(n) has a name for
+	cursesKeyBacktab   = 0541 // KEY_BTAB
 	cursesKeyMouse     = 0631 // KEY_MOUSE, an ncurses extension
 	cursesKeyResize    = 0632 // KEY_RESIZE, an ncurses extension
 	cursesKeyPaste     = 0634 // not a curses key; the one code Ludwig gives a whole paste

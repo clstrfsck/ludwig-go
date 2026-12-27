@@ -4,6 +4,24 @@ package ludwig
 
 import "ludwig-go/internal/terminal"
 
+// spanStart returns the start of the text on the first line of a span, up to
+// maxChars characters, and whether the span has more.
+func spanStart(span *Span, maxChars int) (string, bool) {
+	from, to := span.MarkOne, span.MarkTwo
+	more := from.Line != to.Line
+	if from.Col > from.Line.Used {
+		return "", more
+	}
+	// A span can end in the blank space past the line's text, which the
+	// line's buffer need not reach, so copy no further than the text.
+	toCopy := min(from.Line.Used+1-from.Col, maxChars)
+	if !more {
+		more = to.Col-from.Col > maxChars
+		toCopy = min(toCopy, to.Col-from.Col)
+	}
+	return from.Line.Str.Slice(from.Col, toCopy), more
+}
+
 // spanIndex displays the list of spans and frames. This is the \SI command.
 func spanIndex(l *spanList) bool {
 	Screen.unload()
@@ -31,21 +49,9 @@ func spanIndex(l *spanList) bool {
 			}
 			screenWriteNameStr(0, p.Name, nameLen)
 			screenWriteStr(0, " : ")
-			continu := p.MarkOne.Line != p.MarkTwo.Line
-			var spanStart string
-			if p.MarkOne.Col <= p.MarkOne.Line.Used {
-				// A span can end in the blank space past the line's text,
-				// which the line's buffer need not reach, so copy no further
-				// than the text.
-				toCopy := min(p.MarkOne.Line.Used+1-p.MarkOne.Col, nameLen)
-				if !continu {
-					continu = p.MarkTwo.Col-p.MarkOne.Col > nameLen
-					toCopy = min(toCopy, p.MarkTwo.Col-p.MarkOne.Col)
-				}
-				spanStart = p.MarkOne.Line.Str.Slice(p.MarkOne.Col, toCopy)
-			}
-			screenWriteNameStr(0, spanStart, nameLen)
-			if continu {
+			start, more := spanStart(p, nameLen)
+			screenWriteNameStr(0, start, nameLen)
+			if more {
 				screenWriteStr(1, "...")
 			}
 			screenWriteln()

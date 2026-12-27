@@ -547,29 +547,51 @@ const optionsWithValue = "bBCLimsw"
 // spaces included, is a single file name. "--" ends the options, for a name
 // that starts with "-".
 func FileParamArgs(param string) []string {
-	var args []string
-	rest := strings.TrimSpace(param)
+	split := splitFileParam(strings.TrimSpace(param))
+	args := split.options
+	if split.name != "" || len(args) == 0 {
+		args = append(args, split.name)
+	}
+	return args
+}
+
+// fileParam is the parameter of a file command, split up.
+type fileParam struct {
+	options    []string // with their values
+	name       string
+	valueFor   rune // the option that the last of options is a value for, or that needs one
+	needsValue bool // valueFor has no value
+}
+
+// splitFileParam splits the parameter of a file command, which has no leading
+// spaces.
+func splitFileParam(param string) fileParam {
+	split := fileParam{name: param}
 	nextWord := func() string {
-		word, after, _ := strings.Cut(rest, " ")
-		rest = strings.TrimLeft(after, " ")
+		word, after, _ := strings.Cut(split.name, " ")
+		split.name = strings.TrimLeft(after, " ")
 		return word
 	}
-	for strings.HasPrefix(rest, "-") {
+	for strings.HasPrefix(split.name, "-") {
 		option := nextWord()
-		args = append(args, option)
+		split.options = append(split.options, option)
+		split.valueFor = 0
 		if option == "--" {
 			break
 		}
 		for _, c := range option[1:] {
-			if strings.ContainsRune(optionsWithValue, c) && rest != "" {
-				args = append(args, nextWord())
+			if !strings.ContainsRune(optionsWithValue, c) {
+				continue
+			}
+			split.valueFor = c
+			if split.name == "" {
+				split.needsValue = true
+			} else {
+				split.options = append(split.options, nextWord())
 			}
 		}
 	}
-	if rest != "" || len(args) == 0 {
-		args = append(args, rest)
-	}
-	return args
+	return split
 }
 
 // Parse parses command line arguments for file operations

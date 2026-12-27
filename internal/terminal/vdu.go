@@ -181,6 +181,17 @@ const SpecialKeyBase int = unicode.MaxRune + 1
 // than as typed keys. TakeBackKey keeps its text.
 var PasteKey = specialKey(cursesKeyPaste)
 
+// BackTabKey is the key GetKey returns for TAB with Shift, the key named
+// BACK-TAB.
+var BackTabKey = specialKey(cursesKeyBacktab)
+
+// UpKey and DownKey are the keys GetKey returns for the arrows named UP-ARROW
+// and DOWN-ARROW.
+var (
+	UpKey   = specialKey(cursesKeyUp)
+	DownKey = specialKey(cursesKeyDown)
+)
+
 // MouseKey is the key GetKey returns for a click or a turn of the wheel,
 // while mouse events are reported, with the event itself from MouseEvent.
 // It is the key named MOUSE.
@@ -630,104 +641,6 @@ func GetPromptKey() int {
 		default:
 			return key
 		}
-	}
-}
-
-// GetInput gets a line of input from the user with a prompt
-func GetInput(prompt string, getLen int) (*text.Str, int) {
-	Bold()
-	DisplayStr(prompt, true)
-	Normal()
-
-	// Fill get with spaces
-	get := text.NewBlankStr(text.MaxStrLen)
-
-	curX, _ := terminal.CursorPos()
-	width, _ := terminal.Size()
-	cellsLeft := width + 1 - curX
-	getLen = min(getLen, text.MaxStrLen, cellsLeft)
-
-	outlen := 0
-	accept := func(r rune) bool {
-		if getLen == 0 || isControlChar(int(r)) || !unicode.IsPrint(r) || CharWidth(r) > cellsLeft {
-			return false
-		}
-		getLen--
-		cellsLeft -= CharWidth(r)
-		outlen++
-		get.Set(outlen, r)
-		terminal.PutChar(r)
-		return true
-	}
-	key := GetPromptKey()
-
-	// GetKey returns at once while an interrupt is pending, so the loop
-	// must stop on one rather than wait for a terminator; the caller sees
-	// the interrupt and abandons the prompt.
-	for getLen > 0 && cellsLeft > 0 && key != CR && key != NL && !Interrupted() {
-		switch {
-		case outlen > 0 && (key == BS || key == DEL):
-			removed := get.Get(outlen)
-			getLen++
-			outlen--
-			cellsLeft += CharWidth(removed)
-			eraseTyped(get, outlen, removed)
-		case key == PasteKey:
-			// A reply is one line, so a paste gives only its first; the
-			// rest is dropped rather than typed, where a line break would
-			// end the reply and the lines after it run as commands.
-			pasted := Pasted().Text
-			if !acceptAll(PastedLines(pasted)[0], accept) || strings.ContainsAny(pasted, "\r\n") {
-				Beep()
-			}
-		case !accept(rune(key)):
-			Beep()
-		}
-		key = GetPromptKey()
-	}
-	return get, outlen
-}
-
-// acceptAll passes each character of str to accept until it refuses one,
-// and reports whether it took them all.
-func acceptAll(str string, accept func(rune) bool) bool {
-	for _, r := range str {
-		if !accept(r) {
-			return false
-		}
-	}
-	return true
-}
-
-// eraseTyped removes removed, the character just rubbed out of a prompt's
-// reply, from the screen. The first outlen characters of reply are what is
-// left. A combining mark shares its base character's cell, so that cell is
-// drawn again without it.
-func eraseTyped(reply *text.Str, outlen int, removed rune) {
-	if cells := CharWidth(removed); cells > 0 {
-		for range cells {
-			terminal.PutChar(BS)
-		}
-		for range cells {
-			terminal.PutChar(SPC)
-		}
-		for range cells {
-			terminal.PutChar(BS)
-		}
-		return
-	}
-	base := outlen
-	for base > 0 && CharWidth(reply.Get(base)) == 0 {
-		base--
-	}
-	if base == 0 {
-		return
-	}
-	for range CharWidth(reply.Get(base)) {
-		terminal.PutChar(BS)
-	}
-	for i := base; i <= outlen; i++ {
-		terminal.PutChar(reply.Get(i))
 	}
 }
 

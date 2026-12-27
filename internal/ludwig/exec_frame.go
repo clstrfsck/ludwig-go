@@ -95,7 +95,11 @@ func execFrameReturn(s *execState) {
 
 func execSpanCommand(s *execState) {
 	var request text.TPar
-	if s.cmdErr = tparGet1(s.currentFrame, s.tparam, s.command, &request); s.cmdErr == nil {
+	kind := CmdTable.Attributes[s.command].TparInfo[1].Names
+	if s.command == CmdSpanDefine && s.rept == LeadParamMinus {
+		kind = spanToDelete
+	}
+	if s.cmdErr = tparGetNaming(s.currentFrame, s.tparam, s.command, &request, kind); s.cmdErr == nil {
 		newName := request.Str.Slice(1, request.Len)
 		switch s.command {
 		case CmdSpanDefine:

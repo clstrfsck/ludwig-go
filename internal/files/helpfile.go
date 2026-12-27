@@ -7,7 +7,9 @@ import (
 	"bytes"
 	_ "embed"
 	"io"
+	"maps"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -182,6 +184,36 @@ func HelpOpen(oldVersion bool) bool {
 		}
 	}
 	return readIndex()
+}
+
+// HelpTopic is an entry of the help file, with the first of its text.
+type HelpTopic struct {
+	Key, Title string
+}
+
+// HelpTopics returns the entries of a help file (old or new version), in order
+// of their keys.
+func HelpTopics(oldVersion bool) []HelpTopic {
+	if !HelpOpen(oldVersion) {
+		return nil
+	}
+	topics := make([]HelpTopic, 0, len(table))
+	for _, key := range slices.Sorted(maps.Keys(table)) {
+		var first HelpRecord
+		if !HelpRead(key, &first) {
+			continue
+		}
+		for strings.TrimSpace(first.Txt) == "" && HelpNext(&first) {
+			continue
+		}
+		// An entry for a command starts with the command's name.
+		title := strings.TrimSpace(first.Txt)
+		if word, rest, _ := strings.Cut(title, " "); word == key {
+			title = strings.TrimSpace(rest)
+		}
+		topics = append(topics, HelpTopic{Key: key, Title: title})
+	}
+	return topics
 }
 
 // HelpRead reads the first line of a help entry for the given key

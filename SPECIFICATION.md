@@ -26,8 +26,9 @@ reported: `Pasted 3 lines (40 characters).`, counting the lines as copied and th
 characters inserted. If a line
 would become too long, nothing is inserted. A paste once a command has begun, before
 the command ends, is typed into the command as if typed. At a prompt, a paste gives only
-its first line; the rest is dropped. A paste that pauses for two seconds is taken to
-have ended, so that a lost end, or a start typed rather than pasted, cannot leave
+its first line; the rest is dropped. A reply too long for the rest of its row scrolls
+sideways, and ends only at RETURN. TAB completes a reply (2.4). A paste that pauses for
+two seconds is taken to have ended, so that a lost end, or a start typed rather than pasted, cannot leave
 every later key gathered into it; it is reported as
 `Paste stalled after 3 lines (40 characters).`, since what followed was read as keys. Text
 goes the other way, from a frame to the terminal's clipboard, with `UT` (8.11).
@@ -117,6 +118,70 @@ Non-interactive mode, used when standard input or standard output is not a termi
 Commands are read from standard input, and from spans or files, and
 executed without user interaction. Interactive commands (H, UP, US, UC, ?) are not
 available.
+
+### 2.4 Help with Replies
+
+In screen mode, TAB completes the reply to a prompt for a span, a frame, a file, a key's
+name or a help topic:
+
+- It completes as far as all the names that match agree, and beeps if more than one still
+  matches. TAB again then goes to each match in turn, and BACK-TAB goes back through
+  them. Typing anything else keeps the match shown. It beeps too if nothing matches.
+- A prompt for a span offers frames as well, since a frame can be used as a span. A
+  prompt inside `$...$` asks for a span whatever its command, so `G/$&Name: &$/`
+  completes span names. One inside `&...&` or `?...?` is not completed.
+- A file name is completed one directory at a time, with `/` added to a directory's name.
+  What was typed before, options, `~` and relative directories included, is kept as it is.
+- Names that start with `.` are offered only once a `.` is typed, and backups (`~`) and
+  unfinished output (`-lw`) only if nothing else matches. Names that could not be typed as
+  they are at that place, such as one that starts with `-` where an option could be, are
+  not offered.
+- The value of `-L`, for FI and FE, is completed as the name of a language.
+- SD offers only spans, and ED and EK only frames, EK leaving out the editor's own.
+
+At any other prompt TAB beeps.
+
+The names that match are shown as the reply is typed, in the row below the prompt, or
+above it if the prompt is at the bottom of the screen. What the row held is put back when
+the reply ends.
+
+- Spans and frames are shown with the start of their text, if there is room for that.
+  Where both are offered, spans come first, headed `Spans:`, then frames, headed
+  `Frames:`, and TAB goes through them in that order. If the names do not all fit, `+N`
+  says how many more there are.
+- While TAB goes through the matches they stay shown, with the current one in bold.
+- What the command would do with the reply as it stands comes first, where that matters:
+  `[New span]`, `[Redefines this span]` or `[Replaces its text]` for SD and SA,
+  `[New frame]` or `[Existing frame]` for ED, and `[New file]` or `[Replaces this file]`
+  for FO and FGO. Where a name must exist, `[No match]` says that none starts so.
+- Files in the current directory are shown at once. Those in another are shown only once
+  TAB has read it, since that can be slow, and then as more is typed, without reading it
+  again.
+
+RETURN on a reply that the command could not use beeps and says why beside the reply,
+with the name most like it if there is one, as in
+`Span   :haeder  No such span (HEADER?); RETURN again to use it`. The reply can then be
+changed, or RETURN takes it as it is, and the command fails as it would in a command
+procedure. What is asked about:
+
+- A span or frame that does not exist, for SC, ST, SJ, SR, EX, EN, `-SD`, EK and
+  `$...$`. Also a frame's name for SD and `-SD`, a span's for ED, and one of the
+  editor's own frames for EK.
+- A file that does not exist, is a directory or cannot be read, for FI, FE, FX and FGI;
+  or that cannot be written, or whose directory does not exist, for FO and FGO.
+- A key name that UK does not know, before it asks for the command.
+- A topic that is not in the help file, for H.
+
+An empty reply is not asked about, nor is one in delimiters of its own, such as `$name$`.
+
+UP-ARROW brings back earlier replies, the latest first, to be changed or used again, and
+DOWN-ARROW goes forward through them to what had been typed. Prompts for spans share
+their replies whatever the command, as do those for frames and those for files; any other
+prompt has its own, so `Get    :` recalls only what G was given. The latest 100 of each
+are kept until the editor ends.
+
+If EP's `New Values:` are refused, the reply is left to be corrected. DOWN-ARROW clears
+it, and RETURN then leaves EP.
 
 ## 3. Core Data Model
 
