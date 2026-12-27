@@ -118,12 +118,9 @@ func TestShippedThemesMakeTodoBold(t *testing.T) {
 }
 
 func TestThemeRuleWinsOverLudwigs(t *testing.T) {
-	theme, err := parseTheme([]byte(`{"tokenColors": [
+	theme := mustLoad(t, "mine", writeThemes(t, map[string]string{"mine.json": `{"tokenColors": [
 		{"scope": "comment.todo", "settings": {"fontStyle": "italic", "foreground": "#ff0000"}}
-	]}`), ludwigRules)
-	if err != nil {
-		t.Fatal(err)
-	}
+	]}`}))
 	got := pushPath(theme, "source.go comment.todo.ludwig").Style()
 	want := Style{FG: rgb(0xff, 0, 0), BG: rgb(0x1e, 0x1e, 0x1e), Italic: true}
 	if got != want {

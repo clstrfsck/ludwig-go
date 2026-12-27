@@ -157,10 +157,6 @@ func languageForScope(scope string) *languageDef {
 	return first
 }
 
-func (e *textMateEngine) language() string {
-	return e.fileType
-}
-
 // highlightLine sets the state and runs of the 0-based line n, starting
 // from the state of the line before it, and reports whether the line's
 // state is what it was.

@@ -160,12 +160,6 @@ func (f *Frame) Lines() func(func(*Line) bool) {
 	return LinesBetween(f.FirstLine(), nil)
 }
 
-// LinesFrom iterates forwards from line to the end of the frame, on the same
-// terms as Lines.
-func LinesFrom(line *Line) func(func(*Line) bool) {
-	return LinesBetween(line, nil)
-}
-
 // LinesBetween iterates forwards from first up to and including last, on the
 // same terms as Lines. It stops at the end of the frame if last is not
 // reached, so passing a last that does not follow first walks to the end.

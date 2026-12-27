@@ -8,8 +8,8 @@
 // the lines under them, so a line's number, and the line with a number, are
 // found in time that grows with the tree's depth rather than with the
 // frame's length. Walk the lines with [Line.Next] and [Line.Prev], or with
-// the [Frame.Lines], [LinesFrom] and [LinesBetween] iterators; [Line.Number]
-// and [Frame.LineFromNumber] go between a line and its number. Lines
+// the [Frame.Lines] and [LinesBetween] iterators; [Line.Number] and
+// [Frame.LineFromNumber] go between a line and its number. Lines
 // belonging to no frame, such as lines read ahead from a file, are held in
 // slices, as [LinesCreate] and [LinesExtract] return them and [LinesInject]
 // takes them. The last line of a frame is its end-of-page sentinel, which

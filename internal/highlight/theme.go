@@ -78,17 +78,11 @@ type themeFile struct {
 // find the file in. It fails if the JSON does not parse, or if
 // "tokenColors" names a separate file, which Ludwig cannot read.
 func ParseTheme(data []byte) (*Theme, error) {
-	return parseTheme(data, nil)
-}
-
-// parseTheme is ParseTheme with extraRules put before the theme's own, so
-// that a rule of the theme for the same selector wins over one of them.
-func parseTheme(data []byte, extraRules []any) (*Theme, error) {
 	file, err := parseThemeFile(data)
 	if err != nil {
 		return nil, err
 	}
-	return file.build(extraRules)
+	return file.build(nil)
 }
 
 // parseThemeFile reads a theme's JSON, giving the line of a syntax error.
@@ -155,6 +149,8 @@ func (file themeFile) includedIn(base themeFile) (themeFile, error) {
 	return merged, nil
 }
 
+// build makes a Theme of file with extraRules put before the theme's own, so
+// that a rule of the theme for the same selector wins over one of them.
 func (file themeFile) build(extraRules []any) (*Theme, error) {
 	rules, err := tokenRules(file.TokenColors)
 	if err != nil {

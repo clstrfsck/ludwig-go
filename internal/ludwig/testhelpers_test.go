@@ -13,6 +13,16 @@ func contentLineInFrame(content string) (*Frame, *text.Line) {
 	return frame, lines[0]
 }
 
+// syntaxDetectFilename returns a highlighter for a file of the given name
+// whose contents are not known.
+func syntaxDetectFilename(filename string) *textMateEngine {
+	return syntaxDetect(filename, nil)
+}
+
+func (e *textMateEngine) language() string {
+	return e.fileType
+}
+
 // syntaxHighlightFrame highlights every line of frame with h, as drawing
 // the whole frame would.
 func syntaxHighlightFrame(frame *Frame, h *textMateEngine) {
