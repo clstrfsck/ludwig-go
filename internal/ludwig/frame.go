@@ -837,7 +837,8 @@ type frameOption struct {
 	name   string
 }
 
-// frameOptions lists the frame options, in the order EP'O=S' shows them.
+// frameOptions lists the frame options, in the order EP and EP'O=S'
+// display them.
 var frameOptions = []frameOption{
 	{'B', text.OptBracketMatch, "Matching Brackets"},
 	{'G', text.OptSearchMatches, "Search Matches"},
@@ -846,10 +847,6 @@ var frameOptions = []frameOption{
 	{'N', text.OptNewLine, "New Line"},
 	{'W', text.OptAutoWrap, "Wrap at Right Margin"},
 }
-
-// setOptionOrder is the order the EP display lists the options set in,
-// which is the original's.
-const setOptionOrder = "IWNLBG"
 
 // frameOptionNamed returns the frame option whose letter is ch.
 func frameOptionNamed(ch rune) (frameOption, bool) {
@@ -950,9 +947,9 @@ func printOptions(options text.FrameOptions) {
 	count := 1
 	first := true
 	screenWriteCh(0, ' ')
-	for _, ch := range setOptionOrder {
-		if opt, _ := frameOptionNamed(ch); options.Has(opt.flag) {
-			displayOption(byte(ch), first)
+	for _, opt := range frameOptions {
+		if options.Has(opt.flag) {
+			displayOption(byte(opt.letter), first)
 			first = false
 			count += 2
 		}

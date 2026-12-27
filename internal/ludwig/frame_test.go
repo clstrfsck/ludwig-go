@@ -512,6 +512,7 @@ func TestParameterDisplay(t *testing.T) {
 			frame.Options = 0
 			frame.Options.Set(text.OptAutoIndent)
 			frame.Options.Set(text.OptAutoWrap)
+			frame.Options.Set(text.OptNewLine)
 			Defaults.Options.Set(text.OptNewLine)
 			frame.MarginLeft, frame.MarginRight = 5, 30
 			frame.MarginTop, frame.MarginBottom = 2, 3
@@ -526,7 +527,7 @@ func TestParameterDisplay(t *testing.T) {
 		assert.Contains(t, screen, "Current Line number in this frame    =         2")
 		assert.Contains(t, screen, "Keyboard Mode                      K = Insert Mode")
 		assert.Contains(t, screen, "Command introducer                 C = \\")
-		assert.Contains(t, screen, "Editing options                    O = (I,W)          --   (N)")
+		assert.Contains(t, screen, "Editing options                    O = (I,N,W)        --   (N)")
 		assert.Contains(t, screen, "Horizontal margins                 M = (5,30)         --   (1,80)")
 		assert.Contains(t, screen, "Vertical margins                   V = (2,3)          --   (0,0)")
 		assert.Contains(t, screen, "\n    L    T         T         R\n", "the ruler should show margins and tabs")
@@ -616,14 +617,6 @@ func TestEachOptionLetterSetsItsOwnFlag(t *testing.T) {
 		})
 	}
 	assert.Len(t, frameOptions, len(flags), "every option is tested")
-}
-
-func TestBothOptionOrdersHoldEveryOption(t *testing.T) {
-	var letters []rune
-	for _, opt := range frameOptions {
-		letters = append(letters, opt.letter)
-	}
-	assert.ElementsMatch(t, letters, []rune(setOptionOrder))
 }
 
 func TestShowOptionsListsEveryOptionInOrder(t *testing.T) {
