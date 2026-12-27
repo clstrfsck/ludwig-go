@@ -8,5 +8,5 @@ import (
 )
 
 func main() {
-	app.Run(os.Args)
+	app.Run(os.Args, app.Program{Name: "ludwig"})
 }

@@ -22,18 +22,11 @@ import (
 	"ludwig-go/internal/terminal"
 )
 
-const defaultFontPoints = 14
-
-// The smallest window leaves room for some text and a message.
-const (
-	minColumns = 20
-	minRows    = 5
-)
-
 // Window is a window that shows a grid terminal.
 type Window struct {
-	grid *terminal.GridTerminal
-	show func() error // shows the window until it closes; tests replace it
+	grid     *terminal.GridTerminal
+	settings Settings     // not changed once the window has been asked to open
+	show     func() error // shows the window until it closes; tests replace it
 
 	openAsked chan struct{}
 	opened    chan error
@@ -54,15 +47,16 @@ type Window struct {
 	drawnOn image.Point // the size of the screen drawn was drawn on
 }
 
-// New returns a window for a grid of the given size in characters. It opens
-// when the editor starts its terminal, if Run is running.
-func New(width, height int) *Window {
+// New returns a window. It opens when the editor starts its terminal, if Run
+// is running.
+func New(settings Settings) *Window {
 	w := &Window{
+		settings:  settings,
 		openAsked: make(chan struct{}),
 		opened:    make(chan error, 1),
 	}
 	w.show = w.runGame
-	w.grid = terminal.NewGridTerminal(gridWindow{w}, width, height)
+	w.grid = terminal.NewGridTerminal(gridWindow{w}, settings.Columns, settings.Rows)
 	w.keyboard = &keyboard{
 		press:      w.grid.PressKey,
 		paste:      w.paste,
@@ -79,6 +73,29 @@ func New(width, height int) *Window {
 // Terminal returns the terminal the window shows.
 func (w *Window) Terminal() *terminal.GridTerminal {
 	return w.grid
+}
+
+// SetFont overrides the font's family, its size in points, or both, as in
+// "JetBrains Mono 14". It must be called before the editor starts its
+// terminal.
+func (w *Window) SetFont(value string) error {
+	return w.settings.setFont(value)
+}
+
+// SetSize overrides the size the window opens at, in characters and lines, as
+// in "120x40". It must be called before the editor starts its terminal.
+func (w *Window) SetSize(value string) error {
+	if err := w.settings.setSize(value); err != nil {
+		return err
+	}
+	w.grid.SetSize(w.settings.Columns, w.settings.Rows)
+	return nil
+}
+
+// FontProblem returns what is wrong with the font the settings name, to show
+// the user, or nil. It may be called once the editor's terminal has started.
+func (w *Window) FontProblem() error {
+	return w.painter.fonts.problem
 }
 
 // Run calls edit on a goroutine of its own and shows the window while it
@@ -134,10 +151,13 @@ func (w *Window) runGame() error {
 	}
 	columns, rows := w.grid.Size()
 	ebiten.SetWindowTitle("Ludwig")
-	ebiten.SetWindowSize(
-		int(math.Ceil(float64(columns*w.painter.cellW)/scale)),
-		int(math.Ceil(float64(rows*w.painter.cellH)/scale)),
-	)
+	width := int(math.Ceil(float64(columns*w.painter.cellW) / scale))
+	height := int(math.Ceil(float64(rows*w.painter.cellH) / scale))
+	if m := ebiten.Monitor(); m != nil {
+		monitorWidth, monitorHeight := m.Size()
+		width, height = min(width, monitorWidth), min(height, monitorHeight)
+	}
+	ebiten.SetWindowSize(width, height)
 	ebiten.SetWindowResizingMode(ebiten.WindowResizingModeEnabled)
 	ebiten.SetWindowSizeLimits(
 		int(math.Ceil(float64(minColumns*w.painter.cellW)/scale)),
@@ -163,9 +183,9 @@ func (w *Window) setScale(scale float64) error {
 	if w.painter != nil && scale == w.scale {
 		return nil
 	}
-	size := defaultFontPoints * pixelsPerPoint(runtime.GOOS) * scale
+	size := w.settings.FontPoints * pixelsPerPoint(runtime.GOOS) * scale
 	if w.painter == nil {
-		fonts, err := newFonts()
+		fonts, err := newFonts(w.settings.FontFamily)
 		if err != nil {
 			return err
 		}

@@ -39,6 +39,7 @@ graph TD
     GUI --> WIN
     WIN --> TRM
     WIN --> HL
+    WIN --> CFG
     APP --> LUD
     LUD --> PAT
     LUD --> FIL

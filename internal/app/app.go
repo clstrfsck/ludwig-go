@@ -45,7 +45,7 @@ func discardFiles(ed *ludwig.Editor) {
 	}
 }
 
-func startUp(ed *ludwig.Editor, argv []string) (*ludwig.Frame, bool) {
+func startUp(ed *ludwig.Editor, argv []string, program Program) (*ludwig.Frame, bool) {
 	const frameNameCmd = "COMMAND"
 	const frameNameHeap = "HEAP"
 	const frameNameOops = "OOPS"
@@ -178,6 +178,11 @@ func startUp(ed *ludwig.Editor, argv []string) (*ludwig.Frame, bool) {
 		ludwig.Screen.Fixup(currentFrame)
 		// Shown only now, as loading the file clears the messages before.
 		ludwig.ShowMessage(colorErr)
+		if program.Notices != nil {
+			for _, notice := range program.Notices() {
+				ludwig.ShowMessage(notice)
+			}
+		}
 	}
 
 	// Execute the user's initialization string.
@@ -216,9 +221,22 @@ func startUp(ed *ludwig.Editor, argv []string) (*ludwig.Frame, bool) {
 	return currentFrame, true
 }
 
+// Program is what sets one program that runs the editor apart from another.
+type Program struct {
+	Name string
+	// Options are the start-up options that it takes besides the usual ones.
+	Options []files.ProgramOption
+	// Theme, if not empty, names the theme used unless -C names another.
+	Theme string
+	// Notices, if not nil, returns messages to show the user once the editor
+	// has the screen.
+	Notices func() []error
+}
+
 // Run runs the editor with the command line argv, on the terminal that
 // terminal.Use installed, and exits the process when the session is over.
-func Run(argv []string) {
+func Run(argv []string, program Program) {
+	files.ProgramName, files.ProgramOptions = program.Name, program.Options
 	ed := ludwig.NewEditor()
 	defer func() {
 		if r := recover(); r != nil {
@@ -228,6 +246,9 @@ func Run(argv []string) {
 		}
 	}()
 	ludwig.ValueInitializations()
+	if program.Theme != "" {
+		ludwig.FileData.Theme = program.Theme
+	}
 	if path := os.Getenv(keyLogEnv); path != "" {
 		if err := startKeyLog(path); err != nil {
 			fmt.Fprintln(os.Stderr, err)
@@ -243,7 +264,7 @@ func Run(argv []string) {
 		files.ExitFailure()
 	})
 	// Parse command line, get files attached, etc.
-	if currentFrame, ok := startUp(ed, argv); ok {
+	if currentFrame, ok := startUp(ed, argv, program); ok {
 		ludwig.ExecuteImmed(currentFrame, ed)
 	}
 	if ludwig.LudwigAborted {

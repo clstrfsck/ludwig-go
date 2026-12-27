@@ -4,9 +4,8 @@ This plan gives Ludwig a native window on macOS, Linux and Windows, as an
 alternative to a terminal. The window shows the same character grid a
 terminal does. Commands, frames, highlighting and themes do not change.
 The spike is done, and found that Ebitengine can do the job. Steps 2
-to 6 are done too: a window opens and shows the editor, takes every key,
-the mouse and pastes, and can be resized and closed. It has no settings
-yet.
+to 7 are done too: a window opens and shows the editor, takes every key,
+the mouse and pastes, can be resized and closed, and has settings.
 
 - **Ebitengine** (`github.com/hajimehoshi/ebiten/v2`, Apache-2.0) opens the
   window, draws the text and reads the keys. Since version 2.10 it needs
@@ -135,7 +134,7 @@ options override the file for one run.
 
 The file is `ludwig-gui.toml` in Ludwig's configuration directory, beside
 `themes/`. TOML allows comments, gives values types, and is read by
-`github.com/BurntSushi/toml` (MIT), which the tools already use.
+`github.com/pelletier/go-toml/v2` (MIT).
 
 ```toml
 theme = "catppuccin-mocha"
@@ -161,9 +160,12 @@ height = 40     # lines
   terminal's 80 by 24 are. The window's pixel size follows from the
   font. `EP`'s `W` and `H` keep their meaning within the window.
 - **`theme`** names a theme as `-C` does, since `LUD_COLORSCHEME` is not
-  seen from the Dock either.
+  seen from the Dock either. It is used in preference to that variable,
+  and `-C` in preference to both.
 - **Unknown keys** and values of the wrong type are reported, with their
-  line, before the window opens.
+  line, in the window once it opens, as nothing before it can be seen from
+  the Dock. An unknown key is ignored. A file with a value of the wrong
+  type, or that is not TOML, is not used at all.
 
 The options are `-F "JetBrains Mono 14"` for the font and its size, or
 `-F 14` for the size alone, and `-G 120x40` for the window's size. Both
@@ -326,6 +328,21 @@ editor works after each one.
 7. **Settings.** `ludwig-gui.toml`, `-F` and `-G`, as "Settings"
    describes. Unit tests read settings files, good and bad, and convert
    point sizes, without a window.
+
+   *Done*, in `internal/window/settings.go`, with the font chosen in
+   `fonts.go`.
+   - `go-toml` reads the file rather than `BurntSushi/toml`, which does not
+     say what line an unknown key is on.
+   - A font is drawn at weight 400, or 700 for bold, if it is a variable
+     font. Several of those are light or thin unless told otherwise.
+   - What the chosen font lacks comes from Go Mono if it can, and then from
+     the system's fonts.
+   - The window opens no larger than the screen, whatever its settings.
+   - A number at the end of `-F` is part of the font's name if it cannot be
+     a size, as in "IBM 3270".
+   - Checked on Linux, under Xvfb: the settings file, good and bad, the
+     options, a font that is not monospaced, and that the window is not
+     blank.
 8. **Building for Windows.** The Unix-only parts of `internal/files` and
    `internal/terminal` go behind build tags, so that `ludwig-gui` builds
    for Windows.

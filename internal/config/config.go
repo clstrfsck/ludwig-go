@@ -1,5 +1,6 @@
 // Package config finds Ludwig's configuration directory, which holds the
-// themes and grammars a user adds to those Ludwig ships.
+// themes and grammars a user adds to those Ludwig ships, and the settings of
+// ludwig-gui.
 package config
 
 import (

@@ -34,7 +34,7 @@ func TestPaste(t *testing.T) {
 		{"Failure", clipboardOf("x", 2), false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			w := New(10, 2)
+			w := newWindow(10, 2)
 			w.clipboard = tc.clipboard
 			w.paste()
 			require.Equal(t, tc.pasted, w.grid.KeyPending())
@@ -47,7 +47,7 @@ func TestPaste(t *testing.T) {
 }
 
 func TestSetClipboard(t *testing.T) {
-	w := New(10, 2)
+	w := newWindow(10, 2)
 	var written []string
 	w.clipboard = clipboard{write: func(text string) error {
 		written = append(written, text)

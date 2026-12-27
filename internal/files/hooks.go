@@ -35,6 +35,22 @@ var TabWidth = func() int { return 8 }
 // The editor sets it; until then every name is taken as it is.
 var Language = func(name string) (string, bool) { return name, true }
 
+// ProgramOption is a start-up option that only the program running takes.
+type ProgramOption struct {
+	Letter rune
+	Usage  string // what the usage message calls its value
+	// Set acts on the option's value. If it returns an error, which is shown
+	// unless it is text.ErrQuiet, the session does not start.
+	Set func(value string) error
+}
+
+// ProgramName is what the usage message calls the program.
+var ProgramName = "ludwig"
+
+// ProgramOptions are the options the program running takes besides those
+// that every program does.
+var ProgramOptions []ProgramOption
+
 func showMessage(message string) {
 	ShowMessage(message)
 }

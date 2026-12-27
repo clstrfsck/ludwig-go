@@ -36,7 +36,7 @@ type typist struct {
 }
 
 func newTypist() *typist {
-	t := &typist{grid: New(10, 2).Terminal(), now: time.Unix(1000, 0)}
+	t := &typist{grid: newWindow(10, 2).Terminal(), now: time.Unix(1000, 0)}
 	t.press = t.grid.PressKey
 	t.paste = func() { t.pastes++ }
 	t.repeatRate = func() (time.Duration, time.Duration) { return testDelay, testInterval }

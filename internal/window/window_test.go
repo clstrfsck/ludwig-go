@@ -11,6 +11,12 @@ import (
 	"ludwig-go/internal/terminal"
 )
 
+func newWindow(columns, rows int) *Window {
+	settings := DefaultSettings()
+	settings.Columns, settings.Rows = columns, rows
+	return New(settings)
+}
+
 // runWith runs edit on a window whose showing is replaced by show.
 func runWith(t *testing.T, w *Window, show func() error, edit func()) {
 	t.Helper()
@@ -32,11 +38,11 @@ func TestRunWithoutATerminalOpensNoWindow(t *testing.T) {
 		t.Error("the window was opened")
 		return nil
 	}
-	runWith(t, New(10, 2), show, func() {})
+	runWith(t, newWindow(10, 2), show, func() {})
 }
 
 func TestRunWaitsForTheEditorOnceTheWindowCloses(t *testing.T) {
-	w := New(10, 2)
+	w := newWindow(10, 2)
 	closed, written := make(chan struct{}), false
 	show := func() error {
 		w.noteOpen()
@@ -60,7 +66,7 @@ func TestRunWaitsForTheEditorOnceTheWindowCloses(t *testing.T) {
 }
 
 func TestRunTellsTheEditorIfTheWindowCannotOpen(t *testing.T) {
-	w := New(10, 2)
+	w := newWindow(10, 2)
 	noDisplay := errors.New("no display")
 	var startErr error
 	runWith(t, w, func() error { return noDisplay }, func() {
@@ -71,7 +77,7 @@ func TestRunTellsTheEditorIfTheWindowCannotOpen(t *testing.T) {
 
 func TestAWindowThatFailsLaterWindsTheEditorUp(t *testing.T) {
 	defer terminal.ClearInterrupt()
-	w := New(10, 2)
+	w := newWindow(10, 2)
 	failed := make(chan struct{})
 	runWith(t, w, func() error {
 		w.noteOpen()
@@ -87,7 +93,7 @@ func TestAWindowThatFailsLaterWindsTheEditorUp(t *testing.T) {
 }
 
 func TestTheGridFillsTheScreen(t *testing.T) {
-	w := New(10, 4)
+	w := newWindow(10, 4)
 	w.painter = &painter{cellW: 8, cellH: 16}
 	for _, tc := range []struct {
 		screen        image.Point

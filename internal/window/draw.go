@@ -23,9 +23,14 @@ type painter struct {
 
 func (p *painter) setSize(size float64) {
 	p.size = size
-	face := p.fonts.mono[0].at(size)
+	face := p.fonts.chosen[0].at(size)
 	m := face.Metrics()
-	p.cellW = max(roundInt(advanceOf("M", face)), 1)
+	// A font that is not monospaced needs room for its widest letter.
+	widest := 0.0
+	for ch := '!'; ch <= '~'; ch++ {
+		widest = max(widest, advanceOf(string(ch), face))
+	}
+	p.cellW = max(roundInt(widest), 1)
 	p.cellH = max(roundInt(m.HAscent+m.HDescent+m.HLineGap), 1)
 	p.baseline = roundInt(m.HAscent + m.HLineGap/2)
 	p.thickness = max(roundInt(size/14), 1)

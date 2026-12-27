@@ -166,6 +166,15 @@ func fillBlank(cells []GridCell) {
 	}
 }
 
+// SetSize gives the grid another size than it was made with. It must be called
+// before Start.
+func (t *gridTerminal) SetSize(width, height int) {
+	t.mu.Lock()
+	t.newWidth, t.newHeight = max(width, 1), max(height, 1)
+	t.mu.Unlock()
+	t.NewSize()
+}
+
 // Resize is called by the window when it has room for a grid of a new size.
 // The editor is told by a key, and the grid changes when it calls NewSize.
 func (t *gridTerminal) Resize(width, height int) {
