@@ -2,6 +2,7 @@ package terminal
 
 import (
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -24,8 +25,12 @@ func (w *recordingWindow) Open() error {
 	return w.openErr
 }
 
-func (w *recordingWindow) Redraw()                  { w.asked = append(w.asked, "redraw") }
-func (w *recordingWindow) Beep()                    { w.asked = append(w.asked, "beep") }
+func (w *recordingWindow) Redraw() { w.asked = append(w.asked, "redraw") }
+func (w *recordingWindow) Beep()   { w.asked = append(w.asked, "beep") }
+func (w *recordingWindow) SetDocument(name string, edited bool) {
+	w.asked = append(w.asked, fmt.Sprintf("document %s %t", name, edited))
+}
+
 func (w *recordingWindow) SetClipboard(text string) { w.asked = append(w.asked, "clipboard "+text) }
 func (w *recordingWindow) Close()                   { w.asked = append(w.asked, "close") }
 
@@ -119,6 +124,7 @@ func TestGridAsksTheWindow(t *testing.T) {
 		{"Print", func(term *GridTerminal) { term.Print("a") }, nil},
 		{"Flush", (*GridTerminal).Flush, []string{"redraw"}},
 		{"Beep", (*GridTerminal).Beep, []string{"redraw", "beep"}},
+		{"SetDocument", func(term *GridTerminal) { term.SetDocument("f.txt", true) }, []string{"document f.txt true"}},
 		{"SetClipboard", func(term *GridTerminal) { term.SetClipboard("one\ntwo é") }, []string{"clipboard one\ntwo é"}},
 		{"Stop", (*GridTerminal).Stop, []string{"close"}},
 	} {

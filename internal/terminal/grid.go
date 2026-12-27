@@ -28,6 +28,10 @@ type GridWindow interface {
 	Redraw()
 	// Beep draws the user's attention.
 	Beep()
+	// SetDocument shows which file is being edited, by its name without a
+	// directory, or "" for none, and whether it has unsaved edits. It may
+	// wait for the next Redraw to do so.
+	SetDocument(name string, edited bool)
 	// SetClipboard puts text on the system's clipboard, if it can.
 	SetClipboard(text string)
 	// Close closes the window, as the editor has finished with it.
@@ -559,6 +563,10 @@ func (t *gridTerminal) SetMouse(on bool) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	t.mouseOn = on
+}
+
+func (t *gridTerminal) SetDocument(name string, edited bool) {
+	t.window.SetDocument(name, edited)
 }
 
 func (t *gridTerminal) SetClipboard(text string) {

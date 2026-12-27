@@ -977,6 +977,7 @@ func (ss *ScreenState) keepsDotOn(frame *Frame, line *text.Line) bool {
 
 // Fixup makes sure the screen is correct
 func (ss *ScreenState) Fixup(frame *Frame) {
+	showDocument(frame, false)
 	if terminal.TtWinChanged {
 		ss.resize(frame)
 	} else {

@@ -46,6 +46,9 @@ type Window struct {
 
 	started bool // the first update has come
 
+	document      atomic.Pointer[document]
+	documentShown *document
+
 	keyboard    *keyboard
 	mouse       *mouse
 	clipboard   clipboard
@@ -177,7 +180,7 @@ func (w *Window) runGame() error {
 		return err
 	}
 	columns, rows := w.grid.Size()
-	ebiten.SetWindowTitle("Ludwig")
+	ebiten.SetWindowTitle(document{}.title())
 	width, height := w.logicalSize(columns, rows)
 	if m := ebiten.Monitor(); m != nil {
 		monitorWidth, monitorHeight := m.Size()
@@ -254,6 +257,10 @@ func (g gridWindow) Redraw() {
 // Beep is silent, as Ebitengine has no way to ring the system's bell.
 func (g gridWindow) Beep() {}
 
+func (g gridWindow) SetDocument(name string, edited bool) {
+	g.w.document.Store(&document{name, edited})
+}
+
 // SetClipboard ignores a failure, as the editor does not expect to hear of
 // one: a terminal does not report it.
 func (g gridWindow) SetClipboard(text string) {
@@ -276,6 +283,11 @@ func (g game) Update() error {
 		setIcon()
 		// Without it, only quitting from outside the window is slow.
 		_ = onQuitRequest(g.w.grid.RequestClose)
+	}
+	if doc := g.w.document.Load(); doc != g.w.documentShown {
+		g.w.documentShown = doc
+		ebiten.SetWindowTitle(doc.title())
+		markEdited(doc.edited)
 	}
 	if g.w.closing.Load() {
 		return ebiten.Termination

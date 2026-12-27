@@ -533,6 +533,10 @@ func (t *tcellTerminal) Flush() {
 	}
 }
 
+// SetDocument does nothing, as the title of the terminal's window belongs to
+// the shell.
+func (t *tcellTerminal) SetDocument(string, bool) {}
+
 // SetClipboard sends text to the terminal in an OSC 52 sequence, which
 // terminals that support it put on the clipboard, over ssh as well.
 func (t *tcellTerminal) SetClipboard(text string) {

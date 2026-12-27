@@ -55,16 +55,19 @@ printf 'package main\n\nfunc main() {}\n' >"$dir/text.go"
 editor=$!
 started+=("$editor")
 
-find_window() { window=$(xdotool search --name '^Ludwig$' 2>/dev/null | head -n 1) && [ -n "$window" ]; }
+find_window() { window=$(xdotool search --name 'Ludwig$' 2>/dev/null | head -n 1) && [ -n "$window" ]; }
 within 15 find_window || fail "no window opened"
 
 # A window with nothing but the cursor on it has two colours.
 text_is_drawn() { [ "$(import -window "$window" png:- 2>/dev/null | identify -format '%k' -)" -gt 5 ]; }
 within 10 text_is_drawn || fail "the window did not draw its text"
 
+title_is() { [ "$(xdotool getwindowname "$window")" = "$1" ]; }
+within 5 title_is 'text.go — Ludwig' || fail "the title does not name the file"
+
 xdotool windowfocus --sync "$window"
 xdotool type --delay 50 '// '
-sleep 0.5
+within 5 title_is '• text.go — Ludwig' || fail "the title does not show the unsaved edits"
 wmctrl -c Ludwig
 sleep 1
 kill -0 "$editor" 2>/dev/null || fail "the window closed without asking about unsaved edits"

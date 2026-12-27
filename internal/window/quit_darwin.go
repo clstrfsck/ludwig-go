@@ -1,6 +1,10 @@
 package window
 
-import "github.com/ebitengine/purego/objc"
+import (
+	"iter"
+
+	"github.com/ebitengine/purego/objc"
+)
 
 // The four-character codes of the event that asks an application to quit.
 const (
@@ -40,13 +44,25 @@ func onQuitRequest(quit func()) error {
 // showApplication brings the application's window into view, as it may be
 // hidden or behind others when the editor has a question to ask.
 func showApplication() {
-	app := objc.ID(objc.GetClass("NSApplication")).Send(objc.RegisterName("sharedApplication"))
-	windows := app.Send(objc.RegisterName("windows"))
-	for i := range objc.Send[uint](windows, objc.RegisterName("count")) {
-		window := windows.Send(objc.RegisterName("objectAtIndex:"), i)
+	for window := range applicationWindows() {
 		if objc.Send[bool](window, objc.RegisterName("isMiniaturized")) {
 			window.Send(objc.RegisterName("deminiaturize:"), objc.ID(0))
 		}
 	}
-	app.Send(objc.RegisterName("activateIgnoringOtherApps:"), true)
+	application().Send(objc.RegisterName("activateIgnoringOtherApps:"), true)
+}
+
+func application() objc.ID {
+	return objc.ID(objc.GetClass("NSApplication")).Send(objc.RegisterName("sharedApplication"))
+}
+
+func applicationWindows() iter.Seq[objc.ID] {
+	return func(yield func(objc.ID) bool) {
+		windows := application().Send(objc.RegisterName("windows"))
+		for i := range objc.Send[uint](windows, objc.RegisterName("count")) {
+			if !yield(windows.Send(objc.RegisterName("objectAtIndex:"), i)) {
+				return
+			}
+		}
+	}
 }

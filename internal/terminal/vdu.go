@@ -139,6 +139,11 @@ type Terminal interface {
 	// on, a click or a turn of the wheel is one key, MouseKey.
 	SetMouse(on bool)
 
+	// SetDocument tells the terminal which file is on the screen, by its
+	// name without a directory, or "" for none, and whether it has unsaved
+	// edits.
+	SetDocument(name string, edited bool)
+
 	// SetClipboard asks the terminal to put text on the clipboard of the
 	// machine it runs on. The terminal does not reply, and may ignore it.
 	SetClipboard(text string)
@@ -213,6 +218,13 @@ func MouseEvent() Mouse {
 // SetMouse turns the reporting of mouse events on or off.
 func SetMouse(on bool) {
 	terminal.SetMouse(on)
+}
+
+// SetDocument tells the terminal which file is on the screen, by its name
+// without a directory, or "" for none, and whether it has unsaved edits. A
+// window shows them in its title.
+func SetDocument(name string, edited bool) {
+	terminal.SetDocument(name, edited)
 }
 
 // SetClipboard asks the terminal to put text on the clipboard of the

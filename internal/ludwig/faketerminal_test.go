@@ -27,10 +27,12 @@ type fakeTerminal struct {
 	// mice are the events of the MouseKeys in keys, in order, and mouse
 	// that of the MouseKey ReadKey last returned. mouseOn is whether mouse
 	// events are reported.
-	mice        []terminal.Mouse
-	mouse       terminal.Mouse
-	mouseOn     bool
-	filesToOpen []string
+	mice           []terminal.Mouse
+	mouse          terminal.Mouse
+	mouseOn        bool
+	document       string
+	documentEdited bool
+	filesToOpen    []string
 	// clipboard is the text of each SetClipboard, in order.
 	clipboard []string
 	// idle, if set, runs when ReadKey finds no key queued: the moment a real
@@ -356,6 +358,10 @@ func (t *fakeTerminal) FilesToOpen() []string {
 }
 
 func (t *fakeTerminal) SetMouse(on bool) { t.mouseOn = on }
+
+func (t *fakeTerminal) SetDocument(name string, edited bool) {
+	t.document, t.documentEdited = name, edited
+}
 
 func (t *fakeTerminal) SetClipboard(text string) { t.clipboard = append(t.clipboard, text) }
 
