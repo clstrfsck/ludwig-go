@@ -31,6 +31,7 @@ New commands:
 
 | Command | What it does |
 |---|---|
+| `ES` | [Shows the status](#display) of the frame: its file, line, column and mode |
 | `FD` | [Lists a directory](#browsing-directories), to open files from |
 | `UT` | [Copies text](#mouse-paste-and-clipboard) to the terminal's clipboard |
 | `UU` | [Undoes and redoes](#undo-and-redo) changes; it was "Not implemented" in the original |
@@ -118,6 +119,9 @@ editing.
 - [Syntax highlighting](#syntax-highlighting) in colour.
 - Option `L`, set with `EP'O=L'`, numbers the lines in a gutter at the left of
   the window.
+- `ES` shows the frame's file, Dot's line and column, whether there are unsaved
+  edits, and the keyboard mode, in a message that the next key clears.  No key
+  is bound to it, but `UK/function-2/ES/` binds one.
 - A failed command rings the terminal's bell, so that the terminal's settings
   decide whether that is a sound, a flash or nothing.  The original flashed
   the screen.

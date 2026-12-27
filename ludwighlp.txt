@@ -162,11 +162,12 @@
   EQM    Equal Mark          Tests for position of mark n
   EQS    Equal String        String match at Dot
   ER     Edit Return         Returns to frame which called current frame
+  ES     Edit Status         Shows the file, line, column and mode, once
   EX     Execute             Compiles and executes commands in a span
   FB     File Back           Rewinds the input file of the current frame
-  FD     File Directory      Lists a directory in frame FILEDIR
 !
 \%
+  FD     File Directory      Lists a directory in frame FILEDIR
   FE     File Edit           Opens input and output files for current frame
   FGB    Global File Back    Rewinds the global input file
   FGI    Global Input File   Opens the global input file (- to close)
@@ -188,9 +189,9 @@
   K      Kill                Deletes n lines
   L      Insert Line         Inserts n blank lines above Dot
   M      Mark                Defines a mark; nM defines mark 1..9
-  N      Next Character      Get nth occurrence of any of a set of characters
 !
 \%
+  N      Next Character      Get nth occurrence of any of a set of characters
   O      Overtype            Overtype mode--typed text overwrites existing
   Q      Quit                Exits from editor
   R      Replace             Replaces one string with another
@@ -212,9 +213,9 @@
   V      Verify              Command Procedure interactive verify
   WB     Window Back         Moves the window back over the frame
   WE     Window End          Moves the window to the end of the frame
-  WF     Window Forward      Moves the  window forward over the frame
 !
 \%
+  WF     Window Forward      Moves the  window forward over the frame
   WH     Window Height       Sets the height of the window
   WL     Window Left         Shifts the window left
   WM     Window Middle       Centres the window on Dot
@@ -236,9 +237,9 @@
   XF     Exit Failure        Command Procedure exit with failure
   ZB     Backtab             Same as <BACKTAB> key
   ZC     Carriage Return     Same as <RETURN> key
-  ZD     Cursor Down         Same as down arrow key
 !
 \%
+  ZD     Cursor Down         Same as down arrow key
   ZH     Cursor Home         Same as <HOME> key
   ZL     Cursor Left         Same as left arrow key
   ZR     Cursor Right        Same as right arrow key
@@ -254,7 +255,6 @@
   {      Left Margin         Resets the left margin
   }      Right Margin        Resets the right margin
   ?      Invisible Insert    Insert characters invisibly
-
 
 
 
@@ -1117,10 +1117,10 @@
     EK     Kill Edit frame     Destroys a frame and its attributes
     EP     Edit Parameters     Show and/or change editor parameters.
     ER     Edit Return         Returns to frame which called current frame
+    ES     Edit Status         Shows the file, line, column and mode, once
  2. EX and EN execute the contents of spans as Ludwig command code.
     EX     Execute             Compiles and executes commands in a span
     EN     Execute Norecompile Executes commands in a span; no recompilation
-              -------------------------------------
  3. EQ*    The EQUALS commands           (see EQ)
  4. EO*    The END OF commands           (see EO)
 !
@@ -1488,6 +1488,30 @@
 
 
  LEADING PARAMETER: [none, + ,   , +n ,    ,   ,   ,   ] ER
+!
+\ES
+ ES      EDIT STATUS
+ ==      ===========
+
+   Shows the current frame's status in a message, which the next key clears:
+
+   /home/me/main.c: line 120, column 14, modified, insert
+
+   This is the frame's file, where Dot is in the frame, whether there are
+ changes that have not been saved, and the keyboard mode.  The start of a long
+ file name is left out.  A frame with no file is named instead, and a frame
+ that cannot be edited, such as FILEDIR, is shown as read-only.
+
+   ES is not mapped to a key.  To map it to one, use for example:
+    UK/function-2/ES/
+
+   ES changes nothing and never fails.  In a Command Procedure put it last, as
+ Ludwig waits for <RETURN> if the text on the screen moves after a message.
+ In batch mode the file name is shown in full.
+
+
+
+ LEADING PARAMETER: [none,   ,   ,    ,    ,   ,   ,   ] ES
 !
 \EX
  EX      EXECUTE

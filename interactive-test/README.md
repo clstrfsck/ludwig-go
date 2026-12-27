@@ -57,6 +57,7 @@ reported apart from the other checks.
 | `test_mouse.py` | Mouse reporting on by default, and off with `-P` or `EP P=OFF`; a click moves Dot and ends a typed run first; the wheel scrolls down and back up |
 | `test_prompt_interrupt.py` | CTRL/C at each kind of key-reading prompt returns to the editor instead of spinning |
 | `test_screen.py` | Closing the output takes its lines off the screen |
+| `test_status.py` | `ES` shows the file, line, column, unsaved edits and mode in one row, typed or from a key; the next key clears it and is still typed |
 | `test_subshell.py` | `US` runs `$SHELL` with a real terminal, redraws afterwards, and leaves CTRL/C to the shell |
 | `test_suspend.py` | CTRL/Z suspends the editor and it resumes with `fg` |
 | `test_terminal.py` | An unset or `dumb` `TERM` is refused with the reason, and no output file is left behind |

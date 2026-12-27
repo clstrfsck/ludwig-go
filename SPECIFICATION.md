@@ -853,6 +853,32 @@ Return to the frame that invoked the current frame via ED.
 
 View or change editor parameters. See Section 5 for details.
 
+#### ES — Edit Status
+
+Show the status of the current frame in one message, which the next key clears like any
+other:
+
+    /home/me/src/main.c: line 120, column 14, modified, insert
+
+- **File:** the full name of the frame's output file, or else of its input file. If the
+  message is too wide for the screen, the start of the name is replaced by `...`, but at
+  least 10 columns are left for it, so on a very narrow screen the message takes more than
+  one row. A frame with no file is named instead, as in
+  `Frame NOTES, no file: line 3, column 1, unmodified, insert`.
+- **Line and column** of Dot in the frame. Once lines have been written out by FP, the line
+  is not that of the file.
+- **State:** `modified` if the frame has unsaved edits, or `unmodified`. A frame with no file
+  counts as modified once edited, unless it is empty, but special frames never do. A
+  read-only frame (3.2) shows `read-only` instead.
+- **Keyboard mode:** `insert`, `overtype` or `command` (5.1).
+
+ES takes no parameters, always succeeds, and leaves Dot, the marks and the text alone. Like
+most commands it removes the marks of option `G`. In a command procedure each ES shows a
+message of its own, and if the procedure then changes frame or moves Dot off the screen,
+Ludwig waits for RETURN before clearing it. In batch mode the message is written to standard
+output with the name in full. No key is bound to ES by default; `UK/function-2/ES/` binds
+one. The Pascal editor had no such command.
+
 ### 8.7 File Commands
 
 The parameter of FI, FO, FE, FX, FGI and FGO is a file name, which may be preceded by

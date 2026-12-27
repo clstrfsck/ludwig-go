@@ -210,16 +210,14 @@ save several such pieces and undo them in reverse.
 
 ## Everyday features
 
-6. **Status on request.** Nothing quick shows the file name, line and
-   column, whether the file has changed, or insert/overtype mode. `EP`
-   shows the line and the mode, but not the column, the file name or
-   whether it has changed, and it takes over the screen until a key is
+6. **Status on request.** (Done: `ES`, in both command sets, with no key
+   bound to it.) Nothing quick showed the file name, line and column, whether
+   the file has changed, or insert/overtype mode. `EP` shows the line and the
+   mode, but not the rest, and it takes over the screen until a key is
    pressed. A permanent status line was rejected: it would cost a row on
-   every screen, and Ludwig's style is the full screen for text with
-   messages that come and go. Instead, a command, which a key could be
-   bound to, would show all of these in the message line once, cleared by
-   the next key like any other message. Small, and a nicety rather than a
-   gap.
+   every screen, and Ludwig's style is the full screen for text with messages
+   that come and go. `ES` shows all of these in the message line once, cleared
+   by the next key like any other message.
 7. **Mouse.** Clicking to move Dot and wheel scrolling, which tcell makes
    easy. (Done: on by default; `EP P` and `-P` turn it off.)
 8. **Search feedback.** (Done.) `G` jumped to a match, but other matches were
@@ -596,16 +594,14 @@ likewise keeps the line storage.
 
 ## Suggested order
 
-Items 1 to 4, 7 to 10, 13, 15, 16 and 20 are done, as are the five steps of
-item 19. Of what is left:
+Items 1 to 4, 6 to 10, 13, 15, 16 and 20 are done, as are the five steps of
+item 19. Of what is left, **line length (item 18)** comes first, starting
+with how a line's buffer grows and is trimmed, which is worth doing even at
+the present limit. This is the only item left where Ludwig changes a file
+without being asked: a longer line is split, and saving writes the added
+line breaks.
 
-1. **Line length (item 18),** starting with how a line's buffer grows and is
-   trimmed, which is worth doing even at the present limit. This is the only
-   item left where Ludwig changes a file without being asked: a longer line
-   is split, and saving writes the added line breaks.
-2. **Status on request (item 6),** which is small and useful every day.
-
-Items 5, 14 and 17 are independent of these and of each other, and could
+Items 5, 14 and 17 are independent of it and of each other, and could
 each be a branch at any time. Items 11 and 12 change how the screen is drawn
 and need plans of their own. The clearer errors in item 19 are postponed, as
 they could change many system tests.
