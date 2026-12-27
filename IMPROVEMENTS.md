@@ -415,10 +415,10 @@ save several such pieces and undo them in reverse.
     frame would list a directory, to move around and open files from:
 
         /home/me/project/src
-          ../
-          inner/                    12 Dec 09:14
-          main.c             4.2K   27 Dec 11:02
-          main.h             1.1K   20 Dec 16:40
+                               ../
+                 12 Dec 09:14  inner/
+           4.2K  27 Dec 11:02  main.c
+           1.1K  20 Dec 16:40  main.h
 
     - **One frame,** `FILEDIR`, one of the editor's own as `OOPS` is, so it
       cannot be killed, keeps no history and is never saved. Entering a

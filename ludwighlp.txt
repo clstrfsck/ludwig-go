@@ -1570,8 +1570,8 @@
  holding the current frame's file is listed, with Dot on the file, or the
  working directory if the frame has no file.  In FILEDIR, the directory shown
  is read again.
-   Each line after the first gives the name of a file or directory, a file's
- size, and when it last changed.  Names that start with "." are left out.
+   Each line after the first gives a file's size, when it last changed, and
+ its name.  Names that start with "." are left out.
    Frame FILEDIR is read-only.  Text cannot be typed into it, and commands
  that would change it fail.  Spans can be defined in it, and copied from it
  with SC.

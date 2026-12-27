@@ -26,12 +26,11 @@ const MsgNotAnOrdinaryFile text.Error = "That is not an ordinary file."
 const (
 	parentEntry = ".."
 
-	// listingNameCol is the column that the names in a listing start at.
-	listingNameCol = 3
-	// The names in a listing are given a column this wide, in screen cells,
-	// or as wide as the widest of them if that is between the two.
-	minNameCells = 24
-	maxNameCells = 40
+	// Each entry in a listing has its size, its date and its name, which start
+	// at the same columns on every line.
+	listingSizeCells = 7
+	listingDateCells = 12
+	listingNameCol   = listingSizeCells + 2 + listingDateCells + 2 + 1
 )
 
 // directoryListing is the directory a frame lists. Its entries are on the
@@ -396,13 +395,8 @@ func listingLine(s string) *text.Line {
 
 // text returns the lines of the listing, with dates as they look at now.
 func (l *directoryListing) text(now time.Time) []string {
-	width := minNameCells
-	for _, entry := range l.entries {
-		width = max(width, min(maxNameCells, terminal.StringWidth(shownName(entry))))
-	}
 	lines := []string{printable(l.dir)}
 	for _, entry := range l.entries {
-		name := shownName(entry)
 		size, date := "", ""
 		if entry.Known {
 			date = shownDate(entry.ModTime, now)
@@ -410,9 +404,7 @@ func (l *directoryListing) text(now time.Time) []string {
 		if entry.Regular {
 			size = shownSize(entry.Size)
 		}
-		padding := strings.Repeat(" ", max(0, width-terminal.StringWidth(name)))
-		line := fmt.Sprintf("%*s%s%s  %5s   %s", listingNameCol-1, "", name, padding, size, date)
-		lines = append(lines, strings.TrimRight(line, " "))
+		lines = append(lines, fmt.Sprintf("%*s  %*s  %s", listingSizeCells, size, listingDateCells, date, shownName(entry)))
 	}
 	return lines
 }
@@ -421,6 +413,9 @@ func shownName(entry files.DirEntry) string {
 	name := printable(entry.Name)
 	if entry.IsDir {
 		name += "/"
+	}
+	if entry.Target != "" {
+		name += " -> " + printable(entry.Target)
 	}
 	return name
 }

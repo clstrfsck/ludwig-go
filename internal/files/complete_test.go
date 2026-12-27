@@ -200,3 +200,20 @@ func TestCheckDirectory(t *testing.T) {
 		assert.Equal(t, want, CheckDirectory(param), "%q", param)
 	}
 }
+
+func TestReadDirectoryDescribesLinks(t *testing.T) {
+	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "file"), []byte("four"), 0o600))
+	require.NoError(t, os.Symlink("file", filepath.Join(dir, "good")))
+	require.NoError(t, os.Symlink("nowhere", filepath.Join(dir, "lost")))
+
+	entries, err := ReadDirectory(dir, false)
+
+	require.NoError(t, err)
+	require.Len(t, entries, 3)
+	assert.Empty(t, entries[0].Target)
+	assert.Equal(t, "file", entries[1].Target)
+	assert.True(t, entries[1].Regular)
+	assert.Equal(t, int64(4), entries[1].Size)
+	assert.Equal(t, DirEntry{Name: "lost", Target: "nowhere"}, entries[2])
+}

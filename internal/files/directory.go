@@ -15,6 +15,7 @@ import (
 // but its name could be found out, as for a link to nothing.
 type DirEntry struct {
 	Name    string
+	Target  string // what a link leads to, as the link gives it
 	IsDir   bool
 	Known   bool
 	Regular bool
@@ -24,7 +25,8 @@ type DirEntry struct {
 
 // ReadDirectory returns what is in the directory dir, in name order. Unless
 // hidden is set it leaves out hidden files, and the unfinished output of files
-// being edited. A link is described by what it leads to.
+// being edited. A link is described by what it leads to, if
+// that exists.
 func ReadDirectory(dir string, hidden bool) ([]DirEntry, error) {
 	read, err := os.ReadDir(dir)
 	if err != nil {
@@ -36,7 +38,11 @@ func ReadDirectory(dir string, hidden bool) ([]DirEntry, error) {
 			continue
 		}
 		entry := DirEntry{Name: r.Name(), IsDir: r.IsDir()}
-		if info, err := os.Stat(filepath.Join(dir, r.Name())); err == nil {
+		path := filepath.Join(dir, r.Name())
+		if r.Type()&os.ModeSymlink != 0 {
+			entry.Target, _ = os.Readlink(path)
+		}
+		if info, err := os.Stat(path); err == nil {
 			entry.IsDir, entry.Known, entry.Regular = info.IsDir(), true, info.Mode().IsRegular()
 			entry.Size, entry.ModTime = info.Size(), info.ModTime()
 		}

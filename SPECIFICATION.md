@@ -879,11 +879,12 @@ ER to return. A second FD replaces the listing.
   keeping Dot on the same entry, or on the nearest if that has gone
 
 The first line is the directory's full name. Each other line is an entry, in name order:
-its name, with `/` after a directory's, its size if it is a file, and when it last
-changed, with the time for the last six months and otherwise the year. `../` comes first,
+its size if it is a file, when it last changed, with the time for the last six months and
+otherwise the year, and its name, with `/` after a directory's. `../` comes first,
 except in the root directory. Hidden files are left out: those whose names start with `.`,
-and the `-lw` files that hold the unfinished output of files being edited. A link is shown
-as what it leads to, and any character that cannot be printed is shown as `?`.
+and the `-lw` files that hold the unfinished output of files being edited. A link has
+the size and date of what it leads to, which is named after it, as in `name -> target`.
+Any character that cannot be printed is shown as `?`.
 
 If the directory cannot be read, FD fails and says why, and any earlier listing stays. It
 fails too if there is already a span or frame named FILEDIR that FD did not create.

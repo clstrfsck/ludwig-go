@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"syscall"
 	"testing"
 	"time"
@@ -63,7 +64,7 @@ func TestFDListsADirectory(t *testing.T) {
 	assert.Equal(t, dir, shown)
 	assert.Equal(t, []string{"..", "a.txt", "b.txt", "sub"}, names)
 	assert.Equal(t, "a.txt", nameAtDot(listing))
-	assert.Equal(t, 3, listing.Dot.Col)
+	assert.Equal(t, 24, listing.Dot.Col)
 	assert.Same(t, frame, listing.ReturnFrame)
 	assert.False(t, listing.TextModified)
 	assert.NoError(t, validateCommand(listing, ed))
@@ -167,17 +168,19 @@ func TestListingText(t *testing.T) {
 		file("main.c", 4300, time.Date(2026, 12, 7, 11, 2, 0, 0, time.Local)),
 		file("old\n", 12, time.Date(2024, 1, 2, 3, 4, 0, 0, time.Local)),
 		file("日本", 1<<20, now),
-		{Name: "broken"},
+		{Name: "link", Target: "../else\nwhere", IsDir: true, Known: true, ModTime: now},
+		{Name: "broken", Target: "nowhere"},
 	}}
 
 	assert.Equal(t, []string{
 		"/home/me",
-		"  ../",
-		"  inner/                            12 Dec 09:14",
-		"  main.c                     4.2K    7 Dec 11:02",
-		"  old?                         12    2 Jan  2024",
-		"  日本                       1.0M   27 Dec 12:00",
-		"  broken",
+		"                       ../",
+		"         12 Dec 09:14  inner/",
+		"   4.2K   7 Dec 11:02  main.c",
+		"     12   2 Jan  2024  old?",
+		"   1.0M  27 Dec 12:00  日本",
+		"         27 Dec 12:00  link/ -> ../else?where",
+		"                       broken -> nowhere",
 	}, listing.text(now))
 }
 
@@ -202,7 +205,7 @@ func TestAListingIsShownFromItsTop(t *testing.T) {
 	listing, ok := runCommands(t, frame, ed, "FD'"+long+"'")
 	require.True(t, ok)
 	Screen.Fixup(listing)
-	assert.Equal(t, "  ../", ft.Row(2))
+	assert.Equal(t, strings.Repeat(" ", 23)+"../", ft.Row(2))
 
 	listing, ok = runCommands(t, listing, ed, "40A")
 	require.True(t, ok)
@@ -216,7 +219,7 @@ func TestAListingIsShownFromItsTop(t *testing.T) {
 	listing, ok = runCommands(t, listing, ed, "FD'"+dir+"'")
 	require.True(t, ok)
 	Screen.Fixup(listing)
-	assert.Equal(t, "  ../", ft.Row(2))
+	assert.Equal(t, strings.Repeat(" ", 23)+"../", ft.Row(2))
 	assert.Empty(t, ft.Row(24), "nothing of the longer listing should be left")
 }
 
