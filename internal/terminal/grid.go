@@ -24,7 +24,7 @@ type GridWindow interface {
 	Redraw()
 	// Beep draws the user's attention.
 	Beep()
-	// SetClipboard puts text on the system's clipboard.
+	// SetClipboard puts text on the system's clipboard, if it can.
 	SetClipboard(text string)
 	// Close closes the window, as the editor has finished with it.
 	Close()
@@ -171,9 +171,14 @@ func (t *gridTerminal) resize(width, height int) {
 	}
 }
 
-// postMouse is called by the window to queue a mouse event, which is dropped
+// Paste is called by the window to queue text pasted.
+func (t *gridTerminal) Paste(text string) {
+	t.keys.pushPaste(Paste{Text: text})
+}
+
+// PostMouse is called by the window to queue a mouse event, which is dropped
 // unless the editor has asked for them.
-func (t *gridTerminal) postMouse(mouse Mouse) {
+func (t *gridTerminal) PostMouse(mouse Mouse) {
 	t.mu.Lock()
 	on := t.mouseOn
 	t.mu.Unlock()

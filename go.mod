@@ -3,6 +3,7 @@ module ludwig-go
 go 1.26.0
 
 require (
+	github.com/atotto/clipboard v0.1.4
 	github.com/clipperhouse/uax29/v2 v2.7.0
 	github.com/ebitengine/purego v0.11.3
 	github.com/eugenioenko/textmate-go v0.7.0

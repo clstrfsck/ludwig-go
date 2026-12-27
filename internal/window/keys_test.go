@@ -31,12 +31,14 @@ type typist struct {
 	now    time.Time
 	down   []ebiten.Key
 	layout map[ebiten.Key]string
+	pastes int
 	keypad bool // Num Lock is off
 }
 
 func newTypist() *typist {
 	t := &typist{grid: New(10, 2).Terminal(), now: time.Unix(1000, 0)}
 	t.press = t.grid.PressKey
+	t.paste = func() { t.pastes++ }
 	t.repeatRate = func() (time.Duration, time.Duration) { return testDelay, testInterval }
 	return t
 }
@@ -186,6 +188,8 @@ func TestEachKeyCode(t *testing.T) {
 		}
 		typist := newTypist()
 		typist.keypad = tc.keypad
+		// Elsewhere it pastes.
+		typist.mac = tc.name == "CONTROL-SHIFT-V"
 		assert.Equal(t, []int{code}, typist.tap("", tc.key, tc.mods...), "%s, from %v with %v", tc.name, tc.key, tc.mods)
 		assert.Equal(t, []int{esc, code}, typist.tap("", tc.key, append([]ebiten.Key{alt}, tc.mods...)...), "%s with Alt", tc.name)
 	}
@@ -256,8 +260,43 @@ func TestTyping(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			typist := newTypist()
-			typist.optionTypes = tc.mac
+			typist.mac = tc.mac
 			assert.Equal(t, tc.want, typist.tap(tc.chars, tc.key, tc.mods...))
+		})
+	}
+}
+
+func TestPasteKey(t *testing.T) {
+	const v, command, control = ebiten.KeyV, ebiten.KeyMeta, ctrl
+	for _, tc := range []struct {
+		name   string
+		mac    bool
+		layout map[ebiten.Key]string
+		key    ebiten.Key
+		mods   []ebiten.Key
+		want   int
+	}{
+		{"CommandV", true, nil, v, []ebiten.Key{command}, 1},
+		{"CommandAndShiftWithV", true, nil, v, []ebiten.Key{command, shift}, 0},
+		{"CommandWithAnotherKey", true, nil, ebiten.KeyC, []ebiten.Key{command}, 0},
+		{"CommandVInTheLayout", true, map[ebiten.Key]string{ebiten.KeyPeriod: "v", v: "k"}, ebiten.KeyPeriod, []ebiten.Key{command}, 1},
+		{"CommandVInARussianLayout", true, map[ebiten.Key]string{v: "м"}, v, []ebiten.Key{command}, 1},
+		{"WindowsKeyV", false, nil, v, []ebiten.Key{command}, 0},
+		{"ControlShiftV", false, nil, v, []ebiten.Key{control, shift}, 1},
+		{"ControlV", false, nil, v, []ebiten.Key{control}, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			typist := newTypist()
+			typist.mac, typist.layout = tc.mac, tc.layout
+			typist.frame("", tc.mods, nil)
+			keys := typist.frame("", []ebiten.Key{tc.key}, nil)
+			assert.Equal(t, tc.want, typist.pastes)
+			if tc.want == 1 {
+				assert.Empty(t, keys)
+			}
+			typist.now = typist.now.Add(time.Hour)
+			typist.frame("", nil, nil)
+			assert.Equal(t, tc.want, typist.pastes, "held, it does not paste again")
 		})
 	}
 }

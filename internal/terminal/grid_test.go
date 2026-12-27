@@ -502,8 +502,8 @@ func TestGridReadKeyWaits(t *testing.T) {
 
 func TestGridPasted(t *testing.T) {
 	term, _ := testGrid(10, 2)
-	term.keys.pushPaste(Paste{Text: "first"})
-	term.keys.pushPaste(Paste{Text: "second"})
+	term.Paste("first")
+	term.Paste("second")
 	require.Equal(t, PasteKey, term.ReadKey())
 	assert.Equal(t, Paste{Text: "first"}, term.Pasted())
 	term.UngetKey(PasteKey)
@@ -516,15 +516,15 @@ func TestGridPasted(t *testing.T) {
 func TestGridMouse(t *testing.T) {
 	term, _ := testGrid(10, 2)
 	click := Mouse{X: 3, Y: 2}
-	term.postMouse(click)
+	term.PostMouse(click)
 	assert.False(t, term.KeyPending(), "mouse events are dropped until asked for")
 
 	term.SetMouse(true)
-	term.postMouse(click)
+	term.PostMouse(click)
 	require.Equal(t, []int{MouseKey}, takeKeys(term))
 	assert.Equal(t, click, term.Mouse())
 
 	term.SetMouse(false)
-	term.postMouse(Mouse{X: 1, Y: 1, Wheel: 1})
+	term.PostMouse(Mouse{X: 1, Y: 1, Wheel: 1})
 	assert.False(t, term.KeyPending())
 }

@@ -4,8 +4,8 @@ This plan gives Ludwig a native window on macOS, Linux and Windows, as an
 alternative to a terminal. The window shows the same character grid a
 terminal does. Commands, frames, highlighting and themes do not change.
 The spike is done, and found that Ebitengine can do the job. Steps 2
-to 4 are done too: a window opens and shows the editor, and takes every
-key. The mouse, clipboard, resizing and closing are not done.
+to 5 are done too: a window opens and shows the editor, and takes every
+key, the mouse and pastes. Resizing and closing are not done.
 
 - **Ebitengine** (`github.com/hajimehoshi/ebiten/v2`, Apache-2.0) opens the
   window, draws the text and reads the keys. Since version 2.10 it needs
@@ -270,6 +270,20 @@ editor works after each one.
    - Not done: an input method. While one is composing, RETURN and the
      arrow keys reach the editor as well.
 5. **Mouse, clipboard and paste.**
+
+   *Done*, in `internal/window/mouse.go` and `clipboard.go`.
+   - On a Mac the window runs `pbcopy` and `pbpaste` itself, with a UTF-8
+     locale. Started from the Dock there is none, and they then lose every
+     character but ASCII. Elsewhere it uses `atotto/clipboard`, which on
+     Linux needs `xclip`, `xsel` or `wl-clipboard`.
+   - A paste waits for the clipboard, for 2 seconds at most, so that keys
+     typed after it come after it. A paste or copy that fails does so
+     without a message, and `UT` still reports what it sent, "to the
+     terminal".
+   - A click counts when the button is let go, inside the window.
+   - Checked with real events on Linux, under Xvfb: clicks, the wheel,
+     Ctrl-Shift-V and `UT`. On macOS a test reads and writes a pasteboard;
+     the mouse and Cmd-V there need a person to try them.
 6. **Resizing, closing, and what cannot be lent.**
 7. **Settings.** `ludwig-gui.toml`, `-F` and `-G`, as "Settings"
    describes. Unit tests read settings files, good and bad, and convert
@@ -302,3 +316,6 @@ editor works after each one.
   Cmd-minus.
 - Opening a terminal window for `Shell`.
 - Menus, and opening files from the file manager.
+- Input methods, as for typing Japanese or Chinese. Ebitengine's
+  `textinput` package composes text; while it does, RETURN and the arrow
+  keys must not reach the editor.

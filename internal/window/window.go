@@ -8,6 +8,7 @@ package window
 
 import (
 	"fmt"
+	"image"
 	"math"
 	"runtime"
 	"sync"
@@ -33,13 +34,15 @@ type Window struct {
 	closing   atomic.Bool
 
 	keyboard    *keyboard
+	mouse       *mouse
+	clipboard   clipboard
 	repeatTimer *time.Timer
 
 	painter *painter
-	scale   float64 // device pixels in each of the system's logical pixels
+	scale   float64     // device pixels in each of the system's logical pixels
+	screen  image.Point // its size, in the device's pixels
 	drawn   *terminal.GridView
-	drawnW  int
-	drawnH  int
+	drawnOn image.Point // the size of the screen drawn was drawn on
 }
 
 // New returns a window for a grid of the given size in characters. It opens
@@ -52,10 +55,13 @@ func New(width, height int) *Window {
 	w.show = w.runGame
 	w.grid = terminal.NewGridTerminal(gridWindow{w}, width, height)
 	w.keyboard = &keyboard{
-		press:       w.grid.PressKey,
-		optionTypes: runtime.GOOS == "darwin",
-		repeatRate:  systemRepeatRate,
+		press:      w.grid.PressKey,
+		paste:      w.paste,
+		mac:        runtime.GOOS == "darwin",
+		repeatRate: systemRepeatRate,
 	}
+	w.mouse = &mouse{post: w.grid.PostMouse}
+	w.clipboard = systemClipboard()
 	w.repeatTimer = time.AfterFunc(math.MaxInt64, gridWindow{w}.Redraw)
 	w.repeatTimer.Stop()
 	return w
@@ -98,6 +104,14 @@ func (w *Window) Run(edit func()) error {
 // noteOpen tells the editor, the first time, that the window is open.
 func (w *Window) noteOpen() {
 	w.isOpen.Do(func() { w.opened <- nil })
+}
+
+// paste gives the editor the text on the clipboard, if there is any. The
+// window waits for it, so that keys typed after it come after it.
+func (w *Window) paste() {
+	if text, ok := w.clipboard.readText(); ok {
+		w.grid.Paste(text)
+	}
 }
 
 func (w *Window) runGame() error {
@@ -174,8 +188,11 @@ func (g gridWindow) Redraw() {
 // Beep is silent, as Ebitengine has no way to ring the system's bell.
 func (g gridWindow) Beep() {}
 
-// SetClipboard does nothing: the window has no access to the clipboard.
-func (g gridWindow) SetClipboard(string) {}
+// SetClipboard ignores a failure, as the editor does not expect to hear of
+// one: a terminal does not report it.
+func (g gridWindow) SetClipboard(text string) {
+	_ = g.w.clipboard.writeText(text)
+}
 
 func (g gridWindow) Close() {
 	g.w.closing.Store(true)
@@ -208,18 +225,30 @@ func (g game) Update() error {
 	} else {
 		g.w.repeatTimer.Stop()
 	}
+	g.w.readMouse()
 	return nil
+}
+
+func (w *Window) readMouse() {
+	x, y := ebiten.CursorPosition()
+	_, wheel := ebiten.Wheel()
+	columns, rows := w.grid.Size()
+	w.mouse.read(mouseFrame{
+		at:      image.Pt(x, y),
+		clicked: inpututil.IsMouseButtonJustReleased(ebiten.MouseButtonLeft),
+		wheel:   wheel,
+	}, w.screen, image.Pt(w.painter.cellW, w.painter.cellH), columns, rows)
 }
 
 // Draw draws the grid only if it has changed, as Ebitengine keeps what was
 // drawn before.
 func (g game) Draw(screen *ebiten.Image) {
 	view, size := g.w.grid.View(), screen.Bounds().Size()
-	if view == g.w.drawn && size.X == g.w.drawnW && size.Y == g.w.drawnH {
+	if view == g.w.drawn && size == g.w.drawnOn {
 		return
 	}
 	g.w.painter.draw(screen, view)
-	g.w.drawn, g.w.drawnW, g.w.drawnH = view, size.X, size.Y
+	g.w.drawn, g.w.drawnOn = view, size
 }
 
 // LayoutF makes the screen's pixels the device's own, so that text is sharp.
@@ -228,7 +257,9 @@ func (g game) LayoutF(width, height float64) (float64, float64) {
 		// Only making the first painter can fail, and runGame has made it.
 		_ = g.w.setScale(m.DeviceScaleFactor())
 	}
-	return math.Ceil(width * g.w.scale), math.Ceil(height * g.w.scale)
+	width, height = math.Ceil(width*g.w.scale), math.Ceil(height*g.w.scale)
+	g.w.screen = image.Pt(int(width), int(height))
+	return width, height
 }
 
 // Layout is not called, as there is a LayoutF.

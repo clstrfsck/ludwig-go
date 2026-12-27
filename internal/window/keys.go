@@ -140,9 +140,12 @@ func (f *keyFrame) modifiers() tcell.ModMask {
 // keyboard turns what the keyboard does into key presses for the editor.
 type keyboard struct {
 	press func(key tcell.Key, char rune, mod tcell.ModMask)
-	// optionTypes is set if Alt with a key types a character, or starts one
-	// with a dead key, as a Mac's Option key does.
-	optionTypes bool
+	// paste is called for Command-V on a Mac, or CTRL and Shift with V
+	// elsewhere, as in terminals there.
+	paste func()
+	// mac is set for a Mac's keyboard. Its Option key, with another, types a
+	// character, or starts one with a dead key.
+	mac bool
 	// repeatRate gives the system's delay before a held key repeats, and the
 	// interval between repeats.
 	repeatRate func() (delay, interval time.Duration)
@@ -165,8 +168,14 @@ func (k *keyboard) nextRepeat() (time.Time, bool) {
 // characters come first.
 func (k *keyboard) read(f keyFrame) {
 	if f.down(ebiten.KeyMeta) {
-		// Combinations with Command or the Windows key are the system's.
+		// Other combinations with Command or the Windows key are the
+		// system's.
 		k.holding = false
+		if k.mac && f.modifiers() == tcell.ModNone && slices.ContainsFunc(f.pressed, func(key ebiten.Key) bool {
+			return hasV(&f, key)
+		}) {
+			k.paste()
+		}
 		return
 	}
 	mod := f.modifiers()
@@ -227,6 +236,10 @@ func (k *keyboard) pressKey(f *keyFrame, key ebiten.Key, mod tcell.ModMask) bool
 	if mod&(tcell.ModCtrl|tcell.ModAlt) == 0 {
 		return false
 	}
+	if !k.mac && mod == tcell.ModCtrl|tcell.ModShift && hasV(f, key) {
+		k.paste()
+		return false
+	}
 	char, ok := characterOf(f, key, mod)
 	if !ok || k.typed(f, char, mod) {
 		return false
@@ -239,9 +252,9 @@ func (k *keyboard) pressKey(f *keyFrame, key ebiten.Key, mod tcell.ModMask) bool
 // a character or is part of typing one, so that it is not a command.
 func (k *keyboard) typed(f *keyFrame, char rune, mod tcell.ModMask) bool {
 	switch {
-	case mod&tcell.ModCtrl == 0 && k.optionTypes:
+	case mod&tcell.ModCtrl == 0 && k.mac:
 		return true
-	case mod&tcell.ModAlt != 0 && !k.optionTypes && f.down(ebiten.KeyAltRight):
+	case mod&tcell.ModAlt != 0 && !k.mac && f.down(ebiten.KeyAltRight):
 		// The right Alt key is AltGr, which types the third character on a
 		// key, or starts one with a dead key. Windows reports it as CTRL
 		// and Alt.
@@ -251,6 +264,12 @@ func (k *keyboard) typed(f *keyFrame, char rune, mod tcell.ModMask) bool {
 	}
 	// The modifier was let go before the character was typed.
 	return slices.ContainsFunc(f.chars, func(r rune) bool { return unicode.ToLower(r) == unicode.ToLower(char) })
+}
+
+// hasV reports whether key is the one that types V.
+func hasV(f *keyFrame, key ebiten.Key) bool {
+	char, ok := characterOf(f, key, tcell.ModCtrl)
+	return ok && char == 'v'
 }
 
 // characterOf returns the character that a key pressed with CTRL or Alt has.
