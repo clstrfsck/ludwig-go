@@ -3,8 +3,9 @@
 This plan gives Ludwig a native window on macOS, Linux and Windows, as an
 alternative to a terminal. The window shows the same character grid a
 terminal does. Commands, frames, highlighting and themes do not change.
-The spike is done, and found that Ebitengine can do the job. So is the
-grid terminal, step 2. None of the other steps is done.
+The spike is done, and found that Ebitengine can do the job. Steps 2
+and 3 are done too: a window opens and shows the editor, but takes only
+typed text, RETURN and BACKSPACE.
 
 - **Ebitengine** (`github.com/hajimehoshi/ebiten/v2`, Apache-2.0) opens the
   window, draws the text and reads the keys. Since version 2.10 it needs
@@ -56,7 +57,8 @@ secured.
 `gridTerminal` implements `Terminal` over a grid of cells. Each cell holds
 a grapheme cluster, its width, an attribute and a style number. A wide
 character fills two cells, as in a terminal. The drawing methods change
-the grid under a mutex, and `Flush` asks the window to draw it again.
+the grid under a mutex. `Flush` takes a copy, which never changes, and asks
+the window to draw that, so the window never shows half-drawn text.
 The key queue is the one `tcellTerminal` already uses.
 
 The grid is plain Go with no window, so its unit tests check what each
@@ -219,12 +221,29 @@ editor works after each one.
    method, and no window yet.
 
    *Done*, in `internal/terminal/grid.go`. What it asks of the window is
-   the interface `gridWindow`: redraw, beep, set the clipboard and close.
-   The window calls `resize` and `postMouse`. A resize queues a key, and
+   the interface `GridWindow`: open, redraw, beep, set the clipboard and
+   close. The window calls `PressKeys`, `resize` and `postMouse`. A resize queues a key, and
    the grid changes size only when the editor calls `NewSize`. Signals are
    not caught yet; that belongs to step 6.
 3. **A window that draws the grid.** A first `cmd/ludwig-gui`, with
    typed text only. It opens a file, and the text can be edited.
+
+   *Done*, in `internal/window`. The start-up code both programs share
+   moved from `cmd/ludwig` to `internal/app`.
+   - The window opens when the editor starts its terminal, so `-C list` and
+     mistakes on the command line need no window. If it cannot open, the
+     editor reports why, as for any terminal it cannot use.
+   - RETURN and BACKSPACE are taken as well as text, since a prompt cannot
+     be answered without them. They do not repeat when held until step 4.
+   - Straight box-drawing characters and rounded corners are drawn as
+     lines. Dashes, diagonals and blocks still come from a font.
+   - A window of 80 by 24 used 60 MB, or 114 MB with CJK and 334 MB with
+     emoji, by macOS's physical footprint. The resident size is higher, as
+     it counts memory already given back.
+   - Until step 6, asking the window to close does nothing, as closing it
+     would lose what was edited; the editor's own commands end it. The
+     window cannot be resized, and Beep is silent, as Ebitengine cannot
+     ring the system's bell.
 4. **Every key.** The full key mapping, with a test for each key code.
 5. **Mouse, clipboard and paste.**
 6. **Resizing, closing, and what cannot be lent.**

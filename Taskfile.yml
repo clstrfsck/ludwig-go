@@ -6,6 +6,7 @@ vars:
   grammar_dir: internal/grammar/data
   theme_dir: internal/highlight/data
   ludpkg: ./cmd/ludwig
+  guipkg: ./cmd/ludwig-gui
   hlppkg: ./cmd/ludwighlpbld
   grmpkg: ./cmd/ludwiggrambld
   keyspkg: ./cmd/ludwigkeys
@@ -57,6 +58,29 @@ tasks:
       - ./{{.output_dir}}/ludwig
     cmds:
       - go build -o {{.output_dir}}/ludwig -ldflags "-s -w" {{.ludpkg}}
+
+  build-gui:
+    desc: Build ludwig-gui, the editor in a window of its own
+    deps:
+      - setup
+      - build-help
+      - build-grammars
+      - build-themes
+    sources:
+      - ./{{.guipkg}}/*.go
+      - ./internal/**/*.go
+      - ./{{.theme_dir}}/*.json.gz
+      - ./{{.grammar_dir}}/*.json.gz
+      - ./{{.grammar_dir}}/languages.json
+      - ./{{.embed_dir}}/*.idx
+      - go.mod
+      - go.sum
+    generates:
+      - ./{{.output_dir}}/ludwig-gui
+    env:
+      CGO_ENABLED: "0"
+    cmds:
+      - go build -o {{.output_dir}}/ludwig-gui -ldflags "-s -w" {{.guipkg}}
 
   build-help:
     desc: Build help documentation
@@ -209,6 +233,7 @@ tasks:
     cmds:
       - task: build
       - task: build-release
+      - task: build-gui
       - task: lint
       - task: test
       - task: system-test

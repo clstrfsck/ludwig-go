@@ -32,3 +32,20 @@ func TestTerminalColor(t *testing.T) {
 		assert.Equal(t, tc.want, TerminalColor(tc.c, tc.colors), "%+v on %d colours", tc.c, tc.colors)
 	}
 }
+
+func TestExactColor(t *testing.T) {
+	for _, tc := range []struct {
+		color   Color
+		r, g, b uint8
+		ok      bool
+	}{
+		{rgb(1, 2, 255), 1, 2, 255, true},
+		{Color{Index: 1}, 205, 0, 0, true},
+		{Color{Index: 231}, 255, 255, 255, true},
+		{DefaultColor, 0, 0, 0, false},
+	} {
+		if r, g, b, ok := tc.color.Exact(); r != tc.r || g != tc.g || b != tc.b || ok != tc.ok {
+			t.Errorf("%+v is %d %d %d %v", tc.color, r, g, b, ok)
+		}
+	}
+}

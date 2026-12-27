@@ -1,6 +1,7 @@
 package terminal
 
 import (
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -13,7 +14,13 @@ import (
 
 // recordingWindow is a window that keeps what a grid asks of it, in order.
 type recordingWindow struct {
-	asked []string
+	asked   []string
+	openErr error
+}
+
+func (w *recordingWindow) Open() error {
+	w.asked = append(w.asked, "open")
+	return w.openErr
 }
 
 func (w *recordingWindow) Redraw()                  { w.asked = append(w.asked, "redraw") }
@@ -21,13 +28,13 @@ func (w *recordingWindow) Beep()                    { w.asked = append(w.asked, 
 func (w *recordingWindow) SetClipboard(text string) { w.asked = append(w.asked, "clipboard "+text) }
 func (w *recordingWindow) Close()                   { w.asked = append(w.asked, "close") }
 
-func testGrid(width, height int) (*gridTerminal, *recordingWindow) {
+func testGrid(width, height int) (*GridTerminal, *recordingWindow) {
 	window := &recordingWindow{}
-	return newGridTerminal(window, width, height), window
+	return NewGridTerminal(window, width, height), window
 }
 
 // gridOf returns a grid of the given width with a row for each string.
-func gridOf(width int, rows ...string) *gridTerminal {
+func gridOf(width int, rows ...string) *GridTerminal {
 	term, _ := testGrid(width, len(rows))
 	for y, row := range rows {
 		term.MoveCursor(1, y+1)
@@ -39,7 +46,7 @@ func gridOf(width int, rows ...string) *gridTerminal {
 // gridRows returns what the grid's cells hold, a string for each row with
 // its trailing spaces removed, having checked that the cells are whole: each
 // wide one is followed by its right half, and no right half is alone.
-func gridRows(t *testing.T, term *gridTerminal) []string {
+func gridRows(t *testing.T, term *GridTerminal) []string {
 	t.Helper()
 	require.Len(t, term.cells, term.height)
 	var rows []string
@@ -47,41 +54,72 @@ func gridRows(t *testing.T, term *gridTerminal) []string {
 		require.Len(t, row, term.width)
 		var b strings.Builder
 		for x, c := range row {
-			b.WriteString(c.text)
-			rightHalf := x > 0 && row[x-1].width == 2
-			require.Equal(t, rightHalf, c.width == 0, "row %d column %d", y, x)
-			require.Equal(t, rightHalf, c.text == "", "row %d column %d", y, x)
+			b.WriteString(c.Text)
+			rightHalf := x > 0 && row[x-1].Width == 2
+			require.Equal(t, rightHalf, c.Width == 0, "row %d column %d", y, x)
+			require.Equal(t, rightHalf, c.Text == "", "row %d column %d", y, x)
 		}
-		require.NotEqual(t, 2, row[term.width-1].width, "row %d ends in half a character", y)
+		require.NotEqual(t, 2, row[term.width-1].Width, "row %d ends in half a character", y)
 		rows = append(rows, strings.TrimRight(b.String(), " "))
 	}
 	return rows
 }
 
-func cursorOf(term *gridTerminal) [2]int {
+func cursorOf(term *GridTerminal) [2]int {
 	x, y := term.CursorPos()
 	return [2]int{x, y}
 }
 
 func TestGridStart(t *testing.T) {
-	term, _ := testGrid(20, 5)
+	term, window := testGrid(20, 5)
 	info, opened, err := term.Start()
 	require.NoError(t, err)
 	assert.True(t, opened)
 	assert.Equal(t, TermInfo{Name: "ludwig-gui", Width: 20, Height: 5}, info)
+	assert.Equal(t, []string{"open"}, window.asked)
+
+	window.openErr = errors.New("no display")
+	_, opened, err = term.Start()
+	assert.Equal(t, window.openErr, err)
+	assert.False(t, opened)
+}
+
+func TestGridViewIsAsOfTheLastFlush(t *testing.T) {
+	term, _ := testGrid(3, 2)
+	blank := term.View()
+	require.NotNil(t, blank)
+	term.styles = append(term.styles, highlight.Style{Italic: true})
+	term.cursorColor = highlight.Color{Index: 5}
+	term.MoveCursor(2, 2)
+	term.Print("ab")
+	assert.Same(t, blank, term.View(), "what is not flushed is not shown")
+
+	term.Flush()
+	view := term.View()
+	want := &GridView{
+		Cells:       [][]GridCell{blankCells(3), {blankCell, {Text: "a", Width: 1}, {Text: "b", Width: 1}}},
+		CursorX:     3,
+		CursorY:     1,
+		Styles:      term.styles,
+		CursorColor: highlight.Color{Index: 5},
+	}
+	assert.Equal(t, want, view)
+	term.ClearScreen()
+	assert.Equal(t, want, view, "a view is never changed")
+	assert.Equal(t, blankCells(3), blank.Cells[1])
 }
 
 func TestGridAsksTheWindow(t *testing.T) {
 	for _, tc := range []struct {
 		name string
-		call func(term *gridTerminal)
+		call func(term *GridTerminal)
 		want []string
 	}{
-		{"Print", func(term *gridTerminal) { term.Print("a") }, nil},
-		{"Flush", (*gridTerminal).Flush, []string{"redraw"}},
-		{"Beep", (*gridTerminal).Beep, []string{"redraw", "beep"}},
-		{"SetClipboard", func(term *gridTerminal) { term.SetClipboard("one\ntwo é") }, []string{"clipboard one\ntwo é"}},
-		{"Stop", (*gridTerminal).Stop, []string{"close"}},
+		{"Print", func(term *GridTerminal) { term.Print("a") }, nil},
+		{"Flush", (*GridTerminal).Flush, []string{"redraw"}},
+		{"Beep", (*GridTerminal).Beep, []string{"redraw", "beep"}},
+		{"SetClipboard", func(term *GridTerminal) { term.SetClipboard("one\ntwo é") }, []string{"clipboard one\ntwo é"}},
+		{"Stop", (*GridTerminal).Stop, []string{"close"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			term, window := testGrid(10, 2)
@@ -116,65 +154,65 @@ func TestGridDraws(t *testing.T) {
 	for _, tc := range []struct {
 		name   string
 		x, y   int
-		draw   func(term *gridTerminal)
+		draw   func(term *GridTerminal)
 		rows   []string
 		cursor [2]int
 	}{
-		{"AtTheCursor", 3, 2, func(term *gridTerminal) { term.Print("ab字c") },
+		{"AtTheCursor", 3, 2, func(term *GridTerminal) { term.Print("ab字c") },
 			[]string{"", "  ab字c"}, [2]int{8, 2}},
-		{"NothingPastTheEdge", 6, 1, func(term *gridTerminal) { term.Print("abcdefghij") },
+		{"NothingPastTheEdge", 6, 1, func(term *GridTerminal) { term.Print("abcdefghij") },
 			[]string{"     abcde", ""}, [2]int{11, 1}},
-		{"CharactersPastTheEdge", 9, 1, func(term *gridTerminal) {
+		{"CharactersPastTheEdge", 9, 1, func(term *GridTerminal) {
 			for _, ch := range "abcd" {
 				term.PutChar(ch)
 			}
 		}, []string{"        ab", ""}, [2]int{11, 1}},
-		{"TheBottomRowWithoutScrolling", 1, 2, func(term *gridTerminal) { term.Print("0123456789") },
+		{"TheBottomRowWithoutScrolling", 1, 2, func(term *GridTerminal) { term.Print("0123456789") },
 			[]string{"", "0123456789"}, [2]int{11, 2}},
-		{"AWideCharacterFillingTheRow", 9, 1, func(term *gridTerminal) { term.Print("字x") },
+		{"AWideCharacterFillingTheRow", 9, 1, func(term *GridTerminal) { term.Print("字x") },
 			[]string{"        字", ""}, [2]int{11, 1}},
-		{"ABlankForAWideCharacterInTheLastColumn", 1, 1, func(term *gridTerminal) {
+		{"ABlankForAWideCharacterInTheLastColumn", 1, 1, func(term *GridTerminal) {
 			term.Print("0123456789")
 			term.MoveCursor(10, 1)
 			term.Print("字x")
 		}, []string{"012345678", ""}, [2]int{11, 1}},
-		{"OverTheRightHalfOfAWideCharacter", 1, 1, func(term *gridTerminal) {
+		{"OverTheRightHalfOfAWideCharacter", 1, 1, func(term *GridTerminal) {
 			term.Print("字字")
 			term.MoveCursor(2, 1)
 			term.Print("x")
 		}, []string{" x字", ""}, [2]int{3, 1}},
-		{"OverTheLeftHalfOfAWideCharacter", 1, 1, func(term *gridTerminal) {
+		{"OverTheLeftHalfOfAWideCharacter", 1, 1, func(term *GridTerminal) {
 			term.Print("字字")
 			term.MoveCursor(3, 1)
 			term.Print("x")
 		}, []string{"字x", ""}, [2]int{4, 1}},
-		{"AWideCharacterOverHalvesOfTwo", 1, 1, func(term *gridTerminal) {
+		{"AWideCharacterOverHalvesOfTwo", 1, 1, func(term *GridTerminal) {
 			term.Print("字字z")
 			term.MoveCursor(2, 1)
 			term.Print("漢")
 		}, []string{" 漢 z", ""}, [2]int{4, 1}},
-		{"ACombiningMarkAloneOnTheCharacterBefore", 3, 1, func(term *gridTerminal) {
+		{"ACombiningMarkAloneOnTheCharacterBefore", 3, 1, func(term *GridTerminal) {
 			term.Print("a")
 			term.PutChar('\u0301')
 			term.Print("\u0323b")
 		}, []string{"  a\u0301\u0323b", ""}, [2]int{5, 1}},
-		{"ACombiningMarkAloneOnAWideCharacter", 1, 1, func(term *gridTerminal) {
+		{"ACombiningMarkAloneOnAWideCharacter", 1, 1, func(term *GridTerminal) {
 			term.Print("字")
 			term.PutChar('\u0301')
 		}, []string{"字\u0301", ""}, [2]int{3, 1}},
-		{"ACombiningMarkAtTheEdgeOnTheLastCharacter", 1, 1, func(term *gridTerminal) {
+		{"ACombiningMarkAtTheEdgeOnTheLastCharacter", 1, 1, func(term *GridTerminal) {
 			term.Print("0123456789")
 			term.Print("\u0301")
 		}, []string{"0123456789\u0301", ""}, [2]int{11, 1}},
-		{"NoCombiningMarkAtTheStartOfARow", 1, 2, func(term *gridTerminal) { term.Print("\u0301a") },
+		{"NoCombiningMarkAtTheStartOfARow", 1, 2, func(term *GridTerminal) { term.Print("\u0301a") },
 			[]string{"", "a"}, [2]int{2, 2}},
-		{"BackspaceAsAMoveLeft", 1, 1, func(term *gridTerminal) {
+		{"BackspaceAsAMoveLeft", 1, 1, func(term *GridTerminal) {
 			term.PutChar(BS)
 			term.Print("ab")
 			term.PutChar(BS)
 			term.PutChar('c')
 		}, []string{"ac", ""}, [2]int{3, 1}},
-		{"StandInsForWhatCannotBeDrawn", 1, 1, func(term *gridTerminal) {
+		{"StandInsForWhatCannotBeDrawn", 1, 1, func(term *GridTerminal) {
 			term.Print("a\x01b\u200b\xff")
 			term.PutChar(DEL)
 		}, []string{"a␁b\uFFFD\uFFFD␡", ""}, [2]int{7, 1}},
@@ -206,7 +244,7 @@ func TestGridKeepsClustersWhole(t *testing.T) {
 		gridRows(t, term)
 		var cells []string
 		for _, c := range term.cells[0][:len(tc.cells)] {
-			cells = append(cells, c.text)
+			cells = append(cells, c.Text)
 		}
 		assert.Equal(t, tc.cells, cells, "%+q", tc.str)
 	}
@@ -216,16 +254,16 @@ func TestGridClears(t *testing.T) {
 	for _, tc := range []struct {
 		name   string
 		x, y   int
-		clear  func(term *gridTerminal)
+		clear  func(term *GridTerminal)
 		rows   []string
 		cursor [2]int
 	}{
-		{"ToEOL", 3, 2, (*gridTerminal).ClearToEOL, []string{"abcdef", "ab", "a字def"}, [2]int{3, 2}},
-		{"ToEOLFromHalfAWideCharacter", 3, 3, (*gridTerminal).ClearToEOL, []string{"abcdef", "abcdef", "a"}, [2]int{3, 3}},
-		{"ToEOLFromPastTheEdge", 7, 1, (*gridTerminal).ClearToEOL, []string{"abcdef", "abcdef", "a字def"}, [2]int{7, 1}},
-		{"ToEOS", 2, 1, (*gridTerminal).ClearToEOS, []string{"a", "", ""}, [2]int{2, 1}},
-		{"ToEOSFromTheLastRow", 2, 3, (*gridTerminal).ClearToEOS, []string{"abcdef", "abcdef", "a"}, [2]int{2, 3}},
-		{"Screen", 4, 2, (*gridTerminal).ClearScreen, []string{"", "", ""}, [2]int{1, 1}},
+		{"ToEOL", 3, 2, (*GridTerminal).ClearToEOL, []string{"abcdef", "ab", "a字def"}, [2]int{3, 2}},
+		{"ToEOLFromHalfAWideCharacter", 3, 3, (*GridTerminal).ClearToEOL, []string{"abcdef", "abcdef", "a"}, [2]int{3, 3}},
+		{"ToEOLFromPastTheEdge", 7, 1, (*GridTerminal).ClearToEOL, []string{"abcdef", "abcdef", "a字def"}, [2]int{7, 1}},
+		{"ToEOS", 2, 1, (*GridTerminal).ClearToEOS, []string{"a", "", ""}, [2]int{2, 1}},
+		{"ToEOSFromTheLastRow", 2, 3, (*GridTerminal).ClearToEOS, []string{"abcdef", "abcdef", "a"}, [2]int{2, 3}},
+		{"Screen", 4, 2, (*GridTerminal).ClearScreen, []string{"", "", ""}, [2]int{1, 1}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			term := gridOf(6, "abcdef", "abcdef", "a字def")
@@ -240,15 +278,15 @@ func TestGridClears(t *testing.T) {
 func TestGridMovesLines(t *testing.T) {
 	for _, tc := range []struct {
 		name string
-		move func(term *gridTerminal)
+		move func(term *GridTerminal)
 		rows []string
 	}{
-		{"InsertLines", func(term *gridTerminal) { term.InsertLines(1) }, []string{"one", "", "two字", "three"}},
-		{"InsertMoreLinesThanFit", func(term *gridTerminal) { term.InsertLines(9) }, []string{"one", "", "", ""}},
-		{"DeleteLines", func(term *gridTerminal) { term.DeleteLines(2) }, []string{"one", "four", "", ""}},
-		{"DeleteMoreLinesThanThereAre", func(term *gridTerminal) { term.DeleteLines(9) }, []string{"one", "", "", ""}},
-		{"Scroll", func(term *gridTerminal) { term.Scroll(1) }, []string{"two字", "three", "four", ""}},
-		{"ScrollEverythingOff", func(term *gridTerminal) { term.Scroll(9) }, []string{"", "", "", ""}},
+		{"InsertLines", func(term *GridTerminal) { term.InsertLines(1) }, []string{"one", "", "two字", "three"}},
+		{"InsertMoreLinesThanFit", func(term *GridTerminal) { term.InsertLines(9) }, []string{"one", "", "", ""}},
+		{"DeleteLines", func(term *GridTerminal) { term.DeleteLines(2) }, []string{"one", "four", "", ""}},
+		{"DeleteMoreLinesThanThereAre", func(term *GridTerminal) { term.DeleteLines(9) }, []string{"one", "", "", ""}},
+		{"Scroll", func(term *GridTerminal) { term.Scroll(1) }, []string{"two字", "three", "four", ""}},
+		{"ScrollEverythingOff", func(term *GridTerminal) { term.Scroll(9) }, []string{"", "", "", ""}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			term := gridOf(6, "one", "two字", "three", "four")
@@ -304,13 +342,13 @@ func TestGridAttributesAndStyles(t *testing.T) {
 	term.SetStyle(0)
 	term.Print("e")
 
-	assert.Equal(t, []gridCell{
-		{text: "a", width: 1, attr: attrBold},
-		{text: "字", width: 2, attr: attrBold, reverse: true, style: 1},
-		{text: "", width: 0, attr: attrBold, reverse: true, style: 1},
-		{text: "c", width: 1, attr: attrDim, style: 1},
-		{text: "d", width: 1, style: 1},
-		{text: "e", width: 1},
+	assert.Equal(t, []GridCell{
+		{Text: "a", Width: 1, Bold: true},
+		{Text: "字", Width: 2, Bold: true, Reverse: true, Style: 1},
+		{Text: "", Width: 0, Bold: true, Reverse: true, Style: 1},
+		{Text: "c", Width: 1, Dim: true, Style: 1},
+		{Text: "d", Width: 1, Style: 1},
+		{Text: "e", Width: 1},
 		blankCell,
 		blankCell,
 	}, term.cells[0], "reverse is added to the attribute, and an unknown style is ignored")
@@ -349,7 +387,7 @@ func TestGridInitColors(t *testing.T) {
 	assert.Equal(t, red, term.styles[nr], "with its colours exact")
 	term.SetStyle(nr)
 	term.Print("a")
-	assert.Equal(t, nr, term.cells[0][0].style)
+	assert.Equal(t, nr, term.cells[0][0].Style)
 
 	colors, err = term.InitColors("no-such-theme")
 	require.Error(t, err)
@@ -386,7 +424,7 @@ func TestGridResizes(t *testing.T) {
 }
 
 // takeKeys returns the keys already waiting.
-func takeKeys(term *gridTerminal) []int {
+func takeKeys(term *GridTerminal) []int {
 	var keys []int
 	for term.KeyPending() {
 		keys = append(keys, term.ReadKey())
@@ -397,7 +435,7 @@ func takeKeys(term *gridTerminal) []int {
 func TestGridKeys(t *testing.T) {
 	term, _ := testGrid(10, 2)
 	assert.False(t, term.KeyPending())
-	term.keys.push('a', 'b')
+	term.PressKeys('a', 'b')
 	assert.True(t, term.KeyPending())
 	assert.Equal(t, int('a'), term.ReadKey())
 	term.UngetKey('z')
@@ -409,7 +447,7 @@ func TestGridReadKeyWaits(t *testing.T) {
 	read := make(chan int, 1)
 	go func() { read <- term.ReadKey() }()
 	require.Eventually(t, term.keys.waiting.Load, 2*time.Second, time.Millisecond)
-	term.keys.push('x')
+	term.PressKeys('x')
 	select {
 	case key := <-read:
 		assert.Equal(t, int('x'), key)

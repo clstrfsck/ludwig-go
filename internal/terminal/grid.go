@@ -12,10 +12,14 @@ import (
 	"ludwig-go/internal/highlight"
 )
 
-// gridWindow is what a gridTerminal asks of the window that shows it. Its
+// GridWindow is what a GridTerminal asks of the window that shows it. Its
 // methods are called on the editor's goroutine, without the grid's lock.
-type gridWindow interface {
-	// Redraw asks for the grid to be drawn again. It does not wait for it.
+type GridWindow interface {
+	// Open opens the window, and returns once it is open or cannot be. The
+	// other methods are called only if it opened.
+	Open() error
+	// Redraw asks for the grid's View to be drawn again. It does not wait
+	// for it.
 	Redraw()
 	// Beep draws the user's attention.
 	Beep()
@@ -25,32 +29,49 @@ type gridWindow interface {
 	Close()
 }
 
-// gridCell is one cell of a gridTerminal.
-type gridCell struct {
-	// text is a grapheme cluster, or empty in the right half of a wide one.
-	text string
-	// width is how many cells text fills: 1 or 2, or 0 in the right half of
+// GridCell is one cell of a GridTerminal.
+type GridCell struct {
+	// Text is a grapheme cluster, or empty in the right half of a wide one.
+	Text string
+	// Width is how many cells Text fills: 1 or 2, or 0 in the right half of
 	// a wide cluster.
-	width int
-	// attr is normal, bold or dim; reverse is apart, as it adds to them.
-	attr    Attr
-	reverse bool
-	// style is an index into the grid's styles.
-	style int
+	Width              int
+	Bold, Dim, Reverse bool
+	// Style is an index into the view's Styles.
+	Style int
 }
 
-var blankCell = gridCell{text: " ", width: 1}
+// GridView is what a GridTerminal showed when it was last flushed. It is
+// never changed, so any goroutine may read it.
+type GridView struct {
+	Cells [][]GridCell // by row, then column
+	// CursorX and CursorY are the cursor's column and row, from 0. The
+	// column is one past the last when the cursor is past the right edge.
+	CursorX, CursorY int
+	// Styles are the highlighting styles, by number. Style 0 is the theme's
+	// default, which blank cells are drawn in too.
+	Styles []highlight.Style
+	// CursorColor is the theme's colour for the cursor, or DefaultColor if
+	// it has none.
+	CursorColor highlight.Color
+}
 
-// gridTerminal is a terminal that is a grid of cells in memory, for a window
+var blankCell = GridCell{Text: " ", Width: 1}
+
+// GridTerminal is a terminal that is a grid of cells in memory, for a window
 // to show. The editor draws on it from one goroutine while the window reads
-// it, resizes it and queues keys from another.
+// its View, resizes it and queues keys from another.
+//
+// Its methods that are not documented here are those of Terminal.
+type GridTerminal struct{ gridTerminal }
+
 type gridTerminal struct {
-	window gridWindow
+	window GridWindow
 	keys   *keyQueue
 
 	mu            sync.Mutex // guards the fields below
 	width, height int
-	cells         [][]gridCell // by row, then column
+	cells         [][]GridCell // by row, then column
 	// newWidth and newHeight are the size the window last asked for, which
 	// the grid takes when the editor calls NewSize, so that its size does
 	// not change while the editor is drawing.
@@ -63,20 +84,19 @@ type gridTerminal struct {
 	reverse bool
 	style   int
 
-	// styles are the highlighting styles, by number. Style 0 is the theme's
-	// default, which blank cells are drawn in too.
-	styles []highlight.Style
-	// cursorColor is the theme's colour for the cursor, or DefaultColor if it
-	// has none.
+	styles      []highlight.Style
 	cursorColor highlight.Color
 	mouseOn     bool
+
+	view *GridView // as of the last flush
 }
 
-var _ Terminal = (*gridTerminal)(nil)
+var _ Terminal = (*GridTerminal)(nil)
 
-func newGridTerminal(window gridWindow, width, height int) *gridTerminal {
+// NewGridTerminal returns a blank grid of the given size for window to show.
+func NewGridTerminal(window GridWindow, width, height int) *GridTerminal {
 	width, height = max(width, 1), max(height, 1)
-	t := &gridTerminal{
+	t := &GridTerminal{gridTerminal{
 		window:      window,
 		keys:        newKeyQueue(),
 		width:       width,
@@ -85,19 +105,46 @@ func newGridTerminal(window gridWindow, width, height int) *gridTerminal {
 		newHeight:   height,
 		styles:      []highlight.Style{{FG: highlight.DefaultColor, BG: highlight.DefaultColor}},
 		cursorColor: highlight.DefaultColor,
-	}
-	t.cells = make([][]gridCell, height)
+	}}
+	t.cells = make([][]GridCell, height)
 	for y := range t.cells {
 		t.cells[y] = blankCells(width)
 	}
+	t.updateView()
 	return t
 }
 
-func blankCells(n int) []gridCell {
-	return slices.Repeat([]gridCell{blankCell}, n)
+// View returns what the window should show. It is never nil.
+func (t *gridTerminal) View() *GridView {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.view
 }
 
-func fillBlank(cells []gridCell) {
+func (t *gridTerminal) updateView() {
+	cells := make([][]GridCell, len(t.cells))
+	for y, row := range t.cells {
+		cells[y] = slices.Clone(row)
+	}
+	t.view = &GridView{
+		Cells:       cells,
+		CursorX:     t.x,
+		CursorY:     t.y,
+		Styles:      slices.Clip(t.styles),
+		CursorColor: t.cursorColor,
+	}
+}
+
+// PressKeys is called by the window to queue keys typed, as Ludwig key codes.
+func (t *gridTerminal) PressKeys(keys ...int) {
+	t.keys.push(keys...)
+}
+
+func blankCells(n int) []GridCell {
+	return slices.Repeat([]GridCell{blankCell}, n)
+}
+
+func fillBlank(cells []GridCell) {
 	for i := range cells {
 		cells[i] = blankCell
 	}
@@ -127,10 +174,15 @@ func (t *gridTerminal) postMouse(mouse Mouse) {
 	}
 }
 
-// Start always succeeds, as the window is opened before the editor starts.
+// Start opens the window, and reports why if it cannot be opened, as there is
+// then nothing to edit in.
 func (t *gridTerminal) Start() (TermInfo, bool, error) {
 	width, height := t.Size()
-	return TermInfo{Name: "ludwig-gui", Width: width, Height: height}, true, nil
+	info := TermInfo{Name: "ludwig-gui", Width: width, Height: height}
+	if err := t.window.Open(); err != nil {
+		return info, false, err
+	}
+	return info, true, nil
 }
 
 // InitColors gives styles the theme's own colours, as a window can show any.
@@ -195,7 +247,7 @@ func (t *gridTerminal) Size() (int, int) {
 func (t *gridTerminal) NewSize() (int, int) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	cells := make([][]gridCell, t.newHeight)
+	cells := make([][]GridCell, t.newHeight)
 	for y := range cells {
 		cells[y] = blankCells(t.newWidth)
 		if y < t.height {
@@ -209,11 +261,14 @@ func (t *gridTerminal) NewSize() (int, int) {
 }
 
 func (t *gridTerminal) Flush() {
+	t.mu.Lock()
+	t.updateView()
+	t.mu.Unlock()
 	t.window.Redraw()
 }
 
 func (t *gridTerminal) Beep() {
-	t.window.Redraw()
+	t.Flush()
 	t.window.Beep()
 }
 
@@ -259,10 +314,17 @@ func (t *gridTerminal) put(cluster string, width int) {
 	}
 	splitWide(row, t.x)
 	splitWide(row, t.x+width)
-	cell := gridCell{text: cluster, width: width, attr: t.attr, reverse: t.reverse, style: t.style}
+	cell := GridCell{
+		Text:    cluster,
+		Width:   width,
+		Bold:    t.attr == attrBold,
+		Dim:     t.attr == attrDim,
+		Reverse: t.reverse,
+		Style:   t.style,
+	}
 	row[t.x] = cell
 	if width == 2 {
-		cell.text, cell.width = "", 0
+		cell.Text, cell.Width = "", 0
 		row[t.x+1] = cell
 	}
 	t.x += width
@@ -274,25 +336,25 @@ func (t *gridTerminal) join(marks string) {
 		return
 	}
 	row := t.cells[t.y]
-	if row[x].width == 0 {
+	if row[x].Width == 0 {
 		x--
 	}
-	row[x].text += marks
+	row[x].Text += marks
 }
 
 // splitWide blanks both halves of the wide cluster that column x is the
 // right half of, if it is, so that the row can be changed from there.
-func splitWide(row []gridCell, x int) {
-	if x < len(row) && row[x].width == 0 {
+func splitWide(row []GridCell, x int) {
+	if x < len(row) && row[x].Width == 0 {
 		for i := x - 1; i <= x; i++ {
-			row[i].text, row[i].width = " ", 1
+			row[i].Text, row[i].Width = " ", 1
 		}
 	}
 }
 
 // blankCutCell blanks a wide cluster whose right half is past the row's end.
-func blankCutCell(row []gridCell) {
-	if last := &row[len(row)-1]; last.width == 2 {
+func blankCutCell(row []GridCell) {
+	if last := &row[len(row)-1]; last.Width == 2 {
 		*last = blankCell
 	}
 }
@@ -363,7 +425,7 @@ func (t *gridTerminal) DeleteLines(n int) {
 
 // moveRowsUp moves rows up by n, dropping the first n and leaving n blank
 // rows at the end.
-func moveRowsUp(rows [][]gridCell, n int) {
+func moveRowsUp(rows [][]GridCell, n int) {
 	n = min(max(n, 0), len(rows))
 	moved := slices.Concat(rows[n:], rows[:n])
 	copy(rows, moved)
