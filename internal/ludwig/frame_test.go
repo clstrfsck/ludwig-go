@@ -507,6 +507,16 @@ func parameterScreens(t *testing.T, setUp func(frame *Frame), replies ...string)
 }
 
 func TestParameterDisplay(t *testing.T) {
+	t.Run("CutsALongFrameNameToItsLongest", func(t *testing.T) {
+		name := strings.Repeat("N", nameLen) + "CUT"
+		screens, _, _ := parameterScreens(t, func(frame *Frame) {
+			frame.Span.Name = name
+		}, "\r")
+
+		require.Len(t, screens, 1)
+		first, _, _ := strings.Cut(screens[0], "\n")
+		assert.True(t, strings.HasSuffix(first, "Frame: "+name[:nameLen]), "%q", first)
+	})
 	t.Run("ShowsTheFrameAndItsSettings", func(t *testing.T) {
 		screens, _, _ := parameterScreens(t, func(frame *Frame) {
 			frame.Options = 0
@@ -527,6 +537,8 @@ func TestParameterDisplay(t *testing.T) {
 		assert.Contains(t, screen, "Current Line number in this frame    =         2")
 		assert.Contains(t, screen, "Keyboard Mode                      K = Insert Mode")
 		assert.Contains(t, screen, "Command introducer                 C = \\")
+		assert.Contains(t, screen, "Screen height  (lines displayed)   H =        24      --          24",
+			"a number's default lines up with the others")
 		assert.Contains(t, screen, "Editing options                    O = (I,N,W)        --   (N)")
 		assert.Contains(t, screen, "Horizontal margins                 M = (5,30)         --   (1,80)")
 		assert.Contains(t, screen, "Vertical margins                   V = (2,3)          --   (0,0)")
@@ -645,4 +657,12 @@ func TestFrameOptionsPut(t *testing.T) {
 	assert.True(t, options.Has(text.OptNewLine))
 	options.Put(text.OptNewLine, false)
 	assert.False(t, options.Has(text.OptNewLine))
+}
+
+func TestOptionList(t *testing.T) {
+	var options text.FrameOptions
+	assert.Equal(t, "  None", optionList(options), "None sits under the options it stands for")
+	options.Set(text.OptNewLine)
+	options.Set(text.OptAutoIndent)
+	assert.Equal(t, "(I,N)", optionList(options))
 }

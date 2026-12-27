@@ -1331,25 +1331,6 @@ func screenHome(clearScreen bool) {
 	}
 }
 
-// screenWriteInt writes an integer to screen
-func screenWriteInt(intVal int, width int) {
-	if terminal.LudwigMode == terminal.LudwigScreen {
-		str := fmt.Sprintf("%*d", width, intVal)
-		terminal.DisplayStr(str, false)
-	} else {
-		fmt.Printf("%d", intVal)
-	}
-}
-
-// screenWriteCh writes a character with indent
-func screenWriteCh(indent int, ch byte) {
-	if terminal.LudwigMode == terminal.LudwigScreen {
-		terminal.DisplayStr(spc(indent)+string(ch), false)
-	} else {
-		fmt.Print(spc(indent) + string(ch))
-	}
-}
-
 // screenWriteStr writes a string with indent
 func screenWriteStr(indent int, str string) {
 	if terminal.LudwigMode == terminal.LudwigScreen {
@@ -1403,6 +1384,15 @@ func screenWriteln() {
 		terminal.DisplayCrLf()
 	} else {
 		fmt.Println("")
+	}
+}
+
+// screenWriteLines writes each of lines on a line of its own, clearing what
+// was there.
+func screenWriteLines(lines ...string) {
+	for _, line := range lines {
+		screenWriteStr(0, line)
+		screenWritelnClel()
 	}
 }
 
