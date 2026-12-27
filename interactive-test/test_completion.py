@@ -89,7 +89,7 @@ def test_matches_are_shown_as_the_reply_is_typed(editor):
 
     ed.send("\\SC")
     ed.send("h")
-    assert ed.row(1).split() == ["HEADER", '"text"', "HEADING", '"text"', "HEAP", "(frame)"]
+    assert ed.row(1) == 'HEADER "text"  HEADING "text"  HEAP (frame) "text..."'
     ed.send("eadi")
     assert ed.row(1) == 'HEADING "text"'
     ed.send("x")

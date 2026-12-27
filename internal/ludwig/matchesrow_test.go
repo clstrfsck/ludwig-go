@@ -132,6 +132,27 @@ func TestMatchesSayTheEffectOfAReply(t *testing.T) {
 	}
 }
 
+func TestMatchesShowTheStartOfText(t *testing.T) {
+	_, _, _ = promptScreen(t, 3, 1)
+	name := DefaultFrameName
+
+	for _, tc := range []struct {
+		name  string
+		kind  nameKind
+		reply string
+		want  matchingName
+	}{
+		{"Span", spanToUse, "header", matchingName{"HEADER", `"row1"`}},
+		{"FrameAmongSpans", spanToUse, name, matchingName{name, `(frame) "row1..."`}},
+		{"FrameAmongFrames", frameToEdit, name, matchingName{name, `"row1..."`}},
+		{"EmptyFrame", frameToEdit, "oops", matchingName{"OOPS", `""`}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, []matchingName{tc.want}, helpFor(tc.kind).matches(tc.reply, tc.reply).names)
+		})
+	}
+}
+
 func TestDrawMatches(t *testing.T) {
 	long := replyMatches{names: []matchingName{
 		{"ALPHA", `"aaaa"`}, {"BETA", `"bbbb"`}, {"GAMMA", `"cccc"`}, {"DELTA", `"dddd"`},

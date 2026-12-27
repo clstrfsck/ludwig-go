@@ -77,10 +77,10 @@ func helpFor(kind nameKind) promptHelp {
 	case spanToDelete:
 		help = spanRules{suits: isNotFrame, missing: "No such span", unsuitable: "That is a frame"}.help()
 	case frameToEdit:
-		help = spanRules{suits: isFrame, unsuitable: "That is a span",
+		help = spanRules{suits: isFrame, framesOnly: true, unsuitable: "That is a span",
 			onNew: "New frame", onOld: "Existing frame"}.help()
 	case frameToKill:
-		help = spanRules{suits: isKillable, missing: "No such frame", unsuitable: "That cannot be killed"}.help()
+		help = spanRules{suits: isKillable, framesOnly: true, missing: "No such frame", unsuitable: "That cannot be killed"}.help()
 	case fileToRead:
 		help = helpWithFiles(files.CheckFileToRead, false)
 	case fileToWrite:
@@ -132,6 +132,7 @@ type spanRules struct {
 	suits               func(*Span) bool
 	missing, unsuitable string
 	onNew, onOld        string
+	framesOnly          bool
 }
 
 func (r spanRules) help() promptHelp {
@@ -172,7 +173,7 @@ func (r spanRules) check(reply string) string {
 func (r spanRules) matches(typed, reply string) replyMatches {
 	var m replyMatches
 	for _, span := range r.starting(trimmedName(typed)) {
-		m.names = append(m.names, matchingName{name: span.Name, detail: spanDetail(span)})
+		m.names = append(m.names, matchingName{name: span.Name, detail: r.detail(span)})
 	}
 	if name := trimmedName(reply); name != "" {
 		span, _, found := spans.locatePosition(name)
@@ -199,18 +200,26 @@ func spanNames(list []*Span) []string {
 	return names
 }
 
-// spanDetail returns the start of a span's text, in quotes, or that it is a
-// frame.
-func spanDetail(span *Span) string {
+// detail returns the start of a span's or frame's text, in quotes, marking a
+// frame as one where spans are offered too.
+func (r spanRules) detail(span *Span) string {
 	const maxChars = 20
+	kind := ""
 	if span.Frame != nil {
-		return "(frame)"
+		if !r.framesOnly {
+			kind = "(frame) "
+		}
+		// A frame's own marks are only brought up to date when it is looked up.
+		span = &Span{
+			MarkOne: &text.Mark{Line: span.Frame.FirstLine(), Col: 1},
+			MarkTwo: &text.Mark{Line: span.Frame.LastLine(), Col: 1},
+		}
 	}
 	start, more := spanStart(span, maxChars)
 	if more {
 		start += "..."
 	}
-	return `"` + strings.TrimLeft(start, " ") + `"`
+	return kind + `"` + strings.TrimLeft(start, " ") + `"`
 }
 
 // helpWithFiles offers file names. writes says that the command writes the
