@@ -1,6 +1,7 @@
 package ludwig
 
 import (
+	"cmp"
 	"slices"
 	"strings"
 	"sync"
@@ -92,19 +93,21 @@ func helpFor(kind nameKind) promptHelp {
 	var help promptHelp
 	switch kind {
 	case spanToUse:
-		help = spanRules{suits: isAnySpan, grouped: true, missing: "No such span"}.help()
+		help = nameRules{names: allSpans, missing: "No such span"}.help()
 	case spanToSet:
-		help = spanRules{suits: isAnySpan, grouped: true, onNew: "New span", onOld: "Replaces its text"}.help()
+		help = nameRules{names: allSpans, onNew: "New span", onOld: "Replaces its text"}.help()
 	case spanToDefine:
-		help = spanRules{suits: isNotFrame, unsuitable: "That is a frame",
+		help = nameRules{names: spansThat(isNotFrame), unsuitable: anySpanIs("That is a frame"),
 			onNew: "New span", onOld: "Redefines this span"}.help()
 	case spanToDelete:
-		help = spanRules{suits: isNotFrame, missing: "No such span", unsuitable: "That is a frame"}.help()
+		help = nameRules{names: spansThat(isNotFrame), unsuitable: anySpanIs("That is a frame"),
+			missing: "No such span"}.help()
 	case frameToEdit:
-		help = spanRules{suits: isFrame, unsuitable: "That is a span",
+		help = nameRules{names: spansThat(isFrame), unsuitable: anySpanIs("That is a span"),
 			onNew: "New frame", onOld: "Existing frame"}.help()
 	case frameToKill:
-		help = spanRules{suits: isKillable, missing: "No such frame", unsuitable: "That cannot be killed"}.help()
+		help = nameRules{names: spansThat(isKillable), unsuitable: anySpanIs("That cannot be killed"),
+			missing: "No such frame"}.help()
 	case fileToRead:
 		help = helpWithFiles(files.CheckFileToRead, nil, false)
 	case fileToEdit:
@@ -112,9 +115,9 @@ func helpFor(kind nameKind) promptHelp {
 	case fileToWrite:
 		help = helpWithFiles(files.CheckFileToWrite, nil, true)
 	case keyToBind:
-		help = helpWithNames(keyNamesToBind, isOneCharacter, "No such key")
+		help = nameRules{names: keyNamesToBind, alsoRight: isOneCharacter, missing: "No such key"}.help()
 	case helpTopic:
-		help = helpWithNames(helpTopics, func(string) bool { return false }, "No such topic")
+		help = nameRules{names: helpTopics, missing: "No such topic"}.help()
 	default:
 		return help
 	}
@@ -143,7 +146,6 @@ func isNested(reply string) bool {
 	return len(reply) > 1 && strings.HasSuffix(reply, string(first)) && isNestingDelimiter(first)
 }
 
-func isAnySpan(*Span) bool       { return true }
 func isFrame(span *Span) bool    { return span.Frame != nil }
 func isNotFrame(span *Span) bool { return span.Frame == nil }
 
@@ -151,80 +153,82 @@ func isKillable(span *Span) bool {
 	return span.Frame != nil && !span.Frame.Options.Has(text.OptSpecialFrame)
 }
 
-// spanRules is which spans and frames a reply may name. missing is what is
-// wrong with a name that nothing has, and unsuitable with the name of
-// something that suits refuses; either is empty if that is all right. onNew
-// and onOld are what the command does with a name that nothing has, and with
-// one that something has.
-type spanRules struct {
-	suits               func(*Span) bool
-	missing, unsuitable string
-	onNew, onOld        string
-	grouped             bool // both spans and frames suit, so say which is which
+// nameRules is which names a reply may give, and what the command does with
+// them. Only names is needed.
+type nameRules struct {
+	// names returns the names to offer, all of which are right. It is called
+	// once for a prompt, when they are first wanted.
+	names func() []matchingName
+	// alsoRight reports whether a name that is not offered is right as well.
+	alsoRight func(name string) bool
+	// unsuitable returns what is wrong with a name that something has, but
+	// not something that suits, or nothing if nothing has it.
+	unsuitable func(name string) string
+	// missing is what is wrong with a name that nothing has, or empty if that
+	// is all right.
+	missing string
+	// onNew and onOld are what the command does with a name that nothing has,
+	// and with one that is offered.
+	onNew, onOld string
 }
 
-func (r spanRules) help() promptHelp {
+func (r nameRules) help() promptHelp {
+	r.names = sync.OnceValue(r.names)
 	return promptHelp{
 		ReplyHelp: terminal.ReplyHelp{
-			Complete: func(reply string) []string { return spanNames(r.starting(trimmedName(reply))) },
+			Complete: func(reply string) []string { return namesOf(r.starting(reply)) },
 			Check:    r.check,
 		},
 		matches: r.matches,
 	}
 }
 
-// starting returns the spans that suit and whose names start with prefix,
-// with spans before frames, as SI lists them.
-func (r spanRules) starting(prefix string) []*Span {
-	var found, frames []*Span
-	for span := range spans.all() {
-		if span.Name != "" && strings.HasPrefix(span.Name, prefix) && r.suits(span) {
-			if isFrame(span) {
-				frames = append(frames, span)
-			} else {
-				found = append(found, span)
-			}
+// starting returns the names that start with reply.
+func (r nameRules) starting(reply string) []matchingName {
+	var found []matchingName
+	for _, name := range r.names() {
+		if strings.HasPrefix(name.name, trimmedName(reply)) {
+			found = append(found, name)
 		}
 	}
-	return append(found, frames...)
+	return found
 }
 
-func (r spanRules) check(reply string) string {
+func (r nameRules) offers(name string) bool {
+	return slices.ContainsFunc(r.names(), func(n matchingName) bool { return n.name == name })
+}
+
+func (r nameRules) isAlsoRight(name string) bool {
+	return name == "" || r.alsoRight != nil && r.alsoRight(name)
+}
+
+func (r nameRules) whyUnsuitable(name string) string {
+	if r.unsuitable == nil {
+		return ""
+	}
+	return r.unsuitable(name)
+}
+
+func (r nameRules) check(reply string) string {
 	name := trimmedName(reply)
-	span, _, found := spans.locatePosition(name)
-	switch {
-	case name == "" || found && r.suits(span):
-		return ""
-	case found:
-		return r.unsuitable
-	case r.missing == "":
+	if r.offers(name) || r.isAlsoRight(name) {
 		return ""
 	}
-	return r.missing + text.Suggestion(name, spanNames(r.starting("")))
+	if problem := r.whyUnsuitable(name); problem != "" || r.missing == "" {
+		return problem
+	}
+	return r.missing + text.Suggestion(name, namesOf(r.names()))
 }
 
-func (r spanRules) matches(typed, reply string) replyMatches {
-	var m replyMatches
-	for _, span := range r.starting(trimmedName(typed)) {
-		match := matchingName{name: span.Name, detail: spanDetail(span)}
-		if r.grouped {
-			match.group = "Spans"
-			if isFrame(span) {
-				match.group = "Frames"
-			}
-		}
-		m.names = append(m.names, match)
-	}
-	if name := trimmedName(reply); name != "" {
-		span, _, found := spans.locatePosition(name)
-		switch {
-		case !found:
-			m.effect = r.onNew
-		case r.suits(span):
-			m.effect = r.onOld
-		default:
-			m.effect = r.unsuitable
-		}
+func (r nameRules) matches(typed, reply string) replyMatches {
+	m := replyMatches{names: r.starting(typed)}
+	name := trimmedName(reply)
+	switch {
+	case r.offers(name):
+		m.effect = r.onOld
+	case r.isAlsoRight(name):
+	default:
+		m.effect = cmp.Or(r.whyUnsuitable(name), r.onNew)
 		if m.effect == "" && len(m.names) == 0 {
 			m.effect = noMatch
 		}
@@ -232,12 +236,49 @@ func (r spanRules) matches(typed, reply string) replyMatches {
 	return m
 }
 
-func spanNames(list []*Span) []string {
+func namesOf(list []matchingName) []string {
 	var names []string
-	for _, span := range list {
-		names = append(names, span.Name)
+	for _, name := range list {
+		names = append(names, name.name)
 	}
 	return names
+}
+
+// spansThat is a source of names for nameRules: the spans and frames that suit.
+func spansThat(suit func(*Span) bool) func() []matchingName {
+	return func() []matchingName {
+		var names []matchingName
+		for span := range spans.all() {
+			if span.Name != "" && suit(span) {
+				names = append(names, matchingName{name: span.Name, detail: spanDetail(span)})
+			}
+		}
+		return names
+	}
+}
+
+// allSpans returns spans and then frames, as SI lists them.
+func allSpans() []matchingName {
+	names := spansThat(isNotFrame)()
+	frames := spansThat(isFrame)()
+	for i := range names {
+		names[i].group = "Spans"
+	}
+	for i := range frames {
+		frames[i].group = "Frames"
+	}
+	return append(names, frames...)
+}
+
+// anySpanIs is an unsuitable for nameRules that gives problem for the name of
+// any span or frame.
+func anySpanIs(problem string) func(name string) string {
+	return func(name string) string {
+		if _, _, found := spans.locatePosition(name); found {
+			return problem
+		}
+		return ""
+	}
 }
 
 // spanDetail returns the start of a span's or frame's text, in quotes.
@@ -285,53 +326,6 @@ func helpWithFiles(check func(string) string, languages func() []string, writes 
 			return m
 		},
 	}
-}
-
-// helpWithNames offers names, which are worked out when first wanted. missing
-// is what is wrong with a name that is not one of them, unless allows accepts
-// it.
-func helpWithNames(names func() []matchingName, allows func(string) bool, missing string) promptHelp {
-	names = sync.OnceValue(names)
-	starting := func(reply string) []matchingName {
-		var found []matchingName
-		for _, name := range names() {
-			if strings.HasPrefix(name.name, trimmedName(reply)) {
-				found = append(found, name)
-			}
-		}
-		return found
-	}
-	isRight := func(name string) bool {
-		return name == "" || allows(name) ||
-			slices.ContainsFunc(names(), func(n matchingName) bool { return n.name == name })
-	}
-	return promptHelp{
-		ReplyHelp: terminal.ReplyHelp{
-			Complete: func(reply string) []string { return justNames(starting(reply)) },
-			Check: func(reply string) string {
-				name := trimmedName(reply)
-				if isRight(name) {
-					return ""
-				}
-				return missing + text.Suggestion(name, justNames(names()))
-			},
-		},
-		matches: func(typed, reply string) replyMatches {
-			m := replyMatches{names: starting(typed)}
-			if len(m.names) == 0 && !isRight(trimmedName(reply)) {
-				m.effect = noMatch
-			}
-			return m
-		},
-	}
-}
-
-func justNames(list []matchingName) []string {
-	var names []string
-	for _, name := range list {
-		names = append(names, name.name)
-	}
-	return names
 }
 
 // keyNamesToBind returns the names of the keys, in order. Some keys have the
