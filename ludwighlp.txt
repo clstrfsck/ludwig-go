@@ -991,7 +991,7 @@
      whether to save them, discard them, or cancel.
 
      Files dropped on the window, or opened from the Finder, each get a
-     frame, named after the file.
+     frame, named after the file.  A directory dropped on it is listed.
 
      Cmd-V on a Mac, or Ctrl-Shift-V elsewhere, pastes from the clipboard.
 
@@ -1570,17 +1570,41 @@
  holding the current frame's file is listed, with Dot on the file, or the
  working directory if the frame has no file.  In FILEDIR, the directory shown
  is read again.
+
    Each line after the first gives a file's size, when it last changed, and
- its name.  Names that start with "." are left out.
+ its name.  Hidden files, whose names start with ".", are left out unless Dot
+ belongs on one, as when FD is used on a hidden file.
+
    Frame FILEDIR is read-only.  Text cannot be typed into it, and commands
  that would change it fail.  Spans can be defined in it, and copied from it
  with SC.
-   In FILEDIR, RETURN edits the file at Dot, or lists the directory at Dot.
- ER goes back to the listing from the file.  BACKSPACE and DELETE list the
- parent directory.  Dot returns to where it was in each directory.
-   There too, n prompts for a name and starts a new file in the directory, g
- reads the directory again, and . shows hidden files or hides them again.
- The directory is also read again on each return to the frame.
+
+   Starting Ludwig with the name of a directory, as in "ludwig src/", lists
+ that directory.
+
+
+
+!
+\%
+ Keys in the frame FILEDIR.
+
+   In screen mode these keys have meanings of their own in FILEDIR:
+
+     <RETURN>      Edits the file at Dot, or lists the directory at Dot
+     <BACKSPACE>   Lists the parent directory
+     <DELETE>      Lists the parent directory
+     n             Prompts for a name, and starts a new file in the directory,
+                   or opens the file if there is one already
+     g             Reads the directory again
+     .             Shows hidden files, or hides them again
+
+   ER goes back to the listing from a file, and the directory is then read
+ again.  Dot returns to where it was in each directory.
+
+
+
+
+
 
 
  LEADING PARAMETER: [none,   ,   ,    ,    ,   ,   ,   ] FD
@@ -1833,12 +1857,12 @@
  given, and an input file is attached to the current frame, the output file
  specification defaults to that of the input file, with the version number
  field removed.
+   If the frame has no input file, the output file's name decides how its
+ text is highlighted.
    The command -FO writes the contents of the frame to the output file,
  copies any lines left in the input file (if any) to the output file, and
  closes the output file.  No output file is created if the frame has not been
  modified.
-
-
 
 
 
