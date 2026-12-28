@@ -119,6 +119,13 @@ columns, `Used` and a line's buffer length are all `int`, so the line's
 storage puts no limit of its own on a line's length. The largest of these
 three.
 
+**Raising the limit is deferred** until there is a way to do it that keeps what
+the editor does now. The tab ruler is the main obstacle. `EP T=I` inserts a
+ruler line that runs to the last stop, so regular stops make it as long as the
+limit: at 1,000,000 characters it would be a line nobody could use. A shorter
+one would lose the stops beyond its end when `EP T=R` reads it back. The work
+below was worth doing at the present limit, and leaves less to do later.
+
 **How a line's buffer grows and is trimmed (done).** This mattered more
 than the limit. An edit that needed more room used to replace a line's
 buffer with one rounded up to the next 10 characters, as the original's
@@ -166,10 +173,6 @@ stops and a sorted list of the columns that differ from it
 (`internal/ludwig/tabstops.go`), so they cost the same at any limit. A list
 of every stop would not do: the default is one every 8 columns up to the
 limit, which at 1,000,000 is 125,000 of them.
-
-To decide when the limit is raised: `EP T=I` inserts a ruler line that runs
-to the last stop, so regular stops make it as long as the limit. A shorter
-one would lose the stops beyond its end when `EP T=R` reads it back.
 
 **Undo's storage (done).** Each step used to save the whole text of every line
 it changed, so a history held few steps of a long line. It now saves only the
@@ -580,13 +583,12 @@ likewise keeps the line storage.
 ## Suggested order
 
 Items 1 to 4, 6 to 10, 13, 15, 16 and 20 are done, as are the five steps of
-item 19. Of what is left, **line length (item 18)** comes first. How
-a line's buffer grows and is trimmed, tab stops and undo's storage are done;
-the limit itself is left. This is the only item left where Ludwig changes a
-file without being asked: a longer line is split, and saving writes the added
-line breaks.
+item 19. The groundwork for **line length (item 18)** is done, but raising the
+limit is deferred until the tab ruler has an answer. Until then a longer line is
+still split when its file is read, and saving writes the added line breaks, the
+only item left where Ludwig changes a file without being asked.
 
-Items 5, 14 and 17 are independent of it and of each other, and could
+Items 5, 14 and 17 are independent of each other, and could
 each be a branch at any time. Items 11 and 12 change how the screen is drawn
 and need plans of their own. The clearer errors in item 19 are postponed, as
 they could change many system tests.
