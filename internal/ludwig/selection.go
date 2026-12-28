@@ -101,16 +101,23 @@ func deleteSelection(frame *Frame, ed *Editor) (*Frame, bool) {
 }
 
 // pasteCommand inserts the paste that GetKey last returned, in place of the
-// selection if there is one.
+// selection if there is one. If it would make a line too long, the selection is
+// left as it was.
 func pasteCommand(frame *Frame, ed *Editor) (*Frame, bool) {
-	if Screen.hasSelection(frame) && terminal.Pasted().Text != "" {
+	paste := terminal.Pasted()
+	if Screen.hasSelection(frame) && paste.Text != "" {
+		first, last := inOrder(frame.Dot, frame.Marks[text.MarkEquals])
+		if err := checkPasteFits(paste.Text, first, last); err != nil {
+			ShowMessage(err)
+			return frame, false
+		}
 		var ok bool
 		if frame, ok = deleteSelection(frame, ed); !ok {
 			return frame, false
 		}
 	}
 	Screen.hideSelection()
-	err := insertPaste(frame, terminal.Pasted())
+	err := insertPaste(frame, paste)
 	ShowMessage(err)
 	return frame, err == nil
 }

@@ -258,6 +258,43 @@ func TestAPasteReplacesTheSelection(t *testing.T) {
 	}
 }
 
+func TestAPasteReplacesTheSelectionOnlyIfItFits(t *testing.T) {
+	// The selection is from the last character of the first line to the first
+	// of the second, which leaves 9 characters before it and 9 after.
+	const room = text.MaxStrLen - 9
+	x := func(n int) string { return strings.Repeat("x", n) }
+	for _, tc := range []struct {
+		name, paste string
+		fits        bool
+	}{
+		{"OneLine", x(room - 9), true},
+		{"OneLineTooLong", x(room - 8), false},
+		{"LastLine", "a\n" + x(room), true},
+		{"LastLineTooLong", "a\n" + x(room+1), false},
+		{"FirstLine", x(room-1) + "\na", true},
+		{"FirstLineTooLong", x(room) + "\na", false},
+		{"MiddleLineTooLong", "a\n" + x(text.MaxStrLen+1) + "\na", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			lines := []string{"abcdefghij", "klmnopqrst"}
+			frame, ed, ft := selectionFrameOf(t, [2]int{10, 1}, [2]int{2, 2}, lines...)
+			ft.Paste(tc.paste)
+			require.Equal(t, terminal.PasteKey, terminal.GetKey())
+
+			_, ok := pasteCommand(frame, ed)
+
+			assert.Equal(t, tc.fits, ok)
+			if tc.fits {
+				assert.Equal(t, "abcdefghi"+tc.paste+"lmnopqrst", strings.Join(frameText(frame), "\n"))
+				return
+			}
+			assert.Contains(t, ft.Messages(), string(text.MsgNoRoomOnLine))
+			assert.Equal(t, lines, frameText(frame))
+			assert.True(t, Screen.hasSelection(frame), "it is still there to paste over")
+		})
+	}
+}
+
 func hold(frame *Frame, x, y int) {
 	mouseCommand(frame, terminal.Mouse{X: x, Y: y, Drag: terminal.DragHold})
 	Screen.Fixup(frame)

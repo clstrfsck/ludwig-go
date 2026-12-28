@@ -59,6 +59,31 @@ func insertPaste(frame *Frame, paste terminal.Paste) error {
 	return nil
 }
 
+// checkPasteFits returns the error for a paste of pasted in place of the text
+// from first to last if it would make a line too long.
+func checkPasteFits(pasted string, first, last *text.Mark) error {
+	part, err := pasteTpar(terminal.PastedLines(pasted), first.Col)
+	if err != nil {
+		return err
+	}
+	before := first.Col - 1
+	if part.Con != nil {
+		// InsertTpar keeps a column free after the first of several lines.
+		if first.Col+part.Len > text.MaxStrLen {
+			return text.MsgNoRoomOnLine
+		}
+		// What follows the selection goes after the paste's last line.
+		before = 0
+	}
+	for part.Con != nil {
+		part = part.Con
+	}
+	if after := max(last.Line.Used-last.Col+1, 0); before+part.Len+after > text.MaxStrLen {
+		return text.MsgNoRoomOnLine
+	}
+	return nil
+}
+
 func reportPaste(paste terminal.Paste, lines, chars int) {
 	format := "Pasted %d line%s (%d character%s)."
 	if paste.Stalled {
