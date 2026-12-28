@@ -1,14 +1,17 @@
 package text
 
-import "unicode/utf8"
+import (
+	"slices"
+	"unicode/utf8"
+)
 
 // History records the changes made to a frame's text, a step at a time, so
 // that they can be undone and redone. Changes are held by line number and
 // column, never by line, as lines are replaced as text is edited. A frame
 // with a nil History records nothing.
 //
-// A history keeps at most as much old text as its frame's SpaceLimit,
-// dropping its oldest steps to stay within it. A step that alone holds more
+// A history takes at most about as many bytes as its frame's SpaceLimit,
+// dropping its oldest steps to stay within it. A step that alone takes more
 // cannot be undone, and leaves nothing before it to undo either.
 type History struct {
 	done   []*step
@@ -16,7 +19,7 @@ type History struct {
 	open   *step
 	// serial is the step that open belongs to.
 	serial int
-	// size is the old text the steps hold, as counted by textSize.
+	// size is what the steps hold, as counted by change.size.
 	size int
 	// overflowed is the step that outgrew the history, if any, which
 	// records nothing more.
@@ -29,7 +32,8 @@ func NewHistory() *History {
 }
 
 // step is the changes one top-level command made to one frame, and the
-// frame's state before them.
+// frame's state before and after them. Undoing it turns it into the step that
+// redoes it.
 type step struct {
 	changes []change
 	before  frameState
@@ -55,8 +59,7 @@ type position struct {
 type changeKind int
 
 const (
-	// lineChanged is a line whose text was changed; texts holds the text
-	// before.
+	// lineChanged is a line whose text was changed, as edit describes.
 	lineChanged changeKind = iota
 	// linesInjected is count lines put in from line.
 	linesInjected
@@ -64,14 +67,27 @@ const (
 	linesExtracted
 )
 
+// change is one change to a frame's text. Undoing it turns it into the change
+// that redoes it.
 type change struct {
 	kind  changeKind
 	line  int
 	count int
 	texts []string
-	// redo holds, once the change is undone, the text that redoing it
-	// puts back: the line's text after the change, or the lines injected.
-	redo []string
+	edit  *lineEdit
+}
+
+// size counts the bytes the change takes: its own cost and the text it holds,
+// with a line break for each whole line.
+func (c *change) size() int {
+	size := changeCost
+	for _, t := range c.texts {
+		size += len(t) + 1
+	}
+	if c.edit != nil {
+		size += len(c.edit.old)
+	}
+	return size
 }
 
 var (
@@ -205,11 +221,15 @@ func (f *Frame) recorder() *History {
 	return h
 }
 
-// add puts c in the open step, then drops the oldest steps while the
-// history holds more than limit.
+// add puts c in the open step.
 func (h *History) add(c change, limit int) {
 	h.open.changes = append(h.open.changes, c)
-	size := textSize(c.texts)
+	h.charge(c.size(), limit)
+}
+
+// charge counts size more in the open step, then drops the oldest steps while
+// the history holds more than limit.
+func (h *History) charge(size, limit int) {
 	h.open.size += size
 	h.size += size
 	if h.size <= limit {
@@ -227,14 +247,15 @@ func (h *History) add(c change, limit int) {
 	}
 }
 
-// textSize counts the bytes of texts, which are never fewer than their
-// characters, and a line break for each.
-func textSize(texts []string) int {
-	size := 0
-	for _, t := range texts {
-		size += len(t) + 1
+// recount counts again what s, one of the history's steps, holds, as undoing
+// or redoing it changes that.
+func (h *History) recount(s *step) {
+	h.size -= s.size
+	s.size = 0
+	for i := range s.changes {
+		s.size += s.changes[i].size()
 	}
-	return size
+	h.size += s.size
 }
 
 // Undo undoes the frame's most recent step, including one still open,
@@ -242,46 +263,36 @@ func textSize(texts []string) int {
 // whether there was a step to undo.
 func (f *Frame) Undo() bool {
 	h := f.History
-	if h == nil {
-		return false
-	}
-	f.closeStep()
-	if len(h.done) == 0 {
-		return false
-	}
-	s := h.done[len(h.done)-1]
-	h.done = h.done[:len(h.done)-1]
-	WithoutHistory(func() {
-		for i := len(s.changes) - 1; i >= 0; i-- {
-			f.revert(&s.changes[i])
-		}
-		f.restore(s.before)
-	})
-	h.undone = append(h.undone, s)
-	f.restartStep()
-	return true
+	return h != nil && f.replay(&h.done, &h.undone)
 }
 
 // Redo redoes the step most recently undone, if no change has been made
 // since, and reports whether there was one.
 func (f *Frame) Redo() bool {
 	h := f.History
-	if h == nil {
-		return false
-	}
+	return h != nil && f.replay(&h.undone, &h.done)
+}
+
+// replay undoes the last step of from, and puts the step that reverses that on
+// to. It reports whether from had a step.
+func (f *Frame) replay(from, to *[]*step) bool {
 	f.closeStep()
-	if len(h.undone) == 0 {
+	last := len(*from) - 1
+	if last < 0 {
 		return false
 	}
-	s := h.undone[len(h.undone)-1]
-	h.undone = h.undone[:len(h.undone)-1]
+	s := (*from)[last]
+	*from = (*from)[:last]
 	WithoutHistory(func() {
+		slices.Reverse(s.changes)
 		for i := range s.changes {
-			f.reapply(&s.changes[i])
+			f.undoChange(&s.changes[i])
 		}
-		f.restore(s.after)
+		f.restore(s.before)
 	})
-	h.done = append(h.done, s)
+	s.before, s.after = s.after, s.before
+	f.History.recount(s)
+	*to = append(*to, s)
 	f.restartStep()
 	return true
 }
@@ -295,56 +306,39 @@ func (f *Frame) restartStep() {
 	}
 }
 
-func (f *Frame) revert(c *change) {
+// undoChange undoes c, turning it into the change that redoes it.
+func (f *Frame) undoChange(c *change) {
 	switch c.kind {
 	case lineChanged:
-		line := f.LineFromNumber(c.line)
-		c.redo = []string{line.text()}
-		setText(line, c.texts[0])
+		f.swapEdit(c)
 	case linesInjected:
-		c.redo = f.takeOutLines(c.line, c.count)
+		c.kind, c.texts = linesExtracted, f.takeOutLines(c.line, c.count)
 	case linesExtracted:
 		f.putLines(c.line, c.texts)
+		c.kind, c.count, c.texts = linesInjected, len(c.texts), nil
 	}
 }
 
-func (f *Frame) reapply(c *change) {
-	switch c.kind {
-	case lineChanged:
-		setText(f.LineFromNumber(c.line), c.redo[0])
-	case linesInjected:
-		f.putLines(c.line, c.redo)
-	case linesExtracted:
-		f.takeOutLines(c.line, len(c.texts))
-	}
-}
-
-// setText replaces the text of line, which is in a frame, and shows it.
-func setText(line *Line, text string) {
-	fill(line, text)
+// swapEdit undoes c, a change to a line's text, and shows the line.
+func (f *Frame) swapEdit(c *change) {
+	line := f.LineFromNumber(c.line)
+	c.edit.swap(line)
 	line.noteSlack()
-	display.TextDirtied(line.Frame(), line)
+	display.TextDirtied(f, line)
 	if line.ScrRowNr() != 0 {
 		display.LineRedrawn(line)
 	}
-}
-
-func fill(line *Line, text string) {
-	n := utf8.RuneCountInString(text)
-	if n > line.Len() {
-		line.ChangeLength(n)
-	}
-	if line.Len() > 0 {
-		line.Str.FillCopyString(text, 1, line.Len(), ' ')
-	}
-	line.Used = n
 }
 
 // putLines puts lines holding texts in before line nr.
 func (f *Frame) putLines(nr int, texts []string) {
 	lines := LinesCreate(len(texts))
 	for i, text := range texts {
-		fill(lines[i], text)
+		if n := utf8.RuneCountInString(text); n > 0 {
+			lines[i].ChangeLength(n)
+			lines[i].Str.FillCopyString(text, 1, lines[i].Len(), ' ')
+			lines[i].Used = n
+		}
 	}
 	LinesInject(lines, f.LineFromNumber(nr))
 }
@@ -353,10 +347,7 @@ func (f *Frame) putLines(nr int, texts []string) {
 // the line after, and returns their texts.
 func (f *Frame) takeOutLines(nr, count int) []string {
 	first, last := f.LineFromNumber(nr), f.LineFromNumber(nr+count-1)
-	texts := make([]string, 0, count)
-	for line := range LinesBetween(first, last) {
-		texts = append(texts, line.text())
-	}
+	texts := textsBetween(first, last)
 	MarksSqueeze(first, 1, last.Next(), 1)
 	LinesExtract(first, last)
 	return texts
@@ -405,28 +396,6 @@ func (f *Frame) positionOf(m *Mark) position {
 	return position{line: m.Line.Number(), col: m.Col, atEOP: m.Line == f.eop}
 }
 
-// recordLineChange records the text of line, which is in a frame, before
-// it is changed. A run of changes to the same line needs only the text
-// before the first.
-func recordLineChange(line *Line) {
-	frame := line.Frame()
-	if frame == nil {
-		return
-	}
-	h := frame.recorder()
-	if h == nil {
-		return
-	}
-	nr := line.Number()
-	if n := len(h.open.changes); n > 0 {
-		last := &h.open.changes[n-1]
-		if last.kind == lineChanged && last.line == nr {
-			return
-		}
-	}
-	h.add(change{kind: lineChanged, line: nr, texts: []string{line.text()}}, frame.SpaceLimit)
-}
-
 // recordInject records that count lines from first have been put into its
 // frame.
 func recordInject(first *Line, count int) {
@@ -440,20 +409,19 @@ func recordInject(first *Line, count int) {
 // frame, before they are taken out.
 func recordExtract(first, last *Line) {
 	frame := first.Frame()
-	h := frame.recorder()
-	if h == nil {
-		return
+	if h := frame.recorder(); h != nil {
+		h.add(change{kind: linesExtracted, line: first.Number(), texts: textsBetween(first, last)}, frame.SpaceLimit)
 	}
+}
+
+func textsBetween(first, last *Line) []string {
 	var texts []string
 	for line := range LinesBetween(first, last) {
 		texts = append(texts, line.text())
 	}
-	h.add(change{kind: linesExtracted, line: first.Number(), texts: texts}, frame.SpaceLimit)
+	return texts
 }
 
 func (line *Line) text() string {
-	if line.Used == 0 {
-		return ""
-	}
 	return line.Str.Slice(1, line.Used)
 }

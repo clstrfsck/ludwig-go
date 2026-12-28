@@ -353,9 +353,9 @@ changed again.
 The history is cleared when lines are written out to the frame's file, by
 paging or closing the output, since the line numbers it holds no longer apply.
 Reading more of the input file in at the end keeps it. A history holds at most
-as much old text as the frame's space (`EP $S`), dropping its oldest steps to
-stay within it; a step that alone holds more cannot be undone, and leaves
-nothing before it to undo.
+as much as the frame's space (`EP $S`), counting the text its changes replaced
+and 100 for each change, and drops its oldest steps to stay within it. A step
+that alone holds more cannot be undone, and leaves nothing before it to undo.
 
 ## 5. Editor Parameters
 

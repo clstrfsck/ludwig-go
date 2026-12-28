@@ -114,3 +114,8 @@ func (line *Line) Number() int {
 func (frame *Frame) LineFromNumber(number int) *Line {
 	return frame.lineAt(number)
 }
+
+// usedFrom returns how many characters of the line's text are from col on.
+func (line *Line) usedFrom(col int) int {
+	return max(line.Used+1-col, 0)
+}
