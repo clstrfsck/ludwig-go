@@ -370,6 +370,36 @@ func TestTcellReadsKittyReportsAsLegacyKeys(t *testing.T) {
 	assert.Equal(t, want, readKeys(t, term, len(want)))
 }
 
+func TestTcellReadsSpecialKeysWithModifiers(t *testing.T) {
+	cases := []struct{ report, name string }{
+		{"\x1b[1;5A", "CONTROL-UP"}, {"\x1b[1;5B", "CONTROL-DOWN"},
+		{"\x1b[1;5C", "CONTROL-RIGHT"}, {"\x1b[1;5D", "CONTROL-LEFT"},
+		{"\x1b[1;5H", "CONTROL-HOME"}, {"\x1b[1;5F", "CONTROL-END"},
+		{"\x1b[2;5~", "CONTROL-INSERT-CHAR"}, {"\x1b[3;5~", "CONTROL-DELETE-CHAR"},
+		{"\x1b[5;5~", "CONTROL-PAGE-UP"}, {"\x1b[6;5~", "CONTROL-PAGE-DOWN"},
+		{"\x1b[5;2~", "SHIFT-PAGE-UP"}, {"\x1b[6;2~", "SHIFT-PAGE-DOWN"},
+		{"\x1b[5;6~", "SHIFT-PAGE-UP"}, {"\x1b[1;6D", "SHIFT-LEFT"},
+		{"\x1b[57362u", "PAUSE"}, {"\x1b[57363u", "MENU"},
+		{"\x1b[E", "KEYPAD-CENTER"}, {"\x1bOu", "KEYPAD-CENTER"}, {"\x1b[57427u", "KEYPAD-CENTER"},
+	}
+	term, mock := mockTcell(t, 10, 2)
+	for _, c := range cases {
+		mock.SendRaw([]byte(c.report))
+		assert.Equal(t, []int{namedKey(t, c.name)}, readKeys(t, term, 1), "%q", c.report)
+	}
+}
+
+func TestTcellIgnoresKittyKeysWithoutNames(t *testing.T) {
+	term, mock := mockTcell(t, 10, 2)
+	mock.SendRaw([]byte("\x1b[57428u\x1b[57439;3u\x1b[57454ua\ue0a0"))
+	assert.Equal(t, []int{'a', 0xe0a0}, readKeys(t, term, 2),
+		"media keys do nothing, but other private use characters can be typed")
+
+	mock.SendRaw([]byte("\x1b[200~\ue054\x1b[201~"))
+	assert.Equal(t, []int{PasteKey}, readKeys(t, term, 1))
+	assert.Equal(t, "\ue054", term.Pasted().Text, "a paste keeps every character")
+}
+
 // recordingTty is a terminal that keeps what is written to it.
 type recordingTty struct {
 	tcell.Tty
@@ -550,7 +580,7 @@ func TestTcellKeys(t *testing.T) {
 		{tcell.NewEventKey(tcell.KeyF5, "", tcell.ModCtrl), []int{namedKey(t, "CONTROL-FUNCTION-5")}},
 		{tcell.NewEventKey(tcell.KeyF1, "", tcell.ModCtrl|tcell.ModShift), []int{namedKey(t, "CONTROL-SHIFT-FUNCTION-1")}},
 		{tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModShift), []int{namedKey(t, "SHIFT-LEFT")}},
-		{tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModCtrl), nil},
+		{tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModCtrl), []int{namedKey(t, "CONTROL-LEFT")}},
 		{tcell.NewEventKey(tcell.KeyF64, "", tcell.ModNone), nil},
 	} {
 		assert.Equal(t, tc.want, tcellKeys(tc.ev), "%s", tc.ev.Name())
@@ -583,12 +613,12 @@ func TestGetKey(t *testing.T) {
 
 	TtWinChanged = false
 	t.Cleanup(func() { TtWinChanged = false })
-	term.keys.push(specialKey(keyResize))
+	term.keys.push(keyResize)
 	assert.Equal(t, namedKey(t, "WINDOW-RESIZE-EVENT"), GetKey())
 	assert.True(t, TtWinChanged)
 
 	assert.Equal(t, 3, waits)
-	assert.Equal(t, []int{'x', interruptChar, specialKey(keyResize)}, read)
+	assert.Equal(t, []int{'x', interruptChar, keyResize}, read)
 }
 
 func TestGetKeyGivesAnUnboundReportedKeyAsThePlainKey(t *testing.T) {

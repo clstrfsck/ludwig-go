@@ -407,7 +407,7 @@ func TestGridResizes(t *testing.T) {
 	term.MoveCursor(7, 3)
 
 	term.Resize(3, 2)
-	assert.Equal(t, []int{specialKey(keyResize)}, takeKeys(term))
+	assert.Equal(t, []int{keyResize}, takeKeys(term))
 	width, height := term.Size()
 	assert.Equal(t, [2]int{6, 3}, [2]int{width, height}, "the grid keeps its size until the editor asks for the new one")
 
@@ -463,7 +463,7 @@ func TestGridPressKey(t *testing.T) {
 		{"AltAndControlWithoutAControlCharacter", tcell.KeyRune, '1', tcell.ModCtrl | tcell.ModAlt, nil},
 		{"Alt", tcell.KeyRune, 'x', tcell.ModAlt, []int{ESC, 'x'}},
 		{"Special", tcell.KeyUp, 0, 0, []int{namedKey(t, "UP-ARROW")}},
-		{"SpecialWithoutACode", tcell.KeyUp, 0, tcell.ModCtrl, nil},
+		{"SpecialWithoutACode", tcell.KeyPrint, 0, tcell.ModCtrl, nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			term, _ := testGrid(10, 2)

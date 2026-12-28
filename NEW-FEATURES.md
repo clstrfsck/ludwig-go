@@ -213,6 +213,7 @@ Your own themes go in `~/.config/ludwig/themes`, or
   badly.
 - Function keys with CTRL, Shift or both have names of their own, such as
   CONTROL-FUNCTION-1.
+- So do the arrows and editing keys, such as CONTROL-LEFT and SHIFT-PAGE-UP.
 - A key can be bound directly to `I` or `O` with text, as in
   `UK/function-5/I"text"/`, and puts the text in.
 - `ludwigkeys`, built by `task build-keys`, shows the name of each key typed.

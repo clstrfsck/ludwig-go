@@ -8,33 +8,30 @@ import (
 	"github.com/gdamore/tcell/v3"
 )
 
-// tcellSpecialKeys gives the number of each of tcell's special keys that
+// tcellSpecialKeys gives the key code of each of tcell's special keys that
 // Ludwig has a name for.
 var tcellSpecialKeys = map[tcell.Key]int{
-	tcell.KeyDown:      keyDown,
-	tcell.KeyUp:        keyUp,
-	tcell.KeyLeft:      keyLeft,
-	tcell.KeyRight:     keyRight,
-	tcell.KeyHome:      keyHome,
-	tcell.KeyDelete:    keyDeleteChar,
-	tcell.KeyInsert:    keyInsertChar,
-	tcell.KeyClear:     keyClear,
-	tcell.KeyPgDn:      keyPageDown,
-	tcell.KeyPgUp:      keyPageUp,
-	tcell.KeyPrint:     keyPrint,
-	tcell.KeyUpLeft:    keyA1,
-	tcell.KeyUpRight:   keyA3,
-	tcell.KeyCenter:    keyB2,
-	tcell.KeyDownLeft:  keyC1,
-	tcell.KeyDownRight: keyC3,
-	tcell.KeyBacktab:   keyBacktab,
-	tcell.KeyCancel:    keyCancel,
-	tcell.KeyEnd:       keyEnd,
-	tcell.KeyExit:      keyExit,
-	tcell.KeyHelp:      keyHelp,
+	tcell.KeyDown:    keyDown,
+	tcell.KeyUp:      keyUp,
+	tcell.KeyLeft:    keyLeft,
+	tcell.KeyRight:   keyRight,
+	tcell.KeyHome:    keyHome,
+	tcell.KeyDelete:  keyDeleteChar,
+	tcell.KeyInsert:  keyInsertChar,
+	tcell.KeyClear:   keyCenter, // as tcell reads the keypad
+	tcell.KeyPgDn:    keyPageDown,
+	tcell.KeyPgUp:    keyPageUp,
+	tcell.KeyPrint:   keyPrint,
+	tcell.KeyPause:   keyPause,
+	tcell.KeyMenu:    keyMenu,
+	tcell.KeyCenter:  keyCenter,
+	tcell.KeyBacktab: keyBacktab,
+	tcell.KeyCancel:  keyCancel,
+	tcell.KeyEnd:     keyEnd,
+	tcell.KeyHelp:    keyHelp,
 }
 
-// tcellShiftedKeys gives the number of each special key that has a name of its
+// tcellShiftedKeys gives the key code of each special key that has a name of its
 // own when shifted.
 var tcellShiftedKeys = map[tcell.Key]int{
 	tcell.KeyDown:   keyScrollForward,
@@ -45,6 +42,47 @@ var tcellShiftedKeys = map[tcell.Key]int{
 	tcell.KeyInsert: keyShiftInsertChar,
 	tcell.KeyLeft:   keyShiftLeft,
 	tcell.KeyRight:  keyShiftRight,
+	tcell.KeyPgDn:   keyShiftPageDown,
+	tcell.KeyPgUp:   keyShiftPageUp,
+}
+
+// tcellControlKeys gives the key code of each special key that has a name of
+// its own with CTRL. With Shift as well, it is taken as the shifted key.
+var tcellControlKeys = map[tcell.Key]int{
+	tcell.KeyDown:   keyControlDown,
+	tcell.KeyUp:     keyControlUp,
+	tcell.KeyLeft:   keyControlLeft,
+	tcell.KeyRight:  keyControlRight,
+	tcell.KeyHome:   keyControlHome,
+	tcell.KeyEnd:    keyControlEnd,
+	tcell.KeyInsert: keyControlInsertChar,
+	tcell.KeyDelete: keyControlDeleteChar,
+	tcell.KeyPgDn:   keyControlPageDown,
+	tcell.KeyPgUp:   keyControlPageUp,
+}
+
+// The Kitty protocol numbers keys that have no character from the private use
+// area. tcell passes on the numbers it does not know, such as those of the
+// media keys, as if they were characters typed.
+const (
+	kittyFirstKey    = 57358
+	kittyKeypadBegin = 57427 // the centre of the keypad, with Num Lock off
+	kittyLastKey     = 57454
+)
+
+// typedKeys is tcellKeys for a key event that is not part of a paste, so that
+// a character numbered as one of Kitty's keys is that key.
+func typedKeys(ev *tcell.EventKey) []int {
+	if ev.Key() == tcell.KeyRune {
+		r, _ := utf8.DecodeRuneInString(ev.Str())
+		switch {
+		case r == kittyKeypadBegin:
+			return pressedKeys(tcell.KeyCenter, "", ev.Modifiers())
+		case r >= kittyFirstKey && r <= kittyLastKey:
+			return nil
+		}
+	}
+	return tcellKeys(ev)
 }
 
 // tcellKeys returns the Ludwig key codes for a key event: none for a key
@@ -90,7 +128,7 @@ func tcellKey(k tcell.Key, str string, mod tcell.ModMask) (int, bool) {
 		return int(r), true
 	case k >= tcell.KeyCtrlA && k <= tcell.KeyCtrlZ:
 		if mod&tcell.ModShift != 0 {
-			return specialKey(keyControlShiftA + int(k-tcell.KeyCtrlA)), true
+			return keyControlShiftA + int(k-tcell.KeyCtrlA), true
 		}
 		return int(k-tcell.KeyCtrlA) + 1, true
 	case k == tcell.KeyBackspace:
@@ -102,14 +140,14 @@ func tcellKey(k tcell.Key, str string, mod tcell.ModMask) (int, bool) {
 		}
 		return DEL, true
 	case k == tcell.KeyEnter && mod == tcell.ModShift:
-		return specialKey(keyShiftReturn), true
+		return keyShiftReturn, true
 	case k == tcell.KeyEnter && mod == tcell.ModCtrl:
-		return specialKey(keyControlReturn), true
+		return keyControlReturn, true
 	case k == tcell.KeyTab && mod == tcell.ModCtrl:
-		return specialKey(keyControlTab), true
+		return keyControlTab, true
 	case k == tcell.KeyBacktab:
 		// With CTRL too, as CTRL and Shift with TAB is reported.
-		return specialKey(tcellSpecialKeys[k]), true
+		return tcellSpecialKeys[k], true
 	case k == tcell.KeyTab, k == tcell.KeyEnter, k == tcell.KeyEsc:
 		return int(k), true
 	case k < ' ' || k == tcell.KeyDEL:
@@ -119,13 +157,17 @@ func tcellKey(k tcell.Key, str string, mod tcell.ModMask) (int, bool) {
 	}
 	if mod&tcell.ModShift != 0 {
 		code, ok := tcellShiftedKeys[k]
-		return specialKey(code), ok
+		return code, ok
+	}
+	if mod == tcell.ModCtrl {
+		code, ok := tcellControlKeys[k]
+		return code, ok
 	}
 	if mod != tcell.ModNone {
 		return 0, false
 	}
 	code, ok := tcellSpecialKeys[k]
-	return specialKey(code), ok
+	return code, ok
 }
 
 // controlCode returns the key typed as CTRL with r, as a terminal sends it
@@ -154,9 +196,9 @@ func controlCode(r rune) int {
 func controlShiftLetter(r rune) (int, bool) {
 	switch {
 	case r >= 'a' && r <= 'z':
-		return specialKey(keyControlShiftA + int(r-'a')), true
+		return keyControlShiftA + int(r-'a'), true
 	case r >= 'A' && r <= 'Z':
-		return specialKey(keyControlShiftA + int(r-'A')), true
+		return keyControlShiftA + int(r-'A'), true
 	}
 	return 0, false
 }
@@ -184,7 +226,7 @@ func functionKey(n int, mod tcell.ModMask) (int, bool) {
 	if n > maxFunctionKey {
 		return 0, false
 	}
-	return specialKey(keyF0 + n), true
+	return keyF0 + n, true
 }
 
 // ctrlHSequence is how ctrlHTty passes on CTRL/H: the CSI u form of CTRL

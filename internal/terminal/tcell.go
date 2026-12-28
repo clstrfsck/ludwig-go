@@ -354,7 +354,7 @@ func (t *tcellTerminal) watch() {
 				if resize, ok := ev.(*tcell.EventResize); ok {
 					if rw, rh := resize.Size(); rw != w || rh != h {
 						w, h = rw, rh
-						t.keys.push(specialKey(keyResize))
+						t.keys.push(keyResize)
 					}
 					continue
 				}
@@ -390,19 +390,18 @@ func (t *tcellTerminal) handleEvent(ev tcell.Event) {
 			t.endPaste(false)
 		}
 	case *tcell.EventKey:
-		keys := tcellKeys(ev)
 		if t.pasting != nil {
 			// The keys of a paste are its text, even the interrupt and
 			// suspend characters. A special key has no text, so the
 			// terminal will not send one in a paste.
-			for _, key := range keys {
+			for _, key := range tcellKeys(ev) {
 				if !IsSpecialKey(key) {
 					t.pasting.WriteRune(rune(key))
 				}
 			}
 			return
 		}
-		t.keys.pressed(keys)
+		t.keys.pressed(typedKeys(ev))
 	}
 }
 
