@@ -329,17 +329,14 @@ func helpWithFiles(check func(string) string, known files.FileNames, writes bool
 	}
 }
 
-// keyNamesToBind returns the names of the keys, in order. Some keys have the
-// same name.
+// keyNamesToBind returns the names of the keys, in order.
 func keyNamesToBind() []matchingName {
 	var names []matchingName
 	for _, key := range keyNameList {
-		if key.KeyName != "" {
-			names = append(names, matchingName{name: key.KeyName})
-		}
+		names = append(names, matchingName{name: key.KeyName})
 	}
 	slices.SortFunc(names, func(a, b matchingName) int { return strings.Compare(a.name, b.name) })
-	return slices.Compact(names)
+	return names
 }
 
 func helpTopics() []matchingName {

@@ -2,7 +2,14 @@ package terminal
 
 import "strconv"
 
-const maxFunctionKey = 63
+const (
+	maxFunctionKey = 63
+	numLetters     = 26
+
+	// functionKeyGroup is how many function keys xterm sends for each
+	// combination of modifiers.
+	functionKeyGroup = 12
+)
 
 // The special keys that Ludwig can read. Only their names matter outside this
 // package, as key bindings use them, so the codes need only be unique. A
@@ -59,7 +66,7 @@ const (
 	// RETURN and TAB with a modifier, from RETURN and TAB.
 	keyControlShiftA // the letters follow in order
 
-	keyShiftReturn = SpecialKeyBase + iota + maxFunctionKey + 25
+	keyShiftReturn = SpecialKeyBase + iota + maxFunctionKey + numLetters - 1
 	keyControlReturn
 	keyControlTab
 )
@@ -68,7 +75,7 @@ const (
 // reports, if key is one that only a report tells apart, and key otherwise.
 func plainKey(key int) int {
 	switch {
-	case key >= keyControlShiftA && key < keyControlShiftA+26:
+	case key >= keyControlShiftA && key < keyControlShiftA+numLetters:
 		return key - keyControlShiftA + 1
 	case key == keyShiftReturn, key == keyControlReturn:
 		return CR
@@ -126,13 +133,13 @@ var specialKeyNames = []KeyNameRecord{
 }
 
 // functionKeyModifiers names the modifiers that xterm sends each successive
-// twelve function keys for.
+// group of function keys for.
 var functionKeyModifiers = [...]string{"", "SHIFT-", "CONTROL-", "CONTROL-SHIFT-"}
 
-// keyNames returns the 1-based table of key names. Looking a key up by its
+// keyNames returns the table of key names, each of which is unique. Looking a key up by its
 // code finds its preferred name, which comes before any other.
 func keyNames() []KeyNameRecord {
-	names := make([]KeyNameRecord, 1, 256)
+	names := make([]KeyNameRecord, 0, 256)
 	add := func(name string, code int) {
 		names = append(names, KeyNameRecord{KeyName: name, KeyCode: code})
 	}
@@ -150,16 +157,16 @@ func keyNames() []KeyNameRecord {
 	names = append(names, specialKeyNames...)
 
 	for n := 1; n <= maxFunctionKey; n++ {
-		if group := (n - 1) / 12; group < len(functionKeyModifiers) {
-			add(functionKeyModifiers[group]+"FUNCTION-"+strconv.Itoa((n-1)%12+1), keyF0+n)
+		if group := (n - 1) / functionKeyGroup; group < len(functionKeyModifiers) {
+			add(functionKeyModifiers[group]+"FUNCTION-"+strconv.Itoa((n-1)%functionKeyGroup+1), keyF0+n)
 		}
-		// Ludwig once named F25 to F48 by number, so key bindings may still
-		// use those names.
-		if n > 24 {
+		// F49 and above have only these names. Key bindings may use them for
+		// F25 to F48 too.
+		if n > 2*functionKeyGroup {
 			add("FUNCTION-"+strconv.Itoa(n), keyF0+n)
 		}
 	}
-	for i := range 26 {
+	for i := range numLetters {
 		add("CONTROL-SHIFT-"+string(rune('A'+i)), keyControlShiftA+i)
 	}
 	return names

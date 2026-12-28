@@ -47,17 +47,10 @@ func main() {
 	}
 }
 
-// namesByCode gives the names that find each key code. UK takes the first
-// name in the list that matches, so a name listed again for another code
-// is left out.
+// namesByCode gives the names of each key code.
 func namesByCode(list []terminal.KeyNameRecord) map[int][]string {
-	seen := make(map[string]bool)
 	names := make(map[int][]string)
-	for _, record := range list[1:] {
-		if record.KeyName == "" || seen[record.KeyName] {
-			continue
-		}
-		seen[record.KeyName] = true
+	for _, record := range list {
 		names[record.KeyCode] = append(names[record.KeyCode], record.KeyName)
 	}
 	return names

@@ -4,13 +4,14 @@ import (
 	"strconv"
 	"testing"
 
+	"github.com/gdamore/tcell/v3"
 	"github.com/stretchr/testify/assert"
 )
 
 // namedKey returns the key code that keyNames gives name.
 func namedKey(t *testing.T, name string) int {
 	t.Helper()
-	for _, k := range keyNames()[1:] {
+	for _, k := range keyNames() {
 		if k.KeyName == name {
 			return k.KeyCode
 		}
@@ -30,12 +31,8 @@ func TestSpecialKeys(t *testing.T) {
 
 func TestKeyNames(t *testing.T) {
 	codes := map[string]int{}
-	for _, k := range keyNames()[1:] {
-		if k.KeyName != "" {
-			if _, seen := codes[k.KeyName]; !seen {
-				codes[k.KeyName] = k.KeyCode
-			}
-		}
+	for _, k := range keyNames() {
+		codes[k.KeyName] = k.KeyCode
 	}
 	assert.Equal(t, 0, codes["CONTROL-@"])
 	assert.Equal(t, 8, codes["BACKSPACE"], "CTRL/H is named BACKSPACE")
@@ -72,24 +69,20 @@ func TestKeyRangesDoNotOverlapTheKeysAfterThem(t *testing.T) {
 
 func TestEveryKeyThatCanBeReadHasAName(t *testing.T) {
 	named := map[int]bool{}
-	for _, k := range keyNames()[1:] {
+	for _, k := range keyNames() {
 		named[k.KeyCode] = true
 	}
-	for key, code := range tcellSpecialKeys {
-		assert.True(t, named[code], "tcell key %d", key)
-	}
-	for key, code := range tcellControlKeys {
-		assert.True(t, named[code], "tcell key %d with CTRL", key)
-	}
-	for key, code := range tcellShiftedKeys {
-		assert.True(t, named[code], "tcell key %d with Shift", key)
+	for _, codes := range []map[tcell.Key]int{tcellSpecialKeys, tcellShiftedKeys, tcellControlKeys} {
+		for key, code := range codes {
+			assert.True(t, named[code], "tcell key %d gives %d", key, code)
+		}
 	}
 }
 
 func TestKeyNamesFirstNameOfEachKey(t *testing.T) {
 	first := map[int]string{}
-	for _, k := range keyNames()[1:] {
-		if _, seen := first[k.KeyCode]; !seen && k.KeyName != "" {
+	for _, k := range keyNames() {
+		if _, seen := first[k.KeyCode]; !seen {
 			first[k.KeyCode] = k.KeyName
 		}
 	}
@@ -104,12 +97,9 @@ func TestKeypadCenterKeepsItsFormerNames(t *testing.T) {
 	assert.Equal(t, keyCenter, namedKey(t, "CLEAR"))
 }
 
-func TestNoTwoSpecialKeysShareAName(t *testing.T) {
+func TestNoTwoKeysShareAName(t *testing.T) {
 	codes := map[string]int{}
-	for _, k := range keyNames()[1:] {
-		if k.KeyName == "" || !IsSpecialKey(k.KeyCode) {
-			continue
-		}
+	for _, k := range keyNames() {
 		code, seen := codes[k.KeyName]
 		assert.False(t, seen, "%s names both %d and %d, so only the first can be bound", k.KeyName, code, k.KeyCode)
 		codes[k.KeyName] = k.KeyCode

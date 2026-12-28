@@ -76,9 +76,7 @@ func (t *typist) tap(chars string, key ebiten.Key, mods ...ebiten.Key) []int {
 func keyCodes() map[string]int {
 	codes := map[string]int{}
 	for _, k := range terminal.KeyboardInit(nil) {
-		if _, ok := codes[k.KeyName]; !ok {
-			codes[k.KeyName] = k.KeyCode
-		}
+		codes[k.KeyName] = k.KeyCode
 	}
 	return codes
 }

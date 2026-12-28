@@ -31,8 +31,8 @@ var tcellSpecialKeys = map[tcell.Key]int{
 	tcell.KeyHelp:    keyHelp,
 }
 
-// tcellShiftedKeys gives the key code of each special key that has a name of its
-// own when shifted.
+// tcellShiftedKeys gives the key code of each special key that has a name of
+// its own when shifted.
 var tcellShiftedKeys = map[tcell.Key]int{
 	tcell.KeyDown:   keyScrollForward,
 	tcell.KeyUp:     keyScrollReverse,
@@ -155,18 +155,16 @@ func tcellKey(k tcell.Key, str string, mod tcell.ModMask) (int, bool) {
 	case k >= tcell.KeyF1 && k <= tcell.KeyF64:
 		return functionKey(int(k-tcell.KeyF1)+1, mod)
 	}
-	if mod&tcell.ModShift != 0 {
-		code, ok := tcellShiftedKeys[k]
-		return code, ok
+	var codes map[tcell.Key]int
+	switch {
+	case mod&tcell.ModShift != 0:
+		codes = tcellShiftedKeys
+	case mod == tcell.ModCtrl:
+		codes = tcellControlKeys
+	case mod == tcell.ModNone:
+		codes = tcellSpecialKeys
 	}
-	if mod == tcell.ModCtrl {
-		code, ok := tcellControlKeys[k]
-		return code, ok
-	}
-	if mod != tcell.ModNone {
-		return 0, false
-	}
-	code, ok := tcellSpecialKeys[k]
+	code, ok := codes[k]
 	return code, ok
 }
 
@@ -209,16 +207,16 @@ func controlShiftLetter(r rune) (int, bool) {
 // Shift, and Alt, so that SHIFT-FUNCTION-1 is F13.
 func functionKey(n int, mod tcell.ModMask) (int, bool) {
 	if mod != tcell.ModNone {
-		if n > 12 {
+		if n > functionKeyGroup {
 			return 0, false
 		}
 		switch mod {
 		case tcell.ModShift:
-			n += 12
+			n += functionKeyGroup
 		case tcell.ModCtrl:
-			n += 24
+			n += 2 * functionKeyGroup
 		case tcell.ModCtrl | tcell.ModShift:
-			n += 36
+			n += 3 * functionKeyGroup
 		default:
 			return 0, false
 		}

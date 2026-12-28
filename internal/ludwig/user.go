@@ -31,9 +31,9 @@ func specialCommand(cmd Commands) bool {
 
 // userKeyCodeToName converts a key code to its name
 func userKeyCodeToName(keyCode int) (string, bool) {
-	for i := 1; i < len(keyNameList); i++ {
-		if keyNameList[i].KeyCode == keyCode {
-			return keyNameList[i].KeyName, true
+	for _, key := range keyNameList {
+		if key.KeyCode == keyCode {
+			return key.KeyName, true
 		}
 	}
 	return "", false
@@ -41,9 +41,9 @@ func userKeyCodeToName(keyCode int) (string, bool) {
 
 // userKeyNameToCode converts a key name to its code
 func userKeyNameToCode(keyName string) (int, bool) {
-	for i := 1; i < len(keyNameList); i++ {
-		if keyNameList[i].KeyName == keyName {
-			return keyNameList[i].KeyCode, true
+	for _, key := range keyNameList {
+		if key.KeyName == keyName {
+			return key.KeyCode, true
 		}
 	}
 	return -1, false
@@ -57,55 +57,38 @@ func suspendsEditor(key int) bool {
 	return command == CmdNoop || command == CmdUserParent
 }
 
+var defaultKeyCommands = map[string]Commands{
+	"UP-ARROW":            CmdUp,
+	"DOWN-ARROW":          CmdDown,
+	"RIGHT-ARROW":         CmdRight,
+	"LEFT-ARROW":          CmdLeft,
+	"HOME":                CmdHome,
+	"BACK-TAB":            CmdBacktab,
+	"INSERT-CHAR":         CmdInsertChar,
+	"DELETE-CHAR":         CmdDeleteChar,
+	"HELP":                CmdHelp,
+	"PAGE-UP":             CmdWindowBackward,
+	"PAGE-DOWN":           CmdWindowForward,
+	"WINDOW-RESIZE-EVENT": CmdResizeWindow,
+	"MOUSE":               CmdMouse,
+}
+
 // UserKeyInitialize initializes terminal-defined key map table
 func UserKeyInitialize() {
 	keyNameList = terminal.KeyboardInit(keyIntroducers)
 	terminal.SetKeyBound(func(key int) bool { return CmdTable.binding(key).Command != CmdNoop })
 	terminal.SetKeySuspends(suspendsEditor)
 
-	if keyCode, found := userKeyNameToCode("UP-ARROW"); found {
-		CmdTable.binding(keyCode).Command = CmdUp
-	}
-	if keyCode, found := userKeyNameToCode("DOWN-ARROW"); found {
-		CmdTable.binding(keyCode).Command = CmdDown
-	}
-	if keyCode, found := userKeyNameToCode("RIGHT-ARROW"); found {
-		CmdTable.binding(keyCode).Command = CmdRight
-	}
-	if keyCode, found := userKeyNameToCode("LEFT-ARROW"); found {
-		CmdTable.binding(keyCode).Command = CmdLeft
-	}
-	if keyCode, found := userKeyNameToCode("HOME"); found {
-		CmdTable.binding(keyCode).Command = CmdHome
-	}
-	if keyCode, found := userKeyNameToCode("BACK-TAB"); found {
-		CmdTable.binding(keyCode).Command = CmdBacktab
-	}
-	if keyCode, found := userKeyNameToCode("INSERT-CHAR"); found {
-		CmdTable.binding(keyCode).Command = CmdInsertChar
-	}
-	if keyCode, found := userKeyNameToCode("DELETE-CHAR"); found {
-		CmdTable.binding(keyCode).Command = CmdDeleteChar
-	}
-	if keyCode, found := userKeyNameToCode("HELP"); found {
-		CmdTable.binding(keyCode).Command = CmdHelp
-		tpar := &text.TPar{
-			Str: text.EmptyStr(),
-			Dlm: text.TpdPrompt,
+	for name, command := range defaultKeyCommands {
+		keyCode, found := userKeyNameToCode(name)
+		if !found {
+			continue
 		}
-		CmdTable.binding(keyCode).Tpar = tpar
-	}
-	if keyCode, found := userKeyNameToCode("PAGE-UP"); found {
-		CmdTable.binding(keyCode).Command = CmdWindowBackward
-	}
-	if keyCode, found := userKeyNameToCode("PAGE-DOWN"); found {
-		CmdTable.binding(keyCode).Command = CmdWindowForward
-	}
-	if keyCode, found := userKeyNameToCode("WINDOW-RESIZE-EVENT"); found {
-		CmdTable.binding(keyCode).Command = CmdResizeWindow
-	}
-	if keyCode, found := userKeyNameToCode("MOUSE"); found {
-		CmdTable.binding(keyCode).Command = CmdMouse
+		binding := CmdTable.binding(keyCode)
+		binding.Command = command
+		if command == CmdHelp {
+			binding.Tpar = &text.TPar{Str: text.EmptyStr(), Dlm: text.TpdPrompt}
+		}
 	}
 }
 
