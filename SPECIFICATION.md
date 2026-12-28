@@ -62,6 +62,15 @@ mode:
   Any other command, a click or the first character typed stops the selection being
   shown, as does the wheel if it moves Dot; it does not change the text, so what is typed
   goes in at Dot.
+- A click of the secondary button, usually the right, copies the selection to the
+  clipboard, however long it is, and stops it being shown. If nothing is selected it
+  pastes instead, at the character clicked, or on a new line at the end of the frame if
+  that is below the text. The paste is inserted as any other is; Dot is left after it, and
+  the Equals mark is set to where Dot was, as by a click. So the mouse alone can copy and
+  paste. Most terminals do not let their clipboard be read, so in a terminal what is
+  pasted is the text last copied by this Ludwig, with the mouse or `UT`; the terminal's
+  own paste brings in any other. In a window of its own (2.2) it is what is on the
+  system's clipboard. It fails if there is nothing to paste, or the frame is read-only.
 - While a selection is shown, a key bound to `D` or `ZZ` (`KX` in the new commands), as
   Backspace and Delete are by default, deletes it as `=D` does, so that its text is kept in
   frame OOPS. A character typed as a command does not. A paste replaces the selection, and

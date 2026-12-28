@@ -20,10 +20,14 @@ import (
 // knows it was taken as a paste, and knows when it stalled, since then what
 // followed it was read as keys.
 func insertPaste(frame *Frame) error {
+	return insertPasted(frame, terminal.Pasted())
+}
+
+// insertPasted is insertPaste for any paste.
+func insertPasted(frame *Frame, paste terminal.Paste) error {
 	if err := checkEditable(frame); err != nil {
 		return err
 	}
-	paste := terminal.Pasted()
 	if paste.Text == "" {
 		if paste.Stalled {
 			reportPaste(paste, 0, 0)

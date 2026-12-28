@@ -186,6 +186,11 @@ Your own themes go in `~/.config/ludwig/themes`, or
   `EP'P=OFF'` while editing, leaves the mouse to the terminal altogether.  The
   published Pascal source had a handler for clicks, but neither of its
   Makefiles enabled it.
+- **Copy and paste with the mouse.** Right-click to copy what is selected, then
+  right-click where it is to go.  In a terminal this pastes only what was copied
+  in Ludwig, as few terminals let their clipboard be read.  Some keep the right
+  button for a menu of their own: in iTerm2, turn on Settings > Pointer > "Right
+  click reported to apps, does not open menu".
 - **Paste.** Text pasted from the terminal is inserted as one block, just as it
   was copied, in every keyboard mode.  Auto-indent and auto-wrap do not alter
   it, and nothing in it runs as a command.

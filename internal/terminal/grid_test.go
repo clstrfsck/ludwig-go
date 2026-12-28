@@ -31,8 +31,9 @@ func (w *recordingWindow) SetDocument(name string, edited bool) {
 	w.asked = append(w.asked, fmt.Sprintf("document %s %t", name, edited))
 }
 
-func (w *recordingWindow) SetClipboard(text string) { w.asked = append(w.asked, "clipboard "+text) }
-func (w *recordingWindow) Close()                   { w.asked = append(w.asked, "close") }
+func (w *recordingWindow) SetClipboard(text string)  { w.asked = append(w.asked, "clipboard "+text) }
+func (w *recordingWindow) Clipboard() (string, bool) { return "", false }
+func (w *recordingWindow) Close()                    { w.asked = append(w.asked, "close") }
 
 func testGrid(width, height int) (*GridTerminal, *recordingWindow) {
 	window := &recordingWindow{}

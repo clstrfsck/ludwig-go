@@ -651,11 +651,33 @@ func TestTcellMouse(t *testing.T) {
 	term.handleEvent(tcell.NewEventMouse(3, 1, tcell.ButtonNone, 0))
 	term.handleEvent(tcell.NewEventMouse(1, 0, tcell.WheelDown, 0))
 	term.handleEvent(tcell.NewEventMouse(1, 0, tcell.WheelUp, 0))
-	term.handleEvent(tcell.NewEventMouse(4, 4, tcell.Button2, 0))
+	term.handleEvent(tcell.NewEventMouse(4, 4, tcell.Button3, 0))
 	term.handleEvent(tcell.NewEventMouse(4, 4, tcell.ButtonNone, 0))
 
 	assert.Equal(t, []Mouse{{X: 4, Y: 2}, {X: 2, Y: 1, Wheel: 1}, {X: 2, Y: 1, Wheel: -1}}, takeMice(t, term),
 		"a click comes when the button is let go, and other buttons are ignored")
+}
+
+func TestTcellSecondaryClick(t *testing.T) {
+	term, _ := unwatchedTcell(t, 20, 5)
+	send := func(x int, button tcell.ButtonMask) {
+		term.handleEvent(tcell.NewEventMouse(x, 1, button, 0))
+	}
+
+	send(3, tcell.Button2)
+	send(3, tcell.Button2)
+	send(3, tcell.ButtonNone)
+	assert.Equal(t, []Mouse{{X: 4, Y: 2, Secondary: true}}, takeMice(t, term))
+
+	send(3, tcell.Button2)
+	send(5, tcell.Button2)
+	send(5, tcell.ButtonNone)
+	assert.Empty(t, takeMice(t, term), "it has no drags")
+
+	send(3, tcell.Button1)
+	send(3, tcell.Button2)
+	send(3, tcell.ButtonNone)
+	assert.Equal(t, []Mouse{{X: 4, Y: 2}}, takeMice(t, term), "it is ignored while the primary button is down")
 }
 
 func takeMice(t *testing.T, term *tcellTerminal) []Mouse {
@@ -714,7 +736,12 @@ func TestTcellSetsTheClipboard(t *testing.T) {
 	term, mock := mockTcell(t, 20, 3)
 	clipboard, ok := mock.Backend().(vt.Clipboard)
 	require.True(t, ok, "the mock terminal should keep a clipboard")
+	_, ok = term.Clipboard()
+	assert.False(t, ok)
 	term.SetClipboard("one\ntwo é")
+	copied, ok := term.Clipboard()
+	assert.True(t, ok)
+	assert.Equal(t, "one\ntwo é", copied)
 	term.Flush()
 	assert.Eventually(t, func() bool { return string(clipboard.GetClipboard()) == "one\ntwo é" },
 		time.Second, time.Millisecond, "the terminal should get the text through OSC 52")

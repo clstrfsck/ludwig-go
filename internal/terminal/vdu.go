@@ -150,6 +150,11 @@ type Terminal interface {
 	// machine it runs on. The terminal does not reply, and may ignore it.
 	SetClipboard(text string)
 
+	// Clipboard returns the text on the clipboard, or false if there is none.
+	// In a terminal, which seldom lets its clipboard be read, it is the text
+	// last given to SetClipboard.
+	Clipboard() (text string, ok bool)
+
 	// UngetKey pushes a key back, to be returned by the next GetKey. A
 	// PasteKey or MouseKey pushed back keeps the event Pasted or Mouse gave
 	// for it.
@@ -221,14 +226,16 @@ func FilesToOpen() []string {
 	return terminal.FilesToOpen()
 }
 
-// Mouse is a mouse event: a click of the primary button, a step of a drag with
-// it, or a step of the wheel, at the mouse's cell.
+// Mouse is a mouse event: a click, a step of a drag with the primary button, or
+// a step of the wheel, at the mouse's cell.
 type Mouse struct {
 	X, Y int // the 1-based cell
 	// Wheel is -1 for a step of the wheel up, 1 for a step down, and 0
 	// for a click or a drag.
 	Wheel int
 	Drag  Drag
+	// Secondary is set for a click of the secondary button, usually the right.
+	Secondary bool
 }
 
 // Drag is what part of a drag a mouse event is.
@@ -268,6 +275,13 @@ func SetDocument(name string, edited bool) {
 // machine it runs on. The terminal does not reply, and may ignore it.
 func SetClipboard(text string) {
 	terminal.SetClipboard(text)
+}
+
+// Clipboard returns the text on the clipboard, or false if there is none. In a
+// terminal, which seldom lets its clipboard be read, it is the text last given
+// to SetClipboard.
+func Clipboard() (text string, ok bool) {
+	return terminal.Clipboard()
 }
 
 // Paste is text pasted into a terminal that brackets pastes.

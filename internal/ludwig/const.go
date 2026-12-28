@@ -42,6 +42,7 @@ const (
 	MsgScreenModeOnly          text.Error = "Command allowed in screen mode only."
 	MsgNothingSelected         text.Error = "Nothing is selected."
 	MsgNothingToCopy           text.Error = "Nothing to copy."
+	MsgNothingToPaste          text.Error = "Nothing to paste."
 	MsgTooMuchToCopy           text.Error = "Too much to copy: the terminal takes at most 64 KiB."
 	MsgSyntaxError             text.Error = "Syntax error."
 	MsgTooFewColors            text.Error = "This terminal has too few colours to highlight."

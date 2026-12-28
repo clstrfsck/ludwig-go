@@ -29,6 +29,11 @@ def _drag(ed, start, *cells):
     ed.settle(0.5)
 
 
+def _right_click(ed, x, y):
+    ed.child.send(f"\x1b[<2;{x};{y}M\x1b[<2;{x};{y}m")
+    ed.settle(0.5)
+
+
 def _marked(ed):
     """The 1-based cells drawn in reverse video, as (column, row)."""
     return {
@@ -197,3 +202,28 @@ def test_a_key_stops_a_drag_scrolling(editor):
     stopped = ed.row(0)
     ed.settle(0.6, quiet=0.6)
     assert ed.row(0) == stopped
+
+
+@pytest.mark.parametrize("mode", ["I", "O", "C"])
+def test_the_mouse_alone_copies_and_pastes(editor, mode):
+    ed = editor(content="alpha\nbeta\n", args=["-M", "-I", "-H", "f.txt"])
+    ed.command(f"EP'K={mode}'")
+    _drag(ed, (2, 1), (4, 1))
+    ed.output = b""
+    _right_click(ed, 1, 1)
+    assert b"\x1b]52;c;bHA=" in ed.output, "lp in base 64"
+    assert _marked(ed) == set()
+    _right_click(ed, 3, 2)
+    assert ed.rows()[:2] == ["alpha", "belpta"]
+    _right_click(ed, 1, 9)
+    assert ed.rows()[:3] == ["alpha", "belpta", "lp"]
+    ed.command("UU")
+    assert ed.rows()[:2] == ["alpha", "belpta"], "each paste is undone by itself"
+    assert ed.row(2) != "lp"
+
+
+def test_a_right_click_with_nothing_copied_says_so(editor):
+    ed = editor(content="alpha\n", args=["-M", "-I", "-H", "f.txt"])
+    _right_click(ed, 2, 1)
+    assert any("Nothing to paste." in row for row in ed.rows())
+    assert ed.row(0) == "alpha"

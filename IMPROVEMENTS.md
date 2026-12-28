@@ -208,7 +208,8 @@ each parameter; 100 `G/some/` commands now take 9 KB to compile rather than
    by the next key like any other message.
 7. **Mouse.** Clicking to move Dot and wheel scrolling, which tcell makes
    easy. (Done: on by default; `EP P` and `-P` turn it off. A drag selects
-   text, between the Equals mark and Dot, which can be copied, cut or replaced.)
+   text, between the Equals mark and Dot, which can be copied, cut or replaced.
+   A right click copies it, or pastes if nothing is selected.)
 8. **Search feedback.** (Done.) `G` jumped to a match, but other matches were
    not highlighted and there was no incremental search. Option `G` marks the
    other matches on the screen from the moment `G` searches until the next

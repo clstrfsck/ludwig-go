@@ -80,6 +80,16 @@ xdotool key Return
 xdotool key ctrl+shift+v
 xdotool type --delay 50 ' last'
 
+# With the mouse alone, copy the start of a line and paste it there again.
+sleep 1
+eval "$(xdotool getwindowgeometry --shell "$window")"
+xdotool mousemove --window "$window" 6 $((HEIGHT / 2)) sleep 0.2 mousedown 1 sleep 0.2
+xdotool mousemove --window "$window" 60 $((HEIGHT / 2)) sleep 0.2 mouseup 1 sleep 0.2
+xdotool mousedown 3 sleep 0.2 mouseup 3 sleep 1
+copied=$(xclip -selection clipboard -o)
+[[ $copied == "// "* && $copied != *$'\n'* ]] || fail "a right click did not copy the selection, but left: $copied"
+xdotool mousemove --window "$window" 6 $((HEIGHT / 2)) sleep 0.2 mousedown 3 sleep 0.2 mouseup 3 sleep 1
+
 wmctrl -c Ludwig
 sleep 1
 kill -0 "$editor" 2>/dev/null || fail "the window closed without asking about unsaved edits"
@@ -87,7 +97,13 @@ xdotool type s
 editor_has_gone() { ! kill -0 "$editor" 2>/dev/null; }
 within 10 editor_has_gone || fail "the window did not close"
 wait "$editor" || fail "ludwig-gui exited with status $?"
-{ printf '// first\n// package main\n\nfunc main() {}\n'; seq -f '// %g' 59; echo '// 60 last'; } | cmp - "$dir/text.go" ||
-  fail "the text was not cut, pasted and saved"
+{ printf '// first\n// package main\n\nfunc main() {}\n'; seq -f '// %g' 59; echo '// 60 last'; } >"$dir/expected"
+copied=$copied awk '
+  NR == FNR { line[NR] = $0; next }
+  $0 == line[FNR] { next }
+  $0 == ENVIRON["copied"] line[FNR] { doubled++; next }
+  { exit 1 }
+  END { if (doubled != 1 || FNR != length(line)) exit 1 }
+' "$dir/expected" "$dir/text.go" || { diff "$dir/expected" "$dir/text.go" >&2; fail "the text was not cut, pasted and saved"; }
 
-echo "The window opened, drew its text, cut, pasted, asked, saved and closed."
+echo "The window opened, drew its text, cut, pasted, copied with the mouse, asked, saved and closed."

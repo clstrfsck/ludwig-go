@@ -292,6 +292,10 @@ func (g gridWindow) SetClipboard(text string) {
 	_ = g.w.clipboard.writeText(text)
 }
 
+func (g gridWindow) Clipboard() (string, bool) {
+	return g.w.clipboard.readText()
+}
+
 func (g gridWindow) Close() {
 	g.w.closing.Store(true)
 	g.Redraw()
@@ -349,17 +353,24 @@ func (g game) Update() error {
 	return nil
 }
 
+func changeOf(button ebiten.MouseButton) buttonChange {
+	return buttonChange{
+		pressed:  inpututil.IsMouseButtonJustPressed(button),
+		released: inpututil.IsMouseButtonJustReleased(button),
+	}
+}
+
 func (w *Window) readMouse(now time.Time) {
 	x, y := ebiten.CursorPosition()
 	_, wheel := ebiten.Wheel()
 	columns, rows := w.grid.Size()
 	origin := w.painter.cellRect(0, 0, 1).Min
 	w.mouse.read(mouseFrame{
-		now:      now,
-		at:       image.Pt(x, y).Sub(origin),
-		pressed:  inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft),
-		released: inpututil.IsMouseButtonJustReleased(ebiten.MouseButtonLeft),
-		wheel:    wheel,
+		now:       now,
+		at:        image.Pt(x, y).Sub(origin),
+		primary:   changeOf(ebiten.MouseButtonLeft),
+		secondary: changeOf(ebiten.MouseButtonRight),
+		wheel:     wheel,
 	}, image.Rectangle{Max: w.screen}.Sub(origin), image.Pt(w.painter.cellW, w.painter.cellH), columns, rows)
 	if w.mouse.holding {
 		w.holdTimer.Reset(w.mouse.nextHold.Sub(now))

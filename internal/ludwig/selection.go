@@ -77,17 +77,25 @@ func selectionCommand(frame *Frame, ed *Editor, key int) (*Frame, bool) {
 			ShowMessage(readOnlyError(frame))
 			return frame, false
 		}
-		copied := textBetween(frame.Dot, frame.Marks[text.MarkEquals])
-		if copied == "" {
-			ShowMessage(MsgNothingToCopy)
+		if err := copySelection(frame); err != nil {
+			ShowMessage(err)
 			return frame, false
 		}
-		terminal.SetClipboard(copied)
 		if key == terminal.CopyKey {
 			return frame, true
 		}
 	}
 	return deleteSelection(frame, ed)
+}
+
+// copySelection copies the selection, which there must be, to the clipboard.
+func copySelection(frame *Frame) error {
+	copied := textBetween(frame.Dot, frame.Marks[text.MarkEquals])
+	if copied == "" {
+		return MsgNothingToCopy
+	}
+	terminal.SetClipboard(copied)
+	return nil
 }
 
 // deleteSelection deletes the selection as =D does, which keeps its text in

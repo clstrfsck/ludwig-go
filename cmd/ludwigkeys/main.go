@@ -79,6 +79,9 @@ func describeMouse(m terminal.Mouse) string {
 	case m.Wheel > 0:
 		return fmt.Sprintf("MOUSE: the wheel down, at column %d, row %d", m.X, m.Y)
 	}
+	if m.Secondary {
+		return fmt.Sprintf("MOUSE: a click of the secondary button at column %d, row %d", m.X, m.Y)
+	}
 	switch m.Drag {
 	case terminal.DragStart:
 		return fmt.Sprintf("MOUSE: a drag from column %d, row %d", m.X, m.Y)

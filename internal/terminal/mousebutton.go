@@ -9,8 +9,8 @@ const (
 	holdInterval = 50 * time.Millisecond
 )
 
-// MouseButton turns what the primary button does into clicks and drags. It is
-// told the cell the mouse is in, from 1, whenever that may have changed.
+// MouseButton turns what a button does into clicks and drags. It is told the
+// cell the mouse is in, from 1, whenever that may have changed.
 type MouseButton struct {
 	// Post is given each event.
 	Post func(Mouse)
@@ -21,6 +21,17 @@ type MouseButton struct {
 	// is not on the first or last row.
 	holdAt   time.Time
 	holdsOff bool
+}
+
+// SecondaryButton returns the secondary button, which gives post its clicks. It
+// has no drags.
+func SecondaryButton(post func(Mouse)) MouseButton {
+	return MouseButton{Post: func(m Mouse) {
+		if m.Drag == NoDrag {
+			m.Secondary = true
+			post(m)
+		}
+	}}
 }
 
 // Press is called when the button is pressed.

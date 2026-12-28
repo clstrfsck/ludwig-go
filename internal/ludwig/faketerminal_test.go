@@ -392,6 +392,13 @@ func (t *fakeTerminal) SetDocument(name string, edited bool) {
 
 func (t *fakeTerminal) SetClipboard(text string) { t.clipboard = append(t.clipboard, text) }
 
+func (t *fakeTerminal) Clipboard() (string, bool) {
+	if len(t.clipboard) == 0 {
+		return "", false
+	}
+	return t.clipboard[len(t.clipboard)-1], true
+}
+
 // Click queues a click at the 1-based cell (x, y).
 func (t *fakeTerminal) Click(x, y int) {
 	t.keys = append(t.keys, terminal.MouseKey)

@@ -34,6 +34,9 @@ type GridWindow interface {
 	SetDocument(name string, edited bool)
 	// SetClipboard puts text on the system's clipboard, if it can.
 	SetClipboard(text string)
+	// Clipboard returns the text on the system's clipboard, or false if there
+	// is none or it cannot be read.
+	Clipboard() (text string, ok bool)
 	// Close closes the window, as the editor has finished with it.
 	Close()
 }
@@ -582,6 +585,10 @@ func (t *gridTerminal) SetDocument(name string, edited bool) {
 
 func (t *gridTerminal) SetClipboard(text string) {
 	t.window.SetClipboard(text)
+}
+
+func (t *gridTerminal) Clipboard() (string, bool) {
+	return t.window.Clipboard()
 }
 
 func (t *gridTerminal) UngetKey(key int) {

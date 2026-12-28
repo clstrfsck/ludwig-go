@@ -62,8 +62,11 @@ type tcellTerminal struct {
 	// pasting collects the text of a paste between the events that bracket
 	// it; only the watcher touches it.
 	pasting *strings.Builder
-	// button follows the primary button; only the watcher touches it.
-	button MouseButton
+	// button and secondary follow the mouse's buttons; only the watcher
+	// touches them.
+	button, secondary MouseButton
+	// copied is the text last given to SetClipboard.
+	copied string
 
 	stopInterrupts func()
 	stopSuspends   func()
@@ -333,6 +336,7 @@ func (t *tcellTerminal) attach(screen tcell.Screen) {
 	t.styleNrs = map[highlight.Style]int{}
 	t.keys = newKeyQueue()
 	t.button = MouseButton{Post: t.keys.pushMouse}
+	t.secondary = SecondaryButton(t.keys.pushMouse)
 	t.modifyOtherKeys = os.Getenv(keyboardProtocolEnv) == ""
 	t.setModifyOtherKeys(true)
 	t.watch()
@@ -552,7 +556,12 @@ func (t *tcellTerminal) SetDocument(string, bool) {}
 // SetClipboard sends text to the terminal in an OSC 52 sequence, which
 // terminals that support it put on the clipboard, over ssh as well.
 func (t *tcellTerminal) SetClipboard(text string) {
+	t.copied = text
 	t.screen.SetClipboard([]byte(text))
+}
+
+func (t *tcellTerminal) Clipboard() (string, bool) {
+	return t.copied, t.copied != ""
 }
 
 // Beep rings the terminal's bell, so that the terminal's own settings decide
@@ -824,9 +833,9 @@ func (t *tcellTerminal) SetMouse(on bool) {
 	}
 }
 
-// handleMouse queues the clicks and drags of the primary button, and a step
-// of the wheel as it comes. Other buttons are ignored, and so is the mouse
-// during a paste.
+// handleMouse queues the clicks and drags of the primary button, the clicks of
+// the secondary button while the primary is not down, and a step of the wheel
+// as it comes. Other buttons are ignored, and so is the mouse during a paste.
 func (t *tcellTerminal) handleMouse(ev *tcell.EventMouse) {
 	if t.pasting != nil {
 		return
@@ -842,8 +851,14 @@ func (t *tcellTerminal) handleMouse(ev *tcell.EventMouse) {
 		t.button.Press(x+1, y+1)
 	case buttons&tcell.Button1 != 0:
 		t.button.Move(x+1, y+1)
+	case buttons&tcell.Button2 != 0 && !t.button.Down():
+		if !t.secondary.Down() {
+			t.secondary.Press(x+1, y+1)
+		}
+		t.secondary.Move(x+1, y+1)
 	case buttons == tcell.ButtonNone:
 		t.button.Release(x+1, y+1)
+		t.secondary.Release(x+1, y+1)
 	}
 }
 

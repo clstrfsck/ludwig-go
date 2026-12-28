@@ -306,3 +306,70 @@ func TestHoldingADragScrollsALineAtATime(t *testing.T) {
 	assert.Equal(t, lines[0], Screen.TopLine)
 	assert.Equal(t, [2]any{lines[0], 1}, markAt(frame.Dot))
 }
+
+func TestASecondaryClickCopiesTheSelection(t *testing.T) {
+	frame, _, ft := selectionFrameOf(t, [2]int{3, 2}, [2]int{3, 1}, "abcd", "efgh")
+
+	require.NoError(t, mouseCommand(frame, terminal.Mouse{X: 1, Y: 1, Secondary: true}))
+
+	assert.Equal(t, []string{"cd\nef"}, ft.clipboard)
+	assert.Equal(t, []string{"abcd", "efgh"}, frameText(frame))
+	assert.Nil(t, Screen.selectionFrame)
+}
+
+func TestASecondaryClickPastesWhereItIs(t *testing.T) {
+	for _, tc := range []struct {
+		name       string
+		x, y       int
+		want       []string
+		line, col  int
+		equalsLine int
+		equalsCol  int
+	}{
+		{"BeforeDot", 2, 1, []string{"aX", "Ybcd", "efgh"}, 2, 2, 3, 3},
+		{"AfterDot", 4, 2, []string{"abcd", "efgX", "Yh"}, 3, 2, 2, 3},
+		{"BelowTheText", 5, 5, []string{"abcd", "efgh", "X", "Y"}, 4, 2, 2, 3},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			frame, _, ft := selectionFrameOf(t, [2]int{3, 2}, [2]int{3, 2}, "abcd", "efgh")
+			ft.SetClipboard("X\nY")
+
+			require.NoError(t, mouseCommand(frame, terminal.Mouse{X: tc.x, Y: tc.y, Secondary: true}))
+
+			equals := frame.Marks[text.MarkEquals]
+			assert.Equal(t, tc.want, frameText(frame))
+			assert.Equal(t, [2]int{tc.line, tc.col}, [2]int{frame.Dot.Line.Number(), frame.Dot.Col}, "Dot is after the paste")
+			assert.Equal(t, [2]int{tc.equalsLine, tc.equalsCol}, [2]int{equals.Line.Number(), equals.Col}, "Equals is where Dot was")
+		})
+	}
+}
+
+func TestASecondaryClickThatCannotPasteLeavesDotAlone(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		copied   string
+		readOnly bool
+		y        int
+		fails    bool
+	}{
+		{"NothingCopied", "", false, 1, true},
+		{"ReadOnly", "X", true, 1, true},
+		{"OutsideTheWindow", "X", false, 100, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			frame, _, ft := selectionFrameOf(t, [2]int{3, 1}, [2]int{3, 1}, "abcd")
+			if tc.copied != "" {
+				ft.SetClipboard(tc.copied)
+			}
+			if tc.readOnly {
+				frame.Options.Set(text.OptReadOnly)
+			}
+
+			err := mouseCommand(frame, terminal.Mouse{X: 1, Y: tc.y, Secondary: true})
+
+			assert.Equal(t, tc.fails, err != nil)
+			assert.Equal(t, []string{"abcd"}, frameText(frame))
+			assert.Equal(t, 3, frame.Dot.Col)
+		})
+	}
+}
