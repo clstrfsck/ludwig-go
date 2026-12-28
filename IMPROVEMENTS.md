@@ -141,10 +141,10 @@ against the frame's space. Now:
   It is done then, not when Dot moves, because commands move Dot many
   times as they run, and a replace changes lines that Dot never visits.
 
-Still to do for long lines: `Insert` shifts the rest of the line along a
-character at a time, about 1.8 ns each, so inserting in the middle of a
-long line costs far more than growing it did. Copying it as one block, with
-`Str.Copy`, should make that negligible.
+`Insert` and `Remove` also shifted the rest of the line along a character
+at a time. They now move it as one block, so inserting ten characters at a
+time in the middle of the same line, until it is 30,000 long, takes 0.14 ms
+rather than 27 ms.
 
 Go rounds allocations up to its size classes, so a trimmed buffer can
 still waste up to about an eighth of itself, or a few bytes on a short
