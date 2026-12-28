@@ -1227,7 +1227,7 @@
      W    screen width
 
      O    editor options:    (all but H off by default)
-          =S     Show current options
+          =S     Show current options; $O=S shows those for new frames
           =B     Matching brackets: the opening bracket that matches a
                  closing bracket before Dot, and the closing bracket that
                  matches an opening bracket at Dot, are marked

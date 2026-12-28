@@ -383,7 +383,8 @@ for new frames (using `$` prefix).
 | F | Find as typed | Off | `G` finds its target as it is typed at its prompt (8.3) |
 | H | Syntax highlighting | On, unless Ludwig is started with `-H` or the terminal has fewer than 8 colours | The frame's text is highlighted (11.2, 14) |
 
-`EP'O=I'` turns auto-indent on and `EP'O=(-I)'` turns it off.
+`EP'O=I'` turns auto-indent on and `EP'O=(-I)'` turns it off. `EP'O=S'` shows the current
+frame's options, and `EP'$O=S'` those that new frames start with.
 
 Turning `H` on chooses the frame's language as reading its file does, and turning it off
 leaves the text plain. After `-H`, the first `O=H` loads the theme, whose background then

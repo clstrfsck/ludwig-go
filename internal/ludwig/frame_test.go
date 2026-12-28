@@ -653,10 +653,27 @@ func TestShowOptions(t *testing.T) {
 
 	require.True(t, ok)
 	require.Len(t, screens, 1)
+	assert.Contains(t, screens[0], "Options for frame LUDWIG")
 	assert.Contains(t, screens[0], "Auto-indenting        I       On")
 	assert.Contains(t, screens[0], "New Line              N       On")
 	assert.Contains(t, screens[0], "Wrap at Right Margin  W       Off")
 	assert.Contains(t, screens[0], "Pausing until RETURN pressed:")
+}
+
+func TestShowOptionsForNewFrames(t *testing.T) {
+	frame, ed, ft := commandFrame(t)
+	frame.Options = 0
+	frame.Options.Set(text.OptAutoIndent)
+	Defaults.Options = 0
+	Defaults.Options.Set(text.OptNewLine)
+
+	screens, _, ok := runAnswering(t, frame, ed, ft, "EP'$O=S'", "\r", "\r")
+
+	require.True(t, ok)
+	require.Len(t, screens, 1, "the options are shown once")
+	assert.Contains(t, screens[0], "Options for new frames")
+	assert.Contains(t, screens[0], "Auto-indenting        I       Off")
+	assert.Contains(t, screens[0], "New Line              N       On")
 }
 
 func TestEachOptionLetterSetsItsOwnFlag(t *testing.T) {
