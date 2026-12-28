@@ -260,7 +260,7 @@ func readKeys(t *testing.T, term *tcellTerminal, n int) []int {
 	return keys
 }
 
-func TestTcellReadsKeysAsNcursesReportsThem(t *testing.T) {
+func TestTcellReadsKeys(t *testing.T) {
 	term, mock := mockTcell(t, 10, 2)
 	mock.SendRaw([]byte("a\x08\x7f\x01\t\r\x1b[A\x1b[1;2P\x1b[6~é"))
 	assert.Equal(t, []int{
@@ -583,12 +583,12 @@ func TestGetKey(t *testing.T) {
 
 	TtWinChanged = false
 	t.Cleanup(func() { TtWinChanged = false })
-	term.keys.push(specialKey(cursesKeyResize))
+	term.keys.push(specialKey(keyResize))
 	assert.Equal(t, namedKey(t, "WINDOW-RESIZE-EVENT"), GetKey())
 	assert.True(t, TtWinChanged)
 
 	assert.Equal(t, 3, waits)
-	assert.Equal(t, []int{'x', interruptChar, specialKey(cursesKeyResize)}, read)
+	assert.Equal(t, []int{'x', interruptChar, specialKey(keyResize)}, read)
 }
 
 func TestGetKeyGivesAnUnboundReportedKeyAsThePlainKey(t *testing.T) {

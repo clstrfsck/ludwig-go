@@ -2,65 +2,90 @@ package terminal
 
 import "strconv"
 
-// Ludwig numbers its special keys after the curses key codes, which X/Open
-// curses fixes and every ncurses shares. A key's code is SpecialKeyBase plus
-// its curses code's distance from cursesKeyMin, so that the names KeyNames
-// gives, which key bindings and spans use, do not depend on the library
-// that reads the keys.
+// Ludwig numbers its special keys as curses does, from KEY_MIN, since it
+// once read them with curses and still names them after its keys. Only the
+// names matter outside this package, as key bindings use them; the numbers
+// need only be unique, and in the order in which keyNames lists the names. A
+// key's code is SpecialKeyBase plus its number's distance from keyMin.
 const (
-	cursesKeyMin       = 0401 // KEY_MIN, the first curses key code
-	cursesKeyDown      = 0402 // KEY_DOWN
-	cursesKeyUp        = 0403 // KEY_UP
-	cursesKeyBackspace = 0407 // KEY_BACKSPACE
-	cursesKeyF0        = 0410 // KEY_F0; KEY_F(n) is KEY_F0 + n
-	cursesMaxF         = 63   // the highest n that KEY_F(n) has a name for
-	cursesKeyBacktab   = 0541 // KEY_BTAB
-	cursesKeyMouse     = 0631 // KEY_MOUSE, an ncurses extension
-	cursesKeyResize    = 0632 // KEY_RESIZE, an ncurses extension
-	cursesKeyPaste     = 0634 // not a curses key; the one code Ludwig gives a whole paste
-	cursesKeyMax       = 0777 // KEY_MAX, the last curses key code
+	keyMin             = 0401
+	keyDown            = 0402
+	keyUp              = 0403
+	keyLeft            = 0404
+	keyRight           = 0405
+	keyHome            = 0406
+	keyBackspace       = 0407
+	keyF0              = 0410 // function key n is keyF0 + n
+	maxFunctionKey     = 63
+	keyDeleteChar      = 0512
+	keyInsertChar      = 0513
+	keyClear           = 0515
+	keyScrollForward   = 0520
+	keyScrollReverse   = 0521
+	keyPageDown        = 0522
+	keyPageUp          = 0523
+	keyPrint           = 0532
+	keyA1              = 0534
+	keyA3              = 0535
+	keyB2              = 0536
+	keyC1              = 0537
+	keyC3              = 0540
+	keyBacktab         = 0541
+	keyCancel          = 0543
+	keyEnd             = 0550
+	keyExit            = 0551
+	keyHelp            = 0553
+	keyShiftDeleteChar = 0577
+	keyShiftEnd        = 0602
+	keyShiftHome       = 0607
+	keyShiftInsertChar = 0610
+	keyShiftLeft       = 0611
+	keyShiftRight      = 0622
+	keyMouse           = 0631
+	keyResize          = 0632
+	keyMax             = 0777
 
-	// Codes for keys that curses has no codes for, and that a terminal
-	// tells apart from a plainer key only in a report such as CSI u: CTRL
-	// and Shift with a letter, from CTRL with it, and RETURN and TAB with
-	// a modifier, from RETURN and TAB.
-	cursesKeyControlShiftA = 0635
-	cursesKeyShiftReturn   = cursesKeyControlShiftA + 26
-	cursesKeyControlReturn = cursesKeyShiftReturn + 1
-	cursesKeyControlTab    = cursesKeyControlReturn + 1
+	// The rest are Ludwig's own. keyPaste stands for a whole paste.
+	keyPaste = 0634
 
-	cursesKeyCloseWindow = cursesKeyControlTab + 1  // not a curses key; see CloseKey
-	cursesKeyOpenFiles   = cursesKeyCloseWindow + 1 // not a curses key; see OpenKey
+	// Keys that a terminal tells apart from a plainer key only in a report
+	// such as CSI u: CTRL and Shift with a letter, from CTRL with it, and
+	// RETURN and TAB with a modifier, from RETURN and TAB.
+	keyControlShiftA = 0635
+	keyShiftReturn   = keyControlShiftA + 26
+	keyControlReturn = keyShiftReturn + 1
+	keyControlTab    = keyControlReturn + 1
 
-	numCursesKeys = cursesKeyMax - cursesKeyMin + 1
+	keyCloseWindow = keyControlTab + 1  // see CloseKey
+	keyOpenFiles   = keyCloseWindow + 1 // see OpenKey
+
+	numSpecialKeys = keyMax - keyMin + 1
 )
 
 // plainKey returns the key that a terminal sends for key when it sends no
 // reports, if key is one that only a report tells apart, and key otherwise.
 func plainKey(key int) int {
 	switch {
-	case key >= specialKey(cursesKeyControlShiftA) && key < specialKey(cursesKeyControlShiftA+26):
-		return key - specialKey(cursesKeyControlShiftA) + 1
-	case key == specialKey(cursesKeyShiftReturn), key == specialKey(cursesKeyControlReturn):
+	case key >= specialKey(keyControlShiftA) && key < specialKey(keyControlShiftA+26):
+		return key - specialKey(keyControlShiftA) + 1
+	case key == specialKey(keyShiftReturn), key == specialKey(keyControlReturn):
 		return CR
-	case key == specialKey(cursesKeyControlTab):
+	case key == specialKey(keyControlTab):
 		return '\t'
 	}
 	return key
 }
 
-// specialKey returns the key code of the special key whose curses key code
-// is code.
-func specialKey(code int) int {
-	return SpecialKeyBase + code - cursesKeyMin
+// specialKey returns the key code of the special key numbered nr.
+func specialKey(nr int) int {
+	return SpecialKeyBase + nr - keyMin
 }
 
 // keyNames returns the 1-based table of key names: the control characters,
-// DELETE, and the special keys, named after the curses keys whose codes
-// they are numbered by, then other names for some of those keys. Looking a
+// DELETE, and the special keys, in the order of their numbers, then other names for some of those keys. Looking a
 // key up by its code finds its first name.
 func keyNames() []KeyNameRecord {
-	nrKeyNames := numControlChars + numCursesKeys
+	nrKeyNames := numControlChars + numSpecialKeys
 	kl := make([]KeyNameRecord, nrKeyNames+1)
 
 	for i := 1; i < numControlChars; i++ {
@@ -80,32 +105,32 @@ func keyNames() []KeyNameRecord {
 	kl[33].KeyName = "DELETE"
 
 	special := func(code int) *KeyNameRecord {
-		return &kl[numControlChars+1+code-cursesKeyMin]
+		return &kl[numControlChars+1+code-keyMin]
 	}
-	for code := cursesKeyMin; code <= cursesKeyMax; code++ {
+	for code := keyMin; code <= keyMax; code++ {
 		keyCode := specialKey(code)
-		if code == cursesKeyBackspace {
+		if code == keyBackspace {
 			keyCode = DEL
 		}
 		special(code).KeyCode = keyCode
 	}
 
 	for i, name := range []string{"BREAK", "DOWN-ARROW", "UP-ARROW", "LEFT-ARROW", "RIGHT-ARROW", "HOME", "BACKSPACE"} {
-		special(cursesKeyMin + i).KeyName = name
+		special(keyMin + i).KeyName = name
 	}
 	// F13 to F48 are named for the F1 to F12 with Shift, CTRL, and both,
 	// that xterm sends as them. Ludwig once named F25 to F48 by number, so
 	// those names are kept as well, after the table.
 	var formerNames []KeyNameRecord
-	for n := 0; n <= cursesMaxF; n++ {
+	for n := 0; n <= maxFunctionKey; n++ {
 		name := "FUNCTION-" + strconv.Itoa(n)
 		if prefix, ok := functionKeyModifiers[(n-1)/12]; ok && n > 12 {
 			name = prefix + "FUNCTION-" + strconv.Itoa((n-1)%12+1)
 			if n > 24 {
-				formerNames = append(formerNames, KeyNameRecord{KeyName: "FUNCTION-" + strconv.Itoa(n), KeyCode: specialKey(cursesKeyF0 + n)})
+				formerNames = append(formerNames, KeyNameRecord{KeyName: "FUNCTION-" + strconv.Itoa(n), KeyCode: specialKey(keyF0 + n)})
 			}
 		}
-		special(cursesKeyF0 + n).KeyName = name
+		special(keyF0 + n).KeyName = name
 	}
 	for i, name := range []string{
 		"DELETE-LINE", "INSERT-LINE", "DELETE-CHAR", "INSERT-CHAR",
@@ -121,7 +146,7 @@ func keyNames() []KeyNameRecord {
 		"RESTART", "RESUME", "SAVE",
 		"SHIFT-BEGIN", "SHIFT-CANCEL", "SHIFT-COMMAND", "SHIFT-COPY",
 		"SHIFT-CREATE", "SHIFT-DELETE-CHAR", "SHIFT-DELETE-LINE",
-		"SELECT", "SEND", "SHIFT-CLEAR-EOL", "SHIFT-EXIT",
+		"SELECT", "SHIFT-END", "SHIFT-CLEAR-EOL", "SHIFT-EXIT",
 		"SHIFT-FIND", "SHIFT-HELP", "SHIFT-HOME", "SHIFT-INSERT-CHAR",
 		"SHIFT-LEFT", "SHIFT-MESSAGE", "SHIFT-MOVE", "SHIFT-NEXT",
 		"SHIFT-OPTIONS", "SHIFT-PREVIOUS", "SHIFT-PRINT", "SHIFT-REDO",
@@ -129,14 +154,14 @@ func keyNames() []KeyNameRecord {
 		"SHIFT-SUSPEND", "SHIFT-UNDO", "SUSPEND", "UNDO",
 		"MOUSE", "WINDOW-RESIZE-EVENT", "SOME-OTHER-EVENT",
 	} {
-		special(cursesKeyF0 + cursesMaxF + 1 + i).KeyName = name
+		special(keyF0 + maxFunctionKey + 1 + i).KeyName = name
 	}
 	for i := range 26 {
-		special(cursesKeyControlShiftA + i).KeyName = "CONTROL-SHIFT-" + string(rune('A'+i))
+		special(keyControlShiftA + i).KeyName = "CONTROL-SHIFT-" + string(rune('A'+i))
 	}
-	special(cursesKeyShiftReturn).KeyName = "SHIFT-RETURN"
-	special(cursesKeyControlReturn).KeyName = "CONTROL-RETURN"
-	special(cursesKeyControlTab).KeyName = "CONTROL-TAB"
+	special(keyShiftReturn).KeyName = "SHIFT-RETURN"
+	special(keyControlReturn).KeyName = "CONTROL-RETURN"
+	special(keyControlTab).KeyName = "CONTROL-TAB"
 
 	return append(kl[:nrKeyNames:nrKeyNames], formerNames...)
 }
