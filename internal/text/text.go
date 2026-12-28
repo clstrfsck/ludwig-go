@@ -96,7 +96,7 @@ func Insert(
 			dstLine.RealizeNull()
 			dstLine = dstLine.Prev()
 		}
-		recordLineChange(dstLine)
+		recordLineChange(dstLine, dstCol, 0, insertLen)
 
 		dstLine.grow(finalLen)
 		MarksShift(dstLine, dstCol, MaxStrLenP-dstCol, dstLine, dstCol+insertLen)
@@ -141,7 +141,7 @@ func Overtype(
 			dst.Line.RealizeNull()
 			dstLine = dstLine.Prev()
 		}
-		recordLineChange(dstLine)
+		recordLineChange(dstLine, dst.Col, overtypeLen, overtypeLen)
 
 		dstLine.grow(finalLen)
 		newCol := dst.Col
@@ -235,7 +235,7 @@ func (line *Line) eraseChars(col, size int) bool {
 	if size <= 0 || col > line.Used {
 		return false
 	}
-	recordLineChange(line)
+	recordLineChange(line, col, size, 0)
 	tailLen := max(line.Used+1-(col+size), 0)
 	line.Str.Copy(&line.Str, col+size, tailLen, col)
 	line.Str.Fill(' ', col+tailLen, line.Used)
@@ -572,7 +572,7 @@ func textInterMove(
 	MarksShift(dstLine, dstCol, MaxStrLenP+1-dstCol, lastLine, colTwo)
 	firstLine = nil
 	if textLen > 0 {
-		recordLineChange(dstLine)
+		recordLineChange(dstLine, dstCol, dstLine.Used, textLen)
 		dstLine.ChangeLength(dstCol + textLen - 1)
 		dstLine.Str.FillCopy(textStr, 1, textLen, dstCol, dstLine.Len()+1-dstCol, ' ')
 		dstLine.Used = dstCol + textLen - 1

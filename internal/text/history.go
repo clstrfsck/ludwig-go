@@ -1,6 +1,10 @@
 package text
 
-import "unicode/utf8"
+import (
+	"slices"
+	"strings"
+	"unicode/utf8"
+)
 
 // History records the changes made to a frame's text, a step at a time, so
 // that they can be undone and redone. Changes are held by line number and
@@ -16,7 +20,7 @@ type History struct {
 	open   *step
 	// serial is the step that open belongs to.
 	serial int
-	// size is the old text the steps hold, as counted by textSize.
+	// size is what the steps hold, as counted by change.size.
 	size int
 	// overflowed is the step that outgrew the history, if any, which
 	// records nothing more.
@@ -55,8 +59,7 @@ type position struct {
 type changeKind int
 
 const (
-	// lineChanged is a line whose text was changed; texts holds the text
-	// before.
+	// lineChanged is a line whose text was changed, as edit describes.
 	lineChanged changeKind = iota
 	// linesInjected is count lines put in from line.
 	linesInjected
@@ -69,9 +72,78 @@ type change struct {
 	line  int
 	count int
 	texts []string
-	// redo holds, once the change is undone, the text that redoing it
-	// puts back: the line's text after the change, or the lines injected.
+	// redo holds, once linesInjected is undone, the text of the lines that
+	// redoing it puts back.
 	redo []string
+	edit *lineEdit
+}
+
+// changeCost is about how many bytes a change takes besides its text. Edits
+// to a line with less text than that between them are kept as one.
+const changeCost = 100
+
+// lineEdit is what an edit replaced in a line: added characters are now at
+// col in place of old, and used was the length of the line's text. Undoing it
+// swaps the two, which leaves the edit that redoes it. A line is taken to be
+// spaces for ever after its text, so old may have more or fewer spaces at the
+// end of the line than it had.
+type lineEdit struct {
+	col   int
+	old   []byte
+	added int
+	used  int
+}
+
+// include widens e to take in an edit about to be made to line, which replaces
+// removed characters at col with added others. It reports whether the two are
+// near enough to be kept as one.
+func (e *lineEdit) include(line *Line, col, removed, added int) bool {
+	end := e.col + e.added
+	if col > end+changeCost || col+removed < e.col-changeCost {
+		return false
+	}
+	if col < e.col {
+		e.old = slices.Concat([]byte(line.padded(col, e.col-col)), e.old)
+	}
+	newEnd := max(end, col+removed)
+	e.old = append(e.old, line.padded(end, newEnd-end)...)
+	e.col = min(e.col, col)
+	e.added = newEnd - e.col - removed + added
+	return true
+}
+
+// swap puts back the text that e holds, leaving e to hold what it replaced.
+func (e *lineEdit) swap(line *Line) {
+	oldLen := utf8.RuneCount(e.old)
+	tail := e.col + e.added
+	tailLen := max(line.Used+1-tail, 0)
+	replaced := []byte(line.padded(e.col, min(e.added, max(line.Used+1-e.col, 0))))
+	textEnd := min(e.col-1+oldLen+tailLen, e.used)
+
+	if e.used > line.Len() {
+		line.ChangeLength(e.used)
+	}
+	line.Str.Copy(&line.Str, tail, min(tailLen, textEnd+1-e.col-oldLen), e.col+oldLen)
+	line.Str.FillCopyString(string(e.old), e.col, min(oldLen, textEnd+1-e.col), ' ')
+	line.Str.Fill(' ', textEnd+1, max(line.Used, e.used))
+
+	e.old, e.added = replaced, oldLen
+	line.Used, e.used = e.used, line.Used
+}
+
+// size counts the bytes of text the change holds, and a line break for each
+// whole line.
+func (c *change) size() int {
+	size := 0
+	for _, texts := range [][]string{c.texts, c.redo} {
+		for _, t := range texts {
+			size += len(t) + 1
+		}
+	}
+	if c.edit != nil {
+		size += len(c.edit.old)
+	}
+	return size
 }
 
 var (
@@ -205,11 +277,15 @@ func (f *Frame) recorder() *History {
 	return h
 }
 
-// add puts c in the open step, then drops the oldest steps while the
-// history holds more than limit.
+// add puts c in the open step.
 func (h *History) add(c change, limit int) {
 	h.open.changes = append(h.open.changes, c)
-	size := textSize(c.texts)
+	h.charge(c.size(), limit)
+}
+
+// charge counts size more in the open step, then drops the oldest steps while
+// the history holds more than limit.
+func (h *History) charge(size, limit int) {
 	h.open.size += size
 	h.size += size
 	if h.size <= limit {
@@ -227,14 +303,15 @@ func (h *History) add(c change, limit int) {
 	}
 }
 
-// textSize counts the bytes of texts, which are never fewer than their
-// characters, and a line break for each.
-func textSize(texts []string) int {
-	size := 0
-	for _, t := range texts {
-		size += len(t) + 1
+// recount counts again what s, one of the history's steps, holds, as undoing
+// or redoing it changes that.
+func (h *History) recount(s *step) {
+	h.size -= s.size
+	s.size = 0
+	for i := range s.changes {
+		s.size += s.changes[i].size()
 	}
-	return size
+	h.size += s.size
 }
 
 // Undo undoes the frame's most recent step, including one still open,
@@ -257,6 +334,7 @@ func (f *Frame) Undo() bool {
 		}
 		f.restore(s.before)
 	})
+	h.recount(s)
 	h.undone = append(h.undone, s)
 	f.restartStep()
 	return true
@@ -281,6 +359,7 @@ func (f *Frame) Redo() bool {
 		}
 		f.restore(s.after)
 	})
+	h.recount(s)
 	h.done = append(h.done, s)
 	f.restartStep()
 	return true
@@ -298,9 +377,7 @@ func (f *Frame) restartStep() {
 func (f *Frame) revert(c *change) {
 	switch c.kind {
 	case lineChanged:
-		line := f.LineFromNumber(c.line)
-		c.redo = []string{line.text()}
-		setText(line, c.texts[0])
+		f.swapEdit(c)
 	case linesInjected:
 		c.redo = f.takeOutLines(c.line, c.count)
 	case linesExtracted:
@@ -311,40 +388,35 @@ func (f *Frame) revert(c *change) {
 func (f *Frame) reapply(c *change) {
 	switch c.kind {
 	case lineChanged:
-		setText(f.LineFromNumber(c.line), c.redo[0])
+		f.swapEdit(c)
 	case linesInjected:
 		f.putLines(c.line, c.redo)
+		c.redo = nil
 	case linesExtracted:
 		f.takeOutLines(c.line, len(c.texts))
 	}
 }
 
-// setText replaces the text of line, which is in a frame, and shows it.
-func setText(line *Line, text string) {
-	fill(line, text)
+// swapEdit undoes or redoes c, a change to a line's text, and shows it.
+func (f *Frame) swapEdit(c *change) {
+	line := f.LineFromNumber(c.line)
+	c.edit.swap(line)
 	line.noteSlack()
-	display.TextDirtied(line.Frame(), line)
+	display.TextDirtied(f, line)
 	if line.ScrRowNr() != 0 {
 		display.LineRedrawn(line)
 	}
-}
-
-func fill(line *Line, text string) {
-	n := utf8.RuneCountInString(text)
-	if n > line.Len() {
-		line.ChangeLength(n)
-	}
-	if line.Len() > 0 {
-		line.Str.FillCopyString(text, 1, line.Len(), ' ')
-	}
-	line.Used = n
 }
 
 // putLines puts lines holding texts in before line nr.
 func (f *Frame) putLines(nr int, texts []string) {
 	lines := LinesCreate(len(texts))
 	for i, text := range texts {
-		fill(lines[i], text)
+		if n := utf8.RuneCountInString(text); n > 0 {
+			lines[i].ChangeLength(n)
+			lines[i].Str.FillCopyString(text, 1, lines[i].Len(), ' ')
+			lines[i].Used = n
+		}
 	}
 	LinesInject(lines, f.LineFromNumber(nr))
 }
@@ -405,10 +477,9 @@ func (f *Frame) positionOf(m *Mark) position {
 	return position{line: m.Line.Number(), col: m.Col, atEOP: m.Line == f.eop}
 }
 
-// recordLineChange records the text of line, which is in a frame, before
-// it is changed. A run of changes to the same line needs only the text
-// before the first.
-func recordLineChange(line *Line) {
+// recordLineChange records that removed characters of line at col are about to
+// be replaced with added others. removed may run past the end of the text.
+func recordLineChange(line *Line, col, removed, added int) {
 	frame := line.Frame()
 	if frame == nil {
 		return
@@ -417,14 +488,20 @@ func recordLineChange(line *Line) {
 	if h == nil {
 		return
 	}
+	removed = min(removed, max(line.Used+1-col, 0))
 	nr := line.Number()
 	if n := len(h.open.changes); n > 0 {
 		last := &h.open.changes[n-1]
 		if last.kind == lineChanged && last.line == nr {
-			return
+			size := last.size()
+			if last.edit.include(line, col, removed, added) {
+				h.charge(last.size()-size, frame.SpaceLimit)
+				return
+			}
 		}
 	}
-	h.add(change{kind: lineChanged, line: nr, texts: []string{line.text()}}, frame.SpaceLimit)
+	edit := &lineEdit{col: col, old: []byte(line.padded(col, removed)), added: added, used: line.Used}
+	h.add(change{kind: lineChanged, line: nr, edit: edit}, frame.SpaceLimit)
 }
 
 // recordInject records that count lines from first have been put into its
@@ -456,4 +533,11 @@ func (line *Line) text() string {
 		return ""
 	}
 	return line.Str.Slice(1, line.Used)
+}
+
+// padded returns length characters from col, taking those past the end of the
+// text to be spaces.
+func (line *Line) padded(col, length int) string {
+	inText := min(length, max(line.Used+1-col, 0))
+	return line.Str.Slice(col, inText) + strings.Repeat(" ", length-inText)
 }

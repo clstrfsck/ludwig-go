@@ -61,7 +61,7 @@ func TestHistoryRecords(t *testing.T) {
 			require.True(t, Insert(false, 1, NewStrFrom("x"), 1, &Mark{Line: lines[0], Col: 2}))
 		}
 		assert.Equal(t, []changeKind{lineChanged}, kinds(t, frame))
-		assert.Equal(t, []string{"abc"}, frame.History.open.changes[0].texts)
+		assert.Equal(t, lineEdit{col: 2, old: []byte{}, added: 3, used: 3}, *frame.History.open.changes[0].edit)
 	})
 
 	t.Run("ASplit", func(t *testing.T) {
@@ -412,7 +412,133 @@ func TestUndo(t *testing.T) {
 	})
 }
 
-// heldText recounts the old text a history's steps hold.
+func TestEditsKeptAsOne(t *testing.T) {
+	t.Cleanup(EndStep)
+	long := strings.Repeat("abcdefghij", 50)
+	insert := func(col int, s string) func(*Line) {
+		return func(line *Line) { Insert(false, 1, NewStrFrom(s), len(s), &Mark{Line: line, Col: col}) }
+	}
+	overtype := func(col int, s string) func(*Line) {
+		return func(line *Line) { Overtype(false, 1, NewStrFrom(s), len(s), &Mark{Line: line, Col: col}) }
+	}
+	remove := func(col, count int) func(*Line) {
+		return func(line *Line) { DeleteChars(&Mark{Line: line, Col: col}, count) }
+	}
+	for _, tc := range []struct {
+		name  string
+		edits []func(*Line)
+		want  []string
+	}{
+		{"Typing", []func(*Line){insert(5, "x"), insert(6, "y"), insert(7, "z")}, []string{""}},
+		{"Backspacing", []func(*Line){remove(7, 1), remove(6, 1), remove(5, 1)}, []string{"efg"}},
+		{"DeletingForwards", []func(*Line){remove(5, 1), remove(5, 1), remove(5, 1)}, []string{"efg"}},
+		{"Overlapping", []func(*Line){overtype(3, "XXXX"), overtype(5, "YYYY")}, []string{"cdefgh"}},
+		{"DeletingWhatWasTyped", []func(*Line){insert(5, "xyz"), remove(5, 3)}, []string{""}},
+		{"AShortGap", []func(*Line){overtype(1, "X"), overtype(5, "Y")}, []string{"abcde"}},
+		{"AShortGapBackwards", []func(*Line){overtype(5, "Y"), overtype(1, "X")}, []string{"abcde"}},
+		{"TheLongestGap", []func(*Line){overtype(1, "X"), overtype(2+changeCost, "Y")}, []string{long[:2+changeCost]}},
+		{"TooLongAGap", []func(*Line){overtype(1, "X"), overtype(3+changeCost, "Y")}, []string{"a", "c"}},
+		{"TooLongAGapBackwards", []func(*Line){overtype(3+changeCost, "Y"), overtype(1, "X")}, []string{"c", "a"}},
+		{"PastTheEnd", []func(*Line){overtype(510, "X"), overtype(505, "Y")}, []string{"     "}},
+		{"BeforeADeletedEnd", []func(*Line){remove(498, 10), overtype(500, "Y"), remove(496, 1)}, []string{"fghij  "}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			frame := loadedFrame(long)
+			line := frame.FirstLine()
+			BeginStep(frame)
+			for _, edit := range tc.edits {
+				edit(line)
+			}
+			after := line.text()
+			var got []string
+			for _, c := range frame.History.open.changes {
+				got = append(got, string(c.edit.old))
+			}
+			EndStep()
+			assert.Equal(t, tc.want, got)
+
+			require.True(t, frame.Undo())
+			assert.Equal(t, long, line.text())
+			require.True(t, frame.Redo())
+			assert.Equal(t, after, line.text())
+		})
+	}
+}
+
+// TestLineEditsAgainstSnapshots makes steps of random edits to one long line,
+// near and far from one another, and checks the line after each is undone and
+// redone. The line starts with trailing spaces, as shell output can.
+func TestLineEditsAgainstSnapshots(t *testing.T) {
+	t.Cleanup(EndStep)
+	type state struct {
+		text string
+		used int
+	}
+	pieces := []string{"a", "bc", "é", "жук", " ", "    ", "x  y", strings.Repeat("long ", 30)}
+	for seed := range uint64(150) {
+		r := rand.New(rand.NewPCG(seed, 5))
+		frame := loadedFrame(strings.Repeat("some words ", 60) + "   ")
+		line := frame.FirstLine()
+		space := spaceInUse(frame)
+		now := func() state { return state{line.text(), line.Used} }
+		requireBlankBeyond := func() {
+			require.LessOrEqual(t, line.Str.TrimmedLen(' ', line.Len()), line.Used, "seed %d", seed)
+		}
+		states := []state{now()}
+		for len(states) < 25 {
+			BeginStep(frame)
+			for range 1 + r.IntN(8) {
+				mark := &Mark{Line: line, Col: 1 + r.IntN(line.Used+150)}
+				piece := NewStrFrom(pieces[r.IntN(len(pieces))])
+				switch r.IntN(4) {
+				case 0:
+					Insert(false, 1+r.IntN(2), piece, piece.Len(), mark)
+				case 1:
+					Overtype(false, 1, piece, piece.Len(), mark)
+				default:
+					DeleteChars(mark, r.IntN(1+r.IntN(250)))
+				}
+			}
+			EndStep()
+			if frame.History.Steps() == len(states) {
+				states = append(states, now())
+			}
+		}
+		for range 2 {
+			for i := len(states) - 2; i >= 0; i-- {
+				require.True(t, frame.Undo())
+				require.Equal(t, states[i], now(), "seed %d undoing step %d", seed, i)
+				requireBlankBeyond()
+			}
+			for i := 1; i < len(states); i++ {
+				require.True(t, frame.Redo())
+				require.Equal(t, states[i], now(), "seed %d redoing step %d", seed, i)
+				requireBlankBeyond()
+			}
+		}
+		require.Equal(t, space, spaceInUse(frame), "seed %d", seed)
+		require.Equal(t, heldText(frame.History), frame.History.size, "seed %d", seed)
+	}
+}
+
+func TestUndoOnAFullLine(t *testing.T) {
+	t.Cleanup(EndStep)
+	full := strings.Repeat("x", MaxStrLen)
+	frame := loadedFrame(full)
+	line := frame.FirstLine()
+	BeginStep(frame)
+	DeleteChars(&Mark{Line: line, Col: MaxStrLen - 120}, 100)
+	Overtype(false, 1, NewStrFrom("y"), 1, &Mark{Line: line, Col: MaxStrLen - 40})
+	EndStep()
+	after := line.text()
+
+	require.True(t, frame.Undo())
+	assert.Equal(t, full, line.text())
+	require.True(t, frame.Redo())
+	assert.Equal(t, after, line.text())
+}
+
+// heldText recounts what a history's steps hold.
 func heldText(h *History) int {
 	size := 0
 	steps := append(append([]*step{}, h.done...), h.undone...)
@@ -421,7 +547,7 @@ func heldText(h *History) int {
 	}
 	for _, s := range steps {
 		for _, c := range s.changes {
-			size += textSize(c.texts)
+			size += c.size()
 		}
 	}
 	return size
@@ -429,8 +555,7 @@ func heldText(h *History) int {
 
 func TestHistoryLimit(t *testing.T) {
 	t.Cleanup(EndStep)
-	// typeOver puts text in a step of its own, keeping 4 bytes of old text:
-	// the line's text before, "abc", and its line break.
+	// typeOver puts text in a step of its own, keeping as much old text.
 	typeOver := func(t *testing.T, frame *Frame, s string) {
 		t.Helper()
 		BeginStep(frame)
@@ -440,7 +565,7 @@ func TestHistoryLimit(t *testing.T) {
 
 	t.Run("TheOldestStepsGo", func(t *testing.T) {
 		frame, _ := historyFrame("abc")
-		frame.SpaceLimit = 10
+		frame.SpaceLimit = 2
 		for _, s := range []string{"x", "y", "z"} {
 			typeOver(t, frame, s)
 		}
@@ -454,7 +579,7 @@ func TestHistoryLimit(t *testing.T) {
 
 	t.Run("AStepTooLargeLeavesNothing", func(t *testing.T) {
 		frame, _ := historyFrame("abc", "def", "ghi")
-		frame.SpaceLimit = 10
+		frame.SpaceLimit = 2
 		typeOver(t, frame, "x")
 		BeginStep(frame)
 		for line := range frame.Lines() {

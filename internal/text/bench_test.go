@@ -169,3 +169,45 @@ func BenchmarkShrinkLongLine(b *testing.B) {
 		}
 	}
 }
+
+// BenchmarkUndoRecording times edits that are recorded for undo, on a line of
+// 20,000 characters. Its B/op is mostly what the history saves.
+func BenchmarkUndoRecording(b *testing.B) {
+	const length = 20_000
+	start := NewStrFrom(strings.Repeat("x", length))
+	piece := NewStrFrom("y")
+	run := func(b *testing.B, step func(line *Line)) {
+		b.ReportAllocs()
+		line := NewLine()
+		line.LoadText(start, length, &Blocks{})
+		frame := newTestFrame([]*Line{line})
+		frame.Dot = MarkCreate(line, 1, nil)
+		b.Cleanup(EndStep)
+		for b.Loop() {
+			frame.History = NewHistory()
+			BeginStep(frame)
+			step(line)
+			EndStep()
+		}
+	}
+	overtype := func(line *Line, col int) {
+		Overtype(false, 1, piece, 1, &Mark{Line: line, Col: col})
+	}
+	b.Run("OneCharacter", func(b *testing.B) {
+		run(b, func(line *Line) { overtype(line, length/2) })
+	})
+	b.Run("TypingARun", func(b *testing.B) {
+		run(b, func(line *Line) {
+			for i := range 100 {
+				overtype(line, length/2+i)
+			}
+		})
+	})
+	b.Run("ManyMatches", func(b *testing.B) {
+		run(b, func(line *Line) {
+			for col := 1; col <= length; col += 20 {
+				overtype(line, col)
+			}
+		})
+	})
+}
