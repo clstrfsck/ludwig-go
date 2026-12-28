@@ -131,17 +131,22 @@ func charRange(dotCol int, rept LeadParam, count int) (from, length int, ok bool
 func charcmdDelete(frame *Frame, rept LeadParam, count int, fromSpan bool) (result bool) {
 	cmdStatus := false
 	oldDotCol := frame.Dot.Col
-	oldStr := text.NewStrCopy(
-		&frame.Dot.Line.Str,
-		1,
-		frame.Dot.Line.Used,
-		frame.Dot.Line.Used,
-	)
+	// An interrupt undoes what was deleted while waiting for keys. From a span
+	// there is one deletion and no waiting, so an interrupt either stops it
+	// here or is left to the caller, and the line need not be copied for each
+	// match of a replace.
+	var oldStr *text.Str
+	if !fromSpan {
+		used := frame.Dot.Line.Used
+		oldStr = text.NewStrCopy(&frame.Dot.Line.Str, 1, used, used)
+	} else if terminal.Interrupted() {
+		return false
+	}
 	deleted := 0
 	var key int
 
 	defer func() {
-		if terminal.Interrupted() {
+		if !fromSpan && terminal.Interrupted() {
 			cmdStatus = false
 			frame.Dot.Col = 1
 			text.Overtype(false, 1, oldStr, oldStr.Len(), frame.Dot)

@@ -6,6 +6,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
 )
 
@@ -244,6 +246,48 @@ func TestCharcmdDelete(t *testing.T) {
 
 		assert.True(t, result, "Expected delete to succeed")
 		assert.Nil(t, frame.Marks[text.MarkEquals], "Expected equals mark to be destroyed")
+	})
+}
+
+func TestAnInterruptUndoesADelete(t *testing.T) {
+	const deleteKey = 4
+	setUp := func(t *testing.T) (*Frame, *fakeTerminal) {
+		t.Helper()
+		frame, _, ft := commandFrame(t, "some words")
+		CmdTable.Keys[deleteKey].Command = CmdDeleteChar
+		frame.Dot.Col = 3
+		frame.Marks[1] = text.MarkCreate(frame.Dot.Line, 8, frame.Marks[1])
+		frame.TextModified = false
+		return frame, ft
+	}
+	requireUntouched := func(t *testing.T, frame *Frame) {
+		t.Helper()
+		assert.Equal(t, []string{"some words"}, frameText(frame))
+		assert.Equal(t, 3, frame.Dot.Col)
+		assert.Equal(t, 8, frame.Marks[1].Col)
+		assert.False(t, frame.TextModified)
+	}
+
+	t.Run("WhileWaitingForAnotherKey", func(t *testing.T) {
+		frame, ft := setUp(t)
+		ft.Type(deleteKey, deleteKey)
+		var before []string
+		ft.idle = func() { before = frameText(frame) }
+
+		charcmdDelete(frame, LeadParamNone, 1, false)
+
+		require.True(t, terminal.Interrupted(), "the keys should have run out")
+		assert.Equal(t, []string{"sowords"}, before, "each key should have deleted a character")
+		requireUntouched(t, frame)
+	})
+
+	t.Run("BeforeADeleteFromASpan", func(t *testing.T) {
+		frame, _ := setUp(t)
+		terminal.Interrupt()
+
+		assert.False(t, charcmdDelete(frame, LeadParamPInt, 4, true))
+
+		requireUntouched(t, frame)
 	})
 }
 
