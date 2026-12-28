@@ -3,6 +3,7 @@
 package ludwig
 
 import (
+	"cmp"
 	"regexp"
 	"slices"
 	"strings"
@@ -69,15 +70,23 @@ func SyntaxInit(theme *highlight.Theme, styleNr func(highlight.Style) int) {
 	readSyntaxLanguages()
 }
 
-// LoadTheme has the theme the user chose colour the screen, which it clears,
+// loadTheme has the theme the user chose colour the screen, which it clears,
 // and the text to be highlighted. A terminal with too few colours is left as
 // it is, without highlighting. An error may only mean that the default theme
 // is used instead.
-func LoadTheme() error {
+func loadTheme() error {
 	colors, err := terminal.InitColors(FileData.Theme)
 	if colors != nil {
 		SyntaxInit(colors.Theme, colors.StyleNr)
 	}
+	return err
+}
+
+// HighlightNewFrames loads the theme and turns option H on for new frames,
+// unless the terminal has too few colours. Its error is that of loadTheme.
+func HighlightNewFrames() error {
+	err := loadTheme()
+	Defaults.Options.Put(text.OptHighlight, syntaxEnabled)
 	return err
 }
 
@@ -193,9 +202,10 @@ func syntaxForFile(file *files.File, lines [][]byte) *textMateEngine {
 // and first lines. A new file keeps its language when its output file
 // changes, as the text is the same. Lines are highlighted only as they are
 // drawn. A frame holding more than syntaxMaxChars is not highlighted unless
-// -L gave its language, and the command loop says so.
+// -L gave its language, and the command loop says so. Nor is one without
+// option H.
 func setupSyntaxHighlighting(frame *Frame) {
-	if !syntaxEnabled {
+	if !syntaxEnabled || !frame.Options.Has(text.OptHighlight) {
 		return
 	}
 
@@ -231,6 +241,41 @@ func setupSyntaxHighlighting(frame *Frame) {
 	clearFrameHighlighting(frame)
 }
 
+// applyHighlightOption highlights frame, or stops, as its option H now says,
+// and redraws the screen. The option is turned off again if the frame cannot be
+// highlighted, which the error explains.
+func applyHighlightOption(frame *Frame) error {
+	if terminal.LudwigMode != terminal.LudwigScreen {
+		return nil
+	}
+	if !frame.Options.Has(text.OptHighlight) {
+		clearFrameHighlighting(frame)
+		Screen.redraw()
+		return nil
+	}
+
+	// Started with -H, the editor has not needed a theme until now.
+	var themeErr error
+	if !syntaxEnabled {
+		themeErr = loadTheme()
+	}
+	if !syntaxEnabled {
+		frame.Options.Clear(text.OptHighlight)
+		Defaults.Options.Clear(text.OptHighlight)
+		Screen.redraw()
+		return cmp.Or(themeErr, error(MsgTooFewColors))
+	}
+	setupSyntaxHighlighting(frame)
+	Screen.redraw()
+	ShowMessage(themeErr)
+	if frame.tooLargeToHighlight {
+		frame.tooLargeToHighlight = false
+		frame.Options.Clear(text.OptHighlight)
+		return MsgTooLargeToHighlight
+	}
+	return nil
+}
+
 func holdsMoreChars(frame *Frame, limit int) bool {
 	chars := 0
 	for line := range frame.Lines() {
@@ -244,9 +289,10 @@ func holdsMoreChars(frame *Frame, limit int) bool {
 
 // clearFrameHighlighting removes any per-line syntax highlighting state from
 // all lines in the given frame. This is used when detaching a highlighter to
-// ensure stale highlighting does not remain visible.
+// ensure stale highlighting does not remain visible. A frame without one is
+// left alone, as a listing of a directory has colours of its own.
 func clearFrameHighlighting(frame *Frame) {
-	if frame == nil {
+	if frame == nil || frame.Highlighter == nil {
 		return
 	}
 	for line := range frame.Lines() {
@@ -477,7 +523,7 @@ func syntaxRehighlightDirty(frame *Frame) {
 // syntaxHighlightThrough makes sure the lines of frame up to line are
 // highlighted, ready to be drawn. If any are not, it goes a screenful
 // further, so that scrolling a line at a time does not highlight a line at
-// a time. An interrupt stops it and turns the frame's highlighting off,
+// a time. An interrupt stops it and turns the frame's option H off,
 // since the redraw that follows an interrupt would otherwise start again.
 func syntaxHighlightThrough(frame *Frame, line *text.Line) {
 	p := &frame.highlighted
@@ -491,6 +537,7 @@ func syntaxHighlightThrough(frame *Frame, line *text.Line) {
 	for n := p.known + 1; n <= last; n++ {
 		if terminal.Interrupted() {
 			clearFrameHighlighting(frame)
+			frame.Options.Clear(text.OptHighlight)
 			return
 		}
 		frame.Highlighter.highlightLine(buf, n-1)

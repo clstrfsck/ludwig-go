@@ -4,6 +4,7 @@ package ludwig
 
 import (
 	"bytes"
+	"cmp"
 	"fmt"
 	"strings"
 	"unicode"
@@ -193,40 +194,43 @@ func (p *tparParser) toInt() (int, error) {
 
 // setOptions sets options on frame and Defaults.Options if requested
 func (p *tparParser) setOptions(frame *Frame, setInitial bool) error {
-	var err error
-	ch := p.nextChar()
-	if ch == '(' {
-		for {
-			seton := true
-			ch = p.nextChar()
-			if ch == '-' {
-				seton = false
-				ch = p.nextChar()
-			}
-			if setInitial {
-				setOpt(frame, ch, seton, &Defaults.Options)
-			}
-			err = setOpt(frame, ch, seton, &frame.Options)
-			ch = p.nextChar()
-			if ch != ',' && ch != ')' {
-				return MsgSyntaxErrorInOptions
-			}
-			if err != nil || ch == ')' {
-				break
-			}
+	highlighting := false
+	err := p.eachOption(func(ch rune, seton bool) error {
+		if setInitial {
+			setOpt(frame, ch, seton, &Defaults.Options)
 		}
-		return err
+		highlighting = highlighting || ch == highlightLetter
+		return setOpt(frame, ch, seton, &frame.Options)
+	})
+	if highlighting {
+		return cmp.Or(err, applyHighlightOption(frame))
 	}
-	// single option
-	seton := true
-	if ch == '-' {
-		seton = false
+	return err
+}
+
+// eachOption reads one option, or a list of them in parentheses, and calls set
+// for each until it fails. An option after a minus sign is to be turned off.
+func (p *tparParser) eachOption(set func(ch rune, seton bool) error) error {
+	setNext := func(ch rune) error {
+		if ch == '-' {
+			return set(p.nextChar(), false)
+		}
+		return set(ch, true)
+	}
+	ch := p.nextChar()
+	if ch != '(' {
+		return setNext(ch)
+	}
+	for {
+		err := setNext(p.nextChar())
 		ch = p.nextChar()
+		if ch != ',' && ch != ')' {
+			return MsgSyntaxErrorInOptions
+		}
+		if err != nil || ch == ')' {
+			return err
+		}
 	}
-	if setInitial {
-		setOpt(frame, ch, seton, &Defaults.Options)
-	}
-	return setOpt(frame, ch, seton, &frame.Options)
 }
 
 func (p *tparParser) setMode() error {
@@ -804,12 +808,15 @@ type frameOption struct {
 	name   string
 }
 
+const highlightLetter = 'H'
+
 // frameOptions lists the frame options, in the order EP and EP'O=S'
 // display them.
 var frameOptions = []frameOption{
 	{'B', text.OptBracketMatch, "Matching Brackets"},
 	{'F', text.OptFindAsTyped, "Find as Typed"},
 	{'G', text.OptSearchMatches, "Search Matches"},
+	{highlightLetter, text.OptHighlight, "Syntax Highlighting"},
 	{'I', text.OptAutoIndent, "Auto-indenting"},
 	{'L', text.OptLineNumbers, "Line Numbers"},
 	{'N', text.OptNewLine, "New Line"},

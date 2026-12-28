@@ -65,6 +65,7 @@ const (
 	MsgExceededDynamicMemory   text.Error = "Exceeded dynamic memory limit."
 	MsgInconsistentQualifier   text.Error = "Use of this qualifier is inconsistent with file operation"
 	MsgKeyNameTruncated        text.Error = "Key name too long, name truncated"
+	MsgTooFewColors            text.Error = "This terminal has too few colours to highlight."
 	MsgTooLargeToHighlight     text.Error = "File too large to highlight; -L gives its language and highlights it."
 	DbgInternalLogicError      text.Error = "Internal logic error."
 	DbgBadFile                 text.Error = "FILE and FILESYS definition of file_object disagree."

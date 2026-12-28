@@ -662,10 +662,11 @@ func TestShowOptions(t *testing.T) {
 func TestEachOptionLetterSetsItsOwnFlag(t *testing.T) {
 	flags := map[rune]text.FrameOptionsElts{
 		'B': text.OptBracketMatch, 'G': text.OptSearchMatches, 'I': text.OptAutoIndent,
-		'F': text.OptFindAsTyped, 'L': text.OptLineNumbers, 'N': text.OptNewLine, 'W': text.OptAutoWrap,
+		'F': text.OptFindAsTyped, 'H': text.OptHighlight, 'L': text.OptLineNumbers, 'N': text.OptNewLine, 'W': text.OptAutoWrap,
 	}
 	for letter, flag := range flags {
 		t.Run(string(letter), func(t *testing.T) {
+			syntaxInitPlain()
 			frame, _ := paramTest(t)
 			frame.Options = 0
 
@@ -696,6 +697,7 @@ func TestShowOptionsListsEveryOptionInOrder(t *testing.T) {
 		"    Matching Brackets     B       Off",
 		"    Find as Typed         F       Off",
 		"    Search Matches        G       Off",
+		"    Syntax Highlighting   H       Off",
 		"    Auto-indenting        I       Off",
 		"    Line Numbers          L       On",
 		"    New Line              N       Off",

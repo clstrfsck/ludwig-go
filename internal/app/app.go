@@ -96,7 +96,7 @@ func startUp(ed *ludwig.Editor, argv []string, program Program) (*ludwig.Frame, 
 		terminal.LudwigMode = terminal.LudwigScreen
 		terminal.NewIntroducer(ludwig.CommandIntroducer)
 		if ludwig.FileData.Highlighting {
-			colorErr = ludwig.LoadTheme()
+			colorErr = ludwig.HighlightNewFrames()
 		}
 	}
 	// Set the scr_msg_row as one more than the terminal height (which may
