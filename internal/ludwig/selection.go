@@ -21,12 +21,9 @@ func (ss *ScreenState) startSelection(frame *Frame, line *text.Line, col int) {
 // extendSelection moves Dot to column col of line, leaving the other end of
 // the selection where it is.
 func (ss *ScreenState) extendSelection(frame *Frame, line *text.Line, col int) {
-	first, last := frame.Dot.Line, line
-	if first.Number() > last.Number() {
-		first, last = last, first
-	}
+	from := frame.Dot.Line
 	frame.Dot = text.MarkCreate(line, col, frame.Dot)
-	ss.redrawShown(first, last)
+	ss.redrawShown(from, line)
 }
 
 // hideSelection stops showing the selection, and leaves Dot and the Equals
@@ -39,8 +36,7 @@ func (ss *ScreenState) hideSelection() {
 	}
 	ss.selectionFrame = nil
 	if ss.Frame == frame && frame.Marks[text.MarkEquals] != nil {
-		first, last := inOrder(frame.Dot, frame.Marks[text.MarkEquals])
-		ss.redrawShown(first.Line, last.Line)
+		ss.redrawShown(frame.Dot.Line, frame.Marks[text.MarkEquals].Line)
 	}
 }
 
@@ -114,22 +110,9 @@ func pasteCommand(frame *Frame, ed *Editor) (*Frame, bool) {
 		}
 	}
 	Screen.hideSelection()
-	err := insertPaste(frame)
+	err := insertPaste(frame, terminal.Pasted())
 	ShowMessage(err)
 	return frame, err == nil
-}
-
-// redrawShown draws again the lines from first to last that are on the screen.
-func (ss *ScreenState) redrawShown(first, last *text.Line) {
-	if ss.Frame == nil || ss.TopLine == nil {
-		return
-	}
-	firstNr, lastNr := first.Number(), last.Number()
-	for line := range text.LinesBetween(ss.TopLine, ss.BotLine) {
-		if nr := line.Number(); nr >= firstNr && nr <= lastNr && ss.isShown(line) {
-			ss.drawLine(line)
-		}
-	}
 }
 
 // drawSelection draws what is selected of line over its place, which drawLine
@@ -154,11 +137,7 @@ func (ss *ScreenState) drawSelection(line *text.Line) {
 	}
 	ss.drawMarked(line, first, last, false)
 	if end := line.Used + 1; nr < toNr && onScreen(line, frame.ScrOffset, textWidth(frame), end) {
-		terminal.MoveCurs(gutterWidth(frame)+cellOf(line, frame.ScrOffset, end), line.ScrRowNr())
-		setMarkedStyle(0, false)
-		terminal.DisplayStr(" ", false)
-		terminal.Normal()
-		terminal.SetStyle(0)
+		ss.drawMarkedText(line, end, " ", 0, false)
 	}
 }
 

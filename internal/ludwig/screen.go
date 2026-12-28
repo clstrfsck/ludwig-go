@@ -225,6 +225,20 @@ func (ss *ScreenState) redraw() {
 	}
 }
 
+// redrawShown draws again the lines from one of from and to to the other that
+// are on the screen.
+func (ss *ScreenState) redrawShown(from, to *text.Line) {
+	if ss.Frame == nil || ss.TopLine == nil {
+		return
+	}
+	first, last := min(from.Number(), to.Number()), max(from.Number(), to.Number())
+	for line := range text.LinesBetween(ss.TopLine, ss.BotLine) {
+		if nr := line.Number(); nr >= first && nr <= last && ss.isShown(line) {
+			ss.drawLine(line)
+		}
+	}
+}
+
 // slideLine redraws line after the window has moved sideways. Redrawing the
 // whole line, rather than moving the cells already on screen, keeps wide and
 // zero-width characters right; tcell only sends the cells that changed.

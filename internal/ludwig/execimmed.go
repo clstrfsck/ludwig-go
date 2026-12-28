@@ -17,6 +17,18 @@ const (
 	defaultSpanName = "L. Wittgenstein und Sohn."
 )
 
+// beginsCommand reports whether key, pressed in frame in command mode, is the
+// start of a command. A paste is inserted there too, rather than run as
+// commands; once a command has begun it is part of it. The mouse is ignored once
+// a command has begun, so must not begin one.
+func beginsCommand(frame *Frame, key int) bool {
+	switch key {
+	case terminal.PasteKey, terminal.CloseKey, terminal.OpenKey, terminal.MouseKey:
+		return false
+	}
+	return frame.ownKey(key) == nil && !actsOnSelection(frame, key)
+}
+
 func executeImmedScreen(frame *Frame, ed *Editor) {
 	cmdSpan := Span{
 		Name: defaultSpanName,
@@ -48,14 +60,10 @@ outerLoop:
 
 		var key int
 		if editMode == modeCommand {
-			// A paste is inserted in command mode too, rather than run as
-			// commands; a paste once a command has begun is part of it. The
-			// mouse is ignored once a command has begun, so must not begin one.
 			key = terminal.GetKey()
 			if terminal.Interrupted() {
 				skipExec = true
-			} else if key != terminal.PasteKey && key != terminal.CloseKey && key != terminal.OpenKey && key != terminal.MouseKey &&
-				frame.ownKey(key) == nil && !actsOnSelection(frame, key) {
+			} else if beginsCommand(frame, key) {
 				terminal.TakeBackKey(key)
 				key = CommandIntroducer
 			}
@@ -89,8 +97,8 @@ outerLoop:
 
 				// A key about to be typed needs the null line past the end of
 				// the frame made real, and any shown matches or selection
-				// hidden. These redraw, so Fixup then puts the cursor back at Dot, where
-				// typing is echoed.
+				// hidden. These redraw, so Fixup then puts the cursor back at
+				// Dot, where typing is echoed.
 				if frame.Dot.Line.Next() == nil || Screen.searchFrame != nil || Screen.selectionFrame != nil {
 					key = terminal.GetKey()
 					if terminal.Interrupted() {

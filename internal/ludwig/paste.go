@@ -10,8 +10,7 @@ import (
 	"ludwig-go/internal/text"
 )
 
-// insertPaste inserts the text of the paste that GetKey last returned at
-// Dot, as the I command inserts a parameter of several lines: in overtype
+// insertPaste inserts the text of paste at Dot, as the I command inserts a parameter of several lines: in overtype
 // mode too, Dot is left after it, and the Equals mark at its start. Its line
 // breaks split the line whatever the N option, and neither wrapping nor
 // indenting applies, so the text arrives as it was copied. Tabs become
@@ -19,12 +18,7 @@ import (
 // would be too long. Once inserted, the paste is reported, so that the user
 // knows it was taken as a paste, and knows when it stalled, since then what
 // followed it was read as keys.
-func insertPaste(frame *Frame) error {
-	return insertPasted(frame, terminal.Pasted())
-}
-
-// insertPasted is insertPaste for any paste.
-func insertPasted(frame *Frame, paste terminal.Paste) error {
+func insertPaste(frame *Frame, paste terminal.Paste) error {
 	if err := checkEditable(frame); err != nil {
 		return err
 	}

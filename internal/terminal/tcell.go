@@ -62,9 +62,9 @@ type tcellTerminal struct {
 	// pasting collects the text of a paste between the events that bracket
 	// it; only the watcher touches it.
 	pasting *strings.Builder
-	// button and secondary follow the mouse's buttons; only the watcher
+	// primary and secondary follow the mouse's buttons; only the watcher
 	// touches them.
-	button, secondary MouseButton
+	primary, secondary MouseButton
 	// copied is the text last given to SetClipboard.
 	copied string
 
@@ -335,7 +335,7 @@ func (t *tcellTerminal) attach(screen tcell.Screen) {
 	t.styles = []tcell.Style{tcell.StyleDefault}
 	t.styleNrs = map[highlight.Style]int{}
 	t.keys = newKeyQueue()
-	t.button = MouseButton{Post: t.keys.pushMouse}
+	t.primary = MouseButton{Post: t.keys.pushMouse}
 	t.secondary = SecondaryButton(t.keys.pushMouse)
 	t.modifyOtherKeys = os.Getenv(keyboardProtocolEnv) == ""
 	t.setModifyOtherKeys(true)
@@ -355,7 +355,7 @@ func (t *tcellTerminal) watch() {
 				stalled = time.After(pasteIdleTimeout)
 			}
 			var held <-chan time.Time
-			if next, ok := t.button.Hold(time.Now(), h); ok {
+			if next, ok := t.primary.Hold(time.Now(), h); ok {
 				held = time.After(time.Until(next))
 			}
 			select {
@@ -417,7 +417,7 @@ func (t *tcellTerminal) handleEvent(ev tcell.Event) {
 		}
 		// If the terminal never reports that the button was let go, a key
 		// stops the scrolling.
-		t.button.StopHolds()
+		t.primary.StopHolds()
 		t.keys.pressed(typedKeys(ev))
 	}
 }
@@ -841,24 +841,30 @@ func (t *tcellTerminal) handleMouse(ev *tcell.EventMouse) {
 		return
 	}
 	x, y := ev.Position()
+	x, y = x+1, y+1
 	buttons := ev.Buttons()
 	switch {
 	case buttons&tcell.WheelUp != 0:
-		t.keys.pushMouse(Mouse{X: x + 1, Y: y + 1, Wheel: -1})
+		t.keys.pushMouse(Mouse{X: x, Y: y, Wheel: -1})
 	case buttons&tcell.WheelDown != 0:
-		t.keys.pushMouse(Mouse{X: x + 1, Y: y + 1, Wheel: 1})
-	case buttons&tcell.Button1 != 0 && !t.button.Down():
-		t.button.Press(x+1, y+1)
+		t.keys.pushMouse(Mouse{X: x, Y: y, Wheel: 1})
 	case buttons&tcell.Button1 != 0:
-		t.button.Move(x+1, y+1)
-	case buttons&tcell.Button2 != 0 && !t.button.Down():
-		if !t.secondary.Down() {
-			t.secondary.Press(x+1, y+1)
-		}
-		t.secondary.Move(x+1, y+1)
+		pressOrMove(&t.primary, x, y)
+	case buttons&tcell.Button2 != 0 && !t.primary.Down():
+		pressOrMove(&t.secondary, x, y)
 	case buttons == tcell.ButtonNone:
-		t.button.Release(x+1, y+1)
-		t.secondary.Release(x+1, y+1)
+		t.primary.Release(x, y)
+		t.secondary.Release(x, y)
+	}
+}
+
+// pressOrMove tells button that it is down at (x, y), which the terminal
+// reports alike when it is pressed and when the mouse then moves.
+func pressOrMove(button *MouseButton, x, y int) {
+	if button.Down() {
+		button.Move(x, y)
+	} else {
+		button.Press(x, y)
 	}
 }
 

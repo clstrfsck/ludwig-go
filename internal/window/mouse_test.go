@@ -138,7 +138,7 @@ func TestADragHeldBeyondTheScreen(t *testing.T) {
 	read(mouseFrame{at: image.Pt(9, 900)})
 	require.True(t, m.holding)
 
-	now = m.nextHold
+	now, _ = m.nextHold()
 	read(mouseFrame{at: image.Pt(9, 900)})
 	assert.Equal(t, terminal.Mouse{X: 2, Y: 4, Drag: terminal.DragHold}, last)
 

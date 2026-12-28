@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Opens ludwig-gui on a display of its own, and checks that it draws its text
-# without being touched, that a drag selects text to cut and paste, and that closing it saves what was typed when told to.
+# without being touched, that a drag selects text to cut and paste, that the
+# mouse alone copies and pastes, and that closing it saves what was typed when
+# told to.
 #
 # usage: window-test.sh [path to ludwig-gui]
 #
@@ -70,7 +72,8 @@ xdotool type --delay 50 '// '
 within 5 title_is '• text.go — Ludwig' || fail "the title does not show the unsaved edits"
 
 # From the first cell to below the window, and held there until it has scrolled
-# to the end, so that all of the text is selected. The window sees only where the mouse is once a frame, so each step needs a while.
+# to the end, so that all of the text is selected. The window sees only where
+# the mouse is once a frame, so each step needs a while.
 xdotool mousemove --window "$window" 6 6 sleep 0.2 mousedown 1 sleep 0.2
 xdotool mousemove --window "$window" 200 100 sleep 0.2
 xdotool mousemove --window "$window" 300 5000 sleep 5 mouseup 1 sleep 0.2

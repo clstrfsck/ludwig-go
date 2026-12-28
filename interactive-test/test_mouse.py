@@ -15,9 +15,13 @@ DRAGS_ON = b"\x1b[?1002h"
 ALL_MOTION_ON = b"\x1b[?1003h"
 
 
-def _click(ed, x, y):
-    ed.child.send(f"\x1b[<0;{x};{y}M\x1b[<0;{x};{y}m")
+def _click(ed, x, y, button=0):
+    ed.child.send(f"\x1b[<{button};{x};{y}M\x1b[<{button};{x};{y}m")
     ed.settle(0.5)
+
+
+def _right_click(ed, x, y):
+    _click(ed, x, y, button=2)
 
 
 def _drag(ed, start, *cells):
@@ -26,11 +30,6 @@ def _drag(ed, start, *cells):
     for x, y in cells:
         ed.child.send(f"\x1b[<32;{x};{y}M")
     ed.child.send(f"\x1b[<0;{x};{y}m")
-    ed.settle(0.5)
-
-
-def _right_click(ed, x, y):
-    ed.child.send(f"\x1b[<2;{x};{y}M\x1b[<2;{x};{y}m")
     ed.settle(0.5)
 
 

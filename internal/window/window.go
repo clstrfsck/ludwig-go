@@ -88,11 +88,25 @@ func New(settings Settings) *Window {
 	}
 	w.mouse = newMouse(w.grid.PostMouse)
 	w.clipboard = systemClipboard()
-	w.repeatTimer = time.AfterFunc(math.MaxInt64, w.scheduleFrame)
-	w.repeatTimer.Stop()
-	w.holdTimer = time.AfterFunc(math.MaxInt64, w.scheduleFrame)
-	w.holdTimer.Stop()
+	w.repeatTimer = w.newFrameTimer()
+	w.holdTimer = w.newFrameTimer()
 	return w
+}
+
+// newFrameTimer returns a timer, not yet running, that asks for a frame.
+func (w *Window) newFrameTimer() *time.Timer {
+	timer := time.AfterFunc(math.MaxInt64, w.scheduleFrame)
+	timer.Stop()
+	return timer
+}
+
+// setTimer has timer run out at next if wanted is set, and otherwise stops it.
+func setTimer(timer *time.Timer, now, next time.Time, wanted bool) {
+	if wanted {
+		timer.Reset(next.Sub(now))
+	} else {
+		timer.Stop()
+	}
 }
 
 // Terminal returns the terminal the window shows.
@@ -337,13 +351,10 @@ func (g game) Update() error {
 		name:     ebiten.KeyName,
 		numLock:  ebiten.IsNumLockOn(),
 	})
-	if repeat, ok := g.w.keyboard.nextRepeat(); ok {
-		// No event comes while a key is held, so the frame that repeats it
-		// has to be asked for.
-		g.w.repeatTimer.Reset(repeat.Sub(now))
-	} else {
-		g.w.repeatTimer.Stop()
-	}
+	// No event comes while a key is held, so the frame that repeats it has to
+	// be asked for.
+	repeat, repeating := g.w.keyboard.nextRepeat()
+	setTimer(g.w.repeatTimer, now, repeat, repeating)
 	g.w.readMouse(now)
 	if dropped := ebiten.DroppedFiles(); dropped != nil {
 		if names := droppedNames(dropped); len(names) > 0 {
@@ -372,11 +383,8 @@ func (w *Window) readMouse(now time.Time) {
 		secondary: changeOf(ebiten.MouseButtonRight),
 		wheel:     wheel,
 	}, image.Rectangle{Max: w.screen}.Sub(origin), image.Pt(w.painter.cellW, w.painter.cellH), columns, rows)
-	if w.mouse.holding {
-		w.holdTimer.Reset(w.mouse.nextHold.Sub(now))
-	} else {
-		w.holdTimer.Stop()
-	}
+	hold, holding := w.mouse.nextHold()
+	setTimer(w.holdTimer, now, hold, holding)
 }
 
 // Draw draws the grid only if it has changed, as Ebitengine keeps what was
