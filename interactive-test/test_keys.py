@@ -66,3 +66,12 @@ def test_function_keys_with_modifiers_are_named_for_them(editor, tmp_path):
     _report(ed, "\x1b[1;6P")
     assert ed.row(0) == "csalpha", "CTRL with F1 is CONTROL-FUNCTION-1, and FUNCTION-37 still names CTRL and Shift with F1"
     assert ed.quits_cleanly()
+
+
+def test_shift_end_can_be_bound(editor, tmp_path):
+    (tmp_path / "init.lud").write_text('UK/shift-end/(I"x")/\n')
+    ed = editor(args=["-M", "-i", "init.lud", "-H", "f.txt"])
+
+    _report(ed, "\x1b[1;2F")
+    assert ed.row(0) == "xalpha"
+    assert ed.quits_cleanly()

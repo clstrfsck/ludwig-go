@@ -80,6 +80,18 @@ func TestKeyNamesFirstNameOfEachKey(t *testing.T) {
 	assert.Equal(t, "CONTROL-SHIFT-FUNCTION-12", first[specialKey(cursesKeyF0+48)])
 }
 
+func TestNoTwoSpecialKeysShareAName(t *testing.T) {
+	codes := map[string]int{}
+	for _, k := range keyNames()[1:] {
+		if k.KeyName == "" || !IsSpecialKey(k.KeyCode) {
+			continue
+		}
+		code, seen := codes[k.KeyName]
+		assert.False(t, seen, "%s names both %d and %d, so only the first can be bound", k.KeyName, code, k.KeyCode)
+		codes[k.KeyName] = k.KeyCode
+	}
+}
+
 func TestEndsText(t *testing.T) {
 	NewIntroducer('\\')
 	for _, key := range []int{'a', 'é', 'ж', '€', 'ł', 0x1F642, 0xA0, 0xAD} {
