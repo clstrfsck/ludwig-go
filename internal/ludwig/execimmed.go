@@ -49,12 +49,13 @@ outerLoop:
 		var key int
 		if editMode == modeCommand {
 			// A paste is inserted in command mode too, rather than run as
-			// commands; a paste once a command has begun is part of it.
+			// commands; a paste once a command has begun is part of it. The
+			// mouse is ignored once a command has begun, so must not begin one.
 			key = terminal.GetKey()
 			if terminal.Interrupted() {
 				skipExec = true
-			} else if key != terminal.PasteKey && key != terminal.CloseKey && key != terminal.OpenKey &&
-				frame.ownKey(key) == nil {
+			} else if key != terminal.PasteKey && key != terminal.CloseKey && key != terminal.OpenKey && key != terminal.MouseKey &&
+				frame.ownKey(key) == nil && !actsOnSelection(frame, key) {
 				terminal.TakeBackKey(key)
 				key = CommandIntroducer
 			}
@@ -87,10 +88,10 @@ outerLoop:
 				}
 
 				// A key about to be typed needs the null line past the end of
-				// the frame made real, and any shown matches hidden. Both
-				// redraw, so Fixup then puts the cursor back at Dot, where
+				// the frame made real, and any shown matches or selection
+				// hidden. These redraw, so Fixup then puts the cursor back at Dot, where
 				// typing is echoed.
-				if frame.Dot.Line.Next() == nil || Screen.searchFrame != nil {
+				if frame.Dot.Line.Next() == nil || Screen.searchFrame != nil || Screen.selectionFrame != nil {
 					key = terminal.GetKey()
 					if terminal.Interrupted() {
 						skipExec = true
@@ -102,6 +103,7 @@ outerLoop:
 							frame.Dot.Line.RealizeNull()
 						}
 						Screen.hideSearch()
+						Screen.hideSelection()
 					}
 					Screen.Fixup(frame)
 				}
@@ -192,12 +194,14 @@ outerLoop:
 			// before it.
 			text.BeginStep(frame.Frame)
 			if key == terminal.PasteKey {
-				err := insertPaste(frame)
-				ShowMessage(err)
-				cmdSuccess = err == nil
+				frame, cmdSuccess = pasteCommand(frame, ed)
+			} else if actsOnSelection(frame, key) {
+				frame, cmdSuccess = selectionCommand(frame, ed, key)
 			} else if key == terminal.CloseKey {
+				Screen.hideSelection()
 				frame, cmdSuccess = closeCommand(frame, ed.Files())
 			} else if key == terminal.OpenKey {
+				Screen.hideSelection()
 				frame, cmdSuccess = openFiles(frame, ed, terminal.FilesToOpen())
 			} else if key == CommandIntroducer {
 				var ok bool
@@ -216,6 +220,7 @@ outerLoop:
 				}
 			} else if own := frame.ownKey(key); own != nil {
 				Screen.hideSearch()
+				Screen.hideSelection()
 				frame, cmdSuccess = own(frame, ed)
 			} else {
 				frame, cmdSuccess = runBinding(frame, ed, CmdTable.binding(key))

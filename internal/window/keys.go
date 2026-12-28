@@ -142,9 +142,9 @@ func (f *keyFrame) modifiers() tcell.ModMask {
 // keyboard turns what the keyboard does into key presses for the editor.
 type keyboard struct {
 	press func(key tcell.Key, char rune, mod tcell.ModMask)
-	// paste is called for Command-V on a Mac, or CTRL and Shift with V
-	// elsewhere, as in terminals there.
-	paste func()
+	// paste, copy and cut are called for Command with V, C and X on a Mac, or
+	// CTRL and Shift with them elsewhere, as in terminals there.
+	paste, copy, cut func()
 	// mac is set for a Mac's keyboard. Its Option key, with another, types a
 	// character, or starts one with a dead key.
 	mac bool
@@ -173,10 +173,12 @@ func (k *keyboard) read(f keyFrame) {
 		// Other combinations with Command or the Windows key are the
 		// system's.
 		k.holding = false
-		if k.mac && f.modifiers() == tcell.ModNone && slices.ContainsFunc(f.pressed, func(key ebiten.Key) bool {
-			return hasV(&f, key)
-		}) {
-			k.paste()
+		if k.mac && f.modifiers() == tcell.ModNone {
+			for _, key := range f.pressed {
+				if act := k.clipboardAction(&f, key); act != nil {
+					act()
+				}
+			}
 		}
 		return
 	}
@@ -238,9 +240,11 @@ func (k *keyboard) pressKey(f *keyFrame, key ebiten.Key, mod tcell.ModMask) bool
 	if mod&(tcell.ModCtrl|tcell.ModAlt) == 0 {
 		return false
 	}
-	if !k.mac && mod == tcell.ModCtrl|tcell.ModShift && hasV(f, key) {
-		k.paste()
-		return false
+	if !k.mac && mod == tcell.ModCtrl|tcell.ModShift {
+		if act := k.clipboardAction(f, key); act != nil {
+			act()
+			return false
+		}
 	}
 	char, ok := characterOf(f, key, mod)
 	if !ok || k.typed(f, char, mod) {
@@ -268,10 +272,19 @@ func (k *keyboard) typed(f *keyFrame, char rune, mod tcell.ModMask) bool {
 	return slices.ContainsFunc(f.chars, func(r rune) bool { return unicode.ToLower(r) == unicode.ToLower(char) })
 }
 
-// hasV reports whether key is the one that types V.
-func hasV(f *keyFrame, key ebiten.Key) bool {
-	char, ok := characterOf(f, key, tcell.ModCtrl)
-	return ok && char == 'v'
+// clipboardAction returns what key does with the modifiers for the clipboard,
+// or nil. It goes by the letter the key types.
+func (k *keyboard) clipboardAction(f *keyFrame, key ebiten.Key) func() {
+	char, _ := characterOf(f, key, tcell.ModCtrl)
+	switch char {
+	case 'v':
+		return k.paste
+	case 'c':
+		return k.copy
+	case 'x':
+		return k.cut
+	}
+	return nil
 }
 
 // characterOf returns the character that a key pressed with CTRL or Alt has.

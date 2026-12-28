@@ -32,6 +32,8 @@ type typist struct {
 	down   []ebiten.Key
 	layout map[ebiten.Key]string
 	pastes int
+	copies int
+	cuts   int
 	keypad bool // Num Lock is off
 }
 
@@ -39,6 +41,8 @@ func newTypist() *typist {
 	t := &typist{grid: newWindow(10, 2).Terminal(), now: time.Unix(1000, 0)}
 	t.press = t.grid.PressKey
 	t.paste = func() { t.pastes++ }
+	t.copy = func() { t.copies++ }
+	t.cut = func() { t.cuts++ }
 	t.repeatRate = func() (time.Duration, time.Duration) { return testDelay, testInterval }
 	return t
 }
@@ -200,8 +204,8 @@ func TestEachKeyCode(t *testing.T) {
 		}
 		typist := newTypist()
 		typist.keypad = tc.keypad
-		// Elsewhere it pastes.
-		typist.mac = tc.name == "CONTROL-SHIFT-V"
+		// Elsewhere these paste and cut.
+		typist.mac = tc.name == "CONTROL-SHIFT-V" || tc.name == "CONTROL-SHIFT-X"
 		assert.Equal(t, []int{code}, typist.tap("", tc.key, tc.mods...), "%s, from %v with %v", tc.name, tc.key, tc.mods)
 		assert.Equal(t, []int{esc, code}, typist.tap("", tc.key, append([]ebiten.Key{alt}, tc.mods...)...), "%s with Alt", tc.name)
 	}
@@ -309,6 +313,34 @@ func TestPasteKey(t *testing.T) {
 			typist.now = typist.now.Add(time.Hour)
 			typist.frame("", nil, nil)
 			assert.Equal(t, tc.want, typist.pastes, "held, it does not paste again")
+		})
+	}
+}
+
+func TestCopyAndCutKeys(t *testing.T) {
+	for _, tc := range []struct {
+		name         string
+		mac          bool
+		key          ebiten.Key
+		mods         []ebiten.Key
+		copies, cuts int
+	}{
+		{"CommandC", true, ebiten.KeyC, []ebiten.Key{ebiten.KeyMeta}, 1, 0},
+		{"CommandX", true, ebiten.KeyX, []ebiten.Key{ebiten.KeyMeta}, 0, 1},
+		{"WindowsKeyC", false, ebiten.KeyC, []ebiten.Key{ebiten.KeyMeta}, 0, 0},
+		{"ControlShiftC", false, ebiten.KeyC, []ebiten.Key{ctrl, shift}, 1, 0},
+		{"ControlShiftX", false, ebiten.KeyX, []ebiten.Key{ctrl, shift}, 0, 1},
+		{"ControlX", false, ebiten.KeyX, []ebiten.Key{ctrl}, 0, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			typist := newTypist()
+			typist.mac = tc.mac
+			keys := typist.tap("", tc.key, tc.mods...)
+			assert.Equal(t, [2]int{tc.copies, tc.cuts}, [2]int{typist.copies, typist.cuts})
+			assert.Zero(t, typist.pastes)
+			if tc.copies+tc.cuts > 0 {
+				assert.Empty(t, keys)
+			}
 		})
 	}
 }

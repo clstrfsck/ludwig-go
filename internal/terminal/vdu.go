@@ -137,7 +137,8 @@ type Terminal interface {
 	FilesToOpen() []string
 
 	// SetMouse turns the reporting of mouse events on or off. While it is
-	// on, a click or a turn of the wheel is one key, MouseKey.
+	// on, a click, a turn of the wheel or a step of a drag is one key,
+	// MouseKey.
 	SetMouse(on bool)
 
 	// SetDocument tells the terminal which file is on the screen, by its
@@ -148,6 +149,11 @@ type Terminal interface {
 	// SetClipboard asks the terminal to put text on the clipboard of the
 	// machine it runs on. The terminal does not reply, and may ignore it.
 	SetClipboard(text string)
+
+	// Clipboard returns the text on the clipboard, or false if there is none.
+	// In a terminal, which seldom lets its clipboard be read, it is the text
+	// last given to SetClipboard.
+	Clipboard() (text string, ok bool)
 
 	// UngetKey pushes a key back, to be returned by the next GetKey. A
 	// PasteKey or MouseKey pushed back keeps the event Pasted or Mouse gave
@@ -191,7 +197,7 @@ const (
 	DownKey = keyDown
 )
 
-// MouseKey is the key GetKey returns for a click or a turn of the wheel,
+// MouseKey is the key GetKey returns for a click, a drag or a turn of the wheel,
 // while mouse events are reported, with the event itself from MouseEvent.
 // It is the key named MOUSE.
 const MouseKey = keyMouse
@@ -206,20 +212,47 @@ const CloseKey = keyCloseWindow
 // has no name.
 const OpenKey = keyOpenFiles
 
+// CopyKey and CutKey are the keys GetKey returns when the user has asked the
+// window the editor is in to copy or cut what is selected. Like CloseKey, they
+// have no names.
+const (
+	CopyKey = keyCopy
+	CutKey  = keyCut
+)
+
 // FilesToOpen returns the full names of the files that the user has asked to
 // have opened since it was last called.
 func FilesToOpen() []string {
 	return terminal.FilesToOpen()
 }
 
-// Mouse is a mouse event: a click of the primary button, at the cell where
-// the button was let go, or a step of the wheel, at the mouse's cell.
+// Mouse is a mouse event: a click, a step of a drag with the primary button, or
+// a step of the wheel, at the mouse's cell.
 type Mouse struct {
 	X, Y int // the 1-based cell
 	// Wheel is -1 for a step of the wheel up, 1 for a step down, and 0
-	// for a click.
+	// for a click or a drag.
 	Wheel int
+	Drag  Drag
+	// Secondary is set for a click of the secondary button, usually the right.
+	Secondary bool
 }
+
+// Drag is what part of a drag a mouse event is.
+type Drag int
+
+const (
+	// NoDrag is for a click or the wheel.
+	NoDrag Drag = iota
+	// DragStart gives where the button was pressed. It comes once the mouse
+	// has left that cell, and so just before the first DragTo.
+	DragStart
+	// DragTo gives where the mouse has been dragged to.
+	DragTo
+	// DragHold comes repeatedly while a drag is held on the first or last
+	// row. A DragTo or DragHold not yet read is replaced by the next.
+	DragHold
+)
 
 // MouseEvent returns the mouse event that GetKey last returned as MouseKey.
 func MouseEvent() Mouse {
@@ -242,6 +275,13 @@ func SetDocument(name string, edited bool) {
 // machine it runs on. The terminal does not reply, and may ignore it.
 func SetClipboard(text string) {
 	terminal.SetClipboard(text)
+}
+
+// Clipboard returns the text on the clipboard, or false if there is none. In a
+// terminal, which seldom lets its clipboard be read, it is the text last given
+// to SetClipboard.
+func Clipboard() (text string, ok bool) {
+	return terminal.Clipboard()
 }
 
 // Paste is text pasted into a terminal that brackets pastes.
@@ -645,14 +685,14 @@ func GetKey() int {
 	return key
 }
 
-// GetPromptKey is GetKey for a prompt or a command being typed. A click or a
-// turn of the wheel there does nothing. A request to close the window or open
+// GetPromptKey is GetKey for a prompt or a command being typed. The mouse,
+// and asking to copy or cut, do nothing there. A request to close the window or open
 // a file interrupts, so that the prompt is abandoned, and is kept for the
 // command loop to read next.
 func GetPromptKey() int {
 	for {
 		switch key := GetKey(); key {
-		case MouseKey:
+		case MouseKey, CopyKey, CutKey:
 		case CloseKey, OpenKey:
 			TakeBackKey(key)
 			Interrupt()

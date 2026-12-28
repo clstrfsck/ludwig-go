@@ -34,21 +34,47 @@ every later key gathered into it; it is reported as
 goes the other way, from a frame to the terminal's clipboard, with `UT` (8.11).
 
 The terminal reports the mouse unless `-P` or `EP'P=OFF'` turns it off (5.5). Only
-button presses and the wheel are asked for, not motion, so dragging with the terminal's
-modifier key held, Shift in most terminals and Option in iTerm2, still selects text for
-the terminal to copy. Such a selection copies what is drawn, so it includes the
+the buttons, the wheel and motion while a button is down are asked for. Dragging with the
+terminal's modifier key held, Shift in most terminals and Option in iTerm2, still selects
+text for the terminal to copy. Such a selection copies what is drawn, so it includes the
 line-number gutter when option `L` is on, and tabs come as the spaces they are drawn as.
-Each click or step of the wheel is the key `MOUSE`, bound by default to the mouse command
+Each click, step of a drag or step of the wheel is the key `MOUSE`, bound by default to the mouse command
 and rebindable with `UK`; the command takes no leading parameter and acts only in screen
 mode:
 
-- A click of the primary button, where it is let go, moves Dot to the character clicked,
+- A click of the primary button, let go in the cell it was pressed in, moves Dot to the character clicked,
   in any keyboard mode, or to that column past the end of a line. It allows for the
   line-number gutter, where a click gives column 1, a window scrolled right, and wide and
   combining characters. The Equals mark is set to where Dot was, as by a jump, so `=D` or
   `=SD'name'` acts on the text between. A click on or below the null line beeps and
   leaves Dot alone; one outside the window, such as on a message row or right of a window
   narrower than the screen, does nothing. A click while typing ends the typed text first.
+- A drag with the primary button selects text. The Equals mark is set to where the button
+  was pressed and Dot follows the mouse, so commands that take the Equals mark act on the
+  selection: `=D` deletes it, `=UT` copies it and `=SD'name'` makes a span of it. It is
+  marked as option `B` marks a bracket (5.2), with a blank marked after each line whose end
+  is in it. A drag keeps to the text: past the end of a line it gives the end of that line,
+  and below the last line the end of that. One that starts outside the window does nothing.
+  While a selection is shown Dot can be in the window's top and bottom margins (5.3), so
+  that the text does not move under the mouse. A drag held on the screen's first or last
+  row, or in a window of its own (2.2) beyond it, scrolls the text a line at a time after a
+  short pause, and selects it, until the mouse is moved away or let go.
+  Any other command, a click or the first character typed stops the selection being
+  shown, as does the wheel if it moves Dot; it does not change the text, so what is typed
+  goes in at Dot.
+- A click of the secondary button, usually the right, copies the selection to the
+  clipboard, however long it is, and stops it being shown. If nothing is selected it
+  pastes instead, at the character clicked, or on a new line at the end of the frame if
+  that is below the text. The paste is inserted as any other is; Dot is left after it, and
+  the Equals mark is set to where Dot was, as by a click. So the mouse alone can copy and
+  paste. Most terminals do not let their clipboard be read, so in a terminal what is
+  pasted is the text last copied by this Ludwig, with the mouse or `UT`; the terminal's
+  own paste brings in any other. In a window of its own (2.2) it is what is on the
+  system's clipboard. It fails if there is nothing to paste, or the frame is read-only.
+- While a selection is shown, a key bound to `D` or `ZZ` (`KX` in the new commands), as
+  Backspace and Delete are by default, deletes it as `=D` does, so that its text is kept in
+  frame OOPS. A character typed as a command does not. A paste replaces the selection, and
+  one undo takes back both.
 - A step of the wheel scrolls the window one line. Dot stays where it is unless it
   would leave the window or come within its top or bottom margin (5.3), when it moves to
   the nearest line that does not, in the same column.
@@ -87,6 +113,10 @@ the editor in a terminal only as follows.
   not given to the editor.
 - Cmd-V on a Mac, and Ctrl-Shift-V elsewhere, pastes from the system's clipboard, as a
   paste in a terminal that marks pastes does. `UT` puts text on that clipboard.
+- With C in place of V, those keys copy the selection (2.1) to the clipboard, however long
+  it is, and leave it selected. With X they cut it: it is copied, then deleted as by `=D`.
+  They fail if nothing is selected, and do nothing at a prompt. So CONTROL-SHIFT-C, -V and
+  -X can be bound only on a Mac, and only CONTROL-C interrupts elsewhere.
 - As a macOS application it works in the directory of the shell that starts it, or in
   the home directory if the Dock or Finder does.
 - Files dropped on the window are edited in it, as are those that the Finder opens with

@@ -57,6 +57,14 @@ func TestSetClipboard(t *testing.T) {
 	assert.Equal(t, []string{"one\ntwo é"}, written)
 }
 
+func TestClipboard(t *testing.T) {
+	w := newWindow(10, 2)
+	w.clipboard = clipboardOf("one\ntwo é", 0)
+	got, ok := w.Terminal().Clipboard()
+	assert.True(t, ok)
+	assert.Equal(t, "one\ntwo é", got)
+}
+
 func TestClipboardThatHangs(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		hung := make(chan struct{})

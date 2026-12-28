@@ -54,6 +54,8 @@ type Window struct {
 	mouse       *mouse
 	clipboard   clipboard
 	repeatTimer *time.Timer
+	// holdTimer asks for a frame while a drag is held still.
+	holdTimer *time.Timer
 
 	painter *painter
 	scale   float64     // device pixels in each of the system's logical pixels
@@ -79,13 +81,17 @@ func New(settings Settings) *Window {
 	w.keyboard = &keyboard{
 		press:      w.grid.PressKey,
 		paste:      w.paste,
+		copy:       w.grid.Copy,
+		cut:        w.grid.Cut,
 		mac:        runtime.GOOS == "darwin",
 		repeatRate: systemRepeatRate,
 	}
-	w.mouse = &mouse{post: w.grid.PostMouse}
+	w.mouse = newMouse(w.grid.PostMouse)
 	w.clipboard = systemClipboard()
 	w.repeatTimer = time.AfterFunc(math.MaxInt64, w.scheduleFrame)
 	w.repeatTimer.Stop()
+	w.holdTimer = time.AfterFunc(math.MaxInt64, w.scheduleFrame)
+	w.holdTimer.Stop()
 	return w
 }
 
@@ -286,6 +292,10 @@ func (g gridWindow) SetClipboard(text string) {
 	_ = g.w.clipboard.writeText(text)
 }
 
+func (g gridWindow) Clipboard() (string, bool) {
+	return g.w.clipboard.readText()
+}
+
 func (g gridWindow) Close() {
 	g.w.closing.Store(true)
 	g.Redraw()
@@ -334,7 +344,7 @@ func (g game) Update() error {
 	} else {
 		g.w.repeatTimer.Stop()
 	}
-	g.w.readMouse()
+	g.w.readMouse(now)
 	if dropped := ebiten.DroppedFiles(); dropped != nil {
 		if names := droppedNames(dropped); len(names) > 0 {
 			g.w.grid.RequestOpen(names...)
@@ -343,16 +353,30 @@ func (g game) Update() error {
 	return nil
 }
 
-func (w *Window) readMouse() {
+func changeOf(button ebiten.MouseButton) buttonChange {
+	return buttonChange{
+		pressed:  inpututil.IsMouseButtonJustPressed(button),
+		released: inpututil.IsMouseButtonJustReleased(button),
+	}
+}
+
+func (w *Window) readMouse(now time.Time) {
 	x, y := ebiten.CursorPosition()
 	_, wheel := ebiten.Wheel()
 	columns, rows := w.grid.Size()
 	origin := w.painter.cellRect(0, 0, 1).Min
 	w.mouse.read(mouseFrame{
-		at:      image.Pt(x, y).Sub(origin),
-		clicked: inpututil.IsMouseButtonJustReleased(ebiten.MouseButtonLeft),
-		wheel:   wheel,
+		now:       now,
+		at:        image.Pt(x, y).Sub(origin),
+		primary:   changeOf(ebiten.MouseButtonLeft),
+		secondary: changeOf(ebiten.MouseButtonRight),
+		wheel:     wheel,
 	}, image.Rectangle{Max: w.screen}.Sub(origin), image.Pt(w.painter.cellW, w.painter.cellH), columns, rows)
+	if w.mouse.holding {
+		w.holdTimer.Reset(w.mouse.nextHold.Sub(now))
+	} else {
+		w.holdTimer.Stop()
+	}
 }
 
 // Draw draws the grid only if it has changed, as Ebitengine keeps what was

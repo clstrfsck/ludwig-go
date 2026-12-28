@@ -34,6 +34,9 @@ type GridWindow interface {
 	SetDocument(name string, edited bool)
 	// SetClipboard puts text on the system's clipboard, if it can.
 	SetClipboard(text string)
+	// Clipboard returns the text on the system's clipboard, or false if there
+	// is none or it cannot be read.
+	Clipboard() (text string, ok bool)
 	// Close closes the window, as the editor has finished with it.
 	Close()
 }
@@ -196,6 +199,16 @@ func (t *gridTerminal) Resize(width, height int) {
 // Paste is called by the window to queue text pasted.
 func (t *gridTerminal) Paste(text string) {
 	t.keys.pushPaste(Paste{Text: text})
+}
+
+// Copy is called by the window when the user asks to copy what is selected.
+func (t *gridTerminal) Copy() {
+	t.keys.push(CopyKey)
+}
+
+// Cut is Copy, but to remove it too.
+func (t *gridTerminal) Cut() {
+	t.keys.push(CutKey)
 }
 
 // PostMouse is called by the window to queue a mouse event, which is dropped
@@ -572,6 +585,10 @@ func (t *gridTerminal) SetDocument(name string, edited bool) {
 
 func (t *gridTerminal) SetClipboard(text string) {
 	t.window.SetClipboard(text)
+}
+
+func (t *gridTerminal) Clipboard() (string, bool) {
+	return t.window.Clipboard()
 }
 
 func (t *gridTerminal) UngetKey(key int) {
