@@ -318,17 +318,13 @@ func typeTextEchoed(frame *Frame, maxLen int) (int, bool) {
 func typeTextLive(frame *Frame, maxLen int) (int, bool) {
 	line := frame.Dot.Line
 	startCol := frame.Dot.Col
-	oldUsed := line.Used
-	var oldStr *text.Str
+	var saved *savedLine
 	if editMode == modeOvertype {
-		oldStr = text.NewStrCopy(&line.Str, 1, oldUsed, oldUsed)
+		saved = saveDotLine(frame)
 	}
 	rollBack := func() {
 		if editMode == modeOvertype {
-			restoreLen := max(oldUsed, frame.Dot.Col-1)
-			frame.Dot.Col = 1
-			text.Overtype(true, 1, text.NewStrCopy(oldStr, 1, oldUsed, restoreLen), restoreLen, frame.Dot)
-			frame.Dot.Col = startCol
+			saved.restore(frame)
 		} else {
 			start := text.MarkCreate(line, startCol, nil)
 			text.Remove(start, frame.Dot)

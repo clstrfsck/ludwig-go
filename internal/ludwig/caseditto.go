@@ -38,15 +38,11 @@ func caseDittoCommand(frame *Frame, command Commands, rept LeadParam, count int,
 		((editMode == modeInsert) ||
 			((editMode == modeCommand) && (previousMode == modeInsert)))
 
-	// Remember current line
+	if fromSpan && terminal.Interrupted() {
+		return false
+	}
 	oldDotCol := frame.Dot.Col
-
-	oldStr := text.NewStrCopy(
-		&frame.Dot.Line.Str,
-		1,
-		frame.Dot.Line.Used,
-		frame.Dot.Line.Used,
-	)
+	interrupted := undoOnInterrupt(frame, fromSpan)
 
 	kind := commandKindOf(command)
 	var otherLine *text.Line
@@ -201,11 +197,8 @@ func caseDittoCommand(frame *Frame, command Commands, rept LeadParam, count int,
 		}
 	}
 
-	if terminal.Interrupted() {
+	if interrupted() {
 		cmdStatus = false
-		frame.Dot.Col = 1
-		text.Overtype(false, 1, oldStr, oldStr.Len(), frame.Dot)
-		frame.Dot.Col = oldDotCol
 	} else if cmdStatus {
 		frame.TextModified = true
 		frame.Marks[text.MarkModified] = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])

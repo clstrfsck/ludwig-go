@@ -3,8 +3,6 @@
 package ludwig
 
 import (
-	"unicode"
-
 	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
 )
@@ -27,7 +25,6 @@ func charcmdInsert(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 
 	inserted := 0
 	var eqlCol int
-	var key int
 
 	defer func() {
 		if terminal.Interrupted() {
@@ -64,29 +61,17 @@ func charcmdInsert(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 		if fromSpan {
 			return
 		}
-		if cmdValid {
-			Screen.Fixup(frame)
-		} else {
-			terminal.Beep()
-		}
-		key = terminal.GetKey()
-		if terminal.Interrupted() {
+		key, cmd, ok := nextCharCommand(frame, cmdValid)
+		if !ok {
 			return
 		}
 		rept = LeadParamNone
 		count = 1
-		var cmd Commands
-		if unicode.IsPrint(rune(key)) {
-			cmd = CmdNoop
-		} else {
-			cmd = CmdTable.binding(key).Command
-		}
 		if cmd != CmdInsertChar {
-			break
+			terminal.TakeBackKey(key)
+			return
 		}
 	}
-	terminal.TakeBackKey(key)
-	return
 }
 
 func joinLines(frame *Frame) bool {
@@ -130,42 +115,20 @@ func charRange(dotCol int, rept LeadParam, count int) (from, length int, ok bool
 // charcmdDelete handles character deletion commands
 func charcmdDelete(frame *Frame, rept LeadParam, count int, fromSpan bool) (result bool) {
 	cmdStatus := false
-	oldDotCol := frame.Dot.Col
-	// An interrupt undoes what was deleted while waiting for keys. From a span
-	// there is one deletion and no waiting, so an interrupt either stops it
-	// here or is left to the caller, and the line need not be copied for each
-	// match of a replace.
-	var oldStr *text.Str
-	if !fromSpan {
-		used := frame.Dot.Line.Used
-		oldStr = text.NewStrCopy(&frame.Dot.Line.Str, 1, used, used)
-	} else if terminal.Interrupted() {
+	if fromSpan && terminal.Interrupted() {
 		return false
 	}
+	interrupted := undoOnInterrupt(frame, fromSpan)
 	deleted := 0
-	var key int
 
 	defer func() {
-		if !fromSpan && terminal.Interrupted() {
+		if interrupted() {
 			cmdStatus = false
-			frame.Dot.Col = 1
-			text.Overtype(false, 1, oldStr, oldStr.Len(), frame.Dot)
-			frame.Dot.Col = oldDotCol
 		} else if cmdStatus {
-			oldDotCol = frame.Dot.Col
-			count = text.MaxStrLenP - oldDotCol
-			if deleted > count {
-				deleted = count
-			}
-			line := frame.Dot.Line
-			text.MarksSqueeze(line, oldDotCol, line, oldDotCol+deleted)
-			text.MarksShift(
-				line,
-				oldDotCol+deleted,
-				text.MaxStrLenP-(oldDotCol+deleted)+1,
-				line,
-				oldDotCol,
-			)
+			line, from := frame.Dot.Line, frame.Dot.Col
+			to := min(from+deleted, text.MaxStrLenP)
+			text.MarksSqueeze(line, from, line, to)
+			text.MarksShift(line, to, text.MaxStrLenP-to+1, line, from)
 			frame.TextModified = true
 			frame.Marks[text.MarkModified] = text.MarkCreate(line, frame.Dot.Col, frame.Marks[text.MarkModified])
 			if frame.Marks[text.MarkEquals] != nil {
@@ -201,23 +164,12 @@ func charcmdDelete(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 		if fromSpan {
 			return
 		}
-		if cmdValid {
-			Screen.Fixup(frame)
-		} else {
-			terminal.Beep()
-		}
-		key = terminal.GetKey()
-		if terminal.Interrupted() {
+		key, cmd, ok := nextCharCommand(frame, cmdValid)
+		if !ok {
 			return
 		}
 		rept = LeadParamNone
 		count = 1
-		var cmd Commands
-		if unicode.IsPrint(rune(key)) {
-			cmd = CmdNoop
-		} else {
-			cmd = CmdTable.binding(key).Command
-		}
 		if (cmd == CmdRubout) && (editMode == modeInsert) {
 			// In insert_mode treat RUBOUT as \-D
 			rept = LeadParamMinus
@@ -225,11 +177,10 @@ func charcmdDelete(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 			cmd = CmdDeleteChar
 		}
 		if cmd != CmdDeleteChar {
-			break
+			terminal.TakeBackKey(key)
+			return
 		}
 	}
-	terminal.TakeBackKey(key)
-	return
 }
 
 // charcmdRubout handles rubout commands
@@ -244,18 +195,15 @@ func charcmdRubout(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 		cmdStatus = charcmdDelete(frame, rept, -count, fromSpan)
 		return cmdStatus || !fromSpan
 	}
-	oldDotCol := frame.Dot.Col
-	dotUsed := frame.Dot.Line.Used
-	oldStr := text.NewStrCopy(&frame.Dot.Line.Str, 1, dotUsed, dotUsed)
-	var key int
+	if fromSpan && terminal.Interrupted() {
+		return false
+	}
+	interrupted := undoOnInterrupt(frame, fromSpan)
 	var eqlCol int
 
 	defer func() {
-		if terminal.Interrupted() {
+		if interrupted() {
 			cmdStatus = false
-			frame.Dot.Col = 1
-			text.Overtype(false, 1, oldStr, dotUsed, frame.Dot)
-			frame.Dot.Col = oldDotCol
 		} else if cmdStatus {
 			frame.TextModified = true
 			frame.Marks[text.MarkModified] = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
@@ -281,27 +229,15 @@ func charcmdRubout(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 		if fromSpan {
 			return
 		}
-		if cmdValid {
-			Screen.Fixup(frame)
-		} else {
-			terminal.Beep()
-		}
-		key = terminal.GetKey()
-		if terminal.Interrupted() {
+		key, cmd, ok := nextCharCommand(frame, cmdValid)
+		if !ok {
 			return
 		}
 		rept = LeadParamNone
 		count = 1
-		var cmd Commands
-		if unicode.IsPrint(rune(key)) {
-			cmd = CmdNoop
-		} else {
-			cmd = CmdTable.binding(key).Command
-		}
 		if cmd != CmdRubout {
-			break
+			terminal.TakeBackKey(key)
+			return
 		}
 	}
-	terminal.TakeBackKey(key)
-	return
 }

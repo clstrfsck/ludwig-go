@@ -249,46 +249,78 @@ func TestCharcmdDelete(t *testing.T) {
 	})
 }
 
-func TestAnInterruptUndoesADelete(t *testing.T) {
-	const deleteKey = 4
-	setUp := func(t *testing.T) (*Frame, *fakeTerminal) {
-		t.Helper()
-		frame, _, ft := commandFrame(t, "some words")
-		CmdTable.Keys[deleteKey].Command = CmdDeleteChar
-		frame.Dot.Col = 3
-		frame.Marks[1] = text.MarkCreate(frame.Dot.Line, 8, frame.Marks[1])
-		frame.TextModified = false
-		return frame, ft
+// TestAnInterruptPutsTheLineBack interrupts the commands that go on working on
+// Dot's line while their key is pressed again.
+func TestAnInterruptPutsTheLineBack(t *testing.T) {
+	deleteChar := func(frame *Frame, fromSpan bool) bool {
+		return charcmdDelete(frame, LeadParamPInt, 1, fromSpan)
 	}
-	requireUntouched := func(t *testing.T, frame *Frame) {
-		t.Helper()
-		assert.Equal(t, []string{"some words"}, frameText(frame))
-		assert.Equal(t, 3, frame.Dot.Col)
-		assert.Equal(t, 8, frame.Marks[1].Col)
-		assert.False(t, frame.TextModified)
+	rubout := func(frame *Frame, fromSpan bool) bool {
+		return charcmdRubout(frame, LeadParamPInt, 1, fromSpan)
 	}
+	caseDitto := func(command Commands) func(*Frame, bool) bool {
+		return func(frame *Frame, fromSpan bool) bool {
+			return caseDittoCommand(frame, command, LeadParamPInt, 1, fromSpan)
+		}
+	}
+	const ctrlKey = 4
+	for _, tc := range []struct {
+		name string
+		run  func(frame *Frame, fromSpan bool) bool
+		mode keyboardMode
+		// command is what ctrlKey does, or key is pressed instead.
+		command Commands
+		key     int
+		col     int
+		during  string
+	}{
+		{"Delete", deleteChar, modeInsert, CmdDeleteChar, 0, 3, "ab"},
+		{"RuboutInInsertMode", rubout, modeInsert, CmdRubout, 0, 5, "ae"},
+		{"RuboutInOvertypeMode", rubout, modeOvertype, CmdRubout, 0, 5, "a   e"},
+		{"CaseUp", caseDitto(CmdCaseUp), modeInsert, CmdNoop, 'U', 2, "aBCDe"},
+		{"DittoInInsertMode", caseDitto(CmdDittoUp), modeInsert, CmdDittoUp, 0, 3, "ab345cde"},
+		{"DittoInOvertypeMode", caseDitto(CmdDittoUp), modeOvertype, CmdDittoUp, 0, 4, "abc456"},
+	} {
+		setUp := func(t *testing.T) (*Frame, *fakeTerminal) {
+			t.Helper()
+			frame, _, ft := commandFrame(t, "123456789", "abcde")
+			editMode = tc.mode
+			CmdTable.Keys[ctrlKey].Command = tc.command
+			frame.Dot = text.MarkCreate(frame.LineFromNumber(2), tc.col, frame.Dot)
+			frame.TextModified = false
+			return frame, ft
+		}
+		requireUntouched := func(t *testing.T, frame *Frame) {
+			t.Helper()
+			assert.Equal(t, "abcde", frameText(frame)[1])
+			assert.Equal(t, tc.col, frame.Dot.Col)
+			assert.False(t, frame.TextModified)
+		}
+		t.Run(tc.name, func(t *testing.T) {
+			frame, ft := setUp(t)
+			key := ctrlKey
+			if tc.key != 0 {
+				key = tc.key
+			}
+			ft.Type(key, key)
+			during := ""
+			ft.idle = func() { during = frameText(frame)[1] }
 
-	t.Run("WhileWaitingForAnotherKey", func(t *testing.T) {
-		frame, ft := setUp(t)
-		ft.Type(deleteKey, deleteKey)
-		var before []string
-		ft.idle = func() { before = frameText(frame) }
+			tc.run(frame, false)
 
-		charcmdDelete(frame, LeadParamNone, 1, false)
+			require.True(t, terminal.Interrupted(), "the keys should have run out")
+			assert.Equal(t, tc.during, during, "each key should have repeated the command")
+			requireUntouched(t, frame)
+		})
+		t.Run(tc.name+"FromASpan", func(t *testing.T) {
+			frame, _ := setUp(t)
+			terminal.Interrupt()
 
-		require.True(t, terminal.Interrupted(), "the keys should have run out")
-		assert.Equal(t, []string{"sowords"}, before, "each key should have deleted a character")
-		requireUntouched(t, frame)
-	})
+			assert.False(t, tc.run(frame, true))
 
-	t.Run("BeforeADeleteFromASpan", func(t *testing.T) {
-		frame, _ := setUp(t)
-		terminal.Interrupt()
-
-		assert.False(t, charcmdDelete(frame, LeadParamPInt, 4, true))
-
-		requireUntouched(t, frame)
-	})
+			requireUntouched(t, frame)
+		})
+	}
 }
 
 // Tests for CharcmdRubout

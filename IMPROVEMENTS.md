@@ -183,9 +183,8 @@ that many tiny ones cannot take memory without counting.
 match when the new text was the shorter, in case of an interrupt while
 deleting. `charcmdDelete` now copies it only when it waits for more keys.
 1,000 such matches on a line of 30,000 characters take 0.5 ms rather than
-3.1 ms, much as for longer text. Rubout in overtype mode and the case and ditto
-commands still copy the line on each call, which shows only if a command line
-repeats them many times on a very long one.
+3.1 ms, much as for longer text. Rubout and the case and ditto commands had the
+same copy and now share the code that avoids it.
 
 ## Everyday features
 
