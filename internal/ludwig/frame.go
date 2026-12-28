@@ -196,11 +196,20 @@ func (p *tparParser) toInt() (int, error) {
 func (p *tparParser) setOptions(frame *Frame, setInitial bool) error {
 	highlighting := false
 	err := p.eachOption(func(ch rune, seton bool) error {
-		if setInitial {
-			setOpt(frame, ch, seton, &Defaults.Options)
+		if ch == 'S' {
+			showOptions(frame)
+			return nil
 		}
+		opt, ok := frameOptionNamed(ch)
+		if !ok {
+			return MsgUnknownOption
+		}
+		if setInitial {
+			Defaults.Options.Put(opt.flag, seton)
+		}
+		frame.Options.Put(opt.flag, seton)
 		highlighting = highlighting || ch == highlightLetter
-		return setOpt(frame, ch, seton, &frame.Options)
+		return nil
 	})
 	if highlighting {
 		return cmp.Or(err, applyHighlightOption(frame))
@@ -831,20 +840,6 @@ func frameOptionNamed(ch rune) (frameOption, bool) {
 		}
 	}
 	return frameOption{}, false
-}
-
-// setOpt sets a single option
-func setOpt(frame *Frame, ch rune, seton bool, options *text.FrameOptions) error {
-	if ch == 'S' {
-		showOptions(frame)
-		return nil
-	}
-	opt, ok := frameOptionNamed(ch)
-	if !ok {
-		return MsgUnknownOption
-	}
-	options.Put(opt.flag, seton)
-	return nil
 }
 
 // setparam parses and sets frame parameters

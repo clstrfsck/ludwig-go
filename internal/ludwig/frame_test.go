@@ -659,6 +659,15 @@ func TestShowOptions(t *testing.T) {
 	assert.Contains(t, screens[0], "Pausing until RETURN pressed:")
 }
 
+func TestShowOptionsForNewFramesShowsThemOnce(t *testing.T) {
+	frame, ed, ft := commandFrame(t)
+
+	screens, _, ok := runAnswering(t, frame, ed, ft, "EP'$O=S'", "\r", "\r")
+
+	require.True(t, ok)
+	assert.Len(t, screens, 1)
+}
+
 func TestEachOptionLetterSetsItsOwnFlag(t *testing.T) {
 	flags := map[rune]text.FrameOptionsElts{
 		'B': text.OptBracketMatch, 'G': text.OptSearchMatches, 'I': text.OptAutoIndent,
