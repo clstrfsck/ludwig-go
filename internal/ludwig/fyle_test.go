@@ -598,3 +598,27 @@ func TestLongLinesAreSplitWithAWarning(t *testing.T) {
 	require.Len(t, shown, 1, "the warning is given once")
 	assert.Contains(t, shown[0], fmt.Sprintf("over %d characters are split, the first at line 2.", text.MaxStrLen))
 }
+
+func TestFileNameFitsScreenColumns(t *testing.T) {
+	const acute = "e\u0301"
+	for _, tc := range []struct {
+		desc, name string
+		maxLen     int
+		want       string
+	}{
+		{"ASCII that fits", "abcdefghij", 10, "abcdefghij"},
+		{"ASCII, even room", "abcdefghijklmnop", 10, "abcd---nop"},
+		{"ASCII, odd room", "abcdefghijklmnop", 11, "abcd---mnop"},
+		{"ASCII, least room", "abcdefghij", 0, "a---j"},
+		{"accented that fits", strings.Repeat("é", 10), 10, strings.Repeat("é", 10)},
+		{"accented", strings.Repeat("é", 11), 10, "éééé---ééé"},
+		{"wide that fits", "漢字漢字漢", 10, "漢字漢字漢"},
+		{"wide", "漢字漢字漢字", 10, "漢字---字"},
+		{"combining that fits", strings.Repeat(acute, 10), 10, strings.Repeat(acute, 10)},
+		{"combining", strings.Repeat(acute, 11), 10, strings.Repeat(acute, 4) + "---" + strings.Repeat(acute, 3)},
+	} {
+		t.Run(tc.desc, func(t *testing.T) {
+			assert.Equal(t, tc.want, fileName(&files.File{Filename: tc.name}, tc.maxLen))
+		})
+	}
+}
