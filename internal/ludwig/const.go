@@ -36,7 +36,7 @@ const (
 	MsgLeftMarginGeRight       text.Error = "Specified left margin is not less than right margin."
 	MsgNoDefaultStr            text.Error = "No default for trailing parameter string."
 	MsgNoSuchSpan              text.Error = "No such span."
-	MsgNonprintableIntroducer  text.Error = "Command introducer is not printable"
+	MsgNonprintableIntroducer  text.Error = "Command introducer is not printable."
 	MsgNotImplemented          text.Error = "Not implemented."
 	MsgParameterTooLong        text.Error = "Parameter is too long."
 	MsgScreenModeOnly          text.Error = "Command allowed in screen mode only."
