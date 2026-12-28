@@ -27,7 +27,8 @@ func SetMouseReporting(on bool) {
 }
 
 func execMouse(s *execState) {
-	s.cmdSuccess = mouseCommand(s.currentFrame, terminal.MouseEvent())
+	mouseCommand(s.currentFrame, terminal.MouseEvent())
+	s.cmdSuccess = true
 }
 
 // mouseCommand acts on a mouse event in frame, if the screen shows it. A
@@ -38,9 +39,9 @@ func execMouse(s *execState) {
 // screen or come within its margins, which would scroll the window back to
 // it, when it moves, in the same column, to the nearest line that does
 // not.
-func mouseCommand(frame *Frame, ev terminal.Mouse) bool {
+func mouseCommand(frame *Frame, ev terminal.Mouse) {
 	if terminal.LudwigMode != terminal.LudwigScreen || frame != Screen.Frame {
-		return true
+		return
 	}
 	if ev.Wheel != 0 {
 		Screen.scroll(ev.Wheel*wheelLines, true)
@@ -49,7 +50,7 @@ func mouseCommand(frame *Frame, ev terminal.Mouse) bool {
 				frame.Dot = text.MarkCreate(line, frame.Dot.Col, frame.Dot)
 			}
 		}
-		return true
+		return
 	}
 	line, col, inWindow := Screen.textAt(ev.X, ev.Y)
 	switch {
@@ -60,7 +61,6 @@ func mouseCommand(frame *Frame, ev terminal.Mouse) bool {
 		frame.Marks[text.MarkEquals] = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkEquals])
 		frame.Dot = text.MarkCreate(line, col, frame.Dot)
 	}
-	return true
 }
 
 // nearestLineForDot returns the line nearest the top of the window, or the

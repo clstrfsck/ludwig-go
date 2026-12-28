@@ -17,7 +17,7 @@ import (
 // computeLineRange returns the range of lines specified by the REPT/COUNT pair.
 // The final result is false if the range does not exist.
 // firstLine is nil if the range is empty.
-// The range returned WILL NOT include the null line.
+// The range returned does not include the null line.
 // mark is the mark a LeadParamMarker names, and is not used otherwise.
 func computeLineRange(
 	frame *Frame,
@@ -32,7 +32,8 @@ func computeLineRange(
 	case LeadParamNone, LeadParamPlus, LeadParamPInt:
 		if count == 0 {
 			firstLine = nil
-		} else if count <= 20 { // TRY TO OPTIMIZE COMMON CASE
+		} else if count <= 20 {
+			// Stepping over a few lines avoids looking one up by its number.
 			for lineNr := 1; lineNr < count; lineNr++ {
 				lastLine = lastLine.Next()
 				if lastLine == nil {
@@ -92,14 +93,15 @@ func computeLineRange(
 
 	case LeadParamMarker:
 		markLine := mark.Line
-		if markLine == firstLine { // TRY TO OPTIMIZE MOST COMMON CASES
+		// A mark on this line or next to it, the usual case, needs no line numbers.
+		if markLine == firstLine {
 			firstLine = nil
 		} else if markLine.Next() == firstLine {
 			firstLine = markLine
 			lastLine = markLine
 		} else if markLine.Prev() == firstLine {
 			lastLine = firstLine
-		} else { // DO IT THE HARD WAY!
+		} else {
 			markLineNr := markLine.Number()
 			lineNr := frame.Dot.Line.Number()
 			if markLineNr < lineNr {
@@ -245,7 +247,7 @@ func (p *tparParser) eachOption(set func(ch rune, seton bool) error) error {
 	}
 }
 
-func (p *tparParser) setMode() error {
+func (p *tparParser) setMode() {
 	ch := p.nextChar()
 	switch ch {
 	case 'I':
@@ -260,7 +262,6 @@ func (p *tparParser) setMode() error {
 		// rather than returned.
 		ShowMessage(MsgModeError)
 	}
-	return nil
 }
 
 func (p *tparParser) setCmdIntr() error {
@@ -743,7 +744,7 @@ func frameKill(frame *Frame, c *compiler, frameName string) error {
 }
 
 // setmemory sets the memory allocation for the specified frame
-func setmemory(frame *Frame, sz int, setInitial bool) error {
+func setmemory(frame *Frame, sz int, setInitial bool) {
 	if sz >= MaxSpace {
 		sz = MaxSpace
 	}
@@ -758,7 +759,6 @@ func setmemory(frame *Frame, sz int, setInitial bool) error {
 	}
 	frame.SpaceLimit = sz
 	frame.SpaceLeft = sz - usedStorage
-	return nil
 }
 
 // SetHeight sets the screen height for the frame
@@ -867,7 +867,7 @@ func setparam(frame *Frame, request *text.TPar) error {
 		case 'S':
 			var mem int
 			if mem, err = p.toInt(); err == nil {
-				err = setmemory(frame, mem, setInitial)
+				setmemory(frame, mem, setInitial)
 			}
 		case 'H':
 			var height int
@@ -888,7 +888,7 @@ func setparam(frame *Frame, request *text.TPar) error {
 		case 'V':
 			err = p.setTBMargin(frame, setInitial)
 		case 'K':
-			err = p.setMode()
+			p.setMode()
 		case 'P':
 			err = p.setMouse()
 		default:

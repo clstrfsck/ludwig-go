@@ -111,8 +111,8 @@ func (line *Line) Number() int {
 
 // LineFromNumber returns the line with the given 1-based number, or nil
 // if the frame has no such line.
-func (frame *Frame) LineFromNumber(number int) *Line {
-	return frame.lineAt(number)
+func (f *Frame) LineFromNumber(number int) *Line {
+	return f.lineAt(number)
 }
 
 // usedFrom returns how many characters of the line's text are from col on.
