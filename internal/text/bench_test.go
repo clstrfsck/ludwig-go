@@ -151,3 +151,21 @@ func BenchmarkGrowLongLine(b *testing.B) {
 	b.Run("TenAtATimeAtEnd", func(b *testing.B) { run(b, from+1, 10) })
 	b.Run("TenAtATimeInMiddle", func(b *testing.B) { run(b, from/2, 10) })
 }
+
+// BenchmarkShrinkLongLine removes ten characters at a time from the middle of
+// a line of 30,000 until it is 20,000 long, reporting the time for the whole
+// run.
+func BenchmarkShrinkLongLine(b *testing.B) {
+	const from, to = 30_000, 20_000
+	start := strings.Repeat("x", from)
+	for b.Loop() {
+		line := NewLine()
+		line.LoadText(NewStrFrom(start), from, &Blocks{})
+		newTestFrame([]*Line{line})
+		one, two := MarkCreate(line, to/2, nil), MarkCreate(line, to/2+10, nil)
+		for line.Used > to {
+			Remove(one, two)
+			two.Col = one.Col + 10
+		}
+	}
+}

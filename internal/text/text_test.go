@@ -3,6 +3,8 @@
 package text
 
 import (
+	"math/rand/v2"
+	"slices"
 	"strings"
 	"testing"
 
@@ -937,4 +939,41 @@ func TestTextErrors(t *testing.T) {
 
 		assert.ErrorIs(t, err, MsgNoRoomOnLine)
 	})
+}
+
+// TestEditsWithinALineAgainstAModel makes random inserts and removes in a
+// line, some of characters that need runes, checking each against the same
+// edit made to a plain list of characters.
+func TestEditsWithinALineAgainstAModel(t *testing.T) {
+	pieces := []string{"a", "bc", "é", "жук", "x y", "日本", strings.Repeat("long", 10)}
+	trim := func(chars []rune) []rune {
+		return []rune(strings.TrimRight(string(chars), " "))
+	}
+	for seed := range uint64(50) {
+		r := rand.New(rand.NewPCG(seed, 11))
+		frame := loadedFrame("the first text")
+		line := frame.FirstLine()
+		want := []rune("the first text")
+		for range 100 {
+			if r.IntN(2) == 0 {
+				piece := pieces[r.IntN(len(pieces))]
+				count, at := 1+r.IntN(2), r.IntN(len(want)+4)
+				str := NewStrFrom(piece)
+				require.True(t, Insert(true, count, str, str.Len(), &Mark{Line: line, Col: at + 1}))
+				for len(want) < at {
+					want = append(want, ' ')
+				}
+				want = slices.Insert(want, at, []rune(strings.Repeat(piece, count))...)
+			} else {
+				from, size := r.IntN(len(want)+4), r.IntN(30)
+				require.True(t, Remove(&Mark{Line: line, Col: from + 1}, &Mark{Line: line, Col: from + 1 + size}))
+				if from < len(want) {
+					want = slices.Delete(want, from, min(from+size, len(want)))
+				}
+			}
+			want = trim(want)
+			require.Equal(t, string(want), line.text(), "seed %d", seed)
+			require.Equal(t, line.Used, line.Str.TrimmedLen(' ', line.Len()), "seed %d: nothing but spaces beyond the text", seed)
+		}
+	}
 }

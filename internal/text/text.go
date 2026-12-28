@@ -100,12 +100,7 @@ func Insert(
 
 		dstLine.grow(finalLen)
 		MarksShift(dstLine, dstCol, MaxStrLenP-dstCol, dstLine, dstCol+insertLen)
-		if tailLen > 0 {
-			// Shift tail to make room
-			for i := dstLine.Used; i >= dstCol; i-- {
-				dstLine.Str.Set(i+insertLen, dstLine.Str.Get(i))
-			}
-		}
+		dstLine.Str.Copy(&dstLine.Str, dstCol, tailLen, dstCol+insertLen)
 		newCol := dstCol
 		for range count {
 			dstLine.Str.Copy(buf, 1, bufLen, newCol)
@@ -261,22 +256,9 @@ func textIntraRemove(markOne *Mark, size int) {
 		return
 	}
 	recordLineChange(ln)
-	dstLen := oldUsed + 1 - colOne
-	if colTwo <= oldUsed {
-		// Shift data down
-		for i := 0; i < oldUsed+1-colTwo; i++ {
-			ln.Str.Set(colOne+i, ln.Str.Get(colTwo+i))
-		}
-		// Fill remainder with spaces
-		for i := oldUsed + 1 - colTwo; i < dstLen; i++ {
-			ln.Str.Set(colOne+i, ' ')
-		}
-	} else {
-		// Fill with spaces
-		for i := range dstLen {
-			ln.Str.Set(colOne+i, ' ')
-		}
-	}
+	tailLen := max(oldUsed+1-colTwo, 0)
+	ln.Str.Copy(&ln.Str, colTwo, tailLen, colOne)
+	ln.Str.Fill(' ', colOne+tailLen, oldUsed)
 	ln.Used = ln.Str.TrimmedLen(' ', oldUsed)
 	ln.noteSlack()
 	display.TextDirtied(ln.Frame(), ln)
