@@ -1323,6 +1323,7 @@
      W    screen width
 
      O    editor options:    (all but H off by default)
+          =S     Show current options
           =B     Matching brackets: the opening bracket that matches a
                  closing bracket before Dot, and the closing bracket that
                  matches an opening bracket at Dot, are marked
@@ -1335,7 +1336,6 @@
                  margin
           =L     Line numbers in a gutter at the left of the screen
           =N     Newline when <RETURN> is pressed in insert mode
-          =S     Show current options
           =W     Wrap at right margin
 
      M    left and right margin settings (default is M=(1,terminal_width))
