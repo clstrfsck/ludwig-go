@@ -189,7 +189,7 @@ func (t *gridTerminal) Resize(width, height int) {
 	t.newWidth, t.newHeight = width, height
 	t.mu.Unlock()
 	if changed {
-		t.keys.push(specialKey(cursesKeyResize))
+		t.keys.push(specialKey(keyResize))
 	}
 }
 

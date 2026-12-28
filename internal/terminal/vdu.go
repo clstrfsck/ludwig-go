@@ -179,33 +179,33 @@ const SpecialKeyBase int = unicode.MaxRune + 1
 // PasteKey is the key GetKey returns for text pasted into a terminal that
 // brackets pastes, so that the text can be taken whole, by Pasted, rather
 // than as typed keys. TakeBackKey keeps its text.
-var PasteKey = specialKey(cursesKeyPaste)
+var PasteKey = specialKey(keyPaste)
 
 // BackTabKey is the key GetKey returns for TAB with Shift, the key named
 // BACK-TAB.
-var BackTabKey = specialKey(cursesKeyBacktab)
+var BackTabKey = specialKey(keyBacktab)
 
 // UpKey and DownKey are the keys GetKey returns for the arrows named UP-ARROW
 // and DOWN-ARROW.
 var (
-	UpKey   = specialKey(cursesKeyUp)
-	DownKey = specialKey(cursesKeyDown)
+	UpKey   = specialKey(keyUp)
+	DownKey = specialKey(keyDown)
 )
 
 // MouseKey is the key GetKey returns for a click or a turn of the wheel,
 // while mouse events are reported, with the event itself from MouseEvent.
 // It is the key named MOUSE.
-var MouseKey = specialKey(cursesKeyMouse)
+var MouseKey = specialKey(keyMouse)
 
 // CloseKey is the key GetKey returns when the user has asked for the window
 // the editor is in to be closed. It has no name, so nothing can be bound to
 // it.
-var CloseKey = specialKey(cursesKeyCloseWindow)
+var CloseKey = specialKey(keyCloseWindow)
 
 // OpenKey is the key GetKey returns when the user has asked for files to be
 // opened from outside the editor, which FilesToOpen names. Like CloseKey, it
 // has no name.
-var OpenKey = specialKey(cursesKeyOpenFiles)
+var OpenKey = specialKey(keyOpenFiles)
 
 // FilesToOpen returns the full names of the files that the user has asked to
 // have opened since it was last called.
@@ -640,7 +640,7 @@ func GetKey() int {
 	case interruptChar:
 		Interrupt()
 		return 0
-	case specialKey(cursesKeyResize):
+	case specialKey(keyResize):
 		TtWinChanged = true
 	}
 	return key

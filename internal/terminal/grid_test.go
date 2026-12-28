@@ -407,7 +407,7 @@ func TestGridResizes(t *testing.T) {
 	term.MoveCursor(7, 3)
 
 	term.Resize(3, 2)
-	assert.Equal(t, []int{specialKey(cursesKeyResize)}, takeKeys(term))
+	assert.Equal(t, []int{specialKey(keyResize)}, takeKeys(term))
 	width, height := term.Size()
 	assert.Equal(t, [2]int{6, 3}, [2]int{width, height}, "the grid keeps its size until the editor asks for the new one")
 

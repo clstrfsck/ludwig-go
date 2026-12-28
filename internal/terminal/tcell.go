@@ -354,7 +354,7 @@ func (t *tcellTerminal) watch() {
 				if resize, ok := ev.(*tcell.EventResize); ok {
 					if rw, rh := resize.Size(); rw != w || rh != h {
 						w, h = rw, rh
-						t.keys.push(specialKey(cursesKeyResize))
+						t.keys.push(specialKey(keyResize))
 					}
 					continue
 				}
