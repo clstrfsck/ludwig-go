@@ -289,28 +289,13 @@ each parameter; 100 `G/some/` commands now take 9 KB to compile rather than
     - **Not in Pascal Ludwig,** so their tests belong in Go unit tests or
       are skipped there.
 
-14. **Highlighting as a frame option, `O=H`.** Highlighting can now only be
-    chosen at start-up, with `-h` and `-H`. A frame option would switch it
-    while editing: `EP'O=H'` and `EP'O=(-H)'` for the current frame, and
-    `$O=H` for new frames, with `-h` and `-H` setting that default. `O=S`
-    and the `EP` display would show it with the other options.
-    - **A frame option, not an `EP` parameter.** `EP H` is the screen
-      height, and highlighting belongs to a frame, not the editor: each
-      frame has its own language, from its own file's name and first lines,
-      and a frame over the size cap goes unhighlighted on its own. The
-      mouse, `EP P`, is editor-wide only because the terminal has one mouse
-      setting.
-    - **Turning it on** works out the frame's language as loading does,
-      unless `-L` gave one, highlights the lines and redraws, keeping the
-      size cap and stopping for an interrupt, as highlighting on loading
-      does, since it runs at about a megabyte a second.
-    - **Turning it off** clears the frame's highlighting and redraws, as an
-      interrupted highlight already does.
-    - **Starting with `-H`** loads no theme, so turning highlighting on
-      later must load the theme and colours then, and report there what is
-      now reported at start-up: a terminal with too few colours, or an
-      unknown theme named by `-C`.
-    - **Size:** a little more than the mouse branch.
+14. **Highlighting as a frame option, `O=H`.** (Done.) Highlighting could
+    only be chosen at start-up, with `-h` and `-H`. `EP'O=H'` and
+    `EP'O=(-H)'` now switch it for the current frame, and `$O=H` for new
+    frames too, with `-h` and `-H` setting that default. After `-H`, the
+    first `O=H` loads the theme. An interrupt while highlighting turns the
+    option off. The size cap still applies to `O=H`, and only `-L` gets
+    round it.
 
 19. **Help at prompts.** A prompt such as `Span   :` or `File   :` accepts
     anything and gives no help: a typo in a name costs the whole reply and

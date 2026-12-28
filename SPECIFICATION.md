@@ -381,8 +381,16 @@ for new frames (using `$` prefix).
 | B | Matching brackets | Off | The opening bracket that matches a closing bracket just before Dot is marked, as is the closing bracket that matches an opening bracket at Dot, so typing a closing bracket marks its partner, and Dot between `)` and `(` marks two. A marked bracket keeps its colour on a background mixed four parts of it to six of the usual background; without a theme, or with one in the terminal's palette colours, it is drawn in reverse video. Parentheses, square brackets and braces each match only their own kind, skipping nested pairs, whether or not they are in strings or comments. Only the lines on the screen are searched, so a match off the screen is not shown |
 | G | Search matches | Off | After `G`, every match of its target on the screen is marked, as option `B` marks a bracket. The marks appear as `G` starts to search, so the "This one?" prompt shows them too. They stay while `G` is repeated. They also stay while the `W` commands or the mouse move the window or Dot, so the other matches can be looked over. Any other command, the first character typed or a failed `G` removes them. Only the lines drawn are searched, one scan each. `R`'s matches are marked in the same way while it asks "Replace this one?". Nothing is marked in batch mode |
 | F | Find as typed | Off | `G` finds its target as it is typed at its prompt (8.3) |
+| H | Syntax highlighting | On, unless Ludwig is started with `-H` or the terminal has fewer than 8 colours | The frame's text is highlighted (11.2, 14) |
 
-Options are toggled: `EP'O=I'` toggles auto-indent. Use `EP'O=(-I)'` to explicitly clear.
+`EP'O=I'` turns auto-indent on and `EP'O=(-I)'` turns it off.
+
+Turning `H` on chooses the frame's language as reading its file does, and turning it off
+leaves the text plain. After `-H`, the first `O=H` loads the theme, whose background then
+fills the screen and stays if `H` is turned off again; an unknown theme is reported then.
+`O=H` is refused, and `H` left off, if the terminal has fewer than 8 colours or the frame is
+too large to highlight (11.2). A directory listing keeps its colours either way. In batch
+mode `H` is off by default and has no effect.
 
 ### 5.3 Margins
 
@@ -1427,8 +1435,8 @@ The space counts each line as its length rounded up to a multiple of ten.
 A frame of more than 2,000,000 characters is not highlighted unless `-L` gave its
 language, and Ludwig says so, because lines are highlighted in order from the top, and a
 jump to the end of a larger file would leave the screen frozen while they are. An
-interrupt while lines are being highlighted stops it and turns the frame's highlighting
-off.
+interrupt while lines are being highlighted stops it and turns the frame's option `H`
+(5.2) off, so `EP'O=H'` starts it again.
 
 A file is read as UTF-8 or Latin-1, decided by the first byte above ASCII: UTF-8 if
 that byte begins a valid UTF-8 sequence, Latin-1 otherwise. In a UTF-8 file, a byte that
@@ -1616,8 +1624,8 @@ file is opened, and ER goes to the empty frame LUDWIG.
 | `-o` | Use the old command language (default) |
 | `-O` | Use the new command language |
 | `-u`, `-?` | Display a usage message with a brief description of each option |
-| `-h` | Enable syntax highlighting (default). The language is chosen when the file is read: by its name, or if no name fits, by its first line. A name that fits several languages, such as `x.h`, is settled by the first 100 lines. A new file is highlighted by its name. Each language is highlighted with a TextMate grammar, or one converted from micro's syntax file for it. In a file of no known language, URLs and email addresses are highlighted. A frame of more than 2,000,000 characters is not highlighted unless `-L` gives its language (11.2) |
-| `-H` | Disable syntax highlighting |
+| `-h` | Enable syntax highlighting (default), by turning option `H` (5.2) on for new frames. The language is chosen when the file is read: by its name, or if no name fits, by its first line. A name that fits several languages, such as `x.h`, is settled by the first 100 lines. A new file is highlighted by its name. Each language is highlighted with a TextMate grammar, or one converted from micro's syntax file for it. In a file of no known language, URLs and email addresses are highlighted. A frame of more than 2,000,000 characters is not highlighted unless `-L` gives its language (11.2) |
+| `-H` | Disable syntax highlighting until `EP'O=H'` turns it on (5.2) |
 | `-p` | Report the mouse (default; see 2.1) |
 | `-P` | Do not report the mouse, so that dragging selects text for the terminal without a modifier key |
 | `-C name` | Theme for syntax highlighting, a TextMate theme in VS Code's JSON form (default from `LUD_COLORSCHEME`, else `catppuccin-mocha` with 256 colours and `basic` with fewer). A theme `name` in the `themes` directory of the configuration directory (14.1), `themes/name.json`, replaces a shipped theme of that name. The names of micro's colour schemes that a theme replaced, such as `solarized-tc`, choose that theme, a user's replacement included. A theme's `editorCursor.foreground`, if it gives one as a red-green-blue colour, colours the terminal's cursor, set with OSC 12 where the terminal accepts it; the terminal's own cursor colour is put back with OSC 112 when Ludwig stops or suspends. An unknown name is reported and the shipped default used. So is a user theme that cannot be read, unless the name chooses a shipped theme, which is used instead. `-C list` prints the theme names, shipped and the user's, sorted and each once, and exits |

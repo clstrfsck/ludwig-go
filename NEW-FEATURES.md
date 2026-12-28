@@ -50,6 +50,7 @@ New editor parameters:
 | `EP'O=B'` | Marks [matching brackets](#matching-brackets) |
 | `EP'O=F'` | Finds the target of `G` [as it is typed](#searching-and-patterns) |
 | `EP'O=G'` | Marks the [other matches](#searching-and-patterns) of a search |
+| `EP'O=H'`, `EP'O=(-H)'` | Turns [syntax highlighting](#syntax-highlighting) on or off for the frame |
 | `EP'O=L'` | Shows [line numbers](#display) |
 | `EP'P=ON'`, `EP'P=OFF'` | Turns the [mouse](#mouse-paste-and-clipboard) on or off |
 | `EP'T=Wn'` | Sets a tab stop every `n` columns |
@@ -128,7 +129,9 @@ editing.
 
 ## Syntax highlighting
 
-Highlighting is on by default, and `-H` turns it off.  More than 200 languages
+Highlighting is on by default, and `-H` starts Ludwig with it off.
+`EP'O=H'` and `EP'O=(-H)'` turn it on and off for the current frame, and with
+`$O` for new frames as well.  More than 200 languages
 are highlighted with
 [TextMate grammars](https://macromates.com/manual/en/language_grammars), the
 format VS Code uses, through
