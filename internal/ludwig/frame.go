@@ -132,15 +132,15 @@ const (
 
 // Messages from the frame and EP parameter commands.
 const (
-	MsgBadFormatInTabTable   text.Error = "Bad Format for list of Tab stops."
-	MsgFrameHasFilesAttached text.Error = "Frame Has Files Attached."
+	MsgBadFormatInTabTable   text.Error = "Bad format for list of tab stops."
+	MsgFrameHasFilesAttached text.Error = "Frame has files attached."
 	MsgInvalidCmdIntroducer  text.Error = "Invalid command introducer."
 	MsgInvalidScreenHeight   text.Error = "Invalid height for screen."
-	MsgInvalidTOption        text.Error = "Invalid Tab Option."
-	MsgInvalidRuler          text.Error = "Invalid Ruler."
-	MsgInvalidParameterCode  text.Error = "Invalid Parameter Code."
-	MsgMarginOutOfRange      text.Error = "Margin out of Range."
-	MsgMarginSyntaxError     text.Error = "Margin Syntax Error."
+	MsgInvalidTOption        text.Error = "Invalid tab option."
+	MsgInvalidRuler          text.Error = "Invalid ruler."
+	MsgInvalidParameterCode  text.Error = "Invalid parameter code."
+	MsgMarginOutOfRange      text.Error = "Margin out of range."
+	MsgMarginSyntaxError     text.Error = "Margin syntax error."
 	MsgNoSuchFrame           text.Error = "No such frame."
 	MsgOptionsSyntaxError    text.Error = "Syntax error in options."
 	MsgOutOfRangeTabValue    text.Error = "Invalid value for tab stop."
@@ -149,8 +149,8 @@ const (
 	MsgSyntaxErrorInOptions  text.Error = "Syntax error in options."
 	MsgSyntaxErrorInParamCmd text.Error = "Syntax error in parameter command."
 	MsgUnknownOption         text.Error = "Not a valid option."
-	MsgModeError             text.Error = "Illegal Mode specification -- must be O,C or I"
-	MsgMouseError            text.Error = "Illegal Mouse specification -- must be ON or OFF"
+	MsgModeError             text.Error = "Illegal mode specification -- must be O,C or I"
+	MsgMouseError            text.Error = "Illegal mouse specification -- must be ON or OFF"
 	MsgUnrecognizedKeyName   text.Error = "Unrecognized key name"
 )
 

@@ -9,7 +9,7 @@ import (
 
 // Messages from the text operations.
 const (
-	MsgCantSplitNullLine Error = "Can't split the Null line."
+	MsgCantSplitNullLine Error = "Can't split the null line."
 	MsgNoRoomOnLine      Error = "Operation would cause a line to become too long."
 )
 

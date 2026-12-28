@@ -47,7 +47,7 @@ func helpHelp(selection string) {
 		var buf files.HelpRecord
 		continu := files.HelpRead(topic, &buf)
 		if !continu {
-			screenWriteStr(3, "Can't find Command or Section in HELP")
+			screenWriteStr(3, "Can't find command or section in HELP")
 			screenWriteln()
 			topic = ""
 		}
@@ -80,7 +80,7 @@ func helpHelp(selection string) {
 		}
 
 		if topic == "" || (len(topic) > 0 && topic[0] == ' ') {
-			topic = askUser("Command or Section or <return> to exit : ")
+			topic = askUser("Command or section or <return> to exit : ")
 			if topic != "" && topic[0] == ' ' {
 				topic = helpIndex
 			}

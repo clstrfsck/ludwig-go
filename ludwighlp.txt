@@ -748,7 +748,7 @@
       without an explicit P command. The -FO and -FE commands write the
       contents of the frame (and the remainder of the input file, if any) to
       the output file without an explicit P command. The "Paging" message has
-      been changed to "Loading File".
+      been changed to "Loading file".
 
  file options: The options on the command line and those on the F* commands
       are now consistent. The options on the F* commands are no longer just a

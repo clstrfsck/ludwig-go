@@ -26,8 +26,8 @@ const (
 	MsgTparTooDeep          text.Error = "Trailing parameter translation has gone too deep."
 	MsgReservedTpd          text.Error = "Delimiter reserved for future use."
 	DbgCodePtrIsNil         text.Error = "Code ptr is nil."
-	DbgIllegalInstruction   text.Error = "Illegal Instruction."
-	DbgPcOutOfRange         text.Error = "PC is out of Range."
+	DbgIllegalInstruction   text.Error = "Illegal instruction."
+	DbgPcOutOfRange         text.Error = "PC is out of range."
 )
 
 // codeHeader represents a code header structure

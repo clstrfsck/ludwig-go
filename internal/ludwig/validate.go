@@ -12,7 +12,7 @@ import (
 const (
 	DbgInvalidLinePtr        text.Error = "Invalid line ptr."
 	DbgInvalidLineUsedLength text.Error = "Invalid line used length."
-	DbgInvalidScrParam       text.Error = "Invalid SCR Parameter."
+	DbgInvalidScrParam       text.Error = "Invalid scr parameter."
 	DbgInvalidScrRowNr       text.Error = "Invalid scr row nr."
 	DbgInvalidSpanPtr        text.Error = "Invalid span ptr."
 	DbgMarkInWrongFrame      text.Error = "Mark in wrong frame."
