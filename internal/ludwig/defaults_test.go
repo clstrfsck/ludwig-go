@@ -20,10 +20,10 @@ func TestSetRegularTabStops(t *testing.T) {
 		var d FrameDefaults
 		d.SetRegularTabStops(c.width)
 		for _, col := range c.stops {
-			assert.True(t, d.RegularTabStops[col], "width %d: column %d", c.width, col)
-			assert.True(t, d.TabStops[col], "width %d: default should match, column %d", c.width, col)
+			assert.True(t, d.RegularTabStops.has(col), "width %d: column %d", c.width, col)
+			assert.True(t, d.TabStops.has(col), "width %d: default should match, column %d", c.width, col)
 		}
-		assert.False(t, d.RegularTabStops[2], "width %d: column 2", c.width)
+		assert.False(t, d.RegularTabStops.has(2), "width %d: column 2", c.width)
 	}
 }
 
@@ -33,6 +33,6 @@ func TestSetupInitialValuesKeepsTabStops(t *testing.T) {
 
 	setupInitialValues()
 
-	assert.True(t, Defaults.TabStops[9], "a new frame should get a tab stop at column 9")
+	assert.True(t, Defaults.TabStops.has(9), "a new frame should get a tab stop at column 9")
 	assert.Equal(t, Defaults.RegularTabStops, Defaults.TabStops)
 }

@@ -154,7 +154,7 @@ func (frame *Frame) showListing(listing *directoryListing, nr int) {
 	frame.removeLines()
 	var lines []*text.Line
 	for _, s := range listing.lines {
-		lines = append(lines, listingLine(s))
+		lines = append(lines, newTextLine(s))
 	}
 	text.LinesInject(lines, frame.LastLine())
 	// Lines lose any colours when they are put in a frame.
@@ -168,7 +168,8 @@ func (frame *Frame) showListing(listing *directoryListing, nr int) {
 	frame.Dot = text.MarkCreate(frame.LineFromNumber(nr), listingNameCol, frame.Dot)
 }
 
-func listingLine(s string) *text.Line {
+// newTextLine returns a line holding s, in no frame.
+func newTextLine(s string) *text.Line {
 	str := text.NewStrFrom(s)
 	line := text.NewLine()
 	line.ChangeLength(str.Len())

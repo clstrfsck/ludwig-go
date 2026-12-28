@@ -3,6 +3,7 @@
 package ludwig
 
 import (
+	"bytes"
 	"fmt"
 	"strings"
 	"unicode"
@@ -302,62 +303,34 @@ func (p *tparParser) setMouse() error {
 
 // setTabs sets tab stops for the current frame
 func (p *tparParser) setTabs(frame *Frame, setInitial bool) error {
+	change := func(f func(tabs *tabStops)) {
+		if setInitial {
+			f(&Defaults.TabStops)
+		}
+		f(&frame.TabStops)
+	}
+	replace := func(with tabStops) {
+		change(func(tabs *tabStops) { *tabs = with })
+	}
+
 	ch := p.nextChar()
 	switch ch {
 	case 'D': // default tabs
-		if setInitial {
-			Defaults.TabStops = Defaults.RegularTabStops
-		}
-		frame.TabStops = Defaults.RegularTabStops
+		replace(Defaults.RegularTabStops)
 
 	case 'T': // template match
-		if frame.Dot.Line.Used > 0 {
-			ts := frame.Dot.Line.Str.Get(1) != ' '
-			if setInitial {
-				Defaults.TabStops[1] = ts
-			}
-			frame.TabStops[1] = ts
-		}
-		for i := 2; i <= frame.Dot.Line.Used; i++ {
-			chi := frame.Dot.Line.Str.Get(i)
-			chim1 := frame.Dot.Line.Str.Get(i - 1)
-			if setInitial {
-				Defaults.TabStops[i] = (chi != ' ') && (chim1 == ' ')
-			}
-			frame.TabStops[i] = (chi != ' ') && (chim1 == ' ')
-		}
-		for i := frame.Dot.Line.Used + 1; i <= text.MaxStrLen; i++ {
-			if setInitial {
-				Defaults.TabStops[i] = false
-			}
-			frame.TabStops[i] = false
-		}
+		change(func(tabs *tabStops) { *tabs = templateTabStops(frame.Dot.Line, tabs) })
 
 	case 'I': // insert tabs
 		if err := checkEditable(frame); err != nil {
 			return err
 		}
-		firstLine := text.NewLine()
-		firstLine.ChangeLength(text.MaxStrLen)
+		tabs, left, right := &frame.TabStops, frame.MarginLeft, frame.MarginRight
 		if setInitial {
-			for i := 1; i <= text.MaxStrLen; i++ {
-				if Defaults.TabStops[i] {
-					firstLine.Str.Set(i, 'T')
-				}
-			}
-			firstLine.Str.Set(Defaults.MarginLeft, 'L')
-			firstLine.Str.Set(Defaults.MarginRight, 'R')
-		} else {
-			for i := 1; i <= text.MaxStrLen; i++ {
-				if frame.TabStops[i] {
-					firstLine.Str.Set(i, 'T')
-				}
-			}
-			firstLine.Str.Set(frame.MarginLeft, 'L')
-			firstLine.Str.Set(frame.MarginRight, 'R')
+			tabs, left, right = &Defaults.TabStops, Defaults.MarginLeft, Defaults.MarginRight
 		}
-		// Calculate used length
-		firstLine.Used = firstLine.Str.TrimmedLen(' ', text.MaxStrLen)
+		ruler := rulerText(tabs, left, right, text.MaxStrLen)
+		firstLine := newTextLine(strings.TrimRight(ruler, " "))
 		text.LinesInject([]*text.Line{firstLine}, frame.Dot.Line)
 		frame.Dot = text.MarkCreate(firstLine, frame.Dot.Col, frame.Dot)
 		frame.TextModified = true
@@ -367,59 +340,15 @@ func (p *tparParser) setTabs(frame *Frame, setInitial bool) error {
 		if err := checkEditable(frame); err != nil {
 			return err
 		}
-		i := 1
-		legal := true
-		const (
-			lmNone = iota
-			lmLeft
-			lmRight
-		)
-		lastMargin := lmNone
-		for i <= frame.Dot.Line.Used && legal {
-			chi := unicode.ToUpper(frame.Dot.Line.Str.Get(i))
-			legal = (chi == 'T') || (chi == 'L') || (chi == 'R') || (chi == ' ')
-			switch chi {
-			case 'L':
-				legal = legal && (lastMargin == lmNone)
-				lastMargin = lmLeft
-			case 'R':
-				legal = legal && (lastMargin == lmLeft)
-				lastMargin = lmRight
-			}
-			i++
-		}
-		legal = legal && (lastMargin == lmRight)
-		if !legal {
+		stops, left, right, ok := parseRuler(frame.Dot.Line)
+		if !ok {
 			return MsgInvalidRuler
 		}
-
-		i = 1
-		for i <= frame.Dot.Line.Used {
-			chi := unicode.ToUpper(frame.Dot.Line.Str.Get(i))
-			if setInitial {
-				Defaults.TabStops[i] = (chi != ' ')
-			}
-			frame.TabStops[i] = (chi != ' ')
-			switch chi {
-			case 'L':
-				if setInitial {
-					Defaults.MarginLeft = i
-				}
-				frame.MarginLeft = i
-			case 'R':
-				if setInitial {
-					Defaults.MarginRight = i
-				}
-				frame.MarginRight = i
-			}
-			i++
+		replace(listedTabStops(stops...))
+		if setInitial {
+			Defaults.MarginLeft, Defaults.MarginRight = left, right
 		}
-		for j := frame.Dot.Line.Used + 1; j <= text.MaxStrLen; j++ {
-			if setInitial {
-				Defaults.TabStops[j] = false
-			}
-			frame.TabStops[j] = false
-		}
+		frame.MarginLeft, frame.MarginRight = left, right
 
 		firstLine := frame.Dot.Line
 		dotCol := frame.Dot.Col
@@ -427,38 +356,15 @@ func (p *tparParser) setTabs(frame *Frame, setInitial bool) error {
 		text.LinesExtract(firstLine, firstLine)
 		frame.Dot.Col = dotCol
 
-	case 'S': // Set tab
+	case 'S', 'C': // Set or clear tab
 		if frame.Dot.Col == text.MaxStrLenP {
 			return MsgOutOfRangeTabValue
 		}
-		if setInitial {
-			Defaults.TabStops[frame.Dot.Col] = true
-		}
-		frame.TabStops[frame.Dot.Col] = true
-
-	case 'C': // Clear tab
-		if frame.Dot.Col == text.MaxStrLenP {
-			return MsgOutOfRangeTabValue
-		}
-		if setInitial {
-			Defaults.TabStops[frame.Dot.Col] = false
-		}
-		frame.TabStops[frame.Dot.Col] = false
+		change(func(tabs *tabStops) { tabs.set(frame.Dot.Col, ch == 'S') })
 
 	case 'W': // Regular width tabs
 		if w, err := p.toInt(); err == nil && w > 1 {
-			var temptab tabArray
-			temptab[0] = true
-			temptab[text.MaxStrLenP] = true
-			for i := 1; i <= text.MaxStrLen; i++ {
-				if i%w == 1 {
-					temptab[i] = true
-				}
-			}
-			if setInitial {
-				Defaults.TabStops = temptab
-			}
-			frame.TabStops = temptab
+			replace(regularTabStops(w))
 		} else if err != nil {
 			return err
 		} else {
@@ -466,9 +372,7 @@ func (p *tparParser) setTabs(frame *Frame, setInitial bool) error {
 		}
 
 	case '(': // multi-columns specified
-		var temptab tabArray
-		temptab[0] = true
-		temptab[text.MaxStrLenP] = true
+		var stops []int
 		for {
 			n, err := p.toInt()
 			if err != nil {
@@ -477,7 +381,7 @@ func (p *tparParser) setTabs(frame *Frame, setInitial bool) error {
 			if n < 1 || n > text.MaxStrLen {
 				return MsgOutOfRangeTabValue
 			}
-			temptab[n] = true
+			stops = append(stops, n)
 			ch = p.nextChar()
 			if ch != ',' && ch != ')' {
 				return MsgBadFormatInTabTable
@@ -486,15 +390,70 @@ func (p *tparParser) setTabs(frame *Frame, setInitial bool) error {
 				break
 			}
 		}
-		if setInitial {
-			Defaults.TabStops = temptab
-		}
-		frame.TabStops = temptab
+		replace(listedTabStops(stops...))
 
 	default:
 		return MsgInvalidTOption
 	}
 	return nil
+}
+
+// templateTabStops returns a stop at the start of each word on line. If line
+// is empty it returns only the stop old has at column 1, if any: such a line
+// says nothing about that column.
+func templateTabStops(line *text.Line, old *tabStops) tabStops {
+	if line.Used == 0 {
+		var stops tabStops
+		stops.set(1, old.has(1))
+		return stops
+	}
+	var stops []int
+	last := ' '
+	for col := 1; col <= line.Used; col++ {
+		ch := line.Str.Get(col)
+		if ch != ' ' && last == ' ' {
+			stops = append(stops, col)
+		}
+		last = ch
+	}
+	return listedTabStops(stops...)
+}
+
+// parseRuler reads a ruler line, on which T, L and R mark tab stops, all of
+// them, and the left and right margins. ok is false unless it has one of each
+// margin, the left first, and no other characters.
+func parseRuler(line *text.Line) (stops []int, left, right int, ok bool) {
+	for col := 1; col <= line.Used; col++ {
+		ch := unicode.ToUpper(line.Str.Get(col))
+		switch {
+		case ch == ' ':
+			continue
+		case ch == 'L' && left == 0 && right == 0:
+			left = col
+		case ch == 'R' && left != 0 && right == 0:
+			right = col
+		case ch != 'T':
+			return nil, 0, 0, false
+		}
+		stops = append(stops, col)
+	}
+	return stops, left, right, right != 0
+}
+
+// rulerText marks the margins with L and R, and other tab stops with T, in the
+// first width columns.
+func rulerText(tabs *tabStops, left, right, width int) string {
+	ruler := bytes.Repeat([]byte{' '}, width)
+	for col := tabs.next(0, 1); col <= width; col = tabs.next(col, 1) {
+		ruler[col-1] = 'T'
+	}
+	if left <= width {
+		ruler[left-1] = 'L'
+	}
+	if right <= width {
+		ruler[right-1] = 'R'
+	}
+	return string(ruler)
 }
 
 // setLRMargin sets the left and right margins
@@ -973,7 +932,7 @@ func (frame *Frame) showParameters() {
 		epSetting("Vertical margins", 'V', marginPair(frame.MarginTop, frame.MarginBottom),
 			marginPair(Defaults.MarginTop, Defaults.MarginBottom)),
 		epSetting("Tab settings", 'T', "", nil),
-		tabRuler(frame),
+		rulerText(&frame.TabStops, frame.MarginLeft, frame.MarginRight, frame.ScrWidth),
 		"",
 	)
 	screenWriteLines(lines...)
@@ -1034,26 +993,6 @@ func optionList(options text.FrameOptions) string {
 
 func marginPair(m1, m2 int) string {
 	return fmt.Sprintf("(%d,%d)", m1, m2)
-}
-
-// tabRuler marks frame's left and right margins and its tab stops in the
-// columns of its screen width.
-func tabRuler(frame *Frame) string {
-	ruler := make([]byte, frame.ScrWidth)
-	for i := range ruler {
-		col := i + 1
-		switch {
-		case col == frame.MarginLeft:
-			ruler[i] = 'L'
-		case col == frame.MarginRight:
-			ruler[i] = 'R'
-		case frame.TabStops[col]:
-			ruler[i] = 'T'
-		default:
-			ruler[i] = ' '
-		}
-	}
-	return string(ruler)
 }
 
 // parameter handles the frame parameters (EP) command

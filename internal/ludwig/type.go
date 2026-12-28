@@ -284,9 +284,6 @@ const (
 
 // Data structures
 
-// tabArray represents an array of tab stops
-type tabArray [text.MaxStrLenP + 1]bool
-
 // Frame represents a frame in the editor
 type Frame struct {
 	*text.Frame
@@ -297,7 +294,7 @@ type Frame struct {
 	InputCount   int
 	MarginTop    int
 	MarginBottom int
-	TabStops     tabArray
+	TabStops     tabStops
 	// InputFile and OutputFile are slots in FileState, 0 for no file.
 	// inputFile and outputFile are the files in those slots, kept in step
 	// by FileState.Attach and FileState.Detach.

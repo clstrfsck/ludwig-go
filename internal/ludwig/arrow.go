@@ -168,19 +168,23 @@ func doCmdRight(frame *Frame, rept LeadParam, count int, newEql *text.Mark) bool
 	return false
 }
 
+// nextTabCol returns the nearest tab stop or margin to col, on the same terms
+// as tabStops.next.
+func (frame *Frame) nextTabCol(col, step int) int {
+	next := frame.TabStops.next(col, step)
+	for _, margin := range []int{frame.MarginLeft, frame.MarginRight} {
+		if (margin-col)*step > 0 && (next-margin)*step > 0 {
+			next = margin
+		}
+	}
+	return next
+}
+
 func doCmdTabBacktab(frame *Frame, step, count int, newEql *text.Mark) bool {
 	*newEql = *frame.Dot
 	newCol := frame.Dot.Col
 	for counter := 1; counter <= count; counter++ {
-		for {
-			newCol += step
-			if newCol <= 0 || newCol >= text.MaxStrLenP ||
-				frame.TabStops[newCol] ||
-				(newCol == frame.MarginLeft) ||
-				(newCol == frame.MarginRight) {
-				break
-			}
-		}
+		newCol = frame.nextTabCol(newCol, step)
 		if (newCol <= 0) || (newCol >= text.MaxStrLenP) {
 			return false
 		}
