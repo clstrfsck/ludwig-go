@@ -11,8 +11,8 @@ import (
 // column, never by line, as lines are replaced as text is edited. A frame
 // with a nil History records nothing.
 //
-// A history keeps at most as much old text as its frame's SpaceLimit,
-// dropping its oldest steps to stay within it. A step that alone holds more
+// A history takes at most about as many bytes as its frame's SpaceLimit,
+// dropping its oldest steps to stay within it. A step that alone takes more
 // cannot be undone, and leaves nothing before it to undo either.
 type History struct {
 	done   []*step
@@ -131,10 +131,10 @@ func (e *lineEdit) swap(line *Line) {
 	line.Used, e.used = e.used, line.Used
 }
 
-// size counts the bytes of text the change holds, and a line break for each
-// whole line.
+// size counts the bytes the change takes: its own cost and the text it holds,
+// with a line break for each whole line.
 func (c *change) size() int {
-	size := 0
+	size := changeCost
 	for _, texts := range [][]string{c.texts, c.redo} {
 		for _, t := range texts {
 			size += len(t) + 1

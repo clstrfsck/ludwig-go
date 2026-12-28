@@ -43,8 +43,8 @@ go all the way, in both command sets. A step is a command line, a key, a
 paste or a run of typed text. Each frame but OOPS, COMMAND and HEAP keeps
 a history in `internal/text/history.go`, recorded where the `text`
 package changes a line or puts lines in or takes them out. Writing lines
-out to the file clears it, and it holds at most as much old text as the
-frame's space. Marks other than Dot and Modified are not put back.
+out to the file clears it, and it takes at most about as much memory as
+the frame's space. Marks other than Dot and Modified are not put back.
 
 The command exists, but `userUndo` in `internal/ludwig/user.go` returns
 "not implemented". Deleted text goes to the OOPS frame, which is a partial
@@ -171,17 +171,17 @@ To decide when the limit is raised: `EP T=I` inserts a ruler line that runs
 to the last stop, so regular stops make it as long as the limit. A shorter
 one would lose the stops beyond its end when `EP T=R` reads it back.
 
-**Undo saves a line's whole text.** `recordLineChange` (`history.go`)
-saves the line as it was before the first change in each undo step, as a
-string. Typed text is one step, so a run of typing saves the line once,
-but each command on a long line saves all of it again: a 1 MB line
-costs 1 MB and about a millisecond each time. The history is capped at
-the frame's space, so it cannot run away, but it would hold only about
-100 undo steps of such a line. Saving only the columns an edit changes,
-with their old text and the line's old length, would make the cost
-follow the edit rather than the line. Insert, delete and overtype know
-their columns already; a step that changes one line several times would
-save several such pieces and undo them in reverse.
+**Undo's storage (done).** Each step used to save the whole text of every line
+it changed, so a history held few steps of a long line. It now saves only the
+text an edit replaces, with its column and how many characters took its place
+(`lineEdit` in `history.go`), and keeps edits near each other in one step as
+one. Changing a character of a 20,000-character line allocates 0.4 KB rather
+than 21 KB. Each change also counts 100 bytes towards the history's limit, so
+that many tiny ones cannot take memory without counting.
+
+**Before the limit is raised:** `charcmdDelete` (`charcmd.go`) copies the whole
+line each time it is called, in case it is interrupted, and `R` calls it for
+every match when the new text is the shorter.
 
 ## Everyday features
 
@@ -571,10 +571,10 @@ likewise keeps the line storage.
 
 Items 1 to 4, 6 to 10, 13, 15, 16 and 20 are done, as are the five steps of
 item 19. Of what is left, **line length (item 18)** comes first. How
-a line's buffer grows and is trimmed, and tab stops, are done; undo's storage
-and the limit itself are left. This is the only item left where Ludwig changes
-a file without being asked: a longer line is split, and saving writes the
-added line breaks.
+a line's buffer grows and is trimmed, tab stops and undo's storage are done;
+the limit itself is left. This is the only item left where Ludwig changes a
+file without being asked: a longer line is split, and saving writes the added
+line breaks.
 
 Items 5, 14 and 17 are independent of it and of each other, and could
 each be a branch at any time. Items 11 and 12 change how the screen is drawn

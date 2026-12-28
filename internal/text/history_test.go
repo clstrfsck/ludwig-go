@@ -565,7 +565,7 @@ func TestHistoryLimit(t *testing.T) {
 
 	t.Run("TheOldestStepsGo", func(t *testing.T) {
 		frame, _ := historyFrame("abc")
-		frame.SpaceLimit = 2
+		frame.SpaceLimit = 2 * (changeCost + 1)
 		for _, s := range []string{"x", "y", "z"} {
 			typeOver(t, frame, s)
 		}
@@ -577,9 +577,20 @@ func TestHistoryLimit(t *testing.T) {
 		assert.Equal(t, "xbc", frame.FirstLine().text(), "the first step should be gone")
 	})
 
+	t.Run("ChangesThatHoldNoTextCount", func(t *testing.T) {
+		frame, lines := historyFrame("abc")
+		frame.SpaceLimit = 3 * changeCost
+		for range 5 {
+			BeginStep(frame)
+			require.True(t, Insert(false, 1, NewStrFrom("x"), 1, &Mark{Line: lines[0], Col: 1}))
+			EndStep()
+		}
+		assert.Equal(t, 3, frame.History.Steps())
+	})
+
 	t.Run("AStepTooLargeLeavesNothing", func(t *testing.T) {
 		frame, _ := historyFrame("abc", "def", "ghi")
-		frame.SpaceLimit = 2
+		frame.SpaceLimit = 2 * (changeCost + 1)
 		typeOver(t, frame, "x")
 		BeginStep(frame)
 		for line := range frame.Lines() {
