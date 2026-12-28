@@ -4,6 +4,7 @@ package text
 
 import (
 	"slices"
+	"strings"
 	"testing"
 	"unsafe"
 
@@ -269,6 +270,50 @@ func TestChangeLength(t *testing.T) {
 		assert.Equal(t, 30, line.Len(), "Expected length 30 (quantized)")
 		// Should not panic even without a group
 	})
+}
+
+func TestGrow(t *testing.T) {
+	for _, tc := range []struct{ length, want int }{
+		{1, 11},
+		{40, 50},
+		{41, 51},
+		{100, 125},
+		{20000, 25000},
+		{MaxStrLen - 100, MaxStrLen},
+		{MaxStrLen, MaxStrLen},
+	} {
+		frame, line := oneLineFrame()
+		space := frame.SpaceLeft
+		line.grow(tc.length)
+		assert.Equal(t, tc.want, line.Len(), "grow(%d)", tc.length)
+		assert.Equal(t, space-tc.want, frame.SpaceLeft, "grow(%d)", tc.length)
+	}
+
+	t.Run("KeepsABufferWithRoom", func(t *testing.T) {
+		_, line := oneLineFrame()
+		line.grow(100)
+		line.grow(125)
+		assert.Equal(t, 125, line.Len())
+	})
+}
+
+func TestTypingALongLineReplacesItsBufferRarely(t *testing.T) {
+	frame := loadedFrame(strings.Repeat("x", 1000))
+	line := frame.FirstLine()
+	dot := MarkCreate(line, line.Used+1, nil)
+	piece := NewStrFrom("y")
+
+	buffers := 0
+	for line.Used < MaxStrLen {
+		before := line.Len()
+		require.True(t, Insert(false, 1, piece, 1, dot))
+		if line.Len() != before {
+			buffers++
+		}
+	}
+	assert.Less(t, buffers, 20)
+	assert.Equal(t, MaxStrLen, line.Len())
+	assert.False(t, Insert(false, 1, piece, 1, dot), "the line is full")
 }
 
 // Tests for LinesCreate

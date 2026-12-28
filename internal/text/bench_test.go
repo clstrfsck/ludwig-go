@@ -2,6 +2,7 @@ package text
 
 import (
 	"runtime"
+	"strings"
 	"testing"
 )
 
@@ -124,4 +125,29 @@ func BenchmarkWalkAFrame(b *testing.B) {
 			return n
 		})
 	})
+}
+
+// BenchmarkGrowLongLine inserts into a line of 20,000 characters until it is
+// 30,000 long, reporting the time and memory for the whole run.
+func BenchmarkGrowLongLine(b *testing.B) {
+	const from, to = 20_000, 30_000
+	run := func(b *testing.B, col, size int) {
+		b.ReportAllocs()
+		start := strings.Repeat("x", from)
+		piece := NewStrFrom(strings.Repeat("y", size))
+		for b.Loop() {
+			line := NewLine()
+			line.LoadText(NewStrFrom(start), from, &Blocks{})
+			newTestFrame([]*Line{line})
+			dot := MarkCreate(line, col, nil)
+			for line.Used < to {
+				if !Insert(false, 1, piece, size, dot) {
+					b.Fatal("no room")
+				}
+			}
+		}
+	}
+	b.Run("TypingAtEnd", func(b *testing.B) { run(b, from+1, 1) })
+	b.Run("TenAtATimeAtEnd", func(b *testing.B) { run(b, from+1, 10) })
+	b.Run("TenAtATimeInMiddle", func(b *testing.B) { run(b, from/2, 10) })
 }

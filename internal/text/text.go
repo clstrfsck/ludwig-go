@@ -98,9 +98,7 @@ func Insert(
 		}
 		recordLineChange(dstLine)
 
-		if finalLen > dstLine.Len() {
-			dstLine.ChangeLength(finalLen)
-		}
+		dstLine.grow(finalLen)
 		MarksShift(dstLine, dstCol, MaxStrLenP-dstCol, dstLine, dstCol+insertLen)
 		if tailLen > 0 {
 			// Shift tail to make room
@@ -116,7 +114,7 @@ func Insert(
 
 		// Re-compute length of line, to remove trailing spaces
 		if tailLen == 0 {
-			dstLine.Used = dstLine.Str.TrimmedLen(' ', dstLine.Len())
+			dstLine.Used = dstLine.Str.TrimmedLen(' ', finalLen)
 		} else {
 			dstLine.Used += insertLen
 		}
@@ -150,9 +148,7 @@ func Overtype(
 		}
 		recordLineChange(dstLine)
 
-		if finalLen > dstLine.Len() {
-			dstLine.ChangeLength(finalLen)
-		}
+		dstLine.grow(finalLen)
 		newCol := dst.Col
 		for range count {
 			dstLine.Str.Copy(buf, 1, bufLen, newCol)
@@ -161,7 +157,7 @@ func Overtype(
 
 		// Re-compute length of line, to remove trailing spaces
 		if newCol > dstLine.Used {
-			dstLine.Used = dstLine.Str.TrimmedLen(' ', dstLine.Len())
+			dstLine.Used = dstLine.Str.TrimmedLen(' ', finalLen)
 		}
 		display.TextDirtied(dstLine.Frame(), dstLine)
 
