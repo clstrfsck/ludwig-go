@@ -35,10 +35,11 @@ type directoryListing struct {
 	places map[string]listingPlace
 }
 
-// listingPlace is the entry that Dot was on, or "" for none, and its line.
+// listingPlace is the entry that Dot was on, with no name if it was on none,
+// and its line.
 type listingPlace struct {
-	name string
-	line int
+	entry files.DirEntry
+	line  int
 }
 
 // lineOf returns the number of the line that lists name, or 0 if none does.
@@ -53,10 +54,14 @@ func (l *directoryListing) lineOf(name string) int {
 
 // nameAt returns the name of the entry on line nr, or "" if there is none.
 func (l *directoryListing) nameAt(nr int) string {
+	return l.entryAt(nr).Name
+}
+
+func (l *directoryListing) entryAt(nr int) files.DirEntry {
 	if nr < 2 || nr-2 >= len(l.entries) {
-		return ""
+		return files.DirEntry{}
 	}
-	return l.entries[nr-2].Name
+	return l.entries[nr-2]
 }
 
 // lineToReturnTo returns the number of the line for Dot to go back to: that of
@@ -67,15 +72,15 @@ func (l *directoryListing) lineToReturnTo() int {
 	if !visited {
 		return l.firstLine()
 	}
-	if nr := l.lineOf(place.name); nr != 0 {
+	if nr := l.lineOf(place.entry.Name); nr != 0 {
 		return nr
 	}
 	last := len(l.entries) + 1
-	if place.name == "" {
+	if place.entry.Name == "" {
 		return min(place.line, last)
 	}
 	for i, entry := range l.entries {
-		if entry.Name != parentEntry && files.CompareNames(entry.Name, place.name) > 0 {
+		if entry.Name != parentEntry && files.CompareEntries(entry, place.entry) > 0 {
 			return i + 2
 		}
 	}

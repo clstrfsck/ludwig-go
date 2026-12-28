@@ -1502,8 +1502,9 @@
  is read again.
 
    Each line after the first gives a file's size, when it last changed, and
- its name.  Hidden files, whose names start with ".", are left out unless Dot
- belongs on one, as when FD is used on a hidden file.
+ its name.  Directories come before files.  Hidden files, whose names start
+ with ".", are left out unless Dot belongs on one, as when FD is used on a
+ hidden file.
 
    Frame FILEDIR is read-only.  Text cannot be typed into it, and commands
  that would change it fail.  Spans can be defined in it, and copied from it

@@ -946,10 +946,11 @@ ER to return. A second FD replaces the listing.
   working directory if the frame has no file. In FILEDIR, read the directory shown again,
   keeping Dot on the same entry, or on the nearest if that has gone
 
-The first line is the directory's full name. Each other line is an entry, in name order
-ignoring case: its size if it is a file, when it last changed, with the time for the last
-six months and otherwise the year, and its name, with `/` after a directory's. `../`
-comes first, except in the root directory. Hidden files are left out: those whose names
+The first line is the directory's full name. Each other line is an entry: its size
+if it is a file, when it last changed, with the time for the last six months and otherwise
+the year, and its name, with `/` after a directory's. `../` comes first, except in the root
+directory, then the other directories and then the files, each in name order ignoring case.
+A link is among whichever it leads to, or among the files if it leads to nothing. Hidden files are left out: those whose names
 start with `.`, and the `-lw` files that hold the unfinished output of files being
 edited. A link has the size and date of what it leads to, which is named after it, as in
 `name -> target`. Any character that cannot be printed is shown as `?`.

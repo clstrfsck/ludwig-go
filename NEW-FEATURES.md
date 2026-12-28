@@ -223,7 +223,7 @@ Your own themes go in `~/.config/ludwig/themes`, or
 
 `FD` lists a directory in the frame `FILEDIR`, as does starting Ludwig with a
 directory's name, as in `ludwig src/`.  With no name, `FD` lists the directory
-of the current file.  In the listing:
+of the current file.  Directories come before files.  In the listing:
 
 | Key | What it does |
 |---|---|

@@ -48,11 +48,11 @@ func TestCompareNamesIgnoresCase(t *testing.T) {
 	want := []string{".git", "_x", "bin", "CLAUDE.md", "cmd", "Émile", "émile", "Étude"}
 	names := []string{"Étude", "cmd", "émile", "_x", "CLAUDE.md", "Émile", ".git", "bin"}
 
-	slices.SortFunc(names, CompareNames)
+	slices.SortFunc(names, compareNames)
 
 	assert.Equal(t, want, names)
-	assert.Negative(t, CompareNames("Makefile", "makefile"))
-	assert.Zero(t, CompareNames("a", "a"))
+	assert.Negative(t, compareNames("Makefile", "makefile"))
+	assert.Zero(t, compareNames("a", "a"))
 }
 
 func TestReadDirectoryIgnoresCaseInItsOrder(t *testing.T) {
@@ -69,6 +69,28 @@ func TestReadDirectoryIgnoresCaseInItsOrder(t *testing.T) {
 		names = append(names, entry.Name)
 	}
 	assert.Equal(t, []string{"bin", "README.md", "revive.toml", "Zoo"}, names)
+}
+
+func TestReadDirectoryPutsDirectoriesFirst(t *testing.T) {
+	dir := t.TempDir()
+	for _, name := range []string{"a.txt", "Makefile"} {
+		require.NoError(t, os.WriteFile(filepath.Join(dir, name), nil, 0o600))
+	}
+	for _, name := range []string{"src", "Docs", ".git"} {
+		require.NoError(t, os.Mkdir(filepath.Join(dir, name), 0o700))
+	}
+	for name, target := range map[string]string{"latest": "src", "copy": "a.txt", "lost": "nowhere"} {
+		require.NoError(t, os.Symlink(target, filepath.Join(dir, name)))
+	}
+
+	entries, err := ReadDirectory(dir, true)
+
+	require.NoError(t, err)
+	var names []string
+	for _, entry := range entries {
+		names = append(names, entry.Name)
+	}
+	assert.Equal(t, []string{".git", "Docs", "latest", "src", "a.txt", "copy", "lost", "Makefile"}, names)
 }
 
 func TestNameIn(t *testing.T) {
