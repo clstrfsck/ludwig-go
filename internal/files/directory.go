@@ -26,7 +26,7 @@ type DirEntry struct {
 }
 
 // ReadDirectory returns what is in the directory dir, in the order of
-// CompareNames. Unless hidden is set it leaves out what IsLeftOut says to. A
+// CompareEntries. Unless hidden is set it leaves out what IsLeftOut says to. A
 // link is described by what it leads to, if that exists.
 func ReadDirectory(dir string, hidden bool) ([]DirEntry, error) {
 	read, err := os.ReadDir(dir)
@@ -49,13 +49,24 @@ func ReadDirectory(dir string, hidden bool) ([]DirEntry, error) {
 		}
 		entries = append(entries, entry)
 	}
-	slices.SortFunc(entries, func(a, b DirEntry) int { return CompareNames(a.Name, b.Name) })
+	slices.SortFunc(entries, CompareEntries)
 	return entries, nil
 }
 
-// CompareNames orders file names without regard to case, except that names
-// differing only in case are in the order of their characters.
-func CompareNames(a, b string) int {
+// CompareEntries orders directories, and links to them, before files, and each
+// by name without regard to case, except that names differing only in case are in
+// the order of their characters.
+func CompareEntries(a, b DirEntry) int {
+	if a.IsDir != b.IsDir {
+		if a.IsDir {
+			return -1
+		}
+		return 1
+	}
+	return compareNames(a.Name, b.Name)
+}
+
+func compareNames(a, b string) int {
 	return cmp.Or(strings.Compare(strings.ToLower(a), strings.ToLower(b)), strings.Compare(a, b))
 }
 

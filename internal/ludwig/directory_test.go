@@ -56,8 +56,8 @@ func TestFDListsADirectory(t *testing.T) {
 	require.True(t, ok)
 	shown, names := listed(t, listing)
 	assert.Equal(t, dir, shown)
-	assert.Equal(t, []string{"..", "a.txt", "b.txt", "sub"}, names)
-	assert.Equal(t, "a.txt", nameAtDot(listing))
+	assert.Equal(t, []string{"..", "sub", "a.txt", "b.txt"}, names)
+	assert.Equal(t, "sub", nameAtDot(listing))
 	assert.Equal(t, 24, listing.Dot.Col)
 	assert.Same(t, frame, listing.ReturnFrame)
 	assert.False(t, listing.TextModified)
@@ -102,7 +102,7 @@ func TestFDWithNoNameOrFileListsTheWorkingDirectory(t *testing.T) {
 
 func TestFDWithNoNameInAListingReadsItAgain(t *testing.T) {
 	frame, ed, dir, _ := directoryTest(t)
-	listing, ok := runCommands(t, frame, ed, "FD'"+dir+"' A")
+	listing, ok := runCommands(t, frame, ed, "FD'"+dir+"' 2A")
 	require.True(t, ok)
 	require.Equal(t, "b.txt", nameAtDot(listing))
 	writeFile(t, filepath.Join(dir, "aa.txt"), "x\n")
@@ -111,13 +111,13 @@ func TestFDWithNoNameInAListingReadsItAgain(t *testing.T) {
 
 	require.True(t, ok)
 	_, names := listed(t, listing)
-	assert.Equal(t, []string{"..", "a.txt", "aa.txt", "b.txt", "sub"}, names)
+	assert.Equal(t, []string{"..", "sub", "a.txt", "aa.txt", "b.txt"}, names)
 	assert.Equal(t, "b.txt", nameAtDot(listing))
 
 	require.NoError(t, os.Remove(filepath.Join(dir, "b.txt")))
 	listing, ok = runCommands(t, listing, ed, "FD''")
 	require.True(t, ok)
-	assert.Equal(t, "sub", nameAtDot(listing), "Dot should go to the nearest entry")
+	assert.Equal(t, "aa.txt", nameAtDot(listing), "Dot should go to the nearest entry")
 }
 
 func TestFDThatFailsKeepsTheListing(t *testing.T) {
@@ -362,7 +362,7 @@ func TestCursorKeysLeaveAListingsOwnKeysToIt(t *testing.T) {
 
 	require.True(t, arrowCommand(listing, CmdDown, LeadParamNone, 1, false))
 
-	assert.Equal(t, "b.txt", nameAtDot(listing))
+	assert.Equal(t, "a.txt", nameAtDot(listing))
 	assert.Equal(t, terminal.CR, terminal.GetKey())
 }
 
@@ -376,7 +376,7 @@ func TestDotGoesNearAnEntryThatIsHidden(t *testing.T) {
 	listing, ok = press(t, listing, ed, '.')
 	require.True(t, ok)
 	_, names := listed(t, listing)
-	assert.Equal(t, []string{"..", ".hidden", "a.txt", "a.txt-lw", "b.txt", "sub"}, names)
+	assert.Equal(t, []string{"..", "sub", ".hidden", "a.txt", "a.txt-lw", "b.txt"}, names)
 	assert.Equal(t, "b.txt", nameAtDot(listing))
 
 	goTo(t, listing, "sub")
@@ -390,7 +390,7 @@ func TestDotGoesNearAnEntryThatIsHidden(t *testing.T) {
 	listing, ok = press(t, listing, ed, '.')
 	require.True(t, ok)
 	_, names = listed(t, listing)
-	assert.Equal(t, []string{"..", "a.txt", "b.txt", "sub"}, names)
+	assert.Equal(t, []string{"..", "sub", "a.txt", "b.txt"}, names)
 	assert.Equal(t, "b.txt", nameAtDot(listing))
 }
 
@@ -449,7 +449,7 @@ func TestStartingAFileFromAListing(t *testing.T) {
 	listing, ok = press(t, listing, ed, 'g')
 	require.True(t, ok)
 	_, names := listed(t, listing)
-	assert.Equal(t, []string{"..", "a.txt", "b.txt", "sub"}, names)
+	assert.Equal(t, []string{"..", "sub", "a.txt", "b.txt"}, names)
 
 	existing, ok := reply(listing, "b.txt")
 	require.True(t, ok)
@@ -493,7 +493,7 @@ func TestDotGoesToTheNextEntryIgnoringCase(t *testing.T) {
 	listing, ok := runCommands(t, frame, ed, "FD'"+dir+"'")
 	require.True(t, ok)
 	_, names := listed(t, listing)
-	require.Equal(t, []string{"..", "a.txt", "Apple", "b.txt", "Bean", "sub"}, names)
+	require.Equal(t, []string{"..", "sub", "a.txt", "Apple", "b.txt", "Bean"}, names)
 	goTo(t, listing, "b.txt")
 	require.NoError(t, os.Remove(filepath.Join(dir, "b.txt")))
 
@@ -501,6 +501,25 @@ func TestDotGoesToTheNextEntryIgnoringCase(t *testing.T) {
 
 	require.True(t, ok)
 	assert.Equal(t, "Bean", nameAtDot(listing))
+}
+
+func TestDotStaysAmongTheDirectoriesWhenItsOwnHasGone(t *testing.T) {
+	frame, ed, dir, _ := directoryTest(t)
+	for _, name := range []string{"Bin", "zoo"} {
+		require.NoError(t, os.Mkdir(filepath.Join(dir, name), 0o700))
+	}
+	listing, ok := runCommands(t, frame, ed, "FD'"+dir+"'")
+	require.True(t, ok)
+	_, names := listed(t, listing)
+	require.Equal(t, []string{"..", "Bin", "sub", "zoo", "a.txt", "b.txt"}, names)
+
+	for _, step := range []struct{ gone, next string }{{"Bin", "sub"}, {"zoo", "a.txt"}} {
+		goTo(t, listing, step.gone)
+		require.NoError(t, os.Remove(filepath.Join(dir, step.gone)))
+		listing, ok = press(t, listing, ed, 'g')
+		require.True(t, ok)
+		assert.Equal(t, step.next, nameAtDot(listing), "after %s", step.gone)
+	}
 }
 
 func TestHiddenFilesAreShownIfDotBelongsOnOne(t *testing.T) {

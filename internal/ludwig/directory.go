@@ -76,7 +76,7 @@ func listDirectoryIn(listed, current *Frame, dir, name string, hidden bool) (*Fr
 	} else {
 		listing.places = frame.listing.places
 		dotLine := frame.Dot.Line.Number()
-		listing.places[frame.listing.dir] = listingPlace{frame.listing.nameAt(dotLine), dotLine}
+		listing.places[frame.listing.dir] = listingPlace{frame.listing.entryAt(dotLine), dotLine}
 	}
 	nr := listing.lineOf(name)
 	if nr == 0 {

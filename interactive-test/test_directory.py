@@ -27,12 +27,18 @@ def _row_of(ed, name):
     return next(n for n in range(24) if _name(ed.row(n)).startswith(name))
 
 
+def _move_to(ed, name):
+    rows = _row_of(ed, name) - ed.screen.cursor.y
+    for _ in range(abs(rows)):
+        ed.key("down-arrow" if rows > 0 else "up-arrow")
+    assert ed.screen.cursor.y == _row_of(ed, name)
+
+
 def test_fd_lists_the_directory_of_the_file(editor):
     ed = _listing(editor)
     assert ed.row(0) == str(ed.workdir.resolve())[:80]
     names = [_name(r) for r in ed.rows()[1:]]
-    assert names[:3] == ["../", "a.txt", "f.txt"]
-    assert "sub/" in names
+    assert names[:4] == ["../", "sub/", "a.txt", "f.txt"]
     assert ed.screen.cursor.y == _row_of(ed, "f.txt")
     assert ed.screen.cursor.x == NAME_COLUMN
 
@@ -107,8 +113,7 @@ def test_moving_around_and_opening_a_file(editor, mode, back):
     if mode == "command":
         ed.send("\\-\\")
 
-    while ed.screen.cursor.y != _row_of(ed, "sub/"):
-        ed.key("down-arrow")
+    _move_to(ed, "sub/")
     ed.send("\r")
     assert [_name(r) for r in ed.rows()[1:3]] == ["../", "inner.txt"]
     assert ed.screen.cursor.y == 2
@@ -171,8 +176,7 @@ def test_g_and_returning_read_the_directory_again(editor):
 
 def test_returning_to_a_directory_that_has_gone_says_so(editor):
     ed = _listing(editor)
-    while ed.screen.cursor.y != _row_of(ed, "sub/"):
-        ed.key("down-arrow")
+    _move_to(ed, "sub/")
     ed.send("\r")
     ed.send("\\ER")
     (ed.workdir / "sub" / "inner.txt").unlink()
@@ -227,10 +231,11 @@ def test_starting_with_a_directory_lists_it(editor, tmp_path, name):
     (tmp_path / "sub" / "inner.txt").write_text("x\n")
     ed = editor(content="alpha\n", args=["-M", "-I", name])
     assert ed.row(0) == str((tmp_path / name).resolve())[:80]
-    first = "f.txt" if name == "./" else "inner.txt"
+    first, file = ("sub/", "f.txt") if name == "./" else ("inner.txt", "inner.txt")
     assert ed.screen.cursor.y == 2 == _row_of(ed, first)
     assert not list(tmp_path.rglob("*-lw*"))
 
+    _move_to(ed, file)
     ed.send("\r")
     assert ed.row(0) == ("alpha" if name == "./" else "x")
     ed.send("\\ER")

@@ -109,7 +109,7 @@ func TestAListingWithNoThemeHasNoColours(t *testing.T) {
 func TestTextCopiedFromAListingIsNotColoured(t *testing.T) {
 	listing, ed, _ := styledListing(t, "catppuccin-mocha")
 
-	other, ok := runCommands(t, listing, ed, "M 2A SD'S' ER SC'S'")
+	other, ok := runCommands(t, listing, ed, "M 4A SD'S' ER SC'S'")
 
 	require.True(t, ok)
 	require.NotSame(t, listing, other)
