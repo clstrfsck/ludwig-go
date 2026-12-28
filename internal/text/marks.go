@@ -4,7 +4,6 @@ package text
 // maintained by the editor.
 const (
 	MaxMarkNumber     = 10
-	minUserMarkNumber = 1
 	MaxUserMarkNumber = 9
 
 	MarkEquals   = 0

@@ -40,11 +40,10 @@ type promptRegionAttrib struct {
 // where the message area is, and the defaults new frames start from. It
 // implements text.Display so the text operations can report their edits.
 type ScreenState struct {
-	Frame    *Frame
-	TopLine  *text.Line
-	BotLine  *text.Line
-	MsgRow   int
-	NeedsFix bool
+	Frame   *Frame
+	TopLine *text.Line
+	BotLine *text.Line
+	MsgRow  int
 	// gutter is the width of the line-number gutter the screen is drawn
 	// with, which differs from gutterWidth(Frame) once the frame's options
 	// or its number of lines call for a different one.
@@ -215,7 +214,6 @@ func (ss *ScreenState) redraw() {
 	if ss.Frame != nil {
 		terminal.ClearScr()
 		ss.MsgRow = terminal.TerminalInfo.Height + 1
-		ss.NeedsFix = false
 		ss.gutter = gutterWidth(ss.Frame)
 		for line := range text.LinesBetween(ss.TopLine, ss.BotLine) {
 			ss.drawLine(line)
@@ -263,7 +261,6 @@ func (ss *ScreenState) unload() {
 		}
 		terminal.ClearScr()
 		ss.MsgRow = terminal.TerminalInfo.Height + 1
-		ss.NeedsFix = false
 		ss.TopLine.SetScrRowNr(0)
 		for ss.TopLine != ss.BotLine {
 			ss.TopLine = ss.TopLine.Next()
@@ -684,7 +681,6 @@ func (ss *ScreenState) load(line *text.Line) {
 		} else {
 			terminal.ClearScr()
 			ss.MsgRow = terminal.TerminalInfo.Height + 1
-			ss.NeedsFix = false
 		}
 
 		newRow := frame.ScrDotLine
@@ -886,9 +882,6 @@ func (ss *ScreenState) pause() {
 			} else {
 				terminal.MoveCurs(1, 1)
 				terminal.ClearEOL()
-				if ss.TopLine.ScrRowNr() == 2 {
-					ss.NeedsFix = true
-				}
 			}
 		}
 	}
@@ -952,7 +945,6 @@ func (ss *ScreenState) resize(frame *Frame) {
 	Defaults.ScrHeight = terminal.TerminalInfo.Height
 
 	ss.load(frame.Dot.Line)
-	ss.NeedsFix = false
 	ss.expand(true, true)
 	terminal.MoveCurs(
 		dotScreenCol(frame),
@@ -1015,7 +1007,6 @@ func (ss *ScreenState) Fixup(frame *Frame) {
 				terminal.TakeBackKey(key)
 			}
 		}
-		ss.NeedsFix = false
 		syntaxApplyDirty(frame)
 		ss.expand(true, true)
 		ss.showBracketMatch(frame)
@@ -1198,7 +1189,6 @@ func (ss *ScreenState) freeBottomLine() {
 		terminal.DeleteLines(1)
 		return
 	}
-	ss.NeedsFix = true
 	// The bottom line is already free, so nothing needs clearing, but MsgRow
 	// must still move up after the chain; an early return would skip that.
 	if (ss.MsgRow > terminal.TerminalInfo.Height) && (ss.BotLine.ScrRowNr() < terminal.TerminalInfo.Height) { //revive:disable-line:empty-block
