@@ -18,7 +18,7 @@ const (
 	DbgMarkInWrongFrame      text.Error = "Mark in wrong frame."
 	DbgMarkPtrIsNil          text.Error = "Mark ptr is nil."
 	DbgMarksFromDiffFrames   text.Error = "Marks from diff frames."
-	DbgNeededFrameNotFound   text.Error = "Frame COMMAND, OOPS or HEAP is not in the span list."
+	DbgNeededFrameNotFound   text.Error = "Frame COMMAND, HEAP or OOPS is not in the span list."
 	DbgRefCountIsZero        text.Error = "Reference count is zero."
 )
 
