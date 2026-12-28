@@ -134,7 +134,7 @@ func BenchmarkLargeFileLineFromNumber(b *testing.B) {
 func BenchmarkLargeFileHighlight(b *testing.B) {
 	theme, err := highlight.ChooseTheme(highlight.DefaultTheme(256), 256)
 	require.NoError(b, err)
-	SyntaxInit(theme, func(highlight.Style) int { return 0 })
+	initSyntax(theme, func(highlight.Style) int { return 0 })
 	dir := b.TempDir()
 	kind := largeFileKinds(b)[1]
 	for _, size := range largeFileSizes {

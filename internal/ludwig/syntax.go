@@ -57,13 +57,9 @@ func allLanguageDefs() []*languageDef {
 	return languages
 }
 
-// SyntaxInit reads the table of languages and has tokens styled by theme,
+// initSyntax reads the table of languages and has tokens styled by theme,
 // each style drawn with the number styleNr gives it for terminal.SetStyle.
-// Without a theme, there is no highlighting.
-func SyntaxInit(theme *highlight.Theme, styleNr func(highlight.Style) int) {
-	if theme == nil {
-		return
-	}
+func initSyntax(theme *highlight.Theme, styleNr func(highlight.Style) int) {
 	setSyntaxTheme(theme, styleNr)
 	defaultStyle = syntaxStyleNr(theme.DefaultStyle())
 	lineNumberStyle = styleNr(theme.LineNumberStyle())
@@ -77,7 +73,7 @@ func SyntaxInit(theme *highlight.Theme, styleNr func(highlight.Style) int) {
 func loadTheme() error {
 	colors, err := terminal.InitColors(FileData.Theme)
 	if colors != nil {
-		SyntaxInit(colors.Theme, colors.StyleNr)
+		initSyntax(colors.Theme, colors.StyleNr)
 	}
 	return err
 }
@@ -163,7 +159,7 @@ func SyntaxLanguages() []string {
 
 // syntaxLanguage returns the name of the language name stands for, ignoring
 // case, or false if there is no such language. It reads the table itself,
-// as -L is checked before SyntaxInit runs.
+// as -L is checked before initSyntax runs.
 func syntaxLanguage(name string) (string, bool) {
 	for _, def := range allLanguageDefs() {
 		if strings.EqualFold(def.fileType, name) {
@@ -201,9 +197,8 @@ func syntaxForFile(file *files.File, lines [][]byte) *textMateEngine {
 // file. Its language is the one -L gave, or else is detected from its name
 // and first lines. A new file keeps its language when its output file
 // changes, as the text is the same. Lines are highlighted only as they are
-// drawn. A frame holding more than syntaxMaxChars is not highlighted unless
-// -L gave its language, and the command loop says so. Nor is one without
-// option H.
+// drawn. A frame without option H is not highlighted. Nor is one holding more
+// than syntaxMaxChars, unless -L gave its language, and the command loop says so.
 func setupSyntaxHighlighting(frame *Frame) {
 	if !syntaxEnabled || !frame.Options.Has(text.OptHighlight) {
 		return
@@ -258,12 +253,12 @@ func applyHighlightOption(frame *Frame) error {
 	var themeErr error
 	if !syntaxEnabled {
 		themeErr = loadTheme()
-	}
-	if !syntaxEnabled {
-		frame.Options.Clear(text.OptHighlight)
-		Defaults.Options.Clear(text.OptHighlight)
-		Screen.redraw()
-		return cmp.Or(themeErr, error(MsgTooFewColors))
+		if !syntaxEnabled {
+			frame.Options.Clear(text.OptHighlight)
+			Defaults.Options.Clear(text.OptHighlight)
+			Screen.redraw()
+			return cmp.Or(themeErr, error(MsgTooFewColors))
+		}
 	}
 	setupSyntaxHighlighting(frame)
 	Screen.redraw()

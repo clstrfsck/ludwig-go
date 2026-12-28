@@ -59,7 +59,7 @@ func initTestRules(t *testing.T, rules []testRule) {
 	require.NoError(t, err)
 	theme, err := highlight.ParseTheme(data)
 	require.NoError(t, err)
-	SyntaxInit(theme, func(s highlight.Style) int {
+	initSyntax(theme, func(s highlight.Style) int {
 		if s.FG.RGB && s.FG.R == 0 && s.FG.G == 0 && s.FG.B <= len(rules) {
 			return s.FG.B
 		}
@@ -80,7 +80,7 @@ func syntaxInitPlain() {
 	if err != nil {
 		panic(err)
 	}
-	SyntaxInit(theme, func(highlight.Style) int { return 0 })
+	initSyntax(theme, func(highlight.Style) int { return 0 })
 }
 
 // textMateSpans describes the runs of line as its text, split where the
@@ -409,7 +409,7 @@ func TestEveryRealGrammarHighlightsItsSample(t *testing.T) {
 	theme, err := highlight.LoadTheme(highlight.DefaultTheme(256))
 	require.NoError(t, err)
 	plain := theme.DefaultStyle()
-	SyntaxInit(theme, func(s highlight.Style) int {
+	initSyntax(theme, func(s highlight.Style) int {
 		if s == plain {
 			return 0
 		}
@@ -520,7 +520,7 @@ func initTestTheme(t *testing.T) *themeTestAttrs {
 	theme, err := highlight.ParseTheme([]byte(themeTestTheme))
 	require.NoError(t, err)
 	attrs := newThemeTestAttrs()
-	SyntaxInit(theme, attrs.attr)
+	initSyntax(theme, attrs.attr)
 	t.Cleanup(syntaxInitPlain)
 	return attrs
 }
