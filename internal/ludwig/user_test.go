@@ -19,7 +19,6 @@ func TestUserKeyNames(t *testing.T) {
 	oldList := keyNameList
 	t.Cleanup(func() { keyNameList = oldList })
 	keyNameList = []terminal.KeyNameRecord{
-		{}, // entry 0 is unused
 		{KeyName: "UP-ARROW", KeyCode: terminal.SpecialKeyBase},
 		{KeyName: "DOWN-ARROW", KeyCode: terminal.SpecialKeyBase + 1},
 	}
@@ -46,11 +45,6 @@ func TestUserKeyNames(t *testing.T) {
 		assert.False(t, found)
 		assert.Equal(t, -1, code)
 	})
-
-	t.Run("EntryZeroIgnored", func(t *testing.T) {
-		_, found := userKeyCodeToName(0)
-		assert.False(t, found, "the unused entry 0 should not match code 0")
-	})
 }
 
 func TestUserKeyInitialize(t *testing.T) {
@@ -62,12 +56,14 @@ func TestUserKeyInitialize(t *testing.T) {
 	UserKeyInitialize()
 
 	assert.Empty(t, keyIntroducers, "key introducers should be cleared")
-	code, found := userKeyNameToCode("UP-ARROW")
-	require.True(t, found, "the terminal's key names should be loaded")
-	assert.Equal(t, CmdUp, CmdTable.binding(code).Command, "UP-ARROW should be bound to the up command")
-	code, found = userKeyNameToCode("DOWN-ARROW")
-	require.True(t, found)
-	assert.Equal(t, CmdDown, CmdTable.binding(code).Command, "DOWN-ARROW should be bound to the down command")
+	for name, command := range defaultKeyCommands {
+		code, found := userKeyNameToCode(name)
+		require.True(t, found, "%s should be a key name", name)
+		assert.Equal(t, command, CmdTable.binding(code).Command, name)
+	}
+	help, _ := userKeyNameToCode("HELP")
+	require.NotNil(t, CmdTable.binding(help).Tpar)
+	assert.Equal(t, text.TpdPrompt, CmdTable.binding(help).Tpar.Dlm, "HELP should ask for its topic")
 }
 
 func TestUserCommandIntroducer(t *testing.T) {
