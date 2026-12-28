@@ -150,9 +150,9 @@ const (
 	MsgSyntaxErrorInOptions  text.Error = "Syntax error in options."
 	MsgSyntaxErrorInParamCmd text.Error = "Syntax error in parameter command."
 	MsgUnknownOption         text.Error = "Not a valid option."
-	MsgModeError             text.Error = "Illegal mode specification -- must be O,C or I"
-	MsgMouseError            text.Error = "Illegal mouse specification -- must be ON or OFF"
-	MsgUnrecognizedKeyName   text.Error = "Unrecognized key name"
+	MsgModeError             text.Error = "Illegal mode specification -- must be O, C or I."
+	MsgMouseError            text.Error = "Illegal mouse specification -- must be ON or OFF."
+	MsgUnrecognizedKeyName   text.Error = "Unrecognized key name."
 )
 
 const (
