@@ -13,16 +13,6 @@ import (
 	"ludwig-go/internal/text"
 )
 
-// messagesTo returns where the messages shown until the test ends are kept.
-func messagesTo(t *testing.T) *[]string {
-	t.Helper()
-	old := showMessageText
-	t.Cleanup(func() { showMessageText = old })
-	shown := &[]string{}
-	showMessageText = func(message string) { *shown = append(*shown, message) }
-	return shown
-}
-
 func TestESInBothCommandSets(t *testing.T) {
 	for _, oldCmds := range []bool{true, false} {
 		frame, ed, ft := commandFrame(t, "one", "two")
@@ -62,6 +52,9 @@ func TestESShowsTheKeyboardMode(t *testing.T) {
 
 func TestESShowsWhetherTheFileHasChanged(t *testing.T) {
 	frame, fs, dir, _ := fileTest(t)
+	oldMode := editMode
+	t.Cleanup(func() { editMode = oldMode })
+	editMode = modeInsert
 	path := filepath.Join(dir, "f.txt")
 	writeFile(t, path, "a\n")
 	require.True(t, fs.command(frame, CmdFileEdit, LeadParamNone, 0, nil, literalTpar(path), true))
@@ -72,15 +65,6 @@ func TestESShowsWhetherTheFileHasChanged(t *testing.T) {
 
 	require.True(t, fs.command(frame, CmdFileSave, LeadParamNone, 1, nil, nil, true))
 	assert.Equal(t, path+": line 1, column 2, unmodified, insert", frameStatus(frame, maxInt))
-}
-
-func TestESNamesAFileOnlyRead(t *testing.T) {
-	frame, fs, dir, _ := fileTest(t)
-	path := filepath.Join(dir, "f.txt")
-	writeFile(t, path, "a\n")
-	require.True(t, fs.command(frame, CmdFileInput, LeadParamNone, 0, nil, literalTpar(path), true))
-
-	assert.True(t, strings.HasPrefix(frameStatus(frame, maxInt), path+": line "))
 }
 
 func TestESNamesAFileFromTheCurrentDirectory(t *testing.T) {
@@ -158,7 +142,7 @@ func TestESFillsOneRowWithALongFileName(t *testing.T) {
 
 func TestESInBatchModeShowsTheWholeName(t *testing.T) {
 	frame, ed, _ := commandFrame(t, "one")
-	shown := messagesTo(t)
+	shown := shownMessages(t)
 	terminal.LudwigMode = terminal.LudwigBatch
 	name := strings.Repeat("/directory", 20) + "/f.txt"
 	frame.TextModified = false

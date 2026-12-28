@@ -439,6 +439,26 @@ func FirstCells(str string, n int) string {
 	return str
 }
 
+// LastCells returns as much of the end of str as fits in n screen columns. A
+// wide character that would only half fit is left out, and so is a combining
+// mark without the character it is drawn over.
+func LastCells(str string, n int) string {
+	start := len(str)
+	for i := len(str); i > 0; {
+		r, size := utf8.DecodeLastRuneInString(str[:i])
+		i -= size
+		cells := CharWidth(r)
+		n -= cells
+		if n < 0 {
+			break
+		}
+		if cells > 0 {
+			start = i
+		}
+	}
+	return str[start:]
+}
+
 // StringWidth returns how many screen columns str takes; see CharWidth.
 func StringWidth(str string) int {
 	cells := 0
