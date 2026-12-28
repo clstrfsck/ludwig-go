@@ -52,9 +52,8 @@ func TestPromptsStopOnInterrupt(t *testing.T) {
 	t.Run("GetText", func(t *testing.T) {
 		ft := useFakeTerminal(t, 40, 10)
 		ft.TypeString("pq")
-		buf := text.NewBlankStr(text.MaxStrLen)
 		var n int
-		returnsWithin(t, func() { n = terminal.GetText(10, buf) })
+		returnsWithin(t, func() { _, n = terminal.GetText(10) })
 		assert.True(t, terminal.Interrupted())
 		assert.Equal(t, 2, n)
 	})

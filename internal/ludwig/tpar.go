@@ -138,52 +138,19 @@ func tparSubstitute(tpar *text.TPar, cmd Commands, thisTp int) error {
 		endMark := *span.MarkTwo
 		if startMark.Line == endMark.Line {
 			tpar.Len = endMark.Col - startMark.Col
-			var srclen int
-			if startMark.Col > startMark.Line.Used {
-				srclen = 0
-			} else if endMark.Col > endMark.Line.Used {
-				srclen = endMark.Line.Used - startMark.Col + 1
-			} else {
-				srclen = tpar.Len
-			}
-			tpar.Str = text.NewStrCopy(&startMark.Line.Str, startMark.Col, srclen, tpar.Len)
+			tpar.Str = startMark.Line.TextFrom(startMark.Col, tpar.Len)
 		} else if !CmdTable.Attributes[cmd].TparInfo[thisTp].MlAllowed {
 			return MsgSpanMustBeOneLine
 		} else {
-			// Copy entire span into a tpar
-			if startMark.Col > startMark.Line.Used {
-				tpar.Len = 0
-			} else {
-				tpar.Len = startMark.Line.Used - startMark.Col + 1
+			tpar.Len = max(startMark.Line.Used+1-startMark.Col, 0)
+			tpar.Str = startMark.Line.TextFrom(startMark.Col, tpar.Len)
+			last := tpar
+			for line := startMark.Line.Next(); line != endMark.Line; line = line.Next() {
+				last.Con = &text.TPar{Len: line.Used, Str: line.TextFrom(1, line.Used)}
+				last = last.Con
 			}
-			tpar.Str = text.NewStrCopy(&startMark.Line.Str, startMark.Col, tpar.Len, tpar.Len)
-			// Anything between the start and end marks?
-			var tmpTp *text.TPar
-			startMark.Line = startMark.Line.Next()
-			for startMark.Line != endMark.Line {
-				used := startMark.Line.Used
-				tmpTp2 := &text.TPar{
-					Len: used,
-					Str: text.NewStrCopy(&startMark.Line.Str, 1, used, used),
-				}
-				if tmpTp == nil {
-					tpar.Con = tmpTp2
-				} else {
-					tmpTp.Con = tmpTp2
-				}
-				tmpTp = tmpTp2
-				startMark.Line = startMark.Line.Next()
-			}
-			// Create new tpar for last line
-			tmpTp2 := &text.TPar{
-				Len: endMark.Col - 1,
-				Str: text.NewStrCopy(&endMark.Line.Str, 1, endMark.Line.Used, endMark.Col-1),
-			}
-			if tmpTp == nil {
-				tpar.Con = tmpTp2
-			} else {
-				tmpTp.Con = tmpTp2
-			}
+			length := endMark.Col - 1
+			last.Con = &text.TPar{Len: length, Str: endMark.Line.TextFrom(1, length)}
 		}
 	} else {
 		return MsgNoSuchSpan

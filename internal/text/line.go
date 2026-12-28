@@ -119,3 +119,9 @@ func (frame *Frame) LineFromNumber(number int) *Line {
 func (line *Line) usedFrom(col int) int {
 	return max(line.Used+1-col, 0)
 }
+
+// TextFrom returns length characters from col, taking those past the end of
+// the text to be spaces.
+func (line *Line) TextFrom(col, length int) *Str {
+	return NewStrCopy(&line.Str, col, min(line.usedFrom(col), length), length)
+}

@@ -115,3 +115,25 @@ func TestSplitAVisibleLineNearItsStart(t *testing.T) {
 		})
 	}
 }
+
+func TestACompileErrorIsShownAboveItsPlace(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		spaces int
+		want   string
+	}{
+		{"Short", 2, "! Command not valid"},
+		{"AtTheEndOfTheLongestLine", text.MaxStrLen - 1, "!"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			frame, ed, _ := commandFrame(t, "text")
+			indent := strings.Repeat(" ", tc.spaces)
+
+			frame, ok := runCommands(t, frame, ed, indent+"→")
+
+			require.False(t, ok)
+			assert.Equal(t, []string{indent + tc.want, indent + "→"}, frameText(frame)[:2])
+			assert.Equal(t, tc.spaces+1, frame.Dot.Col)
+		})
+	}
+}

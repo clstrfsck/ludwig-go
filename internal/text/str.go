@@ -194,21 +194,22 @@ func (s *Str) Set(index int, value rune) {
 // index if the Str is shorter, with room for more, so that storing characters
 // one after another does not copy those before each time.
 func (s *Str) SetGrowing(index int, value rune) {
-	if more := index - s.Len(); more > 0 {
+	if index > s.Len() {
 		if s.isWide() {
-			*s.wideChars = slices.Grow(*s.wideChars, more)
+			*s.wideChars = padTo(*s.wideChars, index)
 		} else {
-			s.narrowChars = slices.Grow(s.narrowChars, more)
-		}
-		for range more {
-			if s.isWide() {
-				*s.wideChars = append(*s.wideChars, ' ')
-			} else {
-				s.narrowChars = append(s.narrowChars, ' ')
-			}
+			s.narrowChars = padTo(s.narrowChars, index)
 		}
 	}
 	s.Set(index, value)
+}
+
+func padTo[T byte | rune](chars []T, length int) []T {
+	chars = slices.Grow(chars, length-len(chars))
+	for len(chars) < length {
+		chars = append(chars, ' ')
+	}
+	return chars
 }
 
 // Assign sets the content from str, read as for NewStrFrom, and fills the

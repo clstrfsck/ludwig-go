@@ -284,12 +284,8 @@ func textInterRemove(markOne *Mark, markTwo *Mark) bool {
 	defer func() { markStart = MarkDestroy(markStart) }()
 
 	// Bring the start of lineOne down to replace the start of lineTwo
-	textLen := markOne.Line.Used
-	if markOne.Col <= textLen {
-		textLen = markOne.Col - 1
-	}
-	strng := NewStrCopy(&markOne.Line.Str, 1, textLen, markOne.Col-1)
-	textLen = markOne.Col - 1
+	textLen := markOne.Col - 1
+	strng := markOne.Line.TextFrom(1, textLen)
 	delta := markOne.Col - markTwo.Col
 	if delta < 0 {
 		markStart = MarkCreate(markTwo.Line, markOne.Col, markStart)
@@ -340,31 +336,12 @@ func textIntraMove(
 	colOne := markOne.Col
 	colTwo := markTwo.Col
 
-	fullLen := colTwo - colOne
-	var textStr *Str
-	if fullLen != 0 {
-		if fullLen*count > MaxStrLen {
-			return newStart, newEnd, false
-		}
-		textStr = NewBlankStr(fullLen * count)
-		textLen := fullLen
-		if colOne > markOne.Line.Used {
-			textLen = 0
-		} else {
-			if colTwo > markOne.Line.Used {
-				textLen = markOne.Line.Used + 1 - colOne
-			}
-		}
-		textStr.FillCopy(&markOne.Line.Str, colOne, textLen, 1, fullLen, ' ')
-		textLen = fullLen
-		for i := 1; i < count; i++ {
-			textStr.Copy(textStr, 1, textLen, 1+fullLen)
-			fullLen += textLen
-			if Interrupted() {
-				return newStart, newEnd, false
-			}
-		}
+	copyLen := colTwo - colOne
+	if copyLen > 0 && count > MaxStrLen/copyLen {
+		return newStart, newEnd, false
 	}
+	fullLen := copyLen * count
+	textStr := markOne.Line.TextFrom(colOne, copyLen)
 	if !copying {
 		dstCol := dst.Col
 		dstUsed := dst.Line.Used
@@ -392,7 +369,7 @@ func textIntraMove(
 		}
 	}
 	if fullLen != 0 {
-		if !Insert(true, 1, textStr, fullLen, dst) {
+		if !Insert(true, count, textStr, copyLen, dst) {
 			return newStart, newEnd, false
 		}
 	}
@@ -459,7 +436,7 @@ func textInterMove(
 
 	// Copy end of first line
 	textLen := lineOne.usedFrom(colOne)
-	textStr := NewStrCopy(&lineOne.Str, colOne, textLen, textLen)
+	textStr := lineOne.TextFrom(colOne, textLen)
 
 	// Take count copies. d is the place in run of the next line to fill.
 	d := 0

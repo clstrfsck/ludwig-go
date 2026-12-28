@@ -257,6 +257,23 @@ func Parse(
 		return true
 	}
 
+	// patternGetUntil reads the text up to delimiter, starting at sc.ch, into
+	// into. It returns false if there is no delimiter.
+	patternGetUntil := func(sc *patternScanner, delimiter rune, into *text.TPar) bool {
+		into.Len = 0
+		for sc.ch != delimiter {
+			into.Len++
+			into.Str.SetGrowing(into.Len, sc.ch)
+			if !patternGetch(sc) {
+				if parseErr == nil {
+					parseErr = msgPatNoMatchingDelim
+				}
+				return false
+			}
+		}
+		return true
+	}
+
 	// patternGetnumb reads a decimal number, leaving the character after it
 	// unread. ok is false if the next character is not a digit.
 	patternGetnumb := func(sc *patternScanner) (number int, ok bool) {
@@ -446,26 +463,17 @@ func Parse(
 			case text.TpdSpan, text.TpdPrompt:
 				delimiter = sc.ch
 				derefTpar := text.TPar{Str: text.EmptyStr()}
-				aux = 0
 				if !patternGetch(sc) {
 					if parseErr == nil {
 						parseErr = msgPatNoMatchingDelim
 					}
 					return 0, false
 				}
-				for sc.ch != delimiter {
-					aux++
-					derefTpar.Str.SetGrowing(aux, sc.ch)
-					if !patternGetch(sc) {
-						if parseErr == nil {
-							parseErr = msgPatNoMatchingDelim
-						}
-						return 0, false
-					}
+				if !patternGetUntil(sc, delimiter, &derefTpar) {
+					return 0, false
 				}
-				patternDefinition.Length = patternDefinition.Length - (aux + 2)
+				patternDefinition.Length -= derefTpar.Len + 2
 				tparSort = DerefPattern
-				derefTpar.Len = aux
 				derefTpar.Dlm = delimiter
 				if err := deref(&derefTpar, tparSort, &derefSpan); err != nil {
 					parseErr = err
@@ -704,25 +712,15 @@ func Parse(
 								}
 								return 0, false
 							}
-							aux = 0
-							for sc.ch != delimiter {
-								aux++
-								derefTpar.Str.SetGrowing(aux, sc.ch)
-								if !patternGetch(sc) {
-									if parseErr == nil {
-										parseErr = msgPatNoMatchingDelim
-									}
-									return 0, false
-								}
+							if !patternGetUntil(sc, delimiter, &derefTpar) {
+								return 0, false
 							}
-							patternDefinition.Length -= (aux + 1)
-							derefTpar.Len = aux
+							patternDefinition.Length -= derefTpar.Len + 1
 							if err := deref(&derefTpar, tparSort, &derefSpan); err != nil {
 								parseErr = err
 								return 0, false
 							}
 						} else {
-							aux = 0
 							if !patternGetch(sc) {
 								if parseErr == nil {
 									parseErr = msgPatPrematurePatternEnd
@@ -730,17 +728,9 @@ func Parse(
 								return 0, false
 							}
 							patternDefinition.Strng.SetGrowing(patternDefinition.Length, 0)
-							for sc.ch != delimiter {
-								aux++
-								derefSpan.Str.SetGrowing(aux, sc.ch)
-								if !patternGetch(sc) {
-									if parseErr == nil {
-										parseErr = msgPatNoMatchingDelim
-									}
-									return 0, false
-								}
+							if !patternGetUntil(sc, delimiter, &derefSpan) {
+								return 0, false
 							}
-							derefSpan.Len = aux
 						}
 
 						auxSet.Clear()

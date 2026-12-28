@@ -3,6 +3,8 @@
 package ludwig
 
 import (
+	"strings"
+
 	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
 )
@@ -76,28 +78,12 @@ func errorMsg(frame *Frame, ps *parseState, errText string) *Frame {
 			if frame.Marks[text.MarkEquals] != nil {
 				frame.Marks[text.MarkEquals] = text.MarkDestroy(frame.Marks[text.MarkEquals])
 			}
-			eLine := text.NewLine()
-
-			str := text.EmptyStr()
-			i := ps.currentPoint.Col
-			str.SetGrowing(i, '!')
-			if i < text.MaxStrLen {
-				i++
-				str.SetGrowing(i, ' ')
-			}
-			for _, r := range errText {
-				if i >= text.MaxStrLen {
-					break
-				}
-				i++
-				str.SetGrowing(i, r)
-			}
-			eLine.ChangeLength(i)
-			// "i" can't be zero here, so e_line->str != nullptr
-			eLine.Str.Copy(str, 1, i, 1)
-			eLine.Used = str.TrimmedLen(' ', i)
+			col := ps.currentPoint.Col
+			message := []rune("! " + errText)
+			message = message[:min(len(message), text.MaxStrLenP-col)]
+			eLine := newTextLine(strings.Repeat(" ", col-1) + strings.TrimRight(string(message), " "))
 			text.LinesInject([]*text.Line{eLine}, ps.currentPoint.Line)
-			frame.Dot = text.MarkCreate(eLine, ps.currentPoint.Col, frame.Dot)
+			frame.Dot = text.MarkCreate(eLine, col, frame.Dot)
 		}
 	}
 	return frame

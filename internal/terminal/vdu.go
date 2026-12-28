@@ -669,12 +669,12 @@ func InsertMode(turnOn bool) {
 	inInsertMode = turnOn
 }
 
-// GetText reads a run of typed text into str, which grows to hold it, echoing
-// each character as it is typed, and returns how many it read. A character
-// that does not take exactly one screen cell is read but not echoed, since the
-// echo makes room for one cell, and it ends the run; the caller must then
-// redraw the line.
-func GetText(strLen int, str *text.Str) int {
+// GetText reads a run of up to strLen characters of typed text, echoing each
+// as it is typed, and returns the text and its length. A character that does
+// not take exactly one screen cell is read but not echoed, since the echo makes
+// room for one cell, and it ends the run; the caller must then redraw the line.
+func GetText(strLen int) (*text.Str, int) {
+	str := text.EmptyStr()
 	result := 0
 	curX, _ := terminal.CursorPos()
 	width, _ := terminal.Size()
@@ -707,7 +707,7 @@ func GetText(strLen int, str *text.Str) int {
 			strLen--
 		}
 	}
-	return result
+	return str, result
 }
 
 // KeyboardInit clears keyIntroducers and returns the terminal's key name
