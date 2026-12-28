@@ -2,6 +2,7 @@ package text
 
 import (
 	"math/rand/v2"
+	"slices"
 	"strings"
 	"testing"
 	"unicode/utf8"
@@ -314,8 +315,7 @@ func TestUndoRedoAgainstSnapshots(t *testing.T) {
 			}
 		}
 
-		for k := len(kept) - 1; k >= 0; k-- {
-			i := kept[k]
+		for _, i := range slices.Backward(kept) {
 			BeginStep(frame)
 			require.True(t, frame.Undo(), "seed %d", seed)
 			EndStep()

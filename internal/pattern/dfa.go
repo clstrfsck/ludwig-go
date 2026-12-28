@@ -222,8 +222,8 @@ func Convert(
 
 		// Highest first, the order the list this replaced was built in, so
 		// that states are numbered as they were.
-		for i := len(members) - 1; i >= 0; i-- {
-			nta := &(*nfaTable)[members[i]]
+		for _, member := range slices.Backward(members) {
+			nta := &(*nfaTable)[member]
 			if !nta.EpsilonOut {
 				auxPartitionPtr := partitionPtr
 				partitionPtr = &acceptSetPartition{}

@@ -280,9 +280,9 @@ func skipOver(skip string, others []string, k int) string {
 func (c *converter) chain(patterns []microPattern) string {
 	c.contexts++
 	name := func(kind string, i int) string { return fmt.Sprintf("c%d_%s%d", c.contexts, kind, i) }
-	for i := len(patterns) - 1; i >= 0; i-- {
+	for i, pattern := range slices.Backward(patterns) {
 		p := tmRule{Match: yieldToLater(patterns, i)}
-		capture := tmCapture{Name: c.scope(patterns[i].group)}
+		capture := tmCapture{Name: c.scope(pattern.group)}
 		rest := []tmRule{{Include: "#" + name("p", i)}}
 		if i+1 < len(patterns) {
 			capture.Patterns = []tmRule{{Include: "#" + name("r", i+1)}}

@@ -14,6 +14,7 @@
 package terminal
 
 import (
+	"slices"
 	"strings"
 	"sync/atomic"
 	"unicode"
@@ -264,8 +265,8 @@ func Pasted() Paste {
 // a reader of keys that has no use for a paste as a whole.
 func TypePaste() {
 	keys := pasteKeys(Pasted().Text)
-	for i := len(keys) - 1; i >= 0; i-- {
-		terminal.UngetKey(keys[i])
+	for _, key := range slices.Backward(keys) {
+		terminal.UngetKey(key)
 	}
 }
 

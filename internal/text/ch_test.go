@@ -241,7 +241,7 @@ func TestIsDelimiter(t *testing.T) {
 	for _, ch := range "aZ09 \t\x01жé½\u0301\u20dd" {
 		assert.False(t, IsDelimiter(ch), "%q", ch)
 	}
-	for ch := rune(0); ch < 0x80; ch++ {
+	for ch := range rune(0x80) {
 		pascal := ch > ' ' && ch < 0x7f && !unicode.IsLetter(ch) && !unicode.IsDigit(ch)
 		assert.Equal(t, pascal, IsDelimiter(ch), "ASCII delimiters as in Pascal: %q", ch)
 	}
@@ -256,7 +256,7 @@ func TestIsWordElement(t *testing.T) {
 }
 
 func TestFoldCase(t *testing.T) {
-	for r := rune(0); r < 0x80; r++ {
+	for r := range rune(0x80) {
 		assert.Equal(t, unicode.ToUpper(r), FoldCase(r),
 			"ASCII should fold as it upper-cases, so its order is unchanged: %q", r)
 	}
@@ -275,7 +275,7 @@ func TestFoldCase(t *testing.T) {
 		}
 	}
 	assert.NotEqual(t, FoldCase('s'), FoldCase('\u00df'))
-	for r := rune(0); r < 0x400; r++ {
+	for r := range rune(0x400) {
 		assert.Equal(t, foldCase(r), FoldCase(r), "the Latin-1 table agrees with folding: %q", r)
 	}
 }

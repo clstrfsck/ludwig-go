@@ -57,8 +57,7 @@ func Shell() error {
 	if err := cmd.Run(); err != nil {
 		// A shell that exits non-zero has still run, which is all this
 		// reports; only a shell that could not be started is a failure.
-		var exitErr *exec.ExitError
-		if !errors.As(err, &exitErr) {
+		if _, ok := errors.AsType[*exec.ExitError](err); !ok {
 			return fmt.Errorf("Cannot run %s: %w", shell, err)
 		}
 	}

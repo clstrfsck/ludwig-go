@@ -484,10 +484,7 @@ func (ss *ScreenState) expand(initUpwards bool, initDownwards bool) {
 			}
 		}
 		if initUpwards && linesOnScr < height {
-			nrLines := ss.TopLine.Number()
-			if nrLines >= height-linesOnScr {
-				nrLines = height - linesOnScr
-			}
+			nrLines := min(ss.TopLine.Number(), height-linesOnScr)
 			ss.scroll(-nrLines, true)
 		}
 	}
