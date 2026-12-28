@@ -20,24 +20,17 @@ var (
 
 const blankName = "                               "
 
-// fileName returns a file's name, in the specified width.
+// fileName returns a file's name, cut in the middle if need be to fit in
+// maxLen screen columns.
 func fileName(fp *files.File, maxLen int) string {
-	if maxLen < 5 {
-		maxLen = 5
+	const cut = "---"
+	maxLen = max(maxLen, len(cut)+2)
+	if terminal.StringWidth(fp.Filename) <= maxLen {
+		return fp.Filename
 	}
-	var headLen, tailLen int
-	if len(fp.Filename) <= maxLen {
-		headLen = len(fp.Filename)
-		tailLen = 0
-	} else {
-		// Cut chars out the middle of the file name, insert '---'
-		tailLen = (maxLen - 3) / 2
-		headLen = maxLen - 3 - tailLen
-	}
-	if tailLen == 0 {
-		return fp.Filename[:headLen]
-	}
-	return fp.Filename[:headLen] + "---" + fp.Filename[len(fp.Filename)-tailLen:]
+	tailLen := (maxLen - len(cut)) / 2
+	headLen := maxLen - len(cut) - tailLen
+	return terminal.FirstCells(fp.Filename, headLen) + cut + terminal.LastCells(fp.Filename, tailLen)
 }
 
 // table lists the current files.
