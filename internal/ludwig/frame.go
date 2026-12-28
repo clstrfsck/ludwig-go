@@ -197,7 +197,11 @@ func (p *tparParser) setOptions(frame *Frame, setInitial bool) error {
 	highlighting := false
 	err := p.eachOption(func(ch rune, seton bool) error {
 		if ch == 'S' {
-			showOptions(frame)
+			if setInitial {
+				showOptions("Options for new frames", Defaults.Options)
+			} else {
+				showOptions("Options for frame "+frame.Span.Name, frame.Options)
+			}
 			return nil
 		}
 		opt, ok := frameOptionNamed(ch)
@@ -791,19 +795,21 @@ func setwidth(frame *Frame, wid int, setInitial bool) error {
 	return MsgScreenWidthInvalid
 }
 
-// showOptions shows each frame option and whether frame has it, until a key
-// is pressed.
-func showOptions(frame *Frame) {
+// showOptions shows each frame option and whether options has it, under
+// heading, until a key is pressed.
+func showOptions(heading string, options text.FrameOptions) {
 	Screen.unload()
 	screenHome(true)
 	screenWriteLines(
+		"    "+heading,
+		"",
 		"    Ludwig Option         Code    State",
 		"    --------------------  ----    -----",
 		"",
 		"    Show current options  S",
 	)
 	for _, opt := range frameOptions {
-		screenWriteLines(fmt.Sprintf("    %-22s%c       %s", opt.name, opt.letter, onOff(frame.Options.Has(opt.flag))))
+		screenWriteLines(fmt.Sprintf("    %-22s%c       %s", opt.name, opt.letter, onOff(options.Has(opt.flag))))
 	}
 	screenWriteln()
 	Screen.pause()
