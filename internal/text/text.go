@@ -158,6 +158,7 @@ func Overtype(
 		// Re-compute length of line, to remove trailing spaces
 		if newCol > dstLine.Used {
 			dstLine.Used = dstLine.Str.TrimmedLen(' ', finalLen)
+			dstLine.noteSlack()
 		}
 		display.TextDirtied(dstLine.Frame(), dstLine)
 
@@ -240,6 +241,7 @@ func DeleteChars(dot *Mark, count int) {
 		ln.Str.FillN(' ', ln.Used+1-dot.Col, dot.Col)
 		ln.Used = ln.Str.TrimmedLen(' ', dot.Col)
 	}
+	ln.noteSlack()
 	display.TextDirtied(ln.Frame(), ln)
 }
 
@@ -276,6 +278,7 @@ func textIntraRemove(markOne *Mark, size int) {
 		}
 	}
 	ln.Used = ln.Str.TrimmedLen(' ', oldUsed)
+	ln.noteSlack()
 	display.TextDirtied(ln.Frame(), ln)
 
 	if ln.ScrRowNr() != 0 {
@@ -608,6 +611,7 @@ func textInterMove(
 		recordLineChange(dstLine)
 		dstLine.Str.Fill(' ', dstCol, dstLine.Used)
 		dstLine.Used = dstLine.Str.TrimmedLen(' ', dstCol)
+		dstLine.noteSlack()
 		display.TextDirtied(dstLine.Frame(), dstLine)
 		if dstLine.ScrRowNr() != 0 {
 			display.LineRedrawn(dstLine)
@@ -703,6 +707,7 @@ func SplitLine(beforeMark *Mark, newCol int, equalsMark *Mark) (*Mark, error) {
 			newLine.Str.Copy(&beforeMark.Line.Str, beforeMark.Col, length, newCol)
 			beforeMark.Line.Str.Fill(' ', beforeMark.Col, beforeMark.Col+length-1)
 			beforeMark.Line.Used = beforeMark.Line.Str.TrimmedLen(' ', beforeMark.Line.Used)
+			beforeMark.Line.noteSlack()
 			display.TextDirtied(beforeMark.Line.Frame(), beforeMark.Line)
 			newLine.Used = newCol + length - 1
 			if beforeMark.Line.ScrRowNr() != 0 {

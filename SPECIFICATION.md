@@ -266,8 +266,9 @@ It has no `Str` (nil).
 ### 3.5 Str (Text Storage)
 
 A variable-size array of characters with **1-based indexing**; a column is one
-character, whatever its encoding. Allocated in quantized chunks. Unused positions are
-space-padded. Maximum line length is **32000 characters**.
+character, whatever its encoding. A line that an edit lengthens gets more room than it
+needs, which it gives back when a command ends with Dot on another line. Unused positions
+are space-padded. Maximum line length is **32000 characters**.
 
 ### 3.6 Marks
 

@@ -119,49 +119,32 @@ columns, `Used` and a line's buffer length are all `int`, so the line's
 storage puts no limit of its own on a line's length. The largest of these
 three.
 
-**How a line grows matters more than the limit.** When an edit needs more
-room than a line's buffer has, `ChangeLength` replaces the buffer with
-one rounded up to the next 10 characters and copies the whole line into
-it, as the original's `line_change_length` did. Deleting never shrinks
-the buffer, and nothing shrinks it when Dot leaves the line. On a long
-line, then:
+**How a line's buffer grows and is trimmed (done).** This mattered more
+than the limit. An edit that needed more room used to replace a line's
+buffer with one rounded up to the next 10 characters, as the original's
+`line_change_length` did, so typing at the end of a line copied all of it
+every 10 characters. Nothing ever shrank the buffer, and its slack counts
+against the frame's space. Now:
 
-- Typing at the end copies the whole line every 10 characters, leaving
-  the old buffer as garbage: about 55 µs a copy for a 1 MB line.
-- A command that grows one line many times, such as a replace over a
-  minified file, copies the whole line on every growth: 10,000
-  replacements on a 1 MB line copy about 10 GB.
+- `Insert` and `Overtype` leave a quarter of the line's length as slack, at
+  least 10 characters. Taking a line of 20,000 characters to 30,000 by
+  typing at its end takes 0.16 ms rather than 2.3 ms, and allocates 0.1 MB
+  rather than 26 MB. `ChangeLength` still rounds up to 10, where the final
+  size is known.
+- Each frame lists the lines with slack (`internal/text/slack.go`): those
+  an edit grows, and those that a deletion, an undo or being put in the
+  frame leaves with notable slack, which is more than 10 characters and
+  more than an eighth of their text.
+- When a command or key ends, where undo closes its step, the listed lines
+  are trimmed to their text. Dot's line keeps its slack until a command
+  ends with Dot elsewhere, and a line that has left the frame is skipped.
+  It is done then, not when Dot moves, because commands move Dot many
+  times as they run, and a replace changes lines that Dot never visits.
 
-The fix is to grow by a share of the line's length, say a quarter, with
-at least 10 characters, so repeated growth costs about what `append`
-does. Short lines keep their slack as now. This is worth doing even at
-the present limit, where a 32,000-character line copies 2.2 µs a growth.
-
-**Slack must be given back too.** Today a line that grows and is then
-left keeps its slack, and deleting most of a long line leaves its whole
-buffer: delete 900 KB from a 1 MB line and 900 KB stays allocated. The
-slack also counts against the frame's space, as `ChangeLength` charges
-the buffer's length, not the text's, to `SpaceLeft`. Larger growth would
-make this worse, so it comes with trimming:
-
-- Each frame keeps a short list of lines whose buffers have notable
-  slack. A line goes on it when it grows, or when a deletion leaves it
-  with much more buffer than text.
-- When a command or key ends, every line on the list except Dot's is
-  trimmed to its text and taken off. Dot's line keeps its slack until a
-  command ends with Dot elsewhere. A line that has left the frame is
-  skipped.
-- So only Dot's line has slack, at most one line a frame and at most a
-  quarter of it plus 10 characters, and the frame's space matches its
-  text.
-- Typing on one line, or a replace that grows a line many times in one
-  command, still gets the slack: the line is trimmed once, at the end.
-  Each line a command changes is copied once more, after the command has
-  touched it anyway.
-- The trim happens at the end of a command, not when Dot moves, because
-  commands move Dot many times as they run, and a replace changes lines
-  that Dot never visits. Undo already closes a step at that boundary.
-- The list belongs to the frame, so the line stays at 64 bytes.
+Still to do for long lines: `Insert` shifts the rest of the line along a
+character at a time, about 1.8 ns each, so inserting in the middle of a
+long line costs far more than growing it did. Copying it as one block, with
+`Str.Copy`, should make that negligible.
 
 Go rounds allocations up to its size classes, so a trimmed buffer can
 still waste up to about an eighth of itself, or a few bytes on a short
@@ -171,9 +154,8 @@ makes a new exact buffer, not a piece of a block.
 
 A gap buffer would also avoid the copying, as its gap is slack, and suits
 edits clustered at Dot. It would save little else: shifting the rest of
-a 1 MB line along for a character typed in its middle takes about 8 µs,
-and the screen and the highlighter read the whole line on each keystroke
-anyway, so they would have to read past the gap or close it. Search, the
+a 1 MB line along as one block takes about 8 µs, and the screen and the
+highlighter read the whole line on each keystroke anyway, so they would have to read past the gap or close it. Search, the
 pattern matcher and writing a file take a line's characters as one slice
 too. It is worth looking at again only for lines of tens of megabytes.
 
@@ -187,8 +169,8 @@ that uses them works column by column up to the limit:
   column at a time to the next stop, so past the last stop they scan to
   the limit before failing.
 - Inserting the tab ruler, `EP T=I` (`frame.go`), makes a line as long
-  as the limit, checks every column for a stop, and keeps the whole
-  buffer, which the trimming above would give back.
+  as the limit and checks every column for a stop. It keeps the whole
+  buffer only until a command ends with Dot elsewhere.
 - Setting regular stops, and setting them from a ruler line, fill or
   clear every column.
 
@@ -595,11 +577,11 @@ likewise keeps the line storage.
 ## Suggested order
 
 Items 1 to 4, 6 to 10, 13, 15, 16 and 20 are done, as are the five steps of
-item 19. Of what is left, **line length (item 18)** comes first, starting
-with how a line's buffer grows and is trimmed, which is worth doing even at
-the present limit. This is the only item left where Ludwig changes a file
-without being asked: a longer line is split, and saving writes the added
-line breaks.
+item 19. Of what is left, **line length (item 18)** comes first. Its
+first part, how a line's buffer grows and is trimmed, is done; tab stops,
+undo's storage and the limit itself are left. This is the only item left
+where Ludwig changes a file without being asked: a longer line is split,
+and saving writes the added line breaks.
 
 Items 5, 14 and 17 are independent of it and of each other, and could
 each be a branch at any time. Items 11 and 12 change how the screen is drawn

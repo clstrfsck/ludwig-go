@@ -22,13 +22,12 @@ func LinesInject(lines []*Line, beforeLine *Line) {
 	if len(lines) == 0 {
 		return
 	}
-	var space int
-	for _, line := range lines {
-		space += line.Len()
-	}
 	thisFrame := beforeLine.node.frame
 	thisFrame.insertLines(beforeLine.node, int(beforeLine.slot), lines)
-	thisFrame.SpaceLeft -= space
+	for _, line := range lines {
+		thisFrame.SpaceLeft -= line.Len()
+		line.noteSlack()
+	}
 	recordInject(lines[0], len(lines))
 
 	display.LinesInserted(lines[0], len(lines), beforeLine)
@@ -79,12 +78,13 @@ func (line *Line) ChangeLength(newLength int) {
 
 // grow makes room for at least length characters, which must be no more than
 // MaxStrLen. The slack it leaves is a share of the length, so that a line
-// grown many times is copied only a few.
+// grown many times is copied only a few. Ending the step gives it back.
 func (line *Line) grow(length int) {
 	if length <= line.Len() {
 		return
 	}
 	line.resize(min(length+max(length/4, 10), MaxStrLen))
+	line.listSlack()
 }
 
 // resize gives the line a buffer of exactly length characters, keeping what
