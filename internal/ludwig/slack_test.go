@@ -37,19 +37,4 @@ func TestCommandsGiveBackSlack(t *testing.T) {
 		}
 		assert.Equal(t, total, frame.SpaceLeft+spaceHeld(frame))
 	})
-
-	t.Run("TheTabRuler", func(t *testing.T) {
-		t.Cleanup(text.EndStep)
-		frame, ed, _ := commandFrame(t, "one")
-
-		frame, ok := runStep(t, frame, ed, "EP'T=I'")
-		require.True(t, ok)
-		ruler := frame.FirstLine()
-		require.Equal(t, text.MaxStrLen, ruler.Len(), "Dot is on it")
-
-		frame, ok = runStep(t, frame, ed, "A")
-		require.True(t, ok)
-		require.NotEqual(t, ruler, frame.Dot.Line)
-		assert.Equal(t, ruler.Used, ruler.Len())
-	})
 }

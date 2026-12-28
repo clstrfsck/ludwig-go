@@ -404,7 +404,7 @@ Tab options via EP:
 - `T=C`: Clear tab at current column
 - `T=Wn`: Set uniform tabs every n columns
 - `T=(c1,c2,...)`: Set explicit tab columns
-- `T=T`: Template from current line (tab at each non-space-to-space transition)
+- `T=T`: Template from current line (tab at the start of each word)
 - `T=I`: Insert a ruler line showing current tab stops
 - `T=R`: Set tabs from a ruler line (L marks left margin, R marks right margin)
 

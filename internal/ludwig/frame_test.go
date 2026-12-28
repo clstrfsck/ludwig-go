@@ -5,6 +5,7 @@ package ludwig
 
 import (
 	"fmt"
+	"math"
 	"strings"
 	"testing"
 
@@ -226,7 +227,7 @@ func TestSetParamMode(t *testing.T) {
 func TestSetParamTabs(t *testing.T) {
 	t.Run("DefaultTabs", func(t *testing.T) {
 		frame, _ := paramTest(t)
-		frame.TabStops = tabArray{}
+		frame.TabStops = tabStops{}
 
 		require.NoError(t, setParams(frame, "T=D"))
 
@@ -255,45 +256,81 @@ func TestSetParamTabs(t *testing.T) {
 		require.NoError(t, setParams(frame, "T=T"))
 
 		// A tab stop falls on each word start after a space.
-		assert.True(t, frame.TabStops[1], "column 1 starts a word")
-		assert.True(t, frame.TabStops[5], "column 5 starts a word")
-		assert.True(t, frame.TabStops[9], "column 9 starts a word")
-		assert.False(t, frame.TabStops[2], "column 2 is inside a word")
-		assert.False(t, frame.TabStops[4], "column 4 is a space")
+		assert.True(t, frame.TabStops.has(1), "column 1 starts a word")
+		assert.True(t, frame.TabStops.has(5), "column 5 starts a word")
+		assert.True(t, frame.TabStops.has(9), "column 9 starts a word")
+		assert.False(t, frame.TabStops.has(2), "column 2 is inside a word")
+		assert.False(t, frame.TabStops.has(4), "column 4 is a space")
 	})
 
 	t.Run("TemplateTabOnTheLastColumn", func(t *testing.T) {
 		frame, _ := paramTest(t)
 		insertText(t, frame, "ab c")
 		frame.Dot = text.MarkCreate(frame.FirstLine(), 1, frame.Dot)
-		frame.TabStops[20] = true
+		frame.TabStops.set(20, true)
 
 		require.NoError(t, setParams(frame, "T=T"))
 
-		assert.Equal(t, []int{1, 4}, tabStops(frame.TabStops))
+		assert.Equal(t, []int{1, 4}, stopColumns(frame.TabStops))
+	})
+
+	t.Run("TemplateOfAnEmptyLineKeepsColumnOne", func(t *testing.T) {
+		for _, tc := range []struct{ before, want []int }{
+			{[]int{1, 9}, []int{1}},
+			{[]int{2, 9}, nil},
+		} {
+			frame, _ := paramTest(t)
+			frame.TabStops = listedTabStops(tc.before...)
+			Defaults.TabStops = listedTabStops(5)
+
+			require.NoError(t, setParams(frame, "$T=T"))
+
+			assert.Equal(t, tc.want, stopColumns(frame.TabStops))
+			assert.Empty(t, stopColumns(Defaults.TabStops))
+		}
+	})
+
+	t.Run("ChangingAFramesTabsLeavesTheDefaults", func(t *testing.T) {
+		frame, _ := paramTest(t)
+		Defaults.SetRegularTabStops(8)
+		require.NoError(t, setParams(frame, "T=D"))
+		for _, col := range []int{4, 6, 9} {
+			frame.Dot.Col = col
+			require.NoError(t, setParams(frame, "$T=S"))
+		}
+		want := stopColumns(Defaults.TabStops)
+
+		frame.Dot.Col = 5
+		require.NoError(t, setParams(frame, "T=S"))
+		frame.Dot.Col = 4
+		require.NoError(t, setParams(frame, "T=C"))
+
+		assert.Equal(t, []int{1, 5, 6, 9}, stopColumns(frame.TabStops)[:4])
+		assert.Equal(t, want, stopColumns(Defaults.TabStops))
+		assert.Equal(t, []int{1, 9, 17}, stopColumns(Defaults.RegularTabStops)[:3])
 	})
 
 	t.Run("SetsAndClearsATabAtDot", func(t *testing.T) {
 		frame, _ := paramTest(t)
-		frame.TabStops = tabArray{}
+		frame.TabStops = tabStops{}
 		frame.Dot.Col = 7
 
 		require.NoError(t, setParams(frame, "T=S"))
-		assert.Equal(t, []int{7}, tabStops(frame.TabStops))
+		assert.Equal(t, []int{7}, stopColumns(frame.TabStops))
 
 		require.NoError(t, setParams(frame, "T=C"))
-		assert.Empty(t, tabStops(frame.TabStops))
+		assert.Empty(t, stopColumns(frame.TabStops))
 	})
 
 	t.Run("DollarSetsTheDefaultTabToo", func(t *testing.T) {
 		frame, _ := paramTest(t)
-		frame.TabStops, Defaults.TabStops = tabArray{}, tabArray{}
+		frame.TabStops, Defaults.TabStops = tabStops{}, tabStops{}
 		frame.Dot.Col = 7
 
 		require.NoError(t, setParams(frame, "$T=S"))
 
-		assert.Equal(t, []int{7}, tabStops(frame.TabStops))
-		assert.Equal(t, []int{7}, tabStops(Defaults.TabStops))
+		assert.Equal(t, []int{7}, stopColumns(frame.TabStops))
+		assert.Equal(t, []int{7}, stopColumns(Defaults.TabStops))
 	})
 
 	t.Run("RegularWidth", func(t *testing.T) {
@@ -301,8 +338,15 @@ func TestSetParamTabs(t *testing.T) {
 
 		require.NoError(t, setParams(frame, "T=W4"))
 
-		assert.Equal(t, []int{1, 5, 9, 13}, tabStops(frame.TabStops)[:4])
-		assert.True(t, frame.TabStops[0] && frame.TabStops[text.MaxStrLenP], "the sentinels stay set")
+		assert.Equal(t, []int{1, 5, 9, 13}, stopColumns(frame.TabStops)[:4])
+	})
+
+	t.Run("RegularWidthBeyondTheLimit", func(t *testing.T) {
+		frame, _ := paramTest(t)
+
+		require.NoError(t, setParams(frame, fmt.Sprintf("T=W%d", math.MaxInt32)))
+
+		assert.Equal(t, []int{1}, stopColumns(frame.TabStops))
 	})
 
 	t.Run("RegularWidthOfOneFails", func(t *testing.T) {
@@ -314,9 +358,9 @@ func TestSetParamTabs(t *testing.T) {
 	t.Run("ListedColumns", func(t *testing.T) {
 		frame, _ := paramTest(t)
 
-		require.NoError(t, setParams(frame, "T=(3,10,400)"))
+		require.NoError(t, setParams(frame, "T=(10,3,400,3)"))
 
-		assert.Equal(t, []int{3, 10, 400}, tabStops(frame.TabStops))
+		assert.Equal(t, []int{3, 10, 400}, stopColumns(frame.TabStops))
 	})
 
 	for _, tc := range []struct {
@@ -340,8 +384,7 @@ func TestSetParamTabs(t *testing.T) {
 		frame, _ := paramTest(t)
 		insertText(t, frame, "text")
 		frame.Dot = text.MarkCreate(frame.FirstLine(), 3, frame.Dot)
-		frame.TabStops = tabArray{}
-		frame.TabStops[5], frame.TabStops[text.MaxStrLen] = true, true
+		frame.TabStops = listedTabStops(5, text.MaxStrLen)
 		frame.MarginLeft, frame.MarginRight = 2, 9
 		frame.TextModified = false
 
@@ -359,8 +402,7 @@ func TestSetParamTabs(t *testing.T) {
 
 	t.Run("DollarInsertsTheDefaultRuler", func(t *testing.T) {
 		frame, _ := paramTest(t)
-		Defaults.TabStops = tabArray{}
-		Defaults.TabStops[4] = true
+		Defaults.TabStops = listedTabStops(4)
 		Defaults.MarginLeft, Defaults.MarginRight = 1, 6
 
 		require.NoError(t, setParams(frame, "$T=I"))
@@ -373,11 +415,11 @@ func TestSetParamTabs(t *testing.T) {
 		_, err := text.InsertTpar(linesTpar([]string{"  L t  T  R", "next"}), frame.Dot, nil)
 		require.NoError(t, err)
 		frame.Dot = text.MarkCreate(frame.FirstLine(), 1, frame.Dot)
-		frame.TabStops[20] = true
+		frame.TabStops.set(20, true)
 
 		require.NoError(t, setParams(frame, "T=R"))
 
-		assert.Equal(t, []int{3, 5, 8, 11}, tabStops(frame.TabStops))
+		assert.Equal(t, []int{3, 5, 8, 11}, stopColumns(frame.TabStops))
 		assert.Equal(t, 3, frame.MarginLeft)
 		assert.Equal(t, 11, frame.MarginRight)
 		assert.Equal(t, []string{"next"}, frameText(frame))
@@ -395,12 +437,11 @@ func TestSetParamTabs(t *testing.T) {
 	}
 }
 
-// tabStops lists the columns with a tab stop, leaving out the sentinels at
-// either end.
-func tabStops(tabs tabArray) []int {
+// stopColumns lists the columns with a tab stop.
+func stopColumns(tabs tabStops) []int {
 	var cols []int
 	for i := 1; i <= text.MaxStrLen; i++ {
-		if tabs[i] {
+		if tabs.has(i) {
 			cols = append(cols, i)
 		}
 	}
@@ -526,8 +567,7 @@ func TestParameterDisplay(t *testing.T) {
 			Defaults.Options.Set(text.OptNewLine)
 			frame.MarginLeft, frame.MarginRight = 5, 30
 			frame.MarginTop, frame.MarginBottom = 2, 3
-			frame.TabStops = tabArray{}
-			frame.TabStops[10], frame.TabStops[20] = true, true
+			frame.TabStops = listedTabStops(10, 20)
 		}, "\r")
 
 		require.Len(t, screens, 1)
