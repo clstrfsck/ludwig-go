@@ -567,13 +567,13 @@ likewise keeps the line storage.
 
 ## Suggested order
 
-Items 1 to 4, 6 to 10, 13, 15, 16 and 20 are done, as are the five steps of
+Items 1 to 4, 6 to 10, 13 to 16 and 20 are done, as are the five steps of
 item 19. The groundwork for **line length (item 18)** is done, but raising the
 limit is deferred until the tab ruler has an answer. Until then a longer line is
 still split when its file is read, and saving writes the added line breaks, the
 only item left where Ludwig changes a file without being asked.
 
-Items 5, 14 and 17 are independent of each other, and could
-each be a branch at any time. Items 11 and 12 change how the screen is drawn
-and need plans of their own. The clearer errors in item 19 are postponed, as
+Items 5 and 17 are independent of each other, and could each be a branch at
+any time. Items 11 and 12 change how the screen is drawn and need plans of
+their own. The clearer errors in item 19 are postponed, as
 they could change many system tests.
