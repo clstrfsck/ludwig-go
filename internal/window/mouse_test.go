@@ -3,8 +3,10 @@ package window
 import (
 	"image"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"ludwig-go/internal/terminal"
 )
@@ -99,4 +101,25 @@ func TestWheel(t *testing.T) {
 			assert.Equal(t, want, mouseEvents(frames...))
 		})
 	}
+}
+
+func TestADragHeldBeyondTheScreen(t *testing.T) {
+	var last terminal.Mouse
+	m := newMouse(func(event terminal.Mouse) { last = event })
+	now := time.Unix(1000, 0)
+	read := func(f mouseFrame) {
+		f.now = now
+		m.read(f, image.Rect(0, 0, 80, 64), image.Pt(8, 16), 10, 4)
+	}
+	read(mouseFrame{at: image.Pt(9, 17), pressed: true})
+	assert.False(t, m.holding)
+	read(mouseFrame{at: image.Pt(9, 900)})
+	require.True(t, m.holding)
+
+	now = m.nextHold
+	read(mouseFrame{at: image.Pt(9, 900)})
+	assert.Equal(t, terminal.Mouse{X: 2, Y: 4, Drag: terminal.DragHold}, last)
+
+	read(mouseFrame{at: image.Pt(9, 900), released: true})
+	assert.False(t, m.holding)
 }

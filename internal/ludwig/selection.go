@@ -165,7 +165,8 @@ func inOrder(a, b *text.Mark) (first, last *text.Mark) {
 
 // dragCommand acts on a drag of the mouse in frame, which the screen shows. A
 // drag that starts outside the window, or whose selection something has hidden
-// since, selects nothing.
+// since, selects nothing. One held at the top or bottom of the window goes on
+// to the next line off it, which scrolls the window.
 func dragCommand(frame *Frame, ev terminal.Mouse) {
 	if ev.Drag == terminal.DragStart {
 		Screen.hideSelection()
@@ -176,6 +177,11 @@ func dragCommand(frame *Frame, ev terminal.Mouse) {
 		return
 	}
 	line, col := Screen.nearestTextAt(ev.X, ev.Y)
+	if ev.Drag == terminal.DragHold {
+		if next := Screen.lineBeyond(ev.Y); next != nil {
+			line, col = next, min(Screen.colAt(next, ev.X), next.Used+1)
+		}
+	}
 	switch {
 	case line == nil:
 	case ev.Drag == terminal.DragStart:
@@ -183,6 +189,21 @@ func dragCommand(frame *Frame, ev terminal.Mouse) {
 	default:
 		Screen.extendSelection(frame, line, col)
 	}
+}
+
+// lineBeyond returns the line of text just above the window if row y is its
+// top row or above it, or just below if y is its bottom row or below it, or
+// nil.
+func (ss *ScreenState) lineBeyond(y int) *text.Line {
+	switch {
+	case y <= ss.TopLine.ScrRowNr():
+		return ss.TopLine.Prev()
+	case y >= ss.BotLine.ScrRowNr():
+		if line := ss.BotLine.Next(); line != nil && line.Next() != nil {
+			return line
+		}
+	}
+	return nil
 }
 
 // nearestTextAt returns the line and column nearest the 1-based screen cell

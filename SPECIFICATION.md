@@ -55,6 +55,10 @@ mode:
   marked as option `B` marks a bracket (5.2), with a blank marked after each line whose end
   is in it. A drag keeps to the text: past the end of a line it gives the end of that line,
   and below the last line the end of that. One that starts outside the window does nothing.
+  While a selection is shown Dot can be in the window's top and bottom margins (5.3), so
+  that the text does not move under the mouse. A drag held on the screen's first or last
+  row, or in a window of its own (2.2) beyond it, scrolls the text a line at a time after a
+  short pause, and selects it, until the mouse is moved away or let go.
   Any other command, a click or the first character typed stops the selection being
   shown, as does the wheel if it moves Dot; it does not change the text, so what is typed
   goes in at Dot.

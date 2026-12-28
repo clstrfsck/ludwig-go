@@ -257,3 +257,52 @@ func TestAPasteReplacesTheSelection(t *testing.T) {
 		})
 	}
 }
+
+func hold(frame *Frame, x, y int) {
+	mouseCommand(frame, terminal.Mouse{X: x, Y: y, Drag: terminal.DragHold})
+	Screen.Fixup(frame)
+}
+
+func TestADragDoesNotScroll(t *testing.T) {
+	useFakeTerminal(t, 20, 12)
+	frame, lines := screenFrame(t, 20, 12, numberedLines(60))
+	frame.MarginTop, frame.MarginBottom = 3, 3
+	Screen.Fixup(frame)
+
+	drag(frame, 1, 2, [2]int{1, 12})
+	Screen.Fixup(frame)
+
+	assert.Equal(t, lines[0], Screen.TopLine)
+	assert.Equal(t, lines[11], frame.Dot.Line, "Dot can be in the margin")
+
+	Screen.hideSelection()
+	Screen.Fixup(frame)
+	assert.Equal(t, 9, frame.Dot.Line.ScrRowNr(), "until the selection is hidden")
+}
+
+func TestHoldingADragScrollsALineAtATime(t *testing.T) {
+	withoutTheme(t)
+	useFakeTerminal(t, 20, 6)
+	frame, lines := screenFrame(t, 20, 6, numberedLines(9))
+	Screen.Fixup(frame)
+	drag(frame, 1, 2, [2]int{1, 3})
+
+	hold(frame, 1, 3)
+	assert.Equal(t, lines[0], Screen.TopLine, "not between the top and bottom rows")
+
+	hold(frame, 1, 6)
+	assert.Equal(t, lines[1], Screen.TopLine)
+	assert.Equal(t, [2]any{lines[6], 1}, markAt(frame.Dot))
+	assert.Equal(t, [2]any{lines[1], 1}, markAt(frame.Marks[text.MarkEquals]))
+
+	for range 10 {
+		hold(frame, 9, 6)
+	}
+	assert.Equal(t, [2]any{lines[8], 2}, markAt(frame.Dot), "it stops at the end of the text")
+
+	for range 20 {
+		hold(frame, 1, 1)
+	}
+	assert.Equal(t, lines[0], Screen.TopLine)
+	assert.Equal(t, [2]any{lines[0], 1}, markAt(frame.Dot))
+}

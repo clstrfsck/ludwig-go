@@ -164,3 +164,36 @@ def test_the_delete_keys_delete_the_selection(editor, key, mode):
     ed.child.send(key)
     ed.settle()
     assert ed.row(0) != "aha", "and then a character, as usual"
+
+
+def _first_line_shown(ed):
+    return int(ed.row(0).split()[1])
+
+
+def test_a_drag_held_at_the_bottom_scrolls_until_let_go(editor):
+    content = "".join(f"line {n}\n" for n in range(1, 101))
+    ed = editor(content=content, args=["-M", "-I", "-H", "f.txt"])
+    ed.child.send("\x1b[<0;1;2M\x1b[<32;1;24M")
+    ed.settle(0.15)
+    assert ed.row(0) == "line 1", "reaching the last row does not scroll"
+    assert ed.settle_until(lambda: _first_line_shown(ed) >= 5)
+    ed.child.send("\x1b[<0;1;24m")
+    ed.settle()
+    stopped = ed.row(0)
+    ed.settle(0.6, quiet=0.6)
+    assert ed.row(0) == stopped
+    ed.command("=D")
+    first = int(stopped.split()[1]) + 23
+    ed.command("ZH")
+    assert ed.rows()[:2] == ["line 1", f"line {first}"]
+
+
+def test_a_key_stops_a_drag_scrolling(editor):
+    content = "".join(f"line {n}\n" for n in range(1, 101))
+    ed = editor(content=content, args=["-M", "-I", "-H", "f.txt"])
+    ed.child.send("\x1b[<0;1;2M\x1b[<32;1;24M")
+    assert ed.settle_until(lambda: _first_line_shown(ed) >= 3)
+    ed.send("X")
+    stopped = ed.row(0)
+    ed.settle(0.6, quiet=0.6)
+    assert ed.row(0) == stopped

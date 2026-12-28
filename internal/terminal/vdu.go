@@ -240,9 +240,11 @@ const (
 	// DragStart gives where the button was pressed. It comes once the mouse
 	// has left that cell, and so just before the first DragTo.
 	DragStart
-	// DragTo gives where the mouse has been dragged to. One not yet read is
-	// replaced by the next.
+	// DragTo gives where the mouse has been dragged to.
 	DragTo
+	// DragHold comes repeatedly while a drag is held on the first or last
+	// row. A DragTo or DragHold not yet read is replaced by the next.
+	DragHold
 )
 
 // MouseEvent returns the mouse event that GetKey last returned as MouseKey.

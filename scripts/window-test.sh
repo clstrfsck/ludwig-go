@@ -50,7 +50,7 @@ window_manager_runs() { wmctrl -m >/dev/null 2>&1; }
 within 10 window_manager_runs || fail "openbox did not start"
 
 export XDG_CONFIG_HOME=$dir/config HOME=$dir
-printf 'package main\n\nfunc main() {}\n' >"$dir/text.go"
+{ printf 'package main\n\nfunc main() {}\n'; seq -f '// %g' 60; } >"$dir/text.go"
 "$gui" -M -I "$dir/text.go" >"$dir/output" 2>&1 &
 editor=$!
 started+=("$editor")
@@ -69,15 +69,16 @@ xdotool windowfocus --sync "$window"
 xdotool type --delay 50 '// '
 within 5 title_is '• text.go — Ludwig' || fail "the title does not show the unsaved edits"
 
-# From the first cell to below the text, so that all of it is selected. The
-# window sees only where the mouse is once a frame, so each step needs a while.
+# From the first cell to below the window, and held there until it has scrolled
+# to the end, so that all of the text is selected. The window sees only where the mouse is once a frame, so each step needs a while.
 xdotool mousemove --window "$window" 6 6 sleep 0.2 mousedown 1 sleep 0.2
 xdotool mousemove --window "$window" 200 100 sleep 0.2
-xdotool mousemove --window "$window" 300 300 sleep 0.2 mouseup 1 sleep 0.2
+xdotool mousemove --window "$window" 300 5000 sleep 5 mouseup 1 sleep 0.2
 xdotool key ctrl+shift+x
 xdotool type --delay 50 '// first'
 xdotool key Return
 xdotool key ctrl+shift+v
+xdotool type --delay 50 ' last'
 
 wmctrl -c Ludwig
 sleep 1
@@ -86,7 +87,7 @@ xdotool type s
 editor_has_gone() { ! kill -0 "$editor" 2>/dev/null; }
 within 10 editor_has_gone || fail "the window did not close"
 wait "$editor" || fail "ludwig-gui exited with status $?"
-printf '// first\n// package main\n\nfunc main() {}\n' | cmp - "$dir/text.go" ||
+{ printf '// first\n// package main\n\nfunc main() {}\n'; seq -f '// %g' 59; echo '// 60 last'; } | cmp - "$dir/text.go" ||
   fail "the text was not cut, pasted and saved"
 
 echo "The window opened, drew its text, cut, pasted, asked, saved and closed."

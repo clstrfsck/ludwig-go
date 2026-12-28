@@ -3,13 +3,15 @@ package window
 import (
 	"image"
 	"math"
+	"time"
 
 	"ludwig-go/internal/terminal"
 )
 
 // mouseFrame is what the mouse did since the last frame.
 type mouseFrame struct {
-	at image.Point // in pixels from the first cell's corner
+	now time.Time
+	at  image.Point // in pixels from the first cell's corner
 	// pressed and released are whether the primary button was pressed and let
 	// go, which can both happen in one frame.
 	pressed, released bool
@@ -23,6 +25,10 @@ type mouseFrame struct {
 type mouse struct {
 	post   func(terminal.Mouse)
 	button terminal.MouseButton
+	// nextHold is when read next needs calling, even if the mouse does not
+	// move, if holding is set.
+	nextHold time.Time
+	holding  bool
 	// turned is the part of a line that the wheel has turned but that has not
 	// been passed on, down if positive.
 	turned float64
@@ -54,6 +60,7 @@ func (m *mouse) read(f mouseFrame, screen image.Rectangle, cell image.Point, col
 	if f.released && !releasedFirst {
 		m.button.Release(event.X, event.Y)
 	}
+	m.nextHold, m.holding = m.button.Hold(f.now, rows)
 
 	if f.wheel*m.turned > 0 {
 		// It has changed direction.

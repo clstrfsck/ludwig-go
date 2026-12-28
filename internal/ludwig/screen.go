@@ -731,8 +731,7 @@ func (ss *ScreenState) position(newLine *text.Line, newCol int) {
 
 	offset := ss.Frame.ScrOffset
 	width := textWidth(ss.Frame)
-	topMargin := ss.Frame.MarginTop
-	botMargin := ss.Frame.MarginBottom
+	topMargin, botMargin := ss.margins(ss.Frame)
 
 	// Check if position is already on screen between margins
 	if newLine.ScrRowNr() == 0 ||
@@ -961,6 +960,16 @@ func advance(line *text.Line, count int) *text.Line {
 	return line
 }
 
+// margins returns how many lines at the top and bottom of the window Dot is
+// kept out of in frame. While it shows a selection there are none, as the text
+// must not move under the mouse that is selecting it.
+func (ss *ScreenState) margins(frame *Frame) (top, bottom int) {
+	if ss.selectionFrame == frame {
+		return 0, 0
+	}
+	return frame.MarginTop, frame.MarginBottom
+}
+
 // keepsDotOn reports whether the window can stay where it is with frame's
 // Dot on line: line is shown, and outside the top and bottom margins, unless
 // the window already shows the frame's first or last line on that side.
@@ -968,8 +977,9 @@ func (ss *ScreenState) keepsDotOn(frame *Frame, line *text.Line) bool {
 	if line.ScrRowNr() == 0 {
 		return false
 	}
-	inTopMargin := line.ScrRowNr()-ss.TopLine.ScrRowNr() < frame.MarginTop && ss.TopLine.Prev() != nil
-	inBottomMargin := terminal.TerminalInfo.Height-line.ScrRowNr() < frame.MarginBottom &&
+	topMargin, botMargin := ss.margins(frame)
+	inTopMargin := line.ScrRowNr()-ss.TopLine.ScrRowNr() < topMargin && ss.TopLine.Prev() != nil
+	inBottomMargin := terminal.TerminalInfo.Height-line.ScrRowNr() < botMargin &&
 		advance(ss.BotLine.Next(), terminal.TerminalInfo.Height-ss.BotLine.ScrRowNr()) != nil
 	return !inTopMargin && !inBottomMargin
 }

@@ -50,8 +50,8 @@ func mouseCommand(frame *Frame, ev terminal.Mouse) {
 	if ev.Wheel != 0 {
 		Screen.scroll(ev.Wheel*wheelLines, true)
 		if !Screen.keepsDotOn(frame, frame.Dot.Line) {
+			Screen.hideSelection()
 			if line := Screen.nearestLineForDot(frame, ev.Wheel > 0); line != nil {
-				Screen.hideSelection()
 				frame.Dot = text.MarkCreate(line, frame.Dot.Col, frame.Dot)
 			}
 		}
@@ -107,8 +107,14 @@ func (ss *ScreenState) textAt(x, y int) (line *text.Line, col int, inWindow bool
 	if line.Next() == nil {
 		return nil, 0, true
 	}
+	return line, ss.colAt(line, x), true
+}
+
+// colAt returns the column of line that is, or would be, drawn at the 1-based
+// screen column x: 1 in the line-number gutter.
+func (ss *ScreenState) colAt(line *text.Line, x int) int {
 	if x <= ss.gutter {
-		return line, 1, true
+		return 1
 	}
-	return line, colAtCell(line, frame.ScrOffset, x-ss.gutter), true
+	return colAtCell(line, ss.Frame.ScrOffset, x-ss.gutter)
 }

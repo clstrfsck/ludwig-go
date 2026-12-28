@@ -84,6 +84,8 @@ func describeMouse(m terminal.Mouse) string {
 		return fmt.Sprintf("MOUSE: a drag from column %d, row %d", m.X, m.Y)
 	case terminal.DragTo:
 		return fmt.Sprintf("MOUSE: a drag to column %d, row %d", m.X, m.Y)
+	case terminal.DragHold:
+		return fmt.Sprintf("MOUSE: a drag held at column %d, row %d", m.X, m.Y)
 	}
 	return fmt.Sprintf("MOUSE: a click at column %d, row %d", m.X, m.Y)
 }

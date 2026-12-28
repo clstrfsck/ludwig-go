@@ -140,7 +140,7 @@ func (q *keyQueue) pushPaste(paste Paste) {
 func (q *keyQueue) pushMouse(mouse Mouse) {
 	q.mu.Lock()
 	queued := queuedKey{key: MouseKey, mouse: mouse}
-	if last := len(q.keys) - 1; mouse.Drag == DragTo && last >= 0 && q.keys[last].mouse.Drag == DragTo {
+	if last := len(q.keys) - 1; mouse.Drag >= DragTo && last >= 0 && q.keys[last].mouse.Drag >= DragTo {
 		q.keys[last] = queued
 	} else {
 		q.keys = append(q.keys, queued)
@@ -350,11 +350,16 @@ func (t *tcellTerminal) watch() {
 			if t.pasting != nil {
 				stalled = time.After(pasteIdleTimeout)
 			}
+			var held <-chan time.Time
+			if next, ok := t.button.Hold(time.Now(), h); ok {
+				held = time.After(time.Until(next))
+			}
 			select {
 			case <-t.stop:
 				return
 			case <-stalled:
 				t.endPaste(true)
+			case <-held:
 			case ev := <-events:
 				if resize, ok := ev.(*tcell.EventResize); ok {
 					if rw, rh := resize.Size(); rw != w || rh != h {
@@ -406,6 +411,9 @@ func (t *tcellTerminal) handleEvent(ev tcell.Event) {
 			}
 			return
 		}
+		// If the terminal never reports that the button was let go, a key
+		// stops the scrolling.
+		t.button.StopHolds()
 		t.keys.pressed(typedKeys(ev))
 	}
 }
