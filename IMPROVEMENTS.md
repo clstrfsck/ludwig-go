@@ -159,24 +159,17 @@ highlighter read the whole line on each keystroke anyway, so they would have to 
 pattern matcher and writing a file take a line's characters as one slice
 too. It is worth looking at again only for lines of tens of megabytes.
 
-**Tab stops are one flag a column.** `tabArray` (`ludwig/type.go`) is an
-array of `MaxStrLen + 2` booleans, 32 KB now, held by every frame and
-twice in the defaults, and copied whole when a frame is made or its
-tabs are set. At a limit of 1,000,000 each would be about 1 MB. Code
-that uses them works column by column up to the limit:
+**Tab stops (done).** They were an array of one flag a column, held by every
+frame and twice in the defaults, and tabbing, setting them and the tab ruler
+worked column by column up to the limit. They are now a width for regular
+stops and a sorted list of the columns that differ from it
+(`internal/ludwig/tabstops.go`), so they cost the same at any limit. A list
+of every stop would not do: the default is one every 8 columns up to the
+limit, which at 1,000,000 is 125,000 of them.
 
-- The tab and backtab keys (`doCmdTabBacktab` in `arrow.go`) step one
-  column at a time to the next stop, so past the last stop they scan to
-  the limit before failing.
-- Inserting the tab ruler, `EP T=I` (`frame.go`), makes a line as long
-  as the limit and checks every column for a stop. It keeps the whole
-  buffer only until a command ends with Dot elsewhere.
-- Setting regular stops, and setting them from a ruler line, fill or
-  clear every column.
-
-Held as a sorted slice of the columns that have stops, they would cost
-only what the stops do, and the next stop would be a binary search. The
-margins stay as they are, two columns each frame.
+To decide when the limit is raised: `EP T=I` inserts a ruler line that runs
+to the last stop, so regular stops make it as long as the limit. A shorter
+one would lose the stops beyond its end when `EP T=R` reads it back.
 
 **Undo saves a line's whole text.** `recordLineChange` (`history.go`)
 saves the line as it was before the first change in each undo step, as a
@@ -577,11 +570,11 @@ likewise keeps the line storage.
 ## Suggested order
 
 Items 1 to 4, 6 to 10, 13, 15, 16 and 20 are done, as are the five steps of
-item 19. Of what is left, **line length (item 18)** comes first. Its
-first part, how a line's buffer grows and is trimmed, is done; tab stops,
-undo's storage and the limit itself are left. This is the only item left
-where Ludwig changes a file without being asked: a longer line is split,
-and saving writes the added line breaks.
+item 19. Of what is left, **line length (item 18)** comes first. How
+a line's buffer grows and is trimmed, and tab stops, are done; undo's storage
+and the limit itself are left. This is the only item left where Ludwig changes
+a file without being asked: a longer line is split, and saving writes the
+added line breaks.
 
 Items 5, 14 and 17 are independent of it and of each other, and could
 each be a branch at any time. Items 11 and 12 change how the screen is drawn
