@@ -184,6 +184,7 @@ func fileRead(fp *files.File, count int, bestTry bool) ([]*text.Line, error) {
 		return nil, files.MsgNotInputFile
 	}
 
+	// A failed read ends the loop too, as files.Read sets EOF on every failure.
 	for count > len(fp.Pending) && !fp.EOF {
 		if buffer, outlen, ok := files.Read(fp); ok {
 			if outlen > 0 {
@@ -192,10 +193,6 @@ func fileRead(fp *files.File, count int, bestTry bool) ([]*text.Line, error) {
 			line := text.NewLine()
 			line.LoadText(buffer, outlen, &fp.Blocks)
 			fp.Pending = append(fp.Pending, line)
-		} else if !fp.EOF { //revive:disable-line:empty-block
-			// Unreachable in practice: files.Read sets EOF on every failure.
-			// The Pascal original ignored a failed read here, and this keeps
-			// that, rather than inventing an error path nothing exercises.
 		}
 	}
 

@@ -42,27 +42,7 @@ anything being wrong, and that should not block a commit.
 CI runs it as its own `interactive-test` job, so that a failure there is
 reported apart from the other checks.
 
-## What is covered
-
-| File | Checks |
-|---|---|
-| `test_brackets.py` | With option B, typing a closing bracket marks its opener, in reverse video without a theme; an opening bracket at Dot marks its closer on a background tinted with its colour |
-| `test_colors.py` | `-C` and `LUD_COLORSCHEME` choose a theme whose background fills the screen; the theme's cursor colour, set and put back, unknown themes and old scheme names, 8-colour terminals, text attributes, and `-C list` |
-| `test_completion.py` | Prompts show and complete the names that match, ask about one the command could not use, and bring back earlier replies; a refused `EP` reply can be corrected |
-| `test_find_typed.py` | With option F, `G` moves the window to its target as it is typed; TAB, BACK-TAB, BACKSPACE, RETURN and CTRL/C at its prompt |
-| `test_highlight.py` | Go's grammar gives comments, plain text, function names and strings colours of their own; undoing an edit that opens a multi-line Go raw string puts the highlighting back |
-| `test_interrupt.py` | CTRL/C redraws the line at once; CTRL/C and SIGINT both stop a runaway command |
-| `test_language.py` | The language to highlight comes from the file's name or `-L`, including for a new file; unknown languages and `-L list` |
-| `test_long_lines.py` | Lines of 1,000 characters are edited and saved whole; opening a file with lines over 32,000 characters warns that they are split; lines never loaded are saved whole |
-| `test_mouse.py` | Mouse reporting on by default, and off with `-P` or `EP P=OFF`; a click moves Dot and ends a typed run first; the wheel scrolls down and back up |
-| `test_prompt_interrupt.py` | CTRL/C at each kind of key-reading prompt returns to the editor instead of spinning |
-| `test_screen.py` | Closing the output takes its lines off the screen |
-| `test_status.py` | `ES` shows the file, line, column, unsaved edits and mode in one row, typed or from a key; the next key clears it and is still typed |
-| `test_subshell.py` | `US` runs `$SHELL` with a real terminal, redraws afterwards, and leaves CTRL/C to the shell |
-| `test_suspend.py` | CTRL/Z suspends the editor and it resumes with `fg` |
-| `test_terminal.py` | An unset or `dumb` `TERM` is refused with the reason, and no output file is left behind |
-| `test_typing.py` | Typing, rubout and delete in a highlighted file keep the colours up to date, while a run of typing stays one edit for CTRL/C and the Equals mark |
-| `test_unicode.py` | Characters beyond ASCII and wide characters are shown, typed and stored whole; Latin-1 files are written back as Latin-1 or switch to UTF-8 |
+The docstring at the top of each test file says what it covers.
 
 ## Writing tests
 

@@ -1189,38 +1189,36 @@ func (ss *ScreenState) freeBottomLine() {
 		terminal.DeleteLines(1)
 		return
 	}
-	// The bottom line is already free, so nothing needs clearing, but MsgRow
-	// must still move up after the chain; an early return would skip that.
-	if (ss.MsgRow > terminal.TerminalInfo.Height) && (ss.BotLine.ScrRowNr() < terminal.TerminalInfo.Height) { //revive:disable-line:empty-block
-	} else if ss.BotLine.ScrRowNr()+2 < ss.MsgRow {
+	height := terminal.TerminalInfo.Height
+	switch {
+	case ss.MsgRow > height && ss.BotLine.ScrRowNr() < height:
+		// The bottom line is already free, so nothing needs clearing.
+	case ss.BotLine.ScrRowNr()+2 < ss.MsgRow:
 		// There is room below the bottom line; +2 for the <eos> line.
 		terminal.MoveCurs(1, ss.BotLine.ScrRowNr()+2)
 		terminal.DeleteLines(1)
-	} else if ss.TopLine.ScrRowNr() != 1 {
+	case ss.TopLine.ScrRowNr() != 1:
 		// The top line is free.
 		ss.scroll(1, false)
-	} else {
-		if ss.BotLine.ScrRowNr()+1 < ss.MsgRow {
-			// There is room for another message.
-			terminal.MoveCurs(1, ss.BotLine.ScrRowNr()+1)
-			terminal.DeleteLines(1)
-		} else if (ss.Frame.Dot.Line != ss.TopLine) &&
-			!((ss.Frame.Dot.Line != ss.BotLine) &&
-				(ss.BotLine.ScrRowNr() == terminal.TerminalInfo.Height)) {
-			// Dot is not on the top line, and the bottom line cannot be used.
-			ss.scroll(1, false)
-		} else if ss.MsgRow <= terminal.TerminalInfo.Height/2 {
-			// Half the screen is already messages.
-			terminal.MoveCurs(1, ss.MsgRow)
-			terminal.DeleteLines(1)
-			return
-		} else {
-			// Shrink the screen by a line.
-			ss.BotLine.SetScrRowNr(0)
-			ss.BotLine = ss.BotLine.Prev()
-			terminal.MoveCurs(1, ss.MsgRow-1)
-			terminal.DeleteLines(1)
-		}
+	case ss.BotLine.ScrRowNr()+1 < ss.MsgRow:
+		// There is room for another message.
+		terminal.MoveCurs(1, ss.BotLine.ScrRowNr()+1)
+		terminal.DeleteLines(1)
+	case ss.Frame.Dot.Line != ss.TopLine &&
+		(ss.Frame.Dot.Line == ss.BotLine || ss.BotLine.ScrRowNr() != height):
+		// Dot is not on the top line, and the bottom line cannot be used.
+		ss.scroll(1, false)
+	case ss.MsgRow <= height/2:
+		// Half the screen is already messages.
+		terminal.MoveCurs(1, ss.MsgRow)
+		terminal.DeleteLines(1)
+		return
+	default:
+		// Shrink the screen by a line.
+		ss.BotLine.SetScrRowNr(0)
+		ss.BotLine = ss.BotLine.Prev()
+		terminal.MoveCurs(1, ss.MsgRow-1)
+		terminal.DeleteLines(1)
 	}
 	ss.MsgRow--
 }

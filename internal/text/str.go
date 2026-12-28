@@ -100,9 +100,9 @@ func (s *Str) checkIndex(index, offset int) {
 }
 
 // adjustIndex converts 1-based index to 0-based array index
-func (s *Str) adjustIndex(index, offset int) int {
-	s.checkIndex(index, offset)
-	return index + offset - minIndex
+func (s *Str) adjustIndex(index int) int {
+	s.checkIndex(index, 0)
+	return index - minIndex
 }
 
 // decodeString returns the characters of str read as UTF-8. A byte that is
@@ -182,12 +182,12 @@ func (s *Str) Clone() *Str {
 
 // Get returns the character at the given 1-based index
 func (s *Str) Get(index int) rune {
-	return s.at(s.adjustIndex(index, 0))
+	return s.at(s.adjustIndex(index))
 }
 
 // Set sets the character at the given 1-based index
 func (s *Str) Set(index int, value rune) {
-	s.put(s.adjustIndex(index, 0), value)
+	s.put(s.adjustIndex(index), value)
 }
 
 // SetGrowing is Set for a Str that is being built. It first adds spaces up to
@@ -238,8 +238,8 @@ func (s *Str) EqualAt(other *Str, n, srcOffset, dstOffset int) bool {
 	}
 	s.checkIndex(srcOffset, n-1)
 	other.checkIndex(dstOffset, n-1)
-	srcIdx := s.adjustIndex(srcOffset, 0)
-	dstIdx := other.adjustIndex(dstOffset, 0)
+	srcIdx := s.adjustIndex(srcOffset)
+	dstIdx := other.adjustIndex(dstOffset)
 	if !s.isWide() && !other.isWide() {
 		return bytes.Equal(s.narrow()[srcIdx:srcIdx+n], other.narrow()[dstIdx:dstIdx+n])
 	}
@@ -257,7 +257,7 @@ func (s *Str) ApplyN(f func(rune) rune, n, start int) {
 		return
 	}
 	s.checkIndex(start, n-1)
-	idx := s.adjustIndex(start, 0)
+	idx := s.adjustIndex(start)
 	for i := idx; i < idx+n; i++ {
 		s.put(i, f(s.at(i)))
 	}
@@ -270,8 +270,8 @@ func (s *Str) Copy(src *Str, srcOffset, count, dstOffset int) {
 	}
 	src.checkIndex(srcOffset, count-1)
 	s.checkIndex(dstOffset, count-1)
-	srcIdx := src.adjustIndex(srcOffset, 0)
-	dstIdx := s.adjustIndex(dstOffset, 0)
+	srcIdx := src.adjustIndex(srcOffset)
+	dstIdx := s.adjustIndex(dstOffset)
 	switch {
 	case !s.isWide() && !src.isWide():
 		copy(s.narrow()[dstIdx:dstIdx+count], src.narrow()[srcIdx:srcIdx+count])
@@ -291,7 +291,7 @@ func (s *Str) Erase(n, from int) {
 	if n <= 0 {
 		return
 	}
-	dstIdx := s.adjustIndex(from, 0)
+	dstIdx := s.adjustIndex(from)
 	if s.isWide() {
 		copy(s.runes()[dstIdx:], s.runes()[dstIdx+n:])
 	} else {
@@ -305,8 +305,8 @@ func (s *Str) Fill(value rune, start, end int) {
 	if start > end {
 		return
 	}
-	startIdx := s.adjustIndex(start, 0)
-	endIdx := s.adjustIndex(end, 0) + 1
+	startIdx := s.adjustIndex(start)
+	endIdx := s.adjustIndex(end) + 1
 	if !s.isWide() && value >= 0 && value <= maxNarrow {
 		chunk := s.narrow()[startIdx:endIdx]
 		for i := range chunk {
@@ -343,7 +343,7 @@ func (s *Str) FillCopyString(src string, dstIndex, dstLen int, value rune) {
 	if dstLen <= 0 {
 		return
 	}
-	dstIdx := s.adjustIndex(dstIndex, 0)
+	dstIdx := s.adjustIndex(dstIndex)
 	chars := decodeString(src)
 	length := min(len(chars), dstLen)
 	for i := range length {
@@ -357,7 +357,7 @@ func (s *Str) Insert(n, at int) {
 	if n <= 0 {
 		return
 	}
-	atIdx := s.adjustIndex(at, 0)
+	atIdx := s.adjustIndex(at)
 	if s.isWide() {
 		copy(s.runes()[atIdx+n:], s.runes()[atIdx:s.Len()-n])
 	} else {
@@ -380,7 +380,7 @@ func (s *Str) Len() int {
 func (s *Str) TrimmedLen(value rune, from int) int {
 	from = min(from, s.Len())
 	if from > 0 {
-		lastIdx := s.adjustIndex(from, 0)
+		lastIdx := s.adjustIndex(from)
 		for i := lastIdx; i >= 0; i-- {
 			if s.at(i) != value {
 				return i + 1
@@ -413,7 +413,7 @@ func (s *Str) Slice(index, length int) string {
 		return ""
 	}
 	s.checkIndex(index, length-1)
-	idx := s.adjustIndex(index, 0)
+	idx := s.adjustIndex(index)
 	return s.encode(idx, idx+length)
 }
 
@@ -429,7 +429,7 @@ func (s *Str) AppendRunes(dst []rune, index, length int) []rune {
 		return dst
 	}
 	s.checkIndex(index, length-1)
-	idx := s.adjustIndex(index, 0)
+	idx := s.adjustIndex(index)
 	if s.isWide() {
 		return append(dst, s.runes()[idx:idx+length]...)
 	}
