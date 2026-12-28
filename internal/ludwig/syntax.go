@@ -69,6 +69,18 @@ func SyntaxInit(theme *highlight.Theme, styleNr func(highlight.Style) int) {
 	readSyntaxLanguages()
 }
 
+// LoadTheme has the theme the user chose colour the screen, which it clears,
+// and the text to be highlighted. A terminal with too few colours is left as
+// it is, without highlighting. An error may only mean that the default theme
+// is used instead.
+func LoadTheme() error {
+	colors, err := terminal.InitColors(FileData.Theme)
+	if colors != nil {
+		SyntaxInit(colors.Theme, colors.StyleNr)
+	}
+	return err
+}
+
 func readSyntaxLanguages() {
 	languageDefs, syntaxDefault = readLanguageDefs()
 	syntaxEnabled = len(languageDefs) > 0
