@@ -10,7 +10,8 @@ import (
 	"ludwig-go/internal/text"
 )
 
-func TestCommandsGiveBackSlack(t *testing.T) {
+func TestAReplaceGivesBackItsSlack(t *testing.T) {
+	t.Cleanup(text.EndStep)
 	spaceHeld := func(frame *Frame) int {
 		held := 0
 		for line := range frame.Lines() {
@@ -18,23 +19,19 @@ func TestCommandsGiveBackSlack(t *testing.T) {
 		}
 		return held
 	}
+	row := strings.Repeat("ab ", 200)
+	frame, ed, _ := commandFrame(t, row, row, row)
+	total := frame.SpaceLeft + spaceHeld(frame)
 
-	t.Run("ReplaceOnManyLines", func(t *testing.T) {
-		t.Cleanup(text.EndStep)
-		row := strings.Repeat("ab ", 200)
-		frame, ed, _ := commandFrame(t, row, row, row)
-		total := frame.SpaceLeft + spaceHeld(frame)
+	frame, ok := runStep(t, frame, ed, ">R/a/aaaa/")
+	require.True(t, ok)
 
-		frame, ok := runStep(t, frame, ed, ">R/a/aaaa/")
-		require.True(t, ok)
-
-		want := strings.TrimRight(strings.Repeat("aaaab ", 200), " ")
-		assert.Equal(t, []string{want, want, want}, frameText(frame))
-		for line := range frame.Lines() {
-			if line.Next() != nil && line != frame.Dot.Line {
-				assert.Equal(t, line.Used, line.Len(), "line %d", line.Number())
-			}
+	want := strings.TrimRight(strings.Repeat("aaaab ", 200), " ")
+	assert.Equal(t, []string{want, want, want}, frameText(frame))
+	for line := range frame.Lines() {
+		if line.Next() != nil && line != frame.Dot.Line {
+			assert.Equal(t, line.Used, line.Len(), "line %d", line.Number())
 		}
-		assert.Equal(t, total, frame.SpaceLeft+spaceHeld(frame))
-	})
+	}
+	assert.Equal(t, total, frame.SpaceLeft+spaceHeld(frame))
 }

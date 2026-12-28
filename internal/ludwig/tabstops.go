@@ -66,13 +66,11 @@ func (t *tabStops) next(col, step int) int {
 // nextRegular is next for the rule alone.
 func (t *tabStops) nextRegular(col, step int) int {
 	switch {
-	case step > 0 && col < 1 && t.every > 0:
-		return 1
 	case step > 0 && t.every > 0:
-		return min(((col-1)/t.every+1)*t.every+1, text.MaxStrLenP)
+		return min((col-1+t.every)/t.every*t.every+1, text.MaxStrLenP)
 	case step > 0:
 		return text.MaxStrLenP
-	case col > 1 && t.every > 0:
+	case t.every > 0 && col > 1:
 		return (col-2)/t.every*t.every + 1
 	}
 	return 0

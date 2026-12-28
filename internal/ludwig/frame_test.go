@@ -425,7 +425,17 @@ func TestSetParamTabs(t *testing.T) {
 		assert.Equal(t, []string{"next"}, frameText(frame))
 	})
 
-	for _, ruler := range []string{"T  R", "L  T", "R  L", "L  L  R", "L  x  R"} {
+	t.Run("RulerWithTheRightMarginPastTheLongestLine", func(t *testing.T) {
+		frame, _ := paramTest(t)
+		frame.TabStops = listedTabStops(5)
+		frame.MarginLeft, frame.MarginRight = 1, text.MaxStrLenP
+
+		require.NoError(t, setParams(frame, "T=I"))
+
+		assert.Equal(t, "L   T", frameText(frame)[0])
+	})
+
+	for _, ruler := range []string{"T  R", "L  T", "R  L", "L  L  R", "L  R  R", "L  R  L", "L  x  R"} {
 		t.Run("RejectsRuler"+ruler, func(t *testing.T) {
 			frame, _ := paramTest(t)
 			insertText(t, frame, ruler)
