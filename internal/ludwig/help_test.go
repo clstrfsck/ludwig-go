@@ -29,7 +29,7 @@ func helpScreens(t *testing.T, commands string, replies ...string) ([]string, bo
 
 const (
 	morePrompt  = "<space> for more, <return> to exit :"
-	topicPrompt = "Command or Section or <return> to exit :"
+	topicPrompt = "Command or section or <return> to exit :"
 )
 
 func TestHelp(t *testing.T) {
@@ -93,7 +93,7 @@ func TestHelp(t *testing.T) {
 
 		require.True(t, ok, "help never fails")
 		require.Len(t, screens, 1)
-		assert.Contains(t, screens[0], "Can't find Command or Section in HELP")
+		assert.Contains(t, screens[0], "Can't find command or section in HELP")
 		assert.Contains(t, screens[0], topicPrompt)
 	})
 

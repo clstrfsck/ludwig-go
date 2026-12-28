@@ -18,7 +18,7 @@ import pytest
 # without testing anything.
 PROMPTS = {
     # ScreenHelpPrompt, the one reported hanging.
-    "help_index": (["h", "\r"], "Command or Section"),
+    "help_index": (["h", "\r"], "Command or section"),
     "help_topic": (["h"], "Topic"),
     # GetInput, through GetLineP's trailing-parameter prompts.
     "frame_name": (["EK"], "Frame"),

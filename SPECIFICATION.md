@@ -295,7 +295,7 @@ so the text from Dot to either is the whole group, both brackets included, and `
 from an opening bracket and then `@(J` return Dot to it. Brackets are matched as option
 `B` matches them (5.2), but the whole frame is searched, not only the lines on the screen,
 whether or not option `B` is on, and an interrupt stops the search. A command using a
-bracket mark fails with "Mark Not Defined." when Dot is by no such bracket or the bracket
+bracket mark fails with "Mark not defined." when Dot is by no such bracket or the bracket
 has no match. Line commands such as `@)K` and `@)A` work on lines, as with any mark.
 
 ### 3.7 Spans

@@ -13,7 +13,7 @@ const maxExecRecursion = 100
 const (
 	MsgCommandRecursionLimit text.Error = "Command recursion limit exceeded."
 	MsgEqualsNotSet          text.Error = "The Equals mark is not defined."
-	MsgMarkNotDefined        text.Error = "Mark Not Defined."
+	MsgMarkNotDefined        text.Error = "Mark not defined."
 )
 
 // Execute executes a command with the specified parameters

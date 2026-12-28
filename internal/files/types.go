@@ -16,11 +16,11 @@ const (
 	MsgNotEnoughInputLeft text.Error = "Not enough input left to satisfy request."
 	MsgNotInputFile       text.Error = "File is not an input file."
 	MsgNotOutputFile      text.Error = "File is not an output file."
-	MsgWritingFile        text.Error = "Writing File."
-	MsgLoadingFile        text.Error = "Loading File."
-	MsgSavingFile         text.Error = "Saving File."
-	MsgNoOutput           text.Error = "This Frame has no Output File attached."
-	MsgNotModified        text.Error = "This Frame has not been modified."
+	MsgWritingFile        text.Error = "Writing file."
+	MsgLoadingFile        text.Error = "Loading file."
+	MsgSavingFile         text.Error = "Saving file."
+	MsgNoOutput           text.Error = "This frame has no output file attached."
+	MsgNotModified        text.Error = "This frame has not been modified."
 )
 
 // ParseKind represents different parsing contexts
