@@ -7,6 +7,8 @@ terminal sends: ESC [ < button ; x ; y, then M for a press and m for a
 release, with 1-based cells. Motion adds 32 to the button.
 """
 
+import pytest
+
 MOUSE_ON = b"\x1b[?1000h"
 MOUSE_OFF = b"\x1b[?1000l"
 DRAGS_ON = b"\x1b[?1002h"
@@ -81,6 +83,13 @@ def test_a_click_moves_dot(editor):
     assert ed.quits_cleanly()
 
 
+def test_a_click_moves_dot_in_command_mode(editor):
+    ed = editor(content="alpha\nbeta\n", args=["-M", "-I", "-H", "f.txt"])
+    ed.command("EP'K=C'")
+    _click(ed, 3, 2)
+    assert (ed.screen.cursor.x, ed.screen.cursor.y) == (2, 1)
+
+
 def test_a_click_while_typing_ends_the_typing_first(editor):
     ed = editor(content="alpha\nbeta\n", args=["-M", "-I", "-H", "f.txt"])
     ed.send("12")
@@ -131,10 +140,27 @@ def test_typing_hides_the_selection_and_keeps_its_text(editor):
     assert ed.quits_cleanly()
 
 
-def test_a_paste_hides_the_selection(editor):
+def test_a_paste_replaces_the_selection_in_one_step(editor):
     ed = editor(content="alpha\nbeta\n", args=["-M", "-I", "-H", "f.txt"])
     _drag(ed, (2, 1), (4, 1))
     ed.child.send("\x1b[200~123\x1b[201~")
     ed.settle()
-    assert ed.row(0) == "alp123ha"
+    assert ed.row(0) == "a123ha"
     assert not any(y == 1 for _, y in _marked(ed))
+    ed.command("UU")
+    assert ed.row(0) == "alpha", "the deletion and the paste are undone together"
+
+
+@pytest.mark.parametrize("key", ["\x7f", "\x1b[3~"], ids=["backspace", "delete"])
+@pytest.mark.parametrize("mode", ["I", "O", "C"])
+def test_the_delete_keys_delete_the_selection(editor, key, mode):
+    ed = editor(content="alpha\nbeta\n", args=["-M", "-I", "-H", "f.txt"])
+    ed.command(f"EP'K={mode}'")
+    _drag(ed, (2, 1), (4, 1))
+    ed.child.send(key)
+    ed.settle()
+    assert ed.row(0) == "aha"
+    assert _marked(ed) == set()
+    ed.child.send(key)
+    ed.settle()
+    assert ed.row(0) != "aha", "and then a character, as usual"

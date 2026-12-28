@@ -40,6 +40,7 @@ const (
 	MsgNotImplemented          text.Error = "Not implemented."
 	MsgParameterTooLong        text.Error = "Parameter is too long."
 	MsgScreenModeOnly          text.Error = "Command allowed in screen mode only."
+	MsgNothingSelected         text.Error = "Nothing is selected."
 	MsgNothingToCopy           text.Error = "Nothing to copy."
 	MsgTooMuchToCopy           text.Error = "Too much to copy: the terminal takes at most 64 KiB."
 	MsgSyntaxError             text.Error = "Syntax error."

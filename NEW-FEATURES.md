@@ -178,7 +178,8 @@ Your own themes go in `~/.config/ludwig/themes`, or
 
 - **Mouse.** A click moves Dot, setting the Equals mark to where Dot was, and
   the wheel scrolls.  A drag selects text, from the Equals mark to Dot, so
-  `=D` deletes it and `=UT` copies it.  Typing leaves the selected text alone,
+  `=D` deletes it and `=UT` copies it.  Backspace and Delete delete it too, and
+  a paste replaces it.  Typing leaves the selected text alone,
   and stops it being shown as selected.  Dragging with the terminal's modifier key, Shift in most
   terminals and Option in iTerm2, still selects text for the terminal to copy.
   `-P`, or `EP'P=OFF'` while editing, leaves the mouse to the terminal
@@ -282,7 +283,8 @@ read a file, and then any control characters.  Now:
 rather than in a terminal.  `task build-gui` builds it.  It takes the same
 options and the same commands, and every key reaches it, such as CTRL with
 Shift and a letter, or CTRL with RETURN, whatever the terminal would do with
-them.  Paste with Cmd-V on a Mac, or Ctrl-Shift-V elsewhere.
+them.  Copy, cut and paste
+with Cmd-C, Cmd-X and Cmd-V on a Mac, or with Ctrl-Shift elsewhere.
 
 On Linux it needs an X11 display, OpenGL and glibc, and `xclip`, `xsel` or
 `wl-clipboard` to use the clipboard.  `ludwig` needs none of them.

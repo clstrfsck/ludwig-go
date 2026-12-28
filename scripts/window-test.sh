@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 # Opens ludwig-gui on a display of its own, and checks that it draws its text
-# without being touched, that a drag selects text, and that closing it saves what was typed when told to.
+# without being touched, that a drag selects text to cut and paste, and that closing it saves what was typed when told to.
 #
 # usage: window-test.sh [path to ludwig-gui]
 #
-# Needs Xvfb, openbox, wmctrl, xdotool, ImageMagick and OpenGL.
+# Needs Xvfb, openbox, wmctrl, xdotool, xclip, ImageMagick and OpenGL.
 
 set -euo pipefail
 
 gui=$(realpath "${1:-bin/ludwig-gui}")
-for tool in Xvfb openbox wmctrl xdotool import identify; do
+for tool in Xvfb openbox wmctrl xdotool xclip import identify; do
   command -v "$tool" >/dev/null || { echo "window-test.sh needs $tool" >&2; exit 2; }
 done
 
@@ -69,12 +69,15 @@ xdotool windowfocus --sync "$window"
 xdotool type --delay 50 '// '
 within 5 title_is '• text.go — Ludwig' || fail "the title does not show the unsaved edits"
 
-# From the first cell to below the text, so that all of it is selected.
-xdotool mousemove --window "$window" 6 6 mousedown 1
-xdotool mousemove --window "$window" 200 100
-xdotool mousemove --window "$window" 300 300 mouseup 1
-xdotool type --delay 50 '\=D'
-xdotool type --delay 50 '// package main'
+# From the first cell to below the text, so that all of it is selected. The
+# window sees only where the mouse is once a frame, so each step needs a while.
+xdotool mousemove --window "$window" 6 6 sleep 0.2 mousedown 1 sleep 0.2
+xdotool mousemove --window "$window" 200 100 sleep 0.2
+xdotool mousemove --window "$window" 300 300 sleep 0.2 mouseup 1 sleep 0.2
+xdotool key ctrl+shift+x
+xdotool type --delay 50 '// first'
+xdotool key Return
+xdotool key ctrl+shift+v
 
 wmctrl -c Ludwig
 sleep 1
@@ -83,7 +86,7 @@ xdotool type s
 editor_has_gone() { ! kill -0 "$editor" 2>/dev/null; }
 within 10 editor_has_gone || fail "the window did not close"
 wait "$editor" || fail "ludwig-gui exited with status $?"
-[ "$(head -n 1 "$dir/text.go")" = "// package main" ] || fail "the edits were not saved"
-! grep -q func "$dir/text.go" || fail "the text dragged over was not deleted"
+printf '// first\n// package main\n\nfunc main() {}\n' | cmp - "$dir/text.go" ||
+  fail "the text was not cut, pasted and saved"
 
-echo "The window opened, drew its text, selected, asked, saved and closed."
+echo "The window opened, drew its text, cut, pasted, asked, saved and closed."

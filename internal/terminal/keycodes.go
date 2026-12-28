@@ -60,6 +60,8 @@ const (
 	keyPaste       // a whole paste
 	keyCloseWindow // see CloseKey
 	keyOpenFiles   // see OpenKey
+	keyCopy        // see CopyKey
+	keyCut         // see CutKey
 
 	// Keys that a terminal tells apart from a plainer key only in a report
 	// such as CSI u: CTRL and Shift with a letter, from CTRL with it, and

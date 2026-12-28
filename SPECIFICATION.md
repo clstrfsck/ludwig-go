@@ -55,9 +55,13 @@ mode:
   marked as option `B` marks a bracket (5.2), with a blank marked after each line whose end
   is in it. A drag keeps to the text: past the end of a line it gives the end of that line,
   and below the last line the end of that. One that starts outside the window does nothing.
-  Any other command, a click, a paste or the first character typed stops the selection being
+  Any other command, a click or the first character typed stops the selection being
   shown, as does the wheel if it moves Dot; it does not change the text, so what is typed
   goes in at Dot.
+- While a selection is shown, a key bound to `D` or `ZZ` (`KX` in the new commands), as
+  Backspace and Delete are by default, deletes it as `=D` does, so that its text is kept in
+  frame OOPS. A character typed as a command does not. A paste replaces the selection, and
+  one undo takes back both.
 - A step of the wheel scrolls the window one line. Dot stays where it is unless it
   would leave the window or come within its top or bottom margin (5.3), when it moves to
   the nearest line that does not, in the same column.
@@ -96,6 +100,10 @@ the editor in a terminal only as follows.
   not given to the editor.
 - Cmd-V on a Mac, and Ctrl-Shift-V elsewhere, pastes from the system's clipboard, as a
   paste in a terminal that marks pastes does. `UT` puts text on that clipboard.
+- With C in place of V, those keys copy the selection (2.1) to the clipboard, however long
+  it is, and leave it selected. With X they cut it: it is copied, then deleted as by `=D`.
+  They fail if nothing is selected, and do nothing at a prompt. So CONTROL-SHIFT-C, -V and
+  -X can be bound only on a Mac, and only CONTROL-C interrupts elsewhere.
 - As a macOS application it works in the directory of the shell that starts it, or in
   the home directory if the Dock or Finder does.
 - Files dropped on the window are edited in it, as are those that the Finder opens with

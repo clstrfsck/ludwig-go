@@ -79,6 +79,8 @@ func New(settings Settings) *Window {
 	w.keyboard = &keyboard{
 		press:      w.grid.PressKey,
 		paste:      w.paste,
+		copy:       w.grid.Copy,
+		cut:        w.grid.Cut,
 		mac:        runtime.GOOS == "darwin",
 		repeatRate: systemRepeatRate,
 	}

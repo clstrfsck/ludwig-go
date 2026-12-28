@@ -207,6 +207,14 @@ const CloseKey = keyCloseWindow
 // has no name.
 const OpenKey = keyOpenFiles
 
+// CopyKey and CutKey are the keys GetKey returns when the user has asked the
+// window the editor is in to copy or cut what is selected. Like CloseKey, they
+// have no names.
+const (
+	CopyKey = keyCopy
+	CutKey  = keyCut
+)
+
 // FilesToOpen returns the full names of the files that the user has asked to
 // have opened since it was last called.
 func FilesToOpen() []string {
@@ -661,14 +669,14 @@ func GetKey() int {
 	return key
 }
 
-// GetPromptKey is GetKey for a prompt or a command being typed. A click or a
-// turn of the wheel there does nothing. A request to close the window or open
+// GetPromptKey is GetKey for a prompt or a command being typed. The mouse,
+// and asking to copy or cut, do nothing there. A request to close the window or open
 // a file interrupts, so that the prompt is abandoned, and is kept for the
 // command loop to read next.
 func GetPromptKey() int {
 	for {
 		switch key := GetKey(); key {
-		case MouseKey:
+		case MouseKey, CopyKey, CutKey:
 		case CloseKey, OpenKey:
 			TakeBackKey(key)
 			Interrupt()

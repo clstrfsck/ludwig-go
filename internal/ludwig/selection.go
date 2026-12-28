@@ -3,6 +3,8 @@
 package ludwig
 
 import (
+	"unicode"
+
 	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
 )
@@ -40,6 +42,73 @@ func (ss *ScreenState) hideSelection() {
 		first, last := inOrder(frame.Dot, frame.Marks[text.MarkEquals])
 		ss.redrawShown(first.Line, last.Line)
 	}
+}
+
+// hasSelection reports whether frame shows a selection that has something in
+// it.
+func (ss *ScreenState) hasSelection(frame *Frame) bool {
+	equals := frame.Marks[text.MarkEquals]
+	return ss.selectionFrame == frame && equals != nil &&
+		(equals.Line != frame.Dot.Line || equals.Col != frame.Dot.Col)
+}
+
+// actsOnSelection reports whether key, pressed in frame, copies or cuts the
+// selection, or is to delete it: a key bound to delete a character, if there
+// is a selection. A character is not, even where it is a command.
+func actsOnSelection(frame *Frame, key int) bool {
+	if key == terminal.CopyKey || key == terminal.CutKey {
+		return true
+	}
+	if unicode.IsPrint(rune(key)) || key == CommandIntroducer || frame.ownKey(key) != nil || !Screen.hasSelection(frame) {
+		return false
+	}
+	command := CmdTable.binding(key).Command
+	return command == CmdRubout || command == CmdDeleteChar
+}
+
+// selectionCommand does what key, for which actsOnSelection holds, does.
+func selectionCommand(frame *Frame, ed *Editor, key int) (*Frame, bool) {
+	if !Screen.hasSelection(frame) {
+		ShowMessage(MsgNothingSelected)
+		return frame, false
+	}
+	if key == terminal.CopyKey || key == terminal.CutKey {
+		if key == terminal.CutKey && refusesEdits(frame) {
+			ShowMessage(readOnlyError(frame))
+			return frame, false
+		}
+		copied := textBetween(frame.Dot, frame.Marks[text.MarkEquals])
+		if copied == "" {
+			ShowMessage(MsgNothingToCopy)
+			return frame, false
+		}
+		terminal.SetClipboard(copied)
+		if key == terminal.CopyKey {
+			return frame, true
+		}
+	}
+	return deleteSelection(frame, ed)
+}
+
+// deleteSelection deletes the selection as =D does, which keeps its text in
+// frame OOPS.
+func deleteSelection(frame *Frame, ed *Editor) (*Frame, bool) {
+	return ed.Execute(frame, CmdDeleteChar, LeadParamMarker, text.MarkEquals, nil, false)
+}
+
+// pasteCommand inserts the paste that GetKey last returned, in place of the
+// selection if there is one.
+func pasteCommand(frame *Frame, ed *Editor) (*Frame, bool) {
+	if Screen.hasSelection(frame) && terminal.Pasted().Text != "" {
+		var ok bool
+		if frame, ok = deleteSelection(frame, ed); !ok {
+			return frame, false
+		}
+	}
+	Screen.hideSelection()
+	err := insertPaste(frame)
+	ShowMessage(err)
+	return frame, err == nil
 }
 
 // redrawShown draws again the lines from first to last that are on the screen.

@@ -198,6 +198,16 @@ func (t *gridTerminal) Paste(text string) {
 	t.keys.pushPaste(Paste{Text: text})
 }
 
+// Copy is called by the window when the user asks to copy what is selected.
+func (t *gridTerminal) Copy() {
+	t.keys.push(CopyKey)
+}
+
+// Cut is Copy, but to remove it too.
+func (t *gridTerminal) Cut() {
+	t.keys.push(CutKey)
+}
+
 // PostMouse is called by the window to queue a mouse event, which is dropped
 // unless the editor has asked for them.
 func (t *gridTerminal) PostMouse(mouse Mouse) {

@@ -1,6 +1,8 @@
 package ludwig
 
 import (
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -141,4 +143,117 @@ func TestACommandActsOnTheSelectionAndHidesIt(t *testing.T) {
 	assert.Equal(t, "abfgh", frame.FirstLine().Str.Slice(1, frame.FirstLine().Used))
 	assert.Nil(t, Screen.selectionFrame)
 	assert.Empty(t, markedText(ft, frame))
+}
+
+// selectionFrameOf shows lines with the text from one cell to another selected
+// by a drag.
+func selectionFrameOf(t *testing.T, from, to [2]int, lines ...string) (*Frame, *Editor, *fakeTerminal) {
+	t.Helper()
+	withoutTheme(t)
+	frame, ed, ft := commandFrame(t, lines...)
+	Screen.Fixup(frame)
+	drag(frame, from[0], from[1], to)
+	return frame, ed, ft
+}
+
+func TestCopyLeavesTheSelection(t *testing.T) {
+	frame, ed, ft := selectionFrameOf(t, [2]int{3, 2}, [2]int{3, 1}, "abcd", "efgh")
+
+	_, ok := selectionCommand(frame, ed, terminal.CopyKey)
+
+	assert.True(t, ok)
+	assert.Equal(t, []string{"cd\nef"}, ft.clipboard)
+	assert.Equal(t, []string{"abcd", "efgh"}, frameText(frame))
+	assert.True(t, Screen.hasSelection(frame))
+}
+
+func TestCopyHasNoLimit(t *testing.T) {
+	const nrLines = 200
+	frame, ed, ft := selectionFrameOf(t, [2]int{1, 1}, [2]int{1, 1}, slices.Repeat([]string{strings.Repeat("x", 390)}, nrLines)...)
+	last := frame.LastLine().Prev()
+	Screen.extendSelection(frame, last, last.Used+1)
+
+	_, ok := selectionCommand(frame, ed, terminal.CopyKey)
+
+	assert.True(t, ok)
+	require.Len(t, ft.clipboard, 1)
+	assert.Greater(t, len(ft.clipboard[0]), maxTerminalCopy)
+}
+
+func TestCutAndDeleteRemoveTheSelection(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		key       int
+		clipboard []string
+	}{
+		{"Cut", terminal.CutKey, []string{"cd\nef"}},
+		{"Rubout", terminal.DEL, nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			frame, ed, ft := selectionFrameOf(t, [2]int{3, 1}, [2]int{3, 2}, "abcd", "efgh")
+			require.True(t, actsOnSelection(frame, tc.key))
+
+			_, ok := selectionCommand(frame, ed, tc.key)
+
+			assert.True(t, ok)
+			assert.Equal(t, tc.clipboard, ft.clipboard)
+			assert.Equal(t, []string{"abgh"}, frameText(frame))
+			assert.Contains(t, strings.Join(frameText(ed.oopsFrame()), "\n"), "cd\nef")
+			assert.Nil(t, Screen.selectionFrame)
+		})
+	}
+}
+
+func TestAReadOnlyFrameKeepsItsSelection(t *testing.T) {
+	for _, key := range []int{terminal.CutKey, terminal.DEL} {
+		frame, ed, ft := selectionFrameOf(t, [2]int{1, 1}, [2]int{3, 1}, "abcd")
+		frame.Options.Set(text.OptReadOnly)
+
+		_, ok := selectionCommand(frame, ed, key)
+
+		assert.False(t, ok)
+		assert.Empty(t, ft.clipboard)
+		assert.Equal(t, []string{"abcd"}, frameText(frame))
+		assert.True(t, Screen.hasSelection(frame))
+	}
+}
+
+func TestNothingSelected(t *testing.T) {
+	frame, ed, ft := selectionFrameOf(t, [2]int{2, 1}, [2]int{2, 1}, "abcd")
+
+	assert.False(t, actsOnSelection(frame, terminal.DEL), "it deletes a character, as usual")
+	assert.True(t, actsOnSelection(frame, terminal.CopyKey))
+	_, ok := selectionCommand(frame, ed, terminal.CutKey)
+
+	assert.False(t, ok)
+	assert.Contains(t, ft.Messages(), string(MsgNothingSelected))
+	assert.Empty(t, ft.clipboard)
+	assert.Equal(t, []string{"abcd"}, frameText(frame))
+}
+
+func TestACharacterDoesNotDeleteTheSelection(t *testing.T) {
+	frame, _, _ := selectionFrameOf(t, [2]int{1, 1}, [2]int{3, 1}, "abcd")
+	require.Equal(t, CmdDeleteChar, CmdTable.binding('D').Command)
+
+	assert.False(t, actsOnSelection(frame, 'D'))
+	assert.False(t, actsOnSelection(frame, CommandIntroducer))
+}
+
+func TestAPasteReplacesTheSelection(t *testing.T) {
+	for _, tc := range []struct{ name, paste, want string }{
+		{"Text", "123", "a123d"},
+		{"Nothing", "", "abcd"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			frame, ed, ft := selectionFrameOf(t, [2]int{2, 1}, [2]int{4, 1}, "abcd")
+			ft.Paste(tc.paste)
+			require.Equal(t, terminal.PasteKey, terminal.GetKey())
+
+			_, ok := pasteCommand(frame, ed)
+
+			assert.True(t, ok)
+			assert.Equal(t, []string{tc.want}, frameText(frame))
+			assert.Nil(t, Screen.selectionFrame)
+		})
+	}
 }
