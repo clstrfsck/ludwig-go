@@ -162,6 +162,16 @@ func Overtype(
 	return true
 }
 
+// InsertSpaces inserts count spaces at dst, and draws them.
+func InsertSpaces(count int, dst *Mark) bool {
+	return Insert(true, 1, NewBlankStr(count), count, dst)
+}
+
+// OvertypeSpaces overtypes count characters at dst with spaces, and draws them.
+func OvertypeSpaces(count int, dst *Mark) bool {
+	return Overtype(true, 1, NewBlankStr(count), count, dst)
+}
+
 // InsertTpar inserts a trailing parameter at a mark position. It returns
 // equalsMark, created or moved to the start of the inserted text. The
 // returned mark should always be assigned back, even on failure.
@@ -274,22 +284,14 @@ func textInterRemove(markOne *Mark, markTwo *Mark) bool {
 	defer func() { markStart = MarkDestroy(markStart) }()
 
 	// Bring the start of lineOne down to replace the start of lineTwo
-	textLen := markOne.Line.Used
-	if markOne.Col <= textLen {
-		textLen = markOne.Col - 1
-	}
-	strng := NewBlankStr(MaxStrLen)
-	if markOne.Col > 1 {
-		strng.FillCopy(&markOne.Line.Str, 1, textLen, 1, markOne.Col-1, ' ')
-	}
-	textLen = markOne.Col - 1
+	textLen := markOne.Col - 1
+	strng := markOne.Line.TextFrom(1, textLen)
 	delta := markOne.Col - markTwo.Col
 	if delta < 0 {
 		markStart = MarkCreate(markTwo.Line, markOne.Col, markStart)
 		textIntraRemove(markStart, markTwo.Col-markStart.Col)
 	} else if delta > 0 {
-		strngTail := NewBlankStr(MaxStrLen)
-		strngTail.Copy(strng, markTwo.Col, delta, 1)
+		strngTail := NewStrCopy(strng, markTwo.Col, delta, delta)
 		if !Insert(true, 1, strngTail, delta, markTwo) {
 			return false
 		}
@@ -334,30 +336,12 @@ func textIntraMove(
 	colOne := markOne.Col
 	colTwo := markTwo.Col
 
-	fullLen := colTwo - colOne
-	textStr := NewBlankStr(MaxStrLen)
-	if fullLen != 0 {
-		if fullLen*count > MaxStrLen {
-			return newStart, newEnd, false
-		}
-		textLen := fullLen
-		if colOne > markOne.Line.Used {
-			textLen = 0
-		} else {
-			if colTwo > markOne.Line.Used {
-				textLen = markOne.Line.Used + 1 - colOne
-			}
-		}
-		textStr.FillCopy(&markOne.Line.Str, colOne, textLen, 1, fullLen, ' ')
-		textLen = fullLen
-		for i := 1; i < count; i++ {
-			textStr.Copy(textStr, 1, textLen, 1+fullLen)
-			fullLen += textLen
-			if Interrupted() {
-				return newStart, newEnd, false
-			}
-		}
+	copyLen := colTwo - colOne
+	if copyLen > 0 && count > MaxStrLen/copyLen {
+		return newStart, newEnd, false
 	}
+	fullLen := copyLen * count
+	textStr := markOne.Line.TextFrom(colOne, copyLen)
 	if !copying {
 		dstCol := dst.Col
 		dstUsed := dst.Line.Used
@@ -385,7 +369,7 @@ func textIntraMove(
 		}
 	}
 	if fullLen != 0 {
-		if !Insert(true, 1, textStr, fullLen, dst) {
+		if !Insert(true, count, textStr, copyLen, dst) {
 			return newStart, newEnd, false
 		}
 	}
@@ -405,8 +389,6 @@ func textInterMove(
 	newStart *Mark,
 	newEnd *Mark,
 ) (*Mark, *Mark, bool) {
-	textStr := NewBlankStr(MaxStrLen)
-
 	lineOne := markOne.Line
 	colOne := markOne.Col
 	lineTwo := markTwo.Line
@@ -453,11 +435,8 @@ func textInterMove(
 	run := LinesCreate(linesRequired)
 
 	// Copy end of first line
-	textLen := 0
-	if colOne <= lineOne.Used {
-		textLen = lineOne.Used + 1 - colOne
-		textStr.Copy(&lineOne.Str, colOne, textLen, 1)
-	}
+	textLen := lineOne.usedFrom(colOne)
+	textStr := lineOne.TextFrom(colOne, textLen)
 
 	// Take count copies. d is the place in run of the next line to fill.
 	d := 0
@@ -701,19 +680,19 @@ func SplitLine(beforeMark *Mark, newCol int, equalsMark *Mark) (*Mark, error) {
 			if newCol > 1 {
 				saveCol := beforeMark.Col
 				beforeMark.Col = 1
-				if !Overtype(true, 1, blankString, newCol-1, beforeMark) {
+				if !OvertypeSpaces(newCol-1, beforeMark) {
 					return equalsMark, ErrQuiet
 				}
 				beforeMark.Col = saveCol
 			}
 		} else {
-			if !Insert(true, 1, blankString, shift, beforeMark) {
+			if !InsertSpaces(shift, beforeMark) {
 				return equalsMark, ErrQuiet
 			}
 			if newCol > 1 {
 				saveCol := beforeMark.Col
 				beforeMark.Col = 1
-				if !Overtype(true, 1, blankString, newCol-1, beforeMark) {
+				if !OvertypeSpaces(newCol-1, beforeMark) {
 					return equalsMark, ErrQuiet
 				}
 				beforeMark.Col = saveCol

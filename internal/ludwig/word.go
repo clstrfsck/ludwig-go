@@ -51,9 +51,7 @@ func wordFill(frame *Frame, rept LeadParam, count int) error {
 				if (startChar < frame.MarginLeft) &&
 					(startChar < frame.Dot.Line.Used) {
 					here = text.MarkCreate(frame.Dot.Line, startChar, here)
-					if !text.Insert(
-						true, 1, blankString, frame.MarginLeft-startChar, here,
-					) {
+					if !text.InsertSpaces(frame.MarginLeft-startChar, here) {
 						return text.ErrQuiet
 					}
 					here = text.MarkDestroy(here)
@@ -196,13 +194,7 @@ func wordFill(frame *Frame, rept LeadParam, count int) error {
 						there = text.MarkCreate(frame.Dot.Line.Next(), startChar, there)
 						if startChar < frame.MarginLeft {
 							// Must insert some chars
-							if !text.Insert(
-								true,
-								1,
-								blankString,
-								frame.MarginLeft-startChar,
-								there,
-							) {
+							if !text.InsertSpaces(frame.MarginLeft-startChar, there) {
 								return text.ErrQuiet
 							}
 						} else {
@@ -282,7 +274,7 @@ func wordCentre(frame *Frame, rept LeadParam, count int) bool {
 			(startChar - frame.MarginLeft)
 		if spaceToAdd > 0 {
 			here = text.MarkCreate(frame.Dot.Line, frame.MarginLeft, here)
-			if !text.Insert(true, 1, blankString, spaceToAdd, here) {
+			if !text.InsertSpaces(spaceToAdd, here) {
 				return false
 			}
 			here = text.MarkDestroy(here)
@@ -379,7 +371,7 @@ func wordJustify(frame *Frame, rept LeadParam, count int) bool {
 				if spaceToAdd > 0 {
 					here = nil
 					here = text.MarkCreate(frame.Dot.Line, startChar, here)
-					if !text.Insert(true, 1, blankString, spaceToAdd, here) {
+					if !text.InsertSpaces(spaceToAdd, here) {
 						return false
 					}
 					here = text.MarkDestroy(here)
@@ -520,7 +512,7 @@ func wordRight(frame *Frame, rept LeadParam, count int) bool {
 		spaceToAdd := frame.MarginRight - frame.Dot.Line.Used
 		if spaceToAdd > 0 {
 			here = text.MarkCreate(frame.Dot.Line, startChar, here)
-			if !text.Insert(true, 1, blankString, spaceToAdd, here) {
+			if !text.InsertSpaces(spaceToAdd, here) {
 				return false
 			}
 			here = text.MarkDestroy(here)
@@ -586,9 +578,7 @@ func wordLeft(frame *Frame, rept LeadParam, count int) bool {
 		if startChar != frame.MarginLeft {
 			if startChar < frame.MarginLeft {
 				here = text.MarkCreate(frame.Dot.Line, startChar, here)
-				if !text.Insert(
-					true, 1, blankString, frame.MarginLeft-startChar, here,
-				) {
+				if !text.InsertSpaces(frame.MarginLeft-startChar, here) {
 					return false
 				}
 				here = text.MarkDestroy(here)

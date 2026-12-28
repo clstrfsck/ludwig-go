@@ -71,7 +71,7 @@ func newReplyLine(maxLen int, help ReplyHelp) *replyLine {
 	maxLen = min(maxLen, text.MaxStrLen)
 	l := &replyLine{
 		help:   help,
-		str:    text.NewBlankStr(text.MaxStrLen),
+		str:    text.EmptyStr(),
 		maxLen: maxLen,
 		column: column,
 		row:    row,
@@ -146,7 +146,7 @@ func (l *replyLine) add(r rune) bool {
 		return false
 	}
 	l.len++
-	l.str.Set(l.len, r)
+	l.str.SetGrowing(l.len, r)
 	return true
 }
 

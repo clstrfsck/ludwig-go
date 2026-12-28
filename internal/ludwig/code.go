@@ -3,6 +3,8 @@
 package ludwig
 
 import (
+	"strings"
+
 	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
 )
@@ -76,28 +78,12 @@ func errorMsg(frame *Frame, ps *parseState, errText string) *Frame {
 			if frame.Marks[text.MarkEquals] != nil {
 				frame.Marks[text.MarkEquals] = text.MarkDestroy(frame.Marks[text.MarkEquals])
 			}
-			eLine := text.NewLine()
-
-			str := text.NewBlankStr(text.MaxStrLen)
-			i := ps.currentPoint.Col
-			str.Set(i, '!')
-			if i < text.MaxStrLen {
-				i++
-				str.Set(i, ' ')
-			}
-			for _, r := range errText {
-				if i >= text.MaxStrLen {
-					break
-				}
-				i++
-				str.Set(i, r)
-			}
-			eLine.ChangeLength(i)
-			// "i" can't be zero here, so e_line->str != nullptr
-			eLine.Str.Copy(str, 1, i, 1)
-			eLine.Used = str.TrimmedLen(' ', i)
+			col := ps.currentPoint.Col
+			message := []rune("! " + errText)
+			message = message[:min(len(message), text.MaxStrLenP-col)]
+			eLine := newTextLine(strings.Repeat(" ", col-1) + strings.TrimRight(string(message), " "))
 			text.LinesInject([]*text.Line{eLine}, ps.currentPoint.Line)
-			frame.Dot = text.MarkCreate(eLine, ps.currentPoint.Col, frame.Dot)
+			frame.Dot = text.MarkCreate(eLine, col, frame.Dot)
 		}
 	}
 	return frame
@@ -335,7 +321,7 @@ func scanTrailingParam(frame *Frame, ps *parseState, command Commands, repSym Le
 		for tci := 1; tci <= tc; tci++ {
 			for {
 				parLength := 0
-				parString := *text.NewBlankStr(text.MaxStrLen)
+				parString := text.EmptyStr()
 				for {
 					if !nextKey(ps) {
 						return frame, nil, false
@@ -344,7 +330,7 @@ func scanTrailingParam(frame *Frame, ps *parseState, command Commands, repSym Le
 						return errorMsg(frame, ps, "Missing trailing delimiter"), nil, false
 					}
 					parLength++
-					parString.Set(parLength, rune(ps.key))
+					parString.SetGrowing(parLength, rune(ps.key))
 					if ps.eoln || ps.key == parDelim {
 						break
 					}
@@ -357,7 +343,7 @@ func scanTrailingParam(frame *Frame, ps *parseState, command Commands, repSym Le
 				tp := &text.TPar{
 					Len: parLength,
 					Dlm: rune(parDelim),
-					Str: &parString,
+					Str: parString,
 				}
 
 				if result == nil {

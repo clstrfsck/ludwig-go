@@ -43,7 +43,7 @@ func charcmdInsert(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 		if cmdValid {
 			maximum -= count
 			inserted += count
-			if !text.Insert(true, 1, blankString, count, frame.Dot) {
+			if !text.InsertSpaces(count, frame.Dot) {
 				return
 			}
 			if rept == LeadParamNInt {
@@ -214,7 +214,7 @@ func charcmdRubout(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 		if cmdValid {
 			eqlCol = frame.Dot.Col
 			frame.Dot.Col -= count
-			if !text.Overtype(true, 1, blankString, count, frame.Dot) {
+			if !text.OvertypeSpaces(count, frame.Dot) {
 				return
 			}
 			frame.Dot.Col -= count

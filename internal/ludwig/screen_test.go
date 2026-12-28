@@ -351,9 +351,8 @@ func TestVduGetText(t *testing.T) {
 	t.Run("ReadsUpToLength", func(t *testing.T) {
 		ft := useFakeTerminal(t, 40, 3)
 		ft.TypeString("abc")
-		str := text.NewBlankStr(text.MaxStrLen)
 
-		n := terminal.GetText(3, str)
+		str, n := terminal.GetText(3)
 
 		require.Equal(t, 3, n)
 		assert.Equal(t, "abc", str.Slice(1, n))
@@ -363,9 +362,8 @@ func TestVduGetText(t *testing.T) {
 		ft := useFakeTerminal(t, 40, 3)
 		terminal.NewIntroducer('\\')
 		ft.TypeString("ab\\cd")
-		str := text.NewBlankStr(text.MaxStrLen)
 
-		n := terminal.GetText(5, str)
+		str, n := terminal.GetText(5)
 
 		require.Equal(t, 2, n, "reading should stop at the introducer")
 		assert.Equal(t, "ab", str.Slice(1, n))

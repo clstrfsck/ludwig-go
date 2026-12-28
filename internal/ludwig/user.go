@@ -135,8 +135,7 @@ func userCommandIntroducer(frame *Frame) error {
 		return MsgNonprintableIntroducer
 	}
 
-	temp := text.NewBlankStr(text.MaxStrLen)
-	temp.Set(1, rune(CommandIntroducer))
+	temp := text.NewStrFrom(string(rune(CommandIntroducer)))
 	cmdSuccess := true
 
 	switch editMode {

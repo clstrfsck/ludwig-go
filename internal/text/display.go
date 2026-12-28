@@ -60,6 +60,3 @@ func (noDisplay) TextDirtied(*Frame, *Line)         {}
 // to stop. The long text operations poll it and give up when it is true.
 // The editor sets it to its own interrupt check at start-up.
 var Interrupted = func() bool { return false }
-
-// blankString is a line's worth of spaces, for padding.
-var blankString = NewBlankStr(MaxStrLen)

@@ -41,7 +41,7 @@ func TestNewTable(t *testing.T) {
 // compile parses and converts pat, returning the first error.
 func compile(pat string) (*Table, error) {
 	tpar := text.TPar{Str: text.NewStrFrom(pat), Len: utf8.RuneCountInString(pat), Dlm: text.TpdSmart}
-	definition := Definition{Strng: *text.NewBlankStr(text.MaxStrLen)}
+	var definition Definition
 	var nfaTable NFATable
 	nfa, err := Parse(noDeref, &tpar, &nfaTable, &definition)
 	if err != nil {

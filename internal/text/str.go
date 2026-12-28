@@ -190,6 +190,28 @@ func (s *Str) Set(index int, value rune) {
 	s.put(s.adjustIndex(index, 0), value)
 }
 
+// SetGrowing is Set for a Str that is being built. It first adds spaces up to
+// index if the Str is shorter, with room for more, so that storing characters
+// one after another does not copy those before each time.
+func (s *Str) SetGrowing(index int, value rune) {
+	if index > s.Len() {
+		if s.isWide() {
+			*s.wideChars = padTo(*s.wideChars, index)
+		} else {
+			s.narrowChars = padTo(s.narrowChars, index)
+		}
+	}
+	s.Set(index, value)
+}
+
+func padTo[T byte | rune](chars []T, length int) []T {
+	chars = slices.Grow(chars, length-len(chars))
+	for len(chars) < length {
+		chars = append(chars, ' ')
+	}
+	return chars
+}
+
 // Assign sets the content from str, read as for NewStrFrom, and fills the
 // rest with spaces. The Str grows if str does not fit; it never shrinks.
 func (s *Str) Assign(str string) {
