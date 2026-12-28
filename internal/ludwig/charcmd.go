@@ -115,16 +115,14 @@ func charRange(dotCol int, rept LeadParam, count int) (from, length int, ok bool
 // charcmdDelete handles character deletion commands
 func charcmdDelete(frame *Frame, rept LeadParam, count int, fromSpan bool) (result bool) {
 	cmdStatus := false
-	if fromSpan && terminal.Interrupted() {
-		return false
+	var saved *savedLine
+	if !fromSpan {
+		saved = saveDotLine(frame)
 	}
-	interrupted := undoOnInterrupt(frame, fromSpan)
 	deleted := 0
 
 	defer func() {
-		if interrupted() {
-			cmdStatus = false
-		} else if cmdStatus {
+		if cmdStatus {
 			line, from := frame.Dot.Line, frame.Dot.Col
 			to := min(from+deleted, text.MaxStrLenP)
 			text.MarksSqueeze(line, from, line, to)
@@ -166,6 +164,8 @@ func charcmdDelete(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 		}
 		key, cmd, ok := nextCharCommand(frame, cmdValid)
 		if !ok {
+			saved.restore(frame)
+			cmdStatus = false
 			return
 		}
 		rept = LeadParamNone
@@ -195,16 +195,14 @@ func charcmdRubout(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 		cmdStatus = charcmdDelete(frame, rept, -count, fromSpan)
 		return cmdStatus || !fromSpan
 	}
-	if fromSpan && terminal.Interrupted() {
-		return false
+	var saved *savedLine
+	if !fromSpan {
+		saved = saveDotLine(frame)
 	}
-	interrupted := undoOnInterrupt(frame, fromSpan)
 	var eqlCol int
 
 	defer func() {
-		if interrupted() {
-			cmdStatus = false
-		} else if cmdStatus {
+		if cmdStatus {
 			frame.TextModified = true
 			frame.Marks[text.MarkModified] = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
 			frame.Marks[text.MarkEquals] = text.MarkCreate(frame.Dot.Line, eqlCol, frame.Marks[text.MarkEquals])
@@ -231,6 +229,8 @@ func charcmdRubout(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 		}
 		key, cmd, ok := nextCharCommand(frame, cmdValid)
 		if !ok {
+			saved.restore(frame)
+			cmdStatus = false
 			return
 		}
 		rept = LeadParamNone

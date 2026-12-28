@@ -10,7 +10,9 @@ import (
 	"ludwig-go/internal/text"
 )
 
-// savedLine is the text of Dot's line, and Dot's column, before a command.
+// savedLine is the text of Dot's line, and Dot's column, before a command. An
+// interrupt puts them back while the command waits for a key. A command run
+// from a span waits for none, so it need not copy the line.
 type savedLine struct {
 	str *text.Str
 	col int
@@ -27,24 +29,6 @@ func (s *savedLine) restore(frame *Frame) {
 	frame.Dot.Col = 1
 	text.Overtype(true, 1, text.NewStrCopy(s.str, 1, s.str.Len(), length), length, frame.Dot)
 	frame.Dot.Col = s.col
-}
-
-// undoOnInterrupt returns a function for a command to call when it ends, which
-// puts Dot's line back if there has been an interrupt, and reports whether it
-// did. From a span a command does its work once and waits for no key, so there
-// an interrupt is left to the caller, and the line need not be copied.
-func undoOnInterrupt(frame *Frame, fromSpan bool) func() bool {
-	if fromSpan {
-		return func() bool { return false }
-	}
-	saved := saveDotLine(frame)
-	return func() bool {
-		if !terminal.Interrupted() {
-			return false
-		}
-		saved.restore(frame)
-		return true
-	}
 }
 
 // nextCharCommand shows what a character command did, or beeps if it was not

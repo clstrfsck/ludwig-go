@@ -252,23 +252,17 @@ func TestCharcmdDelete(t *testing.T) {
 // TestAnInterruptPutsTheLineBack interrupts the commands that go on working on
 // Dot's line while their key is pressed again.
 func TestAnInterruptPutsTheLineBack(t *testing.T) {
-	deleteChar := func(frame *Frame, fromSpan bool) bool {
-		return charcmdDelete(frame, LeadParamPInt, 1, fromSpan)
-	}
-	rubout := func(frame *Frame, fromSpan bool) bool {
-		return charcmdRubout(frame, LeadParamPInt, 1, fromSpan)
-	}
-	caseDitto := func(command Commands) func(*Frame, bool) bool {
-		return func(frame *Frame, fromSpan bool) bool {
-			return caseDittoCommand(frame, command, LeadParamPInt, 1, fromSpan)
-		}
+	deleteChar := func(frame *Frame) { charcmdDelete(frame, LeadParamPInt, 1, false) }
+	rubout := func(frame *Frame) { charcmdRubout(frame, LeadParamPInt, 1, false) }
+	caseDitto := func(command Commands) func(*Frame) {
+		return func(frame *Frame) { caseDittoCommand(frame, command, LeadParamPInt, 1, false) }
 	}
 	const ctrlKey = 4
 	for _, tc := range []struct {
 		name string
-		run  func(frame *Frame, fromSpan bool) bool
+		run  func(*Frame)
 		mode keyboardMode
-		// command is what ctrlKey does, or key is pressed instead.
+		// The key pressed is ctrlKey, which does command, unless key is set.
 		command Commands
 		key     int
 		col     int
@@ -281,23 +275,12 @@ func TestAnInterruptPutsTheLineBack(t *testing.T) {
 		{"DittoInInsertMode", caseDitto(CmdDittoUp), modeInsert, CmdDittoUp, 0, 3, "ab345cde"},
 		{"DittoInOvertypeMode", caseDitto(CmdDittoUp), modeOvertype, CmdDittoUp, 0, 4, "abc456"},
 	} {
-		setUp := func(t *testing.T) (*Frame, *fakeTerminal) {
-			t.Helper()
+		t.Run(tc.name, func(t *testing.T) {
 			frame, _, ft := commandFrame(t, "123456789", "abcde")
 			editMode = tc.mode
 			CmdTable.Keys[ctrlKey].Command = tc.command
 			frame.Dot = text.MarkCreate(frame.LineFromNumber(2), tc.col, frame.Dot)
 			frame.TextModified = false
-			return frame, ft
-		}
-		requireUntouched := func(t *testing.T, frame *Frame) {
-			t.Helper()
-			assert.Equal(t, "abcde", frameText(frame)[1])
-			assert.Equal(t, tc.col, frame.Dot.Col)
-			assert.False(t, frame.TextModified)
-		}
-		t.Run(tc.name, func(t *testing.T) {
-			frame, ft := setUp(t)
 			key := ctrlKey
 			if tc.key != 0 {
 				key = tc.key
@@ -306,21 +289,27 @@ func TestAnInterruptPutsTheLineBack(t *testing.T) {
 			during := ""
 			ft.idle = func() { during = frameText(frame)[1] }
 
-			tc.run(frame, false)
+			tc.run(frame)
 
 			require.True(t, terminal.Interrupted(), "the keys should have run out")
 			assert.Equal(t, tc.during, during, "each key should have repeated the command")
-			requireUntouched(t, frame)
-		})
-		t.Run(tc.name+"FromASpan", func(t *testing.T) {
-			frame, _ := setUp(t)
-			terminal.Interrupt()
-
-			assert.False(t, tc.run(frame, true))
-
-			requireUntouched(t, frame)
+			assert.Equal(t, "abcde", frameText(frame)[1])
+			assert.Equal(t, tc.col, frame.Dot.Col)
+			assert.False(t, frame.TextModified)
 		})
 	}
+}
+
+func TestAnInterruptAfterJoiningLinesLeavesThemJoined(t *testing.T) {
+	frame, _, _ := commandFrame(t, "first", "second")
+	frame.Options.Set(text.OptNewLine)
+	frame.Dot = text.MarkCreate(frame.LineFromNumber(2), 1, frame.Dot)
+	terminal.Interrupt()
+
+	charcmdDelete(frame, LeadParamMinus, -1, false)
+
+	assert.Equal(t, []string{"firstsecond"}, frameText(frame))
+	assert.Equal(t, 6, frame.Dot.Col)
 }
 
 // Tests for CharcmdRubout
