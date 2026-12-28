@@ -133,6 +133,7 @@ const (
 	CmdSpanExecute
 	CmdSpanExecuteNoRecompile
 	CmdFrameParameters
+	CmdFrameStatus
 
 	// File commands
 	CmdFileInput

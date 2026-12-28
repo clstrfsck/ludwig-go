@@ -13,9 +13,7 @@ import (
 // title. If typing is set, text is being typed into the frame.
 func showDocument(frame *Frame, typing bool) {
 	name := ""
-	if f := frame.outputFileObj(); f != nil {
-		name = filepath.Base(f.Filename)
-	} else if f := frame.inputFileObj(); f != nil {
+	if f := frame.editedFileObj(); f != nil {
 		name = filepath.Base(f.Filename)
 	}
 	typing = typing && !frame.Options.Has(text.OptSpecialFrame)

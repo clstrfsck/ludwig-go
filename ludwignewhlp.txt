@@ -169,6 +169,7 @@
 \%
   EQS    Equal String        String match at Dot
   ER     Edit Return         Returns to frame which called current frame
+  ES     Edit Status         Shows the file, line, column and mode, once
   FB     File Back           Rewinds the input file of the current frame
   FD     File Directory      Lists a directory in frame FILEDIR
   FE     File Edit           Opens input and output files for current frame
@@ -188,9 +189,9 @@
   G      Get                 Gets the nth occurrence of a string
   H      Help                Displays help on a command or topic
   KB     Backtab             Same as <BACKTAB> key
-  KC     Carriage Return     Same as <RETURN> key
 !
 \%
+  KC     Carriage Return     Same as <RETURN> key
   KD     Keyboard Down       Same as down arrow key
   KH     Keyboard Home       Same as <HOME> key
   KI     Keyboard Insert     Insert option--typed text is inserted
@@ -212,9 +213,9 @@
   SA     Span Assign         Assigns text to a span
   SC     Span Copy           Copies a previously defined span
   SD     Span Define         Defines and names a span
-  SE     Span Re-execute     Executes commands in a span; no recompilation
 !
 \%
+  SE     Span Re-execute     Executes commands in a span; no recompilation
   SJ     Span Jump           Jumps to the beginning or end of a span
   SM     Span Move           Moves a previously defined span (not a copy)
   SR     Span Recompile      Recompiles a span
@@ -236,9 +237,9 @@
   TX     Text Execute        Prompts for and executes a Command Procedure
   UC     Command Introducer  Types the command introducer into the text
   UT     Terminal Copy       Copies text to the terminal's paste buffer
-  UU     Undo                Undoes or redoes changes to the frame
 !
 \%
+  UU     Undo                Undoes or redoes changes to the frame
   V      Verify              Command Procedure interactive verify
   WB     Window Back         Moves the window back over the frame
   WC     Window Centre       Centres the window on Dot
@@ -260,9 +261,10 @@
   '      Ditto from below    Copies characters from line below
   {      Left Margin         Resets the left margin
   }      Right Margin        Resets the right margin
-  ?      Invisible Insert    Insert characters invisibly
 !
 \%
+  ?      Invisible Insert    Insert characters invisibly
+
   Special Keys
   ============
   By default these keys do the following.  See UK and Topic 6 to redefine the
@@ -279,8 +281,6 @@
   Up    Arrow   Keyboard Up       Moves Dot to next line
   Down  Arrow   Keyboard Down     Moves Dot to previous line
   Home          Keyboard Home     Moves Dot to the home position
-
-
 
 
 
@@ -1021,10 +1021,10 @@
     EK     Kill Edit frame     Destroys a frame and its attributes
     EP     Edit Parameters     Show and/or change editor parameters.
     ER     Edit Return         Returns to frame which called current frame
+    ES     Edit Status         Shows the file, line, column and mode, once
                ------------------------------------
  2. EQ*    The EQUALS commands           (see EQ)
  3. EO*    The END OF commands           (see EO)
-
 
 
 !
@@ -1392,6 +1392,30 @@
 
 
  LEADING PARAMETER: [none, + ,   , +n ,    ,   ,   ,   ] ER
+!
+\ES
+ ES      EDIT STATUS
+ ==      ===========
+
+   Shows the current frame's status in a message, which the next key clears:
+
+   src/main.c: line 120, column 14, modified, insert
+
+   This is the frame's file, where Dot is in the frame, whether there are
+ changes that have not been saved, and the keyboard mode.  The start of a long
+ file name is left out.  A file that is not in or below the current directory
+ has its full name.  A frame with no file is named instead, and a frame that
+ cannot be edited, such as FILEDIR, is shown as read-only.
+
+   ES is not mapped to a key.  To map it to one, use for example:
+    KM/function-2/ES/
+
+   ES changes nothing and never fails.  In a Command Procedure put it last, as
+ Ludwig waits for <RETURN> if the text on the screen moves after a message.
+ In batch mode a long file name is not cut.
+
+
+ LEADING PARAMETER: [none,   ,   ,    ,    ,   ,   ,   ] ES
 !
 \SX
  SX      SPAN EXECUTE

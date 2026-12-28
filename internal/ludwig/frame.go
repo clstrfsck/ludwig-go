@@ -955,7 +955,7 @@ func (frame *Frame) showParameters() {
 		"",
 		fmt.Sprintf("%9s%-51s%s", "", "Parameters", "Defaults"),
 		fmt.Sprintf("%9s%-51s%s", "", "----------", "--------"),
-		epSetting("Keyboard Mode", 'K', keyboardModeNames[editMode], nil),
+		epSetting("Keyboard Mode", 'K', keyboardModeNames[editMode]+" Mode", nil),
 	}
 	if terminal.LudwigMode == terminal.LudwigScreen {
 		lines = append(lines,
@@ -998,9 +998,9 @@ func epValue(v any) string {
 }
 
 var keyboardModeNames = map[keyboardMode]string{
-	modeOvertype: "Overtype Mode",
-	modeInsert:   "Insert Mode",
-	modeCommand:  "Command Mode",
+	modeOvertype: "Overtype",
+	modeInsert:   "Insert",
+	modeCommand:  "Command",
 }
 
 func commandIntroducerName() string {

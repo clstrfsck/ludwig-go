@@ -101,6 +101,19 @@ func TestHelpEmbedded(t *testing.T) {
 		}
 	})
 
+	t.Run("BothFilesDescribeES", func(t *testing.T) {
+		for _, oldCmds := range []bool{true, false} {
+			closedHelp(t)
+			require.True(t, HelpOpen(oldCmds))
+
+			entry := helpEntry(t, "ES")
+
+			assert.Equal(t, "ES      EDIT STATUS", entry[0], "old commands %t", oldCmds)
+			assert.Equal(t, "LEADING PARAMETER: [none,   ,   ,    ,    ,   ,   ,   ] ES", entry[len(entry)-1],
+				"old commands %t", oldCmds)
+		}
+	})
+
 	t.Run("BothFilesDescribeOptionG", func(t *testing.T) {
 		for _, oldCmds := range []bool{true, false} {
 			closedHelp(t)

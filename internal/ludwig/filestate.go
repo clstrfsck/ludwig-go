@@ -76,3 +76,12 @@ func (frame *Frame) inputFileObj() *files.File {
 func (frame *Frame) outputFileObj() *files.File {
 	return frame.outputFile
 }
+
+// editedFileObj returns the file that frame is said to edit: the one it is
+// written to, or else the one it is read from, or nil if it has neither.
+func (frame *Frame) editedFileObj() *files.File {
+	if f := frame.outputFileObj(); f != nil {
+		return f
+	}
+	return frame.inputFileObj()
+}

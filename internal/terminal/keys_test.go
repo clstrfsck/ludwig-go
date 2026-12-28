@@ -104,3 +104,20 @@ func TestCharWidth(t *testing.T) {
 	}
 	assert.Equal(t, 5, StringWidth("a字e\u0301b"))
 }
+
+func TestLastCells(t *testing.T) {
+	for _, tc := range []struct {
+		str  string
+		n    int
+		want string
+	}{
+		{"abc", 3, "abc"},
+		{"abc", 2, "bc"},
+		{"abc", 0, ""},
+		{"字字", 3, "字"},
+		{"ae\u0301b", 2, "e\u0301b"},
+		{"ae\u0301b", 1, "b"},
+	} {
+		assert.Equal(t, tc.want, LastCells(tc.str, tc.n), "%q in %d", tc.str, tc.n)
+	}
+}

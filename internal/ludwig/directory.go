@@ -120,11 +120,7 @@ func directoryToList(current *Frame, param string) (dir, file string, err error)
 		if current.listing != nil {
 			return current.listing.dir, "", nil
 		}
-		f := current.outputFileObj()
-		if f == nil {
-			f = current.inputFileObj()
-		}
-		if f != nil {
+		if f := current.editedFileObj(); f != nil {
 			return filepath.Dir(f.Filename), filepath.Base(f.Filename), nil
 		}
 		param = "."
