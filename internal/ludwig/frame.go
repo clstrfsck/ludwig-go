@@ -142,7 +142,6 @@ const (
 	MsgMarginOutOfRange      text.Error = "Margin out of range."
 	MsgMarginSyntaxError     text.Error = "Margin syntax error."
 	MsgNoSuchFrame           text.Error = "No such frame."
-	MsgOptionsSyntaxError    text.Error = "Syntax error in options."
 	MsgOutOfRangeTabValue    text.Error = "Invalid value for tab stop."
 	MsgScreenWidthInvalid    text.Error = "Invalid screen width specified."
 	MsgSpanOfThatNameExists  text.Error = "Span of that name already exists."
@@ -859,7 +858,7 @@ func setparam(frame *Frame, request *text.TPar) error {
 			ch = p.nextChar()
 		}
 		if p.nextChar() != '=' {
-			return MsgOptionsSyntaxError
+			return MsgSyntaxErrorInOptions
 		}
 		var err error
 		switch ch {

@@ -464,7 +464,7 @@ func TestSetParamSyntax(t *testing.T) {
 		request string
 		want    text.Error
 	}{
-		{"MissingEquals", "H12", MsgOptionsSyntaxError},
+		{"MissingEquals", "H12", MsgSyntaxErrorInOptions},
 		{"UnknownCode", "Z=1", MsgInvalidParameterCode},
 		{"MissingSeparator", "H=12 W=40", MsgSyntaxErrorInParamCmd},
 	}

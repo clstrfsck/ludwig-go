@@ -25,7 +25,6 @@ const (
 	oldHelpfileEnv    = "LUD_HELPFILE"
 	newDefaultHlpFile = "/usr/local/help/ludwignewhlp.idx"
 	oldDefaultHlpFile = "/usr/local/help/ludwighlp.idx"
-	skipMax           = 81 // No good reason for this value, but it's a lot of blank lines
 )
 
 // HelpRecord is one line of a help entry, with the key of the entry it is
