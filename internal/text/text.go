@@ -82,13 +82,8 @@ func Insert(
 		dstLine := dst.Line
 		dstCol := dst.Col
 
-		finalLen := dstCol - 1 + insertLen
-		tailLen := dstLine.Used + 1 - dstCol
-		if tailLen <= 0 {
-			tailLen = 0
-		} else {
-			finalLen += tailLen
-		}
+		tailLen := dstLine.usedFrom(dstCol)
+		finalLen := dstCol - 1 + insertLen + tailLen
 		if finalLen > MaxStrLen {
 			return false
 		}
@@ -236,7 +231,7 @@ func (line *Line) eraseChars(col, size int) bool {
 		return false
 	}
 	recordLineChange(line, col, size, 0)
-	tailLen := max(line.Used+1-(col+size), 0)
+	tailLen := line.usedFrom(col + size)
 	line.Str.Copy(&line.Str, col+size, tailLen, col)
 	line.Str.Fill(' ', col+tailLen, line.Used)
 	line.Used = line.Str.TrimmedLen(' ', col+tailLen-1)
