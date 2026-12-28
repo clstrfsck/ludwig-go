@@ -34,21 +34,30 @@ every later key gathered into it; it is reported as
 goes the other way, from a frame to the terminal's clipboard, with `UT` (8.11).
 
 The terminal reports the mouse unless `-P` or `EP'P=OFF'` turns it off (5.5). Only
-button presses and the wheel are asked for, not motion, so dragging with the terminal's
-modifier key held, Shift in most terminals and Option in iTerm2, still selects text for
-the terminal to copy. Such a selection copies what is drawn, so it includes the
+the buttons, the wheel and motion while a button is down are asked for. Dragging with the
+terminal's modifier key held, Shift in most terminals and Option in iTerm2, still selects
+text for the terminal to copy. Such a selection copies what is drawn, so it includes the
 line-number gutter when option `L` is on, and tabs come as the spaces they are drawn as.
-Each click or step of the wheel is the key `MOUSE`, bound by default to the mouse command
+Each click, step of a drag or step of the wheel is the key `MOUSE`, bound by default to the mouse command
 and rebindable with `UK`; the command takes no leading parameter and acts only in screen
 mode:
 
-- A click of the primary button, where it is let go, moves Dot to the character clicked,
+- A click of the primary button, let go in the cell it was pressed in, moves Dot to the character clicked,
   in any keyboard mode, or to that column past the end of a line. It allows for the
   line-number gutter, where a click gives column 1, a window scrolled right, and wide and
   combining characters. The Equals mark is set to where Dot was, as by a jump, so `=D` or
   `=SD'name'` acts on the text between. A click on or below the null line beeps and
   leaves Dot alone; one outside the window, such as on a message row or right of a window
   narrower than the screen, does nothing. A click while typing ends the typed text first.
+- A drag with the primary button selects text. The Equals mark is set to where the button
+  was pressed and Dot follows the mouse, so commands that take the Equals mark act on the
+  selection: `=D` deletes it, `=UT` copies it and `=SD'name'` makes a span of it. It is
+  marked as option `B` marks a bracket (5.2), with a blank marked after each line whose end
+  is in it. A drag keeps to the text: past the end of a line it gives the end of that line,
+  and below the last line the end of that. One that starts outside the window does nothing.
+  Any other command, a click, a paste or the first character typed stops the selection being
+  shown, as does the wheel if it moves Dot; it does not change the text, so what is typed
+  goes in at Dot.
 - A step of the wheel scrolls the window one line. Dot stays where it is unless it
   would leave the window or come within its top or bottom margin (5.3), when it moves to
   the nearest line that does not, in the same column.

@@ -63,10 +63,7 @@ func lineText(line *text.Line, from, length int) string {
 // to, but not including, the other, with a newline between lines.
 // Columns past the end of a line's text add nothing.
 func textBetween(a, b *text.Mark) string {
-	aNr, bNr := a.Line.Number(), b.Line.Number()
-	if aNr > bNr || (aNr == bNr && a.Col > b.Col) {
-		a, b = b, a
-	}
+	a, b = inOrder(a, b)
 	if a.Line == b.Line {
 		return lineText(a.Line, a.Col, b.Col-a.Col)
 	}

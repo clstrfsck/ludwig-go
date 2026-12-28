@@ -1,4 +1,4 @@
-// Clicks and the wheel, which arrive as the MOUSE key.
+// Clicks, drags and the wheel, which arrive as the MOUSE key.
 
 package ludwig
 
@@ -12,12 +12,11 @@ import (
 // swipe, so more would race through the text.
 const wheelLines = 1
 
-// mouseReporting is whether the terminal reports clicks and the wheel, which
-// EP P sets for the whole editor rather than a frame, as the terminal has
-// one setting.
+// mouseReporting is whether the terminal reports the mouse, which EP P sets
+// for the whole editor rather than a frame, as the terminal has one setting.
 var mouseReporting bool
 
-// SetMouseReporting turns the reporting of clicks and the wheel on or off.
+// SetMouseReporting turns the reporting of the mouse on or off.
 // The terminal is told at once in screen mode, the only mode with a mouse.
 func SetMouseReporting(on bool) {
 	mouseReporting = on
@@ -38,15 +37,21 @@ func execMouse(s *execState) {
 // scrolls the window, leaving Dot where it is unless it would leave the
 // screen or come within its margins, which would scroll the window back to
 // it, when it moves, in the same column, to the nearest line that does
-// not.
+// not, and no selection is shown any more. A drag selects text, as
+// dragCommand does.
 func mouseCommand(frame *Frame, ev terminal.Mouse) {
 	if terminal.LudwigMode != terminal.LudwigScreen || frame != Screen.Frame {
+		return
+	}
+	if ev.Drag != terminal.NoDrag {
+		dragCommand(frame, ev)
 		return
 	}
 	if ev.Wheel != 0 {
 		Screen.scroll(ev.Wheel*wheelLines, true)
 		if !Screen.keepsDotOn(frame, frame.Dot.Line) {
 			if line := Screen.nearestLineForDot(frame, ev.Wheel > 0); line != nil {
+				Screen.hideSelection()
 				frame.Dot = text.MarkCreate(line, frame.Dot.Col, frame.Dot)
 			}
 		}
@@ -58,6 +63,7 @@ func mouseCommand(frame *Frame, ev terminal.Mouse) {
 	case line == nil:
 		terminal.Beep()
 	default:
+		Screen.hideSelection()
 		frame.Marks[text.MarkEquals] = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkEquals])
 		frame.Dot = text.MarkCreate(line, col, frame.Dot)
 	}

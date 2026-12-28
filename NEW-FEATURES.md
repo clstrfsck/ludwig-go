@@ -177,7 +177,9 @@ Your own themes go in `~/.config/ludwig/themes`, or
 ## Mouse, paste and clipboard
 
 - **Mouse.** A click moves Dot, setting the Equals mark to where Dot was, and
-  the wheel scrolls.  Dragging with the terminal's modifier key, Shift in most
+  the wheel scrolls.  A drag selects text, from the Equals mark to Dot, so
+  `=D` deletes it and `=UT` copies it.  Typing leaves the selected text alone,
+  and stops it being shown as selected.  Dragging with the terminal's modifier key, Shift in most
   terminals and Option in iTerm2, still selects text for the terminal to copy.
   `-P`, or `EP'P=OFF'` while editing, leaves the mouse to the terminal
   altogether.  The published Pascal source had a handler for clicks, but

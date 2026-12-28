@@ -14,7 +14,7 @@ import (
 // the right and 5 below.
 func mouseEvents(frames ...mouseFrame) []terminal.Mouse {
 	var events []terminal.Mouse
-	m := &mouse{post: func(event terminal.Mouse) { events = append(events, event) }}
+	m := newMouse(func(event terminal.Mouse) { events = append(events, event) })
 	for _, f := range frames {
 		m.read(f, image.Rect(-2, 0, 83, 69), image.Pt(8, 16), 10, 4)
 	}
@@ -39,8 +39,34 @@ func TestClicks(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			at := image.Pt(tc.x, tc.y)
-			assert.Equal(t, tc.want, mouseEvents(mouseFrame{at: at, clicked: true}))
+			assert.Equal(t, tc.want, mouseEvents(mouseFrame{at: at, pressed: true, released: true}))
 			assert.Empty(t, mouseEvents(mouseFrame{at: at}))
+		})
+	}
+}
+
+func TestDrags(t *testing.T) {
+	press := mouseFrame{at: image.Pt(9, 17), pressed: true}
+	moveTo := func(x, y int) mouseFrame { return mouseFrame{at: image.Pt(x, y)} }
+	releaseAt := func(x, y int) mouseFrame { return mouseFrame{at: image.Pt(x, y), released: true} }
+	start := terminal.Mouse{X: 2, Y: 2, Drag: terminal.DragStart}
+	to := func(x, y int) terminal.Mouse { return terminal.Mouse{X: x, Y: y, Drag: terminal.DragTo} }
+	for _, tc := range []struct {
+		name   string
+		frames []mouseFrame
+		want   []terminal.Mouse
+	}{
+		{"WithinACellIsAClick", []mouseFrame{press, moveTo(12, 20), releaseAt(15, 31)}, []terminal.Mouse{{X: 2, Y: 2}}},
+		{"ToOtherCells", []mouseFrame{press, moveTo(16, 17), moveTo(17, 17), moveTo(24, 33), releaseAt(24, 33)},
+			[]terminal.Mouse{start, to(3, 2), to(4, 3)}},
+		{"BackToTheFirstCell", []mouseFrame{press, moveTo(16, 17), releaseAt(9, 17)}, []terminal.Mouse{start, to(3, 2), to(2, 2)}},
+		{"OffTheScreen", []mouseFrame{press, moveTo(500, 500), releaseAt(-90, -90)}, []terminal.Mouse{start, to(10, 4), to(1, 1)}},
+		{"FromOffTheScreen", []mouseFrame{{at: image.Pt(-90, 3), pressed: true}, moveTo(16, 17), releaseAt(16, 17)}, nil},
+		{"LetGoAndPressedInAFrame", []mouseFrame{press, {at: image.Pt(9, 17), pressed: true, released: true}, releaseAt(9, 17)},
+			[]terminal.Mouse{{X: 2, Y: 2}, {X: 2, Y: 2}}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.want, mouseEvents(tc.frames...))
 		})
 	}
 }

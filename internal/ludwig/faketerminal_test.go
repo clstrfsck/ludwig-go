@@ -274,6 +274,8 @@ func (t *fakeTerminal) ClearToEOL() {
 	row := t.cells[t.y-1]
 	for i := t.x - 1; i < t.width; i++ {
 		row[i] = " "
+		delete(t.marked, [2]int{i + 1, t.y})
+		delete(t.styled, [2]int{i + 1, t.y})
 	}
 }
 
@@ -292,13 +294,37 @@ func (t *fakeTerminal) ClearScreen() {
 	t.x, t.y = 1, 1
 }
 
+// moveMarks moves the marks and styles of the rows from the 1-based row first
+// down by rows, or up if it is negative, dropping those that leave the rows
+// from first to the last.
+func (t *fakeTerminal) moveMarks(first, rows int) {
+	t.marked = movedRows(t.marked, first, rows, t.height)
+	t.styled = movedRows(t.styled, first, rows, t.height)
+}
+
+func movedRows[V any](cells map[[2]int]V, first, rows, height int) map[[2]int]V {
+	moved := map[[2]int]V{}
+	for cell, v := range cells {
+		if cell[1] >= first {
+			cell[1] += rows
+			if cell[1] < first || cell[1] > height {
+				continue
+			}
+		}
+		moved[cell] = v
+	}
+	return moved
+}
+
 func (t *fakeTerminal) Scroll(n int) {
+	t.moveMarks(1, -n)
 	for range n {
 		t.cells = append(t.cells[1:], t.blankRow())
 	}
 }
 
 func (t *fakeTerminal) InsertLines(n int) {
+	t.moveMarks(t.y, n)
 	for range n {
 		rows := append([][]string{}, t.cells[:t.y-1]...)
 		rows = append(rows, t.blankRow())
@@ -308,6 +334,7 @@ func (t *fakeTerminal) InsertLines(n int) {
 }
 
 func (t *fakeTerminal) DeleteLines(n int) {
+	t.moveMarks(t.y, -n)
 	for range n {
 		rows := append([][]string{}, t.cells[:t.y-1]...)
 		rows = append(rows, t.cells[t.y:]...)

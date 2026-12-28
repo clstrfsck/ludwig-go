@@ -57,6 +57,9 @@ type ScreenState struct {
 	// searchCurrent is the match that stands out from the others, if its
 	// line is not nil.
 	searchCurrent searchHit
+	// selectionFrame is the frame that shows the text between Dot and the
+	// Equals mark as selected, or nil.
+	selectionFrame *Frame
 	// replies are the replies given to each kind of prompt, oldest first.
 	replies map[Prompt][]string
 }
@@ -155,6 +158,7 @@ func (ss *ScreenState) drawLine(line *text.Line) {
 	}
 	if !eopLine {
 		ss.drawSearchMatches(line)
+		ss.drawSelection(line)
 	}
 	ss.drawBracketMatches(line)
 

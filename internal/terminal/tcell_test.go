@@ -648,19 +648,44 @@ func TestTcellMouse(t *testing.T) {
 
 	term.handleEvent(tcell.NewEventMouse(3, 1, tcell.Button1, 0))
 	assert.False(t, term.KeyPending(), "pressing the button is not yet a click")
-	term.handleEvent(tcell.NewEventMouse(7, 2, tcell.ButtonNone, 0))
+	term.handleEvent(tcell.NewEventMouse(3, 1, tcell.ButtonNone, 0))
 	term.handleEvent(tcell.NewEventMouse(1, 0, tcell.WheelDown, 0))
 	term.handleEvent(tcell.NewEventMouse(1, 0, tcell.WheelUp, 0))
 	term.handleEvent(tcell.NewEventMouse(4, 4, tcell.Button2, 0))
 	term.handleEvent(tcell.NewEventMouse(4, 4, tcell.ButtonNone, 0))
 
+	assert.Equal(t, []Mouse{{X: 4, Y: 2}, {X: 2, Y: 1, Wheel: 1}, {X: 2, Y: 1, Wheel: -1}}, takeMice(t, term),
+		"a click comes when the button is let go, and other buttons are ignored")
+}
+
+func takeMice(t *testing.T, term *tcellTerminal) []Mouse {
+	t.Helper()
 	var events []Mouse
 	for term.KeyPending() {
 		require.Equal(t, MouseKey, term.ReadKey())
 		events = append(events, term.Mouse())
 	}
-	assert.Equal(t, []Mouse{{X: 8, Y: 3}, {X: 2, Y: 1, Wheel: 1}, {X: 2, Y: 1, Wheel: -1}}, events,
-		"a click is where the button is let go, and other buttons are ignored")
+	return events
+}
+
+func TestTcellDrag(t *testing.T) {
+	term, _ := unwatchedTcell(t, 20, 5)
+	start := Mouse{X: 4, Y: 2, Drag: DragStart}
+
+	term.handleEvent(tcell.NewEventMouse(3, 1, tcell.Button1, 0))
+	term.handleEvent(tcell.NewEventMouse(4, 1, tcell.Button1, 0))
+	assert.Equal(t, []Mouse{start, {X: 5, Y: 2, Drag: DragTo}}, takeMice(t, term))
+
+	term.handleEvent(tcell.NewEventMouse(5, 1, tcell.Button1, 0))
+	term.handleEvent(tcell.NewEventMouse(6, 2, tcell.Button1, 0))
+	term.handleEvent(tcell.NewEventMouse(7, 2, tcell.ButtonNone, 0))
+	assert.Equal(t, []Mouse{{X: 8, Y: 3, Drag: DragTo}}, takeMice(t, term),
+		"steps not yet read give way to the last, and letting go is not a click")
+
+	term.handleEvent(tcell.NewEventMouse(3, 1, tcell.Button1, 0))
+	term.handleEvent(tcell.NewEventMouse(7, 2, tcell.ButtonNone, 0))
+	assert.Equal(t, []Mouse{start, {X: 8, Y: 3, Drag: DragTo}}, takeMice(t, term),
+		"a terminal that does not report motion")
 }
 
 func TestTcellMouseKeyPutBackKeepsItsEvent(t *testing.T) {

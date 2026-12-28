@@ -222,20 +222,25 @@ func (ss *ScreenState) drawMarked(line *text.Line, first, last int, standOut boo
 			end++
 		}
 		terminal.MoveCurs(gutterWidth(ss.Frame)+cellOf(line, offset, col), line.ScrRowNr())
-		if standOut {
-			terminal.SetStyle(style)
-			terminal.Bold()
-			terminal.Reverse()
-		} else if tinted, ok := tintedStyle(style); ok {
-			terminal.SetStyle(tinted)
-		} else {
-			terminal.SetStyle(style)
-			terminal.Reverse()
-		}
+		setMarkedStyle(style, standOut)
 		terminal.DisplayStr(line.Str.Slice(col, end-col+1), false)
 		terminal.Normal()
 		terminal.SetStyle(0)
 		col = end + 1
+	}
+}
+
+// setMarkedStyle sets what drawMarked draws text of style in.
+func setMarkedStyle(style int, standOut bool) {
+	if standOut {
+		terminal.SetStyle(style)
+		terminal.Bold()
+		terminal.Reverse()
+	} else if tinted, ok := tintedStyle(style); ok {
+		terminal.SetStyle(tinted)
+	} else {
+		terminal.SetStyle(style)
+		terminal.Reverse()
 	}
 }
 

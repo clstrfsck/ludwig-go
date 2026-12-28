@@ -50,6 +50,9 @@ func Execute(
 	if !keepsSearchShown(command) {
 		Screen.hideSearch()
 	}
+	if command != CmdMouse {
+		Screen.hideSelection()
+	}
 
 	// Fix commands which use marks without using @ in the syntax
 	switch command {

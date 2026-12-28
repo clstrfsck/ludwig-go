@@ -82,7 +82,7 @@ func New(settings Settings) *Window {
 		mac:        runtime.GOOS == "darwin",
 		repeatRate: systemRepeatRate,
 	}
-	w.mouse = &mouse{post: w.grid.PostMouse}
+	w.mouse = newMouse(w.grid.PostMouse)
 	w.clipboard = systemClipboard()
 	w.repeatTimer = time.AfterFunc(math.MaxInt64, w.scheduleFrame)
 	w.repeatTimer.Stop()
@@ -349,9 +349,10 @@ func (w *Window) readMouse() {
 	columns, rows := w.grid.Size()
 	origin := w.painter.cellRect(0, 0, 1).Min
 	w.mouse.read(mouseFrame{
-		at:      image.Pt(x, y).Sub(origin),
-		clicked: inpututil.IsMouseButtonJustReleased(ebiten.MouseButtonLeft),
-		wheel:   wheel,
+		at:       image.Pt(x, y).Sub(origin),
+		pressed:  inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft),
+		released: inpututil.IsMouseButtonJustReleased(ebiten.MouseButtonLeft),
+		wheel:    wheel,
 	}, image.Rectangle{Max: w.screen}.Sub(origin), image.Pt(w.painter.cellW, w.painter.cellH), columns, rows)
 }
 

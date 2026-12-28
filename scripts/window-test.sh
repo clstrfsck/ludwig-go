@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Opens ludwig-gui on a display of its own, and checks that it draws its text
-# without being touched, and that closing it saves what was typed when told to.
+# without being touched, that a drag selects text, and that closing it saves what was typed when told to.
 #
 # usage: window-test.sh [path to ludwig-gui]
 #
@@ -68,6 +68,14 @@ within 5 title_is 'text.go — Ludwig' || fail "the title does not name the file
 xdotool windowfocus --sync "$window"
 xdotool type --delay 50 '// '
 within 5 title_is '• text.go — Ludwig' || fail "the title does not show the unsaved edits"
+
+# From the first cell to below the text, so that all of it is selected.
+xdotool mousemove --window "$window" 6 6 mousedown 1
+xdotool mousemove --window "$window" 200 100
+xdotool mousemove --window "$window" 300 300 mouseup 1
+xdotool type --delay 50 '\=D'
+xdotool type --delay 50 '// package main'
+
 wmctrl -c Ludwig
 sleep 1
 kill -0 "$editor" 2>/dev/null || fail "the window closed without asking about unsaved edits"
@@ -76,5 +84,6 @@ editor_has_gone() { ! kill -0 "$editor" 2>/dev/null; }
 within 10 editor_has_gone || fail "the window did not close"
 wait "$editor" || fail "ludwig-gui exited with status $?"
 [ "$(head -n 1 "$dir/text.go")" = "// package main" ] || fail "the edits were not saved"
+! grep -q func "$dir/text.go" || fail "the text dragged over was not deleted"
 
-echo "The window opened, drew its text, asked, saved and closed."
+echo "The window opened, drew its text, selected, asked, saved and closed."

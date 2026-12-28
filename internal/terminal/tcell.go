@@ -62,9 +62,8 @@ type tcellTerminal struct {
 	// pasting collects the text of a paste between the events that bracket
 	// it; only the watcher touches it.
 	pasting *strings.Builder
-	// pressed is set while the primary button is held down, so that its
-	// release is a click; only the watcher touches it.
-	pressed bool
+	// button follows the primary button; only the watcher touches it.
+	button MouseButton
 
 	stopInterrupts func()
 	stopSuspends   func()
@@ -140,7 +139,12 @@ func (q *keyQueue) pushPaste(paste Paste) {
 
 func (q *keyQueue) pushMouse(mouse Mouse) {
 	q.mu.Lock()
-	q.keys = append(q.keys, queuedKey{key: MouseKey, mouse: mouse})
+	queued := queuedKey{key: MouseKey, mouse: mouse}
+	if last := len(q.keys) - 1; mouse.Drag == DragTo && last >= 0 && q.keys[last].mouse.Drag == DragTo {
+		q.keys[last] = queued
+	} else {
+		q.keys = append(q.keys, queued)
+	}
 	q.mu.Unlock()
 	q.wake()
 }
@@ -328,6 +332,7 @@ func (t *tcellTerminal) attach(screen tcell.Screen) {
 	t.styles = []tcell.Style{tcell.StyleDefault}
 	t.styleNrs = map[highlight.Style]int{}
 	t.keys = newKeyQueue()
+	t.button = MouseButton{Post: t.keys.pushMouse}
 	t.modifyOtherKeys = os.Getenv(keyboardProtocolEnv) == ""
 	t.setModifyOtherKeys(true)
 	t.watch()
@@ -797,22 +802,23 @@ func (t *tcellTerminal) Mouse() Mouse {
 	return t.keys.lastMouse()
 }
 
-// SetMouse reports button presses and the wheel, but not motion, so that a
-// drag with the terminal's modifier key still selects text for it.
+// SetMouse reports the buttons, the wheel, and motion while a button is down.
+// A drag with the terminal's modifier key is not reported, and still selects
+// text for the terminal.
 func (t *tcellTerminal) SetMouse(on bool) {
 	if t.screen == nil {
 		return
 	}
 	if on {
-		t.screen.EnableMouse(tcell.MouseButtonEvents)
+		t.screen.EnableMouse(tcell.MouseDragEvents)
 	} else {
 		t.screen.DisableMouse()
 	}
 }
 
-// handleMouse queues a click when the primary button is let go, where it is
-// let go, and a step of the wheel as it comes. Other buttons are ignored,
-// and so is the mouse during a paste.
+// handleMouse queues the clicks and drags of the primary button, and a step
+// of the wheel as it comes. Other buttons are ignored, and so is the mouse
+// during a paste.
 func (t *tcellTerminal) handleMouse(ev *tcell.EventMouse) {
 	if t.pasting != nil {
 		return
@@ -824,11 +830,12 @@ func (t *tcellTerminal) handleMouse(ev *tcell.EventMouse) {
 		t.keys.pushMouse(Mouse{X: x + 1, Y: y + 1, Wheel: -1})
 	case buttons&tcell.WheelDown != 0:
 		t.keys.pushMouse(Mouse{X: x + 1, Y: y + 1, Wheel: 1})
+	case buttons&tcell.Button1 != 0 && !t.button.Down():
+		t.button.Press(x+1, y+1)
 	case buttons&tcell.Button1 != 0:
-		t.pressed = true
-	case buttons == tcell.ButtonNone && t.pressed:
-		t.pressed = false
-		t.keys.pushMouse(Mouse{X: x + 1, Y: y + 1})
+		t.button.Move(x+1, y+1)
+	case buttons == tcell.ButtonNone:
+		t.button.Release(x+1, y+1)
 	}
 }
 

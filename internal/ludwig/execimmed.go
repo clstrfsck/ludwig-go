@@ -87,10 +87,10 @@ outerLoop:
 				}
 
 				// A key about to be typed needs the null line past the end of
-				// the frame made real, and any shown matches hidden. Both
-				// redraw, so Fixup then puts the cursor back at Dot, where
+				// the frame made real, and any shown matches or selection
+				// hidden. These redraw, so Fixup then puts the cursor back at Dot, where
 				// typing is echoed.
-				if frame.Dot.Line.Next() == nil || Screen.searchFrame != nil {
+				if frame.Dot.Line.Next() == nil || Screen.searchFrame != nil || Screen.selectionFrame != nil {
 					key = terminal.GetKey()
 					if terminal.Interrupted() {
 						skipExec = true
@@ -102,6 +102,7 @@ outerLoop:
 							frame.Dot.Line.RealizeNull()
 						}
 						Screen.hideSearch()
+						Screen.hideSelection()
 					}
 					Screen.Fixup(frame)
 				}
@@ -191,6 +192,9 @@ outerLoop:
 			// The command is a step of its own, apart from what was typed
 			// before it.
 			text.BeginStep(frame.Frame)
+			if key == terminal.PasteKey || key == terminal.CloseKey || key == terminal.OpenKey {
+				Screen.hideSelection()
+			}
 			if key == terminal.PasteKey {
 				err := insertPaste(frame)
 				ShowMessage(err)
@@ -216,6 +220,7 @@ outerLoop:
 				}
 			} else if own := frame.ownKey(key); own != nil {
 				Screen.hideSearch()
+				Screen.hideSelection()
 				frame, cmdSuccess = own(frame, ed)
 			} else {
 				frame, cmdSuccess = runBinding(frame, ed, CmdTable.binding(key))

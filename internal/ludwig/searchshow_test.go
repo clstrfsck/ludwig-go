@@ -1,6 +1,7 @@
 package ludwig
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -102,7 +103,7 @@ func TestTheSameCommandLineCanHideTheMatches(t *testing.T) {
 func TestWindowCommandsKeepTheMatches(t *testing.T) {
 	for _, command := range []string{"WU", "WM", "WT", "WE", "WR", "WL"} {
 		t.Run(command, func(t *testing.T) {
-			frame, ed, ft := searchCommandFrame(t, "ab", "ab")
+			frame, ed, ft := searchCommandFrame(t, strings.Repeat("ab ", 60))
 			run(t, frame, ed, ft, "G/ab/")
 
 			_, _ = runCommands(t, frame, ed, command)

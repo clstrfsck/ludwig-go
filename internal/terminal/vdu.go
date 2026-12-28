@@ -137,7 +137,8 @@ type Terminal interface {
 	FilesToOpen() []string
 
 	// SetMouse turns the reporting of mouse events on or off. While it is
-	// on, a click or a turn of the wheel is one key, MouseKey.
+	// on, a click, a turn of the wheel or a step of a drag is one key,
+	// MouseKey.
 	SetMouse(on bool)
 
 	// SetDocument tells the terminal which file is on the screen, by its
@@ -191,7 +192,7 @@ const (
 	DownKey = keyDown
 )
 
-// MouseKey is the key GetKey returns for a click or a turn of the wheel,
+// MouseKey is the key GetKey returns for a click, a drag or a turn of the wheel,
 // while mouse events are reported, with the event itself from MouseEvent.
 // It is the key named MOUSE.
 const MouseKey = keyMouse
@@ -212,14 +213,29 @@ func FilesToOpen() []string {
 	return terminal.FilesToOpen()
 }
 
-// Mouse is a mouse event: a click of the primary button, at the cell where
-// the button was let go, or a step of the wheel, at the mouse's cell.
+// Mouse is a mouse event: a click of the primary button, a step of a drag with
+// it, or a step of the wheel, at the mouse's cell.
 type Mouse struct {
 	X, Y int // the 1-based cell
 	// Wheel is -1 for a step of the wheel up, 1 for a step down, and 0
-	// for a click.
+	// for a click or a drag.
 	Wheel int
+	Drag  Drag
 }
+
+// Drag is what part of a drag a mouse event is.
+type Drag int
+
+const (
+	// NoDrag is for a click or the wheel.
+	NoDrag Drag = iota
+	// DragStart gives where the button was pressed. It comes once the mouse
+	// has left that cell, and so just before the first DragTo.
+	DragStart
+	// DragTo gives where the mouse has been dragged to. One not yet read is
+	// replaced by the next.
+	DragTo
+)
 
 // MouseEvent returns the mouse event that GetKey last returned as MouseKey.
 func MouseEvent() Mouse {
