@@ -296,6 +296,16 @@ func TestDeleteChars(t *testing.T) {
 	}
 }
 
+func TestDeletingNothingIsNotAStep(t *testing.T) {
+	t.Cleanup(EndStep)
+	frame, lines := historyFrame("abcdef")
+	BeginStep(frame)
+	DeleteChars(&Mark{Line: lines[0], Col: 3}, 0)
+	DeleteChars(&Mark{Line: lines[0], Col: 9}, 2)
+	EndStep()
+	assert.Zero(t, frame.History.Steps())
+}
+
 func TestTextRemove(t *testing.T) {
 	t.Run("RemoveWithinSingleLine", func(t *testing.T) {
 		_, line := contentFrame("Hello World")
@@ -966,7 +976,11 @@ func TestEditsWithinALineAgainstAModel(t *testing.T) {
 				want = slices.Insert(want, at, []rune(strings.Repeat(piece, count))...)
 			} else {
 				from, size := r.IntN(len(want)+4), r.IntN(30)
-				require.True(t, Remove(&Mark{Line: line, Col: from + 1}, &Mark{Line: line, Col: from + 1 + size}))
+				if r.IntN(2) == 0 {
+					DeleteChars(&Mark{Line: line, Col: from + 1}, size)
+				} else {
+					require.True(t, Remove(&Mark{Line: line, Col: from + 1}, &Mark{Line: line, Col: from + 1 + size}))
+				}
 				if from < len(want) {
 					want = slices.Delete(want, from, min(from+size, len(want)))
 				}

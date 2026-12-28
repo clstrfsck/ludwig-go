@@ -225,19 +225,24 @@ func InsertTpar(tp *TPar, beforeMark *Mark, equalsMark *Mark) (*Mark, error) {
 // line. Unlike Remove, it leaves the line's marks where they are, and it
 // does not redraw the line.
 func DeleteChars(dot *Mark, count int) {
-	ln := dot.Line
-	if ln.Used+1-(dot.Col+count) > 0 {
-		recordLineChange(ln)
-		ln.Str.Erase(count, dot.Col)
-		ln.Str.FillN(' ', count, ln.Used+1-count)
-		ln.Used -= count
-	} else if dot.Col <= ln.Used {
-		recordLineChange(ln)
-		ln.Str.FillN(' ', ln.Used+1-dot.Col, dot.Col)
-		ln.Used = ln.Str.TrimmedLen(' ', dot.Col)
+	dot.Line.eraseChars(dot.Col, count)
+}
+
+// eraseChars takes size characters out of line from col, closing up the rest
+// of its text, and reports whether there was any text to take. It neither moves
+// the line's marks nor redraws it.
+func (line *Line) eraseChars(col, size int) bool {
+	if size <= 0 || col > line.Used {
+		return false
 	}
-	ln.noteSlack()
-	display.TextDirtied(ln.Frame(), ln)
+	recordLineChange(line)
+	tailLen := max(line.Used+1-(col+size), 0)
+	line.Str.Copy(&line.Str, col+size, tailLen, col)
+	line.Str.Fill(' ', col+tailLen, line.Used)
+	line.Used = line.Str.TrimmedLen(' ', col+tailLen-1)
+	line.noteSlack()
+	display.TextDirtied(line.Frame(), line)
+	return true
 }
 
 // textIntraRemove removes text within a single line
@@ -247,24 +252,10 @@ func textIntraRemove(markOne *Mark, size int) {
 	colTwo := colOne + size
 	MarksSqueeze(ln, colOne, ln, colTwo)
 	MarksShift(ln, colTwo, MaxStrLenP+1-colTwo, ln, colOne)
-	if size == 0 {
-		return
-	}
 
 	oldUsed := ln.Used
-	if colOne > oldUsed {
-		return
-	}
-	recordLineChange(ln)
-	tailLen := max(oldUsed+1-colTwo, 0)
-	ln.Str.Copy(&ln.Str, colTwo, tailLen, colOne)
-	ln.Str.Fill(' ', colOne+tailLen, oldUsed)
-	ln.Used = ln.Str.TrimmedLen(' ', oldUsed)
-	ln.noteSlack()
-	display.TextDirtied(ln.Frame(), ln)
-
-	if ln.ScrRowNr() != 0 {
-		display.CharsDeleted(ln, colOne, colTwo-colOne, oldUsed)
+	if ln.eraseChars(colOne, size) && ln.ScrRowNr() != 0 {
+		display.CharsDeleted(ln, colOne, size, oldUsed)
 	}
 }
 
@@ -589,15 +580,8 @@ func textInterMove(
 		if dstLine.ScrRowNr() != 0 {
 			display.LineRedrawn(dstLine)
 		}
-	} else if dstCol <= dstLine.Used {
-		recordLineChange(dstLine)
-		dstLine.Str.Fill(' ', dstCol, dstLine.Used)
-		dstLine.Used = dstLine.Str.TrimmedLen(' ', dstCol)
-		dstLine.noteSlack()
-		display.TextDirtied(dstLine.Frame(), dstLine)
-		if dstLine.ScrRowNr() != 0 {
-			display.LineRedrawn(dstLine)
-		}
+	} else if dstLine.eraseChars(dstCol, MaxStrLen) && dstLine.ScrRowNr() != 0 {
+		display.LineRedrawn(dstLine)
 	}
 
 	newStart = MarkCreate(dstLine, dstCol, newStart)
@@ -683,15 +667,11 @@ func SplitLine(beforeMark *Mark, newCol int, equalsMark *Mark) (*Mark, error) {
 		equalsCol = beforeMark.Col
 		equalsLine = beforeMark.Line
 		if length > 0 {
-			recordLineChange(beforeMark.Line)
 			newLine.ChangeLength(newCol + length - 1)
 			newLine.Str.FillN(' ', newCol-1, 1)
 			newLine.Str.Copy(&beforeMark.Line.Str, beforeMark.Col, length, newCol)
-			beforeMark.Line.Str.Fill(' ', beforeMark.Col, beforeMark.Col+length-1)
-			beforeMark.Line.Used = beforeMark.Line.Str.TrimmedLen(' ', beforeMark.Line.Used)
-			beforeMark.Line.noteSlack()
-			display.TextDirtied(beforeMark.Line.Frame(), beforeMark.Line)
 			newLine.Used = newCol + length - 1
+			beforeMark.Line.eraseChars(beforeMark.Col, length)
 			if beforeMark.Line.ScrRowNr() != 0 {
 				display.LineTruncated(beforeMark.Line)
 			}
