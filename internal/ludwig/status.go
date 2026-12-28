@@ -4,6 +4,8 @@ package ludwig
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
 	"unicode/utf8"
 
 	"ludwig-go/internal/terminal"
@@ -50,7 +52,20 @@ func frameStatus(frame *Frame, width int) string {
 		return fmt.Sprintf("Frame %s, no file%s", frame.Span.Name, rest)
 	}
 	room := max(width-terminal.StringWidth(rest), minStatusNameWidth)
-	return cutStart(f.Filename, room) + rest
+	return cutStart(nameFromHere(f.Filename), room) + rest
+}
+
+// nameFromHere returns a full file name relative to the current directory if
+// the file is in or below it, or else unchanged.
+func nameFromHere(name string) string {
+	dir, err := os.Getwd()
+	if err != nil {
+		return name
+	}
+	if relative, err := filepath.Rel(dir, name); err == nil && filepath.IsLocal(relative) {
+		return relative
+	}
+	return name
 }
 
 // cutStart returns name, or if it is wider than width columns, as much of its

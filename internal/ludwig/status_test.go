@@ -1,6 +1,7 @@
 package ludwig
 
 import (
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -80,6 +81,29 @@ func TestESNamesAFileOnlyRead(t *testing.T) {
 	require.True(t, fs.command(frame, CmdFileInput, LeadParamNone, 0, nil, literalTpar(path), true))
 
 	assert.True(t, strings.HasPrefix(frameStatus(frame, maxInt), path+": line "))
+}
+
+func TestESNamesAFileFromTheCurrentDirectory(t *testing.T) {
+	frame, fs, dir, _ := fileTest(t)
+	here := filepath.Join(dir, "here")
+	require.NoError(t, os.MkdirAll(filepath.Join(here, "sub"), 0o700))
+	require.NoError(t, os.Mkdir(filepath.Join(dir, "here2"), 0o700))
+	t.Chdir(here)
+	for _, tc := range []struct{ path, want string }{
+		{"f.txt", "f.txt"},
+		{"sub/f.txt", "sub/f.txt"},
+		{"..f.txt", "..f.txt"},
+		{"../f.txt", filepath.Join(dir, "f.txt")},
+		{"../here2/f.txt", filepath.Join(dir, "here2", "f.txt")},
+	} {
+		writeFile(t, tc.path, "a\n")
+		require.True(t, fs.command(frame, CmdFileInput, LeadParamNone, 0, nil, literalTpar(tc.path), true))
+
+		got := frameStatus(frame, maxInt)
+
+		assert.True(t, strings.HasPrefix(got, tc.want+": line "), got)
+		require.True(t, fs.command(frame, CmdFileInput, LeadParamMinus, 0, nil, nil, true))
+	}
 }
 
 func TestESInTheDirectoryListing(t *testing.T) {

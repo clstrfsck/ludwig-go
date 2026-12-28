@@ -14,7 +14,7 @@ def test_es_shows_a_message_that_the_next_key_clears(editor):
     ed = editor(args=["-M", "-I", "-H", "f.txt"])
 
     status = _status(ed)
-    assert status.endswith("/f.txt: line 1, column 1, unmodified, insert"), ed.rows()
+    assert status == "f.txt: line 1, column 1, unmodified, insert", ed.rows()
     assert ed.row(0) == "alpha", "the text stays on the screen"
     assert ed.waiting_for_key()
 
@@ -40,7 +40,7 @@ def test_es_on_a_key(editor, tmp_path):
     # In one write, as a terminal sends it.
     ed.child.send("\x1bOQ")
     ed.settle()
-    assert ed.row(-1).endswith("/f.txt: line 1, column 1, unmodified, insert"), ed.rows()
+    assert ed.row(-1) == "f.txt: line 1, column 1, unmodified, insert", ed.rows()
     assert ed.quits_cleanly()
 
 

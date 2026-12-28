@@ -1495,20 +1495,20 @@
 
    Shows the current frame's status in a message, which the next key clears:
 
-   /home/me/main.c: line 120, column 14, modified, insert
+   src/main.c: line 120, column 14, modified, insert
 
    This is the frame's file, where Dot is in the frame, whether there are
  changes that have not been saved, and the keyboard mode.  The start of a long
- file name is left out.  A frame with no file is named instead, and a frame
- that cannot be edited, such as FILEDIR, is shown as read-only.
+ file name is left out.  A file that is not in or below the current directory
+ has its full name.  A frame with no file is named instead, and a frame that
+ cannot be edited, such as FILEDIR, is shown as read-only.
 
    ES is not mapped to a key.  To map it to one, use for example:
     UK/function-2/ES/
 
    ES changes nothing and never fails.  In a Command Procedure put it last, as
  Ludwig waits for <RETURN> if the text on the screen moves after a message.
- In batch mode the file name is shown in full.
-
+ In batch mode a long file name is not cut.
 
 
  LEADING PARAMETER: [none,   ,   ,    ,    ,   ,   ,   ] ES

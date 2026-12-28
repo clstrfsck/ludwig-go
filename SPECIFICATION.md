@@ -858,9 +858,10 @@ View or change editor parameters. See Section 5 for details.
 Show the status of the current frame in one message, which the next key clears like any
 other:
 
-    /home/me/src/main.c: line 120, column 14, modified, insert
+    src/main.c: line 120, column 14, modified, insert
 
-- **File:** the full name of the frame's output file, or else of its input file. If the
+- **File:** the frame's output file, or else its input file. The name is relative to the
+  current directory if the file is in or below it, and is otherwise the full name. If the
   message is too wide for the screen, the start of the name is replaced by `...`, but at
   least 10 columns are left for it, so on a very narrow screen the message takes more than
   one row. A frame with no file is named instead, as in
@@ -876,7 +877,7 @@ ES takes no parameters, always succeeds, and leaves Dot, the marks and the text 
 most commands it removes the marks of option `G`. In a command procedure each ES shows a
 message of its own, and if the procedure then changes frame or moves Dot off the screen,
 Ludwig waits for RETURN before clearing it. In batch mode the message is written to standard
-output with the name in full. No key is bound to ES by default; `UK/function-2/ES/` binds
+output with no name cut. No key is bound to ES by default; `UK/function-2/ES/` binds
 one. The Pascal editor had no such command.
 
 ### 8.7 File Commands
