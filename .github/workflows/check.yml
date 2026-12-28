@@ -106,7 +106,7 @@ jobs:
       - name: Install a display to test on
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends xvfb openbox wmctrl xdotool imagemagick \
+          sudo apt-get install -y --no-install-recommends xvfb openbox wmctrl xdotool xclip imagemagick \
             libgl1 libgl1-mesa-dri libegl1 libxcursor1 libxrandr2 libxinerama1 libxi6
 
       - name: Test the window
