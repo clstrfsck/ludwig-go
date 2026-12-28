@@ -553,3 +553,18 @@ func TestCheckIndexOverflow(t *testing.T) {
 	// This should cause an overflow panic
 	s.Get(math.MaxInt)
 }
+
+func TestSetGrowing(t *testing.T) {
+	t.Run("AddsSpacesUpToTheIndex", func(t *testing.T) {
+		s := EmptyStr()
+		s.SetGrowing(3, 'c')
+		s.SetGrowing(1, 'a')
+		assert.Equal(t, "a c", s.String())
+	})
+	t.Run("WidensAndKeepsGrowing", func(t *testing.T) {
+		s := NewStrFrom("ab")
+		s.SetGrowing(3, '→')
+		s.SetGrowing(5, 'e')
+		assert.Equal(t, "ab→ e", s.String())
+	})
+}

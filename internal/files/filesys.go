@@ -296,9 +296,9 @@ func (fyle *File) entabs() bool {
 // in SplitLines.
 func Read(fyle *File) (*text.Str, int, bool) {
 	if fyle.decoded == nil {
-		fyle.decoded = text.NewBlankStr(text.MaxStrLen)
+		fyle.decoded = text.EmptyStr()
 	}
-	_, outlen, ok := readPhysicalLine(fyle, fyle.decoded, false)
+	outlen, ok := readPhysicalLine(fyle, fyle.decoded, false)
 	return fyle.decoded, outlen, ok
 }
 
@@ -306,11 +306,10 @@ func Read(fyle *File) (*text.Str, int, bool) {
 // line was written. The editor never holds these lines, so a line too long
 // for it is copied whole. With trim, trailing spaces are left off.
 func CopyRest(in, out *File, trim bool) bool {
-	line := text.NewBlankStr(text.MaxStrLen)
+	line := text.EmptyStr()
 	for {
-		var outlen int
-		var ok bool
-		if line, outlen, ok = readPhysicalLine(in, line, true); !ok {
+		outlen, ok := readPhysicalLine(in, line, true)
+		if !ok {
 			return true
 		}
 		if trim {
@@ -322,10 +321,10 @@ func CopyRest(in, out *File, trim bool) bool {
 	}
 }
 
-// readPhysicalLine reads a line into buf, as Read does, except that with
-// whole it grows buf to hold a line of any length. It returns buf, which may
-// be a new Str, and the line's length.
-func readPhysicalLine(fyle *File, buf *text.Str, whole bool) (*text.Str, int, bool) {
+// readPhysicalLine reads a line into buf, which grows to hold it, and returns
+// its length and whether there was one. It is split as Read says, except that
+// with whole it can be of any length.
+func readPhysicalLine(fyle *File, buf *text.Str, whole bool) (int, bool) {
 	tabWidth := min(8, max(2, TabWidth()))
 
 	outlen := 0
@@ -337,7 +336,7 @@ func readPhysicalLine(fyle *File, buf *text.Str, whole bool) (*text.Str, int, bo
 			if outlen > 0 {
 				break
 			}
-			return buf, outlen, false
+			return outlen, false
 		}
 		if r == '\n' || r == '\r' || r == '\v' || r == '\f' {
 			break
@@ -355,8 +354,8 @@ func readPhysicalLine(fyle *File, buf *text.Str, whole bool) (*text.Str, int, bo
 		} else if r != ' ' {
 			indenting = false
 		}
-		if whole && outlen+width > buf.Len() {
-			buf = text.NewStrCopy(buf, 1, outlen, max(2*buf.Len(), outlen+width))
+		if length := outlen + width; length > buf.Len() {
+			buf.SetGrowing(length, ' ')
 		}
 		for range width {
 			outlen++
@@ -373,7 +372,7 @@ func readPhysicalLine(fyle *File, buf *text.Str, whole bool) (*text.Str, int, bo
 		}
 	}
 	fyle.LCounter++
-	return buf, outlen, true
+	return outlen, true
 }
 
 // endLine reads the line break that follows a line as long as a line can be,

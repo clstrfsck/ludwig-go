@@ -20,7 +20,7 @@ type matchResult struct {
 func matchPattern(t *testing.T, pattern string, content string, startCol int) matchResult {
 	t.Helper()
 	tpar := text.TPar{Str: text.NewStrFrom(pattern), Len: utf8.RuneCountInString(pattern), Dlm: text.TpdSmart}
-	definition := Definition{Strng: *text.NewBlankStr(text.MaxStrLen)}
+	var definition Definition
 	var nfaTable NFATable
 
 	nfa, err := Parse(noDeref, &tpar, &nfaTable, &definition)

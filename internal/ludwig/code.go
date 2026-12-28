@@ -78,19 +78,19 @@ func errorMsg(frame *Frame, ps *parseState, errText string) *Frame {
 			}
 			eLine := text.NewLine()
 
-			str := text.NewBlankStr(text.MaxStrLen)
+			str := text.EmptyStr()
 			i := ps.currentPoint.Col
-			str.Set(i, '!')
+			str.SetGrowing(i, '!')
 			if i < text.MaxStrLen {
 				i++
-				str.Set(i, ' ')
+				str.SetGrowing(i, ' ')
 			}
 			for _, r := range errText {
 				if i >= text.MaxStrLen {
 					break
 				}
 				i++
-				str.Set(i, r)
+				str.SetGrowing(i, r)
 			}
 			eLine.ChangeLength(i)
 			// "i" can't be zero here, so e_line->str != nullptr
@@ -335,7 +335,7 @@ func scanTrailingParam(frame *Frame, ps *parseState, command Commands, repSym Le
 		for tci := 1; tci <= tc; tci++ {
 			for {
 				parLength := 0
-				parString := *text.NewBlankStr(text.MaxStrLen)
+				parString := text.EmptyStr()
 				for {
 					if !nextKey(ps) {
 						return frame, nil, false
@@ -344,7 +344,7 @@ func scanTrailingParam(frame *Frame, ps *parseState, command Commands, repSym Le
 						return errorMsg(frame, ps, "Missing trailing delimiter"), nil, false
 					}
 					parLength++
-					parString.Set(parLength, rune(ps.key))
+					parString.SetGrowing(parLength, rune(ps.key))
 					if ps.eoln || ps.key == parDelim {
 						break
 					}
@@ -357,7 +357,7 @@ func scanTrailingParam(frame *Frame, ps *parseState, command Commands, repSym Le
 				tp := &text.TPar{
 					Len: parLength,
 					Dlm: rune(parDelim),
-					Str: &parString,
+					Str: parString,
 				}
 
 				if result == nil {

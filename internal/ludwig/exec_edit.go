@@ -164,7 +164,7 @@ func execInsertInvisible(s *execState) {
 		s.returned = true
 		return
 	}
-	newStr := blankString.Clone()
+	newStr := text.EmptyStr()
 	i = 0
 	for i < s.count {
 		key := terminal.GetPromptKey()
@@ -174,12 +174,13 @@ func execInsertInvisible(s *execState) {
 		}
 		if unicode.IsPrint(rune(key)) {
 			i++
-			newStr.Set(i, rune(key))
+			newStr.SetGrowing(i, rune(key))
 		} else if key == 13 {
 			if s.rept == LeadParamPIndef {
 				s.count = i
 			} else {
 				i = s.count
+				newStr.SetGrowing(i, ' ')
 			}
 		} else {
 			terminal.Beep()

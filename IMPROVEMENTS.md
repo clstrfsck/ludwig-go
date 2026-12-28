@@ -174,7 +174,7 @@ one would lose the stops beyond its end when `EP T=R` reads it back.
 **Undo's storage (done).** Each step used to save the whole text of every line
 it changed, so a history held few steps of a long line. It now saves only the
 text an edit replaces, with its column and how many characters took its place
-(`lineEdit` in `history.go`), and keeps edits near each other in one step as
+(`lineEdit` in `lineedit.go`), and keeps edits near each other in one step as
 one. Changing a character of a 20,000-character line allocates 0.4 KB rather
 than 21 KB. Each change also counts 100 bytes towards the history's limit, so
 that many tiny ones cannot take memory without counting.
@@ -185,6 +185,13 @@ deleting. `charcmdDelete` now copies it only when it waits for more keys.
 1,000 such matches on a line of 30,000 characters take 0.5 ms rather than
 3.1 ms, much as for longer text. Rubout and the case and ditto commands had the
 same copy, and now make it only then too.
+
+**Buffers for passing text (done).** Prompts, typed text, the parameters of
+compiled commands, search patterns, moves and file reading each used a buffer
+as long as a line can be, and two lines of spaces were kept for padding. They
+are now as long as their text. A compiled command held 32 KB for each line of
+each parameter; 100 `G/some/` commands now take 9 KB to compile rather than
+3.3 MB, and raising the limit no longer makes any of this cost more.
 
 ## Everyday features
 

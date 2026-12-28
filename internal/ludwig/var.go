@@ -2,10 +2,7 @@
 
 package ludwig
 
-import (
-	"ludwig-go/internal/files"
-	"ludwig-go/internal/text"
-)
+import "ludwig-go/internal/files"
 
 // keyboardMode represents the editor mode
 type keyboardMode int
@@ -42,9 +39,6 @@ var previousMode keyboardMode
 var CommandIntroducer int
 
 var execLevel int
-
-// Useful values - should not be mutated
-var blankString = text.NewBlankStr(text.MaxStrLen)
 
 // FileData holds the defaults new files take, such as the space limit and
 // tab width, set from the command line at start-up.

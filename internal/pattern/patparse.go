@@ -118,6 +118,17 @@ type patternRepeat struct {
 	patch      int
 }
 
+// quoted returns tpar with its text between two quotes.
+func quoted(tpar *text.TPar, quote rune) text.TPar {
+	result := *tpar
+	result.Len += 2
+	result.Str = text.NewBlankStr(result.Len)
+	result.Str.Copy(tpar.Str, 1, tpar.Len, 2)
+	result.Str.Set(1, quote)
+	result.Str.Set(result.Len, quote)
+	return result
+}
+
 // inSyntaxTable reports whether ch is marked in one of the tables above.
 // They cover only the character range their pattern syntax uses, so any
 // character beyond it is not in them.
@@ -242,7 +253,7 @@ func Parse(
 			parseErr = msgPatPatternTooComplex
 			return false
 		}
-		patternDefinition.Strng.Set(patternDefinition.Length, sc.ch)
+		patternDefinition.Strng.SetGrowing(patternDefinition.Length, sc.ch)
 		return true
 	}
 
@@ -269,7 +280,7 @@ func Parse(
 	patternPattern = func(first int, sc *patternScanner, depth int) (int, bool) {
 		var aux, auxCount, temporary int
 		var delimiter, auxCh1, auxCh2 rune
-		derefSpan := text.TPar{Str: text.NewBlankStr(text.MaxStrLen)}
+		derefSpan := text.TPar{Str: text.EmptyStr()}
 		var tparSort DerefKind
 		var currentState, beginState int
 		var endOfInput, negate, noDereference bool
@@ -434,7 +445,7 @@ func Parse(
 			switch sc.ch {
 			case text.TpdSpan, text.TpdPrompt:
 				delimiter = sc.ch
-				derefTpar := text.TPar{Str: text.NewBlankStr(text.MaxStrLen)}
+				derefTpar := text.TPar{Str: text.EmptyStr()}
 				aux = 0
 				if !patternGetch(sc) {
 					if parseErr == nil {
@@ -444,7 +455,7 @@ func Parse(
 				}
 				for sc.ch != delimiter {
 					aux++
-					derefTpar.Str.Set(aux, sc.ch)
+					derefTpar.Str.SetGrowing(aux, sc.ch)
 					if !patternGetch(sc) {
 						if parseErr == nil {
 							parseErr = msgPatNoMatchingDelim
@@ -462,13 +473,7 @@ func Parse(
 				}
 
 				if inSyntaxTable(&quotedSet, derefSpan.Dlm) {
-					// Insert quote at beginning: shift string right and add delimiters
-					for i := derefSpan.Len; i >= 1; i-- {
-						derefSpan.Str.Set(i+1, derefSpan.Str.Get(i))
-					}
-					derefSpan.Len += 2
-					derefSpan.Str.Set(derefSpan.Len, derefSpan.Dlm)
-					derefSpan.Str.Set(1, derefSpan.Dlm)
+					derefSpan = quoted(&derefSpan, derefSpan.Dlm)
 				}
 				spanScanner := patternScanner{text: &derefSpan}
 				if patternGetch(&spanScanner) {
@@ -524,7 +529,7 @@ func Parse(
 					if sc.ch == text.TpdSpan || sc.ch == text.TpdPrompt {
 						noDereference = false
 						delimiter = sc.ch
-						derefTpar := text.TPar{Str: text.NewBlankStr(text.MaxStrLen)}
+						derefTpar := text.TPar{Str: text.EmptyStr()}
 						aux = 0
 						for {
 							if !patternGetch(sc) {
@@ -534,7 +539,7 @@ func Parse(
 								return 0, false
 							}
 							aux++
-							derefTpar.Str.Set(aux, sc.ch)
+							derefTpar.Str.SetGrowing(aux, sc.ch)
 							if sc.ch == auxCh1 {
 								break
 							}
@@ -549,13 +554,7 @@ func Parse(
 									parseErr = err
 									return 0, false
 								}
-								// Insert quote at beginning: shift string right and add delimiters
-								for i := derefSpan.Len; i >= 1; i-- {
-									derefSpan.Str.Set(i+1, derefSpan.Str.Get(i))
-								}
-								derefSpan.Len += 2
-								derefSpan.Str.Set(derefSpan.Len, auxCh1)
-								derefSpan.Str.Set(1, auxCh1)
+								derefSpan = quoted(&derefSpan, auxCh1)
 								spanScanner := patternScanner{text: &derefSpan}
 								if patternGetch(&spanScanner) {
 									finish, ok := patternPattern(currentState, &spanScanner, depth+1)
@@ -692,11 +691,11 @@ func Parse(
 						}
 						delimiter = sc.ch
 						temporary = patternDefinition.Length
-						patternDefinition.Strng.Set(temporary, 0)
+						patternDefinition.Strng.SetGrowing(temporary, 0)
 
 						if delimiter == text.TpdSpan || delimiter == text.TpdPrompt {
 							derefTpar := text.TPar{
-								Str: text.NewBlankStr(text.MaxStrLen),
+								Str: text.EmptyStr(),
 								Dlm: delimiter,
 							}
 							if !patternGetch(sc) {
@@ -708,7 +707,7 @@ func Parse(
 							aux = 0
 							for sc.ch != delimiter {
 								aux++
-								derefTpar.Str.Set(aux, sc.ch)
+								derefTpar.Str.SetGrowing(aux, sc.ch)
 								if !patternGetch(sc) {
 									if parseErr == nil {
 										parseErr = msgPatNoMatchingDelim
@@ -730,10 +729,10 @@ func Parse(
 								}
 								return 0, false
 							}
-							patternDefinition.Strng.Set(patternDefinition.Length, 0)
+							patternDefinition.Strng.SetGrowing(patternDefinition.Length, 0)
 							for sc.ch != delimiter {
 								aux++
-								derefSpan.Str.Set(aux, sc.ch)
+								derefSpan.Str.SetGrowing(aux, sc.ch)
 								if !patternGetch(sc) {
 									if parseErr == nil {
 										parseErr = msgPatNoMatchingDelim
@@ -760,10 +759,10 @@ func Parse(
 						}
 
 						for auxCount = 1; auxCount <= derefSpan.Len; auxCount++ {
-							patternDefinition.Strng.Set(temporary+auxCount, derefSpan.Str.Get(auxCount))
+							patternDefinition.Strng.SetGrowing(temporary+auxCount, derefSpan.Str.Get(auxCount))
 						}
 						patternDefinition.Length = temporary + derefSpan.Len + 1
-						patternDefinition.Strng.Set(patternDefinition.Length, 0)
+						patternDefinition.Strng.SetGrowing(patternDefinition.Length, 0)
 						if negate {
 							auxSet = rangeCharSet(patternAlphaStart, maxElement).Difference(auxSet)
 						}

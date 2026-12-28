@@ -285,7 +285,7 @@ func typeTextEchoed(frame *Frame, maxLen int) (int, bool) {
 	if editMode == modeInsert {
 		terminal.InsertMode(true)
 	}
-	inputBuf := text.NewBlankStr(text.MaxStrLen)
+	inputBuf := text.EmptyStr()
 	inputLen := terminal.GetText(maxLen, inputBuf)
 	if editMode == modeInsert {
 		terminal.InsertMode(false)

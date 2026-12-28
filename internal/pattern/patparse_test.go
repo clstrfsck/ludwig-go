@@ -26,9 +26,7 @@ func createTestTpar(content string) *text.TPar {
 
 func setupParser() (*NFATable, *Definition) {
 	nfaTable := &NFATable{}
-	patternDef := &Definition{
-		Strng: *text.NewBlankStr(text.MaxStrLen),
-	}
+	patternDef := &Definition{}
 	return nfaTable, patternDef
 }
 

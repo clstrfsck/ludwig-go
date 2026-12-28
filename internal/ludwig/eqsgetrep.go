@@ -60,7 +60,7 @@ func compilePattern(
 	table *pattern.Table,
 	stopped func() bool,
 ) (*pattern.Table, error) {
-	patternDefinition := pattern.Definition{Strng: *text.NewBlankStr(text.MaxStrLen)}
+	var patternDefinition pattern.Definition
 	var nfaTable pattern.NFATable
 	nfa, err := pattern.Parse(deref, &tpar, &nfaTable, &patternDefinition)
 	if err != nil {
