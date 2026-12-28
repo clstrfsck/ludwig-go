@@ -611,7 +611,10 @@
      function keys: function-1 .. function-12, shift-function-1 ..,
          control-function-1 .., control-shift-function-1 ..
      editing keys: insert-char, delete-char, page-up, page-down
-     keypad keys: key-a1, key-a3, key-b2, key-c1, key-c3
+     with CTRL: control-left, control-page-up ..
+     with Shift: shift-left, shift-page-up .., and for the up and down
+         arrows, scroll-reverse, scroll-forward
+     other keys: print, pause, menu, keypad-center
      reported keys: control-shift-a .. control-shift-z, shift-return,
          control-return, control-tab
      events: mouse, window-resize-event
@@ -2581,12 +2584,12 @@
          km/control-h/kl/                km/back-tab/kb/
          km/control-i/kt/                km/insert-char/cc/
          km/control-j/kd/                km/delete-char/dc/
-         km/control-k/dl/                km/insert-line/cl/
-         km/control-l/cl/                km/delete-line/dl/
-         km/control-m/kc/                km/help/h&&/
-         km/control-n/wn/                km/find/gt&&/
-         km/control-p/uc/                km/next-screen/wf/
-         km/control-r/kr/                km/prev-screen/wb/
+         km/control-k/dl/                km/help/h&&/
+         km/control-l/cl/                km/page-down/wf/
+         km/control-m/kc/                km/page-up/wb/
+         km/control-n/wn/
+         km/control-p/uc/
+         km/control-r/kr/
          km/control-t/wt/
          km/control-u/ku/
          km/control-w/aw/

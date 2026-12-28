@@ -617,7 +617,7 @@ func TestParameterDisplay(t *testing.T) {
 		keyNameList = terminal.KeyboardInit(map[int]struct{}{})
 
 		screens, _, _ := parameterScreens(t, func(*Frame) {
-			CommandIntroducer = terminal.SpecialKeyBase + 1
+			CommandIntroducer = terminal.DownKey
 		}, "\r")
 
 		assert.Contains(t, screens[0], "C = DOWN-ARROW")

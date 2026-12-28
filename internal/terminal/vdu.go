@@ -166,8 +166,6 @@ const (
 	ESC = 27
 	SPC = 32
 	DEL = 127
-
-	numControlChars = 33
 )
 
 // SpecialKeyBase is the first key code of the terminal's special keys, such
@@ -179,33 +177,33 @@ const SpecialKeyBase int = unicode.MaxRune + 1
 // PasteKey is the key GetKey returns for text pasted into a terminal that
 // brackets pastes, so that the text can be taken whole, by Pasted, rather
 // than as typed keys. TakeBackKey keeps its text.
-var PasteKey = specialKey(keyPaste)
+const PasteKey = keyPaste
 
 // BackTabKey is the key GetKey returns for TAB with Shift, the key named
 // BACK-TAB.
-var BackTabKey = specialKey(keyBacktab)
+const BackTabKey = keyBacktab
 
 // UpKey and DownKey are the keys GetKey returns for the arrows named UP-ARROW
 // and DOWN-ARROW.
-var (
-	UpKey   = specialKey(keyUp)
-	DownKey = specialKey(keyDown)
+const (
+	UpKey   = keyUp
+	DownKey = keyDown
 )
 
 // MouseKey is the key GetKey returns for a click or a turn of the wheel,
 // while mouse events are reported, with the event itself from MouseEvent.
 // It is the key named MOUSE.
-var MouseKey = specialKey(keyMouse)
+const MouseKey = keyMouse
 
 // CloseKey is the key GetKey returns when the user has asked for the window
 // the editor is in to be closed. It has no name, so nothing can be bound to
 // it.
-var CloseKey = specialKey(keyCloseWindow)
+const CloseKey = keyCloseWindow
 
 // OpenKey is the key GetKey returns when the user has asked for files to be
 // opened from outside the editor, which FilesToOpen names. Like CloseKey, it
 // has no name.
-var OpenKey = specialKey(keyOpenFiles)
+const OpenKey = keyOpenFiles
 
 // FilesToOpen returns the full names of the files that the user has asked to
 // have opened since it was last called.
@@ -640,7 +638,7 @@ func GetKey() int {
 	case interruptChar:
 		Interrupt()
 		return 0
-	case specialKey(keyResize):
+	case keyResize:
 		TtWinChanged = true
 	}
 	return key

@@ -87,12 +87,6 @@ func UserKeyInitialize() {
 	if keyCode, found := userKeyNameToCode("DELETE-CHAR"); found {
 		CmdTable.binding(keyCode).Command = CmdDeleteChar
 	}
-	if keyCode, found := userKeyNameToCode("INSERT-LINE"); found {
-		CmdTable.binding(keyCode).Command = CmdInsertLine
-	}
-	if keyCode, found := userKeyNameToCode("DELETE-LINE"); found {
-		CmdTable.binding(keyCode).Command = CmdDeleteLine
-	}
 	if keyCode, found := userKeyNameToCode("HELP"); found {
 		CmdTable.binding(keyCode).Command = CmdHelp
 		tpar := &text.TPar{
@@ -100,20 +94,6 @@ func UserKeyInitialize() {
 			Dlm: text.TpdPrompt,
 		}
 		CmdTable.binding(keyCode).Tpar = tpar
-	}
-	if keyCode, found := userKeyNameToCode("FIND"); found {
-		CmdTable.binding(keyCode).Command = CmdGet
-		tpar := &text.TPar{
-			Str: text.EmptyStr(),
-			Dlm: text.TpdPrompt,
-		}
-		CmdTable.binding(keyCode).Tpar = tpar
-	}
-	if keyCode, found := userKeyNameToCode("PREV-SCREEN"); found {
-		CmdTable.binding(keyCode).Command = CmdWindowBackward
-	}
-	if keyCode, found := userKeyNameToCode("NEXT-SCREEN"); found {
-		CmdTable.binding(keyCode).Command = CmdWindowForward
 	}
 	if keyCode, found := userKeyNameToCode("PAGE-UP"); found {
 		CmdTable.binding(keyCode).Command = CmdWindowBackward

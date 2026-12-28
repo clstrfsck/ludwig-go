@@ -1537,10 +1537,14 @@ are not case sensitive, and a single character names itself.
   xterm sends these as F13 to F48, and the Ctrl ones keep their former names,
   `function-25` to `function-48`, as well. Higher keys are `function-49` to `function-63`
 - Editing keys: `insert-char`, `delete-char`, `page-up`, `page-down`, and the shifted
-  forms `shift-left`, `shift-right`, `shift-home`, `shift-end`, `shift-insert-char` and
-  `shift-delete-char`, with `scroll-reverse` and `scroll-forward` for a shifted up and
-  down arrow
-- Keypad: `key-a1`, `key-a3`, `key-b2`, `key-c1`, `key-c3`
+  forms `shift-left`, `shift-right`, `shift-home`, `shift-end`, `shift-insert-char`,
+  `shift-delete-char`, `shift-page-up` and `shift-page-down`, with `scroll-reverse` and
+  `scroll-forward` for a shifted up and down arrow
+- With CTRL: `control-up`, `control-down`, `control-left`, `control-right`,
+  `control-home`, `control-end`, `control-insert-char`, `control-delete-char`,
+  `control-page-up` and `control-page-down`. With Shift as well, each is the shifted key
+- Other keys: `print`, `pause`, `menu`, and `keypad-center`, the 5 on the keypad with Num
+  Lock off, which keeps its former names, `key-b2` and `clear`, as well
 - Events: `mouse` (2.1) and `window-resize-event`
 
 Most terminals send the same byte for CTRL and Shift with a letter as for CTRL with
