@@ -179,9 +179,12 @@ one. Changing a character of a 20,000-character line allocates 0.4 KB rather
 than 21 KB. Each change also counts 100 bytes towards the history's limit, so
 that many tiny ones cannot take memory without counting.
 
-**Before the limit is raised:** `charcmdDelete` (`charcmd.go`) copies the whole
-line each time it is called, in case it is interrupted, and `R` calls it for
-every match when the new text is the shorter.
+**Replacing with shorter text (done).** `R` copied the whole line for each
+match when the new text was the shorter, in case of an interrupt while
+deleting. `charcmdDelete` now copies it only when it waits for more keys.
+1,000 such matches on a line of 30,000 characters take 0.5 ms rather than
+3.1 ms, much as for longer text. Rubout and the case and ditto commands had the
+same copy, and now make it only then too.
 
 ## Everyday features
 
