@@ -10,8 +10,7 @@ import (
 	"ludwig-go/internal/text"
 )
 
-// insertPaste inserts the text of the paste that GetKey last returned at
-// Dot, as the I command inserts a parameter of several lines: in overtype
+// insertPaste inserts the text of paste at Dot, as the I command inserts a parameter of several lines: in overtype
 // mode too, Dot is left after it, and the Equals mark at its start. Its line
 // breaks split the line whatever the N option, and neither wrapping nor
 // indenting applies, so the text arrives as it was copied. Tabs become
@@ -19,12 +18,7 @@ import (
 // would be too long. Once inserted, the paste is reported, so that the user
 // knows it was taken as a paste, and knows when it stalled, since then what
 // followed it was read as keys.
-func insertPaste(frame *Frame) error {
-	return insertPasted(frame, terminal.Pasted())
-}
-
-// insertPasted is insertPaste for any paste.
-func insertPasted(frame *Frame, paste terminal.Paste) error {
+func insertPaste(frame *Frame, paste terminal.Paste) error {
 	if err := checkEditable(frame); err != nil {
 		return err
 	}
@@ -62,6 +56,31 @@ func insertPasted(frame *Frame, paste terminal.Paste) error {
 	// screen while a message is up pauses for RETURN.
 	Screen.Fixup(frame)
 	reportPaste(paste, nrLines, chars)
+	return nil
+}
+
+// checkPasteFits returns the error for a paste of pasted in place of the text
+// from first to last if it would make a line too long.
+func checkPasteFits(pasted string, first, last *text.Mark) error {
+	part, err := pasteTpar(terminal.PastedLines(pasted), first.Col)
+	if err != nil {
+		return err
+	}
+	before := first.Col - 1
+	if part.Con != nil {
+		// InsertTpar keeps a column free after the first of several lines.
+		if first.Col+part.Len > text.MaxStrLen {
+			return text.MsgNoRoomOnLine
+		}
+		// What follows the selection goes after the paste's last line.
+		before = 0
+	}
+	for part.Con != nil {
+		part = part.Con
+	}
+	if after := max(last.Line.Used-last.Col+1, 0); before+part.Len+after > text.MaxStrLen {
+		return text.MsgNoRoomOnLine
+	}
 	return nil
 }
 

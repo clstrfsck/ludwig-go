@@ -100,13 +100,8 @@ func (ss *ScreenState) setSearch(frame *Frame, target searchTarget, current sear
 		return
 	}
 	ss.searchFrame, ss.searchTarget, ss.searchCurrent = frame, target, current
-	if ss.Frame == nil || ss.TopLine == nil || (old != ss.Frame && frame != ss.Frame) {
-		return
-	}
-	for line := range text.LinesBetween(ss.TopLine, ss.BotLine) {
-		if ss.isShown(line) {
-			ss.drawLine(line)
-		}
+	if old == ss.Frame || frame == ss.Frame {
+		ss.redrawShown(ss.TopLine, ss.BotLine)
 	}
 }
 

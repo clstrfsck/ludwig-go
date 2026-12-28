@@ -221,17 +221,15 @@ func (ss *ScreenState) drawMarked(line *text.Line, first, last int, standOut boo
 		for end < last && styleAt(line, end+1) == style {
 			end++
 		}
-		terminal.MoveCurs(gutterWidth(ss.Frame)+cellOf(line, offset, col), line.ScrRowNr())
-		setMarkedStyle(style, standOut)
-		terminal.DisplayStr(line.Str.Slice(col, end-col+1), false)
-		terminal.Normal()
-		terminal.SetStyle(0)
+		ss.drawMarkedText(line, col, line.Str.Slice(col, end-col+1), style, standOut)
 		col = end + 1
 	}
 }
 
-// setMarkedStyle sets what drawMarked draws text of style in.
-func setMarkedStyle(style int, standOut bool) {
+// drawMarkedText draws str, all of it in style, at column col of line, marked as
+// drawMarked does.
+func (ss *ScreenState) drawMarkedText(line *text.Line, col int, str string, style int, standOut bool) {
+	terminal.MoveCurs(gutterWidth(ss.Frame)+cellOf(line, ss.Frame.ScrOffset, col), line.ScrRowNr())
 	if standOut {
 		terminal.SetStyle(style)
 		terminal.Bold()
@@ -242,6 +240,9 @@ func setMarkedStyle(style int, standOut bool) {
 		terminal.SetStyle(style)
 		terminal.Reverse()
 	}
+	terminal.DisplayStr(str, false)
+	terminal.Normal()
+	terminal.SetStyle(0)
 }
 
 // styleAt returns the terminal style that column col of line is highlighted

@@ -74,7 +74,8 @@ mode:
 - While a selection is shown, a key bound to `D` or `ZZ` (`KX` in the new commands), as
   Backspace and Delete are by default, deletes it as `=D` does, so that its text is kept in
   frame OOPS. A character typed as a command does not. A paste replaces the selection, and
-  one undo takes back both.
+  one undo takes back both; if it would make a line too long, the selection is left as it
+  was.
 - A step of the wheel scrolls the window one line. Dot stays where it is unless it
   would leave the window or come within its top or bottom margin (5.3), when it moves to
   the nearest line that does not, in the same column.

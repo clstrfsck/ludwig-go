@@ -37,7 +37,7 @@ func TestInsertPaste(t *testing.T) {
 	t.Run("OneLine", func(t *testing.T) {
 		frame, lines, ft := pasteFrame(t, []string{"held", "two"}, 3, "llo wor")
 
-		require.NoError(t, insertPaste(frame))
+		require.NoError(t, insertPaste(frame, terminal.Pasted()))
 
 		assert.Equal(t, []string{"hello world", "two"}, frameText(frame))
 		assert.Equal(t, lines[0], frame.Dot.Line)
@@ -51,7 +51,7 @@ func TestInsertPaste(t *testing.T) {
 	t.Run("SeveralLines", func(t *testing.T) {
 		frame, lines, ft := pasteFrame(t, []string{"ab", "end"}, 2, "1\r\n  2\r3")
 
-		require.NoError(t, insertPaste(frame))
+		require.NoError(t, insertPaste(frame, terminal.Pasted()))
 
 		assert.Equal(t, []string{"a1", "  2", "3b", "end"}, frameText(frame))
 		assert.Equal(t, lines[0], frame.Marks[text.MarkEquals].Line, "Equals should mark its start")
@@ -64,7 +64,7 @@ func TestInsertPaste(t *testing.T) {
 	t.Run("EndingWithALineBreak", func(t *testing.T) {
 		frame, _, _ := pasteFrame(t, []string{"text"}, 1, "new\n")
 
-		require.NoError(t, insertPaste(frame))
+		require.NoError(t, insertPaste(frame, terminal.Pasted()))
 
 		assert.Equal(t, []string{"new", "text"}, frameText(frame))
 		assert.Equal(t, 1, frame.Dot.Col)
@@ -76,7 +76,7 @@ func TestInsertPaste(t *testing.T) {
 		frame.Options.Set(text.OptAutoWrap)
 		frame.MarginRight = 6
 
-		require.NoError(t, insertPaste(frame))
+		require.NoError(t, insertPaste(frame, terminal.Pasted()))
 
 		assert.Equal(t, []string{"    x", "indented?", "no"}, frameText(frame))
 	})
@@ -87,7 +87,7 @@ func TestInsertPaste(t *testing.T) {
 		t.Cleanup(func() { editMode = oldMode })
 		frame, _, _ := pasteFrame(t, []string{"abcd"}, 2, "XY")
 
-		require.NoError(t, insertPaste(frame))
+		require.NoError(t, insertPaste(frame, terminal.Pasted()))
 
 		assert.Equal(t, []string{"aXYbcd"}, frameText(frame))
 	})
@@ -95,7 +95,7 @@ func TestInsertPaste(t *testing.T) {
 	t.Run("ExpandsTabs", func(t *testing.T) {
 		frame, _, _ := pasteFrame(t, []string{"ab"}, 3, "\tc\n\td\te")
 
-		require.NoError(t, insertPaste(frame))
+		require.NoError(t, insertPaste(frame, terminal.Pasted()))
 
 		assert.Equal(t, []string{"ab      c", "        d       e"}, frameText(frame),
 			"tabs should reach the tab stops of the columns they land in")
@@ -105,7 +105,7 @@ func TestInsertPaste(t *testing.T) {
 		frame, lines, _ := pasteFrame(t, []string{"one"}, 1, "two\nthree")
 		frame.Dot = text.MarkCreate(lines[0].Next(), 1, frame.Dot)
 
-		require.NoError(t, insertPaste(frame))
+		require.NoError(t, insertPaste(frame, terminal.Pasted()))
 
 		assert.Equal(t, []string{"one", "two", "three"}, frameText(frame))
 	})
@@ -113,7 +113,7 @@ func TestInsertPaste(t *testing.T) {
 	t.Run("Empty", func(t *testing.T) {
 		frame, _, ft := pasteFrame(t, []string{"text"}, 2, "")
 
-		require.NoError(t, insertPaste(frame))
+		require.NoError(t, insertPaste(frame, terminal.Pasted()))
 
 		assert.Equal(t, []string{"text"}, frameText(frame))
 		assert.False(t, frame.TextModified)
@@ -124,7 +124,7 @@ func TestInsertPaste(t *testing.T) {
 		long := strings.Repeat("x", text.MaxStrLen+1)
 		frame, _, ft := pasteFrame(t, []string{"abc"}, 2, "ok\n"+long+"\nok")
 
-		assert.Equal(t, text.MsgNoRoomOnLine, insertPaste(frame))
+		assert.Equal(t, text.MsgNoRoomOnLine, insertPaste(frame, terminal.Pasted()))
 
 		assert.Equal(t, []string{"abc"}, frameText(frame), "nothing should be inserted")
 		assert.False(t, frame.TextModified)
@@ -150,7 +150,7 @@ func TestPasteReport(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			frame, _, ft := pasteFrameOf(t, []string{"text"}, 1, tc.paste)
 
-			require.NoError(t, insertPaste(frame))
+			require.NoError(t, insertPaste(frame, terminal.Pasted()))
 
 			assert.Contains(t, ft.Messages(), tc.want)
 		})
@@ -164,7 +164,7 @@ func TestPasteReportWaitsForTheScreen(t *testing.T) {
 	frame, _, ft := pasteFrame(t, []string{"alpha", "beta"}, 2, "one\ntwo\n")
 	frame.MarginTop = 2
 
-	require.NoError(t, insertPaste(frame))
+	require.NoError(t, insertPaste(frame, terminal.Pasted()))
 
 	assert.Equal(t, []string{"aone", "two", "lpha", "beta"}, ft.Rows()[:4])
 	assert.Equal(t, text.Error("Pasted 2 lines (6 characters)."), ft.Shown())

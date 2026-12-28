@@ -25,12 +25,10 @@ type buttonChange struct{ pressed, released bool }
 // mouse turns what the mouse does into mouse events for the editor. newMouse
 // makes one.
 type mouse struct {
-	post              func(terminal.Mouse)
-	button, secondary terminal.MouseButton
-	// nextHold is when read next needs calling, even if the mouse does not
-	// move, if holding is set.
-	nextHold time.Time
-	holding  bool
+	post               func(terminal.Mouse)
+	primary, secondary terminal.MouseButton
+	holdAt             time.Time
+	holding            bool
 	// turned is the part of a line that the wheel has turned but that has not
 	// been passed on, down if positive.
 	turned float64
@@ -39,9 +37,15 @@ type mouse struct {
 func newMouse(post func(terminal.Mouse)) *mouse {
 	return &mouse{
 		post:      post,
-		button:    terminal.MouseButton{Post: post},
+		primary:   terminal.MouseButton{Post: post},
 		secondary: terminal.SecondaryButton(post),
 	}
+}
+
+// nextHold returns when read next needs calling even if the mouse does not
+// move, if a drag is being held.
+func (m *mouse) nextHold() (time.Time, bool) {
+	return m.holdAt, m.holding
 }
 
 // read passes on the mouse events of a frame, on a screen that shows columns
@@ -56,9 +60,9 @@ func (m *mouse) read(f mouseFrame, screen image.Rectangle, cell image.Point, col
 		Y: min(max(f.at.Y/cell.Y, 0), rows-1) + 1,
 	}
 	onScreen := f.at.In(screen)
-	follow(&m.button, f.primary, onScreen, event.X, event.Y)
-	follow(&m.secondary, f.secondary, onScreen && !m.button.Down(), event.X, event.Y)
-	m.nextHold, m.holding = m.button.Hold(f.now, rows)
+	follow(&m.primary, f.primary, onScreen, event.X, event.Y)
+	follow(&m.secondary, f.secondary, onScreen && !m.primary.Down(), event.X, event.Y)
+	m.holdAt, m.holding = m.primary.Hold(f.now, rows)
 
 	if f.wheel*m.turned > 0 {
 		// It has changed direction.

@@ -106,7 +106,7 @@ func secondaryClick(frame *Frame, ev terminal.Mouse) error {
 	from := text.MarkCreate(frame.Dot.Line, frame.Dot.Col, nil)
 	defer text.MarkDestroy(from)
 	frame.Dot = text.MarkCreate(line, col, frame.Dot)
-	err := insertPasted(frame, terminal.Paste{Text: copied})
+	err := insertPaste(frame, terminal.Paste{Text: copied})
 	frame.Marks[text.MarkEquals] = text.MarkCreate(from.Line, from.Col, frame.Marks[text.MarkEquals])
 	return err
 }

@@ -182,7 +182,7 @@ func TestAPasteIntoAReadOnlyFrameIsRefused(t *testing.T) {
 	ft.pastes = []terminal.Paste{{Text: "a\nb"}}
 	terminal.GetKey()
 
-	err := insertPaste(frame)
+	err := insertPaste(frame, terminal.Pasted())
 
 	assert.EqualError(t, err, "Frame LUDWIG is read-only.")
 	assert.Equal(t, before, frameText(frame))

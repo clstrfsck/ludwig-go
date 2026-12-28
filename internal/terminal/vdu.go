@@ -197,8 +197,8 @@ const (
 	DownKey = keyDown
 )
 
-// MouseKey is the key GetKey returns for a click, a drag or a turn of the wheel,
-// while mouse events are reported, with the event itself from MouseEvent.
+// MouseKey is the key GetKey returns for a click, a drag or a turn of the
+// wheel, while mouse events are reported, with the event itself from MouseEvent.
 // It is the key named MOUSE.
 const MouseKey = keyMouse
 
@@ -686,9 +686,9 @@ func GetKey() int {
 }
 
 // GetPromptKey is GetKey for a prompt or a command being typed. The mouse,
-// and asking to copy or cut, do nothing there. A request to close the window or open
-// a file interrupts, so that the prompt is abandoned, and is kept for the
-// command loop to read next.
+// and asking to copy or cut, do nothing there. A request to close the window
+// or open a file interrupts, so that the prompt is abandoned, and is kept for
+// the command loop to read next.
 func GetPromptKey() int {
 	for {
 		switch key := GetKey(); key {
