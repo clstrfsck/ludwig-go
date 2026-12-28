@@ -61,7 +61,6 @@ const (
 	msgPatPatternTooComplex   text.Error = "Pattern - Pattern too complex."
 	msgPatErrorInSpan         text.Error = "Pattern - Error in dereferenced span."
 	msgPatErrorInRange        text.Error = "Pattern - Error in range specification."
-	msgPatSyntaxError         text.Error = "Pattern - Syntax error in pattern."
 )
 
 // transition represents a DFA transition
