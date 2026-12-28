@@ -22,13 +22,12 @@ func LinesInject(lines []*Line, beforeLine *Line) {
 	if len(lines) == 0 {
 		return
 	}
-	var space int
-	for _, line := range lines {
-		space += line.Len()
-	}
 	thisFrame := beforeLine.node.frame
 	thisFrame.insertLines(beforeLine.node, int(beforeLine.slot), lines)
-	thisFrame.SpaceLeft -= space
+	for _, line := range lines {
+		thisFrame.SpaceLeft -= line.Len()
+		line.noteSlack()
+	}
 	recordInject(lines[0], len(lines))
 
 	display.LinesInserted(lines[0], len(lines), beforeLine)
@@ -63,28 +62,41 @@ func LinesExtract(firstLine *Line, lastLine *Line) []*Line {
 	return lines
 }
 
-// ChangeLength changes the length of the allocated text of a line
+// ChangeLength gives the line a buffer for newLength characters, rounded up
+// to give a little slack, and none if newLength is 0. It is for a line whose
+// final size is known; an edit that may be followed by more uses grow.
 func (line *Line) ChangeLength(newLength int) {
-	var newStr Str
-
 	if newLength > 0 {
-		// Quantize the length to get some slack
 		if newLength < MaxStrLen-10 {
 			newLength = (newLength/10 + 1) * 10
 		} else {
 			newLength = MaxStrLen
 		}
-
-		// Create a new str_object and copy the text from the old one
-		newStr = *NewStrCopy(&line.Str, 1, line.Len(), newLength)
 	}
+	line.resize(newLength)
+}
 
-	// Update the amount of free space available in the frame
+// grow makes room for at least length characters, which must be no more than
+// MaxStrLen. The slack it leaves is a share of the length, so that a line
+// grown many times is copied only a few. Ending the step gives it back.
+func (line *Line) grow(length int) {
+	if length <= line.Len() {
+		return
+	}
+	line.resize(min(length+max(length/4, 10), MaxStrLen))
+	line.listSlack()
+}
+
+// resize gives the line a buffer of exactly length characters, keeping what
+// fits of its text and charging the change to its frame's space.
+func (line *Line) resize(length int) {
+	var newStr Str
+	if length > 0 {
+		newStr = *NewStrCopy(&line.Str, 1, line.Len(), length)
+	}
 	if frame := line.Frame(); frame != nil {
-		frame.SpaceLeft += line.Len() - newLength
+		frame.SpaceLeft += line.Len() - length
 	}
-
-	// Change line to refer to the new str_object
 	line.Str = newStr
 }
 

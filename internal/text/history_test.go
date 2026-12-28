@@ -165,7 +165,7 @@ func spaceInUse(frame *Frame) int {
 	return total
 }
 
-var historyWords = []string{"a", "bc", "def", "é", "жук", " ", "xy z", "  q"}
+var historyWords = []string{"a", "bc", "def", "é", "жук", " ", "xy z", "  q", "a longer run of text, to leave slack"}
 
 // randomEdit makes one random edit to frame, reporting it for failure
 // messages.
@@ -300,7 +300,9 @@ func TestUndoRedoAgainstSnapshots(t *testing.T) {
 				names = append(names, randomEdit(r, frame))
 				require.NoError(t, frame.Check(), "seed %d after %v", seed, names)
 			}
+			require.Equal(t, space, spaceInUse(frame), "seed %d after %v", seed, names)
 			EndStep()
+			requireTrimmed(t, frame, space)
 			require.Equal(t, heldText(frame.History), frame.History.size, "seed %d", seed)
 			edits = append(edits, names)
 			after = append(after, snap(frame))
@@ -314,18 +316,23 @@ func TestUndoRedoAgainstSnapshots(t *testing.T) {
 
 		for k := len(kept) - 1; k >= 0; k-- {
 			i := kept[k]
+			BeginStep(frame)
 			require.True(t, frame.Undo(), "seed %d", seed)
+			EndStep()
+			requireTrimmed(t, frame, space)
 			require.NoError(t, frame.Check(), "seed %d undoing %v", seed, edits[i])
 			require.Equal(t, before[i].lines, snap(frame).lines, "seed %d undoing step %d %v", seed, i, edits[i])
 			require.Equal(t, before[i].dot, snap(frame).dot, "seed %d undoing step %d %v", seed, i, edits[i])
 			require.Equal(t, before[i].textModified, frame.TextModified, "seed %d step %d", seed, i)
-			require.Equal(t, space, spaceInUse(frame), "seed %d: space should stay accounted for", seed)
 			require.Equal(t, heldText(frame.History), frame.History.size, "seed %d", seed)
 		}
 		require.False(t, frame.Undo(), "seed %d: nothing should be left to undo", seed)
 
 		for _, i := range kept {
+			BeginStep(frame)
 			require.True(t, frame.Redo(), "seed %d", seed)
+			EndStep()
+			requireTrimmed(t, frame, space)
 			require.NoError(t, frame.Check(), "seed %d redoing %v", seed, edits[i])
 			require.Equal(t, after[i].lines, snap(frame).lines, "seed %d redoing step %d %v", seed, i, edits[i])
 			require.Equal(t, after[i].dot, snap(frame).dot, "seed %d redoing step %d %v", seed, i, edits[i])

@@ -24,6 +24,9 @@ type Frame struct {
 	History *History
 	index   *indexNode
 	eop     *Line
+	// slack lists the lines to trim when the step ends. It may hold a line
+	// more than once, or one that has since left the frame.
+	slack []*Line
 }
 
 // Line represents a line header

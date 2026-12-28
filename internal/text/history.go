@@ -103,7 +103,8 @@ func BeginStep(frame *Frame) {
 }
 
 // EndStep ends the step that BeginStep started, keeping it in each history
-// it changed.
+// it changed, and trims the lines the step left with slack, but for the line
+// each frame's Dot is on.
 func EndStep() {
 	for _, f := range openFrames {
 		f.closeStep()
@@ -111,6 +112,7 @@ func EndStep() {
 	openFrames = openFrames[:0]
 	stepSerial = 0
 	stepFrame = nil
+	trimSlack()
 }
 
 // closeStep keeps the frame's open step, with the frame's state now.
@@ -320,6 +322,7 @@ func (f *Frame) reapply(c *change) {
 // setText replaces the text of line, which is in a frame, and shows it.
 func setText(line *Line, text string) {
 	fill(line, text)
+	line.noteSlack()
 	display.TextDirtied(line.Frame(), line)
 	if line.ScrRowNr() != 0 {
 		display.LineRedrawn(line)
