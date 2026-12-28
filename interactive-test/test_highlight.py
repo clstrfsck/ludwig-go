@@ -6,8 +6,8 @@ After an edit that changes a multi-line highlight state - opening or closing
 a Go raw string with a backquote - removing the edit has to put the colours
 back, not leave the rest of the file stuck in the changed state.
 
-The editor is run with -h (highlighting on) and a 256-colour terminal, so
-the colours are visible to read back.
+The editor is run with -h (highlighting on) and a 256-colour terminal, unless
+a test says otherwise, so the colours are visible to read back.
 """
 
 
@@ -20,11 +20,10 @@ GO_SRC = (
 )
 
 
-def _editor(editor, src=GO_SRC):
+def _editor(editor, src=GO_SRC, args=("-h",), term="xterm-256color"):
     # The .go extension is what selects the Go grammar.
     return editor(content=src, filename="m.go",
-                  args=["-M", "-h", "-I", "m.go"],
-                  env={"TERM": "xterm-256color"})
+                  args=["-M", "-I", *args, "m.go"], env={"TERM": term})
 
 
 def _fg(ed, at):
@@ -79,3 +78,84 @@ def test_closing_a_raw_string_restores_highlighting(editor):
         f"but line colours differ: {restored} vs {original}"
     )
     assert ed.row(0) == "package main", "the text itself should be back to normal"
+
+
+def _started_without(editor, args=(), term="xterm-256color"):
+    ed = _editor(editor, args=["-H", *args], term=term)
+    ed.settle(1.0)
+    assert all(ed.row_colours(i) == {"default"} for i in range(5))
+    return ed
+
+
+def test_option_h_turns_highlighting_off_and_on(editor):
+    ed = _editor(editor)
+    ed.settle(1.0)
+    original = [ed.row_colours(i) for i in range(5)]
+
+    ed.command("EP'O=(-H)'")
+    ed.settle(1.0)
+    assert all(len(ed.row_colours(i)) == 1 for i in range(5)), "the text is plain"
+    assert ed.row(2) == "func main() {"
+
+    ed.command("EP'O=H'")
+    ed.settle(1.0)
+    assert [ed.row_colours(i) for i in range(5)] == original
+    assert ed.quits_cleanly()
+
+
+def test_option_h_loads_the_theme_after_starting_without_one(editor):
+    ed = _started_without(editor, args=["-C", "solarized-dark"])
+    ed.command("EP'O=H'")
+    ed.settle(1.0)
+    assert ed.screen.buffer[10][5].bg == "262626", "the theme's background fills the screen"
+    assert len(ed.row_colours(0)) > 1
+    assert ed.row(2) == "func main() {"
+
+    ed.command("EP'O=(-H)'")
+    ed.settle(1.0)
+    assert all(len(ed.row_colours(i)) == 1 for i in range(5))
+    assert ed.quits_cleanly()
+
+
+def test_option_h_reports_an_unknown_theme_and_uses_the_default(editor):
+    ed = _started_without(editor, args=["-C", "nonesuch"])
+    ed.command("EP'O=H'")
+    ed.settle(1.0)
+    assert "Unknown theme (nonesuch); using the default." in ed.rows()
+    assert len(ed.row_colours(0)) > 1
+    assert ed.quits_cleanly()
+
+
+def test_option_h_with_eight_colours(editor):
+    ed = _started_without(editor, term="xterm")
+    ed.command("EP'O=H'")
+    ed.settle(1.0)
+    assert len(ed.row_colours(0)) > 1
+    assert ed.quits_cleanly()
+
+
+def test_option_h_needs_enough_colours(editor):
+    ed = _started_without(editor, term="vt100")
+    ed.command("EP'O=H'")
+    ed.settle(1.0)
+    assert "This terminal has too few colours to highlight." in ed.rows()
+    assert ed.row(0) == "package main"
+    assert ed.quits_cleanly()
+
+
+def test_option_h_at_the_ep_prompt(editor):
+    ed = _started_without(editor)
+    ed.command("EP")
+    ed.settle(1.0)
+    assert any("Editing options" in row and "None" in row for row in ed.rows())
+
+    ed.send("O=H\r")
+    ed.settle(1.0)
+    assert any("Editing options" in row and "(H)" in row for row in ed.rows())
+    assert any("Screen height" in row for row in ed.rows()), "the display is whole"
+
+    ed.send("\r")
+    ed.settle(1.0)
+    assert ed.row(2) == "func main() {"
+    assert len(ed.row_colours(0)) > 1
+    assert ed.quits_cleanly()

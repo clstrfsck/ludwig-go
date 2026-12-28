@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"ludwig-go/internal/files"
+	"ludwig-go/internal/text"
 )
 
 func TestSyntaxLanguages(t *testing.T) {
@@ -158,6 +159,7 @@ func TestGlobalInputRefusesALanguage(t *testing.T) {
 func TestAnOutputFileDecidesHowNewTextIsHighlighted(t *testing.T) {
 	frame, ed, dir, ft := directoryTest(t)
 	initTestRules(t, []testRule{{"keyword", "keyword"}})
+	frame.Options.Set(text.OptHighlight)
 	insertText(t, frame, "x")
 	Screen.Fixup(frame)
 

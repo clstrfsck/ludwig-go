@@ -204,7 +204,7 @@ func numberStylesOf(t *testing.T, theme *highlight.Theme) map[int]highlight.Styl
 	t.Helper()
 	styles := map[int]highlight.Style{}
 	numbers := map[highlight.Style]int{}
-	SyntaxInit(theme, func(s highlight.Style) int {
+	initSyntax(theme, func(s highlight.Style) int {
 		if nr, ok := numbers[s]; ok {
 			return nr
 		}

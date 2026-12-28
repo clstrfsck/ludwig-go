@@ -48,6 +48,8 @@ func fileTest(t testing.TB) (*Frame, *FileState, string, *fakeTerminal) {
 	FileData.Versions = 1
 	FileData.TabWidth = 8
 	FileData.Space = MaxSpace
+	Defaults.Options.Set(text.OptHighlight)
+	frame.Options.Set(text.OptHighlight)
 
 	return frame, fs, t.TempDir(), ft
 }

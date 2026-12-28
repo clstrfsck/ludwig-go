@@ -71,7 +71,7 @@ func TestListingColoursCanBeReadInEveryTheme(t *testing.T) {
 		theme, err := highlight.LoadTheme(name)
 		require.NoError(t, err)
 		var used []highlight.Style
-		SyntaxInit(theme, func(s highlight.Style) int {
+		initSyntax(theme, func(s highlight.Style) int {
 			used = append(used, s)
 			return len(used)
 		})

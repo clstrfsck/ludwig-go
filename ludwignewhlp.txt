@@ -1226,19 +1226,21 @@
 
      W    screen width
 
-     O    editor options:    (all off by default)
+     O    editor options:    (all but H off by default)
           =S     Show current options
-          =W     Wrap at right margin
-          =I     Indentation tracker, <RETURN> to current indentation, not
-                 margin
-          =N     Newline when <RETURN> is pressed in insert mode
-          =L     Line numbers in a gutter at the left of the screen
           =B     Matching brackets: the opening bracket that matches a
                  closing bracket before Dot, and the closing bracket that
                  matches an opening bracket at Dot, are marked
+          =F     Find as typed: G goes to its target as it is typed
           =G     Search matches: after G, and while R asks, the other
                  matches of the target on the screen are marked
-          =F     Find as typed: G goes to its target as it is typed
+          =H     Highlighting of the text by its language; it is off by
+                 default if Ludwig was started with -H
+          =I     Indentation tracker, <RETURN> to current indentation, not
+                 margin
+          =L     Line numbers in a gutter at the left of the screen
+          =N     Newline when <RETURN> is pressed in insert mode
+          =W     Wrap at right margin
 
      M    left and right margin settings (default is M=(1,terminal_width))
                  The character "." represents the column containing Dot.
