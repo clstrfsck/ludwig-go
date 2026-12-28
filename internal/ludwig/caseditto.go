@@ -40,7 +40,7 @@ func caseDittoCommand(frame *Frame, command Commands, rept LeadParam, count int,
 
 	oldDotCol := frame.Dot.Col
 	var saved *savedLine
-	if !fromSpan {
+	if !fromSpan && !insert {
 		saved = saveDotLine(frame)
 	}
 
@@ -165,7 +165,11 @@ func caseDittoCommand(frame *Frame, command Commands, rept LeadParam, count int,
 		}
 		key := terminal.GetKey()
 		if terminal.Interrupted() {
-			saved.restore(frame)
+			if insert {
+				removeInserted(frame, oldDotCol, frame.Dot.Col-oldDotCol)
+			} else {
+				saved.restore(frame)
+			}
 			cmdStatus = false
 			break
 		}

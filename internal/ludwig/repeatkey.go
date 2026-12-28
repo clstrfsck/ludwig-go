@@ -31,6 +31,15 @@ func (s *savedLine) restore(frame *Frame) {
 	frame.Dot.Col = s.col
 }
 
+// removeInserted takes length characters inserted at column col out of Dot's
+// line, which moves the marks after them back, and leaves Dot at col.
+func removeInserted(frame *Frame, col, length int) {
+	frame.Dot.Col = col
+	end := text.MarkCreate(frame.Dot.Line, col+length, nil)
+	text.Remove(frame.Dot, end)
+	text.MarkDestroy(end)
+}
+
 // nextCharCommand shows what a character command did, or beeps if it was not
 // valid, then waits for a key. It returns the key and its command, which is
 // CmdNoop for a key that types a character. ok is false after an interrupt.

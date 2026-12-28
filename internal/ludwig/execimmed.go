@@ -326,9 +326,7 @@ func typeTextLive(frame *Frame, maxLen int) (int, bool) {
 		if editMode == modeOvertype {
 			saved.restore(frame)
 		} else {
-			start := text.MarkCreate(line, startCol, nil)
-			text.Remove(start, frame.Dot)
-			text.MarkDestroy(start)
+			removeInserted(frame, startCol, frame.Dot.Col-startCol)
 		}
 		syntaxApplyDirty(frame)
 	}

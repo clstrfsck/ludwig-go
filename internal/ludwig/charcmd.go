@@ -29,11 +29,7 @@ func charcmdInsert(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 	defer func() {
 		if terminal.Interrupted() {
 			cmdStatus = false
-			frame.Dot.Col = oldDotCol
-			var tempMark *text.Mark
-			tempMark = text.MarkCreate(frame.Dot.Line, frame.Dot.Col+inserted, tempMark)
-			text.Remove(frame.Dot, tempMark)
-			text.MarkDestroy(tempMark)
+			removeInserted(frame, oldDotCol, inserted)
 		} else if cmdStatus {
 			frame.TextModified = true
 			frame.Marks[text.MarkModified] = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])

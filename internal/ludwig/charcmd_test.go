@@ -280,6 +280,9 @@ func TestAnInterruptPutsTheLineBack(t *testing.T) {
 			editMode = tc.mode
 			CmdTable.Keys[ctrlKey].Command = tc.command
 			frame.Dot = text.MarkCreate(frame.LineFromNumber(2), tc.col, frame.Dot)
+			for col := 1; col <= 7; col++ {
+				frame.Marks[col] = text.MarkCreate(frame.Dot.Line, col, frame.Marks[col])
+			}
 			frame.TextModified = false
 			key := ctrlKey
 			if tc.key != 0 {
@@ -295,6 +298,9 @@ func TestAnInterruptPutsTheLineBack(t *testing.T) {
 			assert.Equal(t, tc.during, during, "each key should have repeated the command")
 			assert.Equal(t, "abcde", frameText(frame)[1])
 			assert.Equal(t, tc.col, frame.Dot.Col)
+			for col := 1; col <= 7; col++ {
+				assert.Equal(t, col, frame.Marks[col].Col, "a mark should be where it was")
+			}
 			assert.False(t, frame.TextModified)
 		})
 	}
