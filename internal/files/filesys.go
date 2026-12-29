@@ -443,14 +443,14 @@ func WarnOfMixedBreaks(fyle *File) {
 		kept = "CRLF"
 	}
 	showMessage(fmt.Sprintf("Lines of (%s) end in both LF and CRLF; saving ends them all in %s.",
-		fyle.Filename, kept))
+		DisplayPath(fyle.Filename), kept))
 }
 
 // SplitMessage warns that lines of fyle were too long and have been split,
 // which saving the file would make permanent.
 func SplitMessage(fyle *File) string {
 	return fmt.Sprintf("Lines of (%s) over %d characters are split, the first at line %d.",
-		fyle.Filename, text.MaxStrLen, fyle.FirstSplitLine)
+		DisplayPath(fyle.Filename), text.MaxStrLen, fyle.FirstSplitLine)
 }
 
 // Rewind rewinds file described by the fyle pointer

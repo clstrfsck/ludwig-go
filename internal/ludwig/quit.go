@@ -3,9 +3,6 @@
 package ludwig
 
 import (
-	"os"
-	"path/filepath"
-
 	"ludwig-go/internal/files"
 	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
@@ -101,27 +98,13 @@ func (k *keptFiles) report() {
 	if len(k.names) > 0 {
 		ShowMessage(MsgEditsKeptIn)
 		for _, name := range k.names {
-			showMessageText("  " + displayPath(name))
+			showMessageText("  " + files.DisplayPath(name))
 		}
 	}
 	for _, err := range k.failures {
 		ShowMessage(err)
 	}
 	ShowMessage(MsgCommandInterrupted)
-}
-
-// displayPath returns path relative to the working directory if it is
-// inside it, where that is shorter, and as it is otherwise.
-func displayPath(path string) string {
-	wd, err := os.Getwd()
-	if err != nil {
-		return path
-	}
-	rel, err := filepath.Rel(wd, path)
-	if err != nil || !filepath.IsLocal(rel) {
-		return path
-	}
-	return rel
 }
 
 // doFrame handles closing files for a single frame

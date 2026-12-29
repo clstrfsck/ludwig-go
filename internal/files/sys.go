@@ -127,6 +127,20 @@ func expandFilename(filename *string) bool {
 	return *filename != ""
 }
 
+// DisplayPath returns path relative to the working directory if it is
+// inside it, where that is shorter, and as it is otherwise.
+func DisplayPath(path string) string {
+	wd, err := os.Getwd()
+	if err != nil {
+		return path
+	}
+	rel, err := filepath.Rel(wd, path)
+	if err != nil || !filepath.IsLocal(rel) {
+		return path
+	}
+	return rel
+}
+
 // copyFilename extracts the filename from src_path and appends to dst_path
 func copyFilename(srcPath string, dstPath *string) bool {
 	*dstPath = filepath.Join(*dstPath, filepath.Base(srcPath))

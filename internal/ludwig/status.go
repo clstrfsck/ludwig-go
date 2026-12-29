@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 
+	"ludwig-go/internal/files"
 	"ludwig-go/internal/terminal"
 )
 
@@ -40,7 +41,7 @@ func frameStatus(frame *Frame, width int) string {
 		return fmt.Sprintf("Frame %s, no file%s", frame.Span.Name, rest)
 	}
 	room := max(width-terminal.StringWidth(rest), minStatusNameWidth)
-	name := displayPath(f.Filename)
+	name := files.DisplayPath(f.Filename)
 	if terminal.StringWidth(name) > room {
 		const cut = "..."
 		name = cut + terminal.LastCells(name, room-len(cut))

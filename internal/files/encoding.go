@@ -166,7 +166,7 @@ func PrepareFor(fyle *File, str *text.Str, used int) error {
 // the messages shown while it was written are cleared.
 func SwitchMessage(fyle *File) string {
 	r := fyle.SwitchedFor
-	return fmt.Sprintf("Writing (%s) as UTF-8: Latin-1 cannot hold %c (U+%04X).", fyle.Filename, r, r)
+	return fmt.Sprintf("Writing (%s) as UTF-8: Latin-1 cannot hold %c (U+%04X).", DisplayPath(fyle.Filename), r, r)
 }
 
 func isASCII(b []byte) bool {
