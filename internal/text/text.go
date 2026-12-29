@@ -521,6 +521,7 @@ func textInterMove(
 	// Insert source text into destination
 	dstLine := dst.Line
 	dstCol = dst.Col
+	dstForm := dstLine.Form()
 	dstLine.putBackKept()
 	dstLine.cutTab(dstCol)
 
@@ -564,7 +565,11 @@ func textInterMove(
 		}
 	}
 
-	dstLine.passBreakTo(lastLine, i > 0 || dstCol == 1)
+	if dstCol == 1 && colTwo == 1 {
+		dstLine.passFormTo(lastLine, dstForm)
+	} else {
+		dstLine.passBreakTo(lastLine, i > 0 || dstCol == 1)
+	}
 	LinesInject(run, dstLine.Next())
 	MarksShift(dstLine, dstCol, MaxStrLenP+1-dstCol, lastLine, colTwo)
 	firstLine = nil
@@ -677,7 +682,11 @@ func SplitLine(beforeMark *Mark, newCol int, equalsMark *Mark) (*Mark, error) {
 			newLine.Str.Copy(&beforeMark.Line.Str, beforeMark.Col, length, newCol)
 			newLine.Used = newCol + length - 1
 		}
-		beforeMark.Line.passBreakTo(newLine, length > 0)
+		if beforeMark.Col == 1 && newCol == 1 {
+			beforeMark.Line.passFormTo(newLine, beforeMark.Line.Form())
+		} else {
+			beforeMark.Line.passBreakTo(newLine, length > 0)
+		}
 		if length > 0 {
 			beforeMark.Line.eraseChars(beforeMark.Col, length)
 			if beforeMark.Line.ScrRowNr() != 0 {

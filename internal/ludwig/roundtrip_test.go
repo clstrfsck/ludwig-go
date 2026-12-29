@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"ludwig-go/internal/files"
+	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
 )
 
@@ -300,6 +301,45 @@ func TestWhatAnEditKeepsOfALine(t *testing.T) {
 			assert.Equal(t, tt.want, editing(t, "", tt.content, run(t, tt.commands)))
 		})
 	}
+}
+
+func TestPuttingLinesBeforeALineLeavesItAsItWas(t *testing.T) {
+	const (
+		first = "\tone \n"
+		line  = "        two \t \r\n"
+		rest  = "three \nfour\t"
+	)
+	for _, tt := range []struct {
+		name     string
+		commands string
+		want     string
+	}{
+		{"splitting", "sl", first + "\n" + line + rest},
+		{"swapping", "-sw", line + first + rest},
+		{"swapping before the last", "zu sw", line + first + rest},
+		{"copying", "1m a @1sd/x/ -a sc/x/", first + "\ttwo\n" + line + rest},
+		{"transferring", "1m a @1sd/x/ -2a st/x/", line + first + rest},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			commands := func(commands string) func(*Frame, *Editor) {
+				return func(frame *Frame, ed *Editor) {
+					_, ok := runCommands(t, frame, ed, commands)
+					require.True(t, ok, commands)
+				}
+			}
+			content := first + line + rest
+			assert.Equal(t, tt.want, editing(t, "", content, commands(tt.commands)))
+			assert.Equal(t, content, editing(t, "", content, commands(tt.commands+" >uu")), "undone")
+			assert.Equal(t, tt.want, editing(t, "", content, commands(tt.commands+" >uu <uu")), "redone")
+		})
+	}
+
+	t.Run("pasting", func(t *testing.T) {
+		saved := editing(t, "", first+line+rest, func(frame *Frame, _ *Editor) {
+			require.NoError(t, insertPaste(frame, terminal.Paste{Text: "a\nb\n"}))
+		})
+		assert.Equal(t, first+"a\nb\n"+line+rest, saved)
+	})
 }
 
 func TestJoinedLinesKeepTheLastBreak(t *testing.T) {

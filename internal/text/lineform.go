@@ -89,6 +89,15 @@ func (line *Line) passBreakTo(after *Line, textMoved bool) {
 	line.SetForm(form)
 }
 
+// passFormTo gives after, a new line put in after line, the form that line had
+// before all of its text moved there, so that putting lines in before one does
+// not count as an edit to it.
+func (line *Line) passFormTo(after *Line, form LineForm) {
+	after.SetForm(form)
+	recordLineChange(line, line.Used+1, 0, 0)
+	line.SetForm(LineForm{})
+}
+
 // tabsInBlanks returns the tabs among the blanks that followed the line's text
 // in its file.
 func (line *Line) tabsInBlanks() []tabSpan {
