@@ -182,6 +182,9 @@ func randomEdit(r *rand.Rand, frame *Frame) string {
 	col := func(line *Line) int { return 1 + r.IntN(line.Used+3) }
 	word := func() *Str {
 		str, _ := tabbedStr(historyWords[r.IntN(len(historyWords))])
+		if r.IntN(8) == 0 {
+			str.Set(1, 0xDC80+rune(r.IntN(0x80)))
+		}
 		return str
 	}
 	// ordered returns two places with the first before the second.
@@ -496,6 +499,9 @@ func TestLineEditsAgainstSnapshots(t *testing.T) {
 			for range 1 + r.IntN(8) {
 				mark := &Mark{Line: line, Col: 1 + r.IntN(line.Used+150)}
 				piece, _ := tabbedStr(pieces[r.IntN(len(pieces))])
+				if r.IntN(8) == 0 {
+					piece.Set(1, 0xDC80+rune(r.IntN(0x80)))
+				}
 				switch r.IntN(4) {
 				case 0:
 					Insert(false, 1+r.IntN(2), piece, piece.Len(), mark)

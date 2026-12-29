@@ -9,6 +9,7 @@ import (
 	"math"
 	"slices"
 	"strings"
+	"unicode/utf16"
 	"unicode/utf8"
 )
 
@@ -22,6 +23,9 @@ const (
 	// tabFill marks each column of a tab but its last, and tabEnd its last.
 	tabFill = '\n'
 	tabEnd  = '\t'
+
+	// surrogateLead starts the encoding of every surrogate in encodeRaw.
+	surrogateLead = 0xED
 )
 
 // Str is a fixed-size sequence of characters with 1-based indexing.
@@ -444,15 +448,14 @@ func (s *Str) FillCopyString(src string, dstIndex, dstLen int, value rune) {
 		return
 	}
 	dstIdx := s.adjustIndex(dstIndex)
-	length := s.putString(src, dstIndex, dstLen)
+	length := s.putChars(decodeString(src), dstIndex, dstLen)
 	s.clearTabs(dstIdx, dstIdx+length)
 	s.Fill(value, dstIndex+length, dstIndex+dstLen-1)
 }
 
-// putString stores up to maxLen characters of src, which may include tab
-// markers, from dstIndex, and returns how many it stored.
-func (s *Str) putString(src string, dstIndex, maxLen int) int {
-	chars := decodeString(src)
+// putChars stores up to maxLen of chars, which may include tab markers, from
+// dstIndex, and returns how many it stored.
+func (s *Str) putChars(chars []rune, dstIndex, maxLen int) int {
 	length := min(len(chars), maxLen)
 	for i := range length {
 		s.put(dstIndex-minIndex+i, chars[i])
@@ -514,8 +517,10 @@ func (s *Str) encode(from, to int) string {
 	return sb.String()
 }
 
-// encodeRaw is encode, but with the markers of any tabs, for putString to put
-// back.
+// encodeRaw is encode, but loses nothing: decodeRaw gives back what is stored,
+// with the markers of any tabs. A character that UTF-8 cannot hold, as a lone
+// surrogate that stands for an undecodable byte of a file is, takes the three
+// bytes it would if UTF-8 allowed it.
 func (s *Str) encodeRaw(from, to int) string {
 	if !s.isWide() {
 		chunk := s.narrow()[from:to]
@@ -526,9 +531,28 @@ func (s *Str) encodeRaw(from, to int) string {
 	var sb strings.Builder
 	sb.Grow(to - from)
 	for i := from; i < to; i++ {
-		sb.WriteRune(s.raw(i))
+		if r := s.raw(i); utf16.IsSurrogate(r) {
+			sb.Write([]byte{surrogateLead, 0x80 | byte(r>>6)&0x3F, 0x80 | byte(r)&0x3F})
+		} else {
+			sb.WriteRune(r)
+		}
 	}
 	return sb.String()
+}
+
+// decodeRaw returns the characters that encodeRaw encoded as str.
+func decodeRaw(str string) []rune {
+	chars := make([]rune, 0, len(str))
+	for i := 0; i < len(str); {
+		r, size := utf8.DecodeRuneInString(str[i:])
+		if r == utf8.RuneError && size == 1 {
+			r = surrogateLead&0x0F<<12 | rune(str[i+1]&0x3F)<<6 | rune(str[i+2]&0x3F)
+			size = 3
+		}
+		chars = append(chars, r)
+		i += size
+	}
+	return chars
 }
 
 // Slice returns length characters starting at index (1-based), as UTF-8.

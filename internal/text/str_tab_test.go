@@ -195,3 +195,14 @@ func TestUndoPutsTabsBack(t *testing.T) {
 		line = frame.FirstLine()
 	}
 }
+
+func TestRawEncodingLosesNothing(t *testing.T) {
+	chars := []rune{'a', tabFill, tabEnd, 0xE9, 0x4E2D, 0xFFFD, 0x1F600}
+	for r := rune(0xD800); r <= 0xDFFF; r++ {
+		chars = append(chars, r)
+	}
+	str := NewBlankStr(len(chars))
+	str.putChars(chars, 1, len(chars))
+
+	assert.Equal(t, chars, decodeRaw(str.encodeRaw(0, str.Len())))
+}

@@ -1,9 +1,6 @@
 package text
 
-import (
-	"slices"
-	"unicode/utf8"
-)
+import "slices"
 
 // History records the changes made to a frame's text, a step at a time, so
 // that they can be undone and redone. Changes are held by line number and
@@ -350,9 +347,10 @@ func (f *Frame) swapEdit(c *change) {
 func (f *Frame) putLines(nr int, texts []string) {
 	lines := LinesCreate(len(texts))
 	for i, text := range texts {
-		if n := utf8.RuneCountInString(text); n > 0 {
+		chars := decodeRaw(text)
+		if n := len(chars); n > 0 {
 			lines[i].ChangeLength(n)
-			lines[i].Str.putString(text, 1, n)
+			lines[i].Str.putChars(chars, 1, n)
 			lines[i].Str.Fill(' ', n+1, lines[i].Len())
 			lines[i].Used = n
 		}
@@ -439,7 +437,7 @@ func textsBetween(first, last *Line) []string {
 	return texts
 }
 
-// text returns the line's text with the markers of any tabs.
+// text returns the line's text as encodeRaw does.
 func (line *Line) text() string {
 	return line.rawText(1, line.Used)
 }

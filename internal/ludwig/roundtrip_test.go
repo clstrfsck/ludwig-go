@@ -238,7 +238,10 @@ func TestTabsAreCopiedBetweenLines(t *testing.T) {
 }
 
 func TestUndoneEditsLeaveTheFileAsItWas(t *testing.T) {
-	const content = "one\na\tb\t\tc\n\tthree\n"
+	contents := []string{
+		"one\na\tb\t\tc\n\tthree\n",
+		"caf\u00e9\n\xff\xfeb \u4e2d \xc3 \xa9c d\n\xe9three\n",
+	}
 	for _, edit := range []func(*Frame, *Editor){
 		execute(t, CmdInsertText, LeadParamNone, 1, literalTpar("X")),
 		execute(t, CmdDeleteLine, LeadParamPIndef, 0, nil),
@@ -249,13 +252,15 @@ func TestUndoneEditsLeaveTheFileAsItWas(t *testing.T) {
 			execute(t, CmdSplitLine, LeadParamNone, 1, nil)(frame, ed)
 		},
 	} {
-		saved := editing(t, "", content, func(frame *Frame, ed *Editor) {
-			edit(frame, ed)
-			text.EndStep()
-			text.BeginStep(frame.Frame)
-			require.True(t, frame.Undo())
-		})
-		assert.Equal(t, content, saved)
+		for _, content := range contents {
+			saved := editing(t, "", content, func(frame *Frame, ed *Editor) {
+				edit(frame, ed)
+				text.EndStep()
+				text.BeginStep(frame.Frame)
+				require.True(t, frame.Undo())
+			})
+			assert.Equal(t, content, saved)
+		}
 	}
 }
 

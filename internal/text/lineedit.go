@@ -3,7 +3,6 @@ package text
 import (
 	"slices"
 	"strings"
-	"unicode/utf8"
 )
 
 // changeCost is about how many bytes a change takes besides its text. Edits
@@ -14,7 +13,7 @@ const changeCost = 100
 // col in place of old, and used was the length of the line's text. Undoing it
 // swaps the two, which leaves the edit that redoes it. A line is taken to be
 // spaces for ever after its text, so old may have more or fewer spaces at the
-// end of the line than it had. old has the markers of any tabs.
+// end of the line than it had. old is encoded as by encodeRaw.
 type lineEdit struct {
 	col   int
 	old   []byte
@@ -42,7 +41,8 @@ func (e *lineEdit) include(line *Line, col, removed, added int) bool {
 
 // swap puts back the text that e holds, leaving e to hold what it replaced.
 func (e *lineEdit) swap(line *Line) {
-	oldLen := utf8.RuneCount(e.old)
+	old := decodeRaw(string(e.old))
+	oldLen := len(old)
 	tail := e.col + e.added
 	tailLen := line.usedFrom(tail)
 	replaced := []byte(line.rawText(e.col, min(e.added, line.usedFrom(e.col))))
@@ -52,7 +52,7 @@ func (e *lineEdit) swap(line *Line) {
 		line.ChangeLength(e.used)
 	}
 	line.Str.Copy(&line.Str, tail, min(tailLen, textEnd+1-e.col-oldLen), e.col+oldLen)
-	line.Str.putString(string(e.old), e.col, textEnd+1-e.col)
+	line.Str.putChars(old, e.col, textEnd+1-e.col)
 	line.Str.Fill(' ', textEnd+1, max(line.Used, e.used))
 
 	e.old, e.added = replaced, oldLen
@@ -87,7 +87,7 @@ func recordLineChange(line *Line, col, removed, added int) {
 }
 
 // padded returns length characters from col, taking those past the end of the
-// text to be spaces. Tabs keep their markers.
+// text to be spaces, encoded as by encodeRaw.
 func (line *Line) padded(col, length int) string {
 	inText := min(length, line.usedFrom(col))
 	return line.rawText(col, inText) + strings.Repeat(" ", length-inText)

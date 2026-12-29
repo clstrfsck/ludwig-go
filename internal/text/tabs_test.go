@@ -13,14 +13,14 @@ import (
 func requireWholeTabs(t *testing.T, frame *Frame, format string, args ...any) {
 	t.Helper()
 	for line := range frame.Lines() {
-		raw := []rune(line.Str.encodeRaw(0, line.Len()))
+		raw := decodeRaw(line.Str.encodeRaw(0, line.Len()))
 		for i, r := range raw {
 			if r == tabFill {
-				require.Less(t, i+1, len(raw), format, args)
-				require.True(t, isTabMarker(raw[i+1]), format, args)
+				require.Less(t, i+1, len(raw), append([]any{format}, args...)...)
+				require.True(t, isTabMarker(raw[i+1]), append([]any{format}, args...)...)
 			}
 			if i >= line.Used {
-				require.False(t, isTabMarker(r), format, args)
+				require.False(t, isTabMarker(r), append([]any{format}, args...)...)
 			}
 		}
 	}
