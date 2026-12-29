@@ -135,7 +135,7 @@ func (t *translator) findBraces() {
 	}
 }
 
-// translate returns a regular expression for the glob from from up to to.
+// translate returns a regular expression for the part of the glob in [from, to).
 func (t *translator) translate(from, to int) string {
 	var expr strings.Builder
 	for i := from; i < to; i++ {

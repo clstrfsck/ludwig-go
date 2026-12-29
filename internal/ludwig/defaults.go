@@ -96,9 +96,10 @@ const (
 )
 
 // SetRegularTabStops sets tab stops every width columns, for both the
-// regular and the current default tab stops. width is clamped to 2..8.
+// regular and the current default tab stops. width is clamped to what files can
+// have.
 func (d *FrameDefaults) SetRegularTabStops(width int) {
-	d.RegularTabStops = regularTabStops(min(8, max(2, width)))
+	d.RegularTabStops = regularTabStops(min(text.MaxTabWidth, max(text.MinTabWidth, width)))
 	d.TabStops = d.RegularTabStops
 }
 

@@ -6,6 +6,7 @@ import (
 	"bufio"
 	"ludwig-go/internal/files"
 	"ludwig-go/internal/terminal"
+	"ludwig-go/internal/text"
 	"os"
 )
 
@@ -32,7 +33,7 @@ func setupInitialValues() {
 		MarginLeft:  1,
 		MarginRight: 132,
 	}
-	Defaults.SetRegularTabStops(8)
+	Defaults.SetRegularTabStops(text.DefaultTabWidth)
 
 	// Initialize default prompts
 	CmdTable.Prompts[NoPrompt] = "        "

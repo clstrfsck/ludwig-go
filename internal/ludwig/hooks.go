@@ -22,6 +22,6 @@ func init() {
 	text.LanguageUsesTabs = languageUsesTabs
 	text.SetDisplay(&Screen)
 	text.Interrupted = terminal.Interrupted
-	Defaults.SetRegularTabStops(8)
+	Defaults.SetRegularTabStops(text.DefaultTabWidth)
 	keyIntroducers = make(map[int]struct{})
 }
