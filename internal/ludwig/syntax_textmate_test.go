@@ -115,8 +115,8 @@ func TestTextMateHighlightsGo(t *testing.T) {
 		"/* block",
 		"   comment */",
 		"func f(n int) bool {",
-		"\tx := n + 0x1F // TODO: note",
-		"\treturn fmt.Sprintf(\"%d\\n\", x) == `raw` || nil != true",
+		" x := n + 0x1F // TODO: note",
+		" return fmt.Sprintf(\"%d\\n\", x) == `raw` || nil != true",
 		"}",
 	})
 	syntaxHighlightFrame(frame, h)
@@ -129,9 +129,9 @@ func TestTextMateHighlightsGo(t *testing.T) {
 		{"keyword func", "-  ", "function f", "- (n ", "type int", "- ) ", "type bool", "-  {"},
 		// Go's grammar scopes a number's base prefix as a unit, which
 		// themes style with keywords.
-		{"- \tx ", "operator :=", "-  n ", "operator +", "-  ", "keyword 0x", "constant 1F", "-  ",
+		{"-  x ", "operator :=", "-  n ", "operator +", "-  ", "keyword 0x", "constant 1F", "-  ",
 			"comment // ", "todo TODO:", "comment  note"},
-		{"- \t", "keyword return", "-  fmt.", "function Sprintf", "- (", "string \"", "escape %d\\n", "string \"",
+		{"-  ", "keyword return", "-  fmt.", "function Sprintf", "- (", "string \"", "escape %d\\n", "string \"",
 			"- , x) ", "operator ==", "-  ", "string `raw`", "-  ", "operator ||", "-  ", "constant nil", "-  ",
 			"operator !=", "-  ", "constant true"},
 		{"- }"},
@@ -530,10 +530,10 @@ func TestTextMateHighlightsGoWithATheme(t *testing.T) {
 	h := syntaxDetectFilename("x.go")
 	require.NotNil(t, h)
 
-	frame, lines := contentLinesInFrame([]string{"\ts := fmt.Sprintf(\"%d\", x) // TODO: y"})
+	frame, lines := contentLinesInFrame([]string{" s := fmt.Sprintf(\"%d\", x) // TODO: y"})
 	syntaxHighlightFrame(frame, h)
 
-	assert.Equal(t, []string{"#bbbbbb \ts ", "#ffff00 :=", "#bbbbbb  fmt.Sprintf(", "#ff0000 \"",
+	assert.Equal(t, []string{"#bbbbbb  s ", "#ffff00 :=", "#bbbbbb  fmt.Sprintf(", "#ff0000 \"",
 		"#00ff00 %d", "#ff0000 \"", "#bbbbbb , x) ", "#808080/i // TODO: y"}, attrs.spans(lines[0]))
 }
 

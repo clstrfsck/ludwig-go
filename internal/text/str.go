@@ -18,6 +18,10 @@ const (
 
 	// maxNarrow is the largest character a narrow Str can hold.
 	maxNarrow = 0xFF
+
+	// tabFill marks each column of a tab but its last, and tabEnd its last.
+	tabFill = '\n'
+	tabEnd  = '\t'
 )
 
 // Str is a fixed-size sequence of characters with 1-based indexing.
@@ -27,6 +31,12 @@ const (
 // rune per character, so ASCII and Latin-1 text costs no more than bytes
 // while any other character can still be held. The switch is invisible to
 // callers: every method works in characters, whichever form is in use.
+//
+// A Str can also hold tabs, put there by SetTab. A tab fills the columns up to
+// where it ends with markers, and every method that gives characters gives
+// them as spaces. Copying from one Str to another copies the markers, and
+// NextTab finds them. LF and TAB can be the markers because they are never
+// text: a method that is given either as a character stores a space.
 type Str struct {
 	// narrowChars holds the characters while they are all bytes. Once one
 	// needs a rune, wideChars holds them all instead and narrowChars is nil.
@@ -58,15 +68,33 @@ func (s *Str) isWide() bool {
 	return s.wideChars != nil
 }
 
-// at returns the character at 0-based position i.
+func isTabMarker[T byte | rune](c T) bool {
+	return c == tabFill || c == tabEnd
+}
+
+// withoutMarker returns c, or a space if c is a tab marker.
+func withoutMarker[T byte | rune](c T) T {
+	if isTabMarker(c) {
+		return ' '
+	}
+	return c
+}
+
+// at returns the character at 0-based position i, which is a space in a tab.
 func (s *Str) at(i int) rune {
+	return withoutMarker(s.raw(i))
+}
+
+// raw returns what is stored at 0-based position i, which may be a tab marker.
+func (s *Str) raw(i int) rune {
 	if s.isWide() {
 		return s.runes()[i]
 	}
 	return rune(s.narrow()[i])
 }
 
-// put stores r at 0-based position i, switching to runes if r needs it.
+// put stores r, which may be a tab marker, at 0-based position i, switching to
+// runes if r needs it.
 func (s *Str) put(i int, r rune) {
 	if !s.isWide() {
 		if r >= 0 && r <= maxNarrow {
@@ -130,6 +158,16 @@ func isASCII[T string | []byte](str T) bool {
 	return true
 }
 
+// isPlainASCII reports whether chars are all ASCII, with no tab markers.
+func isPlainASCII(chars []byte) bool {
+	for _, c := range chars {
+		if c >= utf8.RuneSelf || isTabMarker(c) {
+			return false
+		}
+	}
+	return true
+}
+
 // NewBlankStr creates a new Str of the given size filled with
 // spaces
 func NewBlankStr(size int) *Str {
@@ -143,12 +181,13 @@ func NewBlankStr(size int) *Str {
 func NewStrFrom(str string) *Str {
 	if isASCII(str) {
 		s := narrowStr([]byte(str))
+		s.clearTabs(0, len(str))
 		return &s
 	}
 	chars := decodeString(str)
 	s := narrowStr(make([]byte, len(chars)))
 	for i, r := range chars {
-		s.put(i, r)
+		s.put(i, withoutMarker(r))
 	}
 	return &s
 }
@@ -187,7 +226,62 @@ func (s *Str) Get(index int) rune {
 
 // Set sets the character at the given 1-based index
 func (s *Str) Set(index int, value rune) {
-	s.put(s.adjustIndex(index), value)
+	s.put(s.adjustIndex(index), withoutMarker(value))
+}
+
+// SetTab stores a tab in the width columns from index.
+func (s *Str) SetTab(index, width int) {
+	s.checkIndex(index, width-1)
+	from := s.adjustIndex(index)
+	for i := from; i < from+width-1; i++ {
+		s.put(i, tabFill)
+	}
+	s.put(from+width-1, tabEnd)
+}
+
+// NextTab returns where the first tab in columns from to to starts, and how
+// many of its columns are among them, or a width of 0 if there is none. It
+// counts only a tab whose last column is among them.
+func (s *Str) NextTab(from, to int) (start, width int) {
+	if from > to {
+		return 0, 0
+	}
+	first, end := s.adjustIndex(from), s.adjustIndex(to)+1
+	var last int
+	if s.isWide() {
+		last = slices.Index(s.runes()[first:end], tabEnd)
+	} else {
+		last = bytes.IndexByte(s.narrow()[first:end], tabEnd)
+	}
+	if last < 0 {
+		return 0, 0
+	}
+	last += first
+	i := last
+	for i > first && s.raw(i-1) == tabFill {
+		i--
+	}
+	return i + minIndex, last - i + 1
+}
+
+// ExpandTabs replaces every tab with the spaces it stands for.
+func (s *Str) ExpandTabs() {
+	s.clearTabs(0, s.Len())
+}
+
+// clearTabs makes spaces of the tab markers in 0-based positions [from, to).
+func (s *Str) clearTabs(from, to int) {
+	if s.isWide() {
+		clearMarkers(s.runes()[from:to])
+	} else {
+		clearMarkers(s.narrow()[from:to])
+	}
+}
+
+func clearMarkers[T byte | rune](chars []T) {
+	for i, c := range chars {
+		chars[i] = withoutMarker(c)
+	}
 }
 
 // SetGrowing is Set for a Str that is being built. It first adds spaces up to
@@ -220,18 +314,20 @@ func (s *Str) Assign(str string) {
 			*s = narrowStr(make([]byte, max(s.Len(), len(str))))
 		}
 		copy(s.narrow(), str)
+		s.clearTabs(0, len(str))
 		s.Fill(' ', len(str)+1, s.Len())
 		return
 	}
 	chars := decodeString(str)
 	*s = narrowStr(make([]byte, max(s.Len(), len(chars))))
 	for i, r := range chars {
-		s.put(i, r)
+		s.put(i, withoutMarker(r))
 	}
 	s.Fill(' ', len(chars)+1, s.Len())
 }
 
-// EqualAt compares n characters starting at srcOffset with another Str starting at dstOffset
+// EqualAt compares n characters starting at srcOffset with another Str starting
+// at dstOffset. A tab equals as many spaces.
 func (s *Str) EqualAt(other *Str, n, srcOffset, dstOffset int) bool {
 	if n == 0 {
 		return true
@@ -240,8 +336,9 @@ func (s *Str) EqualAt(other *Str, n, srcOffset, dstOffset int) bool {
 	other.checkIndex(dstOffset, n-1)
 	srcIdx := s.adjustIndex(srcOffset)
 	dstIdx := other.adjustIndex(dstOffset)
-	if !s.isWide() && !other.isWide() {
-		return bytes.Equal(s.narrow()[srcIdx:srcIdx+n], other.narrow()[dstIdx:dstIdx+n])
+	if !s.isWide() && !other.isWide() &&
+		bytes.Equal(s.narrow()[srcIdx:srcIdx+n], other.narrow()[dstIdx:dstIdx+n]) {
+		return true
 	}
 	for i := range n {
 		if s.at(srcIdx+i) != other.at(dstIdx+i) {
@@ -251,7 +348,8 @@ func (s *Str) EqualAt(other *Str, n, srcOffset, dstOffset int) bool {
 	return true
 }
 
-// ApplyN applies a function to n characters starting at start
+// ApplyN applies a function to n characters starting at start. It leaves tabs
+// alone.
 func (s *Str) ApplyN(f func(rune) rune, n, start int) {
 	if n <= 0 {
 		return
@@ -259,7 +357,9 @@ func (s *Str) ApplyN(f func(rune) rune, n, start int) {
 	s.checkIndex(start, n-1)
 	idx := s.adjustIndex(start)
 	for i := idx; i < idx+n; i++ {
-		s.put(i, f(s.at(i)))
+		if r := s.raw(i); !isTabMarker(r) {
+			s.put(i, withoutMarker(f(r)))
+		}
 	}
 }
 
@@ -281,7 +381,7 @@ func (s *Str) Copy(src *Str, srcOffset, count, dstOffset int) {
 		// The two forms differ, so src and s are different objects and the
 		// ranges cannot overlap.
 		for i := range count {
-			s.put(dstIdx+i, src.at(srcIdx+i))
+			s.put(dstIdx+i, src.raw(srcIdx+i))
 		}
 	}
 }
@@ -344,12 +444,20 @@ func (s *Str) FillCopyString(src string, dstIndex, dstLen int, value rune) {
 		return
 	}
 	dstIdx := s.adjustIndex(dstIndex)
-	chars := decodeString(src)
-	length := min(len(chars), dstLen)
-	for i := range length {
-		s.put(dstIdx+i, chars[i])
-	}
+	length := s.putString(src, dstIndex, dstLen)
+	s.clearTabs(dstIdx, dstIdx+length)
 	s.Fill(value, dstIndex+length, dstIndex+dstLen-1)
+}
+
+// putString stores up to maxLen characters of src, which may include tab
+// markers, from dstIndex, and returns how many it stored.
+func (s *Str) putString(src string, dstIndex, maxLen int) int {
+	chars := decodeString(src)
+	length := min(len(chars), maxLen)
+	for i := range length {
+		s.put(dstIndex-minIndex+i, chars[i])
+	}
+	return length
 }
 
 // Insert makes space for n characters at position at by shifting characters right
@@ -394,7 +502,7 @@ func (s *Str) TrimmedLen(value rune, from int) int {
 func (s *Str) encode(from, to int) string {
 	if !s.isWide() {
 		chunk := s.narrow()[from:to]
-		if isASCII(chunk) {
+		if isPlainASCII(chunk) {
 			return string(chunk)
 		}
 	}
@@ -402,6 +510,23 @@ func (s *Str) encode(from, to int) string {
 	sb.Grow(to - from)
 	for i := from; i < to; i++ {
 		sb.WriteRune(s.at(i))
+	}
+	return sb.String()
+}
+
+// encodeRaw is encode, but with the markers of any tabs, for putString to put
+// back.
+func (s *Str) encodeRaw(from, to int) string {
+	if !s.isWide() {
+		chunk := s.narrow()[from:to]
+		if isASCII(chunk) {
+			return string(chunk)
+		}
+	}
+	var sb strings.Builder
+	sb.Grow(to - from)
+	for i := from; i < to; i++ {
+		sb.WriteRune(s.raw(i))
 	}
 	return sb.String()
 }
@@ -431,10 +556,13 @@ func (s *Str) AppendRunes(dst []rune, index, length int) []rune {
 	s.checkIndex(index, length-1)
 	idx := s.adjustIndex(index)
 	if s.isWide() {
-		return append(dst, s.runes()[idx:idx+length]...)
+		for _, r := range s.runes()[idx : idx+length] {
+			dst = append(dst, withoutMarker(r))
+		}
+		return dst
 	}
 	for _, b := range s.narrow()[idx : idx+length] {
-		dst = append(dst, rune(b))
+		dst = append(dst, rune(withoutMarker(b)))
 	}
 	return dst
 }

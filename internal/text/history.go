@@ -66,7 +66,8 @@ const (
 	lineChanged changeKind = iota
 	// linesInjected is count lines put in from line.
 	linesInjected
-	// linesExtracted is lines taken out from line; texts holds their text.
+	// linesExtracted is lines taken out from line; texts holds their text,
+	// with the markers of any tabs.
 	linesExtracted
 )
 
@@ -351,7 +352,8 @@ func (f *Frame) putLines(nr int, texts []string) {
 	for i, text := range texts {
 		if n := utf8.RuneCountInString(text); n > 0 {
 			lines[i].ChangeLength(n)
-			lines[i].Str.FillCopyString(text, 1, lines[i].Len(), ' ')
+			lines[i].Str.putString(text, 1, n)
+			lines[i].Str.Fill(' ', n+1, lines[i].Len())
 			lines[i].Used = n
 		}
 	}
@@ -437,6 +439,14 @@ func textsBetween(first, last *Line) []string {
 	return texts
 }
 
+// text returns the line's text with the markers of any tabs.
 func (line *Line) text() string {
-	return line.Str.Slice(1, line.Used)
+	return line.rawText(1, line.Used)
+}
+
+func (line *Line) rawText(col, length int) string {
+	if length == 0 {
+		return ""
+	}
+	return line.Str.encodeRaw(col-1, col-1+length)
 }

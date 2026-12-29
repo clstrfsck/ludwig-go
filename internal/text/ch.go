@@ -125,11 +125,87 @@ func foldCase(ch rune) rune {
 	return folded
 }
 
+// foldText is FoldCase for a character as a line stores it, which can be a tab
+// marker and then folds to a space.
+func foldText(ch rune) rune {
+	if ch >= 0 && int(ch) < len(textFolds) {
+		return textFolds[ch]
+	}
+	return foldCase(ch)
+}
+
+// textFolds is latin1Folds but with the tab markers as spaces, so that a
+// case-blind search need not look for them.
+var textFolds = func() [unicode.MaxLatin1 + 1]rune {
+	folds := latin1Folds
+	folds[tabFill], folds[tabEnd] = ' ', ' '
+	return folds
+}()
+
+// hasTab reports whether any of chars is in a tab. If the last is not, any tab
+// among them has its end there too, so one search is enough.
+func hasTab(chars []byte) bool {
+	return len(chars) > 0 && isTabMarker(chars[len(chars)-1]) || bytes.IndexByte(chars, tabEnd) >= 0
+}
+
+// firstWord returns the first run of chars that are not spaces, and its offset.
+func firstWord(chars []byte) (word []byte, at int) {
+	for at < len(chars) && chars[at] == ' ' {
+		at++
+	}
+	word = chars[at:]
+	if end := bytes.IndexByte(word, ' '); end >= 0 {
+		word = word[:end]
+	}
+	return word, at
+}
+
+// searchTabbed is the exact search of SearchStr for text with tabs in it. word
+// is the first word of want, at offset at. No tab can be in that, so it is
+// searched for by its bytes, and only what is around it is compared a character
+// at a time.
+func searchTabbed(want, word []byte, at int, within []byte, backwards bool) (foundLoc int, found bool) {
+	// The offsets of word in the first and last places that want can be.
+	low, high := at, len(within)-len(want)+at
+	for low <= high {
+		places := within[low : high+len(word)]
+		var i int
+		if backwards {
+			i = bytes.LastIndex(places, word)
+		} else {
+			i = bytes.Index(places, word)
+		}
+		if i < 0 {
+			break
+		}
+		if start := low + i - at; matchesText(want, within[start:]) {
+			return start, true
+		}
+		if backwards {
+			high = low + i - 1
+		} else {
+			low += i + 1
+		}
+	}
+	return 0, false
+}
+
+// matchesText reports whether text starts with want, taking tabs as spaces.
+func matchesText(want, text []byte) bool {
+	for i, c := range want {
+		if withoutMarker(text[i]) != c {
+			return false
+		}
+	}
+	return true
+}
+
 // SearchStr looks for the len1 characters of target starting at st1 among
 // the len2 characters of str starting at st2, and returns the 0-based offset
 // of the match from st2. It finds the first match, or the last if backwards
 // is true. If exactcase is false, the target must already be folded with
-// FoldCase, and the text is folded as it is compared.
+// FoldCase, and the text is folded as it is compared. The target must hold no
+// tabs, which ExpandTabs ensures; those in str are searched as spaces.
 func SearchStr(
 	target *Str,
 	st1 int,
@@ -152,20 +228,27 @@ func SearchStr(
 	if exactcase && !target.isWide() && !str.isWide() {
 		want := target.narrow()[st1-1 : st1-1+len1]
 		within := str.narrow()[st2-1 : st2-1+len2]
-		var i int
-		if backwards {
-			i = bytes.LastIndex(within, want)
-		} else {
-			i = bytes.Index(within, want)
+		// The bytes of a tab differ from the spaces it stands for, which
+		// matters only to a target with spaces in it.
+		if !hasTab(within) || bytes.IndexByte(want, ' ') < 0 {
+			var i int
+			if backwards {
+				i = bytes.LastIndex(within, want)
+			} else {
+				i = bytes.Index(within, want)
+			}
+			return max(i, 0), i >= 0
 		}
-		return max(i, 0), i >= 0
+		if word, at := firstWord(want); len(word) > 0 {
+			return searchTabbed(want, word, at, within, backwards)
+		}
 	}
 
 	textAt := func(offset int) rune {
 		if exactcase {
 			return str.Get(st2 + offset)
 		}
-		return FoldCase(str.Get(st2 + offset))
+		return foldText(str.raw(st2 - minIndex + offset))
 	}
 	first := target.Get(st1)
 	matchesAt := func(offset int) bool {

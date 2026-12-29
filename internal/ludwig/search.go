@@ -72,8 +72,9 @@ func newSearch(frame *Frame, target searchTarget, from text.Mark, backwards bool
 		return s
 	}
 
-	// Folding changes the target in place, so fold a copy.
+	// Expanding and folding change the target in place, so work on a copy.
 	s.target.Str = text.NewStrCopy(target.Str, 1, target.Len, target.Len)
+	s.target.Str.ExpandTabs()
 	s.exactcase = eqsgetrepExactcase(&s.target.TPar)
 	s.size = target.Len
 	s.tailSpace = s.size > 1 && s.target.Str.Get(s.size) == ' '
