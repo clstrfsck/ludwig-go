@@ -6,6 +6,11 @@ import "unicode/utf8"
 // editor's default.
 const maxTestSpace = 1000000
 
+// The tests' tab stops are the ones tabbedStr expands tabs to.
+func init() {
+	TabWidth = func() int { return 4 }
+}
+
 // emptyTestFrame creates a frame containing a single empty content line plus
 // the trailing NULL/sentinel line.
 func emptyTestFrame() (*Frame, *Line) {

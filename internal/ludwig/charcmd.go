@@ -23,13 +23,21 @@ func charcmdInsert(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 		maximum = text.MaxStrLen - frame.Dot.Col
 	}
 
+	var saved *savedLine
+	if !fromSpan {
+		saved = saveDotLine(frame)
+	}
 	inserted := 0
 	var eqlCol int
 
 	defer func() {
 		if terminal.Interrupted() {
 			cmdStatus = false
-			removeInserted(frame, oldDotCol, inserted)
+			if saved != nil {
+				saved.restore(frame)
+			} else {
+				removeInserted(frame, oldDotCol, inserted)
+			}
 		} else if cmdStatus {
 			frame.TextModified = true
 			frame.Marks[text.MarkModified] = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
@@ -115,16 +123,11 @@ func charcmdDelete(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 	if !fromSpan {
 		saved = saveDotLine(frame)
 	}
-	deleted := 0
 
 	defer func() {
 		if cmdStatus {
-			line, from := frame.Dot.Line, frame.Dot.Col
-			to := min(from+deleted, text.MaxStrLenP)
-			text.MarksSqueeze(line, from, line, to)
-			text.MarksShift(line, to, text.MaxStrLenP-to+1, line, from)
 			frame.TextModified = true
-			frame.Marks[text.MarkModified] = text.MarkCreate(line, frame.Dot.Col, frame.Marks[text.MarkModified])
+			frame.Marks[text.MarkModified] = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
 			if frame.Marks[text.MarkEquals] != nil {
 				frame.Marks[text.MarkEquals] = text.MarkDestroy(frame.Marks[text.MarkEquals])
 			}
@@ -145,13 +148,16 @@ func charcmdDelete(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 
 		if cmdValid {
 			// Update the text of the line
-			oldUsed := frame.Dot.Line.Used
+			line := frame.Dot.Line
+			oldUsed := line.Used
+			to := from + length
 			text.DeleteChars(frame.Dot, count)
+			text.MarksSqueeze(line, from, line, to)
+			text.MarksShift(line, to, text.MaxStrLenP-to+1, line, from)
 
-			if (frame.Dot.Line.ScrRowNr() != 0) && (count != 0) && (frame.Dot.Col <= oldUsed) {
-				Screen.drawLine(frame.Dot.Line)
+			if (line.ScrRowNr() != 0) && (count != 0) && (from <= oldUsed) {
+				Screen.drawLine(line)
 			}
-			deleted += count
 			cmdStatus = true
 		}
 

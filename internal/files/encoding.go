@@ -102,37 +102,30 @@ func (fyle *File) writeEncoding() Encoding {
 }
 
 // appendEncoded appends str's characters in columns from through to
-// (1-based) to dst in enc. A tab that fills the columns to a tab stop, every
-// tabWidth columns, is written as one, and any other as spaces; with a tabWidth
-// of 0 they all are. If enc cannot represent a character, it returns that and
-// false.
-func appendEncoded(dst []byte, str *text.Str, from, to int, enc Encoding, tabWidth int) ([]byte, rune, bool) {
-	for tabWidth > 0 {
+// (1-based) to dst in enc, with tabs as tabs if keepTabs, and as spaces if not.
+// If enc cannot represent a character, it returns that and false.
+func appendEncoded(dst []byte, str *text.Str, from, to int, enc Encoding, keepTabs bool) ([]byte, rune, bool) {
+	for keepTabs {
 		start, width := str.NextTab(from, to)
 		if width == 0 {
 			break
 		}
-		end := start + width - 1
-		isTab := end%tabWidth == 0 && width <= tabWidth
-		charsTo := end
-		if isTab {
-			charsTo = start - 1
-		}
 		var bad rune
 		var ok bool
-		if dst, bad, ok = appendChars(dst, str, from, charsTo, enc); !ok {
+		if dst, bad, ok = appendChars(dst, str, from, start-1, enc); !ok {
 			return dst, bad, false
 		}
-		if isTab {
-			dst = append(dst, '\t')
-		}
-		from = end + 1
+		dst = append(dst, '\t')
+		from = start + width
 	}
 	return appendChars(dst, str, from, to, enc)
 }
 
 // appendChars is appendEncoded with every tab written as spaces.
 func appendChars(dst []byte, str *text.Str, from, to int, enc Encoding) ([]byte, rune, bool) {
+	if appended, ok := str.AppendASCII(dst, from, to); ok {
+		return appended, 0, true
+	}
 	for col := from; col <= to; col++ {
 		r := str.Get(col)
 		if b, ok := escapedByte(r); ok {
@@ -160,11 +153,8 @@ func appendChars(dst []byte, str *text.Str, from, to int, enc Encoding) ([]byte,
 func encode(fyle *File, dst []byte, str *text.Str, from, to int) ([]byte, error) {
 	enc := fyle.writeEncoding()
 	start := len(dst)
-	tabWidth := 0
-	if fyle.Entab != EntabNever {
-		tabWidth = fileTabWidth()
-	}
-	encoded, bad, ok := appendEncoded(dst, str, from, to, enc, tabWidth)
+	keepTabs := fyle.Entab != EntabNever
+	encoded, bad, ok := appendEncoded(dst, str, from, to, enc, keepTabs)
 	if fyle.Encoding == EncodingUndecided && !isASCII(encoded[start:]) {
 		fyle.Encoding = enc
 	}
@@ -174,7 +164,7 @@ func encode(fyle *File, dst []byte, str *text.Str, from, to int) ([]byte, error)
 	if err := switchToUTF8(fyle, bad); err != nil {
 		return nil, err
 	}
-	encoded, _, _ = appendEncoded(encoded[:start], str, from, to, EncodingUTF8, tabWidth)
+	encoded, _, _ = appendEncoded(encoded[:start], str, from, to, EncodingUTF8, keepTabs)
 	return encoded, nil
 }
 

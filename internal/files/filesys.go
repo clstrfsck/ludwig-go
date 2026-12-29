@@ -288,17 +288,17 @@ func (fyle *File) entabs() bool {
 	return fyle.Source != nil && fyle.Source.TabIndented
 }
 
-// fileTabWidth returns how far apart the tab stops of files are.
-func fileTabWidth() int {
+// TabStopWidth returns how far apart the tab stops of files are.
+func TabStopWidth() int {
 	return min(8, max(2, TabWidth()))
 }
 
 // entabIndent appends to dst the blanks that str's first used characters start
 // with, up to the last tab stop among them, with spaces as tabs. It returns
-// that and the column after them. Spaces that a tab follows before the next
+// that and the column after them. The tabs must fit. Spaces that a tab follows before the next
 // tab stop are kept, unless -t asks for tabs.
 func (fyle *File) entabIndent(dst []byte, str *text.Str, used int) ([]byte, int) {
-	tabWidth := fileTabWidth()
+	tabWidth := TabStopWidth()
 	blanks := 0
 	for blanks < used && str.Get(blanks+1) == ' ' {
 		blanks++
@@ -306,8 +306,7 @@ func (fyle *File) entabIndent(dst []byte, str *text.Str, used int) ([]byte, int)
 	col := 1
 	for ; col+tabWidth-1 <= blanks; col += tabWidth {
 		if fyle.Entab != EntabAlways {
-			start, width := str.NextTab(col, col+tabWidth-1)
-			if width > 0 && start+width == col+tabWidth {
+			if start, width := str.NextTab(col, col+tabWidth-1); width > 0 {
 				for range start - col {
 					dst = append(dst, ' ')
 				}
@@ -358,7 +357,7 @@ func CopyRest(in, out *File, trim bool) bool {
 // its length and whether there was one. It is split as Read says, except that
 // with whole it can be of any length.
 func readPhysicalLine(fyle *File, buf *text.Str, whole bool) (int, bool) {
-	tabWidth := fileTabWidth()
+	tabWidth := TabStopWidth()
 	keepTabs := fyle.Entab != EntabNever
 
 	outlen := 0
@@ -503,11 +502,12 @@ func Rewind(fyle *File) bool {
 // Attempts to write bufsiz characters from buffer to the file, in the file's
 // encoding. A Latin-1 file is switched to UTF-8, with a message, if it is
 // given a character Latin-1 cannot hold. Leading spaces are written as tabs,
-// and tabs as spaces, as the file's Entab setting says. A tab that an edit has
-// moved off its tab stop is written as spaces too, since read back it would
-// have another width. The line is buffered, so a failure to write it may be
+// and tabs as spaces, as the file's Entab setting says. A line can be written
+// while the command that edited it is still running, so its tabs are fitted to
+// the tab stops first. The line is buffered, so a failure to write it may be
 // reported by a later Write or by Close instead.
 func Write(fyle *File, buffer *text.Str, bufsiz int) bool {
+	buffer, bufsiz = buffer.WithTabsFitted(bufsiz, TabStopWidth())
 	line := fyle.encoded[:0]
 	from := 1
 	if fyle.entabs() {

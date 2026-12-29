@@ -206,3 +206,25 @@ func TestRawEncodingLosesNothing(t *testing.T) {
 
 	assert.Equal(t, chars, decodeRaw(str.encodeRaw(0, str.Len())))
 }
+
+func TestAppendASCII(t *testing.T) {
+	tabbed, _ := tabbedStr("ab\tc\u00e9")
+	tests := []struct {
+		str      *Str
+		from, to int
+		want     string
+		ok       bool
+	}{
+		{tabbed, 1, 2, ">ab", true},
+		{tabbed, 5, 5, ">c", true},
+		{tabbed, 3, 2, ">", true},
+		{tabbed, 1, 3, ">", false},
+		{tabbed, 5, 6, ">", false},
+		{NewStrFrom("a\u4e2d"), 1, 1, ">", false},
+	}
+	for _, tt := range tests {
+		got, ok := tt.str.AppendASCII([]byte(">"), tt.from, tt.to)
+		assert.Equal(t, tt.want, string(got), "%d to %d", tt.from, tt.to)
+		assert.Equal(t, tt.ok, ok, "%d to %d", tt.from, tt.to)
+	}
+}

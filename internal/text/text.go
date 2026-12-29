@@ -111,7 +111,7 @@ func Insert(
 		} else {
 			dstLine.Used += insertLen
 		}
-		display.TextDirtied(dstLine.Frame(), dstLine)
+		dstLine.changed()
 
 		if updateScreen && dstLine.ScrRowNr() != 0 {
 			display.CharsInserted(dstLine, dstCol, insertLen)
@@ -157,7 +157,7 @@ func Overtype(
 			dstLine.trimText()
 			dstLine.noteSlack()
 		}
-		display.TextDirtied(dstLine.Frame(), dstLine)
+		dstLine.changed()
 
 		if updateScreen && dstLine.ScrRowNr() != 0 {
 			display.LineChanged(dstLine, dst.Col, newCol-1)
@@ -253,7 +253,7 @@ func (line *Line) eraseChars(col, size int) bool {
 	line.Used = col + tailLen - 1
 	line.trimText()
 	line.noteSlack()
-	display.TextDirtied(line.Frame(), line)
+	line.changed()
 	return true
 }
 
@@ -551,7 +551,7 @@ func textInterMove(
 		dstLine.ChangeLength(dstCol + textLen - 1)
 		dstLine.Str.FillCopy(textStr, 1, textLen, dstCol, dstLine.Len()+1-dstCol, ' ')
 		dstLine.Used = dstCol + textLen - 1
-		display.TextDirtied(dstLine.Frame(), dstLine)
+		dstLine.changed()
 		if dstLine.ScrRowNr() != 0 {
 			display.LineRedrawn(dstLine)
 		}
@@ -670,7 +670,7 @@ func SplitLine(beforeMark *Mark, newCol int, equalsMark *Mark) (*Mark, error) {
 			newLine.trimText()
 		}
 		LinesInject([]*Line{newLine}, beforeMark.Line)
-		display.TextDirtied(newLine.Frame(), newLine)
+		newLine.changed()
 		if beforeMark.Col > 1 {
 			MarksShift(beforeMark.Line, 1, beforeMark.Col-1, newLine, 1)
 		}

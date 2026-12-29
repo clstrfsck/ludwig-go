@@ -102,7 +102,7 @@ func TestTabsAreReadAndWritten(t *testing.T) {
 	}
 }
 
-func TestATabOffItsStopIsWrittenAsSpaces(t *testing.T) {
+func TestATabThatAnEditMovedIsWrittenAsATab(t *testing.T) {
 	useTabWidth(t, 8)
 	line := text.NewStrFrom("ab      c        d")
 	line.SetTab(3, 5)
@@ -111,7 +111,8 @@ func TestATabOffItsStopIsWrittenAsSpaces(t *testing.T) {
 
 	require.True(t, Write(out, line, line.Len()))
 
-	assert.Equal(t, "ab      c        d\n", written(t, out))
+	assert.Equal(t, "ab\t c\td\n", written(t, out))
+	assert.Equal(t, "ab      c        d", line.String(), "the line itself should not change")
 }
 
 func TestSwitchingToUTF8KeepsTheTabsBefore(t *testing.T) {

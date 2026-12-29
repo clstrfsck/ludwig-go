@@ -103,7 +103,7 @@ func plural(n int) string {
 // their tabs expanded to the tab stops of a file, the first line's counted
 // from column col, where it is to be inserted.
 func pasteTpar(lines []string, col int) (*text.TPar, error) {
-	tabWidth := min(8, max(2, files.TabWidth()))
+	tabWidth := files.TabStopWidth()
 	var head, tail *text.TPar
 	for i, line := range lines {
 		start := 1

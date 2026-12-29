@@ -26,6 +26,15 @@ func requireWholeTabs(t *testing.T, frame *Frame, format string, args ...any) {
 	}
 }
 
+// requireTabsFit checks that every tab in frame ends at the tab stop after it.
+func requireTabsFit(t *testing.T, frame *Frame, format string, args ...any) {
+	t.Helper()
+	for line := range frame.Lines() {
+		fits, _ := line.Str.tabFits(line.Used, TabWidth())
+		require.Empty(t, fits, append([]any{format}, args...)...)
+	}
+}
+
 // shown returns the texts of frame's lines with a dot for each column of a tab
 // but its last, and a > for that.
 func shown(frame *Frame) []string {
@@ -134,11 +143,12 @@ func TestEditsToTabs(t *testing.T) {
 			tt.edit(frame, func(line, col int) *Mark {
 				return MarkCreate(frame.LineFromNumber(line), col, nil)
 			})
+			assert.Equal(t, tt.want, shown(frame))
+			requireWholeTabs(t, frame, "after the edit")
 			EndStep()
 
+			requireTabsFit(t, frame, "at the end of the step")
 			after := shown(frame)
-			assert.Equal(t, tt.want, after)
-			requireWholeTabs(t, frame, "after the edit")
 			require.True(t, frame.Undo())
 			assert.Equal(t, before, shown(frame), "undone")
 			require.True(t, frame.Redo())

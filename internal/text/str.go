@@ -591,6 +591,22 @@ func (s *Str) AppendRunes(dst []rune, index, length int) []rune {
 	return dst
 }
 
+// AppendASCII appends the characters in columns from to to to dst, if they are
+// all ASCII and none is in a tab, and reports whether they are.
+func (s *Str) AppendASCII(dst []byte, from, to int) ([]byte, bool) {
+	if from > to {
+		return dst, true
+	}
+	if s.isWide() {
+		return dst, false
+	}
+	chunk := s.narrow()[s.adjustIndex(from) : s.adjustIndex(to)+1]
+	if !isPlainASCII(chunk) {
+		return dst, false
+	}
+	return append(dst, chunk...), true
+}
+
 // String returns every character, as UTF-8
 func (s *Str) String() string {
 	return s.encode(0, s.Len())

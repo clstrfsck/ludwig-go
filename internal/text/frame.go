@@ -27,6 +27,8 @@ type Frame struct {
 	// slack lists the lines to trim when the step ends. It may hold a line
 	// more than once, or one that has since left the frame.
 	slack []*Line
+	// unfit lists the lines whose tabs FitTabs is to fit, on the same terms.
+	unfit []*Line
 }
 
 // Line represents a line header

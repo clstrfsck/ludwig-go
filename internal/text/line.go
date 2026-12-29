@@ -27,6 +27,7 @@ func LinesInject(lines []*Line, beforeLine *Line) {
 	for _, line := range lines {
 		thisFrame.SpaceLeft -= line.Len()
 		line.noteSlack()
+		line.noteTabs()
 	}
 	recordInject(lines[0], len(lines))
 

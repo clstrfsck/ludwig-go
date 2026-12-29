@@ -20,6 +20,7 @@ func init() {
 	files.TabWidth = func() int { return FileData.TabWidth }
 	files.Language = syntaxLanguage
 	files.LendTerminal = terminal.Lend
+	text.TabWidth = files.TabStopWidth
 	text.SetDisplay(&Screen)
 	text.Interrupted = terminal.Interrupted
 	Defaults.SetRegularTabStops(8)

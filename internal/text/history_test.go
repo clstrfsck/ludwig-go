@@ -311,6 +311,7 @@ func TestUndoRedoAgainstSnapshots(t *testing.T) {
 			require.Equal(t, space, spaceInUse(frame), "seed %d after %v", seed, names)
 			EndStep()
 			requireTrimmed(t, frame, space)
+			requireTabsFit(t, frame, "seed %d", seed)
 			require.Equal(t, heldText(frame.History), frame.History.size, "seed %d", seed)
 			edits = append(edits, names)
 			after = append(after, snap(frame))
@@ -327,6 +328,7 @@ func TestUndoRedoAgainstSnapshots(t *testing.T) {
 			require.True(t, frame.Undo(), "seed %d", seed)
 			EndStep()
 			requireTrimmed(t, frame, space)
+			requireTabsFit(t, frame, "seed %d", seed)
 			require.NoError(t, frame.Check(), "seed %d undoing %v", seed, edits[i])
 			requireWholeTabs(t, frame, "seed %d undoing %v", seed, edits[i])
 			require.Equal(t, before[i].lines, snap(frame).lines, "seed %d undoing step %d %v", seed, i, edits[i])
@@ -341,6 +343,7 @@ func TestUndoRedoAgainstSnapshots(t *testing.T) {
 			require.True(t, frame.Redo(), "seed %d", seed)
 			EndStep()
 			requireTrimmed(t, frame, space)
+			requireTabsFit(t, frame, "seed %d", seed)
 			require.NoError(t, frame.Check(), "seed %d redoing %v", seed, edits[i])
 			require.Equal(t, after[i].lines, snap(frame).lines, "seed %d redoing step %d %v", seed, i, edits[i])
 			require.Equal(t, after[i].dot, snap(frame).dot, "seed %d redoing step %d %v", seed, i, edits[i])
@@ -512,6 +515,7 @@ func TestLineEditsAgainstSnapshots(t *testing.T) {
 				}
 			}
 			EndStep()
+			requireTabsFit(t, frame, "seed %d", seed)
 			if frame.History.Steps() == len(states) {
 				states = append(states, now())
 			}

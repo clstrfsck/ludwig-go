@@ -306,6 +306,66 @@ func TestAnInterruptPutsTheLineBack(t *testing.T) {
 	}
 }
 
+// TestAnInterruptPutsTabsBack is TestAnInterruptPutsTheLineBack for a line
+// whose tabs each key changes the width of.
+func TestAnInterruptPutsTabsBack(t *testing.T) {
+	const ctrlKey = 4
+	for _, tc := range []struct {
+		name    string
+		run     func(*Frame)
+		mode    keyboardMode
+		command Commands
+		col     int
+		during  string
+	}{
+		{"Insert", func(f *Frame) { charcmdInsert(f, LeadParamPInt, 1, false) }, modeInsert, CmdInsertChar, 1,
+			"   ab   c"},
+		{"InsertInATab", func(f *Frame) { charcmdInsert(f, LeadParamPInt, 1, false) }, modeInsert, CmdInsertChar, 5,
+			"ab      c"},
+		{"Delete", func(f *Frame) { charcmdDelete(f, LeadParamPInt, 1, false) }, modeInsert, CmdDeleteChar, 1,
+			"       c"},
+		{"DeleteInATab", func(f *Frame) { charcmdDelete(f, LeadParamPInt, 1, false) }, modeInsert, CmdDeleteChar, 4,
+			"ab   c"},
+		{"RuboutInOvertypeMode", func(f *Frame) { charcmdRubout(f, LeadParamPInt, 1, false) }, modeOvertype, CmdRubout, 6,
+			"ab      c"},
+		{"Ditto", func(f *Frame) { caseDittoCommand(f, CmdDittoUp, LeadParamPInt, 1, false) }, modeInsert, CmdDittoUp, 2,
+			"a234b   c"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			oldTabWidth := FileData.TabWidth
+			t.Cleanup(func() { FileData.TabWidth = oldTabWidth })
+			FileData.TabWidth = 8
+			frame, _, ft := commandFrame(t, "123456789", "ab      c")
+			t.Cleanup(text.EndStep)
+			editMode = tc.mode
+			CmdTable.Keys[ctrlKey].Command = tc.command
+			line := frame.LineFromNumber(2)
+			line.Str.SetTab(3, 6)
+			frame.Dot = text.MarkCreate(line, tc.col, frame.Dot)
+			for col := 1; col <= 9; col++ {
+				frame.Marks[col] = text.MarkCreate(line, col, frame.Marks[col])
+			}
+			text.BeginStep(frame.Frame)
+			ft.Type(ctrlKey, ctrlKey)
+			during := ""
+			ft.idle = func() { during = frameText(frame)[1] }
+
+			tc.run(frame)
+			text.EndStep()
+
+			require.True(t, terminal.Interrupted(), "the keys should have run out")
+			assert.Equal(t, tc.during, during)
+			assert.Equal(t, "ab      c", frameText(frame)[1])
+			start, width := line.Str.NextTab(1, line.Used)
+			assert.Equal(t, []int{3, 6}, []int{start, width}, "the tab should be whole")
+			assert.Equal(t, tc.col, frame.Dot.Col)
+			for col := 1; col <= 9; col++ {
+				assert.Equal(t, col, frame.Marks[col].Col, "a mark should be where it was")
+			}
+		})
+	}
+}
+
 func TestAnInterruptAfterJoiningLinesLeavesThemJoined(t *testing.T) {
 	frame, _, _ := commandFrame(t, "first", "second")
 	frame.Options.Set(text.OptNewLine)

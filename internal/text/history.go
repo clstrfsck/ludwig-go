@@ -120,9 +120,10 @@ func BeginStep(frame *Frame) {
 }
 
 // EndStep ends the step that BeginStep started, keeping it in each history
-// it changed, and trims the lines the step left with slack, but for the line
+// it changed, once the tabs that it moved are fitted, and trims the lines the step left with slack, but for the line
 // each frame's Dot is on.
 func EndStep() {
+	FitTabs()
 	for _, f := range openFrames {
 		f.closeStep()
 	}
@@ -289,6 +290,9 @@ func (f *Frame) Redo() bool {
 // replay undoes the last step of from, and puts the step that reverses that on
 // to. It reports whether from had a step.
 func (f *Frame) replay(from, to *[]*step) bool {
+	// Every step must begin and end with tabs that fit, as undoing one does
+	// not fit them.
+	FitTabs()
 	f.closeStep()
 	last := len(*from) - 1
 	if last < 0 {
