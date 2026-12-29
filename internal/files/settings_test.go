@@ -34,7 +34,7 @@ func savedWith(t *testing.T, content string, s Settings) string {
 		if !ok {
 			break
 		}
-		require.True(t, Write(out, line, n, in.LineForm()))
+		require.True(t, Write(out, line, n, in.BreakToKeep()))
 	}
 	require.NoError(t, out.finish())
 	return written(t, out)

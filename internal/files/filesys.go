@@ -323,26 +323,21 @@ func CopyRest(in, out *File) bool {
 		if !ok {
 			return true
 		}
-		if !Write(out, line, outlen, in.readForm()) {
+		if !Write(out, line, outlen, in.lastBreak) {
 			return false
 		}
 	}
 }
 
-// readForm returns the form of the line last read from fyle.
-func (fyle *File) readForm() text.LineForm {
-	return text.LineForm{Break: fyle.lastBreak}
-}
-
-// LineForm returns the form of the line last read from fyle. A line break that
-// is the usual one for the file is left to be whichever is usual where the line
-// is written, but for a CR, as the usual one may yet turn out to be another.
-func (fyle *File) LineForm() text.LineForm {
-	form := fyle.readForm()
-	if form.Break == fyle.LineBreak && form.Break != text.BreakCR {
-		form.Break = text.BreakDefault
+// BreakToKeep returns what ended the line last read from fyle, to be saved with
+// it. A line break that is the usual one for the file is left to be whichever is
+// usual where the line is written, but for a CR, as the usual one may yet turn
+// out to be another.
+func (fyle *File) BreakToKeep() text.LineBreak {
+	if fyle.lastBreak == fyle.LineBreak && fyle.lastBreak != text.BreakCR {
+		return text.BreakDefault
 	}
-	return form
+	return fyle.lastBreak
 }
 
 // readPhysicalLine reads a line into buf, which grows to hold it, and returns
@@ -579,12 +574,11 @@ func Rewind(fyle *File) bool {
 // Attempts to write bufsiz characters from buffer to the file, in the file's
 // encoding. A Latin-1 file is switched to UTF-8, with a message, if it is
 // given a character Latin-1 cannot hold. The file's settings are applied to
-// the line. A line can be written while the command that edited it is still running, so its tabs are fitted to
-// the tab stops first. The line is buffered, so a failure to write it may be
-// reported by a later Write or by Close instead.
-//
-// form is the line's, which says what ends it.
-func Write(fyle *File, buffer *text.Str, bufsiz int, form text.LineForm) bool {
+// the line, which ends with lineBreak unless they say otherwise. A line can be
+// written while the command that edited it is still running, so its tabs are
+// fitted to the tab stops first. The line is buffered, so a failure to write it
+// may be reported by a later Write or by Close instead.
+func Write(fyle *File, buffer *text.Str, bufsiz int, lineBreak text.LineBreak) bool {
 	buffer, bufsiz = buffer.WithTabsFitted(bufsiz, fyle.tabWidth())
 	if fyle.Trim {
 		bufsiz = buffer.TrimmedLen(' ', bufsiz)
@@ -599,7 +593,7 @@ func Write(fyle *File, buffer *text.Str, bufsiz int, form text.LineForm) bool {
 		showError(err)
 		return false
 	}
-	line = fyle.endLine(line, form.Break, bufsiz == 0)
+	line = fyle.endLine(line, lineBreak, bufsiz == 0)
 	fyle.encoded = line
 	if _, err := fyle.output().Write(line); err != nil {
 		return false
@@ -683,7 +677,7 @@ func Save(iFyle *File, oFyle *File, copyLines int) bool {
 		if !ok {
 			return false
 		}
-		if !Write(oFyle, line, lineLen, iFyle.readForm()) {
+		if !Write(oFyle, line, lineLen, iFyle.lastBreak) {
 			return false
 		}
 	}

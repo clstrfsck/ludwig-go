@@ -48,11 +48,11 @@ func TestLineBreaksAreKept(t *testing.T) {
 				if !ok {
 					break
 				}
-				require.True(t, Write(kept, line, n, in.LineForm()))
+				require.True(t, Write(kept, line, n, in.BreakToKeep()))
 			}
 			lines, _ := readAll(t, tt.content)
 			for _, l := range lines {
-				require.True(t, Write(edited, text.NewStrFrom(string(l)), len(l), text.LineForm{}))
+				require.True(t, Write(edited, text.NewStrFrom(string(l)), len(l), text.BreakDefault))
 			}
 
 			assert.Equal(t, tt.content, written(t, kept))
@@ -80,7 +80,7 @@ func TestRandomFilesAreWrittenAsRead(t *testing.T) {
 			if !ok {
 				break
 			}
-			require.True(t, Write(out, line, n, in.LineForm()))
+			require.True(t, Write(out, line, n, in.BreakToKeep()))
 		}
 		require.Equal(t, content.String(), written(t, out), "seed %d", seed)
 	}
@@ -90,8 +90,8 @@ func TestALineWithNoBreakGetsOneBeforeAnother(t *testing.T) {
 	_, in := readAll(t, "a\r\n")
 	out := newWriteFyle(t, in)
 
-	require.True(t, Write(out, text.NewStrFrom("x"), 1, text.LineForm{Break: text.BreakNone}))
-	require.True(t, Write(out, text.NewStrFrom("y"), 1, text.LineForm{Break: text.BreakNone}))
+	require.True(t, Write(out, text.NewStrFrom("x"), 1, text.BreakNone))
+	require.True(t, Write(out, text.NewStrFrom("y"), 1, text.BreakNone))
 
 	assert.Equal(t, "x\r\ny", written(t, out))
 }
@@ -110,7 +110,7 @@ func TestTrailingBlanksAreWritten(t *testing.T) {
 		out := newWriteFyle(t, in)
 		out.Entab = tt.entab
 
-		require.True(t, Write(out, line, n, in.LineForm()))
+		require.True(t, Write(out, line, n, in.BreakToKeep()))
 
 		assert.Equal(t, tt.want, written(t, out))
 	}

@@ -108,7 +108,7 @@ func TestReadThenWriteGivesBackTheSameBytes(t *testing.T) {
 				for i, r := range l {
 					str.Set(i+1, r)
 				}
-				require.True(t, Write(out, str, len(l), text.LineForm{}))
+				require.True(t, Write(out, str, len(l), text.BreakDefault))
 			}
 			assert.Equal(t, content, written(t, out))
 		})
@@ -123,7 +123,7 @@ func TestLatinOneOutputSwitchesToUTF8(t *testing.T) {
 	write := func(s string) {
 		t.Helper()
 		line := text.NewStrFrom(s)
-		require.True(t, Write(out, line, line.Len(), text.LineForm{}))
+		require.True(t, Write(out, line, line.Len(), text.BreakDefault))
 	}
 
 	write("café £5")
@@ -152,7 +152,7 @@ func TestFailedSwitchLeavesTheOutputAsItWas(t *testing.T) {
 	write := func(s string) bool {
 		t.Helper()
 		line := text.NewStrFrom(s)
-		return Write(out, line, line.Len(), text.LineForm{})
+		return Write(out, line, line.Len(), text.BreakDefault)
 	}
 	require.True(t, write("café"))
 
@@ -179,7 +179,7 @@ func TestOutputEncodingIsSettledByItsFirstAccentedLine(t *testing.T) {
 	write := func(s string) {
 		t.Helper()
 		line := text.NewStrFrom(s)
-		require.True(t, Write(out, line, line.Len(), text.LineForm{}))
+		require.True(t, Write(out, line, line.Len(), text.BreakDefault))
 	}
 
 	write("plain")
@@ -206,7 +206,7 @@ func TestWriteEncodingOfAnOutputFile(t *testing.T) {
 	forced.Encoding = EncodingUTF8
 	assert.Equal(t, EncodingUTF8, forced.writeEncoding(), "-U overrides the input's encoding")
 	euro := text.NewStrFrom("é€")
-	assert.True(t, Write(forced, euro, euro.Len(), text.LineForm{}))
+	assert.True(t, Write(forced, euro, euro.Len(), text.BreakDefault))
 	assert.Equal(t, "é€\n", written(t, forced))
 }
 
@@ -255,12 +255,12 @@ func TestSaveAfterASwitch(t *testing.T) {
 
 	for range 2 {
 		line := text.NewStrFrom(readLine())
-		require.True(t, Write(out, line, line.Len(), text.LineForm{}))
+		require.True(t, Write(out, line, line.Len(), text.BreakDefault))
 	}
 	require.Equal(t, EncodingLatin1, out.writeEncoding(), "the paged lines are written as Latin-1")
 	frame := text.NewStrFrom("€" + readLine())
 	require.NoError(t, PrepareFor(out, frame, frame.Len()))
-	require.True(t, Write(out, frame, frame.Len(), text.LineForm{}))
+	require.True(t, Write(out, frame, frame.Len(), text.BreakDefault))
 
 	require.True(t, Save(in, out, 2))
 
@@ -286,7 +286,7 @@ func TestSaveReadsBackInTheEncodingWritten(t *testing.T) {
 	buf, n, ok := Read(in)
 	require.True(t, ok)
 	require.Equal(t, EncodingLatin1, in.Encoding)
-	require.True(t, Write(out, buf, n, text.LineForm{}))
+	require.True(t, Write(out, buf, n, text.BreakDefault))
 
 	require.True(t, Save(in, out, 1))
 

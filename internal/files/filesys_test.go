@@ -217,7 +217,7 @@ func TestFilesysWriteEntab(t *testing.T) {
 				Settings: Settings{Entab: tc.entab},
 			}
 			buf := newTestStr(tc.input)
-			ok := Write(fyle, buf, tc.bufsiz, text.LineForm{})
+			ok := Write(fyle, buf, tc.bufsiz, text.BreakDefault)
 			assert.True(t, ok, "FilesysWrite should succeed")
 			require.NoError(t, fyle.Flush())
 
@@ -236,7 +236,7 @@ func TestCloseWritesOutBufferedLines(t *testing.T) {
 	out.Mode = 0o644
 	for _, s := range []string{"one", "two"} {
 		line := text.NewStrFrom(s)
-		require.True(t, Write(out, line, line.Len(), text.LineForm{}))
+		require.True(t, Write(out, line, line.Len(), text.BreakDefault))
 	}
 
 	require.NoError(t, Close(out, 0, false))
@@ -255,7 +255,7 @@ func TestCloseReportsALineItCouldNotWrite(t *testing.T) {
 	t.Cleanup(func() { readOnly.Close() })
 	out := &File{OsFile: readOnly, OutputFlag: true, Filename: filepath.Join(dir, "out"), Tnm: tnm}
 	line := text.NewStrFrom("lost")
-	require.True(t, Write(out, line, line.Len(), text.LineForm{}), "the line is only buffered")
+	require.True(t, Write(out, line, line.Len(), text.BreakDefault), "the line is only buffered")
 
 	err = Close(out, 0, false)
 
@@ -275,7 +275,7 @@ func TestFailedSaveLeavesTheOriginal(t *testing.T) {
 	t.Cleanup(func() { readOnly.Close() })
 	out := &File{OsFile: readOnly, OutputFlag: true, Filename: original, Tnm: tnm, Mode: 0o644}
 	line := text.NewStrFrom("edited")
-	require.True(t, Write(out, line, line.Len(), text.LineForm{}), "the line is only buffered")
+	require.True(t, Write(out, line, line.Len(), text.BreakDefault), "the line is only buffered")
 
 	assert.False(t, Save(nil, out, 1), "the buffered line cannot be written")
 
@@ -362,7 +362,7 @@ func TestSaveKeepsUnreadLongLinesWhole(t *testing.T) {
 	t.Cleanup(func() { in.OsFile.Close(); out.OsFile.Close(); os.Remove(out.Tnm) })
 	first, _, ok := readLine(in)
 	require.True(t, ok)
-	require.True(t, Write(out, text.NewStrFrom(first), len(first), text.LineForm{}))
+	require.True(t, Write(out, text.NewStrFrom(first), len(first), text.BreakDefault))
 
 	require.True(t, Save(in, out, 1))
 

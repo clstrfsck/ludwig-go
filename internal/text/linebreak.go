@@ -13,35 +13,26 @@ const (
 	BreakNone
 )
 
-// LineForm is what is saved with a line besides its text, so that the line is
-// saved as it was read. The zero value is that of a new line.
-type LineForm struct {
-	Break LineBreak
+// Break returns the line break that is saved with the line. That of a new line
+// is BreakDefault.
+func (line *Line) Break() LineBreak {
+	return line.lineBreak
 }
 
-// Form returns what is saved with the line besides its text.
-func (line *Line) Form() LineForm {
-	return line.form
-}
-
-// SetForm sets what is saved with the line besides its text.
-func (line *Line) SetForm(form LineForm) {
-	line.form = form
+// SetBreak sets the line break that is saved with the line.
+func (line *Line) SetBreak(lineBreak LineBreak) {
+	line.lineBreak = lineBreak
 }
 
 // passBreakTo gives after, a new line put in after line, the line break that
 // ended line, as it now ends the text that moved to after. If no text moved,
 // line keeps its own, unless it had none because it was the last.
 func (line *Line) passBreakTo(after *Line, textMoved bool) {
-	form := line.Form()
-	if form.Break == BreakDefault || !textMoved && form.Break != BreakNone {
+	lineBreak := line.lineBreak
+	if lineBreak == BreakDefault || !textMoved && lineBreak != BreakNone {
 		return
 	}
-	afterForm := after.Form()
-	afterForm.Break = form.Break
-	after.SetForm(afterForm)
-
+	after.lineBreak = lineBreak
 	recordLineChange(line, line.Used+1, 0, 0)
-	form.Break = BreakDefault
-	line.SetForm(form)
+	line.lineBreak = BreakDefault
 }

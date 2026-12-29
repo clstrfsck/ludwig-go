@@ -189,7 +189,7 @@ func fileRead(fp *files.File, count int, bestTry bool) ([]*text.Line, error) {
 		if buffer, outlen, ok := files.Read(fp); ok {
 			line := text.NewLine()
 			line.LoadText(buffer, outlen, &fp.Blocks)
-			line.SetForm(fp.LineForm())
+			line.SetBreak(fp.BreakToKeep())
 			fp.Pending = append(fp.Pending, line)
 		}
 	}
@@ -220,7 +220,7 @@ func fileWrite(firstLine *text.Line, lastLine *text.Line, fp *files.File) bool {
 		}
 	}
 	for line := range text.LinesBetween(firstLine, lastLine) {
-		if !files.Write(fp, &line.Str, line.Used, line.Form()) {
+		if !files.Write(fp, &line.Str, line.Used, line.Break()) {
 			return false
 		}
 	}
@@ -245,8 +245,8 @@ func showAsSaved(frame *Frame) {
 		case files.EntabNever:
 			line.TabsToSpaces()
 		}
-		if out.WriteBreak != text.BreakDefault && line.Form().Break != text.BreakNone {
-			line.SetForm(text.LineForm{})
+		if out.WriteBreak != text.BreakDefault && line.Break() != text.BreakNone {
+			line.SetBreak(text.BreakDefault)
 		}
 	}
 	if in := frame.inputFileObj(); in == nil || in.EOF {
@@ -261,7 +261,7 @@ func (frame *Frame) endAsSaved(finalBreak files.FinalBreak, wholeFile bool) {
 	last := frame.LastLine().Prev()
 	first := frame.LastLine()
 	for line := last; line != nil && line.Used == 0 &&
-		(finalBreak == files.FinalNever || line == last && line.Form().Break == text.BreakNone ||
+		(finalBreak == files.FinalNever || line == last && line.Break() == text.BreakNone ||
 			finalBreak == files.FinalAlways && wholeFile && line.Prev() == nil); line = line.Prev() {
 		first = line
 	}
@@ -273,9 +273,9 @@ func (frame *Frame) endAsSaved(finalBreak files.FinalBreak, wholeFile bool) {
 	switch {
 	case last == nil:
 	case finalBreak == files.FinalNever:
-		last.SetForm(text.LineForm{Break: text.BreakNone})
-	case finalBreak == files.FinalAlways && last.Form().Break == text.BreakNone:
-		last.SetForm(text.LineForm{})
+		last.SetBreak(text.BreakNone)
+	case finalBreak == files.FinalAlways && last.Break() == text.BreakNone:
+		last.SetBreak(text.BreakDefault)
 	}
 }
 

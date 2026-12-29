@@ -317,7 +317,7 @@ func WouldChange(in, out *File, lines iter.Seq[*text.Line]) (bool, error) {
 		if trial.cannotHold(&line.Str, line.Used) != 0 {
 			return true, nil
 		}
-		if !Write(trial, &line.Str, line.Used, line.Form()) {
+		if !Write(trial, &line.Str, line.Used, line.Break()) {
 			return compared.result(io.ErrShortWrite)
 		}
 	}

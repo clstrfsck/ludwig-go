@@ -160,7 +160,7 @@ func lineTexts(frame *Frame) []string {
 func snap(frame *Frame) snapshot {
 	var lines []string
 	for line := range frame.Lines() {
-		lines = append(lines, fmt.Sprintf("%s %+v", line.text(), line.Form()))
+		lines = append(lines, fmt.Sprintf("%s %+v", line.text(), line.Break()))
 	}
 	return snapshot{lines: lines, dot: frame.positionOf(frame.Dot), textModified: frame.TextModified}
 }
@@ -177,11 +177,11 @@ func spaceInUse(frame *Frame) int {
 
 var historyWords = []string{"a", "bc", "def", "é", "жук", " ", "xy z", "  q", "r  ", "\t", "a\tb", "\tж\t\tq", "a longer run of text, to leave slack"}
 
-var historyForms = []LineForm{
-	{},
-	{Break: BreakCRLF},
-	{Break: BreakCR},
-	{Break: BreakNone},
+var historyBreaks = []LineBreak{
+	BreakDefault,
+	BreakCRLF,
+	BreakCR,
+	BreakNone,
 }
 
 // randomEdit makes one random edit to frame, reporting it for failure
@@ -281,7 +281,7 @@ func randomEdit(r *rand.Rand, frame *Frame) string {
 		// Used never counts trailing spaces, as every edit trims them.
 		for _, line := range lines {
 			loadText(line, strings.TrimRight(historyWords[r.IntN(len(historyWords))], " \t"))
-			line.SetForm(historyForms[r.IntN(len(historyForms))])
+			line.SetBreak(historyBreaks[r.IntN(len(historyBreaks))])
 		}
 		LinesInject(lines, pick())
 		return "inject"
@@ -310,7 +310,7 @@ func TestUndoRedoAgainstSnapshots(t *testing.T) {
 		frame := loadedFrame("one", "two", "three")
 		for line := range frame.Lines() {
 			if line.Next() != nil {
-				line.SetForm(historyForms[r.IntN(len(historyForms))])
+				line.SetBreak(historyBreaks[r.IntN(len(historyBreaks))])
 			}
 		}
 		space := spaceInUse(frame)

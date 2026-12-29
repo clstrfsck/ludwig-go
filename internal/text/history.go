@@ -78,19 +78,19 @@ type change struct {
 	line  int
 	count int
 	texts []string
-	// forms are the forms of the lines taken out.
-	forms []LineForm
-	edit  *lineEdit
+	// breaks are the breaks of the lines taken out.
+	breaks []LineBreak
+	edit   *lineEdit
 }
 
 // size counts the bytes the change takes: its own cost and the text it holds,
-// with a line break and a form for each whole line.
+// with a byte for its end and its line break for each whole line.
 func (c *change) size() int {
 	size := changeCost
 	for _, t := range c.texts {
 		size += len(t) + 1
 	}
-	size += len(c.forms) * int(unsafe.Sizeof(LineForm{}))
+	size += len(c.breaks) * int(unsafe.Sizeof(BreakDefault))
 	if c.edit != nil {
 		size += len(c.edit.old)
 	}
@@ -364,10 +364,10 @@ func (f *Frame) undoChange(c *change) {
 		f.swapEdit(c)
 	case linesInjected:
 		c.kind = linesExtracted
-		c.texts, c.forms = f.takeOutLines(c.line, c.count)
+		c.texts, c.breaks = f.takeOutLines(c.line, c.count)
 	case linesExtracted:
-		f.putLines(c.line, c.texts, c.forms)
-		c.kind, c.count, c.texts, c.forms = linesInjected, len(c.texts), nil, nil
+		f.putLines(c.line, c.texts, c.breaks)
+		c.kind, c.count, c.texts, c.breaks = linesInjected, len(c.texts), nil, nil
 	}
 }
 
@@ -380,8 +380,8 @@ func (f *Frame) swapEdit(c *change) {
 	line.redraw()
 }
 
-// putLines puts lines holding texts, with the forms given, in before line nr.
-func (f *Frame) putLines(nr int, texts []string, forms []LineForm) {
+// putLines puts lines holding texts, with the breaks given, in before line nr.
+func (f *Frame) putLines(nr int, texts []string, breaks []LineBreak) {
 	lines := LinesCreate(len(texts))
 	for i, text := range texts {
 		chars := decodeRaw(text)
@@ -391,19 +391,19 @@ func (f *Frame) putLines(nr int, texts []string, forms []LineForm) {
 			lines[i].Str.Fill(' ', n+1, lines[i].Len())
 			lines[i].Used = n
 		}
-		lines[i].form = forms[i]
+		lines[i].lineBreak = breaks[i]
 	}
 	LinesInject(lines, f.LineFromNumber(nr))
 }
 
 // takeOutLines takes out count lines from line nr, moving their marks to
-// the line after, and returns their texts and forms.
-func (f *Frame) takeOutLines(nr, count int) ([]string, []LineForm) {
+// the line after, and returns their texts and breaks.
+func (f *Frame) takeOutLines(nr, count int) ([]string, []LineBreak) {
 	first, last := f.LineFromNumber(nr), f.LineFromNumber(nr+count-1)
-	texts, forms := contentsBetween(first, last)
+	texts, breaks := contentsBetween(first, last)
 	MarksSqueeze(first, 1, last.Next(), 1)
 	LinesExtract(first, last)
-	return texts, forms
+	return texts, breaks
 }
 
 // restore puts back the frame's Dot, Modified mark and modified flag.
@@ -463,17 +463,17 @@ func recordInject(first *Line, count int) {
 func recordExtract(first, last *Line) {
 	frame := first.Frame()
 	if h := frame.recorder(); h != nil {
-		texts, forms := contentsBetween(first, last)
-		h.add(change{kind: linesExtracted, line: first.Number(), texts: texts, forms: forms}, frame.SpaceLimit)
+		texts, breaks := contentsBetween(first, last)
+		h.add(change{kind: linesExtracted, line: first.Number(), texts: texts, breaks: breaks}, frame.SpaceLimit)
 	}
 }
 
-func contentsBetween(first, last *Line) (texts []string, forms []LineForm) {
+func contentsBetween(first, last *Line) (texts []string, breaks []LineBreak) {
 	for line := range LinesBetween(first, last) {
 		texts = append(texts, line.text())
-		forms = append(forms, line.form)
+		breaks = append(breaks, line.lineBreak)
 	}
-	return texts, forms
+	return texts, breaks
 }
 
 // text returns the line's text as encodeRaw does.

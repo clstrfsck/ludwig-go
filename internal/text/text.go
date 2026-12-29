@@ -441,7 +441,7 @@ func textInterMove(
 	run := LinesCreate(linesRequired)
 
 	// A line moved whole keeps its line break, though its text is copied.
-	firstForm, keepFirst := lineOne.Form(), !copying && count == 1 && colOne == 1 && dst.Col == 1
+	firstBreak, keepFirst := lineOne.Break(), !copying && count == 1 && colOne == 1 && dst.Col == 1
 
 	// Copy end of first line
 	textLen := lineOne.usedFrom(colOne)
@@ -535,7 +535,7 @@ func textInterMove(
 				firstLine.Used = textLen
 			}
 			if keepFirst {
-				firstLine.SetForm(firstForm)
+				firstLine.SetBreak(firstBreak)
 			}
 			LinesInject(run, dstLine)
 
@@ -564,7 +564,7 @@ func textInterMove(
 	}
 	if keepFirst {
 		recordLineChange(dstLine, dstLine.Used+1, 0, 0)
-		dstLine.SetForm(firstForm)
+		dstLine.SetBreak(firstBreak)
 	}
 
 	newStart = MarkCreate(dstLine, dstCol, newStart)
