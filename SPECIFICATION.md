@@ -541,7 +541,7 @@ parameters use continuation linkage.
 
 #### A — Advance
 
-Move Dot forward or backward by lines. Dot column is preserved.
+Move Dot forward or backward by lines, to column 1.
 
 - `A`, `+A`: Forward 1 line
 - `NA`: Forward N lines
