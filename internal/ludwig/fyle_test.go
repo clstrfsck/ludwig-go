@@ -566,7 +566,7 @@ func TestEditingATabIndentedFileKeepsItsTabs(t *testing.T) {
 		options string
 		want    string
 	}{
-		{"", "\tone\n\t\ttwo\nx    four\na       b\n"},
+		{"", "\tone\n\t\ttwo\nx    four\na\tb\n"},
 		{"-T ", "        one\n                two\nx    four\na       b\n"},
 	} {
 		frame, fs, dir, _ := fileTest(t)

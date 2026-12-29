@@ -153,7 +153,9 @@ const (
 	CmdFileGlobalRewind
 	CmdFileGlobalKill
 
+	CmdUserTrimBlanks
 	CmdUserCommandIntroducer
+	CmdUserInsertTab
 	CmdUserKey
 	CmdUserParent
 	CmdUserSubprocess

@@ -35,12 +35,6 @@ const (
 // cursor.
 const matchTint = 0.4
 
-// bracketPos is the place of a bracket in a frame.
-type bracketPos struct {
-	line *text.Line
-	col  int
-}
-
 // bracketAt returns the character at column col of line, and whether it is
 // a bracket.
 func bracketAt(line *text.Line, col int) (rune, bool) {
@@ -57,8 +51,8 @@ func bracketAt(line *text.Line, col int) (rune, bool) {
 // leaves it, and the closing bracket that matches an opening bracket at
 // Dot. Both are marked when Dot is between a closing and an opening
 // bracket.
-func findBracketMatches(dot *text.Mark, first, last *text.Line) []bracketPos {
-	var matches []bracketPos
+func findBracketMatches(dot *text.Mark, first, last *text.Line) []textPos {
+	var matches []textPos
 	if m, ok := openerBefore(dot, first, last); ok {
 		matches = append(matches, m)
 	}
@@ -70,20 +64,20 @@ func findBracketMatches(dot *text.Mark, first, last *text.Line) []bracketPos {
 
 // openerBefore returns the opening bracket that matches a closing bracket
 // just before Dot.
-func openerBefore(dot *text.Mark, first, last *text.Line) (bracketPos, bool) {
+func openerBefore(dot *text.Mark, first, last *text.Line) (textPos, bool) {
 	if r, ok := bracketAt(dot.Line, dot.Col-1); ok && !isOpeningBracket(r) {
-		return findPartner(bracketPos{dot.Line, dot.Col - 1}, first, last)
+		return findPartner(textPos{dot.Line, dot.Col - 1}, first, last)
 	}
-	return bracketPos{}, false
+	return textPos{}, false
 }
 
 // closerAfter returns the closing bracket that matches an opening bracket
 // at Dot.
-func closerAfter(dot *text.Mark, first, last *text.Line) (bracketPos, bool) {
+func closerAfter(dot *text.Mark, first, last *text.Line) (textPos, bool) {
 	if r, ok := bracketAt(dot.Line, dot.Col); ok && isOpeningBracket(r) {
-		return findPartner(bracketPos{dot.Line, dot.Col}, first, last)
+		return findPartner(textPos{dot.Line, dot.Col}, first, last)
 	}
-	return bracketPos{}, false
+	return textPos{}, false
 }
 
 // bracketMark returns where the bracket mark nr is for Dot in frame. Each
@@ -93,7 +87,7 @@ func closerAfter(dot *text.Mark, first, last *text.Line) (bracketPos, bool) {
 // is just after the closing bracket that matches an opening bracket at
 // Dot. The whole frame is searched. There is no mark if there is no such
 // bracket, or if the search is interrupted.
-func bracketMark(frame *Frame, nr int) (bracketPos, bool) {
+func bracketMark(frame *Frame, nr int) (textPos, bool) {
 	first, last := frame.FirstLine(), frame.LastLine()
 	switch nr {
 	case markOpeningBracket:
@@ -103,7 +97,7 @@ func bracketMark(frame *Frame, nr int) (bracketPos, bool) {
 		m.col++
 		return m, ok
 	}
-	return bracketPos{}, false
+	return textPos{}, false
 }
 
 // findPartner returns the bracket that matches the one at from: forward for
@@ -111,7 +105,7 @@ func bracketMark(frame *Frame, nr int) (bracketPos, bool) {
 // ignored, and so is whether a bracket is in a string or a comment. The
 // search goes no further back than first or forward than last, and finds
 // nothing if the match lies beyond them or it is interrupted.
-func findPartner(from bracketPos, first, last *text.Line) (bracketPos, bool) {
+func findPartner(from textPos, first, last *text.Line) (textPos, bool) {
 	line, col := from.line, from.col
 	r := line.Str.Get(col)
 	partner := bracketPartners[r]
@@ -127,22 +121,22 @@ func findPartner(from bracketPos, first, last *text.Line) (bracketPos, bool) {
 				depth++
 			case partner:
 				if depth == 0 {
-					return bracketPos{line, col}, true
+					return textPos{line, col}, true
 				}
 				depth--
 			}
 		}
 		if terminal.Interrupted() {
-			return bracketPos{}, false
+			return textPos{}, false
 		}
 		if step > 0 {
 			if line == last || line.Next() == nil {
-				return bracketPos{}, false
+				return textPos{}, false
 			}
 			line, col = line.Next(), 0
 		} else {
 			if line == first || line.Prev() == nil {
-				return bracketPos{}, false
+				return textPos{}, false
 			}
 			line = line.Prev()
 			col = line.Used + 1
@@ -155,7 +149,7 @@ func findPartner(from bracketPos, first, last *text.Line) (bracketPos, bool) {
 // lines of the brackets marked before. Only the lines on the screen are
 // searched, so finding the matches never costs more than a screenful.
 func (ss *ScreenState) showBracketMatch(frame *Frame) {
-	var matches []bracketPos
+	var matches []textPos
 	if frame.Options.Has(text.OptBracketMatch) && ss.Frame == frame && ss.TopLine != nil {
 		matches = findBracketMatches(frame.Dot, ss.TopLine, ss.BotLine)
 	}

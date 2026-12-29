@@ -33,6 +33,12 @@ func pasteFrameOf(t *testing.T, lines []string, col int, paste terminal.Paste) (
 	return frame, textLines, ft
 }
 
+// wholeText returns the text of frame as it is copied.
+func wholeText(frame *Frame) string {
+	last := frame.LastLine().Prev()
+	return textBetween(&text.Mark{Line: frame.FirstLine(), Col: 1}, &text.Mark{Line: last, Col: last.Used + 1})
+}
+
 func TestInsertPaste(t *testing.T) {
 	t.Run("OneLine", func(t *testing.T) {
 		frame, lines, ft := pasteFrame(t, []string{"held", "two"}, 3, "llo wor")
@@ -92,13 +98,25 @@ func TestInsertPaste(t *testing.T) {
 		assert.Equal(t, []string{"aXYbcd"}, frameText(frame))
 	})
 
-	t.Run("ExpandsTabs", func(t *testing.T) {
+	t.Run("KeepsTabs", func(t *testing.T) {
 		frame, _, _ := pasteFrame(t, []string{"ab"}, 3, "\tc\n\td\te")
 
 		require.NoError(t, insertPaste(frame, terminal.Pasted()))
 
 		assert.Equal(t, []string{"ab      c", "        d       e"}, frameText(frame),
 			"tabs should reach the tab stops of the columns they land in")
+		assert.Equal(t, "ab\tc\n\td\te", wholeText(frame))
+	})
+
+	t.Run("MovesTheTabsAfterIt", func(t *testing.T) {
+		frame, lines, ft := pasteFrame(t, []string{"a       b"}, 1, "\t12")
+		lines[0].Str.SetTab(2, 7)
+
+		require.NoError(t, insertPaste(frame, terminal.Pasted()))
+
+		assert.Equal(t, "\t12a\tb", wholeText(frame))
+		assert.Equal(t, "        12a     b", ft.Row(1))
+		assert.Equal(t, 11, frame.Dot.Col)
 	})
 
 	t.Run("AtTheEndOfTheFrame", func(t *testing.T) {
@@ -143,7 +161,7 @@ func TestPasteReport(t *testing.T) {
 		{"SeveralLines", terminal.Paste{Text: "ab\r\ncd\re"}, "Pasted 3 lines (5 characters)."},
 		{"EndingWithALineBreak", terminal.Paste{Text: "ab\ncd\n"}, "Pasted 2 lines (4 characters)."},
 		{"OnlyALineBreak", terminal.Paste{Text: "\n"}, "Pasted 1 line (0 characters)."},
-		{"TabsCountAsTheirSpaces", terminal.Paste{Text: "\tx"}, "Pasted 1 line (9 characters)."},
+		{"TabsCountAsOne", terminal.Paste{Text: "\tx"}, "Pasted 1 line (2 characters)."},
 		{"Stalled", terminal.Paste{Text: "ab\ncd", Stalled: true}, "Paste stalled after 2 lines (4 characters)."},
 		{"StalledEmpty", terminal.Paste{Stalled: true}, "Paste stalled after 0 lines (0 characters)."},
 	} {
@@ -187,4 +205,19 @@ func TestPasteWithinCommand(t *testing.T) {
 
 	assert.Equal(t, []int{'F', '/', 'a', terminal.CR, 'b', '/'}, keys,
 		"a paste should be typed into a command")
+}
+
+func TestAPasteIsCopiedAsItWas(t *testing.T) {
+	for _, table := range []string{
+		"name\tqty\tprice\nnuts\t12\t1.50\nlonger name\t\t3",
+		"\t\tindented\n",
+		"\u4e2d\t\u6587\r\n\u00e9\tx",
+		"a \t b",
+	} {
+		frame, _, _ := pasteFrame(t, []string{""}, 1, table)
+
+		require.NoError(t, insertPaste(frame, terminal.Pasted()))
+
+		assert.Equal(t, strings.ReplaceAll(table, "\r\n", "\n"), wholeText(frame))
+	}
 }

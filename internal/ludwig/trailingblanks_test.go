@@ -1,0 +1,227 @@
+package ludwig
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"ludwig-go/internal/highlight"
+	"ludwig-go/internal/text"
+)
+
+// TestLayingOutTextIgnoresTrailingBlanks runs the word and paragraph commands on
+// text with blanks at the ends of its lines, or form feeds and vertical tabs on
+// the lines between paragraphs, and on the same text without. Dot and the
+// visible text should end up the same.
+func TestLayingOutTextIgnoresTrailingBlanks(t *testing.T) {
+	lines := []string{
+		"The first  line of the text", "is short", "", "", "   indented text that is a good", "deal longer than the others are", "x", "", "last one",
+	}
+	lineEnds := [][]string{
+		{"  ", "", "   ", "", " ", "    ", " ", " ", " "},
+		{"", "", "\f", "", "", "", "", "\v", ""},
+		{"", "", "\f", " \f ", "", "", "", "\f\v", ""},
+	}
+	oldCommands := []string{
+		"yf", "2yf", ">yf", "yj", ">yj", "yc", ">yc", "yl", ">yl", "yr", ">yr", "ys", ">ys",
+		"ya", "3ya", ">ya", "-ya", "-3ya", "<ya", "0ya",
+	}
+	newCommands := []string{
+		"tff", "2tff", ">tff", "tfj", "tfs", "aw", "3aw", ">aw", "-aw", "-2aw", "<aw", "ap", "2ap", "-ap", ">ap", "<ap", "dp", "2dw",
+	}
+	for _, old := range []bool{true, false} {
+		commands := newCommands
+		if old {
+			commands = oldCommands
+		}
+		for _, command := range commands {
+			for nr := 1; nr <= len(lines); nr++ {
+				for _, col := range []int{1, 7, 30} {
+					run := func(ends []string) ([]string, int, int, bool) {
+						content := make([]string, len(lines))
+						for i, line := range lines {
+							content[i] = line + ends[i]
+						}
+						frame, ed, _ := commandFrame(t, content...)
+						FileData.OldCmds = old
+						CmdTable.LoadKeysAndNames(old)
+						frame.MarginLeft, frame.MarginRight = 1, 40
+						frame.Dot = text.MarkCreate(frame.LineFromNumber(nr), col, frame.Dot)
+						_, ok := runCommands(t, frame, ed, command)
+						got := frameText(frame)
+						for i := range got {
+							got[i] = strings.TrimRight(got[i], " \f\v")
+						}
+						return got, frame.Dot.Line.Number(), frame.Dot.Col, ok
+					}
+					wantText, wantLine, wantCol, wantOK := run(make([]string, len(lines)))
+					for i, ends := range lineEnds {
+						gotText, gotLine, gotCol, gotOK := run(ends)
+						require.Equal(t, wantOK, gotOK, "%s at %d,%d, ends %d", command, nr, col, i)
+						require.Equal(t, wantText, gotText, "%s at %d,%d, ends %d", command, nr, col, i)
+						require.Equal(t, [2]int{wantLine, wantCol}, [2]int{gotLine, gotCol}, "%s at %d,%d, ends %d", command, nr, col, i)
+					}
+				}
+			}
+		}
+	}
+}
+
+func TestLayingOutALineRemovesItsTrailingBlanks(t *testing.T) {
+	for _, command := range []string{"yf", "yj", "yc", "yl", "yr", "ys"} {
+		t.Run(command, func(t *testing.T) {
+			frame, ed, _ := commandFrame(t, "some  text  ", "", "next  ")
+			frame.MarginLeft, frame.MarginRight = 1, 40
+			_, ok := runCommands(t, frame, ed, command)
+			require.True(t, ok)
+			got := frameText(frame)
+			assert.Equal(t, strings.TrimRight(got[0], " "), got[0])
+			assert.Equal(t, "next  ", got[2], "a line not laid out is left alone")
+		})
+	}
+	t.Run("where fill breaks a line", func(t *testing.T) {
+		frame, ed, _ := commandFrame(t, "one two three", "")
+		frame.MarginLeft, frame.MarginRight = 1, 8
+		_, ok := runCommands(t, frame, ed, "yf")
+		require.True(t, ok)
+		assert.Equal(t, []string{"one two", "three", ""}, frameText(frame))
+	})
+}
+
+func TestRuboutInOvertypeModeAtTheEndOfALine(t *testing.T) {
+	oldMode := editMode
+	t.Cleanup(func() { editMode = oldMode })
+	for _, tt := range []struct {
+		col  int
+		want string
+	}{
+		{5, "abc"}, {4, "ab d"}, {7, "abcd"}, {1, "abcd"},
+	} {
+		frame, _, _ := commandFrame(t, "abcd")
+		editMode = modeOvertype
+		frame.Dot.Col = tt.col
+		charcmdRubout(frame, LeadParamNone, 1, true)
+		assert.Equal(t, tt.want, frameText(frame)[0], "column %d", tt.col)
+		assert.Equal(t, max(tt.col-1, 1), frame.Dot.Col)
+	}
+}
+
+// blanksScreen shows lines, with a tab for each ^ in them, in a window 20
+// wide with option V on and Dot at dotCol of the first.
+func blanksScreen(t *testing.T, lines []string, dotCol int) (*Frame, *fakeTerminal) {
+	t.Helper()
+	useTabWidth(t, 8)
+	ft := useFakeTerminal(t, 30, 6)
+	frame, _ := screenFrame(t, 20, 6, make([]string, len(lines)))
+	frame.Options.Set(text.OptTrailingBlanks)
+	for i, line := range lines {
+		frame.Dot = text.MarkCreate(frame.LineFromNumber(i+1), 1, frame.Dot)
+		insertWithTabs(t, frame.Dot, line)
+	}
+	frame.Dot = text.MarkCreate(frame.FirstLine(), dotCol, frame.Dot)
+	Screen.Fixup(frame)
+	return frame, ft
+}
+
+func TestTrailingBlanksAreShownByCharactersWithoutATheme(t *testing.T) {
+	withoutTheme(t)
+	_, ft := blanksScreen(t, []string{"a b  ", "c ^", "  ", "none", strings.Repeat("x", 18) + "    "}, 1)
+
+	assert.Equal(t, "a b··", ft.Row(1))
+	assert.Equal(t, "c·→", strings.TrimRight(ft.Row(2), " "))
+	assert.Equal(t, "··", ft.Row(3))
+	assert.Equal(t, "none", ft.Row(4))
+	assert.Equal(t, strings.Repeat("x", 18)+"··", ft.Row(5), "nothing is drawn right of the window")
+}
+
+func TestBlanksBeforeDotAreNotShown(t *testing.T) {
+	withoutTheme(t)
+	frame, ft := blanksScreen(t, []string{"ab    ", "cd  "}, 5)
+	assert.Equal(t, "ab  ··", ft.Row(1), "only those Dot is not past")
+
+	frame.Dot.Col = 7
+	Screen.Fixup(frame)
+	assert.Equal(t, "ab", strings.TrimRight(ft.Row(1), " "))
+
+	frame.Dot = text.MarkCreate(frame.LineFromNumber(2), 9, frame.Dot)
+	Screen.Fixup(frame)
+	assert.Equal(t, "ab····", ft.Row(1), "Dot has left the line")
+	assert.Equal(t, "cd", strings.TrimRight(ft.Row(2), " "))
+
+	frame.Options.Clear(text.OptTrailingBlanks)
+	Screen.redraw()
+	assert.Equal(t, "ab", strings.TrimRight(ft.Row(1), " "))
+}
+
+func TestWithAThemeTrailingBlanksHaveABackground(t *testing.T) {
+	styles := numberedStyles(t)
+	_, ft := blanksScreen(t, []string{"ab  "}, 1)
+
+	assert.Equal(t, "ab", strings.TrimRight(ft.Row(1), " "))
+	plain := syntaxTheme.DefaultStyle().BG
+	assert.NotEqual(t, plain, styles[ft.styled[[2]int{3, 1}]].BG)
+	assert.Equal(t, ft.styled[[2]int{3, 1}], ft.styled[[2]int{4, 1}])
+}
+
+func TestTrailingBlanksCanBeSeenInEveryTheme(t *testing.T) {
+	t.Cleanup(syntaxInitPlain)
+	for _, name := range highlight.ThemeNames() {
+		theme, err := highlight.LoadTheme(name)
+		require.NoError(t, err)
+		styles := numberStylesOf(t, theme)
+		if plain := theme.DefaultStyle(); plain.BG.RGB && plain.FG.RGB {
+			require.NotZero(t, trailingStyle, name)
+			assert.GreaterOrEqual(t, contrast(styles[trailingStyle].BG, plain.BG), minTrailingContrast, name)
+		} else {
+			assert.Zero(t, trailingStyle, name)
+		}
+	}
+}
+
+func TestTheCommandThatRemovesTrailingBlanks(t *testing.T) {
+	for _, tt := range []struct {
+		command string
+		want    string
+		ok      bool
+	}{
+		{"ub", "a  |b |c|d |", true},
+		{"+ub", "a  |b |c|d |", true},
+		{"2ub", "a  |b |c|d|", true},
+		{"9ub", "a  |b |c   |d |", false},
+		{"-ub", "a  |b|c   |d |", true},
+		{"-2ub", "a|b|c   |d |", true},
+		{">ub", "a  |b |c|d|", true},
+		{"<ub", "a|b|c   |d |", true},
+		{"<ub>ub", "a|b|c|d|", true},
+		{"@1ub", "a|b|c   |d |", true},
+		{">zd ub", "a  |b |c   |d |", false},
+	} {
+		for _, old := range []bool{true, false} {
+			t.Run(tt.command, func(t *testing.T) {
+				frame, ed, _ := commandFrame(t, "a  ", "b ", "c   ", "d ", "")
+				FileData.OldCmds = old
+				CmdTable.LoadKeysAndNames(old)
+				command := tt.command
+				if !old {
+					command = strings.ReplaceAll(command, "zd", "kd")
+				}
+				frame.Marks[1] = text.MarkCreate(frame.FirstLine(), 1, nil)
+				frame.Dot = text.MarkCreate(frame.LineFromNumber(3), 4, frame.Dot)
+				frame.TextModified = false
+				before := strings.Join(frameText(frame), "|")
+
+				_, ok := runCommands(t, frame, ed, command)
+
+				assert.Equal(t, tt.ok, ok)
+				assert.Equal(t, tt.want, strings.Join(frameText(frame), "|"))
+				if tt.want != before {
+					assert.True(t, frame.TextModified)
+					assert.Equal(t, 3, frame.Dot.Line.Number(), "Dot should stay where it was")
+					assert.Equal(t, 4, frame.Dot.Col)
+				}
+			})
+		}
+	}
+}

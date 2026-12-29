@@ -24,6 +24,12 @@ const (
 	ynaqmChars = " YNAQM123456789"
 )
 
+// textPos is a place in a frame's text.
+type textPos struct {
+	line *text.Line
+	col  int
+}
+
 // ScreenState holds all screen display state
 // promptRegion records, for each trailing-parameter prompt, the screen row
 // it was shown on and the line it covered, so the line can be redrawn when
@@ -49,7 +55,7 @@ type ScreenState struct {
 	// or its number of lines call for a different one.
 	gutter int
 	// matches are the brackets marked as matching those by Dot.
-	matches []bracketPos
+	matches []textPos
 	// searchFrame is the frame searchTarget is shown in, wherever it
 	// matches, or nil.
 	searchFrame  *Frame
@@ -60,6 +66,10 @@ type ScreenState struct {
 	// selectionFrame is the frame that shows the text between Dot and the
 	// Equals mark as selected, or nil.
 	selectionFrame *Frame
+	// typingBlanks is the column Dot was last shown at, if past the last
+	// character of its line that is not a blank. The blanks before it are
+	// not marked.
+	typingBlanks textPos
 	// replies are the replies given to each kind of prompt, oldest first.
 	replies map[Prompt][]string
 }
@@ -157,6 +167,7 @@ func (ss *ScreenState) drawLine(line *text.Line) {
 		}
 	}
 	if !eopLine {
+		ss.drawTrailingBlanks(line)
 		ss.drawSearchMatches(line)
 		ss.drawSelection(line)
 	}
@@ -998,6 +1009,12 @@ func (ss *ScreenState) keepsDotOn(frame *Frame, line *text.Line) bool {
 	return !inTopMargin && !inBottomMargin
 }
 
+// showAtDot updates what is drawn differently because of where Dot is.
+func (ss *ScreenState) showAtDot(frame *Frame) {
+	ss.showTrailingBlanks(frame)
+	ss.showBracketMatch(frame)
+}
+
 // Fixup makes sure the screen is correct
 func (ss *ScreenState) Fixup(frame *Frame) {
 	showDocument(frame, false)
@@ -1034,7 +1051,7 @@ func (ss *ScreenState) Fixup(frame *Frame) {
 		}
 		syntaxApplyDirty(frame)
 		ss.expand(true, true)
-		ss.showBracketMatch(frame)
+		ss.showAtDot(frame)
 		terminal.MoveCurs(
 			dotScreenCol(frame),
 			frame.Dot.Line.ScrRowNr(),

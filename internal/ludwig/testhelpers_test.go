@@ -1,7 +1,10 @@
 package ludwig
 
 import (
+	"testing"
 	"unicode/utf8"
+
+	"github.com/stretchr/testify/require"
 
 	"ludwig-go/internal/text"
 )
@@ -81,4 +84,16 @@ func createTestTpar(content string) *text.TPar {
 func ownFrame(f *Frame) *Frame {
 	f.Owner = f
 	return f
+}
+
+// insertWithTabs inserts str at dot, with a tab for each ^ in it.
+func insertWithTabs(t *testing.T, dot *text.Mark, str string) {
+	t.Helper()
+	for _, ch := range str {
+		if ch == '^' {
+			require.True(t, text.InsertTabs(1, dot))
+		} else {
+			require.True(t, text.Insert(true, 1, text.NewStrFrom(string(ch)), 1, dot))
+		}
+	}
 }

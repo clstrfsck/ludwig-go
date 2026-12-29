@@ -75,7 +75,7 @@ func TestReadDecidesEncoding(t *testing.T) {
 		{"ControlCharactersKept", "a\x00b\x1bc\x7f\n", EncodingUndecided, []string{"a\x00b\x1bc\x7f"}},
 		{"InvisibleCharactersKept", "a\u200bb\u00a0c\n", EncodingUTF8, []string{"a\u200bb\u00a0c"}},
 		{"LatinOneC1Kept", "a\x85b\n", EncodingLatin1, []string{"a\u0085b"}},
-		{"VerticalTabAndFormFeedStillEndLines", "a\vb\fc\n", EncodingUndecided, []string{"a", "b", "c"}},
+		{"VerticalTabAndFormFeedAreText", "a\vb\n\f\n", EncodingUndecided, []string{"a\vb", "\f"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -110,7 +110,7 @@ func TestReadThenWriteGivesBackTheSameBytes(t *testing.T) {
 				for i, r := range l {
 					str.Set(i+1, r)
 				}
-				require.True(t, Write(out, str, len(l)))
+				require.True(t, Write(out, str, len(l), text.LineForm{}))
 			}
 			assert.Equal(t, content, written(t, out))
 		})
@@ -126,7 +126,7 @@ func TestLatinOneOutputSwitchesToUTF8(t *testing.T) {
 	write := func(s string) {
 		t.Helper()
 		line := text.NewStrFrom(s)
-		require.True(t, Write(out, line, line.Len()))
+		require.True(t, Write(out, line, line.Len(), text.LineForm{}))
 	}
 
 	write("café £5")
@@ -156,7 +156,7 @@ func TestFailedSwitchLeavesTheOutputAsItWas(t *testing.T) {
 	write := func(s string) bool {
 		t.Helper()
 		line := text.NewStrFrom(s)
-		return Write(out, line, line.Len())
+		return Write(out, line, line.Len(), text.LineForm{})
 	}
 	require.True(t, write("café"))
 
@@ -184,7 +184,7 @@ func TestOutputEncodingIsSettledByItsFirstAccentedLine(t *testing.T) {
 	write := func(s string) {
 		t.Helper()
 		line := text.NewStrFrom(s)
-		require.True(t, Write(out, line, line.Len()))
+		require.True(t, Write(out, line, line.Len(), text.LineForm{}))
 	}
 
 	write("plain")
@@ -211,7 +211,7 @@ func TestWriteEncodingOfAnOutputFile(t *testing.T) {
 	forced.Encoding = EncodingUTF8
 	assert.Equal(t, EncodingUTF8, forced.writeEncoding(), "-U overrides the input's encoding")
 	euro := text.NewStrFrom("é€")
-	assert.True(t, Write(forced, euro, euro.Len()))
+	assert.True(t, Write(forced, euro, euro.Len(), text.LineForm{}))
 	assert.Equal(t, "é€\n", written(t, forced))
 }
 
@@ -261,12 +261,12 @@ func TestSaveAfterASwitch(t *testing.T) {
 
 	for range 2 {
 		line := text.NewStrFrom(readLine())
-		require.True(t, Write(out, line, line.Len()))
+		require.True(t, Write(out, line, line.Len(), text.LineForm{}))
 	}
 	require.Equal(t, EncodingLatin1, out.writeEncoding(), "the paged lines are written as Latin-1")
 	frame := text.NewStrFrom("€" + readLine())
 	require.NoError(t, PrepareFor(out, frame, frame.Len()))
-	require.True(t, Write(out, frame, frame.Len()))
+	require.True(t, Write(out, frame, frame.Len(), text.LineForm{}))
 
 	require.True(t, Save(in, out, 2))
 
@@ -293,7 +293,7 @@ func TestSaveReadsBackInTheEncodingWritten(t *testing.T) {
 	buf, n, ok := Read(in)
 	require.True(t, ok)
 	require.Equal(t, EncodingLatin1, in.Encoding)
-	require.True(t, Write(out, buf, n))
+	require.True(t, Write(out, buf, n, text.LineForm{}))
 
 	require.True(t, Save(in, out, 1))
 

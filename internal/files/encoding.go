@@ -102,9 +102,28 @@ func (fyle *File) writeEncoding() Encoding {
 }
 
 // appendEncoded appends str's characters in columns from through to
-// (1-based) to dst in enc. If enc cannot represent one of them, it returns
-// that character and false.
-func appendEncoded(dst []byte, str *text.Str, from, to int, enc Encoding) ([]byte, rune, bool) {
+// (1-based) to dst in enc, with tabs as tabs if keepTabs, and as spaces if not.
+// If enc cannot represent a character, it returns that and false.
+func appendEncoded(dst []byte, str *text.Str, from, to int, enc Encoding, keepTabs bool) ([]byte, rune, bool) {
+	if keepTabs {
+		for start, width := range str.Tabs(from, to) {
+			var bad rune
+			var ok bool
+			if dst, bad, ok = appendChars(dst, str, from, start-1, enc); !ok {
+				return dst, bad, false
+			}
+			dst = append(dst, '\t')
+			from = start + width
+		}
+	}
+	return appendChars(dst, str, from, to, enc)
+}
+
+// appendChars is appendEncoded with every tab written as spaces.
+func appendChars(dst []byte, str *text.Str, from, to int, enc Encoding) ([]byte, rune, bool) {
+	if appended, ok := str.AppendASCII(dst, from, to); ok {
+		return appended, 0, true
+	}
 	for col := from; col <= to; col++ {
 		r := str.Get(col)
 		if b, ok := escapedByte(r); ok {
@@ -132,7 +151,8 @@ func appendEncoded(dst []byte, str *text.Str, from, to int, enc Encoding) ([]byt
 func encode(fyle *File, dst []byte, str *text.Str, from, to int) ([]byte, error) {
 	enc := fyle.writeEncoding()
 	start := len(dst)
-	encoded, bad, ok := appendEncoded(dst, str, from, to, enc)
+	keepTabs := fyle.Entab != EntabNever
+	encoded, bad, ok := appendEncoded(dst, str, from, to, enc, keepTabs)
 	if fyle.Encoding == EncodingUndecided && !isASCII(encoded[start:]) {
 		fyle.Encoding = enc
 	}
@@ -142,7 +162,7 @@ func encode(fyle *File, dst []byte, str *text.Str, from, to int) ([]byte, error)
 	if err := switchToUTF8(fyle, bad); err != nil {
 		return nil, err
 	}
-	encoded, _, _ = appendEncoded(encoded[:start], str, from, to, EncodingUTF8)
+	encoded, _, _ = appendEncoded(encoded[:start], str, from, to, EncodingUTF8, keepTabs)
 	return encoded, nil
 }
 

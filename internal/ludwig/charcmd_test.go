@@ -3,6 +3,7 @@
 package ludwig
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -306,6 +307,64 @@ func TestAnInterruptPutsTheLineBack(t *testing.T) {
 	}
 }
 
+// TestAnInterruptPutsTabsBack is TestAnInterruptPutsTheLineBack for a line
+// whose tabs each key changes the width of.
+func TestAnInterruptPutsTabsBack(t *testing.T) {
+	const ctrlKey = 4
+	for _, tc := range []struct {
+		name    string
+		run     func(*Frame)
+		mode    keyboardMode
+		command Commands
+		col     int
+		during  string
+	}{
+		{"Insert", func(f *Frame) { charcmdInsert(f, LeadParamPInt, 1, false) }, modeInsert, CmdInsertChar, 1,
+			"   ab   c"},
+		{"InsertInATab", func(f *Frame) { charcmdInsert(f, LeadParamPInt, 1, false) }, modeInsert, CmdInsertChar, 5,
+			"ab      c"},
+		{"Delete", func(f *Frame) { charcmdDelete(f, LeadParamPInt, 1, false) }, modeInsert, CmdDeleteChar, 1,
+			"       c"},
+		{"DeleteInATab", func(f *Frame) { charcmdDelete(f, LeadParamPInt, 1, false) }, modeInsert, CmdDeleteChar, 4,
+			"ab   c"},
+		{"RuboutInOvertypeMode", func(f *Frame) { charcmdRubout(f, LeadParamPInt, 1, false) }, modeOvertype, CmdRubout, 6,
+			"ab      c"},
+		{"Ditto", func(f *Frame) { caseDittoCommand(f, CmdDittoUp, LeadParamPInt, 1, false) }, modeInsert, CmdDittoUp, 2,
+			"a234b   c"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			useTabWidth(t, 8)
+			frame, _, ft := commandFrame(t, "123456789", "ab      c")
+			t.Cleanup(text.EndStep)
+			editMode = tc.mode
+			CmdTable.Keys[ctrlKey].Command = tc.command
+			line := frame.LineFromNumber(2)
+			line.Str.SetTab(3, 6)
+			frame.Dot = text.MarkCreate(line, tc.col, frame.Dot)
+			for col := 1; col <= 9; col++ {
+				frame.Marks[col] = text.MarkCreate(line, col, frame.Marks[col])
+			}
+			text.BeginStep(frame.Frame)
+			ft.Type(ctrlKey, ctrlKey)
+			during := ""
+			ft.idle = func() { during = frameText(frame)[1] }
+
+			tc.run(frame)
+			text.EndStep()
+
+			require.True(t, terminal.Interrupted(), "the keys should have run out")
+			assert.Equal(t, tc.during, during)
+			assert.Equal(t, "ab      c", frameText(frame)[1])
+			start, width := line.Str.NextTab(1, line.Used)
+			assert.Equal(t, []int{3, 6}, []int{start, width}, "the tab should be whole")
+			assert.Equal(t, tc.col, frame.Dot.Col)
+			for col := 1; col <= 9; col++ {
+				assert.Equal(t, col, frame.Marks[col].Col, "a mark should be where it was")
+			}
+		})
+	}
+}
+
 func TestAnInterruptAfterJoiningLinesLeavesThemJoined(t *testing.T) {
 	frame, _, _ := commandFrame(t, "first", "second")
 	frame.Options.Set(text.OptNewLine)
@@ -549,4 +608,52 @@ func TestJoinLines(t *testing.T) {
 		assert.Equal(t, "foobar", content, "Expected content to be concatenated")
 		assert.Equal(t, 6, firstLine.Used, "Expected combined length of 6")
 	})
+}
+
+func TestRuboutTakesATabAsOneCharacter(t *testing.T) {
+	oldMode := editMode
+	t.Cleanup(func() { editMode = oldMode })
+	for _, tc := range []struct {
+		name  string
+		mode  keyboardMode
+		text  string
+		col   int
+		count int
+		ok    bool
+		want  string
+		dot   int
+	}{
+		{"AfterATab", modeInsert, "ab^x", 9, 1, true, "abx", 3},
+		{"AtTheEndOfTheLine", modeInsert, "ab^", 9, 1, true, "ab", 3},
+		{"TheSecondOfTwoTabs", modeInsert, "^^x", 17, 1, true, "^x", 9},
+		{"ATabOneColumnWide", modeInsert, "abcdefg^x", 9, 1, true, "abcdefgx", 8},
+		{"ATabBeforeAnother", modeInsert, "ab^c^d", 9, 1, true, "abc^d", 3},
+		{"InsideATab", modeInsert, "ab^x", 6, 1, true, "ab     x", 5},
+		{"SeveralCharacters", modeInsert, "ab^xy", 10, 3, true, "ay", 2},
+		{"TooManyCharacters", modeInsert, "ab^x", 9, 4, false, "ab^x", 9},
+		{"PastTheEndOfTheLine", modeInsert, "ab^", 11, 1, true, "ab^", 10},
+		{"OvertypeBeforeText", modeOvertype, "ab^x", 9, 1, true, "ab      x", 3},
+		{"OvertypeAtTheEndOfTheLine", modeOvertype, "ab^", 9, 1, true, "ab", 3},
+		{"OvertypeInsideATab", modeOvertype, "ab^x", 6, 1, true, "ab   ^x", 5},
+		{"OvertypeTooManyCharacters", modeOvertype, "ab^x", 9, 4, false, "ab^x", 9},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			useTabWidth(t, 8)
+			frame, _, _ := commandFrame(t, "")
+			t.Cleanup(text.EndStep)
+			frame.Dot.Col = 1
+			insertWithTabs(t, frame.Dot, tc.text)
+			editMode = tc.mode
+			frame.Dot.Col = tc.col
+
+			ok := charcmdRubout(frame, LeadParamPInt, tc.count, true)
+
+			line := frame.Dot.Line
+			padding := strings.Repeat(" ", line.Str.Len()-line.Used)
+			got := strings.TrimSuffix(line.Str.StringWithTabs(), padding)
+			assert.Equal(t, tc.ok, ok)
+			assert.Equal(t, tc.want, strings.ReplaceAll(got, "\t", "^"))
+			assert.Equal(t, tc.dot, frame.Dot.Col)
+		})
+	}
 }

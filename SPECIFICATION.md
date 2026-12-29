@@ -19,13 +19,12 @@ sequence. The display is updated in real time.
 Text pasted into a terminal that marks pastes (bracketed paste, which Ludwig turns on)
 is inserted at Dot as it was copied, in every keyboard mode, overtype and command
 included. Its line breaks split the line whatever the N option, and auto-indent and
-auto-wrap do not apply. Tabs become spaces, to the tab stops a file's tabs are expanded
-to. Nothing in a paste runs as a command, and the interrupt and suspend characters in it
+auto-wrap do not apply. Tabs stay tabs, each reaching to the next tab stop of the file
+(11.5). Nothing in a paste runs as a command, and the interrupt and suspend characters in it
 are text. Dot is left after the paste and the Equals mark at its start, and the paste is
-reported: `Pasted 3 lines (40 characters).`, counting the lines as copied and the
-characters inserted. If a line
-would become too long, nothing is inserted. A paste once a command has begun, before
-the command ends, is typed into the command as if typed. At a prompt, a paste gives only
+reported: `Pasted 3 lines (40 characters).`, counting the lines and characters as
+copied, a tab as one character. If a line would become too long, nothing is inserted. A
+paste once a command has begun, before the command ends, is typed into the command as if typed. At a prompt, a paste gives only
 its first line; the rest is dropped. A reply too long for the rest of its row scrolls
 sideways, and ends only at RETURN. TAB completes a reply (2.4). A paste that pauses for
 two seconds is taken to have ended, so that a lost end, or a start typed rather than pasted, cannot leave
@@ -356,6 +355,11 @@ All positions are **1-based**:
 Lines have a `Used` length. Positions beyond `Used` are implicitly spaces. The
 "end of line" position is at column `Used + 1`.
 
+Blanks at the end of a line, spaces and tabs, are text like any other, and count towards
+`Used`. Only an edit that deletes them removes them, or UB (8.11), or a word-processing
+command that lays out the line (8.10). The Pascal editor removed them from every line as it was read or
+changed.
+
 ### 4.3 End-of-Page / End-of-File
 
 The last line in every frame is a null line (no text content). This serves as both the
@@ -409,6 +413,8 @@ for new frames (using `$` prefix).
 | ---- | ------ | ------- | ----------- |
 | I | Auto-indent | Off | New lines inherit leading whitespace from previous line |
 | W | Auto-wrap | Off | Text wraps at right margin during insert |
+| T | Tab key inserts tabs | Off | In insert mode the TAB key inserts a tab, as `UI` does (8.11), rather than moving Dot |
+| V | View trailing blanks | On | The blanks at the end of each line are drawn on a background mixed from the theme's background and its colour for errors. Without a theme, or with one in the terminal's palette colours, a space is drawn as `·` and a tab as `→`. Blanks before Dot are not marked while Dot is among them or at the end of the line, so a space is not marked as it is typed |
 | N | Newline | Off | Return/ZC in insert mode splits line (like SL) |
 | L | Line numbers | Off | Each line's number is shown in a gutter at the left of the window |
 | B | Matching brackets | Off | The opening bracket that matches a closing bracket just before Dot is marked, as is the closing bracket that matches an opening bracket at Dot, so typing a closing bracket marks its partner, and Dot between `)` and `(` marks two. A marked bracket keeps its colour on a background mixed four parts of it to six of the usual background; without a theme, or with one in the terminal's palette colours, it is drawn in reverse video. Parentheses, square brackets and braces each match only their own kind, skipping nested pairs, whether or not they are in strings or comments. Only the lines on the screen are searched, so a match off the screen is not shown |
@@ -449,6 +455,9 @@ Tab options via EP:
 - `T=T`: Template from current line (tab at the start of each word)
 - `T=I`: Insert a ruler line showing current tab stops
 - `T=R`: Set tabs from a ruler line (L marks left margin, R marks right margin)
+
+These stops are where `ZT` and `ZB` move Dot. The tabs in the text reach to the tab stops
+of files instead, which only `-w` sets (11.5).
 
 ### 5.5 Other Parameters
 
@@ -597,7 +606,8 @@ Advance Dot to the next line. Target column depends on options:
 
 #### ZT — Tab
 
-Move Dot right to the next tab stop.
+Move Dot right to the next tab stop. The TAB key does the same, unless option `T` (5.2)
+makes it insert a tab.
 
 #### ZB — Backtab
 
@@ -605,8 +615,13 @@ Move Dot left to the previous tab stop.
 
 #### ZZ — Delete (Backspace)
 
-Delete the character to the left of Dot. In overtype mode, equivalent to `-J O/ / -J`.
+Delete the character to the left of Dot. In overtype mode, equivalent to
+`-J O/ / -J`, but at the end of the line it deletes the character.
 In insert mode, equivalent to `-J D`.
+
+A tab that ends just before Dot counts as one character. Insert mode deletes all of it. In
+overtype mode it becomes spaces, or is deleted at the end of the line, and Dot moves to
+where it started. With Dot inside a tab, only the column before Dot is taken.
 
 ### 8.2 Text Editing
 
@@ -1122,6 +1137,11 @@ old code.
 
 ### 8.10 Word Processing
 
+These commands take no notice of blanks at the end of a line, so a line of only blanks
+separates paragraphs as an empty line does. So does one of only blanks, form feeds and
+vertical tabs. YS, YF, YJ, YC, YL and YR remove the blanks at the end of each line they
+lay out. Neither YF nor auto-wrap (5.2) leaves a blank where it breaks a line.
+
 #### YA — Word Advance
 
 Move to the beginning of the Nth word.
@@ -1198,9 +1218,31 @@ Exit N nesting levels of command procedures, signaling success.
 
 Exit N nesting levels of command procedures, signaling failure.
 
+#### UB — Remove Trailing Blanks
+
+Delete the blanks at the ends of N lines starting at Dot's line. Dot does not move.
+
+- `>UB`: From Dot's line to the end of the frame
+- `<UB`: From the start of the frame to the line before Dot's
+- `-NUB`: The N lines before Dot's
+- `@NUB`: From Dot's line to the line before mark N's
+
+`(<UB>UB)` does the whole frame. It fails if there are fewer than N lines. The Pascal
+editor had no such command.
+
 #### UC — Command Introducer
 
 Insert the command introducer character as text.
+
+#### UI — Insert Tab
+
+Insert a tab at Dot, reaching to the next tab stop of the file (11.5), and leave Dot after
+it. It inserts in overtype mode too.
+
+- `UI`: Insert a tab
+- `NUI`: Insert N tabs
+
+It fails if the line would become too long. The Pascal editor had no such command.
 
 #### UK — Key Mapping
 
@@ -1232,7 +1274,8 @@ the same leading parameter, but deletes nothing.
 - `<UT`: Copy from column 1
 - `@NUT`, `=UT`: Copy from Dot to a mark, across lines
 
-Lines are joined with newlines. Nothing past the end of a line's text is copied. The
+Lines are joined with newlines. A tab is copied as a tab if all of its columns are copied,
+and otherwise as a space for each column that is. Nothing past the end of a line's text is copied. The
 text, Dot, the marks and the frame's history do not change.
 
 The text is sent in an OSC 52 sequence. A terminal that supports it puts the text on its
@@ -1335,12 +1378,6 @@ Command procedures can invoke other procedures via EX, EN, FX, or mapped keys. M
 recursion depth is 100.
 
 ### 9.9 Examples
-
-Delete trailing spaces from current line:
-
-```text
->J(>EQC'1'[:XS]-J EQS/ /[-D:>J-JXS])
-```
 
 Number lines 1-999:
 
@@ -1480,11 +1517,11 @@ A file is read as UTF-8 or Latin-1, decided by the first byte above ASCII: UTF-8
 that byte begins a valid UTF-8 sequence, Latin-1 otherwise. In a UTF-8 file, a byte that
 is not part of valid UTF-8 is kept as it is and written back unchanged.
 
-Tabs are expanded to spaces and line breaks end lines; every other character, including
-control characters, is kept. A line ends with LF, CRLF, or a CR, vertical tab or form feed
-on its own. A character that cannot be drawn as it is takes one column
-in reverse video: a control character shows as its Unicode control picture (`␁` for
-CONTROL-A), and an invisible character or an invalid byte as `�`.
+Tabs are kept as tabs (11.5), and line breaks end lines. Every other character, including
+control characters, is kept. A line ends with LF, CRLF, or a CR on its own; unlike in the
+Pascal editor, a vertical tab or form feed does not end one. A character that cannot be
+drawn as it is takes one column in reverse video: a control character shows as its Unicode
+control picture (`␁` for CONTROL-A), and an invisible character or an invalid byte as `�`.
 
 A column holds one character, but on screen a wide character, such as a CJK character
 or most emoji, takes two cells, and a combining mark takes none, being drawn over the
@@ -1518,9 +1555,19 @@ file keeps its encoding; a file with no input, or an ASCII one, is written as UT
 `-U` option, given at start-up or with FO, FE or FGO, writes UTF-8 instead.
 
 It is also written with the line break, LF or CRLF, that the first line of the input file
-it replaces ends with, so an edited file keeps that too. If other lines of the input end
-with the other one, Ludwig says so, once, as they will not when the file is saved. A file
-with no input is written with LF.
+it replaces ends with, so an edited file keeps that too. A file with no input is written
+with LF.
+
+A line that is not edited is written exactly as it was read, unless `-t` or `-T` changes
+its tabs (11.5). That covers what is not part of its text:
+
+- A line break other than the file's: the other of LF and CRLF, or a CR on its own. The
+  line keeps it even when edited; a new line gets the file's.
+- A last line with no line break. It gets one if a line is put after it, or if it is moved.
+
+A line that is moved whole, or whose edits are undone, also counts as not edited. A line
+too long to be read whole (11.2) is the exception: it is written as the lines it was split
+into.
 
 A Latin-1 output that is given a character Latin-1 cannot hold switches to UTF-8: what
 has been written so far is converted, which loses nothing, and Ludwig reports the switch
@@ -1541,23 +1588,41 @@ kept as a backup, named after it with `~` and a number one more than the highest
 - `-B N` deletes as many of the oldest as it takes to leave N, counting the new one. With
   N = 0, it deletes them all and makes none.
 
-### 11.5 Entab
+### 11.5 Tabs
 
-Tabs in an input file are expanded to spaces as it is read. When an output file is
-entabbed, the leading spaces of each line it writes are written as tabs, a tab for each
-full tab width; spaces left over, and spaces after the first character that is not a
-space, are written as they are. The tab width is the one used to expand tabs on input
-(`-w`, 8 by default).
+A tab in a file is a tab in the text. It fills the columns up to the next tab stop, and is
+drawn as spaces, but at the end of a line option `V` (5.2) marks it. The tab stops are `-w` columns apart, 8 by default, and are the same for
+every file; a frame's own tab stops (5.4) do not affect them.
 
-By default an output file is entabbed if the input file it replaces is indented with
-tabs: that is, if a line read from it has a tab among its leading whitespace. A tab
-elsewhere in a line does not count. Entabbing starts with the first such line read, so
-lines written before it, as when the top of a file is paged out, keep their spaces.
-`-t` entabs every output file and `-T` none; either may be given at start-up or with
-FO or FE.
+Dot can be on any column of a tab, and commands see each column as a space: `EQS`, `G`,
+`EQC` and the rest work as they would on spaces. When the text changes:
 
-Only leading tabs are restored: a tab after the start of a line is written back as
-spaces.
+- A tab after the change gets narrower or wider, so that it still reaches a tab stop. The
+  text after it stays where it is until the tab is used up, and then moves to the next
+  stop. Tabs adjust after each character typed, and otherwise at the end of the command
+  line or key, so columns stay put while a command procedure runs.
+- Text inserted or overtyped inside a tab turns the columns before it into spaces. What is
+  left after it is still a tab.
+- Deleting some of a tab's columns turns the rest into spaces. Deleting them all deletes
+  the tab.
+
+A tab is typed with `UI` (8.11), or with the TAB key under option `T` (5.2).
+
+Spaces that indent a line can also be written as tabs, a tab for each full tab width.
+Spaces left over, and spaces after the first character that is not a blank, are written as
+they are. By default this is done to the new and edited lines of an output file whose
+input file is indented with tabs: that is, if a line read from it has a tab among its
+leading whitespace. A tab elsewhere in a line does not count. It starts with the first
+such line read, so lines written before it, as when the top of a file is paged out, keep
+their spaces.
+
+Two options change this. Either may be given at start-up, or with FO or FE:
+
+- `-t` writes the indentation of every line as tabs, edited or not.
+- `-T` writes no tabs: every tab, edited line or not, is written as spaces.
+
+This differs from the Pascal editor, which turned every tab into spaces as it was read, and
+wrote back only indentation as tabs, with `-t`.
 
 ### 11.6 Paging (FP)
 
@@ -1669,8 +1734,8 @@ file is opened, and ER goes to the empty frame LUDWIG.
 | `-s N` | Frame space, in characters (default 100,000,000; see S in 5.5) |
 | `-m file` | Memory file, which holds the name of the last file edited, to edit if no file is given (default: `~/.lud_memory`) |
 | `-M` | No memory file |
-| `-t` | Always entab (convert leading spaces to tabs on output) |
-| `-T` | Never entab; by default an output is entabbed if its input is indented with tabs |
+| `-t` | Write the indentation of every line as tabs (see 11.5) |
+| `-T` | Write every tab as spaces; by default tabs are kept, and new indentation is written as tabs if the input is indented with them |
 | `-U` | Write the output file as UTF-8 (see 11.3) |
 | `-b N` | Back up output files, deleting the oldest backup if there are N already (default 1; see 11.4) |
 | `-B N` | Back up output files, deleting all but N backups (see 11.4) |
@@ -1683,7 +1748,7 @@ file is opened, and ER goes to the empty frame LUDWIG.
 | `-P` | Do not report the mouse, so that dragging selects text for the terminal without a modifier key |
 | `-C name` | Theme for syntax highlighting, a TextMate theme in VS Code's JSON form (default from `LUD_COLORSCHEME`, else `catppuccin-mocha` with 256 colours and `basic` with fewer). A theme `name` in the `themes` directory of the configuration directory (14.1), `themes/name.json`, replaces a shipped theme of that name. The names of micro's colour schemes that a theme replaced, such as `solarized-tc`, choose that theme, a user's replacement included. A theme's `editorCursor.foreground`, if it gives one as a red-green-blue colour, colours the terminal's cursor, set with OSC 12 where the terminal accepts it; the terminal's own cursor colour is put back with OSC 112 when Ludwig stops or suspends. An unknown name is reported and the shipped default used. So is a user theme that cannot be read, unless the name chooses a shipped theme, which is used instead. `-C list` prints the theme names, shipped and the user's, sorted and each once, and exits |
 | `-L name` | Highlight the file as the language `name`, ignoring case, whatever its name and first lines; an unknown name is reported and no file opened. `-L list` prints the language names and exits |
-| `-w N` | Tab stop width, 2 to 8 (default 8) |
+| `-w N` | How far apart tab stops are, 2 to 8 (default 8; see 11.5) |
 | `-F font` | `ludwig-gui` only. The font's family, its size in points, or both, as in `-F "JetBrains Mono 14"` or `-F 14`. A last word that is a number from 4 to 200 is the size. `-F list` prints the families of the monospaced fonts, built in and installed, and exits |
 | `-G size` | `ludwig-gui` only. The size of the window as it opens, in characters and lines, as in `-G 120x40`. It opens no larger than the screen |
 | `--` | End of options, for a file name that starts with `-` |

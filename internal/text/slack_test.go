@@ -77,9 +77,6 @@ func TestTrimSlack(t *testing.T) {
 			"DeleteChars": func(line *Line) {
 				DeleteChars(&Mark{Line: line, Col: 11}, 990)
 			},
-			"Overtype": func(line *Line) {
-				Overtype(false, 990, NewStrFrom(" "), 1, &Mark{Line: line, Col: 11})
-			},
 			"SplitLine": func(line *Line) {
 				_, err := SplitLine(&Mark{Line: line, Col: 11}, 1, nil)
 				require.NoError(t, err)

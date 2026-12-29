@@ -23,13 +23,21 @@ func charcmdInsert(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 		maximum = text.MaxStrLen - frame.Dot.Col
 	}
 
+	var saved *savedLine
+	if !fromSpan {
+		saved = saveDotLine(frame)
+	}
 	inserted := 0
 	var eqlCol int
 
 	defer func() {
 		if terminal.Interrupted() {
 			cmdStatus = false
-			removeInserted(frame, oldDotCol, inserted)
+			if saved != nil {
+				saved.restore(frame)
+			} else {
+				removeInserted(frame, oldDotCol, inserted)
+			}
 		} else if cmdStatus {
 			frame.TextModified = true
 			frame.Marks[text.MarkModified] = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
@@ -115,16 +123,11 @@ func charcmdDelete(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 	if !fromSpan {
 		saved = saveDotLine(frame)
 	}
-	deleted := 0
 
 	defer func() {
 		if cmdStatus {
-			line, from := frame.Dot.Line, frame.Dot.Col
-			to := min(from+deleted, text.MaxStrLenP)
-			text.MarksSqueeze(line, from, line, to)
-			text.MarksShift(line, to, text.MaxStrLenP-to+1, line, from)
 			frame.TextModified = true
-			frame.Marks[text.MarkModified] = text.MarkCreate(line, frame.Dot.Col, frame.Marks[text.MarkModified])
+			frame.Marks[text.MarkModified] = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
 			if frame.Marks[text.MarkEquals] != nil {
 				frame.Marks[text.MarkEquals] = text.MarkDestroy(frame.Marks[text.MarkEquals])
 			}
@@ -145,13 +148,16 @@ func charcmdDelete(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 
 		if cmdValid {
 			// Update the text of the line
-			oldUsed := frame.Dot.Line.Used
+			line := frame.Dot.Line
+			oldUsed := line.Used
+			to := from + length
 			text.DeleteChars(frame.Dot, count)
+			text.MarksSqueeze(line, from, line, to)
+			text.MarksShift(line, to, text.MaxStrLenP-to+1, line, from)
 
-			if (frame.Dot.Line.ScrRowNr() != 0) && (count != 0) && (frame.Dot.Col <= oldUsed) {
-				Screen.drawLine(frame.Dot.Line)
+			if (line.ScrRowNr() != 0) && (count != 0) && (from <= oldUsed) {
+				Screen.drawLine(line)
 			}
-			deleted += count
 			cmdStatus = true
 		}
 
@@ -169,7 +175,7 @@ func charcmdDelete(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 		if (cmd == CmdRubout) && (editMode == modeInsert) {
 			// In insert_mode treat RUBOUT as \-D
 			rept = LeadParamMinus
-			count = -1
+			count = -ruboutWidth(frame.Dot, 1)
 			cmd = CmdDeleteChar
 		}
 		if cmd != CmdDeleteChar {
@@ -177,6 +183,17 @@ func charcmdDelete(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 			return
 		}
 	}
+}
+
+// ruboutWidth returns how many columns before dot rubbing out count characters
+// takes, a tab being one character. It is more than there are if there are too
+// few characters.
+func ruboutWidth(dot *text.Mark, count int) int {
+	col := dot.Col
+	for ; count > 0 && col > 1; count-- {
+		col = dot.Line.Str.CharBefore(col)
+	}
+	return dot.Col - col + count
 }
 
 // charcmdRubout handles rubout commands
@@ -187,6 +204,7 @@ func charcmdRubout(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 			rept = LeadParamNIndef
 		} else {
 			rept = LeadParamNInt
+			count = ruboutWidth(frame.Dot, count)
 		}
 		cmdStatus = charcmdDelete(frame, rept, -count, fromSpan)
 		return cmdStatus || !fromSpan
@@ -209,15 +227,26 @@ func charcmdRubout(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 	for {
 		if rept == LeadParamPIndef {
 			count = frame.Dot.Col - 1
+		} else {
+			count = ruboutWidth(frame.Dot, count)
 		}
 		cmdValid := (count <= frame.Dot.Col-1)
 		if cmdValid {
 			eqlCol = frame.Dot.Col
+			line := frame.Dot.Line
+			atEnd := frame.Dot.Col > line.Used
 			frame.Dot.Col -= count
-			if !text.OvertypeSpaces(count, frame.Dot) {
-				return
+			if atEnd {
+				text.DeleteChars(frame.Dot, count)
+				if line.ScrRowNr() != 0 {
+					Screen.drawLine(line)
+				}
+			} else {
+				if !text.OvertypeSpaces(count, frame.Dot) {
+					return
+				}
+				frame.Dot.Col -= count
 			}
-			frame.Dot.Col -= count
 			cmdStatus = true
 		}
 		if fromSpan {

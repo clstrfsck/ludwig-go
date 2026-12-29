@@ -238,6 +238,7 @@ func setSyntaxTheme(theme *highlight.Theme, styleNr func(highlight.Style) int) {
 	}
 	themePaths = map[themePathKey]*themePath{}
 	tintedStyles = map[int]int{}
+	setTrailingStyle()
 }
 
 // themeTokenStyle returns how syntaxTheme draws a token with scopes,

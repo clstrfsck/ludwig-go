@@ -31,16 +31,12 @@ func newListingStyles() (listingStyles, bool) {
 	if syntaxTheme == nil {
 		return listingStyles{}, false
 	}
-	red := highlight.Color{Index: 1}
-	if syntaxTheme.DefaultStyle().BG.RGB {
-		red = highlight.Color{Index: -1, RGB: true, R: 0xe0, G: 0x40, B: 0x40}
-	}
 	plain := syntaxTheme.DefaultStyle().FG
 	return listingStyles{
 		plain:     defaultStyle,
 		directory: listingStyle(themeColor(plain, "entity.name.function", "entity.name.type"), true),
 		quiet:     listingStyle(themeColor(plain, "comment"), false),
-		broken:    listingStyle(themeColor(red, "invalid.illegal"), false),
+		broken:    listingStyle(themeRed(), false),
 	}, true
 }
 
@@ -53,6 +49,15 @@ func themeColor(otherwise highlight.Color, scopes ...string) highlight.Color {
 		}
 	}
 	return otherwise
+}
+
+// themeRed returns the colour the theme draws errors in, or red if it has none.
+func themeRed() highlight.Color {
+	red := highlight.Color{Index: 1}
+	if syntaxTheme.DefaultStyle().BG.RGB {
+		red = highlight.Color{Index: -1, RGB: true, R: 0xe0, G: 0x40, B: 0x40}
+	}
+	return themeColor(red, "invalid.illegal")
 }
 
 // listingStyle returns the terminal style for text in color on the theme's

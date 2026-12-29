@@ -263,7 +263,7 @@ Done:
 - Wide characters take two cells and combining marks none. The screen code
   assumes `column − ScrOffset` is the screen position, in `screen.go`,
   `charcmd.go` and the terminal's `InsertChars` and `DeleteChars` paths.
-- Tabs are expanded into spaces when a file is read, so there is no existing
+- A tab takes a column for each cell it is drawn in, so there is no existing
   column-to-cell mapping to build on. One is needed per line, for drawing,
   cursor placement and horizontal scrolling.
 - `golang.org/x/text/width` provides East Asian widths. The module already

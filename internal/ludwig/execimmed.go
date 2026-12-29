@@ -50,7 +50,6 @@ outerLoop:
 		wrapping = false
 
 		ed.Files().warnOfSplitLines()
-		ed.Files().warnOfMixedBreaks()
 		ed.Files().warnOfUnhighlightedFrames()
 		warnOfLostSteps(frame)
 		if frame != previous {
@@ -139,7 +138,7 @@ outerLoop:
 				}
 				if frame.Dot.Col != frame.MarginRight+1 {
 					Screen.position(frame.Dot.Line, frame.Dot.Col)
-					Screen.showBracketMatch(frame)
+					Screen.showAtDot(frame)
 					terminal.MoveCurs(
 						dotScreenCol(frame),
 						frame.Dot.Line.ScrRowNr(),
@@ -172,7 +171,9 @@ outerLoop:
 							}
 							frame.Dot.Col = col1 + 1
 							frame.Marks[text.MarkEquals], _ = text.SplitLine(frame.Dot, 0, frame.Marks[text.MarkEquals])
+							frame.Marks[text.MarkEquals].Line.TrimBlanks()
 							frame.Dot.Col += frame.MarginRight - col1
+							text.FitTabs()
 							wrapping = true
 							continue outerLoop
 						}
@@ -273,8 +274,9 @@ func discardTypedChar(frame *Frame) bool {
 
 // typeText reads a batch of typed text into the line at Dot, by whichever
 // of typeTextEchoed and typeTextLive suits the line. The echo assumes each
-// character takes one screen cell, so typing beside a wide character or a
-// combining mark, as well as typing that syntax highlighting or the matching
+// character takes one screen cell, and moves the text after it by one, so
+// typing beside a wide character or a combining mark, or before a tab, which
+// narrows, as well as typing that syntax highlighting or the matching
 // bracket must follow, edits the line as it goes and redraws it.
 func typeText(frame *Frame, maxLen int) (int, bool) {
 	// The frame is marked as modified only once the batch ends, which may be
@@ -285,10 +287,19 @@ func typeText(frame *Frame, maxLen int) (int, bool) {
 			showDocument(frame, true)
 		}
 	}
-	if frame.Highlighter != nil || frame.Options.Has(text.OptBracketMatch) || !allOneCell(frame.Dot.Line) {
+	if frame.Highlighter != nil || frame.Options.Has(text.OptBracketMatch) || !allOneCell(frame.Dot.Line) || tabFrom(frame.Dot) {
 		return typeTextLive(frame, maxLen)
 	}
 	return typeTextEchoed(frame, maxLen)
+}
+
+// tabFrom reports whether there is a tab at Dot or after it on its line.
+func tabFrom(dot *text.Mark) bool {
+	if dot.Col > dot.Line.Used {
+		return false
+	}
+	_, width := dot.Line.Str.NextTab(dot.Col, dot.Line.Used)
+	return width > 0
 }
 
 // typeTextEchoed reads a batch of typed text into the line at Dot. The
@@ -331,17 +342,9 @@ func typeTextEchoed(frame *Frame, maxLen int) (int, bool) {
 // whether they were stored.
 func typeTextLive(frame *Frame, maxLen int) (int, bool) {
 	line := frame.Dot.Line
-	startCol := frame.Dot.Col
-	var saved *savedLine
-	if editMode == modeOvertype {
-		saved = saveDotLine(frame)
-	}
+	saved := saveDotLine(frame)
 	rollBack := func() {
-		if editMode == modeOvertype {
-			saved.restore(frame)
-		} else {
-			removeInserted(frame, startCol, frame.Dot.Col-startCol)
-		}
+		saved.restore(frame)
 		syntaxApplyDirty(frame)
 	}
 
@@ -367,6 +370,7 @@ func typeTextLive(frame *Frame, maxLen int) (int, bool) {
 			rollBack()
 			return typed, false
 		}
+		text.FitTabs()
 		typed++
 		// Highlighting can run to the end of the frame, so while more keys
 		// are already waiting, as in a paste, leave it until they have been
@@ -374,7 +378,7 @@ func typeTextLive(frame *Frame, maxLen int) (int, bool) {
 		// dirty, so the colours are never stale while the editor waits.
 		if !terminal.KeyPending() {
 			syntaxApplyDirty(frame)
-			Screen.showBracketMatch(frame)
+			Screen.showAtDot(frame)
 			terminal.MoveCurs(dotScreenCol(frame), line.ScrRowNr())
 		}
 	}
@@ -401,7 +405,6 @@ func executeImmedBatch(frame *Frame, ed *Editor) {
 	if err == nil {
 		for {
 			ed.Files().warnOfSplitLines()
-			ed.Files().warnOfMixedBreaks()
 			ed.Files().warnOfUnhighlightedFrames()
 			// Destroy all of cmd_span's contents.
 			if cmdSpan.MarkOne.Line != nil {
@@ -465,5 +468,9 @@ func runBinding(frame *Frame, ed *Editor, b *keyBinding) (*Frame, bool) {
 	if b.Command == CmdExtended {
 		return codeInterpret(frame, ed, LeadParamNone, 1, b.Code, true)
 	}
-	return ed.Execute(frame, b.Command, b.Rep, b.count(), b.Tpar, false)
+	command := b.Command
+	if tabInserts(frame, command) {
+		command = CmdUserInsertTab
+	}
+	return ed.Execute(frame, command, b.Rep, b.count(), b.Tpar, false)
 }

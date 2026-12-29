@@ -90,7 +90,9 @@ var oldExpansions = []expansionGroup{
 	},
 	{
 		CmdPrefixU, []commandExpansion{
+			{'B', CmdUserTrimBlanks},
 			{'C', CmdUserCommandIntroducer},
+			{'I', CmdUserInsertTab},
 			{'K', CmdUserKey},
 			{'P', CmdUserParent},
 			{'S', CmdUserSubprocess},
@@ -325,7 +327,9 @@ var newExpansions = []expansionGroup{
 	},
 	{
 		CmdPrefixU, []commandExpansion{
+			{'B', CmdUserTrimBlanks},
 			{'C', CmdUserCommandIntroducer},
+			{'I', CmdUserInsertTab},
 			{'T', CmdUserTerminalCopy},
 			{'U', CmdUserUndo},
 		},

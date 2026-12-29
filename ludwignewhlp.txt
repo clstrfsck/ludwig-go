@@ -235,10 +235,12 @@
   TO     Text Overtype       Overtype text into line
   TS     Text Swap           Swaps a pair of lines
   TX     Text Execute        Prompts for and executes a Command Procedure
+  UB     Remove Blanks       Removes the blanks at the ends of lines
   UC     Command Introducer  Types the command introducer into the text
-  UT     Terminal Copy       Copies text to the terminal's paste buffer
 !
 \%
+  UI     Insert Tab          Inserts a tab into the text
+  UT     Terminal Copy       Copies text to the terminal's paste buffer
   UU     Undo                Undoes or redoes changes to the frame
   V      Verify              Command Procedure interactive verify
   WB     Window Back         Moves the window back over the frame
@@ -259,10 +261,10 @@
   (      Direct Entry        An unprompted version of Execute String
   "      Ditto               Copies characters from line above
   '      Ditto from below    Copies characters from line below
-  {      Left Margin         Resets the left margin
-  }      Right Margin        Resets the right margin
 !
 \%
+  {      Left Margin         Resets the left margin
+  }      Right Margin        Resets the right margin
   ?      Invisible Insert    Insert characters invisibly
 
   Special Keys
@@ -281,8 +283,6 @@
   Up    Arrow   Keyboard Up       Moves Dot to next line
   Down  Arrow   Keyboard Down     Moves Dot to previous line
   Home          Keyboard Home     Moves Dot to the home position
-
-
 
 
 !
@@ -1229,7 +1229,7 @@
 
      W    screen width
 
-     O    editor options:    (all but H off by default)
+     O    editor options:    (all but H and V off by default)
           =S     Show current options; $O=S shows those for new frames
           =B     Matching brackets: the opening bracket that matches a
                  closing bracket before Dot, and the closing bracket that
@@ -1243,6 +1243,8 @@
                  margin
           =L     Line numbers in a gutter at the left of the screen
           =N     Newline when <RETURN> is pressed in insert mode
+          =T     Tabs: <TAB> inserts a tab in insert mode, as UI does
+          =V     View the blanks at the ends of lines
           =W     Wrap at right margin
 
      M    left and right margin settings (default is M=(1,terminal_width))
@@ -2479,6 +2481,30 @@
 
  LEADING PARAMETER: [none, + , - , +n , -n , > , < , @ ] TS
 !
+\UB
+ UB      REMOVE BLANKS
+ ==      =============
+
+   This command removes the spaces and tabs at the ends of n lines, starting
+ with the line Dot is on.  Dot does not move.  Nothing else removes them but
+ deleting them, or the commands that lay out text.
+   EP'O=V' shows where they are.
+
+ EXAMPLES:
+
+      UB     remove them from the current line
+     3UB     remove them from this line and the next two
+    >UB      remove them from this line to the end of the frame
+    <UB      remove them from every line above this one
+ (<UB>UB)    remove them from the whole frame
+
+
+
+
+
+
+ LEADING PARAMETER: [none, + , - , +n , -n , > , < , @ ] UB
+!
 \UC
  UC      COMMAND INTRODUCER
  ==      ==================
@@ -2503,6 +2529,30 @@
 
  LEADING PARAMETER: [none,   ,   ,    ,    ,   ,   ,   ] UC
 !
+\UI
+ UI      INSERT TAB
+ ==      ==========
+
+   This command inserts a tab at Dot, or n of them, and leaves Dot after it.
+ It inserts in overtype mode too.
+   A tab reaches to the next tab stop.  Its stops are every 8 columns, or as
+ set with -w on the command line, whatever EP'T=...' has set for the <TAB>
+ key.  When the text before a tab changes, the tab gets narrower or wider, so
+ that it still reaches a tab stop.
+   EP'O=T' makes the <TAB> key insert a tab in insert mode.
+
+
+ EXAMPLES:
+
+    UI   insert a tab
+   3UI   insert 3 tabs
+
+
+
+
+
+ LEADING PARAMETER: [none, + ,   , +n ,    ,   ,   ,   ] UI
+!
 \UT
  UT      TERMINAL COPY
  ==      =============
@@ -2512,7 +2562,7 @@
  ssh too.
    UT copies the text that D would delete with the same leading parameter.
  It does not delete anything.  The text, Dot and the marks do not change.
- Lines are joined with newlines.
+ Lines are joined with newlines, and tabs are kept.
    The terminal does not reply, so UT cannot tell whether the copy worked.
  It reports what it sent.  To bring text back in, use the terminal's paste.
    UT fails if there is nothing to copy, or more than 64 KiB.  It works only
@@ -3423,7 +3473,7 @@
    Moves to the next tab position on the line, if any.  Tabs are set by
  default on columns 1, 9, 17,... etc.  See command EP for information on
  setting tabs.
-
+   To insert a tab instead, use UI, or set EP'O=T' for the <TAB> key.
 
 
 
@@ -3472,7 +3522,7 @@
  Equivalent to the command sequence -AC TO/ / -AC when in overtype mode
  and -AC DC when in insert mode.
 
-
+   A tab just before Dot is taken as one character.
 
 
 

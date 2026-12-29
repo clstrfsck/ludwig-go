@@ -27,6 +27,7 @@ func LinesInject(lines []*Line, beforeLine *Line) {
 	for _, line := range lines {
 		thisFrame.SpaceLeft -= line.Len()
 		line.noteSlack()
+		line.noteTabs()
 	}
 	recordInject(lines[0], len(lines))
 
@@ -121,7 +122,39 @@ func (line *Line) usedFrom(col int) int {
 }
 
 // TextFrom returns length characters from col, taking those past the end of
-// the text to be spaces.
+// the text to be spaces. It gives a tab only if it takes all of it, and spaces
+// for one it takes part of.
 func (line *Line) TextFrom(col, length int) *Str {
-	return NewStrCopy(&line.Str, col, min(line.usedFrom(col), length), length)
+	str := NewStrCopy(&line.Str, col, min(line.usedFrom(col), length), length)
+	if _, end, ok := line.Str.tabAcross(col); ok {
+		str.clearTabs(0, min(end-col, length))
+	}
+	if start, _, ok := line.Str.tabAcross(col + length); ok {
+		str.clearTabs(max(start-col, 0), length)
+	}
+	return str
+}
+
+// TextEnd returns the column of the last character on the line that is not a
+// blank, or 0 if there is none.
+func (line *Line) TextEnd() int {
+	return line.Str.TrimmedLen(' ', line.Used)
+}
+
+// TrimBlanks deletes the blanks at the end of the line, and reports whether
+// there were any. It leaves the line's marks where they are.
+func (line *Line) TrimBlanks() bool {
+	end := line.TextEnd()
+	if !line.eraseChars(end+1, line.Used-end) {
+		return false
+	}
+	line.redraw()
+	return true
+}
+
+// redraw draws the line again if it is on the screen.
+func (line *Line) redraw() {
+	if line.ScrRowNr() != 0 {
+		display.LineRedrawn(line)
+	}
 }

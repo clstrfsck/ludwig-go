@@ -27,6 +27,8 @@ type Frame struct {
 	// slack lists the lines to trim when the step ends. It may hold a line
 	// more than once, or one that has since left the frame.
 	slack []*Line
+	// unfit lists the lines whose tabs FitTabs is to fit, on the same terms.
+	unfit []*Line
 }
 
 // Line represents a line header
@@ -35,11 +37,12 @@ type Line struct {
 	Str   Str
 	Used  int
 	extra *lineExtras
+	form  LineForm
 	// slot is the line's place in its index node, and scrRowNr the screen
-	// row it is drawn on, 0 if none. They are 32-bit, plenty for either,
+	// row it is drawn on, 0 if none. They are 16-bit, plenty for either,
 	// so that the line fits in 64 bytes.
-	slot     int32
-	scrRowNr int32
+	slot     int16
+	scrRowNr int16
 }
 
 // ScrRowNr returns the screen row the line is drawn on, 0 if none.
@@ -49,7 +52,7 @@ func (line *Line) ScrRowNr() int {
 
 // SetScrRowNr records the screen row the line is drawn on, 0 for none.
 func (line *Line) SetScrRowNr(row int) {
-	line.scrRowNr = int32(row)
+	line.scrRowNr = int16(row)
 }
 
 // StyleRun is a run of a line drawn in one terminal style. It starts at
