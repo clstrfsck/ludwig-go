@@ -493,8 +493,9 @@ the left margin when auto-indent is off, and those of the word-processing comman
 
 The TAB key obeys this under option `T` (5.2), after text as well as before it. When there
 are only blanks before Dot, its tabs take in the spaces since the last tab stop of files. So
-with stops 4 columns apart, and tabs that take 8, TAB pressed twice makes one tab. `UI`
-(8.11) always inserts a tab.
+with stops 4 columns apart, and tabs that take 8, TAB pressed twice makes one tab.
+BACKSPACE then deletes all of that tab, as it does any other (8.1), while `UU` takes back
+only the second TAB. `UI` (8.11) always inserts a tab.
 
 The options `-t` and `-T` set this parameter for the frame whose file they are given for
 (11.5).
