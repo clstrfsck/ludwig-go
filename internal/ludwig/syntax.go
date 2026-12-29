@@ -170,15 +170,52 @@ func syntaxLanguage(name string) (string, bool) {
 }
 
 func syntaxByFileType(fileType string) *languageDef {
-	if !syntaxEnabled {
-		return nil
-	}
 	for _, def := range allLanguageDefs() {
 		if def.fileType == fileType {
 			return def
 		}
 	}
 	return nil
+}
+
+// languageFile returns the file whose language is the frame's: its input file,
+// or for a new file, its output file, or nil if it has neither.
+func (frame *Frame) languageFile() *files.File {
+	if file := frame.inputFileObj(); file != nil {
+		return file
+	}
+	return frame.outputFileObj()
+}
+
+// language returns the name of the language of the frame's file, or an empty
+// string if it has no file. The language is the one -L gave, or else is
+// detected from the file's name and the frame's first lines. It is found
+// whether or not the frame is highlighted.
+func (frame *Frame) language() string {
+	file := frame.languageFile()
+	if file == nil {
+		return ""
+	}
+	if file.Language != "" {
+		return file.Language
+	}
+	if frame.Highlighter != nil && frame.highlightedFile == file {
+		return frame.Highlighter.fileType
+	}
+	if def := detectLanguage(file.Filename, firstLines(frame)); def != nil {
+		return def.fileType
+	}
+	return ""
+}
+
+// firstLines returns the lines of frame that its language is detected from.
+func firstLines(frame *Frame) [][]byte {
+	buf := newLudwigBuffer(frame)
+	lines := make([][]byte, min(buf.LinesNum(), syntaxSignatureLines))
+	for i := range lines {
+		lines[i] = buf.LineBytes(i)
+	}
+	return lines
 }
 
 // syntaxForFile returns a highlighter for the language -L gave for file, or
@@ -204,10 +241,7 @@ func setupSyntaxHighlighting(frame *Frame) {
 		return
 	}
 
-	file := frame.inputFileObj()
-	if file == nil {
-		file = frame.outputFileObj()
-	}
+	file := frame.languageFile()
 	if file == nil {
 		clearFrameHighlighting(frame)
 		return
@@ -221,12 +255,7 @@ func setupSyntaxHighlighting(frame *Frame) {
 		return
 	}
 
-	buf := newLudwigBuffer(frame)
-	lines := make([][]byte, min(buf.LinesNum(), syntaxSignatureLines))
-	for i := range lines {
-		lines[i] = buf.LineBytes(i)
-	}
-	if h := syntaxForFile(file, lines); h != nil {
+	if h := syntaxForFile(file, firstLines(frame)); h != nil {
 		frame.Highlighter = h
 		frame.highlightedFile = file
 		frame.highlighted = highlightProgress{}
