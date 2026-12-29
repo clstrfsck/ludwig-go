@@ -91,7 +91,7 @@ def test_ub_removes_the_blanks_of_a_whole_file(editor):
     content = "ab  \n\t\n  cd\t \r\nend  \nlast "
     ed = _editor(editor, content)
     ed.key("down-arrow")
-    ed.command("(<UB>UB)")
+    ed.send("\\(<UB>UB)")
     assert [ed.row(i) for i in range(5)] == ["ab", "", "  cd", "end", "last"]
     ed.send("\\UU")
     assert ed.row(0) == "ab··"

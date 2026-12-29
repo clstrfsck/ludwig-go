@@ -411,16 +411,20 @@ for new frames (using `$` prefix).
 
 | Flag | Option | Default | Description |
 | ---- | ------ | ------- | ----------- |
-| I | Auto-indent | Off | New lines inherit leading whitespace from previous line |
+| I | Auto-indent | On | New lines inherit leading whitespace from previous line |
 | W | Auto-wrap | Off | Text wraps at right margin during insert |
 | T | Tab key inserts tabs | Off | In insert mode the TAB key inserts a tab, as `UI` does (8.11), rather than moving Dot |
 | V | View trailing blanks | On | The blanks at the end of each line are drawn on a background mixed from the theme's background and its colour for errors. Without a theme, or with one in the terminal's palette colours, a space is drawn as `·` and a tab as `→`. Blanks before Dot are not marked while Dot is among them or at the end of the line, so a space is not marked as it is typed |
-| N | Newline | Off | Return/ZC in insert mode splits line (like SL) |
+| N | Newline | On | Return/ZC in insert mode splits line (like SL) |
 | L | Line numbers | Off | Each line's number is shown in a gutter at the left of the window |
-| B | Matching brackets | Off | The opening bracket that matches a closing bracket just before Dot is marked, as is the closing bracket that matches an opening bracket at Dot, so typing a closing bracket marks its partner, and Dot between `)` and `(` marks two. A marked bracket keeps its colour on a background mixed four parts of it to six of the usual background; without a theme, or with one in the terminal's palette colours, it is drawn in reverse video. Parentheses, square brackets and braces each match only their own kind, skipping nested pairs, whether or not they are in strings or comments. Only the lines on the screen are searched, so a match off the screen is not shown |
-| G | Search matches | Off | After `G`, every match of its target on the screen is marked, as option `B` marks a bracket. The marks appear as `G` starts to search, so the "This one?" prompt shows them too. They stay while `G` is repeated. They also stay while the `W` commands or the mouse move the window or Dot, so the other matches can be looked over. Any other command, the first character typed or a failed `G` removes them. Only the lines drawn are searched, one scan each. `R`'s matches are marked in the same way while it asks "Replace this one?". Nothing is marked in batch mode |
-| F | Find as typed | Off | `G` finds its target as it is typed at its prompt (8.3) |
+| B | Matching brackets | On | The opening bracket that matches a closing bracket just before Dot is marked, as is the closing bracket that matches an opening bracket at Dot, so typing a closing bracket marks its partner, and Dot between `)` and `(` marks two. A marked bracket keeps its colour on a background mixed four parts of it to six of the usual background; without a theme, or with one in the terminal's palette colours, it is drawn in reverse video. Parentheses, square brackets and braces each match only their own kind, skipping nested pairs, whether or not they are in strings or comments. Only the lines on the screen are searched, so a match off the screen is not shown |
+| G | Search matches | On | After `G`, every match of its target on the screen is marked, as option `B` marks a bracket. The marks appear as `G` starts to search, so the "This one?" prompt shows them too. They stay while `G` is repeated. They also stay while the `W` commands or the mouse move the window or Dot, so the other matches can be looked over. Any other command, the first character typed or a failed `G` removes them. Only the lines drawn are searched, one scan each. `R`'s matches are marked in the same way while it asks "Replace this one?". Nothing is marked in batch mode |
+| F | Find as typed | On | `G` finds its target as it is typed at its prompt (8.3) |
 | H | Syntax highlighting | On, unless Ludwig is started with `-H` or the terminal has fewer than 8 colours | The frame's text is highlighted (11.2, 14) |
+
+These are the defaults in screen mode. In batch mode every option starts off, as all of
+them did in the Pascal editor, so existing procedures run as they did there. In screen mode
+a procedure that uses ZC or SL may first need to turn `N` and `I` off.
 
 `EP'O=I'` turns auto-indent on and `EP'O=(-I)'` turns it off. `EP'O=S'` shows the current
 frame's options, and `EP'$O=S'` those that new frames start with.

@@ -147,11 +147,11 @@ def test_option_h_at_the_ep_prompt(editor):
     ed = _started_without(editor)
     ed.command("EP")
     ed.settle(1.0)
-    assert any("Editing options" in row and "(V)" in row for row in ed.rows())
+    assert any("Editing options" in row and "(B,F,G,I,N,V)" in row for row in ed.rows())
 
     ed.send("O=H\r")
     ed.settle(1.0)
-    assert any("Editing options" in row and "(H,V)" in row for row in ed.rows())
+    assert any("Editing options" in row and "(B,F,G,H,I,N,V)" in row for row in ed.rows())
     assert any("Screen height" in row for row in ed.rows()), "the display is whole"
 
     ed.send("\r")
