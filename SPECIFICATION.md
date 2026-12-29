@@ -413,7 +413,7 @@ for new frames (using `$` prefix).
 | ---- | ------ | ------- | ----------- |
 | I | Auto-indent | On | New lines inherit leading whitespace from previous line |
 | W | Auto-wrap | Off | Text wraps at right margin during insert |
-| T | Tab key inserts tabs | Off | In insert mode the TAB key inserts a tab, as `UI` does (8.11), rather than moving Dot |
+| T | Tab key inserts space | Off | In insert mode the TAB key inserts white space up to the next tab stop (5.4), rather than moving Dot. What it inserts is as the I parameter says (5.5) |
 | V | View trailing blanks | On | The blanks at the end of each line are drawn on a background mixed from the theme's background and its colour for errors. Without a theme, or with one in the terminal's palette colours, a space is drawn as `·` and a tab as `→`. Blanks before Dot are not marked while Dot is among them or at the end of the line, so a space is not marked as it is typed |
 | N | Newline | On | Return/ZC in insert mode splits line (like SL) |
 | L | Line numbers | Off | Each line's number is shown in a gutter at the left of the window |
@@ -460,8 +460,9 @@ Tab options via EP:
 - `T=I`: Insert a ruler line showing current tab stops
 - `T=R`: Set tabs from a ruler line (L marks left margin, R marks right margin)
 
-These stops are where `ZT` and `ZB` move Dot. The tabs in the text reach to the tab stops
-of files instead, which only `-w` sets (11.5).
+These stops are where `ZT` and `ZB` move Dot, along with the margins, and where the TAB key
+inserts white space to under option `T` (5.2), without the margins. The tabs in the text
+reach to the tab stops of files instead, which only `-w` sets (11.5).
 
 ### 5.5 Indentation (I)
 
@@ -477,6 +478,11 @@ among the blanks that line starts with. A line of nothing but blanks is not coun
 one indented with a single space, as the lines of a block comment often are. If there is no
 such line it depends on the language of the frame's file (11.2), which need not be
 highlighted: tabs for `makefile`, `go`, `gomod` and `gdscript`, and spaces for the rest.
+
+The TAB key obeys this under option `T` (5.2), after text as well as before it. When there
+are only blanks before Dot, its tabs take in the spaces since the last tab stop of files. So
+with stops 4 columns apart, and tabs that take 8, TAB pressed twice makes one tab. `UI`
+(8.11) always inserts a tab.
 
 The EP display shows what automatic comes to at Dot, as in `Automatic (tabs)`.
 
@@ -628,7 +634,7 @@ Advance Dot to the next line. Target column depends on options:
 #### ZT — Tab
 
 Move Dot right to the next tab stop. The TAB key does the same, unless option `T` (5.2)
-makes it insert a tab.
+makes it insert white space.
 
 #### ZB — Backtab
 
@@ -1258,7 +1264,7 @@ Insert the command introducer character as text.
 #### UI — Insert Tab
 
 Insert a tab at Dot, reaching to the next tab stop of the file (11.5), and leave Dot after
-it. It inserts in overtype mode too.
+it. It inserts in overtype mode too, and whatever the I parameter says (5.5).
 
 - `UI`: Insert a tab
 - `NUI`: Insert N tabs
@@ -1627,7 +1633,8 @@ Dot can be on any column of a tab, and commands see each column as a space: `EQS
 - Deleting some of a tab's columns turns the rest into spaces. Deleting them all deletes
   the tab.
 
-A tab is typed with `UI` (8.11), or with the TAB key under option `T` (5.2).
+A tab is typed with `UI` (8.11), or with the TAB key under option `T` (5.2) if the I
+parameter allows (5.5).
 
 Spaces that indent a line can also be written as tabs, a tab for each full tab width.
 Spaces left over, and spaces after the first character that is not a blank, are written as

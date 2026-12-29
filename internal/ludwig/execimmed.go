@@ -468,9 +468,10 @@ func runBinding(frame *Frame, ed *Editor, b *keyBinding) (*Frame, bool) {
 	if b.Command == CmdExtended {
 		return codeInterpret(frame, ed, LeadParamNone, 1, b.Code, true)
 	}
-	command := b.Command
-	if tabInserts(frame, command) {
-		command = CmdUserInsertTab
+	if tabInserts(frame, b.Command) {
+		Screen.hideSearch()
+		Screen.hideSelection()
+		return frame, frame.insertToTabStop(b.count())
 	}
-	return ed.Execute(frame, command, b.Rep, b.count(), b.Tpar, false)
+	return ed.Execute(frame, b.Command, b.Rep, b.count(), b.Tpar, false)
 }

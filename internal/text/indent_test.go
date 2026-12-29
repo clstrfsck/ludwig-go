@@ -27,6 +27,13 @@ func indentedFrame(t *testing.T, lines ...string) *Frame {
 	return frame
 }
 
+func useTabWidth(t *testing.T, width int) {
+	t.Helper()
+	old := TabWidth
+	t.Cleanup(func() { TabWidth = old })
+	TabWidth = func() int { return width }
+}
+
 func useLanguageWithTabs(t *testing.T, tabs bool) {
 	t.Helper()
 	old := LanguageUsesTabs
@@ -87,4 +94,86 @@ func TestAutomaticIndentationAtTheEndOfTheFrame(t *testing.T) {
 	useLanguageWithTabs(t, false)
 	frame := indentedFrame(t, "^a")
 	assert.True(t, frame.IndentsWithTabs(frame.LastLine()))
+}
+
+func TestInsertBlanksTo(t *testing.T) {
+	useTabWidth(t, 8)
+	for _, tt := range []struct {
+		name     string
+		line     string
+		from, to int
+		want     string
+	}{
+		{"up to a stop", "x", 1, 9, "^x"},
+		{"tabs then spaces", "x", 1, 20, "^^   x"},
+		{"less than a tab", "x", 1, 5, "    x"},
+		{"after spaces in the indentation", "    x", 5, 9, "^x"},
+		{"but only back to the last stop", "            x", 13, 17, "        ^x"},
+		{"after tabs", "^x", 9, 13, "^    x"},
+		{"after spaces and a tab", "  ^x", 9, 17, "  ^^x"},
+		{"after text", "ab  x", 5, 9, "ab  ^x"},
+		{"inside a tab", "^x", 4, 9, "^^x"},
+		{"past the end of an empty line", "", 9, 17, "^^"},
+		{"past the end of a blank one", "  ", 5, 9, "^"},
+		{"past the end of the text", "ab", 5, 9, "ab  ^"},
+		{"nowhere", "    x", 5, 5, "    x"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			for indent, want := range map[Indentation]string{IndentTabs: tt.want, IndentSpaces: ""} {
+				frame := indentedFrame(t, tt.line)
+				frame.Indent = indent
+				frame.History = NewHistory()
+				line := frame.FirstLine()
+				before := line.tabbed()
+				BeginStep(frame)
+				frame.Dot = MarkCreate(line, tt.from, frame.Dot)
+
+				require.True(t, InsertBlanksTo(tt.to, frame.Dot))
+				EndStep()
+
+				assert.Equal(t, tt.to, frame.Dot.Col)
+				if indent == IndentTabs {
+					assert.Equal(t, want, line.tabbed())
+				} else {
+					assert.Equal(t, strings.Count(before, "^"), strings.Count(line.tabbed(), "^"), "no tab is made of spaces")
+				}
+				if tt.from != tt.to {
+					require.True(t, frame.Undo())
+				}
+				assert.Equal(t, before, frame.FirstLine().tabbed())
+			}
+		})
+	}
+}
+
+func TestInsertBlanksOnTheNullLine(t *testing.T) {
+	useTabWidth(t, 8)
+	frame := indentedFrame(t, "a")
+	frame.Indent = IndentTabs
+	frame.Dot = MarkCreate(frame.LastLine(), 1, frame.Dot)
+
+	require.True(t, InsertBlanksTo(17, frame.Dot))
+
+	assert.Equal(t, "^^", frame.Dot.Line.tabbed())
+	assert.Equal(t, 2, frame.Dot.Line.Number())
+}
+
+func TestInsertBlanksWithNoRoom(t *testing.T) {
+	frame := indentedFrame(t, "abc")
+	frame.Dot = MarkCreate(frame.FirstLine(), 1, frame.Dot)
+
+	assert.False(t, InsertBlanksTo(MaxStrLen, frame.Dot))
+
+	assert.Equal(t, "abc", frame.FirstLine().tabbed())
+}
+
+// tabbed returns the text of line with each tab as ^.
+func (line *Line) tabbed() string {
+	var sb strings.Builder
+	from := 1
+	for start, width := range line.Str.Tabs(1, line.Used) {
+		sb.WriteString(line.Str.Slice(from, start-from) + "^")
+		from = start + width
+	}
+	return sb.String() + line.Str.Slice(from, line.Used+1-from)
 }

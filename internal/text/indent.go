@@ -58,3 +58,65 @@ func (line *Line) indentation() Indentation {
 	}
 	return IndentSpaces
 }
+
+// InsertBlanksTo inserts blanks at dst up to column col, and draws them. They
+// are tabs, as many as fit, and then spaces, if that is what new indentation
+// there is made of, and otherwise all spaces. In a line's indentation the tabs
+// take in the spaces before dst back to the last tab stop. It reports whether
+// there was room.
+func InsertBlanksTo(col int, dst *Mark) bool {
+	from := dst.Col
+	tabs := dst.Line.Frame().IndentsWithTabs(dst.Line)
+	if indentStart := dst.Line.indentationFrom(from); indentStart > 0 {
+		from = indentStart
+	}
+	if !InsertSpaces(col-dst.Col, dst) {
+		return false
+	}
+	if tabs {
+		dst.Line.spacesToTabs(from, col)
+	}
+	return true
+}
+
+// indentationFrom returns the last tab stop of files at or before the blanks
+// that text put at col would follow, whether they are there or would pad the
+// line. It returns 0 if there is anything but blanks before col.
+func (line *Line) indentationFrom(col int) int {
+	before := min(col-1, line.Used)
+	if line.Str.TrimmedLen(' ', before) > 0 {
+		return 0
+	}
+	from := min(col, line.Used+1)
+	return from - (from-1)%TabWidth()
+}
+
+// spacesToTabs makes tabs of the spaces in columns [from, to), as many as fit,
+// each reaching to the next tab stop of files.
+func (line *Line) spacesToTabs(from, to int) {
+	tabWidth := TabWidth()
+	made := false
+	for col, width := from, 0; col < to; col += width {
+		width = tabWidth - (col-1)%tabWidth
+		if col+width <= to && line.Str.onlySpaces(col, width) {
+			recordLineChange(line, col, width, width)
+			line.Str.SetTab(col, width)
+			made = true
+		}
+	}
+	if made {
+		line.changed()
+		line.redraw()
+	}
+}
+
+// onlySpaces reports whether the n characters from start are spaces, none of
+// them in a tab.
+func (s *Str) onlySpaces(start, n int) bool {
+	for i := start - minIndex; i < start-minIndex+n; i++ {
+		if s.raw(i) != ' ' {
+			return false
+		}
+	}
+	return true
+}

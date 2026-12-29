@@ -118,13 +118,13 @@ def test_saving_inside_a_command_line_keeps_the_tabs(editor):
     assert ed.row(0) == "Xa      b"
 
 
-def test_the_tab_key_inserts_tabs_with_option_t(editor):
+def test_the_tab_key_inserts_white_space_with_option_t(editor):
     ed = _editor(editor, "ab\nend\n")
     ed.send("\t")
     assert ed.row(0) == "ab", "without the option the key only moves"
     ed.key("back-tab")
     assert ed.screen.cursor.x == 0
-    ed.command("EP'O=T'")
+    ed.command("EP'O=T,I=T'")
 
     ed.send("\t")
     assert ed.row(0) == "        ab"
@@ -133,9 +133,36 @@ def test_the_tab_key_inserts_tabs_with_option_t(editor):
     assert _saved(ed) == "\tx\tyab\nend\n"
 
 
+@pytest.mark.parametrize("content, saved", [
+    ("ab\nif\n\tx\n", "\tab\nif\n\tx\n"),
+    ("ab\nif\n    x\n", "        ab\nif\n    x\n"),
+    ("ab\n", "        ab\n"),
+], ids=["tabs", "spaces", "neither"])
+def test_the_tab_key_indents_as_the_file_does(editor, content, saved):
+    ed = _editor(editor, content)
+    ed.command("EP'O=T'")
+    ed.send("\t")
+    assert ed.row(0) == "        ab"
+    assert ed.screen.cursor.x == 8
+    assert _saved(ed) == saved
+
+
+def test_the_tab_key_makes_a_tab_of_two_short_stops(editor):
+    ed = _editor(editor, "ab\n")
+    ed.command("EP'O=T,I=T,T=W4'")
+    ed.send("\t")
+    assert ed.row(0) == "    ab"
+    ed.send("\t")
+    assert ed.row(0) == "        ab"
+    _run(ed, "UU")
+    assert ed.row(0) == "    ab"
+    _run(ed, "-UU")
+    assert _saved(ed) == "\tab\n"
+
+
 def _at_the_end_of_ab(editor):
     ed = _editor(editor, "ab\nend\n")
-    ed.command("EP'O=T'")
+    ed.command("EP'O=T,I=T'")
     for _ in range(2):
         ed.key("right")
     return ed

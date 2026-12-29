@@ -1339,7 +1339,7 @@
                  margin
           =L     Line numbers in a gutter at the left of the screen
           =N     Newline when <RETURN> is pressed in insert mode
-          =T     Tabs: <TAB> inserts a tab in insert mode, as UI does
+          =T     Tab: <TAB> inserts space to the next tab stop in insert mode
           =V     View the blanks at the ends of lines
           =W     Wrap at right margin
 
@@ -2707,7 +2707,7 @@
  set with -w on the command line, whatever EP'T=...' has set for the <TAB>
  key.  When the text before a tab changes, the tab gets narrower or wider, so
  that it still reaches a tab stop.
-   EP'O=T' makes the <TAB> key insert a tab in insert mode.
+   EP'O=T' makes the <TAB> key insert tabs or spaces, as EP'I=...' says.
 
 
  EXAMPLES:
@@ -3665,8 +3665,8 @@
    Moves to the next tab position on the line, if any.  Tabs are set by
  default on columns 1, 9, 17,... etc.  See command EP for information on
  setting tabs.
-   To insert a tab instead, use UI, or set EP'O=T' for the <TAB> key.
-
+   Set EP'O=T' to have the <TAB> key insert space up to there instead.  UI
+ inserts a tab.
 
 
 
