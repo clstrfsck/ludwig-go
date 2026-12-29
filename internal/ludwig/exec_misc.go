@@ -137,6 +137,28 @@ func execUserCommandIntroducer(s *execState) {
 	s.cmdSuccess = s.cmdErr == nil
 }
 
+func execUserTrimBlanks(s *execState) {
+	frame := s.currentFrame
+	first, last, ok := computeLineRange(frame, s.rept, s.count, s.theMark)
+	if !ok {
+		return
+	}
+	s.cmdSuccess = true
+	if first == nil {
+		return
+	}
+	for line := range text.LinesBetween(first, last) {
+		if terminal.Interrupted() {
+			s.cmdSuccess = false
+			return
+		}
+		if line.TrimBlanks() {
+			frame.TextModified = true
+			frame.Marks[text.MarkModified] = text.MarkCreate(line, line.Used+1, frame.Marks[text.MarkModified])
+		}
+	}
+}
+
 func execUserInsertTab(s *execState) {
 	frame := s.currentFrame
 	if !text.InsertTabs(s.count, frame.Dot) {

@@ -176,3 +176,49 @@ func TestTrailingBlanksCanBeSeenInEveryTheme(t *testing.T) {
 		}
 	}
 }
+
+func TestTheCommandThatRemovesTrailingBlanks(t *testing.T) {
+	for _, tt := range []struct {
+		command string
+		want    string
+		ok      bool
+	}{
+		{"ub", "a  |b |c|d |", true},
+		{"+ub", "a  |b |c|d |", true},
+		{"2ub", "a  |b |c|d|", true},
+		{"9ub", "a  |b |c   |d |", false},
+		{"-ub", "a  |b|c   |d |", true},
+		{"-2ub", "a|b|c   |d |", true},
+		{">ub", "a  |b |c|d|", true},
+		{"<ub", "a|b|c   |d |", true},
+		{"<ub>ub", "a|b|c|d|", true},
+		{"@1ub", "a|b|c   |d |", true},
+		{">zd ub", "a  |b |c   |d |", false},
+	} {
+		for _, old := range []bool{true, false} {
+			t.Run(tt.command, func(t *testing.T) {
+				frame, ed, _ := commandFrame(t, "a  ", "b ", "c   ", "d ", "")
+				FileData.OldCmds = old
+				CmdTable.LoadKeysAndNames(old)
+				command := tt.command
+				if !old {
+					command = strings.ReplaceAll(command, "zd", "kd")
+				}
+				frame.Marks[1] = text.MarkCreate(frame.FirstLine(), 1, nil)
+				frame.Dot = text.MarkCreate(frame.LineFromNumber(3), 4, frame.Dot)
+				frame.TextModified = false
+				before := strings.Join(frameText(frame), "|")
+
+				_, ok := runCommands(t, frame, ed, command)
+
+				assert.Equal(t, tt.ok, ok)
+				assert.Equal(t, tt.want, strings.Join(frameText(frame), "|"))
+				if tt.want != before {
+					assert.True(t, frame.TextModified)
+					assert.Equal(t, 3, frame.Dot.Line.Number(), "Dot should stay where it was")
+					assert.Equal(t, 4, frame.Dot.Col)
+				}
+			})
+		}
+	}
+}

@@ -85,3 +85,16 @@ def test_trailing_blanks_have_a_background_with_a_theme(editor):
     cells = ed.screen.buffer[0]
     assert cells[2].bg == cells[3].bg
     assert cells[2].bg not in (cells[1].bg, cells[4].bg)
+
+
+def test_ub_removes_the_blanks_of_a_whole_file(editor):
+    content = "ab  \n\t\n  cd\t \r\nend  \nlast "
+    ed = _editor(editor, content)
+    ed.key("down-arrow")
+    ed.command("(<UB>UB)")
+    assert [ed.row(i) for i in range(5)] == ["ab", "", "  cd", "end", "last"]
+    ed.send("\\UU")
+    assert ed.row(0) == "ab··"
+    ed.send("\\-UU")
+    assert ed.quits_cleanly()
+    assert (ed.workdir / "f.txt").read_bytes() == b"ab\n\n  cd\r\nend\nlast"

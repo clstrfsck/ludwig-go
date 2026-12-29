@@ -33,6 +33,7 @@ New commands:
 |---|---|
 | `ES` | [Shows the status](#display) of the frame: its file, line, column and mode |
 | `FD` | [Lists a directory](#browsing-directories), to open files from |
+| `UB` | [Removes trailing blanks](#trailing-blanks) |
 | `UI` | [Inserts a tab](#tabs) |
 | `UT` | [Copies text](#mouse-paste-and-clipboard) to the terminal's clipboard |
 | `UU` | [Undoes and redoes](#undo-and-redo) changes; it was "Not implemented" in the original |
@@ -119,6 +120,9 @@ of more than 32,000 characters, which is still split.
 Spaces and tabs at the end of a line are text like any other, and stay until you
 delete them.  Commands that lay out text, such as `YF`, remove them from the
 lines they work on, and wrapping leaves none behind.
+
+`UB` removes them from the line, `nUB` from `n` lines, and `(<UB>UB)` from the
+whole frame.
 
 They are shown by a background colour or, without a theme, as `·` for a space and
 `→` for a tab.  Those just before Dot are not, so they do not flicker as you

@@ -356,8 +356,8 @@ Lines have a `Used` length. Positions beyond `Used` are implicitly spaces. The
 "end of line" position is at column `Used + 1`.
 
 Blanks at the end of a line, spaces and tabs, are text like any other, and count towards
-`Used`. Only an edit that deletes them removes them, or a word-processing command that
-lays out the line (8.10). The Pascal editor removed them from every line as it was read or
+`Used`. Only an edit that deletes them removes them, or UB (8.11), or a word-processing
+command that lays out the line (8.10). The Pascal editor removed them from every line as it was read or
 changed.
 
 ### 4.3 End-of-Page / End-of-File
@@ -1214,6 +1214,18 @@ Exit N nesting levels of command procedures, signaling success.
 
 Exit N nesting levels of command procedures, signaling failure.
 
+#### UB — Remove Trailing Blanks
+
+Delete the blanks at the ends of N lines starting at Dot's line. Dot does not move.
+
+- `>UB`: From Dot's line to the end of the frame
+- `<UB`: From the start of the frame to the line before Dot's
+- `-NUB`: The N lines before Dot's
+- `@NUB`: From Dot's line to the line before mark N's
+
+`(<UB>UB)` does the whole frame. It fails if there are fewer than N lines. The Pascal
+editor had no such command.
+
 #### UC — Command Introducer
 
 Insert the command introducer character as text.
@@ -1362,12 +1374,6 @@ Command procedures can invoke other procedures via EX, EN, FX, or mapped keys. M
 recursion depth is 100.
 
 ### 9.9 Examples
-
-Delete trailing spaces from current line:
-
-```text
->J(>EQC'1'[:XS]-J EQS/ /[-D:>J-JXS])
-```
 
 Number lines 1-999:
 
