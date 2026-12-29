@@ -138,6 +138,7 @@ outerLoop:
 				}
 				if frame.Dot.Col != frame.MarginRight+1 {
 					Screen.position(frame.Dot.Line, frame.Dot.Col)
+					Screen.showTrailingBlanks(frame)
 					Screen.showBracketMatch(frame)
 					terminal.MoveCurs(
 						dotScreenCol(frame),
@@ -378,6 +379,7 @@ func typeTextLive(frame *Frame, maxLen int) (int, bool) {
 		// dirty, so the colours are never stale while the editor waits.
 		if !terminal.KeyPending() {
 			syntaxApplyDirty(frame)
+			Screen.showTrailingBlanks(frame)
 			Screen.showBracketMatch(frame)
 			terminal.MoveCurs(dotScreenCol(frame), line.ScrRowNr())
 		}

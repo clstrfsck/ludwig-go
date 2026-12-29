@@ -211,7 +211,7 @@ def test_a_table_is_pasted_and_copied_with_its_tabs(editor):
     ed = _editor(editor, "x\ty\n")
     ed.child.send("\x1b[200~name\tqty\t\rnuts\t12\r\x1b[201~")
     ed.settle()
-    assert [ed.row(i) for i in range(3)] == ["name    qty", "nuts    12", "x       y"]
+    assert [ed.row(i) for i in range(3)] == ["name    qty→", "nuts    12", "x       y"]
     assert ed.rows()[-1] == "Pasted 2 lines (16 characters)."
 
     assert _saved(ed) == "name\tqty\t\nnuts\t12\nx\ty\n"

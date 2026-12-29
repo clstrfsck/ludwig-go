@@ -61,3 +61,27 @@ def test_rubbing_out_typed_text_leaves_no_blank(editor, mode):
     assert ed.row(0) == "ab"
     assert ed.screen.cursor.x == 2
     assert _saved(ed) == "ab\nend\n"
+
+
+def test_trailing_blanks_are_shown_once_dot_leaves_them(editor):
+    ed = _editor(editor, "ab\nend  \n\t\n")
+    assert [ed.row(i) for i in range(3)] == ["ab", "end··", "→"]
+    ed.send("\\>J")
+    ed.send("c  ")
+    assert ed.row(0) == "abc", "not while they are being typed"
+    ed.key("down-arrow")
+    assert ed.row(0) == "abc··"
+    ed.key("up-arrow")
+    ed.send("d")
+    assert ed.row(0) == "abc  d"
+    ed.command("EP'O=(-V)'")
+    assert ed.row(1) == "end"
+
+
+def test_trailing_blanks_have_a_background_with_a_theme(editor):
+    ed = _editor(editor, "ab  \nend\n", args=("-h", "-C", "dark-plus"))
+    ed.key("down-arrow")
+    assert ed.row(0) == "ab"
+    cells = ed.screen.buffer[0]
+    assert cells[2].bg == cells[3].bg
+    assert cells[2].bg not in (cells[1].bg, cells[4].bg)

@@ -60,6 +60,10 @@ type ScreenState struct {
 	// selectionFrame is the frame that shows the text between Dot and the
 	// Equals mark as selected, or nil.
 	selectionFrame *Frame
+	// typingBlanks is the column Dot was last shown at, if past the last
+	// character of its line that is not a blank. The blanks before it are
+	// not marked.
+	typingBlanks bracketPos
 	// replies are the replies given to each kind of prompt, oldest first.
 	replies map[Prompt][]string
 }
@@ -157,6 +161,7 @@ func (ss *ScreenState) drawLine(line *text.Line) {
 		}
 	}
 	if !eopLine {
+		ss.drawTrailingBlanks(line)
 		ss.drawSearchMatches(line)
 		ss.drawSelection(line)
 	}
@@ -1034,6 +1039,7 @@ func (ss *ScreenState) Fixup(frame *Frame) {
 		}
 		syntaxApplyDirty(frame)
 		ss.expand(true, true)
+		ss.showTrailingBlanks(frame)
 		ss.showBracketMatch(frame)
 		terminal.MoveCurs(
 			dotScreenCol(frame),

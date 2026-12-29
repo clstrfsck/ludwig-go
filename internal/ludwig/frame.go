@@ -196,6 +196,7 @@ func (p *tparParser) toInt() (int, error) {
 // setOptions sets options on frame and Defaults.Options if requested
 func (p *tparParser) setOptions(frame *Frame, setInitial bool) error {
 	highlighting := false
+	showedBlanks := frame.Options.Has(text.OptTrailingBlanks)
 	err := p.eachOption(func(ch rune, seton bool) error {
 		if ch == 'S' {
 			if setInitial {
@@ -216,6 +217,9 @@ func (p *tparParser) setOptions(frame *Frame, setInitial bool) error {
 		highlighting = highlighting || ch == highlightLetter
 		return nil
 	})
+	if frame.Options.Has(text.OptTrailingBlanks) != showedBlanks && terminal.LudwigMode == terminal.LudwigScreen {
+		Screen.redraw()
+	}
 	if highlighting {
 		return cmp.Or(err, applyHighlightOption(frame))
 	}
@@ -835,6 +839,7 @@ var frameOptions = []frameOption{
 	{'L', text.OptLineNumbers, "Line Numbers"},
 	{'N', text.OptNewLine, "New Line"},
 	{'T', text.OptInsertTabs, "Tab Key Inserts Tabs"},
+	{'V', text.OptTrailingBlanks, "View Trailing Blanks"},
 	{'W', text.OptAutoWrap, "Wrap at Right Margin"},
 }
 

@@ -53,6 +53,7 @@ New editor parameters:
 | `EP'O=G'` | Marks the [other matches](#searching-and-patterns) of a search |
 | `EP'O=H'`, `EP'O=(-H)'` | Turns [syntax highlighting](#syntax-highlighting) on or off for the frame |
 | `EP'O=L'` | Shows [line numbers](#display) |
+| `EP'O=(-V)'` | Stops showing [trailing blanks](#trailing-blanks) |
 | `EP'P=ON'`, `EP'P=OFF'` | Turns the [mouse](#mouse-paste-and-clipboard) on or off |
 | `EP'O=T'` | Makes the TAB key [insert a tab](#tabs) |
 | `EP'T=Wn'` | Sets a tab stop every `n` columns |
@@ -118,6 +119,11 @@ of more than 32,000 characters, which is still split.
 Spaces and tabs at the end of a line are text like any other, and stay until you
 delete them.  Commands that lay out text, such as `YF`, remove them from the
 lines they work on, and wrapping leaves none behind.
+
+They are shown by a background colour or, without a theme, as `·` for a space and
+`→` for a tab.  Those just before Dot are not, so they do not flicker as you
+type.  `EP'O=(-V)'` stops showing them in a frame.  To never show them, put
+`EP'$O=(-V)'` in your initialization file.
 
 ## Searching and patterns
 

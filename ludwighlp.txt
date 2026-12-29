@@ -1325,7 +1325,7 @@
 
      W    screen width
 
-     O    editor options:    (all but H off by default)
+     O    editor options:    (all but H and V off by default)
           =S     Show current options; $O=S shows those for new frames
           =B     Matching brackets: the opening bracket that matches a
                  closing bracket before Dot, and the closing bracket that
@@ -1340,6 +1340,7 @@
           =L     Line numbers in a gutter at the left of the screen
           =N     Newline when <RETURN> is pressed in insert mode
           =T     Tabs: <TAB> inserts a tab in insert mode, as UI does
+          =V     View the blanks at the ends of lines
           =W     Wrap at right margin
 
      M    left and right margin settings (default is M=(1,terminal_width))

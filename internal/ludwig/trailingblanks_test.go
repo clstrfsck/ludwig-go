@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"ludwig-go/internal/highlight"
 	"ludwig-go/internal/text"
 )
 
@@ -97,5 +98,81 @@ func TestRuboutInOvertypeModeAtTheEndOfALine(t *testing.T) {
 		charcmdRubout(frame, LeadParamNone, 1, true)
 		assert.Equal(t, tt.want, frameText(frame)[0], "column %d", tt.col)
 		assert.Equal(t, max(tt.col-1, 1), frame.Dot.Col)
+	}
+}
+
+// blanksScreen shows lines, with tabs in the strings as tabs, in a window 20
+// wide with option V on and Dot at dotCol of the first.
+func blanksScreen(t *testing.T, lines []string, dotCol int) (*Frame, *fakeTerminal) {
+	t.Helper()
+	useTabWidth(t, 8)
+	ft := useFakeTerminal(t, 30, 6)
+	frame, _ := screenFrame(t, 20, 6, lines)
+	frame.Options.Set(text.OptTrailingBlanks)
+	for line := range frame.Lines() {
+		for col := 1; col <= line.Used; col++ {
+			if line.Str.Get(col) == '^' {
+				line.Str.Set(col, ' ')
+				line.Str.SetTab(col, 8-(col-1)%8)
+			}
+		}
+	}
+	frame.Dot.Col = dotCol
+	Screen.Fixup(frame)
+	return frame, ft
+}
+
+func TestTrailingBlanksAreShownByCharactersWithoutATheme(t *testing.T) {
+	withoutTheme(t)
+	_, ft := blanksScreen(t, []string{"a b  ", "c ^     ", "  ", "none", strings.Repeat("x", 18) + "    "}, 1)
+
+	assert.Equal(t, "a b··", ft.Row(1))
+	assert.Equal(t, "c·→", strings.TrimRight(ft.Row(2), " "))
+	assert.Equal(t, "··", ft.Row(3))
+	assert.Equal(t, "none", ft.Row(4))
+	assert.Equal(t, strings.Repeat("x", 18)+"··", ft.Row(5), "nothing is drawn right of the window")
+}
+
+func TestBlanksBeforeDotAreNotShown(t *testing.T) {
+	withoutTheme(t)
+	frame, ft := blanksScreen(t, []string{"ab    ", "cd  "}, 5)
+	assert.Equal(t, "ab  ··", ft.Row(1), "only those Dot is not past")
+
+	frame.Dot.Col = 7
+	Screen.Fixup(frame)
+	assert.Equal(t, "ab", strings.TrimRight(ft.Row(1), " "))
+
+	frame.Dot = text.MarkCreate(frame.LineFromNumber(2), 9, frame.Dot)
+	Screen.Fixup(frame)
+	assert.Equal(t, "ab····", ft.Row(1), "Dot has left the line")
+	assert.Equal(t, "cd", strings.TrimRight(ft.Row(2), " "))
+
+	frame.Options.Clear(text.OptTrailingBlanks)
+	Screen.redraw()
+	assert.Equal(t, "ab", strings.TrimRight(ft.Row(1), " "))
+}
+
+func TestWithAThemeTrailingBlanksHaveABackground(t *testing.T) {
+	styles := numberedStyles(t)
+	_, ft := blanksScreen(t, []string{"ab  "}, 1)
+
+	assert.Equal(t, "ab", strings.TrimRight(ft.Row(1), " "))
+	plain := syntaxTheme.DefaultStyle().BG
+	assert.NotEqual(t, plain, styles[ft.styled[[2]int{3, 1}]].BG)
+	assert.Equal(t, ft.styled[[2]int{3, 1}], ft.styled[[2]int{4, 1}])
+}
+
+func TestTrailingBlanksCanBeSeenInEveryTheme(t *testing.T) {
+	t.Cleanup(syntaxInitPlain)
+	for _, name := range highlight.ThemeNames() {
+		theme, err := highlight.LoadTheme(name)
+		require.NoError(t, err)
+		styles := numberStylesOf(t, theme)
+		if plain := theme.DefaultStyle(); plain.BG.RGB && plain.FG.RGB {
+			require.NotZero(t, trailingStyle, name)
+			assert.GreaterOrEqual(t, contrast(styles[trailingStyle].BG, plain.BG), minTrailingContrast, name)
+		} else {
+			assert.Zero(t, trailingStyle, name)
+		}
 	}
 }

@@ -6,7 +6,8 @@ type FrameOptionsElts int
 // The frame options, set with EO: automatic indent, word wrap, new line on
 // RETURN, line numbers in a gutter, showing the bracket that matches the one
 // at Dot, showing the other matches of a G target, finding a G target as it is
-// typed, syntax highlighting, having the Tab key insert a tab, and the flags that mark the special frames and
+// typed, syntax highlighting, having the Tab key insert a tab, showing the
+// blanks at the ends of lines, and the flags that mark the special frames and
 // those whose text commands may not change.
 const (
 	OptAutoIndent FrameOptionsElts = iota
@@ -18,6 +19,7 @@ const (
 	OptFindAsTyped
 	OptHighlight
 	OptInsertTabs
+	OptTrailingBlanks
 	OptSpecialFrame // OOPS,COMMAND,HEAP,FILEDIR
 	OptReadOnly
 )

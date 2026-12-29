@@ -414,6 +414,7 @@ for new frames (using `$` prefix).
 | I | Auto-indent | Off | New lines inherit leading whitespace from previous line |
 | W | Auto-wrap | Off | Text wraps at right margin during insert |
 | T | Tab key inserts tabs | Off | In insert mode the TAB key inserts a tab, as `UI` does (8.11), rather than moving Dot |
+| V | View trailing blanks | On | The blanks at the end of each line are drawn on a background mixed from the theme's background and its colour for errors. Without a theme, or with one in the terminal's palette colours, a space is drawn as `·` and a tab as `→`. Blanks before Dot are not marked while Dot is among them or at the end of the line, so a space is not marked as it is typed |
 | N | Newline | Off | Return/ZC in insert mode splits line (like SL) |
 | L | Line numbers | Off | Each line's number is shown in a gutter at the left of the window |
 | B | Matching brackets | Off | The opening bracket that matches a closing bracket just before Dot is marked, as is the closing bracket that matches an opening bracket at Dot, so typing a closing bracket marks its partner, and Dot between `)` and `(` marks two. A marked bracket keeps its colour on a background mixed four parts of it to six of the usual background; without a theme, or with one in the terminal's palette colours, it is drawn in reverse video. Parentheses, square brackets and braces each match only their own kind, skipping nested pairs, whether or not they are in strings or comments. Only the lines on the screen are searched, so a match off the screen is not shown |
@@ -1580,7 +1581,7 @@ kept as a backup, named after it with `~` and a number one more than the highest
 ### 11.5 Tabs
 
 A tab in a file is a tab in the text. It fills the columns up to the next tab stop, and is
-drawn as spaces. The tab stops are `-w` columns apart, 8 by default, and are the same for
+drawn as spaces, but at the end of a line option `V` (5.2) marks it. The tab stops are `-w` columns apart, 8 by default, and are the same for
 every file; a frame's own tab stops (5.4) do not affect them.
 
 Dot can be on any column of a tab, and commands see each column as a space: `EQS`, `G`,
