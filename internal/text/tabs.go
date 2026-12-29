@@ -62,6 +62,7 @@ func (line *Line) trimText() {
 	used := line.Str.TrimmedLen(' ', line.Used)
 	if used < line.Used {
 		if _, width := line.Str.NextTab(used+1, line.Used); width > 0 {
+			line.keepTabs(used)
 			line.tabToSpaces(used+1, line.Used+1)
 		}
 	}

@@ -153,6 +153,7 @@ var commands = map[Commands]commandSpec{
 	CmdFileGlobalRewind:       {lead: noLead, run: execFileCommand},
 	CmdFileGlobalKill:         {lead: noLead, run: execFileCommand},
 	CmdUserCommandIntroducer:  {lead: noLead, equals: eqOld, edits: always, run: execUserCommandIntroducer},
+	CmdUserInsertTab:          {lead: forwardCount, equals: eqOld, edits: always, run: execUserInsertTab},
 	CmdUserKey:                {lead: noLead, tpars: []tparSpec{{prompt: KeyPrompt, names: keyToBind, trim: true}, {prompt: CmdPrompt, multiLine: true}}, run: execUserKey},
 	CmdUserParent:             {lead: noLead, run: execUserParent},
 	CmdUserSubprocess:         {lead: noLead, run: execUserSubprocess},

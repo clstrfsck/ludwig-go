@@ -679,7 +679,7 @@ func TestShowOptionsForNewFrames(t *testing.T) {
 func TestEachOptionLetterSetsItsOwnFlag(t *testing.T) {
 	flags := map[rune]text.FrameOptionsElts{
 		'B': text.OptBracketMatch, 'G': text.OptSearchMatches, 'I': text.OptAutoIndent,
-		'F': text.OptFindAsTyped, 'H': text.OptHighlight, 'L': text.OptLineNumbers, 'N': text.OptNewLine, 'W': text.OptAutoWrap,
+		'F': text.OptFindAsTyped, 'H': text.OptHighlight, 'L': text.OptLineNumbers, 'N': text.OptNewLine, 'T': text.OptInsertTabs, 'W': text.OptAutoWrap,
 	}
 	for letter, flag := range flags {
 		t.Run(string(letter), func(t *testing.T) {
@@ -718,6 +718,7 @@ func TestShowOptionsListsEveryOptionInOrder(t *testing.T) {
 		"    Auto-indenting        I       Off",
 		"    Line Numbers          L       On",
 		"    New Line              N       Off",
+		"    Tab Key Inserts Tabs  T       Off",
 		"    Wrap at Right Margin  W       Off",
 	}, "\n"))
 }

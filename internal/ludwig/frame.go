@@ -834,6 +834,7 @@ var frameOptions = []frameOption{
 	{'I', text.OptAutoIndent, "Auto-indenting"},
 	{'L', text.OptLineNumbers, "Line Numbers"},
 	{'N', text.OptNewLine, "New Line"},
+	{'T', text.OptInsertTabs, "Tab Key Inserts Tabs"},
 	{'W', text.OptAutoWrap, "Wrap at Right Margin"},
 }
 

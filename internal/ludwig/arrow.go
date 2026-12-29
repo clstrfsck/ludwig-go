@@ -22,6 +22,13 @@ func isArrowCommand(command Commands) bool {
 	return false
 }
 
+// tabInserts reports whether a key that does command is to insert a tab in frame
+// instead.
+func tabInserts(frame *Frame, command Commands) bool {
+	return command == CmdTab && editMode == modeInsert &&
+		frame.Options.Has(text.OptInsertTabs) && !refusesEdits(frame)
+}
+
 // arrowCommand handles arrow key, TAB, and BACKTAB commands
 func arrowCommand(frame *Frame, command Commands, rept LeadParam, count int, fromSpan bool) bool {
 	cmdStatus := false
@@ -71,6 +78,7 @@ func arrowCommand(frame *Frame, command Commands, rept LeadParam, count int, fro
 		if fromSpan {
 			break
 		}
+		text.DropLeftTabs()
 		Screen.Fixup(frame)
 		if !cmdValid || ((command == CmdDown) && (rept != LeadParamPIndef) &&
 			(frame.Dot.Line.Next() == nil)) {
@@ -86,7 +94,7 @@ func arrowCommand(frame *Frame, command Commands, rept LeadParam, count int, fro
 		if (command == CmdReturn) && (editMode == modeInsert) {
 			command = CmdSplitLine
 		}
-		if !isArrowCommand(command) || frame.ownKey(key) != nil {
+		if !isArrowCommand(command) || tabInserts(frame, command) || frame.ownKey(key) != nil {
 			terminal.TakeBackKey(key)
 			break
 		}

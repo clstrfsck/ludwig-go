@@ -10,12 +10,13 @@ import (
 	"ludwig-go/internal/text"
 )
 
-// savedLine is the text of Dot's line, and the columns of the marks on it, Dot
-// included, before a command. An interrupt puts them back while the command
-// waits for a key. A command run from a span waits for none, so it need not
-// save the line.
+// savedLine is the text of Dot's line, the tabs kept from its end, and the
+// columns of the marks on it, Dot included, before a command. An interrupt puts
+// them back while the command waits for a key. A command run from a span waits
+// for none, so it need not save the line.
 type savedLine struct {
 	str  *text.Str
+	kept text.KeptTabs
 	cols map[*text.Mark]int
 }
 
@@ -25,7 +26,7 @@ func saveDotLine(frame *Frame) *savedLine {
 	for _, mark := range line.Marks() {
 		cols[mark] = mark.Col
 	}
-	return &savedLine{text.NewStrCopy(&line.Str, 1, line.Used, line.Used), cols}
+	return &savedLine{text.NewStrCopy(&line.Str, 1, line.Used, line.Used), text.SaveKeptTabs(), cols}
 }
 
 // restore puts the text and marks back.
@@ -39,6 +40,7 @@ func (s *savedLine) restore(frame *Frame) {
 			mark.Col = col
 		}
 	}
+	s.kept.Restore()
 }
 
 // removeInserted takes length characters inserted at column col out of Dot's

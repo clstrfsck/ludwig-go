@@ -83,9 +83,13 @@ func Insert(
 		dstLine := dst.Line
 		dstCol := dst.Col
 
+		putBack := dstLine.putBackKept()
 		tailLen := dstLine.usedFrom(dstCol)
 		finalLen := dstCol - 1 + insertLen + tailLen
 		if finalLen > MaxStrLen {
+			if putBack {
+				dstLine.trimText()
+			}
 			return false
 		}
 		if dstLine.Next() == nil {
@@ -107,9 +111,11 @@ func Insert(
 		// Re-compute length of line, to remove trailing spaces
 		if tailLen == 0 {
 			dstLine.Used = finalLen
-			dstLine.trimText()
 		} else {
 			dstLine.Used += insertLen
+		}
+		if tailLen == 0 || putBack {
+			dstLine.trimText()
 		}
 		dstLine.changed()
 
@@ -140,6 +146,7 @@ func Overtype(
 			dst.Line.RealizeNull()
 			dstLine = dstLine.Prev()
 		}
+		putBack := dstLine.putBackKept()
 		recordLineChange(dstLine, dst.Col, overtypeLen, overtypeLen)
 
 		dstLine.grow(finalLen)
@@ -152,8 +159,8 @@ func Overtype(
 		dstLine.clearBrokenTab(newCol)
 
 		// Re-compute length of line, to remove trailing spaces
-		if newCol > dstLine.Used {
-			dstLine.Used = finalLen
+		if newCol > dstLine.Used || putBack {
+			dstLine.Used = max(dstLine.Used, finalLen)
 			dstLine.trimText()
 			dstLine.noteSlack()
 		}
@@ -241,7 +248,14 @@ func DeleteChars(dot *Mark, count int) {
 // of its text, and reports whether there was any text to take. It neither moves
 // the line's marks nor redraws it.
 func (line *Line) eraseChars(col, size int) bool {
-	if size <= 0 || col > line.Used {
+	if size <= 0 {
+		return false
+	}
+	putBack := line.putBackKept()
+	if col > line.Used {
+		if putBack {
+			line.trimText()
+		}
 		return false
 	}
 	line.cutTab(col)
@@ -504,6 +518,7 @@ func textInterMove(
 	// Insert source text into destination
 	dstLine := dst.Line
 	dstCol = dst.Col
+	dstLine.putBackKept()
 	dstLine.cutTab(dstCol)
 
 	// Complete the last line with rest of destination line
@@ -619,6 +634,9 @@ func SplitLine(beforeMark *Mark, newCol int, equalsMark *Mark) (*Mark, error) {
 		}
 	}
 
+	if length > 0 && kept.line == beforeMark.Line {
+		kept = KeptTabs{}
+	}
 	beforeMark.Line.cutTab(beforeMark.Col)
 	newLine := NewLine()
 

@@ -114,3 +114,79 @@ def test_saving_inside_a_command_line_keeps_the_tabs(editor):
     ed.command("(I/X/FS)")
     assert (ed.workdir / "f.txt").read_text() == "Xa\tb\n"
     assert ed.row(0) == "Xa      b"
+
+
+def test_the_tab_key_inserts_tabs_with_option_t(editor):
+    ed = _editor(editor, "ab\nend\n")
+    ed.send("\t")
+    assert ed.row(0) == "ab", "without the option the key only moves"
+    ed.key("back-tab")
+    assert ed.screen.cursor.x == 0
+    ed.command("EP'O=T'")
+
+    ed.send("\t")
+    assert ed.row(0) == "        ab"
+    ed.send("x\ty")
+    assert ed.row(0) == "        x       yab"
+    assert _saved(ed) == "\tx\tyab\nend\n"
+
+
+def _at_the_end_of_ab(editor):
+    ed = _editor(editor, "ab\nend\n")
+    ed.command("EP'O=T'")
+    for _ in range(2):
+        ed.key("right")
+    return ed
+
+
+def test_a_tab_after_an_arrow_key_is_inserted(editor):
+    ed = _at_the_end_of_ab(editor)
+    ed.send("\tx")
+    assert ed.row(0) == "ab      x"
+    assert _saved(ed) == "ab\tx\nend\n"
+
+
+def test_a_tab_at_the_end_of_a_line_waits_for_text(editor):
+    ed = _at_the_end_of_ab(editor)
+    ed.send("\t")
+    assert ed.screen.cursor.x == 8
+    ed.send("\t")
+    assert ed.screen.cursor.x == 16
+
+    ed.send("xy")
+    ed.interrupt_key()
+    assert ed.row(0) == "ab"
+    assert ed.screen.cursor.x == 16
+    ed.send("z")
+    assert _saved(ed) == "ab\t\tz\nend\n"
+
+
+def test_a_tab_at_the_end_of_a_line_goes_when_dot_leaves(editor):
+    ed = _at_the_end_of_ab(editor)
+    ed.send("\t")
+    ed.key("down-arrow")
+    ed.key("up-arrow")
+    ed.send("x")
+    assert _saved(ed) == "ab      x\nend\n"
+
+
+def test_replacing_the_text_after_a_tab_keeps_it(editor):
+    ed = _editor(editor, "a\told\n")
+    for _ in range(11):
+        ed.key("right")
+    for _ in range(3):
+        ed.key("rubout")
+    assert ed.row(0) == "a"
+    ed.send("new")
+    assert _saved(ed) == "a\tnew\n"
+
+
+def test_undo_of_a_tab_at_the_end_of_a_line(editor):
+    ed = _at_the_end_of_ab(editor)
+    ed.send("\t")
+    _run(ed, "UU")
+    assert ed.screen.cursor.x == 2
+    _run(ed, "-UU")
+    assert ed.screen.cursor.x == 8
+    ed.send("x")
+    assert _saved(ed) == "ab\tx\nend\n"

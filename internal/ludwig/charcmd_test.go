@@ -332,9 +332,7 @@ func TestAnInterruptPutsTabsBack(t *testing.T) {
 			"a234b   c"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			oldTabWidth := FileData.TabWidth
-			t.Cleanup(func() { FileData.TabWidth = oldTabWidth })
-			FileData.TabWidth = 8
+			useTabWidth(t, 8)
 			frame, _, ft := commandFrame(t, "123456789", "ab      c")
 			t.Cleanup(text.EndStep)
 			editMode = tc.mode

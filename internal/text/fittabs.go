@@ -89,7 +89,7 @@ func (line *Line) noteTabs() {
 	if n > 0 && frame.unfit[n-1] == line {
 		return
 	}
-	if fits, _ := line.Str.tabFits(min(line.Used, line.Len()), TabWidth()); len(fits) == 0 {
+	if fits, _ := line.Str.tabFits(min(line.Used, line.Len()), TabWidth()); len(fits) == 0 && kept.line != line {
 		return
 	}
 	if n == 0 {
@@ -115,9 +115,12 @@ func FitTabs() {
 	}
 }
 
-// fitTabs fits the line's tabs. It leaves them all as they are if that would
-// make the line too long.
+// fitTabs fits the line's tabs, those kept from its end too. It leaves them all
+// as they are if that would make the line too long.
 func (line *Line) fitTabs(tabWidth int) {
+	if line.putBackKept() {
+		defer line.trimText()
+	}
 	fits, longer := line.Str.tabFits(line.Used, tabWidth)
 	used := line.Used + longer
 	if len(fits) == 0 || used > MaxStrLen {

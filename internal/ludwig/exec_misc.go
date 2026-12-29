@@ -137,6 +137,19 @@ func execUserCommandIntroducer(s *execState) {
 	s.cmdSuccess = s.cmdErr == nil
 }
 
+func execUserInsertTab(s *execState) {
+	frame := s.currentFrame
+	if !text.InsertTabs(s.count, frame.Dot) {
+		s.cmdErr = text.MsgNoRoomOnLine
+		return
+	}
+	s.cmdSuccess = true
+	if s.count > 0 {
+		frame.TextModified = true
+		frame.Marks[text.MarkModified] = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
+	}
+}
+
 func execUserKey(s *execState) {
 	if terminal.LudwigMode != terminal.LudwigScreen {
 		ShowMessage(MsgScreenModeOnly)

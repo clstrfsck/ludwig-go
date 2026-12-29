@@ -154,6 +154,7 @@ const (
 	CmdFileGlobalKill
 
 	CmdUserCommandIntroducer
+	CmdUserInsertTab
 	CmdUserKey
 	CmdUserParent
 	CmdUserSubprocess
