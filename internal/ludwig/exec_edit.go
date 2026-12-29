@@ -10,6 +10,10 @@ import (
 )
 
 func execCaseDittoCommand(s *execState) {
+	if s.rept == LeadParamMarker {
+		s.cmdSuccess = changeCaseToMark(s.currentFrame, s.command, s.theMark)
+		return
+	}
 	s.cmdSuccess = caseDittoCommand(s.currentFrame, s.command, s.rept, s.count, s.fromSpan)
 }
 
