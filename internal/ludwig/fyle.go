@@ -250,17 +250,19 @@ func showAsSaved(frame *Frame) {
 		}
 	}
 	if in := frame.inputFileObj(); in == nil || in.EOF {
-		frame.endAsSaved(out.FinalBreak)
+		frame.endAsSaved(out.FinalBreak, out.LCounter == 0)
 	}
 }
 
 // endAsSaved takes out the empty lines at the end of the frame that saving it
 // with finalBreak left out, and makes its last line end as the file does.
-func (frame *Frame) endAsSaved(finalBreak files.FinalBreak) {
+// wholeFile is whether the frame holds all of the file.
+func (frame *Frame) endAsSaved(finalBreak files.FinalBreak, wholeFile bool) {
 	last := frame.LastLine().Prev()
 	first := frame.LastLine()
 	for line := last; line != nil && line.Used == 0 &&
-		(finalBreak == files.FinalNever || line == last && line.Form().Break == text.BreakNone); line = line.Prev() {
+		(finalBreak == files.FinalNever || line == last && line.Form().Break == text.BreakNone ||
+			finalBreak == files.FinalAlways && wholeFile && line.Prev() == nil); line = line.Prev() {
 		first = line
 	}
 	if first != frame.LastLine() {

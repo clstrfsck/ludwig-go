@@ -142,8 +142,8 @@ file as it is saved, whether or not its lines are edited:
 
 - `-e lf`, `-e crlf` or `-e cr` gives every line that line break.
 - `-z` takes the blanks off the ends of lines, and `-Z` keeps them.
-- `-n` ends the file with a line break.  `-N` ends it with none, so it leaves out
-  any empty lines at the end.
+- `-n` ends the file with a line break, unless there would be nothing else in it.
+  `-N` ends it with none, so it leaves out any empty lines at the end.
 - `-t`, `-T` and `-U` are for [tabs](#tabs) and [UTF-8](#unicode).
 
 So `FE'-z -n notes.txt'` tidies `notes.txt` when you save it, and after `FS` the

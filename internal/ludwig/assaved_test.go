@@ -50,6 +50,8 @@ func TestTheFrameShowsWhatWasSaved(t *testing.T) {
 		{"-zN", "a\n \n\n", []string{"a"}},
 		{"-N", "\n\n", []string{}},
 		{"-n", "a\nb", []string{"a", "b"}},
+		{"-n", "\n", []string{}},
+		{"-n", "\n\n", []string{"", ""}},
 		{"-t", "          a\tb\n    \tc\n", []string{"\t  a\tb", "\tc"}},
 		{"-T", "\ta\n", []string{"        a"}},
 	} {
@@ -114,5 +116,15 @@ func TestRandomFramesShowWhatWasSaved(t *testing.T) {
 			assertFile(t, path, string(saved))
 			assert.Equal(t, len(want), frame.InputCount, "seed %d, %s: %q", seed, chosen, content.String())
 		})
+	}
+}
+
+func TestTextTypedAndDeletedLeavesAnEmptyFile(t *testing.T) {
+	for _, tt := range []struct{ options, want string }{{"", "\n"}, {"-n", ""}, {"-N", ""}} {
+		frame, fs, path := editFile(t, tt.options, "")
+		text.LinesInject(text.LinesCreate(1), frame.LastLine())
+		frame.TextModified = true
+		require.True(t, fs.command(frame, CmdFileEdit, LeadParamMinus, 0, nil, nil, true))
+		assertFile(t, path, tt.want)
 	}
 }

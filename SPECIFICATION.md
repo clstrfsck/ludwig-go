@@ -1720,7 +1720,7 @@ not, including those that were never read into the frame:
 | `-e lf`, `-e crlf`, `-e cr` | Every line break, a CR on its own included, is the one named |
 | `-z` | No line has spaces or tabs at its end |
 | `-Z` | Blanks at the ends of lines are kept, which is the default |
-| `-n` | The last line ends with a line break. An empty file stays empty |
+| `-n` | The last line ends with a line break. An empty file stays empty, and one empty line is written as an empty file |
 | `-N` | The file does not end with a line break. Empty lines at its end are left out, as each is a line break |
 | `-t`, `-T` | Tabs are changed as in 11.5 |
 | `-U` | The file is UTF-8 (11.3) |

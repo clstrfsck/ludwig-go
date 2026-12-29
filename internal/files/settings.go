@@ -73,7 +73,8 @@ type FinalBreak uint8
 const (
 	// FinalAsIs ends the file as its last line does.
 	FinalAsIs FinalBreak = iota
-	// FinalAlways is set by -n.
+	// FinalAlways is set by -n. It writes a single empty line as an empty
+	// file, as only the line break it adds would be in the file.
 	FinalAlways
 	// FinalNever is set by -N. A file with empty lines at its end loses them,
 	// as each is a line break.
@@ -275,7 +276,7 @@ func (fyle *File) ChangeSettings(s Settings) error {
 	}
 	changed.writer = nil
 	if last := fyle.ending; last.unended && last.empty {
-		changed.ending.unended, changed.ending.empty = true, true
+		changed.endLine([]byte(changed.breaksBeforeNext()), text.BreakNone, true)
 		changed.LCounter++
 	}
 	*fyle = changed
@@ -308,6 +309,7 @@ func WouldChange(in, out *File, lines iter.Seq[*text.Line]) (bool, error) {
 		Settings:   out.Settings,
 		Encoding:   out.Encoding,
 		Source:     out.Source,
+		LCounter:   out.LCounter,
 		ending:     out.ending,
 		writer:     bufio.NewWriter(compared),
 	}

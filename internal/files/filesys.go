@@ -488,7 +488,8 @@ func SplitMessage(fyle *File) string {
 // ending is what an output file has yet to be given after the line last
 // written to it, which depends on whether another follows.
 type ending struct {
-	// held is the line breaks since the last text, for FinalNever.
+	// held is the line breaks since the last text, for FinalNever, or all
+	// there is so far, for FinalAlways, if that is at most one line break.
 	held string
 	// heldLines is how many empty lines held stands for.
 	heldLines int
@@ -520,8 +521,11 @@ func (fyle *File) endLine(line []byte, lineBreak text.LineBreak, empty bool) []b
 		breakChars = "\r"
 	}
 	next := ending{unended: lineBreak == text.BreakNone, empty: empty, cr: breakChars == "\r"}
+	atMostOneBreak := empty && (fyle.LCounter == 0 ||
+		fyle.LCounter == 1 && fyle.ending.heldLines == 1 && lineBreak == text.BreakNone)
+	mayBeLeftOut := fyle.FinalBreak == FinalNever || fyle.FinalBreak == FinalAlways && atMostOneBreak
 	switch {
-	case fyle.FinalBreak != FinalNever:
+	case !mayBeLeftOut:
 		line = append(line, breakChars...)
 	case empty:
 		next.held = string(line) + breakChars
@@ -540,6 +544,10 @@ func (fyle *File) finish() error {
 	fyle.ending = ending{}
 	if fyle.FinalBreak == FinalNever {
 		fyle.LCounter -= last.heldLines
+		return fyle.Flush()
+	}
+	if fyle.FinalBreak == FinalAlways && last.heldLines == fyle.LCounter {
+		fyle.LCounter = 0
 		return fyle.Flush()
 	}
 	breaks := last.held
