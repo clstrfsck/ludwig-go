@@ -146,6 +146,7 @@ var commands = map[Commands]commandSpec{
 	CmdFileKill:               {lead: noLead, run: execFileCommand},
 	CmdFileExecute:            {lead: forwardOrAll, tpars: []tparSpec{{prompt: FilePrompt, names: fileToRead}}, run: execFileExecute},
 	CmdFileSave:               {lead: noLead, run: execFileCommand},
+	CmdFileSettings:           {lead: noLead, tpars: []tparSpec{{prompt: OptionsPrompt}}, run: execFileSettings},
 	CmdFileTable:              {lead: noLead, run: execFileTable},
 	CmdFileDirectory:          {lead: noLead, tpars: []tparSpec{{prompt: DirectoryPrompt, names: directory}}, run: execFileDirectory},
 	CmdFileGlobalInput:        {lead: plusOrMinus, tpars: []tparSpec{{prompt: FilePrompt, names: fileToRead}}, noTparsWithMinus: true, run: execFileCommand},

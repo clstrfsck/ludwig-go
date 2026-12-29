@@ -243,5 +243,8 @@ func userUndo(frame *Frame, rept LeadParam, count int) bool {
 	for range count {
 		step()
 	}
+	if err := frame.noteSettingsToSave(); err != nil {
+		ShowMessage(err)
+	}
 	return true
 }

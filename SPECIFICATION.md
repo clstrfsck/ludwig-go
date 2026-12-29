@@ -1013,6 +1013,25 @@ If the frame has no input file, its text is highlighted by the output file's nam
 
 Open both input and output files. `-FE` writes and closes both.
 
+#### FF — File Settings
+
+Set how the output file of the current frame is written, once it is open. The parameter is
+any of the options of 11.7, separated by spaces, with no file name, as in `FF'-z -e lf'`.
+Anything else is an error, which leaves the settings as they were, as is a frame with no
+output file.
+
+- They apply to the whole file, including what FP has written out already and what has not
+  been read yet. What an earlier setting took out of the text FP wrote is not put back.
+- `-t` and `-T` set the I parameter (5.5), and an option that is not given leaves its setting
+  alone.
+- The frame is marked as modified only if saving it would then make the file differ from the
+  one it was read from. If some of that has not been read, it is assumed to.
+- `UU` does not undo FF, and a frame that FF modified stays so when its edits are undone.
+
+Without a parameter, FF shows each setting, with where it came from: the file as read, an
+option at start-up, one of FE, FO or FF, or the default. It then asks for new settings until
+an empty reply, as EP does.
+
 #### FK — File Kill
 
 Close and delete the output file for the current frame.
@@ -1704,7 +1723,8 @@ together are one line break.
 
 At start-up each but `-U` is for every file written in the session, FGO's included. With
 FE, FO or FGO they are for that file, in place of those given at start-up. Giving one does
-not count as an edit, so a file that is not edited is not written.
+not count as an edit, so a file that is not edited is not written. FF (8.7) changes them for
+a file that is open, and shows them.
 
 ## 12. Keyboard Interface
 

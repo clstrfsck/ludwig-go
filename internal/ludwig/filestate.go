@@ -51,18 +51,23 @@ func (fs *FileState) warnOfUnhighlightedFrames() {
 // or -T, so is new indentation in the frame.
 func (fs *FileState) Attach(slot int, frame *Frame) {
 	fs.Frames[slot] = frame
-	switch fs.Files[slot].Entab {
-	case files.EntabAlways:
-		frame.Indent = text.IndentTabs
-	case files.EntabNever:
-		frame.Indent = text.IndentSpaces
-	}
+	frame.indentAs(fs.Files[slot].Entab)
 	if fs.Files[slot].OutputFlag {
 		frame.OutputFile = slot
 		frame.outputFile = fs.Files[slot]
 	} else {
 		frame.InputFile = slot
 		frame.inputFile = fs.Files[slot]
+	}
+}
+
+// indentAs has new indentation match a file converted as entab says.
+func (frame *Frame) indentAs(entab files.Entab) {
+	switch entab {
+	case files.EntabAlways:
+		frame.Indent = text.IndentTabs
+	case files.EntabNever:
+		frame.Indent = text.IndentSpaces
 	}
 }
 
@@ -75,6 +80,7 @@ func (frame *Frame) detachInput() {
 func (frame *Frame) detachOutput() {
 	frame.OutputFile = 0
 	frame.outputFile = nil
+	frame.settingsChanged = false
 }
 
 // inputFileObj and OutputFileObj return the files attached to the frame, or

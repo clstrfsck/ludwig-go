@@ -3,6 +3,14 @@
 package files
 
 import (
+	"bufio"
+	"bytes"
+	"errors"
+	"fmt"
+	"io"
+	"iter"
+	"math"
+	"os"
 	"strings"
 
 	"ludwig-go/internal/text"
@@ -130,6 +138,216 @@ func (s *Settings) set(option rune, value string, origin Origin) bool {
 	}
 	s.Origins[setting] = origin
 	return true
+}
+
+// MsgSettingsOnly is the error for a parameter that is not options for how a
+// file is written.
+const MsgSettingsOnly text.Error = "Only -e lf, -e crlf, -e cr, -n, -N, -t, -T, -U, -z and -Z can be given."
+
+// ParseSettings returns the settings that param makes, a list of options as
+// they are given before a file name.
+func ParseSettings(param string) (Settings, error) {
+	var s Settings
+	words := strings.Fields(param)
+	for len(words) > 0 {
+		letters, isOption := strings.CutPrefix(words[0], "-")
+		words = words[1:]
+		if !isOption || letters == "" {
+			return s, MsgSettingsOnly
+		}
+		for _, letter := range letters {
+			value := ""
+			if strings.ContainsRune(optionsWithValue, letter) && len(words) > 0 {
+				value, words = words[0], words[1:]
+			}
+			if !strings.ContainsRune(settingLetters, letter) || !s.set(letter, value, OriginCommand) {
+				return s, MsgSettingsOnly
+			}
+		}
+	}
+	return s, nil
+}
+
+// Describe returns what output file fyle has for setting, and where that came
+// from, for the user to read.
+func (fyle *File) Describe(setting Setting) (value, origin string) {
+	switch fyle.Origins[setting] {
+	case OriginStartUp:
+		origin = "Start-up option"
+	case OriginCommand:
+		origin = "FE, FO or FF"
+	default:
+		origin = "Default"
+	}
+	const fromInput = "File as read"
+	switch setting {
+	case SettingBreak:
+		lineBreak := fyle.WriteBreak
+		if lineBreak == text.BreakDefault && fyle.Source != nil && fyle.Source.LineBreak != text.BreakDefault {
+			lineBreak, origin = fyle.Source.LineBreak, fromInput
+		}
+		value = "LF"
+		for name, named := range lineBreakNames {
+			if named == lineBreak {
+				value = strings.ToUpper(name)
+			}
+		}
+	case SettingTrim:
+		value = "Kept"
+		if fyle.Trim {
+			value = "Trimmed"
+		}
+	case SettingFinalBreak:
+		value = [...]string{FinalAsIs: "As in frame", FinalAlways: "Yes", FinalNever: "No"}[fyle.FinalBreak]
+	case SettingEntab:
+		value = [...]string{EntabAuto: "As in frame", EntabAlways: "In indentation", EntabNever: "None"}[fyle.Entab]
+	case SettingEncoding:
+		value = "UTF-8"
+		if fyle.writeEncoding() == EncodingLatin1 {
+			value = "Latin-1"
+		}
+		switch {
+		case fyle.UTF8:
+		case fyle.SwitchedFor != 0:
+			origin = "Text that needs it"
+		case fyle.Source != nil && fyle.Source.Encoding != EncodingUndecided:
+			origin = fromInput
+		}
+	}
+	return value, origin
+}
+
+// With returns s with the settings made in other in place of its own.
+func (s Settings) With(other Settings) Settings {
+	for setting, origin := range other.Origins {
+		if origin == OriginNone {
+			continue
+		}
+		s.Origins[setting] = origin
+		switch Setting(setting) {
+		case SettingBreak:
+			s.WriteBreak = other.WriteBreak
+		case SettingTrim:
+			s.Trim = other.Trim
+		case SettingFinalBreak:
+			s.FinalBreak = other.FinalBreak
+		case SettingEntab:
+			s.Entab = other.Entab
+		case SettingEncoding:
+			s.UTF8 = other.UTF8
+		}
+	}
+	return s
+}
+
+// ChangeSettings has output file fyle written as s says, and changes what has
+// been written to it already. If it cannot, fyle is as it was.
+func (fyle *File) ChangeSettings(s Settings) error {
+	if fyle.LCounter == 0 {
+		fyle.useSettings(s)
+		return nil
+	}
+	written, err := fyle.writtenSoFar()
+	if err != nil {
+		return err
+	}
+	in := &File{
+		Reader:   bufio.NewReader(io.MultiReader(written, strings.NewReader(fyle.ending.held))),
+		Encoding: fyle.Encoding,
+	}
+	changed := *fyle
+	changed.useSettings(s)
+	changed.LCounter = 0
+	changed.ending = ending{}
+	changed.OsFile, err = replaceOutput(fyle, func(writer *bufio.Writer) error {
+		changed.writer = writer
+		if !CopyRest(in, &changed) {
+			return errors.New("the text could not be written")
+		}
+		return nil
+	})
+	if err != nil {
+		return fmt.Errorf("Cannot change (%s): %w", fyle.Filename, err)
+	}
+	changed.writer = nil
+	if last := fyle.ending; last.unended && last.empty {
+		changed.ending.unended, changed.ending.empty = true, true
+		changed.LCounter++
+	}
+	*fyle = changed
+	return nil
+}
+
+// WouldChange reports whether out, once lines are written to it after what has
+// been already, would differ from the file they came from. That is in, which
+// has all been read, or if in is nil the file that out replaces.
+func WouldChange(in, out *File, lines iter.Seq[*text.Line]) (bool, error) {
+	original := io.Reader(bytes.NewReader(nil))
+	if in != nil {
+		original = io.NewSectionReader(in.OsFile, 0, math.MaxInt64)
+	} else if existing, err := os.Open(out.Filename); err == nil {
+		defer existing.Close()
+		original = existing
+	}
+	compared := &comparer{original: bufio.NewReader(original)}
+	written, err := out.writtenSoFar()
+	if err != nil {
+		return false, err
+	}
+	if _, err := io.Copy(compared, written); err != nil {
+		return compared.result(err)
+	}
+
+	trial := &File{
+		OutputFlag: true,
+		Settings:   out.Settings,
+		Encoding:   out.Encoding,
+		Source:     out.Source,
+		ending:     out.ending,
+		writer:     bufio.NewWriter(compared),
+	}
+	for line := range lines {
+		if trial.cannotHold(&line.Str, line.Used) != 0 {
+			return true, nil
+		}
+		if !Write(trial, &line.Str, line.Used, line.Form()) {
+			return compared.result(io.ErrShortWrite)
+		}
+	}
+	if err := trial.finish(); err != nil {
+		return compared.result(err)
+	}
+	_, err = compared.original.ReadByte()
+	return err != io.EOF, nil
+}
+
+// comparer fails once what is written to it differs from original.
+type comparer struct {
+	original *bufio.Reader
+	differs  bool
+	expected []byte
+}
+
+var errDiffers = errors.New("not as in the original")
+
+func (c *comparer) Write(p []byte) (int, error) {
+	if len(c.expected) < len(p) {
+		c.expected = make([]byte, len(p))
+	}
+	expected := c.expected[:len(p)]
+	if _, err := io.ReadFull(c.original, expected); err != nil || !bytes.Equal(expected, p) {
+		c.differs = true
+		return 0, errDiffers
+	}
+	return len(p), nil
+}
+
+// result is WouldChange's once err has stopped it.
+func (c *comparer) result(err error) (bool, error) {
+	if c.differs {
+		return true, nil
+	}
+	return false, err
 }
 
 // useSettings has output file fyle, which nothing has been written to yet,

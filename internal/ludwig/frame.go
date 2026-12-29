@@ -941,7 +941,7 @@ func (frame *Frame) showParameters() {
 		fmt.Sprintf("   Lines read from input file so far   =%*d", epNumberWidth, frame.InputCount),
 		fmt.Sprintf("   Current Line number in this frame   =%*d", epNumberWidth, frame.Dot.Line.Number()),
 		"",
-		fmt.Sprintf("%9s%-54s%s", "", "Parameters", "Defaults"),
+		fmt.Sprintf("%9s%-54s%s", "", "Parameters   (FF shows the file's settings)", "Defaults"),
 		fmt.Sprintf("%9s%-54s%s", "", "----------", "--------"),
 		epSetting("Keyboard Mode", 'K', keyboardModeNames[editMode]+" Mode", nil),
 	}

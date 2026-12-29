@@ -173,6 +173,7 @@
   FB     File Back           Rewinds the input file of the current frame
   FD     File Directory      Lists a directory in frame FILEDIR
   FE     File Edit           Opens input and output files for current frame
+  FF     File Settings       Shows or sets how the file is written
   FGB    Global File Back    Rewinds the global input file
   FGI    Global Input File   Opens the global input file (- to close)
   FGK    Global File Kill    Closes and deletes the global output file
@@ -188,9 +189,9 @@
   FX     File Execute        Read file into frame COMMAND, compile & execute
   G      Get                 Gets the nth occurrence of a string
   H      Help                Displays help on a command or topic
-  KB     Backtab             Same as <BACKTAB> key
 !
 \%
+  KB     Backtab             Same as <BACKTAB> key
   KC     Carriage Return     Same as <RETURN> key
   KD     Keyboard Down       Same as down arrow key
   KH     Keyboard Home       Same as <HOME> key
@@ -212,9 +213,9 @@
   R      Replace             Replaces one string with another
   SA     Span Assign         Assigns text to a span
   SC     Span Copy           Copies a previously defined span
-  SD     Span Define         Defines and names a span
 !
 \%
+  SD     Span Define         Defines and names a span
   SE     Span Re-execute     Executes commands in a span; no recompilation
   SJ     Span Jump           Jumps to the beginning or end of a span
   SM     Span Move           Moves a previously defined span (not a copy)
@@ -236,9 +237,9 @@
   TS     Text Swap           Swaps a pair of lines
   TX     Text Execute        Prompts for and executes a Command Procedure
   UB     Remove Blanks       Removes the blanks at the ends of lines
-  UC     Command Introducer  Types the command introducer into the text
 !
 \%
+  UC     Command Introducer  Types the command introducer into the text
   UI     Insert Tab          Inserts a tab into the text
   UT     Terminal Copy       Copies text to the terminal's paste buffer
   UU     Undo                Undoes or redoes changes to the frame
@@ -260,9 +261,9 @@
   \      Command             Switch between command and text entry modes
   (      Direct Entry        An unprompted version of Execute String
   "      Ditto               Copies characters from line above
-  '      Ditto from below    Copies characters from line below
 !
 \%
+  '      Ditto from below    Copies characters from line below
   {      Left Margin         Resets the left margin
   }      Right Margin        Resets the right margin
   ?      Invisible Insert    Insert characters invisibly
@@ -283,7 +284,6 @@
   Up    Arrow   Keyboard Up       Moves Dot to next line
   Down  Arrow   Keyboard Down     Moves Dot to previous line
   Home          Keyboard Home     Moves Dot to the home position
-
 
 !
 \4
@@ -1484,6 +1484,7 @@
   FB     File Back           Rewinds the input file of the current frame
   FD     File Directory      Lists a directory in frame FILEDIR
   FE     File Edit           Opens input and output files for current frame
+  FF     File Settings       Shows or sets how the file is written
   FI     File Input          Opens input file for current frame (- to close)
   FK     File Kill           Closes and deletes an output file
   FO     File Output         Opens output file for current frame (- to close)
@@ -1491,7 +1492,6 @@
   FS     File Save           Saves contents of current frame
   FT     File Table          Displays a table of currently open files
   FX     File Execute        Read file into frame COMMAND, compile & execute
-
 
 
 
@@ -1592,6 +1592,30 @@
 
 
  LEADING PARAMETER: [none, + , - ,    ,    ,   ,   ,   ] FE
+!
+\FF
+ FF      FILE SETTINGS
+ ==      =============
+
+   Sets how the output file of the current frame is written, for a file that is
+ already open.  The parameter is any of the options described for FO: -e lf,
+ -e crlf or -e cr, -z or -Z, -n or -N, -t or -T, and -U.
+   They apply to the whole file, with what FP has written and what has not been
+ read yet.  -t and -T set the I parameter of EP to match.
+   The frame counts as modified only if saving it would change the file.  UU
+ does not undo FF.
+   An empty trailing parameter (<RETURN> after the prompt) produces a display
+ of the settings and where each came from.  EP is for how the frame behaves.
+
+ EXAMPLES:
+
+   FF'-z -n'       take the blanks off the ends of lines, and end the file
+                   with a line break
+   FF'-e lf'       end every line with LF
+
+
+
+ LEADING PARAMETER: [none,   ,   ,    ,    ,   ,   ,   ] FF
 !
 \FG
  PREFIX FG COMMANDS

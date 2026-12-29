@@ -145,3 +145,28 @@ func TestSettingsThatCannotBeMade(t *testing.T) {
 	}
 	assert.LessOrEqual(t, len(fileUsage), 79)
 }
+
+func TestDescribeSaysWhereSettingsCameFrom(t *testing.T) {
+	describe := func(out *File) (described []string) {
+		for setting := range settingCount {
+			value, origin := out.Describe(setting)
+			assert.LessOrEqual(t, len(value), 14, value)
+			assert.LessOrEqual(t, len(origin), 18, origin)
+			described = append(described, value+": "+origin)
+		}
+		return described
+	}
+	assert.Equal(t, []string{"LF: Default", "Kept: Default", "As in frame: Default", "As in frame: Default", "UTF-8: Default"},
+		describe(&File{OutputFlag: true}))
+
+	_, latin1 := readAll(t, "caf\xe9\r\n")
+	out := newWriteFyle(t, latin1)
+	assert.Equal(t, []string{"CRLF: File as read", "Kept: Default", "As in frame: Default", "As in frame: Default", "Latin-1: File as read"},
+		describe(out))
+
+	given, err := ParseSettings("-e lf -zN -T -U")
+	require.NoError(t, err)
+	out.useSettings(out.Settings.With(given))
+	assert.Equal(t, []string{"LF: FE, FO or FF", "Trimmed: FE, FO or FF", "No: FE, FO or FF", "None: FE, FO or FF", "UTF-8: FE, FO or FF"},
+		describe(out))
+}

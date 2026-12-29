@@ -169,6 +169,7 @@
 \%
   FD     File Directory      Lists a directory in frame FILEDIR
   FE     File Edit           Opens input and output files for current frame
+  FF     File Settings       Shows or sets how the file is written
   FGB    Global File Back    Rewinds the global input file
   FGI    Global Input File   Opens the global input file (- to close)
   FGK    Global File Kill    Closes and deletes the global output file
@@ -188,9 +189,9 @@
   J      Jump                Moves Dot left or right n characters
   K      Kill                Deletes n lines
   L      Insert Line         Inserts n blank lines above Dot
-  M      Mark                Defines a mark; nM defines mark 1..9
 !
 \%
+  M      Mark                Defines a mark; nM defines mark 1..9
   N      Next Character      Get nth occurrence of any of a set of characters
   O      Overtype            Overtype mode--typed text overwrites existing
   Q      Quit                Exits from editor
@@ -212,9 +213,9 @@
   US     Subprocess          Attaches the terminal to a subprocess
   UT     Terminal Copy       Copies text to the terminal's paste buffer
   UU     Undo                Undoes or redoes changes to the frame
-  V      Verify              Command Procedure interactive verify
 !
 \%
+  V      Verify              Command Procedure interactive verify
   WB     Window Back         Moves the window back over the frame
   WE     Window End          Moves the window to the end of the frame
   WF     Window Forward      Moves the  window forward over the frame
@@ -236,9 +237,9 @@
   YS     Word Squeeze        Removes extra spaces from line
   XA     Exit Abort          Aborts Command Procedure
   XS     Exit success        Command Procedure exit with success
-  XF     Exit Failure        Command Procedure exit with failure
 !
 \%
+  XF     Exit Failure        Command Procedure exit with failure
   ZB     Backtab             Same as <BACKTAB> key
   ZC     Carriage Return     Same as <RETURN> key
   ZD     Cursor Down         Same as down arrow key
@@ -257,7 +258,6 @@
   {      Left Margin         Resets the left margin
   }      Right Margin        Resets the right margin
   ?      Invisible Insert    Insert characters invisibly
-
 
 
 
@@ -1580,6 +1580,7 @@
   FB     File Back           Rewinds the input file of the current frame
   FD     File Directory      Lists a directory in frame FILEDIR
   FE     File Edit           Opens input and output files for current frame
+  FF     File Settings       Shows or sets how the file is written
   FI     File Input          Opens input file for current frame (- to close)
   FK     File Kill           Closes and deletes an output file
   FO     File Output         Opens output file for current frame (- to close)
@@ -1587,7 +1588,6 @@
   FS     File Save           Saves contents of current frame
   FT     File Table          Displays a table of currently open files
   FX     File Execute        Read file into frame COMMAND, compile & execute
-
 
 
 
@@ -1688,6 +1688,30 @@
 
 
  LEADING PARAMETER: [none, + , - ,    ,    ,   ,   ,   ] FE
+!
+\FF
+ FF      FILE SETTINGS
+ ==      =============
+
+   Sets how the output file of the current frame is written, for a file that is
+ already open.  The parameter is any of the options described for FO: -e lf,
+ -e crlf or -e cr, -z or -Z, -n or -N, -t or -T, and -U.
+   They apply to the whole file, with what FP has written and what has not been
+ read yet.  -t and -T set the I parameter of EP to match.
+   The frame counts as modified only if saving it would change the file.  UU
+ does not undo FF.
+   An empty trailing parameter (<RETURN> after the prompt) produces a display
+ of the settings and where each came from.  EP is for how the frame behaves.
+
+ EXAMPLES:
+
+   FF'-z -n'       take the blanks off the ends of lines, and end the file
+                   with a line break
+   FF'-e lf'       end every line with LF
+
+
+
+ LEADING PARAMETER: [none,   ,   ,    ,    ,   ,   ,   ] FF
 !
 \FG
  PREFIX FG COMMANDS

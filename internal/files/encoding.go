@@ -171,15 +171,24 @@ func encode(fyle *File, dst []byte, str *text.Str, from, to int) ([]byte, error)
 // of lines this way before writing any of them means a switch that fails
 // leaves the whole batch unwritten, so it can be written again.
 func PrepareFor(fyle *File, str *text.Str, used int) error {
+	if r := fyle.cannotHold(str, used); r != 0 {
+		return switchToUTF8(fyle, r)
+	}
+	return nil
+}
+
+// cannotHold returns the first of the used characters of str that the encoding
+// fyle is written in has no form for, or 0.
+func (fyle *File) cannotHold(str *text.Str, used int) rune {
 	if fyle.writeEncoding() != EncodingLatin1 {
-		return nil
+		return 0
 	}
 	for col := 1; col <= used; col++ {
 		if r := str.Get(col); r > 0xFF && !IsEscapedByte(r) {
-			return switchToUTF8(fyle, r)
+			return r
 		}
 	}
-	return nil
+	return 0
 }
 
 // SwitchMessage describes fyle's switch to UTF-8, for showing again when
@@ -215,51 +224,75 @@ func switchToUTF8(fyle *File, r rune) error {
 	return nil
 }
 
-func convertToUTF8(fyle *File) (err error) {
-	if err := fyle.Flush(); err != nil {
-		return err
-	}
-	info, err := fyle.OsFile.Stat()
+func convertToUTF8(fyle *File) error {
+	written, err := fyle.writtenSoFar()
 	if err != nil {
 		return err
 	}
-	converted, err := os.CreateTemp(filepath.Dir(fyle.Tnm), filepath.Base(fyle.Tnm)+"-*")
+	converted, err := replaceOutput(fyle, func(writer *bufio.Writer) error {
+		reader := bufio.NewReader(written)
+		for {
+			b, err := reader.ReadByte()
+			if err == io.EOF {
+				return nil
+			}
+			if err != nil {
+				return err
+			}
+			if _, err := writer.WriteRune(rune(b)); err != nil {
+				return err
+			}
+		}
+	})
 	if err != nil {
 		return err
 	}
-	defer func() {
-		if err != nil {
-			converted.Close()
-			os.Remove(converted.Name())
-		}
-	}()
-
-	reader := bufio.NewReader(io.NewSectionReader(fyle.OsFile, 0, info.Size()))
-	writer := bufio.NewWriter(converted)
-	for {
-		b, readErr := reader.ReadByte()
-		if readErr == io.EOF {
-			break
-		}
-		if readErr != nil {
-			return readErr
-		}
-		if _, err = writer.WriteRune(rune(b)); err != nil {
-			return err
-		}
-	}
-	if err = writer.Flush(); err != nil {
-		return err
-	}
-	if err = converted.Sync(); err != nil {
-		return err
-	}
-	if err = os.Rename(converted.Name(), fyle.Tnm); err != nil {
-		return err
-	}
-	_ = fyle.OsFile.Close()
 	fyle.OsFile = converted
 	fyle.writer = nil
 	fyle.Encoding = EncodingUTF8
 	return nil
+}
+
+// writtenSoFar returns a reader of what has been written to output file fyle,
+// but for the line breaks still held, which leaves its offset alone.
+func (fyle *File) writtenSoFar() (io.Reader, error) {
+	if err := fyle.Flush(); err != nil {
+		return nil, err
+	}
+	info, err := fyle.OsFile.Stat()
+	if err != nil {
+		return nil, err
+	}
+	return io.NewSectionReader(fyle.OsFile, 0, info.Size()), nil
+}
+
+// replaceOutput puts a file holding what write writes in place of the temporary
+// file of output file fyle, and returns it. If it cannot, fyle is as it was.
+func replaceOutput(fyle *File, write func(*bufio.Writer) error) (replaced *os.File, err error) {
+	replaced, err = os.CreateTemp(filepath.Dir(fyle.Tnm), filepath.Base(fyle.Tnm)+"-*")
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		if err != nil {
+			replaced.Close()
+			os.Remove(replaced.Name())
+		}
+	}()
+
+	writer := bufio.NewWriter(replaced)
+	if err = write(writer); err != nil {
+		return nil, err
+	}
+	if err = writer.Flush(); err != nil {
+		return nil, err
+	}
+	if err = replaced.Sync(); err != nil {
+		return nil, err
+	}
+	if err = os.Rename(replaced.Name(), fyle.Tnm); err != nil {
+		return nil, err
+	}
+	_ = fyle.OsFile.Close()
+	return replaced, nil
 }

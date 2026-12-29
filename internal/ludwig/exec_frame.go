@@ -44,6 +44,11 @@ func execFileExecute(s *execState) {
 	}
 }
 
+func execFileSettings(s *execState) {
+	s.cmdErr = s.currentFrame.fileSettings(s.tparam)
+	s.cmdSuccess = s.cmdErr == nil
+}
+
 func execFileTable(s *execState) {
 	s.ed.Files().table()
 	s.cmdSuccess = true

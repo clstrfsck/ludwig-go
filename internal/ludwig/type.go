@@ -146,6 +146,7 @@ const (
 	CmdFileKill
 	CmdFileExecute
 	CmdFileSave
+	CmdFileSettings
 	CmdFileTable
 	CmdFileDirectory
 	CmdFileGlobalInput
@@ -282,6 +283,7 @@ const (
 	PatternPrompt
 	PatternSetPrompt
 	DirectoryPrompt
+	OptionsPrompt
 )
 
 // Data structures
@@ -312,8 +314,11 @@ type Frame struct {
 	RepPatternPtr *pattern.Table
 	Rep2Tpar      text.TPar
 	VerifyTpar    text.TPar
-	Highlighter   *textMateEngine
-	highlighted   highlightProgress
+	// settingsChanged records that FF has been used since the frame was
+	// opened or saved, so that it can need saving with no edits to its text.
+	settingsChanged bool
+	Highlighter     *textMateEngine
+	highlighted     highlightProgress
 	// highlightedFile is the file Highlighter was chosen for.
 	highlightedFile *files.File
 	// listing is the directory that the frame lists, or nil.

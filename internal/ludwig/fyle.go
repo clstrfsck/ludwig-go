@@ -235,7 +235,7 @@ func showAsSaved(frame *Frame) {
 		return
 	}
 	text.FitTabs()
-	for line := range text.LinesBetween(frame.FirstLine(), frame.LastLine().Prev()) {
+	for line := range frame.textLines() {
 		if out.Trim {
 			line.TrimBlanks()
 		}
@@ -855,6 +855,7 @@ func (fs *FileState) command(frame *Frame, command Commands, rept LeadParam, cou
 		} else {
 			nrLines = last.Number()
 		}
+		frame.settingsChanged = false
 		frame.InputCount = fs.Files[frame.OutputFile].LCounter + nrLines
 		if frame.InputFile != 0 {
 			fs.Files[frame.InputFile].LCounter = frame.InputCount

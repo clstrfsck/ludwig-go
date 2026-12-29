@@ -31,3 +31,30 @@ def test_opening_a_file_does_not_edit_it(editor):
     ed = _editor(editor, "one  \n", "-z")
     assert ed.quits_cleanly()
     assert _saved(ed) == b"one  \n"
+
+
+def test_ff_shows_and_sets_how_the_file_is_written(editor):
+    ed = _editor(editor, "one  \r\ntwo\r\n", "-n")
+    ed.command("FF")
+    ed.settle(0.5)
+
+    def row(name):
+        return next(ed.row(i) for i in range(24) if ed.row(i).strip().startswith(name)).split("  ")
+
+    assert row("Line breaks")[-1].strip() == "File as read"
+    assert "CRLF" in [part.strip() for part in row("Line breaks")]
+    assert row("Line break at the end")[-1].strip() == "Start-up option"
+    ed.send("-z -e lf\r")
+    ed.settle(0.5)
+    assert "Trimmed" in [part.strip() for part in row("Blanks")]
+    assert row("Line breaks")[-1].strip() == "FE, FO or FF"
+    ed.send("-q\r")
+    ed.settle(0.5)
+    assert any("Only -e lf" in r for r in ed.rows())
+    for _ in range(2):
+        ed.key("rubout")
+    ed.send("\r")
+    ed.settle(0.5)
+    assert ed.row(0).startswith("one")
+    assert ed.quits_cleanly()
+    assert _saved(ed) == b"one\ntwo\n"

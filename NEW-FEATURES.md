@@ -33,6 +33,7 @@ New commands:
 |---|---|
 | `ES` | [Shows the status](#display) of the frame: its file, line, column and mode |
 | `FD` | [Lists a directory](#browsing-directories), to open files from |
+| `FF` | [Shows or sets how the file is saved](#how-files-are-saved) |
 | `UB` | [Removes trailing blanks](#trailing-blanks) |
 | `UI` | [Inserts a tab](#tabs) |
 | `UT` | [Copies text](#mouse-paste-and-clipboard) to the terminal's clipboard |
@@ -145,6 +146,11 @@ file as it is saved, whether or not its lines are edited:
 So `FE'-z -n notes.txt'` tidies `notes.txt` when you save it, and after `FS` the
 frame shows it as it was saved.  A file you do not
 edit is not written, so opening one changes nothing.
+
+`FF` takes the same options for a file that is already open: `FF'-e lf'` changes
+its line breaks when you save it.  That counts as an edit only if the saved file
+would differ, and `UU` does not undo it.  `FF` with no options shows each setting
+and where it came from.
 
 ### Trailing blanks
 
