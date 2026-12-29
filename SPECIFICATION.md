@@ -1027,6 +1027,9 @@ output file.
 - The frame is marked as modified only if saving it would then make the file differ from the
   one it was read from. If some of that has not been read, it is assumed to.
 - `UU` does not undo FF, and a frame that FF modified stays so when its edits are undone.
+  Until the file is saved, FK and then FO with the file's name drops the settings and keeps
+  the edits. The options given at start-up apply again, the I parameter stays as it is, and
+  what FP has written out is lost.
 
 Without a parameter, FF shows each setting, with where it came from: the file as read, an
 option at start-up, one of FE, FO or FF, or the default. It then asks for new settings until

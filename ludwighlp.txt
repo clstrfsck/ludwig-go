@@ -1700,6 +1700,8 @@
  read yet.  -t and -T set the I parameter of EP to match.
    The frame counts as modified only if saving it would change the file.  UU
  does not undo FF.
+   To drop the settings before saving, use FK, and then FO with the name of the
+ file.  The edits are kept, but not what FP has written out.
    An empty trailing parameter (<RETURN> after the prompt) produces a display
  of the settings and where each came from.  EP is for how the frame behaves.
 
@@ -1708,8 +1710,6 @@
    FF'-z -n'       take the blanks off the ends of lines, and end the file
                    with a line break
    FF'-e lf'       end every line with LF
-
-
 
  LEADING PARAMETER: [none,   ,   ,    ,    ,   ,   ,   ] FF
 !
