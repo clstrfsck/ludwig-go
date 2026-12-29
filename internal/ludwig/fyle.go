@@ -612,6 +612,7 @@ func (fs *FileState) command(frame *Frame, command Commands, rept LeadParam, cou
 			if fs.Files[fileSlot], _, err = FileCreateOpen(fileArgs, files.ParseGlobalInput, fs.Files[fileSlot], nil); err != nil {
 				return false
 			}
+			configure(fs.Files[fileSlot])
 		}
 		fs.GlobalInput = fileSlot
 

@@ -316,9 +316,7 @@ func lastSettingMade(out *files.File, options string) (setting files.Setting, va
 		return 0, "", false
 	}
 	setting = files.Setting(slices.Index(made.Origins[:], files.OriginCommand))
-	changed := *out
-	changed.Settings = out.Settings.With(given)
-	value, _ = changed.Describe(setting)
+	value, _ = out.DescribeWith(out.Settings.With(given), setting)
 	return setting, value, true
 }
 

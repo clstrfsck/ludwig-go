@@ -52,6 +52,10 @@ func TestPublishedTests(t *testing.T) {
 			run++
 			t.Run(group+"/"+name, func(t *testing.T) {
 				properties := find(configName, dir+string(filepath.Separator)+file)
+				// The tests want the number that Properties leaves to the caller.
+				if width := properties["tab_width"]; width != "" && properties["indent_size"] == "tab" {
+					properties["indent_size"] = width
+				}
 				var got strings.Builder
 				for _, key := range slices.Sorted(maps.Keys(properties)) {
 					fmt.Fprintf(&got, "%s=%s\n", key, properties[key])

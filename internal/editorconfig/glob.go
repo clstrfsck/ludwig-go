@@ -14,7 +14,7 @@ func matches(glob, name string) bool {
 		return false
 	}
 	t := newTranslator(glob)
-	expr := t.translate(0, len(t.glob))
+	expr := t.translate(0, len(t.glob), true)
 	switch {
 	case strings.HasPrefix(glob, "/"):
 	case t.hasSlash:
@@ -136,9 +136,18 @@ func (t *translator) findBraces() {
 }
 
 // translate returns a regular expression for the part of the glob in [from, to).
-func (t *translator) translate(from, to int) string {
+// afterSlash is whether that follows a slash, or the one that matches puts
+// before a glob with none at its start.
+func (t *translator) translate(from, to int, afterSlash bool) string {
 	var expr strings.Builder
 	for i := from; i < to; i++ {
+		startsName := i == from && afterSlash || i > from && t.glob[i-1] == '/'
+		if startsName && i+2 < to && string(t.glob[i:i+3]) == "**/" {
+			t.hasSlash = true
+			i += 2
+			expr.WriteString("(?:.*/)?")
+			continue
+		}
 		switch c := t.glob[i]; c {
 		case '\\':
 			if i+1 < to {
@@ -156,12 +165,7 @@ func (t *translator) translate(from, to int) string {
 			expr.WriteString("[^/]")
 		case '/':
 			t.hasSlash = true
-			if i+3 < to && string(t.glob[i+1:i+4]) == "**/" {
-				i += 3
-				expr.WriteString("/(?:.*/)?")
-			} else {
-				expr.WriteByte('/')
-			}
+			expr.WriteByte('/')
 		case '[':
 			end, ok := t.classEnds[i]
 			if !ok {
@@ -176,7 +180,7 @@ func (t *translator) translate(from, to int) string {
 				expr.WriteString(quote(c))
 				continue
 			}
-			expr.WriteString(t.braces(i, end))
+			expr.WriteString(t.braces(i, end, startsName))
 			i = end
 		default:
 			expr.WriteString(quote(c))
@@ -219,20 +223,20 @@ func (t *translator) class(open, end int) string {
 
 // braces returns the expression for what is from the { at open to the } at end:
 // a choice, if there are commas, or a range of numbers. Any other braces are
-// ordinary characters.
-func (t *translator) braces(open, end int) string {
+// ordinary characters. afterSlash is as for translate.
+func (t *translator) braces(open, end int, afterSlash bool) string {
 	commas := t.commas[open]
 	if len(commas) == 0 {
 		if r, ok := parseRange(string(t.glob[open+1 : end])); ok {
 			t.ranges = append(t.ranges, r)
 			return `([+-]?\d+)`
 		}
-		return `\{` + t.translate(open+1, end) + `\}`
+		return `\{` + t.translate(open+1, end, false) + `\}`
 	}
 	var choices []string
 	start := open + 1
 	for _, comma := range append(commas, end) {
-		choices = append(choices, t.translate(start, comma))
+		choices = append(choices, t.translate(start, comma, afterSlash))
 		start = comma + 1
 	}
 	return "(?:" + strings.Join(choices, "|") + ")"

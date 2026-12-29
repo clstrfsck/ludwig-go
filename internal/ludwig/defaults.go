@@ -90,8 +90,11 @@ type chooser uint8
 const (
 	chosenByNobody chooser = iota
 	chosenByEditorConfig
-	// chosenByUser is for one set by EP or an option, which .editorconfig files
-	// leave alone.
+	// chosenByOption is for indentation set by -t or -T, which lasts as long as
+	// the frame has a file with that option.
+	chosenByOption
+	// chosenByUser is for one set by EP, or by -w at start-up, which
+	// .editorconfig files leave alone.
 	chosenByUser
 )
 

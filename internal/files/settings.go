@@ -244,6 +244,13 @@ func (s Settings) With(other Settings) Settings {
 	return s
 }
 
+// DescribeWith is Describe for once ChangeSettings has been given s.
+func (fyle *File) DescribeWith(s Settings, setting Setting) (value, origin string) {
+	changed := *fyle
+	changed.useSettings(s)
+	return changed.Describe(setting)
+}
+
 // ChangeSettings has output file fyle written as s says, and changes what has
 // been written to it already. If it cannot, fyle is as it was.
 func (fyle *File) ChangeSettings(s Settings) error {
@@ -357,11 +364,13 @@ func (c *comparer) result(err error) (bool, error) {
 	return false, err
 }
 
-// useSettings has output file fyle, which nothing has been written to yet,
-// written as s says.
+// useSettings has output file fyle, which holds nothing written yet,
+// written as s says. One that has switched to UTF-8 stays in it: ChangeSettings
+// copies the text that needed that, and a second switch would replace the file
+// that the copy is being written to.
 func (fyle *File) useSettings(s Settings) {
 	fyle.Settings = s
-	if s.WriteEncoding != EncodingUndecided {
+	if s.WriteEncoding != EncodingUndecided && fyle.SwitchedFor == 0 {
 		fyle.Encoding = s.WriteEncoding
 	}
 }

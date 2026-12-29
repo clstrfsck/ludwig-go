@@ -1049,8 +1049,9 @@ output file.
   one it was read from. If some of that has not been read, it is assumed to.
 - `UU` does not undo FF, and a frame that FF modified stays so when its edits are undone.
   Until the file is saved, FK and then FO with the file's name drops the settings and keeps
-  the edits. The options given at start-up and `.editorconfig` files apply again, the I parameter stays as it is, and
-  what FP has written out is lost.
+  the edits. The options given at start-up and `.editorconfig` files apply again, and what
+  FP has written out is lost. The I parameter stays as it is if the frame has an input
+  file, and otherwise goes back to what it was before `-t` or `-T` set it.
 
 Without a parameter, FF shows each setting, and how far apart the tab stops of the file are (11.5), with where it came from: the file as read, an
 option at start-up, one of FE, FO or FF, an `.editorconfig` file (11.8), or the default. It then asks for new settings until
@@ -1785,7 +1786,8 @@ As the specification says, `tab_width` is the same as `indent_size` if only that
 A parameter that EP has set in the frame, or with `$` before the frame was made, stays as it
 is. So does I if `-t` or `-T` is given, and `-w` is used in preference to both `tab_width`
 and `indent_size`. When a frame is given another file, what the last one's `.editorconfig`
-files set goes back to the default first.
+files set goes back to the default first, and what its `-t` or `-T` set goes back to what it
+was before that.
 
 An option, or FF, is used in preference to a property. A property that is absent or `unset`
 leaves the file as Ludwig would write it without one. As with options, opening a file is not

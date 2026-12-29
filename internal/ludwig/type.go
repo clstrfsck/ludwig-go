@@ -301,6 +301,11 @@ type Frame struct {
 	TabStops     tabStops
 	tabStopsFrom chooser
 	indentFrom   chooser
+	// indentBeforeOption and indentBeforeOptionFrom are what Indent and
+	// indentFrom were before -t or -T set them, while indentFrom is
+	// chosenByOption.
+	indentBeforeOption     text.Indentation
+	indentBeforeOptionFrom chooser
 	// InputFile and OutputFile are slots in FileState, 0 for no file.
 	// inputFile and outputFile are the files in those slots, kept in step
 	// by FileState.Attach and FileState.Detach.

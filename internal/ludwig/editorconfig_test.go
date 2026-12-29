@@ -186,6 +186,8 @@ func TestAFrameIsIndentedAsEditorConfigSays(t *testing.T) {
 		{"indent_style = tab\nindent_size = 4\n", indentation{text.IndentTabs, 5, 4}},
 		{"indent_style = tab\nindent_size = 4\ntab_width = 8\n", indentation{text.IndentTabs, 5, 8}},
 		{"indent_size = tab\ntab_width = 4\n", indentation{text.IndentAuto, 5, 4}},
+		{"indent_style = tab\ntab_width = 16\n", indentation{text.IndentTabs, 9, 8}},
+		{"indent_size = tab\ntab_width = 16\n", indentation{text.IndentAuto, 9, 8}},
 		{"indent_size = 12\n", indentation{text.IndentAuto, 13, 8}},
 		{"tab_width = 1\n", indentation{text.IndentAuto, 9, 8}},
 		{"indent_style = unset\nindent_size = -3\ntab_width = big\n", indentation{text.IndentAuto, 9, 8}},
@@ -279,6 +281,73 @@ func TestTheNextFileInAFrameHasItsOwnIndentation(t *testing.T) {
 		assert.Equal(t, tt.want, indentationOf(frame), tt.name)
 		closeFiles(t, frame, fs)
 	}
+}
+
+func TestAnOptionForOneFileDoesNotIndentTheNext(t *testing.T) {
+	for _, tt := range []struct {
+		name, before, during, settings string
+		want                           text.Indentation
+	}{
+		{"FE", "", "", "", text.IndentSpaces},
+		{"FF", "", "", "-t", text.IndentSpaces},
+		{"EP before", "I=A", "", "", text.IndentAuto},
+		{"EP during", "", "I=A", "", text.IndentAuto},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			frame, fs, dir := configuredTest(t)
+			configuredDir(t, dir, "[*.c]\nindent_style = space\n")
+			for _, name := range []string{"a.c", "b.c", "b.txt"} {
+				writeFile(t, filepath.Join(dir, name), "x\n")
+			}
+			if tt.before != "" {
+				require.NoError(t, setParams(frame, tt.before))
+			}
+			options := "-t "
+			if tt.settings != "" {
+				options = ""
+			}
+			runFileCommand(t, frame, fs, CmdFileEdit, options+filepath.Join(dir, "a.c"))
+			require.NoError(t, frame.changeFileSettings(tt.settings))
+			assert.Equal(t, text.IndentTabs, frame.Indent)
+			if tt.during != "" {
+				require.NoError(t, setParams(frame, tt.during))
+			}
+			closeFiles(t, frame, fs)
+
+			runFileCommand(t, frame, fs, CmdFileEdit, filepath.Join(dir, "b.c"))
+			assert.Equal(t, tt.want, frame.Indent)
+			closeFiles(t, frame, fs)
+			runFileCommand(t, frame, fs, CmdFileEdit, filepath.Join(dir, "b.txt"))
+			assert.Equal(t, text.IndentAuto, frame.Indent)
+		})
+	}
+}
+
+func TestGlobalInputHasTheTabWidthEditorConfigSays(t *testing.T) {
+	frame, fs, dir, _ := fileTest(t)
+	path := filepath.Join(configuredDir(t, dir, "tab_width = 4\n"), "f.txt")
+	writeFile(t, path, "\tx\n")
+	runFileCommand(t, frame, fs, CmdFileGlobalInput, "-T "+path)
+	require.True(t, fs.command(frame, CmdFileRead, LeadParamPIndef, 0, nil, nil, true))
+	assert.Equal(t, "    x", frameText(frame)[0])
+}
+
+func TestFFKeepsWhatWasWrittenBeforeASwitchToUTF8(t *testing.T) {
+	frame, fs, dir, _ := fileTest(t)
+	path := filepath.Join(configuredDir(t, dir, "charset = latin1\n"), "f.txt")
+	writeFile(t, path, "one \u20ac \ntwo\nthree\nfour\n")
+	runFileCommand(t, frame, fs, CmdFileEdit, path)
+	frame.Dot = text.MarkCreate(frame.LastLine().Prev(), 1, frame.Dot)
+	require.True(t, fs.Page(frame))
+	out := frame.outputFileObj()
+	require.Equal(t, 3, out.LCounter)
+	require.Equal(t, '\u20ac', out.SwitchedFor)
+
+	require.NoError(t, frame.changeFileSettings("-z"))
+	value, _ := out.Describe(files.SettingEncoding)
+	assert.Equal(t, "UTF-8", value)
+	closeFiles(t, frame, fs)
+	assertFile(t, path, "one \u20ac\ntwo\nthree\nfour\n")
 }
 
 func TestTheInputFileDecidesTheIndentation(t *testing.T) {

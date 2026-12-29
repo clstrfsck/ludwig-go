@@ -90,17 +90,21 @@ func configure(fyle *files.File) {
 
 // followFile gives frame the tab width of fyle, one of its files, and the
 // indentation and tab stops that .editorconfig files say fyle has, unless the
-// user has chosen others.
+// user has chosen others. Indentation that -t or -T set for a file the frame no
+// longer has goes back to what it was.
 func (frame *Frame) followFile(fyle *files.File) {
 	frame.SetTabWidth(fyle.TabWidth)
 	if out := frame.outputFile; out != nil {
 		out.UseTabWidthOf(fyle)
 	}
 
+	if frame.indentFrom == chosenByOption && !frame.hasEntabOption() {
+		frame.Indent, frame.indentFrom = frame.indentBeforeOption, frame.indentBeforeOptionFrom
+	}
 	if frame.indentFrom == chosenByEditorConfig {
 		frame.Indent, frame.indentFrom = Defaults.Indent, Defaults.indentFrom
 	}
-	if fyle.Indent != text.IndentAuto && frame.indentFrom != chosenByUser {
+	if fyle.Indent != text.IndentAuto && frame.indentFrom < chosenByOption {
 		frame.Indent, frame.indentFrom = fyle.Indent, chosenByEditorConfig
 	}
 	if frame.tabStopsFrom == chosenByEditorConfig {
@@ -113,12 +117,22 @@ func (frame *Frame) followFile(fyle *files.File) {
 
 // indentAs has new indentation match a file converted as entab says.
 func (frame *Frame) indentAs(entab files.Entab) {
-	switch entab {
-	case files.EntabAlways:
-		frame.Indent, frame.indentFrom = text.IndentTabs, chosenByUser
-	case files.EntabNever:
-		frame.Indent, frame.indentFrom = text.IndentSpaces, chosenByUser
+	if entab == files.EntabAuto {
+		return
 	}
+	if frame.indentFrom != chosenByOption {
+		frame.indentBeforeOption, frame.indentBeforeOptionFrom = frame.Indent, frame.indentFrom
+	}
+	frame.Indent, frame.indentFrom = text.IndentTabs, chosenByOption
+	if entab == files.EntabNever {
+		frame.Indent = text.IndentSpaces
+	}
+}
+
+// hasEntabOption reports whether either of the frame's files has -t or -T.
+func (frame *Frame) hasEntabOption() bool {
+	in, out := frame.inputFile, frame.outputFile
+	return in != nil && in.Entab != files.EntabAuto || out != nil && out.Entab != files.EntabAuto
 }
 
 // detachInput and DetachOutput clear a frame's input or output file.

@@ -21,7 +21,9 @@ const (
 
 // Properties are the settings of one file, by name. Names are in lower case, as
 // are the values of the properties the specification defines. A value may be
-// "unset", which is as if the property had none.
+// "unset", which is as if the property had none. An indent_size of "tab" is left
+// for the caller to replace with the tab width it uses, which need not be
+// tab_width.
 type Properties map[string]string
 
 // For returns the properties of the file that path, an absolute name, is for.
@@ -63,9 +65,6 @@ func (p Properties) setDefaults() {
 	}
 	if size := p["indent_size"]; size != "" && size != "tab" && p["tab_width"] == "" {
 		p["tab_width"] = size
-	}
-	if width := p["tab_width"]; width != "" && p["indent_size"] == "tab" {
-		p["indent_size"] = width
 	}
 }
 

@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"ludwig-go/internal/files"
 	"ludwig-go/internal/text"
 )
 
@@ -190,4 +191,12 @@ func TestFFSaysWhatAReplyMeans(t *testing.T) {
 		assert.Equal(t, tt.want, help.matches(tt.reply, tt.reply).effect, "%q", tt.reply)
 	}
 	assert.Equal(t, before.Settings, frame.outputFileObj().Settings, "nothing is set until RETURN")
+}
+
+func TestFFSaysThatALatin1FileBecomesUTF8(t *testing.T) {
+	frame, _, _ := editFile(t, "", "caf\xe9\n")
+	help := frame.helpFor(fileSettingsToMake)
+	assert.Equal(t, "Encoding: UTF-8, now Latin-1", help.matches("-U", "-U").effect)
+	assert.Equal(t, files.EncodingLatin1, frame.inputFileObj().Encoding)
+	assert.Equal(t, files.EncodingUndecided, frame.outputFileObj().Encoding, "nothing is set until RETURN")
 }
