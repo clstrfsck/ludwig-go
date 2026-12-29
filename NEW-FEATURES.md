@@ -72,6 +72,7 @@ New command-line options:
 | `-p`, `-P` | Turns the [mouse](#mouse-paste-and-clipboard) on (the default) or off |
 | `-e lf`, `-e crlf`, `-e cr` | Sets the [line breaks](#how-files-are-saved) of files |
 | `-z`, `-Z`, `-n`, `-N` | Sets how [lines and files end](#how-files-are-saved) |
+| `-E` | Ignores [`.editorconfig`](#editorconfig) files |
 | `-U` | Writes the output file as [UTF-8](#unicode) |
 | `-w n` | Sets the [tab width](#tabs), from 2 to 8 |
 | `-F font`, `-G size` | `ludwig-gui` only: the [window's](#ludwig-in-a-window) font and size |
@@ -152,6 +153,19 @@ edit is not written, so opening one changes nothing.
 its line breaks when you save it.  That counts as an edit only if the saved file
 would differ, and `UU` does not undo it.  `FF` with no options shows each setting
 and where it came from.
+
+### .editorconfig
+
+Ludwig follows the `.editorconfig` files that many projects have, in the directory of
+the file you open and those above it.  When you save it:
+
+- `end_of_line`, `trim_trailing_whitespace` and `insert_final_newline` do what `-e`,
+  `-z` or `-Z`, and `-n` or `-N` do [above](#how-files-are-saved).
+- `charset` can be `utf-8` or `latin1`.  Other values are ignored.
+
+Options you give yourself, and `FF`, come first.  Opening a file still changes nothing,
+and `FF` shows which settings came from `.editorconfig`.  `-E` ignores these files,
+either at start-up or for one file, as in `FE'-E notes.txt'`.  Batch mode always does.
 
 ### Trailing blanks
 

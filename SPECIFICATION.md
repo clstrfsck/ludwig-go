@@ -1029,11 +1029,11 @@ output file.
   one it was read from. If some of that has not been read, it is assumed to.
 - `UU` does not undo FF, and a frame that FF modified stays so when its edits are undone.
   Until the file is saved, FK and then FO with the file's name drops the settings and keeps
-  the edits. The options given at start-up apply again, the I parameter stays as it is, and
+  the edits. The options given at start-up and `.editorconfig` files apply again, the I parameter stays as it is, and
   what FP has written out is lost.
 
 Without a parameter, FF shows each setting, with where it came from: the file as read, an
-option at start-up, one of FE, FO or FF, or the default. It then asks for new settings until
+option at start-up, one of FE, FO or FF, an `.editorconfig` file (11.8), or the default. It then asks for new settings until
 an empty reply, as EP does.
 
 #### FK — File Kill
@@ -1624,7 +1624,8 @@ does the same, and so does a failure of the window, but closing it does not.
 
 An output file is written in the encoding of the input file it replaces, so an edited
 file keeps its encoding; a file with no input, or an ASCII one, is written as UTF-8. The
-`-U` option, given at start-up or with FO, FE or FGO, writes UTF-8 instead.
+`-U` option, given at start-up or with FO, FE or FGO, writes UTF-8 instead, and `charset` in
+an `.editorconfig` file (11.8) either.
 
 It is also written with the first line break, LF or CRLF, in the input file it replaces,
 so an edited file keeps that too. A CR on its own counts only if neither has been read, as
@@ -1728,7 +1729,35 @@ together are one line break.
 At start-up each but `-U` is for every file written in the session, FGO's included. With
 FE, FO or FGO they are for that file, in place of those given at start-up. Giving one does
 not count as an edit, so a file that is not edited is not written. FF (8.7) changes them for
-a file that is open, and shows them.
+a file that is open, and shows them. A setting that no option makes can come from an
+`.editorconfig` file (11.8).
+
+### 11.8 .editorconfig
+
+In screen mode, files follow the `.editorconfig` files in their directory and those above it,
+as version 0.17.2 of the EditorConfig specification (https://spec.editorconfig.org) says:
+the search ends at a file with `root = true`, and the closest file counts most. The
+directories are those of the name the file was opened by, even if that is a symbolic link.
+They are read when the file is opened. A line that cannot be understood, a value not listed
+here and an `.editorconfig` file that cannot be read are passed over without a message.
+
+These are file settings (11.7), for an output file, FGO's included, by its own name:
+
+| Property | Same as |
+| -------- | ------- |
+| `end_of_line` = `lf`, `crlf`, `cr` | `-e` |
+| `trim_trailing_whitespace` = `true`, `false` | `-z`, `-Z` |
+| `insert_final_newline` = `true`, `false` | `-n`, `-N` |
+| `charset` = `utf-8` | `-U` |
+| `charset` = `latin1` | Latin-1, or UTF-8 if the text has a character that Latin-1 cannot hold (11.3) |
+
+An option, or FF, is used in preference to a property. A property that is absent or `unset`
+leaves the file as Ludwig would write it without one. As with options, opening a file is not
+an edit, and a file that is not edited is not written.
+
+`-E` at start-up ignores `.editorconfig` files for the session, and with FE, FO or FGO for
+that file. Batch mode always ignores them, so that a procedure does the same wherever its
+files are, as does FX.
 
 ## 12. Keyboard Interface
 
@@ -1839,6 +1868,7 @@ file is opened, and ER goes to the empty frame LUDWIG.
 | `-U` | Write the output file as UTF-8 (see 11.3) |
 | `-e lf`, `-e crlf`, `-e cr` | End every line written with that line break (see 11.7) |
 | `-z`, `-Z` | Take the blanks off the ends of lines written, or keep them (default; see 11.7) |
+| `-E` | Ignore `.editorconfig` files (see 11.8) |
 | `-n`, `-N` | Write files that end with a line break, or that do not; by default they end as edited (see 11.7) |
 | `-b N` | Back up output files, deleting the oldest backup if there are N already (default 1; see 11.4) |
 | `-B N` | Back up output files, deleting all but N backups (see 11.4) |

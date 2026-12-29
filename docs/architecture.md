@@ -28,6 +28,7 @@ graph TD
     LUD["internal/ludwig<br/><small>the editor · 12.3k lines</small>"]
     PAT["pattern<br/><small>search · 2.1k</small>"]
     FIL["files<br/><small>file I/O · 1.5k</small>"]
+    EDC["editorconfig<br/><small>.editorconfig files · 0.3k</small>"]
     TRM["terminal<br/><small>screen, keys · 2.9k</small>"]
     HL["highlight<br/><small>colour themes · 1.0k</small>"]
     CFG["config<br/><small>configuration directory · 0.03k</small>"]
@@ -49,6 +50,7 @@ graph TD
     LUD ==> TXT
     PAT --> TXT
     FIL --> TXT
+    FIL --> EDC
     TRM --> TXT
     TRM --> HL
     HL --> CFG

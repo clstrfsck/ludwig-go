@@ -8,7 +8,7 @@ import (
 )
 
 // fileUsage is a single line, as it is shown on the message line of the screen.
-const fileUsage = "usage: [-MnNtTUzZ] [-e lf|crlf|cr] [-bB n] [-L name] [-m file] " +
+const fileUsage = "usage: [-EMnNtTUzZ] [-e lf|crlf|cr] [-bB n] [-L name] [-m file] " +
 	"[--] [file]"
 
 type optionHelp struct {
@@ -22,6 +22,7 @@ var commonOptions = []optionHelp{
 	{"-c", "create a new file, which must not exist already"},
 	{"-C name", "theme for highlighting; \"-C list\" lists them"},
 	{"-e break", "end every line with lf, crlf or cr (default: as the input)"},
+	{"-E", "ignore .editorconfig files"},
 	{"-h", "highlight syntax (default)"},
 	{"-H", "do not highlight syntax"},
 	{"-i file", "file of commands to execute at start-up (~/.ludwigrc)"},

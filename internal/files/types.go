@@ -80,13 +80,16 @@ type File struct {
 	// Entab counts.
 	Settings
 
+	// IgnoreEditorConfig keeps Configure from doing anything.
+	IgnoreEditorConfig bool
+
 	// Fields for controlling version backup
 	Purge    bool
 	Versions int
 
 	// Encoding is how the file's bytes map to characters. For an input file
 	// it is decided as the file is read. For an output file it is set when
-	// -U asks for UTF-8, when the first line above ASCII is written, or when
+	// WriteEncoding asks for one, when the first line above ASCII is written, or when
 	// the file switches to UTF-8; until then it follows Source.
 	Encoding Encoding
 	// Source is the input file an output file replaces, if any.
@@ -117,7 +120,7 @@ type File struct {
 // FileDefaults represents global file defaults
 type FileDefaults struct {
 	// Settings are for every file written without other options, but for
-	// UTF8, which is only for the file opened at start-up.
+	// WriteEncoding, which is only for the file opened at start-up.
 	Settings
 	OldCmds      bool
 	Highlighting bool
@@ -127,6 +130,8 @@ type FileDefaults struct {
 	Purge        bool
 	Versions     int
 	TabWidth     int
+	// IgnoreEditorConfig has no file take settings from .editorconfig files.
+	IgnoreEditorConfig bool
 	// Theme names the theme for syntax highlighting, or is empty for the
 	// default.
 	Theme string

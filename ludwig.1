@@ -57,6 +57,8 @@ file
 ] [
 .B \-I
 ] [
+.B \-E
+] [
 .B \-m
 file
 ] [
@@ -234,6 +236,14 @@ or
 Without this option lines end as they did in the file read, and new lines as
 its first line does.
 .TP
+.B \-E
+Ignore
+.I .editorconfig
+files.
+Without this option, except in batch mode, those in the directory of a file
+and the directories above it say how the file is written, where no other
+option does.
+.TP
 .B \-L name
 Highlight the file as the language
 .IR name ,
@@ -326,8 +336,8 @@ End the options, so that a following file name that starts with
 .B \-
 is taken as a name.
 .PP
-The options \fB\-b\fR, \fB\-B\fR, \fB\-m\fR, \fB\-M\fR, \fB\-t\fR and \fB\-T\fR
-may also be given before the file name in the parameter of the
+The options \fB\-b\fR, \fB\-B\fR, \fB\-m\fR, \fB\-M\fR, \fB\-t\fR, \fB\-T\fR and
+\fB\-E\fR may also be given before the file name in the parameter of the
 FI, FO, FE, FX, FGI and FGO commands, \fB\-U\fR in that of FO, FE and FGO, as
 in FO/\-U my file.txt/, and \fB\-L\fR in that of FI and FE.  Whatever follows the options,
 spaces included, is the file name, and \fB\-\-\fR may end the options there

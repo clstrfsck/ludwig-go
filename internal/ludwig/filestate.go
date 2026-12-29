@@ -51,6 +51,7 @@ func (fs *FileState) warnOfUnhighlightedFrames() {
 // or -T, so is new indentation in the frame.
 func (fs *FileState) Attach(slot int, frame *Frame) {
 	fs.Frames[slot] = frame
+	configure(fs.Files[slot])
 	frame.indentAs(fs.Files[slot].Entab)
 	if fs.Files[slot].OutputFlag {
 		frame.OutputFile = slot
@@ -58,6 +59,22 @@ func (fs *FileState) Attach(slot int, frame *Frame) {
 	} else {
 		frame.InputFile = slot
 		frame.inputFile = fs.Files[slot]
+	}
+}
+
+// followsEditorConfig is set by FollowEditorConfig.
+var followsEditorConfig bool
+
+// FollowEditorConfig has files that are opened from then on take settings from
+// .editorconfig files. It is not for batch mode, where a procedure is to do the
+// same whatever is in the directories above.
+func FollowEditorConfig() {
+	followsEditorConfig = true
+}
+
+func configure(fyle *files.File) {
+	if followsEditorConfig {
+		fyle.Configure()
 	}
 }
 

@@ -1,5 +1,7 @@
 """File settings change what is saved, and the frame shows it."""
 
+import subprocess
+
 
 def _editor(editor, content, *options):
     ed = editor(content=content, args=["-M", "-I", "-H", *options, "f.txt"])
@@ -70,3 +72,29 @@ def test_an_undo_after_saving_is_saved_too(editor):
     assert ed.row(0) == "one"
     assert ed.quits_cleanly()
     assert _saved(ed) == b"one\n"
+
+
+TIDY = "root = true\n[*.txt]\nend_of_line = crlf\ntrim_trailing_whitespace = true\n"
+
+
+def test_a_file_is_saved_as_editorconfig_says(editor, tmp_path):
+    (tmp_path / ".editorconfig").write_text(TIDY)
+    ed = _editor(editor, "one  \n")
+    ed.command("FF")
+    ed.settle(0.5)
+    assert [r.split()[-1] for r in ed.rows() if ".editorconfig" in r] == [".editorconfig"] * 2
+    ed.send("\r")
+    ed.settle(0.5)
+    ed.send("x")
+    _run(ed, "FS")
+    ed.settle(0.5)
+    assert ed.row(0) == "xone"
+    assert ed.quits_cleanly()
+    assert _saved(ed) == b"xone\r\n"
+
+
+def test_batch_mode_ignores_editorconfig(ludwig_exe, tmp_path):
+    (tmp_path / ".editorconfig").write_text(TIDY)
+    (tmp_path / "f.txt").write_text("one  \n")
+    subprocess.run([ludwig_exe, "-M", "-I", "f.txt"], input=b"I'x'\n", cwd=tmp_path, check=True, timeout=20)
+    assert (tmp_path / "f.txt").read_bytes() == b"xone  \n"

@@ -26,8 +26,10 @@ type Settings struct {
 	Trim       bool
 	FinalBreak FinalBreak
 	Entab      Entab
-	// UTF8 writes the file as UTF-8, whatever the encoding of its input.
-	UTF8 bool
+	// WriteEncoding is what the file is written in, whatever the encoding of
+	// its input, or EncodingUndecided to keep that. Text that Latin-1 cannot
+	// hold is written as UTF-8 even so.
+	WriteEncoding Encoding
 
 	// Origins says where each setting came from.
 	Origins [settingCount]Origin
@@ -52,6 +54,7 @@ type Origin uint8
 // The origins. OriginNone is that of a setting nobody has made.
 const (
 	OriginNone Origin = iota
+	OriginEditorConfig
 	OriginStartUp
 	OriginCommand
 )
@@ -133,7 +136,7 @@ func (s *Settings) set(option rune, value string, origin Origin) bool {
 		s.Entab = EntabNever
 		setting = SettingEntab
 	case 'U':
-		s.UTF8 = true
+		s.WriteEncoding = EncodingUTF8
 		setting = SettingEncoding
 	}
 	s.Origins[setting] = origin
@@ -172,6 +175,8 @@ func ParseSettings(param string) (Settings, error) {
 // from, for the user to read.
 func (fyle *File) Describe(setting Setting) (value, origin string) {
 	switch fyle.Origins[setting] {
+	case OriginEditorConfig:
+		origin = ".editorconfig"
 	case OriginStartUp:
 		origin = "Start-up option"
 	case OriginCommand:
@@ -207,9 +212,9 @@ func (fyle *File) Describe(setting Setting) (value, origin string) {
 			value = "Latin-1"
 		}
 		switch {
-		case fyle.UTF8:
 		case fyle.SwitchedFor != 0:
 			origin = "Text that needs it"
+		case fyle.WriteEncoding != EncodingUndecided:
 		case fyle.Source != nil && fyle.Source.Encoding != EncodingUndecided:
 			origin = fromInput
 		}
@@ -234,7 +239,7 @@ func (s Settings) With(other Settings) Settings {
 		case SettingEntab:
 			s.Entab = other.Entab
 		case SettingEncoding:
-			s.UTF8 = other.UTF8
+			s.WriteEncoding = other.WriteEncoding
 		}
 	}
 	return s
@@ -356,7 +361,7 @@ func (c *comparer) result(err error) (bool, error) {
 // written as s says.
 func (fyle *File) useSettings(s Settings) {
 	fyle.Settings = s
-	if s.UTF8 {
-		fyle.Encoding = EncodingUTF8
+	if s.WriteEncoding != EncodingUndecided {
+		fyle.Encoding = s.WriteEncoding
 	}
 }

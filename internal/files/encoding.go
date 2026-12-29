@@ -253,6 +253,25 @@ func convertToUTF8(fyle *File) error {
 	return nil
 }
 
+// offsetOf returns where the character after the first n is in output file
+// fyle, which is in UTF-8.
+func (fyle *File) offsetOf(n int64) (int64, error) {
+	written, err := fyle.writtenSoFar()
+	if err != nil {
+		return 0, err
+	}
+	reader := bufio.NewReader(written)
+	offset := int64(0)
+	for range n {
+		_, size, err := reader.ReadRune()
+		if err != nil {
+			return 0, err
+		}
+		offset += int64(size)
+	}
+	return offset, nil
+}
+
 // writtenSoFar returns a reader of what has been written to output file fyle,
 // but for the line breaks still held, which leaves its offset alone.
 func (fyle *File) writtenSoFar() (io.Reader, error) {

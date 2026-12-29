@@ -46,5 +46,5 @@ func TestCommandUsageIsInAlphabeticalOrder(t *testing.T) {
 			letters.WriteByte(option[0])
 		}
 	}
-	assert.Equal(t, "bBcCeFGhHiILmMnNoOpPrstTuUwzZ-", letters.String())
+	assert.Equal(t, "bBcCeEFGhHiILmMnNoOpPrstTuUwzZ-", letters.String())
 }

@@ -1851,8 +1851,8 @@
  -e crlf or -e cr for its line breaks, -z to take the blanks off the ends of
  lines, -Z to keep them, -n to end it with a line break, -N to end it with
  none, -t for tabs in indentation, -T for no tabs, and -U for UTF-8.
-
-
+   What no option says comes from .editorconfig files in the file's directory
+ and those above it, if there are any.  -E ignores them.
 
 
  LEADING PARAMETER: [none, + , - ,    ,    ,   ,   ,   ] FO

@@ -70,7 +70,7 @@ func TestSettingsAreAppliedToWhatIsWritten(t *testing.T) {
 		s := settingsFrom(t, tt.options)
 		got := savedWith(t, tt.content, s)
 		assert.Equal(t, tt.want, got, "%s: %q", tt.options, tt.content)
-		if !s.UTF8 {
+		if s.WriteEncoding == EncodingUndecided {
 			assert.Equal(t, got, savedWith(t, got, s), "%s: %q saved again", tt.options, tt.content)
 		}
 	}
@@ -111,11 +111,11 @@ func TestSettingsRememberWhereTheyCameFrom(t *testing.T) {
 	}
 
 	first := open(ParseCommand, "-M", "-zU", "-e", "crlf")
-	assert.True(t, first.UTF8)
+	assert.Equal(t, EncodingUTF8, first.WriteEncoding)
 	assert.Equal(t, [settingCount]Origin{SettingBreak: OriginStartUp, SettingTrim: OriginStartUp, SettingEncoding: OriginStartUp}, first.Origins)
 
 	later := open(ParseEdit, "-Z", "-N")
-	assert.False(t, later.UTF8, "-U is only for the first file")
+	assert.Equal(t, EncodingUndecided, later.WriteEncoding, "-U is only for the first file")
 	assert.Equal(t, text.BreakCRLF, later.WriteBreak)
 	assert.False(t, later.Trim)
 	assert.Equal(t, [settingCount]Origin{SettingBreak: OriginStartUp, SettingTrim: OriginCommand, SettingFinalBreak: OriginCommand}, later.Origins)

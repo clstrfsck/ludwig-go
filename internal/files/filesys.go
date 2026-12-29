@@ -610,16 +610,23 @@ func Save(iFyle *File, oFyle *File, copyLines int) bool {
 	if iFyle != nil {
 		// remember things to be restored
 		inputEOF = iFyle.EOF
-		// Copying the rest of the input cannot switch the output to UTF-8,
-		// which would move this position: every character of a Latin-1
-		// input fits a Latin-1 output.
 		if oFyle.Flush() != nil {
 			return false
 		}
+		wasLatin1 := oFyle.writeEncoding() == EncodingLatin1
 		inputPosition = tell(oFyle.OsFile) + int64(len(oFyle.breaksBeforeNext()))
 
 		if !CopyRest(iFyle, oFyle) {
 			return false
+		}
+		// What is copied can switch the output to UTF-8, which moves what was
+		// written before it.
+		if wasLatin1 && oFyle.writeEncoding() != EncodingLatin1 {
+			var err error
+			if inputPosition, err = oFyle.offsetOf(inputPosition); err != nil {
+				showError(err)
+				return false
+			}
 		}
 
 		// close input file
@@ -782,6 +789,7 @@ func Parse(
 	purge := fileData.Purge
 	versions := fileData.Versions
 	tabWidth := fileData.TabWidth
+	ignoreEditorConfig := fileData.IgnoreEditorConfig || parseKind == ParseExecute
 
 	createFlag := false
 	readOnlyFlag := false
@@ -869,6 +877,8 @@ func Parse(
 				} else {
 					createFlag = true
 				}
+			case 'E':
+				ignoreEditorConfig = true
 			case 'h':
 				highlighting = true
 				startupOnlyFlag = true
@@ -993,13 +1003,14 @@ func Parse(
 		fileData.Mouse = mouse
 		fileData.Theme = theme
 		fileData.Settings = settings
-		fileData.UTF8 = false
+		fileData.WriteEncoding = EncodingUndecided
 		fileData.Origins[SettingEncoding] = OriginNone
 		fileData.Space = space
 		fileData.Initial = initialize
 		fileData.Purge = purge
 		fileData.Versions = versions
 		fileData.TabWidth = tabWidth
+		fileData.IgnoreEditorConfig = ignoreEditorConfig
 		if listThemes || listLanguages {
 			fileData.ListThemes = listThemes
 			fileData.ListLanguages = listLanguages
@@ -1013,6 +1024,7 @@ func Parse(
 	for _, fyle := range []*File{input, output} {
 		if fyle != nil {
 			fyle.TabWidth = tabWidth
+			fyle.IgnoreEditorConfig = ignoreEditorConfig
 		}
 	}
 
