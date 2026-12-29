@@ -97,10 +97,11 @@ func createOpen(fyle *File, rfyle *File, ordinaryOpen bool) error {
 		}
 		// now create the temporary name
 		uniq := 0
-		fyle.Tnm = fyle.Filename + "-lw"
+		target := linkTarget(fyle.Filename)
+		fyle.Tnm = target + "-lw"
 		for fileExists(fyle.Tnm) {
 			uniq++
-			fyle.Tnm = fyle.Filename + "-lw" + strconv.Itoa(uniq)
+			fyle.Tnm = target + "-lw" + strconv.Itoa(uniq)
 		}
 		f, err := os.OpenFile(fyle.Tnm, os.O_RDWR|os.O_CREATE, 0600)
 		if err != nil || f == nil {
@@ -187,7 +188,8 @@ func Close(fyle *File, action int, msgs bool) error {
 		showMessage(fmt.Sprintf("%s was modified by another process", fyle.Filename))
 	}
 
-	tname := fyle.Filename + "~"
+	target := linkTarget(fyle.Filename)
+	tname := target + "~"
 	var maxVnum int64
 	if fyle.Purge {
 		versions := listBackups(tname)
@@ -221,17 +223,17 @@ func Close(fyle *File, action int, msgs bool) error {
 	// or b. doing single backup and backup already done at least once
 	if fyle.Versions != 0 || (!fyle.Purge && maxVnum != 0) {
 		// does the real file already exist?
-		if fileExists(fyle.Filename) {
+		if fileExists(target) {
 			// try to rename current file to backup
 			temp := tname + strconv.FormatInt(maxVnum+1, 10)
-			_ = os.Rename(fyle.Filename, temp)
+			_ = os.Rename(target, temp)
 		}
 	}
 
 	// now rename the temp file to the real thing
 	chmod(fyle.Tnm, fyle.Mode&0777)
-	if os.Rename(fyle.Tnm, fyle.Filename) != nil {
-		return fmt.Errorf("Cannot rename %s to %s", fyle.Tnm, fyle.Filename)
+	if os.Rename(fyle.Tnm, target) != nil {
+		return fmt.Errorf("Cannot rename %s to %s", fyle.Tnm, target)
 	}
 	if msgs {
 		plural := "s"

@@ -263,6 +263,31 @@ func stat(filename string) fileStatus {
 	return fs
 }
 
+// maxLinks is how many symbolic links linkTarget follows one after another, in
+// case they go round in a circle.
+const maxLinks = 40
+
+// linkTarget returns the file that filename leads to if it is a symbolic link,
+// whether or not that file exists, and otherwise filename. Renaming a file to
+// filename would replace the link.
+func linkTarget(filename string) string {
+	for range maxLinks {
+		target, err := os.Readlink(filename)
+		if err != nil {
+			break
+		}
+		if !filepath.IsAbs(target) {
+			dir, err := filepath.EvalSymlinks(filepath.Dir(filename))
+			if err != nil {
+				break
+			}
+			target = filepath.Join(dir, target)
+		}
+		filename = target
+	}
+	return filename
+}
+
 // listBackups lists backup versions of a file
 func listBackups(backupName string) []int64 {
 	dir := filepath.Dir(backupName)

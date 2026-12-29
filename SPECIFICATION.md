@@ -1499,6 +1499,9 @@ a CRLF to end an empty line of its own.
 Output files use temporary names during writing (filename + "-lw" suffix). On successful
 completion (FS, -FO, -FE, Q), the temporary file is renamed to the target name.
 
+If the name is a symbolic link, the file it leads to is the one replaced, and the link
+stays. The temporary file and the backups (11.4) are beside that file, not the link.
+
 If the editor ends without a normal quit, the temporary files are not renamed. This
 happens when its terminal hangs up (SIGHUP), when it is told to terminate (SIGTERM)
 while it has the screen, and after an internal error. Each frame with an output file
