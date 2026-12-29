@@ -288,14 +288,14 @@ func (s *Str) Tabs(from, to int) iter.Seq2[int, int] {
 	}
 }
 
-// isBlank reports whether the n characters from start are all spaces or in tabs.
-func (s *Str) isBlank(start, n int) bool {
-	for col := start; col < start+n; col++ {
-		if s.Get(col) != ' ' {
-			return false
-		}
+// LeadingBlanks returns how many of the first n characters come before any that
+// is not a space or in a tab.
+func (s *Str) LeadingBlanks(n int) int {
+	blanks := 0
+	for blanks < n && s.Get(blanks+1) == ' ' {
+		blanks++
 	}
-	return true
+	return blanks
 }
 
 // ExpandTabs replaces every tab with the spaces it stands for.

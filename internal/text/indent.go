@@ -43,10 +43,7 @@ func (f *Frame) IndentsWithTabs(line *Line) bool {
 // nothing of how the text is indented: it has no indentation, no text, or a
 // single space, as the lines of a block comment have to line up their stars.
 func (line *Line) indentation() Indentation {
-	blanks := 0
-	for blanks < line.Used && line.Str.Get(blanks+1) == ' ' {
-		blanks++
-	}
+	blanks := line.Str.LeadingBlanks(line.Used)
 	if blanks == line.Used {
 		return IndentAuto
 	}
@@ -125,15 +122,23 @@ func (line *Line) indentationFrom(col int) int {
 // spacesToTabs makes tabs of the spaces in columns [from, to), as many as fit,
 // each reaching to the next tab stop of files.
 func (line *Line) spacesToTabs(from, to int) {
+	line.makeTabs(from, to, line.Str.onlySpaces)
+}
+
+// makeTabs puts a tab in place of each stretch of columns in [from, to) that
+// reaches to the next tab stop of files, if replaces says so of its first column
+// and width.
+func (line *Line) makeTabs(from, to int, replaces func(col, width int) bool) {
 	tabWidth := line.Frame().FileTabWidth()
 	made := false
-	for col, width := from, 0; col < to; col += width {
-		width = tabWidth - (col-1)%tabWidth
-		if col+width <= to && line.Str.onlySpaces(col, width) {
+	for col := from; col < to; {
+		width := tabWidth - (col-1)%tabWidth
+		if col+width <= to && replaces(col, width) {
 			recordLineChange(line, col, width, width)
 			line.Str.SetTab(col, width)
 			made = true
 		}
+		col += width
 	}
 	if made {
 		line.changed()

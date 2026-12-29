@@ -166,20 +166,10 @@ func (line *Line) TabsToSpaces() {
 // TabIndentation makes tabs of the blanks the line starts with, each reaching
 // from one tab stop of files to the next. Any left over stay as they are.
 func (line *Line) TabIndentation() {
-	tabWidth := line.Frame().FileTabWidth()
-	made := false
-	for col := 1; col+tabWidth-1 <= line.Used && line.Str.isBlank(col, tabWidth); col += tabWidth {
-		if start, width := line.Str.NextTab(col, col+tabWidth-1); start == col && width == tabWidth {
-			continue
-		}
-		recordLineChange(line, col, tabWidth, tabWidth)
-		line.Str.SetTab(col, tabWidth)
-		made = true
-	}
-	if made {
-		line.changed()
-		line.redraw()
-	}
+	line.makeTabs(1, line.Str.LeadingBlanks(line.Used)+1, func(col, width int) bool {
+		start, tab := line.Str.NextTab(col, col+width-1)
+		return start != col || tab != width
+	})
 }
 
 // redraw draws the line again if it is on the screen.

@@ -285,10 +285,7 @@ func (fyle *File) tabWidth() int {
 // with, up to the last tab stop among them, as tabs. Tab stops are tabWidth
 // columns apart. It returns that and the column after them. The tabs must fit.
 func entabIndent(dst []byte, str *text.Str, used, tabWidth int) ([]byte, int) {
-	blanks := 0
-	for blanks < used && str.Get(blanks+1) == ' ' {
-		blanks++
-	}
+	blanks := str.LeadingBlanks(used)
 	col := 1
 	for ; col+tabWidth-1 <= blanks; col += tabWidth {
 		dst = append(dst, '\t')
