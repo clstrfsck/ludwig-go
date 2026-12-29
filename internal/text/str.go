@@ -629,6 +629,22 @@ func (s *Str) AppendASCII(dst []byte, from, to int) ([]byte, bool) {
 	return append(dst, chunk...), true
 }
 
+// StringWithTabs returns every character, as String does, but with a tab
+// character for each tab.
+func (s *Str) StringWithTabs() string {
+	var sb strings.Builder
+	for from := 1; ; {
+		start, width := s.NextTab(from, s.Len())
+		if width == 0 {
+			sb.WriteString(s.Slice(from, s.Len()+1-from))
+			return sb.String()
+		}
+		sb.WriteString(s.Slice(from, start-from))
+		sb.WriteByte('\t')
+		from = start + width
+	}
+}
+
 // Blanks returns the characters in columns from to to, all of them spaces or in
 // tabs, for AppendBlanks.
 func (s *Str) Blanks(from, to int) string {

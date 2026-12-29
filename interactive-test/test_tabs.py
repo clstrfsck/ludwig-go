@@ -4,6 +4,8 @@ The text after a tab stays where it is while the tab has room to narrow or
 widen, and moves by a whole tab stop when it has not.
 """
 
+import base64
+
 import pytest
 
 ARGS = ["-M", "-I", "-H", "f.txt"]
@@ -204,3 +206,27 @@ def test_unedited_lines_are_saved_exactly(editor):
     _run(ed, "UU")
     assert ed.quits_cleanly()
     assert (ed.workdir / "f.txt").read_bytes() == b"X" + content.encode()
+
+
+def test_a_table_is_pasted_and_copied_with_its_tabs(editor):
+    ed = _editor(editor, "x\ty\n")
+    ed.child.send("\x1b[200~name\tqty\rnuts\t12\r\x1b[201~")
+    ed.settle()
+    assert [ed.row(i) for i in range(3)] == ["name    qty", "nuts    12", "x       y"]
+    assert ed.rows()[-1] == "Pasted 2 lines (15 characters)."
+
+    assert _saved(ed) == "name\tqty\nnuts\t12\nx\ty\n"
+
+
+def test_a_drag_copies_tabs(editor):
+    ed = _editor(editor, "a\tb\nc\td\n")
+    ed.child.send("\x1b[<0;1;1M\x1b[<32;10;2M\x1b[<0;10;2m")
+    ed.settle()
+    ed.output = b""
+    ed.child.send("\x1b[<2;1;1M\x1b[<2;1;1m")
+    ed.settle()
+    copied = base64.b64encode(b"a\tb\nc\td")
+    assert b"\x1b]52;c;" + copied in ed.output
+    ed.child.send("\x1b[<2;1;3M\x1b[<2;1;3m")
+    ed.settle()
+    assert _saved(ed) == "a\tb\nc\td\na\tb\nc\td\n"

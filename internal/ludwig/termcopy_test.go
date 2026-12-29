@@ -53,6 +53,17 @@ func TestLineText(t *testing.T) {
 	assert.Equal(t, "", lineText(line, 2, 0))
 }
 
+func TestLineTextWithTabs(t *testing.T) {
+	_, line := contentLineInFrame("a   b   c")
+	line.Str.SetTab(2, 3)
+	line.Str.SetTab(6, 3)
+	assert.Equal(t, "a\tb\tc", lineText(line, 1, line.Used))
+	assert.Equal(t, "\tb", lineText(line, 2, 4))
+	assert.Equal(t, "a  ", lineText(line, 1, 3), "a tab copied in part is spaces")
+	assert.Equal(t, " b\t", lineText(line, 4, 5))
+	assert.Equal(t, " ", lineText(line, 7, 1))
+}
+
 func TestTextBetween(t *testing.T) {
 	frame, lines := contentLinesInFrame([]string{"first line", "", "middle", "last line"})
 	at := func(line *text.Line, col int) *text.Mark { return text.MarkCreate(line, col, nil) }

@@ -4,19 +4,20 @@ package ludwig
 
 import (
 	"fmt"
+	"unicode/utf8"
 
 	"ludwig-go/internal/files"
 	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
 )
 
-// insertPaste inserts the text of paste at Dot, as the I command inserts a parameter of several lines: in overtype
-// mode too, Dot is left after it, and the Equals mark at its start. Its line
-// breaks split the line whatever the N option, and neither wrapping nor
-// indenting applies, so the text arrives as it was copied, except that tabs
-// become spaces. Nothing is inserted if a line would be too long. Once
-// inserted, the paste is reported, so that the user knows it was taken as a
-// paste, and knows when it stalled, since then what followed it was read as
+// insertPaste inserts the text of paste at Dot, as the I command inserts a
+// parameter of several lines: in overtype mode too, Dot is left after it, and
+// the Equals mark at its start. Its line breaks split the line whatever the N
+// option, and neither wrapping nor indenting applies, so the text arrives as it
+// was copied, tabs and all. Nothing is inserted if a line would be too long.
+// Once inserted, the paste is reported, so that the user knows it was taken as
+// a paste, and knows when it stalled, since then what followed it was read as
 // keys.
 func insertPaste(frame *Frame, paste terminal.Paste) error {
 	if err := checkEditable(frame); err != nil {
@@ -49,9 +50,10 @@ func insertPaste(frame *Frame, paste terminal.Paste) error {
 		nrLines--
 	}
 	chars := 0
-	for part := tpar; part != nil; part = part.Con {
-		chars += part.Len
+	for _, line := range lines {
+		chars += utf8.RuneCountInString(line)
 	}
+	text.FitTabs()
 	// The report waits until the screen shows the paste, since moving the
 	// screen while a message is up pauses for RETURN.
 	Screen.Fixup(frame)
@@ -100,9 +102,10 @@ func plural(n int) string {
 }
 
 // pasteTpar returns lines as a trailing parameter of one part a line, with
-// their tabs expanded to the tab stops of a file, the first line's counted
-// from column col, where it is to be inserted.
+// their tabs reaching to the tab stops of a file, the first line's counted from
+// column col, where it is to be inserted.
 func pasteTpar(lines []string, col int) (*text.TPar, error) {
+	type tab struct{ col, width int }
 	tabWidth := files.TabStopWidth()
 	var head, tail *text.TPar
 	for i, line := range lines {
@@ -111,10 +114,12 @@ func pasteTpar(lines []string, col int) (*text.TPar, error) {
 			start = col
 		}
 		runes := make([]rune, 0, len(line))
+		var tabs []tab
 		for _, r := range line {
 			if r == '\t' {
-				at := start - 1 + len(runes)
-				for range tabWidth - at%tabWidth {
+				width := tabWidth - (start-1+len(runes))%tabWidth
+				tabs = append(tabs, tab{len(runes) + 1, width})
+				for range width {
 					runes = append(runes, ' ')
 				}
 				continue
@@ -125,6 +130,9 @@ func pasteTpar(lines []string, col int) (*text.TPar, error) {
 			return nil, text.MsgNoRoomOnLine
 		}
 		str := text.NewStrFrom(string(runes))
+		for _, t := range tabs {
+			str.SetTab(t.col, t.width)
+		}
 		part := &text.TPar{Dlm: text.TpdLit, Len: str.Len(), Str: str}
 		if head == nil {
 			head = part

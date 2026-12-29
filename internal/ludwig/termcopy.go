@@ -50,13 +50,14 @@ func execUserTerminalCopy(s *execState) {
 }
 
 // lineText returns up to length characters of line from column from,
-// stopping at the end of its text.
+// stopping at the end of its text. A tab is one only if all of it is copied; of
+// one that is not, the columns copied are spaces.
 func lineText(line *text.Line, from, length int) string {
 	length = min(length, line.Used-from+1)
 	if length <= 0 {
 		return ""
 	}
-	return line.Str.Slice(from, length)
+	return line.TextFrom(from, length).StringWithTabs()
 }
 
 // textBetween returns the text from whichever of a and b comes first up
