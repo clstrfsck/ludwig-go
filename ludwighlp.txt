@@ -1371,8 +1371,8 @@
                  language of the file, such as Go or a makefile
 
    T and I can also come from an .editorconfig file, if they are not set here.
-
-
+   The display ends with the command that would keep O, I and T for every
+ session, to put in the file ~/.ludwigrc, if they are not as they started.
 
 
 !

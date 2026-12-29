@@ -53,3 +53,24 @@ def test_the_parameter_display_fits_the_screen(editor):
     options = next(row for row in ed.rows() if "Editing options" in row)
     assert options.endswith(")"), "neither list of options should be cut short"
     assert any("Indentation" in row and "I = Automatic (spaces) -- Automatic" in row for row in ed.rows())
+
+
+def test_ep_shows_what_keeps_the_options(editor, tmp_path):
+    def shown(ed):
+        ed.settle(1.0)
+        ed.command("EP")
+        ed.settle(1.0)
+        assert ed.row(22) == "  New Values:"
+        return ed.row(21)
+
+    rc = tmp_path / "rc"
+    ed = editor(content="one\n", args=["-M", "-I", "f.txt"])
+    assert shown(ed) == ""
+    ed.send("o=(-b,w,l),i=t,t=w4\r")
+    ed.settle(0.5)
+    line = ed.row(21)
+    assert line == "   To keep in ~/.ludwigrc: EP'$O=(-B,L,W),$I=T,$T=W4'"
+
+    rc.write_text(line.split(": ")[1] + "\n")
+    again = editor(content="one\n", args=["-M", "-i", str(rc), "f.txt"])
+    assert shown(again) == line, "it says all that the file must hold"

@@ -62,6 +62,10 @@ New editor parameters.  Options `B`, `F`, `G`, `H`, `T` and `V` are on to start 
 | `EP'O=T'` | Makes the TAB key [insert white space](#tabs) |
 | `EP'T=Wn'` | Sets a tab stop every `n` columns |
 
+`EP` on its own shows them all, and ends with the command to put in `~/.ludwigrc`
+to keep the options, indentation and tab stops you have chosen, such as
+`EP'$O=(-N,W),$I=T'`.
+
 New command-line options:
 
 | Option | What it does |

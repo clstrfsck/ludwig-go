@@ -411,6 +411,13 @@ mode Ludwig then says "Change too large to undo."
 Controlled via the EP command. Parameters can be set for the current frame or as defaults
 for new frames (using `$` prefix).
 
+In screen mode the EP display ends with the command that would have every frame start with
+the options, indentation and tab stops of this one, for `~/.ludwigrc`, as in
+`EP'$O=(-N,W),$I=T,$T=W4'`. It holds only what differs from how Ludwig starts without that
+file, so it replaces any command already there for these, and nothing is shown if none do.
+It leaves out indentation and tab stops that came from an `.editorconfig` file (11.8), or
+from `-t` or `-T` (11.5), and tab stops that are not regular.
+
 ### 5.1 Keyboard Mode (K)
 
 | Value | Mode | Behavior |

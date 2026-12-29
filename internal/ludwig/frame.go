@@ -937,7 +937,8 @@ func setparam(frame *Frame, request *text.TPar) error {
 }
 
 // showParameters writes the EP display: frame's counts, then each of its
-// parameters beside its default, then its margins and tab stops as a ruler.
+// parameters beside its default, then its margins and tab stops as a ruler, and then the command that
+// keeps its options.
 func (frame *Frame) showParameters() {
 	version := "Ludwig " + ludwigVersion
 	lines := []string{
@@ -958,6 +959,10 @@ func (frame *Frame) showParameters() {
 			epSetting("Mouse (clicks and the wheel)", 'P', onOff(mouseReporting), nil),
 		)
 	}
+	keep := ""
+	if command := frame.commandToKeep(); command != "" && terminal.LudwigMode == terminal.LudwigScreen {
+		keep = "   To keep in ~/.ludwigrc: " + command
+	}
 	lines = append(lines,
 		epSetting("Maximum memory available in frame", 'S', frame.SpaceLimit, FileData.Space),
 		epSetting("Screen height  (lines displayed)", 'H', frame.ScrHeight, Defaults.ScrHeight),
@@ -970,7 +975,7 @@ func (frame *Frame) showParameters() {
 		epSetting("Indentation", 'I', frame.indentName(), indentNames[Defaults.Indent]),
 		epSetting("Tab settings", 'T', "", nil),
 		rulerText(&frame.TabStops, frame.MarginLeft, frame.MarginRight, frame.ScrWidth),
-		"",
+		keep,
 	)
 	screenWriteLines(lines...)
 }

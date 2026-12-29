@@ -187,6 +187,7 @@ func startUp(ed *ludwig.Editor, argv []string, program Program) (*ludwig.Frame, 
 
 	// Execute the user's initialization string.
 	ed.SetFrames(cmdFrame, heapFrame, oopsFrame)
+	ludwig.NoteStartUpDefaults()
 	if ludwig.FileData.Initial != "" {
 		if terminal.LudwigMode == terminal.LudwigScreen {
 			terminal.Flush()
