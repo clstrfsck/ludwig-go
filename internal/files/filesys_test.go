@@ -220,7 +220,7 @@ func TestFilesysWriteEntab(t *testing.T) {
 				Entab:  tc.entab,
 			}
 			buf := newTestStr(tc.input)
-			ok := Write(fyle, buf, tc.bufsiz)
+			ok := Write(fyle, buf, tc.bufsiz, text.LineForm{})
 			assert.True(t, ok, "FilesysWrite should succeed")
 			require.NoError(t, fyle.Flush())
 
@@ -248,7 +248,7 @@ func TestCloseWritesOutBufferedLines(t *testing.T) {
 	out.Mode = 0o644
 	for _, s := range []string{"one", "two"} {
 		line := text.NewStrFrom(s)
-		require.True(t, Write(out, line, line.Len()))
+		require.True(t, Write(out, line, line.Len(), text.LineForm{}))
 	}
 
 	require.NoError(t, Close(out, 0, false))
@@ -267,7 +267,7 @@ func TestCloseReportsALineItCouldNotWrite(t *testing.T) {
 	t.Cleanup(func() { readOnly.Close() })
 	out := &File{OsFile: readOnly, OutputFlag: true, Filename: filepath.Join(dir, "out"), Tnm: tnm}
 	line := text.NewStrFrom("lost")
-	require.True(t, Write(out, line, line.Len()), "the line is only buffered")
+	require.True(t, Write(out, line, line.Len(), text.LineForm{}), "the line is only buffered")
 
 	err = Close(out, 0, false)
 
@@ -287,7 +287,7 @@ func TestFailedSaveLeavesTheOriginal(t *testing.T) {
 	t.Cleanup(func() { readOnly.Close() })
 	out := &File{OsFile: readOnly, OutputFlag: true, Filename: original, Tnm: tnm, Mode: 0o644}
 	line := text.NewStrFrom("edited")
-	require.True(t, Write(out, line, line.Len()), "the line is only buffered")
+	require.True(t, Write(out, line, line.Len(), text.LineForm{}), "the line is only buffered")
 
 	assert.False(t, Save(nil, out, 1), "the buffered line cannot be written")
 
@@ -350,27 +350,16 @@ func TestCopyRestKeepsLongLinesWhole(t *testing.T) {
 	// would not be written as a tab.
 	require.Greater(t, 3-(text.MaxStrLen-1)%3, 1)
 
-	t.Run("without trim", func(t *testing.T) {
-		in := newReadFyle(t, "loaded\n"+long+"\na  \n")
-		_, _, ok := readLine(in)
-		require.True(t, ok)
-		out := newWriteFyle(t, nil)
+	in := newReadFyle(t, "loaded\n"+long+"\na  \n")
+	_, _, ok := readLine(in)
+	require.True(t, ok)
+	out := newWriteFyle(t, nil)
 
-		require.True(t, CopyRest(in, out, false))
+	require.True(t, CopyRest(in, out))
 
-		assert.Equal(t, long+"\na  \n", written(t, out))
-		assert.Zero(t, in.SplitLines, "a line that is copied, not loaded, is not split")
-		assert.True(t, in.EOF)
-	})
-
-	t.Run("with trim", func(t *testing.T) {
-		in := newReadFyle(t, long+"  \na  \n")
-		out := newWriteFyle(t, nil)
-
-		require.True(t, CopyRest(in, out, true))
-
-		assert.Equal(t, long+"\na\n", written(t, out))
-	})
+	assert.Equal(t, long+"\na  \n", written(t, out))
+	assert.Zero(t, in.SplitLines, "a line that is copied, not loaded, is not split")
+	assert.True(t, in.EOF)
 }
 
 func TestSaveKeepsUnreadLongLinesWhole(t *testing.T) {
@@ -386,7 +375,7 @@ func TestSaveKeepsUnreadLongLinesWhole(t *testing.T) {
 	t.Cleanup(func() { in.OsFile.Close(); out.OsFile.Close(); os.Remove(out.Tnm) })
 	first, _, ok := readLine(in)
 	require.True(t, ok)
-	require.True(t, Write(out, text.NewStrFrom(first), len(first)))
+	require.True(t, Write(out, text.NewStrFrom(first), len(first), text.LineForm{}))
 
 	require.True(t, Save(in, out, 1))
 

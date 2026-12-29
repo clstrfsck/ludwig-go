@@ -1,6 +1,9 @@
 package text
 
-import "slices"
+import (
+	"slices"
+	"unsafe"
+)
 
 // History records the changes made to a frame's text, a step at a time, so
 // that they can be undone and redone. Changes are held by line number and
@@ -78,16 +81,19 @@ type change struct {
 	line  int
 	count int
 	texts []string
+	// forms are the forms of the lines taken out.
+	forms []formID
 	edit  *lineEdit
 }
 
 // size counts the bytes the change takes: its own cost and the text it holds,
-// with a line break for each whole line.
+// with a line break and a form for each whole line.
 func (c *change) size() int {
 	size := changeCost
 	for _, t := range c.texts {
 		size += len(t) + 1
 	}
+	size += len(c.forms) * int(unsafe.Sizeof(formID(0)))
 	if c.edit != nil {
 		size += len(c.edit.old)
 	}
@@ -333,10 +339,11 @@ func (f *Frame) undoChange(c *change) {
 	case lineChanged:
 		f.swapEdit(c)
 	case linesInjected:
-		c.kind, c.texts = linesExtracted, f.takeOutLines(c.line, c.count)
+		c.kind = linesExtracted
+		c.texts, c.forms = f.takeOutLines(c.line, c.count)
 	case linesExtracted:
-		f.putLines(c.line, c.texts)
-		c.kind, c.count, c.texts = linesInjected, len(c.texts), nil
+		f.putLines(c.line, c.texts, c.forms)
+		c.kind, c.count, c.texts, c.forms = linesInjected, len(c.texts), nil, nil
 	}
 }
 
@@ -351,8 +358,8 @@ func (f *Frame) swapEdit(c *change) {
 	}
 }
 
-// putLines puts lines holding texts in before line nr.
-func (f *Frame) putLines(nr int, texts []string) {
+// putLines puts lines holding texts, with the forms given, in before line nr.
+func (f *Frame) putLines(nr int, texts []string, forms []formID) {
 	lines := LinesCreate(len(texts))
 	for i, text := range texts {
 		chars := decodeRaw(text)
@@ -362,18 +369,19 @@ func (f *Frame) putLines(nr int, texts []string) {
 			lines[i].Str.Fill(' ', n+1, lines[i].Len())
 			lines[i].Used = n
 		}
+		lines[i].form = forms[i]
 	}
 	LinesInject(lines, f.LineFromNumber(nr))
 }
 
 // takeOutLines takes out count lines from line nr, moving their marks to
-// the line after, and returns their texts.
-func (f *Frame) takeOutLines(nr, count int) []string {
+// the line after, and returns their texts and forms.
+func (f *Frame) takeOutLines(nr, count int) ([]string, []formID) {
 	first, last := f.LineFromNumber(nr), f.LineFromNumber(nr+count-1)
-	texts := textsBetween(first, last)
+	texts, forms := contentsBetween(first, last)
 	MarksSqueeze(first, 1, last.Next(), 1)
 	LinesExtract(first, last)
-	return texts
+	return texts, forms
 }
 
 // restore puts back the frame's Dot, Modified mark and modified flag.
@@ -442,16 +450,17 @@ func recordInject(first *Line, count int) {
 func recordExtract(first, last *Line) {
 	frame := first.Frame()
 	if h := frame.recorder(); h != nil {
-		h.add(change{kind: linesExtracted, line: first.Number(), texts: textsBetween(first, last)}, frame.SpaceLimit)
+		texts, forms := contentsBetween(first, last)
+		h.add(change{kind: linesExtracted, line: first.Number(), texts: texts, forms: forms}, frame.SpaceLimit)
 	}
 }
 
-func textsBetween(first, last *Line) []string {
-	var texts []string
+func contentsBetween(first, last *Line) (texts []string, forms []formID) {
 	for line := range LinesBetween(first, last) {
 		texts = append(texts, line.text())
+		forms = append(forms, line.form)
 	}
-	return texts
+	return texts, forms
 }
 
 // text returns the line's text as encodeRaw does.

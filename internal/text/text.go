@@ -458,6 +458,9 @@ func textInterMove(
 	}
 	run := LinesCreate(linesRequired)
 
+	// A line moved whole is still as it was read, though its text is copied.
+	firstForm, keepFirst := lineOne.Form(), !copying && count == 1 && colOne == 1 && dst.Col == 1
+
 	// Copy end of first line
 	textLen := lineOne.usedFrom(colOne)
 	textStr := lineOne.TextFrom(colOne, textLen)
@@ -547,6 +550,9 @@ func textInterMove(
 				firstLine.Str.FillCopy(textStr, 1, textLen, 1, firstLine.Len(), ' ')
 				firstLine.Used = textLen
 			}
+			if keepFirst {
+				firstLine.SetForm(firstForm)
+			}
 			LinesInject(run, dstLine)
 
 			lastLine = dstLine
@@ -558,6 +564,7 @@ func textInterMove(
 		}
 	}
 
+	dstLine.passBreakTo(lastLine, i > 0 || dstCol == 1)
 	LinesInject(run, dstLine.Next())
 	MarksShift(dstLine, dstCol, MaxStrLenP+1-dstCol, lastLine, colTwo)
 	firstLine = nil
@@ -572,6 +579,10 @@ func textInterMove(
 		}
 	} else if dstLine.eraseChars(dstCol, MaxStrLen) && dstLine.ScrRowNr() != 0 {
 		display.LineRedrawn(dstLine)
+	}
+	if keepFirst {
+		recordLineChange(dstLine, dstLine.Used+1, 0, 0)
+		dstLine.SetForm(firstForm)
 	}
 
 	newStart = MarkCreate(dstLine, dstCol, newStart)
@@ -665,6 +676,9 @@ func SplitLine(beforeMark *Mark, newCol int, equalsMark *Mark) (*Mark, error) {
 			newLine.Str.FillN(' ', newCol-1, 1)
 			newLine.Str.Copy(&beforeMark.Line.Str, beforeMark.Col, length, newCol)
 			newLine.Used = newCol + length - 1
+		}
+		beforeMark.Line.passBreakTo(newLine, length > 0)
+		if length > 0 {
 			beforeMark.Line.eraseChars(beforeMark.Col, length)
 			if beforeMark.Line.ScrRowNr() != 0 {
 				display.LineTruncated(beforeMark.Line)

@@ -88,12 +88,16 @@ type File struct {
 	// TabIndented records that an input file has had a line whose leading
 	// whitespace includes a tab.
 	TabIndented bool
-	// LineBreak is the line break that an input file's first line ends with.
-	// Other lines end with the other one if MixedBreaks is set, and
-	// MixedWarned records that the user has been told.
-	LineBreak   LineBreak
-	MixedBreaks bool
-	MixedWarned bool
+	// LineBreak is the first LF or CRLF read from an input file, or
+	// BreakDefault until there is one. Lines with no break of their own are
+	// saved with it.
+	LineBreak text.LineBreak
+	// LastBreak is what ended the line last read from an input file. It is
+	// BreakDefault for one split because it was too long.
+	LastBreak text.LineBreak
+	// unended records that the line last written to an output file has no
+	// line break, so that one must go before any other line.
+	unended bool
 	// SwitchedFor is the character that made a Latin-1 output switch to
 	// UTF-8, or 0 if it has not switched.
 	SwitchedFor rune
@@ -108,16 +112,6 @@ type File struct {
 	FirstSplitLine int
 	SplitWarned    bool
 }
-
-// LineBreak is what ends a line of a file.
-type LineBreak int
-
-// The line breaks. A file with no LF or CRLF in it is undecided.
-const (
-	LineBreakUndecided LineBreak = iota
-	LineBreakLF
-	LineBreakCRLF
-)
 
 // Entab says when leading spaces in an output file are written as tabs, and
 // whether files have tabs at all.

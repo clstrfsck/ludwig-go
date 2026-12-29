@@ -1,6 +1,7 @@
 package text
 
 import (
+	"fmt"
 	"math/rand/v2"
 	"slices"
 	"strings"
@@ -148,10 +149,18 @@ type snapshot struct {
 	textModified bool
 }
 
+func lineTexts(frame *Frame) []string {
+	var texts []string
+	for line := range frame.Lines() {
+		texts = append(texts, line.text())
+	}
+	return texts
+}
+
 func snap(frame *Frame) snapshot {
 	var lines []string
 	for line := range frame.Lines() {
-		lines = append(lines, line.text())
+		lines = append(lines, fmt.Sprintf("%s %+v", line.text(), line.Form()))
 	}
 	return snapshot{lines: lines, dot: frame.positionOf(frame.Dot), textModified: frame.TextModified}
 }
@@ -167,6 +176,16 @@ func spaceInUse(frame *Frame) int {
 }
 
 var historyWords = []string{"a", "bc", "def", "é", "жук", " ", "xy z", "  q", "\t", "a\tb", "\tж\t\tq", "a longer run of text, to leave slack"}
+
+var historyForms = []LineForm{
+	{},
+	{AsRead: true},
+	{AsRead: true, Blanks: "  "},
+	{AsRead: true, Blanks: " \n\t"},
+	{AsRead: true, Blanks: " ", Break: BreakCRLF},
+	{AsRead: true, Break: BreakNone},
+	{Break: BreakCR},
+}
 
 // randomEdit makes one random edit to frame, reporting it for failure
 // messages.
@@ -265,6 +284,7 @@ func randomEdit(r *rand.Rand, frame *Frame) string {
 		// Used never counts trailing spaces, as every edit trims them.
 		for _, line := range lines {
 			loadText(line, strings.TrimRight(historyWords[r.IntN(len(historyWords))], " \t"))
+			line.SetForm(historyForms[r.IntN(len(historyForms))])
 		}
 		LinesInject(lines, pick())
 		return "inject"
@@ -291,6 +311,11 @@ func TestUndoRedoAgainstSnapshots(t *testing.T) {
 	for seed := range uint64(40) {
 		r := rand.New(rand.NewPCG(seed, 7))
 		frame := loadedFrame("one", "two", "three")
+		for line := range frame.Lines() {
+			if line.Next() != nil {
+				line.SetForm(historyForms[r.IntN(len(historyForms))])
+			}
+		}
 		space := spaceInUse(frame)
 
 		var before, after []snapshot
@@ -648,7 +673,7 @@ func TestHistoryLimit(t *testing.T) {
 		EndStep()
 		assert.Equal(t, 1, frame.History.Steps())
 		require.True(t, frame.Undo())
-		assert.Equal(t, []string{"xbc", "def", ""}, snap(frame).lines)
+		assert.Equal(t, []string{"xbc", "def", ""}, lineTexts(frame))
 		assert.Equal(t, position{line: 2, col: 2}, snap(frame).dot, "Dot goes back to where it was when the history was cleared")
 	})
 }

@@ -54,7 +54,7 @@ func TestOutputEntabbing(t *testing.T) {
 			out := newWriteFyle(t, source)
 			out.Entab = tc.entab
 			line := text.NewStrFrom("                deep")
-			require.True(t, Write(out, line, line.Len()))
+			require.True(t, Write(out, line, line.Len(), text.LineForm{}))
 			assert.Equal(t, tc.want, written(t, out))
 		})
 	}
@@ -69,7 +69,7 @@ func TestEntabStartsWithTheFirstTabIndentedLine(t *testing.T) {
 	for range 2 {
 		buf, n, ok := Read(in)
 		require.True(t, ok)
-		require.True(t, Write(out, buf, n))
+		require.True(t, Write(out, buf, n, text.LineForm{}))
 	}
 	assert.Equal(t, "        spaces\n\ttab\n", written(t, out))
 }
@@ -95,7 +95,7 @@ func TestTabsAreReadAndWritten(t *testing.T) {
 			out := newWriteFyle(t, in)
 			out.Entab = tt.out
 
-			require.True(t, CopyRest(in, out, false))
+			require.True(t, CopyRest(in, out))
 
 			assert.Equal(t, tt.want, written(t, out))
 		})
@@ -109,7 +109,7 @@ func TestATabThatAnEditMovedIsWrittenAsATab(t *testing.T) {
 	line.SetTab(10, 8)
 	out := newWriteFyle(t, nil)
 
-	require.True(t, Write(out, line, line.Len()))
+	require.True(t, Write(out, line, line.Len(), text.LineForm{}))
 
 	assert.Equal(t, "ab\t c\td\n", written(t, out))
 	assert.Equal(t, "ab      c        d", line.String(), "the line itself should not change")
@@ -126,7 +126,7 @@ func TestSwitchingToUTF8KeepsTheTabsBefore(t *testing.T) {
 	out := newWriteFyle(t, in)
 	out.Tnm = out.OsFile.Name()
 
-	require.True(t, Write(out, line, line.Len()))
+	require.True(t, Write(out, line, line.Len(), text.LineForm{}))
 
 	require.NoError(t, out.Flush())
 	data, err := os.ReadFile(out.Tnm)

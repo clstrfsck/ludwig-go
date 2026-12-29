@@ -190,3 +190,17 @@ def test_undo_of_a_tab_at_the_end_of_a_line(editor):
     assert ed.screen.cursor.x == 8
     ed.send("x")
     assert _saved(ed) == "ab\tx\nend\n"
+
+
+def test_unedited_lines_are_saved_exactly(editor):
+    content = "edit\nblanks \t \n\ttab\n        spaces\ncrlf\r\ncr\rff\x0c\nlast \t"
+    ed = _editor(editor, content)
+    ed.send("X")
+    ed.key("down-arrow")
+    ed.key("down-arrow")
+    ed.key("up-arrow")
+    # Editing a line and undoing it leaves it as it was.
+    ed.send("Y")
+    _run(ed, "UU")
+    assert ed.quits_cleanly()
+    assert (ed.workdir / "f.txt").read_bytes() == b"X" + content.encode()

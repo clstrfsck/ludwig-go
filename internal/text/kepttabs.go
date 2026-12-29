@@ -31,15 +31,20 @@ func (k KeptTabs) Restore() {
 	kept = k
 }
 
-// putBackKept puts the tabs kept for the line back at the end of its text, and
-// reports whether there were any. If so trimText must follow, unless text then
-// goes in after them.
+// putBackKept puts the tabs kept for the line, or those that followed its text
+// in its file, back at the end of its text, and reports whether there were any.
+// If so trimText must follow, unless text then goes in after them.
 func (line *Line) putBackKept() bool {
-	if kept.line != line {
+	var tabs []tabSpan
+	if kept.line == line {
+		tabs = kept.tabs
+		kept = KeptTabs{}
+	} else {
+		tabs = line.tabsInBlanks()
+	}
+	if len(tabs) == 0 {
 		return false
 	}
-	tabs := kept.tabs
-	kept = KeptTabs{}
 	first, last := tabs[0], tabs[len(tabs)-1]
 	if first.start <= line.Used {
 		return false

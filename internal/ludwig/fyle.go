@@ -187,11 +187,13 @@ func fileRead(fp *files.File, count int, bestTry bool) ([]*text.Line, error) {
 	// A failed read ends the loop too, as files.Read sets EOF on every failure.
 	for count > len(fp.Pending) && !fp.EOF {
 		if buffer, outlen, ok := files.Read(fp); ok {
+			used := outlen
 			if outlen > 0 {
-				outlen = buffer.TrimmedLen(' ', outlen)
+				used = buffer.TrimmedLen(' ', outlen)
 			}
 			line := text.NewLine()
-			line.LoadText(buffer, outlen, &fp.Blocks)
+			line.LoadText(buffer, used, &fp.Blocks)
+			line.SetForm(fp.LineForm(buffer, used, outlen))
 			fp.Pending = append(fp.Pending, line)
 		}
 	}
@@ -222,7 +224,7 @@ func fileWrite(firstLine *text.Line, lastLine *text.Line, fp *files.File) bool {
 		}
 	}
 	for line := range text.LinesBetween(firstLine, lastLine) {
-		if !files.Write(fp, &line.Str, line.Used) {
+		if !files.Write(fp, &line.Str, line.Used, line.Form()) {
 			return false
 		}
 	}
@@ -271,7 +273,7 @@ func (fs *FileState) windthru(current *Frame, fromSpan bool) bool {
 		if current.InputFile != 0 {
 			if fs.Files[current.InputFile] != nil {
 				if !fs.Files[current.InputFile].EOF &&
-					!files.CopyRest(fs.Files[current.InputFile], fs.Files[current.OutputFile], true) {
+					!files.CopyRest(fs.Files[current.InputFile], fs.Files[current.OutputFile]) {
 					return false
 				}
 				result = fs.Files[current.InputFile].EOF

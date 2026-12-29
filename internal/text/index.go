@@ -80,7 +80,7 @@ func (n *indexNode) addLines(count int) {
 func renumberSlots(n *indexNode, at int) {
 	if n.isBottom() {
 		for i := at; i < len(n.leaf); i++ {
-			n.leaf[i].node, n.leaf[i].slot = n, int32(i)
+			n.leaf[i].node, n.leaf[i].slot = n, int16(i)
 		}
 		return
 	}

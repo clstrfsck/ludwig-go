@@ -57,6 +57,7 @@ func createOpen(fyle *File, rfyle *File, ordinaryOpen bool) error {
 		}
 		fyle.EOF = false
 	} else { // otherwise open new file for output
+		fyle.unended = false
 		var related string
 		if rfyle != nil {
 			related = rfyle.Filename
@@ -148,7 +149,6 @@ func Close(fyle *File, action int, msgs bool) error {
 			return text.ErrQuiet
 		}
 		if msgs {
-			WarnOfMixedBreaks(fyle)
 			plural := "s"
 			if fyle.LCounter == 1 {
 				plural = ""
@@ -338,21 +338,36 @@ func Read(fyle *File) (*text.Str, int, bool) {
 
 // CopyRest copies the unread rest of in to out, and reports whether every
 // line was written. The editor never holds these lines, so a line too long
-// for it is copied whole. With trim, trailing spaces are left off.
-func CopyRest(in, out *File, trim bool) bool {
+// for it is copied whole.
+func CopyRest(in, out *File) bool {
 	line := text.EmptyStr()
 	for {
 		outlen, ok := readPhysicalLine(in, line, true)
 		if !ok {
 			return true
 		}
-		if trim {
-			outlen = line.TrimmedLen(' ', outlen)
-		}
-		if !Write(out, line, outlen) {
+		if !Write(out, line, outlen, in.wholeLineForm()) {
 			return false
 		}
 	}
+}
+
+// wholeLineForm returns the form of the line last read from fyle, if its
+// trailing blanks are kept in its text.
+func (fyle *File) wholeLineForm() text.LineForm {
+	return text.LineForm{AsRead: true, Break: fyle.LastBreak}
+}
+
+// LineForm returns the form of the line last read from fyle, which had read
+// characters, of which used are left once its trailing blanks are taken off. A
+// line break that is the usual one for the file is left to be whichever is
+// usual where the line is written.
+func (fyle *File) LineForm(line *text.Str, used, read int) text.LineForm {
+	form := text.LineForm{AsRead: true, Blanks: line.Blanks(used+1, read), Break: fyle.LastBreak}
+	if form.Break == fyle.LineBreak {
+		form.Break = text.BreakDefault
+	}
+	return form
 }
 
 // readPhysicalLine reads a line into buf, which grows to hold it, and returns
@@ -378,6 +393,7 @@ func readPhysicalLine(fyle *File, buf *text.Str, whole bool) (int, bool) {
 		if err != nil {
 			fyle.EOF = true
 			if outlen > 0 {
+				fyle.LastBreak = text.BreakNone
 				break
 			}
 			return outlen, false
@@ -440,10 +456,12 @@ func bufferedText(reader *bufio.Reader) []byte {
 func endLine(fyle *File) bool {
 	next, err := fyle.Reader.Peek(1)
 	if err != nil {
+		fyle.LastBreak = text.BreakNone
 		return true
 	}
 	r := rune(next[0])
 	if !isLineBreak(r) {
+		fyle.LastBreak = text.BreakDefault
 		return false
 	}
 	_, _ = fyle.Reader.Discard(1)
@@ -456,50 +474,49 @@ func isLineBreak(r rune) bool {
 }
 
 // finishLineBreak reads the LF of a CRLF whose CR, r, has just been read, and
-// notes which line break the file uses. The others a line can end with, such
-// as a CR alone, say nothing about that.
+// notes what ended the line, and which line break the file uses. The others a
+// line can end with, such as a CR alone, say nothing about that.
 func (fyle *File) finishLineBreak(r rune) {
-	lineBreak := LineBreakLF
+	fyle.LastBreak = text.BreakLF
 	switch r {
-	case '\n':
 	case '\r':
 		if next, err := fyle.Reader.Peek(1); err != nil || next[0] != '\n' {
+			fyle.LastBreak = text.BreakCR
 			return
 		}
 		_, _ = fyle.Reader.Discard(1)
-		lineBreak = LineBreakCRLF
-	default:
+		fyle.LastBreak = text.BreakCRLF
+	case '\v':
+		fyle.LastBreak = text.BreakVT
+		return
+	case '\f':
+		fyle.LastBreak = text.BreakFF
 		return
 	}
-	if fyle.LineBreak == LineBreakUndecided {
-		fyle.LineBreak = lineBreak
-	} else if fyle.LineBreak != lineBreak {
-		fyle.MixedBreaks = true
+	if fyle.LineBreak == text.BreakDefault {
+		fyle.LineBreak = fyle.LastBreak
 	}
 }
 
-// lineBreak returns what ends the lines written to fyle: what ends those of
-// the input file it replaces, if any.
-func (fyle *File) lineBreak() string {
-	if fyle.Source != nil && fyle.Source.LineBreak == LineBreakCRLF {
+// breakChars returns the characters of lineBreak in fyle, whose usual line
+// break is that of the input file it replaces, if any.
+func (fyle *File) breakChars(lineBreak text.LineBreak) string {
+	if lineBreak == text.BreakDefault && fyle.Source != nil {
+		lineBreak = fyle.Source.LineBreak
+	}
+	switch lineBreak {
+	case text.BreakCRLF:
 		return "\r\n"
+	case text.BreakCR:
+		return "\r"
+	case text.BreakVT:
+		return "\v"
+	case text.BreakFF:
+		return "\f"
+	case text.BreakNone:
+		return ""
 	}
 	return "\n"
-}
-
-// WarnOfMixedBreaks tells the user, once, if fyle's lines do not all end in
-// the same way, as they will when it is saved.
-func WarnOfMixedBreaks(fyle *File) {
-	if !fyle.MixedBreaks || fyle.MixedWarned {
-		return
-	}
-	fyle.MixedWarned = true
-	kept := "LF"
-	if fyle.LineBreak == LineBreakCRLF {
-		kept = "CRLF"
-	}
-	showMessage(fmt.Sprintf("Lines of (%s) end in both LF and CRLF; saving ends them all in %s.",
-		DisplayPath(fyle.Filename), kept))
 }
 
 // SplitMessage warns that lines of fyle were too long and have been split,
@@ -529,11 +546,17 @@ func Rewind(fyle *File) bool {
 // while the command that edited it is still running, so its tabs are fitted to
 // the tab stops first. The line is buffered, so a failure to write it may be
 // reported by a later Write or by Close instead.
-func Write(fyle *File, buffer *text.Str, bufsiz int) bool {
+//
+// form is the line's. One as it was read keeps the spaces it is indented with,
+// unless -t asks for tabs.
+func Write(fyle *File, buffer *text.Str, bufsiz int, form text.LineForm) bool {
 	buffer, bufsiz = buffer.WithTabsFitted(bufsiz, TabStopWidth())
 	line := fyle.encoded[:0]
+	if fyle.unended {
+		line = append(line, fyle.breakChars(text.BreakDefault)...)
+	}
 	from := 1
-	if fyle.entabs() {
+	if fyle.entabs() && !(form.AsRead && fyle.Entab == EntabAuto) {
 		line, from = fyle.entabIndent(line, buffer, bufsiz)
 	}
 	line, err := encode(fyle, line, buffer, from, bufsiz)
@@ -541,8 +564,10 @@ func Write(fyle *File, buffer *text.Str, bufsiz int) bool {
 		showError(err)
 		return false
 	}
-	line = append(line, fyle.lineBreak()...)
+	line = text.AppendBlanks(line, form.Blanks, fyle.Entab != EntabNever)
+	line = append(line, fyle.breakChars(form.Break)...)
 	fyle.encoded = line
+	fyle.unended = form.Break == text.BreakNone
 	if _, err := fyle.output().Write(line); err != nil {
 		return false
 	}
@@ -568,7 +593,7 @@ func Save(iFyle *File, oFyle *File, copyLines int) bool {
 		}
 		inputPosition = tell(oFyle.OsFile)
 
-		if !CopyRest(iFyle, oFyle, false) {
+		if !CopyRest(iFyle, oFyle) {
 			return false
 		}
 
@@ -614,7 +639,7 @@ func Save(iFyle *File, oFyle *File, copyLines int) bool {
 		if !ok {
 			return false
 		}
-		if !Write(oFyle, line, lineLen) {
+		if !Write(oFyle, line, lineLen, iFyle.wholeLineForm()) {
 			return false
 		}
 	}

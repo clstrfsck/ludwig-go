@@ -30,17 +30,6 @@ func (fs *FileState) warnOfSplitLines() {
 	}
 }
 
-// warnOfMixedBreaks tells the user, once for each file, that its lines end in
-// different ways, before saving makes them the same. The command loop calls it
-// with warnOfSplitLines.
-func (fs *FileState) warnOfMixedBreaks() {
-	for _, f := range fs.Files {
-		if f != nil {
-			files.WarnOfMixedBreaks(f)
-		}
-	}
-}
-
 // warnOfUnhighlightedFrames tells the user, once for each frame, that it
 // was too large to highlight. The command loop calls it with
 // warnOfSplitLines, since the frame may have been read before the screen

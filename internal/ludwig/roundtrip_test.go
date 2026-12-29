@@ -19,9 +19,6 @@ import (
 var roundTrips = []struct {
 	name    string
 	content string
-	// saved is the file as it is saved with nothing edited, if that is not as
-	// it was read.
-	saved string
 }{
 	{name: "Plain", content: "edit\none\n\ntwo\n"},
 	{name: "InteriorSpaces", content: "edit\na  b   c\n        d\n"},
@@ -38,27 +35,22 @@ var roundTrips = []struct {
 	{
 		name:    "SpaceIndentationAmongTabs",
 		content: "edit\n\tone\n        two\n",
-		saved:   "edit\n\tone\n\ttwo\n",
 	},
 	{
 		name:    "TrailingBlanks",
 		content: "edit\none \ntwo\t\n  \n\t\n",
-		saved:   "edit\none\ntwo\n\n\n",
 	},
 	{
 		name:    "MixedLineBreaks",
 		content: "edit\none\r\ntwo\nthree\r\n",
-		saved:   "edit\none\ntwo\nthree\n",
 	},
 	{
 		name:    "OtherLineBreaks",
 		content: "edit\none\rtwo\vthree\ffour\n",
-		saved:   "edit\none\ntwo\nthree\nfour\n",
 	},
 	{
 		name:    "NoFinalLineBreak",
 		content: "edit\none",
-		saved:   "edit\none\n",
 	},
 }
 
@@ -73,11 +65,7 @@ func roundTripTest(t *testing.T, test func(t *testing.T, frame *Frame, fs *FileS
 			writeFile(t, path, tt.content)
 			require.True(t, fs.command(frame, CmdFileEdit, LeadParamNone, 0, nil, literalTpar(path), true))
 
-			saved := tt.saved
-			if saved == "" {
-				saved = tt.content
-			}
-			test(t, frame, fs, path, "X"+saved)
+			test(t, frame, fs, path, "X"+tt.content)
 		})
 	}
 }
@@ -131,7 +119,7 @@ func TestPagingKeepsUneditedLines(t *testing.T) {
 // TestCopyingUnreadLinesKeepsThem has a frame with room for only the first
 // lines of the file, so that the rest are copied without being held.
 func TestCopyingUnreadLinesKeepsThem(t *testing.T) {
-	const rest = "\tone\n\t\ttwo\nthree  four\tfive\n  \tsix\n"
+	const rest = "\tone \n\t\ttwo\r\nthree  four\tfive\t\n  \tsix\n        seven"
 	frame, fs, dir, _ := fileTest(t)
 	FileData.Entab = files.EntabAuto
 	path := filepath.Join(dir, "f.txt")
@@ -154,7 +142,7 @@ func TestCopyingUnreadLinesKeepsThem(t *testing.T) {
 // it is then saved. Dot starts on the second line. options are those of FE.
 func editing(t *testing.T, options, content string, edit func(frame *Frame, ed *Editor)) string {
 	t.Helper()
-	frame, ed, _ := editorStructure(t)
+	frame, ed, _ := commandFrame(t)
 	oldFileData := FileData
 	t.Cleanup(func() { FileData = oldFileData })
 	FileData.Versions, FileData.TabWidth, FileData.Entab = 1, 8, files.EntabAuto
@@ -268,4 +256,58 @@ func TestTheOptionForNoTabsExpandsThem(t *testing.T) {
 	saved := editing(t, "-T ", "one\na\tb\n\tthree\n", execute(t, CmdInsertText, LeadParamNone, 1, literalTpar("X")))
 
 	assert.Equal(t, "one\nXa       b\n        three\n", saved)
+}
+
+// TestWhatAnEditKeepsOfALine edits files with trailing blanks and unusual line
+// breaks. Dot starts on the second line.
+func TestWhatAnEditKeepsOfALine(t *testing.T) {
+	run := func(t *testing.T, commands string) func(*Frame, *Editor) {
+		return func(frame *Frame, ed *Editor) {
+			_, ok := runCommands(t, frame, ed, commands)
+			require.True(t, ok, commands)
+		}
+	}
+	for _, tt := range []struct {
+		name     string
+		content  string
+		commands string
+		want     string
+	}{
+		{"trailing blanks go", "a \nb \t \nc \n", "i/x/", "a \nxb\nc \n"},
+		{"and stay on a line only moved through", "a \nb \nc \n", "zd 5zr zc", "a \nb \nc \n"},
+		{"a trailing tab that text is put after stays", "a\nb\t\nc\n", "8zri/x/", "a\nb\tx\nc\n"},
+		{"spaces of an edited line become tabs", "\ta\n        b\n        c\n", "10zri/x/", "\ta\n\tb x\n        c\n"},
+		{"an unusual break stays", "a\nb \r\nc\n", "i/x/", "a\nxb\r\nc\n"},
+		{"splitting gives it to the rest", "a\nbc\r\nd\n", "zr sl", "a\nb\nc\r\nd\n"},
+		{"unless there is no rest", "a\nb \r\nd\n", "zr sl i/x/", "a\nb \r\nx\nd\n"},
+		{"a missing final break stays missing", "a\nb", "i/x/", "a\nxb"},
+		{"in the last of the lines a split makes", "a\nbc", "zr sl", "a\nb\nc"},
+		{"even an empty one", "a\nb ", "zr sl i/x/", "a\nb \nx"},
+		{"but not once a line follows", "a\nb ", "zc i/x/", "a\nb \nx\n"},
+		{"deleting the last line", "a\nb", "k", "a\n"},
+		{"inserting lines before it", "a\nb", "l i/x/", "a\nx\nb"},
+		{"undo brings all of it back", "a \nb \t\r\nc\t", "i/x/ zd i/y/ uu", "a \nb \t\r\nc\t"},
+		{"undoing a split", "a\nb \t", "zr sl uu", "a\nb \t"},
+		{"undoing a deletion", "a\nb \t\r\nc ", "2k uu", "a\nb \t\r\nc "},
+		{"redoing one", "a\nb \t\r\nc ", "2k uu -uu", "a\n"},
+		{"swapping twice", "a\nb \r\nc \nd\n", "sw zu sw", "a\nb \r\nc \nd\n"},
+		{"swapping, undone", "a\nb \r\nc \nd\n", "sw uu", "a\nb \r\nc \nd\n"},
+		{"swapping, undone and redone", "a\nb \r\nc \nd\n", "sw uu -uu", "a\nc \nb \r\nd\n"},
+		{"swapping with an empty line", "a\nb \r\n\nd\n", "sw", "a\n\nb \r\nd\n"},
+		{"swapped lines", "a\nb \r\nc \nd\n", "sw", "a\nc \nb \r\nd\n"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.want, editing(t, "", tt.content, run(t, tt.commands)))
+		})
+	}
+}
+
+func TestJoinedLinesKeepTheLastBreak(t *testing.T) {
+	join := func(frame *Frame, _ *Editor) {
+		next := frame.Dot.Line.Next()
+		require.True(t, text.Remove(&text.Mark{Line: frame.Dot.Line, Col: 2}, &text.Mark{Line: next, Col: 1}))
+	}
+	assert.Equal(t, "a \nbc\r\nd\n", editing(t, "", "a \nb\nc \r\nd\n", join))
+	assert.Equal(t, "a \nbc\nd\n", editing(t, "", "a \nb\r\nc \nd\n", join))
+	assert.Equal(t, "a \nbc", editing(t, "", "a \nb \nc", join))
 }
