@@ -3618,17 +3618,22 @@
  parameter delimiters are required when the Case Change command is used in
  Command Procedures.
 
+   With a mark the command changes the text between the Dot and the mark,
+ which may be on another line, and moves the Dot to the mark.  It then ends
+ without waiting for another U, L or E.
+
  EXAMPLES:
 
    9TCU  change nine characters to upper case, from the Dot to the right
   -9TCU  change nine characters to upper case, from the Dot to the left
    >TCL  change all characters to lower case, from the Dot to the end of line
    <TCL  change all characters to lower case, from the Dot to column one
+   =TCU  change all characters from the Dot to the Equals mark to upper case
    >TCE  Changes The Rest Of The Line To Edit Case (This Is Edit Case)
 
 
 
- LEADING PARAMETER: [none, + , - , +n , -n , > , < ,   ] TC
+ LEADING PARAMETER: [none, + , - , +n , -n , > , < , @ ] TC
 !
 \{
  {      LEFT MARGIN

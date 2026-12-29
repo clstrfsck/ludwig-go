@@ -51,10 +51,11 @@ mode:
   narrower than the screen, does nothing. A click while typing ends the typed text first.
 - A drag with the primary button selects text. The Equals mark is set to where the button
   was pressed and Dot follows the mouse, so commands that take the Equals mark act on the
-  selection: `=D` deletes it, `=UT` copies it and `=SD'name'` makes a span of it. It is
-  marked as option `B` marks a bracket (5.2), with a blank marked after each line whose end
-  is in it. A drag keeps to the text: past the end of a line it gives the end of that line,
-  and below the last line the end of that. One that starts outside the window does nothing.
+  selection: `=D` deletes it, `=UT` copies it, `=*U` puts it in upper case and
+  `=SD'name'` makes a span of it. It is marked as option `B` marks a bracket (5.2), with a
+  blank marked after each line whose end is in it. A drag keeps to the text: past the end
+  of a line it gives the end of that line, and below the last line the end of that. One
+  that starts outside the window does nothing.
   While a selection is shown Dot can be in the window's top and bottom margins (5.3), so
   that the text does not move under the mouse. A drag held on the screen's first or last
   row, or in a window of its own (2.2) beyond it, scrolls the text a line at a time after a
@@ -540,7 +541,7 @@ parameters use continuation linkage.
 
 #### A — Advance
 
-Move Dot forward or backward by lines. Dot column is preserved.
+Move Dot forward or backward by lines, to column 1.
 
 - `A`, `+A`: Forward 1 line
 - `NA`: Forward N lines
@@ -688,8 +689,11 @@ Change case of characters at Dot.
 - `*L`: Lowercase
 - `*E`: Edit case (toggle)
 - `N*U`: Change N characters
+- `@N*U`, `=*U`: Change the text from Dot to a mark, across lines
 
-Continues while U/L/E keys are pressed. Negative moves left.
+Continues while U/L/E keys are pressed, unless given a mark. Negative moves left. With a
+mark, Dot moves to the mark and the Equals mark is set to where Dot was, so `=*U` and then
+`=*L` change the same text.
 
 #### ? — Invisible Insert
 
