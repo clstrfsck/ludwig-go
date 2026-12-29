@@ -66,9 +66,9 @@ func (frame *Frame) commandToKeep() string {
 	if frame.indentFrom == chosenByUser && frame.Indent != startUpDefaults.Indent && !frame.indentsAsFileIsWritten() {
 		settings = append(settings, "$I="+indentNames[frame.Indent][:1])
 	}
-	stops := frame.TabStops
-	if frame.tabStopsFrom == chosenByUser && len(stops.flipped) == 0 && stops.every > 0 && stops.every != startUpDefaults.TabStops.every {
-		settings = append(settings, fmt.Sprintf("$T=W%d", stops.every))
+	if every := frame.TabStops.every; frame.tabStopsFrom == chosenByUser &&
+		frame.TabStops.areRegular() && every != startUpDefaults.TabStops.every {
+		settings = append(settings, fmt.Sprintf("$T=W%d", every))
 	}
 	if len(settings) == 0 {
 		return ""

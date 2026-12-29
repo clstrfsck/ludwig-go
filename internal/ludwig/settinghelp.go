@@ -88,93 +88,6 @@ func (frame *Frame) helpFor(kind nameKind) promptHelp {
 	return helpFor(kind)
 }
 
-// parameter is one that EP sets. now returns its value in a frame, or in new
-// frames, which only one with ownDefault can have different.
-type parameter struct {
-	letter     rune
-	name       string
-	ownDefault bool
-	now        func(frame *Frame, inNewFrames bool) string
-	// choices is what its value can be, if that is not only typed.
-	choices []matchingName
-	// limits are the least and most it can be, if it is a number.
-	limits func() (least, most int)
-}
-
-// parameters are in the order EP displays them.
-var parameters = []parameter{
-	{letter: 'K', name: "Keyboard Mode",
-		now: func(*Frame, bool) string { return keyboardModeNames[editMode] },
-		choices: []matchingName{
-			{name: "I", detail: "Insert"}, {name: "O", detail: "Overtype"}, {name: "C", detail: "Command"},
-		}},
-	{letter: 'C', name: "Command introducer",
-		now: func(*Frame, bool) string { return commandIntroducerName() }},
-	{letter: 'P', name: "Mouse",
-		now:     func(*Frame, bool) string { return onOff(mouseReporting) },
-		choices: []matchingName{{name: "ON"}, {name: "OFF"}}},
-	{letter: 'S', name: "Memory", ownDefault: true,
-		now: inFrameOrNew(func(f *Frame) string { return fmt.Sprint(f.SpaceLimit) },
-			func() string { return fmt.Sprint(FileData.Space) }),
-		limits: func() (int, int) { return 0, MaxSpace }},
-	{letter: 'H', name: "Screen height", ownDefault: true,
-		now: inFrameOrNew(func(f *Frame) string { return fmt.Sprint(f.ScrHeight) },
-			func() string { return fmt.Sprint(Defaults.ScrHeight) }),
-		limits: func() (int, int) { return 1, terminal.TerminalInfo.Height }},
-	{letter: 'W', name: "Screen width", ownDefault: true,
-		now: inFrameOrNew(func(f *Frame) string { return fmt.Sprint(f.ScrWidth) },
-			func() string { return fmt.Sprint(Defaults.ScrWidth) }),
-		limits: func() (int, int) { return minScreenWidth, terminal.TerminalInfo.Width }},
-	{letter: optionsLetter, name: "Editing options", ownDefault: true,
-		now: inFrameOrNew(func(f *Frame) string { return strings.TrimSpace(optionList(f.Options)) },
-			func() string { return strings.TrimSpace(optionList(Defaults.Options)) })},
-	{letter: 'M', name: "Horizontal margins", ownDefault: true,
-		now: inFrameOrNew(func(f *Frame) string { return marginPair(f.MarginLeft, f.MarginRight) },
-			func() string { return marginPair(Defaults.MarginLeft, Defaults.MarginRight) })},
-	{letter: 'V', name: "Vertical margins", ownDefault: true,
-		now: inFrameOrNew(func(f *Frame) string { return marginPair(f.MarginTop, f.MarginBottom) },
-			func() string { return marginPair(Defaults.MarginTop, Defaults.MarginBottom) })},
-	{letter: 'I', name: "Indentation", ownDefault: true,
-		now: inFrameOrNew((*Frame).indentName, func() string { return indentNames[Defaults.Indent] }),
-		choices: []matchingName{
-			{name: "A", detail: indentNames[text.IndentAuto]},
-			{name: "S", detail: indentNames[text.IndentSpaces]},
-			{name: "T", detail: indentNames[text.IndentTabs]},
-		}},
-	{letter: 'T', name: "Tab settings", ownDefault: true,
-		now: inFrameOrNew(func(f *Frame) string { return f.TabStops.String() },
-			func() string { return Defaults.TabStops.String() }),
-		choices: []matchingName{
-			{name: "D", detail: "Default"},
-			{name: "W", detail: "Every n columns"},
-			{name: "(", detail: "Columns listed"},
-			{name: "S", detail: "Set at Dot"},
-			{name: "C", detail: "Clear at Dot"},
-			{name: "T", detail: "At words of Dot's line"},
-			{name: "I", detail: "Insert a ruler"},
-			{name: "R", detail: "As Dot's line, a ruler"},
-		}},
-}
-
-const optionsLetter = 'O'
-
-func inFrameOrNew(inFrame func(*Frame) string, inNew func() string) func(*Frame, bool) string {
-	return func(frame *Frame, inNewFrames bool) string {
-		if inNewFrames {
-			return inNew()
-		}
-		return inFrame(frame)
-	}
-}
-
-// String says where the stops are, if that is short.
-func (t *tabStops) String() string {
-	if t.every > 0 && len(t.flipped) == 0 {
-		return fmt.Sprintf("Every %d columns", t.every)
-	}
-	return "As in ruler"
-}
-
 // readParameters reads a reply that EP would take.
 func (frame *Frame) readParameters(reply string) settingReply {
 	r := settingReply{anyCase: true}
@@ -188,7 +101,7 @@ func (frame *Frame) readParameters(reply string) settingReply {
 		for _, p := range parameters {
 			if p.ownDefault || !inNewFrames {
 				r.choices = append(r.choices, matchingName{
-					name: string(p.letter) + "=", detail: p.name + ": " + p.now(frame, inNewFrames),
+					name: string(p.letter) + "=", detail: p.name + ": " + p.current(frame, inNewFrames),
 				})
 			}
 		}
@@ -206,10 +119,8 @@ func (frame *Frame) readParameters(reply string) settingReply {
 		return r
 	}
 	p := parameters[i]
-	now := p.now(frame, inNewFrames)
-	if inNewFrames {
-		p.name += ", new frames too"
-	}
+	now := p.current(frame, inNewFrames)
+	p.name = settingFor(p.name, inNewFrames)
 	switch p.letter {
 	case optionsLetter:
 		r.meaning = p.name
@@ -230,6 +141,14 @@ func (frame *Frame) readParameters(reply string) settingReply {
 		r.meaning = p.name + ", now " + now
 	}
 	return r
+}
+
+// settingFor names a setting made in the frame, and in new ones if inNewFrames.
+func settingFor(name string, inNewFrames bool) string {
+	if inNewFrames {
+		return name + ", new frames too"
+	}
+	return name
 }
 
 // changeTo says that a setting which is now one value becomes another.
@@ -260,7 +179,7 @@ func (p parameter) valueOf(r settingReply) (value, problem string) {
 		return item, ""
 	case p.letter == introducerLetter && utf8.RuneCountInString(item) == 1:
 		return item, ""
-	case p.letter == 'T' && strings.EqualFold(item[:1], "W"):
+	case p.letter == tabsLetter && strings.EqualFold(item[:1], "W"):
 		n, err := strconv.Atoi(item[1:])
 		if err != nil || n < 2 {
 			return "", "W is followed by a number, at least 2"
@@ -272,8 +191,6 @@ func (p parameter) valueOf(r settingReply) (value, problem string) {
 	}
 	return "", ""
 }
-
-const introducerLetter = 'C'
 
 // readOption goes on from r, whose item is the value of O, to the last option
 // in it.
@@ -300,11 +217,7 @@ func (frame *Frame) readOption(r *settingReply, inNewFrames bool) {
 			name: string(opt.letter), detail: opt.name + ": " + now,
 		})
 		if strings.EqualFold(r.item, string(opt.letter)) {
-			name := opt.name
-			if inNewFrames {
-				name += ", new frames too"
-			}
-			r.meaning = changeTo(name, onOff(!off), now)
+			r.meaning = changeTo(settingFor(opt.name, inNewFrames), onOff(!off), now)
 		}
 	}
 	if !off {
@@ -351,23 +264,6 @@ func splitAfter(str string, n int) (before, after string) {
 	return str[:len(str)-len(after)], after
 }
 
-// fileOptions are the options that FF takes, those that make the same setting
-// together. One that ends with a space takes a value.
-var fileOptions = []struct {
-	name    string
-	setting files.Setting
-	detail  string
-}{
-	{"-e ", files.SettingBreak, ""},
-	{"-z", files.SettingTrim, "trim"},
-	{"-Z", files.SettingTrim, "keep"},
-	{"-n", files.SettingFinalBreak, "yes"},
-	{"-N", files.SettingFinalBreak, "no"},
-	{"-t", files.SettingEntab, "tabs"},
-	{"-T", files.SettingEntab, "spaces"},
-	{"-U", files.SettingEncoding, "UTF-8"},
-}
-
 // readFileSettings reads a reply that FF would take.
 func (frame *Frame) readFileSettings(reply string) settingReply {
 	var r settingReply
@@ -380,11 +276,12 @@ func (frame *Frame) readFileSettings(reply string) settingReply {
 		r.anyCase = true
 		r.choices = []matchingName{{name: "lf"}, {name: "crlf"}, {name: "cr"}}
 	} else {
-		for _, option := range fileOptions {
-			value, _ := out.Describe(option.setting)
-			r.choices = append(r.choices, matchingName{
-				group: settingLabel(option.setting) + " (" + value + ")", name: option.name, detail: option.detail,
-			})
+		for _, s := range settingNames {
+			value, _ := out.Describe(s.setting)
+			for _, choice := range s.choices {
+				choice.group = s.name + " (" + value + ")"
+				r.choices = append(r.choices, choice)
+			}
 		}
 	}
 	if setting, value, ok := lastSettingMade(out, made); ok {
@@ -423,4 +320,33 @@ func lastSettingMade(out *files.File, options string) (setting files.Setting, va
 	changed.Settings = out.Settings.With(given)
 	value, _ = changed.Describe(setting)
 	return setting, value, true
+}
+
+// promptForSettings shows the frame's settings and prompts for new ones, which
+// it sets, until the reply is empty. The replies are those that read reads.
+func (frame *Frame) promptForSettings(
+	prompt string, keptAs Prompt, read func(string) settingReply, show func(), set func(*text.TPar) error,
+) {
+	Screen.unload()
+	screenHome(true)
+	help := helpWithSettings(read)
+	help.keptAs = keptAs
+	for {
+		screenHome(false) // Don't clear the screen here!
+		show()
+		request := text.TPar{}
+		request.Str, request.Len = Screen.getLineP(frame, prompt, 1, 1, help)
+		if request.Len == 0 {
+			return
+		}
+		err := set(&request)
+		if err != nil {
+			ShowMessage(err)
+			ScreenBeep()
+		}
+		help.ShowLast = err != nil
+		if terminal.Interrupted() {
+			return
+		}
+	}
 }

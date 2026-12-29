@@ -1,6 +1,7 @@
 package ludwig
 
 import (
+	"fmt"
 	"slices"
 
 	"ludwig-go/internal/text"
@@ -26,6 +27,19 @@ func regularTabStops(width int) tabStops {
 // listedTabStops returns stops at cols, given in any order.
 func listedTabStops(cols ...int) tabStops {
 	return tabStops{flipped: slices.Compact(slices.Sorted(slices.Values(cols)))}
+}
+
+// areRegular reports whether the stops are at a regular width with no exceptions.
+func (t *tabStops) areRegular() bool {
+	return t.every > 0 && len(t.flipped) == 0
+}
+
+// String says where the stops are, if that is short.
+func (t *tabStops) String() string {
+	if t.areRegular() {
+		return fmt.Sprintf("Every %d columns", t.every)
+	}
+	return "As in ruler"
 }
 
 func (t *tabStops) has(col int) bool {

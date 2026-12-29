@@ -5,7 +5,6 @@ package ludwig
 import (
 	"fmt"
 	"iter"
-	"strings"
 
 	"ludwig-go/internal/files"
 	"ludwig-go/internal/terminal"
@@ -21,30 +20,14 @@ func (frame *Frame) fileSettings(tpar *text.TPar) error {
 	if err := tparGet1(frame, tpar, CmdFileSettings, &request); err != nil {
 		return err
 	}
-	if request.Len > 0 {
+	set := func(request *text.TPar) error {
 		return frame.changeFileSettings(request.Str.Slice(1, request.Len))
 	}
-
-	Screen.unload()
-	screenHome(true)
-	help := helpWithSettings(frame.readFileSettings)
-	help.keptAs = OptionsPrompt
-	for {
-		screenHome(false)
-		frame.showFileSettings()
-		request.Str, request.Len = Screen.getLineP(frame, newSettings, 1, 1, help)
-		help.ShowLast = false
-		if request.Len > 0 {
-			if err := frame.changeFileSettings(request.Str.Slice(1, request.Len)); err != nil {
-				ShowMessage(err)
-				ScreenBeep()
-				help.ShowLast = true
-			}
-		}
-		if terminal.Interrupted() || request.Len == 0 {
-			return nil
-		}
+	if request.Len > 0 {
+		return set(&request)
 	}
+	frame.promptForSettings(newSettings, OptionsPrompt, frame.readFileSettings, frame.showFileSettings, set)
+	return nil
 }
 
 const newSettings = "  New Settings: "
@@ -52,18 +35,15 @@ const newSettings = "  New Settings: "
 // showFileSettings writes the FF display: each setting of the file that frame
 // is written to, with the options that change it and where it came from.
 func (frame *Frame) showFileSettings() {
-	version := "Ludwig " + ludwigVersion
 	out := frame.outputFileObj()
-	lines := []string{
-		fmt.Sprintf(" %s     File Settings   Frame: %.*s", version, nameLen, frame.Span.Name),
-		fmt.Sprintf(" %s     =============   =====", strings.Repeat("=", len(version))),
+	lines := append(frame.displayHeading("File Settings"),
 		"   How this frame's file is written.  EP shows how the frame behaves.",
 		"",
-		"   " + fileName(out, terminal.TerminalInfo.Width-4),
+		"   "+fileName(out, terminal.TerminalInfo.Width-4),
 		"",
 		fmt.Sprintf("%9s%-20s%-18s%-15s%s", "", "Setting", "Options", "Now", "From"),
 		fmt.Sprintf("%9s%-20s%-18s%-15s%s", "", "-------", "-------", "---", "----"),
-	}
+	)
 	for _, s := range settingNames {
 		value, origin := out.Describe(s.setting)
 		lines = append(lines, fmt.Sprintf("   %-26s%-18s%-15s%s", s.name, s.options, value, origin))
@@ -76,15 +56,21 @@ func (frame *Frame) showFileSettings() {
 type settingName struct {
 	setting       files.Setting
 	name, options string
+	// choices are the options that make the setting. One that ends with a space
+	// takes a value.
+	choices []matchingName
 }
 
 // settingNames are the file settings, in the order FF displays them.
 var settingNames = []settingName{
-	{files.SettingBreak, "Line breaks", "-e lf, crlf, cr"},
-	{files.SettingTrim, "Blanks at ends of lines", "-z trim, -Z keep"},
-	{files.SettingFinalBreak, "Line break at the end", "-n yes, -N no"},
-	{files.SettingEntab, "Tabs", "-t, -T"},
-	{files.SettingEncoding, "Encoding", "-U UTF-8"},
+	{files.SettingBreak, "Line breaks", "-e lf, crlf, cr", []matchingName{{name: "-e "}}},
+	{files.SettingTrim, "Blanks at ends of lines", "-z trim, -Z keep",
+		[]matchingName{{name: "-z", detail: "trim"}, {name: "-Z", detail: "keep"}}},
+	{files.SettingFinalBreak, "Line break at the end", "-n yes, -N no",
+		[]matchingName{{name: "-n", detail: "yes"}, {name: "-N", detail: "no"}}},
+	{files.SettingEntab, "Tabs", "-t, -T",
+		[]matchingName{{name: "-t", detail: "tabs"}, {name: "-T", detail: "spaces"}}},
+	{files.SettingEncoding, "Encoding", "-U UTF-8", []matchingName{{name: "-U", detail: "UTF-8"}}},
 }
 
 // changeFileSettings gives the file that frame is written to the settings that
