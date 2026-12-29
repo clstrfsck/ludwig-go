@@ -47,5 +47,6 @@ const (
 	MsgSyntaxError             text.Error = "Syntax error."
 	MsgTooFewColors            text.Error = "This terminal has too few colours to highlight."
 	MsgTooLargeToHighlight     text.Error = "File too large to highlight; -L gives its language and highlights it."
+	MsgTooLargeToUndo          text.Error = "Change too large to undo."
 	DbgInternalLogicError      text.Error = "Internal logic error."
 )
