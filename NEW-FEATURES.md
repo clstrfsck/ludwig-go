@@ -295,6 +295,8 @@ Your own themes go in `~/.config/ludwig/themes`, or
 - TAB completes the name of a span, frame, file, directory, key or help topic,
   and the language after `-L`.  TAB again goes through the matches, and
   BACK-TAB goes back.
+- At the prompts of `EP` and `FF`, TAB completes settings and their values, which
+  are shown with their names and what they are now.
 - The names that match are shown beside the prompt as you type, spans and
   frames with the start of their text.  Where it matters, the prompt also says
   what the reply would do, such as `[New frame]` or `[Replaces this file]`.

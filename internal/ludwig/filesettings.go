@@ -27,7 +27,8 @@ func (frame *Frame) fileSettings(tpar *text.TPar) error {
 
 	Screen.unload()
 	screenHome(true)
-	help := promptHelp{keptAs: OptionsPrompt}
+	help := helpWithSettings(frame.readFileSettings)
+	help.keptAs = OptionsPrompt
 	for {
 		screenHome(false)
 		frame.showFileSettings()
@@ -72,11 +73,13 @@ func (frame *Frame) showFileSettings() {
 	screenWriteLines(append(lines, "")...)
 }
 
-// settingNames are the file settings, in the order FF displays them.
-var settingNames = []struct {
+type settingName struct {
 	setting       files.Setting
 	name, options string
-}{
+}
+
+// settingNames are the file settings, in the order FF displays them.
+var settingNames = []settingName{
 	{files.SettingBreak, "Line breaks", "-e lf, crlf, cr"},
 	{files.SettingTrim, "Blanks at ends of lines", "-z trim, -Z keep"},
 	{files.SettingFinalBreak, "Line break at the end", "-n yes, -N no"},

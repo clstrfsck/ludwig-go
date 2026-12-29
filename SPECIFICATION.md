@@ -153,7 +153,7 @@ available.
 ### 2.4 Help with Replies
 
 In screen mode, TAB completes the reply to a prompt for a span, a frame, a file, a
-directory, a key's name or a help topic:
+directory, a key's name, a help topic or the settings of EP (5) and FF (8.7):
 
 - It completes as far as all the names that match agree, and beeps if more than one still
   matches. TAB again then goes to each match in turn, and BACK-TAB goes back through
@@ -171,6 +171,10 @@ directory, a key's name or a help topic:
   options.
 - The value of `-L`, for FI and FE, is completed as the name of a language.
 - SD offers only spans, and ED and EK only frames, EK leaving out the editor's own.
+- EP and FF are offered settings and then their values, one at a time, so TAB after
+  `O=(T,-` goes through the options that could be turned off. After `$` the values shown
+  are those of new frames. A setting whose value is a number or a pair is completed only as
+  far as the `=`. For C the names of keys are offered.
 
 At any other prompt TAB beeps.
 
@@ -183,6 +187,10 @@ the reply ends.
   `Frames:`, and TAB goes through them in that order. If the names do not all fit, `+N`
   says how many more there are.
 - While TAB goes through the matches they stay shown, with the current one in bold.
+- Settings are shown with their names and current values, as in
+  `T Tab Key Inserts Space: On`. If they do not all fit, the rest are counted by `+N`
+  until one is chosen, and then only what would be typed is shown.
+- Below the EP and FF displays the row is first left for a message about the last reply.
 - What the command would do with the reply as it stands comes first, where that matters:
   `[New span]`, `[Redefines this span]` or `[Replaces its text]` for SD and SA,
   `[New frame]` or `[Existing frame]` for ED, and `[New file]` or `[Replaces this file]`

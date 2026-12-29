@@ -434,7 +434,7 @@
  Help with replies to prompts.
 
    In screen mode Ludwig helps with the reply to a prompt for a span, a
- frame, a file, a key name or a help topic.
+ frame, a file, a key name, a help topic, or the settings of EP and FF.
 
    As the reply is typed, the names that match it are shown on a line by the
  prompt, spans and frames with the start of their text.  Where a command
@@ -450,8 +450,8 @@
 
    After -L, the FI and FE commands are offered the names of the languages
  for highlighting.
-
-
+   At the prompts of EP and FF, the line shows the settings that match with
+ their values now, and <TAB> completes them.
 
 !
 \%

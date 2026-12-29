@@ -18,20 +18,22 @@ import (
 type nameKind int
 
 const (
-	noName       nameKind = iota
-	spanToUse             // an existing span or frame
-	spanToSet             // any span or frame, or a new span
-	spanToDefine          // any span, but not a frame, or a new one
-	spanToDelete          // an existing span, but not a frame
-	frameToEdit           // any frame, or a new one
-	frameToKill           // an existing frame, but not one of the editor's own
-	fileToRead            // an existing file
-	fileToEdit            // an existing file, whose language -L can give
-	fileToWrite           // any file, or a new one
-	directory             // an existing directory
-	keyToBind             // a character or a key's name
-	helpTopic             // an entry in the help file
-	otherText             // not what the command's own prompt asks for
+	noName             nameKind = iota
+	spanToUse                   // an existing span or frame
+	spanToSet                   // any span or frame, or a new span
+	spanToDefine                // any span, but not a frame, or a new one
+	spanToDelete                // an existing span, but not a frame
+	frameToEdit                 // any frame, or a new one
+	frameToKill                 // an existing frame, but not one of the editor's own
+	fileToRead                  // an existing file
+	fileToEdit                  // an existing file, whose language -L can give
+	fileToWrite                 // any file, or a new one
+	directory                   // an existing directory
+	keyToBind                   // a character or a key's name
+	helpTopic                   // an entry in the help file
+	parametersToSet             // what EP sets
+	fileSettingsToMake          // options that FF takes
+	otherText                   // not what the command's own prompt asks for
 )
 
 // kindWithin returns what a prompt asks for when it is nested in a parameter
@@ -62,6 +64,8 @@ type replyMatches struct {
 	prefix string
 	names  []matchingName
 	effect string
+	// detailed keeps what is known of the names when not all of them fit.
+	detailed bool
 }
 
 const noMatch = "No match"
@@ -124,12 +128,19 @@ func helpFor(kind nameKind) promptHelp {
 	default:
 		return help
 	}
+	return help.unlessNested()
+}
+
+// unlessNested returns help that leaves alone a reply that is nested.
+func (help promptHelp) unlessNested() promptHelp {
 	check, matches := help.Check, help.matches
-	help.Check = func(reply string) string {
-		if isNested(reply) {
-			return ""
+	if check != nil {
+		help.Check = func(reply string) string {
+			if isNested(reply) {
+				return ""
+			}
+			return check(reply)
 		}
-		return check(reply)
 	}
 	if matches != nil {
 		help.matches = func(typed, reply string) replyMatches {

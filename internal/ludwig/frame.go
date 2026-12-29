@@ -1046,7 +1046,8 @@ func (frame *Frame) parameter(tpar *text.TPar) error {
 
 	Screen.unload()
 	screenHome(true)
-	help := promptHelp{keptAs: ParamPrompt}
+	help := helpWithSettings(frame.readParameters)
+	help.keptAs = ParamPrompt
 	for {
 		screenHome(false) // Don't clear the screen here!
 		frame.showParameters()
