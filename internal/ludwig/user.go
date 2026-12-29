@@ -202,6 +202,25 @@ func userSubprocess() bool {
 	return err == nil
 }
 
+// warnOfLostSteps tells the user of changes just made that were too large for
+// their frame's history to hold, as nothing else shows that they, and the
+// changes before them, cannot be undone. frame is the current one.
+func warnOfLostSteps(frame *Frame) {
+	lost := false
+	for span := range spans.frames() {
+		lost = span.Frame.History.TakeStepLost() || lost
+	}
+	if !lost {
+		return
+	}
+	// So large a change often leaves Dot outside the window, and moving the
+	// window with a message on the screen asks for RETURN first.
+	if Screen.MsgRow > terminal.TerminalInfo.Height {
+		Screen.Fixup(frame)
+	}
+	ShowMessage(MsgTooLargeToUndo)
+}
+
 // userUndo undoes count steps of frame's history, or with a negative count
 // redoes as many of the steps undone, or with > or < all of them. It fails,
 // doing nothing, if there are fewer steps than count.

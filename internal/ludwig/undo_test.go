@@ -378,3 +378,25 @@ func TestUndoKeys(t *testing.T) {
 		assert.Equal(t, keyBinding{Command: CmdAdvance, Rep: LeadParamNone}, *CmdTable.binding(redoKey))
 	})
 }
+
+func TestWarnOfLostSteps(t *testing.T) {
+	t.Cleanup(text.EndStep)
+	frame, ed, _ := commandFrame(t, "one", "two", "three")
+	other, ok := runStep(t, frame, ed, "ED'OTHER'")
+	require.True(t, ok)
+	require.NotSame(t, frame, other)
+	frame.SpaceLimit, other.SpaceLimit = 250, 250
+	shown := shownMessages(t)
+
+	_, ok = runStep(t, frame, ed, "*U")
+	require.True(t, ok)
+	warnOfLostSteps(frame)
+	assert.Empty(t, *shown, "the step can be undone")
+
+	_, ok = runStep(t, frame, ed, "1M 2A 5J @1*U ED'OTHER' 3(I'x' SL)")
+	require.True(t, ok)
+	warnOfLostSteps(frame)
+	warnOfLostSteps(frame)
+	assert.Equal(t, []string{MsgTooLargeToUndo.Error()}, *shown, "once, though two frames lost it")
+	assert.False(t, userUndo(frame, LeadParamNone, 1))
+}

@@ -387,7 +387,8 @@ paging or closing the output, since the line numbers it holds no longer apply.
 Reading more of the input file in at the end keeps it. A history holds at most
 as much as the frame's space (`EP $S`), counting the text its changes replaced
 and 100 for each change, and drops its oldest steps to stay within it. A step
-that alone holds more cannot be undone, and leaves nothing before it to undo.
+that alone holds more cannot be undone, and leaves nothing before it to undo; in screen
+mode Ludwig then says "Change too large to undo."
 
 ## 5. Editor Parameters
 

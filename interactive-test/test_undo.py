@@ -91,3 +91,19 @@ def test_the_keys_end_a_run_of_typing(editor):
     ed.send("\x19")
     assert ed.row(0) == "cdalpha", "typing after an undo drops what could be redone"
     assert ed.quits_cleanly()
+
+
+def test_a_change_too_large_to_undo_says_so(editor):
+    ed = editor(content="alpha\n" * 100, args=["-M", "-I", "-H", "-s", "5000", "f.txt"])
+    message = "Change too large to undo."
+    ed.send("x")
+    assert not any(message in row for row in ed.rows())
+
+    _run(ed, ">A")
+    _run(ed, "=*U")
+    assert message in ed.row(23)
+    assert ed.row(0) == "xALPHA", "the window moves without asking for RETURN"
+
+    ed.key("right")
+    assert not any(message in row for row in ed.rows()), "the next key takes it away"
+    assert ed.quits_cleanly()

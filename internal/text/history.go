@@ -24,6 +24,9 @@ type History struct {
 	// overflowed is the step that outgrew the history, if any, which
 	// records nothing more.
 	overflowed int
+	// stepLost is whether a step has outgrown the history since TakeStepLost
+	// was last called.
+	stepLost bool
 }
 
 // NewHistory returns an empty history.
@@ -180,6 +183,17 @@ func (h *History) Steps() int {
 	return len(h.done)
 }
 
+// TakeStepLost reports whether a step has outgrown the history, and so cannot
+// be undone, since it was last called.
+func (h *History) TakeStepLost() bool {
+	if h == nil {
+		return false
+	}
+	lost := h.stepLost
+	h.stepLost = false
+	return lost
+}
+
 // RedoSteps returns how many undone steps can be redone.
 func (h *History) RedoSteps() int {
 	if h == nil {
@@ -244,6 +258,7 @@ func (h *History) charge(size, limit int) {
 	if h.size > limit {
 		h.forget()
 		h.overflowed = stepSerial
+		h.stepLost = true
 	}
 }
 

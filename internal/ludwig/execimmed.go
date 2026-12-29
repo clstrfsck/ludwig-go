@@ -51,6 +51,7 @@ outerLoop:
 
 		ed.Files().warnOfSplitLines()
 		ed.Files().warnOfUnhighlightedFrames()
+		warnOfLostSteps(frame)
 		if frame != previous {
 			frame.refreshListing(lastCommand)
 		}

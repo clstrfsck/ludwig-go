@@ -2545,6 +2545,8 @@
    The command fails, changing nothing, if there are fewer steps than asked
  for.  Other marks are not put back.  Writing lines out to the frame's file
  forgets the steps before.  The editor's own frames, such as OOPS, keep none.
+ A change too large for the frame's space cannot be undone, nor can those
+ before it, and in screen mode a message says so.
    In screen mode, CTRL/_ undoes the last step and CTRL/Y redoes one.
 
 

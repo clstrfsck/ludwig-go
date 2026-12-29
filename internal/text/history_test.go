@@ -575,6 +575,7 @@ func TestHistoryLimit(t *testing.T) {
 		require.True(t, frame.Undo())
 		assert.False(t, frame.Undo())
 		assert.Equal(t, "xbc", frame.FirstLine().text(), "the first step should be gone")
+		assert.False(t, frame.History.TakeStepLost(), "dropping old steps loses no change just made")
 	})
 
 	t.Run("ChangesThatHoldNoTextCount", func(t *testing.T) {
@@ -603,8 +604,11 @@ func TestHistoryLimit(t *testing.T) {
 		EndStep()
 		assert.Zero(t, frame.History.Steps(), "the rest of the step is not recorded")
 		assert.Zero(t, frame.History.size)
+		assert.True(t, frame.History.TakeStepLost())
+		assert.False(t, frame.History.TakeStepLost(), "it is reported once")
 
 		typeOver(t, frame, "y")
+		assert.False(t, frame.History.TakeStepLost())
 		assert.Equal(t, 1, frame.History.Steps(), "the next step is recorded")
 	})
 
