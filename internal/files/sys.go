@@ -127,6 +127,20 @@ func expandFilename(filename *string) bool {
 	return *filename != ""
 }
 
+// DisplayPath returns path relative to the working directory if it is
+// inside it, where that is shorter, and as it is otherwise.
+func DisplayPath(path string) string {
+	wd, err := os.Getwd()
+	if err != nil {
+		return path
+	}
+	rel, err := filepath.Rel(wd, path)
+	if err != nil || !filepath.IsLocal(rel) {
+		return path
+	}
+	return rel
+}
+
 // copyFilename extracts the filename from src_path and appends to dst_path
 func copyFilename(srcPath string, dstPath *string) bool {
 	*dstPath = filepath.Join(*dstPath, filepath.Base(srcPath))
@@ -261,6 +275,31 @@ func stat(filename string) fileStatus {
 	fs.Mtime = info.ModTime().Unix()
 	fs.IsDir = info.IsDir()
 	return fs
+}
+
+// maxLinks is how many symbolic links linkTarget follows one after another, in
+// case they go round in a circle.
+const maxLinks = 40
+
+// linkTarget returns the file that filename leads to if it is a symbolic link,
+// whether or not that file exists, and otherwise filename. Renaming a file to
+// filename would replace the link.
+func linkTarget(filename string) string {
+	for range maxLinks {
+		target, err := os.Readlink(filename)
+		if err != nil {
+			break
+		}
+		if !filepath.IsAbs(target) {
+			dir, err := filepath.EvalSymlinks(filepath.Dir(filename))
+			if err != nil {
+				break
+			}
+			target = filepath.Join(dir, target)
+		}
+		filename = target
+	}
+	return filename
 }
 
 // listBackups lists backup versions of a file

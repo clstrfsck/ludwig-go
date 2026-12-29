@@ -14,8 +14,6 @@ import (
 	"strings"
 )
 
-const filesysNL = "\n"
-
 // removeBackupFiles removes backup files in the specified range
 func removeBackupFiles(backupFile string, versions []int64, start, end int) {
 	for i := start; i < end; i++ {
@@ -99,10 +97,11 @@ func createOpen(fyle *File, rfyle *File, ordinaryOpen bool) error {
 		}
 		// now create the temporary name
 		uniq := 0
-		fyle.Tnm = fyle.Filename + "-lw"
+		target := linkTarget(fyle.Filename)
+		fyle.Tnm = target + "-lw"
 		for fileExists(fyle.Tnm) {
 			uniq++
-			fyle.Tnm = fyle.Filename + "-lw" + strconv.Itoa(uniq)
+			fyle.Tnm = target + "-lw" + strconv.Itoa(uniq)
 		}
 		f, err := os.OpenFile(fyle.Tnm, os.O_RDWR|os.O_CREATE, 0600)
 		if err != nil || f == nil {
@@ -147,6 +146,7 @@ func Close(fyle *File, action int, msgs bool) error {
 			return text.ErrQuiet
 		}
 		if msgs {
+			WarnOfMixedBreaks(fyle)
 			plural := "s"
 			if fyle.LCounter == 1 {
 				plural = ""
@@ -188,7 +188,8 @@ func Close(fyle *File, action int, msgs bool) error {
 		showMessage(fmt.Sprintf("%s was modified by another process", fyle.Filename))
 	}
 
-	tname := fyle.Filename + "~"
+	target := linkTarget(fyle.Filename)
+	tname := target + "~"
 	var maxVnum int64
 	if fyle.Purge {
 		versions := listBackups(tname)
@@ -222,17 +223,17 @@ func Close(fyle *File, action int, msgs bool) error {
 	// or b. doing single backup and backup already done at least once
 	if fyle.Versions != 0 || (!fyle.Purge && maxVnum != 0) {
 		// does the real file already exist?
-		if fileExists(fyle.Filename) {
+		if fileExists(target) {
 			// try to rename current file to backup
 			temp := tname + strconv.FormatInt(maxVnum+1, 10)
-			_ = os.Rename(fyle.Filename, temp)
+			_ = os.Rename(target, temp)
 		}
 	}
 
 	// now rename the temp file to the real thing
 	chmod(fyle.Tnm, fyle.Mode&0777)
-	if os.Rename(fyle.Tnm, fyle.Filename) != nil {
-		return fmt.Errorf("Cannot rename %s to %s", fyle.Tnm, fyle.Filename)
+	if os.Rename(fyle.Tnm, target) != nil {
+		return fmt.Errorf("Cannot rename %s to %s", fyle.Tnm, target)
 	}
 	if msgs {
 		plural := "s"
@@ -291,7 +292,8 @@ func (fyle *File) entabs() bool {
 // the line, its length and whether a line was read. The line is held in a
 // buffer of fyle's that the next Read overwrites.
 // Tabs are expanded to spaces; every other character, including control
-// characters, is kept, so that writing the line puts back what was read.
+// characters, is kept, so that writing the line puts back what was read. A CR
+// and the LF after it are one line break.
 // A longer line is split, the rest of it read as the next line, and counted
 // in SplitLines.
 func Read(fyle *File) (*text.Str, int, bool) {
@@ -338,7 +340,8 @@ func readPhysicalLine(fyle *File, buf *text.Str, whole bool) (int, bool) {
 			}
 			return outlen, false
 		}
-		if r == '\n' || r == '\r' || r == '\v' || r == '\f' {
+		if isLineBreak(r) {
+			fyle.finishLineBreak(r)
 			break
 		}
 		width := 1
@@ -383,19 +386,71 @@ func endLine(fyle *File) bool {
 	if err != nil {
 		return true
 	}
-	switch next[0] {
-	case '\n', '\r', '\v', '\f':
-		_, _ = fyle.Reader.Discard(1)
-		return true
+	r := rune(next[0])
+	if !isLineBreak(r) {
+		return false
 	}
-	return false
+	_, _ = fyle.Reader.Discard(1)
+	fyle.finishLineBreak(r)
+	return true
+}
+
+func isLineBreak(r rune) bool {
+	return r == '\n' || r == '\r' || r == '\v' || r == '\f'
+}
+
+// finishLineBreak reads the LF of a CRLF whose CR, r, has just been read, and
+// notes which line break the file uses. The others a line can end with, such
+// as a CR alone, say nothing about that.
+func (fyle *File) finishLineBreak(r rune) {
+	lineBreak := LineBreakLF
+	switch r {
+	case '\n':
+	case '\r':
+		if next, err := fyle.Reader.Peek(1); err != nil || next[0] != '\n' {
+			return
+		}
+		_, _ = fyle.Reader.Discard(1)
+		lineBreak = LineBreakCRLF
+	default:
+		return
+	}
+	if fyle.LineBreak == LineBreakUndecided {
+		fyle.LineBreak = lineBreak
+	} else if fyle.LineBreak != lineBreak {
+		fyle.MixedBreaks = true
+	}
+}
+
+// lineBreak returns what ends the lines written to fyle: what ends those of
+// the input file it replaces, if any.
+func (fyle *File) lineBreak() string {
+	if fyle.Source != nil && fyle.Source.LineBreak == LineBreakCRLF {
+		return "\r\n"
+	}
+	return "\n"
+}
+
+// WarnOfMixedBreaks tells the user, once, if fyle's lines do not all end in
+// the same way, as they will when it is saved.
+func WarnOfMixedBreaks(fyle *File) {
+	if !fyle.MixedBreaks || fyle.MixedWarned {
+		return
+	}
+	fyle.MixedWarned = true
+	kept := "LF"
+	if fyle.LineBreak == LineBreakCRLF {
+		kept = "CRLF"
+	}
+	showMessage(fmt.Sprintf("Lines of (%s) end in both LF and CRLF; saving ends them all in %s.",
+		DisplayPath(fyle.Filename), kept))
 }
 
 // SplitMessage warns that lines of fyle were too long and have been split,
 // which saving the file would make permanent.
 func SplitMessage(fyle *File) string {
 	return fmt.Sprintf("Lines of (%s) over %d characters are split, the first at line %d.",
-		fyle.Filename, text.MaxStrLen, fyle.FirstSplitLine)
+		DisplayPath(fyle.Filename), text.MaxStrLen, fyle.FirstSplitLine)
 }
 
 // Rewind rewinds file described by the fyle pointer
@@ -436,7 +491,7 @@ func Write(fyle *File, buffer *text.Str, bufsiz int) bool {
 		showError(err)
 		return false
 	}
-	line = append(line, filesysNL...)
+	line = append(line, fyle.lineBreak()...)
 	fyle.encoded = line
 	if _, err := fyle.output().Write(line); err != nil {
 		return false
