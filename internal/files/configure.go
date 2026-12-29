@@ -67,34 +67,27 @@ func (fyle *File) DescribeTabWidth() (value, origin string) {
 // value that Ludwig cannot follow makes none.
 func configuredSettings(properties editorconfig.Properties) Settings {
 	var s Settings
-	made := func(setting Setting) { s.Origins[setting] = OriginEditorConfig }
-
-	if lineBreak, ok := lineBreakNames[properties["end_of_line"]]; ok {
-		s.WriteBreak = lineBreak
-		made(SettingBreak)
+	s.set('e', properties["end_of_line"], OriginEditorConfig)
+	for _, made := range propertyOptions {
+		if properties[made.property] == made.value {
+			s.set(made.option, "", OriginEditorConfig)
+		}
 	}
-	switch properties["trim_trailing_whitespace"] {
-	case "true":
-		s.Trim = true
-		made(SettingTrim)
-	case "false":
-		made(SettingTrim)
-	}
-	switch properties["insert_final_newline"] {
-	case "true":
-		s.FinalBreak = FinalAlways
-		made(SettingFinalBreak)
-	case "false":
-		s.FinalBreak = FinalNever
-		made(SettingFinalBreak)
-	}
-	switch properties["charset"] {
-	case "utf-8":
-		s.WriteEncoding = EncodingUTF8
-		made(SettingEncoding)
-	case "latin1":
+	if properties["charset"] == "latin1" {
 		s.WriteEncoding = EncodingLatin1
-		made(SettingEncoding)
+		s.Origins[SettingEncoding] = OriginEditorConfig
 	}
 	return s
+}
+
+// propertyOptions are the options that do what a property with a value asks.
+var propertyOptions = []struct {
+	property, value string
+	option          rune
+}{
+	{"trim_trailing_whitespace", "true", 'z'},
+	{"trim_trailing_whitespace", "false", 'Z'},
+	{"insert_final_newline", "true", 'n'},
+	{"insert_final_newline", "false", 'N'},
+	{"charset", "utf-8", 'U'},
 }
