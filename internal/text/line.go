@@ -134,3 +134,27 @@ func (line *Line) TextFrom(col, length int) *Str {
 	}
 	return str
 }
+
+// TextEnd returns the column of the last character on the line that is not a
+// blank, or 0 if there is none.
+func (line *Line) TextEnd() int {
+	return line.Str.TrimmedLen(' ', line.Used)
+}
+
+// TrimBlanks deletes the blanks at the end of the line, and reports whether
+// there were any. It leaves the line's marks where they are.
+func (line *Line) TrimBlanks() bool {
+	end := line.TextEnd()
+	if !line.eraseChars(end+1, line.Used-end) {
+		return false
+	}
+	line.redraw()
+	return true
+}
+
+// redraw draws the line again if it is on the screen.
+func (line *Line) redraw() {
+	if line.ScrRowNr() != 0 {
+		display.LineRedrawn(line)
+	}
+}

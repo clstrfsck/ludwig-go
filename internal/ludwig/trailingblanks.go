@@ -45,9 +45,9 @@ func setTrailingStyle() {
 // showTrailingBlanks keeps the blanks just before Dot unmarked, so that a space
 // is not marked while it is being typed, and marks those that Dot has left.
 func (ss *ScreenState) showTrailingBlanks(frame *Frame) {
-	var typing bracketPos
+	var typing textPos
 	if frame.Options.Has(text.OptTrailingBlanks) && ss.Frame == frame && frame.Dot.Col > frame.Dot.Line.TextEnd() {
-		typing = bracketPos{frame.Dot.Line, min(frame.Dot.Col, frame.Dot.Line.Used+1)}
+		typing = textPos{frame.Dot.Line, min(frame.Dot.Col, frame.Dot.Line.Used+1)}
 	}
 	old := ss.typingBlanks
 	if typing == old {
@@ -94,18 +94,15 @@ func (ss *ScreenState) drawTrailingBlanks(line *text.Line) {
 // all of them blank.
 func shownBlanks(line *text.Line, first, last int) string {
 	var sb strings.Builder
-	for col := first; col <= last; {
-		start, width := line.Str.NextTab(col, line.Used)
-		if width == 0 || start > last {
-			start = last + 1
-		}
-		sb.WriteString(strings.Repeat(shownSpace, start-col))
+	for start, width := range line.Str.Tabs(first, line.Used) {
 		if start > last {
 			break
 		}
 		end := min(start+width-1, last)
+		sb.WriteString(strings.Repeat(shownSpace, start-first))
 		sb.WriteString(shownTab + spc(end-start))
-		col = end + 1
+		first = end + 1
 	}
+	sb.WriteString(strings.Repeat(shownSpace, last+1-first))
 	return sb.String()
 }

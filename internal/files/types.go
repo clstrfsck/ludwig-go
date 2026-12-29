@@ -92,9 +92,9 @@ type File struct {
 	// BreakDefault until there is one. Lines with no break of their own are
 	// saved with it.
 	LineBreak text.LineBreak
-	// LastBreak is what ended the line last read from an input file. It is
+	// lastBreak is what ended the line last read from an input file. It is
 	// BreakDefault for one split because it was too long.
-	LastBreak text.LineBreak
+	lastBreak text.LineBreak
 	// unended records that the line last written to an output file has no
 	// line break, so that one must go before any other line.
 	unended bool

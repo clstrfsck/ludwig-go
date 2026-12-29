@@ -6,6 +6,7 @@ package text
 import (
 	"bytes"
 	"fmt"
+	"iter"
 	"math"
 	"slices"
 	"strings"
@@ -261,11 +262,30 @@ func (s *Str) NextTab(from, to int) (start, width int) {
 		return 0, 0
 	}
 	last += first
-	i := last
+	start = s.tabStart(last, first)
+	return start + minIndex, last - start + 1
+}
+
+// tabStart returns the 0-based position, not before first, where the tab that
+// position i is in starts.
+func (s *Str) tabStart(i, first int) int {
 	for i > first && s.raw(i-1) == tabFill {
 		i--
 	}
-	return i + minIndex, last - i + 1
+	return i
+}
+
+// Tabs gives what NextTab returns for each tab in columns from to to.
+func (s *Str) Tabs(from, to int) iter.Seq2[int, int] {
+	return func(yield func(start, width int) bool) {
+		for {
+			start, width := s.NextTab(from, to)
+			if width == 0 || !yield(start, width) {
+				return
+			}
+			from = start + width
+		}
+	}
 }
 
 // ExpandTabs replaces every tab with the spaces it stands for.
@@ -633,16 +653,14 @@ func (s *Str) AppendASCII(dst []byte, from, to int) ([]byte, bool) {
 // character for each tab.
 func (s *Str) StringWithTabs() string {
 	var sb strings.Builder
-	for from := 1; ; {
-		start, width := s.NextTab(from, s.Len())
-		if width == 0 {
-			sb.WriteString(s.Slice(from, s.Len()+1-from))
-			return sb.String()
-		}
+	from := 1
+	for start, width := range s.Tabs(1, s.Len()) {
 		sb.WriteString(s.Slice(from, start-from))
 		sb.WriteByte('\t')
 		from = start + width
 	}
+	sb.WriteString(s.Slice(from, s.Len()+1-from))
+	return sb.String()
 }
 
 // String returns every character, as UTF-8

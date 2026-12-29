@@ -13,10 +13,7 @@ func (s *Str) tabAcross(col int) (start, end int, ok bool) {
 	if col <= minIndex || col > s.Len()+1 || s.raw(col-1-minIndex) != tabFill {
 		return 0, 0, false
 	}
-	start, end = col-1, col
-	for start > minIndex && s.raw(start-1-minIndex) == tabFill {
-		start--
-	}
+	start, end = s.tabStart(col-1-minIndex, 0)+minIndex, col
 	for end <= s.Len() && s.raw(end-minIndex) == tabFill {
 		end++
 	}
@@ -33,10 +30,7 @@ func (s *Str) CharBefore(col int) int {
 	if start < minIndex || start > s.Len() || s.raw(start-minIndex) != tabEnd {
 		return start
 	}
-	for start > minIndex && s.raw(start-1-minIndex) == tabFill {
-		start--
-	}
-	return start
+	return s.tabStart(start-minIndex, 0) + minIndex
 }
 
 // cutTab makes spaces of the tab that column col is inside, if any.
@@ -67,25 +61,6 @@ func (line *Line) clearBrokenTab(col int) {
 	if start, end, ok := line.Str.tabAcross(col); ok && end == col {
 		line.tabToSpaces(start, end)
 	}
-}
-
-// TextEnd returns the column of the last character on the line that is not a
-// blank, or 0 if there is none.
-func (line *Line) TextEnd() int {
-	return line.Str.TrimmedLen(' ', line.Used)
-}
-
-// TrimBlanks deletes the blanks at the end of the line, and reports whether
-// there were any. It leaves the line's marks where they are.
-func (line *Line) TrimBlanks() bool {
-	end := line.TextEnd()
-	if !line.eraseChars(end+1, line.Used-end) {
-		return false
-	}
-	if line.ScrRowNr() != 0 {
-		display.LineRedrawn(line)
-	}
-	return true
 }
 
 // InsertTabs inserts count tabs at dst, each reaching to the next tab stop of

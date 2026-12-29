@@ -79,7 +79,7 @@ type change struct {
 	count int
 	texts []string
 	// forms are the forms of the lines taken out.
-	forms []formID
+	forms []LineForm
 	edit  *lineEdit
 }
 
@@ -90,7 +90,7 @@ func (c *change) size() int {
 	for _, t := range c.texts {
 		size += len(t) + 1
 	}
-	size += len(c.forms) * int(unsafe.Sizeof(formID(0)))
+	size += len(c.forms) * int(unsafe.Sizeof(LineForm{}))
 	if c.edit != nil {
 		size += len(c.edit.old)
 	}
@@ -349,13 +349,11 @@ func (f *Frame) swapEdit(c *change) {
 	c.edit.swap(line)
 	line.noteSlack()
 	display.TextDirtied(f, line)
-	if line.ScrRowNr() != 0 {
-		display.LineRedrawn(line)
-	}
+	line.redraw()
 }
 
 // putLines puts lines holding texts, with the forms given, in before line nr.
-func (f *Frame) putLines(nr int, texts []string, forms []formID) {
+func (f *Frame) putLines(nr int, texts []string, forms []LineForm) {
 	lines := LinesCreate(len(texts))
 	for i, text := range texts {
 		chars := decodeRaw(text)
@@ -372,7 +370,7 @@ func (f *Frame) putLines(nr int, texts []string, forms []formID) {
 
 // takeOutLines takes out count lines from line nr, moving their marks to
 // the line after, and returns their texts and forms.
-func (f *Frame) takeOutLines(nr, count int) ([]string, []formID) {
+func (f *Frame) takeOutLines(nr, count int) ([]string, []LineForm) {
 	first, last := f.LineFromNumber(nr), f.LineFromNumber(nr+count-1)
 	texts, forms := contentsBetween(first, last)
 	MarksSqueeze(first, 1, last.Next(), 1)
@@ -442,7 +440,7 @@ func recordExtract(first, last *Line) {
 	}
 }
 
-func contentsBetween(first, last *Line) (texts []string, forms []formID) {
+func contentsBetween(first, last *Line) (texts []string, forms []LineForm) {
 	for line := range LinesBetween(first, last) {
 		texts = append(texts, line.text())
 		forms = append(forms, line.form)

@@ -105,18 +105,16 @@ func (fyle *File) writeEncoding() Encoding {
 // (1-based) to dst in enc, with tabs as tabs if keepTabs, and as spaces if not.
 // If enc cannot represent a character, it returns that and false.
 func appendEncoded(dst []byte, str *text.Str, from, to int, enc Encoding, keepTabs bool) ([]byte, rune, bool) {
-	for keepTabs {
-		start, width := str.NextTab(from, to)
-		if width == 0 {
-			break
+	if keepTabs {
+		for start, width := range str.Tabs(from, to) {
+			var bad rune
+			var ok bool
+			if dst, bad, ok = appendChars(dst, str, from, start-1, enc); !ok {
+				return dst, bad, false
+			}
+			dst = append(dst, '\t')
+			from = start + width
 		}
-		var bad rune
-		var ok bool
-		if dst, bad, ok = appendChars(dst, str, from, start-1, enc); !ok {
-			return dst, bad, false
-		}
-		dst = append(dst, '\t')
-		from = start + width
 	}
 	return appendChars(dst, str, from, to, enc)
 }

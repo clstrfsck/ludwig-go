@@ -229,10 +229,7 @@ func DeleteChars(dot *Mark, count int) {
 // of its text, and reports whether there was any text to take. It neither moves
 // the line's marks nor redraws it.
 func (line *Line) eraseChars(col, size int) bool {
-	if size <= 0 {
-		return false
-	}
-	if col > line.Used {
+	if size <= 0 || col > line.Used {
 		return false
 	}
 	line.cutTab(col)
@@ -304,8 +301,8 @@ func textInterRemove(markOne *Mark, markTwo *Mark) bool {
 			return false
 		}
 	}
-	if nothingAfter && markTwo.Line.eraseChars(oneUsed+1, markOne.Col-1-oneUsed) && markTwo.Line.ScrRowNr() != 0 {
-		display.LineRedrawn(markTwo.Line)
+	if nothingAfter && markTwo.Line.eraseChars(oneUsed+1, markOne.Col-1-oneUsed) {
+		markTwo.Line.redraw()
 	}
 	colOne := markOne.Col
 	extrOne := markOne.Line
@@ -565,11 +562,9 @@ func textInterMove(
 		dstLine.Str.FillCopy(textStr, 1, textLen, dstCol, dstLine.Len()+1-dstCol, ' ')
 		dstLine.Used = dstCol + textLen - 1
 		dstLine.changed()
-		if dstLine.ScrRowNr() != 0 {
-			display.LineRedrawn(dstLine)
-		}
-	} else if dstLine.eraseChars(dstCol, MaxStrLen) && dstLine.ScrRowNr() != 0 {
-		display.LineRedrawn(dstLine)
+		dstLine.redraw()
+	} else if dstLine.eraseChars(dstCol, MaxStrLen) {
+		dstLine.redraw()
 	}
 	if keepFirst {
 		recordLineChange(dstLine, dstLine.Used+1, 0, 0)

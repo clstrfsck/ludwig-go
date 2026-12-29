@@ -1,11 +1,12 @@
 # Real tabs in Ludwig, and unedited lines saved exactly as they were read
 
-> **Archived.** This plan is complete and kept as a historical record, not
-> a list of work. It differs from the result in three ways. A line holds the
-> number of its shared record rather than a pointer to it, so `lineExtras` is
-> still 72 bytes. And a line of more than 32,000 characters is still split, so
-> it is not saved as it was read. Last, a vertical tab or form feed no longer
-> ends a line, so the record never holds one.
+> **Archived.** This plan is complete and kept as a historical record, not a
+> list of work. It differs from the result in three ways. A line holds its
+> record itself, which is only two bytes now that trailing blanks are text,
+> so there are none to share, and `lineExtras` is still 72 bytes. And a line
+> of more than 32,000 characters is still split, so it is not saved as it
+> was read. Last, a vertical tab or form feed no longer ends a line, so the
+> record never holds one.
 
 **Result:** a tab is a real tab: you can type one, edit around it, and see at once where it puts the text. The cursor still steps through its columns. A line you don't touch is saved byte for byte.
 

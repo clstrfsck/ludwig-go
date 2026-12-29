@@ -22,49 +22,20 @@ type LineForm struct {
 	Break  LineBreak
 }
 
-// formID is a LineForm's place in lineForms. Lines with the same form share
-// one, so that a line needs only a number for it.
-type formID uint32
-
-const (
-	newLineForm formID = iota
-	asReadForm
-)
-
-var (
-	lineForms   = []LineForm{newLineForm: {}, asReadForm: {AsRead: true}}
-	lineFormIDs = map[LineForm]formID{{}: newLineForm, {AsRead: true}: asReadForm}
-)
-
-func (form LineForm) id() formID {
-	if form == lineForms[asReadForm] {
-		return asReadForm
-	}
-	id, ok := lineFormIDs[form]
-	if !ok {
-		id = formID(len(lineForms))
-		lineForms = append(lineForms, form)
-		lineFormIDs[form] = id
-	}
-	return id
-}
-
 // Form returns what is saved with the line besides its text.
 func (line *Line) Form() LineForm {
-	return lineForms[line.form]
+	return line.form
 }
 
 // SetForm sets what is saved with the line besides its text. An edit to the
 // line's text drops all of it but the line break.
 func (line *Line) SetForm(form LineForm) {
-	line.form = form.id()
+	line.form = form
 }
 
 // formEdited makes the line's form that of one whose text has been edited.
 func (line *Line) formEdited() {
-	if form := line.Form(); form.AsRead {
-		line.SetForm(LineForm{Break: form.Break})
-	}
+	line.form.AsRead = false
 }
 
 // passBreakTo gives after, a new line put in after line, the line break that

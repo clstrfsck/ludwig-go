@@ -297,8 +297,8 @@ func TabStopWidth() int {
 
 // entabIndent appends to dst the blanks that str's first used characters start
 // with, up to the last tab stop among them, with spaces as tabs. It returns
-// that and the column after them. The tabs must fit. Spaces that a tab follows before the next
-// tab stop are kept, unless -t asks for tabs.
+// that and the column after them. The tabs must fit. Spaces that a tab follows
+// before the next tab stop are kept, unless -t asks for tabs.
 func (fyle *File) entabIndent(dst []byte, str *text.Str, used int) ([]byte, int) {
 	tabWidth := TabStopWidth()
 	blanks := 0
@@ -354,7 +354,7 @@ func CopyRest(in, out *File) bool {
 
 // readForm returns the form of the line last read from fyle.
 func (fyle *File) readForm() text.LineForm {
-	return text.LineForm{AsRead: true, Break: fyle.LastBreak}
+	return text.LineForm{AsRead: true, Break: fyle.lastBreak}
 }
 
 // LineForm returns the form of the line last read from fyle. A line break that
@@ -391,7 +391,7 @@ func readPhysicalLine(fyle *File, buf *text.Str, whole bool) (int, bool) {
 		if err != nil {
 			fyle.EOF = true
 			if outlen > 0 {
-				fyle.LastBreak = text.BreakNone
+				fyle.lastBreak = text.BreakNone
 				break
 			}
 			return outlen, false
@@ -454,12 +454,12 @@ func bufferedText(reader *bufio.Reader) []byte {
 func endLine(fyle *File) bool {
 	next, err := fyle.Reader.Peek(1)
 	if err != nil {
-		fyle.LastBreak = text.BreakNone
+		fyle.lastBreak = text.BreakNone
 		return true
 	}
 	r := rune(next[0])
 	if !isLineBreak(r) {
-		fyle.LastBreak = text.BreakDefault
+		fyle.lastBreak = text.BreakDefault
 		return false
 	}
 	_, _ = fyle.Reader.Discard(1)
@@ -475,17 +475,17 @@ func isLineBreak(r rune) bool {
 // notes what ended the line, and which line break the file uses. A CR alone
 // says nothing about that.
 func (fyle *File) finishLineBreak(r rune) {
-	fyle.LastBreak = text.BreakLF
+	fyle.lastBreak = text.BreakLF
 	if r == '\r' {
 		if next, err := fyle.Reader.Peek(1); err != nil || next[0] != '\n' {
-			fyle.LastBreak = text.BreakCR
+			fyle.lastBreak = text.BreakCR
 			return
 		}
 		_, _ = fyle.Reader.Discard(1)
-		fyle.LastBreak = text.BreakCRLF
+		fyle.lastBreak = text.BreakCRLF
 	}
 	if fyle.LineBreak == text.BreakDefault {
-		fyle.LineBreak = fyle.LastBreak
+		fyle.LineBreak = fyle.lastBreak
 	}
 }
 

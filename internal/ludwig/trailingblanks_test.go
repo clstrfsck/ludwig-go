@@ -108,30 +108,26 @@ func TestRuboutInOvertypeModeAtTheEndOfALine(t *testing.T) {
 	}
 }
 
-// blanksScreen shows lines, with tabs in the strings as tabs, in a window 20
+// blanksScreen shows lines, with a tab for each ^ in them, in a window 20
 // wide with option V on and Dot at dotCol of the first.
 func blanksScreen(t *testing.T, lines []string, dotCol int) (*Frame, *fakeTerminal) {
 	t.Helper()
 	useTabWidth(t, 8)
 	ft := useFakeTerminal(t, 30, 6)
-	frame, _ := screenFrame(t, 20, 6, lines)
+	frame, _ := screenFrame(t, 20, 6, make([]string, len(lines)))
 	frame.Options.Set(text.OptTrailingBlanks)
-	for line := range frame.Lines() {
-		for col := 1; col <= line.Used; col++ {
-			if line.Str.Get(col) == '^' {
-				line.Str.Set(col, ' ')
-				line.Str.SetTab(col, 8-(col-1)%8)
-			}
-		}
+	for i, line := range lines {
+		frame.Dot = text.MarkCreate(frame.LineFromNumber(i+1), 1, frame.Dot)
+		insertWithTabs(t, frame.Dot, line)
 	}
-	frame.Dot.Col = dotCol
+	frame.Dot = text.MarkCreate(frame.FirstLine(), dotCol, frame.Dot)
 	Screen.Fixup(frame)
 	return frame, ft
 }
 
 func TestTrailingBlanksAreShownByCharactersWithoutATheme(t *testing.T) {
 	withoutTheme(t)
-	_, ft := blanksScreen(t, []string{"a b  ", "c ^     ", "  ", "none", strings.Repeat("x", 18) + "    "}, 1)
+	_, ft := blanksScreen(t, []string{"a b  ", "c ^", "  ", "none", strings.Repeat("x", 18) + "    "}, 1)
 
 	assert.Equal(t, "a b··", ft.Row(1))
 	assert.Equal(t, "c·→", strings.TrimRight(ft.Row(2), " "))

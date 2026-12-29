@@ -37,7 +37,7 @@ type Line struct {
 	Str   Str
 	Used  int
 	extra *lineExtras
-	form  formID
+	form  LineForm
 	// slot is the line's place in its index node, and scrRowNr the screen
 	// row it is drawn on, 0 if none. They are 16-bit, plenty for either,
 	// so that the line fits in 64 bytes.

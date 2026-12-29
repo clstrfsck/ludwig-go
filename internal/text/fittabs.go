@@ -27,18 +27,14 @@ func (f tabFit) end() int { return f.start + f.width }
 // take them to the next tab stop, allowing for the changes before them, and how
 // much longer that makes the text.
 func (s *Str) tabFits(used, tabWidth int) (fits []tabFit, longer int) {
-	for from := 1; ; {
-		start, width := s.NextTab(from, used)
-		if width == 0 {
-			return fits, longer
-		}
+	for start, width := range s.Tabs(1, used) {
 		fitted := tabWidth - (start+longer-1)%tabWidth
 		if fitted != width {
 			fits = append(fits, tabFit{start, width, fitted})
 			longer += fitted - width
 		}
-		from = start + width
 	}
+	return fits, longer
 }
 
 // fittedText returns the text from the first of fits to the last, with those
@@ -138,9 +134,7 @@ func (line *Line) fitTabs(tabWidth int) {
 	}
 
 	display.TextDirtied(line.Frame(), line)
-	if line.ScrRowNr() != 0 {
-		display.LineRedrawn(line)
-	}
+	line.redraw()
 }
 
 // fittedCol returns where column col goes when fits are made. One in a tab

@@ -20,7 +20,7 @@ type lineEdit struct {
 	added int
 	used  int
 	// form is the line's form before the edit.
-	form formID
+	form LineForm
 }
 
 // include widens e to take in an edit about to be made to line, which replaces

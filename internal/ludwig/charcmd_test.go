@@ -642,13 +642,7 @@ func TestRuboutTakesATabAsOneCharacter(t *testing.T) {
 			frame, _, _ := commandFrame(t, "")
 			t.Cleanup(text.EndStep)
 			frame.Dot.Col = 1
-			for _, ch := range tc.text {
-				if ch == '^' {
-					require.True(t, text.InsertTabs(1, frame.Dot))
-				} else {
-					require.True(t, text.Insert(true, 1, text.NewStrFrom(string(ch)), 1, frame.Dot))
-				}
-			}
+			insertWithTabs(t, frame.Dot, tc.text)
 			editMode = tc.mode
 			frame.Dot.Col = tc.col
 
