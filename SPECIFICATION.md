@@ -1138,9 +1138,9 @@ old code.
 ### 8.10 Word Processing
 
 These commands take no notice of blanks at the end of a line, so a line of only blanks
-separates paragraphs as an empty line does. YS, YF, YJ, YC, YL and YR remove the blanks at
-the end of each line they lay out. Neither YF nor auto-wrap (5.2) leaves a blank where it
-breaks a line.
+separates paragraphs as an empty line does. So does one of only blanks, form feeds and
+vertical tabs. YS, YF, YJ, YC, YL and YR remove the blanks at the end of each line they
+lay out. Neither YF nor auto-wrap (5.2) leaves a blank where it breaks a line.
 
 #### YA — Word Advance
 
@@ -1518,10 +1518,10 @@ that byte begins a valid UTF-8 sequence, Latin-1 otherwise. In a UTF-8 file, a b
 is not part of valid UTF-8 is kept as it is and written back unchanged.
 
 Tabs are kept as tabs (11.5), and line breaks end lines. Every other character, including
-control characters, is kept. A line ends with LF, CRLF, or a CR, vertical tab or form feed
-on its own. A character that cannot be drawn as it is takes one column
-in reverse video: a control character shows as its Unicode control picture (`␁` for
-CONTROL-A), and an invisible character or an invalid byte as `�`.
+control characters, is kept. A line ends with LF, CRLF, or a CR on its own; unlike in the
+Pascal editor, a vertical tab or form feed does not end one. A character that cannot be
+drawn as it is takes one column in reverse video: a control character shows as its Unicode
+control picture (`␁` for CONTROL-A), and an invisible character or an invalid byte as `�`.
 
 A column holds one character, but on screen a wide character, such as a CJK character
 or most emoji, takes two cells, and a combining mark takes none, being drawn over the
@@ -1561,8 +1561,8 @@ with LF.
 A line that is not edited is written exactly as it was read, unless `-t` or `-T` changes
 its tabs (11.5). That covers what is not part of its text:
 
-- A line break other than the file's: the other of LF and CRLF, or a CR, vertical tab or
-  form feed. The line keeps it even when edited; a new line gets the file's.
+- A line break other than the file's: the other of LF and CRLF, or a CR on its own. The
+  line keeps it even when edited; a new line gets the file's.
 - A last line with no line break. It gets one if a line is put after it, or if it is moved.
 
 A line that is moved whole, or whose edits are undone, also counts as not edited. A line

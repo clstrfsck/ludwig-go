@@ -47,7 +47,11 @@ var roundTrips = []struct {
 	},
 	{
 		name:    "OtherLineBreaks",
-		content: "edit\none\rtwo\vthree\ffour\n",
+		content: "edit\none\rtwo\n",
+	},
+	{
+		name:    "ControlCharacters",
+		content: "edit\n\f\none\vtwo\x00\n",
 	},
 	{
 		name:    "NoFinalLineBreak",

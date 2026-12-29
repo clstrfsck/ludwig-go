@@ -33,7 +33,7 @@ func TestLineBreaksAreKept(t *testing.T) {
 		{"MostlyLF", "a\nb\r\nc\n", 3, "a\nb\nc\n"},
 		{"CRAlone", "a\rb\r", 2, "a\nb\n"},
 		{"CRBeforeACRLF", "a\r\r\nb\r\n", 3, "a\r\n\r\nb\r\n"},
-		{"VTAndFF", "a\vb\f\n", 3, "a\nb\n\n"},
+		{"VTAndFFAreText", "a\vb\n\f\n", 2, "a\vb\n\f\n"},
 		{"LineAsLongAsCanBe", long + "\r\nb\r\n", 2, long + "\r\nb\r\n"},
 		{"LineAsLongAsCanBeWithNoBreak", long, 1, long + "\n"},
 	}

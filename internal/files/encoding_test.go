@@ -75,7 +75,7 @@ func TestReadDecidesEncoding(t *testing.T) {
 		{"ControlCharactersKept", "a\x00b\x1bc\x7f\n", EncodingUndecided, []string{"a\x00b\x1bc\x7f"}},
 		{"InvisibleCharactersKept", "a\u200bb\u00a0c\n", EncodingUTF8, []string{"a\u200bb\u00a0c"}},
 		{"LatinOneC1Kept", "a\x85b\n", EncodingLatin1, []string{"a\u0085b"}},
-		{"VerticalTabAndFormFeedStillEndLines", "a\vb\fc\n", EncodingUndecided, []string{"a", "b", "c"}},
+		{"VerticalTabAndFormFeedAreText", "a\vb\n\f\n", EncodingUndecided, []string{"a\vb", "\f"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

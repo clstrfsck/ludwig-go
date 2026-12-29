@@ -116,6 +116,10 @@ A line you do not edit is saved exactly as it was read, with its own kind of
 line break, or none if it is the last and had none.  The one exception is a line
 of more than 32,000 characters, which is still split.
 
+A form feed or vertical tab no longer ends a line.  It is a character like any
+other, drawn as `␌` or `␋`, so line numbers agree with those of other programs.
+A line with nothing else on it still separates paragraphs.
+
 ### Trailing blanks
 
 Spaces and tabs at the end of a line are text like any other, and stay until you

@@ -468,28 +468,21 @@ func endLine(fyle *File) bool {
 }
 
 func isLineBreak(r rune) bool {
-	return r == '\n' || r == '\r' || r == '\v' || r == '\f'
+	return r == '\n' || r == '\r'
 }
 
 // finishLineBreak reads the LF of a CRLF whose CR, r, has just been read, and
-// notes what ended the line, and which line break the file uses. The others a
-// line can end with, such as a CR alone, say nothing about that.
+// notes what ended the line, and which line break the file uses. A CR alone
+// says nothing about that.
 func (fyle *File) finishLineBreak(r rune) {
 	fyle.LastBreak = text.BreakLF
-	switch r {
-	case '\r':
+	if r == '\r' {
 		if next, err := fyle.Reader.Peek(1); err != nil || next[0] != '\n' {
 			fyle.LastBreak = text.BreakCR
 			return
 		}
 		_, _ = fyle.Reader.Discard(1)
 		fyle.LastBreak = text.BreakCRLF
-	case '\v':
-		fyle.LastBreak = text.BreakVT
-		return
-	case '\f':
-		fyle.LastBreak = text.BreakFF
-		return
 	}
 	if fyle.LineBreak == text.BreakDefault {
 		fyle.LineBreak = fyle.LastBreak
@@ -507,10 +500,6 @@ func (fyle *File) breakChars(lineBreak text.LineBreak) string {
 		return "\r\n"
 	case text.BreakCR:
 		return "\r"
-	case text.BreakVT:
-		return "\v"
-	case text.BreakFF:
-		return "\f"
 	case text.BreakNone:
 		return ""
 	}

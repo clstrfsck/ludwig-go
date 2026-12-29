@@ -248,3 +248,12 @@ def test_backspace_deletes_a_whole_tab(editor):
     _run(ed, ">J")
     ed.key("rubout")
     assert _saved(ed) == "abx\ncd\n"
+
+
+def test_a_form_feed_is_a_character_on_its_line(editor):
+    ed = _editor(editor, "a\n\x0c\nb\x0bc\n")
+    assert [ed.row(i) for i in range(3)] == ["a", "␌", "b␋c"]
+    ed.key("down-arrow")
+    ed.key("delete-char")
+    assert [ed.row(i) for i in range(3)] == ["a", "", "b␋c"]
+    assert _saved(ed) == "a\n\nb\x0bc\n"

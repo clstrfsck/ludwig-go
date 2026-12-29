@@ -10,8 +10,6 @@ const (
 	BreakLF
 	BreakCRLF
 	BreakCR
-	BreakVT
-	BreakFF
 	BreakNone
 )
 

@@ -12,13 +12,18 @@ import (
 )
 
 // TestLayingOutTextIgnoresTrailingBlanks runs the word and paragraph commands on
-// text with blanks at the ends of its lines, and on the same text without. Dot
-// and the visible text should end up the same.
+// text with blanks at the ends of its lines, or form feeds and vertical tabs on
+// the lines between paragraphs, and on the same text without. Dot and the
+// visible text should end up the same.
 func TestLayingOutTextIgnoresTrailingBlanks(t *testing.T) {
 	lines := []string{
 		"The first  line of the text", "is short", "", "", "   indented text that is a good", "deal longer than the others are", "x", "", "last one",
 	}
-	blanks := []string{"  ", "", "   ", "", " ", "    ", " ", " ", " "}
+	lineEnds := [][]string{
+		{"  ", "", "   ", "", " ", "    ", " ", " ", " "},
+		{"", "", "\f", "", "", "", "", "\v", ""},
+		{"", "", "\f", " \f ", "", "", "", "\f\v", ""},
+	}
 	oldCommands := []string{
 		"yf", "2yf", ">yf", "yj", ">yj", "yc", ">yc", "yl", ">yl", "yr", ">yr", "ys", ">ys",
 		"ya", "3ya", ">ya", "-ya", "-3ya", "<ya", "0ya",
@@ -47,15 +52,17 @@ func TestLayingOutTextIgnoresTrailingBlanks(t *testing.T) {
 						_, ok := runCommands(t, frame, ed, command)
 						got := frameText(frame)
 						for i := range got {
-							got[i] = strings.TrimRight(got[i], " ")
+							got[i] = strings.TrimRight(got[i], " \f\v")
 						}
 						return got, frame.Dot.Line.Number(), frame.Dot.Col, ok
 					}
 					wantText, wantLine, wantCol, wantOK := run(make([]string, len(lines)))
-					gotText, gotLine, gotCol, gotOK := run(blanks)
-					require.Equal(t, wantOK, gotOK, "%s at %d,%d", command, nr, col)
-					require.Equal(t, wantText, gotText, "%s at %d,%d", command, nr, col)
-					require.Equal(t, [2]int{wantLine, wantCol}, [2]int{gotLine, gotCol}, "%s at %d,%d", command, nr, col)
+					for i, ends := range lineEnds {
+						gotText, gotLine, gotCol, gotOK := run(ends)
+						require.Equal(t, wantOK, gotOK, "%s at %d,%d, ends %d", command, nr, col, i)
+						require.Equal(t, wantText, gotText, "%s at %d,%d, ends %d", command, nr, col, i)
+						require.Equal(t, [2]int{wantLine, wantCol}, [2]int{gotLine, gotCol}, "%s at %d,%d, ends %d", command, nr, col, i)
+					}
 				}
 			}
 		}
