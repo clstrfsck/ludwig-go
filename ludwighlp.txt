@@ -3690,7 +3690,7 @@
  Equivalent to the command sequence -J O/ / -J when in overtype mode
  and -J D when in insert mode.
 
-
+   A tab just before Dot is taken as one character.
 
 
 

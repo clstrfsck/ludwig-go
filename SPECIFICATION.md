@@ -619,6 +619,10 @@ Delete the character to the left of Dot. In overtype mode, equivalent to
 `-J O/ / -J`, but at the end of the line it deletes the character.
 In insert mode, equivalent to `-J D`.
 
+A tab that ends just before Dot counts as one character. Insert mode deletes all of it. In
+overtype mode it becomes spaces, or is deleted at the end of the line, and Dot moves to
+where it started. With Dot inside a tab, only the column before Dot is taken.
+
 ### 8.2 Text Editing
 
 #### C — Insert Character

@@ -229,3 +229,22 @@ def test_a_drag_copies_tabs(editor):
     ed.child.send("\x1b[<2;1;3M\x1b[<2;1;3m")
     ed.settle()
     assert _saved(ed) == "a\tb\nc\td\na\tb\nc\td\n"
+
+
+def test_backspace_deletes_a_whole_tab(editor):
+    ed = _editor(editor, "ab\t\tx\ncd\t\n")
+    _run(ed, "16J")
+    ed.key("rubout")
+    assert ed.row(0) == "ab      x"
+    assert ed.screen.cursor.x == 8
+    ed.key("rubout")
+    assert ed.row(0) == "abx"
+    assert ed.screen.cursor.x == 2
+    _run(ed, "UU")
+    assert ed.row(0) == "ab" + " " * 14 + "x"
+    _run(ed, "-UU")
+
+    ed.key("down-arrow")
+    _run(ed, ">J")
+    ed.key("rubout")
+    assert _saved(ed) == "abx\ncd\n"

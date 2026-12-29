@@ -3,6 +3,7 @@
 package ludwig
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -607,4 +608,58 @@ func TestJoinLines(t *testing.T) {
 		assert.Equal(t, "foobar", content, "Expected content to be concatenated")
 		assert.Equal(t, 6, firstLine.Used, "Expected combined length of 6")
 	})
+}
+
+func TestRuboutTakesATabAsOneCharacter(t *testing.T) {
+	oldMode := editMode
+	t.Cleanup(func() { editMode = oldMode })
+	for _, tc := range []struct {
+		name  string
+		mode  keyboardMode
+		text  string
+		col   int
+		count int
+		ok    bool
+		want  string
+		dot   int
+	}{
+		{"AfterATab", modeInsert, "ab^x", 9, 1, true, "abx", 3},
+		{"AtTheEndOfTheLine", modeInsert, "ab^", 9, 1, true, "ab", 3},
+		{"TheSecondOfTwoTabs", modeInsert, "^^x", 17, 1, true, "^x", 9},
+		{"ATabOneColumnWide", modeInsert, "abcdefg^x", 9, 1, true, "abcdefgx", 8},
+		{"ATabBeforeAnother", modeInsert, "ab^c^d", 9, 1, true, "abc^d", 3},
+		{"InsideATab", modeInsert, "ab^x", 6, 1, true, "ab     x", 5},
+		{"SeveralCharacters", modeInsert, "ab^xy", 10, 3, true, "ay", 2},
+		{"TooManyCharacters", modeInsert, "ab^x", 9, 4, false, "ab^x", 9},
+		{"PastTheEndOfTheLine", modeInsert, "ab^", 11, 1, true, "ab^", 10},
+		{"OvertypeBeforeText", modeOvertype, "ab^x", 9, 1, true, "ab      x", 3},
+		{"OvertypeAtTheEndOfTheLine", modeOvertype, "ab^", 9, 1, true, "ab", 3},
+		{"OvertypeInsideATab", modeOvertype, "ab^x", 6, 1, true, "ab   ^x", 5},
+		{"OvertypeTooManyCharacters", modeOvertype, "ab^x", 9, 4, false, "ab^x", 9},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			useTabWidth(t, 8)
+			frame, _, _ := commandFrame(t, "")
+			t.Cleanup(text.EndStep)
+			frame.Dot.Col = 1
+			for _, ch := range tc.text {
+				if ch == '^' {
+					require.True(t, text.InsertTabs(1, frame.Dot))
+				} else {
+					require.True(t, text.Insert(true, 1, text.NewStrFrom(string(ch)), 1, frame.Dot))
+				}
+			}
+			editMode = tc.mode
+			frame.Dot.Col = tc.col
+
+			ok := charcmdRubout(frame, LeadParamPInt, tc.count, true)
+
+			line := frame.Dot.Line
+			padding := strings.Repeat(" ", line.Str.Len()-line.Used)
+			got := strings.TrimSuffix(line.Str.StringWithTabs(), padding)
+			assert.Equal(t, tc.ok, ok)
+			assert.Equal(t, tc.want, strings.ReplaceAll(got, "\t", "^"))
+			assert.Equal(t, tc.dot, frame.Dot.Col)
+		})
+	}
 }

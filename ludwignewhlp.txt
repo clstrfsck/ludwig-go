@@ -3522,7 +3522,7 @@
  Equivalent to the command sequence -AC TO/ / -AC when in overtype mode
  and -AC DC when in insert mode.
 
-
+   A tab just before Dot is taken as one character.
 
 
 

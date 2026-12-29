@@ -26,6 +26,19 @@ func (s *Str) tabAcross(col int) (start, end int, ok bool) {
 	return start, end, true
 }
 
+// CharBefore returns the first column of what is just before column col: the
+// whole of a tab that ends there, or else a single column.
+func (s *Str) CharBefore(col int) int {
+	start := col - 1
+	if start < minIndex || start > s.Len() || s.raw(start-minIndex) != tabEnd {
+		return start
+	}
+	for start > minIndex && s.raw(start-1-minIndex) == tabFill {
+		start--
+	}
+	return start
+}
+
 // cutTab makes spaces of the tab that column col is inside, if any.
 func (line *Line) cutTab(col int) {
 	if start, end, ok := line.Str.tabAcross(col); ok {

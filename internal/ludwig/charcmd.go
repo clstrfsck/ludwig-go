@@ -175,7 +175,7 @@ func charcmdDelete(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 		if (cmd == CmdRubout) && (editMode == modeInsert) {
 			// In insert_mode treat RUBOUT as \-D
 			rept = LeadParamMinus
-			count = -1
+			count = -ruboutWidth(frame.Dot, 1)
 			cmd = CmdDeleteChar
 		}
 		if cmd != CmdDeleteChar {
@@ -183,6 +183,17 @@ func charcmdDelete(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 			return
 		}
 	}
+}
+
+// ruboutWidth returns how many columns before dot rubbing out count characters
+// takes, a tab being one character. It is more than there are if there are too
+// few characters.
+func ruboutWidth(dot *text.Mark, count int) int {
+	col := dot.Col
+	for ; count > 0 && col > 1; count-- {
+		col = dot.Line.Str.CharBefore(col)
+	}
+	return dot.Col - col + count
 }
 
 // charcmdRubout handles rubout commands
@@ -193,6 +204,7 @@ func charcmdRubout(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 			rept = LeadParamNIndef
 		} else {
 			rept = LeadParamNInt
+			count = ruboutWidth(frame.Dot, count)
 		}
 		cmdStatus = charcmdDelete(frame, rept, -count, fromSpan)
 		return cmdStatus || !fromSpan
@@ -215,6 +227,8 @@ func charcmdRubout(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 	for {
 		if rept == LeadParamPIndef {
 			count = frame.Dot.Col - 1
+		} else {
+			count = ruboutWidth(frame.Dot, count)
 		}
 		cmdValid := (count <= frame.Dot.Col-1)
 		if cmdValid {
