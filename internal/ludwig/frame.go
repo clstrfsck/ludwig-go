@@ -193,6 +193,18 @@ func (p *tparParser) toInt() (int, error) {
 	return n, err
 }
 
+// SetScreenOptions turns on, for new frames, the options that make editing on a
+// screen work as users of other editors expect. They are not for batch mode,
+// where N and I would change what ZC and SL do in existing procedures.
+func SetScreenOptions() {
+	for _, opt := range []text.FrameOptionsElts{
+		text.OptBracketMatch, text.OptFindAsTyped, text.OptSearchMatches,
+		text.OptAutoIndent, text.OptNewLine, text.OptTrailingBlanks,
+	} {
+		Defaults.Options.Set(opt)
+	}
+}
+
 // setOptions sets options on frame and Defaults.Options if requested
 func (p *tparParser) setOptions(frame *Frame, setInitial bool) error {
 	highlighting := false

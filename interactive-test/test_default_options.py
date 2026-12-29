@@ -1,0 +1,28 @@
+"""The options that are on in screen mode unless they are turned off."""
+
+
+def test_return_splits_and_indents_the_line(editor):
+    ed = editor(content="    one two\nend\n", args=["-M", "-I", "-H", "f.txt"])
+    ed.settle(1.0)
+    ed.send("\\8J")
+    ed.send("\r")
+    ed.settle()
+    assert [ed.row(i) for i in range(3)] == ["    one·", "    two", "end"]
+    assert ed.quits_cleanly()
+
+
+def test_the_initialization_file_can_turn_them_off(editor, tmp_path):
+    rc = tmp_path / "rc"
+    rc.write_text("EP'$O=(-B,-F,-G,-I,-N,-V)'\n")
+    ed = editor(content="    one two\nend\n", args=["-M", "-i", str(rc), "-H", "f.txt"])
+    ed.settle(1.0)
+    ed.command("EP")
+    ed.settle(1.0)
+    options = next(row for row in ed.rows() if "Editing options" in row)
+    assert options.count("None") == 2, "in this frame and in new ones"
+    ed.send("\r")
+    ed.settle(1.0)
+    ed.send("\r")
+    ed.settle()
+    assert ed.row(0) == "    one two"
+    assert ed.quits_cleanly()

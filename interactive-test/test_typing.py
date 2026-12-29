@@ -79,7 +79,7 @@ def test_equals_mark_is_at_the_start_of_the_typing(editor):
 
     ed.send("xyz")
     # =D deletes from the Equals mark to Dot: exactly the typed text.
-    ed.command("=d")
+    ed.send("\\=d")
     assert ed.row(0) == "package main"
     assert ed.quits_cleanly()
 

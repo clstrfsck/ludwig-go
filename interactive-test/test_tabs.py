@@ -106,14 +106,14 @@ def test_an_interrupt_takes_back_deletions(editor):
 def test_a_command_line_adjusts_tabs_when_it_ends(editor):
     ed = _editor(editor, "a\tb\nnext\n")
     # The X moves the b to column 10, where it stays until the line ends.
-    ed.command("(I/X/8JI/Y/)")
+    _run(ed, "(I/X/8JI/Y/)")
     assert ed.row(0) == "Xa      Yb"
     assert _saved(ed) == "Xa\tYb\nnext\n"
 
 
 def test_saving_inside_a_command_line_keeps_the_tabs(editor):
     ed = _editor(editor, "a\tb\n")
-    ed.command("(I/X/FS)")
+    _run(ed, "(I/X/FS)")
     assert (ed.workdir / "f.txt").read_text() == "Xa\tb\n"
     assert ed.row(0) == "Xa      b"
 

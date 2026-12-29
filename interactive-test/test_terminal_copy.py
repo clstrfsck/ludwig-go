@@ -25,7 +25,8 @@ def test_ut_sends_the_text_to_the_terminal(editor):
 
 def test_ut_sends_lines_up_to_a_mark(editor):
     ed = editor(content="alpha\nbêta\ngamma\n")
-    ed.send("\\M\r\r")
+    ed.send("\\M")
+    ed.send("\\2A")
     ed.key("right")
     ed.output = b""
     ed.send("\\@1UT")

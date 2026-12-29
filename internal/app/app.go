@@ -95,6 +95,7 @@ func startUp(ed *ludwig.Editor, argv []string, program Program) (*ludwig.Frame, 
 		ludwig.Defaults.MarginRight = terminal.TerminalInfo.Width
 		terminal.LudwigMode = terminal.LudwigScreen
 		terminal.NewIntroducer(ludwig.CommandIntroducer)
+		ludwig.SetScreenOptions()
 		if ludwig.FileData.Highlighting {
 			colorErr = ludwig.HighlightNewFrames()
 		}

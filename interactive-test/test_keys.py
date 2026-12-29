@@ -47,11 +47,11 @@ def test_unbound_reported_keys_act_as_the_plain_keys(editor):
     ed.send("ab")
     _report(ed, "\x1b[13;2u")
     ed.send("cd")
-    assert ed.rows()[:3] == ["abalpha", "cdbeta", "gamma"], "SHIFT-RETURN, unbound, is RETURN"
+    assert ed.rows()[:3] == ["ab", "cdalpha", "beta"], "SHIFT-RETURN, unbound, is RETURN"
     _report(ed, "\x1b[27;5;13~")
     assert (ed.screen.cursor.x, ed.screen.cursor.y) == (0, 2), "and so is CONTROL-RETURN"
     _report(ed, "\x1b[27;6;75~")
-    assert "gamma" not in ed.rows(), "CONTROL-SHIFT-K is CONTROL-K, which deletes the line"
+    assert ed.rows()[:3] == ["ab", "cd", "beta"], "CONTROL-SHIFT-K is CONTROL-K, which deletes the line"
     assert ed.quits_cleanly()
 
 

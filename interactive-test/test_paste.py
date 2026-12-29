@@ -64,6 +64,7 @@ def test_paste_in_command_mode_is_inserted(editor):
 
 def test_paste_at_a_prompt_gives_its_first_line(editor):
     ed = editor()
+    ed.command("EP'O=(-F)'")
     ed.send("\\G")
     assert ed.rows()[-1] == "Get    :", ed.rows()
     _paste(ed, "gam\rK")

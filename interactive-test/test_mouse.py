@@ -119,7 +119,7 @@ def test_a_drag_selects_text_that_equals_d_deletes(editor):
     ed = editor(content="alpha\nbeta\ngamma\n", args=["-M", "-I", "-H", "f.txt"])
     _drag(ed, (4, 1), (5, 1), (3, 2))
     assert _marked(ed) == {(4, 1), (5, 1), (6, 1), (1, 2), (2, 2)}
-    ed.command("=D")
+    ed.send("\\=D")
     assert ed.rows()[:2] == ["alpta", "gamma"]
     assert _marked(ed) == set()
     assert ed.quits_cleanly()
@@ -129,7 +129,7 @@ def test_a_drag_back_to_the_left_selects_too(editor):
     ed = editor(content="alpha\n", args=["-M", "-I", "-H", "f.txt"])
     _drag(ed, (5, 1), (4, 1), (2, 1))
     assert _marked(ed) == {(2, 1), (3, 1), (4, 1)}
-    ed.command("=D")
+    ed.send("\\=D")
     assert ed.row(0) == "aa"
     assert ed.quits_cleanly()
 
@@ -151,7 +151,7 @@ def test_a_paste_replaces_the_selection_in_one_step(editor):
     ed.settle()
     assert ed.row(0) == "a123ha"
     assert not any(y == 1 for _, y in _marked(ed))
-    ed.command("UU")
+    ed.send("\\UU")
     assert ed.row(0) == "alpha", "the deletion and the paste are undone together"
 
 
@@ -186,7 +186,7 @@ def test_a_drag_held_at_the_bottom_scrolls_until_let_go(editor):
     stopped = ed.row(0)
     ed.settle(0.6, quiet=0.6)
     assert ed.row(0) == stopped
-    ed.command("=D")
+    ed.send("\\=D")
     first = int(stopped.split()[1]) + 23
     ed.command("ZH")
     assert ed.rows()[:2] == ["line 1", f"line {first}"]
@@ -216,7 +216,7 @@ def test_the_mouse_alone_copies_and_pastes(editor, mode):
     assert ed.rows()[:2] == ["alpha", "belpta"]
     _right_click(ed, 1, 9)
     assert ed.rows()[:3] == ["alpha", "belpta", "lp"]
-    ed.command("UU")
+    ed.send("\\UU")
     assert ed.rows()[:2] == ["alpha", "belpta"], "each paste is undone by itself"
     assert ed.row(2) != "lp"
 

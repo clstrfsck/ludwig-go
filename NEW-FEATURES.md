@@ -45,7 +45,8 @@ New marks, for any command that takes a mark:
 | `@(` | On the bracket that opens the group ending just before Dot |
 | `@)` | Just after the bracket that closes the group starting at Dot |
 
-New editor parameters:
+New editor parameters.  Options `B`, `F`, `G`, `H` and `V` are on to start with, and
+`EP'O=(-B)'`, for example, turns one off:
 
 | Parameter | What it does |
 |---|---|
@@ -83,7 +84,7 @@ which is cleared when lines are written out to the frame's file.
 
 ### Matching brackets
 
-- Option `B`, set with `EP'O=B'`, marks the bracket on the screen that matches
+- Option `B`, on by default, marks the bracket on the screen that matches
   the one at Dot, or the one just typed.
 - The marks `@(` and `@)` are the two ends of a bracketed group, for any
   command that takes a mark.  With Dot on an opening bracket, `@)D` deletes
@@ -93,7 +94,7 @@ which is cleared when lines are written out to the frame's file.
 
 ### Joining lines
 
-With option `N` set, BACKSPACE at the start of a line in insert mode joins it
+With option `N` set, as it is by default, BACKSPACE at the start of a line in insert mode joins it
 to the line before, as RETURN there splits it.
 
 ### Tabs
@@ -136,11 +137,11 @@ type.  `EP'O=(-V)'` stops showing them in a frame.  To never show them, put
 
 ## Searching and patterns
 
-- Option `F`, set with `EP'O=F'`, finds the target of `G` as it is typed.  TAB
+- Option `F`, on by default, finds the target of `G` as it is typed.  TAB
   goes to the next match and BACK-TAB to the one before.  BACKSPACE takes back
   the last key, TAB included.  RETURN accepts the match shown, and CTRL/C goes
   back to where Dot was.  `\G` and then TAB carries on the last search.
-- Option `G`, set with `EP'O=G'`, marks every match on the screen of the
+- Option `G`, on by default, marks every match on the screen of the
   target of `G`.  The marks stay while `G` is repeated or the window moves.
   The next other command, or the first character typed, removes them.  `R`'s
   matches are marked too, while it asks about each.
@@ -394,6 +395,11 @@ lost them:
 
 A few things that worked one way in the Pascal version work another way here:
 
+- Options `I` and `N` are on by default, except in batch mode: RETURN in insert
+  mode splits the line, and starts the new one under the indentation of the old.
+  They also change what `ZC` and `SL` do in a command procedure.  To have every
+  option as it was, put `EP'$O=(-B,-F,-G,-I,-N,-V)'` in your initialization
+  file.
 - Tabs are kept when a file is edited.  The Pascal version turned them all into
   spaces, and wrote back only indentation as tabs, with `-t`.  In a file indented
   with tabs, new indentation is written as tabs too, unless `-T` is given.

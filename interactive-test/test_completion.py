@@ -126,6 +126,7 @@ def test_files_are_listed_as_the_reply_is_typed(editor):
 
 def test_up_arrow_brings_back_an_earlier_reply(editor):
     ed = editor(content="alpha\nbeta\nalpha\n")
+    ed.command("EP'O=(-F)'")
     ed.send("\\G")
     ed.send("beta\r")
     ed.send("y")

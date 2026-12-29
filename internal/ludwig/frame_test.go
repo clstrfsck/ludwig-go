@@ -740,3 +740,13 @@ func TestOptionList(t *testing.T) {
 	options.Set(text.OptAutoIndent)
 	assert.Equal(t, "(I,N)", optionList(options))
 }
+
+func TestScreenOptions(t *testing.T) {
+	saved := Defaults
+	t.Cleanup(func() { Defaults = saved })
+	setupInitialValues()
+	assert.Equal(t, "  None", optionList(Defaults.Options), "in batch mode")
+
+	SetScreenOptions()
+	assert.Equal(t, "(B,F,G,I,N,V)", optionList(Defaults.Options))
+}
