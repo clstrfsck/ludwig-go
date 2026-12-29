@@ -1664,6 +1664,9 @@ FE, and sets the frame's I parameter (5.5) to match:
   blank are written as they are. It sets `I=T`.
 - `-T` writes no tabs: every tab, edited line or not, is written as spaces. It sets `I=S`.
 
+With FI, `-T` turns tabs into spaces as they are read, and `-t` converts nothing. Both set
+the I parameter as above.
+
 This differs from the Pascal editor, which turned every tab into spaces as it was read, and
 wrote back only indentation as tabs, with `-t`.
 
