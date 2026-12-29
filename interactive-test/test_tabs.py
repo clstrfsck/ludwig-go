@@ -160,6 +160,40 @@ def test_the_tab_key_makes_a_tab_of_two_short_stops(editor):
     assert _saved(ed) == "\tab\n"
 
 
+@pytest.mark.parametrize("args", [ARGS, ["-M", "-I", "-h", "f.txt"]], ids=["plain", "highlighting"])
+def test_return_indents_as_the_file_does(editor, args):
+    ed = _editor(editor, "\tone two\nend\n", args)
+    _run(ed, ">J")
+    ed.send("\rx")
+    assert ed.row(1) == "        x"
+    assert ed.screen.cursor.x == 9
+    ed.send("y")
+    _run(ed, "-A")
+    _run(ed, "11J")
+    ed.send("\r")
+    assert [ed.row(i) for i in range(4)] == ["        one", "         two", "        xy", "end"]
+    assert _saved(ed) == "\tone\n\t two\n\txy\nend\n"
+
+
+def test_an_interrupt_takes_back_typing_at_the_indentation(editor):
+    ed = _editor(editor, "\tone\nend\n", ["-M", "-I", "-h", "f.txt"])
+    _run(ed, ">J")
+    ed.send("\rxy")
+    ed.interrupt_key()
+    assert ed.row(1) == ""
+    assert ed.screen.cursor.x == 8
+    ed.send("z")
+    assert _saved(ed) == "\tone\n\tz\nend\n"
+
+
+def test_wrapping_indents_as_the_file_does(editor):
+    ed = _editor(editor, "\tone\nend\n")
+    ed.command("EP'O=W,M=(1,20)'")
+    _run(ed, ">J")
+    ed.send(" three fourth")
+    assert _saved(ed) == "\tone three\n\tfourth\nend\n"
+
+
 def _at_the_end_of_ab(editor):
     ed = _editor(editor, "ab\nend\n")
     ed.command("EP'O=T,I=T'")

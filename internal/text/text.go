@@ -614,13 +614,19 @@ func Move(
 
 // SplitLine splits a line at a mark position. It returns equalsMark,
 // created or moved to where the split happened. A tab that is split becomes
-// spaces. The returned mark should always be assigned back, even on failure.
+// spaces. If newCol is 0 the new line starts where RETURN would put it, with
+// the frame's new indentation if auto-indent is on; otherwise it is indented
+// with spaces. The returned mark should always be assigned back, even on
+// failure.
 func SplitLine(beforeMark *Mark, newCol int, equalsMark *Mark) (*Mark, error) {
 	if beforeMark.Line.Next() == nil {
 		return equalsMark, MsgCantSplitNullLine
 	}
+	frame := beforeMark.Line.Frame()
+	tabs := false
 	if newCol == 0 {
 		newCol = beforeMark.Line.ReturnCol(beforeMark.Col, true)
+		tabs = newCol > 1 && frame.Options.Has(OptAutoIndent) && frame.IndentsWithTabs(beforeMark.Line)
 	}
 	length := beforeMark.Line.Used + 1 - beforeMark.Col
 	if length <= 0 {
@@ -720,8 +726,15 @@ func SplitLine(beforeMark *Mark, newCol int, equalsMark *Mark) (*Mark, error) {
 			}
 		}
 	}
-	beforeMark.Line.Frame().Marks[MarkModified] = MarkCreate(beforeMark.Line, beforeMark.Col, beforeMark.Line.Frame().Marks[MarkModified])
-	beforeMark.Line.Frame().TextModified = true
+	if tabs {
+		indented := newLine
+		if equalsLine == newLine {
+			indented = beforeMark.Line
+		}
+		indented.spacesToTabs(1, min(newCol, indented.Used+1))
+	}
+	frame.Marks[MarkModified] = MarkCreate(beforeMark.Line, beforeMark.Col, frame.Marks[MarkModified])
+	frame.TextModified = true
 	equalsMark = MarkCreate(equalsLine, equalsCol, equalsMark)
 	return equalsMark, nil
 }

@@ -411,7 +411,7 @@ for new frames (using `$` prefix).
 
 | Flag | Option | Default | Description |
 | ---- | ------ | ------- | ----------- |
-| I | Auto-indent | On | New lines inherit leading whitespace from previous line |
+| I | Auto-indent | On | New lines start where the text of the line before does. What they are indented with is as the I parameter says (5.5) |
 | W | Auto-wrap | Off | Text wraps at right margin during insert |
 | T | Tab key inserts space | Off | In insert mode the TAB key inserts white space up to the next tab stop (5.4), rather than moving Dot. What it inserts is as the I parameter says (5.5) |
 | V | View trailing blanks | On | The blanks at the end of each line are drawn on a background mixed from the theme's background and its colour for errors. Without a theme, or with one in the terminal's palette colours, a space is drawn as `·` and a tab as `→`. Blanks before Dot are not marked while Dot is among them or at the end of the line, so a space is not marked as it is typed |
@@ -478,6 +478,18 @@ among the blanks that line starts with. A line of nothing but blanks is not coun
 one indented with a single space, as the lines of a block comment often are. If there is no
 such line it depends on the language of the frame's file (11.2), which need not be
 highlighted: tabs for `makefile`, `go`, `gomod` and `gdscript`, and spaces for the rest.
+
+It is what these are made of:
+
+- The indentation of a line that `SL`, RETURN or auto-wrap starts, with auto-indent on
+  (5.2).
+- The blanks before the first text typed or pasted on a blank line, with Dot beyond its end
+  and auto-indent on. RETURN at the end of a line leaves Dot there, on an empty line.
+- What the TAB key inserts under option `T`, below.
+
+Any other blanks that a command puts in are spaces: those that pad a line when a command
+such as `I` puts text beyond its end, whether typed or in a command procedure, those before
+the left margin when auto-indent is off, and those of the word-processing commands (8.10).
 
 The TAB key obeys this under option `T` (5.2), after text as well as before it. When there
 are only blanks before Dot, its tabs take in the spaces since the last tab stop of files. So

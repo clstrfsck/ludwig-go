@@ -37,9 +37,11 @@ func insertPaste(frame *Frame, paste terminal.Paste) error {
 	if frame.Dot.Line.Next() == nil {
 		frame.Dot.Line.RealizeNull()
 	}
+	padding := text.PaddingAt(frame.Dot)
 	if frame.Marks[text.MarkEquals], err = text.InsertTpar(tpar, frame.Dot, frame.Marks[text.MarkEquals]); err != nil {
 		return err
 	}
+	padding.Indent(frame.Marks[text.MarkEquals].Line)
 	frame.TextModified = true
 	frame.Marks[text.MarkModified] = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
 

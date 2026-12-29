@@ -177,3 +177,93 @@ func (line *Line) tabbed() string {
 	}
 	return sb.String() + line.Str.Slice(from, line.Used+1-from)
 }
+
+// TestSplitLineIndents splits a line each of the two ways, one moving the text
+// after the split to a new line and the other the text before it.
+func TestSplitLineIndents(t *testing.T) {
+	useTabWidth(t, 8)
+	long := strings.Repeat("c", 60)
+	for _, tt := range []struct {
+		name       string
+		line       string
+		col        int
+		indent     Indentation
+		autoIndent bool
+		newCol     int
+		want       []string
+	}{
+		{"tabs", "^ab" + long, 11, IndentTabs, true, 0, []string{"^ab", "^" + long}},
+		{"spaces", "^ab" + long, 11, IndentSpaces, true, 0, []string{"^ab", "        " + long}},
+		{"as many tabs as fit", "^    ab" + long, 15, IndentTabs, true, 0, []string{"^    ab", "^    " + long}},
+		{"tabs for a line of spaces", "          ab" + long, 13, IndentTabs, true, 0, []string{"          ab", "^  " + long}},
+		{"as the line has", "        ab" + long, 11, IndentAuto, true, 0, []string{"        ab", "        " + long}},
+		{"not without auto-indent", "          ab" + long, 13, IndentTabs, false, 0, []string{"          ab", "        " + long}},
+		{"nor at a column given", "ab" + long, 3, IndentTabs, true, 9, []string{"ab", "        " + long}},
+		{"nothing after the split", "^ab", 11, IndentTabs, true, 0, []string{"^ab", ""}},
+	} {
+		for name, row := range map[string]int{"new line after": 0, "new line before": 1} {
+			t.Run(tt.name+"/"+name, func(t *testing.T) {
+				frame := indentedFrame(t, tt.line)
+				frame.Options.Put(OptAutoIndent, tt.autoIndent)
+				if !tt.autoIndent {
+					frame.MarginLeft = 9
+				}
+				frame.Indent = tt.indent
+				frame.History = NewHistory()
+				first := frame.FirstLine()
+				frame.Dot = MarkCreate(first, tt.col, frame.Dot)
+				first.SetScrRowNr(row)
+				BeginStep(frame)
+
+				_, err := SplitLine(frame.Dot, tt.newCol, nil)
+				require.NoError(t, err)
+				EndStep()
+
+				var got []string
+				for line := range frame.Lines() {
+					if line != frame.LastLine() {
+						got = append(got, line.tabbed())
+					}
+				}
+				assert.Equal(t, tt.want, got)
+				require.True(t, frame.Undo())
+				assert.Equal(t, tt.line, frame.FirstLine().tabbed())
+				require.True(t, frame.Redo())
+				assert.Equal(t, tt.want[1], frame.FirstLine().Next().tabbed())
+			})
+		}
+	}
+}
+
+func TestPaddingOfTypedText(t *testing.T) {
+	useTabWidth(t, 8)
+	for _, tt := range []struct {
+		name       string
+		line       string
+		col        int
+		indent     Indentation
+		autoIndent bool
+		want       string
+	}{
+		{"tabs", "", 11, IndentTabs, true, "^  x"},
+		{"spaces", "", 9, IndentSpaces, true, "        x"},
+		{"without auto-indent", "", 9, IndentTabs, false, "        x"},
+		{"after blanks", "  ", 9, IndentTabs, true, "^x"},
+		{"after text", "ab", 17, IndentTabs, true, "ab              x"},
+		{"where the blanks are there", "        ", 9, IndentTabs, true, "        x"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			frame := indentedFrame(t, tt.line)
+			frame.Options.Put(OptAutoIndent, tt.autoIndent)
+			frame.Indent = tt.indent
+			frame.Dot = MarkCreate(frame.FirstLine(), tt.col, frame.Dot)
+
+			padding := PaddingAt(frame.Dot)
+			require.True(t, Insert(true, 1, NewStrFrom("x"), 1, frame.Dot))
+			padding.Indent(frame.Dot.Line)
+
+			assert.Equal(t, tt.want, frame.FirstLine().tabbed())
+			assert.Equal(t, tt.col+1, frame.Dot.Col)
+		})
+	}
+}

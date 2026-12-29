@@ -79,6 +79,37 @@ func InsertBlanksTo(col int, dst *Mark) bool {
 	return true
 }
 
+// Padding is the columns of an otherwise blank line that typing text past its
+// end fills. They indent the text, as RETURN leaves Dot at the indentation of
+// an empty line, so with auto-indent on they become the frame's new
+// indentation. Any other text put past the end of a line is padded with spaces.
+// The zero value is no padding.
+type Padding struct {
+	from, to int
+}
+
+// PaddingAt returns the padding that text about to be typed at dot needs, if
+// it is to have tabs.
+func PaddingAt(dot *Mark) Padding {
+	line := dot.Line
+	frame := line.Frame()
+	if dot.Col <= line.Used+1 || !frame.Options.Has(OptAutoIndent) {
+		return Padding{}
+	}
+	from := line.indentationFrom(dot.Col)
+	if from == 0 || !frame.IndentsWithTabs(line) {
+		return Padding{}
+	}
+	return Padding{from, dot.Col}
+}
+
+// Indent makes tabs of the padding, now that the text is in line.
+func (p Padding) Indent(line *Line) {
+	if p.from > 0 {
+		line.spacesToTabs(p.from, min(p.to, line.Used+1))
+	}
+}
+
 // indentationFrom returns the last tab stop of files at or before the blanks
 // that text put at col would follow, whether they are there or would pad the
 // line. It returns 0 if there is anything but blanks before col.

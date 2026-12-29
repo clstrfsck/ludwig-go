@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
 )
 
@@ -52,4 +53,91 @@ func TestTabLanguagesExist(t *testing.T) {
 	for _, name := range tabLanguages {
 		assert.Contains(t, SyntaxLanguages(), name)
 	}
+}
+
+// indentedForTyping returns a frame with Dot at column 9 of an empty line, as RETURN
+// leaves it, and with tabs for new indentation.
+func indentedForTyping(t *testing.T) (*Frame, *text.Line, *fakeTerminal) {
+	t.Helper()
+	useTabWidth(t, 8)
+	ft := useFakeTerminal(t, 40, 6)
+	frame, lines := screenFrame(t, 40, 6, []string{"", "end"})
+	Screen.load(lines[0])
+	frame.Indent = text.IndentTabs
+	frame.Options.Set(text.OptAutoIndent)
+	frame.Dot = text.MarkCreate(lines[0], 9, frame.Dot)
+	oldMode, oldIntroducer := editMode, CommandIntroducer
+	editMode, CommandIntroducer = modeInsert, '\\'
+	terminal.NewIntroducer(CommandIntroducer)
+	t.Cleanup(func() { editMode, CommandIntroducer = oldMode, oldIntroducer })
+	return frame, lines[0], ft
+}
+
+func TestTypedTextIsIndentedWithTabs(t *testing.T) {
+	const ctrlR = 18
+	for name, typeIt := range map[string]func(*Frame, int) (int, bool){"live": typeTextLive, "echoed": typeTextEchoed} {
+		for modeName, mode := range map[string]keyboardMode{"insert": modeInsert, "overtype": modeOvertype} {
+			t.Run(name+" "+modeName, func(t *testing.T) {
+				frame, line, ft := indentedForTyping(t)
+				editMode = mode
+				ft.Type('a', 'b', ctrlR)
+
+				n, ok := typeIt(frame, 10)
+
+				require.True(t, ok)
+				assert.Equal(t, 2, n)
+				assert.Equal(t, "^ab", tabbedText(line))
+				assert.Equal(t, 11, frame.Dot.Col)
+				assert.Equal(t, "        ab", ft.Row(1))
+			})
+		}
+	}
+
+	t.Run("interrupted", func(t *testing.T) {
+		frame, line, ft := indentedForTyping(t)
+		ft.TypeString("ab")
+
+		typeTextLive(frame, 10)
+
+		require.True(t, terminal.Interrupted())
+		assert.Empty(t, tabbedText(line))
+		assert.Equal(t, 9, frame.Dot.Col)
+	})
+
+	t.Run("the introducer", func(t *testing.T) {
+		frame, line, _ := indentedForTyping(t)
+		require.NoError(t, userCommandIntroducer(frame))
+		assert.Equal(t, `^\`, tabbedText(line))
+	})
+}
+
+func TestPastedTextIsIndentedWithTabs(t *testing.T) {
+	for paste, want := range map[string][]string{
+		"ab":      {"^ab", "end"},
+		"ab\ncd":  {"^ab", "cd", "end"},
+		"\ncd":    {"", "cd", "end"},
+		"\tab\nc": {"^^ab", "c", "end"},
+	} {
+		frame, _, _ := indentedForTyping(t)
+
+		require.NoError(t, insertPaste(frame, terminal.Paste{Text: paste}))
+
+		var got []string
+		for line := frame.FirstLine(); line.Next() != nil; line = line.Next() {
+			got = append(got, tabbedText(line))
+		}
+		assert.Equal(t, want, got, "%q", paste)
+	}
+}
+
+func TestAProcedureIndentsWithTheSpacesItSkips(t *testing.T) {
+	frame, ed, _ := commandFrame(t, "\x20", "end")
+	t.Cleanup(text.EndStep)
+	frame.Indent = text.IndentTabs
+	frame.Options.Set(text.OptAutoIndent)
+
+	_, ok := runCommands(t, frame, ed, "8zri/x/")
+
+	require.True(t, ok)
+	assert.Equal(t, "        x", tabbedText(frame.FirstLine()))
 }

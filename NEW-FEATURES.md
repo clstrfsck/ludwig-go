@@ -110,6 +110,7 @@ or wider, so what you see is what is saved.
 - `EP'I=T'` has the TAB key insert tabs, as many as fit, and `EP'I=S'` spaces.
   At first it is `EP'I=A'`, automatic: whichever the nearest indented line has, or
   if there is none, what is usual for the language.  `EP` shows which that is.
+  Auto-indent, option `I`, indents a new line in the same way.
 - BACKSPACE just after a tab deletes the whole tab.
 - `-w 4` puts the tab stops of files every four columns rather than eight, and
   the default stops for the TAB key too.  `EP'T=W4'` sets only the TAB key's.
