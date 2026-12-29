@@ -178,21 +178,12 @@ func syntaxByFileType(fileType string) *languageDef {
 	return nil
 }
 
-// languageFile returns the file whose language is the frame's: its input file,
-// or for a new file, its output file, or nil if it has neither.
-func (frame *Frame) languageFile() *files.File {
-	if file := frame.inputFileObj(); file != nil {
-		return file
-	}
-	return frame.outputFileObj()
-}
-
 // language returns the name of the language of the frame's file, or an empty
 // string if it has no file. The language is the one -L gave, or else is
 // detected from the file's name and the frame's first lines. It is found
 // whether or not the frame is highlighted.
 func (frame *Frame) language() string {
-	file := frame.languageFile()
+	file := frame.mainFile()
 	if file == nil {
 		return ""
 	}
@@ -241,7 +232,7 @@ func setupSyntaxHighlighting(frame *Frame) {
 		return
 	}
 
-	file := frame.languageFile()
+	file := frame.mainFile()
 	if file == nil {
 		clearFrameHighlighting(frame)
 		return

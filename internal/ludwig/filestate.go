@@ -49,9 +49,9 @@ func (fs *FileState) warnOfUnhighlightedFrames() {
 }
 
 // Attach records that slot holds frame's input or output file, according to
-// the file's own direction. The input file, or the output file if there is none,
-// decides how the frame is indented. If the file is to have all tabs or no tabs, from -t
-// or -T, so is new indentation in the frame.
+// the file's own direction. The frame is indented as its main file is. If the
+// file is to have all tabs or no tabs, from -t or -T, so is new indentation in
+// the frame.
 func (fs *FileState) Attach(slot int, frame *Frame) {
 	fs.Frames[slot] = frame
 	configure(fs.Files[slot])
@@ -62,8 +62,14 @@ func (fs *FileState) Attach(slot int, frame *Frame) {
 		frame.InputFile = slot
 		frame.inputFile = fs.Files[slot]
 	}
-	frame.followFile(cmp.Or(frame.inputFile, frame.outputFile))
+	frame.followFile(frame.mainFile())
 	frame.indentAs(fs.Files[slot].Entab)
+}
+
+// mainFile returns the file that decides the frame's language and indentation:
+// its input file, or for a new file, its output file, or nil if it has neither.
+func (frame *Frame) mainFile() *files.File {
+	return cmp.Or(frame.inputFile, frame.outputFile)
 }
 
 // followsEditorConfig is set by FollowEditorConfig.

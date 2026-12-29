@@ -95,8 +95,8 @@ type File struct {
 
 	// Encoding is how the file's bytes map to characters. For an input file
 	// it is decided as the file is read. For an output file it is set when
-	// WriteEncoding asks for one, when the first line above ASCII is written, or when
-	// the file switches to UTF-8; until then it follows Source.
+	// WriteEncoding asks for one, when the first line above ASCII is written,
+	// or when the file switches to UTF-8; until then it follows Source.
 	Encoding Encoding
 	// Source is the input file an output file replaces, if any.
 	Source *File

@@ -56,8 +56,8 @@ func TestTabLanguagesExist(t *testing.T) {
 	}
 }
 
-// indentedForTyping returns a frame with Dot at column 9 of an empty line, as RETURN
-// leaves it, and with tabs for new indentation.
+// indentedForTyping returns a frame with Dot at column 9 of an empty line, as
+// RETURN leaves it, and with tabs for new indentation.
 func indentedForTyping(t *testing.T) (*Frame, *text.Line, *fakeTerminal) {
 	t.Helper()
 	ft := useFakeTerminal(t, 40, 6)

@@ -103,8 +103,8 @@ func plural(n int) string {
 }
 
 // pasteTpar returns lines as a trailing parameter of one part a line, with
-// their tabs reaching to tab stops tabWidth columns apart, the first line's counted from
-// column col, where it is to be inserted.
+// their tabs reaching to tab stops tabWidth columns apart, the first line's
+// counted from column col, where it is to be inserted.
 func pasteTpar(lines []string, col, tabWidth int) (*text.TPar, error) {
 	type tab struct{ col, width int }
 	var head, tail *text.TPar
