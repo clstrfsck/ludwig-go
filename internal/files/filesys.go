@@ -499,6 +499,8 @@ type ending struct {
 	// empty is whether that line has no text, so that the file already ends
 	// with the line break before it.
 	empty bool
+	// cr is whether that line ends with a CR on its own.
+	cr bool
 }
 
 // breaksBeforeNext returns the line breaks to write before another line.
@@ -513,8 +515,12 @@ func (fyle *File) breaksBeforeNext() string {
 // then a line's text, and is empty of text if empty. It returns what of it to
 // write now, and holds the rest.
 func (fyle *File) endLine(line []byte, lineBreak text.LineBreak, empty bool) []byte {
-	next := ending{unended: lineBreak == text.BreakNone, empty: empty}
 	breakChars := fyle.breakChars(lineBreak)
+	if empty && fyle.ending.cr && breakChars == "\n" {
+		// An LF here would be read as part of the CR's line break.
+		breakChars = "\r"
+	}
+	next := ending{unended: lineBreak == text.BreakNone, empty: empty, cr: breakChars == "\r"}
 	switch {
 	case fyle.FinalBreak != FinalNever:
 		line = append(line, breakChars...)

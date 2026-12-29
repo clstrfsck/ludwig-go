@@ -1031,6 +1031,11 @@ The current line is not written.
 Save the current frame: write to output file, copy remaining input, rename from temporary
 name, create backup versions. Then open a new output file.
 
+The frame then shows what was saved: whatever its file settings (11.7) changed in the file
+changes in the frame too. Dot keeps its column, though it may be past the end of its line
+now, and moves to the end of the frame if its line was left out. Undoing this (`UU`) leaves
+the frame modified.
+
 #### FD — File Directory
 
 List a directory in the frame FILEDIR and move to that frame, leaving a back-reference for
@@ -1693,7 +1698,9 @@ not, including those that were never read into the frame:
 | `-U` | The file is UTF-8 (11.3) |
 
 Without them a file is written as 11.3 and 11.5 say. Blanks are taken off before the end of
-the file is settled, so with `-z` a last line of nothing but blanks counts as empty.
+the file is settled, so with `-z` a last line of nothing but blanks counts as empty. An
+empty line that follows a CR on its own ends with a CR too, rather than an LF, as CR and LF
+together are one line break.
 
 At start-up each but `-U` is for every file written in the session, FGO's included. With
 FE, FO or FGO they are for that file, in place of those given at start-up. Giving one does

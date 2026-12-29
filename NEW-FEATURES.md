@@ -142,7 +142,8 @@ file as it is saved, whether or not its lines are edited:
   any empty lines at the end.
 - `-t`, `-T` and `-U` are for [tabs](#tabs) and [UTF-8](#unicode).
 
-So `FE'-z -n notes.txt'` tidies `notes.txt` when you save it.  A file you do not
+So `FE'-z -n notes.txt'` tidies `notes.txt` when you save it, and after `FS` the
+frame shows it as it was saved.  A file you do not
 edit is not written, so opening one changes nothing.
 
 ### Trailing blanks

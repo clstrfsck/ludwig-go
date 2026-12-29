@@ -227,6 +227,56 @@ func fileWrite(firstLine *text.Line, lastLine *text.Line, fp *files.File) bool {
 	return true
 }
 
+// showAsSaved changes frame, which has just been saved, to what the settings of
+// its output file made of it. Undoing that leaves the frame with edits to save.
+func showAsSaved(frame *Frame) {
+	out := frame.outputFileObj()
+	if !out.ChangeText() {
+		return
+	}
+	text.FitTabs()
+	for line := range text.LinesBetween(frame.FirstLine(), frame.LastLine().Prev()) {
+		if out.Trim {
+			line.TrimBlanks()
+		}
+		switch out.Entab {
+		case files.EntabAlways:
+			line.TabIndentation()
+		case files.EntabNever:
+			line.TabsToSpaces()
+		}
+		if out.WriteBreak != text.BreakDefault && line.Form().Break != text.BreakNone {
+			line.SetForm(text.LineForm{})
+		}
+	}
+	if in := frame.inputFileObj(); in == nil || in.EOF {
+		frame.endAsSaved(out.FinalBreak)
+	}
+}
+
+// endAsSaved takes out the empty lines at the end of the frame that saving it
+// with finalBreak left out, and makes its last line end as the file does.
+func (frame *Frame) endAsSaved(finalBreak files.FinalBreak) {
+	last := frame.LastLine().Prev()
+	first := frame.LastLine()
+	for line := last; line != nil && line.Used == 0 &&
+		(finalBreak == files.FinalNever || line == last && line.Form().Break == text.BreakNone); line = line.Prev() {
+		first = line
+	}
+	if first != frame.LastLine() {
+		text.MarksSqueeze(first, 1, frame.LastLine(), 1)
+		text.LinesExtract(first, last)
+		last = frame.LastLine().Prev()
+	}
+	switch {
+	case last == nil:
+	case finalBreak == files.FinalNever:
+		last.SetForm(text.LineForm{Break: text.BreakNone})
+	case finalBreak == files.FinalAlways && last.Form().Break == text.BreakNone:
+		last.SetForm(text.LineForm{})
+	}
+}
+
 // windthru writes all the remaining input file to the output file.
 func (fs *FileState) windthru(current *Frame, fromSpan bool) bool {
 	if current.OutputFile == 0 {
@@ -797,6 +847,8 @@ func (fs *FileState) command(frame *Frame, command Commands, rept LeadParam, cou
 		if !files.Save(dummyFptr, fs.Files[frame.OutputFile], linesWritten) {
 			return false
 		}
+		showAsSaved(frame)
+		last = frame.LastLine().Prev()
 		var nrLines int
 		if last == nil {
 			nrLines = 0

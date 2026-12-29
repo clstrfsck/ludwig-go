@@ -288,6 +288,16 @@ func (s *Str) Tabs(from, to int) iter.Seq2[int, int] {
 	}
 }
 
+// isBlank reports whether the n characters from start are all spaces or in tabs.
+func (s *Str) isBlank(start, n int) bool {
+	for col := start; col < start+n; col++ {
+		if s.Get(col) != ' ' {
+			return false
+		}
+	}
+	return true
+}
+
 // ExpandTabs replaces every tab with the spaces it stands for.
 func (s *Str) ExpandTabs() {
 	s.clearTabs(0, s.Len())

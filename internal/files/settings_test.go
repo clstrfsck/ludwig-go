@@ -50,6 +50,7 @@ func TestSettingsAreAppliedToWhatIsWritten(t *testing.T) {
 		{"-e cr", "a\nb\r\n", "a\rb\r"},
 		{"-z", "a \t\n \n\tb\t\n", "a\n\n\tb\n"},
 		{"-z", "a\n  ", "a\n"},
+		{"-z", "a\r \nb\r\t\r\n", "a\r\rb\r\r\n"},
 		{"-Z", "a \n", "a \n"},
 		{"-n", "a\r\nb", "a\r\nb\r\n"},
 		{"-n", "a\n", "a\n"},

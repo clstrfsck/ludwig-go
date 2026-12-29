@@ -91,6 +91,12 @@ var lineBreakNames = map[string]text.LineBreak{
 	"cr":   text.BreakCR,
 }
 
+// ChangeText reports whether what is written can differ from what is in the
+// frame.
+func (s *Settings) ChangeText() bool {
+	return s.WriteBreak != text.BreakDefault || s.Trim || s.FinalBreak != FinalAsIs || s.Entab != EntabAuto
+}
+
 // set makes the setting that option, one of settingLetters, asks for. It
 // reports whether value, which only -e takes, is right.
 func (s *Settings) set(option rune, value string, origin Origin) bool {

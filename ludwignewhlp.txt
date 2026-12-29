@@ -1866,8 +1866,8 @@
  output file; the output file is renamed from its temporary name to its
  final name; backup copies are created; and a new output file is opened.
    The editing environment is not altered.
-
-
+   If options given to FE or FO change what is written, such as -z to take the
+ blanks off the ends of lines, the frame then shows what was saved.
 
 
 
