@@ -75,7 +75,13 @@ type File struct {
 
 	// TabWidth is how far apart the file's tab stops are, or 0 for
 	// text.DefaultTabWidth.
-	TabWidth int
+	TabWidth           int
+	tabWidthConfigured bool
+	// Indent and IndentSize are what .editorconfig files say of the file's
+	// indentation: what it is made of, or text.IndentAuto, and how many
+	// columns each level is, or 0.
+	Indent     text.Indentation
+	IndentSize int
 	// Settings is how an output file is written. Of an input file's, only
 	// Entab counts.
 	Settings
@@ -129,7 +135,8 @@ type FileDefaults struct {
 	Initial      string
 	Purge        bool
 	Versions     int
-	TabWidth     int
+	// TabWidth is the width that -w gives, or 0.
+	TabWidth int
 	// IgnoreEditorConfig has no file take settings from .editorconfig files.
 	IgnoreEditorConfig bool
 	// Theme names the theme for syntax highlighting, or is empty for the

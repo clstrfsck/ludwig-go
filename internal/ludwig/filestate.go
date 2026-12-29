@@ -1,6 +1,8 @@
 package ludwig
 
 import (
+	"cmp"
+
 	"ludwig-go/internal/files"
 	"ludwig-go/internal/text"
 )
@@ -47,12 +49,12 @@ func (fs *FileState) warnOfUnhighlightedFrames() {
 }
 
 // Attach records that slot holds frame's input or output file, according to
-// the file's own direction. If the file is to have all tabs or no tabs, from -t
+// the file's own direction. The input file, or the output file if there is none,
+// decides how the frame is indented. If the file is to have all tabs or no tabs, from -t
 // or -T, so is new indentation in the frame.
 func (fs *FileState) Attach(slot int, frame *Frame) {
 	fs.Frames[slot] = frame
 	configure(fs.Files[slot])
-	frame.indentAs(fs.Files[slot].Entab)
 	if fs.Files[slot].OutputFlag {
 		frame.OutputFile = slot
 		frame.outputFile = fs.Files[slot]
@@ -60,6 +62,8 @@ func (fs *FileState) Attach(slot int, frame *Frame) {
 		frame.InputFile = slot
 		frame.inputFile = fs.Files[slot]
 	}
+	frame.followFile(cmp.Or(frame.inputFile, frame.outputFile))
+	frame.indentAs(fs.Files[slot].Entab)
 }
 
 // followsEditorConfig is set by FollowEditorConfig.
@@ -78,13 +82,36 @@ func configure(fyle *files.File) {
 	}
 }
 
+// followFile gives frame the tab width of fyle, one of its files, and the
+// indentation and tab stops that .editorconfig files say fyle has, unless the
+// user has chosen others.
+func (frame *Frame) followFile(fyle *files.File) {
+	frame.SetTabWidth(fyle.TabWidth)
+	if out := frame.outputFile; out != nil {
+		out.UseTabWidthOf(fyle)
+	}
+
+	if frame.indentFrom == chosenByEditorConfig {
+		frame.Indent, frame.indentFrom = Defaults.Indent, Defaults.indentFrom
+	}
+	if fyle.Indent != text.IndentAuto && frame.indentFrom != chosenByUser {
+		frame.Indent, frame.indentFrom = fyle.Indent, chosenByEditorConfig
+	}
+	if frame.tabStopsFrom == chosenByEditorConfig {
+		frame.TabStops, frame.tabStopsFrom = Defaults.TabStops, Defaults.tabStopsFrom
+	}
+	if fyle.IndentSize != 0 && frame.tabStopsFrom != chosenByUser {
+		frame.TabStops, frame.tabStopsFrom = regularTabStops(fyle.IndentSize), chosenByEditorConfig
+	}
+}
+
 // indentAs has new indentation match a file converted as entab says.
 func (frame *Frame) indentAs(entab files.Entab) {
 	switch entab {
 	case files.EntabAlways:
-		frame.Indent = text.IndentTabs
+		frame.Indent, frame.indentFrom = text.IndentTabs, chosenByUser
 	case files.EntabNever:
-		frame.Indent = text.IndentSpaces
+		frame.Indent, frame.indentFrom = text.IndentSpaces, chosenByUser
 	}
 }
 

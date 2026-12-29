@@ -75,7 +75,9 @@ func startUp(ed *ludwig.Editor, argv []string, program Program) (*ludwig.Frame, 
 		}
 		return nil, false
 	}
-	ludwig.Defaults.SetRegularTabStops(ludwig.FileData.TabWidth)
+	if width := ludwig.FileData.TabWidth; width != 0 {
+		ludwig.Defaults.ChooseRegularTabStops(width)
+	}
 
 	ludwig.CmdTable.LoadKeysAndNames(ludwig.FileData.OldCmds)
 

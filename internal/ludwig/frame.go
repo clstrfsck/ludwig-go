@@ -341,8 +341,10 @@ func (p *tparParser) setTabs(frame *Frame, setInitial bool) error {
 	change := func(f func(tabs *tabStops)) {
 		if setInitial {
 			f(&Defaults.TabStops)
+			Defaults.tabStopsFrom = chosenByUser
 		}
 		f(&frame.TabStops)
+		frame.tabStopsFrom = chosenByUser
 	}
 	replace := func(with tabStops) {
 		change(func(tabs *tabStops) { *tabs = with })
@@ -669,6 +671,8 @@ func FrameEdit(returnFrame *Frame, frameName string) (*Frame, bool) {
 	fptr.TabStops = Defaults.TabStops
 	fptr.Options = Defaults.Options
 	fptr.Indent = Defaults.Indent
+	fptr.tabStopsFrom = Defaults.tabStopsFrom
+	fptr.indentFrom = Defaults.indentFrom
 	fptr.TabWidth = FileData.TabWidth
 	fptr.GetTpar = text.TPar{}
 	fptr.GetPatternPtr = nil

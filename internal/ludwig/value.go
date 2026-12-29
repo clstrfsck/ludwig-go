@@ -65,7 +65,6 @@ func setupInitialValues() {
 	FileData.Initial = ""
 	FileData.Purge = false
 	FileData.Versions = 1
-	FileData.TabWidth = 8
 	FileData.Theme = os.Getenv("LUD_COLORSCHEME")
 }
 

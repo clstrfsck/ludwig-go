@@ -1274,7 +1274,7 @@
                  has, or if there is none, tabs if that is usual for the
                  language of the file, such as Go or a makefile
 
-
+   T and I can also come from an .editorconfig file, if they are not set here.
 
 
 

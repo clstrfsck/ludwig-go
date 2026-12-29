@@ -28,9 +28,9 @@ func (p *tparParser) setIndent(frame *Frame, setInitial bool) error {
 		return MsgIndentError
 	}
 	if setInitial {
-		Defaults.Indent = indent
+		Defaults.Indent, Defaults.indentFrom = indent, chosenByUser
 	}
-	frame.Indent = indent
+	frame.Indent, frame.indentFrom = indent, chosenByUser
 	return nil
 }
 

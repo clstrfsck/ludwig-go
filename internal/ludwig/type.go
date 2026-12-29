@@ -299,6 +299,8 @@ type Frame struct {
 	MarginTop    int
 	MarginBottom int
 	TabStops     tabStops
+	tabStopsFrom chooser
+	indentFrom   chooser
 	// InputFile and OutputFile are slots in FileState, 0 for no file.
 	// inputFile and outputFile are the files in those slots, kept in step
 	// by FileState.Attach and FileState.Detach.

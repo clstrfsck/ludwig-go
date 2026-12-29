@@ -24,6 +24,20 @@ func (f *Frame) FileTabWidth() int {
 	return cmp.Or(f.TabWidth, DefaultTabWidth)
 }
 
+// SetTabWidth sets how far apart the tab stops of the frame's file are, and fits
+// the tabs already in the frame to them.
+func (f *Frame) SetTabWidth(width int) {
+	old := f.FileTabWidth()
+	f.TabWidth = width
+	if f.FileTabWidth() == old {
+		return
+	}
+	for line := range f.Lines() {
+		line.noteTabs()
+	}
+	FitTabs()
+}
+
 // unfitFrames are the frames whose unfit lists are not empty.
 var unfitFrames []*Frame
 

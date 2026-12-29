@@ -1,17 +1,66 @@
 package files
 
 import (
+	"strconv"
+
 	"ludwig-go/internal/editorconfig"
+	"ludwig-go/internal/text"
 )
 
-// Configure gives output file fyle the settings that .editorconfig files make
-// for its name, but for those that options have made. Nothing may have been
-// written to it yet.
+// Configure gives fyle its tab width and indentation, and an output file its
+// settings, from what .editorconfig files say of its name, but for what options
+// have set. Nothing may have been read from it or written to it yet.
 func (fyle *File) Configure() {
-	if fyle.IgnoreEditorConfig || !fyle.OutputFlag {
+	if fyle.IgnoreEditorConfig {
 		return
 	}
-	fyle.useSettings(configuredSettings(editorconfig.For(fyle.Filename)).With(fyle.Settings))
+	properties := editorconfig.For(fyle.Filename)
+	if fyle.OutputFlag {
+		fyle.useSettings(configuredSettings(properties).With(fyle.Settings))
+	}
+	if width := number(properties["tab_width"]); fyle.TabWidth == 0 && width >= text.MinTabWidth && width <= text.MaxTabWidth {
+		fyle.TabWidth = width
+		fyle.tabWidthConfigured = true
+	}
+	switch properties["indent_style"] {
+	case "tab":
+		fyle.Indent = text.IndentTabs
+	case "space":
+		fyle.Indent = text.IndentSpaces
+	}
+	if size := properties["indent_size"]; size == "tab" {
+		fyle.IndentSize = fyle.tabWidth()
+	} else {
+		fyle.IndentSize = number(size)
+	}
+}
+
+// number returns the number that value is, or 0 if it is not a positive one.
+func number(value string) int {
+	n, err := strconv.Atoi(value)
+	if err != nil {
+		return 0
+	}
+	return max(n, 0)
+}
+
+// UseTabWidthOf gives fyle the tab width of other, wherever that came from.
+func (fyle *File) UseTabWidthOf(other *File) {
+	fyle.TabWidth, fyle.tabWidthConfigured = other.TabWidth, other.tabWidthConfigured
+}
+
+// DescribeTabWidth returns how far apart the file's tab stops are, and where that
+// came from, for the user to read.
+func (fyle *File) DescribeTabWidth() (value, origin string) {
+	switch {
+	case fyle.tabWidthConfigured:
+		origin = originNames[OriginEditorConfig]
+	case fyle.TabWidth != 0:
+		origin = originNames[OriginStartUp]
+	default:
+		origin = originNames[OriginNone]
+	}
+	return strconv.Itoa(fyle.tabWidth()), origin
 }
 
 // configuredSettings returns the settings that properties make. One with a

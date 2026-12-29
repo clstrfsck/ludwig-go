@@ -463,7 +463,7 @@ Tab options via EP:
 
 These stops are where `ZT` and `ZB` move Dot, along with the margins, and where the TAB key
 inserts white space to under option `T` (5.2), without the margins. The tabs in the text
-reach to the tab stops of files instead, which only `-w` sets (11.5).
+reach to the tab stops of the file instead, which `-w` or an `.editorconfig` file sets (11.5).
 
 ### 5.5 Indentation (I)
 
@@ -472,6 +472,8 @@ What new indentation is made of:
 - `I=T`: Tabs, as many as fit (11.5), and then spaces
 - `I=S`: Spaces
 - `I=A`: Automatic, the default: as the text already is
+
+An `.editorconfig` file can set it for a frame where EP has not (11.8).
 
 Automatic is decided each time from the nearest indented line, looking from the line in
 question up, and then down, at most 1000 lines each way. It means tabs if there is a tab
@@ -1032,7 +1034,7 @@ output file.
   the edits. The options given at start-up and `.editorconfig` files apply again, the I parameter stays as it is, and
   what FP has written out is lost.
 
-Without a parameter, FF shows each setting, with where it came from: the file as read, an
+Without a parameter, FF shows each setting, and how far apart the tab stops of the file are (11.5), with where it came from: the file as read, an
 option at start-up, one of FE, FO or FF, an `.editorconfig` file (11.8), or the default. It then asks for new settings until
 an empty reply, as EP does.
 
@@ -1664,8 +1666,10 @@ kept as a backup, named after it with `~` and a number one more than the highest
 ### 11.5 Tabs
 
 A tab in a file is a tab in the text. It fills the columns up to the next tab stop, and is
-drawn as spaces, but at the end of a line option `V` (5.2) marks it. The tab stops are `-w` columns apart, 8 by default, and are the same for
-every file; a frame's own tab stops (5.4) do not affect them.
+drawn as spaces, but at the end of a line option `V` (5.2) marks it. The tab stops are `-w`
+columns apart, or if that is not given, as far as an `.editorconfig` file says (11.8), or
+else 8. A frame's own tab stops (5.4) do not affect them. A tab copied to a frame whose file
+has other stops reaches to those.
 
 Dot can be on any column of a tab, and commands see each column as a space: `EQS`, `G`,
 `EQC` and the rest work as they would on spaces. When the text changes:
@@ -1750,6 +1754,20 @@ These are file settings (11.7), for an output file, FGO's included, by its own n
 | `insert_final_newline` = `true`, `false` | `-n`, `-N` |
 | `charset` = `utf-8` | `-U` |
 | `charset` = `latin1` | Latin-1, or UTF-8 if the text has a character that Latin-1 cannot hold (11.3) |
+
+These are for a frame, by the name of its input file, or its output file if it has no input:
+
+| Property | Sets |
+| -------- | ---- |
+| `indent_style` = `tab`, `space` | The I parameter (5.5), as `I=T` and `I=S` do |
+| `indent_size` | Tab stops (5.4) that many columns apart, as `T=Wn` does. If it is `tab` they are as far apart as those of the file |
+| `tab_width`, 2 to 8 | How far apart the tab stops of the file are (11.5), for its output file too |
+
+As the specification says, `tab_width` is the same as `indent_size` if only that is given.
+A parameter that EP has set in the frame, or with `$` before the frame was made, stays as it
+is. So does I if `-t` or `-T` is given, and `-w` is used in preference to both `tab_width`
+and `indent_size`. When a frame is given another file, what the last one's `.editorconfig`
+files set goes back to the default first.
 
 An option, or FF, is used in preference to a property. A property that is absent or `unset`
 leaves the file as Ludwig would write it without one. As with options, opening a file is not
@@ -1881,7 +1899,7 @@ file is opened, and ER goes to the empty frame LUDWIG.
 | `-P` | Do not report the mouse, so that dragging selects text for the terminal without a modifier key |
 | `-C name` | Theme for syntax highlighting, a TextMate theme in VS Code's JSON form (default from `LUD_COLORSCHEME`, else `catppuccin-mocha` with 256 colours and `basic` with fewer). A theme `name` in the `themes` directory of the configuration directory (14.1), `themes/name.json`, replaces a shipped theme of that name. The names of micro's colour schemes that a theme replaced, such as `solarized-tc`, choose that theme, a user's replacement included. A theme's `editorCursor.foreground`, if it gives one as a red-green-blue colour, colours the terminal's cursor, set with OSC 12 where the terminal accepts it; the terminal's own cursor colour is put back with OSC 112 when Ludwig stops or suspends. An unknown name is reported and the shipped default used. So is a user theme that cannot be read, unless the name chooses a shipped theme, which is used instead. `-C list` prints the theme names, shipped and the user's, sorted and each once, and exits |
 | `-L name` | Highlight the file as the language `name`, ignoring case, whatever its name and first lines; an unknown name is reported and no file opened. `-L list` prints the language names and exits |
-| `-w N` | How far apart tab stops are, 2 to 8 (default 8; see 11.5) |
+| `-w N` | How far apart tab stops are, 2 to 8 (default 8, or as `.editorconfig` files say; see 11.5) |
 | `-F font` | `ludwig-gui` only. The font's family, its size in points, or both, as in `-F "JetBrains Mono 14"` or `-F 14`. A last word that is a number from 4 to 200 is the size. `-F list` prints the families of the monospaced fonts, built in and installed, and exits |
 | `-G size` | `ludwig-gui` only. The size of the window as it opens, in characters and lines, as in `-G 120x40`. It opens no larger than the screen |
 | `--` | End of options, for a file name that starts with `-` |

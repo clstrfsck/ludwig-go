@@ -67,6 +67,8 @@ func (frame *Frame) showFileSettings() {
 		value, origin := out.Describe(s.setting)
 		lines = append(lines, fmt.Sprintf("   %-26s%-18s%-15s%s", s.name, s.options, value, origin))
 	}
+	tabWidth, origin := out.DescribeTabWidth()
+	lines = append(lines, fmt.Sprintf("   %-26s%-18s%-15s%s", "Columns to a tab", "-w at start-up", tabWidth, origin))
 	screenWriteLines(append(lines, "")...)
 }
 

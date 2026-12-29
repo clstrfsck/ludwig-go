@@ -59,6 +59,13 @@ const (
 	OriginCommand
 )
 
+var originNames = [...]string{
+	OriginNone:         "Default",
+	OriginEditorConfig: ".editorconfig",
+	OriginStartUp:      "Start-up option",
+	OriginCommand:      "FE, FO or FF",
+}
+
 // FinalBreak says whether a file ends with a line break.
 type FinalBreak uint8
 
@@ -174,16 +181,7 @@ func ParseSettings(param string) (Settings, error) {
 // Describe returns what output file fyle has for setting, and where that came
 // from, for the user to read.
 func (fyle *File) Describe(setting Setting) (value, origin string) {
-	switch fyle.Origins[setting] {
-	case OriginEditorConfig:
-		origin = ".editorconfig"
-	case OriginStartUp:
-		origin = "Start-up option"
-	case OriginCommand:
-		origin = "FE, FO or FF"
-	default:
-		origin = "Default"
-	}
+	origin = originNames[fyle.Origins[setting]]
 	const fromInput = "File as read"
 	switch setting {
 	case SettingBreak:

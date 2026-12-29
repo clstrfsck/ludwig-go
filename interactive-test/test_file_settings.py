@@ -98,3 +98,26 @@ def test_batch_mode_ignores_editorconfig(ludwig_exe, tmp_path):
     (tmp_path / "f.txt").write_text("one  \n")
     subprocess.run([ludwig_exe, "-M", "-I", "f.txt"], input=b"I'x'\n", cwd=tmp_path, check=True, timeout=20)
     assert (tmp_path / "f.txt").read_bytes() == b"xone  \n"
+
+
+def test_a_file_is_indented_as_editorconfig_says(editor, tmp_path):
+    (tmp_path / ".editorconfig").write_text("root = true\n[*]\nindent_style = tab\nindent_size = 4\n")
+    ed = _editor(editor, "\tone\n")
+    assert ed.row(0) == "    one"
+    ed.send("\t")
+    ed.settle(0.5)
+    assert ed.row(0) == "        one"
+    assert ed.quits_cleanly()
+    assert _saved(ed) == b"\t\tone\n"
+
+
+def test_initialization_commands_beat_editorconfig(editor, tmp_path):
+    (tmp_path / ".editorconfig").write_text("root = true\n[*]\nindent_style = space\nindent_size = 2\n")
+    (tmp_path / "rc").write_text("EP'$I=T,$T=W8'\n")
+    ed = editor(content="one\n", args=["-M", "-H", "-i", "rc", "-w", "4", "f.txt"])
+    ed.settle(1.0)
+    ed.send("\t")
+    ed.settle(0.5)
+    assert ed.row(0) == "        one"
+    assert ed.quits_cleanly()
+    assert _saved(ed) == b"\t\tone\n"

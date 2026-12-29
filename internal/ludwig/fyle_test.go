@@ -46,7 +46,7 @@ func fileTest(t testing.TB) (*Frame, *FileState, string, *fakeTerminal) {
 	closeFilesAfter(t, fs)
 	t.Cleanup(func() { FileData = oldFileData })
 	FileData.Versions = 1
-	FileData.TabWidth = 8
+	FileData.TabWidth = 0
 	FileData.Space = MaxSpace
 	Defaults.Options.Set(text.OptHighlight)
 	frame.Options.Set(text.OptHighlight)

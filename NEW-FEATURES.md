@@ -119,6 +119,7 @@ or wider, so what you see is what is saved.
 - BACKSPACE just after a tab deletes the whole tab.
 - `-w 4` puts the tab stops of files every four columns rather than eight, and
   the default stops for the TAB key too.  `EP'T=W4'` sets only the TAB key's.
+  An [`.editorconfig`](#editorconfig) file can set both, for one file.
 - Saving changes neither tabs nor spaces, unless you ask: `-T` writes every tab as
   spaces, and `-t` writes all indentation as tabs.  They set `EP'I=...'` to match.
 - A command procedure that inserts spaces in a file indented with tabs leaves it
@@ -163,7 +164,14 @@ the file you open and those above it.  When you save it:
   `-z` or `-Z`, and `-n` or `-N` do [above](#how-files-are-saved).
 - `charset` can be `utf-8` or `latin1`.  Other values are ignored.
 
-Options you give yourself, and `FF`, come first.  Opening a file still changes nothing,
+And while you edit it:
+
+- `indent_style` says whether new [indentation](#tabs) is tabs or spaces, as `EP'I=T'`
+  and `EP'I=S'` do.
+- `indent_size` sets the stops for the TAB key, as `EP'T=Wn'` does.
+- `tab_width` is how wide a tab is, from 2 to 8, as `-w` is.
+
+What you set yourself comes first, with options, `FF` or `EP`.  Opening a file still changes nothing,
 and `FF` shows which settings came from `.editorconfig`.  `-E` ignores these files,
 either at start-up or for one file, as in `FE'-E notes.txt'`.  Batch mode always does.
 
