@@ -6,18 +6,18 @@ import "ludwig-go/internal/text"
 
 // currentWord positions the mark at the start of the current word
 func currentWord(dot *text.Mark) bool {
-	if dot.Line.Used+2 < dot.Col {
+	if dot.Line.TextEnd()+2 < dot.Col {
 		// check that we aren't past the last word in the para
 		if dot.Line.Next() == nil { // no more lines => end of para
 			return false
 		}
-		if dot.Line.Next().Used == 0 { // next line blank => end of para
+		if dot.Line.Next().TextEnd() == 0 { // next line blank => end of para
 			return false
 		}
 		// In the middle of a paragraph so go to end of line
-		dot.Col = dot.Line.Used
-	} else if dot.Line.Used < dot.Col {
-		dot.Col = dot.Line.Used
+		dot.Col = dot.Line.TextEnd()
+	} else if dot.Line.TextEnd() < dot.Col {
+		dot.Col = dot.Line.TextEnd()
 	}
 	// But were we in the blank line before a paragraph?
 	if dot.Col == 0 {
@@ -31,10 +31,10 @@ func currentWord(dot *text.Mark) bool {
 		if dot.Line.Prev() == nil { // oops top of the frame reached
 			return false
 		}
-		if dot.Line.Prev().Used == 0 { // inside a paragraph break
+		if dot.Line.Prev().TextEnd() == 0 { // inside a paragraph break
 			return false
 		}
-		dot = text.MarkCreate(dot.Line.Prev(), dot.Line.Prev().Used, dot)
+		dot = text.MarkCreate(dot.Line.Prev(), dot.Line.Prev().TextEnd(), dot)
 	}
 	// ASSERT: we now have dot sitting on part of a word
 	element := 0
@@ -53,26 +53,26 @@ func currentWord(dot *text.Mark) bool {
 
 // nextWord positions the mark at the start of the next word
 func nextWord(dot *text.Mark) bool {
-	if dot.Col > dot.Line.Used {
+	if dot.Col > dot.Line.TextEnd() {
 		// check that we aren't on a blank line
-		if dot.Line.Used == 0 {
+		if dot.Line.TextEnd() == 0 {
 			return false
 		}
 		// All clear so fake it that we were at the end of the last word!
-		dot.Col = dot.Line.Used
+		dot.Col = dot.Line.TextEnd()
 	}
 	element := 0
 	for !text.IsWordElement(element, rune(dot.Line.Str.Get(dot.Col))) {
 		element++
 	}
-	for (dot.Col < dot.Line.Used) && text.IsWordElement(element, rune(dot.Line.Str.Get(dot.Col))) {
+	for (dot.Col < dot.Line.TextEnd()) && text.IsWordElement(element, rune(dot.Line.Str.Get(dot.Col))) {
 		dot.Col++
 	}
 	if text.IsWordElement(element, rune(dot.Line.Str.Get(dot.Col))) {
 		if dot.Line.Next() == nil { // no more lines
 			return false
 		}
-		if dot.Line.Next().Used == 0 { // end of paragraph
+		if dot.Line.Next().TextEnd() == 0 { // end of paragraph
 			return false
 		}
 		dot = text.MarkCreate(dot.Line.Next(), 1, dot)
@@ -96,10 +96,10 @@ func previousWord(dot *text.Mark) bool {
 		if dot.Line.Prev() == nil { // no more lines
 			return false
 		}
-		if dot.Line.Prev().Used == 0 { // top of paragraph
+		if dot.Line.Prev().TextEnd() == 0 { // top of paragraph
 			return false
 		}
-		dot = text.MarkCreate(dot.Line.Prev(), dot.Line.Prev().Used, dot)
+		dot = text.MarkCreate(dot.Line.Prev(), dot.Line.Prev().TextEnd(), dot)
 	}
 	if !currentWord(dot) {
 		return false
@@ -146,19 +146,19 @@ func newwordAdvanceWord(frame *Frame, rept LeadParam, count int, mark *text.Mark
 		frame.Dot = text.MarkCreate(newDot.Line, newDot.Col, frame.Dot)
 
 	case LeadParamPIndef:
-		if newDot.Line.Used == 0 { // Fail if we are on a blank line
+		if newDot.Line.TextEnd() == 0 { // Fail if we are on a blank line
 			return false
 		}
-		if newDot.Col > newDot.Line.Used+2 {
+		if newDot.Col > newDot.Line.TextEnd()+2 {
 			// check that we aren't past the last word in the para
 			if newDot.Line.Next() == nil { // no more lines => end of para
 				return false
 			}
-			if newDot.Line.Next().Used == 0 { // next line blank => end of para
+			if newDot.Line.Next().TextEnd() == 0 { // next line blank => end of para
 				return false
 			}
 			// In the middle of a paragraph so go it end of line
-			newDot.Col = newDot.Line.Used
+			newDot.Col = newDot.Line.TextEnd()
 		}
 		for nextWord(newDot) {
 			frame.Dot = text.MarkCreate(newDot.Line, newDot.Col, frame.Dot)
@@ -166,10 +166,10 @@ func newwordAdvanceWord(frame *Frame, rept LeadParam, count int, mark *text.Mark
 		// now on last word of paragraph
 		//*** next statement should be more sophisticated
 		//    what about the right margin??
-		if newDot.Line.Used+2 > text.MaxStrLenP {
+		if newDot.Line.TextEnd()+2 > text.MaxStrLenP {
 			frame.Dot = text.MarkCreate(newDot.Line, text.MaxStrLenP, frame.Dot)
 		} else {
-			frame.Dot = text.MarkCreate(newDot.Line, newDot.Line.Used+2, frame.Dot)
+			frame.Dot = text.MarkCreate(newDot.Line, newDot.Line.TextEnd()+2, frame.Dot)
 		}
 
 	case LeadParamNIndef:
@@ -261,7 +261,7 @@ func newwordDeleteWord(frame *Frame, frameOops *Frame, rept LeadParam, count int
 func currentParagraph(dot *text.Mark) bool {
 	newLine := dot.Line
 	var pos int
-	if dot.Col < dot.Line.Used {
+	if dot.Col < dot.Line.TextEnd() {
 		pos = dot.Col
 		for (pos > 1) && text.IsWordElement(0, rune(newLine.Str.Get(pos))) {
 			pos--
@@ -273,16 +273,16 @@ func currentParagraph(dot *text.Mark) bool {
 			newLine = newLine.Prev()
 		}
 	}
-	for (newLine.Prev() != nil) && (newLine.Used == 0) {
+	for (newLine.Prev() != nil) && (newLine.TextEnd() == 0) {
 		newLine = newLine.Prev()
 	}
-	if newLine.Used == 0 {
+	if newLine.TextEnd() == 0 {
 		return false
 	}
-	for (newLine.Prev() != nil) && (newLine.Used != 0) {
+	for (newLine.Prev() != nil) && (newLine.TextEnd() != 0) {
 		newLine = newLine.Prev()
 	}
-	if newLine.Used == 0 {
+	if newLine.TextEnd() == 0 {
 		newLine = newLine.Next() // Oops too far!
 	}
 	pos = 1
@@ -297,7 +297,7 @@ func currentParagraph(dot *text.Mark) bool {
 func nextParagraph(dot *text.Mark) bool {
 	newLine := dot.Line
 	var pos int
-	if dot.Col < dot.Line.Used {
+	if dot.Col < dot.Line.TextEnd() {
 		pos = dot.Col
 		for (pos > 1) && text.IsWordElement(0, rune(newLine.Str.Get(pos))) {
 			pos--
@@ -313,16 +313,16 @@ func nextParagraph(dot *text.Mark) bool {
 			newLine = newLine.Prev()
 		}
 	}
-	for (newLine.Next() != nil) && (newLine.Used != 0) {
+	for (newLine.Next() != nil) && (newLine.TextEnd() != 0) {
 		newLine = newLine.Next()
 	}
-	if newLine.Used != 0 {
+	if newLine.TextEnd() != 0 {
 		return false
 	}
-	for (newLine.Next() != nil) && (newLine.Used == 0) {
+	for (newLine.Next() != nil) && (newLine.TextEnd() == 0) {
 		newLine = newLine.Next()
 	}
-	if newLine.Used == 0 {
+	if newLine.TextEnd() == 0 {
 		return false
 	}
 	pos = 1
@@ -380,16 +380,16 @@ func newwordAdvanceParagraph(frame *Frame, rept LeadParam, count int, mark *text
 
 	case LeadParamNIndef:
 		newLine := newDot.Line
-		for (newLine.Prev() != nil) && (newLine.Used == 0) {
+		for (newLine.Prev() != nil) && (newLine.TextEnd() == 0) {
 			newLine = newLine.Prev()
 		}
-		if newLine.Used == 0 {
+		if newLine.TextEnd() == 0 {
 			return false
 		}
 		// OK we know that there is a paragraph behind us, so goto
 		// the top of the file and go down to the first paragraph
 		newLine = frame.FirstLine()
-		for newLine.Used == 0 {
+		for newLine.TextEnd() == 0 {
 			newLine = newLine.Next()
 		}
 		pos := 1

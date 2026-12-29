@@ -147,11 +147,18 @@ func TestCurrentWord(t *testing.T) {
 		assert.False(t, ok)
 	})
 
+	t.Run("LineOfBlanksEndsAParagraph", func(t *testing.T) {
+		_, lines := buildWordFrame([]string{"foo bar", "  "})
+
+		dot := newDotMark(lines[1], 1)
+		assert.False(t, currentWord(dot))
+		text.MarkDestroy(dot)
+	})
+
 	t.Run("CrossesToPreviousLineWord", func(t *testing.T) {
-		// Line 1 is all spaces; BLink (line 0) has content.
 		// currentWord crosses to line 0 and finds start of its last word.
 		// "foo bar": f=1 o=2 o=3 _=4 b=5 a=6 r=7
-		_, lines := buildWordFrame([]string{"foo bar", "  "})
+		_, lines := buildWordFrame([]string{"foo bar  ", "  x"})
 		dot := newDotMark(lines[1], 1) // col 1 = ' ' on line 1
 		defer func() { dot = text.MarkDestroy(dot) }()
 

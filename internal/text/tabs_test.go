@@ -96,7 +96,7 @@ func TestEditsToTabs(t *testing.T) {
 		}, []string{"     ...>b"}},
 		{"delete the text after", []string{"a\tb"}, func(_ *Frame, at func(int, int) *Mark) {
 			DeleteChars(at(1, 5), 1)
-		}, []string{"a"}},
+		}, []string{"a..>"}},
 		{"delete across lines", []string{"a\tb", "\tc\td"}, func(_ *Frame, at func(int, int) *Mark) {
 			Remove(at(1, 3), at(2, 3))
 		}, []string{"a   c..>d"}},
@@ -106,7 +106,7 @@ func TestEditsToTabs(t *testing.T) {
 		{"split inside", []string{"\tb\tc"}, func(_ *Frame, at func(int, int) *Mark) {
 			_, err := SplitLine(at(1, 3), 1, nil)
 			require.NoError(t, err)
-		}, []string{"", "  b..>c"}},
+		}, []string{"  ", "  b..>c"}},
 		{"split near the start of a long line", []string{"\tb\t" + strings.Repeat("c", 40)},
 			func(frame *Frame, at func(int, int) *Mark) {
 				frame.FirstLine().SetScrRowNr(1)
@@ -115,11 +115,11 @@ func TestEditsToTabs(t *testing.T) {
 				for line := range frame.Lines() {
 					line.SetScrRowNr(0)
 				}
-			}, []string{"", "  b..>" + strings.Repeat("c", 40)}},
+			}, []string{"  ", "  b..>" + strings.Repeat("c", 40)}},
 		{"copy within a line", []string{"a\tb"}, func(_ *Frame, at func(int, int) *Mark) {
 			_, _, err := Move(true, 2, at(1, 1), at(1, 5), at(1, 6), nil, nil)
 			require.NoError(t, err)
-		}, []string{"a..>ba..>a"}},
+		}, []string{"a..>ba..>a..>"}},
 		{"copy part of one", []string{"a\tb", "cd"}, func(_ *Frame, at func(int, int) *Mark) {
 			_, _, err := Move(true, 1, at(1, 3), at(1, 6), at(2, 2), nil, nil)
 			require.NoError(t, err)

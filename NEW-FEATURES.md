@@ -109,10 +109,15 @@ or wider, so what you see is what is saved.
 
 ### Lines you do not edit
 
-A line you do not edit is saved exactly as it was read: tabs, blanks at its end,
-its own kind of line break, and a last line with no line break.  Editing a line
-removes the blanks at its end.  The one exception is a line of more than 32,000
-characters, which is still split.
+A line you do not edit is saved exactly as it was read, with its own kind of
+line break, or none if it is the last and had none.  The one exception is a line
+of more than 32,000 characters, which is still split.
+
+### Trailing blanks
+
+Spaces and tabs at the end of a line are text like any other, and stay until you
+delete them.  Commands that lay out text, such as `YF`, remove them from the
+lines they work on, and wrapping leaves none behind.
 
 ## Searching and patterns
 
@@ -209,8 +214,7 @@ Your own themes go in `~/.config/ludwig/themes`, or
 - **Paste.** Text pasted from the terminal is inserted as one block, just as it
   was copied, in every keyboard mode.  Auto-indent and auto-wrap do not alter
   it, and nothing in it runs as a command.  Tabs are kept, when copying too, so
-  a table can go to and from a spreadsheet.  Empty cells at the end of a row are
-  dropped.
+  a table can go to and from a spreadsheet.
 - **Copy.** `UT` copies text to the terminal's clipboard, using OSC 52, which
   works over ssh too if the terminal supports it.  It takes the same leading
   parameters as `D`, but deletes nothing: `>UT` copies to the end of the line,
@@ -378,8 +382,9 @@ A few things that worked one way in the Pascal version work another way here:
 - Tabs are kept when a file is edited.  The Pascal version turned them all into
   spaces, and wrote back only indentation as tabs, with `-t`.  In a file indented
   with tabs, new indentation is written as tabs too, unless `-T` is given.
-- Blanks at the end of a line are kept until the line is edited.  The Pascal
-  version removed them from every line.
+- Blanks at the end of a line are kept.  The Pascal version removed them from
+  every line it read or changed, so `>J` and `EOL` now find the end of the
+  blanks, and deleting the last word of a line leaves the space before it.
 - A file with CRLF line breaks reads as the lines it has, and keeps its CRLFs
   when it is edited.  The Pascal version added an empty line after each line,
   and wrote LFs.

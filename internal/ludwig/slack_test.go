@@ -26,7 +26,7 @@ func TestAReplaceGivesBackItsSlack(t *testing.T) {
 	frame, ok := runStep(t, frame, ed, ">R/a/aaaa/")
 	require.True(t, ok)
 
-	want := strings.TrimRight(strings.Repeat("aaaab ", 200), " ")
+	want := strings.Repeat("aaaab ", 200)
 	assert.Equal(t, []string{want, want, want}, frameText(frame))
 	for line := range frame.Lines() {
 		if line.Next() != nil && line != frame.Dot.Line {

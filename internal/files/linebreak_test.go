@@ -46,7 +46,7 @@ func TestLineBreaksAreKept(t *testing.T) {
 				if !ok {
 					break
 				}
-				require.True(t, Write(kept, line, n, in.LineForm(line, n, n)))
+				require.True(t, Write(kept, line, n, in.LineForm()))
 			}
 			lines, _ := readAll(t, tt.content)
 			for _, l := range lines {
@@ -79,8 +79,7 @@ func TestRandomFilesAreWrittenAsRead(t *testing.T) {
 			if !ok {
 				break
 			}
-			used := line.TrimmedLen(' ', n)
-			require.True(t, Write(out, line, used, in.LineForm(line, used, n)))
+			require.True(t, Write(out, line, n, in.LineForm()))
 		}
 		require.Equal(t, content.String(), written(t, out), "seed %d", seed)
 	}
@@ -111,7 +110,7 @@ func TestTrailingBlanksAreWritten(t *testing.T) {
 		out := newWriteFyle(t, in)
 		out.Entab = tt.entab
 
-		require.True(t, Write(out, line, 2, in.LineForm(line, 2, n)))
+		require.True(t, Write(out, line, n, in.LineForm()))
 
 		assert.Equal(t, tt.want, written(t, out))
 	}

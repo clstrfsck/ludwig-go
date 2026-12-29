@@ -175,14 +175,12 @@ func spaceInUse(frame *Frame) int {
 	return total
 }
 
-var historyWords = []string{"a", "bc", "def", "é", "жук", " ", "xy z", "  q", "\t", "a\tb", "\tж\t\tq", "a longer run of text, to leave slack"}
+var historyWords = []string{"a", "bc", "def", "é", "жук", " ", "xy z", "  q", "r  ", "\t", "a\tb", "\tж\t\tq", "a longer run of text, to leave slack"}
 
 var historyForms = []LineForm{
 	{},
 	{AsRead: true},
-	{AsRead: true, Blanks: "  "},
-	{AsRead: true, Blanks: " \n\t"},
-	{AsRead: true, Blanks: " ", Break: BreakCRLF},
+	{AsRead: true, Break: BreakCRLF},
 	{AsRead: true, Break: BreakNone},
 	{Break: BreakCR},
 }

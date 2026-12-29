@@ -163,13 +163,12 @@ def test_a_tab_at_the_end_of_a_line_waits_for_text(editor):
     assert _saved(ed) == "ab\t\tz\nend\n"
 
 
-def test_a_tab_at_the_end_of_a_line_goes_when_dot_leaves(editor):
+def test_a_tab_at_the_end_of_a_line_stays(editor):
     ed = _at_the_end_of_ab(editor)
     ed.send("\t")
     ed.key("down-arrow")
     ed.key("up-arrow")
-    ed.send("x")
-    assert _saved(ed) == "ab      x\nend\n"
+    assert _saved(ed) == "ab\t\nend\n"
 
 
 def test_replacing_the_text_after_a_tab_keeps_it(editor):
@@ -210,12 +209,12 @@ def test_unedited_lines_are_saved_exactly(editor):
 
 def test_a_table_is_pasted_and_copied_with_its_tabs(editor):
     ed = _editor(editor, "x\ty\n")
-    ed.child.send("\x1b[200~name\tqty\rnuts\t12\r\x1b[201~")
+    ed.child.send("\x1b[200~name\tqty\t\rnuts\t12\r\x1b[201~")
     ed.settle()
     assert [ed.row(i) for i in range(3)] == ["name    qty", "nuts    12", "x       y"]
-    assert ed.rows()[-1] == "Pasted 2 lines (15 characters)."
+    assert ed.rows()[-1] == "Pasted 2 lines (16 characters)."
 
-    assert _saved(ed) == "name\tqty\nnuts\t12\nx\ty\n"
+    assert _saved(ed) == "name\tqty\t\nnuts\t12\nx\ty\n"
 
 
 def test_a_drag_copies_tabs(editor):

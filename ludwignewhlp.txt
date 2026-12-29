@@ -2514,8 +2514,8 @@
  set with -w on the command line, whatever EP'T=...' has set for the <TAB>
  key.  When the text before a tab changes, the tab gets narrower or wider, so
  that it still reaches a tab stop.
-   A tab with no text after it is dropped when Dot leaves the line.
    EP'O=T' makes the <TAB> key insert a tab in insert mode.
+
 
  EXAMPLES:
 

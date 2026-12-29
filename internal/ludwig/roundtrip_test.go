@@ -274,16 +274,16 @@ func TestWhatAnEditKeepsOfALine(t *testing.T) {
 		commands string
 		want     string
 	}{
-		{"trailing blanks go", "a \nb \t \nc \n", "i/x/", "a \nxb\nc \n"},
+		{"trailing blanks stay", "a \nb \t \nc \n", "i/x/", "a \nxb \t \nc \n"},
 		{"and stay on a line only moved through", "a \nb \nc \n", "zd 5zr zc", "a \nb \nc \n"},
 		{"a trailing tab that text is put after stays", "a\nb\t\nc\n", "8zri/x/", "a\nb\tx\nc\n"},
 		{"spaces of an edited line become tabs", "\ta\n        b\n        c\n", "10zri/x/", "\ta\n\tb x\n        c\n"},
-		{"an unusual break stays", "a\nb \r\nc\n", "i/x/", "a\nxb\r\nc\n"},
+		{"an unusual break stays", "a\nb \r\nc\n", "i/x/", "a\nxb \r\nc\n"},
 		{"splitting gives it to the rest", "a\nbc\r\nd\n", "zr sl", "a\nb\nc\r\nd\n"},
-		{"unless there is no rest", "a\nb \r\nd\n", "zr sl i/x/", "a\nb \r\nx\nd\n"},
+		{"unless there is no rest", "a\nb \r\nd\n", "2zr sl i/x/", "a\nb \r\nx\nd\n"},
 		{"a missing final break stays missing", "a\nb", "i/x/", "a\nxb"},
 		{"in the last of the lines a split makes", "a\nbc", "zr sl", "a\nb\nc"},
-		{"even an empty one", "a\nb ", "zr sl i/x/", "a\nb \nx"},
+		{"even an empty one", "a\nb ", "2zr sl i/x/", "a\nb \nx"},
 		{"but not once a line follows", "a\nb ", "zc i/x/", "a\nb \nx\n"},
 		{"deleting the last line", "a\nb", "k", "a\n"},
 		{"inserting lines before it", "a\nb", "l i/x/", "a\nx\nb"},
@@ -317,7 +317,7 @@ func TestPuttingLinesBeforeALineLeavesItAsItWas(t *testing.T) {
 		{"splitting", "sl", first + "\n" + line + rest},
 		{"swapping", "-sw", line + first + rest},
 		{"swapping before the last", "zu sw", line + first + rest},
-		{"copying", "1m a @1sd/x/ -a sc/x/", first + "\ttwo\n" + line + rest},
+		{"copying", "1m a @1sd/x/ -a sc/x/", first + "\ttwo \t \n" + line + rest},
 		{"transferring", "1m a @1sd/x/ -2a st/x/", line + first + rest},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
@@ -347,7 +347,7 @@ func TestJoinedLinesKeepTheLastBreak(t *testing.T) {
 		next := frame.Dot.Line.Next()
 		require.True(t, text.Remove(&text.Mark{Line: frame.Dot.Line, Col: 2}, &text.Mark{Line: next, Col: 1}))
 	}
-	assert.Equal(t, "a \nbc\r\nd\n", editing(t, "", "a \nb\nc \r\nd\n", join))
-	assert.Equal(t, "a \nbc\nd\n", editing(t, "", "a \nb\r\nc \nd\n", join))
+	assert.Equal(t, "a \nbc \r\nd\n", editing(t, "", "a \nb\nc \r\nd\n", join))
+	assert.Equal(t, "a \nbc \nd\n", editing(t, "", "a \nb\r\nc \nd\n", join))
 	assert.Equal(t, "a \nbc", editing(t, "", "a \nb \nc", join))
 }

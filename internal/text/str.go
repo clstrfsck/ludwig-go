@@ -645,29 +645,6 @@ func (s *Str) StringWithTabs() string {
 	}
 }
 
-// Blanks returns the characters in columns from to to, all of them spaces or in
-// tabs, for AppendBlanks.
-func (s *Str) Blanks(from, to int) string {
-	if from > to {
-		return ""
-	}
-	return s.encodeRaw(from-minIndex, to-minIndex+1)
-}
-
-// AppendBlanks appends to dst the spaces and tabs in blanks, which is from
-// Str.Blanks, with spaces for its tabs if keepTabs is false.
-func AppendBlanks(dst []byte, blanks string, keepTabs bool) []byte {
-	for _, ch := range []byte(blanks) {
-		switch {
-		case !keepTabs:
-			dst = append(dst, ' ')
-		case ch != tabFill:
-			dst = append(dst, ch)
-		}
-	}
-	return dst
-}
-
 // String returns every character, as UTF-8
 func (s *Str) String() string {
 	return s.encode(0, s.Len())

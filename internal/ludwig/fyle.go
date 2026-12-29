@@ -187,13 +187,9 @@ func fileRead(fp *files.File, count int, bestTry bool) ([]*text.Line, error) {
 	// A failed read ends the loop too, as files.Read sets EOF on every failure.
 	for count > len(fp.Pending) && !fp.EOF {
 		if buffer, outlen, ok := files.Read(fp); ok {
-			used := outlen
-			if outlen > 0 {
-				used = buffer.TrimmedLen(' ', outlen)
-			}
 			line := text.NewLine()
-			line.LoadText(buffer, used, &fp.Blocks)
-			line.SetForm(fp.LineForm(buffer, used, outlen))
+			line.LoadText(buffer, outlen, &fp.Blocks)
+			line.SetForm(fp.LineForm())
 			fp.Pending = append(fp.Pending, line)
 		}
 	}

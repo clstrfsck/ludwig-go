@@ -219,11 +219,20 @@ func charcmdRubout(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 		cmdValid := (count <= frame.Dot.Col-1)
 		if cmdValid {
 			eqlCol = frame.Dot.Col
+			line := frame.Dot.Line
+			atEnd := frame.Dot.Col > line.Used
 			frame.Dot.Col -= count
-			if !text.OvertypeSpaces(count, frame.Dot) {
-				return
+			if atEnd {
+				text.DeleteChars(frame.Dot, count)
+				if line.ScrRowNr() != 0 {
+					Screen.drawLine(line)
+				}
+			} else {
+				if !text.OvertypeSpaces(count, frame.Dot) {
+					return
+				}
+				frame.Dot.Col -= count
 			}
-			frame.Dot.Col -= count
 			cmdStatus = true
 		}
 		if fromSpan {

@@ -56,15 +56,42 @@ func (line *Line) clearBrokenTab(col int) {
 	}
 }
 
-// trimText ends the line's text at its last character that is not a space. It
-// makes spaces of any tabs that cuts off.
-func (line *Line) trimText() {
-	used := line.Str.TrimmedLen(' ', line.Used)
-	if used < line.Used {
-		if _, width := line.Str.NextTab(used+1, line.Used); width > 0 {
-			line.keepTabs(used)
-			line.tabToSpaces(used+1, line.Used+1)
-		}
+// TextEnd returns the column of the last character on the line that is not a
+// blank, or 0 if there is none.
+func (line *Line) TextEnd() int {
+	return line.Str.TrimmedLen(' ', line.Used)
+}
+
+// TrimBlanks deletes the blanks at the end of the line, and reports whether
+// there were any. It leaves the line's marks where they are.
+func (line *Line) TrimBlanks() bool {
+	end := line.TextEnd()
+	if !line.eraseChars(end+1, line.Used-end) {
+		return false
 	}
-	line.Used = used
+	if line.ScrRowNr() != 0 {
+		display.LineRedrawn(line)
+	}
+	return true
+}
+
+// InsertTabs inserts count tabs at dst, each reaching to the next tab stop of
+// files, and draws them. It reports whether there was room.
+func InsertTabs(count int, dst *Mark) bool {
+	if count <= 0 {
+		return true
+	}
+	tabWidth := TabWidth()
+	width := tabWidth - (dst.Col-1)%tabWidth
+	if count > MaxStrLen || dst.Col-1+width+(count-1)*tabWidth > MaxStrLen {
+		return false
+	}
+	length := width + (count-1)*tabWidth
+	tabs := NewBlankStr(length)
+	for col := 1; col <= length; {
+		tabs.SetTab(col, width)
+		col += width
+		width = tabWidth
+	}
+	return Insert(true, 1, tabs, length, dst)
 }

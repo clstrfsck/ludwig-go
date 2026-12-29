@@ -346,24 +346,22 @@ func CopyRest(in, out *File) bool {
 		if !ok {
 			return true
 		}
-		if !Write(out, line, outlen, in.wholeLineForm()) {
+		if !Write(out, line, outlen, in.readForm()) {
 			return false
 		}
 	}
 }
 
-// wholeLineForm returns the form of the line last read from fyle, if its
-// trailing blanks are kept in its text.
-func (fyle *File) wholeLineForm() text.LineForm {
+// readForm returns the form of the line last read from fyle.
+func (fyle *File) readForm() text.LineForm {
 	return text.LineForm{AsRead: true, Break: fyle.LastBreak}
 }
 
-// LineForm returns the form of the line last read from fyle, which had read
-// characters, of which used are left once its trailing blanks are taken off. A
-// line break that is the usual one for the file is left to be whichever is
-// usual where the line is written.
-func (fyle *File) LineForm(line *text.Str, used, read int) text.LineForm {
-	form := text.LineForm{AsRead: true, Blanks: line.Blanks(used+1, read), Break: fyle.LastBreak}
+// LineForm returns the form of the line last read from fyle. A line break that
+// is the usual one for the file is left to be whichever is usual where the line
+// is written.
+func (fyle *File) LineForm() text.LineForm {
+	form := fyle.readForm()
 	if form.Break == fyle.LineBreak {
 		form.Break = text.BreakDefault
 	}
@@ -564,7 +562,6 @@ func Write(fyle *File, buffer *text.Str, bufsiz int, form text.LineForm) bool {
 		showError(err)
 		return false
 	}
-	line = text.AppendBlanks(line, form.Blanks, fyle.Entab != EntabNever)
 	line = append(line, fyle.breakChars(form.Break)...)
 	fyle.encoded = line
 	fyle.unended = form.Break == text.BreakNone
@@ -639,7 +636,7 @@ func Save(iFyle *File, oFyle *File, copyLines int) bool {
 		if !ok {
 			return false
 		}
-		if !Write(oFyle, line, lineLen, iFyle.wholeLineForm()) {
+		if !Write(oFyle, line, lineLen, iFyle.readForm()) {
 			return false
 		}
 	}

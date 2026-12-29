@@ -21,9 +21,6 @@ type LineForm struct {
 	// AsRead is whether the line's text is as it was read from a file, and
 	// so its indentation is to be kept.
 	AsRead bool
-	// Blanks is the spaces and tabs that followed the text, as given by
-	// Str.Blanks.
-	Blanks string
 	Break  LineBreak
 }
 
@@ -89,28 +86,11 @@ func (line *Line) passBreakTo(after *Line, textMoved bool) {
 	line.SetForm(form)
 }
 
-// passFormTo gives after, a new line put in after line, the form that line had
-// before all of its text moved there, so that putting lines in before one does
-// not count as an edit to it.
-func (line *Line) passFormTo(after *Line, form LineForm) {
-	after.SetForm(form)
+// passFormTo gives after, a new line put in after line, the form of line, all of
+// whose text is moving there, so that putting lines in before one does not count
+// as an edit to it.
+func (line *Line) passFormTo(after *Line) {
+	after.SetForm(line.Form())
 	recordLineChange(line, line.Used+1, 0, 0)
 	line.SetForm(LineForm{})
-}
-
-// tabsInBlanks returns the tabs among the blanks that followed the line's text
-// in its file.
-func (line *Line) tabsInBlanks() []tabSpan {
-	var tabs []tabSpan
-	start := 0
-	for i, ch := range []byte(line.Form().Blanks) {
-		switch ch {
-		case tabFill:
-			continue
-		case tabEnd:
-			tabs = append(tabs, tabSpan{line.Used + 1 + start, i + 1 - start})
-		}
-		start = i + 1
-	}
-	return tabs
 }

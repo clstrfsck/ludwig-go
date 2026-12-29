@@ -78,7 +78,6 @@ func arrowCommand(frame *Frame, command Commands, rept LeadParam, count int, fro
 		if fromSpan {
 			break
 		}
-		text.DropLeftTabs()
 		Screen.Fixup(frame)
 		if !cmdValid || ((command == CmdDown) && (rept != LeadParamPIndef) &&
 			(frame.Dot.Line.Next() == nil)) {

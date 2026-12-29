@@ -171,6 +171,7 @@ outerLoop:
 							}
 							frame.Dot.Col = col1 + 1
 							frame.Marks[text.MarkEquals], _ = text.SplitLine(frame.Dot, 0, frame.Marks[text.MarkEquals])
+							frame.Marks[text.MarkEquals].Line.TrimBlanks()
 							frame.Dot.Col += frame.MarginRight - col1
 							text.FitTabs()
 							wrapping = true

@@ -137,7 +137,8 @@ func tparSubstitute(tpar *text.TPar, cmd Commands, thisTp int) error {
 		startMark := *span.MarkOne
 		endMark := *span.MarkTwo
 		if startMark.Line == endMark.Line {
-			tpar.Len = endMark.Col - startMark.Col
+			end := min(endMark.Col, startMark.Line.Used+1)
+			tpar.Len = max(end-startMark.Col, 0)
 			tpar.Str = startMark.Line.TextFrom(startMark.Col, tpar.Len)
 		} else if !CmdTable.Attributes[cmd].TparInfo[thisTp].MlAllowed {
 			return MsgSpanMustBeOneLine
@@ -149,7 +150,7 @@ func tparSubstitute(tpar *text.TPar, cmd Commands, thisTp int) error {
 				last.Con = &text.TPar{Len: line.Used, Str: line.TextFrom(1, line.Used)}
 				last = last.Con
 			}
-			length := endMark.Col - 1
+			length := min(endMark.Col-1, endMark.Line.Used)
 			last.Con = &text.TPar{Len: length, Str: endMark.Line.TextFrom(1, length)}
 		}
 	} else {

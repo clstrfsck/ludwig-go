@@ -49,9 +49,6 @@ type frameState struct {
 	dot          position
 	modified     position
 	textModified bool
-	// kept is the tabs kept for Dot's line. Its line is not used, as lines
-	// are replaced.
-	kept []tabSpan
 }
 
 // position is a mark's place by line number. A line of 0 is no mark, and
@@ -133,7 +130,6 @@ func BeginStep(frame *Frame) {
 // step left with slack, but for the line each frame's Dot is on.
 func EndStep() {
 	FitTabs()
-	DropLeftTabs()
 	for _, f := range openFrames {
 		f.closeStep()
 	}
@@ -395,11 +391,6 @@ func (f *Frame) restore(st frameState) {
 		f.Marks[MarkModified] = MarkDestroy(f.Marks[MarkModified])
 	}
 	f.TextModified = st.textModified
-	if len(st.kept) > 0 {
-		kept = KeptTabs{f.Dot.Line, st.kept}
-	} else if kept.line != nil && kept.line.Frame() == f {
-		kept = KeptTabs{}
-	}
 }
 
 // lineAtPosition returns the line at p, or nil for no mark. A line beyond
@@ -418,15 +409,11 @@ func (f *Frame) lineAtPosition(p position) *Line {
 }
 
 func (f *Frame) state() frameState {
-	st := frameState{
+	return frameState{
 		dot:          f.positionOf(f.Dot),
 		modified:     f.positionOf(f.Marks[MarkModified]),
 		textModified: f.TextModified,
 	}
-	if f.Dot != nil && kept.line == f.Dot.Line {
-		st.kept = kept.tabs
-	}
-	return st
 }
 
 func (f *Frame) positionOf(m *Mark) position {

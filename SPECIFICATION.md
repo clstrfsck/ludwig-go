@@ -355,6 +355,11 @@ All positions are **1-based**:
 Lines have a `Used` length. Positions beyond `Used` are implicitly spaces. The
 "end of line" position is at column `Used + 1`.
 
+Blanks at the end of a line, spaces and tabs, are text like any other, and count towards
+`Used`. Only an edit that deletes them removes them, or a word-processing command that
+lays out the line (8.10). The Pascal editor removed them from every line as it was read or
+changed.
+
 ### 4.3 End-of-Page / End-of-File
 
 The last line in every frame is a null line (no text content). This serves as both the
@@ -609,7 +614,8 @@ Move Dot left to the previous tab stop.
 
 #### ZZ — Delete (Backspace)
 
-Delete the character to the left of Dot. In overtype mode, equivalent to `-J O/ / -J`.
+Delete the character to the left of Dot. In overtype mode, equivalent to
+`-J O/ / -J`, but at the end of the line it deletes the character.
 In insert mode, equivalent to `-J D`.
 
 ### 8.2 Text Editing
@@ -1126,6 +1132,11 @@ old code.
 
 ### 8.10 Word Processing
 
+These commands take no notice of blanks at the end of a line, so a line of only blanks
+separates paragraphs as an empty line does. YS, YF, YJ, YC, YL and YR remove the blanks at
+the end of each line they lay out. Neither YF nor auto-wrap (5.2) leaves a blank where it
+breaks a line.
+
 #### YA — Word Advance
 
 Move to the beginning of the Nth word.
@@ -1537,9 +1548,8 @@ it replaces ends with, so an edited file keeps that too. A file with no input is
 with LF.
 
 A line that is not edited is written exactly as it was read, unless `-t` or `-T` changes
-its tabs (11.5). That covers what the screen does not show:
+its tabs (11.5). That covers what is not part of its text:
 
-- Blanks at the end of the line. Editing the line removes them.
 - A line break other than the file's: the other of LF and CRLF, or a CR, vertical tab or
   form feed. The line keeps it even when edited; a new line gets the file's.
 - A last line with no line break. It gets one if a line is put after it, or if it is moved.
@@ -1585,10 +1595,7 @@ Dot can be on any column of a tab, and commands see each column as a space: `EQS
 - Deleting some of a tab's columns turns the rest into spaces. Deleting them all deletes
   the tab.
 
-A tab is typed with `UI` (8.11), or with the TAB key under option `T` (5.2). A tab at the
-end of a line, with no text after it, is kept only while Dot stays on the line, and is not
-saved, as blanks at the end of an edited line are not. The same goes for a pasted line, so
-a row of a table loses its empty cells at the end.
+A tab is typed with `UI` (8.11), or with the TAB key under option `T` (5.2).
 
 Spaces that indent a line can also be written as tabs, a tab for each full tab width.
 Spaces left over, and spaces after the first character that is not a blank, are written as

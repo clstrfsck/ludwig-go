@@ -322,14 +322,13 @@ func TestTextRemove(t *testing.T) {
 		result := Remove(markOne, markTwo)
 		assert.True(t, result, "TextRemove should succeed")
 
-		// Should have "Hello " left, but trailing spaces are trimmed
+		// Should have "Hello " left
 		assert.Equal(t, rune('H'), line.Str.Get(1))
 		assert.Equal(t, rune('e'), line.Str.Get(2))
 		assert.Equal(t, rune('l'), line.Str.Get(3))
 		assert.Equal(t, rune('l'), line.Str.Get(4))
 		assert.Equal(t, rune('o'), line.Str.Get(5))
-		// The Used field gets trimmed to remove trailing spaces
-		assert.Equal(t, 5, line.Used)
+		assert.Equal(t, 6, line.Used)
 	})
 
 	t.Run("RemoveFromStartOfLine", func(t *testing.T) {
@@ -956,9 +955,6 @@ func TestTextErrors(t *testing.T) {
 // edit made to a plain list of characters.
 func TestEditsWithinALineAgainstAModel(t *testing.T) {
 	pieces := []string{"a", "bc", "é", "жук", "x y", "日本", "\t", "a\tb", strings.Repeat("long", 10)}
-	trim := func(chars []rune) []rune {
-		return []rune(strings.TrimRight(string(chars), " "))
-	}
 	for seed := range uint64(50) {
 		r := rand.New(rand.NewPCG(seed, 11))
 		frame := loadedFrame("the first text")
@@ -985,10 +981,9 @@ func TestEditsWithinALineAgainstAModel(t *testing.T) {
 					want = slices.Delete(want, from, min(from+size, len(want)))
 				}
 			}
-			want = trim(want)
 			require.Equal(t, string(want), line.Str.Slice(1, line.Used), "seed %d", seed)
 			requireWholeTabs(t, frame, "seed %d", seed)
-			require.Equal(t, line.Used, line.Str.TrimmedLen(' ', line.Len()), "seed %d: nothing but spaces beyond the text", seed)
+			require.LessOrEqual(t, line.Str.TrimmedLen(' ', line.Len()), line.Used, "seed %d: nothing but spaces beyond the text", seed)
 		}
 	}
 }

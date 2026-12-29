@@ -111,7 +111,7 @@ func TestSplitAVisibleLineNearItsStart(t *testing.T) {
 			_, err := text.SplitLine(frame.Dot, tc.newCol, nil)
 
 			require.NoError(t, err)
-			assert.Equal(t, []string{"ab", strings.Repeat(" ", tc.newCol-1) + tail}, frameText(frame))
+			assert.Equal(t, []string{"ab ", strings.Repeat(" ", tc.newCol-1) + tail}, frameText(frame))
 		})
 	}
 }
