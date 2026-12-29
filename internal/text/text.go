@@ -69,7 +69,8 @@ func (line *Line) RealizeNull() {
 	)
 }
 
-// Insert inserts text at a specified position
+// Insert inserts text at a specified position. Inside a tab, the tab's columns
+// before the text become spaces, and the rest stays a tab.
 func Insert(
 	updateScreen bool,
 	count int,
@@ -91,6 +92,7 @@ func Insert(
 			dstLine.RealizeNull()
 			dstLine = dstLine.Prev()
 		}
+		dstLine.cutTabBefore(dstCol)
 		recordLineChange(dstLine, dstCol, 0, insertLen)
 
 		dstLine.grow(finalLen)
@@ -104,7 +106,8 @@ func Insert(
 
 		// Re-compute length of line, to remove trailing spaces
 		if tailLen == 0 {
-			dstLine.Used = dstLine.Str.TrimmedLen(' ', finalLen)
+			dstLine.Used = finalLen
+			dstLine.trimText()
 		} else {
 			dstLine.Used += insertLen
 		}
@@ -117,7 +120,8 @@ func Insert(
 	return true
 }
 
-// Overtype overtypes text at a specified position
+// Overtype overtypes text at a specified position. Of a tab it covers part of,
+// the columns before the text become spaces, and those after it stay a tab.
 func Overtype(
 	updateScreen bool,
 	count int,
@@ -144,10 +148,13 @@ func Overtype(
 			dstLine.Str.Copy(buf, 1, bufLen, newCol)
 			newCol += bufLen
 		}
+		dstLine.clearBrokenTab(dst.Col)
+		dstLine.clearBrokenTab(newCol)
 
 		// Re-compute length of line, to remove trailing spaces
 		if newCol > dstLine.Used {
-			dstLine.Used = dstLine.Str.TrimmedLen(' ', finalLen)
+			dstLine.Used = finalLen
+			dstLine.trimText()
 			dstLine.noteSlack()
 		}
 		display.TextDirtied(dstLine.Frame(), dstLine)
@@ -211,11 +218,8 @@ func InsertTpar(tp *TPar, beforeMark *Mark, equalsMark *Mark) (*Mark, error) {
 		for _, tmpLine := range lines {
 			tmpLine.ChangeLength(tmpTp.Len)
 			tmpLine.Str.Copy(tmpTp.Str, 1, tmpTp.Len, 1)
-			if tmpTp.Len == 0 {
-				tmpLine.Used = 0
-			} else {
-				tmpLine.Used = tmpLine.Str.TrimmedLen(' ', tmpTp.Len)
-			}
+			tmpLine.Used = tmpTp.Len
+			tmpLine.trimText()
 			tmpTp = tmpTp.Con
 		}
 		LinesInject(lines, beforeMark.Line)
@@ -227,8 +231,8 @@ func InsertTpar(tp *TPar, beforeMark *Mark, equalsMark *Mark) (*Mark, error) {
 }
 
 // DeleteChars deletes count characters at dot, closing up the rest of the
-// line. Unlike Remove, it leaves the line's marks where they are, and it
-// does not redraw the line.
+// line. What is left of a tab it takes part of becomes spaces. Unlike Remove,
+// it leaves the line's marks where they are, and it does not redraw the line.
 func DeleteChars(dot *Mark, count int) {
 	dot.Line.eraseChars(dot.Col, count)
 }
@@ -240,11 +244,14 @@ func (line *Line) eraseChars(col, size int) bool {
 	if size <= 0 || col > line.Used {
 		return false
 	}
+	line.cutTab(col)
+	line.cutTab(col + size)
 	recordLineChange(line, col, size, 0)
 	tailLen := line.usedFrom(col + size)
 	line.Str.Copy(&line.Str, col+size, tailLen, col)
 	line.Str.Fill(' ', col+tailLen, line.Used)
-	line.Used = line.Str.TrimmedLen(' ', col+tailLen-1)
+	line.Used = col + tailLen - 1
+	line.trimText()
 	line.noteSlack()
 	display.TextDirtied(line.Frame(), line)
 	return true
@@ -283,6 +290,8 @@ func textInterRemove(markOne *Mark, markTwo *Mark) bool {
 	var markStart *Mark
 	defer func() { markStart = MarkDestroy(markStart) }()
 
+	markTwo.Line.cutTab(markTwo.Col)
+
 	// Bring the start of lineOne down to replace the start of lineTwo
 	textLen := markOne.Col - 1
 	strng := markOne.Line.TextFrom(1, textLen)
@@ -314,7 +323,8 @@ func textInterRemove(markOne *Mark, markTwo *Mark) bool {
 	return true
 }
 
-// Remove removes text between two marks
+// Remove removes text between two marks. What is left of a tab it takes part
+// of becomes spaces.
 func Remove(markOne *Mark, markTwo *Mark) bool {
 	if markOne.Line == markTwo.Line {
 		textIntraRemove(markOne, markTwo.Col-markOne.Col)
@@ -437,6 +447,7 @@ func textInterMove(
 	// Copy end of first line
 	textLen := lineOne.usedFrom(colOne)
 	textStr := lineOne.TextFrom(colOne, textLen)
+	lastStart := lineTwo.TextFrom(1, colTwo-1)
 
 	// Take count copies. d is the place in run of the next line to fill.
 	d := 0
@@ -474,20 +485,10 @@ func textInterMove(
 		} else {
 			nextDstLine.ChangeLength(colTwo - 1)
 		}
-		if colTwo > 1 {
-			if colTwo <= nextSrcLine.Used {
-				nextDstLine.Str.Copy(&nextSrcLine.Str, 1, colTwo-1, 1)
-			} else {
-				nextDstLine.Str.FillCopy(&nextSrcLine.Str, 1, nextSrcLine.Used, 1, colTwo-1, ' ')
-			}
-		}
+		nextDstLine.Str.Copy(lastStart, 1, colTwo-1, 1)
 		if i != 0 {
-			// An empty copy has no text to trim: ChangeLength(0) leaves
-			// it none.
-			nextDstLine.Used = 0
-			if length := colTwo - 1 + textLen; length > 0 {
-				nextDstLine.Used = nextDstLine.Str.TrimmedLen(' ', length)
-			}
+			nextDstLine.Used = colTwo - 1 + textLen
+			nextDstLine.trimText()
 		} else {
 			nextDstLine.Used = colTwo - 1
 		}
@@ -503,6 +504,7 @@ func textInterMove(
 	// Insert source text into destination
 	dstLine := dst.Line
 	dstCol = dst.Col
+	dstLine.cutTab(dstCol)
 
 	// Complete the last line with rest of destination line
 	lastLineLength := lastLine.Used
@@ -510,10 +512,9 @@ func textInterMove(
 	if i > 0 {
 		lastLine.ChangeLength(lastLine.Used + i)
 		lastLine.Str.Copy(&dstLine.Str, dstCol, i, lastLineLength+1)
-		lastLine.Used = lastLine.Str.TrimmedLen(' ', lastLineLength+i)
-	} else if lastLineLength > 0 {
-		lastLine.Used = lastLine.Str.TrimmedLen(' ', lastLineLength)
+		lastLine.Used = lastLineLength + i
 	}
+	lastLine.trimText()
 
 	// Special case for NULL line
 	if dstLine.Next() == nil {
@@ -600,8 +601,8 @@ func Move(
 }
 
 // SplitLine splits a line at a mark position. It returns equalsMark,
-// created or moved to where the split happened. The returned mark should
-// always be assigned back, even on failure.
+// created or moved to where the split happened. A tab that is split becomes
+// spaces. The returned mark should always be assigned back, even on failure.
 func SplitLine(beforeMark *Mark, newCol int, equalsMark *Mark) (*Mark, error) {
 	if beforeMark.Line.Next() == nil {
 		return equalsMark, MsgCantSplitNullLine
@@ -618,6 +619,7 @@ func SplitLine(beforeMark *Mark, newCol int, equalsMark *Mark) (*Mark, error) {
 		}
 	}
 
+	beforeMark.Line.cutTab(beforeMark.Col)
 	newLine := NewLine()
 
 	// Heuristic to decide which way to do the split
@@ -664,7 +666,8 @@ func SplitLine(beforeMark *Mark, newCol int, equalsMark *Mark) (*Mark, error) {
 		if shift > 0 {
 			newLine.ChangeLength(shift)
 			newLine.Str.Copy(&beforeMark.Line.Str, 1, shift, 1)
-			newLine.Used = newLine.Str.TrimmedLen(' ', shift)
+			newLine.Used = shift
+			newLine.trimText()
 		}
 		LinesInject([]*Line{newLine}, beforeMark.Line)
 		display.TextDirtied(newLine.Frame(), newLine)

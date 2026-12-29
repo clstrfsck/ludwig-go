@@ -1,6 +1,7 @@
 package files
 
 import (
+	"os"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -71,4 +72,63 @@ func TestEntabStartsWithTheFirstTabIndentedLine(t *testing.T) {
 		require.True(t, Write(out, buf, n))
 	}
 	assert.Equal(t, "        spaces\n\ttab\n", written(t, out))
+}
+
+func TestTabsAreReadAndWritten(t *testing.T) {
+	const content = "a\tb\n\t\tc\n  \td\n1234\t5\n"
+	const spaces = "a   b\n        c\n    d\n1234    5\n"
+	tests := []struct {
+		name    string
+		in, out Entab
+		want    string
+	}{
+		{"as they were", EntabAuto, EntabAuto, content},
+		{"-t makes tabs of all indentation", EntabAlways, EntabAlways, "a\tb\n\t\tc\n\td\n1234\t5\n"},
+		{"-T expands them", EntabNever, EntabNever, spaces},
+		{"-T expands them on writing", EntabAuto, EntabNever, spaces},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			useTabWidth(t, 4)
+			in := newReadFyle(t, content)
+			in.Entab = tt.in
+			out := newWriteFyle(t, in)
+			out.Entab = tt.out
+
+			require.True(t, CopyRest(in, out, false))
+
+			assert.Equal(t, tt.want, written(t, out))
+		})
+	}
+}
+
+func TestATabOffItsStopIsWrittenAsSpaces(t *testing.T) {
+	useTabWidth(t, 8)
+	line := text.NewStrFrom("ab      c        d")
+	line.SetTab(3, 5)
+	line.SetTab(10, 8)
+	out := newWriteFyle(t, nil)
+
+	require.True(t, Write(out, line, line.Len()))
+
+	assert.Equal(t, "ab      c        d\n", written(t, out))
+}
+
+func TestSwitchingToUTF8KeepsTheTabsBefore(t *testing.T) {
+	useTabWidth(t, 8)
+	captureMessages(t)
+	in := newReadFyle(t, "\xe9\n")
+	_, _, ok := Read(in)
+	require.True(t, ok)
+	line := text.NewStrFrom("\u00e9       \u4e2d")
+	line.SetTab(2, 7)
+	out := newWriteFyle(t, in)
+	out.Tnm = out.OsFile.Name()
+
+	require.True(t, Write(out, line, line.Len()))
+
+	require.NoError(t, out.Flush())
+	data, err := os.ReadFile(out.Tnm)
+	require.NoError(t, err)
+	assert.Equal(t, "\u00e9\t\u4e2d\n", string(data))
 }

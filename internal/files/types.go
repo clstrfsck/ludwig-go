@@ -119,7 +119,8 @@ const (
 	LineBreakCRLF
 )
 
-// Entab says when leading spaces in an output file are written as tabs.
+// Entab says when leading spaces in an output file are written as tabs, and
+// whether files have tabs at all.
 type Entab int
 
 // The entab settings.
@@ -129,7 +130,8 @@ const (
 	EntabAuto Entab = iota
 	// EntabAlways is set by -t.
 	EntabAlways
-	// EntabNever is set by -T.
+	// EntabNever is set by -T. Tabs become spaces, both as an input file is
+	// read and as an output file is written.
 	EntabNever
 )
 

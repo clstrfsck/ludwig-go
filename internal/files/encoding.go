@@ -102,9 +102,37 @@ func (fyle *File) writeEncoding() Encoding {
 }
 
 // appendEncoded appends str's characters in columns from through to
-// (1-based) to dst in enc. If enc cannot represent one of them, it returns
-// that character and false.
-func appendEncoded(dst []byte, str *text.Str, from, to int, enc Encoding) ([]byte, rune, bool) {
+// (1-based) to dst in enc. A tab that fills the columns to a tab stop, every
+// tabWidth columns, is written as one, and any other as spaces; with a tabWidth
+// of 0 they all are. If enc cannot represent a character, it returns that and
+// false.
+func appendEncoded(dst []byte, str *text.Str, from, to int, enc Encoding, tabWidth int) ([]byte, rune, bool) {
+	for tabWidth > 0 {
+		start, width := str.NextTab(from, to)
+		if width == 0 {
+			break
+		}
+		end := start + width - 1
+		isTab := end%tabWidth == 0 && width <= tabWidth
+		charsTo := end
+		if isTab {
+			charsTo = start - 1
+		}
+		var bad rune
+		var ok bool
+		if dst, bad, ok = appendChars(dst, str, from, charsTo, enc); !ok {
+			return dst, bad, false
+		}
+		if isTab {
+			dst = append(dst, '\t')
+		}
+		from = end + 1
+	}
+	return appendChars(dst, str, from, to, enc)
+}
+
+// appendChars is appendEncoded with every tab written as spaces.
+func appendChars(dst []byte, str *text.Str, from, to int, enc Encoding) ([]byte, rune, bool) {
 	for col := from; col <= to; col++ {
 		r := str.Get(col)
 		if b, ok := escapedByte(r); ok {
@@ -132,7 +160,11 @@ func appendEncoded(dst []byte, str *text.Str, from, to int, enc Encoding) ([]byt
 func encode(fyle *File, dst []byte, str *text.Str, from, to int) ([]byte, error) {
 	enc := fyle.writeEncoding()
 	start := len(dst)
-	encoded, bad, ok := appendEncoded(dst, str, from, to, enc)
+	tabWidth := 0
+	if fyle.Entab != EntabNever {
+		tabWidth = fileTabWidth()
+	}
+	encoded, bad, ok := appendEncoded(dst, str, from, to, enc, tabWidth)
 	if fyle.Encoding == EncodingUndecided && !isASCII(encoded[start:]) {
 		fyle.Encoding = enc
 	}
@@ -142,7 +174,7 @@ func encode(fyle *File, dst []byte, str *text.Str, from, to int) ([]byte, error)
 	if err := switchToUTF8(fyle, bad); err != nil {
 		return nil, err
 	}
-	encoded, _, _ = appendEncoded(encoded[:start], str, from, to, EncodingUTF8)
+	encoded, _, _ = appendEncoded(encoded[:start], str, from, to, EncodingUTF8, tabWidth)
 	return encoded, nil
 }
 

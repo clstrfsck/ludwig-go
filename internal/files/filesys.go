@@ -288,12 +288,43 @@ func (fyle *File) entabs() bool {
 	return fyle.Source != nil && fyle.Source.TabIndented
 }
 
+// fileTabWidth returns how far apart the tab stops of files are.
+func fileTabWidth() int {
+	return min(8, max(2, TabWidth()))
+}
+
+// entabIndent appends to dst the blanks that str's first used characters start
+// with, up to the last tab stop among them, with spaces as tabs. It returns
+// that and the column after them. Spaces that a tab follows before the next
+// tab stop are kept, unless -t asks for tabs.
+func (fyle *File) entabIndent(dst []byte, str *text.Str, used int) ([]byte, int) {
+	tabWidth := fileTabWidth()
+	blanks := 0
+	for blanks < used && str.Get(blanks+1) == ' ' {
+		blanks++
+	}
+	col := 1
+	for ; col+tabWidth-1 <= blanks; col += tabWidth {
+		if fyle.Entab != EntabAlways {
+			start, width := str.NextTab(col, col+tabWidth-1)
+			if width > 0 && start+width == col+tabWidth {
+				for range start - col {
+					dst = append(dst, ' ')
+				}
+			}
+		}
+		dst = append(dst, '\t')
+	}
+	return dst, col
+}
+
 // Read reads a line of at most MaxStrLen characters from a file. It returns
 // the line, its length and whether a line was read. The line is held in a
 // buffer of fyle's that the next Read overwrites.
-// Tabs are expanded to spaces; every other character, including control
-// characters, is kept, so that writing the line puts back what was read. A CR
-// and the LF after it are one line break.
+// Tabs are kept as tabs, or expanded to spaces if fyle's Entab setting is
+// EntabNever. Every other character, including control characters, is kept, so
+// that writing the line puts back what was read. A CR and the LF after it are
+// one line break.
 // A longer line is split, the rest of it read as the next line, and counted
 // in SplitLines.
 func Read(fyle *File) (*text.Str, int, bool) {
@@ -327,7 +358,8 @@ func CopyRest(in, out *File, trim bool) bool {
 // its length and whether there was one. It is split as Read says, except that
 // with whole it can be of any length.
 func readPhysicalLine(fyle *File, buf *text.Str, whole bool) (int, bool) {
-	tabWidth := min(8, max(2, TabWidth()))
+	tabWidth := fileTabWidth()
+	keepTabs := fyle.Entab != EntabNever
 
 	outlen := 0
 	indenting := true
@@ -344,25 +376,27 @@ func readPhysicalLine(fyle *File, buf *text.Str, whole bool) (int, bool) {
 			fyle.finishLineBreak(r)
 			break
 		}
-		width := 1
 		if r == '\t' {
 			if indenting {
 				fyle.TabIndented = true
 			}
-			width = tabWidth - (outlen % tabWidth)
+			width := tabWidth - (outlen % tabWidth)
 			if !whole {
 				width = min(width, text.MaxStrLen-outlen)
 			}
-			r = ' '
-		} else if r != ' ' {
-			indenting = false
-		}
-		if length := outlen + width; length > buf.Len() {
-			buf.SetGrowing(length, ' ')
-		}
-		for range width {
+			buf.SetGrowing(outlen+width, ' ')
+			if keepTabs {
+				buf.SetTab(outlen+1, width)
+			} else {
+				buf.FillN(' ', width, outlen+1)
+			}
+			outlen += width
+		} else {
+			if r != ' ' {
+				indenting = false
+			}
 			outlen++
-			buf.Set(outlen, r)
+			buf.SetGrowing(outlen, r)
 		}
 		if !whole && outlen >= text.MaxStrLen {
 			if !endLine(fyle) {
@@ -468,23 +502,16 @@ func Rewind(fyle *File) bool {
 // Write writes a line to a file
 // Attempts to write bufsiz characters from buffer to the file, in the file's
 // encoding. A Latin-1 file is switched to UTF-8, with a message, if it is
-// given a character Latin-1 cannot hold. Leading spaces are written as tabs
-// as the file's Entab setting says. The line is buffered, so a failure to
-// write it may be reported by a later Write or by Close instead.
+// given a character Latin-1 cannot hold. Leading spaces are written as tabs,
+// and tabs as spaces, as the file's Entab setting says. A tab that an edit has
+// moved off its tab stop is written as spaces too, since read back it would
+// have another width. The line is buffered, so a failure to write it may be
+// reported by a later Write or by Close instead.
 func Write(fyle *File, buffer *text.Str, bufsiz int) bool {
 	line := fyle.encoded[:0]
 	from := 1
-	if bufsiz > 0 && fyle.entabs() {
-		tabWidth := min(8, max(2, TabWidth()))
-		spaces := 0
-		for spaces < bufsiz && buffer.Get(spaces+1) == ' ' {
-			spaces++
-		}
-		tabs := spaces / tabWidth
-		for range tabs {
-			line = append(line, '\t')
-		}
-		from = tabs*tabWidth + 1
+	if fyle.entabs() {
+		line, from = fyle.entabIndent(line, buffer, bufsiz)
 	}
 	line, err := encode(fyle, line, buffer, from, bufsiz)
 	if err != nil {
@@ -920,6 +947,10 @@ func Parse(
 		if output != nil {
 			output.Language = language
 		}
+	}
+
+	if parseKind != ParseOutput {
+		input.Entab = entab
 	}
 
 	switch parseKind {

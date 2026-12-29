@@ -955,7 +955,7 @@ func TestTextErrors(t *testing.T) {
 // line, some of characters that need runes, checking each against the same
 // edit made to a plain list of characters.
 func TestEditsWithinALineAgainstAModel(t *testing.T) {
-	pieces := []string{"a", "bc", "é", "жук", "x y", "日本", strings.Repeat("long", 10)}
+	pieces := []string{"a", "bc", "é", "жук", "x y", "日本", "\t", "a\tb", strings.Repeat("long", 10)}
 	trim := func(chars []rune) []rune {
 		return []rune(strings.TrimRight(string(chars), " "))
 	}
@@ -968,12 +968,12 @@ func TestEditsWithinALineAgainstAModel(t *testing.T) {
 			if r.IntN(2) == 0 {
 				piece := pieces[r.IntN(len(pieces))]
 				count, at := 1+r.IntN(2), r.IntN(len(want)+4)
-				str := NewStrFrom(piece)
+				str, spaced := tabbedStr(piece)
 				require.True(t, Insert(true, count, str, str.Len(), &Mark{Line: line, Col: at + 1}))
 				for len(want) < at {
 					want = append(want, ' ')
 				}
-				want = slices.Insert(want, at, []rune(strings.Repeat(piece, count))...)
+				want = slices.Insert(want, at, []rune(strings.Repeat(spaced.String(), count))...)
 			} else {
 				from, size := r.IntN(len(want)+4), r.IntN(30)
 				if r.IntN(2) == 0 {
@@ -986,7 +986,8 @@ func TestEditsWithinALineAgainstAModel(t *testing.T) {
 				}
 			}
 			want = trim(want)
-			require.Equal(t, string(want), line.text(), "seed %d", seed)
+			require.Equal(t, string(want), line.Str.Slice(1, line.Used), "seed %d", seed)
+			requireWholeTabs(t, frame, "seed %d", seed)
 			require.Equal(t, line.Used, line.Str.TrimmedLen(' ', line.Len()), "seed %d: nothing but spaces beyond the text", seed)
 		}
 	}

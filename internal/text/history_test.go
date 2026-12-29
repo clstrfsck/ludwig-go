@@ -5,7 +5,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"unicode/utf8"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -18,7 +17,8 @@ import (
 var historyBlocks Blocks
 
 func loadText(line *Line, text string) {
-	line.LoadText(NewStrFrom(text), utf8.RuneCountInString(text), &historyBlocks)
+	str, _ := tabbedStr(text)
+	line.LoadText(str, str.Len(), &historyBlocks)
 }
 
 // loadedFrame returns a frame of lines whose text is loaded as from a file.
@@ -166,7 +166,7 @@ func spaceInUse(frame *Frame) int {
 	return total
 }
 
-var historyWords = []string{"a", "bc", "def", "é", "жук", " ", "xy z", "  q", "a longer run of text, to leave slack"}
+var historyWords = []string{"a", "bc", "def", "é", "жук", " ", "xy z", "  q", "\t", "a\tb", "\tж\t\tq", "a longer run of text, to leave slack"}
 
 // randomEdit makes one random edit to frame, reporting it for failure
 // messages.
@@ -180,7 +180,10 @@ func randomEdit(r *rand.Rand, frame *Frame) string {
 		return frame.LineFromNumber(1 + r.IntN(lineCount-1))
 	}
 	col := func(line *Line) int { return 1 + r.IntN(line.Used+3) }
-	word := func() *Str { return NewStrFrom(historyWords[r.IntN(len(historyWords))]) }
+	word := func() *Str {
+		str, _ := tabbedStr(historyWords[r.IntN(len(historyWords))])
+		return str
+	}
 	// ordered returns two places with the first before the second.
 	ordered := func() (*Mark, *Mark) {
 		a, b := pick(), pick()
@@ -258,7 +261,7 @@ func randomEdit(r *rand.Rand, frame *Frame) string {
 		lines := LinesCreate(1 + r.IntN(3))
 		// Used never counts trailing spaces, as every edit trims them.
 		for _, line := range lines {
-			loadText(line, strings.TrimRight(historyWords[r.IntN(len(historyWords))], " "))
+			loadText(line, strings.TrimRight(historyWords[r.IntN(len(historyWords))], " \t"))
 		}
 		LinesInject(lines, pick())
 		return "inject"
@@ -300,6 +303,7 @@ func TestUndoRedoAgainstSnapshots(t *testing.T) {
 			for range 1 + r.IntN(4) {
 				names = append(names, randomEdit(r, frame))
 				require.NoError(t, frame.Check(), "seed %d after %v", seed, names)
+				requireWholeTabs(t, frame, "seed %d after %v", seed, names)
 			}
 			require.Equal(t, space, spaceInUse(frame), "seed %d after %v", seed, names)
 			EndStep()
@@ -321,6 +325,7 @@ func TestUndoRedoAgainstSnapshots(t *testing.T) {
 			EndStep()
 			requireTrimmed(t, frame, space)
 			require.NoError(t, frame.Check(), "seed %d undoing %v", seed, edits[i])
+			requireWholeTabs(t, frame, "seed %d undoing %v", seed, edits[i])
 			require.Equal(t, before[i].lines, snap(frame).lines, "seed %d undoing step %d %v", seed, i, edits[i])
 			require.Equal(t, before[i].dot, snap(frame).dot, "seed %d undoing step %d %v", seed, i, edits[i])
 			require.Equal(t, before[i].textModified, frame.TextModified, "seed %d step %d", seed, i)
@@ -474,22 +479,23 @@ func TestLineEditsAgainstSnapshots(t *testing.T) {
 		text string
 		used int
 	}
-	pieces := []string{"a", "bc", "é", "жук", " ", "    ", "x  y", strings.Repeat("long ", 30)}
+	pieces := []string{"a", "bc", "é", "жук", " ", "    ", "x  y", "\t", "a\t\tb", strings.Repeat("long ", 30)}
 	for seed := range uint64(150) {
 		r := rand.New(rand.NewPCG(seed, 5))
-		frame := loadedFrame(strings.Repeat("some words ", 60) + "   ")
+		frame := loadedFrame(strings.Repeat("some\twords ", 60) + "   ")
 		line := frame.FirstLine()
 		space := spaceInUse(frame)
 		now := func() state { return state{line.text(), line.Used} }
 		requireBlankBeyond := func() {
 			require.LessOrEqual(t, line.Str.TrimmedLen(' ', line.Len()), line.Used, "seed %d", seed)
+			requireWholeTabs(t, frame, "seed %d", seed)
 		}
 		states := []state{now()}
 		for len(states) < 25 {
 			BeginStep(frame)
 			for range 1 + r.IntN(8) {
 				mark := &Mark{Line: line, Col: 1 + r.IntN(line.Used+150)}
-				piece := NewStrFrom(pieces[r.IntN(len(pieces))])
+				piece, _ := tabbedStr(pieces[r.IntN(len(pieces))])
 				switch r.IntN(4) {
 				case 0:
 					Insert(false, 1+r.IntN(2), piece, piece.Len(), mark)

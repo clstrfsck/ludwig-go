@@ -43,14 +43,14 @@ func changeCase(command Commands, str *text.Str, count int, before rune) {
 
 	case CmdCaseEdit:
 		ch := before
-		for i := 1; i <= count; i++ {
+		str.ApplyN(func(r rune) rune {
 			if unicode.IsLetter(ch) {
-				ch = unicode.ToLower(str.Get(i))
+				ch = unicode.ToLower(r)
 			} else {
-				ch = unicode.ToUpper(str.Get(i))
+				ch = unicode.ToUpper(r)
 			}
-			str.Set(i, ch)
-		}
+			return ch
+		}, count, 1)
 	}
 }
 
@@ -174,16 +174,14 @@ func caseDittoCommand(frame *Frame, command Commands, rept LeadParam, count int,
 
 		// Carry out the command
 		if cmdValid {
-			i := otherLine.Used + 1 - firstCol
 			var newStr *text.Str
-			if i > 0 {
-				newStr = text.NewStrCopy(&otherLine.Str, firstCol, i, count)
-			} else {
-				newStr = text.NewBlankStr(count)
-			}
-
 			if kind == caseCommand {
+				// The text goes back over itself, so it can start or end
+				// inside a tab, which TextFrom would make spaces of.
+				newStr = text.NewStrCopy(&otherLine.Str, firstCol, otherLine.Used+1-firstCol, count)
 				changeCase(command, newStr, count, charBefore(otherLine, firstCol))
+			} else {
+				newStr = otherLine.TextFrom(firstCol, count)
 			}
 
 			frame.Dot.Col = firstCol

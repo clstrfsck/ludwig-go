@@ -348,8 +348,8 @@ func (s *Str) EqualAt(other *Str, n, srcOffset, dstOffset int) bool {
 	return true
 }
 
-// ApplyN applies a function to n characters starting at start. It leaves tabs
-// alone.
+// ApplyN applies a function to n characters starting at start. A tab's columns
+// are given to it as spaces, and stay as they are.
 func (s *Str) ApplyN(f func(rune) rune, n, start int) {
 	if n <= 0 {
 		return
@@ -357,8 +357,8 @@ func (s *Str) ApplyN(f func(rune) rune, n, start int) {
 	s.checkIndex(start, n-1)
 	idx := s.adjustIndex(start)
 	for i := idx; i < idx+n; i++ {
-		if r := s.raw(i); !isTabMarker(r) {
-			s.put(i, withoutMarker(f(r)))
+		if r := f(s.at(i)); !isTabMarker(s.raw(i)) {
+			s.put(i, withoutMarker(r))
 		}
 	}
 }

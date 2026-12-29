@@ -346,10 +346,9 @@ func TestCopyRestKeepsLongLinesWhole(t *testing.T) {
 	useTabWidth(t, 3)
 	long := strings.Repeat("x", text.MaxStrLen-1) + "\tz" + strings.Repeat("y", text.MaxStrLen)
 	// The tab is in the last column a line can have, so it takes the columns
-	// up to the next tab stop, not the 1 column Read would stop at.
-	tabTo := 3 - (text.MaxStrLen-1)%3
-	require.Greater(t, tabTo, 1)
-	expanded := strings.Repeat("x", text.MaxStrLen-1) + strings.Repeat(" ", tabTo) + "z" + strings.Repeat("y", text.MaxStrLen)
+	// up to the next tab stop, not the 1 column Read would stop at, which
+	// would not be written as a tab.
+	require.Greater(t, 3-(text.MaxStrLen-1)%3, 1)
 
 	t.Run("without trim", func(t *testing.T) {
 		in := newReadFyle(t, "loaded\n"+long+"\na  \n")
@@ -359,7 +358,7 @@ func TestCopyRestKeepsLongLinesWhole(t *testing.T) {
 
 		require.True(t, CopyRest(in, out, false))
 
-		assert.Equal(t, expanded+"\na  \n", written(t, out))
+		assert.Equal(t, long+"\na  \n", written(t, out))
 		assert.Zero(t, in.SplitLines, "a line that is copied, not loaded, is not split")
 		assert.True(t, in.EOF)
 	})
@@ -370,7 +369,7 @@ func TestCopyRestKeepsLongLinesWhole(t *testing.T) {
 
 		require.True(t, CopyRest(in, out, true))
 
-		assert.Equal(t, expanded+"\na\n", written(t, out))
+		assert.Equal(t, long+"\na\n", written(t, out))
 	})
 }
 
