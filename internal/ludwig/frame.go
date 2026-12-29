@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"cmp"
 	"fmt"
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -886,42 +887,11 @@ func setparam(frame *Frame, request *text.TPar) error {
 		if p.nextChar() != '=' {
 			return MsgSyntaxErrorInOptions
 		}
-		var err error
-		switch ch {
-		case 'O':
-			err = p.setOptions(frame, setInitial)
-		case 'S':
-			var mem int
-			if mem, err = p.toInt(); err == nil {
-				setmemory(frame, mem, setInitial)
-			}
-		case 'H':
-			var height int
-			if height, err = p.toInt(); err == nil {
-				err = frame.SetHeight(height, setInitial)
-			}
-		case 'W':
-			var width int
-			if width, err = p.toInt(); err == nil {
-				err = setwidth(frame, width, setInitial)
-			}
-		case 'C':
-			err = p.setCmdIntr()
-		case 'T':
-			err = p.setTabs(frame, setInitial)
-		case 'I':
-			err = p.setIndent(frame, setInitial)
-		case 'M':
-			err = p.setLRMargin(frame, setInitial)
-		case 'V':
-			err = p.setTBMargin(frame, setInitial)
-		case 'K':
-			p.setMode()
-		case 'P':
-			err = p.setMouse()
-		default:
+		i := slices.IndexFunc(parameters, func(param parameter) bool { return param.letter == ch })
+		if i < 0 {
 			return MsgInvalidParameterCode
 		}
+		err := parameters[i].set(p, frame, setInitial)
 		if err != nil {
 			return err
 		}
