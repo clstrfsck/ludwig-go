@@ -50,6 +50,7 @@ outerLoop:
 		wrapping = false
 
 		ed.Files().warnOfSplitLines()
+		ed.Files().warnOfMixedBreaks()
 		ed.Files().warnOfUnhighlightedFrames()
 		warnOfLostSteps(frame)
 		if frame != previous {
@@ -400,6 +401,7 @@ func executeImmedBatch(frame *Frame, ed *Editor) {
 	if err == nil {
 		for {
 			ed.Files().warnOfSplitLines()
+			ed.Files().warnOfMixedBreaks()
 			ed.Files().warnOfUnhighlightedFrames()
 			// Destroy all of cmd_span's contents.
 			if cmdSpan.MarkOne.Line != nil {

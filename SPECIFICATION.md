@@ -1481,7 +1481,8 @@ that byte begins a valid UTF-8 sequence, Latin-1 otherwise. In a UTF-8 file, a b
 is not part of valid UTF-8 is kept as it is and written back unchanged.
 
 Tabs are expanded to spaces and line breaks end lines; every other character, including
-control characters, is kept. A character that cannot be drawn as it is takes one column
+control characters, is kept. A line ends with LF, CRLF, or a CR, vertical tab or form feed
+on its own. A character that cannot be drawn as it is takes one column
 in reverse video: a control character shows as its Unicode control picture (`␁` for
 CONTROL-A), and an invisible character or an invalid byte as `�`.
 
@@ -1490,7 +1491,8 @@ or most emoji, takes two cells, and a combining mark takes none, being drawn ove
 character before it. Horizontal scrolling keeps the whole of the character at Dot on
 screen, and a wide character that would only half fit at the right edge is not drawn.
 
-This differs from the Pascal editor, which dropped control characters.
+This differs from the Pascal editor, which dropped control characters, and took the LF of
+a CRLF to end an empty line of its own.
 
 ### 11.3 File Writing
 
@@ -1511,6 +1513,11 @@ does the same, and so does a failure of the window, but closing it does not.
 An output file is written in the encoding of the input file it replaces, so an edited
 file keeps its encoding; a file with no input, or an ASCII one, is written as UTF-8. The
 `-U` option, given at start-up or with FO, FE or FGO, writes UTF-8 instead.
+
+It is also written with the line break, LF or CRLF, that the first line of the input file
+it replaces ends with, so an edited file keeps that too. If other lines of the input end
+with the other one, Ludwig says so, once, as they will not when the file is saved. A file
+with no input is written with LF.
 
 A Latin-1 output that is given a character Latin-1 cannot hold switches to UTF-8: what
 has been written so far is converted, which loses nothing, and Ludwig reports the switch

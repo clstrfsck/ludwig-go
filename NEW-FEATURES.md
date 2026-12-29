@@ -361,6 +361,9 @@ A few things that worked one way in the Pascal version work another way here:
 - A file indented with tabs keeps its tabs when it is edited: its output is
   entabbed unless `-T` is given, where the Pascal version entabbed only with
   `-t`.
+- A file with CRLF line breaks reads as the lines it has, and keeps its CRLFs
+  when it is edited.  The Pascal version added an empty line after each line,
+  and wrote LFs.
 - The file commands take one file name.  The Pascal version split the parameter
   at spaces, so `FE` also accepted an input and an output name.
 - The pattern set `P` is Unicode's punctuation.  It now also matches
