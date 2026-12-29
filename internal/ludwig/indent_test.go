@@ -1,6 +1,7 @@
 package ludwig
 
 import (
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -140,4 +141,26 @@ func TestAProcedureIndentsWithTheSpacesItSkips(t *testing.T) {
 
 	require.True(t, ok)
 	assert.Equal(t, "        x", tabbedText(frame.FirstLine()))
+}
+
+func TestTheTabOptionsSetIndentation(t *testing.T) {
+	for _, command := range []Commands{CmdFileEdit, CmdFileOutput} {
+		for option, want := range map[string]text.Indentation{
+			"": text.IndentAuto, "-t ": text.IndentTabs, "-T ": text.IndentSpaces,
+		} {
+			frame, fs, dir, _ := fileTest(t)
+			path := filepath.Join(dir, "f.txt")
+			writeFile(t, path, "one\n")
+
+			require.True(t, fs.command(frame, command, LeadParamNone, 0, nil, literalTpar(option+path), true))
+
+			assert.Equal(t, want, frame.Indent, "%v %q", command, option)
+			assert.Equal(t, text.IndentAuto, Defaults.Indent, "only in this frame")
+		}
+	}
+
+	t.Run("at start-up", func(t *testing.T) {
+		frame, _, _ := commandLineFrame(t, "f.txt", []string{"one"}, "-t")
+		assert.Equal(t, text.IndentTabs, frame.Indent)
+	})
 }

@@ -35,7 +35,7 @@ var commonOptions = []optionHelp{
 	{"-r", "read only: open the file without an output file"},
 	{"-s n", "characters of its file that a frame reads in (100000000)"},
 	{"-t", "always write leading spaces as tabs"},
-	{"-T", "write every tab as spaces (default: as the input)"},
+	{"-T", "write every tab as spaces (default: as edited)"},
 	{"-u, -?", "show this message"},
 	{"-U", "write the output file as UTF-8 (default: as the input)"},
 	{"-w n", "tab stop width, 2 to 8 (8)"},

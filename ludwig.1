@@ -271,13 +271,17 @@ default value, if this option is not used, is 100000000.
 Write the leading spaces of every line of all output files as tabs.
 Without this option or
 .BR \-T ,
-tabs are written as they were read, and the leading spaces of new and
-edited lines are written as tabs only if the file replaced is indented with
-tabs.
+tabs and spaces are written as they are in the frame.
+It also has new lines indented with tabs, as
+.B EP\(aqI=T\(aq
+does.
 .TP
 .B \-T
 Write every tab as spaces, even in a file that replaces one indented with
 tabs.
+It also has new lines indented with spaces, as
+.B EP\(aqI=S\(aq
+does.
 .TP
 .B \-U
 Write the output file as UTF\-8.  Without this option an edited file is

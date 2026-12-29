@@ -16,10 +16,9 @@ import (
 // would arrive a byte at a time.
 func TestReadingDoesNotDependOnWhatIsBuffered(t *testing.T) {
 	type result struct {
-		lines       []string
-		tabIndented bool
-		splitLines  int
-		encoding    Encoding
+		lines      []string
+		splitLines int
+		encoding   Encoding
 	}
 	read := func(reader io.Reader) result {
 		fyle := &File{Reader: bufio.NewReader(reader)}
@@ -31,7 +30,7 @@ func TestReadingDoesNotDependOnWhatIsBuffered(t *testing.T) {
 			}
 			got.lines = append(got.lines, string(str.Runes(1, used)))
 		}
-		got.tabIndented, got.splitLines, got.encoding = fyle.TabIndented, fyle.SplitLines, fyle.Encoding
+		got.splitLines, got.encoding = fyle.SplitLines, fyle.Encoding
 		return got
 	}
 	full := strings.Repeat("x", text.MaxStrLen)

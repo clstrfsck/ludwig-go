@@ -179,10 +179,9 @@ var historyWords = []string{"a", "bc", "def", "é", "жук", " ", "xy z", "  q"
 
 var historyForms = []LineForm{
 	{},
-	{AsRead: true},
-	{AsRead: true, Break: BreakCRLF},
-	{AsRead: true, Break: BreakNone},
+	{Break: BreakCRLF},
 	{Break: BreakCR},
+	{Break: BreakNone},
 }
 
 // randomEdit makes one random edit to frame, reporting it for failure

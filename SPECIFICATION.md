@@ -496,6 +496,9 @@ are only blanks before Dot, its tabs take in the spaces since the last tab stop 
 with stops 4 columns apart, and tabs that take 8, TAB pressed twice makes one tab. `UI`
 (8.11) always inserts a tab.
 
+The options `-t` and `-T` set this parameter for the frame whose file they are given for
+(11.5).
+
 The EP display shows what automatic comes to at Dot, as in `Automatic (tabs)`.
 
 ### 5.6 Other Parameters
@@ -1648,18 +1651,17 @@ Dot can be on any column of a tab, and commands see each column as a space: `EQS
 A tab is typed with `UI` (8.11), or with the TAB key under option `T` (5.2) if the I
 parameter allows (5.5).
 
-Spaces that indent a line can also be written as tabs, a tab for each full tab width.
-Spaces left over, and spaces after the first character that is not a blank, are written as
-they are. By default this is done to the new and edited lines of an output file whose
-input file is indented with tabs: that is, if a line read from it has a tab among its
-leading whitespace. A tab elsewhere in a line does not count. It starts with the first
-such line read, so lines written before it, as when the top of a file is paged out, keep
-their spaces.
+Saving changes neither: a line is written with the tabs and spaces it has in the frame,
+edited or not. So a command procedure that puts spaces in a file indented with tabs leaves
+it with both, unless it uses `UI`.
 
-Two options change this. Either may be given at start-up, or with FO or FE:
+Two options convert the whole file instead. Either may be given at start-up, or with FO or
+FE, and sets the frame's I parameter (5.5) to match:
 
-- `-t` writes the indentation of every line as tabs, edited or not.
-- `-T` writes no tabs: every tab, edited line or not, is written as spaces.
+- `-t` writes the indentation of every line as tabs, edited or not: a tab for each full tab
+  width, and then the spaces left over. Spaces after the first character that is not a
+  blank are written as they are. It sets `I=T`.
+- `-T` writes no tabs: every tab, edited line or not, is written as spaces. It sets `I=S`.
 
 This differs from the Pascal editor, which turned every tab into spaces as it was read, and
 wrote back only indentation as tabs, with `-t`.
@@ -1774,8 +1776,8 @@ file is opened, and ER goes to the empty frame LUDWIG.
 | `-s N` | Frame space, in characters (default 100,000,000; see S in 5.6) |
 | `-m file` | Memory file, which holds the name of the last file edited, to edit if no file is given (default: `~/.lud_memory`) |
 | `-M` | No memory file |
-| `-t` | Write the indentation of every line as tabs (see 11.5) |
-| `-T` | Write every tab as spaces; by default tabs are kept, and new indentation is written as tabs if the input is indented with them |
+| `-t` | Write the indentation of every line as tabs, and indent with them (see 11.5) |
+| `-T` | Write every tab as spaces, and indent with spaces; by default tabs and spaces are written as they are in the frame |
 | `-U` | Write the output file as UTF-8 (see 11.3) |
 | `-b N` | Back up output files, deleting the oldest backup if there are N already (default 1; see 11.4) |
 | `-B N` | Back up output files, deleting all but N backups (see 11.4) |

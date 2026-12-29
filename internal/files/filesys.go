@@ -4,7 +4,6 @@ package files
 
 import (
 	"bufio"
-	"bytes"
 	"errors"
 	"fmt"
 	"ludwig-go/internal/text"
@@ -276,30 +275,15 @@ func Abandon(fyle *File) (kept bool, err error) {
 	return true, nil
 }
 
-// entabs reports whether leading spaces are written to fyle as tabs. With
-// EntabAuto that depends on how the input file is indented, which is only
-// known once a line indented with a tab has been read; lines written before
-// then keep their spaces, as the input lines they came from had.
-func (fyle *File) entabs() bool {
-	switch fyle.Entab {
-	case EntabAlways:
-		return true
-	case EntabNever:
-		return false
-	}
-	return fyle.Source != nil && fyle.Source.TabIndented
-}
-
 // TabStopWidth returns how far apart the tab stops of files are.
 func TabStopWidth() int {
 	return min(8, max(2, TabWidth()))
 }
 
 // entabIndent appends to dst the blanks that str's first used characters start
-// with, up to the last tab stop among them, with spaces as tabs. It returns
-// that and the column after them. The tabs must fit. Spaces that a tab follows
-// before the next tab stop are kept, unless -t asks for tabs.
-func (fyle *File) entabIndent(dst []byte, str *text.Str, used int) ([]byte, int) {
+// with, up to the last tab stop among them, as tabs. It returns that and the
+// column after them. The tabs must fit.
+func entabIndent(dst []byte, str *text.Str, used int) ([]byte, int) {
 	tabWidth := TabStopWidth()
 	blanks := 0
 	for blanks < used && str.Get(blanks+1) == ' ' {
@@ -307,13 +291,6 @@ func (fyle *File) entabIndent(dst []byte, str *text.Str, used int) ([]byte, int)
 	}
 	col := 1
 	for ; col+tabWidth-1 <= blanks; col += tabWidth {
-		if fyle.Entab != EntabAlways {
-			if start, width := str.NextTab(col, col+tabWidth-1); width > 0 {
-				for range start - col {
-					dst = append(dst, ' ')
-				}
-			}
-		}
 		dst = append(dst, '\t')
 	}
 	return dst, col
@@ -354,7 +331,7 @@ func CopyRest(in, out *File) bool {
 
 // readForm returns the form of the line last read from fyle.
 func (fyle *File) readForm() text.LineForm {
-	return text.LineForm{AsRead: true, Break: fyle.lastBreak}
+	return text.LineForm{Break: fyle.lastBreak}
 }
 
 // LineForm returns the form of the line last read from fyle. A line break that
@@ -376,13 +353,11 @@ func readPhysicalLine(fyle *File, buf *text.Str, whole bool) (int, bool) {
 	keepTabs := fyle.Entab != EntabNever
 
 	outlen := 0
-	indenting := true
 	for {
 		if run := bufferedText(fyle.Reader); len(run) > 0 {
 			if !whole {
 				run = run[:min(len(run), text.MaxStrLen-outlen-1)]
 			}
-			indenting = indenting && len(bytes.TrimLeft(run, " ")) == 0
 			buf.SetASCIIGrowing(outlen+1, run)
 			outlen += len(run)
 			_, _ = fyle.Reader.Discard(len(run))
@@ -401,9 +376,6 @@ func readPhysicalLine(fyle *File, buf *text.Str, whole bool) (int, bool) {
 			break
 		}
 		if r == '\t' {
-			if indenting {
-				fyle.TabIndented = true
-			}
 			width := tabWidth - (outlen % tabWidth)
 			if !whole {
 				width = min(width, text.MaxStrLen-outlen)
@@ -416,9 +388,6 @@ func readPhysicalLine(fyle *File, buf *text.Str, whole bool) (int, bool) {
 			}
 			outlen += width
 		} else {
-			if r != ' ' {
-				indenting = false
-			}
 			outlen++
 			buf.SetGrowing(outlen, r)
 		}
@@ -528,14 +497,13 @@ func Rewind(fyle *File) bool {
 // Write writes a line to a file
 // Attempts to write bufsiz characters from buffer to the file, in the file's
 // encoding. A Latin-1 file is switched to UTF-8, with a message, if it is
-// given a character Latin-1 cannot hold. Leading spaces are written as tabs,
-// and tabs as spaces, as the file's Entab setting says. A line can be written
+// given a character Latin-1 cannot hold. Indentation is written as tabs with
+// -t, and tabs as spaces with -T. A line can be written
 // while the command that edited it is still running, so its tabs are fitted to
 // the tab stops first. The line is buffered, so a failure to write it may be
 // reported by a later Write or by Close instead.
 //
-// form is the line's. One as it was read keeps the spaces it is indented with,
-// unless -t asks for tabs.
+// form is the line's, which says what ends it.
 func Write(fyle *File, buffer *text.Str, bufsiz int, form text.LineForm) bool {
 	buffer, bufsiz = buffer.WithTabsFitted(bufsiz, TabStopWidth())
 	line := fyle.encoded[:0]
@@ -543,8 +511,8 @@ func Write(fyle *File, buffer *text.Str, bufsiz int, form text.LineForm) bool {
 		line = append(line, fyle.breakChars(text.BreakDefault)...)
 	}
 	from := 1
-	if fyle.entabs() && !(form.AsRead && fyle.Entab == EntabAuto) {
-		line, from = fyle.entabIndent(line, buffer, bufsiz)
+	if fyle.Entab == EntabAlways {
+		line, from = entabIndent(line, buffer, bufsiz)
 	}
 	line, err := encode(fyle, line, buffer, from, bufsiz)
 	if err != nil {

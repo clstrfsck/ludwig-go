@@ -1,6 +1,9 @@
 package ludwig
 
-import "ludwig-go/internal/files"
+import (
+	"ludwig-go/internal/files"
+	"ludwig-go/internal/text"
+)
 
 // FileState is the table of open files. Slot 0 is unused, so a slot number
 // of 0 means "no file", as in Frame.InputFile and OutputFile.
@@ -44,9 +47,16 @@ func (fs *FileState) warnOfUnhighlightedFrames() {
 }
 
 // Attach records that slot holds frame's input or output file, according to
-// the file's own direction.
+// the file's own direction. If the file is to have all tabs or no tabs, from -t
+// or -T, so is new indentation in the frame.
 func (fs *FileState) Attach(slot int, frame *Frame) {
 	fs.Frames[slot] = frame
+	switch fs.Files[slot].Entab {
+	case files.EntabAlways:
+		frame.Indent = text.IndentTabs
+	case files.EntabNever:
+		frame.Indent = text.IndentSpaces
+	}
 	if fs.Files[slot].OutputFlag {
 		frame.OutputFile = slot
 		frame.outputFile = fs.Files[slot]

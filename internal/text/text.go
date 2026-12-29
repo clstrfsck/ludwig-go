@@ -440,7 +440,7 @@ func textInterMove(
 	}
 	run := LinesCreate(linesRequired)
 
-	// A line moved whole is still as it was read, though its text is copied.
+	// A line moved whole keeps its line break, though its text is copied.
 	firstForm, keepFirst := lineOne.Form(), !copying && count == 1 && colOne == 1 && dst.Col == 1
 
 	// Copy end of first line
@@ -548,11 +548,7 @@ func textInterMove(
 		}
 	}
 
-	if dstCol == 1 && colTwo == 1 {
-		dstLine.passFormTo(lastLine)
-	} else {
-		dstLine.passBreakTo(lastLine, i > 0 || dstCol == 1)
-	}
+	dstLine.passBreakTo(lastLine, i > 0 || dstCol == 1)
 	LinesInject(run, dstLine.Next())
 	MarksShift(dstLine, dstCol, MaxStrLenP+1-dstCol, lastLine, colTwo)
 	firstLine = nil
@@ -666,11 +662,7 @@ func SplitLine(beforeMark *Mark, newCol int, equalsMark *Mark) (*Mark, error) {
 			newLine.Str.Copy(&beforeMark.Line.Str, beforeMark.Col, length, newCol)
 			newLine.Used = newCol + length - 1
 		}
-		if beforeMark.Col == 1 && newCol == 1 {
-			beforeMark.Line.passFormTo(newLine)
-		} else {
-			beforeMark.Line.passBreakTo(newLine, length > 0)
-		}
+		beforeMark.Line.passBreakTo(newLine, length > 0 || beforeMark.Col == 1 && newCol == 1)
 		if length > 0 {
 			beforeMark.Line.eraseChars(beforeMark.Col, length)
 			if beforeMark.Line.ScrRowNr() != 0 {

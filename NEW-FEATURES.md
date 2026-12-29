@@ -114,7 +114,10 @@ or wider, so what you see is what is saved.
 - BACKSPACE just after a tab deletes the whole tab.
 - `-w 4` puts the tab stops of files every four columns rather than eight, and
   the default stops for the TAB key too.  `EP'T=W4'` sets only the TAB key's.
-- `-T` writes tabs as spaces, and `-t` writes all indentation as tabs.
+- Saving changes neither tabs nor spaces, unless you ask: `-T` writes every tab as
+  spaces, and `-t` writes all indentation as tabs.  They set `EP'I=...'` to match.
+- A command procedure that inserts spaces in a file indented with tabs leaves it
+  with both.  Have it use `UI`, or give `-t` or `-T`.
 
 ### Lines you do not edit
 
@@ -406,8 +409,9 @@ A few things that worked one way in the Pascal version work another way here:
   option as it was, put `EP'$O=(-B,-F,-G,-I,-N,-V)'` in your initialization
   file.
 - Tabs are kept when a file is edited.  The Pascal version turned them all into
-  spaces, and wrote back only indentation as tabs, with `-t`.  In a file indented
-  with tabs, new indentation is written as tabs too, unless `-T` is given.
+  spaces, and wrote back only indentation as tabs, with `-t`.  What you type
+  is indented with tabs in a file that is, but the spaces that a command procedure
+  inserts stay spaces, unless `-t` is given.
 - Blanks at the end of a line are kept.  The Pascal version removed them from
   every line it read or changed, so `>J` and `EOL` now find the end of the
   blanks, and deleting the last word of a line leaves the space before it.

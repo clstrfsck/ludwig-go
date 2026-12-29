@@ -13,13 +13,10 @@ const (
 	BreakNone
 )
 
-// LineForm is what is saved with a line besides its text, so that a line nobody
-// edits is saved as it was read. The zero value is that of a new line.
+// LineForm is what is saved with a line besides its text, so that the line is
+// saved as it was read. The zero value is that of a new line.
 type LineForm struct {
-	// AsRead is whether the line's text is as it was read from a file, and
-	// so its indentation is to be kept.
-	AsRead bool
-	Break  LineBreak
+	Break LineBreak
 }
 
 // Form returns what is saved with the line besides its text.
@@ -27,15 +24,9 @@ func (line *Line) Form() LineForm {
 	return line.form
 }
 
-// SetForm sets what is saved with the line besides its text. An edit to the
-// line's text drops all of it but the line break.
+// SetForm sets what is saved with the line besides its text.
 func (line *Line) SetForm(form LineForm) {
 	line.form = form
-}
-
-// formEdited makes the line's form that of one whose text has been edited.
-func (line *Line) formEdited() {
-	line.form.AsRead = false
 }
 
 // passBreakTo gives after, a new line put in after line, the line break that
@@ -53,13 +44,4 @@ func (line *Line) passBreakTo(after *Line, textMoved bool) {
 	recordLineChange(line, line.Used+1, 0, 0)
 	form.Break = BreakDefault
 	line.SetForm(form)
-}
-
-// passFormTo gives after, a new line put in after line, the form of line, all of
-// whose text is moving there, so that putting lines in before one does not count
-// as an edit to it.
-func (line *Line) passFormTo(after *Line) {
-	after.SetForm(line.Form())
-	recordLineChange(line, line.Used+1, 0, 0)
-	line.SetForm(LineForm{})
 }

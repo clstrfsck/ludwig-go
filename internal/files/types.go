@@ -85,9 +85,6 @@ type File struct {
 	Encoding Encoding
 	// Source is the input file an output file replaces, if any.
 	Source *File
-	// TabIndented records that an input file has had a line whose leading
-	// whitespace includes a tab.
-	TabIndented bool
 	// LineBreak is the first LF or CRLF read from an input file, or
 	// BreakDefault until there is one. Lines with no break of their own are
 	// saved with it.
@@ -113,16 +110,16 @@ type File struct {
 	SplitWarned    bool
 }
 
-// Entab says when leading spaces in an output file are written as tabs, and
-// whether files have tabs at all.
+// Entab says whether files are written with the tabs and spaces they are edited
+// with, or all converted.
 type Entab int
 
 // The entab settings.
 const (
-	// EntabAuto entabs an output file whose input file is indented with
-	// tabs, so that editing a file keeps its style of indentation.
+	// EntabAuto converts nothing.
 	EntabAuto Entab = iota
-	// EntabAlways is set by -t.
+	// EntabAlways is set by -t. The indentation of every line is written as
+	// tabs.
 	EntabAlways
 	// EntabNever is set by -T. Tabs become spaces, both as an input file is
 	// read and as an output file is written.

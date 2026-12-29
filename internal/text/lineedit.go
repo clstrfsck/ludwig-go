@@ -63,11 +63,8 @@ func (e *lineEdit) swap(line *Line) {
 }
 
 // recordLineChange records that removed characters of line at col are about to
-// be replaced with added others. removed may run past the end of the text. The
-// line is no longer as it was read.
+// be replaced with added others. removed may run past the end of the text.
 func recordLineChange(line *Line, col, removed, added int) {
-	form := line.form
-	line.formEdited()
 	frame := line.Frame()
 	if frame == nil {
 		return
@@ -88,7 +85,7 @@ func recordLineChange(line *Line, col, removed, added int) {
 			}
 		}
 	}
-	edit := &lineEdit{col: col, old: []byte(line.padded(col, removed)), added: added, used: line.Used, form: form}
+	edit := &lineEdit{col: col, old: []byte(line.padded(col, removed)), added: added, used: line.Used, form: line.form}
 	h.add(change{kind: lineChanged, line: nr, edit: edit}, frame.SpaceLimit)
 }
 

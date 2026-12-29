@@ -281,7 +281,7 @@ func TestWhatAnEditKeepsOfALine(t *testing.T) {
 		{"trailing blanks stay", "a \nb \t \nc \n", "i/x/", "a \nxb \t \nc \n"},
 		{"and stay on a line only moved through", "a \nb \nc \n", "zd 5zr zc", "a \nb \nc \n"},
 		{"a trailing tab that text is put after stays", "a\nb\t\nc\n", "8zri/x/", "a\nb\tx\nc\n"},
-		{"spaces of an edited line become tabs", "\ta\n        b\n        c\n", "10zri/x/", "\ta\n\tb x\n        c\n"},
+		{"spaces of an edited line stay", "\ta\n        b\n        c\n", "10zri/x/", "\ta\n        b x\n        c\n"},
 		{"an unusual break stays", "a\nb \r\nc\n", "i/x/", "a\nxb \r\nc\n"},
 		{"splitting gives it to the rest", "a\nbc\r\nd\n", "zr sl", "a\nb\nc\r\nd\n"},
 		{"unless there is no rest", "a\nb \r\nd\n", "2zr sl i/x/", "a\nb \r\nx\nd\n"},
@@ -321,7 +321,7 @@ func TestPuttingLinesBeforeALineLeavesItAsItWas(t *testing.T) {
 		{"splitting", "sl", first + "\n" + line + rest},
 		{"swapping", "-sw", line + first + rest},
 		{"swapping before the last", "zu sw", line + first + rest},
-		{"copying", "1m a @1sd/x/ -a sc/x/", first + "\ttwo \t \n" + line + rest},
+		{"copying", "1m a @1sd/x/ -a sc/x/", first + "        two \t \n" + line + rest},
 		{"transferring", "1m a @1sd/x/ -2a st/x/", line + first + rest},
 	} {
 		t.Run(tt.name, func(t *testing.T) {

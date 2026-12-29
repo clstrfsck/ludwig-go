@@ -10,25 +10,6 @@ import (
 	"ludwig-go/internal/text"
 )
 
-func TestReadNotesTabIndentation(t *testing.T) {
-	useTabWidth(t, 8)
-	tests := []struct {
-		content string
-		want    bool
-	}{
-		{"\tx\n", true},
-		{"  \tx\n", true},
-		{"plain\n\t\n", true},
-		{"a\tb\n", false},
-		{"        x\n", false},
-		{"x\n", false},
-	}
-	for _, tc := range tests {
-		_, in := readAll(t, tc.content)
-		assert.Equal(t, tc.want, in.TabIndented, "%q", tc.content)
-	}
-}
-
 func TestOutputEntabbing(t *testing.T) {
 	useTabWidth(t, 8)
 	tests := []struct {
@@ -38,10 +19,8 @@ func TestOutputEntabbing(t *testing.T) {
 		source bool
 		want   string
 	}{
-		{"follows an input indented with tabs", "\tx\n", EntabAuto, true, "\t\tdeep\n"},
-		{"leaves an input indented with spaces", "        x\n", EntabAuto, true, "                deep\n"},
-		{"ignores tabs that do not indent", "a\tb\n", EntabAuto, true, "                deep\n"},
-		{"needs an input to follow", "", EntabAuto, false, "                deep\n"},
+		{"spaces stay, though the input has tabs", "\tx\n", EntabAuto, true, "                deep\n"},
+		{"and in a new file", "", EntabAuto, false, "                deep\n"},
 		{"-T keeps spaces", "\tx\n", EntabNever, true, "                deep\n"},
 		{"-t entabs any file", "", EntabAlways, false, "\t\tdeep\n"},
 	}
@@ -58,20 +37,6 @@ func TestOutputEntabbing(t *testing.T) {
 			assert.Equal(t, tc.want, written(t, out))
 		})
 	}
-}
-
-func TestEntabStartsWithTheFirstTabIndentedLine(t *testing.T) {
-	// Lines written out before the input shows a tab, as when the top of a
-	// file is paged out, keep the spaces their input lines had.
-	useTabWidth(t, 8)
-	in := newReadFyle(t, "        spaces\n\ttab\n")
-	out := newWriteFyle(t, in)
-	for range 2 {
-		buf, n, ok := Read(in)
-		require.True(t, ok)
-		require.True(t, Write(out, buf, n, text.LineForm{}))
-	}
-	assert.Equal(t, "        spaces\n\ttab\n", written(t, out))
 }
 
 func TestTabsAreReadAndWritten(t *testing.T) {
