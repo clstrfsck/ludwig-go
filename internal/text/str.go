@@ -302,6 +302,28 @@ func (s *Str) SetGrowing(index int, value rune) {
 	s.Set(index, value)
 }
 
+// SetASCIIGrowing sets the characters from index on to chars, which must be
+// ASCII and hold no LF or TAB, growing the Str with spaces if it is too short.
+func (s *Str) SetASCIIGrowing(index int, chars []byte) {
+	if len(chars) == 0 {
+		return
+	}
+	end := index + len(chars) - 1
+	if s.isWide() {
+		if end > s.Len() {
+			*s.wideChars = padTo(*s.wideChars, end)
+		}
+		for i, ch := range chars {
+			(*s.wideChars)[index-minIndex+i] = rune(ch)
+		}
+		return
+	}
+	if end > s.Len() {
+		s.narrowChars = padTo(s.narrowChars, end)
+	}
+	copy(s.narrowChars[index-minIndex:], chars)
+}
+
 func padTo[T byte | rune](chars []T, length int) []T {
 	chars = slices.Grow(chars, length-len(chars))
 	for len(chars) < length {

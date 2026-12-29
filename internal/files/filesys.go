@@ -4,6 +4,7 @@ package files
 
 import (
 	"bufio"
+	"bytes"
 	"errors"
 	"fmt"
 	"ludwig-go/internal/text"
@@ -12,6 +13,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 )
 
 // removeBackupFiles removes backup files in the specified range
@@ -363,6 +365,15 @@ func readPhysicalLine(fyle *File, buf *text.Str, whole bool) (int, bool) {
 	outlen := 0
 	indenting := true
 	for {
+		if run := bufferedText(fyle.Reader); len(run) > 0 {
+			if !whole {
+				run = run[:min(len(run), text.MaxStrLen-outlen-1)]
+			}
+			indenting = indenting && len(bytes.TrimLeft(run, " ")) == 0
+			buf.SetASCIIGrowing(outlen+1, run)
+			outlen += len(run)
+			_, _ = fyle.Reader.Discard(len(run))
+		}
 		r, err := readChar(fyle)
 		if err != nil {
 			fyle.EOF = true
@@ -409,6 +420,18 @@ func readPhysicalLine(fyle *File, buf *text.Str, whole bool) (int, bool) {
 	}
 	fyle.LCounter++
 	return outlen, true
+}
+
+// bufferedText returns the printable ASCII that reader has already read ahead,
+// up to the first other byte. It is the same in every encoding.
+func bufferedText(reader *bufio.Reader) []byte {
+	ahead, _ := reader.Peek(reader.Buffered())
+	for i, b := range ahead {
+		if b < ' ' || b >= utf8.RuneSelf {
+			return ahead[:i]
+		}
+	}
+	return ahead
 }
 
 // endLine reads the line break that follows a line as long as a line can be,
