@@ -427,8 +427,8 @@
    After -L, the FI and FE commands are offered the names of the languages
  for highlighting.
    At the prompts of EP and FF, the line shows the settings that match with
- their values now, and <TAB> completes them.
-
+ their values now, and what the last one typed would do, such as "Tab Key
+ Inserts Space: Off, now On".  <TAB> completes it.
 !
 \%
    If the command could not use the name in a reply, such as that of a span

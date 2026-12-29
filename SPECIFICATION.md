@@ -193,8 +193,11 @@ the reply ends.
 - Below the EP and FF displays the row is first left for a message about the last reply.
 - What the command would do with the reply as it stands comes first, where that matters:
   `[New span]`, `[Redefines this span]` or `[Replaces its text]` for SD and SA,
-  `[New frame]` or `[Existing frame]` for ED, and `[New file]` or `[Replaces this file]`
-  for FO and FGO. Where a name must exist, `[No match]` says that none starts so.
+  `[New frame]` or `[Existing frame]` for ED, `[New file]` or `[Replaces this file]`
+  for FO and FGO. Where a name must exist, `[No match]` says that none starts so. For EP
+  and FF it is what the last setting typed means and what it is now, as in
+  `[Tab Key Inserts Space: Off, now On]`, with `new frames too` after `$`, or what is
+  wrong with a number. Nothing is changed until RETURN.
 - Files in the current directory are shown at once. Those in another are shown only once
   TAB has read it, since that can be slow, and then as more is typed, without reading it
   again.

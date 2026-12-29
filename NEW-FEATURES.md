@@ -299,7 +299,8 @@ Your own themes go in `~/.config/ludwig/themes`, or
   are shown with their names and what they are now.
 - The names that match are shown beside the prompt as you type, spans and
   frames with the start of their text.  Where it matters, the prompt also says
-  what the reply would do, such as `[New frame]` or `[Replaces this file]`.
+  what the reply would do, such as `[New frame]`, `[Replaces this file]` or
+  `[Tab Key Inserts Space: Off, now On]`.
 - RETURN on a name that the command could not use says why, with the name most
   like it, and lets you correct it.  RETURN again uses it anyway.
 - UP-ARROW and DOWN-ARROW go through earlier replies.

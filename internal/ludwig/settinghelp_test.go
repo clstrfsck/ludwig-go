@@ -97,9 +97,9 @@ func TestFFCompletesOptions(t *testing.T) {
 		assert.Equal(t, tt.want, strings.Join(help.Complete(tt.typed), "|"), "%q", tt.typed)
 	}
 	assert.Equal(t, []matchingName{
-		{"Blanks at ends of lines (Trimmed)", "-z", "trim"},
-	}, help.matches("-z", "-z").names)
-	assert.Equal(t, "Line breaks (CRLF)", help.matches("-e", "-e").names[0].group)
+		{"", "-z", "trim"},
+	}, help.matches("-z", "-z").names, "what it means says the rest")
+	assert.Equal(t, "Line breaks (CRLF)", help.matches("-", "-").names[0].group)
 }
 
 func TestTheRowBelowADisplayKeepsItsMessage(t *testing.T) {
@@ -112,6 +112,82 @@ func TestTheRowBelowADisplayKeepsItsMessage(t *testing.T) {
 	}
 	assert.Contains(t, below(screens[1]), string(MsgInvalidParameterCode))
 	assert.NotContains(t, screens[2], string(MsgInvalidParameterCode), "the reply has changed")
-	assert.Contains(t, below(screens[3]), "W Wrap at Right Margin: Off")
+	assert.Contains(t, below(screens[3]), "[Wrap at Right Margin: On, now Off]")
 	assert.NotContains(t, strings.Join(ft.Rows(), "\n"), "Wrap at Right Margin")
+}
+
+func TestEPSaysWhatAReplyMeans(t *testing.T) {
+	frame, _ := paramTest(t)
+	frame.Options, Defaults.Options = 0, 0
+	Defaults.Options.Set(text.OptTabKeyInserts)
+	frame.TabStops = listedTabStops(3)
+	Defaults.TabStops = regularTabStops(8)
+	Defaults.Indent = text.IndentAuto
+	frame.Indent = text.IndentSpaces
+	frame.MarginLeft, frame.MarginRight = 1, 80
+	editMode, CommandIntroducer = modeInsert, '\\'
+	help := frame.helpFor(parametersToSet)
+	for _, tt := range []struct{ reply, want string }{
+		{"", ""},
+		{"o", ""},
+		{"q", "No match"},
+		{"q=1", "No match"},
+		{"o=", "Editing options"},
+		{"o=t", "Tab Key Inserts Space: On, now Off"},
+		{"O=-T", "Tab Key Inserts Space: Off, now Off"},
+		{"O=(W,-t", "Tab Key Inserts Space: Off, now Off"},
+		{"O=(W,-t)", "Editing options"},
+		{"$o=-t", "Tab Key Inserts Space, new frames too: Off, now On"},
+		{"o=q", "No match"},
+		{"o=t,", ""},
+		{"i=", "Indentation, now Spaces"},
+		{"i=t", "Indentation: Tabs, now Spaces"},
+		{"$i=t", "Indentation, new frames too: Tabs, now Automatic"},
+		{"i=x", "No match"},
+		{"k=o", "Keyboard Mode: Overtype, now Insert"},
+		{"p=o", "Mouse, now Off"},
+		{"p=on", "Mouse: On, now Off"},
+		{"h=", "Screen height, now 24"},
+		{"h=15", "Screen height: 15, now 24"},
+		{"h=99", "Screen height is a number from 1 to 24"},
+		{"h=2x", "Screen height is a number from 1 to 24"},
+		{"m=(5", "Horizontal margins, now (1,80)"},
+		{"m=(5,70)", "Horizontal margins: (5,70), now (1,80)"},
+		{"t=", "Tab settings, now As in ruler"},
+		{"t=w", "Tab settings, now As in ruler"},
+		{"t=w4", "Tab settings: Every 4 columns, now As in ruler"},
+		{"t=w1", "W is followed by a number, at least 2"},
+		{"t=(3,9)", "Tab settings: (3,9), now As in ruler"},
+		{"$t=d", "Tab settings, new frames too: Default, now Every 8 columns"},
+		{"c=!", "Command introducer: !, now \\"},
+		{"$x$", ""},
+	} {
+		assert.Equal(t, tt.want, help.matches(tt.reply, tt.reply).effect, "%q", tt.reply)
+	}
+}
+
+func TestFFSaysWhatAReplyMeans(t *testing.T) {
+	frame, _, _ := editFile(t, "-z", "a\r\n")
+	before := *frame.outputFileObj()
+	help := frame.helpFor(fileSettingsToMake)
+	for _, tt := range []struct{ reply, want string }{
+		{"", ""},
+		{"-", ""},
+		{"-q", "No match"},
+		{"-qz", "No match"},
+		{"-e", "Line breaks, now CRLF"},
+		{"-e ", "Line breaks, now CRLF"},
+		{"-e c", "Line breaks, now CRLF"},
+		{"-e lf", "Line breaks: LF, now CRLF"},
+		{"-ze lf", "Line breaks: LF, now CRLF"},
+		{"-e dos", "No match"},
+		{"-Z", "Blanks at ends of lines: Kept, now Trimmed"},
+		{"-Zn", "Line break at the end: Yes, now As in frame"},
+		{"-n -T", "Tabs: None, now As in frame"},
+		{"-Z ", ""},
+		{"-U", "Encoding: UTF-8, now UTF-8"},
+	} {
+		assert.Equal(t, tt.want, help.matches(tt.reply, tt.reply).effect, "%q", tt.reply)
+	}
+	assert.Equal(t, before.Settings, frame.outputFileObj().Settings, "nothing is set until RETURN")
 }

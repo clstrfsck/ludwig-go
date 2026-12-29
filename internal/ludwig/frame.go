@@ -128,6 +128,8 @@ const (
 	// MaxSpace.
 	epNumberWidth = 10
 
+	minScreenWidth = 10
+
 	// DefaultFrameName is the name of the frame a session starts in.
 	DefaultFrameName = "LUDWIG"
 )
@@ -808,7 +810,7 @@ func (frame *Frame) SetHeight(sh int, setInitial bool) error {
 
 // setwidth sets the screen width for the current frame
 func setwidth(frame *Frame, wid int, setInitial bool) error {
-	if wid >= 10 && wid <= terminal.TerminalInfo.Width {
+	if wid >= minScreenWidth && wid <= terminal.TerminalInfo.Width {
 		if setInitial {
 			Defaults.ScrWidth = wid
 		}

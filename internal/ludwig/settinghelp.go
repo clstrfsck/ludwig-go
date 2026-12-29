@@ -3,9 +3,12 @@
 package ludwig
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"ludwig-go/internal/files"
 	"ludwig-go/internal/terminal"
@@ -19,6 +22,8 @@ type settingReply struct {
 	choices      []matchingName
 	// anyCase is whether item means the same in upper and lower case.
 	anyCase bool
+	// meaning says what the reply does, or nothing if that is not known.
+	meaning string
 }
 
 // matching returns the choices that start with the item.
@@ -56,8 +61,18 @@ func helpWithSettings(read func(reply string) settingReply) promptHelp {
 		}},
 		matches: func(typed, reply string) replyMatches {
 			r := read(typed)
-			_, chosen := read(reply).chosen()
-			return replyMatches{prefix: r.before, names: r.matching(), detailed: !chosen}
+			now := read(reply)
+			_, chosen := now.chosen()
+			m := replyMatches{prefix: r.before, names: r.matching(), effect: now.meaning, detailed: !chosen}
+			if m.effect == "" && len(m.names) == 0 && now.item != "" {
+				m.effect = noMatch
+			}
+			if m.effect != "" {
+				for i := range m.names {
+					m.names[i].group = ""
+				}
+			}
+			return m
 		},
 	}
 }
@@ -82,6 +97,8 @@ type parameter struct {
 	now        func(frame *Frame, inNewFrames bool) string
 	// choices is what its value can be, if that is not only typed.
 	choices []matchingName
+	// limits are the least and most it can be, if it is a number.
+	limits func() (least, most int)
 }
 
 // parameters are in the order EP displays them.
@@ -98,13 +115,16 @@ var parameters = []parameter{
 		choices: []matchingName{{name: "ON"}, {name: "OFF"}}},
 	{letter: 'S', name: "Memory", ownDefault: true,
 		now: inFrameOrNew(func(f *Frame) string { return fmt.Sprint(f.SpaceLimit) },
-			func() string { return fmt.Sprint(FileData.Space) })},
+			func() string { return fmt.Sprint(FileData.Space) }),
+		limits: func() (int, int) { return 0, MaxSpace }},
 	{letter: 'H', name: "Screen height", ownDefault: true,
 		now: inFrameOrNew(func(f *Frame) string { return fmt.Sprint(f.ScrHeight) },
-			func() string { return fmt.Sprint(Defaults.ScrHeight) })},
+			func() string { return fmt.Sprint(Defaults.ScrHeight) }),
+		limits: func() (int, int) { return 1, terminal.TerminalInfo.Height }},
 	{letter: 'W', name: "Screen width", ownDefault: true,
 		now: inFrameOrNew(func(f *Frame) string { return fmt.Sprint(f.ScrWidth) },
-			func() string { return fmt.Sprint(Defaults.ScrWidth) })},
+			func() string { return fmt.Sprint(Defaults.ScrWidth) }),
+		limits: func() (int, int) { return minScreenWidth, terminal.TerminalInfo.Width }},
 	{letter: optionsLetter, name: "Editing options", ownDefault: true,
 		now: inFrameOrNew(func(f *Frame) string { return strings.TrimSpace(optionList(f.Options)) },
 			func() string { return strings.TrimSpace(optionList(Defaults.Options)) })},
@@ -182,16 +202,75 @@ func (frame *Frame) readParameters(reply string) settingReply {
 	i := slices.IndexFunc(parameters, func(p parameter) bool {
 		return strings.EqualFold(string(p.letter), strings.TrimSpace(name))
 	})
-	switch {
-	case i < 0:
-	case parameters[i].letter == optionsLetter:
+	if i < 0 {
+		return r
+	}
+	p := parameters[i]
+	now := p.now(frame, inNewFrames)
+	if inNewFrames {
+		p.name += ", new frames too"
+	}
+	switch p.letter {
+	case optionsLetter:
+		r.meaning = p.name
 		frame.readOption(&r, inNewFrames)
-	case parameters[i].letter == introducerLetter:
+		return r
+	case introducerLetter:
 		r.choices = keyNamesToBind()
 	default:
-		r.choices = parameters[i].choices
+		r.choices = p.choices
+	}
+	value, problem := p.valueOf(r)
+	switch {
+	case problem != "":
+		r.meaning = problem
+	case value != "":
+		r.meaning = changeTo(p.name, value, now)
+	case r.item == "" || len(r.choices) == 0 || len(r.matching()) > 0:
+		r.meaning = p.name + ", now " + now
 	}
 	return r
+}
+
+// changeTo says that a setting which is now one value becomes another.
+func changeTo(name, value, now string) string {
+	return name + ": " + value + ", now " + now
+}
+
+// valueOf returns what the item of r makes p, or nothing if that is not all
+// typed, or what is wrong with it.
+func (p parameter) valueOf(r settingReply) (value, problem string) {
+	if choice, ok := r.chosen(); ok {
+		switch choice.name {
+		case "W", "(":
+			return "", ""
+		case "ON", "OFF":
+			return onOff(choice.name == "ON"), ""
+		}
+		return cmp.Or(choice.detail, choice.name), ""
+	}
+	item := strings.TrimSpace(r.item)
+	switch {
+	case item == "":
+	case p.limits != nil:
+		n, err := strconv.Atoi(item)
+		if least, most := p.limits(); err != nil || n < least || n > most {
+			return "", fmt.Sprintf("%s is a number from %d to %d", p.name, least, most)
+		}
+		return item, ""
+	case p.letter == introducerLetter && utf8.RuneCountInString(item) == 1:
+		return item, ""
+	case p.letter == 'T' && strings.EqualFold(item[:1], "W"):
+		n, err := strconv.Atoi(item[1:])
+		if err != nil || n < 2 {
+			return "", "W is followed by a number, at least 2"
+		}
+		stops := regularTabStops(n)
+		return stops.String(), ""
+	case strings.HasPrefix(item, "(") && strings.HasSuffix(item, ")"):
+		return item, ""
+	}
+	return "", ""
 }
 
 const introducerLetter = 'C'
@@ -216,9 +295,17 @@ func (frame *Frame) readOption(r *settingReply, inNewFrames bool) {
 		options = Defaults.Options
 	}
 	for _, opt := range frameOptions {
+		now := onOff(options.Has(opt.flag))
 		r.choices = append(r.choices, matchingName{
-			name: string(opt.letter), detail: opt.name + ": " + onOff(options.Has(opt.flag)),
+			name: string(opt.letter), detail: opt.name + ": " + now,
 		})
+		if strings.EqualFold(r.item, string(opt.letter)) {
+			name := opt.name
+			if inNewFrames {
+				name += ", new frames too"
+			}
+			r.meaning = changeTo(name, onOff(!off), now)
+		}
 	}
 	if !off {
 		r.choices = append(r.choices, matchingName{name: "-", detail: "Turn off"})
@@ -226,6 +313,9 @@ func (frame *Frame) readOption(r *settingReply, inNewFrames bool) {
 			r.choices = append(r.choices,
 				matchingName{name: "(", detail: "Several"}, matchingName{name: "S", detail: "Show them"})
 		}
+	}
+	if len(r.matching()) == 0 {
+		r.meaning = ""
 	}
 }
 
@@ -282,19 +372,55 @@ var fileOptions = []struct {
 func (frame *Frame) readFileSettings(reply string) settingReply {
 	var r settingReply
 	r.before, r.item = splitAfter(reply, strings.LastIndex(reply, " ")+1)
+	out := frame.outputFileObj()
+	made := r.item
 	words := strings.Fields(r.before)
 	if len(words) > 0 && strings.HasPrefix(words[len(words)-1], "-") && strings.Contains(words[len(words)-1], "e") {
+		made = "-e " + r.item
 		r.anyCase = true
 		r.choices = []matchingName{{name: "lf"}, {name: "crlf"}, {name: "cr"}}
-		return r
+	} else {
+		for _, option := range fileOptions {
+			value, _ := out.Describe(option.setting)
+			r.choices = append(r.choices, matchingName{
+				group: settingLabel(option.setting) + " (" + value + ")", name: option.name, detail: option.detail,
+			})
+		}
 	}
-	out := frame.outputFileObj()
-	for _, option := range fileOptions {
-		value, _ := out.Describe(option.setting)
-		i := slices.IndexFunc(settingNames, func(s settingName) bool { return s.setting == option.setting })
-		r.choices = append(r.choices, matchingName{
-			group: settingNames[i].name + " (" + value + ")", name: option.name, detail: option.detail,
-		})
+	if setting, value, ok := lastSettingMade(out, made); ok {
+		now, _ := out.Describe(setting)
+		r.meaning = changeTo(settingLabel(setting), value, now)
+	} else if strings.HasPrefix(made, "-e") && len(r.matching()) > 0 {
+		now, _ := out.Describe(files.SettingBreak)
+		r.meaning = settingLabel(files.SettingBreak) + ", now " + now
 	}
 	return r
+}
+
+func settingLabel(setting files.Setting) string {
+	i := slices.IndexFunc(settingNames, func(s settingName) bool { return s.setting == setting })
+	return settingNames[i].name
+}
+
+// lastSettingMade returns the setting that the last of options makes, and what
+// out would then have for it. ok is false if they are not right, or not all
+// typed.
+func lastSettingMade(out *files.File, options string) (setting files.Setting, value string, ok bool) {
+	given, err := files.ParseSettings(options)
+	if err != nil || options == "" {
+		return 0, "", false
+	}
+	last := options
+	if !strings.HasPrefix(options, "-e ") {
+		last = "-" + options[len(options)-1:]
+	}
+	made, err := files.ParseSettings(last)
+	if err != nil {
+		return 0, "", false
+	}
+	setting = files.Setting(slices.Index(made.Origins[:], files.OriginCommand))
+	changed := *out
+	changed.Settings = out.Settings.With(given)
+	value, _ = changed.Describe(setting)
+	return setting, value, true
 }
