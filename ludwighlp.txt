@@ -205,6 +205,7 @@
   ST     Span Transfer       Moves a previously defined span (not a copy)
   SW     Swap Line           Swaps a pair of lines
   UC     Command Introducer  Types the command introducer into the text
+  UI     Insert Tab          Inserts a tab into the text
   UK     Key Mapping         Maps a command string onto a keyboard key
   UP     Parent Process      Attaches the terminal to the parent process
   US     Subprocess          Attaches the terminal to a subprocess
@@ -212,9 +213,9 @@
   UU     Undo                Undoes or redoes changes to the frame
   V      Verify              Command Procedure interactive verify
   WB     Window Back         Moves the window back over the frame
-  WE     Window End          Moves the window to the end of the frame
 !
 \%
+  WE     Window End          Moves the window to the end of the frame
   WF     Window Forward      Moves the  window forward over the frame
   WH     Window Height       Sets the height of the window
   WL     Window Left         Shifts the window left
@@ -236,9 +237,9 @@
   XS     Exit success        Command Procedure exit with success
   XF     Exit Failure        Command Procedure exit with failure
   ZB     Backtab             Same as <BACKTAB> key
-  ZC     Carriage Return     Same as <RETURN> key
 !
 \%
+  ZC     Carriage Return     Same as <RETURN> key
   ZD     Cursor Down         Same as down arrow key
   ZH     Cursor Home         Same as <HOME> key
   ZL     Cursor Left         Same as left arrow key
@@ -255,7 +256,6 @@
   {      Left Margin         Resets the left margin
   }      Right Margin        Resets the right margin
   ?      Invisible Insert    Insert characters invisibly
-
 
 
 
@@ -1339,6 +1339,7 @@
                  margin
           =L     Line numbers in a gutter at the left of the screen
           =N     Newline when <RETURN> is pressed in insert mode
+          =T     Tabs: <TAB> inserts a tab in insert mode, as UI does
           =W     Wrap at right margin
 
      M    left and right margin settings (default is M=(1,terminal_width))
@@ -2607,12 +2608,12 @@
  functions.
 
   UC     Command Introducer  Types the command introducer into the text
+  UI     Insert Tab          Inserts a tab into the text
   UK     Key Mapping         Maps a command string onto a keyboard key
   UP     Parent Process      Attaches the terminal to the parent process
   US     Subprocess          Attaches the terminal to a subprocess
   UT     Terminal Copy       Copies text to the terminal's paste buffer
   UU     Undo                Undoes or redoes changes to the frame
-
 
 
 
@@ -2646,6 +2647,30 @@
 
 
  LEADING PARAMETER: [none,   ,   ,    ,    ,   ,   ,   ] UC
+!
+\UI
+ UI      INSERT TAB
+ ==      ==========
+
+   This command inserts a tab at Dot, or n of them, and leaves Dot after it.
+ It inserts in overtype mode too.
+   A tab reaches to the next tab stop.  Its stops are every 8 columns, or as
+ set with -w on the command line, whatever EP'T=...' has set for the <TAB>
+ key.  When the text before a tab changes, the tab gets narrower or wider, so
+ that it still reaches a tab stop.
+   A tab with no text after it is dropped when Dot leaves the line.
+   EP'O=T' makes the <TAB> key insert a tab in insert mode.
+
+ EXAMPLES:
+
+    UI   insert a tab
+   3UI   insert 3 tabs
+
+
+
+
+
+ LEADING PARAMETER: [none, + ,   , +n ,    ,   ,   ,   ] UI
 !
 \UK
  UK      KEY MAPPING
@@ -2752,7 +2777,7 @@
  ssh too.
    UT copies the text that D would delete with the same leading parameter.
  It does not delete anything.  The text, Dot and the marks do not change.
- Lines are joined with newlines.
+ Lines are joined with newlines, and tabs are kept.
    The terminal does not reply, so UT cannot tell whether the copy worked.
  It reports what it sent.  To bring text back in, use the terminal's paste.
    UT fails if there is nothing to copy, or more than 64 KiB.  It works only
@@ -3591,7 +3616,7 @@
    Moves to the next tab position on the line, if any.  Tabs are set by
  default on columns 1, 9, 17,... etc.  See command EP for information on
  setting tabs.
-
+   To insert a tab instead, use UI, or set EP'O=T' for the <TAB> key.
 
 
 

@@ -268,15 +268,15 @@ is beyond that is read in as text is written out with the FP command.  The
 default value, if this option is not used, is 100000000.
 .TP
 .B \-t
-Entab all output files: write the leading spaces of each line as tabs.
+Write the leading spaces of every line of all output files as tabs.
 Without this option or
 .BR \-T ,
-an output file is entabbed only if the file it replaces is indented with
-tabs.  Only leading spaces are entabbed, so a tab after the start of a
-line is written back as spaces.
+tabs are written as they were read, and the leading spaces of new and
+edited lines are written as tabs only if the file replaced is indented with
+tabs.
 .TP
 .B \-T
-Do not entab output files, even one that replaces a file indented with
+Write every tab as spaces, even in a file that replaces one indented with
 tabs.
 .TP
 .B \-U
@@ -289,9 +289,8 @@ Latin\-1 character set is written as UTF\-8, even without this option.
 Display a usage message with a brief description of each option.
 .TP
 .B \-w value
-Set the tab stop width, between 2 and 8, used when converting between tabs
-and spaces in input and output files and for the default tab stops.  The
-default width is 8.
+Set how far apart the tab stops are, between 2 and 8 columns, both for the
+tabs in files and for the default stops of the tab key.  The default is 8.
 .TP
 .B \-\-
 End the options, so that a following file name that starts with

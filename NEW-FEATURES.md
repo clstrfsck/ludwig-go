@@ -33,6 +33,7 @@ New commands:
 |---|---|
 | `ES` | [Shows the status](#display) of the frame: its file, line, column and mode |
 | `FD` | [Lists a directory](#browsing-directories), to open files from |
+| `UI` | [Inserts a tab](#tabs) |
 | `UT` | [Copies text](#mouse-paste-and-clipboard) to the terminal's clipboard |
 | `UU` | [Undoes and redoes](#undo-and-redo) changes; it was "Not implemented" in the original |
 
@@ -53,6 +54,7 @@ New editor parameters:
 | `EP'O=H'`, `EP'O=(-H)'` | Turns [syntax highlighting](#syntax-highlighting) on or off for the frame |
 | `EP'O=L'` | Shows [line numbers](#display) |
 | `EP'P=ON'`, `EP'P=OFF'` | Turns the [mouse](#mouse-paste-and-clipboard) on or off |
+| `EP'O=T'` | Makes the TAB key [insert a tab](#tabs) |
 | `EP'T=Wn'` | Sets a tab stop every `n` columns |
 
 New command-line options:
@@ -94,10 +96,23 @@ to the line before, as RETURN there splits it.
 
 ### Tabs
 
-`-w 4` converts each tab in an input file to stops every four columns rather
-than eight, does the reverse when writing entabbed files, and spaces the
-default tab stops to match.  `EP'T=W4'` sets only the tab stops, while
-editing.
+A tab in a file stays a tab.  It is drawn as spaces up to the next tab stop, and
+Dot can move through its columns.  Edit the text before it and it gets narrower
+or wider, so what you see is what is saved.
+
+- `UI` inserts a tab, and `3UI` inserts three.
+- Option `T`, set with `EP'O=T'`, makes the TAB key do that in insert mode.
+  Otherwise TAB moves Dot to the next tab stop, as it always has.
+- `-w 4` puts the tab stops of files every four columns rather than eight, and
+  the default stops for the TAB key too.  `EP'T=W4'` sets only the TAB key's.
+- `-T` writes tabs as spaces, and `-t` writes all indentation as tabs.
+
+### Lines you do not edit
+
+A line you do not edit is saved exactly as it was read: tabs, blanks at its end,
+its own kind of line break, and a last line with no line break.  Editing a line
+removes the blanks at its end.  The one exception is a line of more than 32,000
+characters, which is still split.
 
 ## Searching and patterns
 
@@ -193,7 +208,9 @@ Your own themes go in `~/.config/ludwig/themes`, or
   click reported to apps, does not open menu".
 - **Paste.** Text pasted from the terminal is inserted as one block, just as it
   was copied, in every keyboard mode.  Auto-indent and auto-wrap do not alter
-  it, and nothing in it runs as a command.
+  it, and nothing in it runs as a command.  Tabs are kept, when copying too, so
+  a table can go to and from a spreadsheet.  Empty cells at the end of a row are
+  dropped.
 - **Copy.** `UT` copies text to the terminal's clipboard, using OSC 52, which
   works over ssh too if the terminal supports it.  It takes the same leading
   parameters as `D`, but deletes nothing: `>UT` copies to the end of the line,
@@ -358,9 +375,11 @@ lost them:
 
 A few things that worked one way in the Pascal version work another way here:
 
-- A file indented with tabs keeps its tabs when it is edited: its output is
-  entabbed unless `-T` is given, where the Pascal version entabbed only with
-  `-t`.
+- Tabs are kept when a file is edited.  The Pascal version turned them all into
+  spaces, and wrote back only indentation as tabs, with `-t`.  In a file indented
+  with tabs, new indentation is written as tabs too, unless `-T` is given.
+- Blanks at the end of a line are kept until the line is edited.  The Pascal
+  version removed them from every line.
 - A file with CRLF line breaks reads as the lines it has, and keeps its CRLFs
   when it is edited.  The Pascal version added an empty line after each line,
   and wrote LFs.
