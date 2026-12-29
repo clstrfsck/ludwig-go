@@ -26,3 +26,15 @@ def test_the_initialization_file_can_turn_them_off(editor, tmp_path):
     ed.settle()
     assert ed.row(0) == "    one two"
     assert ed.quits_cleanly()
+
+
+def test_the_parameter_display_fits_the_screen(editor):
+    ed = editor(content="one\n", args=["-M", "-I", "f.txt"])
+    ed.settle(1.0)
+    ed.command("EP")
+    ed.settle(1.0)
+    assert ed.row(0).startswith(" Ludwig")
+    assert ed.row(22) == "  New Values:", "the row below it is for messages"
+    options = next(row for row in ed.rows() if "Editing options" in row)
+    assert options.endswith(")"), "neither list of options should be cut short"
+    assert any("Indentation" in row and "I = Automatic (spaces) -- Automatic" in row for row in ed.rows())

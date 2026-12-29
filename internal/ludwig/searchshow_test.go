@@ -228,6 +228,6 @@ func TestSearchMatchesOption(t *testing.T) {
 		}, "\r")
 
 		require.Len(t, screens, 1)
-		assert.Contains(t, screens[0], "Editing options                    O = (B,G)")
+		assert.Contains(t, screens[0], "Editing options                   O = (B,G)")
 	})
 }

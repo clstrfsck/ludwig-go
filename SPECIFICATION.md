@@ -32,7 +32,7 @@ every later key gathered into it; it is reported as
 `Paste stalled after 3 lines (40 characters).`, since what followed was read as keys. Text
 goes the other way, from a frame to the terminal's clipboard, with `UT` (8.11).
 
-The terminal reports the mouse unless `-P` or `EP'P=OFF'` turns it off (5.5). Only
+The terminal reports the mouse unless `-P` or `EP'P=OFF'` turns it off (5.6). Only
 the buttons, the wheel and motion while a button is down are asked for. Dragging with the
 terminal's modifier key held, Shift in most terminals and Option in iTerm2, still selects
 text for the terminal to copy. Such a selection copies what is drawn, so it includes the
@@ -240,7 +240,7 @@ A frame is an independent editing buffer. Each frame contains:
 - Its lines, held in a line index (3.3)
 - A cursor position called **Dot** (a mark)
 - Named marks (1-9 user marks, plus Equals and Modified)
-- Tab stops, margins, and option flags
+- Tab stops, margins, indentation and option flags
 - Optional input and output file associations
 - Default search/replace patterns and trailing parameters
 - A space, which decides how much of its input file is read in (default 100,000,000
@@ -463,7 +463,24 @@ Tab options via EP:
 These stops are where `ZT` and `ZB` move Dot. The tabs in the text reach to the tab stops
 of files instead, which only `-w` sets (11.5).
 
-### 5.5 Other Parameters
+### 5.5 Indentation (I)
+
+What new indentation is made of:
+
+- `I=T`: Tabs, as many as fit (11.5), and then spaces
+- `I=S`: Spaces
+- `I=A`: Automatic, the default: as the text already is
+
+Automatic is decided each time from the nearest indented line, looking from the line in
+question up, and then down, at most 1000 lines each way. It means tabs if there is a tab
+among the blanks that line starts with. A line of nothing but blanks is not counted, nor is
+one indented with a single space, as the lines of a block comment often are. If there is no
+such line it depends on the language of the frame's file (11.2), which need not be
+highlighted: tabs for `makefile`, `go`, `gomod` and `gdscript`, and spaces for the rest.
+
+The EP display shows what automatic comes to at Dot, as in `Automatic (tabs)`.
+
+### 5.6 Other Parameters
 
 - **H** (Height): Screen display height (1 to terminal height)
 - **W** (Width): Screen display width (10 to terminal width)
@@ -1735,7 +1752,7 @@ file is opened, and ER goes to the empty frame LUDWIG.
 | `-r` | Read-only mode (mutually exclusive with `-c`) |
 | `-i file` | Initialization file (default: `~/.ludwigrc`) |
 | `-I` | No initialization file |
-| `-s N` | Frame space, in characters (default 100,000,000; see S in 5.5) |
+| `-s N` | Frame space, in characters (default 100,000,000; see S in 5.6) |
 | `-m file` | Memory file, which holds the name of the last file edited, to edit if no file is given (default: `~/.lud_memory`) |
 | `-M` | No memory file |
 | `-t` | Write the indentation of every line as tabs (see 11.5) |

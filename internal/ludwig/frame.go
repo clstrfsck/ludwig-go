@@ -151,6 +151,7 @@ const (
 	MsgSyntaxErrorInParamCmd text.Error = "Syntax error in parameter command."
 	MsgUnknownOption         text.Error = "Not a valid option."
 	MsgModeError             text.Error = "Illegal mode specification -- must be O, C or I."
+	MsgIndentError           text.Error = "Illegal indentation -- must be A, S or T."
 	MsgMouseError            text.Error = "Illegal mouse specification -- must be ON or OFF."
 	MsgUnrecognizedKeyName   text.Error = "Unrecognized key name."
 )
@@ -666,6 +667,7 @@ func FrameEdit(returnFrame *Frame, frameName string) (*Frame, bool) {
 	fptr.MarginBottom = Defaults.MarginBottom
 	fptr.TabStops = Defaults.TabStops
 	fptr.Options = Defaults.Options
+	fptr.Indent = Defaults.Indent
 	fptr.GetTpar = text.TPar{}
 	fptr.GetPatternPtr = nil
 	fptr.EqsTpar = text.TPar{}
@@ -901,6 +903,8 @@ func setparam(frame *Frame, request *text.TPar) error {
 			err = p.setCmdIntr()
 		case 'T':
 			err = p.setTabs(frame, setInitial)
+		case 'I':
+			err = p.setIndent(frame, setInitial)
 		case 'M':
 			err = p.setLRMargin(frame, setInitial)
 		case 'V':
@@ -931,14 +935,13 @@ func (frame *Frame) showParameters() {
 	lines := []string{
 		fmt.Sprintf(" %s     Parameters      Frame: %.*s", version, nameLen, frame.Span.Name),
 		fmt.Sprintf(" %s     ==========      =====", strings.Repeat("=", len(version))),
+		fmt.Sprintf("   Unused  memory available in frame   =%*d", epNumberWidth, frame.SpaceLeft),
+		fmt.Sprintf("   The number of lines in this frame   =%*d", epNumberWidth, frame.LastLine().Number()-1),
+		fmt.Sprintf("   Lines read from input file so far   =%*d", epNumberWidth, frame.InputCount),
+		fmt.Sprintf("   Current Line number in this frame   =%*d", epNumberWidth, frame.Dot.Line.Number()),
 		"",
-		fmt.Sprintf("   Unused  memory available in frame    =%*d", epNumberWidth, frame.SpaceLeft),
-		fmt.Sprintf("   The number of lines in this frame    =%*d", epNumberWidth, frame.LastLine().Number()-1),
-		fmt.Sprintf("   Lines read from input file so far    =%*d", epNumberWidth, frame.InputCount),
-		fmt.Sprintf("   Current Line number in this frame    =%*d", epNumberWidth, frame.Dot.Line.Number()),
-		"",
-		fmt.Sprintf("%9s%-51s%s", "", "Parameters", "Defaults"),
-		fmt.Sprintf("%9s%-51s%s", "", "----------", "--------"),
+		fmt.Sprintf("%9s%-54s%s", "", "Parameters", "Defaults"),
+		fmt.Sprintf("%9s%-54s%s", "", "----------", "--------"),
 		epSetting("Keyboard Mode", 'K', keyboardModeNames[editMode]+" Mode", nil),
 	}
 	if terminal.LudwigMode == terminal.LudwigScreen {
@@ -956,6 +959,7 @@ func (frame *Frame) showParameters() {
 			marginPair(Defaults.MarginLeft, Defaults.MarginRight)),
 		epSetting("Vertical margins", 'V', marginPair(frame.MarginTop, frame.MarginBottom),
 			marginPair(Defaults.MarginTop, Defaults.MarginBottom)),
+		epSetting("Indentation", 'I', frame.indentName(), indentNames[Defaults.Indent]),
 		epSetting("Tab settings", 'T', "", nil),
 		rulerText(&frame.TabStops, frame.MarginLeft, frame.MarginRight, frame.ScrWidth),
 		"",
@@ -967,9 +971,13 @@ func (frame *Frame) showParameters() {
 // value, and its default unless that is nil. A number is right-aligned in
 // epNumberWidth columns, and anything else follows a space.
 func epSetting(name string, letter rune, value, deflt any) string {
-	line := fmt.Sprintf("   %-35s%c =%s", name, letter, epValue(value))
+	line := fmt.Sprintf("   %-34s%c =", name, letter)
+	if _, number := value.(int); !number {
+		line += " "
+	}
+	line += epValue(value)
 	if deflt != nil {
-		line = fmt.Sprintf("%-55s  --  %s", line, epValue(deflt))
+		line = fmt.Sprintf("%-59s -- %s", line, epValue(deflt))
 	}
 	return line
 }
@@ -978,7 +986,7 @@ func epValue(v any) string {
 	if n, ok := v.(int); ok {
 		return fmt.Sprintf("%*d", epNumberWidth, n)
 	}
-	return fmt.Sprint(" ", v)
+	return fmt.Sprint(v)
 }
 
 var keyboardModeNames = map[keyboardMode]string{

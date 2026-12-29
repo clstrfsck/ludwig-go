@@ -1267,6 +1267,20 @@
           =R     set tabs and margins using the current line as a ruler--
                    as inserted by T=I
 
+     I    indentation, what new indentation is made of:
+          =T     tabs, as many as fit, and then spaces
+          =S     spaces
+          =A     automatic (default): whichever the nearest indented line
+                 has, or if there is none, tabs if that is usual for the
+                 language of the file, such as Go or a makefile
+
+
+
+
+
+
+!
+\%
  EXAMPLES:
     EP'H=15'       set the screen height to 15 lines
     EP'O=I'        turn on the indentation tracker
@@ -1275,8 +1289,18 @@
     EP'M=(20)'     set left margin to column 20
     EP'M=(,50)'    set right margin to column 50
     EP'M=(,.)'     set right margin to current Dot position
+    EP'I=T'        indent with tabs
     EP'$S=300000'  set space for any new frame to 300000 characters
     EP'$O=(w,i,n)' set W,I,N options as global defaults
+
+
+
+
+
+
+
+
+
 
  LEADING PARAMETER: [none,   ,   ,    ,    ,   ,   ,   ] EP
 !

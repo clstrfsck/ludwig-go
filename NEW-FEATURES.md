@@ -54,6 +54,7 @@ New editor parameters.  Options `B`, `F`, `G`, `H` and `V` are on to start with,
 | `EP'O=F'` | Finds the target of `G` [as it is typed](#searching-and-patterns) |
 | `EP'O=G'` | Marks the [other matches](#searching-and-patterns) of a search |
 | `EP'O=H'`, `EP'O=(-H)'` | Turns [syntax highlighting](#syntax-highlighting) on or off for the frame |
+| `EP'I=T'`, `EP'I=S'`, `EP'I=A'` | Says what new [indentation](#tabs) is made of: tabs, spaces or, as at first, whichever the file has |
 | `EP'O=L'` | Shows [line numbers](#display) |
 | `EP'O=(-V)'` | Stops showing [trailing blanks](#trailing-blanks) |
 | `EP'P=ON'`, `EP'P=OFF'` | Turns the [mouse](#mouse-paste-and-clipboard) on or off |

@@ -15,6 +15,7 @@ type FrameDefaults struct {
 	MarginBottom int
 	TabStops     tabStops
 	Options      text.FrameOptions
+	Indent       text.Indentation
 
 	// RegularTabStops are the evenly spaced tab stops that EP T=D restores.
 	RegularTabStops tabStops

@@ -18,6 +18,7 @@ type Frame struct {
 	MarginLeft   int
 	MarginRight  int
 	Options      FrameOptions
+	Indent       Indentation
 	Owner        any
 	// History records the frame's changes for undo, or is nil if they are
 	// not kept.
