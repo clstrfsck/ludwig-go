@@ -103,9 +103,9 @@ Dot can move through its columns.  Edit the text before it and it gets narrower
 or wider, so what you see is what is saved.
 
 - `UI` inserts a tab, and `3UI` inserts three.
-- BACKSPACE just after a tab deletes the whole tab.
-- Option `T`, set with `EP'O=T'`, makes the TAB key do that in insert mode.
+- Option `T`, set with `EP'O=T'`, makes the TAB key insert a tab in insert mode.
   Otherwise TAB moves Dot to the next tab stop, as it always has.
+- BACKSPACE just after a tab deletes the whole tab.
 - `-w 4` puts the tab stops of files every four columns rather than eight, and
   the default stops for the TAB key too.  `EP'T=W4'` sets only the TAB key's.
 - `-T` writes tabs as spaces, and `-t` writes all indentation as tabs.
