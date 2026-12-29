@@ -336,10 +336,10 @@ func (fyle *File) readForm() text.LineForm {
 
 // LineForm returns the form of the line last read from fyle. A line break that
 // is the usual one for the file is left to be whichever is usual where the line
-// is written.
+// is written, but for a CR, as the usual one may yet turn out to be another.
 func (fyle *File) LineForm() text.LineForm {
 	form := fyle.readForm()
-	if form.Break == fyle.LineBreak {
+	if form.Break == fyle.LineBreak && form.Break != text.BreakCR {
 		form.Break = text.BreakDefault
 	}
 	return form
@@ -441,19 +441,18 @@ func isLineBreak(r rune) bool {
 }
 
 // finishLineBreak reads the LF of a CRLF whose CR, r, has just been read, and
-// notes what ended the line, and which line break the file uses. A CR alone
-// says nothing about that.
+// notes what ended the line, and which line break the file uses. That is CR only
+// until there is another, as a file that uses LF or CRLF can have a stray CR.
 func (fyle *File) finishLineBreak(r rune) {
 	fyle.lastBreak = text.BreakLF
 	if r == '\r' {
-		if next, err := fyle.Reader.Peek(1); err != nil || next[0] != '\n' {
-			fyle.lastBreak = text.BreakCR
-			return
+		fyle.lastBreak = text.BreakCR
+		if next, err := fyle.Reader.Peek(1); err == nil && next[0] == '\n' {
+			_, _ = fyle.Reader.Discard(1)
+			fyle.lastBreak = text.BreakCRLF
 		}
-		_, _ = fyle.Reader.Discard(1)
-		fyle.lastBreak = text.BreakCRLF
 	}
-	if fyle.LineBreak == text.BreakDefault {
+	if fyle.LineBreak == text.BreakDefault || fyle.LineBreak == text.BreakCR {
 		fyle.LineBreak = fyle.lastBreak
 	}
 }

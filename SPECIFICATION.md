@@ -1622,9 +1622,9 @@ An output file is written in the encoding of the input file it replaces, so an e
 file keeps its encoding; a file with no input, or an ASCII one, is written as UTF-8. The
 `-U` option, given at start-up or with FO, FE or FGO, writes UTF-8 instead.
 
-It is also written with the line break, LF or CRLF, that the first line of the input file
-it replaces ends with, so an edited file keeps that too. A file with no input is written
-with LF.
+It is also written with the first line break, LF or CRLF, in the input file it replaces,
+so an edited file keeps that too. A CR on its own counts only if neither has been read, as
+in a file where every line ends with one. A file with no input is written with LF.
 
 A line that is not edited is written exactly as it was read, unless a file setting (11.7)
 changes it. That covers what is not part of its text:

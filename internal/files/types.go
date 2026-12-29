@@ -88,9 +88,9 @@ type File struct {
 	Encoding Encoding
 	// Source is the input file an output file replaces, if any.
 	Source *File
-	// LineBreak is the first LF or CRLF read from an input file, or
-	// BreakDefault until there is one. Lines with no break of their own are
-	// saved with it.
+	// LineBreak is the first LF or CRLF read from an input file, or until
+	// there is one BreakCR if a CR has been, and otherwise BreakDefault. Lines
+	// with no break of their own are saved with it.
 	LineBreak text.LineBreak
 	// lastBreak is what ended the line last read from an input file. It is
 	// BreakDefault for one split because it was too long.
