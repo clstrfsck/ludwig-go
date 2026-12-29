@@ -45,7 +45,7 @@ New marks, for any command that takes a mark:
 | `@(` | On the bracket that opens the group ending just before Dot |
 | `@)` | Just after the bracket that closes the group starting at Dot |
 
-New editor parameters.  Options `B`, `F`, `G`, `H` and `V` are on to start with, and
+New editor parameters.  Options `B`, `F`, `G`, `H`, `T` and `V` are on to start with, and
 `EP'O=(-B)'`, for example, turns one off:
 
 | Parameter | What it does |
@@ -105,8 +105,8 @@ Dot can move through its columns.  Edit the text before it and it gets narrower
 or wider, so what you see is what is saved.
 
 - `UI` inserts a tab, and `3UI` inserts three.
-- Option `T`, set with `EP'O=T'`, makes the TAB key insert white space up to the
-  next tab stop in insert mode.  Otherwise TAB moves Dot there, as it always has.
+- Option `T`, on by default, makes the TAB key insert white space up to the next
+  tab stop in insert mode.  With `EP'O=(-T)'` TAB moves Dot there, as it used to.
 - `EP'I=T'` has the TAB key insert tabs, as many as fit, and `EP'I=S'` spaces.
   At first it is `EP'I=A'`, automatic: whichever the nearest indented line has, or
   if there is none, what is usual for the language.  `EP` shows which that is.
@@ -403,10 +403,10 @@ lost them:
 
 A few things that worked one way in the Pascal version work another way here:
 
-- Options `I` and `N` are on by default, except in batch mode: RETURN in insert
-  mode splits the line, and starts the new one under the indentation of the old.
-  They also change what `ZC` and `SL` do in a command procedure.  To have every
-  option as it was, put `EP'$O=(-B,-F,-G,-I,-N,-V)'` in your initialization
+- Options `I`, `N` and `T` are on by default, except in batch mode.  In insert mode
+  RETURN splits the line, and starts the new one under the indentation of the old,
+  and TAB inserts white space.  `I` and `N` also change what `ZC` and `SL` do in a command procedure.  To have every
+  option as it was, put `EP'$O=(-B,-F,-G,-I,-N,-T,-V)'` in your initialization
   file.
 - Tabs are kept when a file is edited.  The Pascal version turned them all into
   spaces, and wrote back only indentation as tabs, with `-t`.  What you type

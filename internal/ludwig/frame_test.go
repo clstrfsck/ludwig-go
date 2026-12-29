@@ -749,5 +749,5 @@ func TestScreenOptions(t *testing.T) {
 	assert.Equal(t, "  None", optionList(Defaults.Options), "in batch mode")
 
 	SetScreenOptions()
-	assert.Equal(t, "(B,F,G,I,N,V)", optionList(Defaults.Options))
+	assert.Equal(t, "(B,F,G,I,N,T,V)", optionList(Defaults.Options))
 }

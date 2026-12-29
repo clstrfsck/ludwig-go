@@ -413,7 +413,7 @@ for new frames (using `$` prefix).
 | ---- | ------ | ------- | ----------- |
 | I | Auto-indent | On | New lines start where the text of the line before does. What they are indented with is as the I parameter says (5.5) |
 | W | Auto-wrap | Off | Text wraps at right margin during insert |
-| T | Tab key inserts space | Off | In insert mode the TAB key inserts white space up to the next tab stop (5.4), rather than moving Dot. What it inserts is as the I parameter says (5.5) |
+| T | Tab key inserts space | On | In insert mode the TAB key inserts white space up to the next tab stop (5.4), rather than moving Dot. What it inserts is as the I parameter says (5.5) |
 | V | View trailing blanks | On | The blanks at the end of each line are drawn on a background mixed from the theme's background and its colour for errors. Without a theme, or with one in the terminal's palette colours, a space is drawn as `·` and a tab as `→`. Blanks before Dot are not marked while Dot is among them or at the end of the line, so a space is not marked as it is typed |
 | N | Newline | On | Return/ZC in insert mode splits line (like SL) |
 | L | Line numbers | Off | Each line's number is shown in a gutter at the left of the window |
@@ -648,8 +648,8 @@ Advance Dot to the next line. Target column depends on options:
 
 #### ZT — Tab
 
-Move Dot right to the next tab stop. The TAB key does the same, unless option `T` (5.2)
-makes it insert white space.
+Move Dot right to the next tab stop. The TAB key does the same, except in insert mode with
+option `T` on (5.2), when it inserts white space.
 
 #### ZB — Backtab
 

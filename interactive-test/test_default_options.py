@@ -11,9 +11,22 @@ def test_return_splits_and_indents_the_line(editor):
     assert ed.quits_cleanly()
 
 
+def test_the_tab_key_inserts_white_space(editor):
+    ed = editor(content="one\nend\n", args=["-M", "-I", "-H", "f.txt"])
+    ed.settle(1.0)
+    ed.send("\t")
+    assert ed.row(0) == "        one"
+    ed.command("EP'K=O'")
+    ed.send("\t")
+    assert ed.row(0) == "        one", "in overtype mode it only moves"
+    assert ed.screen.cursor.x == 16
+    assert ed.quits_cleanly()
+    assert (ed.workdir / "f.txt").read_text() == "        one\nend\n"
+
+
 def test_the_initialization_file_can_turn_them_off(editor, tmp_path):
     rc = tmp_path / "rc"
-    rc.write_text("EP'$O=(-B,-F,-G,-I,-N,-V)'\n")
+    rc.write_text("EP'$O=(-B,-F,-G,-I,-N,-T,-V)'\n")
     ed = editor(content="    one two\nend\n", args=["-M", "-i", str(rc), "-H", "f.txt"])
     ed.settle(1.0)
     ed.command("EP")
@@ -25,6 +38,8 @@ def test_the_initialization_file_can_turn_them_off(editor, tmp_path):
     ed.send("\r")
     ed.settle()
     assert ed.row(0) == "    one two"
+    ed.send("\t")
+    assert [ed.row(i) for i in range(2)] == ["    one two", "end"], "TAB only moves"
     assert ed.quits_cleanly()
 
 

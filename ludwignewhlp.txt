@@ -109,7 +109,7 @@
  CTRL/F                  Window Forward               { Same as WF }
  CTRL/G                  Execute frame COMMAND        { Same as SX/COMMAND/ }
  CTRL/H or <BACKSPACE>   Cursor Left                  { Same as KL }
- CTRL/I or <TAB>         Tab                          { Same as KT }
+ CTRL/I or <TAB>         Tab, or insert space         { See EP'O=T' }
  CTRL/J or <LINEFEED>    Cursor Down                  { Same as KD }
  CTRL/K                  Delete Line                  { Same as DL }
  CTRL/L                  Create Line                  { Same as CL }
@@ -199,7 +199,7 @@
   KM     Keyboard Mapping    Maps a command string onto a keyboard key
   KO     Keyboard Overtype   Overtype mode--typed text overwrites existing
   KR     Keyboard Right      Same as right arrow key
-  KT     Tab                 Same as <TAB> key
+  KT     Tab                 Moves to the next tab stop
   KU     Keyboard Up         Same as up arrow key
   KX     Delete              Same as <DELETE> key
   M      Mark                Defines a mark; nM defines mark 1..9
@@ -274,7 +274,7 @@
 
   <RETURN>      Carriage Return   Places Dot on next line on margin or indent
   <LINEFEED>    Keyboard Down     Moves Dot to next line
-  <TAB>         Tab               Moves Dot to the next tab stop
+  <TAB>         Tab               Goes to the next tab stop, or inserts space
   <BACKSPACE>   Backspace         Moves Dot to left
   <DELETE>      Delete            Delete the previous character, move Dot left
   <BACKTAB>     Backtab           Moves Dot to the previous tab stop
@@ -1229,7 +1229,7 @@
 
      W    screen width
 
-     O    editor options:    (all but L, T and W on by default)
+     O    editor options:    (all but L and W on by default)
           =S     Show current options; $O=S shows those for new frames
           =B     Matching brackets: the opening bracket that matches a
                  closing bracket before Dot, and the closing bracket that
@@ -2563,7 +2563,7 @@
  set with -w on the command line, whatever EP'T=...' has set for the <TAB>
  key.  When the text before a tab changes, the tab gets narrower or wider, so
  that it still reaches a tab stop.
-   EP'O=T' makes the <TAB> key insert tabs or spaces, as EP'I=...' says.
+   The <TAB> key inserts tabs or spaces, as EP'I=...' says.
 
 
  EXAMPLES:
@@ -3341,7 +3341,7 @@
   KM     Key Mapping         Define a command key mapping
   KO     Overtype mode       Change to overtype mode
   KR     Cursor Right        Same as right arrow key
-  KT     Tab                 Same as <TAB> key
+  KT     Tab                 Moves to the next tab stop
   KU     Cursor Up           Same as up arrow key
   KX     Delete              Same as <DELETE> key
 
@@ -3497,8 +3497,8 @@
    Moves to the next tab position on the line, if any.  Tabs are set by
  default on columns 1, 9, 17,... etc.  See command EP for information on
  setting tabs.
-   Set EP'O=T' to have the <TAB> key insert space up to there instead.  UI
- inserts a tab.
+   In insert mode the <TAB> key inserts space up to there instead, unless
+ EP'O=(-T)' has been set.  UI inserts a tab.
 
 
 

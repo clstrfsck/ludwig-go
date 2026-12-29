@@ -200,7 +200,8 @@ func (p *tparParser) toInt() (int, error) {
 func SetScreenOptions() {
 	for _, opt := range []text.FrameOptionsElts{
 		text.OptBracketMatch, text.OptFindAsTyped, text.OptSearchMatches,
-		text.OptAutoIndent, text.OptNewLine, text.OptTrailingBlanks,
+		text.OptAutoIndent, text.OptNewLine, text.OptTabKeyInserts,
+		text.OptTrailingBlanks,
 	} {
 		Defaults.Options.Set(opt)
 	}

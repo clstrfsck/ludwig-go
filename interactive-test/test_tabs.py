@@ -120,6 +120,7 @@ def test_saving_inside_a_command_line_keeps_the_tabs(editor):
 
 def test_the_tab_key_inserts_white_space_with_option_t(editor):
     ed = _editor(editor, "ab\nend\n")
+    ed.command("EP'O=(-T)'")
     ed.send("\t")
     assert ed.row(0) == "ab", "without the option the key only moves"
     ed.key("back-tab")
