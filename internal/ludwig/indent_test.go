@@ -60,7 +60,6 @@ func TestTabLanguagesExist(t *testing.T) {
 // leaves it, and with tabs for new indentation.
 func indentedForTyping(t *testing.T) (*Frame, *text.Line, *fakeTerminal) {
 	t.Helper()
-	useTabWidth(t, 8)
 	ft := useFakeTerminal(t, 40, 6)
 	frame, lines := screenFrame(t, 40, 6, []string{"", "end"})
 	Screen.load(lines[0])

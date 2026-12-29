@@ -669,6 +669,7 @@ func FrameEdit(returnFrame *Frame, frameName string) (*Frame, bool) {
 	fptr.TabStops = Defaults.TabStops
 	fptr.Options = Defaults.Options
 	fptr.Indent = Defaults.Indent
+	fptr.TabWidth = FileData.TabWidth
 	fptr.GetTpar = text.TPar{}
 	fptr.GetPatternPtr = nil
 	fptr.EqsTpar = text.TPar{}

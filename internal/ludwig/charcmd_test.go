@@ -333,7 +333,6 @@ func TestAnInterruptPutsTabsBack(t *testing.T) {
 			"a234b   c"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			useTabWidth(t, 8)
 			frame, _, ft := commandFrame(t, "123456789", "ab      c")
 			t.Cleanup(text.EndStep)
 			editMode = tc.mode
@@ -638,7 +637,6 @@ func TestRuboutTakesATabAsOneCharacter(t *testing.T) {
 		{"OvertypeTooManyCharacters", modeOvertype, "ab^x", 9, 4, false, "ab^x", 9},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			useTabWidth(t, 8)
 			frame, _, _ := commandFrame(t, "")
 			t.Cleanup(text.EndStep)
 			frame.Dot.Col = 1

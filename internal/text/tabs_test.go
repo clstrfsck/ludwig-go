@@ -30,7 +30,7 @@ func requireWholeTabs(t *testing.T, frame *Frame, format string, args ...any) {
 func requireTabsFit(t *testing.T, frame *Frame, format string, args ...any) {
 	t.Helper()
 	for line := range frame.Lines() {
-		fits, _ := line.Str.tabFits(line.Used, TabWidth())
+		fits, _ := line.Str.tabFits(line.Used, frame.FileTabWidth())
 		require.Empty(t, fits, append([]any{format}, args...)...)
 	}
 }
@@ -174,4 +174,21 @@ func TestTextFromGivesWholeTabs(t *testing.T) {
 		str := line.TextFrom(tt.col, tt.length)
 		assert.Equal(t, tt.want, str.encodeRaw(0, str.Len()), "%d from %d", tt.length, tt.col)
 	}
+}
+
+func TestEachFrameHasItsOwnTabStops(t *testing.T) {
+	var frames []*Frame
+	for _, width := range []int{4, 8} {
+		frame := loadedFrame("x")
+		frame.TabWidth = width
+		frame.Indent = IndentTabs
+		frames = append(frames, frame)
+	}
+	for _, frame := range frames {
+		require.True(t, InsertTabs(1, &Mark{Line: frame.FirstLine(), Col: 2}))
+		require.True(t, InsertBlanksTo(9, &Mark{Line: frame.LastLine().Prev(), Col: 1}))
+	}
+	FitTabs()
+	assert.Equal(t, 13, frames[0].FirstLine().Used+1)
+	assert.Equal(t, 17, frames[1].FirstLine().Used+1)
 }

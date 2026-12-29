@@ -59,7 +59,6 @@ func captureMessages(t *testing.T) *[]string {
 }
 
 func TestReadDecidesEncoding(t *testing.T) {
-	useTabWidth(t, 8)
 	tests := []struct {
 		name     string
 		content  string
@@ -91,7 +90,6 @@ func TestReadDecidesEncoding(t *testing.T) {
 }
 
 func TestReadThenWriteGivesBackTheSameBytes(t *testing.T) {
-	useTabWidth(t, 8)
 	for name, content := range map[string]string{
 		"ASCII":                    "abc\ndef\n",
 		"UTF8":                     "café\nжук €\n🙂\n",
@@ -118,7 +116,6 @@ func TestReadThenWriteGivesBackTheSameBytes(t *testing.T) {
 }
 
 func TestLatinOneOutputSwitchesToUTF8(t *testing.T) {
-	useTabWidth(t, 8)
 	_, in := readAll(t, "caf\xe9\n")
 	require.Equal(t, EncodingLatin1, in.Encoding)
 	out := newWriteFyle(t, in)
@@ -149,7 +146,6 @@ func TestFailedSwitchLeavesTheOutputAsItWas(t *testing.T) {
 	if os.Geteuid() == 0 {
 		t.Skip("permissions do not stop root writing the directory")
 	}
-	useTabWidth(t, 8)
 	_, in := readAll(t, "caf\xe9\n")
 	out := newWriteFyle(t, in)
 	messages := captureMessages(t)
@@ -178,7 +174,6 @@ func TestOutputEncodingIsSettledByItsFirstAccentedLine(t *testing.T) {
 	// An input file is decided by its first accented byte, which a large
 	// file may not have reached when the output is written. The output must
 	// not change encoding part way when it does.
-	useTabWidth(t, 8)
 	in := &File{}
 	out := newWriteFyle(t, in)
 	write := func(s string) {
@@ -242,7 +237,6 @@ func TestSaveAfterASwitch(t *testing.T) {
 	// File save as the editor does it: lines paged out earlier, then the
 	// frame, whose € makes the output switch, then Save copies the unread
 	// tail and must leave the input at the start of that tail.
-	useTabWidth(t, 8)
 	captureMessages(t)
 	name := filepath.Join(t.TempDir(), "f.txt")
 	require.NoError(t, os.WriteFile(name, []byte("caf\xe9\npaged\nframe\nt\xfcil\nend\n"), 0o644))
@@ -278,7 +272,6 @@ func TestSaveAfterASwitch(t *testing.T) {
 }
 
 func TestSaveReadsBackInTheEncodingWritten(t *testing.T) {
-	useTabWidth(t, 8)
 	captureMessages(t)
 	dir := t.TempDir()
 	name := dir + "/f.txt"

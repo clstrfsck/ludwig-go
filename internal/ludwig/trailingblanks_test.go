@@ -112,7 +112,6 @@ func TestRuboutInOvertypeModeAtTheEndOfALine(t *testing.T) {
 // wide with option V on and Dot at dotCol of the first.
 func blanksScreen(t *testing.T, lines []string, dotCol int) (*Frame, *fakeTerminal) {
 	t.Helper()
-	useTabWidth(t, 8)
 	ft := useFakeTerminal(t, 30, 6)
 	frame, _ := screenFrame(t, 20, 6, make([]string, len(lines)))
 	frame.Options.Set(text.OptTrailingBlanks)

@@ -83,7 +83,7 @@ graph TD
 
     subgraph base["lower packages"]
         TXT["text<br/><small>SetDisplay(d Display)</small><br/><small>var Interrupted</small><br/><small>default: draws nothing</small>"]
-        FIL["files<br/><small>var ShowMessage, TabWidth</small><br/><small>var LendTerminal, Stdin</small><br/><small>default: discards messages</small>"]
+        FIL["files<br/><small>var ShowMessage</small><br/><small>var LendTerminal, Stdin</small><br/><small>default: discards messages</small>"]
     end
 
     LUD -. "assigns once, at start-up" .-> TXT

@@ -11,7 +11,6 @@ import (
 )
 
 func TestOutputEntabbing(t *testing.T) {
-	useTabWidth(t, 8)
 	tests := []struct {
 		name   string
 		input  string
@@ -54,11 +53,10 @@ func TestTabsAreReadAndWritten(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			useTabWidth(t, 4)
 			in := newReadFyle(t, content)
-			in.Entab = tt.in
+			in.Entab, in.TabWidth = tt.in, 4
 			out := newWriteFyle(t, in)
-			out.Entab = tt.out
+			out.Entab, out.TabWidth = tt.out, 4
 
 			require.True(t, CopyRest(in, out))
 
@@ -68,7 +66,6 @@ func TestTabsAreReadAndWritten(t *testing.T) {
 }
 
 func TestATabThatAnEditMovedIsWrittenAsATab(t *testing.T) {
-	useTabWidth(t, 8)
 	line := text.NewStrFrom("ab      c        d")
 	line.SetTab(3, 5)
 	line.SetTab(10, 8)
@@ -81,7 +78,6 @@ func TestATabThatAnEditMovedIsWrittenAsATab(t *testing.T) {
 }
 
 func TestSwitchingToUTF8KeepsTheTabsBefore(t *testing.T) {
-	useTabWidth(t, 8)
 	captureMessages(t)
 	in := newReadFyle(t, "\xe9\n")
 	_, _, ok := Read(in)

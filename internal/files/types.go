@@ -73,6 +73,9 @@ type File struct {
 	// Blocks holds the text of the lines read from the file.
 	Blocks text.Blocks
 
+	// TabWidth is how far apart the file's tab stops are, or 0 for
+	// text.DefaultTabWidth.
+	TabWidth int
 	// Settings is how an output file is written. Of an input file's, only
 	// Entab counts.
 	Settings

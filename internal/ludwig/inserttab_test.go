@@ -10,14 +10,6 @@ import (
 	"ludwig-go/internal/text"
 )
 
-// useTabWidth sets how far apart the tab stops of files are, for one test.
-func useTabWidth(t *testing.T, width int) {
-	t.Helper()
-	old := FileData.TabWidth
-	t.Cleanup(func() { FileData.TabWidth = old })
-	FileData.TabWidth = width
-}
-
 func TestInsertTabCommand(t *testing.T) {
 	for _, tc := range []struct {
 		command string
@@ -31,7 +23,6 @@ func TestInsertTabCommand(t *testing.T) {
 		{"5000UI", "abcd", false},
 	} {
 		t.Run(tc.command, func(t *testing.T) {
-			useTabWidth(t, 8)
 			frame, ed, _ := commandFrame(t, "abcd")
 			t.Cleanup(text.EndStep)
 			frame.TextModified = false
@@ -84,7 +75,6 @@ func TestTabKeyGoesToTheStopsOfTheFrame(t *testing.T) {
 		{"spaces in the text stay", regularTabStops(8), "a   b", 5, 1, "a   ^b"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			useTabWidth(t, 8)
 			frame, ed, _ := commandFrame(t, tc.line)
 			t.Cleanup(text.EndStep)
 			frame.TabStops, frame.Indent = tc.stops, text.IndentTabs
@@ -140,7 +130,6 @@ func TestTabKey(t *testing.T) {
 		{"moves Dot in a read-only frame", modeInsert, []text.FrameOptionsElts{text.OptTabKeyInserts, text.OptReadOnly}, text.IndentTabs, "abcd"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			useTabWidth(t, 8)
 			frame, ed, ft := commandFrame(t, "abcd")
 			t.Cleanup(text.EndStep)
 			ft.Type('z')

@@ -44,7 +44,6 @@ func newTestStr(content string) *text.Str {
 }
 
 func TestFilesysRead(t *testing.T) {
-	useTabWidth(t, 8)
 	t.Run("empty file returns false and sets Eof", func(t *testing.T) {
 		fyle := newReadFyle(t, "")
 		_, outlen, ok := Read(fyle)
@@ -206,8 +205,6 @@ func TestFilesysWriteEntab(t *testing.T) {
 		},
 	}
 
-	useTabWidth(t, 8)
-
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			f, err := os.CreateTemp("", "filesys-test-*")
@@ -231,15 +228,6 @@ func TestFilesysWriteEntab(t *testing.T) {
 			assert.Equal(t, tc.expected, string(data))
 		})
 	}
-}
-
-// useTabWidth sets the tab width the file layer uses for the duration of
-// the test.
-func useTabWidth(t *testing.T, width int) {
-	t.Helper()
-	old := TabWidth
-	TabWidth = func() int { return width }
-	t.Cleanup(func() { TabWidth = old })
 }
 
 func TestCloseWritesOutBufferedLines(t *testing.T) {
@@ -298,7 +286,6 @@ func TestFailedSaveLeavesTheOriginal(t *testing.T) {
 }
 
 func TestReadSplitsLinesTooLongForTheEditor(t *testing.T) {
-	useTabWidth(t, 8)
 	full := strings.Repeat("x", text.MaxStrLen)
 	tabs := strings.Repeat("\t", text.MaxStrLen/8)
 	fyle := newReadFyle(t, full+"\nshort\n"+tabs+"\n"+full+"yz\n"+full+"!\n"+full)
@@ -343,7 +330,6 @@ func TestClosingAnInputReportsSplitLines(t *testing.T) {
 }
 
 func TestCopyRestKeepsLongLinesWhole(t *testing.T) {
-	useTabWidth(t, 3)
 	long := strings.Repeat("x", text.MaxStrLen-1) + "\tz" + strings.Repeat("y", text.MaxStrLen)
 	// The tab is in the last column a line can have, so it takes the columns
 	// up to the next tab stop, not the 1 column Read would stop at, which
@@ -351,9 +337,11 @@ func TestCopyRestKeepsLongLinesWhole(t *testing.T) {
 	require.Greater(t, 3-(text.MaxStrLen-1)%3, 1)
 
 	in := newReadFyle(t, "loaded\n"+long+"\na  \n")
+	in.TabWidth = 3
 	_, _, ok := readLine(in)
 	require.True(t, ok)
 	out := newWriteFyle(t, nil)
+	out.TabWidth = 3
 
 	require.True(t, CopyRest(in, out))
 
@@ -363,7 +351,6 @@ func TestCopyRestKeepsLongLinesWhole(t *testing.T) {
 }
 
 func TestSaveKeepsUnreadLongLinesWhole(t *testing.T) {
-	useTabWidth(t, 8)
 	captureMessages(t)
 	long := strings.Repeat("x", text.MaxStrLen+5)
 	name := filepath.Join(t.TempDir(), "f.txt")

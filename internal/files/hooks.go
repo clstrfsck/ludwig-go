@@ -25,11 +25,6 @@ var Stdin = bufio.NewReader(os.Stdin)
 // terminal to hand over.
 var LendTerminal = func() (reclaim func(), err error) { return func() {}, nil }
 
-// TabWidth returns the tab stop width used when entabbing and detabbing
-// files, clamped to 2..8 when used. The editor sets it to read the width
-// the user chose.
-var TabWidth = func() int { return 8 }
-
 // Language returns the name of the language for syntax highlighting that
 // name stands for, ignoring case, or false if there is no such language.
 // The editor sets it; until then every name is taken as it is.

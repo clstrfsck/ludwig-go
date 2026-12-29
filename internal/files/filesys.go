@@ -4,6 +4,7 @@ package files
 
 import (
 	"bufio"
+	"cmp"
 	"errors"
 	"fmt"
 	"ludwig-go/internal/text"
@@ -275,16 +276,15 @@ func Abandon(fyle *File) (kept bool, err error) {
 	return true, nil
 }
 
-// TabStopWidth returns how far apart the tab stops of files are.
-func TabStopWidth() int {
-	return min(8, max(2, TabWidth()))
+// tabWidth returns how far apart the file's tab stops are.
+func (fyle *File) tabWidth() int {
+	return cmp.Or(fyle.TabWidth, text.DefaultTabWidth)
 }
 
 // entabIndent appends to dst the blanks that str's first used characters start
-// with, up to the last tab stop among them, as tabs. It returns that and the
-// column after them. The tabs must fit.
-func entabIndent(dst []byte, str *text.Str, used int) ([]byte, int) {
-	tabWidth := TabStopWidth()
+// with, up to the last tab stop among them, as tabs. Tab stops are tabWidth
+// columns apart. It returns that and the column after them. The tabs must fit.
+func entabIndent(dst []byte, str *text.Str, used, tabWidth int) ([]byte, int) {
 	blanks := 0
 	for blanks < used && str.Get(blanks+1) == ' ' {
 		blanks++
@@ -349,7 +349,7 @@ func (fyle *File) LineForm() text.LineForm {
 // its length and whether there was one. It is split as Read says, except that
 // with whole it can be of any length.
 func readPhysicalLine(fyle *File, buf *text.Str, whole bool) (int, bool) {
-	tabWidth := TabStopWidth()
+	tabWidth := fyle.tabWidth()
 	keepTabs := fyle.Entab != EntabNever
 
 	outlen := 0
@@ -577,14 +577,14 @@ func Rewind(fyle *File) bool {
 //
 // form is the line's, which says what ends it.
 func Write(fyle *File, buffer *text.Str, bufsiz int, form text.LineForm) bool {
-	buffer, bufsiz = buffer.WithTabsFitted(bufsiz, TabStopWidth())
+	buffer, bufsiz = buffer.WithTabsFitted(bufsiz, fyle.tabWidth())
 	if fyle.Trim {
 		bufsiz = buffer.TrimmedLen(' ', bufsiz)
 	}
 	line := append(fyle.encoded[:0], fyle.breaksBeforeNext()...)
 	from := 1
 	if fyle.Entab == EntabAlways {
-		line, from = entabIndent(line, buffer, bufsiz)
+		line, from = entabIndent(line, buffer, bufsiz, fyle.tabWidth())
 	}
 	line, err := encode(fyle, line, buffer, from, bufsiz)
 	if err != nil {
@@ -761,6 +761,7 @@ func Parse(
 	output *File,
 ) bool {
 	if parseKind == ParseStdin {
+		input.TabWidth = fileData.TabWidth
 		input.Valid = true
 		input.OsFile = os.Stdin
 		input.Reader = Stdin
@@ -942,7 +943,7 @@ func Parse(
 					optind++
 				}
 			case 'w':
-				if val, err := strconv.Atoi(optarg); err != nil || val < 2 || val > 8 {
+				if val, err := strconv.Atoi(optarg); err != nil || val < text.MinTabWidth || val > text.MaxTabWidth {
 					errors++
 				} else {
 					tabWidth = val
@@ -1007,6 +1008,12 @@ func Parse(
 	} else if createFlag || readOnlyFlag || initialize != "" || spaceFlag || versionFlag || startupOnlyFlag {
 		showMessage(fileUsage)
 		return false
+	}
+
+	for _, fyle := range []*File{input, output} {
+		if fyle != nil {
+			fyle.TabWidth = tabWidth
+		}
 	}
 
 	var file []string

@@ -29,9 +29,9 @@ func indentedFrame(t *testing.T, lines ...string) *Frame {
 
 func useTabWidth(t *testing.T, width int) {
 	t.Helper()
-	old := TabWidth
-	t.Cleanup(func() { TabWidth = old })
-	TabWidth = func() int { return width }
+	old := testTabWidth
+	t.Cleanup(func() { testTabWidth = old })
+	testTabWidth = width
 }
 
 func useLanguageWithTabs(t *testing.T, tabs bool) {

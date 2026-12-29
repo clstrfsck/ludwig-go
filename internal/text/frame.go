@@ -19,7 +19,10 @@ type Frame struct {
 	MarginRight  int
 	Options      FrameOptions
 	Indent       Indentation
-	Owner        any
+	// TabWidth is how far apart the tab stops of the frame's file are, or 0
+	// for DefaultTabWidth.
+	TabWidth int
+	Owner    any
 	// History records the frame's changes for undo, or is nil if they are
 	// not kept.
 	History *History

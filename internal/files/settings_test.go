@@ -41,7 +41,6 @@ func savedWith(t *testing.T, content string, s Settings) string {
 }
 
 func TestSettingsAreAppliedToWhatIsWritten(t *testing.T) {
-	useTabWidth(t, 8)
 	for _, tt := range []struct {
 		options, content, want string
 	}{
@@ -78,7 +77,6 @@ func TestSettingsAreAppliedToWhatIsWritten(t *testing.T) {
 }
 
 func TestSavingRandomFilesTwiceIsAsOnce(t *testing.T) {
-	useTabWidth(t, 8)
 	pieces := []string{"a", " ", "        ", "\t", "\n", "\n", "\r\n", "\r", "\u00e9"}
 	for seed := range uint64(300) {
 		r := rand.New(rand.NewPCG(seed, 5))

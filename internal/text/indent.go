@@ -119,13 +119,13 @@ func (line *Line) indentationFrom(col int) int {
 		return 0
 	}
 	from := min(col, line.Used+1)
-	return from - (from-1)%TabWidth()
+	return from - (from-1)%line.Frame().FileTabWidth()
 }
 
 // spacesToTabs makes tabs of the spaces in columns [from, to), as many as fit,
 // each reaching to the next tab stop of files.
 func (line *Line) spacesToTabs(from, to int) {
-	tabWidth := TabWidth()
+	tabWidth := line.Frame().FileTabWidth()
 	made := false
 	for col, width := from, 0; col < to; col += width {
 		width = tabWidth - (col-1)%tabWidth

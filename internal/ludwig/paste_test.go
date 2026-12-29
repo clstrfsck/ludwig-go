@@ -24,9 +24,6 @@ func pasteFrameOf(t *testing.T, lines []string, col int, paste terminal.Paste) (
 	frame, textLines := screenFrame(t, 40, 8, lines)
 	frame.Dot.Col = col
 	Screen.load(textLines[0])
-	oldTabWidth := FileData.TabWidth
-	FileData.TabWidth = 8
-	t.Cleanup(func() { FileData.TabWidth = oldTabWidth })
 
 	ft.QueuePaste(paste)
 	require.Equal(t, terminal.PasteKey, terminal.GetKey())

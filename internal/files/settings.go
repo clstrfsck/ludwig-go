@@ -254,6 +254,7 @@ func (fyle *File) ChangeSettings(s Settings) error {
 	in := &File{
 		Reader:   bufio.NewReader(io.MultiReader(written, strings.NewReader(fyle.ending.held))),
 		Encoding: fyle.Encoding,
+		TabWidth: fyle.TabWidth,
 	}
 	changed := *fyle
 	changed.useSettings(s)
@@ -300,6 +301,7 @@ func WouldChange(in, out *File, lines iter.Seq[*text.Line]) (bool, error) {
 
 	trial := &File{
 		OutputFlag: true,
+		TabWidth:   out.TabWidth,
 		Settings:   out.Settings,
 		Encoding:   out.Encoding,
 		Source:     out.Source,

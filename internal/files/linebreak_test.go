@@ -15,7 +15,6 @@ import (
 )
 
 func TestLineBreaksAreKept(t *testing.T) {
-	useTabWidth(t, 8)
 	long := strings.Repeat("x", text.MaxStrLen)
 	tests := []struct {
 		name    string
@@ -67,7 +66,6 @@ func TestLineBreaksAreKept(t *testing.T) {
 // TestRandomFilesAreWrittenAsRead reads lines as the editor does, their trailing
 // blanks apart from their text.
 func TestRandomFilesAreWrittenAsRead(t *testing.T) {
-	useTabWidth(t, 8)
 	pieces := []string{"a", "bcd", " ", "        ", "\t", "\n", "\r\n", "\r", "\v", "\f", "\u00e9", "\x00"}
 	for seed := range uint64(300) {
 		r := rand.New(rand.NewPCG(seed, 11))
@@ -99,7 +97,6 @@ func TestALineWithNoBreakGetsOneBeforeAnother(t *testing.T) {
 }
 
 func TestTrailingBlanksAreWritten(t *testing.T) {
-	useTabWidth(t, 8)
 	for _, tt := range []struct {
 		entab Entab
 		want  string
@@ -129,7 +126,6 @@ func TestCopyRestKeepsLineBreaks(t *testing.T) {
 }
 
 func TestSavingTwiceKeepsLineBreaks(t *testing.T) {
-	useTabWidth(t, 8)
 	captureMessages(t)
 	path := filepath.Join(t.TempDir(), "f.txt")
 	require.NoError(t, os.WriteFile(path, []byte("a\r\nb\r\n"), 0o644))
