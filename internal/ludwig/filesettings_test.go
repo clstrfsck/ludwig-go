@@ -130,3 +130,26 @@ func TestFFNeedsAnOutputFile(t *testing.T) {
 	frame, _, _, _ := fileTest(t)
 	assert.Equal(t, files.MsgNoOutput, frame.fileSettings(literalTpar("-z")))
 }
+
+func TestUndoingPastASaveLeavesTheFrameModified(t *testing.T) {
+	for _, options := range []string{"", "-z"} {
+		frame, fs, path := editFile(t, options, "a\n")
+		text.BeginStep(frame.Frame)
+		insertText(t, frame, "x")
+		text.EndStep()
+		text.BeginStep(frame.Frame)
+		require.True(t, fs.command(frame, CmdFileSave, LeadParamNone, 0, nil, nil, true))
+		text.EndStep()
+		assertFile(t, path, "xa\n")
+
+		require.True(t, userUndo(frame, LeadParamNone, 1))
+		require.Equal(t, []string{"a"}, frameText(frame))
+		assert.True(t, frame.TextModified)
+		require.True(t, userUndo(frame, LeadParamMinus, -1))
+		assert.False(t, frame.TextModified, "back to what was saved")
+
+		require.True(t, userUndo(frame, LeadParamNone, 1))
+		require.True(t, fs.command(frame, CmdFileEdit, LeadParamMinus, 0, nil, nil, true))
+		assertFile(t, path, "a\n")
+	}
+}

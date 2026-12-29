@@ -58,3 +58,15 @@ def test_ff_shows_and_sets_how_the_file_is_written(editor):
     assert ed.row(0).startswith("one")
     assert ed.quits_cleanly()
     assert _saved(ed) == b"one\ntwo\n"
+
+
+def test_an_undo_after_saving_is_saved_too(editor):
+    ed = _editor(editor, "one\n")
+    ed.send("x")
+    _run(ed, "FS")
+    ed.settle(0.5)
+    assert _saved(ed) == b"xone\n"
+    _run(ed, "UU")
+    assert ed.row(0) == "one"
+    assert ed.quits_cleanly()
+    assert _saved(ed) == b"one\n"

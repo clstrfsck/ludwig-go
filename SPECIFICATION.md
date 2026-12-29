@@ -384,7 +384,8 @@ across word wraps, ended by any command, such as RETURN or a cursor key.
 Undoing a step puts back the frame's text as it was before the step, with Dot,
 the Modified mark and the `TextModified` flag. Other marks moved by the step
 stay where it left them. Steps undone can be redone until the frame's text is
-changed again.
+changed again. FS keeps the history, and undoing or redoing away from the text that
+was saved leaves the frame modified, until undo or redo comes back to it.
 
 The history is cleared when lines are written out to the frame's file, by
 paging or closing the output, since the line numbers it holds no longer apply.

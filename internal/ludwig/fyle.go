@@ -860,7 +860,7 @@ func (fs *FileState) command(frame *Frame, command Commands, rept LeadParam, cou
 		if frame.InputFile != 0 {
 			fs.Files[frame.InputFile].LCounter = frame.InputCount
 		}
-		frame.TextModified = false
+		frame.MarkSaved()
 	}
 
 	return true

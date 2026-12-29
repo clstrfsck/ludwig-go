@@ -320,6 +320,34 @@ func (f *Frame) replay(from, to *[]*step) bool {
 	return true
 }
 
+// MarkSaved records that the frame has been saved with its text as it is now.
+// Its history then leaves it modified wherever undo and redo take it, but for
+// back here.
+func (f *Frame) MarkSaved() {
+	f.TextModified = false
+	h := f.History
+	if h == nil {
+		return
+	}
+	for _, steps := range [][]*step{h.done, h.undone} {
+		for _, s := range steps {
+			s.before.textModified, s.after.textModified = true, true
+		}
+	}
+	if h.open != nil {
+		h.open.before.textModified = true
+		return
+	}
+	for _, steps := range [][]*step{h.done, h.undone} {
+		if n := len(steps); n > 0 {
+			steps[n-1].after.textModified = false
+		}
+	}
+	if f == stepFrame {
+		stepBefore.textModified = false
+	}
+}
+
 // restartStep makes the state undo or redo left f in the starting state of
 // changes made later in the step that undid or redid, which go in a step
 // of their own.

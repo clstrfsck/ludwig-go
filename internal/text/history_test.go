@@ -674,3 +674,53 @@ func TestHistoryLimit(t *testing.T) {
 		assert.Equal(t, position{line: 2, col: 2}, snap(frame).dot, "Dot goes back to where it was when the history was cleared")
 	})
 }
+
+// TestAFrameIsModifiedUnlessItIsAsSaved makes, undoes and redoes random steps,
+// saving now and then, in the middle of a step too.
+func TestAFrameIsModifiedUnlessItIsAsSaved(t *testing.T) {
+	t.Cleanup(EndStep)
+	for seed := range uint64(200) {
+		r := rand.New(rand.NewPCG(seed, 13))
+		frame := loadedFrame("one", "two", "three")
+		frame.Dot = MarkCreate(frame.FirstLine(), 1, frame.Dot)
+		saved := lineTexts(frame)
+		for range 40 {
+			switch r.IntN(8) {
+			case 0:
+				frame.MarkSaved()
+				saved = lineTexts(frame)
+				if frame.Undo() {
+					require.True(t, frame.TextModified, "seed %d: undone", seed)
+					require.True(t, frame.Redo())
+					require.False(t, frame.TextModified, "seed %d: undone and redone", seed)
+				}
+				if frame.Redo() {
+					require.True(t, frame.TextModified, "seed %d: redone", seed)
+					require.True(t, frame.Undo())
+					require.False(t, frame.TextModified, "seed %d: redone and undone", seed)
+				}
+			case 1, 2, 3:
+				frame.Undo()
+			case 4:
+				frame.Redo()
+			case 5:
+				BeginStep(frame)
+				randomEdit(r, frame)
+				FitTabs()
+				frame.MarkSaved()
+				saved = lineTexts(frame)
+				randomEdit(r, frame)
+				frame.TextModified = true
+				EndStep()
+			default:
+				BeginStep(frame)
+				randomEdit(r, frame)
+				frame.TextModified = true
+				EndStep()
+			}
+			if !frame.TextModified {
+				require.Equal(t, saved, lineTexts(frame), "seed %d: unmodified, but not as saved", seed)
+			}
+		}
+	}
+}

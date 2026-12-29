@@ -84,7 +84,8 @@ New command-line options:
 `-nUU` and `<UU` redo them.  CTRL/_ undoes a step and CTRL/Y redoes one; most
 terminals send CTRL/_ for CTRL and `/` too.  A step is a command line, a key's
 command, a paste or a run of typed text.  Each frame has a history of its own,
-which is cleared when lines are written out to the frame's file.
+which is cleared when `FP` or closing the file writes lines out.  `FS` keeps it,
+and undoing past a save counts as an edit to save.
 
 ### Matching brackets
 
