@@ -56,7 +56,6 @@ type File struct {
 	// Fields for "FILESYS" only
 	Memory         string
 	Tnm            string
-	Entab          Entab
 	Create         bool
 	OsFile         *os.File
 	Reader         *bufio.Reader
@@ -73,6 +72,10 @@ type File struct {
 	decoded *text.Str
 	// Blocks holds the text of the lines read from the file.
 	Blocks text.Blocks
+
+	// Settings is how an output file is written. Of an input file's, only
+	// Entab counts.
+	Settings
 
 	// Fields for controlling version backup
 	Purge    bool
@@ -92,9 +95,7 @@ type File struct {
 	// lastBreak is what ended the line last read from an input file. It is
 	// BreakDefault for one split because it was too long.
 	lastBreak text.LineBreak
-	// unended records that the line last written to an output file has no
-	// line break, so that one must go before any other line.
-	unended bool
+	ending    ending
 	// SwitchedFor is the character that made a Latin-1 output switch to
 	// UTF-8, or 0 if it has not switched.
 	SwitchedFor rune
@@ -110,28 +111,14 @@ type File struct {
 	SplitWarned    bool
 }
 
-// Entab says whether files are written with the tabs and spaces they are edited
-// with, or all converted.
-type Entab int
-
-// The entab settings.
-const (
-	// EntabAuto converts nothing.
-	EntabAuto Entab = iota
-	// EntabAlways is set by -t. The indentation of every line is written as
-	// tabs.
-	EntabAlways
-	// EntabNever is set by -T. Tabs become spaces, both as an input file is
-	// read and as an output file is written.
-	EntabNever
-)
-
 // FileDefaults represents global file defaults
 type FileDefaults struct {
+	// Settings are for every file written without other options, but for
+	// UTF8, which is only for the file opened at start-up.
+	Settings
 	OldCmds      bool
 	Highlighting bool
 	Mouse        bool // whether clicks and the wheel are reported, in screen mode
-	Entab        Entab
 	Space        int
 	Initial      string
 	Purge        bool

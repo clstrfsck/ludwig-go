@@ -1678,7 +1678,7 @@
  copies any lines left in the input file to the output file, and closes
  both the input and output files.  No output file is created if the
  frame has not been modified.
-
+   The file name may follow the options described for FO.
 
 
 
@@ -1919,10 +1919,10 @@
  copies any lines left in the input file (if any) to the output file, and
  closes the output file.  No output file is created if the frame has not been
  modified.
-
-
-
-
+   The file name may follow options for how the file is written: -e lf,
+ -e crlf or -e cr for its line breaks, -z to take the blanks off the ends of
+ lines, -Z to keep them, -n to end it with a line break, -N to end it with
+ none, -t for tabs in indentation, -T for no tabs, and -U for UTF-8.
 
 
 

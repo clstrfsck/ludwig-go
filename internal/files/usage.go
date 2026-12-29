@@ -8,7 +8,7 @@ import (
 )
 
 // fileUsage is a single line, as it is shown on the message line of the screen.
-const fileUsage = "usage: [-L name] [-m file] [-M] [-t] [-T] [-U] [-b n] [-B n] " +
+const fileUsage = "usage: [-MnNtTUzZ] [-e lf|crlf|cr] [-bB n] [-L name] [-m file] " +
 	"[--] [file]"
 
 type optionHelp struct {
@@ -21,6 +21,7 @@ var commonOptions = []optionHelp{
 	{"-B n", "as -b, but delete all the extra backups, not just one"},
 	{"-c", "create a new file, which must not exist already"},
 	{"-C name", "theme for highlighting; \"-C list\" lists them"},
+	{"-e break", "end every line with lf, crlf or cr (default: as the input)"},
 	{"-h", "highlight syntax (default)"},
 	{"-H", "do not highlight syntax"},
 	{"-i file", "file of commands to execute at start-up (~/.ludwigrc)"},
@@ -28,6 +29,8 @@ var commonOptions = []optionHelp{
 	{"-L name", "language to highlight the file as; \"-L list\" lists them"},
 	{"-m file", "file that remembers the last file edited (~/.lud_memory)"},
 	{"-M", "do not use or update the memory file"},
+	{"-n", "end files with a line break (default: as edited)"},
+	{"-N", "end files with no line break, nor any empty lines"},
 	{"-o", "use the old command language (default)"},
 	{"-O", "use the new command language"},
 	{"-p", "use the mouse in the editor (default)"},
@@ -39,6 +42,8 @@ var commonOptions = []optionHelp{
 	{"-u, -?", "show this message"},
 	{"-U", "write the output file as UTF-8 (default: as the input)"},
 	{"-w n", "tab stop width, 2 to 8 (8)"},
+	{"-z", "take the blanks off the ends of lines"},
+	{"-Z", "keep the blanks at the ends of lines (default)"},
 }
 
 // compareOptions orders options by letter, the lower case of each first.

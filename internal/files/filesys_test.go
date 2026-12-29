@@ -216,8 +216,8 @@ func TestFilesysWriteEntab(t *testing.T) {
 			defer f.Close()
 
 			fyle := &File{
-				OsFile: f,
-				Entab:  tc.entab,
+				OsFile:   f,
+				Settings: Settings{Entab: tc.entab},
 			}
 			buf := newTestStr(tc.input)
 			ok := Write(fyle, buf, tc.bufsiz, text.LineForm{})

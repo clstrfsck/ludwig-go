@@ -69,6 +69,8 @@ New command-line options:
 | `-h`, `-H` | Turns [syntax highlighting](#syntax-highlighting) on (the default) or off |
 | `-L name` | Gives the language to highlight; `-L list` lists them |
 | `-p`, `-P` | Turns the [mouse](#mouse-paste-and-clipboard) on (the default) or off |
+| `-e lf`, `-e crlf`, `-e cr` | Sets the [line breaks](#how-files-are-saved) of files |
+| `-z`, `-Z`, `-n`, `-N` | Sets how [lines and files end](#how-files-are-saved) |
 | `-U` | Writes the output file as [UTF-8](#unicode) |
 | `-w n` | Sets the [tab width](#tabs), from 2 to 8 |
 | `-F font`, `-G size` | `ludwig-gui` only: the [window's](#ludwig-in-a-window) font and size |
@@ -128,6 +130,20 @@ of more than 32,000 characters, which is still split.
 A form feed or vertical tab no longer ends a line.  It is a character like any
 other, drawn as `␌` or `␋`, so line numbers agree with those of other programs.
 A line with nothing else on it still separates paragraphs.
+
+### How files are saved
+
+Options at start-up, or before the file name in `FE` and `FO`, change a whole
+file as it is saved, whether or not its lines are edited:
+
+- `-e lf`, `-e crlf` or `-e cr` gives every line that line break.
+- `-z` takes the blanks off the ends of lines, and `-Z` keeps them.
+- `-n` ends the file with a line break.  `-N` ends it with none, so it leaves out
+  any empty lines at the end.
+- `-t`, `-T` and `-U` are for [tabs](#tabs) and [UTF-8](#unicode).
+
+So `FE'-z -n notes.txt'` tidies `notes.txt` when you save it.  A file you do not
+edit is not written, so opening one changes nothing.
 
 ### Trailing blanks
 

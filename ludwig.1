@@ -225,6 +225,15 @@ instead.
 prints the names of the themes, shipped and the user's, sorted and each
 once, and exits without editing.
 .TP
+.B \-e break
+End every line of all output files with the given line break:
+.BR lf ,
+.B crlf
+or
+.BR cr .
+Without this option lines end as they did in the file read, and new lines as
+its first line does.
+.TP
 .B \-L name
 Highlight the file as the language
 .IR name ,
@@ -248,6 +257,15 @@ by default this file is ~/.lud_memory.
 .TP
 .B \-M
 Don't use, or set, the ludwig filename memory.
+.TP
+.B \-n
+End every output file with a line break.  Without this option or
+.BR \-N ,
+a file ends as it is in the frame.
+.TP
+.B \-N
+End no output file with a line break.  Empty lines at the end of a file are
+left out.
 .TP
 .B \-o
 Use the old command language.  This is the default action.
@@ -295,6 +313,13 @@ Display a usage message with a brief description of each option.
 .B \-w value
 Set how far apart the tab stops are, between 2 and 8 columns, both for the
 tabs in files and for the default stops of the tab key.  The default is 8.
+.TP
+.B \-z
+Take the spaces and tabs off the ends of all lines of all output files,
+edited or not.
+.TP
+.B \-Z
+Keep the spaces and tabs at the ends of lines.  This is the default action.
 .TP
 .B \-\-
 End the options, so that a following file name that starts with

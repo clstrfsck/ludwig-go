@@ -21,7 +21,7 @@ func TestParseShowsUsage(t *testing.T) {
 
 func TestCommandUsageDescribesEveryOption(t *testing.T) {
 	usage := commandUsage()
-	for _, c := range "bBcChHiILmMoOpPrstTUuw" {
+	for _, c := range "bBcCehHiILmMnNoOpPrstTUuwzZ" {
 		value := ` +\S`
 		if strings.ContainsRune(optionsWithValue, c) {
 			value = ` \S+ +\S`
@@ -46,5 +46,5 @@ func TestCommandUsageIsInAlphabeticalOrder(t *testing.T) {
 			letters.WriteByte(option[0])
 		}
 	}
-	assert.Equal(t, "bBcCFGhHiILmMoOpPrstTuUw-", letters.String())
+	assert.Equal(t, "bBcCeFGhHiILmMnNoOpPrstTuUwzZ-", letters.String())
 }

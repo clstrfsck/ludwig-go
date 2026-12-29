@@ -56,7 +56,7 @@ func createOpen(fyle *File, rfyle *File, ordinaryOpen bool) error {
 		}
 		fyle.EOF = false
 	} else { // otherwise open new file for output
-		fyle.unended = false
+		fyle.ending = ending{}
 		var related string
 		if rfyle != nil {
 			related = rfyle.Filename
@@ -164,7 +164,7 @@ func Close(fyle *File, action int, msgs bool) error {
 
 	// an output file to close
 	if action != 1 {
-		if err := fyle.Flush(); err != nil {
+		if err := fyle.finish(); err != nil {
 			return fmt.Errorf("Error writing (%s): %w", fyle.Tnm, err)
 		}
 	}
@@ -267,7 +267,7 @@ func Abandon(fyle *File) (kept bool, err error) {
 	if fyle.LCounter == 0 {
 		return false, Close(fyle, 1, false)
 	}
-	flushErr := fyle.Flush()
+	flushErr := fyle.finish()
 	closeErr := fyle.OsFile.Close()
 	if err := errors.Join(flushErr, closeErr); err != nil {
 		return false, fmt.Errorf("Error writing (%s): %w", fyle.Tnm, err)
@@ -392,7 +392,7 @@ func readPhysicalLine(fyle *File, buf *text.Str, whole bool) (int, bool) {
 			buf.SetGrowing(outlen, r)
 		}
 		if !whole && outlen >= text.MaxStrLen {
-			if !endLine(fyle) {
+			if !endLongLine(fyle) {
 				if fyle.SplitLines == 0 {
 					fyle.FirstSplitLine = fyle.LCounter + 1
 				}
@@ -417,10 +417,10 @@ func bufferedText(reader *bufio.Reader) []byte {
 	return ahead
 }
 
-// endLine reads the line break that follows a line as long as a line can be,
+// endLongLine reads the line break that follows a line as long as a line can be,
 // and reports whether there was one, or the file ended. A line that goes on
 // is too long, and the rest of it is read as the next line.
-func endLine(fyle *File) bool {
+func endLongLine(fyle *File) bool {
 	next, err := fyle.Reader.Peek(1)
 	if err != nil {
 		fyle.lastBreak = text.BreakNone
@@ -459,8 +459,12 @@ func (fyle *File) finishLineBreak(r rune) {
 }
 
 // breakChars returns the characters of lineBreak in fyle, whose usual line
-// break is that of the input file it replaces, if any.
+// break is that of the input file it replaces, if any, unless a setting gives
+// it another.
 func (fyle *File) breakChars(lineBreak text.LineBreak) string {
+	if fyle.WriteBreak != text.BreakDefault && lineBreak != text.BreakNone {
+		lineBreak = fyle.WriteBreak
+	}
 	if lineBreak == text.BreakDefault && fyle.Source != nil {
 		lineBreak = fyle.Source.LineBreak
 	}
@@ -482,6 +486,70 @@ func SplitMessage(fyle *File) string {
 		DisplayPath(fyle.Filename), text.MaxStrLen, fyle.FirstSplitLine)
 }
 
+// ending is what an output file has yet to be given after the line last
+// written to it, which depends on whether another follows.
+type ending struct {
+	// held is the line breaks since the last text, for FinalNever.
+	held string
+	// heldLines is how many empty lines held stands for.
+	heldLines int
+	// unended is whether the line last written has no line break, so that one
+	// must go before any other line.
+	unended bool
+	// empty is whether that line has no text, so that the file already ends
+	// with the line break before it.
+	empty bool
+}
+
+// breaksBeforeNext returns the line breaks to write before another line.
+func (fyle *File) breaksBeforeNext() string {
+	if fyle.ending.unended {
+		return fyle.ending.held + fyle.breakChars(text.BreakDefault)
+	}
+	return fyle.ending.held
+}
+
+// endLine adds lineBreak to line, which is what breaksBeforeNext returned and
+// then a line's text, and is empty of text if empty. It returns what of it to
+// write now, and holds the rest.
+func (fyle *File) endLine(line []byte, lineBreak text.LineBreak, empty bool) []byte {
+	next := ending{unended: lineBreak == text.BreakNone, empty: empty}
+	breakChars := fyle.breakChars(lineBreak)
+	switch {
+	case fyle.FinalBreak != FinalNever:
+		line = append(line, breakChars...)
+	case empty:
+		next.held = string(line) + breakChars
+		next.heldLines = fyle.ending.heldLines + 1
+		line = line[:0]
+	default:
+		next.held = breakChars
+	}
+	fyle.ending = next
+	return line
+}
+
+// finish writes how the file ends, as its settings say, after its last line.
+func (fyle *File) finish() error {
+	last := fyle.ending
+	fyle.ending = ending{}
+	if fyle.FinalBreak == FinalNever {
+		fyle.LCounter -= last.heldLines
+		return fyle.Flush()
+	}
+	breaks := last.held
+	switch {
+	case last.unended && last.empty:
+		fyle.LCounter--
+	case last.unended && fyle.FinalBreak == FinalAlways:
+		breaks += fyle.breakChars(text.BreakDefault)
+	}
+	if _, err := fyle.output().WriteString(breaks); err != nil {
+		return err
+	}
+	return fyle.Flush()
+}
+
 // Rewind rewinds file described by the fyle pointer
 func Rewind(fyle *File) bool {
 	if !seek(fyle.OsFile, 0) {
@@ -497,19 +565,18 @@ func Rewind(fyle *File) bool {
 // Write writes a line to a file
 // Attempts to write bufsiz characters from buffer to the file, in the file's
 // encoding. A Latin-1 file is switched to UTF-8, with a message, if it is
-// given a character Latin-1 cannot hold. Indentation is written as tabs with
-// -t, and tabs as spaces with -T. A line can be written
-// while the command that edited it is still running, so its tabs are fitted to
+// given a character Latin-1 cannot hold. The file's settings are applied to
+// the line. A line can be written while the command that edited it is still running, so its tabs are fitted to
 // the tab stops first. The line is buffered, so a failure to write it may be
 // reported by a later Write or by Close instead.
 //
 // form is the line's, which says what ends it.
 func Write(fyle *File, buffer *text.Str, bufsiz int, form text.LineForm) bool {
 	buffer, bufsiz = buffer.WithTabsFitted(bufsiz, TabStopWidth())
-	line := fyle.encoded[:0]
-	if fyle.unended {
-		line = append(line, fyle.breakChars(text.BreakDefault)...)
+	if fyle.Trim {
+		bufsiz = buffer.TrimmedLen(' ', bufsiz)
 	}
+	line := append(fyle.encoded[:0], fyle.breaksBeforeNext()...)
 	from := 1
 	if fyle.Entab == EntabAlways {
 		line, from = entabIndent(line, buffer, bufsiz)
@@ -519,9 +586,8 @@ func Write(fyle *File, buffer *text.Str, bufsiz int, form text.LineForm) bool {
 		showError(err)
 		return false
 	}
-	line = append(line, fyle.breakChars(form.Break)...)
+	line = fyle.endLine(line, form.Break, bufsiz == 0)
 	fyle.encoded = line
-	fyle.unended = form.Break == text.BreakNone
 	if _, err := fyle.output().Write(line); err != nil {
 		return false
 	}
@@ -545,7 +611,7 @@ func Save(iFyle *File, oFyle *File, copyLines int) bool {
 		if oFyle.Flush() != nil {
 			return false
 		}
-		inputPosition = tell(oFyle.OsFile)
+		inputPosition = tell(oFyle.OsFile) + int64(len(oFyle.breaksBeforeNext()))
 
 		if !CopyRest(iFyle, oFyle) {
 			return false
@@ -565,6 +631,7 @@ func Save(iFyle *File, oFyle *File, copyLines int) bool {
 		return false
 	}
 	written := oFyle.writeEncoding()
+	copyLines = min(copyLines, oFyle.LCounter)
 
 	// make the old output file the new input file
 	if iFyle == nil {
@@ -577,6 +644,9 @@ func Save(iFyle *File, oFyle *File, copyLines int) bool {
 	// The file is read back in the encoding it was just written in, which
 	// differs from the old input's when a Latin-1 file was written as UTF-8.
 	iFyle.Encoding = written
+	if oFyle.WriteBreak != text.BreakDefault {
+		iFyle.LineBreak = oFyle.WriteBreak
+	}
 
 	// rewind the input file
 	Rewind(iFyle)
@@ -622,7 +692,7 @@ func openInputErr(err error, name string) {
 
 // optionsWithValue are the options that Parse reads a value for, from the
 // argument after the option.
-const optionsWithValue = "bBCLimsw"
+const optionsWithValue = "bBCeLimsw"
 
 // FileParamArgs splits the parameter of a file command into the arguments
 // Parse takes. Leading words that start with "-" are options, each followed
@@ -694,7 +764,11 @@ func Parse(
 		return true
 	}
 
-	entab := fileData.Entab
+	settings := fileData.Settings
+	settingOrigin := OriginCommand
+	if parseKind == ParseCommand {
+		settingOrigin = OriginStartUp
+	}
 	highlighting := fileData.Highlighting
 	mouse := fileData.Mouse
 	theme := fileData.Theme
@@ -705,7 +779,7 @@ func Parse(
 
 	createFlag := false
 	readOnlyFlag := false
-	utf8Flag := false
+	onlyWrittenFlag := false
 	spaceFlag := false
 	startupOnlyFlag := false
 	listThemes := false
@@ -752,6 +826,17 @@ func Parse(
 			optarg := ""
 			if optind < len(argv) && !strings.HasPrefix(argv[optind], "-") {
 				optarg = argv[optind]
+			}
+
+			if strings.ContainsRune(settingLetters, c) {
+				onlyWrittenFlag = onlyWrittenFlag || strings.ContainsRune(onlyWritten, c)
+				switch {
+				case !settings.set(c, optarg, settingOrigin):
+					errors++
+				case strings.ContainsRune(optionsWithValue, c):
+					optind++
+				}
+				continue
 			}
 
 			switch c {
@@ -851,12 +936,6 @@ func Parse(
 					spaceFlag = true
 					optind++
 				}
-			case 't':
-				entab = EntabAlways
-			case 'T':
-				entab = EntabNever
-			case 'U':
-				utf8Flag = true
 			case 'w':
 				if val, err := strconv.Atoi(optarg); err != nil || val < 2 || val > 8 {
 					errors++
@@ -887,7 +966,7 @@ func Parse(
 		}
 	}
 
-	if utf8Flag && (parseKind == ParseInput || parseKind == ParseGlobalInput || parseKind == ParseExecute) {
+	if onlyWrittenFlag && (parseKind == ParseInput || parseKind == ParseGlobalInput || parseKind == ParseExecute) {
 		errors++
 	}
 	if language != "" && (parseKind == ParseOutput || parseKind == ParseGlobalInput || parseKind == ParseExecute) {
@@ -907,7 +986,9 @@ func Parse(
 		fileData.Highlighting = highlighting
 		fileData.Mouse = mouse
 		fileData.Theme = theme
-		fileData.Entab = entab
+		fileData.Settings = settings
+		fileData.UTF8 = false
+		fileData.Origins[SettingEncoding] = OriginNone
 		fileData.Space = space
 		fileData.Initial = initialize
 		fileData.Purge = purge
@@ -952,7 +1033,7 @@ func Parse(
 	}
 
 	if parseKind != ParseOutput {
-		input.Entab = entab
+		input.Settings = settings
 	}
 
 	switch parseKind {
@@ -992,12 +1073,9 @@ func Parse(
 			output.Filename = input.Filename
 		}
 		output.Memory = memory
-		output.Entab = entab
+		output.useSettings(settings)
 		output.Purge = purge
 		output.Versions = versions
-		if utf8Flag {
-			output.Encoding = EncodingUTF8
-		}
 
 		if readOnlyFlag {
 			input.Create = false
@@ -1074,12 +1152,9 @@ func Parse(
 			output.Filename = ""
 		}
 		output.Memory = memory
-		output.Entab = entab
+		output.useSettings(settings)
 		output.Purge = purge
 		output.Versions = versions
-		if utf8Flag {
-			output.Encoding = EncodingUTF8
-		}
 		output.Create = false
 		if output.Filename == "" || createOpen(output, input, true) != nil {
 			return false

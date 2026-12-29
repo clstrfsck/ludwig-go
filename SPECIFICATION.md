@@ -988,7 +988,8 @@ one. The Pascal editor had no such command.
 
 The parameter of FI, FO, FE, FX, FGI and FGO is a file name, which may be preceded by
 the options of Section 14 that apply to a single file: `-m file`, `-M`, `-t`, `-T`,
-`-b N` and `-B N`, with FO, FE and FGO, `-U`, and with FI and FE, `-L name`. Leading words that start with `-` are options; the rest of the
+`-b N` and `-B N`, with FO, FE and FGO, `-U`, `-e`, `-z`, `-Z`, `-n` and `-N` (11.7), and
+with FI and FE, `-L name`. Leading words that start with `-` are options; the rest of the
 parameter, spaces included, is the file name, so `FO/-U my file.txt/` writes
 `my file.txt` as UTF-8. `--` ends the options, for a name that starts with `-`. A file
 name, and the value of `-m`, may start with `~` or `~user` for a home directory. Options
@@ -1601,8 +1602,8 @@ It is also written with the line break, LF or CRLF, that the first line of the i
 it replaces ends with, so an edited file keeps that too. A file with no input is written
 with LF.
 
-A line that is not edited is written exactly as it was read, unless `-t` or `-T` changes
-its tabs (11.5). That covers what is not part of its text:
+A line that is not edited is written exactly as it was read, unless a file setting (11.7)
+changes it. That covers what is not part of its text:
 
 - A line break other than the file's: the other of LF and CRLF, or a CR on its own. The
   line keeps it even when edited; a new line gets the file's.
@@ -1675,6 +1676,28 @@ wrote back only indentation as tabs, with `-t`.
 FP writes all text above Dot to the output file, reads more text from the input file.
 This allows processing files larger than the frame's space by working on them in
 sections.
+
+### 11.7 File Settings
+
+These options change what is written to a file. They apply to every line of it, edited or
+not, including those that were never read into the frame:
+
+| Option | What is written |
+| ------ | --------------- |
+| `-e lf`, `-e crlf`, `-e cr` | Every line break, a CR on its own included, is the one named |
+| `-z` | No line has spaces or tabs at its end |
+| `-Z` | Blanks at the ends of lines are kept, which is the default |
+| `-n` | The last line ends with a line break. An empty file stays empty |
+| `-N` | The file does not end with a line break. Empty lines at its end are left out, as each is a line break |
+| `-t`, `-T` | Tabs are changed as in 11.5 |
+| `-U` | The file is UTF-8 (11.3) |
+
+Without them a file is written as 11.3 and 11.5 say. Blanks are taken off before the end of
+the file is settled, so with `-z` a last line of nothing but blanks counts as empty.
+
+At start-up each but `-U` is for every file written in the session, FGO's included. With
+FE, FO or FGO they are for that file, in place of those given at start-up. Giving one does
+not count as an edit, so a file that is not edited is not written.
 
 ## 12. Keyboard Interface
 
@@ -1783,6 +1806,9 @@ file is opened, and ER goes to the empty frame LUDWIG.
 | `-t` | Write the indentation of every line as tabs, and indent with them (see 11.5) |
 | `-T` | Write every tab as spaces, and indent with spaces; by default tabs and spaces are written as they are in the frame |
 | `-U` | Write the output file as UTF-8 (see 11.3) |
+| `-e lf`, `-e crlf`, `-e cr` | End every line written with that line break (see 11.7) |
+| `-z`, `-Z` | Take the blanks off the ends of lines written, or keep them (default; see 11.7) |
+| `-n`, `-N` | Write files that end with a line break, or that do not; by default they end as edited (see 11.7) |
 | `-b N` | Back up output files, deleting the oldest backup if there are N already (default 1; see 11.4) |
 | `-B N` | Back up output files, deleting all but N backups (see 11.4) |
 | `-o` | Use the old command language (default) |
