@@ -15,7 +15,6 @@ func charcmdInsert(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 	}
 	count = text.Abs(count)
 
-	oldDotCol := frame.Dot.Col
 	var maximum int
 	if frame.Dot.Col <= frame.Dot.Line.Used {
 		maximum = text.MaxStrLen - frame.Dot.Line.Used
@@ -23,21 +22,13 @@ func charcmdInsert(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 		maximum = text.MaxStrLen - frame.Dot.Col
 	}
 
-	var saved *savedLine
-	if !fromSpan {
-		saved = saveDotLine(frame)
-	}
-	inserted := 0
+	saved := saveDotLine(frame)
 	var eqlCol int
 
 	defer func() {
 		if terminal.Interrupted() {
 			cmdStatus = false
-			if saved != nil {
-				saved.restore(frame)
-			} else {
-				removeInserted(frame, oldDotCol, inserted)
-			}
+			saved.restore(frame)
 		} else if cmdStatus {
 			frame.ModifiedAtDot()
 			frame.Marks[text.MarkEquals] = text.MarkCreate(frame.Dot.Line, eqlCol, frame.Marks[text.MarkEquals])
@@ -49,7 +40,6 @@ func charcmdInsert(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 		cmdValid := count <= maximum
 		if cmdValid {
 			maximum -= count
-			inserted += count
 			if !text.InsertSpaces(count, frame.Dot) {
 				return
 			}
