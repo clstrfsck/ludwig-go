@@ -43,17 +43,11 @@ func execDeleteChar(s *execState) {
 				s.ed.oopsFrame().Dot,                    // leave at end
 			)
 			s.cmdSuccess = s.cmdErr == nil
-			s.ed.oopsFrame().TextModified = true
-			s.ed.oopsFrame().Marks[text.MarkModified] = text.MarkCreate(
-				s.ed.oopsFrame().Dot.Line,
-				s.ed.oopsFrame().Dot.Col,
-				s.ed.oopsFrame().Marks[text.MarkModified],
-			)
+			s.ed.oopsFrame().ModifiedAtDot()
 		} else {
 			s.cmdSuccess = text.Remove(theOtherMark, s.theMark)
 		}
-		s.currentFrame.TextModified = true
-		s.currentFrame.Marks[text.MarkModified] = text.MarkCreate(s.currentFrame.Dot.Line, s.currentFrame.Dot.Col, s.currentFrame.Marks[text.MarkModified])
+		s.currentFrame.ModifiedAtDot()
 	}
 }
 
@@ -76,16 +70,10 @@ func execDeleteLine(s *execState) {
 			text.LinesInject(lines, s.ed.oopsFrame().LastLine())
 			s.ed.oopsFrame().Marks[text.MarkEquals] = text.MarkCreate(firstLine, 1, s.ed.oopsFrame().Marks[text.MarkEquals])
 			s.ed.oopsFrame().Dot = text.MarkCreate(s.ed.oopsFrame().LastLine(), 1, s.ed.oopsFrame().Dot)
-			s.ed.oopsFrame().TextModified = true
-			s.ed.oopsFrame().Marks[text.MarkModified] = text.MarkCreate(
-				s.ed.oopsFrame().Dot.Line,
-				s.ed.oopsFrame().Dot.Col,
-				s.ed.oopsFrame().Marks[text.MarkModified],
-			)
+			s.ed.oopsFrame().ModifiedAtDot()
 		}
 		s.currentFrame.Dot.Col = dotCol
-		s.currentFrame.TextModified = true
-		s.currentFrame.Marks[text.MarkModified] = text.MarkCreate(s.currentFrame.Dot.Line, s.currentFrame.Dot.Col, s.currentFrame.Marks[text.MarkModified])
+		s.currentFrame.ModifiedAtDot()
 	}
 	s.cmdSuccess = true
 }
@@ -105,8 +93,7 @@ func execInsertLine(s *execState) {
 		} else {
 			s.currentFrame.Marks[text.MarkEquals] = text.MarkCreate(firstLine, s.currentFrame.Dot.Col, s.currentFrame.Marks[text.MarkEquals])
 		}
-		s.currentFrame.TextModified = true
-		s.currentFrame.Marks[text.MarkModified] = text.MarkCreate(s.currentFrame.Dot.Line, s.currentFrame.Dot.Col, s.currentFrame.Marks[text.MarkModified])
+		s.currentFrame.ModifiedAtDot()
 	} else {
 		s.currentFrame.Marks[text.MarkEquals] = text.MarkCreate(s.currentFrame.Dot.Line, s.currentFrame.Dot.Col, s.currentFrame.Marks[text.MarkEquals])
 	}
@@ -132,8 +119,7 @@ func execInsertText(s *execState) {
 			if request.Con == nil {
 				s.cmdSuccess = text.Insert(true, s.count, request.Str, request.Len, s.currentFrame.Dot)
 				if s.cmdSuccess && (s.count*request.Len != 0) {
-					s.currentFrame.TextModified = true
-					s.currentFrame.Marks[text.MarkModified] = text.MarkCreate(s.currentFrame.Dot.Line, s.currentFrame.Dot.Col, s.currentFrame.Marks[text.MarkModified])
+					s.currentFrame.ModifiedAtDot()
 				}
 			} else {
 				for i := 1; i <= s.count; i++ {
@@ -142,8 +128,7 @@ func execInsertText(s *execState) {
 						return
 					}
 				}
-				s.currentFrame.TextModified = true
-				s.currentFrame.Marks[text.MarkModified] = text.MarkCreate(s.currentFrame.Dot.Line, s.currentFrame.Dot.Col, s.currentFrame.Marks[text.MarkModified])
+				s.currentFrame.ModifiedAtDot()
 				s.cmdSuccess = true
 			}
 		}
@@ -192,8 +177,7 @@ func execInsertInvisible(s *execState) {
 	}
 	s.cmdSuccess = text.Insert(true, 1, newStr, s.count, s.currentFrame.Dot)
 	if s.cmdSuccess && s.count != 0 {
-		s.currentFrame.TextModified = true
-		s.currentFrame.Marks[text.MarkModified] = text.MarkCreate(s.currentFrame.Dot.Line, s.currentFrame.Dot.Col, s.currentFrame.Marks[text.MarkModified])
+		s.currentFrame.ModifiedAtDot()
 	}
 }
 
@@ -268,8 +252,7 @@ func execOvertypeText(s *execState) {
 		if s.cmdErr = tparGet1(s.currentFrame, s.tparam, s.command, &request); s.cmdErr == nil {
 			s.cmdSuccess = text.Overtype(true, s.count, request.Str, request.Len, s.currentFrame.Dot)
 			if s.cmdSuccess && (s.count*request.Len != 0) {
-				s.currentFrame.TextModified = true
-				s.currentFrame.Marks[text.MarkModified] = text.MarkCreate(s.currentFrame.Dot.Line, s.currentFrame.Dot.Col, s.currentFrame.Marks[text.MarkModified])
+				s.currentFrame.ModifiedAtDot()
 			}
 		}
 	}

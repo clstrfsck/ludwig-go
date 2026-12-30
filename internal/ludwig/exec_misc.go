@@ -115,8 +115,7 @@ func execOpSysCommand(s *execState) {
 			firstLine, lastLine := lines[0], lines[len(lines)-1]
 			text.LinesInject(lines, s.currentFrame.Dot.Line)
 			s.currentFrame.Marks[text.MarkEquals] = text.MarkCreate(firstLine, 1, s.currentFrame.Marks[text.MarkEquals])
-			s.currentFrame.TextModified = true
-			s.currentFrame.Marks[text.MarkModified] = text.MarkCreate(lastLine.Next(), 1, s.currentFrame.Marks[text.MarkModified])
+			s.currentFrame.ModifiedAt(lastLine.Next(), 1)
 			s.currentFrame.Dot = text.MarkCreate(lastLine.Next(), 1, s.currentFrame.Dot)
 			s.cmdSuccess = true
 		}
@@ -153,8 +152,7 @@ func execUserTrimBlanks(s *execState) {
 			return
 		}
 		if line.TrimBlanks() {
-			frame.TextModified = true
-			frame.Marks[text.MarkModified] = text.MarkCreate(line, line.Used+1, frame.Marks[text.MarkModified])
+			frame.ModifiedAt(line, line.Used+1)
 		}
 	}
 }
@@ -167,8 +165,7 @@ func execUserInsertTab(s *execState) {
 	}
 	s.cmdSuccess = true
 	if s.count > 0 {
-		frame.TextModified = true
-		frame.Marks[text.MarkModified] = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
+		frame.ModifiedAtDot()
 	}
 }
 

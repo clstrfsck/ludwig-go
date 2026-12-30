@@ -280,8 +280,7 @@ outerLoop:
 			frame.Marks[text.MarkEquals].Col,
 			oldEquals,
 		)
-		frame.TextModified = true
-		frame.Marks[text.MarkModified] = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
+		frame.ModifiedAtDot()
 		count--
 	}
 

@@ -41,8 +41,7 @@ func insertPaste(frame *Frame, paste terminal.Paste) error {
 		return err
 	}
 	padding.Indent(frame.Marks[text.MarkEquals].Line)
-	frame.TextModified = true
-	frame.Marks[text.MarkModified] = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
+	frame.ModifiedAtDot()
 
 	// A paste that ends with a line break has an empty last line, which is
 	// no line of what was copied.

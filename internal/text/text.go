@@ -61,12 +61,7 @@ func (line *Line) RealizeNull() {
 	newNull := NewLine()
 	LinesInject([]*Line{newNull}, line)
 	MarksShift(line, 1, MaxStrLenP, newNull, 1)
-	newNull.Frame().TextModified = true
-	newNull.Frame().Marks[MarkModified] = MarkCreate(
-		newNull.Frame().Dot.Line,
-		newNull.Frame().Dot.Col,
-		newNull.Frame().Marks[MarkModified],
-	)
+	newNull.Frame().ModifiedAtDot()
 }
 
 // Insert inserts text at a specified position. Inside a tab, the tab's columns
@@ -599,11 +594,9 @@ func Move(
 			return newStart, newEnd, MsgNoRoomOnLine
 		}
 		if !copying {
-			markTwo.Line.Frame().TextModified = true
-			markTwo.Line.Frame().Marks[MarkModified] = MarkCreate(markTwo.Line, markTwo.Col, markTwo.Line.Frame().Marks[MarkModified])
+			markTwo.Line.Frame().ModifiedAt(markTwo.Line, markTwo.Col)
 		}
-		newEnd.Line.Frame().TextModified = true
-		newEnd.Line.Frame().Marks[MarkModified] = MarkCreate(newEnd.Line, newEnd.Col, newEnd.Line.Frame().Marks[MarkModified])
+		newEnd.Line.Frame().ModifiedAt(newEnd.Line, newEnd.Col)
 	}
 	return newStart, newEnd, nil
 }
@@ -725,8 +718,7 @@ func SplitLine(beforeMark *Mark, newCol int, equalsMark *Mark) (*Mark, error) {
 		}
 		indented.spacesToTabs(1, min(newCol, indented.Used+1))
 	}
-	frame.Marks[MarkModified] = MarkCreate(beforeMark.Line, beforeMark.Col, frame.Marks[MarkModified])
-	frame.TextModified = true
+	frame.ModifiedAt(beforeMark.Line, beforeMark.Col)
 	equalsMark = MarkCreate(equalsLine, equalsCol, equalsMark)
 	return equalsMark, nil
 }

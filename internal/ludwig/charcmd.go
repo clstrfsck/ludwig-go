@@ -39,8 +39,7 @@ func charcmdInsert(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 				removeInserted(frame, oldDotCol, inserted)
 			}
 		} else if cmdStatus {
-			frame.TextModified = true
-			frame.Marks[text.MarkModified] = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
+			frame.ModifiedAtDot()
 			frame.Marks[text.MarkEquals] = text.MarkCreate(frame.Dot.Line, eqlCol, frame.Marks[text.MarkEquals])
 		}
 		result = cmdStatus || !fromSpan
@@ -91,8 +90,7 @@ func joinLines(frame *Frame) bool {
 	theOtherMark = text.MarkCreate(bLine, bLine.Used+1, theOtherMark)
 	defer func() { theOtherMark = text.MarkDestroy(theOtherMark) }()
 	if text.Remove(theOtherMark, frame.Dot) {
-		frame.TextModified = true
-		frame.Marks[text.MarkModified] = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
+		frame.ModifiedAtDot()
 		return true
 	}
 	return false
@@ -126,8 +124,7 @@ func charcmdDelete(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 
 	defer func() {
 		if cmdStatus {
-			frame.TextModified = true
-			frame.Marks[text.MarkModified] = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
+			frame.ModifiedAtDot()
 			if frame.Marks[text.MarkEquals] != nil {
 				frame.Marks[text.MarkEquals] = text.MarkDestroy(frame.Marks[text.MarkEquals])
 			}
@@ -217,8 +214,7 @@ func charcmdRubout(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 
 	defer func() {
 		if cmdStatus {
-			frame.TextModified = true
-			frame.Marks[text.MarkModified] = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
+			frame.ModifiedAtDot()
 			frame.Marks[text.MarkEquals] = text.MarkCreate(frame.Dot.Line, eqlCol, frame.Marks[text.MarkEquals])
 		}
 		result = cmdStatus || !fromSpan
