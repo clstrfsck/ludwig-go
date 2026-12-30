@@ -2,7 +2,7 @@
 
 Goal: tests that fail when the code is wrong, not just more coverage.
 Baseline at `433cea7`: 83.5% unit coverage of `internal/`; 73% of sampled mutants in covered code caught.
-The work is one branch, one commit per step, merged when all are done.
+Steps 1 and 2 are one PR. Step 3 is a series of small ones, a few files each, so that no branch is open for long.
 
 ## 1. Fix the known bad tests (done)
 - Remove the check in `caseditto_test.go` that a list contains its own elements; it cannot fail.
