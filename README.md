@@ -63,6 +63,8 @@ task window-test
 task check
 # Report known vulnerabilities in code the editor calls (needs network)
 task vulncheck
+# Report changes to a package or file that no unit test notices
+task mutation -- internal/pattern
 # Build bin/ludwigkeys, which shows the key name UK takes for each key typed
 task build-keys
 # See Taskfile.yml for more

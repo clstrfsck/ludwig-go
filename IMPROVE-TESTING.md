@@ -12,19 +12,29 @@ The work is one branch, one commit per step, merged when all are done.
 - Two of the 11 were fine, as nil is the specific result. One was dropped, and the rest now check results.
 - Found on the way: a pattern did not find a match that starts inside a failed one, so `'ab'` was not found in `aab`. That has since been fixed separately, along with how patterns match positionals.
 
-## 2. Add mutation testing, with an existing tool if one fits
-- Trial `gomagi` and `gomutants` side by side on `internal/pattern`, in a scratch copy of the repo.
-- Turn on `gomagi`'s opt-in removal of calls, assignments and `&&`/`||` operands, so that the two are comparable.
-- Compare known survivors found, run time, memory limits, and how easy the results are to use.
-- Time both on one file of `internal/ludwig` too, as `gomutants` appears to build each mutant separately.
-- If neither fits, trial `gomu` the same way. Write our own in `tools/mutation` only if all three fail.
-- `ooze` is ruled out: it runs the whole test command for every mutant and has no statement removal.
-- Pin the chosen tool in `tools/go.mod`, like `staticcheck`.
-- Exclude code that touches the real system: `sys.go`, `suspend.go`, clipboard and `*_darwin.go` files.
-- Run it inside `sandbox-exec` on macOS; on Linux, only in a container or CI.
-- Add `task mutation`, taking a package or file so that a normal run stays short.
-- Record reviewed harmless survivors with a reason, using the tool's own mechanism if it has one.
-- Take a new baseline score with the chosen tool; its mutants differ, so 73% is not comparable.
+## 2. Add mutation testing, with an existing tool if one fits (done)
+- `gomagi` was chosen over `gomutants`. On `internal/pattern` it took 17s for comparable changes, against 473s; on `findtyped.go`, 19s against 233s.
+- They disagreed about 23 changes that both made. `gomagi` was right about all of them; `gomutants` had given up on 22 that survive.
+- `task mutation -- <package or file>` runs it, in `sandbox-exec` on macOS; on Linux it runs only in a container or CI.
+- It is pinned in `tools/mutation/go.mod`, not `tools/go.mod`, as it needs a newer Go than `task lint` has in CI.
+- It leaves out `sys.go`, `suspend.go`, the clipboard and `*_darwin.go`, which touch the real system.
+- It makes the default changes, and removes calls, assignments, blocks and operands and returns zero values. `--include-mutators all` makes them all, but reports one gap many times.
+- On macOS it does not limit memory, and took 11 GB with every kind of change. Use `--workers` if that is too much.
+- A harmless survivor can only be recorded with a `//gomagi:ignore` comment on its line. None are, until step 3 shows how many there are.
+- Baseline, about 14 minutes for all of `internal/`: 76.8% of the changes that tests ran and that did not time out were caught.
+
+| Package | Caught | Survived | Not run | Timed out | Score |
+|---|---|---|---|---|---|
+| `ludwig` | 6431 | 2306 | 1776 | 324 | 73.6% |
+| `text` | 1976 | 575 | 193 | 73 | 77.5% |
+| `window` | 521 | 141 | 199 | 2 | 78.7% |
+| `files` | 1009 | 262 | 476 | 29 | 79.4% |
+| `terminal` | 1039 | 229 | 254 | 27 | 81.9% |
+| `pattern` | 866 | 180 | 169 | 70 | 82.8% |
+| `highlight` | 444 | 81 | 18 | 7 | 84.6% |
+| `editorconfig` | 270 | 31 | 3 | 18 | 89.7% |
+| `grammar` | 7 | 0 | 10 | 0 | 100% |
+| `app` | 4 | 0 | 125 | 0 | 100% |
 
 ## 3. Close the gaps, weakest first
 - Commands whose work can be deleted unnoticed: `execMouse`, `execEqualString`, `execDeleteParagraph`.
