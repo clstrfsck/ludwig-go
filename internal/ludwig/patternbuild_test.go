@@ -19,13 +19,13 @@ func TestPatternBuildReusesTable(t *testing.T) {
 
 	// Rebuilding clears the states and converts again, so mark the table and
 	// check the mark survives: the same pattern must not be rebuilt.
-	first.States[0].LeftContextCheck = true
+	first.States[0].FinalAccept = true
 	states := first.StatesUsed
 
 	second, ok := eqsgetrepPatternBuild(frame, tpar, first)
 
 	require.True(t, ok)
 	assert.Same(t, first, second)
-	assert.True(t, second.States[0].LeftContextCheck, "the table should not be rebuilt")
+	assert.True(t, second.States[0].FinalAccept, "the table should not be rebuilt")
 	assert.Equal(t, states, second.StatesUsed)
 }

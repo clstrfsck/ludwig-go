@@ -5,6 +5,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"ludwig-go/internal/pattern"
 	"ludwig-go/internal/text"
 )
@@ -56,4 +57,30 @@ func TestSetPatternLineReusesItsBufferAcrossLines(t *testing.T) {
 	assert.Equal(t, "short", string(pl.Text), "nothing should be left from the longer line")
 	assert.Zero(t, pl.MarkCols[1], "the mark is on the other line")
 	assert.Same(t, first, &pl.Text[0], "the buffer should be reused")
+}
+
+func TestPatternCommandsFindMatchesInsideFailedAttempts(t *testing.T) {
+	for _, tc := range []struct {
+		name, line, commands, want string
+		col                        int
+	}{
+		{"Get", "aab ab", "G`'ab'`", "aab ab", 4},
+		{"GetTheSecond", "aab aab", "2G`'ab'`", "aab aab", 8},
+		{"GetBackwards", "aab b", ">J -G`'ab'`", "aab b", 2},
+		{"ReplaceAll", "aab aaab b", ">R`'ab'`X`", "aX aaX b", 7},
+		{"ReplaceTheLongest", "aaab ab b", ">R`+'a''b'`X`", "X X b", 4},
+		{"GetEmptyMatchesMovesOn", "bbab", "3G`*'a'`", "bbab", 4},
+		{"GetTestsAMarkAfterTheLastMatch", "ab c", "J 1M -J 2G`'a'|@1'b'`", "ab c", 3},
+		{"EqualStringAtDot", "aab", "J EQS`'ab'`[I/!/]", "a!ab", 3},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			frame, ed, ft := commandFrame(t, tc.line, "")
+
+			frame, ok := runCommands(t, frame, ed, tc.commands)
+
+			require.True(t, ok, "message: %q", ft.Shown())
+			assert.Equal(t, tc.want, frameText(frame)[0])
+			assert.Equal(t, tc.col, frame.Dot.Col, "Dot's column")
+		})
+	}
 }

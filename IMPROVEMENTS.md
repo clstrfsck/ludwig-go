@@ -476,6 +476,15 @@ Size: small, but it changes what an old command does.
       in the reply. That would also serve `FO` and `FX`, but TAB does most
       of that.
 
+22. **Lazy repeats in patterns.** A repeat takes as much as it can, so text up
+    to an end marker has to be written by excluding the marker, as in
+    `` `'"',*-D/"/,'"'` ``. That is awkward if the marker is longer than one
+    character. `*?` and `+?` are free in the pattern syntax, and could take as
+    little as they can. The pass in `contexts.go` that finds the middle context
+    could rank matches by them, and patterns that use them would need that pass
+    even without contexts. `?` alone could mean `[0,1]`, so the two should be
+    designed together.
+
 ## Internals
 
 ### 15. Text storage
@@ -587,7 +596,7 @@ limit is deferred until the tab ruler has an answer. Until then a longer line is
 still split when its file is read, and saving writes the added line breaks, the
 only item left where Ludwig changes a file without being asked.
 
-Items 5, 17 and 21 are independent of each other, and could each be a branch
-at any time. Items 11 and 12 change how the screen is drawn and need plans of
+Items 5, 17, 21 and 22 are independent of each other, and could each be a
+branch at any time. Items 11 and 12 change how the screen is drawn and need plans of
 their own. The clearer errors in item 19 are postponed, as
 they could change many system tests.

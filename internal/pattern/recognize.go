@@ -91,55 +91,6 @@ func (in *patternInput) next() {
 	}
 }
 
-// patternCursor is the position in the DFA. started is false once the match
-// has moved past a state that may start a pattern, which suppresses
-// transitions that may only be taken from the start.
-type patternCursor struct {
-	state   int
-	started bool
-}
-
-func (c *patternCursor) advance(dfaTablePointer *Table, ch rune, inputSet charSet, markFlag bool) bool {
-	found := false
-	transitionPointer := dfaTablePointer.States[c.state].Transitions
-	if markFlag { // look for transitions on positionals only
-		auxState := patternDFAKill
-		for transitionPointer != nil && !found {
-			if transitionPointer.TransitionAcceptSet.Intersects(inputSet) {
-				found = true
-				if transitionPointer.StartFlag && !c.started {
-					auxState = patternDFAKill
-				} else {
-					auxState = transitionPointer.AcceptNextState
-				}
-			} else {
-				transitionPointer = transitionPointer.NextTransition
-			}
-		}
-		if auxState == patternDFAKill {
-			found = false
-		} else {
-			c.state = auxState
-		}
-	} else {
-		for transitionPointer != nil && !found {
-			if transitionPointer.TransitionAcceptSet.Has(int(ch)) {
-				found = true
-				if transitionPointer.StartFlag && !c.started {
-					c.state = patternDFAKill
-				} else {
-					c.state = transitionPointer.AcceptNextState
-				}
-			} else {
-				transitionPointer = transitionPointer.NextTransition
-			}
-		}
-	}
-	c.started = (c.started && dfaTablePointer.States[c.state].PatternStart) ||
-		(c.state == patternDFAFail) || (c.state == patternDFAKill)
-	return found
-}
-
 // Match is the span a pattern matched: Start and Finish are the
 // columns either side of the middle context, where Dot and Equals go.
 type Match struct {
@@ -147,109 +98,138 @@ type Match struct {
 	Finish int
 }
 
-// Recognize looks for a match of the pattern in line, starting at
-// startCol, and reports whether one was found. markFlag carries between
-// calls on the same line whether the positionals at the current column have
-// already been consumed.
-func Recognize(
-	dfaTablePointer *Table,
-	line *Line,
-	startCol int,
-	markFlag *bool,
-) (Match, bool) {
-	input := patternInput{
+// attempt is a match being tried from one column. The attempts for all columns
+// go through the line together, so that it is read only once.
+type attempt struct {
+	state int
+	start int
+}
+
+// step moves a on by the element that in is at, and reports whether it can still
+// match. Positionals that the pattern does not test for are passed over.
+func (a *attempt) step(table *Table, in *patternInput) bool {
+	for t := table.States[a.state].Transitions; t != nil; t = t.NextTransition {
+		if in.accepted(t.TransitionAcceptSet) {
+			if t.AcceptNextState == patternDFAKill {
+				break
+			}
+			a.state = t.AcceptNextState
+			return true
+		}
+	}
+	return in.markFlag
+}
+
+func (in *patternInput) accepted(set charSet) bool {
+	if in.markFlag {
+		return set.Intersects(in.set)
+	}
+	return set.Has(int(in.ch))
+}
+
+// pushSpace moves on to the space past the end of the line, which a pattern can
+// match one of.
+func (in *patternInput) pushSpace() {
+	in.column = in.length + 1
+	in.ch = ' '
+	in.markFlag = false
+}
+
+// attempts holds the attempts still going, those from earlier columns first. No
+// two are in the same state, as they would go on to match the same text. A table
+// keeps its attempts from line to line, so that searching does not allocate for
+// each.
+type attempts struct {
+	going []attempt
+	// lastSeen holds, for each state, the last step that left an attempt in it.
+	lastSeen []int
+	steps    int
+
+	found bool
+	best  Match
+}
+
+func (as *attempts) start(states, column int) {
+	if as.lastSeen == nil {
+		as.lastSeen = make([]int, states)
+	}
+	as.going = append(as.going[:0], attempt{patternDFAStart, column})
+	as.best, as.found = Match{}, false
+}
+
+// step moves every attempt on by the element that in is at, and starts one from
+// the next column if that was a character. An attempt that has matched is better
+// than those from later columns, so they are dropped, but it goes on as it may
+// match more, and so do those from earlier columns.
+func (as *attempts) step(table *Table, in *patternInput) {
+	going := as.going
+	as.going = as.going[:0]
+	as.steps++
+	for _, a := range going {
+		if a.step(table, in) && as.keep(table, a, in.column) {
+			return
+		}
+	}
+	if !as.found && !in.markFlag {
+		as.keep(table, attempt{patternDFAStart, in.column}, in.column)
+	}
+}
+
+// keep adds a to those going, unless one from an earlier column is in the same
+// state, and reports whether it has matched.
+func (as *attempts) keep(table *Table, a attempt, column int) bool {
+	if as.lastSeen[a.state] == as.steps {
+		return false
+	}
+	as.lastSeen[a.state] = as.steps
+	as.going = append(as.going, a)
+	if !table.States[a.state].FinalAccept {
+		return false
+	}
+	as.best, as.found = Match{a.start, column}, true
+	return true
+}
+
+// startSettled reports whether the match that has been found starts before any
+// other that could be.
+func (as *attempts) startSettled() bool {
+	return as.found && (len(as.going) == 0 || as.going[0].start == as.best.Start)
+}
+
+// Recognize looks for the first match of the pattern in line from startCol on,
+// and reports whether there is one. Of the matches that start there, it takes the
+// one with the shortest left context, and then the longest middle context.
+// pastPositionals says that the positionals at startCol have already been
+// matched, and an empty match found there, so only its character is left.
+func Recognize(table *Table, line *Line, startCol int, pastPositionals bool) (Match, bool) {
+	in := patternInput{
 		line:     line,
 		length:   len(line.Text),
 		column:   startCol,
-		markFlag: *markFlag,
+		markFlag: pastPositionals,
+	}
+	afterStart := in
+	as := &table.attempts
+	as.start(len(table.States), startCol)
+	hasContexts := table.contexts != nil
+	for len(as.going) > 0 && !in.endOfLine && !(hasContexts && as.startSettled()) {
+		in.next()
+		as.step(table, &in)
+	}
+	if in.endOfLine {
+		in.pushSpace()
+		as.step(table, &in)
+	}
+	if !as.found || !hasContexts {
+		return as.best, as.found
 	}
 
-	match := Match{Start: startCol, Finish: startCol}
-	cursor := patternCursor{state: patternDFAStart, started: true}
-	found := false
-	fail := false
-	leftFlag := false
-
-	for {
-		for {
-			input.next()
-			if cursor.advance(dfaTablePointer, input.ch, input.set, input.markFlag) {
-				if cursor.state == patternDFAKill {
-					cursor.state = patternDFAStart
-				} else if cursor.state == patternDFAFail {
-					fail = true
-					startCol++
-					input.column = startCol + 1
-					cursor.state = patternDFAStart
-				}
-				dfaState := &dfaTablePointer.States[cursor.state]
-				if dfaState.LeftTransition {
-					match.Start = input.column
-				} else if dfaState.LeftContextCheck {
-					if leftFlag {
-						match.Start = input.column - 1
-					} else {
-						leftFlag = true
-					}
-				}
-				if dfaState.RightTransition {
-					match.Finish = input.column
-				}
-			}
-			if dfaTablePointer.States[cursor.state].FinalAccept || input.endOfLine {
-				break
-			}
-		}
-
-		if !input.endOfLine {
-			for {
-				input.next()
-				if cursor.advance(dfaTablePointer, input.ch, input.set, input.markFlag) {
-					if cursor.state == patternDFAKill {
-						found = true
-					} else if cursor.state == patternDFAFail {
-						fail = true
-						startCol++
-						input.column = startCol + 1
-						cursor.state = patternDFAStart
-					}
-					if dfaTablePointer.States[cursor.state].RightTransition {
-						match.Finish = input.column
-					}
-				}
-				if found || fail || input.endOfLine {
-					break
-				}
-			}
-		}
-
-		if found || input.endOfLine {
-			break
-		}
+	if !pastPositionals {
+		in = patternInput{line: line, length: len(line.Text), column: as.best.Start}
+		return table.contexts.middle(&in, 0)
 	}
-
-	if !found { // must also be end of line push through the white space at end of line
-		flag := dfaTablePointer.States[cursor.state].FinalAccept
-		if cursor.advance(dfaTablePointer, ' ', charSet{}, false) {
-			// note end of line positional will already have been processed
-			if (cursor.state == patternDFAKill) && flag {
-				found = true
-			}
-			dfaState := &dfaTablePointer.States[cursor.state]
-			if dfaState.RightTransition {
-				match.Finish = len(line.Text) + 1
-			}
-			if dfaState.LeftTransition {
-				match.Start = len(line.Text) + 1
-			}
-			if dfaState.FinalAccept {
-				// does not need to be pushed to the kill state
-				// as there is no more input, so there is no
-				// possibility of a fail being generated
-				found = true
-			}
-		}
+	if match, found := table.contexts.middle(&afterStart, startCol); found {
+		return match, true
 	}
-	*markFlag = input.markFlag
-	return match, found
+	return Recognize(table, line, startCol+1, false)
 }

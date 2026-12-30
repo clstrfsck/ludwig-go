@@ -51,7 +51,8 @@ type search struct {
 
 	// For a pattern:
 	searched pattern.Line
-	markFlag bool
+	// pastPositionals says that an empty match was found at column.
+	pastPositionals bool
 }
 
 // newSearch returns a search of frame for target, starting at from.
@@ -123,7 +124,7 @@ func (s *search) nextLine() {
 		s.line = s.line.Next()
 	}
 	s.column = 1
-	s.markFlag = false
+	s.pastPositionals = false
 	if s.line != nil {
 		s.length = s.line.Used
 	}
@@ -162,7 +163,7 @@ func (s *search) lookForPattern() (searchHit, bool) {
 	line := s.line
 	setPatternLine(&s.searched, s.frame, line)
 	s.searched.DotCol = s.target.dotCol
-	match, found := pattern.Recognize(s.target.table, &s.searched, s.column, &s.markFlag)
+	match, found := pattern.Recognize(s.target.table, &s.searched, s.column, s.pastPositionals)
 	if !found || s.backwards && line == s.from.Line && match.Finish >= s.from.Col {
 		s.nextLine()
 		return searchHit{}, false
@@ -175,9 +176,7 @@ func (s *search) lookForPattern() (searchHit, bool) {
 // pass moves on from m, a match on the line.
 func (s *search) pass(m searchMatch) {
 	s.column = m.finish
-	if m.start == m.finish {
-		s.markFlag = true
-	}
+	s.pastPositionals = m.start == m.finish
 	if s.column > s.line.Used {
 		s.nextLine()
 	}
