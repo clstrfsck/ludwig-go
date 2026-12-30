@@ -11,9 +11,9 @@ import (
 )
 
 // savedLine is the text of Dot's line, and the columns of the marks on it, Dot
-// included, before a command. An interrupt puts them back while the command
-// waits for a key. A command run from a span waits for none, so it need not
-// save the line.
+// included, before a command. An interrupt puts them back, which matters most
+// while the command waits for a key. A command run from a span waits for none,
+// so all but charcmdInsert then leave out saving the line.
 type savedLine struct {
 	str  *text.Str
 	cols map[*text.Mark]int
@@ -44,15 +44,6 @@ func (s *savedLine) restore(frame *Frame) {
 			mark.Col = col
 		}
 	}
-}
-
-// removeInserted takes length characters inserted at column col out of Dot's
-// line, which moves the marks after them back, and leaves Dot at col.
-func removeInserted(frame *Frame, col, length int) {
-	frame.Dot.Col = col
-	end := text.MarkCreate(frame.Dot.Line, col+length, nil)
-	text.Remove(frame.Dot, end)
-	text.MarkDestroy(end)
 }
 
 // nextCharCommand fits the tabs that a character command moved, and shows

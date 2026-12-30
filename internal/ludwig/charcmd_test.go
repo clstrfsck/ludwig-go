@@ -364,6 +364,43 @@ func TestAnInterruptPutsTabsBack(t *testing.T) {
 	}
 }
 
+func TestAnInterruptPutsBackALineAProcedureInsertsIn(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		rept LeadParam
+		col  int
+	}{
+		{"BeforeATab", LeadParamPInt, 1},
+		{"InATab", LeadParamPInt, 5},
+		{"InATabLeavingDotAfter", LeadParamNInt, 5},
+		{"PastTheEnd", LeadParamPInt, 12},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			frame, _, _ := commandFrame(t, "ab      c")
+			line := frame.FirstLine()
+			line.Str.SetTab(3, 6)
+			frame.TextModified = false
+			frame.Dot.Col = tc.col
+			for col := 1; col <= 9; col++ {
+				frame.Marks[col] = text.MarkCreate(line, col, frame.Marks[col])
+			}
+			terminal.Interrupt()
+			t.Cleanup(terminal.ClearInterrupt)
+
+			assert.False(t, charcmdInsert(frame, tc.rept, 2, true))
+
+			assert.Equal(t, "ab      c", getLineContent(line))
+			start, width := line.Str.NextTab(1, line.Used)
+			assert.Equal(t, []int{3, 6}, []int{start, width}, "the tab should be whole")
+			assert.Equal(t, tc.col, frame.Dot.Col)
+			for col := 1; col <= 9; col++ {
+				assert.Equal(t, col, frame.Marks[col].Col, "a mark should be where it was")
+			}
+			assert.False(t, frame.TextModified)
+		})
+	}
+}
+
 func TestAnInterruptAfterJoiningLinesLeavesThemJoined(t *testing.T) {
 	frame, _, _ := commandFrame(t, "first", "second")
 	frame.Options.Set(text.OptNewLine)
