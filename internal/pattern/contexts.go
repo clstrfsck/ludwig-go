@@ -58,7 +58,7 @@ func (c *contexts) recognize(in *patternInput, starts *charSet) (Match, bool) {
 			}
 			if in.markFlag {
 				to.add(state, r, in)
-			} else if nta := &c.states[state]; !nta.EpsilonOut && in.accepted(nta) {
+			} else if nta := &c.states[state]; nta.reads(in.ch) {
 				to.add(nta.NextState, r, in)
 			}
 		}
@@ -157,7 +157,7 @@ func (rs *routes) add(state int, r route, in *patternInput) {
 		var ways [2]int
 		if nta.EpsilonOut {
 			ways = [...]int{nta.FirstOut, nta.SecondOut}
-		} else if in.markFlag && in.accepted(nta) {
+		} else if nta.Positional && in.markFlag && nta.AcceptSet.Intersects(in.set) {
 			ways[0] = nta.NextState
 		}
 		for _, next := range ways {

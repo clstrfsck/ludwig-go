@@ -658,6 +658,21 @@ func TestPatternPositionalsInTheSameColumn(t *testing.T) {
 	}
 }
 
+func TestPatternEqualsAndModifiedMarks(t *testing.T) {
+	line := lineOf("aaa")
+	line.MarkCols[patternMarksEquals-patternMarksStart] = 2
+	line.MarkCols[patternMarksModified-patternMarksStart] = 3
+	for pattern, want := range map[string]Match{"='a'": {2, 3}, "%'a'": {3, 4}} {
+		table, err := compile(pattern)
+		require.NoError(t, err)
+
+		got, found := Recognize(table, line, 1, false)
+
+		assert.True(t, found, pattern)
+		assert.Equal(t, want, got, pattern)
+	}
+}
+
 func TestPatternFromPastTheEndOfTheLine(t *testing.T) {
 	for _, content := range []string{"", "ab"} {
 		line := &Line{Text: []rune(content), MarginLeft: 1, MarginRight: 80, DotCol: 6}

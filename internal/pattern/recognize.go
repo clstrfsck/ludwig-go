@@ -148,8 +148,8 @@ func (a *attempt) step(table *Table, in *patternInput) bool {
 }
 
 // afterPositionals returns the state that a gap with positionals leads to from
-// state. A positional can lead to one that tests for another, or for the same one
-// again.
+// state. This ends, as each positional leads to a state that stands for more NFA
+// states than the last.
 func (t *Table) afterPositionals(state int, positionals charSet) int {
 	for {
 		i := slices.IndexFunc(t.States[state].positionals, func(p positionalTransition) bool {
@@ -183,15 +183,6 @@ func (s *dfaState) after(ch rune) int {
 		}
 	}
 	return int(s.next[ch])
-}
-
-// accepted reports whether nta, which reads something, can read the element that
-// in is at.
-func (in *patternInput) accepted(nta *nfaTransition) bool {
-	if in.markFlag {
-		return nta.Positional && nta.AcceptSet.Intersects(in.set)
-	}
-	return !nta.Positional && nta.AcceptSet.Has(int(in.ch))
 }
 
 // attempts holds the attempts still going, those from earlier columns first. No

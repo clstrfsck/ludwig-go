@@ -125,6 +125,16 @@ type nfaTransition struct {
 	Positional bool
 }
 
+func (nta *nfaTransition) reads(ch rune) bool {
+	return !nta.EpsilonOut && !nta.Positional && nta.AcceptSet.Has(int(ch))
+}
+
+func (nta *nfaTransition) testFor(positional int) {
+	nta.EpsilonOut = false
+	nta.Positional = true
+	nta.AcceptSet = singletonCharSet(positional)
+}
+
 // NFATable holds the NFA states Parse builds, indexed by state number.
 // State patternNull, 0, is the null state.
 type NFATable []nfaTransition
