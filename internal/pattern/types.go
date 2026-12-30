@@ -70,9 +70,18 @@ type transition struct {
 	NextTransition      *transition
 }
 
+// positionalTransition is where a positional leads to. That stands for the ways
+// to match that used it and for those that did not, so the order that the
+// positionals of a gap are taken in makes no difference.
+type positionalTransition struct {
+	positional charSet
+	next       int
+}
+
 // dfaState represents a DFA state
 type dfaState struct {
-	Transitions *transition
+	Transitions *transition // on characters
+	positionals []positionalTransition
 	Marked      bool
 	// nfaStates are the NFA states this state stands for, in ascending
 	// order.
@@ -112,6 +121,18 @@ type nfaTransition struct {
 	SecondOut int // for epsilon transitions
 	NextState int // for non-epsilon transitions
 	AcceptSet charSet
+	// Positional says that AcceptSet is a positional, not characters.
+	Positional bool
+}
+
+func (nta *nfaTransition) reads(ch rune) bool {
+	return !nta.EpsilonOut && !nta.Positional && nta.AcceptSet.Has(int(ch))
+}
+
+func (nta *nfaTransition) testFor(positional int) {
+	nta.EpsilonOut = false
+	nta.Positional = true
+	nta.AcceptSet = singletonCharSet(positional)
 }
 
 // NFATable holds the NFA states Parse builds, indexed by state number.

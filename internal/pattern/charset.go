@@ -19,11 +19,11 @@ type runeRange struct {
 	lo, hi int
 }
 
-// charSet is a set of pattern elements: character codes, and the positional
-// markers below patternAlphaStart such as patternBegLine and the mark
-// positions. Elements up to U+00FF, which covers the positional markers and
-// nearly every set a pattern builds, are a fixed four-word bitmap. Characters
-// beyond that are kept as sorted, disjoint, non-adjacent ranges.
+// charSet is a set of characters, or of positionals such as patternBegLine and
+// the marks. The two share codes, so a set never holds both. Elements up to
+// U+00FF, which covers the positionals and nearly every set a pattern builds, are
+// a fixed four-word bitmap. Characters beyond that are kept as sorted, disjoint,
+// non-adjacent ranges.
 //
 // A charSet is a value: Union and the other operations return a new set, and
 // Add and AddRange replace the ranges rather than change them in place, so a

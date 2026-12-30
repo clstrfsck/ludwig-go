@@ -206,29 +206,13 @@ func Parse(
 			if !ok {
 				return 0, false
 			}
-			(*nfaTable)[auxState].Fail = (*nfaTable)[aux].Fail
-			if !(*nfaTable)[auxState].Fail {
-				(*nfaTable)[auxState].EpsilonOut = (*nfaTable)[aux].EpsilonOut
-				if (*nfaTable)[auxState].EpsilonOut {
-					if (*nfaTable)[aux].FirstOut == patternNull {
-						(*nfaTable)[auxState].FirstOut = (*nfaTable)[aux].FirstOut
-					} else {
-						(*nfaTable)[auxState].FirstOut = (*nfaTable)[aux].FirstOut + offset
-					}
-					if (*nfaTable)[aux].SecondOut == patternNull {
-						(*nfaTable)[auxState].SecondOut = (*nfaTable)[aux].SecondOut
-					} else {
-						(*nfaTable)[auxState].SecondOut = (*nfaTable)[aux].SecondOut + offset
-					}
-				} else {
-					if (*nfaTable)[aux].NextState == patternNull {
-						(*nfaTable)[auxState].NextState = (*nfaTable)[aux].NextState
-					} else {
-						(*nfaTable)[auxState].NextState = (*nfaTable)[aux].NextState + offset
-					}
-					(*nfaTable)[auxState].AcceptSet = (*nfaTable)[aux].AcceptSet
+			duplicate := (*nfaTable)[aux]
+			for _, next := range [...]*int{&duplicate.FirstOut, &duplicate.SecondOut, &duplicate.NextState} {
+				if *next != patternNull {
+					*next += offset
 				}
 			}
+			(*nfaTable)[auxState] = duplicate
 			(*nfaTable)[currentState].EpsilonOut = true
 			(*nfaTable)[currentState].FirstOut = duplicateStart
 		}
@@ -647,8 +631,7 @@ func Parse(
 							parseErr = msgPatIllegalMarkNumber
 							return 0, false
 						}
-						(*nfaTable)[currentState].EpsilonOut = false
-						(*nfaTable)[currentState].AcceptSet = singletonCharSet(auxi + patternMarksStart)
+						(*nfaTable)[currentState].testFor(auxi + patternMarksStart)
 						nextState, ok := patternNewNFA()
 						if !ok {
 							return 0, false
@@ -663,11 +646,10 @@ func Parse(
 					}
 
 				case patternEquals, patternModified:
-					(*nfaTable)[currentState].EpsilonOut = false
 					if sc.ch == patternEquals {
-						(*nfaTable)[currentState].AcceptSet = singletonCharSet(patternMarksEquals)
+						(*nfaTable)[currentState].testFor(patternMarksEquals)
 					} else {
-						(*nfaTable)[currentState].AcceptSet = singletonCharSet(patternMarksModified)
+						(*nfaTable)[currentState].testFor(patternMarksModified)
 					}
 					nextState, ok := patternNewNFA()
 					if !ok {
@@ -771,18 +753,17 @@ func Parse(
 								parseErr = msgPatIllegalParameter
 								return 0, false
 							}
-							(*nfaTable)[currentState].AcceptSet.Clear()
 							switch sc.ch {
 							case '<':
-								(*nfaTable)[currentState].AcceptSet.Add(patternBegLine)
+								(*nfaTable)[currentState].testFor(patternBegLine)
 							case '>':
-								(*nfaTable)[currentState].AcceptSet.Add(patternEndLine)
+								(*nfaTable)[currentState].testFor(patternEndLine)
 							case '{':
-								(*nfaTable)[currentState].AcceptSet.Add(patternLeftMargin)
+								(*nfaTable)[currentState].testFor(patternLeftMargin)
 							case '}':
-								(*nfaTable)[currentState].AcceptSet.Add(patternRightMargin)
+								(*nfaTable)[currentState].testFor(patternRightMargin)
 							case '^':
-								(*nfaTable)[currentState].AcceptSet.Add(patternDotColumn)
+								(*nfaTable)[currentState].testFor(patternDotColumn)
 							}
 						} else {
 							upperCh := unicode.ToUpper(sc.ch)

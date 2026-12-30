@@ -559,9 +559,8 @@
          Note : The marks and positionals are conceptually in the gaps to the
            left of the character in a column.  Also note that it is possible
            for more than one positional or mark to appear in exactly the same
-           place.  If the behaviour of the pattern is dependent upon which of
-           the positionals is found then the path taken will be
-           indeterminate.
+           place.  A pattern can test for any number of them there, in any
+           order, so  <>  matches an empty line.
 
          Dereferenced Patterns.
            A pattern definition may be obtained using

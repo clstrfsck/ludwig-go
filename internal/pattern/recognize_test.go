@@ -3,6 +3,7 @@ package pattern
 import (
 	"math/rand"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -271,35 +272,28 @@ func TestPatternContextsThatOverlap(t *testing.T) {
 // a line with those that trying every way to divide it finds.
 func TestEveryPatternMatchAlongALine(t *testing.T) {
 	r := rand.New(rand.NewSource(1))
+	leaves := slices.Concat(characterLeaves, positionalLeaves)
 	matched := map[bool]int{}
-	for i := range 2000 {
+	for i := range 4000 {
 		hasContexts := i%2 == 0
-		patterns := []string{"", "", ""}
-		exprs := []string{"", "", ""}
-		for i := range patterns {
-			if hasContexts || i == 1 {
-				patterns[i], exprs[i] = randomPattern(r, 2)
-			}
-		}
-		pattern := patterns[1]
+		parts := [3]sample{{reach: nothing}, randomPattern(r, 3, leaves), {reach: nothing}}
+		pattern := parts[1].pattern
 		if hasContexts {
-			pattern = strings.Join(patterns, ",")
+			parts[0], parts[2] = randomPattern(r, 2, leaves), randomPattern(r, 2, leaves)
+			pattern = parts[0].pattern + "," + pattern + "," + parts[2].pattern
 		}
 		table, err := compile(pattern)
 		require.NoError(t, err, "compiling %q", pattern)
-		var parts [3]*regexp.Regexp
-		for i, expr := range exprs {
-			parts[i] = regexp.MustCompile("^(?:" + expr + ")$")
-		}
 		for range 5 {
-			content := randomContent(r, 8)
-			line := lineOf(content)
-			for column, past := 1, false; column <= len(content); {
+			line := lineOf(randomContent(r, 8))
+			line.MarginLeft, line.MarginRight, line.DotCol = 1+r.Intn(4), 1+r.Intn(10), 1+r.Intn(10)
+			line.MarkCols[1], line.MarkCols[2] = r.Intn(10), r.Intn(10)
+			for column, past := 1, false; column <= len(line.Text); {
 				got, found := Recognize(table, line, column, past)
 
-				want, wanted := divide(parts, content, column, past)
-				require.Equal(t, wanted, found, "%s in %q from %d, past %t", pattern, content, column, past)
-				require.Equal(t, want, got, "%s in %q from %d, past %t", pattern, content, column, past)
+				want, wanted := divide(parts, line, column, past)
+				require.Equal(t, wanted, found, "%s in %+v from %d, past %t", pattern, line, column, past)
+				require.Equal(t, want, got, "%s in %+v from %d, past %t", pattern, line, column, past)
 				if !found {
 					break
 				}
@@ -308,38 +302,83 @@ func TestEveryPatternMatchAlongALine(t *testing.T) {
 			}
 		}
 	}
-	assert.Greater(t, matched[true], 1000)
-	assert.Greater(t, matched[false], 1000)
+	assert.Greater(t, matched[true], 2000)
+	assert.Greater(t, matched[false], 2000)
 }
 
 // divide returns the first match of parts from column on, with the shortest left
 // part and then the longest middle one. An empty middle part is no match at
-// column if past, and nor is an empty match there unless it is at an end of the
-// line, where there are positionals.
-func divide(parts [3]*regexp.Regexp, content string, column int, past bool) (Match, bool) {
-	padded := content + " "
-	for first := column - 1; first <= len(content); first++ {
+// column if past, and nor is an empty match there unless it has positionals.
+func divide(parts [3]sample, line *Line, column int, past bool) (Match, bool) {
+	gaps := gapsOf(line)
+	hasPositionals := gaps[column-1] != ""
+	if past {
+		gaps[column-1] = ""
+	}
+	end := len(line.Text)
+	for first := column - 1; first <= end; first++ {
 		atColumn := first == column-1
-		for start := first; start <= len(padded); start++ {
-			if !parts[0].MatchString(padded[first:start]) {
+		for start, isStart := range parts[0].from(line, gaps, first) {
+			if !isStart {
 				continue
 			}
-			for finish := len(padded); finish >= start; finish-- {
-				if atColumn && past && finish == first || !parts[1].MatchString(padded[start:finish]) {
+			for finish, isFinish := range slices.Backward(parts[1].from(line, gaps, start)) {
+				if !isFinish || atColumn && past && finish == first {
 					continue
 				}
-				for end := finish; end <= len(padded); end++ {
-					if atColumn && end == first && first > 0 {
-						continue
-					}
-					if parts[2].MatchString(padded[finish:end]) {
-						return Match{min(start, len(content)) + 1, min(finish, len(content)) + 1}, true
-					}
+				ends := parts[2].from(line, gaps, finish)
+				if atColumn && !hasPositionals {
+					ends[first] = false
+				}
+				if slices.Contains(ends, true) {
+					return Match{min(start, end) + 1, min(finish, end) + 1}, true
 				}
 			}
 		}
 	}
 	return Match{}, false
+}
+
+// gapsOf returns the positionals to the left of each character of line, and of
+// the space past the end of it that a pattern can match.
+func gapsOf(line *Line) []string {
+	gaps := make([]string, len(line.Text)+2)
+	for positional, column := range map[string]int{
+		"<": 1, ">": len(line.Text) + 1, "{": line.MarginLeft, "}": line.MarginRight,
+		"^": line.DotCol, "@1": line.MarkCols[1], "@2": line.MarkCols[2],
+	} {
+		if column >= 1 && column <= len(line.Text)+1 {
+			gaps[column-1] += positional
+		}
+	}
+	return gaps
+}
+
+func TestPatternsUseEveryPositionalOfAGap(t *testing.T) {
+	assertMatchAt(t, "<>", "", 1, 1)
+	assertMatchAt(t, "><", "", 1, 1)
+	assertMatchAt(t, "<{^>", "", 1, 1)
+	assertMatchAt(t, "<,*c,>", "", 1, 1)
+	assertMatchAt(t, "^,<{,'a'", "a", 1, 1)
+	assertNoMatch(t, "<>", "a")
+	assertNoMatch(t, "<'a'<", "a")
+}
+
+func TestPatternPositionalsThatNeedNotBeUsed(t *testing.T) {
+	assertMatchAt(t, "<'b'|'a'", "ab", 1, 2)
+	assertMatchAt(t, "*<'a'", "aa", 1, 2)
+	assertMatchAt(t, "('x'|*<)'a'", "xa", 1, 3)
+	assertMatchAt(t, "(<'b'|'a'),'b'", "ab", 2, 3)
+}
+
+func TestControlCharactersAreNotPositionals(t *testing.T) {
+	assertMatchAt(t, "<", "\x00a", 1, 1)
+	assertMatchAt(t, ">", "a\x01b", 4, 4)
+	assertMatchAt(t, "'\x01'", "a\x01", 2, 3)
+	assertNoMatch(t, "'\x01'", "a")
+	assertMatchAt(t, "*c,<,*c", "\x00a", 1, 1)
+	assertMatchAt(t, "*c,'\x01',*c", "a\x01", 2, 3)
+	assertNoMatch(t, "*c,'\x01',*c", "a")
 }
 
 func TestPatternWithContextsMovesOnFromEmptyMatches(t *testing.T) {
@@ -409,10 +448,11 @@ func TestPatternMatchesAgreeWithRegexp(t *testing.T) {
 	r := rand.New(rand.NewSource(1))
 	matched := 0
 	for range 2000 {
-		pattern, expr := randomPattern(r, 3)
+		sample := randomPattern(r, 3, characterLeaves)
+		pattern := sample.pattern
 		table, err := compile(pattern)
 		require.NoError(t, err, "compiling %q", pattern)
-		re := regexp.MustCompile(expr)
+		re := regexp.MustCompile(sample.expr)
 		re.Longest()
 		for range 10 {
 			content := randomContent(r, 14)
@@ -439,26 +479,117 @@ func randomContent(r *rand.Rand, longest int) string {
 	return string(content)
 }
 
-// randomPattern returns a pattern and the regular expression for the same text.
-func randomPattern(r *rand.Rand, depth int) (pattern, expr string) {
-	if depth == 0 || r.Intn(3) == 0 {
-		leaves := [][2]string{
-			{`"a"`, "a"}, {`"b"`, "b"}, {`"ab"`, "ab"}, {`"aab"`, "aab"}, {"n", "[0-9]"}, {"-n", "[^0-9]"}, {"s", " "},
+// sample is a pattern, the regular expression for the same text if it has no
+// positionals, and what it can reach on a line.
+type sample struct {
+	pattern string
+	expr    string
+	reach   reach
+}
+
+// reach returns where a pattern can finish on a line if it can start at any of
+// from. Both are by offset into the line's text, or one past the space after it.
+type reach func(line *Line, gaps []string, from []bool) []bool
+
+func (s sample) from(line *Line, gaps []string, offset int) []bool {
+	from := make([]bool, len(line.Text)+2)
+	from[offset] = true
+	return s.reach(line, gaps, from)
+}
+
+func nothing(_ *Line, _ []string, from []bool) []bool {
+	return slices.Clone(from)
+}
+
+func characters(expr string) reach {
+	re := regexp.MustCompile("^" + expr + "$")
+	return func(line *Line, _ []string, from []bool) []bool {
+		to := make([]bool, len(from))
+		for i := range len(from) - 1 {
+			to[i+1] = from[i] && re.MatchString(string(line.charAt(i+1)))
 		}
-		leaf := leaves[r.Intn(len(leaves))]
-		return leaf[0], leaf[1]
+		return to
 	}
-	p1, e1 := randomPattern(r, depth-1)
-	p2, e2 := randomPattern(r, depth-1)
+}
+
+func positional(symbol string) reach {
+	return func(_ *Line, gaps []string, from []bool) []bool {
+		to := make([]bool, len(from))
+		for i := range from {
+			to[i] = from[i] && strings.Contains(gaps[i], symbol)
+		}
+		return to
+	}
+}
+
+func (r reach) then(next reach) reach {
+	return func(line *Line, gaps []string, from []bool) []bool {
+		return next(line, gaps, r(line, gaps, from))
+	}
+}
+
+func (r reach) or(other reach) reach {
+	return func(line *Line, gaps []string, from []bool) []bool {
+		to := r(line, gaps, from)
+		for i, reached := range other(line, gaps, from) {
+			to[i] = to[i] || reached
+		}
+		return to
+	}
+}
+
+// upTo returns r repeated from 0 to most times.
+func (r reach) upTo(most int) reach {
+	repeated := reach(nothing)
+	for range most {
+		repeated = reach(nothing).or(repeated.then(r))
+	}
+	return repeated
+}
+
+var (
+	characterLeaves = []sample{
+		{`"a"`, "a", characters("a")},
+		{`"b"`, "b", characters("b")},
+		{`"ab"`, "ab", characters("a").then(characters("b"))},
+		{"n", "[0-9]", characters("[0-9]")},
+		{"-n", "[^0-9]", characters("[^0-9]")},
+		{"s", " ", characters(" ")},
+	}
+	positionalLeaves = []sample{
+		{"<", "", positional("<")},
+		{">", "", positional(">")},
+		{"{", "", positional("{")},
+		{"}", "", positional("}")},
+		{"^", "", positional("^")},
+		{"@1 ", "", positional("@1")},
+		{"@2 ", "", positional("@2")},
+	}
+)
+
+func randomPattern(r *rand.Rand, depth int, leaves []sample) sample {
+	if depth == 0 || r.Intn(3) == 0 {
+		return leaves[r.Intn(len(leaves))]
+	}
+	a, b := randomPattern(r, depth-1, leaves), randomPattern(r, depth-1, leaves)
 	switch r.Intn(3) {
 	case 0:
-		return "(" + p1 + "|" + p2 + ")", "(?:" + e1 + "|" + e2 + ")"
+		return sample{"(" + a.pattern + "|" + b.pattern + ")", "(?:" + a.expr + "|" + b.expr + ")", a.reach.or(b.reach)}
 	case 1:
-		repeats := [][2]string{{"*", "*"}, {"+", "+"}, {"2", "{2}"}, {"[0,2]", "{0,2}"}}
+		const longest = 10
+		repeats := []struct {
+			before, after string
+			reach         reach
+		}{
+			{"*", "*", a.reach.upTo(longest)},
+			{"+", "+", a.reach.then(a.reach.upTo(longest))},
+			{"2", "{2}", a.reach.then(a.reach)},
+			{"[0,2]", "{0,2}", a.reach.upTo(2)},
+		}
 		repeat := repeats[r.Intn(len(repeats))]
-		return repeat[0] + "(" + p1 + ")", "(?:" + e1 + ")" + repeat[1]
+		return sample{repeat.before + "(" + a.pattern + ")", "(?:" + a.expr + ")" + repeat.after, repeat.reach}
 	}
-	return p1 + p2, e1 + e2
+	return sample{a.pattern + b.pattern, a.expr + b.expr, a.reach.then(b.reach)}
 }
 
 func TestPatternWithContextsStopsOnceNothingCanBeatTheMatch(t *testing.T) {
@@ -527,6 +658,21 @@ func TestPatternPositionalsInTheSameColumn(t *testing.T) {
 	}
 }
 
+func TestPatternEqualsAndModifiedMarks(t *testing.T) {
+	line := lineOf("aaa")
+	line.MarkCols[patternMarksEquals-patternMarksStart] = 2
+	line.MarkCols[patternMarksModified-patternMarksStart] = 3
+	for pattern, want := range map[string]Match{"='a'": {2, 3}, "%'a'": {3, 4}} {
+		table, err := compile(pattern)
+		require.NoError(t, err)
+
+		got, found := Recognize(table, line, 1, false)
+
+		assert.True(t, found, pattern)
+		assert.Equal(t, want, got, pattern)
+	}
+}
+
 func TestPatternFromPastTheEndOfTheLine(t *testing.T) {
 	for _, content := range []string{"", "ab"} {
 		line := &Line{Text: []rune(content), MarginLeft: 1, MarginRight: 80, DotCol: 6}
@@ -538,7 +684,8 @@ func TestPatternFromPastTheEndOfTheLine(t *testing.T) {
 			{"'z','a'", false},
 			{">", true},
 			{"'z'|>", true},
-			{"^", content != ""},
+			{"^", true},
+			{"<", false},
 		} {
 			table, err := compile(tc.pattern)
 			require.NoError(t, err)
@@ -546,6 +693,19 @@ func TestPatternFromPastTheEndOfTheLine(t *testing.T) {
 			_, found := Recognize(table, line, 6, false)
 
 			assert.Equal(t, tc.found, found, "%s in %q", tc.pattern, content)
+		}
+	}
+}
+
+func TestPatternReadsOneSpacePastTheEndOfTheLine(t *testing.T) {
+	for _, content := range []string{"", "a"} {
+		for pattern, want := range map[string]bool{"s": true, "2s": false, "*c,s": true, "s,s": false} {
+			table, err := compile(pattern)
+			require.NoError(t, err)
+
+			_, found := Recognize(table, lineOf(content), len(content)+1, false)
+
+			assert.Equal(t, want, found, "%s after %q", pattern, content)
 		}
 	}
 }

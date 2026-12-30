@@ -102,6 +102,31 @@ func (s *dfaState) starts() charSet {
 	return chars
 }
 
+// positionalsOf returns the different positionals that members test for.
+func positionalsOf(nfaTable NFATable, members []int) []charSet {
+	var positionals []charSet
+	for _, member := range members {
+		nta := &nfaTable[member]
+		if nta.Positional && !slices.ContainsFunc(positionals, nta.AcceptSet.Equal) {
+			positionals = append(positionals, nta.AcceptSet)
+		}
+	}
+	return positionals
+}
+
+// afterPositional returns members and the states that positional leads to from
+// them.
+func afterPositional(nfaTable NFATable, members []int, positional charSet) *stateElt {
+	var after *stateElt
+	for _, member := range members {
+		after = &stateElt{StateElt: member, NextElt: after}
+		if nta := &nfaTable[member]; nta.Positional && nta.AcceptSet.Equal(positional) {
+			after = &stateElt{StateElt: nta.NextState, NextElt: after}
+		}
+	}
+	return after
+}
+
 func contains(states []int, state int) bool {
 	_, found := slices.BinarySearch(states, state)
 	return found
@@ -185,15 +210,21 @@ func Convert(
 		return position, true
 	}
 
+	// stateFor returns the DFA state that stands for nfaStates, making it if
+	// there is none.
+	stateFor := func(nfaStates []int) (int, bool) {
+		if position, found := byNFAStates[stateKey(nfaStates)]; found {
+			return position, true
+		}
+		return patternNewDFA(nfaStates)
+	}
+
 	// patternAddDFA adds to fromState a transition on acceptSet to the DFA
-	// state that stands for nfaStates, making it if there is none.
+	// state that stands for nfaStates.
 	patternAddDFA := func(nfaStates []int, acceptSet charSet, fromState int) bool {
-		position, found := byNFAStates[stateKey(nfaStates)]
-		if !found {
-			var ok bool
-			if position, ok = patternNewDFA(nfaStates); !ok {
-				return false
-			}
+		position, ok := stateFor(nfaStates)
+		if !ok {
+			return false
 		}
 		dtf := &states[fromState]
 		dtf.Transitions = &transition{
@@ -232,7 +263,7 @@ func Convert(
 		// that states are numbered as they were.
 		for _, member := range slices.Backward(members) {
 			nta := &(*nfaTable)[member]
-			if !nta.EpsilonOut {
+			if !nta.EpsilonOut && !nta.Positional {
 				auxPartitionPtr := partitionPtr
 				partitionPtr = &acceptSetPartition{}
 				partitionPtr.acceptSetPartition = nta.AcceptSet
@@ -325,6 +356,17 @@ func Convert(
 		for ; partitionPtr != nil; partitionPtr = partitionPtr.flink {
 			if !patternAddDFA(closure.of(partitionPtr.targets), partitionPtr.acceptSetPartition, currentState) {
 				return msgPatPatternTooComplex
+			}
+		}
+
+		for _, positional := range positionalsOf(*nfaTable, members) {
+			next, ok := stateFor(closure.of(afterPositional(*nfaTable, members, positional)))
+			if !ok {
+				return msgPatPatternTooComplex
+			}
+			if next != currentState {
+				states[currentState].positionals = append(states[currentState].positionals,
+					positionalTransition{positional, next})
 			}
 		}
 	}
