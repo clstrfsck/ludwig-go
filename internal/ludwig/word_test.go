@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"ludwig-go/internal/text"
 )
 
@@ -382,6 +383,131 @@ func TestWordFill(t *testing.T) {
 		assert.NoError(t, err)
 		assert.Equal(t, "hello", getLineContent(lines[0]))
 	})
+}
+
+func TestWordFillLinesAndDot(t *testing.T) {
+	const left, right = 3, 20
+	tests := []struct {
+		name    string
+		content []string
+		start   int
+		rept    LeadParam
+		count   int
+		want    []string
+		ok      bool
+		line    int
+		col     int
+	}{
+		{"SplitIsStillToFill", []string{"  aaaa bbbb cccc dddd eeee", ""}, 1, LeadParamNone, 1,
+			[]string{"  aaaa bbbb cccc", "  dddd eeee", ""}, true, 3, left},
+		{"SplitTwice", []string{"  aaaaaaaa bbbbbbbb cccccccc dddddddd eeeeeeee", ""}, 1, LeadParamPlus, 1,
+			[]string{"  aaaaaaaa bbbbbbbb", "  cccccccc dddddddd", "  eeeeeeee", ""}, true, 4, left},
+		{"WordsThatFitMoveUp", []string{"  aaaa bbbb", "cc dd eeeeeeee", ""}, 1, LeadParamNone, 1,
+			[]string{"  aaaa bbbb cc dd", "  eeeeeeee", ""}, true, 2, left},
+		{"NextLineGoesToTheMarginIfNothingFits", []string{"  aaaa bbbb cccc", "      dddddddd", ""}, 1, LeadParamNone, 1,
+			[]string{"  aaaa bbbb cccc", "  dddddddd", ""}, true, 2, left},
+		{"DotStaysAtTheEndOfTheLastLineJoined", []string{"  aaaa", "bb", "cc", ""}, 1, LeadParamNone, 1,
+			[]string{"  aaaa bb", "cc", ""}, true, 1, 10},
+		{"JoinedLinesCount", []string{"  aaaa", "bb", "cc", "dd", ""}, 1, LeadParamPInt, 2,
+			[]string{"  aaaa bb cc", "dd", ""}, true, 1, 13},
+		{"CountEndsWithTheParagraphAfterAJoin", []string{"  aaaa", "bb", "", "cc"}, 1, LeadParamPInt, 2,
+			[]string{"  aaaa bb", "", "cc"}, true, 2, left},
+		{"JoinedAndThenNothingFits", []string{"  aaaa", "bb", "cccccccccccccc", "", "dd"}, 1, LeadParamPInt, 3,
+			[]string{"  aaaa bb", "  cccccccccccccc", "", "dd"}, true, 3, left},
+		{"DotPassesLinesJoinedBeforeTheLast", []string{"  aaaa", "bb", "cccccccccccccc", "dd", ""}, 1, LeadParamPInt, 2,
+			[]string{"  aaaa bb", "  cccccccccccccc", "dd", ""}, true, 2, left},
+		{"IndefiniteStopsAtTheEndOfTheParagraph", []string{"  aaaa", "bb", "cc", "", "dd", "ee", ""}, 1, LeadParamPIndef, 0,
+			[]string{"  aaaa bb cc", "", "dd", "ee", ""}, true, 2, left},
+		{"IndefiniteSucceedsWithNothingToDo", []string{"", "aa", ""}, 1, LeadParamPIndef, 0,
+			[]string{"", "aa", ""}, true, 1, 1},
+		{"CountOfZeroDoesNothing", []string{"aa", "bb", ""}, 1, LeadParamPInt, 0,
+			[]string{"aa", "bb", ""}, true, 1, 1},
+		{"CountPastTheParagraphDoesNothing", []string{"aa", "bb", "", "cc", ""}, 1, LeadParamPInt, 3,
+			[]string{"aa", "bb", "", "cc", ""}, false, 1, 1},
+		{"FirstLineOfAParagraphKeepsItsIndentation", []string{"      aaaa bbbb", ""}, 1, LeadParamNone, 1,
+			[]string{"      aaaa bbbb", ""}, true, 2, left},
+		{"LaterLineIsIndentedToTheMargin", []string{"  aaaa", "bbbb", ""}, 2, LeadParamNone, 1,
+			[]string{"  aaaa", "  bbbb", ""}, true, 3, left},
+		{"LaterLineLosesExtraIndentation", []string{"  aaaa", "      bbbb", ""}, 2, LeadParamNone, 1,
+			[]string{"  aaaa", "  bbbb", ""}, true, 3, left},
+		{"LaterLineOfOneCharacterStaysBeforeTheMargin", []string{"  aaaa", "b", ""}, 2, LeadParamNone, 1,
+			[]string{"  aaaa", "b", ""}, true, 3, left},
+		{"LaterLineOfOneCharacterPastTheMarginMovesBack", []string{"  aaaa", "      b", ""}, 2, LeadParamNone, 1,
+			[]string{"  aaaa", "  b", ""}, true, 3, left},
+		{"FirstLineOfALaterParagraphKeepsItsIndentation", []string{"  aaaa", "", "      bbbb cccc", ""}, 3, LeadParamNone, 1,
+			[]string{"  aaaa", "", "      bbbb cccc", ""}, true, 4, left},
+		{"LineThatEndsAtTheRightMarginIsNotSplit", []string{"  aaaa bbbbbbbbbbbbb", "cc", ""}, 1, LeadParamNone, 1,
+			[]string{"  aaaa bbbbbbbbbbbbb", "cc", ""}, true, 2, left},
+		{"WordThatJustFitsMovesUp", []string{"  aaaa bbbb", "cccccccc dd", ""}, 1, LeadParamNone, 1,
+			[]string{"  aaaa bbbb cccccccc", "  dd", ""}, true, 2, left},
+		{"WordOneCharacterTooLongStays", []string{"  aaaa bbbb", "ccccccccc dd", ""}, 1, LeadParamNone, 1,
+			[]string{"  aaaa bbbb", "  ccccccccc dd", ""}, true, 2, left},
+		{"RefusedLineKeepsDotAndTheLinesBeforeIt", []string{"  aaaa bbbb cccc", "dddddddddddddddddddddddd", ""}, 1, LeadParamPInt, 2,
+			[]string{"  aaaa bbbb cccc", "  dddddddddddddddddddddddd", ""}, false, 2, left},
+	}
+	for _, tc := range tests {
+		for _, shown := range []bool{false, true} {
+			name := tc.name
+			if shown {
+				name += "OnScreen"
+			}
+			t.Run(name, func(t *testing.T) {
+				frame, _, _ := commandFrame(t, tc.content...)
+				frame.MarginLeft, frame.MarginRight = left, right
+				frame.Dot = text.MarkCreate(frame.LineFromNumber(tc.start), 1, frame.Dot)
+				if shown {
+					Screen.Fixup(frame)
+					require.NotZero(t, frame.Dot.Line.ScrRowNr())
+				}
+				before := frameText(frame)
+
+				err := wordFill(frame, tc.rept, tc.count)
+
+				assert.Equal(t, tc.ok, err == nil, "error: %v", err)
+				want := tc.want[:len(tc.want)-(len(tc.content)-len(before))]
+				assert.Equal(t, want, frameText(frame))
+				assert.Equal(t, tc.line, frame.Dot.Line.Number(), "Dot's line")
+				assert.Equal(t, tc.col, frame.Dot.Col, "Dot's column")
+				assert.Zero(t, strayMarks(frame), "marks left behind")
+			})
+		}
+	}
+}
+
+func TestWordFillFromPastTheSplit(t *testing.T) {
+	frame, _, _ := commandFrame(t, "  aaaa bbbb cccc dddd eeee", "  ffff", "", "gg")
+	frame.MarginLeft, frame.MarginRight = 3, 20
+	frame.Dot = text.MarkCreate(frame.FirstLine(), 24, frame.Dot)
+
+	require.NoError(t, wordFill(frame, LeadParamPInt, 1))
+
+	assert.Equal(t, []string{"  aaaa bbbb cccc", "  dddd eeee ffff", "", "gg"}, frameText(frame))
+}
+
+func TestWordFillMovesMarksWithTheirWords(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		content   []string
+		line, col int
+		wantLine  int
+		wantCol   int
+	}{
+		{"Up", []string{"  aaaa", "bb cc", ""}, 2, 4, 1, 11},
+		{"UpButNotThoseOfWordsThatStay", []string{"  aaaa bbbb", "cccc dddddddd", ""}, 2, 7, 2, 4},
+		{"Down", []string{"  aaaa bbbb cccc dddd", ""}, 1, 19, 2, 4},
+		{"PastTheEndOfALineJoined", []string{"  aaaa", "bb", ""}, 2, 10, 2, 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			frame, _, _ := commandFrame(t, tc.content...)
+			frame.MarginLeft, frame.MarginRight = 3, 20
+			frame.Marks[1] = text.MarkCreate(frame.LineFromNumber(tc.line), tc.col, frame.Marks[1])
+
+			require.NoError(t, wordFill(frame, LeadParamNone, 1))
+
+			assert.Equal(t, tc.wantLine, frame.Marks[1].Line.Number(), "the mark's line")
+			assert.Equal(t, tc.wantCol, frame.Marks[1].Col, "the mark's column")
+		})
+	}
 }
 
 // ---- WordAdvanceWord ----------------------------------------------------
