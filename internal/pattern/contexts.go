@@ -27,21 +27,19 @@ func newContexts(states NFATable, nfa NFA) *contexts {
 }
 
 // recognize follows every way to match from every column of in together, so that
-// the line is read only once. It refuses a match with a middle context that is
-// empty and at column refused.
-func (c *contexts) recognize(in *patternInput, refused int) (Match, bool) {
+// the line is read only once. If in is past the positionals of its first column, an
+// empty middle context there has been found before, and is refused.
+func (c *contexts) recognize(in *patternInput) (Match, bool) {
+	refused := 0
+	if in.markFlag {
+		refused = in.column
+	}
 	from, to := c.from, c.to
 	from.reset(refused)
 	to.reset(refused)
 	from.add(c.nfa.start, route{origin: in.column}, in.column)
 	var best route
-	for pastEnd := false; len(from.reached) > 0 && !pastEnd; {
-		if in.endOfLine {
-			in.pushSpace()
-			pastEnd = true
-		} else {
-			in.next()
-		}
+	for len(from.reached) > 0 && in.next() {
 		for _, state := range from.reached {
 			r := from.best[state]
 			if !r.canBeat(best) {
@@ -109,7 +107,7 @@ func (r route) canBeat(best route) bool {
 // to each.
 type routes struct {
 	*contexts
-	refused int
+	refused int // the column where an empty middle context is refused, or 0
 	reached []int
 	best    []route // by NFA state
 	pending []int

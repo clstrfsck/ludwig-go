@@ -36,9 +36,22 @@ type patternInput struct {
 	set       charSet
 	markFlag  bool
 	endOfLine bool
+	pastEnd   bool
 }
 
-func (in *patternInput) next() {
+// next moves on to the next element, and reports whether there is one. The last
+// is the space past the end of the line, which a pattern can match one of.
+func (in *patternInput) next() bool {
+	if in.pastEnd {
+		return false
+	}
+	if in.endOfLine {
+		in.pastEnd = true
+		in.column = in.length + 1
+		in.ch = ' '
+		in.markFlag = false
+		return true
+	}
 	in.set.Clear()
 
 	if in.length == 0 {
@@ -47,7 +60,7 @@ func (in *patternInput) next() {
 		in.set.Add(patternEndLine)
 		in.markFlag = true
 		in.endOfLine = true
-		return
+		return true
 	}
 
 	markFound := false
@@ -89,6 +102,7 @@ func (in *patternInput) next() {
 			in.column++
 		}
 	}
+	return true
 }
 
 // Match is the span a pattern matched: Start and Finish are the
@@ -125,14 +139,6 @@ func (in *patternInput) accepted(set charSet) bool {
 		return set.Intersects(in.set)
 	}
 	return set.Has(int(in.ch))
-}
-
-// pushSpace moves on to the space past the end of the line, which a pattern can
-// match one of.
-func (in *patternInput) pushSpace() {
-	in.column = in.length + 1
-	in.ch = ' '
-	in.markFlag = false
 }
 
 // attempts holds the attempts still going, those from earlier columns first. No
@@ -194,7 +200,8 @@ func (as *attempts) keep(table *Table, a attempt, column int) bool {
 // and reports whether there is one. Of the matches that start there, it takes the
 // one with the shortest left context, and then the longest middle context.
 // pastPositionals says that the positionals at startCol have already been
-// matched, and an empty match found there, so only its character is left.
+// matched, and an empty match found there, so only its character is left. The
+// table keeps working space, so only one goroutine can use it at a time.
 func Recognize(table *Table, line *Line, startCol int, pastPositionals bool) (Match, bool) {
 	in := patternInput{
 		line:     line,
@@ -203,21 +210,12 @@ func Recognize(table *Table, line *Line, startCol int, pastPositionals bool) (Ma
 		markFlag: pastPositionals,
 	}
 	if table.contexts != nil {
-		refused := 0
-		if pastPositionals {
-			refused = startCol
-		}
-		return table.contexts.recognize(&in, refused)
+		return table.contexts.recognize(&in)
 	}
 
 	as := &table.attempts
 	as.start(len(table.States), startCol)
-	for len(as.going) > 0 && !in.endOfLine {
-		in.next()
-		as.step(table, &in)
-	}
-	if in.endOfLine {
-		in.pushSpace()
+	for len(as.going) > 0 && in.next() {
 		as.step(table, &in)
 	}
 	return as.best, as.found

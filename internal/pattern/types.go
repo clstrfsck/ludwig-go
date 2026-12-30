@@ -98,7 +98,6 @@ type Table struct {
 
 // nfaTransition represents NFA transition
 type nfaTransition struct {
-	Indefinite bool
 	Fail       bool
 	EpsilonOut bool
 	// Union-like structure - only one set is valid at a time

@@ -5,7 +5,6 @@ import (
 	"regexp"
 	"strings"
 	"testing"
-	"unicode/utf8"
 
 	"ludwig-go/internal/text"
 
@@ -19,22 +18,18 @@ type matchResult struct {
 	finishPos int
 }
 
+func lineOf(content string) *Line {
+	return &Line{Text: []rune(content), MarginLeft: 1, MarginRight: text.MaxStrLen, DotCol: 1}
+}
+
 // matchPattern runs the whole pattern pipeline - parse, DFA conversion and
 // recognition - over content, the way EQS and GET do, with Dot at column 1.
 func matchPattern(t *testing.T, pattern string, content string, startCol int) matchResult {
 	t.Helper()
-	tpar := text.TPar{Str: text.NewStrFrom(pattern), Len: utf8.RuneCountInString(pattern), Dlm: text.TpdSmart}
-	var definition Definition
-	var nfaTable NFATable
+	table, err := compile(pattern)
+	require.NoError(t, err, "compiling %q", pattern)
 
-	nfa, err := Parse(noDeref, &tpar, &nfaTable, &definition)
-	assert.NoError(t, err, "parsing %q", pattern)
-
-	table := NewTable(nil, definition)
-	assert.NoError(t, Convert(&nfaTable, table, nfa, func() bool { return false }), "converting %q", pattern)
-
-	line := &Line{Text: []rune(content), MarginLeft: 1, MarginRight: text.MaxStrLen, DotCol: 1}
-	match, found := Recognize(table, line, startCol, false)
+	match, found := Recognize(table, lineOf(content), startCol, false)
 	return matchResult{found: found, startPos: match.Start, finishPos: match.Finish}
 }
 
@@ -297,15 +292,12 @@ func TestEveryPatternMatchAlongALine(t *testing.T) {
 			parts[i] = regexp.MustCompile("^(?:" + expr + ")$")
 		}
 		for range 5 {
-			content := make([]byte, 1+r.Intn(8))
-			for i := range content {
-				content[i] = "aaabbb1 "[r.Intn(8)]
-			}
-			line := &Line{Text: []rune(string(content)), MarginLeft: 1, MarginRight: text.MaxStrLen, DotCol: 1}
+			content := randomContent(r, 8)
+			line := lineOf(content)
 			for column, past := 1, false; column <= len(content); {
 				got, found := Recognize(table, line, column, past)
 
-				want, wanted := divide(parts, string(content), column, past)
+				want, wanted := divide(parts, content, column, past)
 				require.Equal(t, wanted, found, "%s in %q from %d, past %t", pattern, content, column, past)
 				require.Equal(t, want, got, "%s in %q from %d, past %t", pattern, content, column, past)
 				if !found {
@@ -362,7 +354,7 @@ func TestPatternWithContextsMovesOnFromEmptyMatches(t *testing.T) {
 	} {
 		table, err := compile(tc.pattern)
 		require.NoError(t, err)
-		line := &Line{Text: []rune(tc.content), MarginLeft: 1, MarginRight: 80}
+		line := lineOf(tc.content)
 		var got []Match
 		column, past := 1, false
 		for column <= len(tc.content) && len(got) < 10 {
@@ -403,7 +395,7 @@ func TestPatternPastThePositionals(t *testing.T) {
 func TestPatternAttemptsDoNotGrowWithTheLine(t *testing.T) {
 	table, err := compile("+'a''x'")
 	require.NoError(t, err)
-	line := &Line{Text: []rune(strings.Repeat("a", 1000)), MarginLeft: 1, MarginRight: 80}
+	line := lineOf(strings.Repeat("a", 1000))
 
 	Recognize(table, line, 1, false)
 
@@ -423,15 +415,11 @@ func TestPatternMatchesAgreeWithRegexp(t *testing.T) {
 		re := regexp.MustCompile(expr)
 		re.Longest()
 		for range 10 {
-			content := make([]byte, 1+r.Intn(14))
-			for i := range content {
-				content[i] = "aaabbb1 "[r.Intn(8)]
-			}
-			line := &Line{Text: []rune(string(content)), MarginLeft: 1, MarginRight: text.MaxStrLen, DotCol: 1}
+			content := randomContent(r, 14)
 
-			got, found := Recognize(table, line, 1, false)
+			got, found := Recognize(table, lineOf(content), 1, false)
 
-			want := re.FindIndex(append(content, ' '))
+			want := re.FindStringIndex(content + " ")
 			require.Equal(t, want != nil, found, "%s in %q", pattern, content)
 			if found {
 				matched++
@@ -441,6 +429,14 @@ func TestPatternMatchesAgreeWithRegexp(t *testing.T) {
 		}
 	}
 	assert.Greater(t, matched, 5000)
+}
+
+func randomContent(r *rand.Rand, longest int) string {
+	content := make([]byte, 1+r.Intn(longest))
+	for i := range content {
+		content[i] = "aaabbb1 "[r.Intn(8)]
+	}
+	return string(content)
 }
 
 // randomPattern returns a pattern and the regular expression for the same text.
@@ -468,10 +464,10 @@ func randomPattern(r *rand.Rand, depth int) (pattern, expr string) {
 func TestPatternWithContextsStopsOnceNothingCanBeatTheMatch(t *testing.T) {
 	table, err := compile("('ab'|'b'+c),'c'")
 	require.NoError(t, err)
-	line := &Line{Text: []rune("ab" + strings.Repeat("c", 1000)), MarginLeft: 1, MarginRight: 80}
+	line := lineOf("ab" + strings.Repeat("c", 1000))
 	in := patternInput{line: line, length: len(line.Text), column: 1}
 
-	match, found := table.contexts.recognize(&in, 0)
+	match, found := table.contexts.recognize(&in)
 
 	assert.True(t, found)
 	assert.Equal(t, Match{3, 4}, match)
@@ -482,7 +478,7 @@ func TestSearchingALineDoesNotAllocate(t *testing.T) {
 	for _, pattern := range []string{"+'a''b'", "*'a',+'a','b'"} {
 		table, err := compile(pattern)
 		require.NoError(t, err)
-		line := &Line{Text: []rune("aaa aaab"), MarginLeft: 1, MarginRight: 80}
+		line := lineOf("aaa aaab")
 		Recognize(table, line, 1, false)
 
 		assert.Zero(t, testing.AllocsPerRun(10, func() { Recognize(table, line, 1, false) }), pattern)

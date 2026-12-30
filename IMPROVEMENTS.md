@@ -482,8 +482,8 @@ Size: small, but it changes what an old command does.
     character. `*?` and `+?` are free in the pattern syntax, and could take as
     little as they can. The matcher in `contexts.go`, which patterns with a left
     or right context use, could rank matches by them, and patterns that use them
-    would need it even without contexts. `?` alone could mean `[0,1]`, so the two should be
-    designed together.
+    would need it even without contexts. `?` alone could mean `[0,1]`, so the
+    two should be designed together.
 
 ## Internals
 
@@ -597,6 +597,6 @@ still split when its file is read, and saving writes the added line breaks, the
 only item left where Ludwig changes a file without being asked.
 
 Items 5, 17, 21 and 22 are independent of each other, and could each be a
-branch at any time. Items 11 and 12 change how the screen is drawn and need plans of
-their own. The clearer errors in item 19 are postponed, as
-they could change many system tests.
+branch at any time. Items 11 and 12 change how the screen is drawn and need
+plans of their own. The clearer errors in item 19 are postponed, as they could
+change many system tests.
