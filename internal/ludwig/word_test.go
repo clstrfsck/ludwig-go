@@ -257,13 +257,19 @@ func TestWordJustify(t *testing.T) {
 		assert.Equal(t, 20, lines[0].Used)
 	})
 
-	t.Run("GapBeforeOneLetterLastWordIsNotWidened", func(t *testing.T) {
-		frame, lines := setup("  hello world a", "next line")
+	t.Run("WidensGapBeforeOneLetterLastWord", func(t *testing.T) {
+		for _, test := range []struct{ line, want string }{
+			{"  hello a", "  hello            a"},
+			{"  hello world a", "  hello    world   a"},
+			{"  a b", "  a                b"},
+			{"  a", "  a"},
+			{"a", "a"},
+		} {
+			frame, lines := setup(test.line, "next line")
 
-		ok := wordJustify(frame, LeadParamNone, 1)
-
-		assert.True(t, ok)
-		assert.Equal(t, "  hello      world a", getLineContent(lines[0]))
+			assert.True(t, wordJustify(frame, LeadParamNone, 1))
+			assert.Equal(t, test.want, getLineContent(lines[0]))
+		}
 	})
 }
 

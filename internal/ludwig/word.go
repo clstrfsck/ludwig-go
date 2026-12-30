@@ -362,11 +362,10 @@ func wordJustify(frame *Frame, rept LeadParam, count int) bool {
 }
 
 // countHoles returns how many runs of blanks there are between the words from
-// column start to column end of line. It leaves out the one before a last word
-// of a single character, which is therefore never widened.
+// column start to column end of line.
 func countHoles(line *text.Line, start, end int) int {
 	holes := 0
-	for col := start + 1; col < end; col++ {
+	for col := start + 1; col <= end; col++ {
 		if line.Str.Get(col) != ' ' && line.Str.Get(col-1) == ' ' {
 			holes++
 		}
