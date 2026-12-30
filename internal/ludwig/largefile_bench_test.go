@@ -12,6 +12,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"ludwig-go/internal/highlight"
+	"ludwig-go/internal/text"
 )
 
 const largeFileMarker = "ZZLASTLINEMARKER"
@@ -100,6 +101,20 @@ func BenchmarkLargeFileGetLastLine(b *testing.B) {
 	eachLargeFile(b, func(b *testing.B, path string) {
 		frame, ed := loadLargeFile(b, path)
 		tpar := literalTpar(largeFileMarker)
+		for b.Loop() {
+			_, ok := ed.Execute(frame, CmdGet, LeadParamNone, 1, tpar, true)
+			require.True(b, ok)
+			_, ok = ed.Execute(frame, CmdAdvance, LeadParamNIndef, 0, nil, false)
+			require.True(b, ok)
+		}
+	})
+}
+
+func BenchmarkLargeFileGetLastLineByPattern(b *testing.B) {
+	eachLargeFile(b, func(b *testing.B, path string) {
+		frame, ed := loadLargeFile(b, path)
+		tpar := literalTpar("'" + largeFileMarker + "'")
+		tpar.Dlm = text.TpdSmart
 		for b.Loop() {
 			_, ok := ed.Execute(frame, CmdGet, LeadParamNone, 1, tpar, true)
 			require.True(b, ok)

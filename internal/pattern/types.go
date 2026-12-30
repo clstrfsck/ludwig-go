@@ -78,6 +78,9 @@ type dfaState struct {
 	// order.
 	nfaStates   []int
 	FinalAccept bool
+	// next holds the state that each character up to lowLimit leads to. It is
+	// made when it is first needed.
+	next *[lowLimit + 1]int16
 }
 
 // Definition represents a pattern definition
@@ -94,6 +97,7 @@ type Table struct {
 	Definition Definition
 	contexts   *contexts // nil if the pattern is all middle context
 	attempts   attempts
+	starts     charSet // the characters that a match can start with
 }
 
 // nfaTransition represents NFA transition

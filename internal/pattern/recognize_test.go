@@ -467,11 +467,64 @@ func TestPatternWithContextsStopsOnceNothingCanBeatTheMatch(t *testing.T) {
 	line := lineOf("ab" + strings.Repeat("c", 1000))
 	in := patternInput{line: line, length: len(line.Text), column: 1}
 
-	match, found := table.contexts.recognize(&in)
+	match, found := table.contexts.recognize(&in, &table.starts)
 
 	assert.True(t, found)
 	assert.Equal(t, Match{3, 4}, match)
 	assert.Less(t, in.column, 10)
+}
+
+func TestPatternSkippingToAStartStopsAtPositionals(t *testing.T) {
+	line := &Line{Text: []rune("xxxxaxxéxaж"), MarginLeft: 3, MarginRight: 7, DotCol: 6}
+	line.MarkCols[1] = 4
+	line.MarkCols[2] = 9
+	for _, tc := range []struct {
+		pattern string
+		want    Match
+	}{
+		{"'a'", Match{5, 6}},
+		{"'é'", Match{8, 9}},
+		{"'ж'", Match{11, 12}},
+		{"{'x'", Match{3, 4}},
+		{"}'x'", Match{7, 8}},
+		{"^'x'", Match{6, 7}},
+		{"@1'xa'", Match{4, 6}},
+		{"@2'x'", Match{9, 10}},
+		{"@2,'x','a'", Match{9, 10}},
+		{"'ж',>", Match{12, 12}},
+		{"'q'|>", Match{12, 12}},
+	} {
+		table, err := compile(tc.pattern)
+		require.NoError(t, err)
+
+		got, found := Recognize(table, line, 1, false)
+
+		assert.True(t, found, tc.pattern)
+		assert.Equal(t, tc.want, got, tc.pattern)
+	}
+}
+
+func BenchmarkRecognize(b *testing.B) {
+	prose := strings.Repeat("The quick brown fox jumps over the lazy dog, 42 times. ", 600)
+	for _, bc := range []struct{ name, pattern, text string }{
+		{"Literal", "'lazy cat'", prose[:80]},
+		{"Classes", "+u+l' '+n", prose[:80]},
+		{"Contexts", "+l' ',+l,' '", prose[:80]},
+		{"LiteralOnALongLine", "'lazy cat'", prose[:32000]},
+		{"ContextsOnALongLine", "'!',+l,' '", prose[:32000]},
+		{"RepeatOnALongLine", "+a'zz'", prose[:32000]},
+		{"ManyAttemptsAtOnce", "100'a''b'", strings.Repeat("a", 32000)},
+	} {
+		b.Run(bc.name, func(b *testing.B) {
+			table, err := compile(bc.pattern)
+			require.NoError(b, err)
+			line := &Line{Text: []rune(bc.text), MarginLeft: 1, MarginRight: 80}
+			b.ReportAllocs()
+			for b.Loop() {
+				Recognize(table, line, 1, false)
+			}
+		})
+	}
 }
 
 func TestSearchingALineDoesNotAllocate(t *testing.T) {

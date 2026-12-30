@@ -37,6 +37,7 @@ type patternInput struct {
 	markFlag  bool
 	endOfLine bool
 	pastEnd   bool
+	gap       int // what nextGap last returned
 }
 
 // next moves on to the next element, and reports whether there is one. The last
@@ -52,10 +53,10 @@ func (in *patternInput) next() bool {
 		in.markFlag = false
 		return true
 	}
-	in.set.Clear()
 
 	if in.length == 0 {
 		in.ch = patternSpace // not 100% correct but OK
+		in.set.Clear()
 		in.set.Add(patternBegLine)
 		in.set.Add(patternEndLine)
 		in.markFlag = true
@@ -63,46 +64,81 @@ func (in *patternInput) next() bool {
 		return true
 	}
 
-	markFound := false
-	if !in.markFlag {
-		if in.column == 1 {
-			in.set.Add(patternBegLine)
-			markFound = true
-		}
-		if in.column > in.length {
-			in.set.Add(patternEndLine)
-			in.endOfLine = true
-			markFound = true
-		}
-		if in.column == in.line.MarginLeft {
-			in.set.Add(patternLeftMargin)
-			markFound = true
-		}
-		if in.column == in.line.MarginRight {
-			in.set.Add(patternRightMargin)
-			markFound = true
-		}
-		if in.column == in.line.DotCol {
-			in.set.Add(patternDotColumn)
-			markFound = true
-		}
-		for markNo, col := range in.line.MarkCols {
-			if col != 0 && col == in.column {
-				in.set.Add(markNo + patternMarksStart)
-				markFound = true
-			}
-		}
-		in.markFlag = markFound
-	}
-
-	if !markFound {
+	if in.markFlag || in.column < in.nextGap() {
 		in.markFlag = false
 		in.ch = in.line.charAt(in.column)
 		if in.column <= in.length {
 			in.column++
 		}
+		return true
+	}
+
+	in.markFlag = true
+	in.endOfLine = in.column > in.length
+	in.set.Clear()
+	if in.column == 1 {
+		in.set.Add(patternBegLine)
+	}
+	if in.endOfLine {
+		in.set.Add(patternEndLine)
+	}
+	if in.column == in.line.MarginLeft {
+		in.set.Add(patternLeftMargin)
+	}
+	if in.column == in.line.MarginRight {
+		in.set.Add(patternRightMargin)
+	}
+	if in.column == in.line.DotCol {
+		in.set.Add(patternDotColumn)
+	}
+	for markNo, col := range in.line.MarkCols {
+		if col != 0 && col == in.column {
+			in.set.Add(markNo + patternMarksStart)
+		}
 	}
 	return true
+}
+
+// nextGap returns the first column from in's on that has positionals. The end of
+// the line always does.
+func (in *patternInput) nextGap() int {
+	if in.gap >= in.column {
+		return in.gap
+	}
+	in.gap = in.length + 1
+	for _, col := range [...]int{1, in.line.MarginLeft, in.line.MarginRight, in.line.DotCol} {
+		in.gapAt(col)
+	}
+	for _, col := range in.line.MarkCols {
+		in.gapAt(col)
+	}
+	return in.gap
+}
+
+func (in *patternInput) gapAt(col int) {
+	if col >= in.column && col < in.gap {
+		in.gap = col
+	}
+}
+
+// skipTo moves on to the next column that has positionals or one of chars.
+func (in *patternInput) skipTo(chars *charSet) {
+	if in.markFlag {
+		return
+	}
+	gap := in.nextGap()
+	column := in.column
+	for ; column < gap; column++ {
+		ch := in.line.Text[column-1]
+		// Has is too big to be inlined, and most characters are skipped here.
+		if ch <= lowLimit && chars.low[ch/64]&(1<<(ch%64)) == 0 {
+			continue
+		}
+		if chars.Has(int(ch)) {
+			break
+		}
+	}
+	in.column = column
 }
 
 // Match is the span a pattern matched: Start and Finish are the
@@ -122,6 +158,10 @@ type attempt struct {
 // step moves a on by the element that in is at, and reports whether it can still
 // match. Positionals that the pattern does not test for are passed over.
 func (a *attempt) step(table *Table, in *patternInput) bool {
+	if !in.markFlag && in.ch <= lowLimit {
+		a.state = table.States[a.state].after(in.ch)
+		return a.state != patternDFAKill
+	}
 	for t := table.States[a.state].Transitions; t != nil; t = t.NextTransition {
 		if in.accepted(t.TransitionAcceptSet) {
 			if t.AcceptNextState == patternDFAKill {
@@ -132,6 +172,21 @@ func (a *attempt) step(table *Table, in *patternInput) bool {
 		}
 	}
 	return in.markFlag
+}
+
+// after returns the state that ch, which is at most lowLimit, leads to from s.
+func (s *dfaState) after(ch rune) int {
+	if s.next == nil {
+		s.next = new([lowLimit + 1]int16)
+		for t := s.Transitions; t != nil; t = t.NextTransition {
+			for elt := range s.next {
+				if t.TransitionAcceptSet.Has(elt) {
+					s.next[elt] = int16(t.AcceptNextState)
+				}
+			}
+		}
+	}
+	return int(s.next[ch])
 }
 
 func (in *patternInput) accepted(set charSet) bool {
@@ -161,6 +216,15 @@ func (as *attempts) start(states, column int) {
 	}
 	as.going = append(as.going[:0], attempt{patternDFAStart, column})
 	as.best, as.found = Match{}, false
+}
+
+// skip moves in on to where a match could start, if the only attempt is one that
+// starts here.
+func (as *attempts) skip(starts *charSet, in *patternInput) {
+	if as.going[0].start == in.column {
+		in.skipTo(starts)
+		as.going[0].start = in.column
+	}
 }
 
 // step moves every attempt on by the element that in is at, and starts one from
@@ -210,12 +274,16 @@ func Recognize(table *Table, line *Line, startCol int, pastPositionals bool) (Ma
 		markFlag: pastPositionals,
 	}
 	if table.contexts != nil {
-		return table.contexts.recognize(&in)
+		return table.contexts.recognize(&in, &table.starts)
 	}
 
 	as := &table.attempts
 	as.start(len(table.States), startCol)
-	for len(as.going) > 0 && in.next() {
+	for len(as.going) > 0 {
+		as.skip(&table.starts, &in)
+		if !in.next() {
+			break
+		}
 		as.step(table, &in)
 	}
 	return as.best, as.found
