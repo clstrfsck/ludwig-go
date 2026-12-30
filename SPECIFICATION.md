@@ -1892,6 +1892,10 @@ there is one. If the only name given is that of a directory, the editor starts i
 with that directory listed, as FD lists it, once any initialization file has been run. No
 file is opened, and ER goes to the empty frame LUDWIG.
 
+The initialization file is executed as FX does (8.7), except that it may be missing, or
+have no commands in it, only blank lines and comments. Ludwig then starts as it does without
+one.
+
 | Flag | Description |
 | ---- | ----------- |
 | `-c` | Create new file (mutually exclusive with `-r`) |

@@ -8,7 +8,30 @@ func execFileCommand(s *execState) {
 	s.cmdSuccess = s.ed.Files().command(s.currentFrame, s.command, s.rept, s.count, s.theMark, s.tparam, s.fromSpan)
 }
 
+// ExecuteStartUpFile executes the file name as FX does, except that it is not an
+// error for the file to have no commands in it. It returns the frame that is
+// current afterwards, and whether it succeeded.
+func ExecuteStartUpFile(frame *Frame, ed *Editor, name string) (*Frame, bool) {
+	s := &execState{
+		ed:           ed,
+		command:      CmdFileExecute,
+		rept:         LeadParamNone,
+		count:        1,
+		tparam:       &text.TPar{Len: len(name), Dlm: text.TpdExact, Str: text.NewStrFrom(name)},
+		fromSpan:     true,
+		oldFrame:     frame,
+		currentFrame: frame,
+	}
+	s.executeFile(true)
+	ShowMessage(s.cmdErr)
+	return s.currentFrame, s.cmdSuccess
+}
+
 func execFileExecute(s *execState) {
+	s.executeFile(false)
+}
+
+func (s *execState) executeFile(mayHaveNoCommands bool) {
 	if s.currentFrame == s.ed.cmdFrame() {
 		ShowMessage(MsgNotWhileEditingCmd)
 		s.returned = true
@@ -24,7 +47,11 @@ func execFileExecute(s *execState) {
 		if s.ed.Files().command(s.currentFrame, CmdFileExecute, LeadParamNone, 0, nil, &newTparam, false) {
 			s.currentFrame = s.currentFrame.ReturnFrame
 			// Recompile and execute frame COMMAND
-			if _, ok := spans.find(s.ed.cmdFrame().Span.Name); ok {
+			if span, ok := spans.find(s.ed.cmdFrame().Span.Name); ok {
+				if mayHaveNoCommands && !span.hasCommands() {
+					s.cmdSuccess = true
+					return
+				}
 				var ok bool
 				s.currentFrame, ok = codeCompile(s.currentFrame, s.ed.codeStore(), s.ed.cmdFrame().Span, true)
 				if ok {

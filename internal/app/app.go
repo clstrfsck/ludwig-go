@@ -12,7 +12,6 @@ import (
 	"ludwig-go/internal/highlight"
 	"ludwig-go/internal/ludwig"
 	"ludwig-go/internal/terminal"
-	"ludwig-go/internal/text"
 )
 
 func progWindup(ed *ludwig.Editor, setHangup bool) {
@@ -192,21 +191,8 @@ func startUp(ed *ludwig.Editor, argv []string, program Program) (*ludwig.Frame, 
 		if terminal.LudwigMode == terminal.LudwigScreen {
 			terminal.Flush()
 		}
-		tparam := &text.TPar{
-			Len: len(ludwig.FileData.Initial),
-			Dlm: text.TpdExact,
-			Str: text.NewStrFrom(ludwig.FileData.Initial),
-		}
 		var ok bool
-		if currentFrame, ok = ludwig.Execute(
-			currentFrame,
-			ed,
-			ludwig.CmdFileExecute,
-			ludwig.LeadParamNone,
-			1,
-			tparam,
-			true,
-		); !ok {
+		if currentFrame, ok = ludwig.ExecuteStartUpFile(currentFrame, ed, ludwig.FileData.Initial); !ok {
 			if ludwig.ExitAbort {
 				// something is wrong, but let the user continue anyway!
 				if terminal.LudwigMode != terminal.LudwigBatch {
