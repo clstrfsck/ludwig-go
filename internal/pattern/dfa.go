@@ -87,12 +87,6 @@ func (c *closures) of(start *stateElt) []int {
 	return found
 }
 
-// highestOf returns the closure of state and the highest NFA state in it.
-func (c *closures) highestOf(state int) (closure []int, highest int) {
-	closure = c.of(&stateElt{StateElt: state})
-	return closure, closure[len(closure)-1]
-}
-
 func contains(states []int, state int) bool {
 	_, found := slices.BinarySearch(states, state)
 	return found
@@ -142,10 +136,10 @@ func transitionListAppend(list1 *stateElt, list2 *stateElt) *stateElt {
 }
 
 // Convert builds in dfaTablePointer the DFA equivalent to the NFA
-// that PatternParser described with nfa, and marks the states the recognizer
-// needs to find the edges of the middle context. Conversion can take a
-// while on a complex pattern, so it abandons the table and fails if
-// interrupted reports that the user has pressed the interrupt key.
+// that PatternParser described with nfa. The table keeps nfaTable if the
+// pattern has contexts. Conversion can take a while on a complex pattern, so
+// it abandons the table and fails if interrupted reports that the user has
+// pressed the interrupt key.
 func Convert(
 	nfaTable *NFATable,
 	dfaTablePointer *Table,
@@ -153,7 +147,6 @@ func Convert(
 	interrupted func() bool,
 ) error {
 	nfaStart, nfaEnd := nfa.start, nfa.finalState
-	middleContextStart, rightContextStart := nfa.leftContextEnd, nfa.middleContextEnd
 	closure := newClosures(nfaTable)
 
 	// The kill state, which is also the fail state, stands for the fail
@@ -329,90 +322,9 @@ func Convert(
 		}
 	}
 
-	// Start pattern flag creation
-	incomingTranPtr := states[patternDFAStart].Transitions
-	for incomingTranPtr != nil {
-		if (incomingTranPtr.AcceptNextState != patternDFAKill) &&
-			(incomingTranPtr.AcceptNextState != patternDFAFail) &&
-			!states[incomingTranPtr.AcceptNextState].FinalAccept {
-			dtans := &states[incomingTranPtr.AcceptNextState]
-			dtans.PatternStart = true
-			killTranPtr := dtans.Transitions
-			for (killTranPtr != nil) && (killTranPtr.AcceptNextState != patternDFAKill) {
-				killTranPtr = killTranPtr.NextTransition
-			}
-			if killTranPtr != nil {
-				auxTransitionSet := incomingTranPtr.TransitionAcceptSet.Intersection(
-					killTranPtr.TransitionAcceptSet,
-				)
-				if !auxTransitionSet.Empty() {
-					auxTranPtr := &transition{}
-					auxTranPtr.TransitionAcceptSet = auxTransitionSet
-					auxTranPtr.AcceptNextState = incomingTranPtr.AcceptNextState
-					auxTranPtr.NextTransition = nil
-					auxTranPtr.StartFlag = true
-					killTranPtr.TransitionAcceptSet = killTranPtr.TransitionAcceptSet.Difference(auxTranPtr.TransitionAcceptSet)
-					killTranPtr.NextTransition = auxTranPtr
-				}
-			}
-		}
-		incomingTranPtr = incomingTranPtr.NextTransition
-	}
-
-	// A state ends the left context if it holds the middle context's start
-	// and no NFA state beyond the closure of that start.
-	middleClosure, maskTop := closure.highestOf(middleContextStart)
-	for i := patternDFAStart; i < len(states); i++ {
-		dtac := &states[i]
-		if contains(dtac.nfaStates, middleContextStart) && dtac.nfaStates[len(dtac.nfaStates)-1] <= maskTop {
-			dtac.LeftTransition = true
-		}
-	}
-
-	for auxCount2 := patternDFAStart; auxCount2 < len(states); auxCount2++ {
-		if states[auxCount2].LeftTransition {
-			auxTranPtr2 := states[auxCount2].Transitions
-			for auxTranPtr2 != nil {
-				state := auxTranPtr2.AcceptNextState
-				if state > auxCount2 {
-					auxTranPtr := states[state].Transitions
-					found := false
-					for auxTranPtr != nil && !found {
-						if auxTranPtr.AcceptNextState == state {
-							found = true
-						} else {
-							auxTranPtr = auxTranPtr.NextTransition
-						}
-					}
-					if found {
-						states[state].LeftContextCheck = true
-						for auxCount := middleContextStart; auxCount <= rightContextStart; auxCount++ {
-							if (*nfaTable)[auxCount].Indefinite &&
-								contains(middleClosure, auxCount) &&
-								contains(states[state].nfaStates, auxCount) {
-								states[state].LeftContextCheck = false
-							}
-						}
-					}
-				}
-				auxTranPtr2 = auxTranPtr2.NextTransition
-			}
-		}
-	}
-
-	// The mask for the end of the middle context also covers the one for
-	// the end of the left context, as it always has.
-	_, rightTop := closure.highestOf(rightContextStart)
-	maskTop = max(maskTop, rightTop)
-	for i := range states {
-		dtac := &states[i]
-		if contains(dtac.nfaStates, rightContextStart) && dtac.nfaStates[len(dtac.nfaStates)-1] <= maskTop {
-			dtac.RightTransition = true
-		}
-	}
-
 	dfaTablePointer.StatesUsed = len(states) - 1
 	dfaTablePointer.States = slices.Clone(states)
+	dfaTablePointer.contexts = newContexts(*nfaTable, nfa)
 
 	return nil
 }

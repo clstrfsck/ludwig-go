@@ -430,7 +430,6 @@ func Parse(
 				}
 				(*nfaTable)[currentState].SecondOut = secondOut
 				currentState = secondOut
-				(*nfaTable)[indefinitePatch].Indefinite = true
 			}
 			return true
 		}

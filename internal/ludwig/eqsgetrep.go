@@ -81,10 +81,9 @@ func eqsGetRepEqs(frame *Frame, rept LeadParam, tpar text.TPar) bool {
 		if frame.EqsPatternPtr, ok = eqsgetrepPatternBuild(frame, tpar, frame.EqsPatternPtr); !ok {
 			return false
 		}
-		markFlag := false
 		var dotLine pattern.Line
 		setPatternLine(&dotLine, frame, frame.Dot.Line)
-		match, found := pattern.Recognize(frame.EqsPatternPtr, &dotLine, frame.Dot.Col, &markFlag)
+		match, found := pattern.Recognize(frame.EqsPatternPtr, &dotLine, frame.Dot.Col, false)
 		startCol, endPos := match.Start, match.Finish
 		switch rept {
 		case LeadParamNone, LeadParamPlus:

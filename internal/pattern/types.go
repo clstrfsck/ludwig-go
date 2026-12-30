@@ -68,7 +68,6 @@ type transition struct {
 	TransitionAcceptSet charSet
 	AcceptNextState     int
 	NextTransition      *transition
-	StartFlag           bool
 }
 
 // dfaState represents a DFA state
@@ -77,12 +76,8 @@ type dfaState struct {
 	Marked      bool
 	// nfaStates are the NFA states this state stands for, in ascending
 	// order.
-	nfaStates        []int
-	PatternStart     bool
-	FinalAccept      bool
-	LeftTransition   bool
-	RightTransition  bool
-	LeftContextCheck bool
+	nfaStates   []int
+	FinalAccept bool
 }
 
 // Definition represents a pattern definition
@@ -97,11 +92,12 @@ type Table struct {
 	States     []dfaState
 	StatesUsed int
 	Definition Definition
+	contexts   *contexts // nil if the pattern is all middle context
+	attempts   attempts
 }
 
 // nfaTransition represents NFA transition
 type nfaTransition struct {
-	Indefinite bool
 	Fail       bool
 	EpsilonOut bool
 	// Union-like structure - only one set is valid at a time

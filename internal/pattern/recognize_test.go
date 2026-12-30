@@ -1,12 +1,15 @@
 package pattern
 
 import (
+	"math/rand"
+	"regexp"
+	"strings"
 	"testing"
-	"unicode/utf8"
 
 	"ludwig-go/internal/text"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 type matchResult struct {
@@ -15,23 +18,18 @@ type matchResult struct {
 	finishPos int
 }
 
+func lineOf(content string) *Line {
+	return &Line{Text: []rune(content), MarginLeft: 1, MarginRight: text.MaxStrLen, DotCol: 1}
+}
+
 // matchPattern runs the whole pattern pipeline - parse, DFA conversion and
 // recognition - over content, the way EQS and GET do, with Dot at column 1.
 func matchPattern(t *testing.T, pattern string, content string, startCol int) matchResult {
 	t.Helper()
-	tpar := text.TPar{Str: text.NewStrFrom(pattern), Len: utf8.RuneCountInString(pattern), Dlm: text.TpdSmart}
-	var definition Definition
-	var nfaTable NFATable
+	table, err := compile(pattern)
+	require.NoError(t, err, "compiling %q", pattern)
 
-	nfa, err := Parse(noDeref, &tpar, &nfaTable, &definition)
-	assert.NoError(t, err, "parsing %q", pattern)
-
-	table := NewTable(nil, definition)
-	assert.NoError(t, Convert(&nfaTable, table, nfa, func() bool { return false }), "converting %q", pattern)
-
-	line := &Line{Text: []rune(content), MarginLeft: 1, MarginRight: text.MaxStrLen, DotCol: 1}
-	markFlag := false
-	match, found := Recognize(table, line, startCol, &markFlag)
+	match, found := Recognize(table, lineOf(content), startCol, false)
 	return matchResult{found: found, startPos: match.Start, finishPos: match.Finish}
 }
 
@@ -227,4 +225,262 @@ func TestPatternSpaceIsSpaceSeparators(t *testing.T) {
 	// Anchored, since past the end of a line is a space.
 	assertNoMatch(t, "<s", "\u2028")       // LINE SEPARATOR is not a space separator
 	assertMatchAt(t, "<s", "\u2003", 1, 2) // EM SPACE is
+}
+
+func TestPatternMatchesFromInsideAFailedAttempt(t *testing.T) {
+	assertMatchAt(t, "'ab'", "aab", 2, 4)
+	assertMatchAt(t, "'aab'", "xaaab", 3, 6)
+	assertMatchAt(t, "'abac'", "ababac", 3, 7)
+	assertMatchAt(t, "'-'n", "--7", 2, 4)
+	assertMatchAt(t, "2n'x'", "123x", 2, 5)
+	assertMatchAt(t, "'ab'>", "abab", 3, 5)
+	assertMatchAt(t, "'abcd'|'bx'", "abx", 2, 4)
+	assertMatchAt(t, "'b','a'", "bba", 3, 4)
+}
+
+func TestPatternFirstMatchIsTheOneThatStartsFirst(t *testing.T) {
+	assertMatchAt(t, "[0,3]'a''b'", "aaaab", 2, 6)
+	assertMatchAt(t, "'abcd'|'c'", "abcd", 1, 5)
+	assertMatchAt(t, "'abcd'|'c'", "abce", 3, 4)
+	assertMatchAt(t, "'a'|'abc'", "abd", 1, 2)
+	assertMatchAt(t, "'a'|'abc'", "abc", 1, 4)
+	assertMatchAt(t, "'a'|'abc'", "ab", 1, 2)
+}
+
+func TestPatternContextsThatOverlap(t *testing.T) {
+	assertMatchAt(t, "*'a',*'a'", "aaa", 1, 4)
+	assertMatchAt(t, "*c'/',*c", "a/b/c", 3, 6)
+	assertMatchAt(t, "*c'/',*-d'/',>", "a/b/c", 5, 6)
+	assertMatchAt(t, "*c,'.'*c", "a.b.c", 2, 6)
+	assertMatchAt(t, "'x='*s,+c", "x=  12", 3, 7)
+	assertMatchAt(t, "'x='*s,-s*c", "x=  12", 5, 7)
+	assertMatchAt(t, "*'a','a',s", "xaaa b", 4, 5)
+	assertMatchAt(t, "*'a','a'", "aaab", 1, 2)
+	assertMatchAt(t, "'x',*'a',*'a''b'", "xaaab", 2, 5)
+	assertMatchAt(t, "*'a',+'a','a'", "aaaa", 1, 4)
+	assertMatchAt(t, "'a',('b'|'bc'),('cde'|'d')", "abcde", 2, 4)
+	assertMatchAt(t, "<,*'a',>", "aaa", 1, 4)
+	assertMatchAt(t, "'a',s,", "ba", 3, 3)
+	assertMatchAt(t, "<,s", "", 1, 1)
+	assertMatchAt(t, "'a',", "ba", 2, 3)
+	assertMatchAt(t, "('a'|'ab'),('bcd'|'c')", "abcd", 2, 5)
+	assertMatchAt(t, "('a'|'ab'),('bcd'|'c')", "abcx", 3, 4)
+}
+
+// TestEveryPatternMatchAlongALine compares all the matches of random patterns on
+// a line with those that trying every way to divide it finds.
+func TestEveryPatternMatchAlongALine(t *testing.T) {
+	r := rand.New(rand.NewSource(1))
+	matched := map[bool]int{}
+	for i := range 2000 {
+		hasContexts := i%2 == 0
+		patterns := []string{"", "", ""}
+		exprs := []string{"", "", ""}
+		for i := range patterns {
+			if hasContexts || i == 1 {
+				patterns[i], exprs[i] = randomPattern(r, 2)
+			}
+		}
+		pattern := patterns[1]
+		if hasContexts {
+			pattern = strings.Join(patterns, ",")
+		}
+		table, err := compile(pattern)
+		require.NoError(t, err, "compiling %q", pattern)
+		var parts [3]*regexp.Regexp
+		for i, expr := range exprs {
+			parts[i] = regexp.MustCompile("^(?:" + expr + ")$")
+		}
+		for range 5 {
+			content := randomContent(r, 8)
+			line := lineOf(content)
+			for column, past := 1, false; column <= len(content); {
+				got, found := Recognize(table, line, column, past)
+
+				want, wanted := divide(parts, content, column, past)
+				require.Equal(t, wanted, found, "%s in %q from %d, past %t", pattern, content, column, past)
+				require.Equal(t, want, got, "%s in %q from %d, past %t", pattern, content, column, past)
+				if !found {
+					break
+				}
+				matched[hasContexts]++
+				column, past = got.Finish, got.Start == got.Finish
+			}
+		}
+	}
+	assert.Greater(t, matched[true], 1000)
+	assert.Greater(t, matched[false], 1000)
+}
+
+// divide returns the first match of parts from column on, with the shortest left
+// part and then the longest middle one. An empty middle part is no match at
+// column if past, and nor is an empty match there unless it is at an end of the
+// line, where there are positionals.
+func divide(parts [3]*regexp.Regexp, content string, column int, past bool) (Match, bool) {
+	padded := content + " "
+	for first := column - 1; first <= len(content); first++ {
+		atColumn := first == column-1
+		for start := first; start <= len(padded); start++ {
+			if !parts[0].MatchString(padded[first:start]) {
+				continue
+			}
+			for finish := len(padded); finish >= start; finish-- {
+				if atColumn && past && finish == first || !parts[1].MatchString(padded[start:finish]) {
+					continue
+				}
+				for end := finish; end <= len(padded); end++ {
+					if atColumn && end == first && first > 0 {
+						continue
+					}
+					if parts[2].MatchString(padded[finish:end]) {
+						return Match{min(start, len(content)) + 1, min(finish, len(content)) + 1}, true
+					}
+				}
+			}
+		}
+	}
+	return Match{}, false
+}
+
+func TestPatternWithContextsMovesOnFromEmptyMatches(t *testing.T) {
+	for _, tc := range []struct {
+		pattern, content string
+		want             []Match
+	}{
+		{"*'a',*'b'", "ac", []Match{{1, 1}, {2, 2}, {3, 3}}},
+		{"*'z',*'b','c'", "cbc", []Match{{1, 1}, {2, 3}, {3, 3}}},
+		{"*'a',*'b',*'c'", "bb", []Match{{1, 3}}},
+		{"*'z',*'b'", "acac", []Match{{1, 1}, {2, 2}, {3, 3}, {4, 4}, {5, 5}}},
+	} {
+		table, err := compile(tc.pattern)
+		require.NoError(t, err)
+		line := lineOf(tc.content)
+		var got []Match
+		column, past := 1, false
+		for column <= len(tc.content) && len(got) < 10 {
+			match, found := Recognize(table, line, column, past)
+			if !found {
+				break
+			}
+			got = append(got, match)
+			column, past = match.Finish, match.Start == match.Finish
+		}
+		assert.Equal(t, tc.want, got, "%s in %q", tc.pattern, tc.content)
+	}
+}
+
+func TestPatternPastThePositionals(t *testing.T) {
+	for _, tc := range []struct {
+		name, pattern, content string
+		startCol               int
+		want                   Match
+	}{
+		{"AnEmptyMatchMovesOn", "*'a'", "bb", 1, Match{2, 2}},
+		{"ContextsFromTheStart", "'a','b'", "abx", 1, Match{2, 3}},
+		{"ContextsFromALaterPositional", "^'a','b'", "xab", 1, Match{3, 4}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			table, err := compile(tc.pattern)
+			require.NoError(t, err)
+			line := &Line{Text: []rune(tc.content), MarginLeft: 1, MarginRight: 80, DotCol: 2}
+
+			got, found := Recognize(table, line, tc.startCol, true)
+
+			assert.True(t, found)
+			assert.Equal(t, tc.want, got)
+		})
+	}
+}
+
+func TestPatternAttemptsDoNotGrowWithTheLine(t *testing.T) {
+	table, err := compile("+'a''x'")
+	require.NoError(t, err)
+	line := lineOf(strings.Repeat("a", 1000))
+
+	Recognize(table, line, 1, false)
+
+	assert.LessOrEqual(t, cap(table.attempts.going), 2*len(table.States))
+}
+
+// TestPatternMatchesAgreeWithRegexp compares random patterns with the leftmost
+// and longest matches of the same regular expressions. A pattern can match one
+// space past the end of a line, so the expressions are given one.
+func TestPatternMatchesAgreeWithRegexp(t *testing.T) {
+	r := rand.New(rand.NewSource(1))
+	matched := 0
+	for range 2000 {
+		pattern, expr := randomPattern(r, 3)
+		table, err := compile(pattern)
+		require.NoError(t, err, "compiling %q", pattern)
+		re := regexp.MustCompile(expr)
+		re.Longest()
+		for range 10 {
+			content := randomContent(r, 14)
+
+			got, found := Recognize(table, lineOf(content), 1, false)
+
+			want := re.FindStringIndex(content + " ")
+			require.Equal(t, want != nil, found, "%s in %q", pattern, content)
+			if found {
+				matched++
+				start, finish := min(want[0], len(content))+1, min(want[1], len(content))+1
+				require.Equal(t, Match{start, finish}, got, "%s in %q", pattern, content)
+			}
+		}
+	}
+	assert.Greater(t, matched, 5000)
+}
+
+func randomContent(r *rand.Rand, longest int) string {
+	content := make([]byte, 1+r.Intn(longest))
+	for i := range content {
+		content[i] = "aaabbb1 "[r.Intn(8)]
+	}
+	return string(content)
+}
+
+// randomPattern returns a pattern and the regular expression for the same text.
+func randomPattern(r *rand.Rand, depth int) (pattern, expr string) {
+	if depth == 0 || r.Intn(3) == 0 {
+		leaves := [][2]string{
+			{`"a"`, "a"}, {`"b"`, "b"}, {`"ab"`, "ab"}, {`"aab"`, "aab"}, {"n", "[0-9]"}, {"-n", "[^0-9]"}, {"s", " "},
+		}
+		leaf := leaves[r.Intn(len(leaves))]
+		return leaf[0], leaf[1]
+	}
+	p1, e1 := randomPattern(r, depth-1)
+	p2, e2 := randomPattern(r, depth-1)
+	switch r.Intn(3) {
+	case 0:
+		return "(" + p1 + "|" + p2 + ")", "(?:" + e1 + "|" + e2 + ")"
+	case 1:
+		repeats := [][2]string{{"*", "*"}, {"+", "+"}, {"2", "{2}"}, {"[0,2]", "{0,2}"}}
+		repeat := repeats[r.Intn(len(repeats))]
+		return repeat[0] + "(" + p1 + ")", "(?:" + e1 + ")" + repeat[1]
+	}
+	return p1 + p2, e1 + e2
+}
+
+func TestPatternWithContextsStopsOnceNothingCanBeatTheMatch(t *testing.T) {
+	table, err := compile("('ab'|'b'+c),'c'")
+	require.NoError(t, err)
+	line := lineOf("ab" + strings.Repeat("c", 1000))
+	in := patternInput{line: line, length: len(line.Text), column: 1}
+
+	match, found := table.contexts.recognize(&in)
+
+	assert.True(t, found)
+	assert.Equal(t, Match{3, 4}, match)
+	assert.Less(t, in.column, 10)
+}
+
+func TestSearchingALineDoesNotAllocate(t *testing.T) {
+	for _, pattern := range []string{"+'a''b'", "*'a',+'a','b'"} {
+		table, err := compile(pattern)
+		require.NoError(t, err)
+		line := lineOf("aaa aaab")
+		Recognize(table, line, 1, false)
+
+		assert.Zero(t, testing.AllocsPerRun(10, func() { Recognize(table, line, 1, false) }), pattern)
+	}
 }
