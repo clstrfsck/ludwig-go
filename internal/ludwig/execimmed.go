@@ -120,7 +120,7 @@ outerLoop:
 				inputLen, cmdSuccess = typeText(frame, inputLen)
 				if terminal.Interrupted() {
 					if terminal.WindingUp() && inputLen > 0 && cmdSuccess {
-						frame.TextModified = true
+						frame.ModifiedAtDot()
 					}
 					skipExec = true
 					break

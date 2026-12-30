@@ -438,6 +438,27 @@ func TestUndo(t *testing.T) {
 		assert.False(t, frame.TextModified)
 	})
 
+	t.Run("AFrameLeftModifiedHasAModifiedMark", func(t *testing.T) {
+		frame, lines := historyFrame("abc", "def")
+		frame.Dot = MarkCreate(lines[1], 2, frame.Dot)
+		BeginStep(frame)
+		require.True(t, InsertSpaces(1, frame.Dot))
+		frame.ModifiedAtDot()
+		EndStep()
+		frame.MarkSaved()
+
+		require.True(t, frame.Undo())
+		require.True(t, frame.TextModified)
+		mark := frame.Marks[MarkModified]
+		require.NotNil(t, mark)
+		assert.Same(t, frame.Dot.Line, mark.Line)
+		assert.Equal(t, 2, mark.Col)
+
+		require.True(t, frame.Redo())
+		assert.False(t, frame.TextModified)
+		assert.Equal(t, 3, frame.Marks[MarkModified].Col)
+	})
+
 	t.Run("NoHistory", func(t *testing.T) {
 		frame, _ := contentLinesFrame([]string{"abc"})
 		assert.False(t, frame.Undo())

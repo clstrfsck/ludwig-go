@@ -81,6 +81,9 @@ func TestValidateCommand(t *testing.T) {
 			mark := text.MarkCreate(frame.FirstLine(), 1, nil)
 			mark.Line = &text.Line{}
 		}, DbgInvalidLinePtr},
+		{"ModifiedWithoutMark", func(frame *Frame, _ *Editor) {
+			frame.TextModified = true
+		}, DbgModifiedWithoutMark},
 		{"MarginsReversed", func(frame *Frame, _ *Editor) {
 			frame.MarginLeft, frame.MarginRight = 10, 5
 		}, MsgLeftMarginGeRight},

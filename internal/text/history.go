@@ -406,7 +406,9 @@ func (f *Frame) takeOutLines(nr, count int) ([]string, []LineBreak) {
 	return texts, breaks
 }
 
-// restore puts back the frame's Dot, Modified mark and modified flag.
+// restore puts back the frame's Dot, Modified mark and modified flag. If the
+// frame had no such mark but now differs from what was saved since, the mark
+// goes at Dot.
 func (f *Frame) restore(st frameState) {
 	if line := f.lineAtPosition(st.dot); line != nil {
 		f.Dot = MarkCreate(line, st.dot.col, f.Dot)
@@ -417,6 +419,9 @@ func (f *Frame) restore(st frameState) {
 		f.Marks[MarkModified] = MarkDestroy(f.Marks[MarkModified])
 	}
 	f.TextModified = st.textModified
+	if f.TextModified && f.Marks[MarkModified] == nil {
+		f.ModifiedAtDot()
+	}
 }
 
 // lineAtPosition returns the line at p, or nil for no mark. A line beyond

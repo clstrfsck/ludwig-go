@@ -105,7 +105,9 @@ func (frame *Frame) textLines() iter.Seq[*text.Line] {
 }
 
 // noteSettingsToSave marks the frame as modified if it is not, but its file
-// settings have been changed so that saving it would change the file.
+// settings have been changed so that saving it would change the file. The
+// Modified mark goes at the end of the first line to change, or at Dot if that
+// is not in the frame or not known.
 func (frame *Frame) noteSettingsToSave() error {
 	out := frame.outputFileObj()
 	if frame.TextModified || !frame.settingsChanged || out == nil {
@@ -113,10 +115,15 @@ func (frame *Frame) noteSettingsToSave() error {
 	}
 	in := frame.inputFileObj()
 	if in != nil && (!in.EOF || len(in.Pending) > 0) {
-		frame.TextModified = true
+		frame.ModifiedAtDot()
 		return nil
 	}
-	changes, err := files.WouldChange(in, out, frame.textLines())
-	frame.TextModified = changes
+	changes, line, err := files.WouldChange(in, out, frame.textLines())
+	switch {
+	case line != nil:
+		frame.ModifiedAt(line, line.Used+1)
+	case changes:
+		frame.ModifiedAtDot()
+	}
 	return err
 }

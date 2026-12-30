@@ -396,7 +396,8 @@ Undoing a step puts back the frame's text as it was before the step, with Dot,
 the Modified mark and the `TextModified` flag. Other marks moved by the step
 stay where it left them. Steps undone can be redone until the frame's text is
 changed again. FS keeps the history, and undoing or redoing away from the text that
-was saved leaves the frame modified, until undo or redo comes back to it.
+was saved leaves the frame modified, until undo or redo comes back to it. If the frame
+had no Modified mark then, the mark is put at Dot.
 
 The history is cleared when lines are written out to the frame's file, by
 paging or closing the output, since the line numbers it holds no longer apply.
@@ -1046,7 +1047,9 @@ output file.
 - `-t` and `-T` set the I parameter (5.5), and an option that is not given leaves its setting
   alone.
 - The frame is marked as modified only if saving it would then make the file differ from the
-  one it was read from. If some of that has not been read, it is assumed to.
+  one it was read from. If some of that has not been read, it is assumed to. The Modified
+  mark goes at the end of the first line that would change, or at Dot if that line is not
+  in the frame, or some of the file has not been read.
 - `UU` does not undo FF, and a frame that FF modified stays so when its edits are undone.
   Until the file is saved, FK and then FO with the file's name drops the settings and keeps
   the edits. The options given at start-up and `.editorconfig` files apply again, and what
