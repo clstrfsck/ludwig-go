@@ -18,6 +18,7 @@ const (
 	DbgMarkInWrongFrame      text.Error = "Mark in wrong frame."
 	DbgMarkPtrIsNil          text.Error = "Mark ptr is nil."
 	DbgMarksFromDiffFrames   text.Error = "Marks from diff frames."
+	DbgModifiedWithoutMark   text.Error = "Modified frame has no Modified mark."
 	DbgNeededFrameNotFound   text.Error = "Frame COMMAND, HEAP or OOPS is not in the span list."
 	DbgRefCountIsZero        text.Error = "Reference count is zero."
 )
@@ -116,6 +117,9 @@ func validateCommand(currentFrame *Frame, ed *Editor) error {
 						return DbgMarkInWrongFrame
 					}
 				}
+			}
+			if thisFrame.TextModified && thisFrame.Marks[text.MarkModified] == nil {
+				return DbgModifiedWithoutMark
 			}
 			if thisFrame.ScrHeight == 0 || thisFrame.ScrHeight > terminal.TerminalInfo.Height {
 				return DbgInvalidScrParam

@@ -292,8 +292,9 @@ func (fyle *File) ChangeSettings(s Settings) error {
 
 // WouldChange reports whether out, once lines are written to it after what has
 // been already, would differ from the file they came from. That is in, which
-// has all been read, or if in is nil the file that out replaces.
-func WouldChange(in, out *File, lines iter.Seq[*text.Line]) (bool, error) {
+// has all been read, or if in is nil the file that out replaces. It also returns
+// the line with the first difference, or nil if that is not in one of lines.
+func WouldChange(in, out *File, lines iter.Seq[*text.Line]) (bool, *text.Line, error) {
 	original := io.Reader(bytes.NewReader(nil))
 	if in != nil {
 		original = io.NewSectionReader(in.OsFile, 0, math.MaxInt64)
@@ -304,10 +305,10 @@ func WouldChange(in, out *File, lines iter.Seq[*text.Line]) (bool, error) {
 	compared := &comparer{original: bufio.NewReader(original)}
 	written, err := out.writtenSoFar()
 	if err != nil {
-		return false, err
+		return false, nil, err
 	}
 	if _, err := io.Copy(compared, written); err != nil {
-		return compared.result(err)
+		return compared.result(nil, err)
 	}
 
 	trial := &File{
@@ -320,25 +321,75 @@ func WouldChange(in, out *File, lines iter.Seq[*text.Line]) (bool, error) {
 		ending:     out.ending,
 		writer:     bufio.NewWriter(compared),
 	}
+	ends := &lineEnds{written: compared.same}
+	if held := len(out.ending.held); held > 0 {
+		ends.pending = []lineEnd{{nil, compared.same + int64(held)}}
+	}
 	for line := range lines {
 		if trial.cannotHold(&line.Str, line.Used) != 0 {
-			return true, nil
+			if err := trial.Flush(); err != nil {
+				return compared.result(ends, err)
+			}
+			return true, line, nil
 		}
-		if !Write(trial, &line.Str, line.Used, line.Break()) {
-			return compared.result(io.ErrShortWrite)
+		ok := Write(trial, &line.Str, line.Used, line.Break())
+		ends.add(line, trial, compared.same)
+		if !ok {
+			return compared.result(ends, io.ErrShortWrite)
 		}
 	}
 	if err := trial.finish(); err != nil {
-		return compared.result(err)
+		return compared.result(ends, err)
 	}
-	_, err = compared.original.ReadByte()
-	return err != io.EOF, nil
+	if _, err := compared.original.ReadByte(); err == io.EOF {
+		return false, nil, nil
+	}
+	return true, ends.lineAt(compared.same), nil
 }
 
-// comparer fails once what is written to it differs from original.
+// lineEnds says which line each byte of a file came from, for those not
+// compared yet. The writer holds some back in a buffer, and the last line breaks
+// until it knows whether another line follows. A nil line stands for those
+// written before the first of them.
+type lineEnds struct {
+	written int64
+	pending []lineEnd
+	last    *text.Line
+}
+
+type lineEnd struct {
+	line *text.Line
+	end  int64
+}
+
+// add notes that line has just been written to fyle, of which the first same
+// bytes have been compared.
+func (e *lineEnds) add(line *text.Line, fyle *File, same int64) {
+	for len(e.pending) > 0 && e.pending[0].end <= same {
+		e.pending = e.pending[1:]
+	}
+	e.written += int64(len(fyle.encoded))
+	e.pending = append(e.pending, lineEnd{line, e.written + int64(len(fyle.ending.held))})
+	e.last = line
+}
+
+// lineAt returns the line that the byte at offset came from. One past the end
+// is from the last line, and one before the first is from none.
+func (e *lineEnds) lineAt(offset int64) *text.Line {
+	for _, p := range e.pending {
+		if offset < p.end {
+			return p.line
+		}
+	}
+	return e.last
+}
+
+// comparer fails once what is written to it differs from original. The first
+// same bytes do not.
 type comparer struct {
 	original *bufio.Reader
 	differs  bool
+	same     int64
 	expected []byte
 }
 
@@ -349,19 +400,28 @@ func (c *comparer) Write(p []byte) (int, error) {
 		c.expected = make([]byte, len(p))
 	}
 	expected := c.expected[:len(p)]
-	if _, err := io.ReadFull(c.original, expected); err != nil || !bytes.Equal(expected, p) {
+	n, err := io.ReadFull(c.original, expected)
+	if err != nil || !bytes.Equal(expected, p) {
 		c.differs = true
+		for i := 0; i < n && expected[i] == p[i]; i++ {
+			c.same++
+		}
 		return 0, errDiffers
 	}
+	c.same += int64(len(p))
 	return len(p), nil
 }
 
-// result is WouldChange's once err has stopped it.
-func (c *comparer) result(err error) (bool, error) {
-	if c.differs {
-		return true, nil
+// result is WouldChange's once err has stopped it. ends is nil if no line had
+// been written.
+func (c *comparer) result(ends *lineEnds, err error) (bool, *text.Line, error) {
+	if !c.differs {
+		return false, nil, err
 	}
-	return false, err
+	if ends == nil {
+		return true, nil, nil
+	}
+	return true, ends.lineAt(c.same), nil
 }
 
 // useSettings has output file fyle, which holds nothing written yet,
