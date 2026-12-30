@@ -19,244 +19,177 @@ func wordsEnd(line *text.Line) int {
 
 // wordFill fills/wraps text within margins
 func wordFill(frame *Frame, rept LeadParam, count int) error {
-	var here *text.Mark
-	var there *text.Mark
-	defer func() {
-		here = text.MarkDestroy(here)
-		there = text.MarkDestroy(there)
-	}()
+	return layOutLinesCounted(frame, rept, count, func(line *text.Line, left int) (int, error) {
+		line.TrimBlanks()
+		if !indentToFill(frame, line) {
+			return 0, text.ErrQuiet
+		}
+		if wordsEnd(line) > frame.MarginRight {
+			// What is split off is one more line to fill.
+			return 0, splitAtMargin(frame, line)
+		}
+		joined, err := fillFromNextLines(frame, line, left)
+		return joined + 1, err
+	})
+}
 
-	leaveDotAlone := false
-	if rept == LeadParamPIndef {
-		count = maxInt
+// indentToFill moves line's text to the left margin, unless line is the first
+// of its paragraph, which keeps its indentation. So does a line of one
+// character before the margin, as in the original.
+func indentToFill(frame *Frame, line *text.Line) bool {
+	if line.Prev() == nil || wordsEnd(line.Prev()) == 0 {
+		return true
 	}
-	if rept == LeadParamNone {
-		count = 1
-		rept = LeadParamPInt
+	if start := wordsStart(line); start < frame.MarginLeft && start == wordsEnd(line) {
+		return true
 	}
-	if rept == LeadParamPInt {
-		lineCount := count
-		thisLine := frame.Dot.Line
-		for (lineCount > 0) && (wordsEnd(thisLine) > 0) {
-			thisLine = thisLine.Next()
-			lineCount--
-			if thisLine == nil {
-				return text.ErrQuiet
-			}
-		}
-		if lineCount != 0 {
-			return text.ErrQuiet
-		}
+	return moveToLeftMargin(frame, line)
+}
+
+// splitAtMargin moves the words of line that are past the right margin to a new
+// line. Dot stays with the words before them. The line it is on may not be line,
+// as text.SplitLine can put either half in the new one.
+func splitAtMargin(frame *Frame, line *text.Line) error {
+	gap := frame.MarginRight + 1
+	for line.Str.Get(gap) != ' ' && gap > frame.MarginLeft {
+		gap--
 	}
-	for (count > 0) && (wordsEnd(frame.Dot.Line) > 0) {
-		if frame.Dot.Line.Next() == nil {
-			return text.ErrQuiet
-		}
-		frame.Dot.Line.TrimBlanks()
-		// Adjust the current line to the margins
-		if frame.Dot.Line.Prev() != nil {
-			if wordsEnd(frame.Dot.Line.Prev()) != 0 {
-				// Not the first line of a paragraph, adjust to left margin
-				startChar := 1
-				for (frame.Dot.Line.Str.Get(startChar) == ' ') &&
-					(startChar < wordsEnd(frame.Dot.Line)) {
-					startChar++
-				}
-				if (startChar < frame.MarginLeft) &&
-					(startChar < wordsEnd(frame.Dot.Line)) {
-					here = text.MarkCreate(frame.Dot.Line, startChar, here)
-					if !text.InsertSpaces(frame.MarginLeft-startChar, here) {
-						return text.ErrQuiet
-					}
-					here = text.MarkDestroy(here)
-				} else {
-					// Might have to remove some spaces
-					endChar := frame.MarginLeft
-					if endChar < wordsEnd(frame.Dot.Line) {
-						for (frame.Dot.Line.Str.Get(endChar) == ' ') &&
-							(endChar < wordsEnd(frame.Dot.Line)) {
-							endChar++
-						}
-						if endChar > 1 {
-							here = text.MarkCreate(frame.Dot.Line, frame.MarginLeft, here)
-							there = text.MarkCreate(frame.Dot.Line, endChar, there)
-							if !text.Remove(here, there) {
-								return text.ErrQuiet
-							}
-							here = text.MarkDestroy(here)
-							there = text.MarkDestroy(there)
-						}
-					}
-				}
-			}
-		}
-		if wordsEnd(frame.Dot.Line) > frame.MarginRight {
-			// Must split this line if possible
-			// 1. Scan back for first non-blank
-			endChar := frame.MarginRight + 1
-			if frame.Dot.Line.Str.Get(endChar) != ' ' {
-				for (frame.Dot.Line.Str.Get(endChar) != ' ') &&
-					(endChar > frame.MarginLeft) {
-					endChar--
-				}
-				if endChar == frame.MarginLeft {
-					return text.ErrQuiet
-				}
-			}
-			startChar := endChar
-			for (frame.Dot.Line.Str.Get(endChar) == ' ') &&
-				(endChar > frame.MarginLeft) {
-				endChar--
-			}
-			if endChar == frame.MarginLeft {
-				return text.ErrQuiet
-			}
-			// 2. Scan forward for first non-blank
-			for frame.Dot.Line.Str.Get(startChar) == ' ' {
-				startChar++
-			}
-			// 3. Split the line and ensure new line starts at margin_left
-			here = text.MarkCreate(frame.Dot.Line, startChar, here)
-			if frame.Dot.Col > endChar {
-				frame.Dot = text.MarkCreate(frame.Dot.Line, endChar, frame.Dot)
-			}
-			var err error
-			if there, err = text.SplitLine(here, frame.MarginLeft, there); err != nil {
-				return err
-			}
-			frame.Dot.Line.TrimBlanks()
-			here = text.MarkDestroy(here)
-			there = text.MarkDestroy(there)
-			if rept != LeadParamPIndef {
-				count++
-			}
-		} else {
-			// Need to get stuff from the next line
-			for {
-				// 1. Figure out how many chars we can fit in
-				spaceToAdd := frame.MarginRight - wordsEnd(frame.Dot.Line) - 1
-				// 2. See if we can find a word to fit
-				if (spaceToAdd > 0) && (wordsEnd(frame.Dot.Line.Next()) != 0) {
-					startChar := 1
-					for frame.Dot.Line.Next().Str.Get(startChar) == ' ' {
-						startChar++
-					}
-					endChar := startChar
-					oldEnd := endChar
-					for endChar <= wordsEnd(frame.Dot.Line.Next()) {
-						for frame.Dot.Line.Next().Str.Get(endChar) == ' ' {
-							endChar++
-						}
-						for (frame.Dot.Line.Next().Str.Get(endChar) != ' ') &&
-							(endChar < wordsEnd(frame.Dot.Line.Next())) {
-							endChar++
-						}
-						if endChar == wordsEnd(frame.Dot.Line.Next()) {
-							endChar++
-						}
-						if spaceToAdd < (endChar - startChar) {
-							endChar = wordsEnd(frame.Dot.Line.Next()) + 1
-						} else {
-							oldEnd = endChar
-						}
-					}
-					if ((oldEnd - startChar) <= spaceToAdd) && (oldEnd != startChar) {
-						// It will fit
-						var oldHere *text.Mark
-						var oldThere *text.Mark
-						here = text.MarkCreate(frame.Dot.Line.Next(), startChar, here)
-						oldHere = text.MarkCreate(frame.Dot.Line.Next(), startChar, oldHere)
-						there = text.MarkCreate(frame.Dot.Line.Next(), oldEnd, there)
-						oldThere = text.MarkCreate(frame.Dot.Line.Next(), oldEnd, oldThere)
-						frame.Dot.Col = wordsEnd(frame.Dot.Line) + 2
-						// Copy the text
-						var moveErr error
-						if here, there, moveErr = text.Move(true, 1, here, there, frame.Dot, here, there); moveErr != nil {
-							text.MarkDestroy(oldHere)
-							text.MarkDestroy(oldThere)
-							return moveErr
-						}
-						// Copy the marks
-						text.MarksShift(frame.Dot.Line.Next(), oldHere.Col, oldThere.Col-oldHere.Col, here.Line, here.Col)
-						// Wipe out the old text
-						oldHere = text.MarkCreate(frame.Dot.Line.Next(), 1, oldHere)
-						oldThere = text.MarkCreate(frame.Dot.Line.Next(), oldEnd, oldThere)
-						if !text.Remove(oldHere, oldThere) {
-							text.MarkDestroy(oldHere)
-							text.MarkDestroy(oldThere)
-							return text.ErrQuiet
-						}
-						text.MarkDestroy(oldHere)
-						text.MarkDestroy(oldThere)
-						// If next line is now empty, delete it
-						if wordsEnd(frame.Dot.Line.Next()) == 0 {
-							thisLine := frame.Dot.Line.Next()
-							text.MarksSqueeze(frame.Dot.Line.Next(), 1, frame.Dot.Line.Next().Next(), 1)
-							text.LinesExtract(thisLine, thisLine)
-							count--
-							if count > 0 {
-								continue
-							}
-							leaveDotAlone = true
-						}
-					}
-					// Make sure first char in next line is at left margin
-					if (count > 0) && (wordsEnd(frame.Dot.Line.Next()) != 0) {
-						startChar := 1
-						for frame.Dot.Line.Next().Str.Get(startChar) == ' ' {
-							startChar++
-						}
-						there = text.MarkCreate(frame.Dot.Line.Next(), startChar, there)
-						if startChar < frame.MarginLeft {
-							// Must insert some chars
-							if !text.InsertSpaces(frame.MarginLeft-startChar, there) {
-								return text.ErrQuiet
-							}
-						} else {
-							here = text.MarkCreate(frame.Dot.Line.Next(), frame.MarginLeft, here)
-							if !text.Remove(here, there) {
-								return text.ErrQuiet
-							}
-						}
-					}
-				}
-				here = text.MarkDestroy(here)
-				there = text.MarkDestroy(there)
-				break
-			}
-		}
-		count--
-		if !leaveDotAlone {
-			frame.Dot = text.MarkCreate(frame.Dot.Line.Next(), frame.MarginLeft, frame.Dot)
-		}
-		frame.ModifiedAtDot()
+	end := gap
+	for line.Str.Get(end) == ' ' && end > frame.MarginLeft {
+		end--
 	}
-	if count > 0 && rept != LeadParamPIndef {
+	if end == frame.MarginLeft {
 		return text.ErrQuiet
 	}
+	if frame.Dot.Col > end {
+		frame.Dot = text.MarkCreate(line, end, frame.Dot)
+	}
+	here := text.MarkCreate(line, skipBlanks(line, gap), nil)
+	defer text.MarkDestroy(here)
+	there, err := text.SplitLine(here, frame.MarginLeft, nil)
+	defer text.MarkDestroy(there)
+	if err != nil {
+		return err
+	}
+	frame.Dot.Line.TrimBlanks()
 	return nil
 }
 
-// layOutLines runs layOut on each of the lines that rept and count give,
+// fillFromNextLines moves words up to the end of line for as long as they fit,
+// and returns how many lines that used up, which are deleted. It stops when
+// that makes left lines, and otherwise leaves the next line at the left margin.
+func fillFromNextLines(frame *Frame, line *text.Line, left int) (int, error) {
+	for joined := 0; ; {
+		width := frame.MarginRight - wordsEnd(line) - 1
+		next := line.Next()
+		if width <= 0 || wordsEnd(next) == 0 {
+			return joined, nil
+		}
+		start := wordsStart(next)
+		if end := endOfWordsThatFit(next, start, width); end > start {
+			if err := moveWordsUp(frame, line, start, end); err != nil {
+				return joined, err
+			}
+		}
+		if wordsEnd(next) != 0 {
+			if !moveToLeftMargin(frame, next) {
+				return joined, text.ErrQuiet
+			}
+			return joined, nil
+		}
+		text.MarksSqueeze(next, 1, next.Next(), 1)
+		text.LinesExtract(next, next)
+		joined++
+		if joined == left {
+			return joined, nil
+		}
+	}
+}
+
+// endOfWordsThatFit returns the column after the last of the words from column
+// start of line that fit in width columns, or start if none do.
+func endOfWordsThatFit(line *text.Line, start, width int) int {
+	fit := start
+	for col, end := start, wordsEnd(line); col <= end; {
+		col = skipBlanks(line, col)
+		for col <= end && line.Str.Get(col) != ' ' {
+			col++
+		}
+		if col-start > width {
+			break
+		}
+		fit = col
+	}
+	return fit
+}
+
+// moveWordsUp moves the words in columns start to end of the line after line,
+// and their marks, to the end of line, and puts Dot there.
+func moveWordsUp(frame *Frame, line *text.Line, start, end int) error {
+	next := line.Next()
+	from := text.MarkCreate(next, start, nil)
+	defer text.MarkDestroy(from)
+	to := text.MarkCreate(next, end, nil)
+	defer text.MarkDestroy(to)
+	frame.Dot = text.MarkCreate(line, wordsEnd(line)+2, frame.Dot)
+	newStart, newEnd, err := text.Move(true, 1, from, to, frame.Dot, nil, nil)
+	defer text.MarkDestroy(newStart)
+	defer text.MarkDestroy(newEnd)
+	if err != nil {
+		return err
+	}
+	text.MarksShift(next, start, end-start, newStart.Line, newStart.Col)
+	removeColumns(next, 1, end)
+	return nil
+}
+
+// layOutLines is layOutLinesCounted for a layOut that keeps to its line, and
+// reports only whether it could lay it out.
+func layOutLines(frame *Frame, rept LeadParam, count int, layOut func(line *text.Line) bool) bool {
+	return layOutLinesCounted(frame, rept, count, func(line *text.Line, _ int) (int, error) {
+		if !layOut(line) {
+			return 0, text.ErrQuiet
+		}
+		return 1, nil
+	}) == nil
+}
+
+// layOutLinesCounted runs layOut on each of the lines that rept and count give,
 // starting at Dot's, and moves Dot past them. A count of more lines than are
 // left in the paragraph does nothing. If layOut refuses a line, those before it
 // stay laid out and Dot stays on it.
-func layOutLines(frame *Frame, rept LeadParam, count int, layOut func(line *text.Line) bool) bool {
+//
+// layOut is given the number of lines left to lay out, and returns how many it
+// did: none if it split its line, as the rest is still to do, or more than one
+// if it joined others to it. If it joined all that were left, that is one more
+// than it was given, and Dot stays where it put it.
+func layOutLinesCounted(
+	frame *Frame, rept LeadParam, count int, layOut func(line *text.Line, left int) (int, error),
+) error {
 	toParagraphEnd := rept == LeadParamPIndef
 	if toParagraphEnd {
 		count = maxInt
 	} else if !hasLinesToLayOut(frame.Dot.Line, count) {
-		return false
+		return text.ErrQuiet
 	}
-	for ; count > 0 && wordsEnd(frame.Dot.Line) > 0; count-- {
-		line := frame.Dot.Line
-		if line.Next() == nil || !layOut(line) {
-			return false
+	for count > 0 && wordsEnd(frame.Dot.Line) > 0 {
+		if frame.Dot.Line.Next() == nil {
+			return text.ErrQuiet
 		}
-		frame.Dot = text.MarkCreate(line.Next(), frame.MarginLeft, frame.Dot)
+		done, err := layOut(frame.Dot.Line, count)
+		if err != nil {
+			return err
+		}
+		count -= done
+		if count >= 0 {
+			frame.Dot = text.MarkCreate(frame.Dot.Line.Next(), frame.MarginLeft, frame.Dot)
+		}
 		frame.ModifiedAtDot()
 	}
-	return count <= 0 || toParagraphEnd
+	if count > 0 && !toParagraphEnd {
+		return text.ErrQuiet
+	}
+	return nil
 }
 
 func hasLinesToLayOut(line *text.Line, count int) bool {
@@ -297,6 +230,17 @@ func removeColumns(line *text.Line, from, to int) {
 	there := text.MarkCreate(line, to, nil)
 	defer text.MarkDestroy(there)
 	text.Remove(here, there)
+}
+
+func moveToLeftMargin(frame *Frame, line *text.Line) bool {
+	start := wordsStart(line)
+	if start < frame.MarginLeft {
+		return insertBlanks(line, start, frame.MarginLeft-start)
+	}
+	if start > frame.MarginLeft {
+		removeColumns(line, frame.MarginLeft, start)
+	}
+	return true
 }
 
 // wordCentre centers text between margins
@@ -406,15 +350,8 @@ func wordLeft(frame *Frame, rept LeadParam, count int) bool {
 		if !endsWithinMargins(frame, line) {
 			return false
 		}
-		start := wordsStart(line)
 		line.TrimBlanks()
-		if start < frame.MarginLeft {
-			return insertBlanks(line, start, frame.MarginLeft-start)
-		}
-		if start > frame.MarginLeft {
-			removeColumns(line, frame.MarginLeft, start)
-		}
-		return true
+		return moveToLeftMargin(frame, line)
 	})
 }
 
