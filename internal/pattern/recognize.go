@@ -190,12 +190,6 @@ func (as *attempts) keep(table *Table, a attempt, column int) bool {
 	return true
 }
 
-// startSettled reports whether the match that has been found starts before any
-// other that could be.
-func (as *attempts) startSettled() bool {
-	return as.found && (len(as.going) == 0 || as.going[0].start == as.best.Start)
-}
-
 // Recognize looks for the first match of the pattern in line from startCol on,
 // and reports whether there is one. Of the matches that start there, it takes the
 // one with the shortest left context, and then the longest middle context.
@@ -208,11 +202,17 @@ func Recognize(table *Table, line *Line, startCol int, pastPositionals bool) (Ma
 		column:   startCol,
 		markFlag: pastPositionals,
 	}
-	afterStart := in
+	if table.contexts != nil {
+		refused := 0
+		if pastPositionals {
+			refused = startCol
+		}
+		return table.contexts.recognize(&in, refused)
+	}
+
 	as := &table.attempts
 	as.start(len(table.States), startCol)
-	hasContexts := table.contexts != nil
-	for len(as.going) > 0 && !in.endOfLine && !(hasContexts && as.startSettled()) {
+	for len(as.going) > 0 && !in.endOfLine {
 		in.next()
 		as.step(table, &in)
 	}
@@ -220,16 +220,5 @@ func Recognize(table *Table, line *Line, startCol int, pastPositionals bool) (Ma
 		in.pushSpace()
 		as.step(table, &in)
 	}
-	if !as.found || !hasContexts {
-		return as.best, as.found
-	}
-
-	if !pastPositionals {
-		in = patternInput{line: line, length: len(line.Text), column: as.best.Start}
-		return table.contexts.middle(&in, 0)
-	}
-	if match, found := table.contexts.middle(&afterStart, startCol); found {
-		return match, true
-	}
-	return Recognize(table, line, startCol+1, false)
+	return as.best, as.found
 }

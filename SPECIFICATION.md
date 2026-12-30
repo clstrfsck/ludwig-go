@@ -1570,7 +1570,9 @@ the Modified mark position.
 ### 10.9 Implementation
 
 Patterns are compiled from the source syntax to an NFA (Non-deterministic Finite Automaton),
-then converted to a DFA (Deterministic Finite Automaton) for efficient matching.
+then converted to a DFA (Deterministic Finite Automaton) for efficient matching. A pattern
+with a left or right context is matched with the NFA, as the DFA cannot tell where one
+context ends and the next begins.
 
 A search finds the match that starts first on a line, counting any left context. Of the
 matches that start there, it takes the one with the shortest left context, and of those the

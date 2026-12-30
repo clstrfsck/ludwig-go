@@ -272,65 +272,82 @@ func TestPatternContextsThatOverlap(t *testing.T) {
 	assertMatchAt(t, "('a'|'ab'),('bcd'|'c')", "abcx", 3, 4)
 }
 
-// TestPatternContextsAgreeWithRegexp compares the middle contexts of random
-// patterns with those that trying every way to divide the line finds.
-func TestPatternContextsAgreeWithRegexp(t *testing.T) {
+// TestEveryPatternMatchAlongALine compares all the matches of random patterns on
+// a line with those that trying every way to divide it finds.
+func TestEveryPatternMatchAlongALine(t *testing.T) {
 	r := rand.New(rand.NewSource(1))
-	matched := 0
-	for range 1000 {
-		var patterns [3]string
-		var parts [3]*regexp.Regexp
-		whole := ""
+	matched := map[bool]int{}
+	for i := range 2000 {
+		hasContexts := i%2 == 0
+		patterns := []string{"", "", ""}
+		exprs := []string{"", "", ""}
 		for i := range patterns {
-			var expr string
-			patterns[i], expr = randomPattern(r, 2)
-			parts[i] = regexp.MustCompile("^(?:" + expr + ")$")
-			whole += expr
+			if hasContexts || i == 1 {
+				patterns[i], exprs[i] = randomPattern(r, 2)
+			}
 		}
-		pattern := strings.Join(patterns[:], ",")
+		pattern := patterns[1]
+		if hasContexts {
+			pattern = strings.Join(patterns, ",")
+		}
 		table, err := compile(pattern)
 		require.NoError(t, err, "compiling %q", pattern)
-		for range 10 {
-			content := make([]byte, 1+r.Intn(10))
+		var parts [3]*regexp.Regexp
+		for i, expr := range exprs {
+			parts[i] = regexp.MustCompile("^(?:" + expr + ")$")
+		}
+		for range 5 {
+			content := make([]byte, 1+r.Intn(8))
 			for i := range content {
 				content[i] = "aaabbb1 "[r.Intn(8)]
 			}
 			line := &Line{Text: []rune(string(content)), MarginLeft: 1, MarginRight: text.MaxStrLen, DotCol: 1}
+			for column, past := 1, false; column <= len(content); {
+				got, found := Recognize(table, line, column, past)
 
-			got, found := Recognize(table, line, 1, false)
-
-			first := regexp.MustCompile(whole).FindIndex(append(content, ' '))
-			require.Equal(t, first != nil, found, "%s in %q", pattern, content)
-			if found {
-				matched++
-				want := divide(parts, string(content)+" ", first[0])
-				want.Start, want.Finish = min(want.Start, len(content)+1), min(want.Finish, len(content)+1)
-				require.Equal(t, want, got, "%s in %q", pattern, content)
+				want, wanted := divide(parts, string(content), column, past)
+				require.Equal(t, wanted, found, "%s in %q from %d, past %t", pattern, content, column, past)
+				require.Equal(t, want, got, "%s in %q from %d, past %t", pattern, content, column, past)
+				if !found {
+					break
+				}
+				matched[hasContexts]++
+				column, past = got.Finish, got.Start == got.Finish
 			}
 		}
 	}
-	assert.Greater(t, matched, 1000)
+	assert.Greater(t, matched[true], 1000)
+	assert.Greater(t, matched[false], 1000)
 }
 
-// divide returns the middle part of the match of parts that starts at offset
-// first, with the shortest left part and then the longest middle one.
-func divide(parts [3]*regexp.Regexp, content string, first int) Match {
-	for start := first; start <= len(content); start++ {
-		if !parts[0].MatchString(content[first:start]) {
-			continue
-		}
-		for finish := len(content); finish >= start; finish-- {
-			if !parts[1].MatchString(content[start:finish]) {
+// divide returns the first match of parts from column on, with the shortest left
+// part and then the longest middle one. An empty middle part is no match at
+// column if past, and nor is an empty match there unless it is at an end of the
+// line, where there are positionals.
+func divide(parts [3]*regexp.Regexp, content string, column int, past bool) (Match, bool) {
+	padded := content + " "
+	for first := column - 1; first <= len(content); first++ {
+		atColumn := first == column-1
+		for start := first; start <= len(padded); start++ {
+			if !parts[0].MatchString(padded[first:start]) {
 				continue
 			}
-			for end := finish; end <= len(content); end++ {
-				if parts[2].MatchString(content[finish:end]) {
-					return Match{start + 1, finish + 1}
+			for finish := len(padded); finish >= start; finish-- {
+				if atColumn && past && finish == first || !parts[1].MatchString(padded[start:finish]) {
+					continue
+				}
+				for end := finish; end <= len(padded); end++ {
+					if atColumn && end == first && first > 0 {
+						continue
+					}
+					if parts[2].MatchString(padded[finish:end]) {
+						return Match{min(start, len(content)) + 1, min(finish, len(content)) + 1}, true
+					}
 				}
 			}
 		}
 	}
-	return Match{}
+	return Match{}, false
 }
 
 func TestPatternWithContextsMovesOnFromEmptyMatches(t *testing.T) {
@@ -341,6 +358,7 @@ func TestPatternWithContextsMovesOnFromEmptyMatches(t *testing.T) {
 		{"*'a',*'b'", "ac", []Match{{1, 1}, {2, 2}, {3, 3}}},
 		{"*'z',*'b','c'", "cbc", []Match{{1, 1}, {2, 3}, {3, 3}}},
 		{"*'a',*'b',*'c'", "bb", []Match{{1, 3}}},
+		{"*'z',*'b'", "acac", []Match{{1, 1}, {2, 2}, {3, 3}, {4, 4}, {5, 5}}},
 	} {
 		table, err := compile(tc.pattern)
 		require.NoError(t, err)
@@ -447,11 +465,26 @@ func randomPattern(r *rand.Rand, depth int) (pattern, expr string) {
 	return p1 + p2, e1 + e2
 }
 
-func TestSearchingALineDoesNotAllocate(t *testing.T) {
-	table, err := compile("+'a''b'")
+func TestPatternWithContextsStopsOnceNothingCanBeatTheMatch(t *testing.T) {
+	table, err := compile("('ab'|'b'+c),'c'")
 	require.NoError(t, err)
-	line := &Line{Text: []rune("aaa aaab"), MarginLeft: 1, MarginRight: 80}
-	Recognize(table, line, 1, false)
+	line := &Line{Text: []rune("ab" + strings.Repeat("c", 1000)), MarginLeft: 1, MarginRight: 80}
+	in := patternInput{line: line, length: len(line.Text), column: 1}
 
-	assert.Zero(t, testing.AllocsPerRun(10, func() { Recognize(table, line, 1, false) }))
+	match, found := table.contexts.recognize(&in, 0)
+
+	assert.True(t, found)
+	assert.Equal(t, Match{3, 4}, match)
+	assert.Less(t, in.column, 10)
+}
+
+func TestSearchingALineDoesNotAllocate(t *testing.T) {
+	for _, pattern := range []string{"+'a''b'", "*'a',+'a','b'"} {
+		table, err := compile(pattern)
+		require.NoError(t, err)
+		line := &Line{Text: []rune("aaa aaab"), MarginLeft: 1, MarginRight: 80}
+		Recognize(table, line, 1, false)
+
+		assert.Zero(t, testing.AllocsPerRun(10, func() { Recognize(table, line, 1, false) }), pattern)
+	}
 }

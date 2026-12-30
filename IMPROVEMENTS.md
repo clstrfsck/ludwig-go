@@ -480,9 +480,9 @@ Size: small, but it changes what an old command does.
     to an end marker has to be written by excluding the marker, as in
     `` `'"',*-D/"/,'"'` ``. That is awkward if the marker is longer than one
     character. `*?` and `+?` are free in the pattern syntax, and could take as
-    little as they can. The pass in `contexts.go` that finds the middle context
-    could rank matches by them, and patterns that use them would need that pass
-    even without contexts. `?` alone could mean `[0,1]`, so the two should be
+    little as they can. The matcher in `contexts.go`, which patterns with a left
+    or right context use, could rank matches by them, and patterns that use them
+    would need it even without contexts. `?` alone could mean `[0,1]`, so the two should be
     designed together.
 
 ## Internals

@@ -1,11 +1,16 @@
 package pattern
 
-// contexts finds the middle context of a match. The DFA cannot, as each of its
-// states stands for every way to have matched the text so far, and those can
-// differ in which context they have reached.
+// contexts matches a pattern that has a left or right context, using its NFA.
+// The DFA cannot find the edges of the middle context, as each of its states
+// stands for every way to have matched the text so far, and those can differ in
+// which context they have reached.
 type contexts struct {
 	states NFATable
 	nfa    NFA
+	// from and to are kept from line to line, so that searching does not
+	// allocate for each.
+	from *routes
+	to   *routes
 }
 
 // newContexts returns nil if the pattern is all middle context.
@@ -16,18 +21,20 @@ func newContexts(states NFATable, nfa NFA) *contexts {
 	if nfa.leftContextEnd == nfa.start && nfa.middleContextEnd == nfa.finalState {
 		return nil
 	}
-	return &contexts{states, nfa}
+	c := &contexts{states: states, nfa: nfa}
+	c.from, c.to = newRoutes(c), newRoutes(c)
+	return c
 }
 
-// middle returns the edges of the middle context of the match that starts where
-// in is. Of the ways to match, it goes by the one with the shortest left
-// context, and of those the one with the longest middle one. It refuses a middle
-// context that is empty and at column refused.
-func (c *contexts) middle(in *patternInput, refused int) (Match, bool) {
-	from := newRoutes(c, refused)
-	to := newRoutes(c, refused)
-	from.add(c.nfa.start, route{}, in.column)
-	best := from.best[c.nfa.finalState]
+// recognize follows every way to match from every column of in together, so that
+// the line is read only once. It refuses a match with a middle context that is
+// empty and at column refused.
+func (c *contexts) recognize(in *patternInput, refused int) (Match, bool) {
+	from, to := c.from, c.to
+	from.reset(refused)
+	to.reset(refused)
+	from.add(c.nfa.start, route{origin: in.column}, in.column)
+	var best route
 	for pastEnd := false; len(from.reached) > 0 && !pastEnd; {
 		if in.endOfLine {
 			in.pushSpace()
@@ -48,6 +55,9 @@ func (c *contexts) middle(in *patternInput, refused int) (Match, bool) {
 				to.improve(state, r, in.column)
 			}
 		}
+		if !best.reached {
+			to.add(c.nfa.start, route{origin: in.column}, in.column)
+		}
 		if r := to.best[c.nfa.finalState]; r.betterThan(best) {
 			best = r
 		}
@@ -57,9 +67,10 @@ func (c *contexts) middle(in *patternInput, refused int) (Match, bool) {
 	return Match{best.start, best.finish}, best.reached
 }
 
-// route is a way to have reached an NFA state: the edges of the middle context
-// along it, each 0 until it is passed.
+// route is a way to have reached an NFA state: the column it started from, and
+// the edges of the middle context along it, each 0 until it is passed.
 type route struct {
+	origin  int
 	start   int
 	finish  int
 	reached bool
@@ -69,18 +80,23 @@ func (r route) betterThan(other route) bool {
 	switch {
 	case !r.reached || !other.reached:
 		return r.reached
+	case r.origin != other.origin:
+		return r.origin < other.origin
 	case r.start != other.start:
 		return r.start < other.start
 	}
 	return r.finish > other.finish
 }
 
-// canBeat reports whether r might go on to be a better match than best. One
-// still in its left context cannot, as that is already as long as best's.
+// canBeat reports whether r might go on to be a better match than best. One from
+// the same column that is still in its left context cannot, as that is already as
+// long as best's.
 func (r route) canBeat(best route) bool {
 	switch {
 	case !best.reached:
 		return true
+	case r.origin != best.origin:
+		return r.origin < best.origin
 	case r.start == 0:
 		return false
 	case r.start != best.start:
@@ -99,8 +115,13 @@ type routes struct {
 	pending []int
 }
 
-func newRoutes(c *contexts, refused int) *routes {
-	return &routes{contexts: c, refused: refused, best: make([]route, len(c.states))}
+func newRoutes(c *contexts) *routes {
+	return &routes{contexts: c, best: make([]route, len(c.states))}
+}
+
+func (rs *routes) reset(refused int) {
+	rs.clear()
+	rs.refused = refused
 }
 
 func (rs *routes) clear() {
