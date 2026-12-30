@@ -137,12 +137,24 @@ func TestTextAt(t *testing.T) {
 		assert.Equal(t, place{0, frame.ScrOffset + 1, true}, at(lines, 1, lines[0].ScrRowNr()))
 	})
 
+	t.Run("TheGutterOfAWindowScrolledRight", func(t *testing.T) {
+		useFakeTerminal(t, 20, 6)
+		frame, lines := screenFrame(t, 20, 6, []string{strings.Repeat("x", 40)})
+		frame.Options.Set(text.OptLineNumbers)
+		frame.Dot = text.MarkCreate(lines[0], 35, frame.Dot)
+		Screen.Fixup(frame)
+		require.Positive(t, frame.ScrOffset)
+
+		assert.Equal(t, place{0, 1, true}, at(lines, gutterWidth(frame), lines[0].ScrRowNr()))
+	})
+
 	t.Run("RightOfANarrowWindow", func(t *testing.T) {
 		useFakeTerminal(t, 20, 6)
 		frame, lines := screenFrame(t, 10, 6, []string{"one"})
 		Screen.Fixup(frame)
 
-		assert.Equal(t, place{-1, 0, false}, at(lines, 15, lines[0].ScrRowNr()))
+		assert.Equal(t, place{0, 10, true}, at(lines, 10, lines[0].ScrRowNr()))
+		assert.Equal(t, place{-1, 0, false}, at(lines, 11, lines[0].ScrRowNr()))
 	})
 
 	t.Run("AMessageRow", func(t *testing.T) {
@@ -280,6 +292,52 @@ func TestTheMouseKeyRunsTheMouseCommand(t *testing.T) {
 	UserKeyInitialize()
 
 	assert.Equal(t, CmdMouse, CmdTable.binding(terminal.MouseKey).Command)
+}
+
+func TestTheMouseCommandActsOnTheLastEvent(t *testing.T) {
+	frame, ed, ft := commandFrame(t, "one", "two")
+	Screen.Fixup(frame)
+	ft.Click(3, frame.LineFromNumber(2).ScrRowNr())
+	require.Equal(t, terminal.MouseKey, terminal.GetKey())
+
+	_, ok := ed.Execute(frame, CmdMouse, LeadParamNone, 1, nil, false)
+
+	assert.True(t, ok)
+	assert.Equal(t, [2]int{2, 3}, [2]int{frame.Dot.Line.Number(), frame.Dot.Col})
+	assert.Empty(t, ft.Shown())
+}
+
+func TestTheMouseCommandReportsAFailure(t *testing.T) {
+	frame, ed, ft := commandFrame(t, "one", "two")
+	Screen.Fixup(frame)
+	ft.keys = append(ft.keys, terminal.MouseKey)
+	ft.mice = append(ft.mice, terminal.Mouse{X: 1, Y: 1, Secondary: true})
+	require.Equal(t, terminal.MouseKey, terminal.GetKey())
+
+	_, ok := ed.Execute(frame, CmdMouse, LeadParamNone, 1, nil, false)
+
+	assert.False(t, ok)
+	assert.Equal(t, MsgNothingToPaste, ft.Shown())
+}
+
+func TestAClickIsOnlyForTheFrameOnTheScreen(t *testing.T) {
+	t.Run("AnotherFrame", func(t *testing.T) {
+		_, lines, _ := mouseScreen(t, []string{"one", "two"}, 0)
+		other, otherLines := contentLinesInFrame([]string{"other"})
+
+		require.NoError(t, mouseCommand(other, terminal.Mouse{X: 2, Y: lines[1].ScrRowNr()}))
+
+		assert.Equal(t, [2]any{otherLines[0], 1}, markAt(other.Dot))
+	})
+
+	t.Run("NotInScreenMode", func(t *testing.T) {
+		frame, lines, _ := mouseScreen(t, []string{"one", "two"}, 0)
+		terminal.LudwigMode = terminal.LudwigBatch
+
+		require.NoError(t, mouseCommand(frame, terminal.Mouse{X: 2, Y: lines[1].ScrRowNr()}))
+
+		assert.Equal(t, [2]any{lines[0], 1}, markAt(frame.Dot))
+	})
 }
 
 func TestMouseParameter(t *testing.T) {

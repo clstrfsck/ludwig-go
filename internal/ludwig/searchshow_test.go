@@ -91,6 +91,18 @@ func TestAnotherCommandHidesTheMatches(t *testing.T) {
 	assert.Empty(t, markedText(ft, frame))
 }
 
+func TestAPasteByTheMouseHidesTheMatches(t *testing.T) {
+	frame, ed, ft := searchCommandFrame(t, "ab ab")
+	run(t, frame, ed, ft, "G/ab/")
+	require.Same(t, frame, Screen.searchFrame)
+	ft.SetClipboard("X")
+
+	require.NoError(t, mouseCommand(frame, terminal.Mouse{X: 1, Y: 1, Secondary: true}))
+
+	assert.Nil(t, Screen.searchFrame)
+	assert.Empty(t, markedText(ft, frame))
+}
+
 func TestTheSameCommandLineCanHideTheMatches(t *testing.T) {
 	frame, ed, ft := searchCommandFrame(t, "ab", "ab")
 
