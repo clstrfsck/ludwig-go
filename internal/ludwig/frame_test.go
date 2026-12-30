@@ -583,15 +583,16 @@ func TestParameterDisplay(t *testing.T) {
 		require.Len(t, screens, 1)
 		screen := screens[0]
 		assert.Contains(t, screen, "Parameters      Frame: LUDWIG")
-		assert.Contains(t, screen, "The number of lines in this frame    =         2")
-		assert.Contains(t, screen, "Current Line number in this frame    =         2")
-		assert.Contains(t, screen, "Keyboard Mode                      K = Insert Mode")
-		assert.Contains(t, screen, "Command introducer                 C = \\")
-		assert.Contains(t, screen, "Screen height  (lines displayed)   H =        24      --          24",
+		assert.Contains(t, screen, "The number of lines in this frame   =         2")
+		assert.Contains(t, screen, "Current Line number in this frame   =         2")
+		assert.Contains(t, screen, "Keyboard Mode                     K = Insert Mode")
+		assert.Contains(t, screen, "Command introducer                C = \\")
+		assert.Contains(t, screen, "Screen height  (lines displayed)  H =        24          --         24",
 			"a number's default lines up with the others")
-		assert.Contains(t, screen, "Editing options                    O = (I,N,W)        --   (N)")
-		assert.Contains(t, screen, "Horizontal margins                 M = (5,30)         --   (1,80)")
-		assert.Contains(t, screen, "Vertical margins                   V = (2,3)          --   (0,0)")
+		assert.Contains(t, screen, "Editing options                   O = (I,N,W)            -- (N)")
+		assert.Contains(t, screen, "Horizontal margins                M = (5,30)             -- (1,80)")
+		assert.Contains(t, screen, "Vertical margins                  V = (2,3)              -- (0,0)")
+		assert.Contains(t, screen, "Indentation                       I = Automatic (spaces) -- Automatic")
 		assert.Contains(t, screen, "\n    L    T         T         R\n", "the ruler should show margins and tabs")
 		assert.Contains(t, screen, "  New Values:")
 	})
@@ -679,7 +680,7 @@ func TestShowOptionsForNewFrames(t *testing.T) {
 func TestEachOptionLetterSetsItsOwnFlag(t *testing.T) {
 	flags := map[rune]text.FrameOptionsElts{
 		'B': text.OptBracketMatch, 'G': text.OptSearchMatches, 'I': text.OptAutoIndent,
-		'F': text.OptFindAsTyped, 'H': text.OptHighlight, 'L': text.OptLineNumbers, 'N': text.OptNewLine, 'T': text.OptInsertTabs,
+		'F': text.OptFindAsTyped, 'H': text.OptHighlight, 'L': text.OptLineNumbers, 'N': text.OptNewLine, 'T': text.OptTabKeyInserts,
 		'V': text.OptTrailingBlanks, 'W': text.OptAutoWrap,
 	}
 	for letter, flag := range flags {
@@ -719,7 +720,7 @@ func TestShowOptionsListsEveryOptionInOrder(t *testing.T) {
 		"    Auto-indenting        I       Off",
 		"    Line Numbers          L       On",
 		"    New Line              N       Off",
-		"    Tab Key Inserts Tabs  T       Off",
+		"    Tab Key Inserts Space T       Off",
 		"    View Trailing Blanks  V       Off",
 		"    Wrap at Right Margin  W       Off",
 	}, "\n"))
@@ -748,5 +749,5 @@ func TestScreenOptions(t *testing.T) {
 	assert.Equal(t, "  None", optionList(Defaults.Options), "in batch mode")
 
 	SetScreenOptions()
-	assert.Equal(t, "(B,F,G,I,N,V)", optionList(Defaults.Options))
+	assert.Equal(t, "(B,F,G,I,N,T,V)", optionList(Defaults.Options))
 }

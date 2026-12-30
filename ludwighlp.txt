@@ -109,7 +109,7 @@
  CTRL/F                  Window Forward               { Same as WF }
  CTRL/G                  Execute frame COMMAND        { Same as EX/COMMAND/ }
  CTRL/H or <BACKSPACE>   Delete                       { Same as ZZ }
- CTRL/I or <TAB>         Tab                          { Same as ZT }
+ CTRL/I or <TAB>         Tab, or insert space         { See EP'O=T' }
  CTRL/J or <LINEFEED>    Cursor Down                  { Same as ZD }
  CTRL/K                  Kill Line                    { Same as K }
  CTRL/L                  Insert Line                  { Same as L }
@@ -169,6 +169,7 @@
 \%
   FD     File Directory      Lists a directory in frame FILEDIR
   FE     File Edit           Opens input and output files for current frame
+  FF     File Settings       Shows or sets how the file is written
   FGB    Global File Back    Rewinds the global input file
   FGI    Global Input File   Opens the global input file (- to close)
   FGK    Global File Kill    Closes and deletes the global output file
@@ -188,9 +189,9 @@
   J      Jump                Moves Dot left or right n characters
   K      Kill                Deletes n lines
   L      Insert Line         Inserts n blank lines above Dot
-  M      Mark                Defines a mark; nM defines mark 1..9
 !
 \%
+  M      Mark                Defines a mark; nM defines mark 1..9
   N      Next Character      Get nth occurrence of any of a set of characters
   O      Overtype            Overtype mode--typed text overwrites existing
   Q      Quit                Exits from editor
@@ -212,9 +213,9 @@
   US     Subprocess          Attaches the terminal to a subprocess
   UT     Terminal Copy       Copies text to the terminal's paste buffer
   UU     Undo                Undoes or redoes changes to the frame
-  V      Verify              Command Procedure interactive verify
 !
 \%
+  V      Verify              Command Procedure interactive verify
   WB     Window Back         Moves the window back over the frame
   WE     Window End          Moves the window to the end of the frame
   WF     Window Forward      Moves the  window forward over the frame
@@ -236,16 +237,16 @@
   YS     Word Squeeze        Removes extra spaces from line
   XA     Exit Abort          Aborts Command Procedure
   XS     Exit success        Command Procedure exit with success
-  XF     Exit Failure        Command Procedure exit with failure
 !
 \%
+  XF     Exit Failure        Command Procedure exit with failure
   ZB     Backtab             Same as <BACKTAB> key
   ZC     Carriage Return     Same as <RETURN> key
   ZD     Cursor Down         Same as down arrow key
   ZH     Cursor Home         Same as <HOME> key
   ZL     Cursor Left         Same as left arrow key
   ZR     Cursor Right        Same as right arrow key
-  ZT     Tab                 Same as <TAB> key
+  ZT     Tab                 Moves to the next tab stop
   ZU     Cursor Up           Same as up arrow key
   ZZ     Delete              Same as <DELETE> key
   \      Command             Switch between command and text entry modes
@@ -260,7 +261,6 @@
 
 
 
-
 !
 \%
   Special Keys
@@ -270,7 +270,7 @@
 
   <RETURN>      Carriage Return   Places Dot on next line on margin or indent
   <LINEFEED>    Cursor Down       Moves Dot to next line
-  <TAB>         Tab               Moves Dot to the next tab stop
+  <TAB>         Tab               Goes to the next tab stop, or inserts space
   <BACKSPACE>   Backspace         Moves Dot to left
   <DELETE>      Delete            Delete the previous character, move Dot left
   <BACKTAB>     Backtab           Moves Dot to the previous tab stop
@@ -410,7 +410,7 @@
  Help with replies to prompts.
 
    In screen mode Ludwig helps with the reply to a prompt for a span, a
- frame, a file, a key name or a help topic.
+ frame, a file, a key name, a help topic, or the settings of EP and FF.
 
    As the reply is typed, the names that match it are shown on a line by the
  prompt, spans and frames with the start of their text.  Where a command
@@ -426,9 +426,9 @@
 
    After -L, the FI and FE commands are offered the names of the languages
  for highlighting.
-
-
-
+   At the prompts of EP and FF, the line shows the settings that match with
+ their values now, and what the last one typed would do, such as "Tab Key
+ Inserts Space: Off, now On".  <TAB> completes it.
 !
 \%
    If the command could not use the name in a reply, such as that of a span
@@ -1325,7 +1325,7 @@
 
      W    screen width
 
-     O    editor options:    (all but L, T and W on by default)
+     O    editor options:    (all but L and W on by default)
           =S     Show current options; $O=S shows those for new frames
           =B     Matching brackets: the opening bracket that matches a
                  closing bracket before Dot, and the closing bracket that
@@ -1339,7 +1339,7 @@
                  margin
           =L     Line numbers in a gutter at the left of the screen
           =N     Newline when <RETURN> is pressed in insert mode
-          =T     Tabs: <TAB> inserts a tab in insert mode, as UI does
+          =T     Tab: <TAB> inserts space to the next tab stop in insert mode
           =V     View the blanks at the ends of lines
           =W     Wrap at right margin
 
@@ -1363,6 +1363,20 @@
           =R     set tabs and margins using the current line as a ruler--
                    as inserted by T=I
 
+     I    indentation, what new indentation is made of:
+          =T     tabs, as many as fit, and then spaces
+          =S     spaces
+          =A     automatic (default): whichever the nearest indented line
+                 has, or if there is none, tabs if that is usual for the
+                 language of the file, such as Go or a makefile
+
+   T and I can also come from an .editorconfig file, if they are not set here.
+   The display ends with the command that would keep O, I and T for every
+ session, to put in the file ~/.ludwigrc, if they are not as they started.
+
+
+!
+\%
  EXAMPLES:
     EP'H=15'       set the screen height to 15 lines
     EP'O=I'        turn on the indentation tracker
@@ -1371,8 +1385,18 @@
     EP'M=(20)'     set left margin to column 20
     EP'M=(,50)'    set right margin to column 50
     EP'M=(,.)'     set right margin to current Dot position
+    EP'I=T'        indent with tabs
     EP'$S=300000'  set space for any new frame to 300000 characters
     EP'$O=(w,i,n)' set W,I,N options as global defaults
+
+
+
+
+
+
+
+
+
 
  LEADING PARAMETER: [none,   ,   ,    ,    ,   ,   ,   ] EP
 !
@@ -1556,6 +1580,7 @@
   FB     File Back           Rewinds the input file of the current frame
   FD     File Directory      Lists a directory in frame FILEDIR
   FE     File Edit           Opens input and output files for current frame
+  FF     File Settings       Shows or sets how the file is written
   FI     File Input          Opens input file for current frame (- to close)
   FK     File Kill           Closes and deletes an output file
   FO     File Output         Opens output file for current frame (- to close)
@@ -1563,7 +1588,6 @@
   FS     File Save           Saves contents of current frame
   FT     File Table          Displays a table of currently open files
   FX     File Execute        Read file into frame COMMAND, compile & execute
-
 
 
 
@@ -1654,7 +1678,7 @@
  copies any lines left in the input file to the output file, and closes
  both the input and output files.  No output file is created if the
  frame has not been modified.
-
+   The file name may follow the options described for FO.
 
 
 
@@ -1664,6 +1688,30 @@
 
 
  LEADING PARAMETER: [none, + , - ,    ,    ,   ,   ,   ] FE
+!
+\FF
+ FF      FILE SETTINGS
+ ==      =============
+
+   Sets how the output file of the current frame is written, for a file that
+ is already open.  The parameter is any of the options described for FO:
+ -e lf, -e crlf or -e cr, -z or -Z, -n or -N, -t or -T, and -U.
+   They apply to the whole file, with what FP has written and what has not
+ been read yet.  -t and -T set the I parameter of EP to match.
+   The frame counts as modified only if saving it would change the file.  UU
+ does not undo FF.
+   To drop the settings before saving, use FK, and then FO with the name of
+ the file.  The edits are kept, but not what FP has written out.
+   An empty trailing parameter (<RETURN> after the prompt) produces a display
+ of the settings and where each came from.  EP is for how the frame behaves.
+
+ EXAMPLES:
+
+   FF'-z -n'       take the blanks off the ends of lines, and end the file
+                   with a line break
+   FF'-e lf'       end every line with LF
+
+ LEADING PARAMETER: [none,   ,   ,    ,    ,   ,   ,   ] FF
 !
 \FG
  PREFIX FG COMMANDS
@@ -1895,12 +1943,12 @@
  copies any lines left in the input file (if any) to the output file, and
  closes the output file.  No output file is created if the frame has not been
  modified.
-
-
-
-
-
-
+   The file name may follow options for how the file is written: -e lf,
+ -e crlf or -e cr for its line breaks, -z to take the blanks off the ends of
+ lines, -Z to keep them, -n to end it with a line break, -N to end it with
+ none, -t for tabs in indentation, -T for no tabs, and -U for UTF-8.
+   What no option says comes from .editorconfig files in the file's directory
+ and those above it, if there are any.  -E ignores them.
 
 
  LEADING PARAMETER: [none, + , - ,    ,    ,   ,   ,   ] FO
@@ -1938,8 +1986,8 @@
  output file; the output file is renamed from its temporary name to its
  final name; backup copies are created; and a new output file is opened.
    The editing environment is not altered.
-
-
+   If options given to FE or FO change what is written, such as -z to take the
+ blanks off the ends of lines, the frame then shows what was saved.
 
 
 
@@ -2683,7 +2731,7 @@
  set with -w on the command line, whatever EP'T=...' has set for the <TAB>
  key.  When the text before a tab changes, the tab gets narrower or wider, so
  that it still reaches a tab stop.
-   EP'O=T' makes the <TAB> key insert a tab in insert mode.
+   The <TAB> key inserts tabs or spaces, as EP'I=...' says.
 
 
  EXAMPLES:
@@ -3484,7 +3532,7 @@
   ZH     Cursor Home         Same as <HOME> key
   ZL     Cursor Left         Same as left arrow key
   ZR     Cursor Right        Same as right arrow key
-  ZT     Tab                 Same as <TAB> key
+  ZT     Tab                 Moves to the next tab stop
   ZU     Cursor Up           Same as up arrow key
   ZZ     Delete              Same as <DELETE> key
 
@@ -3641,8 +3689,8 @@
    Moves to the next tab position on the line, if any.  Tabs are set by
  default on columns 1, 9, 17,... etc.  See command EP for information on
  setting tabs.
-   To insert a tab instead, use UI, or set EP'O=T' for the <TAB> key.
-
+   In insert mode the <TAB> key inserts space up to there instead, unless
+ EP'O=(-T)' has been set.  UI inserts a tab.
 
 
 

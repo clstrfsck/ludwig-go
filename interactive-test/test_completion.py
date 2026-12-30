@@ -159,3 +159,38 @@ def test_help_topics_are_shown_and_completed(editor):
     assert ed.row(1) == 'EOF "END OF FILE"'
     ed.send("\r")
     assert _row_with(ed, "END OF FILE").split() == ["EOF", "END", "OF", "FILE"]
+
+
+def test_ep_settings_are_completed_and_shown(editor):
+    ed = editor(content="alpha\n")
+    ed.send("\\EP")
+    assert "K= Keyboard Mode: Insert" in _row_with(ed, "K=")
+    ed.send("\r")
+    ed.send("o=")
+    assert ed.row(23).startswith("[Editing options]  B Matching Brackets: On")
+    ed.send("-w")
+    assert ed.row(23).startswith("[Wrap at Right Margin: Off, now Off]  W")
+    for _ in "-w":
+        ed.key("rubout")
+    ed.send("w\t")
+    assert _row_with(ed, "New Values:").endswith("New Values: o=W")
+    ed.send("\r")
+    assert ",W)" in _row_with(ed, "Editing options")
+    assert ed.row(23) == ""
+
+
+def test_ff_options_are_completed_and_shown(editor):
+    ed = editor(content="alpha\n", args=["-M", "-I", "f.txt"])
+    ed.settle(1.0)
+    ed.send("\\FF")
+    ed.send("-e\t\t")
+    assert _row_with(ed, "Options:").endswith("Options:-e lf")
+    ed.send("\t")
+    assert _row_with(ed, "Options:").endswith("Options:-e crlf")
+    ed.send("\r")
+    ed.send("\\FF")
+    ed.send("-e")
+    assert _row_with(ed, "Line breaks").startswith("[Line breaks, now CRLF]  -e")
+    ed.send(" crlf\r")
+    assert ed.quits_cleanly()
+    assert (ed.workdir / "f.txt").read_bytes() == b"alpha\r\n"

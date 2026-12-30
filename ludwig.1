@@ -57,6 +57,8 @@ file
 ] [
 .B \-I
 ] [
+.B \-E
+] [
 .B \-m
 file
 ] [
@@ -225,6 +227,23 @@ instead.
 prints the names of the themes, shipped and the user's, sorted and each
 once, and exits without editing.
 .TP
+.B \-e break
+End every line of all output files with the given line break:
+.BR lf ,
+.B crlf
+or
+.BR cr .
+Without this option lines end as they did in the file read, and new lines as
+its first line does.
+.TP
+.B \-E
+Ignore
+.I .editorconfig
+files.
+Without this option, except in batch mode, those in the directory of a file
+and the directories above it say how the file is indented and written, and how
+wide its tabs are, where neither an option nor a command does.
+.TP
 .B \-L name
 Highlight the file as the language
 .IR name ,
@@ -249,6 +268,16 @@ by default this file is ~/.lud_memory.
 .B \-M
 Don't use, or set, the ludwig filename memory.
 .TP
+.B \-n
+End every output file with a line break, unless there would be nothing else in
+it.  Without this option or
+.BR \-N ,
+a file ends as it is in the frame.
+.TP
+.B \-N
+End no output file with a line break.  Empty lines at the end of a file are
+left out.
+.TP
 .B \-o
 Use the old command language.  This is the default action.
 .TP
@@ -271,13 +300,17 @@ default value, if this option is not used, is 100000000.
 Write the leading spaces of every line of all output files as tabs.
 Without this option or
 .BR \-T ,
-tabs are written as they were read, and the leading spaces of new and
-edited lines are written as tabs only if the file replaced is indented with
-tabs.
+tabs and spaces are written as they are in the frame.
+It also has new lines indented with tabs, as
+.B EP\(aqI=T\(aq
+does.
 .TP
 .B \-T
 Write every tab as spaces, even in a file that replaces one indented with
 tabs.
+It also has new lines indented with spaces, as
+.B EP\(aqI=S\(aq
+does.
 .TP
 .B \-U
 Write the output file as UTF\-8.  Without this option an edited file is
@@ -292,13 +325,20 @@ Display a usage message with a brief description of each option.
 Set how far apart the tab stops are, between 2 and 8 columns, both for the
 tabs in files and for the default stops of the tab key.  The default is 8.
 .TP
+.B \-z
+Take the spaces and tabs off the ends of all lines of all output files,
+edited or not.
+.TP
+.B \-Z
+Keep the spaces and tabs at the ends of lines.  This is the default action.
+.TP
 .B \-\-
 End the options, so that a following file name that starts with
 .B \-
 is taken as a name.
 .PP
-The options \fB\-b\fR, \fB\-B\fR, \fB\-m\fR, \fB\-M\fR, \fB\-t\fR and \fB\-T\fR
-may also be given before the file name in the parameter of the
+The options \fB\-b\fR, \fB\-B\fR, \fB\-m\fR, \fB\-M\fR, \fB\-t\fR, \fB\-T\fR and
+\fB\-E\fR may also be given before the file name in the parameter of the
 FI, FO, FE, FX, FGI and FGO commands, \fB\-U\fR in that of FO, FE and FGO, as
 in FO/\-U my file.txt/, and \fB\-L\fR in that of FI and FE.  Whatever follows the options,
 spaces included, is the file name, and \fB\-\-\fR may end the options there

@@ -440,8 +440,8 @@ func textInterMove(
 	}
 	run := LinesCreate(linesRequired)
 
-	// A line moved whole is still as it was read, though its text is copied.
-	firstForm, keepFirst := lineOne.Form(), !copying && count == 1 && colOne == 1 && dst.Col == 1
+	// A line moved whole keeps its line break, though its text is copied.
+	firstBreak, keepFirst := lineOne.Break(), !copying && count == 1 && colOne == 1 && dst.Col == 1
 
 	// Copy end of first line
 	textLen := lineOne.usedFrom(colOne)
@@ -535,7 +535,7 @@ func textInterMove(
 				firstLine.Used = textLen
 			}
 			if keepFirst {
-				firstLine.SetForm(firstForm)
+				firstLine.SetBreak(firstBreak)
 			}
 			LinesInject(run, dstLine)
 
@@ -548,11 +548,7 @@ func textInterMove(
 		}
 	}
 
-	if dstCol == 1 && colTwo == 1 {
-		dstLine.passFormTo(lastLine)
-	} else {
-		dstLine.passBreakTo(lastLine, i > 0 || dstCol == 1)
-	}
+	dstLine.passBreakTo(lastLine, i > 0 || dstCol == 1)
 	LinesInject(run, dstLine.Next())
 	MarksShift(dstLine, dstCol, MaxStrLenP+1-dstCol, lastLine, colTwo)
 	firstLine = nil
@@ -568,7 +564,7 @@ func textInterMove(
 	}
 	if keepFirst {
 		recordLineChange(dstLine, dstLine.Used+1, 0, 0)
-		dstLine.SetForm(firstForm)
+		dstLine.SetBreak(firstBreak)
 	}
 
 	newStart = MarkCreate(dstLine, dstCol, newStart)
@@ -614,13 +610,19 @@ func Move(
 
 // SplitLine splits a line at a mark position. It returns equalsMark,
 // created or moved to where the split happened. A tab that is split becomes
-// spaces. The returned mark should always be assigned back, even on failure.
+// spaces. If newCol is 0 the new line starts where RETURN would put it, with
+// the frame's new indentation if auto-indent is on; otherwise it is indented
+// with spaces. The returned mark should always be assigned back, even on
+// failure.
 func SplitLine(beforeMark *Mark, newCol int, equalsMark *Mark) (*Mark, error) {
 	if beforeMark.Line.Next() == nil {
 		return equalsMark, MsgCantSplitNullLine
 	}
+	frame := beforeMark.Line.Frame()
+	tabs := false
 	if newCol == 0 {
 		newCol = beforeMark.Line.ReturnCol(beforeMark.Col, true)
+		tabs = newCol > 1 && frame.Options.Has(OptAutoIndent) && frame.IndentsWithTabs(beforeMark.Line)
 	}
 	length := beforeMark.Line.Used + 1 - beforeMark.Col
 	if length <= 0 {
@@ -660,11 +662,7 @@ func SplitLine(beforeMark *Mark, newCol int, equalsMark *Mark) (*Mark, error) {
 			newLine.Str.Copy(&beforeMark.Line.Str, beforeMark.Col, length, newCol)
 			newLine.Used = newCol + length - 1
 		}
-		if beforeMark.Col == 1 && newCol == 1 {
-			beforeMark.Line.passFormTo(newLine)
-		} else {
-			beforeMark.Line.passBreakTo(newLine, length > 0)
-		}
+		beforeMark.Line.passBreakTo(newLine, length > 0 || beforeMark.Col == 1 && newCol == 1)
 		if length > 0 {
 			beforeMark.Line.eraseChars(beforeMark.Col, length)
 			if beforeMark.Line.ScrRowNr() != 0 {
@@ -720,8 +718,15 @@ func SplitLine(beforeMark *Mark, newCol int, equalsMark *Mark) (*Mark, error) {
 			}
 		}
 	}
-	beforeMark.Line.Frame().Marks[MarkModified] = MarkCreate(beforeMark.Line, beforeMark.Col, beforeMark.Line.Frame().Marks[MarkModified])
-	beforeMark.Line.Frame().TextModified = true
+	if tabs {
+		indented := newLine
+		if equalsLine == newLine {
+			indented = beforeMark.Line
+		}
+		indented.spacesToTabs(1, min(newCol, indented.Used+1))
+	}
+	frame.Marks[MarkModified] = MarkCreate(beforeMark.Line, beforeMark.Col, frame.Marks[MarkModified])
+	frame.TextModified = true
 	equalsMark = MarkCreate(equalsLine, equalsCol, equalsMark)
 	return equalsMark, nil
 }

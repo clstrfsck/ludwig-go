@@ -6,6 +6,7 @@ import (
 	"bufio"
 	"ludwig-go/internal/files"
 	"ludwig-go/internal/terminal"
+	"ludwig-go/internal/text"
 	"os"
 )
 
@@ -32,7 +33,7 @@ func setupInitialValues() {
 		MarginLeft:  1,
 		MarginRight: 132,
 	}
-	Defaults.SetRegularTabStops(8)
+	Defaults.SetRegularTabStops(text.DefaultTabWidth)
 
 	// Initialize default prompts
 	CmdTable.Prompts[NoPrompt] = "        "
@@ -55,6 +56,7 @@ func setupInitialValues() {
 	CmdTable.Prompts[PatternPrompt] = "Pattern:"
 	CmdTable.Prompts[PatternSetPrompt] = "Pat Set:"
 	CmdTable.Prompts[DirectoryPrompt] = "Dir    :"
+	CmdTable.Prompts[OptionsPrompt] = "Options:"
 
 	FileData.OldCmds = true
 	FileData.Highlighting = true
@@ -64,7 +66,6 @@ func setupInitialValues() {
 	FileData.Initial = ""
 	FileData.Purge = false
 	FileData.Versions = 1
-	FileData.TabWidth = 8
 	FileData.Theme = os.Getenv("LUD_COLORSCHEME")
 }
 

@@ -160,7 +160,7 @@ func lineTexts(frame *Frame) []string {
 func snap(frame *Frame) snapshot {
 	var lines []string
 	for line := range frame.Lines() {
-		lines = append(lines, fmt.Sprintf("%s %+v", line.text(), line.Form()))
+		lines = append(lines, fmt.Sprintf("%s %+v", line.text(), line.Break()))
 	}
 	return snapshot{lines: lines, dot: frame.positionOf(frame.Dot), textModified: frame.TextModified}
 }
@@ -177,12 +177,11 @@ func spaceInUse(frame *Frame) int {
 
 var historyWords = []string{"a", "bc", "def", "é", "жук", " ", "xy z", "  q", "r  ", "\t", "a\tb", "\tж\t\tq", "a longer run of text, to leave slack"}
 
-var historyForms = []LineForm{
-	{},
-	{AsRead: true},
-	{AsRead: true, Break: BreakCRLF},
-	{AsRead: true, Break: BreakNone},
-	{Break: BreakCR},
+var historyBreaks = []LineBreak{
+	BreakDefault,
+	BreakCRLF,
+	BreakCR,
+	BreakNone,
 }
 
 // randomEdit makes one random edit to frame, reporting it for failure
@@ -282,7 +281,7 @@ func randomEdit(r *rand.Rand, frame *Frame) string {
 		// Used never counts trailing spaces, as every edit trims them.
 		for _, line := range lines {
 			loadText(line, strings.TrimRight(historyWords[r.IntN(len(historyWords))], " \t"))
-			line.SetForm(historyForms[r.IntN(len(historyForms))])
+			line.SetBreak(historyBreaks[r.IntN(len(historyBreaks))])
 		}
 		LinesInject(lines, pick())
 		return "inject"
@@ -311,7 +310,7 @@ func TestUndoRedoAgainstSnapshots(t *testing.T) {
 		frame := loadedFrame("one", "two", "three")
 		for line := range frame.Lines() {
 			if line.Next() != nil {
-				line.SetForm(historyForms[r.IntN(len(historyForms))])
+				line.SetBreak(historyBreaks[r.IntN(len(historyBreaks))])
 			}
 		}
 		space := spaceInUse(frame)
@@ -674,4 +673,54 @@ func TestHistoryLimit(t *testing.T) {
 		assert.Equal(t, []string{"xbc", "def", ""}, lineTexts(frame))
 		assert.Equal(t, position{line: 2, col: 2}, snap(frame).dot, "Dot goes back to where it was when the history was cleared")
 	})
+}
+
+// TestAFrameIsModifiedUnlessItIsAsSaved makes, undoes and redoes random steps,
+// saving now and then, in the middle of a step too.
+func TestAFrameIsModifiedUnlessItIsAsSaved(t *testing.T) {
+	t.Cleanup(EndStep)
+	for seed := range uint64(200) {
+		r := rand.New(rand.NewPCG(seed, 13))
+		frame := loadedFrame("one", "two", "three")
+		frame.Dot = MarkCreate(frame.FirstLine(), 1, frame.Dot)
+		saved := lineTexts(frame)
+		for range 40 {
+			switch r.IntN(8) {
+			case 0:
+				frame.MarkSaved()
+				saved = lineTexts(frame)
+				if frame.Undo() {
+					require.True(t, frame.TextModified, "seed %d: undone", seed)
+					require.True(t, frame.Redo())
+					require.False(t, frame.TextModified, "seed %d: undone and redone", seed)
+				}
+				if frame.Redo() {
+					require.True(t, frame.TextModified, "seed %d: redone", seed)
+					require.True(t, frame.Undo())
+					require.False(t, frame.TextModified, "seed %d: redone and undone", seed)
+				}
+			case 1, 2, 3:
+				frame.Undo()
+			case 4:
+				frame.Redo()
+			case 5:
+				BeginStep(frame)
+				randomEdit(r, frame)
+				FitTabs()
+				frame.MarkSaved()
+				saved = lineTexts(frame)
+				randomEdit(r, frame)
+				frame.TextModified = true
+				EndStep()
+			default:
+				BeginStep(frame)
+				randomEdit(r, frame)
+				frame.TextModified = true
+				EndStep()
+			}
+			if !frame.TextModified {
+				require.Equal(t, saved, lineTexts(frame), "seed %d: unmodified, but not as saved", seed)
+			}
+		}
+	}
 }

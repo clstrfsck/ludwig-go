@@ -396,6 +396,12 @@ func Lend() (reclaim func(), err error) {
 	return terminal.Lend()
 }
 
+// CursorRow returns the row the cursor is in, counting from 1.
+func CursorRow() int {
+	_, row := terminal.CursorPos()
+	return row
+}
+
 // MoveCurs moves the cursor to the specified position (1-based)
 func MoveCurs(x, y int) {
 	terminal.MoveCursor(x, y)

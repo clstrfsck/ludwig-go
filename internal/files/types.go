@@ -56,7 +56,6 @@ type File struct {
 	// Fields for "FILESYS" only
 	Memory         string
 	Tnm            string
-	Entab          Entab
 	Create         bool
 	OsFile         *os.File
 	Reader         *bufio.Reader
@@ -74,30 +73,41 @@ type File struct {
 	// Blocks holds the text of the lines read from the file.
 	Blocks text.Blocks
 
+	// TabWidth is how far apart the file's tab stops are, or 0 for
+	// text.DefaultTabWidth.
+	TabWidth           int
+	tabWidthConfigured bool
+	// Indent and IndentSize are what .editorconfig files say of the file's
+	// indentation: what it is made of, or text.IndentAuto, and how many
+	// columns each level is, or 0.
+	Indent     text.Indentation
+	IndentSize int
+	// Settings is how an output file is written. Of an input file's, only
+	// Entab counts.
+	Settings
+
+	// IgnoreEditorConfig keeps Configure from doing anything.
+	IgnoreEditorConfig bool
+
 	// Fields for controlling version backup
 	Purge    bool
 	Versions int
 
 	// Encoding is how the file's bytes map to characters. For an input file
 	// it is decided as the file is read. For an output file it is set when
-	// -U asks for UTF-8, when the first line above ASCII is written, or when
-	// the file switches to UTF-8; until then it follows Source.
+	// WriteEncoding asks for one, when the first line above ASCII is written,
+	// or when the file switches to UTF-8; until then it follows Source.
 	Encoding Encoding
 	// Source is the input file an output file replaces, if any.
 	Source *File
-	// TabIndented records that an input file has had a line whose leading
-	// whitespace includes a tab.
-	TabIndented bool
-	// LineBreak is the first LF or CRLF read from an input file, or
-	// BreakDefault until there is one. Lines with no break of their own are
-	// saved with it.
+	// LineBreak is the first LF or CRLF read from an input file, or until
+	// there is one BreakCR if a CR has been, and otherwise BreakDefault. Lines
+	// with no break of their own are saved with it.
 	LineBreak text.LineBreak
 	// lastBreak is what ended the line last read from an input file. It is
 	// BreakDefault for one split because it was too long.
 	lastBreak text.LineBreak
-	// unended records that the line last written to an output file has no
-	// line break, so that one must go before any other line.
-	unended bool
+	ending    ending
 	// SwitchedFor is the character that made a Latin-1 output switch to
 	// UTF-8, or 0 if it has not switched.
 	SwitchedFor rune
@@ -113,33 +123,22 @@ type File struct {
 	SplitWarned    bool
 }
 
-// Entab says when leading spaces in an output file are written as tabs, and
-// whether files have tabs at all.
-type Entab int
-
-// The entab settings.
-const (
-	// EntabAuto entabs an output file whose input file is indented with
-	// tabs, so that editing a file keeps its style of indentation.
-	EntabAuto Entab = iota
-	// EntabAlways is set by -t.
-	EntabAlways
-	// EntabNever is set by -T. Tabs become spaces, both as an input file is
-	// read and as an output file is written.
-	EntabNever
-)
-
 // FileDefaults represents global file defaults
 type FileDefaults struct {
+	// Settings are for every file written without other options, but for
+	// WriteEncoding, which is only for the file opened at start-up.
+	Settings
 	OldCmds      bool
 	Highlighting bool
 	Mouse        bool // whether clicks and the wheel are reported, in screen mode
-	Entab        Entab
 	Space        int
 	Initial      string
 	Purge        bool
 	Versions     int
-	TabWidth     int
+	// TabWidth is the width that -w gives, or 0.
+	TabWidth int
+	// IgnoreEditorConfig has no file take settings from .editorconfig files.
+	IgnoreEditorConfig bool
 	// Theme names the theme for syntax highlighting, or is empty for the
 	// default.
 	Theme string

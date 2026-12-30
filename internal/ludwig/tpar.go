@@ -360,7 +360,7 @@ func tparAnalyse(frame *Frame, cmd Commands, tran *text.TPar, depth int, thisTp 
 			case text.TpdPrompt:
 				if terminal.LudwigMode != terminal.LudwigBatch {
 					promptName := CmdTable.Attributes[cmd].TparInfo[thisTp].PromptName
-					help := helpFor(kind)
+					help := frame.helpFor(kind)
 					help.keptAs = kind.keptAs(promptName)
 					if cmd == CmdVerify {
 						var verifyReply verifyResponse

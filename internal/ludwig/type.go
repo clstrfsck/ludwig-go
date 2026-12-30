@@ -146,6 +146,7 @@ const (
 	CmdFileKill
 	CmdFileExecute
 	CmdFileSave
+	CmdFileSettings
 	CmdFileTable
 	CmdFileDirectory
 	CmdFileGlobalInput
@@ -282,6 +283,7 @@ const (
 	PatternPrompt
 	PatternSetPrompt
 	DirectoryPrompt
+	OptionsPrompt
 )
 
 // Data structures
@@ -297,6 +299,13 @@ type Frame struct {
 	MarginTop    int
 	MarginBottom int
 	TabStops     tabStops
+	tabStopsFrom chooser
+	indentFrom   chooser
+	// indentBeforeOption and indentBeforeOptionFrom are what Indent and
+	// indentFrom were before -t or -T set them, while indentFrom is
+	// chosenByOption.
+	indentBeforeOption     text.Indentation
+	indentBeforeOptionFrom chooser
 	// InputFile and OutputFile are slots in FileState, 0 for no file.
 	// inputFile and outputFile are the files in those slots, kept in step
 	// by FileState.Attach and FileState.Detach.
@@ -312,8 +321,11 @@ type Frame struct {
 	RepPatternPtr *pattern.Table
 	Rep2Tpar      text.TPar
 	VerifyTpar    text.TPar
-	Highlighter   *textMateEngine
-	highlighted   highlightProgress
+	// settingsChanged records that FF has been used since the frame was
+	// opened or saved, so that it can need saving with no edits to its text.
+	settingsChanged bool
+	Highlighter     *textMateEngine
+	highlighted     highlightProgress
 	// highlightedFile is the file Highlighter was chosen for.
 	highlightedFile *files.File
 	// listing is the directory that the frame lists, or nil.

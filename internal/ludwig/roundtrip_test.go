@@ -281,7 +281,7 @@ func TestWhatAnEditKeepsOfALine(t *testing.T) {
 		{"trailing blanks stay", "a \nb \t \nc \n", "i/x/", "a \nxb \t \nc \n"},
 		{"and stay on a line only moved through", "a \nb \nc \n", "zd 5zr zc", "a \nb \nc \n"},
 		{"a trailing tab that text is put after stays", "a\nb\t\nc\n", "8zri/x/", "a\nb\tx\nc\n"},
-		{"spaces of an edited line become tabs", "\ta\n        b\n        c\n", "10zri/x/", "\ta\n\tb x\n        c\n"},
+		{"spaces of an edited line stay", "\ta\n        b\n        c\n", "10zri/x/", "\ta\n        b x\n        c\n"},
 		{"an unusual break stays", "a\nb \r\nc\n", "i/x/", "a\nxb \r\nc\n"},
 		{"splitting gives it to the rest", "a\nbc\r\nd\n", "zr sl", "a\nb\nc\r\nd\n"},
 		{"unless there is no rest", "a\nb \r\nd\n", "2zr sl i/x/", "a\nb \r\nx\nd\n"},
@@ -321,7 +321,7 @@ func TestPuttingLinesBeforeALineLeavesItAsItWas(t *testing.T) {
 		{"splitting", "sl", first + "\n" + line + rest},
 		{"swapping", "-sw", line + first + rest},
 		{"swapping before the last", "zu sw", line + first + rest},
-		{"copying", "1m a @1sd/x/ -a sc/x/", first + "\ttwo \t \n" + line + rest},
+		{"copying", "1m a @1sd/x/ -a sc/x/", first + "        two \t \n" + line + rest},
 		{"transferring", "1m a @1sd/x/ -2a st/x/", line + first + rest},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
@@ -354,4 +354,48 @@ func TestJoinedLinesKeepTheLastBreak(t *testing.T) {
 	assert.Equal(t, "a \nbc \r\nd\n", editing(t, "", "a \nb\nc \r\nd\n", join))
 	assert.Equal(t, "a \nbc \nd\n", editing(t, "", "a \nb\r\nc \nd\n", join))
 	assert.Equal(t, "a \nbc", editing(t, "", "a \nb \nc", join))
+}
+
+func TestFileSettingsWhenSaving(t *testing.T) {
+	const linesBefore = 200
+	for _, tt := range []struct {
+		options, content, want string
+		page                   bool
+	}{
+		{"-z -e crlf -n", "a \nb \nc \nd ", "a\r\nb\r\nc\r\nd\r\n", false},
+		{"-N", "a\nb\n\n\n", "a\nb", false},
+		{"-N", "a\nb\n\n\n", "a\nb", true},
+		{"-z", "a \nb\n  ", "a\nb\n", true},
+		{"-n", "a\nb", "a\nb\n", true},
+		{"-e cr", "a\nb\n", "a\rb\r", true},
+	} {
+		tt.content = strings.Repeat("-\n", linesBefore) + tt.content
+		lineBreak := strings.TrimLeft(tt.want, "a")[:1]
+		if strings.Contains(tt.want, "\r\n") {
+			lineBreak = "\r\n"
+		}
+		tt.want = "X" + strings.Repeat("-"+lineBreak, linesBefore) + tt.want
+		// What is not read into the frame gets them as well.
+		for _, space := range []int{100, 100000} {
+			frame, fs, dir, _ := fileTest(t)
+			frame.SpaceLimit, frame.SpaceLeft = space, space
+			path := filepath.Join(dir, "f.txt")
+			writeFile(t, path, tt.content)
+			require.True(t, fs.command(frame, CmdFileEdit, LeadParamNone, 0, nil, literalTpar(tt.options+" "+path), true))
+			require.False(t, frame.TextModified, "opening a file does not edit it")
+			require.Equal(t, space > linesBefore, frame.inputFileObj().EOF)
+			insertText(t, frame, "X")
+			if tt.page {
+				frame.Dot = text.MarkCreate(frame.LastLine(), 1, frame.Dot)
+				require.True(t, fs.Page(frame))
+			}
+
+			require.True(t, fs.command(frame, CmdFileSave, LeadParamNone, 0, nil, nil, true), "%+v", tt)
+			assertFile(t, path, tt.want)
+
+			frame.TextModified = true
+			require.True(t, fs.command(frame, CmdFileEdit, LeadParamMinus, 0, nil, nil, true), "%+v", tt)
+			assertFile(t, path, tt.want)
+		}
+	}
 }

@@ -152,6 +152,26 @@ func (line *Line) TrimBlanks() bool {
 	return true
 }
 
+// TabsToSpaces makes spaces of the line's tabs.
+func (line *Line) TabsToSpaces() {
+	first, width := line.Str.NextTab(1, line.Used)
+	if width == 0 {
+		return
+	}
+	line.tabToSpaces(first, line.Used+1)
+	line.changed()
+	line.redraw()
+}
+
+// TabIndentation makes tabs of the blanks the line starts with, each reaching
+// from one tab stop of files to the next. Any left over stay as they are.
+func (line *Line) TabIndentation() {
+	line.makeTabs(1, line.Str.LeadingBlanks(line.Used)+1, func(col, width int) bool {
+		start, tab := line.Str.NextTab(col, col+width-1)
+		return start != col || tab != width
+	})
+}
+
 // redraw draws the line again if it is on the screen.
 func (line *Line) redraw() {
 	if line.ScrRowNr() != 0 {

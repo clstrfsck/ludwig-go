@@ -22,11 +22,30 @@ func isArrowCommand(command Commands) bool {
 	return false
 }
 
-// tabInserts reports whether a key that does command is to insert a tab in frame
-// instead.
+// tabInserts reports whether a key that does command is to insert white space in
+// frame instead.
 func tabInserts(frame *Frame, command Commands) bool {
 	return command == CmdTab && editMode == modeInsert &&
-		frame.Options.Has(text.OptInsertTabs) && !refusesEdits(frame)
+		frame.Options.Has(text.OptTabKeyInserts) && !refusesEdits(frame)
+}
+
+// insertToTabStop inserts white space at Dot up to the frame's count'th tab stop
+// after it, which unlike ZT takes no account of the margins. It reports whether
+// there is such a stop, and room for the text after Dot.
+func (frame *Frame) insertToTabStop(count int) bool {
+	col := frame.Dot.Col
+	for range count {
+		if col = frame.TabStops.next(col, 1); col > text.MaxStrLen {
+			return false
+		}
+	}
+	if !text.InsertBlanksTo(col, frame.Dot) {
+		ShowMessage(text.MsgNoRoomOnLine)
+		return false
+	}
+	frame.TextModified = true
+	frame.Marks[text.MarkModified] = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
+	return true
 }
 
 // arrowCommand handles arrow key, TAB, and BACKTAB commands

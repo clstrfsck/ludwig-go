@@ -18,7 +18,11 @@ type Frame struct {
 	MarginLeft   int
 	MarginRight  int
 	Options      FrameOptions
-	Owner        any
+	Indent       Indentation
+	// TabWidth is how far apart the tab stops of the frame's file are, or 0
+	// for DefaultTabWidth.
+	TabWidth int
+	Owner    any
 	// History records the frame's changes for undo, or is nil if they are
 	// not kept.
 	History *History
@@ -33,11 +37,11 @@ type Frame struct {
 
 // Line represents a line header
 type Line struct {
-	node  *indexNode
-	Str   Str
-	Used  int
-	extra *lineExtras
-	form  LineForm
+	node      *indexNode
+	Str       Str
+	Used      int
+	extra     *lineExtras
+	lineBreak LineBreak
 	// slot is the line's place in its index node, and scrRowNr the screen
 	// row it is drawn on, 0 if none. They are 16-bit, plenty for either,
 	// so that the line fits in 64 bytes.

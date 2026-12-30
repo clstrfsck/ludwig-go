@@ -1195,7 +1195,17 @@ func (ss *ScreenState) getLineP(
 		matchesRow = ss.matchesRow(thisTp, maxTp)
 	}
 	if matchesRow != 0 {
-		help.Changed = func(typed, reply string) { ss.showMatches(matchesRow, help.matches(typed, reply), reply) }
+		// Below a display the row may hold a message about the last reply.
+		waiting := ss.TopLine == nil
+		first := ""
+		if help.ShowLast && len(ss.replies[help.keptAs]) > 0 {
+			first = ss.replies[help.keptAs][len(ss.replies[help.keptAs])-1]
+		}
+		help.Changed = func(typed, reply string) {
+			if waiting = waiting && reply == first; !waiting {
+				ss.showMatches(matchesRow, help.matches(typed, reply), reply)
+			}
+		}
 	}
 	help.Earlier = ss.replies[help.keptAs]
 	outbuf, outlen := terminal.GetHelpedInput(prompt, text.MaxStrLen, help.ReplyHelp)

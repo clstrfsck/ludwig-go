@@ -75,7 +75,9 @@ func startUp(ed *ludwig.Editor, argv []string, program Program) (*ludwig.Frame, 
 		}
 		return nil, false
 	}
-	ludwig.Defaults.SetRegularTabStops(ludwig.FileData.TabWidth)
+	if width := ludwig.FileData.TabWidth; width != 0 {
+		ludwig.Defaults.ChooseRegularTabStops(width)
+	}
 
 	ludwig.CmdTable.LoadKeysAndNames(ludwig.FileData.OldCmds)
 
@@ -96,6 +98,7 @@ func startUp(ed *ludwig.Editor, argv []string, program Program) (*ludwig.Frame, 
 		terminal.LudwigMode = terminal.LudwigScreen
 		terminal.NewIntroducer(ludwig.CommandIntroducer)
 		ludwig.SetScreenOptions()
+		ludwig.FollowEditorConfig()
 		if ludwig.FileData.Highlighting {
 			colorErr = ludwig.HighlightNewFrames()
 		}
@@ -184,6 +187,7 @@ func startUp(ed *ludwig.Editor, argv []string, program Program) (*ludwig.Frame, 
 
 	// Execute the user's initialization string.
 	ed.SetFrames(cmdFrame, heapFrame, oopsFrame)
+	ludwig.NoteStartUpDefaults()
 	if ludwig.FileData.Initial != "" {
 		if terminal.LudwigMode == terminal.LudwigScreen {
 			terminal.Flush()

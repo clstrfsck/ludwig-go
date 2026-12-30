@@ -6,10 +6,9 @@ import "unicode/utf8"
 // editor's default.
 const maxTestSpace = 1000000
 
-// The tests' tab stops are the ones tabbedStr expands tabs to.
-func init() {
-	TabWidth = func() int { return 4 }
-}
+// testTabWidth is how far apart the tab stops of the files of new test frames
+// are, by default as far as tabbedStr expands tabs to.
+var testTabWidth = 4
 
 // emptyTestFrame creates a frame containing a single empty content line plus
 // the trailing NULL/sentinel line.
@@ -32,6 +31,7 @@ func newTestFrame(lines []*Line) *Frame {
 		ScrWidth:    80,
 		MarginLeft:  1,
 		MarginRight: MaxStrLen,
+		TabWidth:    testTabWidth,
 	}
 	eop := frame.CreateEOP()
 	frame.SpaceLeft = maxTestSpace

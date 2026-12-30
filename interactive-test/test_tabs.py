@@ -118,13 +118,14 @@ def test_saving_inside_a_command_line_keeps_the_tabs(editor):
     assert ed.row(0) == "Xa      b"
 
 
-def test_the_tab_key_inserts_tabs_with_option_t(editor):
+def test_the_tab_key_inserts_white_space_with_option_t(editor):
     ed = _editor(editor, "ab\nend\n")
+    ed.command("EP'O=(-T)'")
     ed.send("\t")
     assert ed.row(0) == "ab", "without the option the key only moves"
     ed.key("back-tab")
     assert ed.screen.cursor.x == 0
-    ed.command("EP'O=T'")
+    ed.command("EP'O=T,I=T'")
 
     ed.send("\t")
     assert ed.row(0) == "        ab"
@@ -133,9 +134,70 @@ def test_the_tab_key_inserts_tabs_with_option_t(editor):
     assert _saved(ed) == "\tx\tyab\nend\n"
 
 
+@pytest.mark.parametrize("content, saved", [
+    ("ab\nif\n\tx\n", "\tab\nif\n\tx\n"),
+    ("ab\nif\n    x\n", "        ab\nif\n    x\n"),
+    ("ab\n", "        ab\n"),
+], ids=["tabs", "spaces", "neither"])
+def test_the_tab_key_indents_as_the_file_does(editor, content, saved):
+    ed = _editor(editor, content)
+    ed.command("EP'O=T'")
+    ed.send("\t")
+    assert ed.row(0) == "        ab"
+    assert ed.screen.cursor.x == 8
+    assert _saved(ed) == saved
+
+
+def test_the_tab_key_makes_a_tab_of_two_short_stops(editor):
+    ed = _editor(editor, "ab\n")
+    ed.command("EP'O=T,I=T,T=W4'")
+    ed.send("\t")
+    assert ed.row(0) == "    ab"
+    ed.send("\t")
+    assert ed.row(0) == "        ab"
+    _run(ed, "UU")
+    assert ed.row(0) == "    ab"
+    _run(ed, "-UU")
+    assert _saved(ed) == "\tab\n"
+
+
+@pytest.mark.parametrize("args", [ARGS, ["-M", "-I", "-h", "f.txt"]], ids=["plain", "highlighting"])
+def test_return_indents_as_the_file_does(editor, args):
+    ed = _editor(editor, "\tone two\nend\n", args)
+    _run(ed, ">J")
+    ed.send("\rx")
+    assert ed.row(1) == "        x"
+    assert ed.screen.cursor.x == 9
+    ed.send("y")
+    _run(ed, "-A")
+    _run(ed, "11J")
+    ed.send("\r")
+    assert [ed.row(i) for i in range(4)] == ["        one", "         two", "        xy", "end"]
+    assert _saved(ed) == "\tone\n\t two\n\txy\nend\n"
+
+
+def test_an_interrupt_takes_back_typing_at_the_indentation(editor):
+    ed = _editor(editor, "\tone\nend\n", ["-M", "-I", "-h", "f.txt"])
+    _run(ed, ">J")
+    ed.send("\rxy")
+    ed.interrupt_key()
+    assert ed.row(1) == ""
+    assert ed.screen.cursor.x == 8
+    ed.send("z")
+    assert _saved(ed) == "\tone\n\tz\nend\n"
+
+
+def test_wrapping_indents_as_the_file_does(editor):
+    ed = _editor(editor, "\tone\nend\n")
+    ed.command("EP'O=W,M=(1,20)'")
+    _run(ed, ">J")
+    ed.send(" three fourth")
+    assert _saved(ed) == "\tone three\n\tfourth\nend\n"
+
+
 def _at_the_end_of_ab(editor):
     ed = _editor(editor, "ab\nend\n")
-    ed.command("EP'O=T'")
+    ed.command("EP'O=T,I=T'")
     for _ in range(2):
         ed.key("right")
     return ed

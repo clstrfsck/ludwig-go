@@ -86,7 +86,7 @@ func saveLine(t *testing.T, name, line string) {
 	t.Helper()
 	out := &File{OutputFlag: true, Filename: name, Versions: 1}
 	require.NoError(t, createOpen(out, nil, true))
-	require.True(t, Write(out, text.NewStrFrom(line), len(line), text.LineForm{}))
+	require.True(t, Write(out, text.NewStrFrom(line), len(line), text.BreakDefault))
 	require.NoError(t, Close(out, 0, false))
 }
 

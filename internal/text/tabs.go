@@ -69,7 +69,7 @@ func InsertTabs(count int, dst *Mark) bool {
 	if count <= 0 {
 		return true
 	}
-	tabWidth := TabWidth()
+	tabWidth := dst.Line.Frame().FileTabWidth()
 	width := tabWidth - (dst.Col-1)%tabWidth
 	if count > MaxStrLen || dst.Col-1+width+(count-1)*tabWidth > MaxStrLen {
 		return false

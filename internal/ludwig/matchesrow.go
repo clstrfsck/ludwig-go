@@ -11,10 +11,14 @@ import (
 // matchesRow returns the row to show what matches a reply in, or 0 if there
 // is none. It is the row below the prompt, where a later prompt of the same
 // command would go, unless the last prompt is at the bottom of the screen,
-// when it is the row above the first.
+// when it is the row above the first. Where a display has taken the place of the
+// window, it is the row below the cursor.
 func (ss *ScreenState) matchesRow(thisTp, maxTp int) int {
 	promptRow := promptRegion[thisTp].LineNr
 	if promptRow == 0 {
+		if row := terminal.CursorRow(); ss.TopLine == nil && row < terminal.TerminalInfo.Height {
+			return row + 1
+		}
 		return 0
 	}
 	row := promptRow + 1
@@ -66,7 +70,7 @@ func drawMatches(row int, m replyMatches, reply string) {
 
 	names := slices.Clone(m.names)
 	last := len(names) - 1
-	if matchCells(names, 0, last) > left {
+	if !m.detailed && matchCells(names, 0, last) > left {
 		for i := range names {
 			names[i].detail = ""
 		}

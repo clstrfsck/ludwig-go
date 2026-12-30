@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"cmp"
 	"fmt"
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -151,6 +152,7 @@ const (
 	MsgSyntaxErrorInParamCmd text.Error = "Syntax error in parameter command."
 	MsgUnknownOption         text.Error = "Not a valid option."
 	MsgModeError             text.Error = "Illegal mode specification -- must be O, C or I."
+	MsgIndentError           text.Error = "Illegal indentation -- must be A, S or T."
 	MsgMouseError            text.Error = "Illegal mouse specification -- must be ON or OFF."
 	MsgUnrecognizedKeyName   text.Error = "Unrecognized key name."
 )
@@ -199,7 +201,8 @@ func (p *tparParser) toInt() (int, error) {
 func SetScreenOptions() {
 	for _, opt := range []text.FrameOptionsElts{
 		text.OptBracketMatch, text.OptFindAsTyped, text.OptSearchMatches,
-		text.OptAutoIndent, text.OptNewLine, text.OptTrailingBlanks,
+		text.OptAutoIndent, text.OptNewLine, text.OptTabKeyInserts,
+		text.OptTrailingBlanks,
 	} {
 		Defaults.Options.Set(opt)
 	}
@@ -339,8 +342,10 @@ func (p *tparParser) setTabs(frame *Frame, setInitial bool) error {
 	change := func(f func(tabs *tabStops)) {
 		if setInitial {
 			f(&Defaults.TabStops)
+			Defaults.tabStopsFrom = chosenByUser
 		}
 		f(&frame.TabStops)
+		frame.tabStopsFrom = chosenByUser
 	}
 	replace := func(with tabStops) {
 		change(func(tabs *tabStops) { *tabs = with })
@@ -666,6 +671,10 @@ func FrameEdit(returnFrame *Frame, frameName string) (*Frame, bool) {
 	fptr.MarginBottom = Defaults.MarginBottom
 	fptr.TabStops = Defaults.TabStops
 	fptr.Options = Defaults.Options
+	fptr.Indent = Defaults.Indent
+	fptr.tabStopsFrom = Defaults.tabStopsFrom
+	fptr.indentFrom = Defaults.indentFrom
+	fptr.TabWidth = FileData.TabWidth
 	fptr.GetTpar = text.TPar{}
 	fptr.GetPatternPtr = nil
 	fptr.EqsTpar = text.TPar{}
@@ -779,7 +788,7 @@ func setmemory(frame *Frame, sz int, setInitial bool) {
 
 // SetHeight sets the screen height for the frame
 func (frame *Frame) SetHeight(sh int, setInitial bool) error {
-	if sh >= 1 && sh <= terminal.TerminalInfo.Height {
+	if least, most := screenHeights(); sh >= least && sh <= most {
 		if setInitial {
 			Defaults.ScrHeight = sh
 		}
@@ -800,7 +809,7 @@ func (frame *Frame) SetHeight(sh int, setInitial bool) error {
 
 // setwidth sets the screen width for the current frame
 func setwidth(frame *Frame, wid int, setInitial bool) error {
-	if wid >= 10 && wid <= terminal.TerminalInfo.Width {
+	if least, most := screenWidths(); wid >= least && wid <= most {
 		if setInitial {
 			Defaults.ScrWidth = wid
 		}
@@ -850,7 +859,7 @@ var frameOptions = []frameOption{
 	{'I', text.OptAutoIndent, "Auto-indenting"},
 	{'L', text.OptLineNumbers, "Line Numbers"},
 	{'N', text.OptNewLine, "New Line"},
-	{'T', text.OptInsertTabs, "Tab Key Inserts Tabs"},
+	{'T', text.OptTabKeyInserts, "Tab Key Inserts Space"},
 	{'V', text.OptTrailingBlanks, "View Trailing Blanks"},
 	{'W', text.OptAutoWrap, "Wrap at Right Margin"},
 }
@@ -878,40 +887,11 @@ func setparam(frame *Frame, request *text.TPar) error {
 		if p.nextChar() != '=' {
 			return MsgSyntaxErrorInOptions
 		}
-		var err error
-		switch ch {
-		case 'O':
-			err = p.setOptions(frame, setInitial)
-		case 'S':
-			var mem int
-			if mem, err = p.toInt(); err == nil {
-				setmemory(frame, mem, setInitial)
-			}
-		case 'H':
-			var height int
-			if height, err = p.toInt(); err == nil {
-				err = frame.SetHeight(height, setInitial)
-			}
-		case 'W':
-			var width int
-			if width, err = p.toInt(); err == nil {
-				err = setwidth(frame, width, setInitial)
-			}
-		case 'C':
-			err = p.setCmdIntr()
-		case 'T':
-			err = p.setTabs(frame, setInitial)
-		case 'M':
-			err = p.setLRMargin(frame, setInitial)
-		case 'V':
-			err = p.setTBMargin(frame, setInitial)
-		case 'K':
-			p.setMode()
-		case 'P':
-			err = p.setMouse()
-		default:
+		i := slices.IndexFunc(parameters, func(param parameter) bool { return param.letter == ch })
+		if i < 0 {
 			return MsgInvalidParameterCode
 		}
+		err := parameters[i].set(p, frame, setInitial)
 		if err != nil {
 			return err
 		}
@@ -925,51 +905,52 @@ func setparam(frame *Frame, request *text.TPar) error {
 }
 
 // showParameters writes the EP display: frame's counts, then each of its
-// parameters beside its default, then its margins and tab stops as a ruler.
+// parameters beside its default, then its margins and tab stops as a ruler, and
+// then the command that keeps its options.
 func (frame *Frame) showParameters() {
-	version := "Ludwig " + ludwigVersion
-	lines := []string{
-		fmt.Sprintf(" %s     Parameters      Frame: %.*s", version, nameLen, frame.Span.Name),
-		fmt.Sprintf(" %s     ==========      =====", strings.Repeat("=", len(version))),
+	onScreen := terminal.LudwigMode == terminal.LudwigScreen
+	lines := append(frame.displayHeading("Parameters"),
+		fmt.Sprintf("   Unused  memory available in frame   =%*d", epNumberWidth, frame.SpaceLeft),
+		fmt.Sprintf("   The number of lines in this frame   =%*d", epNumberWidth, frame.LastLine().Number()-1),
+		fmt.Sprintf("   Lines read from input file so far   =%*d", epNumberWidth, frame.InputCount),
+		fmt.Sprintf("   Current Line number in this frame   =%*d", epNumberWidth, frame.Dot.Line.Number()),
 		"",
-		fmt.Sprintf("   Unused  memory available in frame    =%*d", epNumberWidth, frame.SpaceLeft),
-		fmt.Sprintf("   The number of lines in this frame    =%*d", epNumberWidth, frame.LastLine().Number()-1),
-		fmt.Sprintf("   Lines read from input file so far    =%*d", epNumberWidth, frame.InputCount),
-		fmt.Sprintf("   Current Line number in this frame    =%*d", epNumberWidth, frame.Dot.Line.Number()),
-		"",
-		fmt.Sprintf("%9s%-51s%s", "", "Parameters", "Defaults"),
-		fmt.Sprintf("%9s%-51s%s", "", "----------", "--------"),
-		epSetting("Keyboard Mode", 'K', keyboardModeNames[editMode]+" Mode", nil),
-	}
-	if terminal.LudwigMode == terminal.LudwigScreen {
-		lines = append(lines,
-			epSetting("Command introducer", 'C', commandIntroducerName(), nil),
-			epSetting("Mouse (clicks and the wheel)", 'P', onOff(mouseReporting), nil),
-		)
-	}
-	lines = append(lines,
-		epSetting("Maximum memory available in frame", 'S', frame.SpaceLimit, FileData.Space),
-		epSetting("Screen height  (lines displayed)", 'H', frame.ScrHeight, Defaults.ScrHeight),
-		epSetting("Screen width   (characters)", 'W', frame.ScrWidth, Defaults.ScrWidth),
-		epSetting("Editing options", 'O', optionList(frame.Options), optionList(Defaults.Options)),
-		epSetting("Horizontal margins", 'M', marginPair(frame.MarginLeft, frame.MarginRight),
-			marginPair(Defaults.MarginLeft, Defaults.MarginRight)),
-		epSetting("Vertical margins", 'V', marginPair(frame.MarginTop, frame.MarginBottom),
-			marginPair(Defaults.MarginTop, Defaults.MarginBottom)),
-		epSetting("Tab settings", 'T', "", nil),
-		rulerText(&frame.TabStops, frame.MarginLeft, frame.MarginRight, frame.ScrWidth),
-		"",
+		fmt.Sprintf("%9s%-54s%s", "", "Parameters   (FF shows the file's settings)", "Defaults"),
+		fmt.Sprintf("%9s%-54s%s", "", "----------", "--------"),
 	)
+	for _, p := range parameters {
+		if onScreen || !p.screenOnly {
+			lines = append(lines, p.shown(frame))
+		}
+	}
+	keep := ""
+	if command := frame.commandToKeep(); command != "" && onScreen {
+		keep = "   To keep in ~/.ludwigrc: " + command
+	}
+	lines = append(lines, rulerText(&frame.TabStops, frame.MarginLeft, frame.MarginRight, frame.ScrWidth), keep)
 	screenWriteLines(lines...)
+}
+
+// displayHeading returns the first lines of a display about frame, under title.
+func (frame *Frame) displayHeading(title string) []string {
+	version := "Ludwig " + ludwigVersion
+	return []string{
+		fmt.Sprintf(" %s     %-16sFrame: %.*s", version, title, nameLen, frame.Span.Name),
+		fmt.Sprintf(" %s     %-16s=====", strings.Repeat("=", len(version)), strings.Repeat("=", len(title))),
+	}
 }
 
 // epSetting is a line of the EP display: a parameter's name and letter, its
 // value, and its default unless that is nil. A number is right-aligned in
 // epNumberWidth columns, and anything else follows a space.
 func epSetting(name string, letter rune, value, deflt any) string {
-	line := fmt.Sprintf("   %-35s%c =%s", name, letter, epValue(value))
+	line := fmt.Sprintf("   %-34s%c =", name, letter)
+	if _, number := value.(int); !number {
+		line += " "
+	}
+	line += epValue(value)
 	if deflt != nil {
-		line = fmt.Sprintf("%-55s  --  %s", line, epValue(deflt))
+		line = fmt.Sprintf("%-59s -- %s", line, epValue(deflt))
 	}
 	return line
 }
@@ -978,7 +959,7 @@ func epValue(v any) string {
 	if n, ok := v.(int); ok {
 		return fmt.Sprintf("%*d", epNumberWidth, n)
 	}
-	return fmt.Sprint(" ", v)
+	return fmt.Sprint(v)
 }
 
 var keyboardModeNames = map[keyboardMode]string{
@@ -1030,25 +1011,10 @@ func (frame *Frame) parameter(tpar *text.TPar) error {
 		return setparam(frame, &request)
 	}
 
-	Screen.unload()
-	screenHome(true)
-	help := promptHelp{keptAs: ParamPrompt}
-	for {
-		screenHome(false) // Don't clear the screen here!
-		frame.showParameters()
-		request.Str, request.Len = Screen.getLineP(frame, newValues, 1, 1, help)
-		help.ShowLast = false
-		if request.Len > 0 {
-			request.Str.ApplyN(unicode.ToUpper, request.Len, 1)
-			if err := setparam(frame, &request); err != nil {
-				ShowMessage(err)
-				ScreenBeep()
-				help.ShowLast = true
-			}
-		}
-		if terminal.Interrupted() || request.Len == 0 {
-			break
-		}
+	set := func(request *text.TPar) error {
+		request.Str.ApplyN(unicode.ToUpper, request.Len, 1)
+		return setparam(frame, request)
 	}
+	frame.promptForSettings(newValues, ParamPrompt, frame.readParameters, frame.showParameters, set)
 	return nil
 }

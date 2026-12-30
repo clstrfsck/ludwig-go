@@ -44,7 +44,6 @@ func newTestStr(content string) *text.Str {
 }
 
 func TestFilesysRead(t *testing.T) {
-	useTabWidth(t, 8)
 	t.Run("empty file returns false and sets Eof", func(t *testing.T) {
 		fyle := newReadFyle(t, "")
 		_, outlen, ok := Read(fyle)
@@ -206,8 +205,6 @@ func TestFilesysWriteEntab(t *testing.T) {
 		},
 	}
 
-	useTabWidth(t, 8)
-
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			f, err := os.CreateTemp("", "filesys-test-*")
@@ -216,11 +213,11 @@ func TestFilesysWriteEntab(t *testing.T) {
 			defer f.Close()
 
 			fyle := &File{
-				OsFile: f,
-				Entab:  tc.entab,
+				OsFile:   f,
+				Settings: Settings{Entab: tc.entab},
 			}
 			buf := newTestStr(tc.input)
-			ok := Write(fyle, buf, tc.bufsiz, text.LineForm{})
+			ok := Write(fyle, buf, tc.bufsiz, text.BreakDefault)
 			assert.True(t, ok, "FilesysWrite should succeed")
 			require.NoError(t, fyle.Flush())
 
@@ -233,22 +230,13 @@ func TestFilesysWriteEntab(t *testing.T) {
 	}
 }
 
-// useTabWidth sets the tab width the file layer uses for the duration of
-// the test.
-func useTabWidth(t *testing.T, width int) {
-	t.Helper()
-	old := TabWidth
-	TabWidth = func() int { return width }
-	t.Cleanup(func() { TabWidth = old })
-}
-
 func TestCloseWritesOutBufferedLines(t *testing.T) {
 	out := newWriteFyle(t, nil)
 	out.Filename = filepath.Join(filepath.Dir(out.Tnm), "closed.txt")
 	out.Mode = 0o644
 	for _, s := range []string{"one", "two"} {
 		line := text.NewStrFrom(s)
-		require.True(t, Write(out, line, line.Len(), text.LineForm{}))
+		require.True(t, Write(out, line, line.Len(), text.BreakDefault))
 	}
 
 	require.NoError(t, Close(out, 0, false))
@@ -267,7 +255,7 @@ func TestCloseReportsALineItCouldNotWrite(t *testing.T) {
 	t.Cleanup(func() { readOnly.Close() })
 	out := &File{OsFile: readOnly, OutputFlag: true, Filename: filepath.Join(dir, "out"), Tnm: tnm}
 	line := text.NewStrFrom("lost")
-	require.True(t, Write(out, line, line.Len(), text.LineForm{}), "the line is only buffered")
+	require.True(t, Write(out, line, line.Len(), text.BreakDefault), "the line is only buffered")
 
 	err = Close(out, 0, false)
 
@@ -287,7 +275,7 @@ func TestFailedSaveLeavesTheOriginal(t *testing.T) {
 	t.Cleanup(func() { readOnly.Close() })
 	out := &File{OsFile: readOnly, OutputFlag: true, Filename: original, Tnm: tnm, Mode: 0o644}
 	line := text.NewStrFrom("edited")
-	require.True(t, Write(out, line, line.Len(), text.LineForm{}), "the line is only buffered")
+	require.True(t, Write(out, line, line.Len(), text.BreakDefault), "the line is only buffered")
 
 	assert.False(t, Save(nil, out, 1), "the buffered line cannot be written")
 
@@ -298,7 +286,6 @@ func TestFailedSaveLeavesTheOriginal(t *testing.T) {
 }
 
 func TestReadSplitsLinesTooLongForTheEditor(t *testing.T) {
-	useTabWidth(t, 8)
 	full := strings.Repeat("x", text.MaxStrLen)
 	tabs := strings.Repeat("\t", text.MaxStrLen/8)
 	fyle := newReadFyle(t, full+"\nshort\n"+tabs+"\n"+full+"yz\n"+full+"!\n"+full)
@@ -343,7 +330,6 @@ func TestClosingAnInputReportsSplitLines(t *testing.T) {
 }
 
 func TestCopyRestKeepsLongLinesWhole(t *testing.T) {
-	useTabWidth(t, 3)
 	long := strings.Repeat("x", text.MaxStrLen-1) + "\tz" + strings.Repeat("y", text.MaxStrLen)
 	// The tab is in the last column a line can have, so it takes the columns
 	// up to the next tab stop, not the 1 column Read would stop at, which
@@ -351,9 +337,11 @@ func TestCopyRestKeepsLongLinesWhole(t *testing.T) {
 	require.Greater(t, 3-(text.MaxStrLen-1)%3, 1)
 
 	in := newReadFyle(t, "loaded\n"+long+"\na  \n")
+	in.TabWidth = 3
 	_, _, ok := readLine(in)
 	require.True(t, ok)
 	out := newWriteFyle(t, nil)
+	out.TabWidth = 3
 
 	require.True(t, CopyRest(in, out))
 
@@ -363,7 +351,6 @@ func TestCopyRestKeepsLongLinesWhole(t *testing.T) {
 }
 
 func TestSaveKeepsUnreadLongLinesWhole(t *testing.T) {
-	useTabWidth(t, 8)
 	captureMessages(t)
 	long := strings.Repeat("x", text.MaxStrLen+5)
 	name := filepath.Join(t.TempDir(), "f.txt")
@@ -375,7 +362,7 @@ func TestSaveKeepsUnreadLongLinesWhole(t *testing.T) {
 	t.Cleanup(func() { in.OsFile.Close(); out.OsFile.Close(); os.Remove(out.Tnm) })
 	first, _, ok := readLine(in)
 	require.True(t, ok)
-	require.True(t, Write(out, text.NewStrFrom(first), len(first), text.LineForm{}))
+	require.True(t, Write(out, text.NewStrFrom(first), len(first), text.BreakDefault))
 
 	require.True(t, Save(in, out, 1))
 

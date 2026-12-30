@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"unicode/utf8"
 
-	"ludwig-go/internal/files"
 	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
 )
@@ -30,16 +29,18 @@ func insertPaste(frame *Frame, paste terminal.Paste) error {
 		return nil
 	}
 	lines := terminal.PastedLines(paste.Text)
-	tpar, err := pasteTpar(lines, frame.Dot.Col)
+	tpar, err := pasteTpar(lines, frame.Dot.Col, frame.FileTabWidth())
 	if err != nil {
 		return err
 	}
 	if frame.Dot.Line.Next() == nil {
 		frame.Dot.Line.RealizeNull()
 	}
+	padding := text.PaddingAt(frame.Dot)
 	if frame.Marks[text.MarkEquals], err = text.InsertTpar(tpar, frame.Dot, frame.Marks[text.MarkEquals]); err != nil {
 		return err
 	}
+	padding.Indent(frame.Marks[text.MarkEquals].Line)
 	frame.TextModified = true
 	frame.Marks[text.MarkModified] = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
 
@@ -64,7 +65,7 @@ func insertPaste(frame *Frame, paste terminal.Paste) error {
 // checkPasteFits returns the error for a paste of pasted in place of the text
 // from first to last if it would make a line too long.
 func checkPasteFits(pasted string, first, last *text.Mark) error {
-	part, err := pasteTpar(terminal.PastedLines(pasted), first.Col)
+	part, err := pasteTpar(terminal.PastedLines(pasted), first.Col, first.Line.Frame().FileTabWidth())
 	if err != nil {
 		return err
 	}
@@ -102,11 +103,10 @@ func plural(n int) string {
 }
 
 // pasteTpar returns lines as a trailing parameter of one part a line, with
-// their tabs reaching to the tab stops of a file, the first line's counted from
-// column col, where it is to be inserted.
-func pasteTpar(lines []string, col int) (*text.TPar, error) {
+// their tabs reaching to tab stops tabWidth columns apart, the first line's
+// counted from column col, where it is to be inserted.
+func pasteTpar(lines []string, col, tabWidth int) (*text.TPar, error) {
 	type tab struct{ col, width int }
-	tabWidth := files.TabStopWidth()
 	var head, tail *text.TPar
 	for i, line := range lines {
 		start := 1

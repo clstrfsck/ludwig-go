@@ -189,7 +189,7 @@ func fileRead(fp *files.File, count int, bestTry bool) ([]*text.Line, error) {
 		if buffer, outlen, ok := files.Read(fp); ok {
 			line := text.NewLine()
 			line.LoadText(buffer, outlen, &fp.Blocks)
-			line.SetForm(fp.LineForm())
+			line.SetBreak(fp.BreakToKeep())
 			fp.Pending = append(fp.Pending, line)
 		}
 	}
@@ -220,11 +220,63 @@ func fileWrite(firstLine *text.Line, lastLine *text.Line, fp *files.File) bool {
 		}
 	}
 	for line := range text.LinesBetween(firstLine, lastLine) {
-		if !files.Write(fp, &line.Str, line.Used, line.Form()) {
+		if !files.Write(fp, &line.Str, line.Used, line.Break()) {
 			return false
 		}
 	}
 	return true
+}
+
+// showAsSaved changes frame, which has just been saved, to what the settings of
+// its output file made of it. Undoing that leaves the frame with edits to save.
+func showAsSaved(frame *Frame) {
+	out := frame.outputFileObj()
+	if !out.ChangeText() {
+		return
+	}
+	text.FitTabs()
+	for line := range frame.textLines() {
+		if out.Trim {
+			line.TrimBlanks()
+		}
+		switch out.Entab {
+		case files.EntabAlways:
+			line.TabIndentation()
+		case files.EntabNever:
+			line.TabsToSpaces()
+		}
+		if out.WriteBreak != text.BreakDefault && line.Break() != text.BreakNone {
+			line.SetBreak(text.BreakDefault)
+		}
+	}
+	if in := frame.inputFileObj(); in == nil || in.EOF {
+		frame.endAsSaved(out.FinalBreak, out.LCounter == 0)
+	}
+}
+
+// endAsSaved takes out the empty lines at the end of the frame that saving it
+// with finalBreak left out, and makes its last line end as the file does.
+// wholeFile is whether the frame holds all of the file.
+func (frame *Frame) endAsSaved(finalBreak files.FinalBreak, wholeFile bool) {
+	last := frame.LastLine().Prev()
+	first := frame.LastLine()
+	for line := last; line != nil && line.Used == 0 &&
+		(finalBreak == files.FinalNever || line == last && line.Break() == text.BreakNone ||
+			finalBreak == files.FinalAlways && wholeFile && line.Prev() == nil); line = line.Prev() {
+		first = line
+	}
+	if first != frame.LastLine() {
+		text.MarksSqueeze(first, 1, frame.LastLine(), 1)
+		text.LinesExtract(first, last)
+		last = frame.LastLine().Prev()
+	}
+	switch {
+	case last == nil:
+	case finalBreak == files.FinalNever:
+		last.SetBreak(text.BreakNone)
+	case finalBreak == files.FinalAlways && last.Break() == text.BreakNone:
+		last.SetBreak(text.BreakDefault)
+	}
 }
 
 // windthru writes all the remaining input file to the output file.
@@ -560,6 +612,7 @@ func (fs *FileState) command(frame *Frame, command Commands, rept LeadParam, cou
 			if fs.Files[fileSlot], _, err = FileCreateOpen(fileArgs, files.ParseGlobalInput, fs.Files[fileSlot], nil); err != nil {
 				return false
 			}
+			configure(fs.Files[fileSlot])
 		}
 		fs.GlobalInput = fileSlot
 
@@ -689,6 +742,7 @@ func (fs *FileState) command(frame *Frame, command Commands, rept LeadParam, cou
 			if _, fs.Files[fileSlot], err = FileCreateOpen(fileArgs, files.ParseOutput, nil, fs.Files[fileSlot]); err != nil {
 				return false
 			}
+			configure(fs.Files[fileSlot])
 		}
 		fs.GlobalOutput = fileSlot
 
@@ -797,17 +851,20 @@ func (fs *FileState) command(frame *Frame, command Commands, rept LeadParam, cou
 		if !files.Save(dummyFptr, fs.Files[frame.OutputFile], linesWritten) {
 			return false
 		}
+		showAsSaved(frame)
+		last = frame.LastLine().Prev()
 		var nrLines int
 		if last == nil {
 			nrLines = 0
 		} else {
 			nrLines = last.Number()
 		}
+		frame.settingsChanged = false
 		frame.InputCount = fs.Files[frame.OutputFile].LCounter + nrLines
 		if frame.InputFile != 0 {
 			fs.Files[frame.InputFile].LCounter = frame.InputCount
 		}
-		frame.TextModified = false
+		frame.MarkSaved()
 	}
 
 	return true

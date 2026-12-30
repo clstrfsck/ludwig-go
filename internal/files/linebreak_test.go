@@ -15,7 +15,6 @@ import (
 )
 
 func TestLineBreaksAreKept(t *testing.T) {
-	useTabWidth(t, 8)
 	long := strings.Repeat("x", text.MaxStrLen)
 	tests := []struct {
 		name    string
@@ -31,7 +30,10 @@ func TestLineBreaksAreKept(t *testing.T) {
 		{"OnlyALineWithNoBreak", "a", 1, "a\n"},
 		{"MostlyCRLF", "a\r\nb\nc\r\n", 3, "a\r\nb\r\nc\r\n"},
 		{"MostlyLF", "a\nb\r\nc\n", 3, "a\nb\nc\n"},
-		{"CRAlone", "a\rb\r", 2, "a\nb\n"},
+		{"CRAlone", "a\rb\r", 2, "a\rb\r"},
+		{"CRBeforeLF", "a\rb\nc\n", 3, "a\nb\nc\n"},
+		{"CRBeforeCRLF", "a\rb\r\nc\r\n", 3, "a\r\nb\r\nc\r\n"},
+		{"CRAfterLF", "a\nb\rc\n", 3, "a\nb\nc\n"},
 		{"CRBeforeACRLF", "a\r\r\nb\r\n", 3, "a\r\n\r\nb\r\n"},
 		{"VTAndFFAreText", "a\vb\n\f\n", 2, "a\vb\n\f\n"},
 		{"LineAsLongAsCanBe", long + "\r\nb\r\n", 2, long + "\r\nb\r\n"},
@@ -46,11 +48,11 @@ func TestLineBreaksAreKept(t *testing.T) {
 				if !ok {
 					break
 				}
-				require.True(t, Write(kept, line, n, in.LineForm()))
+				require.True(t, Write(kept, line, n, in.BreakToKeep()))
 			}
 			lines, _ := readAll(t, tt.content)
 			for _, l := range lines {
-				require.True(t, Write(edited, text.NewStrFrom(string(l)), len(l), text.LineForm{}))
+				require.True(t, Write(edited, text.NewStrFrom(string(l)), len(l), text.BreakDefault))
 			}
 
 			assert.Equal(t, tt.content, written(t, kept))
@@ -64,7 +66,6 @@ func TestLineBreaksAreKept(t *testing.T) {
 // TestRandomFilesAreWrittenAsRead reads lines as the editor does, their trailing
 // blanks apart from their text.
 func TestRandomFilesAreWrittenAsRead(t *testing.T) {
-	useTabWidth(t, 8)
 	pieces := []string{"a", "bcd", " ", "        ", "\t", "\n", "\r\n", "\r", "\v", "\f", "\u00e9", "\x00"}
 	for seed := range uint64(300) {
 		r := rand.New(rand.NewPCG(seed, 11))
@@ -79,7 +80,7 @@ func TestRandomFilesAreWrittenAsRead(t *testing.T) {
 			if !ok {
 				break
 			}
-			require.True(t, Write(out, line, n, in.LineForm()))
+			require.True(t, Write(out, line, n, in.BreakToKeep()))
 		}
 		require.Equal(t, content.String(), written(t, out), "seed %d", seed)
 	}
@@ -89,14 +90,13 @@ func TestALineWithNoBreakGetsOneBeforeAnother(t *testing.T) {
 	_, in := readAll(t, "a\r\n")
 	out := newWriteFyle(t, in)
 
-	require.True(t, Write(out, text.NewStrFrom("x"), 1, text.LineForm{Break: text.BreakNone}))
-	require.True(t, Write(out, text.NewStrFrom("y"), 1, text.LineForm{Break: text.BreakNone}))
+	require.True(t, Write(out, text.NewStrFrom("x"), 1, text.BreakNone))
+	require.True(t, Write(out, text.NewStrFrom("y"), 1, text.BreakNone))
 
 	assert.Equal(t, "x\r\ny", written(t, out))
 }
 
 func TestTrailingBlanksAreWritten(t *testing.T) {
-	useTabWidth(t, 8)
 	for _, tt := range []struct {
 		entab Entab
 		want  string
@@ -110,7 +110,7 @@ func TestTrailingBlanksAreWritten(t *testing.T) {
 		out := newWriteFyle(t, in)
 		out.Entab = tt.entab
 
-		require.True(t, Write(out, line, n, in.LineForm()))
+		require.True(t, Write(out, line, n, in.BreakToKeep()))
 
 		assert.Equal(t, tt.want, written(t, out))
 	}
@@ -126,7 +126,6 @@ func TestCopyRestKeepsLineBreaks(t *testing.T) {
 }
 
 func TestSavingTwiceKeepsLineBreaks(t *testing.T) {
-	useTabWidth(t, 8)
 	captureMessages(t)
 	path := filepath.Join(t.TempDir(), "f.txt")
 	require.NoError(t, os.WriteFile(path, []byte("a\r\nb\r\n"), 0o644))

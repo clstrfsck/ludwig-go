@@ -1,6 +1,11 @@
 package ludwig
 
-import "ludwig-go/internal/files"
+import (
+	"cmp"
+
+	"ludwig-go/internal/files"
+	"ludwig-go/internal/text"
+)
 
 // FileState is the table of open files. Slot 0 is unused, so a slot number
 // of 0 means "no file", as in Frame.InputFile and OutputFile.
@@ -44,9 +49,12 @@ func (fs *FileState) warnOfUnhighlightedFrames() {
 }
 
 // Attach records that slot holds frame's input or output file, according to
-// the file's own direction.
+// the file's own direction. The frame is indented as its main file is. If the
+// file is to have all tabs or no tabs, from -t or -T, so is new indentation in
+// the frame.
 func (fs *FileState) Attach(slot int, frame *Frame) {
 	fs.Frames[slot] = frame
+	configure(fs.Files[slot])
 	if fs.Files[slot].OutputFlag {
 		frame.OutputFile = slot
 		frame.outputFile = fs.Files[slot]
@@ -54,6 +62,77 @@ func (fs *FileState) Attach(slot int, frame *Frame) {
 		frame.InputFile = slot
 		frame.inputFile = fs.Files[slot]
 	}
+	frame.followFile(frame.mainFile())
+	frame.indentAs(fs.Files[slot].Entab)
+}
+
+// mainFile returns the file that decides the frame's language and indentation:
+// its input file, or for a new file, its output file, or nil if it has neither.
+func (frame *Frame) mainFile() *files.File {
+	return cmp.Or(frame.inputFile, frame.outputFile)
+}
+
+// followsEditorConfig is set by FollowEditorConfig.
+var followsEditorConfig bool
+
+// FollowEditorConfig has files that are opened from then on take settings from
+// .editorconfig files. It is not for batch mode, where a procedure is to do the
+// same whatever is in the directories above.
+func FollowEditorConfig() {
+	followsEditorConfig = true
+}
+
+func configure(fyle *files.File) {
+	if followsEditorConfig {
+		fyle.Configure()
+	}
+}
+
+// followFile gives frame the tab width of fyle, one of its files, and the
+// indentation and tab stops that .editorconfig files say fyle has, unless the
+// user has chosen others. Indentation that -t or -T set for a file the frame no
+// longer has goes back to what it was.
+func (frame *Frame) followFile(fyle *files.File) {
+	frame.SetTabWidth(fyle.TabWidth)
+	if out := frame.outputFile; out != nil {
+		out.UseTabWidthOf(fyle)
+	}
+
+	if frame.indentFrom == chosenByOption && !frame.hasEntabOption() {
+		frame.Indent, frame.indentFrom = frame.indentBeforeOption, frame.indentBeforeOptionFrom
+	}
+	if frame.indentFrom == chosenByEditorConfig {
+		frame.Indent, frame.indentFrom = Defaults.Indent, Defaults.indentFrom
+	}
+	if fyle.Indent != text.IndentAuto && frame.indentFrom < chosenByOption {
+		frame.Indent, frame.indentFrom = fyle.Indent, chosenByEditorConfig
+	}
+	if frame.tabStopsFrom == chosenByEditorConfig {
+		frame.TabStops, frame.tabStopsFrom = Defaults.TabStops, Defaults.tabStopsFrom
+	}
+	if fyle.IndentSize != 0 && frame.tabStopsFrom != chosenByUser {
+		frame.TabStops, frame.tabStopsFrom = regularTabStops(fyle.IndentSize), chosenByEditorConfig
+	}
+}
+
+// indentAs has new indentation match a file converted as entab says.
+func (frame *Frame) indentAs(entab files.Entab) {
+	if entab == files.EntabAuto {
+		return
+	}
+	if frame.indentFrom != chosenByOption {
+		frame.indentBeforeOption, frame.indentBeforeOptionFrom = frame.Indent, frame.indentFrom
+	}
+	frame.Indent, frame.indentFrom = text.IndentTabs, chosenByOption
+	if entab == files.EntabNever {
+		frame.Indent = text.IndentSpaces
+	}
+}
+
+// hasEntabOption reports whether either of the frame's files has -t or -T.
+func (frame *Frame) hasEntabOption() bool {
+	in, out := frame.inputFile, frame.outputFile
+	return in != nil && in.Entab != files.EntabAuto || out != nil && out.Entab != files.EntabAuto
 }
 
 // detachInput and DetachOutput clear a frame's input or output file.
@@ -65,6 +144,7 @@ func (frame *Frame) detachInput() {
 func (frame *Frame) detachOutput() {
 	frame.OutputFile = 0
 	frame.outputFile = nil
+	frame.settingsChanged = false
 }
 
 // inputFileObj and OutputFileObj return the files attached to the frame, or

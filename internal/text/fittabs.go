@@ -6,11 +6,37 @@
 
 package text
 
-import "slices"
+import (
+	"cmp"
+	"slices"
+)
 
-// TabWidth returns how far apart the tab stops of files are. The editor sets
-// it to read the width the user chose.
-var TabWidth = func() int { return 8 }
+// DefaultTabWidth is how far apart the tab stops of files are if nothing says
+// otherwise. They can be MinTabWidth to MaxTabWidth columns apart.
+const (
+	DefaultTabWidth = 8
+	MinTabWidth     = 2
+	MaxTabWidth     = 8
+)
+
+// FileTabWidth returns how far apart the tab stops of the frame's file are.
+func (f *Frame) FileTabWidth() int {
+	return cmp.Or(f.TabWidth, DefaultTabWidth)
+}
+
+// SetTabWidth sets how far apart the tab stops of the frame's file are, and fits
+// the tabs already in the frame to them.
+func (f *Frame) SetTabWidth(width int) {
+	old := f.FileTabWidth()
+	f.TabWidth = width
+	if f.FileTabWidth() == old {
+		return
+	}
+	for line := range f.Lines() {
+		line.noteTabs()
+	}
+	FitTabs()
+}
 
 // unfitFrames are the frames whose unfit lists are not empty.
 var unfitFrames []*Frame
@@ -85,7 +111,7 @@ func (line *Line) noteTabs() {
 	if n > 0 && frame.unfit[n-1] == line {
 		return
 	}
-	if fits, _ := line.Str.tabFits(min(line.Used, line.Len()), TabWidth()); len(fits) == 0 {
+	if fits, _ := line.Str.tabFits(min(line.Used, line.Len()), frame.FileTabWidth()); len(fits) == 0 {
 		return
 	}
 	if n == 0 {
@@ -105,7 +131,7 @@ func FitTabs() {
 		f.unfit = nil
 		for _, line := range listed {
 			if line.Frame() == f {
-				line.fitTabs(TabWidth())
+				line.fitTabs(f.FileTabWidth())
 			}
 		}
 	}

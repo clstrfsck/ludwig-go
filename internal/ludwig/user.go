@@ -100,6 +100,7 @@ func userCommandIntroducer(frame *Frame) error {
 
 	temp := text.NewStrFrom(string(rune(CommandIntroducer)))
 	cmdSuccess := true
+	padding := text.PaddingAt(frame.Dot)
 
 	switch editMode {
 	case modeInsert:
@@ -115,6 +116,7 @@ func userCommandIntroducer(frame *Frame) error {
 	}
 
 	if cmdSuccess {
+		padding.Indent(frame.Dot.Line)
 		frame.TextModified = true
 		frame.Marks[text.MarkModified] = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
 	}
@@ -240,6 +242,9 @@ func userUndo(frame *Frame, rept LeadParam, count int) bool {
 	}
 	for range count {
 		step()
+	}
+	if err := frame.noteSettingsToSave(); err != nil {
+		ShowMessage(err)
 	}
 	return true
 }

@@ -23,6 +23,7 @@ func blocksFrame(sizes ...int) (*Frame, [][]*Line) {
 		ScrWidth:    80,
 		MarginLeft:  1,
 		MarginRight: MaxStrLen,
+		TabWidth:    testTabWidth,
 	}
 	eop := frame.CreateEOP()
 	var nodes []*indexNode

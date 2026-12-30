@@ -19,8 +19,8 @@ type lineEdit struct {
 	old   []byte
 	added int
 	used  int
-	// form is the line's form before the edit.
-	form LineForm
+	// lineBreak is the line's before the edit.
+	lineBreak LineBreak
 }
 
 // include widens e to take in an edit about to be made to line, which replaces
@@ -59,15 +59,12 @@ func (e *lineEdit) swap(line *Line) {
 
 	e.old, e.added = replaced, oldLen
 	line.Used, e.used = e.used, line.Used
-	line.form, e.form = e.form, line.form
+	line.lineBreak, e.lineBreak = e.lineBreak, line.lineBreak
 }
 
 // recordLineChange records that removed characters of line at col are about to
-// be replaced with added others. removed may run past the end of the text. The
-// line is no longer as it was read.
+// be replaced with added others. removed may run past the end of the text.
 func recordLineChange(line *Line, col, removed, added int) {
-	form := line.form
-	line.formEdited()
 	frame := line.Frame()
 	if frame == nil {
 		return
@@ -88,7 +85,7 @@ func recordLineChange(line *Line, col, removed, added int) {
 			}
 		}
 	}
-	edit := &lineEdit{col: col, old: []byte(line.padded(col, removed)), added: added, used: line.Used, form: form}
+	edit := &lineEdit{col: col, old: []byte(line.padded(col, removed)), added: added, used: line.Used, lineBreak: line.lineBreak}
 	h.add(change{kind: lineChanged, line: nr, edit: edit}, frame.SpaceLimit)
 }
 

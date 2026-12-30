@@ -32,7 +32,7 @@ every later key gathered into it; it is reported as
 `Paste stalled after 3 lines (40 characters).`, since what followed was read as keys. Text
 goes the other way, from a frame to the terminal's clipboard, with `UT` (8.11).
 
-The terminal reports the mouse unless `-P` or `EP'P=OFF'` turns it off (5.5). Only
+The terminal reports the mouse unless `-P` or `EP'P=OFF'` turns it off (5.6). Only
 the buttons, the wheel and motion while a button is down are asked for. Dragging with the
 terminal's modifier key held, Shift in most terminals and Option in iTerm2, still selects
 text for the terminal to copy. Such a selection copies what is drawn, so it includes the
@@ -153,7 +153,7 @@ available.
 ### 2.4 Help with Replies
 
 In screen mode, TAB completes the reply to a prompt for a span, a frame, a file, a
-directory, a key's name or a help topic:
+directory, a key's name, a help topic or the settings of EP (5) and FF (8.7):
 
 - It completes as far as all the names that match agree, and beeps if more than one still
   matches. TAB again then goes to each match in turn, and BACK-TAB goes back through
@@ -171,6 +171,10 @@ directory, a key's name or a help topic:
   options.
 - The value of `-L`, for FI and FE, is completed as the name of a language.
 - SD offers only spans, and ED and EK only frames, EK leaving out the editor's own.
+- EP and FF are offered settings and then their values, one at a time, so TAB after
+  `O=(T,-` goes through the options that could be turned off. After `$` the values shown
+  are those of new frames. A setting whose value is a number or a pair is completed only as
+  far as the `=`. For C the names of keys are offered.
 
 At any other prompt TAB beeps.
 
@@ -183,10 +187,17 @@ the reply ends.
   `Frames:`, and TAB goes through them in that order. If the names do not all fit, `+N`
   says how many more there are.
 - While TAB goes through the matches they stay shown, with the current one in bold.
+- Settings are shown with their names and current values, as in
+  `T Tab Key Inserts Space: On`. If they do not all fit, the rest are counted by `+N`
+  until one is chosen, and then only what would be typed is shown.
+- Below the EP and FF displays the row is first left for a message about the last reply.
 - What the command would do with the reply as it stands comes first, where that matters:
   `[New span]`, `[Redefines this span]` or `[Replaces its text]` for SD and SA,
-  `[New frame]` or `[Existing frame]` for ED, and `[New file]` or `[Replaces this file]`
-  for FO and FGO. Where a name must exist, `[No match]` says that none starts so.
+  `[New frame]` or `[Existing frame]` for ED, `[New file]` or `[Replaces this file]`
+  for FO and FGO. Where a name must exist, `[No match]` says that none starts so. For EP
+  and FF it is what the last setting typed means and what it is now, as in
+  `[Tab Key Inserts Space: Off, now On]`, with `new frames too` after `$`, or what is
+  wrong with a number. Nothing is changed until RETURN.
 - Files in the current directory are shown at once. Those in another are shown only once
   TAB has read it, since that can be slow, and then as more is typed, without reading it
   again.
@@ -240,7 +251,7 @@ A frame is an independent editing buffer. Each frame contains:
 - Its lines, held in a line index (3.3)
 - A cursor position called **Dot** (a mark)
 - Named marks (1-9 user marks, plus Equals and Modified)
-- Tab stops, margins, and option flags
+- Tab stops, margins, indentation and option flags
 - Optional input and output file associations
 - Default search/replace patterns and trailing parameters
 - A space, which decides how much of its input file is read in (default 100,000,000
@@ -384,7 +395,8 @@ across word wraps, ended by any command, such as RETURN or a cursor key.
 Undoing a step puts back the frame's text as it was before the step, with Dot,
 the Modified mark and the `TextModified` flag. Other marks moved by the step
 stay where it left them. Steps undone can be redone until the frame's text is
-changed again.
+changed again. FS keeps the history, and undoing or redoing away from the text that
+was saved leaves the frame modified, until undo or redo comes back to it.
 
 The history is cleared when lines are written out to the frame's file, by
 paging or closing the output, since the line numbers it holds no longer apply.
@@ -399,6 +411,13 @@ mode Ludwig then says "Change too large to undo."
 Controlled via the EP command. Parameters can be set for the current frame or as defaults
 for new frames (using `$` prefix).
 
+In screen mode the EP display ends with the command that would have every frame start with
+the options, indentation and tab stops of this one, for `~/.ludwigrc`, as in
+`EP'$O=(-N,W),$I=T,$T=W4'`. It holds only what differs from how Ludwig starts without that
+file, so it replaces any command already there for these, and nothing is shown if none do.
+It leaves out indentation and tab stops that came from an `.editorconfig` file (11.8), or
+from `-t` or `-T` (11.5), and tab stops that are not regular.
+
 ### 5.1 Keyboard Mode (K)
 
 | Value | Mode | Behavior |
@@ -411,9 +430,9 @@ for new frames (using `$` prefix).
 
 | Flag | Option | Default | Description |
 | ---- | ------ | ------- | ----------- |
-| I | Auto-indent | On | New lines inherit leading whitespace from previous line |
+| I | Auto-indent | On | New lines start where the text of the line before does. What they are indented with is as the I parameter says (5.5) |
 | W | Auto-wrap | Off | Text wraps at right margin during insert |
-| T | Tab key inserts tabs | Off | In insert mode the TAB key inserts a tab, as `UI` does (8.11), rather than moving Dot |
+| T | Tab key inserts space | On | In insert mode the TAB key inserts white space up to the next tab stop (5.4), rather than moving Dot. What it inserts is as the I parameter says (5.5) |
 | V | View trailing blanks | On | The blanks at the end of each line are drawn on a background mixed from the theme's background and its colour for errors. Without a theme, or with one in the terminal's palette colours, a space is drawn as `·` and a tab as `→`. Blanks before Dot are not marked while Dot is among them or at the end of the line, so a space is not marked as it is typed |
 | N | Newline | On | Return/ZC in insert mode splits line (like SL) |
 | L | Line numbers | Off | Each line's number is shown in a gutter at the left of the window |
@@ -460,10 +479,51 @@ Tab options via EP:
 - `T=I`: Insert a ruler line showing current tab stops
 - `T=R`: Set tabs from a ruler line (L marks left margin, R marks right margin)
 
-These stops are where `ZT` and `ZB` move Dot. The tabs in the text reach to the tab stops
-of files instead, which only `-w` sets (11.5).
+These stops are where `ZT` and `ZB` move Dot, along with the margins, and where the TAB key
+inserts white space to under option `T` (5.2), without the margins. The tabs in the text
+reach to the tab stops of the file instead, which `-w` or an `.editorconfig` file sets (11.5).
 
-### 5.5 Other Parameters
+### 5.5 Indentation (I)
+
+What new indentation is made of:
+
+- `I=T`: Tabs, as many as fit (11.5), and then spaces
+- `I=S`: Spaces
+- `I=A`: Automatic, the default: as the text already is
+
+An `.editorconfig` file can set it for a frame where EP has not (11.8).
+
+Automatic is decided each time from the nearest indented line, looking from the line in
+question up, and then down, at most 1000 lines each way. It means tabs if there is a tab
+among the blanks that line starts with. A line of nothing but blanks is not counted, nor is
+one indented with a single space, as the lines of a block comment often are. If there is no
+such line it depends on the language of the frame's file (11.2), which need not be
+highlighted: tabs for `makefile`, `go`, `gomod` and `gdscript`, and spaces for the rest.
+
+It is what these are made of:
+
+- The indentation of a line that `SL`, RETURN or auto-wrap starts, with auto-indent on
+  (5.2).
+- The blanks before the first text typed or pasted on a blank line, with Dot beyond its end
+  and auto-indent on. RETURN at the end of a line leaves Dot there, on an empty line.
+- What the TAB key inserts under option `T`, below.
+
+Any other blanks that a command puts in are spaces: those that pad a line when a command
+such as `I` puts text beyond its end, whether typed or in a command procedure, those before
+the left margin when auto-indent is off, and those of the word-processing commands (8.10).
+
+The TAB key obeys this under option `T` (5.2), after text as well as before it. When there
+are only blanks before Dot, its tabs take in the spaces since the last tab stop of files. So
+with stops 4 columns apart, and tabs that take 8, TAB pressed twice makes one tab.
+BACKSPACE then deletes all of that tab, as it does any other (8.1), while `UU` takes back
+only the second TAB. `UI` (8.11) always inserts a tab.
+
+The options `-t` and `-T` set this parameter for the frame whose file they are given for
+(11.5).
+
+The EP display shows what automatic comes to at Dot, as in `Automatic (tabs)`.
+
+### 5.6 Other Parameters
 
 - **H** (Height): Screen display height (1 to terminal height)
 - **W** (Width): Screen display width (10 to terminal width)
@@ -610,8 +670,8 @@ Advance Dot to the next line. Target column depends on options:
 
 #### ZT — Tab
 
-Move Dot right to the next tab stop. The TAB key does the same, unless option `T` (5.2)
-makes it insert a tab.
+Move Dot right to the next tab stop. The TAB key does the same, except in insert mode with
+option `T` on (5.2), when it inserts white space.
 
 #### ZB — Backtab
 
@@ -949,7 +1009,8 @@ one. The Pascal editor had no such command.
 
 The parameter of FI, FO, FE, FX, FGI and FGO is a file name, which may be preceded by
 the options of Section 14 that apply to a single file: `-m file`, `-M`, `-t`, `-T`,
-`-b N` and `-B N`, with FO, FE and FGO, `-U`, and with FI and FE, `-L name`. Leading words that start with `-` are options; the rest of the
+`-b N` and `-B N`, with FO, FE and FGO, `-U`, `-e`, `-z`, `-Z`, `-n` and `-N` (11.7), and
+with FI and FE, `-L name`. Leading words that start with `-` are options; the rest of the
 parameter, spaces included, is the file name, so `FO/-U my file.txt/` writes
 `my file.txt` as UTF-8. `--` ends the options, for a name that starts with `-`. A file
 name, and the value of `-m`, may start with `~` or `~user` for a home directory. Options
@@ -973,6 +1034,29 @@ If the frame has no input file, its text is highlighted by the output file's nam
 
 Open both input and output files. `-FE` writes and closes both.
 
+#### FF — File Settings
+
+Set how the output file of the current frame is written, once it is open. The parameter is
+any of the options of 11.7, separated by spaces, with no file name, as in `FF'-z -e lf'`.
+Anything else is an error, which leaves the settings as they were, as is a frame with no
+output file.
+
+- They apply to the whole file, including what FP has written out already and what has not
+  been read yet. What an earlier setting took out of the text FP wrote is not put back.
+- `-t` and `-T` set the I parameter (5.5), and an option that is not given leaves its setting
+  alone.
+- The frame is marked as modified only if saving it would then make the file differ from the
+  one it was read from. If some of that has not been read, it is assumed to.
+- `UU` does not undo FF, and a frame that FF modified stays so when its edits are undone.
+  Until the file is saved, FK and then FO with the file's name drops the settings and keeps
+  the edits. The options given at start-up and `.editorconfig` files apply again, and what
+  FP has written out is lost. The I parameter stays as it is if the frame has an input
+  file, and otherwise goes back to what it was before `-t` or `-T` set it.
+
+Without a parameter, FF shows each setting, and how far apart the tab stops of the file are (11.5), with where it came from: the file as read, an
+option at start-up, one of FE, FO or FF, an `.editorconfig` file (11.8), or the default. It then asks for new settings until
+an empty reply, as EP does.
+
 #### FK — File Kill
 
 Close and delete the output file for the current frame.
@@ -990,6 +1074,11 @@ The current line is not written.
 
 Save the current frame: write to output file, copy remaining input, rename from temporary
 name, create backup versions. Then open a new output file.
+
+The frame then shows what was saved: whatever its file settings (11.7) changed in the file
+changes in the frame too. Dot keeps its column, though it may be past the end of its line
+now, and moves to the end of the frame if its line was left out. Undoing this (`UU`) leaves
+the frame modified.
 
 #### FD — File Directory
 
@@ -1241,7 +1330,7 @@ Insert the command introducer character as text.
 #### UI — Insert Tab
 
 Insert a tab at Dot, reaching to the next tab stop of the file (11.5), and leave Dot after
-it. It inserts in overtype mode too.
+it. It inserts in overtype mode too, and whatever the I parameter says (5.5).
 
 - `UI`: Insert a tab
 - `NUI`: Insert N tabs
@@ -1556,14 +1645,15 @@ does the same, and so does a failure of the window, but closing it does not.
 
 An output file is written in the encoding of the input file it replaces, so an edited
 file keeps its encoding; a file with no input, or an ASCII one, is written as UTF-8. The
-`-U` option, given at start-up or with FO, FE or FGO, writes UTF-8 instead.
+`-U` option, given at start-up or with FO, FE or FGO, writes UTF-8 instead, and `charset` in
+an `.editorconfig` file (11.8) either.
 
-It is also written with the line break, LF or CRLF, that the first line of the input file
-it replaces ends with, so an edited file keeps that too. A file with no input is written
-with LF.
+It is also written with the first line break, LF or CRLF, in the input file it replaces,
+so an edited file keeps that too. A CR on its own counts only if neither has been read, as
+in a file where every line ends with one. A file with no input is written with LF.
 
-A line that is not edited is written exactly as it was read, unless `-t` or `-T` changes
-its tabs (11.5). That covers what is not part of its text:
+A line that is not edited is written exactly as it was read, unless a file setting (11.7)
+changes it. That covers what is not part of its text:
 
 - A line break other than the file's: the other of LF and CRLF, or a CR on its own. The
   line keeps it even when edited; a new line gets the file's.
@@ -1595,8 +1685,10 @@ kept as a backup, named after it with `~` and a number one more than the highest
 ### 11.5 Tabs
 
 A tab in a file is a tab in the text. It fills the columns up to the next tab stop, and is
-drawn as spaces, but at the end of a line option `V` (5.2) marks it. The tab stops are `-w` columns apart, 8 by default, and are the same for
-every file; a frame's own tab stops (5.4) do not affect them.
+drawn as spaces, but at the end of a line option `V` (5.2) marks it. The tab stops are `-w`
+columns apart, or if that is not given, as far as an `.editorconfig` file says (11.8), or
+else 8. A frame's own tab stops (5.4) do not affect them. A tab copied to a frame whose file
+has other stops reaches to those.
 
 Dot can be on any column of a tab, and commands see each column as a space: `EQS`, `G`,
 `EQC` and the rest work as they would on spaces. When the text changes:
@@ -1610,20 +1702,23 @@ Dot can be on any column of a tab, and commands see each column as a space: `EQS
 - Deleting some of a tab's columns turns the rest into spaces. Deleting them all deletes
   the tab.
 
-A tab is typed with `UI` (8.11), or with the TAB key under option `T` (5.2).
+A tab is typed with `UI` (8.11), or with the TAB key under option `T` (5.2) if the I
+parameter allows (5.5).
 
-Spaces that indent a line can also be written as tabs, a tab for each full tab width.
-Spaces left over, and spaces after the first character that is not a blank, are written as
-they are. By default this is done to the new and edited lines of an output file whose
-input file is indented with tabs: that is, if a line read from it has a tab among its
-leading whitespace. A tab elsewhere in a line does not count. It starts with the first
-such line read, so lines written before it, as when the top of a file is paged out, keep
-their spaces.
+Saving changes neither: a line is written with the tabs and spaces it has in the frame,
+edited or not. So a command procedure that puts spaces in a file indented with tabs leaves
+it with both, unless it uses `UI`.
 
-Two options change this. Either may be given at start-up, or with FO or FE:
+Two options convert the whole file instead. Either may be given at start-up, or with FO or
+FE, and sets the frame's I parameter (5.5) to match:
 
-- `-t` writes the indentation of every line as tabs, edited or not.
-- `-T` writes no tabs: every tab, edited line or not, is written as spaces.
+- `-t` writes the indentation of every line as tabs, edited or not: a tab for each full tab
+  width, and then the spaces left over. Spaces after the first character that is not a
+  blank are written as they are. It sets `I=T`.
+- `-T` writes no tabs: every tab, edited line or not, is written as spaces. It sets `I=S`.
+
+With FI, `-T` turns tabs into spaces as they are read, and `-t` converts nothing. Both set
+the I parameter as above.
 
 This differs from the Pascal editor, which turned every tab into spaces as it was read, and
 wrote back only indentation as tabs, with `-t`.
@@ -1633,6 +1728,74 @@ wrote back only indentation as tabs, with `-t`.
 FP writes all text above Dot to the output file, reads more text from the input file.
 This allows processing files larger than the frame's space by working on them in
 sections.
+
+### 11.7 File Settings
+
+These options change what is written to a file. They apply to every line of it, edited or
+not, including those that were never read into the frame:
+
+| Option | What is written |
+| ------ | --------------- |
+| `-e lf`, `-e crlf`, `-e cr` | Every line break, a CR on its own included, is the one named |
+| `-z` | No line has spaces or tabs at its end |
+| `-Z` | Blanks at the ends of lines are kept, which is the default |
+| `-n` | The last line ends with a line break. An empty file stays empty, and one empty line is written as an empty file |
+| `-N` | The file does not end with a line break. Empty lines at its end are left out, as each is a line break |
+| `-t`, `-T` | Tabs are changed as in 11.5 |
+| `-U` | The file is UTF-8 (11.3) |
+
+Without them a file is written as 11.3 and 11.5 say. Blanks are taken off before the end of
+the file is settled, so with `-z` a last line of nothing but blanks counts as empty. An
+empty line that follows a CR on its own ends with a CR too, rather than an LF, as CR and LF
+together are one line break.
+
+At start-up each but `-U` is for every file written in the session, FGO's included. With
+FE, FO or FGO they are for that file, in place of those given at start-up. Giving one does
+not count as an edit, so a file that is not edited is not written. FF (8.7) changes them for
+a file that is open, and shows them. A setting that no option makes can come from an
+`.editorconfig` file (11.8).
+
+### 11.8 .editorconfig
+
+In screen mode, files follow the `.editorconfig` files in their directory and those above it,
+as version 0.17.2 of the EditorConfig specification (https://spec.editorconfig.org) says:
+the search ends at a file with `root = true`, and the closest file counts most. The
+directories are those of the name the file was opened by, even if that is a symbolic link.
+They are read when the file is opened. A line that cannot be understood, a value not listed
+here and an `.editorconfig` file that cannot be read are passed over without a message.
+
+These are file settings (11.7), for an output file, FGO's included, by its own name:
+
+| Property | Same as |
+| -------- | ------- |
+| `end_of_line` = `lf`, `crlf`, `cr` | `-e` |
+| `trim_trailing_whitespace` = `true`, `false` | `-z`, `-Z` |
+| `insert_final_newline` = `true`, `false` | `-n`, `-N` |
+| `charset` = `utf-8` | `-U` |
+| `charset` = `latin1` | Latin-1, or UTF-8 if the text has a character that Latin-1 cannot hold (11.3) |
+
+These are for a frame, by the name of its input file, or its output file if it has no input:
+
+| Property | Sets |
+| -------- | ---- |
+| `indent_style` = `tab`, `space` | The I parameter (5.5), as `I=T` and `I=S` do |
+| `indent_size` | Tab stops (5.4) that many columns apart, as `T=Wn` does. If it is `tab` they are as far apart as those of the file |
+| `tab_width`, 2 to 8 | How far apart the tab stops of the file are (11.5), for its output file too |
+
+As the specification says, `tab_width` is the same as `indent_size` if only that is given.
+A parameter that EP has set in the frame, or with `$` before the frame was made, stays as it
+is. So does I if `-t` or `-T` is given, and `-w` is used in preference to both `tab_width`
+and `indent_size`. When a frame is given another file, what the last one's `.editorconfig`
+files set goes back to the default first, and what its `-t` or `-T` set goes back to what it
+was before that.
+
+An option, or FF, is used in preference to a property. A property that is absent or `unset`
+leaves the file as Ludwig would write it without one. As with options, opening a file is not
+an edit, and a file that is not edited is not written.
+
+`-E` at start-up ignores `.editorconfig` files for the session, and with FE, FO or FGO for
+that file. Batch mode always ignores them, so that a procedure does the same wherever its
+files are, as does FX.
 
 ## 12. Keyboard Interface
 
@@ -1735,12 +1898,16 @@ file is opened, and ER goes to the empty frame LUDWIG.
 | `-r` | Read-only mode (mutually exclusive with `-c`) |
 | `-i file` | Initialization file (default: `~/.ludwigrc`) |
 | `-I` | No initialization file |
-| `-s N` | Frame space, in characters (default 100,000,000; see S in 5.5) |
+| `-s N` | Frame space, in characters (default 100,000,000; see S in 5.6) |
 | `-m file` | Memory file, which holds the name of the last file edited, to edit if no file is given (default: `~/.lud_memory`) |
 | `-M` | No memory file |
-| `-t` | Write the indentation of every line as tabs (see 11.5) |
-| `-T` | Write every tab as spaces; by default tabs are kept, and new indentation is written as tabs if the input is indented with them |
+| `-t` | Write the indentation of every line as tabs, and indent with them (see 11.5) |
+| `-T` | Write every tab as spaces, and indent with spaces; by default tabs and spaces are written as they are in the frame |
 | `-U` | Write the output file as UTF-8 (see 11.3) |
+| `-e lf`, `-e crlf`, `-e cr` | End every line written with that line break (see 11.7) |
+| `-z`, `-Z` | Take the blanks off the ends of lines written, or keep them (default; see 11.7) |
+| `-E` | Ignore `.editorconfig` files (see 11.8) |
+| `-n`, `-N` | Write files that end with a line break, or that do not; by default they end as edited (see 11.7) |
 | `-b N` | Back up output files, deleting the oldest backup if there are N already (default 1; see 11.4) |
 | `-B N` | Back up output files, deleting all but N backups (see 11.4) |
 | `-o` | Use the old command language (default) |
@@ -1752,7 +1919,7 @@ file is opened, and ER goes to the empty frame LUDWIG.
 | `-P` | Do not report the mouse, so that dragging selects text for the terminal without a modifier key |
 | `-C name` | Theme for syntax highlighting, a TextMate theme in VS Code's JSON form (default from `LUD_COLORSCHEME`, else `catppuccin-mocha` with 256 colours and `basic` with fewer). A theme `name` in the `themes` directory of the configuration directory (14.1), `themes/name.json`, replaces a shipped theme of that name. The names of micro's colour schemes that a theme replaced, such as `solarized-tc`, choose that theme, a user's replacement included. A theme's `editorCursor.foreground`, if it gives one as a red-green-blue colour, colours the terminal's cursor, set with OSC 12 where the terminal accepts it; the terminal's own cursor colour is put back with OSC 112 when Ludwig stops or suspends. An unknown name is reported and the shipped default used. So is a user theme that cannot be read, unless the name chooses a shipped theme, which is used instead. `-C list` prints the theme names, shipped and the user's, sorted and each once, and exits |
 | `-L name` | Highlight the file as the language `name`, ignoring case, whatever its name and first lines; an unknown name is reported and no file opened. `-L list` prints the language names and exits |
-| `-w N` | How far apart tab stops are, 2 to 8 (default 8; see 11.5) |
+| `-w N` | How far apart tab stops are, 2 to 8 (default 8, or as `.editorconfig` files say; see 11.5) |
 | `-F font` | `ludwig-gui` only. The font's family, its size in points, or both, as in `-F "JetBrains Mono 14"` or `-F 14`. A last word that is a number from 4 to 200 is the size. `-F list` prints the families of the monospaced fonts, built in and installed, and exits |
 | `-G size` | `ludwig-gui` only. The size of the window as it opens, in characters and lines, as in `-G 120x40`. It opens no larger than the screen |
 | `--` | End of options, for a file name that starts with `-` |

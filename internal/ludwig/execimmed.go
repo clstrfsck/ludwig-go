@@ -319,11 +319,15 @@ func typeTextEchoed(frame *Frame, maxLen int) (int, bool) {
 	if inputLen == 0 || terminal.Interrupted() && !terminal.WindingUp() {
 		return inputLen, true
 	}
+	line, padding := frame.Dot.Line, text.PaddingAt(frame.Dot)
 	var ok bool
 	if editMode == modeOvertype {
 		ok = text.Overtype(false, 1, inputBuf, inputLen, frame.Dot)
 	} else {
 		ok = text.Insert(false, 1, inputBuf, inputLen, frame.Dot)
+	}
+	if ok {
+		padding.Indent(line)
 	}
 	// The echo has already drawn rejected text, and does not draw a
 	// character that is not one cell wide, which GetText ends the run on.
@@ -360,6 +364,7 @@ func typeTextLive(frame *Frame, maxLen int) (int, bool) {
 			break
 		}
 		ch.Set(1, rune(key))
+		padding := text.PaddingAt(frame.Dot)
 		var ok bool
 		if editMode == modeOvertype {
 			ok = text.Overtype(true, 1, ch, 1, frame.Dot)
@@ -370,6 +375,7 @@ func typeTextLive(frame *Frame, maxLen int) (int, bool) {
 			rollBack()
 			return typed, false
 		}
+		padding.Indent(line)
 		text.FitTabs()
 		typed++
 		// Highlighting can run to the end of the frame, so while more keys
@@ -468,9 +474,10 @@ func runBinding(frame *Frame, ed *Editor, b *keyBinding) (*Frame, bool) {
 	if b.Command == CmdExtended {
 		return codeInterpret(frame, ed, LeadParamNone, 1, b.Code, true)
 	}
-	command := b.Command
-	if tabInserts(frame, command) {
-		command = CmdUserInsertTab
+	if tabInserts(frame, b.Command) {
+		Screen.hideSearch()
+		Screen.hideSelection()
+		return frame, frame.insertToTabStop(b.count())
 	}
-	return ed.Execute(frame, command, b.Rep, b.count(), b.Tpar, false)
+	return ed.Execute(frame, b.Command, b.Rep, b.count(), b.Tpar, false)
 }

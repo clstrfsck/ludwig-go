@@ -36,16 +36,27 @@ var syntaxTieBreaks = map[string][]string{
 	"zsh":                {"shell"},
 }
 
-// syntaxDetect returns a highlighter for a file, chosen much as micro
-// chooses one, by the rules of its syntax files: by the file's name, or if
-// no name matches, by its first line. If nothing matches, the file names
-// textmate-go knows and the grammars' first-line patterns have a say, and
-// failing them, the default language. lines holds the file's first
-// lines, as many as there are up to syntaxSignatureLines.
+// syntaxDetect returns a highlighter for a file of the language that
+// detectLanguage finds, or nil if nothing is to be highlighted.
 func syntaxDetect(filename string, lines [][]byte) *textMateEngine {
 	if !syntaxEnabled {
 		return nil
 	}
+	def := detectLanguage(filename, lines)
+	if def == nil {
+		return nil
+	}
+	return newTextMateEngine(def)
+}
+
+// detectLanguage returns the language of a file, chosen much as micro
+// chooses one, by the rules of its syntax files: by the file's name, or if
+// no name matches, by its first line. If nothing matches, the file names
+// textmate-go knows and the grammars' first-line patterns have a say, and
+// failing them, the default language. lines holds the file's first
+// lines, as many as there are up to syntaxSignatureLines. It needs neither a
+// theme nor highlighting to be on.
+func detectLanguage(filename string, lines [][]byte) *languageDef {
 	var matches []*languageDef
 	if filename != "" {
 		for _, def := range allLanguageDefs() {
@@ -61,19 +72,14 @@ func syntaxDetect(filename string, lines [][]byte) *textMateEngine {
 			}
 		}
 	}
-	var chosen *languageDef
 	if len(matches) > 0 {
-		chosen = syntaxBySignature(matches, lines)
-	} else {
-		chosen = textMateDetect(filename, lines)
+		return syntaxBySignature(matches, lines)
 	}
-	if chosen == nil {
-		chosen = syntaxDefault
+	if def := textMateDetect(filename, lines); def != nil {
+		return def
 	}
-	if chosen == nil {
-		return nil
-	}
-	return newTextMateEngine(chosen)
+	_, unknown := readLanguageDefs()
+	return unknown
 }
 
 // syntaxBySignature chooses among the languages a file's name fits. The one

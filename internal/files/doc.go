@@ -9,8 +9,7 @@
 // subprocess and returns its output as lines.
 //
 // The package does not show anything itself. It reports through hooks the
-// editor sets at start-up: [ShowMessage] for messages about file activity,
-// [TabWidth] for the tab width used when entabbing and detabbing, and
+// editor sets at start-up: [ShowMessage] for messages about file activity, and
 // [Stdin] for standard input, shared with the editor's own prompting. Each
 // has a default that does nothing harmful, so the package works in tests
 // without the editor.

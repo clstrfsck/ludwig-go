@@ -33,6 +33,7 @@ New commands:
 |---|---|
 | `ES` | [Shows the status](#display) of the frame: its file, line, column and mode |
 | `FD` | [Lists a directory](#browsing-directories), to open files from |
+| `FF` | [Shows or sets how the file is saved](#how-files-are-saved) |
 | `UB` | [Removes trailing blanks](#trailing-blanks) |
 | `UI` | [Inserts a tab](#tabs) |
 | `UT` | [Copies text](#mouse-paste-and-clipboard) to the terminal's clipboard |
@@ -45,7 +46,7 @@ New marks, for any command that takes a mark:
 | `@(` | On the bracket that opens the group ending just before Dot |
 | `@)` | Just after the bracket that closes the group starting at Dot |
 
-New editor parameters.  Options `B`, `F`, `G`, `H` and `V` are on to start with, and
+New editor parameters.  Options `B`, `F`, `G`, `H`, `T` and `V` are on to start with, and
 `EP'O=(-B)'`, for example, turns one off:
 
 | Parameter | What it does |
@@ -54,11 +55,16 @@ New editor parameters.  Options `B`, `F`, `G`, `H` and `V` are on to start with,
 | `EP'O=F'` | Finds the target of `G` [as it is typed](#searching-and-patterns) |
 | `EP'O=G'` | Marks the [other matches](#searching-and-patterns) of a search |
 | `EP'O=H'`, `EP'O=(-H)'` | Turns [syntax highlighting](#syntax-highlighting) on or off for the frame |
+| `EP'I=T'`, `EP'I=S'`, `EP'I=A'` | Says what new [indentation](#tabs) is made of: tabs, spaces or, as at first, whichever the file has |
 | `EP'O=L'` | Shows [line numbers](#display) |
 | `EP'O=(-V)'` | Stops showing [trailing blanks](#trailing-blanks) |
 | `EP'P=ON'`, `EP'P=OFF'` | Turns the [mouse](#mouse-paste-and-clipboard) on or off |
-| `EP'O=T'` | Makes the TAB key [insert a tab](#tabs) |
+| `EP'O=T'` | Makes the TAB key [insert white space](#tabs) |
 | `EP'T=Wn'` | Sets a tab stop every `n` columns |
+
+`EP` on its own shows them all, and ends with the command to put in `~/.ludwigrc`
+to keep the options, indentation and tab stops you have chosen, such as
+`EP'$O=(-N,W),$I=T'`.
 
 New command-line options:
 
@@ -68,6 +74,9 @@ New command-line options:
 | `-h`, `-H` | Turns [syntax highlighting](#syntax-highlighting) on (the default) or off |
 | `-L name` | Gives the language to highlight; `-L list` lists them |
 | `-p`, `-P` | Turns the [mouse](#mouse-paste-and-clipboard) on (the default) or off |
+| `-e lf`, `-e crlf`, `-e cr` | Sets the [line breaks](#how-files-are-saved) of files |
+| `-z`, `-Z`, `-n`, `-N` | Sets how [lines and files end](#how-files-are-saved) |
+| `-E` | Ignores [`.editorconfig`](#editorconfig) files |
 | `-U` | Writes the output file as [UTF-8](#unicode) |
 | `-w n` | Sets the [tab width](#tabs), from 2 to 8 |
 | `-F font`, `-G size` | `ludwig-gui` only: the [window's](#ludwig-in-a-window) font and size |
@@ -80,7 +89,8 @@ New command-line options:
 `-nUU` and `<UU` redo them.  CTRL/_ undoes a step and CTRL/Y redoes one; most
 terminals send CTRL/_ for CTRL and `/` too.  A step is a command line, a key's
 command, a paste or a run of typed text.  Each frame has a history of its own,
-which is cleared when lines are written out to the frame's file.
+which is cleared when `FP` or closing the file writes lines out.  `FS` keeps it,
+and undoing past a save counts as an edit to save.
 
 ### Matching brackets
 
@@ -104,12 +114,20 @@ Dot can move through its columns.  Edit the text before it and it gets narrower
 or wider, so what you see is what is saved.
 
 - `UI` inserts a tab, and `3UI` inserts three.
-- Option `T`, set with `EP'O=T'`, makes the TAB key insert a tab in insert mode.
-  Otherwise TAB moves Dot to the next tab stop, as it always has.
+- Option `T`, on by default, makes the TAB key insert white space up to the next
+  tab stop in insert mode.  With `EP'O=(-T)'` TAB moves Dot there, as it used to.
+- `EP'I=T'` has the TAB key insert tabs, as many as fit, and `EP'I=S'` spaces.
+  At first it is `EP'I=A'`, automatic: whichever the nearest indented line has, or
+  if there is none, what is usual for the language.  `EP` shows which that is.
+  Auto-indent, option `I`, indents a new line in the same way.
 - BACKSPACE just after a tab deletes the whole tab.
 - `-w 4` puts the tab stops of files every four columns rather than eight, and
   the default stops for the TAB key too.  `EP'T=W4'` sets only the TAB key's.
-- `-T` writes tabs as spaces, and `-t` writes all indentation as tabs.
+  An [`.editorconfig`](#editorconfig) file can set both, for one file.
+- Saving changes neither tabs nor spaces, unless you ask: `-T` writes every tab as
+  spaces, and `-t` writes all indentation as tabs.  They set `EP'I=...'` to match.
+- A command procedure that inserts spaces in a file indented with tabs leaves it
+  with both.  Have it use `UI`, or give `-t` or `-T`.
 
 ### Lines you do not edit
 
@@ -120,6 +138,46 @@ of more than 32,000 characters, which is still split.
 A form feed or vertical tab no longer ends a line.  It is a character like any
 other, drawn as `␌` or `␋`, so line numbers agree with those of other programs.
 A line with nothing else on it still separates paragraphs.
+
+### How files are saved
+
+Options at start-up, or before the file name in `FE` and `FO`, change a whole
+file as it is saved, whether or not its lines are edited:
+
+- `-e lf`, `-e crlf` or `-e cr` gives every line that line break.
+- `-z` takes the blanks off the ends of lines, and `-Z` keeps them.
+- `-n` ends the file with a line break, unless there would be nothing else in it.
+  `-N` ends it with none, so it leaves out any empty lines at the end.
+- `-t`, `-T` and `-U` are for [tabs](#tabs) and [UTF-8](#unicode).
+
+So `FE'-z -n notes.txt'` tidies `notes.txt` when you save it, and after `FS` the
+frame shows it as it was saved.  A file you do not
+edit is not written, so opening one changes nothing.
+
+`FF` takes the same options for a file that is already open: `FF'-e lf'` changes
+its line breaks when you save it.  That counts as an edit only if the saved file
+would differ, and `UU` does not undo it.  `FF` with no options shows each setting
+and where it came from.
+
+### .editorconfig
+
+Ludwig follows the `.editorconfig` files that many projects have, in the directory of
+the file you open and those above it.  When you save it:
+
+- `end_of_line`, `trim_trailing_whitespace` and `insert_final_newline` do what `-e`,
+  `-z` or `-Z`, and `-n` or `-N` do [above](#how-files-are-saved).
+- `charset` can be `utf-8` or `latin1`.  Other values are ignored.
+
+And while you edit it:
+
+- `indent_style` says whether new [indentation](#tabs) is tabs or spaces, as `EP'I=T'`
+  and `EP'I=S'` do.
+- `indent_size` sets the stops for the TAB key, as `EP'T=Wn'` does.
+- `tab_width` is how wide a tab is, from 2 to 8, as `-w` is.
+
+What you set yourself comes first, with options, `FF` or `EP`.  Opening a file still changes nothing,
+and `FF` shows which settings came from `.editorconfig`.  `-E` ignores these files,
+either at start-up or for one file, as in `FE'-E notes.txt'`.  Batch mode always does.
 
 ### Trailing blanks
 
@@ -241,9 +299,12 @@ Your own themes go in `~/.config/ludwig/themes`, or
 - TAB completes the name of a span, frame, file, directory, key or help topic,
   and the language after `-L`.  TAB again goes through the matches, and
   BACK-TAB goes back.
+- At the prompts of `EP` and `FF`, TAB completes settings and their values, which
+  are shown with their names and what they are now.
 - The names that match are shown beside the prompt as you type, spans and
   frames with the start of their text.  Where it matters, the prompt also says
-  what the reply would do, such as `[New frame]` or `[Replaces this file]`.
+  what the reply would do, such as `[New frame]`, `[Replaces this file]` or
+  `[Tab Key Inserts Space: Off, now On]`.
 - RETURN on a name that the command could not use says why, with the name most
   like it, and lets you correct it.  RETURN again uses it anyway.
 - UP-ARROW and DOWN-ARROW go through earlier replies.
@@ -395,14 +456,15 @@ lost them:
 
 A few things that worked one way in the Pascal version work another way here:
 
-- Options `I` and `N` are on by default, except in batch mode: RETURN in insert
-  mode splits the line, and starts the new one under the indentation of the old.
-  They also change what `ZC` and `SL` do in a command procedure.  To have every
-  option as it was, put `EP'$O=(-B,-F,-G,-I,-N,-V)'` in your initialization
+- Options `I`, `N` and `T` are on by default, except in batch mode.  In insert mode
+  RETURN splits the line, and starts the new one under the indentation of the old,
+  and TAB inserts white space.  `I` and `N` also change what `ZC` and `SL` do in a command procedure.  To have every
+  option as it was, put `EP'$O=(-B,-F,-G,-I,-N,-T,-V)'` in your initialization
   file.
 - Tabs are kept when a file is edited.  The Pascal version turned them all into
-  spaces, and wrote back only indentation as tabs, with `-t`.  In a file indented
-  with tabs, new indentation is written as tabs too, unless `-T` is given.
+  spaces, and wrote back only indentation as tabs, with `-t`.  What you type
+  is indented with tabs in a file that is, but the spaces that a command procedure
+  inserts stay spaces, unless `-t` is given.
 - Blanks at the end of a line are kept.  The Pascal version removed them from
   every line it read or changed, so `>J` and `EOL` now find the end of the
   blanks, and deleting the last word of a line leaves the space before it.
