@@ -1552,6 +1552,10 @@ folded only `a` to `z`.
 | `}` | Right margin |
 | `^` | Column where Dot was when match started |
 
+Positionals and marks are in the gap to the left of a column's character. More than one
+can be in the same gap, and a pattern can test for any number of them there, in any
+order. `<>` matches an empty line.
+
 ### 10.6 Alternation
 
 `pattern1 | pattern2` matches either pattern.

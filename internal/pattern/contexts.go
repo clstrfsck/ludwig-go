@@ -38,14 +38,14 @@ func (c *contexts) recognize(in *patternInput, starts *charSet) (Match, bool) {
 	from, to := c.from, c.to
 	from.reset(refused)
 	to.reset(refused)
-	from.addStart(in.column)
+	from.addStart(in)
 	var best route
 	onlyStarting := true
 	for len(from.reached) > 0 {
 		if column := in.column; onlyStarting {
 			if in.skipTo(starts); in.column != column {
 				from.clear()
-				from.addStart(in.column)
+				from.addStart(in)
 			}
 		}
 		if !in.next() {
@@ -56,17 +56,15 @@ func (c *contexts) recognize(in *patternInput, starts *charSet) (Match, bool) {
 			if !r.canBeat(best) {
 				continue
 			}
-			nta := &c.states[state]
-			if !nta.EpsilonOut && in.accepted(nta.AcceptSet) {
-				to.add(nta.NextState, r, in.column)
-			}
 			if in.markFlag {
-				to.improve(state, r, in.column)
+				to.add(state, r, in)
+			} else if nta := &c.states[state]; !nta.EpsilonOut && in.accepted(nta) {
+				to.add(nta.NextState, r, in)
 			}
 		}
 		onlyStarting = len(to.reached) == 0
 		if !best.reached {
-			to.addStart(in.column)
+			to.addStart(in)
 		}
 		if r := to.best[c.nfa.finalState]; r.betterThan(best) {
 			best = r
@@ -141,25 +139,30 @@ func (rs *routes) clear() {
 	rs.reached = rs.reached[:0]
 }
 
-func (rs *routes) addStart(column int) {
-	rs.add(rs.nfa.start, route{origin: column}, column)
+func (rs *routes) addStart(in *patternInput) {
+	rs.add(rs.nfa.start, route{origin: in.column}, in)
 }
 
-// add records a route to state, and to those it leads to without reading
-// anything.
-func (rs *routes) add(state int, r route, column int) {
-	if !rs.improve(state, r, column) {
+// add records a route to state, and to those it leads to without reading a
+// character. If in is at a gap, that can be by way of the positionals there.
+func (rs *routes) add(state int, r route, in *patternInput) {
+	if !rs.improve(state, r, in.column) {
 		return
 	}
 	rs.pending = append(rs.pending[:0], state)
 	for len(rs.pending) > 0 {
 		state = rs.pending[len(rs.pending)-1]
 		rs.pending = rs.pending[:len(rs.pending)-1]
-		if nta := &rs.states[state]; nta.EpsilonOut {
-			for _, next := range [...]int{nta.FirstOut, nta.SecondOut} {
-				if next != patternNull && rs.improve(next, rs.best[state], column) {
-					rs.pending = append(rs.pending, next)
-				}
+		nta := &rs.states[state]
+		var ways [2]int
+		if nta.EpsilonOut {
+			ways = [...]int{nta.FirstOut, nta.SecondOut}
+		} else if in.markFlag && in.accepted(nta) {
+			ways[0] = nta.NextState
+		}
+		for _, next := range ways {
+			if next != patternNull && rs.improve(next, rs.best[state], in.column) {
+				rs.pending = append(rs.pending, next)
 			}
 		}
 	}

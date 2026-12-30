@@ -2,7 +2,11 @@
 
 package pattern
 
-import "ludwig-go/internal/text"
+import (
+	"slices"
+
+	"ludwig-go/internal/text"
+)
 
 // Line is what the pattern matcher sees of a line: its text, and the
 // columns of the positionals that patterns can test for.
@@ -51,16 +55,6 @@ func (in *patternInput) next() bool {
 		in.column = in.length + 1
 		in.ch = ' '
 		in.markFlag = false
-		return true
-	}
-
-	if in.length == 0 {
-		in.ch = patternSpace // not 100% correct but OK
-		in.set.Clear()
-		in.set.Add(patternBegLine)
-		in.set.Add(patternEndLine)
-		in.markFlag = true
-		in.endOfLine = true
 		return true
 	}
 
@@ -145,19 +139,34 @@ type attempt struct {
 // step moves a on by the element that in is at, and reports whether it can still
 // match. Positionals that the pattern does not test for are passed over.
 func (a *attempt) step(table *Table, in *patternInput) bool {
-	next := table.States[a.state].after(in)
-	if next == patternDFAKill {
-		return in.markFlag
+	if in.markFlag {
+		a.state = table.afterPositionals(a.state, in.set)
+		return true
 	}
-	a.state = next
-	return true
+	a.state = table.States[a.state].after(in.ch)
+	return a.state != patternDFAKill
 }
 
-// after returns the state that the element in is at leads to from s.
-func (s *dfaState) after(in *patternInput) int {
-	if in.markFlag || in.ch > lowLimit {
+// afterPositionals returns the state that a gap with positionals leads to from
+// state. A positional can lead to one that tests for another, or for the same one
+// again.
+func (t *Table) afterPositionals(state int, positionals charSet) int {
+	for {
+		i := slices.IndexFunc(t.States[state].positionals, func(p positionalTransition) bool {
+			return p.positional.Intersects(positionals)
+		})
+		if i < 0 {
+			return state
+		}
+		state = t.States[state].positionals[i].next
+	}
+}
+
+// after returns the state that ch leads to from s.
+func (s *dfaState) after(ch rune) int {
+	if ch > lowLimit {
 		for t := s.Transitions; t != nil; t = t.NextTransition {
-			if in.accepted(t.TransitionAcceptSet) {
+			if t.TransitionAcceptSet.Has(int(ch)) {
 				return t.AcceptNextState
 			}
 		}
@@ -173,14 +182,16 @@ func (s *dfaState) after(in *patternInput) int {
 			}
 		}
 	}
-	return int(s.next[in.ch])
+	return int(s.next[ch])
 }
 
-func (in *patternInput) accepted(set charSet) bool {
+// accepted reports whether nta, which reads something, can read the element that
+// in is at.
+func (in *patternInput) accepted(nta *nfaTransition) bool {
 	if in.markFlag {
-		return set.Intersects(in.set)
+		return nta.Positional && nta.AcceptSet.Intersects(in.set)
 	}
-	return set.Has(int(in.ch))
+	return !nta.Positional && nta.AcceptSet.Has(int(in.ch))
 }
 
 // attempts holds the attempts still going, those from earlier columns first. No
@@ -251,8 +262,9 @@ func (as *attempts) keep(table *Table, a attempt, column int) bool {
 // and reports whether there is one. Of the matches that start there, it takes the
 // one with the shortest left context, and then the longest middle context.
 // pastPositionals says that the positionals at startCol have already been
-// matched, and an empty match found there, so only its character is left. The
-// table keeps working space, so only one goroutine can use it at a time.
+// matched, and an empty match found there, so only its character is left. There
+// must be one. The table keeps working space, so only one goroutine can use it at
+// a time.
 func Recognize(table *Table, line *Line, startCol int, pastPositionals bool) (Match, bool) {
 	in := patternInput{
 		line:     line,

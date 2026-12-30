@@ -227,6 +227,7 @@ func Parse(
 						(*nfaTable)[auxState].NextState = (*nfaTable)[aux].NextState + offset
 					}
 					(*nfaTable)[auxState].AcceptSet = (*nfaTable)[aux].AcceptSet
+					(*nfaTable)[auxState].Positional = (*nfaTable)[aux].Positional
 				}
 			}
 			(*nfaTable)[currentState].EpsilonOut = true
@@ -648,6 +649,7 @@ func Parse(
 							return 0, false
 						}
 						(*nfaTable)[currentState].EpsilonOut = false
+						(*nfaTable)[currentState].Positional = true
 						(*nfaTable)[currentState].AcceptSet = singletonCharSet(auxi + patternMarksStart)
 						nextState, ok := patternNewNFA()
 						if !ok {
@@ -665,8 +667,10 @@ func Parse(
 				case patternEquals, patternModified:
 					(*nfaTable)[currentState].EpsilonOut = false
 					if sc.ch == patternEquals {
+						(*nfaTable)[currentState].Positional = true
 						(*nfaTable)[currentState].AcceptSet = singletonCharSet(patternMarksEquals)
 					} else {
+						(*nfaTable)[currentState].Positional = true
 						(*nfaTable)[currentState].AcceptSet = singletonCharSet(patternMarksModified)
 					}
 					nextState, ok := patternNewNFA()
@@ -771,6 +775,7 @@ func Parse(
 								parseErr = msgPatIllegalParameter
 								return 0, false
 							}
+							(*nfaTable)[currentState].Positional = true
 							(*nfaTable)[currentState].AcceptSet.Clear()
 							switch sc.ch {
 							case '<':
