@@ -68,7 +68,7 @@ func TestComparisonsWithDot(t *testing.T) {
 	}
 }
 
-func TestEqualMarkThatCannotSucceed(t *testing.T) {
+func TestComparisonsThatCannotSucceed(t *testing.T) {
 	for _, tc := range []struct {
 		command string
 		message text.Error
@@ -78,8 +78,13 @@ func TestEqualMarkThatCannotSucceed(t *testing.T) {
 		{"eqm'x'", MsgIllegalMarkNumber},
 		{"-eqm'x'", MsgIllegalMarkNumber},
 		{"eqm$nosuch$", MsgNoSuchSpan},
+		{"eqc'abc'", MsgInvalidInteger},
+		{"-eqc'abc'", MsgInvalidInteger},
+		{"eqc$nosuch$", MsgNoSuchSpan},
+		{"eqs$nosuch$", MsgNoSuchSpan},
+		{"-eqs$other$", MsgNoSuchSpan},
 	} {
-		frame, ed, ft := commandFrame(t, "abcd")
+		frame, ed, ft := commandFrame(t, "nosuch text")
 
 		assert.False(t, runAt(t, frame, ed, tc.command, [2]int{1, 1}), tc.command)
 		assert.Equal(t, tc.message, ft.Shown(), tc.command)

@@ -7,7 +7,8 @@ import "ludwig-go/internal/text"
 func execEqualColumn(s *execState) {
 	var request text.TPar
 	if s.cmdErr = tparGet1(s.currentFrame, s.tparam, s.command, &request); s.cmdErr == nil {
-		if j, _, err := tparToInt(&request, 1); err == nil {
+		var j int
+		if j, _, s.cmdErr = tparToInt(&request, 1); s.cmdErr == nil {
 			switch s.rept {
 			case LeadParamNone, LeadParamPlus:
 				s.cmdSuccess = (s.currentFrame.Dot.Col == j)
@@ -92,18 +93,19 @@ func execEqualMark(s *execState) {
 
 func execEqualString(s *execState) {
 	var request text.TPar
-	if s.cmdErr = tparGet1(s.currentFrame, s.tparam, s.command, &request); s.cmdErr == nil {
+	if s.cmdErr = tparGet1(s.currentFrame, s.tparam, s.command, &request); s.cmdErr != nil {
+		return
+	}
+	if request.Len == 0 {
+		// If didn't specify, use default
+		request = s.currentFrame.EqsTpar
 		if request.Len == 0 {
-			// If didn't specify, use default
-			request = s.currentFrame.EqsTpar
-			if request.Len == 0 {
-				ShowMessage(MsgNoDefaultStr)
-				s.returned = true
-				return
-			}
-		} else {
-			s.currentFrame.EqsTpar = request // If did specify, save for next time
+			ShowMessage(MsgNoDefaultStr)
+			s.returned = true
+			return
 		}
+	} else {
+		s.currentFrame.EqsTpar = request // If did specify, save for next time
 	}
 	s.cmdSuccess = eqsGetRepEqs(s.currentFrame, s.rept, request)
 }
