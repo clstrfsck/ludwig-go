@@ -196,6 +196,18 @@ are now as long as their text. A compiled command held 32 KB for each line of
 each parameter; 100 `G/some/` commands now take 9 KB to compile rather than
 3.3 MB, and raising the limit no longer makes any of this cost more.
 
+### 21. `YF` on a line of one character
+
+A line of one character that starts before the left margin, and is not the
+first of its paragraph, is not indented to the margin by `YF`, though a longer
+line is. This happens if `YF` starts on it, or if the line before is too full
+to take the character. It looks like a mistake, but it was there before `YF`
+was restructured, and `LaterLineOfOneCharacterStaysBeforeTheMargin` in
+`word_test.go` records it. The check is in `indentToFill`, in
+`internal/ludwig/word.go`.
+
+Size: small, but it changes what an old command does.
+
 ## Everyday features
 
 6. **Status on request.** (Done: `ES`, in both command sets, with no key
@@ -575,7 +587,7 @@ limit is deferred until the tab ruler has an answer. Until then a longer line is
 still split when its file is read, and saving writes the added line breaks, the
 only item left where Ludwig changes a file without being asked.
 
-Items 5 and 17 are independent of each other, and could each be a branch at
-any time. Items 11 and 12 change how the screen is drawn and need plans of
+Items 5, 17 and 21 are independent of each other, and could each be a branch
+at any time. Items 11 and 12 change how the screen is drawn and need plans of
 their own. The clearer errors in item 19 are postponed, as
 they could change many system tests.
