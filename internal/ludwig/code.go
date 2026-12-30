@@ -586,6 +586,16 @@ func scanSimpleCommand(
 	return frame, pc1, true
 }
 
+func (span *Span) hasCommands() bool {
+	ps := parseState{
+		fromSpan:     true,
+		startPoint:   *span.MarkOne,
+		currentPoint: *span.MarkOne,
+		endPoint:     *span.MarkTwo,
+	}
+	return nextNonBl(&ps) && ps.key != 0
+}
+
 // codeCompile compiles a span into executable code
 func codeCompile(frame *Frame, c *compiler, span *Span, fromSpan bool) (*Frame, bool) {
 	var ps parseState

@@ -48,5 +48,4 @@
 - Speed and memory, on files of 66 to 104 MB, are as they were before, or slightly better: 0.14, 0.31 and 0.16 seconds to load the plain file, the one with tabs and the one with trailing blanks, and 0.38, 0.81 and 0.43 to edit and save them, with a peak of 316 MB.
 
 ## Left for later
-- An empty `~/.ludwigrc` gives "Syntax error" and a pause at start-up, as it did before this work.
 - Marking a frame as modified is still written out as the same two lines in 33 places.
