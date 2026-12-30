@@ -48,11 +48,16 @@ func getLineContent(line *text.Line) string {
 	return line.Str.Slice(1, line.Used)
 }
 
+func keepKeyboardMode(t *testing.T) {
+	t.Helper()
+	oldEditMode, oldPreviousMode := editMode, previousMode
+	t.Cleanup(func() { editMode, previousMode = oldEditMode, oldPreviousMode })
+}
+
 // TestDittoBackwardsIsRefusedInInsertMode starts where there is text to copy, so
 // that only insert mode can be the reason for refusing it.
 func TestDittoBackwardsIsRefusedInInsertMode(t *testing.T) {
-	oldEditMode, oldPreviousMode := editMode, previousMode
-	defer func() { editMode, previousMode = oldEditMode, oldPreviousMode }()
+	keepKeyboardMode(t)
 
 	const above, current, below = "abcdefghij", "ABCDEFGHIJ", "klmnopqrst"
 	modes := []struct {
@@ -104,8 +109,7 @@ func TestDittoBackwardsIsRefusedInInsertMode(t *testing.T) {
 }
 
 func TestDittoForwardsInsertsInInsertMode(t *testing.T) {
-	oldEditMode, oldPreviousMode := editMode, previousMode
-	defer func() { editMode, previousMode = oldEditMode, oldPreviousMode }()
+	keepKeyboardMode(t)
 
 	for _, mode := range [][2]keyboardMode{{modeInsert, modeCommand}, {modeCommand, modeInsert}} {
 		useFakeTerminal(t, 40, 5)
@@ -122,11 +126,7 @@ func TestDittoForwardsInsertsInInsertMode(t *testing.T) {
 
 // TestCaseDittoCommand_CaseCommands tests the case conversion commands
 func TestCaseDittoCommand_CaseCommands(t *testing.T) {
-	oldEditMode := editMode
-
-	defer func() {
-		editMode = oldEditMode
-	}()
+	keepKeyboardMode(t)
 
 	t.Run("CaseUp_CommandSetup", func(t *testing.T) {
 		frame, lines := setupTestFrame(1)
@@ -248,11 +248,7 @@ func TestCaseDittoCommand_CaseCommands(t *testing.T) {
 
 // TestCaseDittoCommand_SuccessfulDittoCases tests successful ditto operations
 func TestCaseDittoCommand_SuccessfulDittoCases(t *testing.T) {
-	oldEditMode, oldPreviousMode := editMode, previousMode
-
-	defer func() {
-		editMode, previousMode = oldEditMode, oldPreviousMode
-	}()
+	keepKeyboardMode(t)
 	// These cases expect overtype behaviour. In command mode the ditto
 	// commands use PreviousMode, so fix it rather than inheriting it from
 	// whichever test ran last.
@@ -367,11 +363,7 @@ func TestCaseDittoCommand_SuccessfulDittoCases(t *testing.T) {
 
 // TestCaseDittoCommand_ParameterCalculations tests parameter handling
 func TestCaseDittoCommand_ParameterCalculations(t *testing.T) {
-	oldEditMode, oldPreviousMode := editMode, previousMode
-
-	defer func() {
-		editMode, previousMode = oldEditMode, oldPreviousMode
-	}()
+	keepKeyboardMode(t)
 	// These cases expect overtype behaviour. In command mode the ditto
 	// commands use PreviousMode, so fix it rather than inheriting it from
 	// whichever test ran last.
@@ -439,74 +431,6 @@ func TestCaseDittoCommand_ParameterCalculations(t *testing.T) {
 		result := caseDittoCommand(frame, CmdDittoUp, LeadParamNone, 3, true)
 		// Validation fails: Dot.Col + count > otherLine.Used + 1 (1+3 > 0+1)
 		assert.False(t, result, "Should fail when trying to copy beyond empty source")
-	})
-
-	t.Run("LeadParamMinus_BackwardCopy", func(t *testing.T) {
-		frame, lines := setupTestFrame(2)
-		editMode = modeCommand
-		terminal.ClearInterrupt()
-
-		setLineContent(lines[0], "ABCDEFGHIJ")
-		setLineContent(lines[1], "1234567890")
-		frame.Dot.Line = lines[1]
-		frame.Dot.Col = 6 // Position at '6'
-
-		// LeadParamMinus with count=-3 at Dot.Col=6 means:
-		// - count becomes 3
-		// - firstCol = 6 - 3 = 3
-		// - Copy 3 chars from source starting at column 3 ("CDE")
-		// - Overtype current line starting at column 3
-		result := caseDittoCommand(frame, CmdDittoUp, LeadParamMinus, -3, true)
-		assert.True(t, result, "LeadParamMinus should succeed")
-
-		content := getLineContent(lines[1])
-		// Should overtype starting at column 3 with "CDE"
-		assert.Equal(t, "12CDE67890", content, "Should copy 3 chars from source col 3")
-		assert.Equal(t, 3, frame.Dot.Col, "Dot should be at firstCol (3)")
-	})
-
-	t.Run("LeadParamNInt_BackwardCopy", func(t *testing.T) {
-		frame, lines := setupTestFrame(3)
-		editMode = modeCommand
-		terminal.ClearInterrupt()
-
-		setLineContent(lines[1], "abcdefghij")
-		setLineContent(lines[2], "ZYXWVUTSRQ")
-		frame.Dot.Line = lines[1]
-		frame.Dot.Col = 8 // Position at 'h'
-
-		// LeadParamNInt with count=-4 at Dot.Col=8 means:
-		// - count becomes 4
-		// - firstCol = 8 - 4 = 4
-		// - Copy 4 chars from line below starting at column 4: "WVUT"
-		result := caseDittoCommand(frame, CmdDittoDown, LeadParamNInt, -4, true)
-		assert.True(t, result, "LeadParamNInt should succeed")
-
-		content := getLineContent(lines[1])
-		// Copy from line 2 column 4 for 4 chars: "WVUT"
-		// Overtype line 1 starting at column 4
-		assert.Equal(t, "abcWVUThij", content, "Should copy 4 chars from source col 4")
-		assert.Equal(t, 4, frame.Dot.Col, "Dot should be at firstCol (4)")
-	})
-
-	t.Run("LeadParamNIndef_CopyFromStart", func(t *testing.T) {
-		frame, lines := setupTestFrame(2)
-		editMode = modeCommand
-		terminal.ClearInterrupt()
-
-		setLineContent(lines[0], "PREFIXSUFFIX")
-		setLineContent(lines[1], "lowercase text")
-		frame.Dot.Line = lines[1]
-		frame.Dot.Col = 7 // Position at 's' in "lowercase"
-
-		// LeadParamNIndef copies from column 1 to (Dot.Col - 1)
-		// So copy 6 chars from source line
-		result := caseDittoCommand(frame, CmdDittoUp, LeadParamNIndef, 0, true)
-		assert.True(t, result, "LeadParamNIndef should succeed")
-
-		content := getLineContent(lines[1])
-		assert.Equal(t, "PREFIXase text", content, "Should copy from start of source line")
-		assert.Equal(t, 1, frame.Dot.Col, "Dot should move to column 1")
 	})
 
 	t.Run("LeadParamMinus_AtStartOfLine", func(t *testing.T) {

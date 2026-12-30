@@ -65,7 +65,8 @@ elif [ -z "${CI:-}" ] && [ ! -e /.dockerenv ] && [ ! -e /run/.containerenv ]; th
   exit 2
 fi
 
-go build -C tools/mutation -o "$output/gomagi" github.com/nao1215/gomagi/cmd/gomagi
+# This can need a newer Go than the one here.
+GOTOOLCHAIN=auto go build -C tools/mutation -o "$output/gomagi" github.com/nao1215/gomagi/cmd/gomagi
 go mod download
 
 GOMODCACHE=$(go env GOMODCACHE)
