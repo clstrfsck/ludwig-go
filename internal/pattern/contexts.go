@@ -38,14 +38,14 @@ func (c *contexts) recognize(in *patternInput, starts *charSet) (Match, bool) {
 	from, to := c.from, c.to
 	from.reset(refused)
 	to.reset(refused)
-	from.add(c.nfa.start, route{origin: in.column}, in.column)
+	from.addStart(in.column)
 	var best route
 	onlyStarting := true
 	for len(from.reached) > 0 {
 		if column := in.column; onlyStarting {
 			if in.skipTo(starts); in.column != column {
 				from.clear()
-				from.add(c.nfa.start, route{origin: in.column}, in.column)
+				from.addStart(in.column)
 			}
 		}
 		if !in.next() {
@@ -66,7 +66,7 @@ func (c *contexts) recognize(in *patternInput, starts *charSet) (Match, bool) {
 		}
 		onlyStarting = len(to.reached) == 0
 		if !best.reached {
-			to.add(c.nfa.start, route{origin: in.column}, in.column)
+			to.addStart(in.column)
 		}
 		if r := to.best[c.nfa.finalState]; r.betterThan(best) {
 			best = r
@@ -139,6 +139,10 @@ func (rs *routes) clear() {
 		rs.best[state] = route{}
 	}
 	rs.reached = rs.reached[:0]
+}
+
+func (rs *routes) addStart(column int) {
+	rs.add(rs.nfa.start, route{origin: column}, column)
 }
 
 // add records a route to state, and to those it leads to without reading

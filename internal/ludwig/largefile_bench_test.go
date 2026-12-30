@@ -98,25 +98,20 @@ func BenchmarkLargeFileEndAndBack(b *testing.B) {
 }
 
 func BenchmarkLargeFileGetLastLine(b *testing.B) {
-	eachLargeFile(b, func(b *testing.B, path string) {
-		frame, ed := loadLargeFile(b, path)
-		tpar := literalTpar(largeFileMarker)
-		for b.Loop() {
-			_, ok := ed.Execute(frame, CmdGet, LeadParamNone, 1, tpar, true)
-			require.True(b, ok)
-			_, ok = ed.Execute(frame, CmdAdvance, LeadParamNIndef, 0, nil, false)
-			require.True(b, ok)
-		}
-	})
+	getLastLine(b, literalTpar(largeFileMarker))
 }
 
 func BenchmarkLargeFileGetLastLineByPattern(b *testing.B) {
+	tpar := literalTpar("'" + largeFileMarker + "'")
+	tpar.Dlm = text.TpdSmart
+	getLastLine(b, tpar)
+}
+
+func getLastLine(b *testing.B, target *text.TPar) {
 	eachLargeFile(b, func(b *testing.B, path string) {
 		frame, ed := loadLargeFile(b, path)
-		tpar := literalTpar("'" + largeFileMarker + "'")
-		tpar.Dlm = text.TpdSmart
 		for b.Loop() {
-			_, ok := ed.Execute(frame, CmdGet, LeadParamNone, 1, tpar, true)
+			_, ok := ed.Execute(frame, CmdGet, LeadParamNone, 1, target, true)
 			require.True(b, ok)
 			_, ok = ed.Execute(frame, CmdAdvance, LeadParamNIndef, 0, nil, false)
 			require.True(b, ok)

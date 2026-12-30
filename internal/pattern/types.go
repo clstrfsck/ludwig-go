@@ -83,6 +83,9 @@ type dfaState struct {
 	next *[lowLimit + 1]int16
 }
 
+// This does not compile if there can be too many states for dfaState.next.
+const _ = int16(maxDFAStates + 1)
+
 // Definition represents a pattern definition
 type Definition struct {
 	Strng  text.Str

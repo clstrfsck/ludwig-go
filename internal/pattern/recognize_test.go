@@ -504,6 +504,52 @@ func TestPatternSkippingToAStartStopsAtPositionals(t *testing.T) {
 	}
 }
 
+func TestPatternPositionalsInTheSameColumn(t *testing.T) {
+	line := &Line{Text: []rune("xab"), MarginLeft: 2, MarginRight: 4, DotCol: 2}
+	line.MarkCols[1] = 2
+	for _, tc := range []struct {
+		pattern string
+		want    Match
+	}{
+		{"{'a'", Match{2, 3}},
+		{"^'a'", Match{2, 3}},
+		{"@1'a'", Match{2, 3}},
+		{"'b'}", Match{3, 4}},
+		{"'b'>", Match{3, 4}},
+	} {
+		table, err := compile(tc.pattern)
+		require.NoError(t, err)
+
+		got, found := Recognize(table, line, 1, false)
+
+		assert.True(t, found, tc.pattern)
+		assert.Equal(t, tc.want, got, tc.pattern)
+	}
+}
+
+func TestPatternFromPastTheEndOfTheLine(t *testing.T) {
+	for _, content := range []string{"", "ab"} {
+		line := &Line{Text: []rune(content), MarginLeft: 1, MarginRight: 80, DotCol: 6}
+		for _, tc := range []struct {
+			pattern string
+			found   bool
+		}{
+			{"'a'", false},
+			{"'z','a'", false},
+			{">", true},
+			{"'z'|>", true},
+			{"^", content != ""},
+		} {
+			table, err := compile(tc.pattern)
+			require.NoError(t, err)
+
+			_, found := Recognize(table, line, 6, false)
+
+			assert.Equal(t, tc.found, found, "%s in %q", tc.pattern, content)
+		}
+	}
+}
+
 func BenchmarkRecognize(b *testing.B) {
 	prose := strings.Repeat("The quick brown fox jumps over the lazy dog, 42 times. ", 600)
 	for _, bc := range []struct{ name, pattern, text string }{

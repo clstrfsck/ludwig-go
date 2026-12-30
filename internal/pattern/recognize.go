@@ -75,66 +75,53 @@ func (in *patternInput) next() bool {
 
 	in.markFlag = true
 	in.endOfLine = in.column > in.length
-	in.set.Clear()
-	if in.column == 1 {
-		in.set.Add(patternBegLine)
-	}
-	if in.endOfLine {
-		in.set.Add(patternEndLine)
-	}
-	if in.column == in.line.MarginLeft {
-		in.set.Add(patternLeftMargin)
-	}
-	if in.column == in.line.MarginRight {
-		in.set.Add(patternRightMargin)
-	}
-	if in.column == in.line.DotCol {
-		in.set.Add(patternDotColumn)
-	}
-	for markNo, col := range in.line.MarkCols {
-		if col != 0 && col == in.column {
-			in.set.Add(markNo + patternMarksStart)
-		}
-	}
 	return true
 }
 
-// nextGap returns the first column from in's on that has positionals. The end of
-// the line always does.
+// nextGap returns the first column from in's on that has positionals, and leaves
+// them in set. The end of the line always has one.
 func (in *patternInput) nextGap() int {
 	if in.gap >= in.column {
 		return in.gap
 	}
-	in.gap = in.length + 1
-	for _, col := range [...]int{1, in.line.MarginLeft, in.line.MarginRight, in.line.DotCol} {
-		in.gapAt(col)
-	}
-	for _, col := range in.line.MarkCols {
-		in.gapAt(col)
+	in.gap = max(in.column, in.length+1)
+	in.set.Clear()
+	in.set.Add(patternEndLine)
+	in.addPositional(1, patternBegLine)
+	in.addPositional(in.line.MarginLeft, patternLeftMargin)
+	in.addPositional(in.line.MarginRight, patternRightMargin)
+	in.addPositional(in.line.DotCol, patternDotColumn)
+	for markNo, col := range in.line.MarkCols {
+		in.addPositional(col, markNo+patternMarksStart)
 	}
 	return in.gap
 }
 
-func (in *patternInput) gapAt(col int) {
-	if col >= in.column && col < in.gap {
-		in.gap = col
+func (in *patternInput) addPositional(col, positional int) {
+	if col < in.column || col > in.gap {
+		return
 	}
+	if col < in.gap {
+		in.gap = col
+		in.set.Clear()
+	}
+	in.set.Add(positional)
 }
 
 // skipTo moves on to the next column that has positionals or one of chars.
 func (in *patternInput) skipTo(chars *charSet) {
-	if in.markFlag {
+	if in.markFlag || in.endOfLine {
 		return
 	}
 	gap := in.nextGap()
 	column := in.column
 	for ; column < gap; column++ {
-		ch := in.line.Text[column-1]
+		ch := int(in.line.Text[column-1])
 		// Has is too big to be inlined, and most characters are skipped here.
-		if ch <= lowLimit && chars.low[ch/64]&(1<<(ch%64)) == 0 {
+		if ch <= lowLimit && !chars.hasLow(ch) {
 			continue
 		}
-		if chars.Has(int(ch)) {
+		if chars.Has(ch) {
 			break
 		}
 	}
@@ -158,24 +145,24 @@ type attempt struct {
 // step moves a on by the element that in is at, and reports whether it can still
 // match. Positionals that the pattern does not test for are passed over.
 func (a *attempt) step(table *Table, in *patternInput) bool {
-	if !in.markFlag && in.ch <= lowLimit {
-		a.state = table.States[a.state].after(in.ch)
-		return a.state != patternDFAKill
+	next := table.States[a.state].after(in)
+	if next == patternDFAKill {
+		return in.markFlag
 	}
-	for t := table.States[a.state].Transitions; t != nil; t = t.NextTransition {
-		if in.accepted(t.TransitionAcceptSet) {
-			if t.AcceptNextState == patternDFAKill {
-				break
-			}
-			a.state = t.AcceptNextState
-			return true
-		}
-	}
-	return in.markFlag
+	a.state = next
+	return true
 }
 
-// after returns the state that ch, which is at most lowLimit, leads to from s.
-func (s *dfaState) after(ch rune) int {
+// after returns the state that the element in is at leads to from s.
+func (s *dfaState) after(in *patternInput) int {
+	if in.markFlag || in.ch > lowLimit {
+		for t := s.Transitions; t != nil; t = t.NextTransition {
+			if in.accepted(t.TransitionAcceptSet) {
+				return t.AcceptNextState
+			}
+		}
+		return patternDFAKill
+	}
 	if s.next == nil {
 		s.next = new([lowLimit + 1]int16)
 		for t := s.Transitions; t != nil; t = t.NextTransition {
@@ -186,7 +173,7 @@ func (s *dfaState) after(ch rune) int {
 			}
 		}
 	}
-	return int(s.next[ch])
+	return int(s.next[in.ch])
 }
 
 func (in *patternInput) accepted(set charSet) bool {

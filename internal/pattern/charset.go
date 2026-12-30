@@ -59,7 +59,7 @@ func (s charSet) Has(elt int) bool {
 		return false
 	}
 	if elt <= lowLimit {
-		return s.low[elt/64]&(1<<(elt%64)) != 0
+		return s.hasLow(elt)
 	}
 	_, found := slices.BinarySearchFunc(s.high, elt, func(r runeRange, elt int) int {
 		switch {
@@ -71,6 +71,10 @@ func (s charSet) Has(elt int) bool {
 		return 0
 	})
 	return found
+}
+
+func (s *charSet) hasLow(elt int) bool {
+	return s.low[elt/64]&(1<<(elt%64)) != 0
 }
 
 // Clear empties the set.
