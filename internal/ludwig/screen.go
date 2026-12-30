@@ -610,19 +610,11 @@ func (ss *ScreenState) linesInject(firstLine *text.Line, count int, beforeLine *
 				ss.MsgRow = ss.MsgRow - scrollupCount
 			}
 
-			line := ss.TopLine
-			rowNr := line.ScrRowNr() - scrollupCount
-			for {
-				line.SetScrRowNr(rowNr)
-				rowNr++
-				line = line.Next()
-				if line == firstLine {
-					break
+			for line := range text.LinesBetween(ss.TopLine, ss.BotLine) {
+				if line.ScrRowNr() != 0 {
+					line.SetScrRowNr(line.ScrRowNr() - scrollupCount)
 				}
 			}
-
-			ss.BotLine.SetScrRowNr(ss.BotLine.ScrRowNr() - scrollupCount)
-			beforeLine.SetScrRowNr(rowNr)
 		}
 	}
 
@@ -824,61 +816,11 @@ func (ss *ScreenState) position(newLine *text.Line, newCol int) {
 		if scrollState == scrollRedraw || slideState == slideRedraw {
 			ss.load(newLine)
 		} else {
-			if slideState != slideDont {
-				// Adjust the screen offset
-				if slideState == slideLeft {
-					ss.Frame.ScrOffset -= slideDist
-				} else {
-					ss.Frame.ScrOffset += slideDist
-				}
-
-				line := topLine
-				switch scrollState {
-				case scrollDont, scrollForward:
-					if scrollState == scrollDont {
-						scrollDist = 0
-					}
-					// Predict which lines will be left on screen
-					nrRows := terminal.TerminalInfo.Height - botLine.ScrRowNr()
-					var rowNr int
-					if nrRows >= scrollDist {
-						rowNr = 0
-					} else {
-						rowNr = scrollDist - nrRows
-					}
-					// Adjust lines that will be left on screen
-					for line != nil {
-						if line.ScrRowNr() > rowNr {
-							ss.slideLine(line)
-						}
-						if line != botLine {
-							line = line.Next()
-						} else {
-							line = nil
-						}
-					}
-
-				case scrollBack:
-					// Decide which lines will be left on screen
-					nrRows := topLine.ScrRowNr() - 1
-					var rowNr int
-					if nrRows < scrollDist {
-						rowNr = terminal.TerminalInfo.Height
-					} else {
-						rowNr = terminal.TerminalInfo.Height - (scrollDist - nrRows)
-					}
-					// Adjust lines that will be left on screen
-					for line != nil {
-						if line.ScrRowNr() <= rowNr {
-							ss.slideLine(line)
-						}
-						if line != topLine {
-							line = line.Prev()
-						} else {
-							line = nil
-						}
-					}
-				}
+			switch slideState {
+			case slideLeft:
+				ss.slide(-slideDist)
+			case slideRight:
+				ss.slide(slideDist)
 			}
 
 			switch scrollState {

@@ -4,11 +4,14 @@
 package ludwig
 
 import (
+	"fmt"
+	"math/rand/v2"
 	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
 )
@@ -276,6 +279,7 @@ func TestInsertingLinesOnTheScreen(t *testing.T) {
 		{"RoomAbove", window{5, 8, 3}, 1, 7, ". 5 6 a 7 8"},
 		{"AllTheRoomAbove", window{5, 8, 3}, 2, 7, "5 6 a b 7 8"},
 		{"NotEnoughRoomAbove", window{5, 8, 3}, 3, 7, "5 6 a b c 7"},
+		{"NotEnoughRoomAboveSeveralLines", window{5, 8, 3}, 3, 6, "5 a b c 6 7"},
 		{"RoomAboveTheLastRow", window{5, 8, 3}, 1, 8, ". 5 6 7 a 8"},
 		{"RoomBelowIsUsedFirst", window{5, 8, 2}, 1, 7, ". 5 6 a 7 8"},
 		{"RoomBothSides", window{5, 8, 2}, 2, 7, "5 6 a b 7 8"},
@@ -370,6 +374,8 @@ func TestTheWindowMovesSidewaysWithDot(t *testing.T) {
 		{"LeftToTheStart", 3, 4, 3, 0, 3},
 		{"LeftToTheStartAndDown", 3, 7, 1, 0, 4},
 		{"LeftToTheStartAndFurtherDown", 3, 10, 1, 0, 7},
+		{"LeftToTheStartAndUp", 3, 2, 1, 0, 2},
+		{"LeftToTheStartAndFurtherUp", 3, 1, 1, 0, 1},
 		{"LeftHalfAWindow", 12, 4, 9, 2, 3},
 		{"RightHalfAWindow", 0, 4, 21, 10, 3},
 	} {
@@ -518,4 +524,66 @@ func TestSlidingTheWindow(t *testing.T) {
 
 	Screen.slide(-1)
 	assert.Equal(t, []string{"bcdefg", "BCDEFG", "end", ""}, ft.Rows())
+}
+
+// TestTheScreenIsRightAfterAnyChanges makes random changes to frames of
+// random sizes, and checks that the screen shows what drawing it again would.
+func TestTheScreenIsRightAfterAnyChanges(t *testing.T) {
+	for seed := range uint64(1000) {
+		random := rand.New(rand.NewPCG(seed, 0))
+		from1 := func(n int) int { return 1 + random.IntN(n) }
+		height := 2 + from1(8)
+		ft := useFakeTerminal(t, 20, height)
+		var content []string
+		for i := range from1(30) {
+			content = append(content, fmt.Sprintf("%dbcdefghijklmnopqrstuvwxyz0123456789", i+1))
+		}
+		frame, _ := screenFrame(t, 20, height, content)
+		frame.ScrHeight = from1(height)
+		margin := random.IntN((frame.ScrHeight + 1) / 2)
+		frame.MarginTop, frame.MarginBottom = margin, margin
+		frame.ScrOffset = random.IntN(8)
+		history := fmt.Sprintf("seed %d:", seed)
+		Screen.Fixup(frame)
+
+		for range 12 {
+			last := frame.LastLine().Number()
+			switch random.IntN(4) {
+			case 0:
+				line, col := from1(last), from1(30)
+				history += fmt.Sprintf(" move to %d,%d;", line, col)
+				frame.Dot = text.MarkCreate(frame.LineFromNumber(line), col, frame.Dot)
+			case 1:
+				count, before := from1(4), from1(last)
+				history += fmt.Sprintf(" insert %d before %d;", count, before)
+				text.LinesInject(lettered(count), frame.LineFromNumber(before))
+			case 2:
+				first := from1(last)
+				end := min(first+random.IntN(4), last)
+				history += fmt.Sprintf(" remove %d to before %d;", first, end)
+				if first < end {
+					if dot := frame.Dot.Line.Number(); dot >= first && dot < end {
+						frame.Dot = text.MarkCreate(frame.LineFromNumber(end), frame.Dot.Col, frame.Dot)
+					}
+					text.LinesExtract(frame.LineFromNumber(first), frame.LineFromNumber(end-1))
+				}
+			case 3:
+				count := random.IntN(2*height) - height
+				history += fmt.Sprintf(" scroll %d;", count)
+				Screen.scroll(count, true)
+			}
+			require.NotPanics(t, func() { Screen.Fixup(frame) }, history)
+
+			shown := ft.Rows()
+			row := Screen.TopLine.ScrRowNr()
+			for line := range text.LinesBetween(Screen.TopLine, Screen.BotLine) {
+				require.Equal(t, row, line.ScrRowNr(), history)
+				row++
+			}
+			require.NotZero(t, frame.Dot.Line.ScrRowNr(), history)
+			Screen.redraw()
+			Screen.expand(true, true)
+			require.Equal(t, ft.Rows(), shown, history)
+		}
+	}
 }
