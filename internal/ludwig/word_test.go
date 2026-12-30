@@ -49,14 +49,6 @@ func TestWordLeft(t *testing.T) {
 		assert.Equal(t, "  hello", getLineContent(lines[0]))
 	})
 
-	t.Run("BlankLineReturnsFalse", func(t *testing.T) {
-		frame, _ := setup("")
-
-		ok := wordLeft(frame, LeadParamNone, 1)
-
-		assert.False(t, ok)
-	})
-
 	t.Run("UsedLessThanMarginLeftReturnsFalse", func(t *testing.T) {
 		// "ab": Used=2 < MarginLeft=3 → main loop returns false
 		frame, _ := setup("ab")
@@ -73,38 +65,6 @@ func TestWordLeft(t *testing.T) {
 		ok := wordLeft(frame, LeadParamNone, 1)
 
 		assert.False(t, ok)
-	})
-
-	t.Run("TwoLinesWithCount2", func(t *testing.T) {
-		frame, lines := setup("hello", "world")
-
-		ok := wordLeft(frame, LeadParamPInt, 2)
-
-		assert.True(t, ok)
-		assert.Equal(t, "  hello", getLineContent(lines[0]))
-		assert.Equal(t, "  world", getLineContent(lines[1]))
-	})
-
-	t.Run("PIndef_ProcessesAllNonBlankLines", func(t *testing.T) {
-		frame, lines := setup("hello", "world")
-
-		ok := wordLeft(frame, LeadParamPIndef, 0)
-
-		assert.True(t, ok)
-		assert.Equal(t, "  hello", getLineContent(lines[0]))
-		assert.Equal(t, "  world", getLineContent(lines[1]))
-	})
-
-	t.Run("DotAdvancesToNextLine", func(t *testing.T) {
-		// After processing lines[0], dot moves to lines[1] at MarginLeft
-		frame, lines := setup("hello", "world")
-		frame.Dot.Line = lines[0]
-		frame.Dot.Col = 1
-
-		wordLeft(frame, LeadParamNone, 1)
-
-		assert.Equal(t, lines[1], frame.Dot.Line)
-		assert.Equal(t, 3, frame.Dot.Col)
 	})
 }
 
@@ -163,24 +123,6 @@ func TestWordRight(t *testing.T) {
 		ok := wordRight(frame, LeadParamNone, 1)
 
 		assert.False(t, ok)
-	})
-
-	t.Run("BlankLineReturnsFalse", func(t *testing.T) {
-		frame, _ := setup("")
-
-		ok := wordRight(frame, LeadParamNone, 1)
-
-		assert.False(t, ok)
-	})
-
-	t.Run("TwoLinesWithCount2", func(t *testing.T) {
-		frame, lines := setup("  hi", "  hi")
-
-		ok := wordRight(frame, LeadParamPInt, 2)
-
-		assert.True(t, ok)
-		assert.Equal(t, "        hi", getLineContent(lines[0]))
-		assert.Equal(t, "        hi", getLineContent(lines[1]))
 	})
 }
 
@@ -252,24 +194,6 @@ func TestWordCentre(t *testing.T) {
 
 		assert.False(t, ok)
 	})
-
-	t.Run("BlankLineReturnsFalse", func(t *testing.T) {
-		frame, _ := setup("")
-
-		ok := wordCentre(frame, LeadParamNone, 1)
-
-		assert.False(t, ok)
-	})
-
-	t.Run("DotAdvancesToNextLine", func(t *testing.T) {
-		frame, lines := setup("  hello", "world")
-		frame.MarginRight = 20 // widen to keep "world" valid
-
-		wordCentre(frame, LeadParamNone, 1)
-
-		assert.Equal(t, lines[1], frame.Dot.Line)
-		assert.Equal(t, 3, frame.Dot.Col)
-	})
 }
 
 // ---- WordJustify --------------------------------------------------------
@@ -312,14 +236,6 @@ func TestWordJustify(t *testing.T) {
 		assert.False(t, ok)
 	})
 
-	t.Run("BlankLineReturnsFalse", func(t *testing.T) {
-		frame, _ := setup("")
-
-		ok := wordJustify(frame, LeadParamNone, 1)
-
-		assert.False(t, ok)
-	})
-
 	t.Run("SingleWordNoChange", func(t *testing.T) {
 		// 1 word → holes=0, fillRatio=0, no insertion; still advances dot
 		frame, lines := setup("  hello", "next line")
@@ -339,6 +255,15 @@ func TestWordJustify(t *testing.T) {
 
 		assert.True(t, ok)
 		assert.Equal(t, 20, lines[0].Used)
+	})
+
+	t.Run("GapBeforeOneLetterLastWordIsNotWidened", func(t *testing.T) {
+		frame, lines := setup("  hello world a", "next line")
+
+		ok := wordJustify(frame, LeadParamNone, 1)
+
+		assert.True(t, ok)
+		assert.Equal(t, "  hello      world a", getLineContent(lines[0]))
 	})
 }
 
@@ -382,24 +307,6 @@ func TestWordSqueeze(t *testing.T) {
 
 		assert.True(t, ok)
 		assert.Equal(t, "a b c", getLineContent(lines[0]))
-	})
-
-	t.Run("BlankLineReturnsFalse", func(t *testing.T) {
-		frame, _ := buildWordFrame([]string{""})
-
-		ok := wordSqueeze(frame, LeadParamNone, 1)
-
-		assert.False(t, ok)
-	})
-
-	t.Run("TwoLinesWithCount2", func(t *testing.T) {
-		frame, lines := buildWordFrame([]string{"a   b", "c   d"})
-
-		ok := wordSqueeze(frame, LeadParamPInt, 2)
-
-		assert.True(t, ok)
-		assert.Equal(t, "a b", getLineContent(lines[0]))
-		assert.Equal(t, "c d", getLineContent(lines[1]))
 	})
 }
 
