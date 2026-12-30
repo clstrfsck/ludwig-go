@@ -473,6 +473,8 @@ A few things that worked one way in the Pascal version work another way here:
   and wrote LFs.
 - Saving a file through a symbolic link changes the file it leads to, and keeps
   the link.
+- `YJ` widens the gap before a last word of one character, as it does the
+  others.  The Pascal version left it as it was.
 - The file commands take one file name.  The Pascal version split the parameter
   at spaces, so `FE` also accepted an input and an output name.
 - The pattern set `P` is Unicode's punctuation.  It now also matches
