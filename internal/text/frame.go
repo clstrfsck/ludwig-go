@@ -215,3 +215,15 @@ func LinesBetween(first, last *Line) func(func(*Line) bool) {
 		}
 	}
 }
+
+// ModifiedAt records that the frame's text has changed, and moves its Modified
+// mark to column col of line, which must be in the frame.
+func (f *Frame) ModifiedAt(line *Line, col int) {
+	f.TextModified = true
+	f.Marks[MarkModified] = MarkCreate(line, col, f.Marks[MarkModified])
+}
+
+// ModifiedAtDot is ModifiedAt for a change that ends at Dot.
+func (f *Frame) ModifiedAtDot() {
+	f.ModifiedAt(f.Dot.Line, f.Dot.Col)
+}

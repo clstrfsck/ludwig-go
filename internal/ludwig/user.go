@@ -117,8 +117,7 @@ func userCommandIntroducer(frame *Frame) error {
 
 	if cmdSuccess {
 		padding.Indent(frame.Dot.Line)
-		frame.TextModified = true
-		frame.Marks[text.MarkModified] = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
+		frame.ModifiedAtDot()
 	}
 	if !cmdSuccess {
 		return text.ErrQuiet

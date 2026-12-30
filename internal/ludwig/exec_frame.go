@@ -292,7 +292,6 @@ func execSpanAssign(s *execState) {
 		return
 	}
 	fr := frameOf(newSpan.MarkTwo.Line.Frame())
-	fr.TextModified = true
-	fr.Marks[text.MarkModified] = text.MarkCreate(newSpan.MarkTwo.Line, newSpan.MarkTwo.Col, fr.Marks[text.MarkModified])
+	fr.ModifiedAt(newSpan.MarkTwo.Line, newSpan.MarkTwo.Col)
 	s.cmdSuccess = true
 }

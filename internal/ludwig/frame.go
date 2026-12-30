@@ -371,8 +371,7 @@ func (p *tparParser) setTabs(frame *Frame, setInitial bool) error {
 		firstLine := newTextLine(strings.TrimRight(ruler, " "))
 		text.LinesInject([]*text.Line{firstLine}, frame.Dot.Line)
 		frame.Dot = text.MarkCreate(firstLine, frame.Dot.Col, frame.Dot)
-		frame.TextModified = true
-		frame.Marks[text.MarkModified] = text.MarkCreate(firstLine, frame.Dot.Col, frame.Marks[text.MarkModified])
+		frame.ModifiedAt(firstLine, frame.Dot.Col)
 
 	case 'R': // Template Ruler
 		if err := checkEditable(frame); err != nil {

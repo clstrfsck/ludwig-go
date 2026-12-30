@@ -229,8 +229,7 @@ func wordFill(frame *Frame, rept LeadParam, count int) error {
 		if !leaveDotAlone {
 			frame.Dot = text.MarkCreate(frame.Dot.Line.Next(), frame.MarginLeft, frame.Dot)
 		}
-		frame.TextModified = true
-		frame.Marks[text.MarkModified] = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
+		frame.ModifiedAtDot()
 	}
 	if count > 0 && rept != LeadParamPIndef {
 		return text.ErrQuiet
@@ -255,8 +254,7 @@ func layOutLines(frame *Frame, rept LeadParam, count int, layOut func(line *text
 			return false
 		}
 		frame.Dot = text.MarkCreate(line.Next(), frame.MarginLeft, frame.Dot)
-		frame.TextModified = true
-		frame.Marks[text.MarkModified] = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
+		frame.ModifiedAtDot()
 	}
 	return count <= 0 || toParagraphEnd
 }

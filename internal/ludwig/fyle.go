@@ -762,8 +762,7 @@ func (fs *FileState) command(frame *Frame, command Commands, rept LeadParam, cou
 			first, last := lines[0], lines[len(lines)-1]
 			text.LinesInject(lines, frame.Dot.Line)
 			frame.Marks[text.MarkEquals] = text.MarkCreate(first, 1, frame.Marks[text.MarkEquals])
-			frame.TextModified = true
-			frame.Marks[text.MarkModified] = text.MarkCreate(last.Next(), 1, frame.Marks[text.MarkModified])
+			frame.ModifiedAt(last.Next(), 1)
 			frame.Dot = text.MarkCreate(last.Next(), 1, frame.Dot)
 		}
 

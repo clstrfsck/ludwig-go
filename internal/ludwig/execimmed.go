@@ -129,8 +129,7 @@ outerLoop:
 					break // Simulate a continue
 				}
 				if cmdSuccess {
-					frame.TextModified = true
-					frame.Marks[text.MarkModified] = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
+					frame.ModifiedAtDot()
 					frame.Marks[text.MarkEquals] = text.MarkCreate(frame.Dot.Line, frame.Dot.Col-inputLen, frame.Marks[text.MarkEquals])
 				} else {
 					skipExec = true
