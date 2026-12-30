@@ -16,6 +16,9 @@ tools/__pycache__/
 coverage.out
 coverage-all.out
 
+# Mutation testing tool, build cache and report
+.mutation/
+
 # Interactive test environment, created by uv
 interactive-test/.venv/
 interactive-test/.pytest_cache/

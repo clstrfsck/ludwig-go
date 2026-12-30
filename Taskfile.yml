@@ -231,6 +231,12 @@ tasks:
       # reports changes as vulnerabilities are published.
       - go tool -modfile=tools/go.mod govulncheck {{.CLI_ARGS}} ./...
 
+  mutation:
+    desc: Report changes to a package or file that no unit test notices, e.g. task mutation -- internal/pattern; not part of check
+    deps: [build-help, build-grammars, build-themes]
+    cmds:
+      - ./scripts/mutation.sh {{.CLI_ARGS}}
+
   deps:
     desc: Report references between the proposed layers of internal/ludwig (tools/depsurvey/layers.txt)
     cmds:
@@ -270,10 +276,11 @@ tasks:
       - task: system-test
 
   clean:
-    desc: Remove built binaries, help files, grammars, themes and coverage data
+    desc: Remove built binaries, help files, grammars, themes, and coverage and mutation data
     cmds:
       - rm -rf {{.output_dir}}
       - rm -rf {{.embed_dir}}
       - rm -rf {{.grammar_dir}}
       - rm -rf {{.theme_dir}}
       - rm -rf .coverage coverage.out coverage-all.out
+      - rm -rf .mutation

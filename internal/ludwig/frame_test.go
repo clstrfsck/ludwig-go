@@ -20,13 +20,12 @@ import (
 func paramTest(t *testing.T) (*Frame, *fakeTerminal) {
 	t.Helper()
 	frame, _, ft := editorStructure(t)
+	keepKeyboardMode(t)
 
 	oldSpace := FileData.Space
-	oldEditMode, oldPreviousMode := editMode, previousMode
 	oldIntroducer := CommandIntroducer
 	t.Cleanup(func() {
 		FileData.Space = oldSpace
-		editMode, previousMode = oldEditMode, oldPreviousMode
 		CommandIntroducer = oldIntroducer
 	})
 	return frame, ft
