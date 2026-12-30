@@ -27,9 +27,10 @@ func newContexts(states NFATable, nfa NFA) *contexts {
 }
 
 // recognize follows every way to match from every column of in together, so that
-// the line is read only once. If in is past the positionals of its first column, an
-// empty middle context there has been found before, and is refused.
-func (c *contexts) recognize(in *patternInput) (Match, bool) {
+// the line is read only once. starts are the characters that a match can start
+// with. If in is past the positionals of its first column, an empty middle context
+// there has been found before, and is refused.
+func (c *contexts) recognize(in *patternInput, starts *charSet) (Match, bool) {
 	refused := 0
 	if in.markFlag {
 		refused = in.column
@@ -37,9 +38,19 @@ func (c *contexts) recognize(in *patternInput) (Match, bool) {
 	from, to := c.from, c.to
 	from.reset(refused)
 	to.reset(refused)
-	from.add(c.nfa.start, route{origin: in.column}, in.column)
+	from.addStart(in.column)
 	var best route
-	for len(from.reached) > 0 && in.next() {
+	onlyStarting := true
+	for len(from.reached) > 0 {
+		if column := in.column; onlyStarting {
+			if in.skipTo(starts); in.column != column {
+				from.clear()
+				from.addStart(in.column)
+			}
+		}
+		if !in.next() {
+			break
+		}
 		for _, state := range from.reached {
 			r := from.best[state]
 			if !r.canBeat(best) {
@@ -53,8 +64,9 @@ func (c *contexts) recognize(in *patternInput) (Match, bool) {
 				to.improve(state, r, in.column)
 			}
 		}
+		onlyStarting = len(to.reached) == 0
 		if !best.reached {
-			to.add(c.nfa.start, route{origin: in.column}, in.column)
+			to.addStart(in.column)
 		}
 		if r := to.best[c.nfa.finalState]; r.betterThan(best) {
 			best = r
@@ -127,6 +139,10 @@ func (rs *routes) clear() {
 		rs.best[state] = route{}
 	}
 	rs.reached = rs.reached[:0]
+}
+
+func (rs *routes) addStart(column int) {
+	rs.add(rs.nfa.start, route{origin: column}, column)
 }
 
 // add records a route to state, and to those it leads to without reading

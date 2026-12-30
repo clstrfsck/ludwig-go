@@ -87,6 +87,21 @@ func (c *closures) of(start *stateElt) []int {
 	return found
 }
 
+// starts returns the characters that a match can start with if s is where it
+// starts, which are all of them if it can be empty.
+func (s *dfaState) starts() charSet {
+	if s.FinalAccept {
+		return rangeCharSet(0, maxElement)
+	}
+	var chars charSet
+	for t := s.Transitions; t != nil; t = t.NextTransition {
+		if t.AcceptNextState != patternDFAKill {
+			chars = chars.Union(t.TransitionAcceptSet)
+		}
+	}
+	return chars
+}
+
 func contains(states []int, state int) bool {
 	_, found := slices.BinarySearch(states, state)
 	return found
@@ -324,6 +339,7 @@ func Convert(
 
 	dfaTablePointer.StatesUsed = len(states) - 1
 	dfaTablePointer.States = slices.Clone(states)
+	dfaTablePointer.starts = states[patternDFAStart].starts()
 	dfaTablePointer.contexts = newContexts(*nfaTable, nfa)
 
 	return nil
