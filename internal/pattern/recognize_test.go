@@ -94,10 +94,38 @@ func TestPatternRecognizePositionals(t *testing.T) {
 	assertNoMatch(t, "<4'a'", "aaab")
 }
 
+func TestPatternRecognizeCombinations(t *testing.T) {
+	assertMatchAt(t, "  'a'  ", "ba", 2, 3)
+	assertMatchAt(t, "(('a''b'))", "xab", 2, 4)
+	assertNoMatch(t, "(('a''b'))", "ba")
+	for _, content := range []string{"xa", "xb", "xc"} {
+		assertMatchAt(t, "'a'|'b'|'c'", content, 2, 3)
+	}
+	assertNoMatch(t, "'a'|'b'|'c'", "xyz")
+
+	for _, classes := range []string{"alsn", "ALSN"} {
+		assertMatchAt(t, classes, "Xy 7", 1, 5)
+		assertNoMatch(t, classes, "xY 7")
+	}
+
+	assertMatchAt(t, "+a'@'+a'.'+a", "7ab@cd.ef", 2, 10)
+	assertNoMatch(t, "+a'@'+a'.'+a", "ab@.ef")
+	assertMatchAt(t, "<+a>", "word", 1, 5)
+	assertNoMatch(t, "<+a>", "two words")
+	assertMatchAt(t, "('+'|'-'|)+n", "a-42", 2, 5)
+	assertMatchAt(t, "('+'|'-'|)+n", "a42", 2, 4)
+	assertNoMatch(t, "('+'|'-'|)+n", "+x")
+}
+
 func TestPatternRecognizeRepetition(t *testing.T) {
 	assertMatchAt(t, "3'a'", "baaa", 2, 5)
 	assertNoMatch(t, "3'a'", "baa")
 	assertMatchAt(t, "+n", "ab123", 3, 6)
+	assertMatchAt(t, "+s", "ab  cd", 3, 5)
+	assertMatchAt(t, "[0,3]'a''b'", "b", 1, 2)
+	assertMatchAt(t, "[0,3]'a''b'", "aaab", 1, 5)
+	assertMatchAt(t, "[1,1]'a''b'", "xab", 2, 4)
+	assertNoMatch(t, "[1,1]'a''b'", "b")
 }
 
 func TestPatternRecognizeBeyondLatinOne(t *testing.T) {

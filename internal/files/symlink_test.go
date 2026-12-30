@@ -61,7 +61,12 @@ func TestSavingThroughALinkToNothingMakesTheFile(t *testing.T) {
 func TestLinksThatGoRoundInACircleEnd(t *testing.T) {
 	dir := linkedFiles(t, map[string]string{"home/a": "b", "home/b": "a"})
 
-	assert.NotEmpty(t, linkTarget(filepath.Join(dir, "home", "a")))
+	home, err := filepath.EvalSymlinks(filepath.Join(dir, "home"))
+	require.NoError(t, err)
+
+	target := linkTarget(filepath.Join(dir, "home", "a"))
+
+	assert.Contains(t, []string{filepath.Join(home, "a"), filepath.Join(home, "b")}, target)
 }
 
 // linkedFiles returns a directory with directories home and real, and links in

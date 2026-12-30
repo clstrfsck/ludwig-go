@@ -49,7 +49,7 @@ func TestLoopsThatMatchTextOneWayArePassed(t *testing.T) {
 }
 
 func TestUnparsablePatternIsReported(t *testing.T) {
-	assert.NotEmpty(t, checkRegex(`(a`, false))
+	assert.Contains(t, checkRegex(`(a`, false), "missing closing )")
 }
 
 func TestRE2PatternsAreRewrittenForOniguruma(t *testing.T) {

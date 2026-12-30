@@ -2,6 +2,7 @@ package terminal
 
 import (
 	"os"
+	"os/signal"
 	"syscall"
 	"testing"
 	"time"
@@ -38,12 +39,25 @@ func TestCatchInterrupts(t *testing.T) {
 		"SIGINT should set the interrupt flag")
 }
 
-func TestCatchInterruptsStopIsIdempotent(t *testing.T) {
+func TestCatchInterruptsStops(t *testing.T) {
 	t.Cleanup(ClearInterrupt)
+	ClearInterrupt()
+	// This catches the signal instead, so that it does not end the test.
+	caught := make(chan os.Signal, 1)
+	signal.Notify(caught, syscall.SIGINT)
+	defer signal.Stop(caught)
+
 	stop := CatchInterrupts()
 	stop()
-	assert.NotPanics(t, func() { stop() },
-		"Free may run after the terminal is already closed")
+	stop() // Free may run after the terminal is already closed.
+	require.NoError(t, syscall.Kill(os.Getpid(), syscall.SIGINT))
+
+	select {
+	case <-caught:
+	case <-time.After(time.Second):
+		require.Fail(t, "the signal did not arrive")
+	}
+	assert.Never(t, Interrupted, 20*time.Millisecond, time.Millisecond, "nothing sets the flag any more")
 }
 
 func TestInterruptCharDefault(t *testing.T) {

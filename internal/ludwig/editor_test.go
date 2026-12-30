@@ -22,11 +22,3 @@ func TestEditorExecute(t *testing.T) {
 	assert.Same(t, frame, got, "the command stays in the same frame")
 	assert.Same(t, lines[1], frame.Dot.Line, "Dot should have advanced a line")
 }
-
-// TestEditorExecuteDefault checks that an editor made without NewEditor has
-// no handler installed, rather than one that silently does nothing.
-func TestEditorExecuteDefault(t *testing.T) {
-	ed := &Editor{}
-
-	assert.Nil(t, ed.execute, "a bare Editor has no execute function")
-}

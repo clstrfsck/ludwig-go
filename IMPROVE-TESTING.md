@@ -4,10 +4,13 @@ Goal: tests that fail when the code is wrong, not just more coverage.
 Baseline at `433cea7`: 83.5% unit coverage of `internal/`; 73% of sampled mutants in covered code caught.
 The work is one branch, one commit per step, merged when all are done.
 
-## 1. Fix the known bad tests
+## 1. Fix the known bad tests (done)
 - Remove the check in `caseditto_test.go` that a list contains its own elements; it cannot fail.
 - Merge `TestInsertModeRestrictions` into `TestCaseDittoCommandValidation`, keeping every distinct case.
 - Review the 11 tests with only weak assertions; strengthen those where a specific result can be checked.
+- The ditto tests to merge mostly had nothing to copy, so 18 of 25 cases passed with the check they were for removed. One table replaces them and `TestCaseDittoCommand`, which had the same fault.
+- Two of the 11 were fine, as nil is the specific result. One was dropped, and the rest now check results.
+- Found on the way, and not changed: a pattern does not find a match that starts inside a failed one, so `'ab'` is not found in `aab`. The original has the same code.
 
 ## 2. Add mutation testing, with an existing tool if one fits
 - Trial `gomagi` and `gomutants` side by side on `internal/pattern`, in a scratch copy of the repo.
