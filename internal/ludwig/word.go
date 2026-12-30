@@ -238,386 +238,187 @@ func wordFill(frame *Frame, rept LeadParam, count int) error {
 	return nil
 }
 
-// wordCentre centers text between margins
-func wordCentre(frame *Frame, rept LeadParam, count int) bool {
-	var here *text.Mark
-	var there *text.Mark
-
-	defer func() {
-		here = text.MarkDestroy(here)
-		there = text.MarkDestroy(there)
-	}()
-
-	if rept == LeadParamPIndef {
+// layOutLines runs layOut on each of the lines that rept and count give,
+// starting at Dot's, and moves Dot past them. A count of more lines than are
+// left in the paragraph does nothing. If layOut refuses a line, those before it
+// stay laid out and Dot stays on it.
+func layOutLines(frame *Frame, rept LeadParam, count int, layOut func(line *text.Line) bool) bool {
+	toParagraphEnd := rept == LeadParamPIndef
+	if toParagraphEnd {
 		count = maxInt
+	} else if !hasLinesToLayOut(frame.Dot.Line, count) {
+		return false
 	}
-	if (rept == LeadParamNone) || (rept == LeadParamPlus) {
-		count = 1
-		rept = LeadParamPInt
-	}
-	if rept == LeadParamPInt {
-		lineCount := count
-		thisLine := frame.Dot.Line
-		for (lineCount > 0) && (wordsEnd(thisLine) > 0) {
-			thisLine = thisLine.Next()
-			lineCount--
-			if thisLine == nil {
-				return false
-			}
-		}
-		if lineCount != 0 {
+	for ; count > 0 && wordsEnd(frame.Dot.Line) > 0; count-- {
+		line := frame.Dot.Line
+		if line.Next() == nil || !layOut(line) {
 			return false
 		}
-	}
-	for (count > 0) && (wordsEnd(frame.Dot.Line) > 0) {
-		if frame.Dot.Line.Next() == nil {
-			return false
-		}
-		if (wordsEnd(frame.Dot.Line) < frame.MarginLeft) ||
-			(wordsEnd(frame.Dot.Line) > frame.MarginRight) {
-			return false
-		}
-		startChar := 1
-		for frame.Dot.Line.Str.Get(startChar) == ' ' {
-			startChar++
-		}
-		if startChar < frame.MarginLeft {
-			return false
-		}
-		frame.Dot.Line.TrimBlanks()
-		spaceToAdd := (frame.MarginRight-frame.MarginLeft-
-			(wordsEnd(frame.Dot.Line)-startChar))/2 -
-			(startChar - frame.MarginLeft)
-		if spaceToAdd > 0 {
-			here = text.MarkCreate(frame.Dot.Line, frame.MarginLeft, here)
-			if !text.InsertSpaces(spaceToAdd, here) {
-				return false
-			}
-			here = text.MarkDestroy(here)
-		} else if spaceToAdd < 0 {
-			here = text.MarkCreate(frame.Dot.Line, frame.MarginLeft, here)
-			there = text.MarkCreate(frame.Dot.Line, frame.MarginLeft-spaceToAdd, there)
-			if !text.Remove(here, there) {
-				return false
-			}
-			here = text.MarkDestroy(here)
-			there = text.MarkDestroy(there)
-		}
-		count--
-		frame.Dot = text.MarkCreate(frame.Dot.Line.Next(), frame.MarginLeft, frame.Dot)
+		frame.Dot = text.MarkCreate(line.Next(), frame.MarginLeft, frame.Dot)
 		frame.TextModified = true
 		frame.Marks[text.MarkModified] = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
 	}
-	return (count <= 0) || (rept == LeadParamPIndef)
+	return count <= 0 || toParagraphEnd
+}
+
+func hasLinesToLayOut(line *text.Line, count int) bool {
+	for ; count > 0; count-- {
+		if wordsEnd(line) == 0 || line.Next() == nil {
+			return false
+		}
+		line = line.Next()
+	}
+	return true
+}
+
+func wordsStart(line *text.Line) int {
+	return line.Str.LeadingBlanks(line.Used) + 1
+}
+
+func skipBlanks(line *text.Line, col int) int {
+	for line.Str.Get(col) == ' ' {
+		col++
+	}
+	return col
+}
+
+func endsWithinMargins(frame *Frame, line *text.Line) bool {
+	end := wordsEnd(line)
+	return end >= frame.MarginLeft && end <= frame.MarginRight
+}
+
+func insertBlanks(line *text.Line, col, count int) bool {
+	here := text.MarkCreate(line, col, nil)
+	defer text.MarkDestroy(here)
+	return text.InsertSpaces(count, here)
+}
+
+func removeColumns(line *text.Line, from, to int) {
+	here := text.MarkCreate(line, from, nil)
+	defer text.MarkDestroy(here)
+	there := text.MarkCreate(line, to, nil)
+	defer text.MarkDestroy(there)
+	text.Remove(here, there)
+}
+
+// wordCentre centers text between margins
+func wordCentre(frame *Frame, rept LeadParam, count int) bool {
+	return layOutLines(frame, rept, count, func(line *text.Line) bool {
+		start := wordsStart(line)
+		if !endsWithinMargins(frame, line) || start < frame.MarginLeft {
+			return false
+		}
+		line.TrimBlanks()
+		spaceToAdd := (frame.MarginRight-frame.MarginLeft-(wordsEnd(line)-start))/2 -
+			(start - frame.MarginLeft)
+		if spaceToAdd > 0 {
+			return insertBlanks(line, frame.MarginLeft, spaceToAdd)
+		}
+		if spaceToAdd < 0 {
+			removeColumns(line, frame.MarginLeft, frame.MarginLeft-spaceToAdd)
+		}
+		return true
+	})
 }
 
 // wordJustify space-justifies text between margins
 func wordJustify(frame *Frame, rept LeadParam, count int) bool {
-	var here *text.Mark
-	defer func() { here = text.MarkDestroy(here) }()
-
-	if rept == LeadParamPIndef {
-		count = maxInt
-	}
-	if (rept == LeadParamNone) || (rept == LeadParamPlus) {
-		count = 1
-		rept = LeadParamPInt
-	}
-	if rept == LeadParamPInt {
-		lineCount := count
-		thisLine := frame.Dot.Line
-		for (lineCount > 0) && (wordsEnd(thisLine) > 0) {
-			thisLine = thisLine.Next()
-			lineCount--
-			if thisLine == nil {
-				return false
-			}
+	return layOutLines(frame, rept, count, func(line *text.Line) bool {
+		line.TrimBlanks()
+		lastOfParagraph := wordsEnd(line.Next()) == 0
+		if lastOfParagraph {
+			return true
 		}
-		if lineCount != 0 {
+		end := wordsEnd(line)
+		if end > frame.MarginRight {
 			return false
 		}
-	}
-	for (count > 0) && (wordsEnd(frame.Dot.Line) > 0) {
-		if frame.Dot.Line.Next() == nil {
-			return false
+		start := frame.MarginLeft
+		for line.Str.Get(start) == ' ' && start < end {
+			start++
 		}
-		frame.Dot.Line.TrimBlanks()
-		if wordsEnd(frame.Dot.Line.Next()) != 0 {
-			if wordsEnd(frame.Dot.Line) > frame.MarginRight {
-				return false
+		holes := countHoles(line, start, end)
+		if holes == 0 {
+			return true
+		}
+		fillRatio := float64(frame.MarginRight-end) / float64(holes)
+		debit := 0.0
+		col := start
+		for range holes {
+			for line.Str.Get(col) != ' ' {
+				col++
 			}
+			debit += fillRatio
+			if spaceToAdd := int(debit + 0.5); spaceToAdd > 0 {
+				if !insertBlanks(line, col, spaceToAdd) {
+					return false
+				}
+				debit -= float64(spaceToAdd)
+			}
+			col = skipBlanks(line, col)
+		}
+		return true
+	})
+}
 
-			// Figure out how many spaces to add
-			spaceToAdd := frame.MarginRight - wordsEnd(frame.Dot.Line)
-			// Find number of holes for space distribution
-			startChar := frame.MarginLeft
-			for (frame.Dot.Line.Str.Get(startChar) == ' ') &&
-				(startChar < wordsEnd(frame.Dot.Line)) {
-				startChar++
-			}
-			endChar := startChar
-			holes := 0
-			for {
-				for (frame.Dot.Line.Str.Get(startChar) != ' ') &&
-					(startChar < wordsEnd(frame.Dot.Line)) {
-					startChar++
-				}
-				for (frame.Dot.Line.Str.Get(startChar) == ' ') &&
-					(startChar < wordsEnd(frame.Dot.Line)) {
-					startChar++
-				}
-				holes++
-				if !(startChar < wordsEnd(frame.Dot.Line)) {
-					break
-				}
-			}
-			holes--
-			fillRatio := 0.0
-			if holes > 0 {
-				fillRatio = float64(spaceToAdd) / float64(holes)
-			}
-			debit := 0.0
-			startChar = endChar
-			for i := 1; i <= holes; i++ {
-				// Find a hole
-				for frame.Dot.Line.Str.Get(startChar) != ' ' {
-					startChar++
-				}
-				debit += fillRatio
-				spaceToAdd = int(debit + 0.5)
-				if spaceToAdd > 0 {
-					here = nil
-					here = text.MarkCreate(frame.Dot.Line, startChar, here)
-					if !text.InsertSpaces(spaceToAdd, here) {
-						return false
-					}
-					here = text.MarkDestroy(here)
-					debit -= float64(spaceToAdd)
-				}
-				for frame.Dot.Line.Str.Get(startChar) == ' ' {
-					startChar++
-				}
-			}
+// countHoles returns how many runs of blanks there are between the words from
+// column start to column end of line. It leaves out the one before a last word
+// of a single character, which is therefore never widened.
+func countHoles(line *text.Line, start, end int) int {
+	holes := 0
+	for col := start + 1; col < end; col++ {
+		if line.Str.Get(col) != ' ' && line.Str.Get(col-1) == ' ' {
+			holes++
 		}
-		count--
-		frame.Dot = text.MarkCreate(frame.Dot.Line.Next(), frame.MarginLeft, frame.Dot)
-		frame.TextModified = true
-		frame.Marks[text.MarkModified] = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
 	}
-	return (count <= 0) || (rept == LeadParamPIndef)
+	return holes
 }
 
 // wordSqueeze removes multiple spaces from lines
 func wordSqueeze(frame *Frame, rept LeadParam, count int) bool {
-	var here *text.Mark
-	var there *text.Mark
-
-	defer func() {
-		here = text.MarkDestroy(here)
-		there = text.MarkDestroy(there)
-	}()
-
-	if rept == LeadParamPIndef {
-		count = maxInt
-	}
-	if (rept == LeadParamNone) || (rept == LeadParamPlus) {
-		count = 1
-		rept = LeadParamPInt
-	}
-	if rept == LeadParamPInt {
-		lineCount := count
-		thisLine := frame.Dot.Line
-		for (lineCount > 0) && (wordsEnd(thisLine) > 0) {
-			thisLine = thisLine.Next()
-			lineCount--
-			if thisLine == nil {
-				return false
+	return layOutLines(frame, rept, count, func(line *text.Line) bool {
+		line.TrimBlanks()
+		for col := wordsStart(line); col < wordsEnd(line); col++ {
+			if line.Str.Get(col) != ' ' {
+				continue
+			}
+			if next := skipBlanks(line, col); next-col > 1 {
+				removeColumns(line, col, next-1)
 			}
 		}
-		if lineCount != 0 {
-			return false
-		}
-	}
-	for (count > 0) && (wordsEnd(frame.Dot.Line) > 0) {
-		if frame.Dot.Line.Next() == nil {
-			// on EOP line so abort
-			return false
-		}
-		frame.Dot.Line.TrimBlanks()
-		startChar := 1
-		for frame.Dot.Line.Str.Get(startChar) == ' ' {
-			startChar++
-		}
-		for {
-			for frame.Dot.Line.Str.Get(startChar) != ' ' &&
-				startChar < wordsEnd(frame.Dot.Line) {
-				startChar++
-			}
-			if frame.Dot.Line.Str.Get(startChar) != ' ' {
-				break // Nothing more to do
-			}
-			endChar := startChar
-			for frame.Dot.Line.Str.Get(endChar) == ' ' {
-				endChar++
-			}
-			if (endChar - startChar) > 1 {
-				here = nil
-				here = text.MarkCreate(frame.Dot.Line, startChar, here)
-				there = nil
-				there = text.MarkCreate(frame.Dot.Line, endChar-1, there)
-				if !text.Remove(here, there) {
-					return false
-				}
-				startChar = here.Col
-			} else {
-				startChar = endChar
-			}
-		}
-
-		count--
-		frame.Dot = text.MarkCreate(frame.Dot.Line.Next(), frame.MarginLeft, frame.Dot)
-		frame.TextModified = true
-		frame.Marks[text.MarkModified] = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
-	}
-	return (count <= 0) || (rept == LeadParamPIndef)
+		return true
+	})
 }
 
 // wordRight right-aligns text
 func wordRight(frame *Frame, rept LeadParam, count int) bool {
-	var here *text.Mark
-	var there *text.Mark
-	defer func() {
-		here = text.MarkDestroy(here)
-		there = text.MarkDestroy(there)
-	}()
-
-	if rept == LeadParamPIndef {
-		count = maxInt
-	}
-	if (rept == LeadParamNone) || (rept == LeadParamPlus) {
-		count = 1
-		rept = LeadParamPInt
-	}
-	if rept == LeadParamPInt {
-		lineCount := count
-		thisLine := frame.Dot.Line
-		for (lineCount > 0) && (wordsEnd(thisLine) > 0) {
-			thisLine = thisLine.Next()
-			lineCount--
-			if thisLine == nil {
-				return false
-			}
-		}
-		if lineCount != 0 {
+	return layOutLines(frame, rept, count, func(line *text.Line) bool {
+		start := wordsStart(line)
+		if !endsWithinMargins(frame, line) || start < frame.MarginLeft {
 			return false
 		}
-	}
-	for (count > 0) && (wordsEnd(frame.Dot.Line) > 0) {
-		if frame.Dot.Line.Next() == nil {
-			return false
-		}
-		if (wordsEnd(frame.Dot.Line) < frame.MarginLeft) ||
-			(wordsEnd(frame.Dot.Line) > frame.MarginRight) {
-			return false
-		}
-		startChar := 1
-		for frame.Dot.Line.Str.Get(startChar) == ' ' {
-			startChar++
-		}
-		if startChar < frame.MarginLeft {
-			return false
-		}
-		frame.Dot.Line.TrimBlanks()
-		spaceToAdd := frame.MarginRight - wordsEnd(frame.Dot.Line)
-		if spaceToAdd > 0 {
-			here = text.MarkCreate(frame.Dot.Line, startChar, here)
-			if !text.InsertSpaces(spaceToAdd, here) {
-				return false
-			}
-			here = text.MarkDestroy(here)
-		} else if spaceToAdd < 0 {
-			there = text.MarkCreate(frame.Dot.Line, startChar, there)
-			here = text.MarkCreate(frame.Dot.Line, startChar-spaceToAdd, here)
-			if !text.Remove(there, here) {
-				return false
-			}
-			here = text.MarkDestroy(here)
-			there = text.MarkDestroy(there)
-		}
-		count--
-		frame.Dot = text.MarkCreate(frame.Dot.Line.Next(), frame.MarginLeft, frame.Dot)
-		frame.TextModified = true
-		frame.Marks[text.MarkModified] = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
-	}
-	return (count <= 0) || (rept == LeadParamPIndef)
+		line.TrimBlanks()
+		spaceToAdd := frame.MarginRight - wordsEnd(line)
+		return spaceToAdd == 0 || insertBlanks(line, start, spaceToAdd)
+	})
 }
 
 // wordLeft left-aligns text
 func wordLeft(frame *Frame, rept LeadParam, count int) bool {
-	var here *text.Mark
-	var there *text.Mark
-	defer func() {
-		here = text.MarkDestroy(here)
-		there = text.MarkDestroy(there)
-	}()
-
-	if rept == LeadParamPIndef {
-		count = maxInt
-	}
-	if (rept == LeadParamNone) || (rept == LeadParamPlus) {
-		count = 1
-		rept = LeadParamPInt
-	}
-	if rept == LeadParamPInt {
-		lineCount := count
-		thisLine := frame.Dot.Line
-		for (lineCount > 0) && (wordsEnd(thisLine) > 0) {
-			thisLine = thisLine.Next()
-			lineCount--
-			if thisLine == nil {
-				return false
-			}
-		}
-		if lineCount != 0 {
+	return layOutLines(frame, rept, count, func(line *text.Line) bool {
+		if !endsWithinMargins(frame, line) {
 			return false
 		}
-	}
-	for (count > 0) && (wordsEnd(frame.Dot.Line) > 0) {
-		if frame.Dot.Line.Next() == nil {
-			return false
+		start := wordsStart(line)
+		line.TrimBlanks()
+		if start < frame.MarginLeft {
+			return insertBlanks(line, start, frame.MarginLeft-start)
 		}
-		if (wordsEnd(frame.Dot.Line) < frame.MarginLeft) ||
-			(wordsEnd(frame.Dot.Line) > frame.MarginRight) {
-			return false
+		if start > frame.MarginLeft {
+			removeColumns(line, frame.MarginLeft, start)
 		}
-		startChar := 1
-		for frame.Dot.Line.Str.Get(startChar) == ' ' {
-			startChar++
-		}
-		frame.Dot.Line.TrimBlanks()
-		if startChar != frame.MarginLeft {
-			if startChar < frame.MarginLeft {
-				here = text.MarkCreate(frame.Dot.Line, startChar, here)
-				if !text.InsertSpaces(frame.MarginLeft-startChar, here) {
-					return false
-				}
-				here = text.MarkDestroy(here)
-			} else {
-				here = text.MarkCreate(frame.Dot.Line, frame.MarginLeft, here)
-				there = text.MarkCreate(frame.Dot.Line, startChar, there)
-				if !text.Remove(here, there) {
-					return false
-				}
-				here = text.MarkDestroy(here)
-				there = text.MarkDestroy(there)
-			}
-		}
-		count--
-		frame.Dot = text.MarkCreate(frame.Dot.Line.Next(), frame.MarginLeft, frame.Dot)
-		frame.TextModified = true
-		frame.Marks[text.MarkModified] = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkModified])
-	}
-	return (count <= 0) || (rept == LeadParamPIndef)
+		return true
+	})
 }
 
 // wordAdvanceWord advances cursor to start of a word
