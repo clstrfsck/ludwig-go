@@ -377,6 +377,7 @@ func TestASecondaryClickPastesWhereItIs(t *testing.T) {
 			assert.Equal(t, tc.want, frameText(frame))
 			assert.Equal(t, [2]int{tc.line, tc.col}, [2]int{frame.Dot.Line.Number(), frame.Dot.Col}, "Dot is after the paste")
 			assert.Equal(t, [2]int{tc.equalsLine, tc.equalsCol}, [2]int{equals.Line.Number(), equals.Col}, "Equals is where Dot was")
+			assert.Nil(t, Screen.selectionFrame, "what was pasted is not selected")
 		})
 	}
 }
@@ -409,4 +410,13 @@ func TestASecondaryClickThatCannotPasteLeavesDotAlone(t *testing.T) {
 			assert.Equal(t, 3, frame.Dot.Col)
 		})
 	}
+}
+
+func TestASecondaryClickReportsAPasteThatFails(t *testing.T) {
+	frame, _, ft := selectionFrameOf(t, [2]int{3, 1}, [2]int{3, 1}, "abcd")
+	ft.SetClipboard(strings.Repeat("x", text.MaxStrLen+1))
+
+	assert.Error(t, mouseCommand(frame, terminal.Mouse{X: 1, Y: 1, Secondary: true}))
+
+	assert.Equal(t, []string{"abcd"}, frameText(frame))
 }

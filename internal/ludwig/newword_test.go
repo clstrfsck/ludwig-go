@@ -755,6 +755,7 @@ func TestNewwordDeleteParagraph(t *testing.T) {
 		err := newwordDeleteParagraph(frame, frame, LeadParamNone, 1, nil)
 
 		assert.NoError(t, err)
+		assert.Equal(t, []string{"foo bar"}, frameText(frame))
 	})
 
 	t.Run("DeleteFailsWhenNoNextParagraph", func(t *testing.T) {
@@ -773,6 +774,30 @@ func TestNewwordDeleteParagraph(t *testing.T) {
 // TestWordsAroundUndrawableCharacters checks the word commands on characters
 // that are neither space nor printable, such as a control character or a
 // zero-width space, which a line can hold now that files keep them.
+func TestDeleteParagraphCommand(t *testing.T) {
+	for _, tc := range []struct {
+		command       string
+		ok            bool
+		left, deleted []string
+	}{
+		{"dp", true, []string{"one", "", "four"}, []string{"two", "three", ""}},
+		{"9dp", false, []string{"one", "", "two", "three", "", "four"}, nil},
+	} {
+		t.Run(tc.command, func(t *testing.T) {
+			frame, ed, _ := commandFrame(t, "one", "", "two", "three", "", "four")
+			FileData.OldCmds = false
+			CmdTable.LoadKeysAndNames(false)
+			frame.Dot = text.MarkCreate(frame.LineFromNumber(4), 2, frame.Dot)
+
+			_, ok := runCommands(t, frame, ed, tc.command)
+
+			assert.Equal(t, tc.ok, ok)
+			assert.Equal(t, tc.left, frameText(frame))
+			assert.Equal(t, tc.deleted, frameText(ed.oopsFrame()))
+		})
+	}
+}
+
 func TestWordsAroundUndrawableCharacters(t *testing.T) {
 	for name, ch := range map[string]string{"Control": "\x01", "ZeroWidthSpace": "\u200b"} {
 		t.Run(name, func(t *testing.T) {
