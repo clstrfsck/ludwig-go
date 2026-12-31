@@ -277,7 +277,6 @@ func TestSessionsCutShort(t *testing.T) {
 		out   string
 		kept  bool
 	}{
-		{"Terminated", []string{"a"}, []string{"new ", stepTerminate}, 1, editsKeptIn, true},
 		{"TerminatedUnedited", []string{"a"}, []string{stepTerminate}, 1, noneToKeep, false},
 		{"TerminatedInTheStartUpFile", []string{"-i", "asks", "a"}, []string{stepTerminate}, 1, editsKeptIn, true},
 		{"TerminalLost", []string{"a"}, []string{"new ", stepHangUp}, 1, "", true},

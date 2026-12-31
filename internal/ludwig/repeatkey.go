@@ -53,6 +53,16 @@ func (s *savedLine) restore(frame *Frame) {
 	}
 }
 
+// restoreIfAbandoned puts the text and marks back if the command is abandoned,
+// and reports whether it was.
+func (s *savedLine) restoreIfAbandoned(frame *Frame) bool {
+	if !abandoned() {
+		return false
+	}
+	s.restore(frame)
+	return true
+}
+
 // nextCharCommand fits the tabs that a character command moved, and shows
 // what it did, or beeps if it was not valid, then waits for a key. It returns
 // the key and its command, which is CmdNoop for a key that types a character.
