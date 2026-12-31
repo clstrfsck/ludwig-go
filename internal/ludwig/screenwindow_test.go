@@ -57,6 +57,12 @@ func shownRows(t *testing.T, ft *fakeTerminal, frame *Frame) string {
 			assert.Zero(t, line.ScrRowNr(), "line %d is not shown", line.Number())
 		}
 	}
+	return joinedRows(ft)
+}
+
+// joinedRows returns the rows of the screen with a dot for each blank one.
+func joinedRows(ft *fakeTerminal) string {
+	rows := ft.Rows()
 	for i, row := range rows {
 		if row == "" {
 			rows[i] = "."
@@ -492,14 +498,7 @@ func TestRedrawingLinesThatAreShown(t *testing.T) {
 
 			Screen.redrawShown(frame.LineFromNumber(tc.from), frame.LineFromNumber(tc.to))
 
-			var rows []string
-			for _, row := range ft.Rows() {
-				if row == "" {
-					row = "."
-				}
-				rows = append(rows, row)
-			}
-			assert.Equal(t, tc.want, strings.Join(rows, " "))
+			assert.Equal(t, tc.want, joinedRows(ft))
 		})
 	}
 
