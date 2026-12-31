@@ -181,9 +181,6 @@ func TestScreenLoad(t *testing.T) {
 }
 
 func TestScreenVerify(t *testing.T) {
-	oldAbort := ExitAbort
-	t.Cleanup(func() { ExitAbort = oldAbort })
-
 	cases := []struct {
 		name string
 		keys []int

@@ -99,6 +99,8 @@ type fonts struct {
 	// system is the system's fonts loaded so far, in the order they were
 	// needed.
 	system []systemFont
+	// systemMap returns a new map of the system's fonts.
+	systemMap func() *fontscan.FontMap
 }
 
 // fontStyles are a family's plain, bold, italic, and bold italic fonts, any of
@@ -116,6 +118,7 @@ type systemFont struct {
 func newFonts(family string) (*fonts, error) {
 	f := &fonts{
 		fallbacks: map[string]*loadedFont{},
+		systemMap: newFontMap,
 	}
 	var err error
 	if f.goMono, err = loadGoMono(); err != nil {
@@ -180,7 +183,7 @@ func loadBuiltIn(ttf []byte) (*loadedFont, error) {
 func (f *fonts) loadFamily(family string) (fontStyles, bool) {
 	defer debug.FreeOSMemory()
 	var styles fontStyles
-	finder := newFontMap()
+	finder := f.systemMap()
 	for i := range styles {
 		aspect := font.Aspect{Style: font.StyleNormal, Weight: font.WeightNormal, Stretch: font.StretchNormal}
 		if i&1 != 0 {
@@ -246,7 +249,8 @@ func (f *fonts) findSystem(cluster string) *loadedFont {
 	var partial *loadedFont
 	// The map keeps every font it resolves, and an emoji font takes 200 MB,
 	// so it is not kept itself. Making another is quick.
-	finder := newFontMap()
+	finder := f.systemMap()
+	finder.SetQuery(fontscan.Query{Families: []string{fontscan.Monospace}})
 	for i, r := range cluster {
 		finder.SetScript(language.LookupScript(r))
 		face := finder.ResolveFace(r)
@@ -278,7 +282,6 @@ func (f *fonts) findSystem(cluster string) *loadedFont {
 func newFontMap() *fontscan.FontMap {
 	m := fontscan.NewFontMap(noLog())
 	_ = m.UseSystemFonts(fontCacheDir())
-	m.SetQuery(fontscan.Query{Families: []string{fontscan.Monospace}})
 	return m
 }
 
@@ -303,6 +306,12 @@ func MonospacedFonts() ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
+	return monospacedFamilies(installed), nil
+}
+
+// monospacedFamilies returns the families built in and the monospaced ones of
+// installed, in alphabetical order.
+func monospacedFamilies(installed []fontscan.Footprint) []string {
 	names := map[string]string{
 		font.NormalizeFamily(monaspaceFamily): monaspaceFamily,
 		font.NormalizeFamily(goMonoFamily):    goMonoFamily,
@@ -322,7 +331,7 @@ func MonospacedFonts() ([]string, error) {
 	}
 	return slices.SortedFunc(maps.Values(names), func(a, b string) int {
 		return strings.Compare(strings.ToLower(a), strings.ToLower(b))
-	}), nil
+	})
 }
 
 func describeFont(at fontscan.Location) (family string, monospaced bool, err error) {

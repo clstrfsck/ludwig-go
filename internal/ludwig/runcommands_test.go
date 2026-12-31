@@ -33,8 +33,6 @@ func runCommands(t *testing.T, frame *Frame, ed *Editor, commands ...string) (*F
 	cmd.Span.MarkOne = text.MarkCreate(cmd.FirstLine(), 1, cmd.Span.MarkOne)
 	cmd.Span.MarkTwo = text.MarkCreate(cmd.Dot.Line, cmd.Dot.Col, cmd.Span.MarkTwo)
 
-	oldAbort := ExitAbort
-	t.Cleanup(func() { ExitAbort = oldAbort })
 	ExitAbort = false
 	terminal.ClearInterrupt()
 

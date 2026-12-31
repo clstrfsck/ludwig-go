@@ -37,7 +37,10 @@ type fakeTerminal struct {
 	clipboard []string
 	// idle, if set, runs when ReadKey finds no key queued: the moment a real
 	// terminal would block. It may queue more keys.
-	idle    func()
+	idle func()
+	// polled, if set, runs when KeyPending is asked for a key. It may queue
+	// one, as if it were typed while Ludwig works.
+	polled  func()
 	beeps   int
 	flushes int
 	started bool
@@ -65,13 +68,13 @@ func useFakeTerminal(tb testing.TB, width, height int) *fakeTerminal {
 	ft := newFakeTerminal(width, height)
 
 	oldInfo, oldMode := terminal.TerminalInfo, terminal.LudwigMode
-	oldScreen, oldDefaults, oldHangup := Screen, Defaults, Hangup
+	oldScreen, oldDefaults, oldHangup, oldAbort := Screen, Defaults, Hangup, ExitAbort
 	oldShow := showMessageText
 	oldTerminal := terminal.Use(ft)
 	tb.Cleanup(func() {
 		terminal.Use(oldTerminal)
 		terminal.TerminalInfo, terminal.LudwigMode = oldInfo, oldMode
-		Screen, Defaults, Hangup = oldScreen, oldDefaults, oldHangup
+		Screen, Defaults, Hangup, ExitAbort = oldScreen, oldDefaults, oldHangup, oldAbort
 		showMessageText = oldShow
 		// Running out of keys raises an interrupt; clear it so it does not
 		// leak into the next test.
@@ -80,7 +83,7 @@ func useFakeTerminal(tb testing.TB, width, height int) *fakeTerminal {
 
 	terminal.TerminalInfo = terminal.TermInfo{Name: "fake", Width: width, Height: height}
 	terminal.LudwigMode = terminal.LudwigScreen
-	Hangup = false
+	Hangup, ExitAbort = false, false
 	Screen = ScreenState{MsgRow: height + 1}
 	Defaults = FrameDefaults{}
 	showMessageText = Screen.messageText
@@ -426,7 +429,12 @@ func (t *fakeTerminal) QueuePaste(paste terminal.Paste) {
 	t.pastes = append(t.pastes, paste)
 }
 
-func (t *fakeTerminal) KeyPending() bool { return len(t.keys) > 0 }
+func (t *fakeTerminal) KeyPending() bool {
+	if t.polled != nil {
+		t.polled()
+	}
+	return len(t.keys) > 0
+}
 
 func (t *fakeTerminal) UngetKey(key int) {
 	t.keys = append([]int{key}, t.keys...)

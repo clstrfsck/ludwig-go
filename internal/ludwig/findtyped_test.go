@@ -64,8 +64,22 @@ func findTyping(t *testing.T, frame *Frame, ed *Editor, ft *fakeTerminal, count 
 	if count < 0 {
 		rept = LeadParamNInt
 	}
-	_, ok := Execute(frame, ed, CmdGet, rept, count, &text.TPar{Dlm: text.TpdPrompt, Str: text.EmptyStr()}, false)
+	_, ok := Execute(frame, ed, CmdGet, rept, count, promptTpar(), false)
 	return screens, ok
+}
+
+// findAtPrompt runs G on frame, prompting for its target.
+func findAtPrompt(frame *Frame, ed *Editor) (*Frame, bool) {
+	return Execute(frame, ed, CmdGet, LeadParamNone, 1, promptTpar(), false)
+}
+
+// bindKey makes key run command until the test ends.
+func bindKey(t *testing.T, key int, command Commands) {
+	t.Helper()
+	binding := CmdTable.binding(key)
+	old := *binding
+	t.Cleanup(func() { *binding = old })
+	binding.Command = command
 }
 
 // findFrame shows lines on a screen of ten rows, with option F on.
@@ -125,8 +139,6 @@ func TestFindingAsTyped(t *testing.T) {
 			[][2]int{none, {1, 1}, {2, 1}, {2, 4}, {3, 1}, {3, 5}}, true, [4]int{3, 8, 3, 5}},
 		{"BackspaceTakesBackTab", 1, 1, 1, []any{"ab", tabKey, "c", delKey, delKey, retKey},
 			[][2]int{none, {1, 1}, {2, 1}, {2, 4}, {2, 4}, {2, 4}, {2, 1}}, true, [4]int{2, 3, 2, 1}},
-		{"TheLastMatchStays", 1, 4, 1, []any{"ab", tabKey, retKey},
-			[][2]int{none, {4, 2}, {4, 2}, {4, 2}}, true, [4]int{4, 4, 4, 2}},
 		{"Backwards", -1, 4, 5, []any{"ab", tabKey, terminal.BackTabKey, tabKey, tabKey, retKey},
 			[][2]int{none, {4, 2}, {4, 2}, {3, 5}, {4, 2}, {3, 5}, {3, 1}}, true, [4]int{3, 1, 3, 3}},
 		{"BackwardsTypingAfterTab", -1, 4, 5, []any{"ab", tabKey, "d", retKey},
@@ -141,6 +153,12 @@ func TestFindingAsTyped(t *testing.T) {
 			[][2]int{none, none, none, {1, 4}, {2, 7}, {3, 8}, {2, 7}}, true, [4]int{2, 7, 2, 7}},
 		{"BackwardsThroughEmptyMatches", -1, 4, 5, []any{"`<`", tabKey, tabKey, terminal.BackTabKey, retKey},
 			[][2]int{none, none, none, {4, 1}, {3, 1}, {2, 1}, {3, 1}}, true, [4]int{3, 1, 3, 1}},
+		{"Quoted", 1, 1, 1, []any{"'ab'", retKey},
+			[][2]int{none, none, none, none, {2, 1}}, true, [4]int{2, 3, 2, 1}},
+		{"QuotedButNotClosedYet", 1, 1, 1, []any{`"xe`, `"`, retKey},
+			[][2]int{none, none, none, none, {1, 2}}, true, [4]int{1, 4, 1, 2}},
+		{"NothingInTheQuotes", 1, 1, 1, []any{`""`, delKey, delKey, "x", retKey},
+			[][2]int{none, none, none, none, none, {1, 2}}, true, [4]int{1, 3, 1, 2}},
 		{"ExactCase", 1, 1, 1, []any{`"AB`, `"`, retKey},
 			[][2]int{none, none, none, none, none}, false, [4]int{}},
 	} {
@@ -152,12 +170,23 @@ func TestFindingAsTyped(t *testing.T) {
 
 			assert.Equal(t, tc.found, ok)
 			assert.Equal(t, tc.want, places(screens))
+			assert.Zero(t, ft.beeps)
 			if ok {
 				assert.Equal(t, tc.dotEquals, dotAndEquals(frame))
 			}
 			assert.Nil(t, Screen.searchFrame, "nothing stays marked without option G")
 		})
 	}
+}
+
+func TestTabAtTheLastMatchBeeps(t *testing.T) {
+	frame, ed, ft := findFrame(t, "x", "ab")
+
+	screens, ok := findTyping(t, frame, ed, ft, 1, "ab", tabKey, retKey)
+
+	assert.True(t, ok)
+	assert.Equal(t, [][2]int{{}, {2, 1}, {2, 1}, {2, 1}}, places(screens))
+	assert.Equal(t, 1, ft.beeps)
 }
 
 func longFrame(t *testing.T) (*Frame, *Editor, *fakeTerminal) {
@@ -294,9 +323,7 @@ func TestARecalledReplyIsLookedForFromTheStart(t *testing.T) {
 func TestAKeyBoundToGGoesToTheNext(t *testing.T) {
 	frame, ed, ft := findFrame(t, "ab", "ab")
 	const boundKey = 1
-	old := *CmdTable.binding(boundKey)
-	t.Cleanup(func() { *CmdTable.binding(boundKey) = old })
-	CmdTable.binding(boundKey).Command = CmdGet
+	bindKey(t, boundKey, CmdGet)
 
 	screens, _ := findTyping(t, frame, ed, ft, 1, "ab", boundKey, retKey)
 
@@ -308,7 +335,7 @@ func TestKeysTypedAheadFindTheSame(t *testing.T) {
 	ft.TypeString("ab\t")
 	ft.Type(tabKey, delKey, retKey)
 
-	_, ok := Execute(frame, ed, CmdGet, LeadParamNone, 1, &text.TPar{Dlm: text.TpdPrompt, Str: text.EmptyStr()}, false)
+	_, ok := findAtPrompt(frame, ed)
 
 	require.True(t, ok)
 	assert.Empty(t, ft.keys, "RETURN ends it, and nothing is asked")
@@ -399,7 +426,7 @@ func TestResizingTheScreenWhileFinding(t *testing.T) {
 				}
 			}
 
-			_, ok := Execute(frame, ed, CmdGet, LeadParamNone, 1, &text.TPar{Dlm: text.TpdPrompt, Str: text.EmptyStr()}, false)
+			_, ok := findAtPrompt(frame, ed)
 			Screen.Fixup(frame)
 
 			assert.Equal(t, tc.found, ok)
@@ -408,6 +435,215 @@ func TestResizingTheScreenWhileFinding(t *testing.T) {
 			rows := ft.Rows()
 			Screen.redraw()
 			assert.Equal(t, ft.Rows(), rows, "nothing is left behind")
+		})
+	}
+}
+
+func TestWhenGFindsAsTyped(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		change func(s *execState)
+		want   bool
+	}{
+		{"AtAPrompt", func(*execState) {}, true},
+		{"InBatchMode", func(*execState) { terminal.LudwigMode = terminal.LudwigBatch }, false},
+		{"WithoutTheOption", func(s *execState) { s.currentFrame.Options.Clear(text.OptFindAsTyped) }, false},
+		{"InTheSmallestWindow", func(s *execState) { s.currentFrame.ScrHeight = 3 }, true},
+		{"InAWindowTooSmall", func(s *execState) { s.currentFrame.ScrHeight = 2 }, false},
+		{"FromASpan", func(s *execState) { s.fromSpan = true }, false},
+		{"NoTimes", func(s *execState) { s.count = 0 }, false},
+		{"Backwards", func(s *execState) { s.count = -1 }, true},
+		{"WithNoParameter", func(s *execState) { s.tparam = nil }, false},
+		{"WithATarget", func(s *execState) { s.tparam = literalTpar("ab") }, false},
+		{"WithLinesInTheParameter", func(s *execState) {
+			s.tparam.Con = literalTpar("ab")
+		}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			frame, ed, _ := findFrame(t, "ab")
+			s := &execState{ed: ed, currentFrame: frame, count: 1, tparam: promptTpar()}
+			tc.change(s)
+			assert.Equal(t, tc.want, findsAsTyped(s))
+		})
+	}
+}
+
+// TestTabWithNoReply starts from the third of five lines, with Dot at its end.
+func TestTabWithNoReply(t *testing.T) {
+	last := func(delimiter rune, target string) text.TPar {
+		tpar := *literalTpar(target)
+		tpar.Dlm = delimiter
+		return tpar
+	}
+	for _, tc := range []struct {
+		name   string
+		last   text.TPar
+		count  int
+		keys   []any
+		want   [][2]int
+		prompt string
+		beeps  int
+	}{
+		{"UsesTheCount", last(0, "ab"), 2, []any{tabKey, retKey}, [][2]int{{}, {5, 1}}, "ab", 0},
+		{"UsesTheCountBackwards", last(0, "ab"), -2, []any{tabKey, retKey}, [][2]int{{}, {2, 1}}, "ab", 0},
+		{"BackTabGoesTheOtherWayOnce", last(0, "ab"), 2, []any{terminal.BackTabKey, retKey}, [][2]int{{}, {3, 1}}, "ab", 0},
+		{"BackTabGoesTheOtherWayFromBackwards", last(0, "ab"), -2, []any{terminal.BackTabKey, retKey}, [][2]int{{}, {4, 1}}, "ab", 0},
+		{"TypingGoesOnFromTheMatch", last(0, "ab"), 1, []any{tabKey, "5", retKey}, [][2]int{{}, {4, 1}, {5, 1}}, "ab5", 0},
+		{"NoMatch", last(0, "zz"), 1, []any{tabKey, retKey}, [][2]int{{}, {}}, "zz  [No match]", 0},
+		{"TypingAfterNoMatch", last(0, "a"), 9, []any{tabKey, "b", retKey}, [][2]int{{}, {}, {}}, "ab  [No match]", 0},
+		{"ATargetThatIsNotLookedFor", last('$', "ab"), 1, []any{tabKey, retKey, "N"}, [][2]int{{}, {}}, "", 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			frame, ed, ft := findFrame(t, "ab1", "ab2", "ab3", "ab4", "ab5")
+			moveDot(frame, 3, 4)
+			frame.GetTpar = tc.last
+
+			screens, _ := findTyping(t, frame, ed, ft, tc.count, tc.keys...)
+
+			shown := screens[:len(tc.want)]
+			assert.Equal(t, tc.want, places(shown))
+			assert.Equal(t, "Get    :"+tc.prompt, shown[len(shown)-1].rows[ft.height-1])
+			assert.Equal(t, tc.beeps, ft.beeps)
+		})
+	}
+}
+
+func TestStepsFromARecalledReplyAreKept(t *testing.T) {
+	frame, ed, ft := findFrame(t, "abc", "abd", "abc", "abd")
+	_, ok := findTyping(t, frame, ed, ft, 1, "ab", retKey)
+	require.True(t, ok)
+	moveDot(frame, 1, 1)
+
+	screens, _ := findTyping(t, frame, ed, ft, 1, terminal.UpKey, tabKey, tabKey, "d", retKey)
+
+	assert.Equal(t, [][2]int{{}, {1, 1}, {2, 1}, {3, 1}, {4, 1}}, places(screens))
+}
+
+func TestStepsAreKeptWhenThereIsNoReplyToRecall(t *testing.T) {
+	frame, ed, ft := findFrame(t, "abc", "abd", "abc")
+
+	screens, _ := findTyping(t, frame, ed, ft, 1, "ab", tabKey, terminal.UpKey, "c", retKey)
+
+	assert.Equal(t, [][2]int{{}, {1, 1}, {1, 1}, {2, 1}, {2, 1}, {3, 1}}, places(screens))
+}
+
+func TestAKeyBoundToGThatPrintsIsTyped(t *testing.T) {
+	frame, ed, ft := findFrame(t, "ab", "ab")
+	bindKey(t, 'b', CmdGet)
+
+	screens, _ := findTyping(t, frame, ed, ft, 1, "ab", retKey)
+
+	assert.Equal(t, "Get    :ab", screens[2].rows[ft.height-1])
+}
+
+func TestFindingAPatternKeepsItForG(t *testing.T) {
+	frame, ed, ft := findFrame(t, "ab", "cd")
+	_, ok := findTyping(t, frame, ed, ft, 1, "`'cd'`", retKey)
+	require.True(t, ok)
+	table := frame.GetPatternPtr
+	require.NotNil(t, table)
+
+	_, ok = findTyping(t, frame, ed, ft, -1, "ab", retKey)
+	require.True(t, ok)
+	assert.Same(t, table, frame.GetPatternPtr, "a plain target leaves it")
+}
+
+func TestFindingStartsWithTheWindowRight(t *testing.T) {
+	frame, ed, ft := longFrame(t)
+	frame.Options.Set(text.OptSearchMatches)
+	_, ok := findTyping(t, frame, ed, ft, 1, "line", retKey)
+	require.True(t, ok)
+	Screen.Fixup(frame)
+	require.NotEmpty(t, ft.marked)
+	frame.Dot = text.MarkCreate(frame.LineFromNumber(50), 1, frame.Dot)
+
+	screens, _ := findTyping(t, frame, ed, ft, 1, retKey)
+
+	assert.Contains(t, screens[0].rows, "line 50.")
+	assert.Equal(t, len("Get    :"), screens[0].marked, "the prompt is marked, and not the last matches")
+}
+
+// TestKeysTypedAheadOfAMatchThatWasShown ends the reply before what it finds
+// is shown, so the window is still at the last match.
+func TestKeysTypedAheadOfAMatchThatWasShown(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		ahead []int
+	}{
+		{"NoMatch", []int{'x', retKey}},
+		{"NoReply", []int{delKey, delKey, delKey, delKey, delKey, delKey, delKey, retKey}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			frame, ed, ft := longFrame(t)
+			before := ft.Rows()
+			waits := 0
+			ft.idle = func() {
+				waits++
+				if waits == 1 {
+					ft.TypeString("line 90")
+				} else if waits == 2 {
+					require.Contains(t, ft.Rows(), "line 90.")
+					ft.Type(tc.ahead...)
+				}
+			}
+
+			_, ok := findAtPrompt(frame, ed)
+
+			assert.False(t, ok)
+			assert.Equal(t, 1, frame.Dot.Line.Number())
+			assert.Equal(t, before[:ft.height-1], ft.Rows()[:ft.height-1])
+		})
+	}
+}
+
+func TestTheWindowGoesBackAcrossToo(t *testing.T) {
+	frame, ed, ft := findFrame(t, "start", strings.Repeat("-", 300)+"far")
+	before := ft.Rows()
+
+	screens, ok := findTyping(t, frame, ed, ft, 1, "far", "x", retKey)
+
+	assert.False(t, ok)
+	assert.NotEqual(t, before[0], screens[3].rows[0], "the window had moved")
+	assert.Equal(t, before[:ft.height-1], screens[4].rows[:ft.height-1])
+	assert.Equal(t, before, ft.Rows())
+}
+
+func TestLookingAsksForKeysOnlyNowAndThen(t *testing.T) {
+	const lines = 1000
+	for _, typed := range []bool{false, true} {
+		t.Run(fmt.Sprintf("Typed=%t", typed), func(t *testing.T) {
+			texts := make([]string, lines)
+			texts[lines-1] = "abc"
+			frame, ed, ft := findFrame(t, texts...)
+			polls, waits := 0, 0
+			ft.idle = func() {
+				waits++
+				switch {
+				case waits == 1:
+					ft.Type('a')
+					ft.polled = func() {
+						polls++
+						if typed && polls == 4 {
+							ft.TypeString("bc\r")
+						}
+					}
+				case !typed && waits == 2:
+					assert.Equal(t, lines, Screen.searchCurrent.line.Number())
+					ft.Type(retKey)
+				}
+			}
+
+			_, ok := findAtPrompt(frame, ed)
+
+			assert.True(t, ok)
+			assert.Equal(t, lines, frame.Dot.Line.Number())
+			if typed {
+				assert.Equal(t, 1, waits, "the key stops the search, and nothing is waited for")
+				assert.Less(t, polls, 10)
+			} else {
+				assert.Greater(t, polls, 5)
+				assert.Less(t, polls, 50)
+			}
 		})
 	}
 }
