@@ -38,7 +38,6 @@ func TestCommandModeCommand(t *testing.T) {
 		{"IntroducerInOvertypeMode", `\`, modeOvertype, modeInsert, true, modeOvertype, modeInsert, `\ne`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			keepKeyboardMode(t)
 			frame, ed, _ := commandFrame(t, "one")
 			editMode, previousMode = tc.mode, tc.previous
 

@@ -85,9 +85,8 @@ func TestInsertPaste(t *testing.T) {
 	})
 
 	t.Run("InsertsInOvertypeMode", func(t *testing.T) {
-		oldMode := editMode
+		keepKeyboardMode(t)
 		editMode = modeOvertype
-		t.Cleanup(func() { editMode = oldMode })
 		frame, _, _ := pasteFrame(t, []string{"abcd"}, 2, "XY")
 
 		require.NoError(t, insertPaste(frame, terminal.Pasted()))

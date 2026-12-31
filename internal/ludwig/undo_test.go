@@ -40,7 +40,7 @@ func TestUndoCommands(t *testing.T) {
 		commands string
 	}{
 		{"Insert", "2A 5J", "I'xyz'"},
-		{"InsertLines", "A", "I'one$two$three'"},
+		{"InsertLines", "A", "I'one\ntwo\nthree'"},
 		{"Overtype", "4J", "O'QUICKER'"},
 		{"DeleteForwards", "4J", "6D"},
 		{"DeleteBackwards", "A 9J", "-5D"},
@@ -82,7 +82,7 @@ func TestUndoCommands(t *testing.T) {
 			before := viewOf(frame)
 
 			text.BeginStep(frame.Frame)
-			frame, ok := runCommands(t, frame, ed, tc.commands)
+			frame, ok := runCommands(t, frame, ed, strings.Split(tc.commands, "\n")...)
 			text.EndStep()
 			require.True(t, ok, "%q: %q", tc.commands, ft.Shown())
 			after := viewOf(frame)

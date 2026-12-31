@@ -50,15 +50,9 @@ Steps 1 and 2 are one PR. Step 3 is a series of small ones, a few files each, so
 - `window` is done where it needs no real window. Drawing, `Update`, `LayoutF` and reading the mouse are left to `task window-test`, as Ebitengine crashes if asked about the screen before it runs.
 
 ## 5. Keep it that way
-- Keep mutation testing out of `task check`; consider a weekly CI run that reports and never blocks.
+- Keep mutation testing out of `task check`, and run it by hand with `task mutation`. There is no CI run of it until it has proved useful.
 - Done when each file in step 3 has no unexplained survivors. No percentage target, and no deleting tests on coverage overlap alone.
 
-## 6. Tidy what the tests repeat
-- One small PR for `internal/ludwig`, changing only tests. It can go in at any time, as nothing else waits for it.
-- 20 places in 11 files save and restore `editMode` by hand. Use `keepKeyboardMode`, which also covers `previousMode`; where other globals are saved with it, as in `commandFrame`, change it only if that is simpler.
-- `buildWordFrame` is only another name for `contentLinesInFrame`. Replace its 75 uses, in `newword_test.go`, `word_test.go` and `wordlines_test.go`.
-- The 21 subtests of `nextbridge_test.go` repeat the same setup. Turn each of its three tests into a table, keeping every distinct case.
-- Run the mutants of `nextbridge.go` before and after, to show that the table catches as much.
-
-## Decision for you
-- Is a weekly CI run wanted, or only the local task? I suggest local only until the tool has proved useful.
+## 6. Tidy what the tests repeat (done)
+- Tests that change the keyboard mode put it back with `keepKeyboardMode`, which `commandFrame` calls for its own. Only `indent_test.go` and `user_test.go` save it by hand, with the introducer.
+- `contentLinesInFrame` has no second name, and the tests of `nextbridge.go` are tables.

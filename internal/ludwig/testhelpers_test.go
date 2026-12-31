@@ -118,7 +118,7 @@ func getLineContent(line *text.Line) string {
 	return line.Str.Slice(1, line.Used)
 }
 
-func keepKeyboardMode(t *testing.T) {
+func keepKeyboardMode(t testing.TB) {
 	t.Helper()
 	oldEditMode, oldPreviousMode := editMode, previousMode
 	t.Cleanup(func() { editMode, previousMode = oldEditMode, oldPreviousMode })

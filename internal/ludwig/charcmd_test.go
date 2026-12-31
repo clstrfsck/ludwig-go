@@ -416,14 +416,11 @@ func TestAnInterruptAfterJoiningLinesLeavesThemJoined(t *testing.T) {
 // Tests for CharcmdRubout
 
 func TestCharcmdRubout(t *testing.T) {
+	keepKeyboardMode(t)
+
 	t.Run("RuboutInInsertMode", func(t *testing.T) {
 		frame, line := contentLineInFrame("hello")
-		oldMode := editMode
 		editMode = modeInsert
-		defer func() {
-			editMode = oldMode
-		}()
-
 		frame.Dot.Col = 4
 
 		result := charcmdRubout(frame, LeadParamNone, 1, true)
@@ -437,12 +434,7 @@ func TestCharcmdRubout(t *testing.T) {
 
 	t.Run("RuboutInOverwriteModeSingleChar", func(t *testing.T) {
 		frame, line := contentLineInFrame("hello")
-		oldMode := editMode
 		editMode = modeOvertype
-		defer func() {
-			editMode = oldMode
-		}()
-
 		frame.Dot.Col = 4
 
 		result := charcmdRubout(frame, LeadParamNone, 1, true)
@@ -456,12 +448,7 @@ func TestCharcmdRubout(t *testing.T) {
 
 	t.Run("RuboutInOverwriteModeMultiple", func(t *testing.T) {
 		frame, line := contentLineInFrame("testing")
-		oldMode := editMode
 		editMode = modeOvertype
-		defer func() {
-			editMode = oldMode
-		}()
-
 		frame.Dot.Col = 5
 
 		result := charcmdRubout(frame, LeadParamNone, 3, true)
@@ -475,12 +462,7 @@ func TestCharcmdRubout(t *testing.T) {
 
 	t.Run("RuboutAtStartOfLine", func(t *testing.T) {
 		frame, line := contentLineInFrame("test")
-		oldMode := editMode
 		editMode = modeOvertype
-		defer func() {
-			editMode = oldMode
-		}()
-
 		frame.Dot.Col = 1
 
 		result := charcmdRubout(frame, LeadParamNone, 1, true)
@@ -492,12 +474,7 @@ func TestCharcmdRubout(t *testing.T) {
 
 	t.Run("RuboutInInsertModeConvertsToDelete", func(t *testing.T) {
 		frame, _ := contentLineInFrame("world")
-		oldMode := editMode
 		editMode = modeInsert
-		defer func() {
-			editMode = oldMode
-		}()
-
 		frame.Dot.Col = 3
 
 		result := charcmdRubout(frame, LeadParamNone, 2, true)
@@ -509,12 +486,7 @@ func TestCharcmdRubout(t *testing.T) {
 
 	t.Run("RuboutInOverwriteModeCreatesMarks", func(t *testing.T) {
 		frame, _ := contentLineInFrame("hello")
-		oldMode := editMode
 		editMode = modeOvertype
-		defer func() {
-			editMode = oldMode
-		}()
-
 		frame.Dot.Col = 3
 
 		result := charcmdRubout(frame, LeadParamNone, 1, true)
@@ -527,12 +499,7 @@ func TestCharcmdRubout(t *testing.T) {
 
 	t.Run("RuboutWithPIndefinite", func(t *testing.T) {
 		frame, _ := contentLineInFrame("testing")
-		oldMode := editMode
 		editMode = modeOvertype
-		defer func() {
-			editMode = oldMode
-		}()
-
 		frame.Dot.Col = 5
 
 		result := charcmdRubout(frame, LeadParamPIndef, 0, true)
@@ -647,8 +614,6 @@ func TestJoinLines(t *testing.T) {
 }
 
 func TestRuboutTakesATabAsOneCharacter(t *testing.T) {
-	oldMode := editMode
-	t.Cleanup(func() { editMode = oldMode })
 	for _, tc := range []struct {
 		name  string
 		mode  keyboardMode
