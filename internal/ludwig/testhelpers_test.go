@@ -97,3 +97,45 @@ func insertWithTabs(t *testing.T, dot *text.Mark, str string) {
 		}
 	}
 }
+
+// setupTestFrame creates a frame of lineCount blank lines, with Dot on the
+// middle one.
+func setupTestFrame(lineCount int) (*Frame, []*text.Line) {
+	lines := make([]*text.Line, lineCount)
+	for i := range lines {
+		lines[i] = &text.Line{
+			Str: *text.NewBlankStr(text.MaxStrLen),
+		}
+	}
+	frame := newTestFrame(lines)
+
+	// Create dot mark on the middle line (or first line if only one)
+	dotLine := lines[lineCount/2]
+	frame.Dot = &text.Mark{
+		Line: dotLine,
+		Col:  1,
+	}
+
+	return frame, lines
+}
+
+// setLineContent sets the content of a line
+func setLineContent(line *text.Line, content string) {
+	line.Str.Assign(content)
+	line.Used = utf8.RuneCountInString(content)
+	line.Str.FillN(' ', line.Len()-line.Used, line.Used+1)
+}
+
+// getLineContent extracts the used content from a line
+func getLineContent(line *text.Line) string {
+	if line == nil {
+		return ""
+	}
+	return line.Str.Slice(1, line.Used)
+}
+
+func keepKeyboardMode(t *testing.T) {
+	t.Helper()
+	oldEditMode, oldPreviousMode := editMode, previousMode
+	t.Cleanup(func() { editMode, previousMode = oldEditMode, oldPreviousMode })
+}
