@@ -237,25 +237,32 @@ func TestDirectoryIsListed(t *testing.T) {
 	assert.False(t, result.MouseOn, "-P leaves the mouse to the terminal")
 }
 
-// TestPanicBeforeAnEditIsFinished has a panic while a command that has changed
-// the text waits to see whether the next key goes on with it.
-func TestPanicBeforeAnEditIsFinished(t *testing.T) {
+// TestSessionsCutShortBeforeAnEditIsFinished ends the session while a command
+// that has changed the text waits to see whether the next key goes on with it.
+func TestSessionsCutShortBeforeAnEditIsFinished(t *testing.T) {
 	for _, tc := range []struct{ name, keys, want string }{
 		{"Typing", "new ", "new " + contents},
 		{"InsertCharacter", `\c`, " " + contents},
 		{"DeleteCharacter", `\d`, "ne\ntwo\n"},
+		{"Rubout", `\zr\o\zz`, " ne\ntwo\n"},
 		{"ChangeCase", `\*u`, "One\ntwo\n"},
 		{"Ditto", `\'`, "tone\ntwo\n"},
+		{"Replace", "\\2ro\rX\ry", "Xne\ntwo\n"},
 	} {
-		t.Run(tc.name, func(t *testing.T) {
-			dir := sessionDir(t)
+		for _, end := range []struct {
+			name, step string
+			code       int
+		}{{"Panic", stepPanic, panicCode}, {"Terminated", stepTerminate, 1}} {
+			t.Run(tc.name+end.name, func(t *testing.T) {
+				dir := sessionDir(t)
 
-			result := runSession(t, dir, session{Args: []string{"a"}, Screen: true, Steps: []string{tc.keys, stepPanic}})
+				result := runSession(t, dir, session{Args: []string{"a"}, Screen: true, Steps: []string{tc.keys, end.step}})
 
-			assert.Equal(t, panicCode, result.Code, result.Stderr)
-			assert.Equal(t, editsKeptIn, result.Stdout)
-			assert.Equal(t, map[string]string{"a": contents, "a-lw": tc.want}, filesIn(t, dir))
-		})
+				assert.Equal(t, end.code, result.Code, result.Stderr)
+				assert.Equal(t, editsKeptIn, result.Stdout)
+				assert.Equal(t, map[string]string{"a": contents, "a-lw": tc.want}, filesIn(t, dir))
+			})
+		}
 	}
 }
 
@@ -270,7 +277,6 @@ func TestSessionsCutShort(t *testing.T) {
 		out   string
 		kept  bool
 	}{
-		{"Terminated", []string{"a"}, []string{"new ", stepTerminate}, 1, editsKeptIn, true},
 		{"TerminatedUnedited", []string{"a"}, []string{stepTerminate}, 1, noneToKeep, false},
 		{"TerminatedInTheStartUpFile", []string{"-i", "asks", "a"}, []string{stepTerminate}, 1, editsKeptIn, true},
 		{"TerminalLost", []string{"a"}, []string{"new ", stepHangUp}, 1, "", true},

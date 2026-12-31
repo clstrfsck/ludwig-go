@@ -26,9 +26,8 @@ func charcmdInsert(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 	var eqlCol int
 
 	defer func() {
-		if terminal.Interrupted() {
+		if saved.restoreIfAbandoned(frame) {
 			cmdStatus = false
-			saved.restore(frame)
 		} else if cmdStatus {
 			frame.ModifiedAtDot()
 			frame.Marks[text.MarkEquals] = text.MarkCreate(frame.Dot.Line, eqlCol, frame.Marks[text.MarkEquals])
@@ -153,8 +152,9 @@ func charcmdDelete(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 		}
 		key, cmd, ok := nextCharCommand(frame, cmdValid)
 		if !ok {
-			saved.restore(frame)
-			cmdStatus = false
+			if saved.restoreIfAbandoned(frame) {
+				cmdStatus = false
+			}
 			return
 		}
 		rept = LeadParamNone
@@ -240,8 +240,9 @@ func charcmdRubout(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 		}
 		key, cmd, ok := nextCharCommand(frame, cmdValid)
 		if !ok {
-			saved.restore(frame)
-			cmdStatus = false
+			if saved.restoreIfAbandoned(frame) {
+				cmdStatus = false
+			}
 			return
 		}
 		rept = LeadParamNone
