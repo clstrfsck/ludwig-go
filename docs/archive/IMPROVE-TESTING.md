@@ -1,5 +1,9 @@
 # Plan: improve testing in ludwig-go
 
+> **Archived.** This plan is complete and kept as a historical record, not a
+> list of work. The table of scores in step 2 is from before the work in steps
+> 3, 4 and 6, so it is a baseline to compare with, not how things stand.
+
 Goal: tests that fail when the code is wrong, not just more coverage.
 Baseline at `433cea7`: 83.5% unit coverage of `internal/`; 73% of sampled mutants in covered code caught.
 Steps 1 and 2 are one PR. Step 3 is a series of small ones, a few files each, so that no branch is open for long.
@@ -49,7 +53,7 @@ Steps 1 and 2 are one PR. Step 3 is a series of small ones, a few files each, so
 - The commands are done. The keyboard loop never returns, so its tests end it with a panic once their keys run out; the batch loop reads its commands from a string.
 - `window` is done where it needs no real window. Drawing, `Update`, `LayoutF` and reading the mouse are left to `task window-test`, as Ebitengine crashes if asked about the screen before it runs.
 
-## 5. Keep it that way
+## 5. Keep it that way (done)
 - Keep mutation testing out of `task check`, and run it by hand with `task mutation`. There is no CI run of it until it has proved useful.
 - Done when each file in step 3 has no unexplained survivors. No percentage target, and no deleting tests on coverage overlap alone.
 
