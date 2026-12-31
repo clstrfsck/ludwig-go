@@ -1590,7 +1590,8 @@ the longest match.
 
 The original could miss a match that started inside an attempt that failed: `'ab'` was not
 found in `aab`. It also had no one rule for contexts that could divide a match in more than
-one way.
+one way. It also lost the numbers in repeat counts, ranges and marks, such as `3'ab'`,
+`[2,3]'a'` and `@1`, and used whatever value was in memory instead.
 
 Limits:
 
