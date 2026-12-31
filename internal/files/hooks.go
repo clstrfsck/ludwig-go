@@ -35,8 +35,9 @@ type ProgramOption struct {
 	Letter      rune
 	Usage       string // what the usage message calls its value
 	Description string // what the usage message says it does
-	// Set acts on the option's value. If it returns an error, which is shown
-	// unless it is text.ErrQuiet, the session does not start.
+	// Set acts on the option's value. If it returns an error, the session does
+	// not start. The error is shown, unless it is text.ErrQuiet, which is for
+	// a value that asked only for something to be shown, as Set has done.
 	Set func(value string) error
 }
 

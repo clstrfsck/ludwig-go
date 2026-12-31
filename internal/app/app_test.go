@@ -73,20 +73,26 @@ func TestSessionsThatDoNotStart(t *testing.T) {
 		name string
 		args []string
 		want string // how the output starts
+		code int
 	}{
-		{"ParameterTooLong", []string{"a", longest + "x"}, string(ludwig.MsgParameterTooLong) + "\n"},
-		{"LongestParameter", []string{longest}, "Error opening ("},
-		{"NoSuchFile", []string{"-r", "nosuch"}, "Error opening ("},
-		{"UnknownOption", []string{"-Y"}, "usage: ludwig-test [options]"},
-		{"ProgramsOwnOption", []string{"-Q", "word", "a"}, "Q was word\n"},
-		{"Themes", []string{"-C", "list", "a"}, strings.Join(highlight.ThemeNames(), "\n") + "\n"},
-		{"Languages", []string{"-L", "list", "a"}, strings.Join(ludwig.SyntaxLanguages(), "\n") + "\n"},
+		{"ParameterTooLong", []string{"a", longest + "x"}, string(ludwig.MsgParameterTooLong) + "\n", 1},
+		{"LongestParameter", []string{longest}, "Error opening (", 1},
+		{"NoSuchFile", []string{"-r", "nosuch"}, "Error opening (", 1},
+		{"UnknownOption", []string{"-Y"}, "usage: ludwig-test [options]", 1},
+		{"ProgramsOwnOption", []string{"-Q", "word", "a"}, "Q was word\n", 1},
+		{"ExistingFileToCreate", []string{"-c", "a"}, "File (", 1},
+		{"Usage", []string{"-u", "a"}, "usage: ludwig-test [options]", 0},
+		{"UsageWithAnUnknownOption", []string{"-u", "-Y"}, "usage: ludwig-test [options]", 1},
+		{"ProgramsOwnList", []string{"-Q", "list", "a"}, "Q's list\n", 0},
+		{"Themes", []string{"-C", "list", "a"}, strings.Join(highlight.ThemeNames(), "\n") + "\n", 0},
+		{"Languages", []string{"-L", "list", "a"}, strings.Join(ludwig.SyntaxLanguages(), "\n") + "\n", 0},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := sessionDir(t)
 
 			result := runSession(t, dir, session{Args: tc.args, Screen: true})
 
+			assert.Equal(t, tc.code, result.Code)
 			assert.True(t, strings.HasPrefix(result.Stdout, tc.want), "output: %q", result.Stdout)
 			assert.Empty(t, result.Stderr)
 			assert.Empty(t, result.Screens)
@@ -231,6 +237,28 @@ func TestDirectoryIsListed(t *testing.T) {
 	assert.False(t, result.MouseOn, "-P leaves the mouse to the terminal")
 }
 
+// TestPanicBeforeAnEditIsFinished has a panic while a command that has changed
+// the text waits to see whether the next key goes on with it.
+func TestPanicBeforeAnEditIsFinished(t *testing.T) {
+	for _, tc := range []struct{ name, keys, want string }{
+		{"Typing", "new ", "new " + contents},
+		{"InsertCharacter", `\c`, " " + contents},
+		{"DeleteCharacter", `\d`, "ne\ntwo\n"},
+		{"ChangeCase", `\*u`, "One\ntwo\n"},
+		{"Ditto", `\'`, "tone\ntwo\n"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := sessionDir(t)
+
+			result := runSession(t, dir, session{Args: []string{"a"}, Screen: true, Steps: []string{tc.keys, stepPanic}})
+
+			assert.Equal(t, panicCode, result.Code, result.Stderr)
+			assert.Equal(t, editsKeptIn, result.Stdout)
+			assert.Equal(t, map[string]string{"a": contents, "a-lw": tc.want}, filesIn(t, dir))
+		})
+	}
+}
+
 // TestSessionsCutShort checks that a session which cannot go on leaves the file
 // alone, and keeps the edits beside it.
 func TestSessionsCutShort(t *testing.T) {
@@ -246,6 +274,7 @@ func TestSessionsCutShort(t *testing.T) {
 		{"TerminatedUnedited", []string{"a"}, []string{stepTerminate}, 1, noneToKeep, false},
 		{"TerminatedInTheStartUpFile", []string{"-i", "asks", "a"}, []string{stepTerminate}, 1, editsKeptIn, true},
 		{"TerminalLost", []string{"a"}, []string{"new ", stepHangUp}, 1, "", true},
+		{"PanicUnedited", []string{"a"}, []string{stepPanic}, panicCode, noneToKeep, false},
 		{"Panic", []string{"a"}, []string{"new ", `\a`, stepPanic}, panicCode, editsKeptIn, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -259,7 +288,7 @@ func TestSessionsCutShort(t *testing.T) {
 
 			assert.Equal(t, tc.code, result.Code, result.Stderr)
 			assert.Equal(t, tc.out, result.Stdout)
-			if tc.name == "Panic" {
+			if tc.code == panicCode {
 				assert.Contains(t, result.Stderr, "panicked again: a test panic")
 			}
 			assert.Positive(t, result.Closed, "the terminal is given back")
