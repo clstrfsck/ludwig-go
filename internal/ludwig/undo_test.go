@@ -357,8 +357,6 @@ func TestUndoKeys(t *testing.T) {
 	})
 
 	t.Run("WithALeadingParameterOfItsOwn", func(t *testing.T) {
-		oldAbort := ExitAbort
-		t.Cleanup(func() { ExitAbort = oldAbort })
 		frame, ed := typedSteps(t)
 		frame, ok := runStep(t, frame, ed, "2UU")
 		require.True(t, ok)

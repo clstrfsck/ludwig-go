@@ -633,6 +633,18 @@ func TestPatternWithContextsStopsOnceNothingCanBeatTheMatch(t *testing.T) {
 	assert.Less(t, in.column, 10)
 }
 
+func TestPatternPastThePositionalsDoesNotSkipTheNext(t *testing.T) {
+	table, err := compile("^")
+	require.NoError(t, err)
+	line := lineOf("abcdef")
+	line.DotCol = 4
+
+	got, found := Recognize(table, line, 2, true)
+
+	assert.True(t, found)
+	assert.Equal(t, Match{4, 4}, got)
+}
+
 func TestPatternSkippingToAStartStopsAtPositionals(t *testing.T) {
 	line := &Line{Text: []rune("xxxxaxxéxaж"), MarginLeft: 3, MarginRight: 7, DotCol: 6}
 	line.MarkCols[1] = 4

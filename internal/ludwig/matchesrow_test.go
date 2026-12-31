@@ -44,7 +44,7 @@ func promptScreen(t *testing.T, count, dot int) (*Frame, *Editor, *fakeTerminal)
 
 func askFor(frame *Frame, cmd Commands) error {
 	var got text.TPar
-	return tparGet1(frame, &text.TPar{Dlm: text.TpdPrompt, Str: text.EmptyStr()}, cmd, &got)
+	return tparGet1(frame, promptTpar(), cmd, &got)
 }
 
 func TestMatchesRowIsPutBack(t *testing.T) {

@@ -21,7 +21,7 @@ func TestPromptsCompleteNames(t *testing.T) {
 		tpar.Dlm = '/'
 		return tpar
 	}
-	empty := &text.TPar{Dlm: text.TpdPrompt, Str: text.EmptyStr()}
+	empty := promptTpar()
 
 	for _, tc := range []struct {
 		name  string
@@ -143,7 +143,7 @@ func TestDeletingASpanAsksForOneThatExists(t *testing.T) {
 	loadCommandSpecs()
 	terminal.LudwigMode = terminal.LudwigScreen
 	require.NoError(t, spans.create(ed.codeStore(), "HEADER", frame.Dot, frame.Dot))
-	prompt := &text.TPar{Dlm: text.TpdPrompt, Str: text.EmptyStr()}
+	prompt := promptTpar()
 	ft.TypeString("haeder\r\x7f\x7f\x7f\x7f\x7f\t\r")
 
 	_, ok := ed.Execute(frame, CmdSpanDefine, LeadParamMinus, -1, prompt, false)
@@ -159,7 +159,7 @@ func TestRepliesAreRecalled(t *testing.T) {
 	require.NoError(t, spans.create(ed.codeStore(), "FOOTER", frame.Dot, frame.Dot))
 	ask := func(cmd Commands, nested string, keys ...int) string {
 		t.Helper()
-		tpar := &text.TPar{Dlm: text.TpdPrompt, Str: text.EmptyStr()}
+		tpar := promptTpar()
 		if nested != "" {
 			tpar = literalTpar(nested)
 			tpar.Dlm = '/'

@@ -344,8 +344,6 @@ func TestVerifyShowsSomeOfTheText(t *testing.T) {
 }
 
 func TestVerifyInBatchMode(t *testing.T) {
-	oldAbort := ExitAbort
-	t.Cleanup(func() { ExitAbort = oldAbort })
 	for _, tc := range []struct {
 		name, input string
 		want        verifyResponse

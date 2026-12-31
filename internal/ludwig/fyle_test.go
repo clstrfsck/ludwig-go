@@ -24,6 +24,11 @@ func literalTpar(s string) *text.TPar {
 	return &text.TPar{Dlm: text.TpdLit, Len: str.Len(), Str: str}
 }
 
+// promptTpar returns the parameter that prompts for one.
+func promptTpar() *text.TPar {
+	return &text.TPar{Dlm: text.TpdPrompt, Str: text.EmptyStr()}
+}
+
 // closeFilesAfter closes any files of fs still open at the end of the test.
 func closeFilesAfter(t testing.TB, fs *FileState) {
 	t.Cleanup(func() {
