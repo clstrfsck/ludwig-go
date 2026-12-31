@@ -34,13 +34,9 @@ func wordFill(frame *Frame, rept LeadParam, count int) error {
 }
 
 // indentToFill moves line's text to the left margin, unless line is the first
-// of its paragraph, which keeps its indentation. So does a line of one
-// character before the margin, as in the original.
+// of its paragraph, which keeps its indentation.
 func indentToFill(frame *Frame, line *text.Line) bool {
 	if line.Prev() == nil || wordsEnd(line.Prev()) == 0 {
-		return true
-	}
-	if start := wordsStart(line); start < frame.MarginLeft && start == wordsEnd(line) {
 		return true
 	}
 	return moveToLeftMargin(frame, line)
