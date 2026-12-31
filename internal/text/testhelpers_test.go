@@ -1,6 +1,9 @@
 package text
 
-import "unicode/utf8"
+import (
+	"slices"
+	"unicode/utf8"
+)
 
 // maxTestSpace is the space limit the test frames are given, matching the
 // editor's default.
@@ -9,12 +12,6 @@ const maxTestSpace = 1000000
 // testTabWidth is how far apart the tab stops of the files of new test frames
 // are, by default as far as tabbedStr expands tabs to.
 var testTabWidth = 4
-
-// emptyTestFrame creates a frame containing a single empty content line plus
-// the trailing NULL/sentinel line.
-func emptyTestFrame() (*Frame, *Line) {
-	return contentFrame("")
-}
 
 // contentFrame creates a frame containing a single content line plus the
 // trailing NULL/sentinel line.
@@ -41,6 +38,21 @@ func newTestFrame(lines []*Line) *Frame {
 	frame.SpaceLimit = frame.SpaceLeft
 	LinesInject(lines, eop)
 	return frame
+}
+
+// marksOn returns a function that puts a new mark on a line of frame.
+func marksOn(frame *Frame) func(line, col int) *Mark {
+	return func(line, col int) *Mark { return MarkCreate(frame.LineFromNumber(line), col, nil) }
+}
+
+// tparOf returns a trailing parameter of lines.
+func tparOf(lines ...string) *TPar {
+	var tpar *TPar
+	for _, line := range slices.Backward(lines) {
+		str := NewStrFrom(line)
+		tpar = &TPar{Dlm: TpdLit, Str: str, Len: str.Len(), Con: tpar}
+	}
+	return tpar
 }
 
 // contentLinesFrame creates a frame whose content consists of the provided

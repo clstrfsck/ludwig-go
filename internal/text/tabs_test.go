@@ -140,9 +140,7 @@ func TestEditsToTabs(t *testing.T) {
 			before := shown(frame)
 
 			BeginStep(frame)
-			tt.edit(frame, func(line, col int) *Mark {
-				return MarkCreate(frame.LineFromNumber(line), col, nil)
-			})
+			tt.edit(frame, marksOn(frame))
 			assert.Equal(t, tt.want, shown(frame))
 			requireWholeTabs(t, frame, "after the edit")
 			EndStep()
