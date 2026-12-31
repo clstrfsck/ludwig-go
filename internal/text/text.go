@@ -174,7 +174,7 @@ func InsertTpar(tp *TPar, beforeMark *Mark, equalsMark *Mark) (*Mark, error) {
 		}
 		equalsMark = MarkCreate(beforeMark.Line, beforeMark.Col-tp.Len, equalsMark)
 	} else {
-		if beforeMark.Col+tp.Len > MaxStrLen {
+		if beforeMark.Col-1+tp.Len > MaxStrLen {
 			return equalsMark, MsgNoRoomOnLine
 		}
 		lineCount := 0
@@ -183,7 +183,7 @@ func InsertTpar(tp *TPar, beforeMark *Mark, equalsMark *Mark) (*Mark, error) {
 			lineCount++
 			tmpTp = tmpTp.Con
 		}
-		if tmpTp.Len+(beforeMark.Line.Used-beforeMark.Col) > MaxStrLen {
+		if tmpTp.Len+beforeMark.Line.usedFrom(beforeMark.Col) > MaxStrLen {
 			return equalsMark, MsgNoRoomOnLine
 		}
 		lines := LinesCreate(lineCount)
@@ -367,10 +367,15 @@ func textIntraMove(
 		}
 	}
 	if fullLen != 0 {
+		dstUsed := dst.Line.Used
 		if !Insert(true, count, textStr, copyLen, dst) {
 			return newStart, newEnd, false
 		}
 		if dst.Col > dst.Line.Used {
+			if pastEnd == copyLen {
+				// With no text put in, the columns before it are not text either.
+				pastEnd = dst.Col - 1 - dstUsed
+			}
 			dst.Line.eraseChars(dst.Col-pastEnd, pastEnd)
 		}
 	}
@@ -415,10 +420,10 @@ func textInterMove(
 			dstUsed = colOne - 1 + tempLen
 		}
 	}
-	if (colTwo <= lineTwo.Used) && (colOne+lineTwo.Used-colTwo > MaxStrLenP) {
+	if !copying && (colTwo <= lineTwo.Used) && (colOne+lineTwo.Used-colTwo > MaxStrLen) {
 		return newStart, newEnd, false
 	}
-	if (colOne <= lineOne.Used) && (dstCol+lineOne.Used-colOne > MaxStrLenP) {
+	if (colOne <= lineOne.Used) && (dstCol+lineOne.Used-colOne > MaxStrLen) {
 		return newStart, newEnd, false
 	}
 	if (dstCol <= dstUsed) && (colTwo+dstUsed-dstCol > MaxStrLen) {
