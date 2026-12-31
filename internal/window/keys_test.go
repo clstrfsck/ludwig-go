@@ -239,7 +239,7 @@ func TestCharacterKeysAreTheKeysTheyAreNamedFor(t *testing.T) {
 	for i := range rune(26) {
 		key := ebiten.KeyA + ebiten.Key(i)
 		assert.Equal(t, string('A'+i), key.String())
-		assert.Equal(t, 'a'+i, characterKeys[key][0])
+		assert.Equal(t, [2]rune{'a' + i, 'A' + i}, characterKeys[key])
 	}
 }
 
@@ -264,6 +264,9 @@ func TestTyping(t *testing.T) {
 		{"AltGrDeadKeyOnWindows", false, "", two, []ebiten.Key{ctrl, alt, ebiten.KeyAltRight}, nil},
 		{"AltGrOnLinux", false, "@", q, []ebiten.Key{alt, ebiten.KeyAltRight}, []int{'@'}},
 		{"AltGrDeadKeyOnLinux", false, "", two, []ebiten.Key{alt, ebiten.KeyAltRight}, nil},
+		{"ControlAndAltThatTypeACharacter", false, "@", q, []ebiten.Key{ctrl, alt}, []int{'@'}},
+		{"AltWithACharacterFromAnotherKey", false, "b", a, []ebiten.Key{alt}, []int{'b', esc, 'a'}},
+		{"ControlAndRightOptionOnAMac", true, "", a, []ebiten.Key{ctrl, alt, ebiten.KeyAltRight}, []int{esc, 1}},
 		{"OptionOnAMac", true, "≈", ebiten.KeyX, []ebiten.Key{alt}, []int{'≈'}},
 		{"OptionDeadKeyOnAMac", true, "", e, []ebiten.Key{alt}, nil},
 		{"OptionWithAnArrowOnAMac", true, "", ebiten.KeyArrowUp, []ebiten.Key{alt}, []int{esc, keyCodes()["UP-ARROW"]}},
@@ -280,6 +283,33 @@ func TestTyping(t *testing.T) {
 			assert.Equal(t, tc.want, typist.tap(tc.chars, tc.key, tc.mods...))
 		})
 	}
+}
+
+func TestKeypad(t *testing.T) {
+	left := keyCodes()["LEFT-ARROW"]
+	for _, tc := range []struct {
+		name    string
+		numLock bool
+		chars   string
+		mods    []ebiten.Key
+		want    []int
+	}{
+		{"Arrow", false, "", nil, []int{left}},
+		{"DigitWithNumLockOff", false, "4", nil, []int{'4'}},
+		{"DigitNotTyped", true, "", nil, nil},
+		{"ControlWithADigit", true, "", []ebiten.Key{ctrl}, nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			typist := newTypist()
+			typist.keypad = !tc.numLock
+			assert.Equal(t, tc.want, typist.tap(tc.chars, ebiten.KeyNumpad4, tc.mods...))
+		})
+	}
+}
+
+func TestKeysPressedInTheFrameOfOneWithNoCode(t *testing.T) {
+	got := newTypist().frame("", []ebiten.Key{ebiten.KeyCapsLock, ebiten.KeyArrowUp}, nil)
+	assert.Equal(t, []int{keyCodes()["UP-ARROW"]}, got)
 }
 
 func TestPasteKey(t *testing.T) {
@@ -364,10 +394,12 @@ func TestControlFollowsTheKeyboardLayout(t *testing.T) {
 }
 
 func TestCharacterTypedInTheFrameThatLetsControlGo(t *testing.T) {
-	typist := newTypist()
-	typist.frame("", []ebiten.Key{ctrl, ebiten.KeyControlLeft}, nil)
-	got := typist.frame("b", []ebiten.Key{ebiten.KeyA, ebiten.KeyB}, []ebiten.Key{ctrl, ebiten.KeyControlLeft, ebiten.KeyA})
-	assert.ElementsMatch(t, []int{1, 'b'}, got)
+	for _, control := range []ebiten.Key{ebiten.KeyControlLeft, ebiten.KeyControlRight} {
+		typist := newTypist()
+		typist.frame("", []ebiten.Key{ctrl, control}, nil)
+		got := typist.frame("b", []ebiten.Key{ebiten.KeyA, ebiten.KeyB}, []ebiten.Key{ctrl, control, ebiten.KeyA})
+		assert.ElementsMatch(t, []int{1, 'b'}, got, "%v", control)
+	}
 }
 
 func TestHeldKeyRepeats(t *testing.T) {
@@ -420,8 +452,20 @@ func TestWhatStopsAKeyRepeating(t *testing.T) {
 			assert.Equal(t, tc.now, typist.frame(tc.chars, []ebiten.Key{tc.press}, nil))
 			typist.now = typist.now.Add(time.Second)
 			assert.Equal(t, tc.later, typist.frame("", nil, nil))
+			if tc.later == nil {
+				assert.Empty(t, typist.frame("", nil, []ebiten.Key{tc.press}))
+				assert.Empty(t, typist.frame("", nil, nil), "nor does it start again")
+			}
 		})
 	}
+
+	t.Run("LetGoInAFrameThatWasMissed", func(t *testing.T) {
+		typist := newTypist()
+		typist.frame("", []ebiten.Key{up}, nil)
+		typist.down = nil
+		typist.now = typist.now.Add(time.Second)
+		assert.Empty(t, typist.frame("", nil, nil))
+	})
 }
 
 func TestControlKeyRepeats(t *testing.T) {

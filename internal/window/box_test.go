@@ -51,8 +51,19 @@ func TestBoxBars(t *testing.T) {
 		{'╒', "....... ....... ...#### ...#... ...#... ...#... ...#### ...#... ...#..."},
 		{'╓', "....... ....... ....... ....... .###### .#...#. .#...#. .#...#. .#...#."},
 		{'╪', "...#... ...#... ####### ...#... ...#... ...#... ####### ...#... ...#..."},
+		{'╕', "....... ....... ####... ...#... ...#... ...#... ####... ...#... ...#..."},
+		{'╧', "...#... ...#... ####### ....... ....... ....... ####### ....... ......."},
 	} {
 		assert.Equal(t, strings.Fields(tc.want), boxPicture(t, tc.r, image.Rect(70, 90, 77, 99), 1), "%c", tc.r)
+	}
+	for _, tc := range []struct {
+		r    rune
+		want string
+	}{
+		{'┏', "........ ........ ........ ........ ........ ..###### ..###### ..###### ..###### ..####.. ..####.. ..####.. ..####.. ..####.."},
+		{'╔', "........ ........ ........ ######## ######## ##...... ##...... ##...... ##...... ##....## ##....## ##....## ##....## ##....##"},
+	} {
+		assert.Equal(t, strings.Fields(tc.want), boxPicture(t, tc.r, image.Rect(70, 90, 78, 104), 2), "%c with thicker lines", tc.r)
 	}
 }
 
@@ -82,6 +93,10 @@ func TestEveryBoxCharacterReachesTheEdgesItsArmsDo(t *testing.T) {
 			if arms == "0000" {
 				continue
 			}
+			cell := image.Rect(70, 90, 70+size[0], 90+size[1])
+			for _, bar := range boxBars(rune(0x2500+i), cell, size[2]) {
+				assert.True(t, bar.In(cell), "%c at %v draws %v, outside its cell", 0x2500+i, size, bar)
+			}
 			want := [4]string{vertical[arms[0]], horizontal[arms[1]], vertical[arms[2]], horizontal[arms[3]]}
 			assert.Equal(t, want, edges(t, rune(0x2500+i), size[0], size[1], size[2]), "%c at %v", 0x2500+i, size)
 		}
@@ -89,7 +104,7 @@ func TestEveryBoxCharacterReachesTheEdgesItsArmsDo(t *testing.T) {
 }
 
 func TestBoxBarsLeavesTheRestToFonts(t *testing.T) {
-	for _, r := range "a┄╱╭█" {
+	for _, r := range "a┄╱╭▀█" {
 		assert.Nil(t, boxBars(r, image.Rect(0, 0, 8, 16), 1), "%c", r)
 	}
 }

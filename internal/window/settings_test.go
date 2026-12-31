@@ -65,6 +65,14 @@ func TestParseSettings(t *testing.T) {
 			},
 		},
 		{
+			"SmallestOfEach", "font.size = 4\nwindow.width = 20\nwindow.height = 5",
+			Settings{FontPoints: 4, Columns: 20, Rows: 5}, nil,
+		},
+		{
+			"LargestOfEach", "font.size = 200\nwindow.width = 1000\nwindow.height = 1000",
+			Settings{FontPoints: 200, Columns: 1000, Rows: 1000}, nil,
+		},
+		{
 			"NotANumber", "font.size = nan", DefaultSettings(),
 			[]string{"ludwig-gui.toml: The font's size must be from 4 to 200 points."},
 		},
@@ -96,6 +104,14 @@ func TestLoadSettings(t *testing.T) {
 	got, problems = LoadSettings()
 	assert.Equal(t, DefaultSettings(), got)
 	assert.Len(t, problems, 1, "a file that cannot be read should be reported")
+
+	t.Setenv("XDG_CONFIG_HOME", "")
+	t.Setenv("HOME", "")
+	t.Chdir(dir)
+	require.NoError(t, os.WriteFile("ludwig-gui.toml", []byte("theme = 'nord'"), 0o644))
+	got, problems = LoadSettings()
+	assert.Equal(t, DefaultSettings(), got)
+	assert.Empty(t, problems, "there need be nowhere to keep one")
 }
 
 func TestSetFont(t *testing.T) {
@@ -127,8 +143,11 @@ func TestSetSize(t *testing.T) {
 	assert.Equal(t, [2]int{120, 40}, [2]int{columns, rows})
 	assert.False(t, w.Terminal().KeyPending(), "it is not a resize to tell the editor of")
 
-	for _, bad := range []string{"", "120", "120x", "x40", "120x40x2", "axb", "19x40", "120x4", "1001x40", "-120x40"} {
-		assert.Error(t, w.SetSize(bad), "%q", bad)
+	for _, bad := range []string{"", "120", "120x", "x40", "120x40x2", "axb"} {
+		assert.EqualError(t, w.SetSize(bad), "The window's size ("+bad+") must be like 120x40.")
+	}
+	for _, bad := range []string{"19x40", "120x4", "1001x40", "-120x40"} {
+		assert.ErrorContains(t, w.SetSize(bad), " must be from ", "%q", bad)
 	}
 	columns, rows = w.Terminal().Size()
 	assert.Equal(t, [2]int{120, 40}, [2]int{columns, rows}, "a bad size should change nothing")

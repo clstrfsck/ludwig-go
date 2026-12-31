@@ -43,11 +43,11 @@ Steps 1 and 2 are one PR. Step 3 is a series of small ones, a few files each, so
 - Prefer new cases in existing table tests. If a survivor exposes a bug, report it before changing behaviour.
 - New tests go in this repo; the system tests stay as oracles for the original editor.
 
-## 4. Cover what is not run at all
+## 4. Cover what is not run at all (done)
 - `internal/app` (3% unit, 56% with system tests), then the unrun commands in `exec_misc.go`, `exec_edit.go` and `execimmed.go`.
 - `internal/app` is done. A session ends by exiting, so its tests run each one in a process of its own, in batch mode or on a window's terminal with no window. That covers start-up and ways of stopping that no test in the process can.
 - The commands are done. The keyboard loop never returns, so its tests end it with a panic once their keys run out; the batch loop reads its commands from a string.
-- In `window`, test only logic that needs no real window; leave the rest to `task window-test`.
+- `window` is done where it needs no real window. Drawing, `Update`, `LayoutF` and reading the mouse are left to `task window-test`, as Ebitengine crashes if asked about the screen before it runs.
 
 ## 5. Keep it that way
 - Keep mutation testing out of `task check`; consider a weekly CI run that reports and never blocks.

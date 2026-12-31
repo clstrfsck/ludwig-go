@@ -77,16 +77,27 @@ func TestFontsAlwaysFindOne(t *testing.T) {
 func TestPainterMeasuresCells(t *testing.T) {
 	f, err := newFonts("")
 	require.NoError(t, err)
-	p := &painter{fonts: f}
-	p.setSize(14)
-	assert.Equal(t, 9, p.cellW)
-	small := *p
-	p.setSize(28)
-	assert.Equal(t, 17, p.cellW)
-	assert.Greater(t, p.cellH, small.cellH)
-	assert.Greater(t, p.baseline, p.cellH/2)
-	assert.Less(t, p.baseline, p.cellH)
-	assert.Equal(t, 2, p.thickness)
+	proportional, err := loadBuiltIn(goregular.TTF)
+	require.NoError(t, err)
+	for _, tc := range []struct {
+		name string
+		font *loadedFont
+		want painter
+	}{
+		{"Small", f.chosen[0], painter{size: 14, cellW: 9, cellH: 17, baseline: 14, thickness: 1}},
+		{"Medium", f.chosen[0], painter{size: 28, cellW: 17, cellH: 35, baseline: 28, thickness: 2}},
+		{"Large", f.chosen[0], painter{size: 60, cellW: 37, cellH: 75, baseline: 60, thickness: 4}},
+		{"AsWideAsTheWidestCharacter", proportional, painter{size: 100, cellW: 102, cellH: 116, baseline: 94, thickness: 7}},
+		{"NeverNothing", f.chosen[0], painter{size: 0.1, cellW: 1, cellH: 1, thickness: 1}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			p := painter{fonts: &fonts{chosen: fontStyles{tc.font}}}
+			p.setSize(tc.want.size)
+			// A failure would take minutes to print them.
+			p.fonts = nil
+			assert.Equal(t, tc.want, p)
+		})
+	}
 }
 
 func TestFontsReportOneThatIsNotInstalled(t *testing.T) {
@@ -107,7 +118,7 @@ func TestFontsBuiltInCanBeNamed(t *testing.T) {
 		f, err := newFonts(name)
 		require.NoError(t, err)
 		assert.NoError(t, f.problem, name)
-		assert.Equal(t, f.goMono, f.chosen, name)
+		assert.True(t, f.goMono == f.chosen, name)
 	}
 }
 
@@ -251,6 +262,7 @@ func TestSystemFontForACluster(t *testing.T) {
 		{"NotBothInOneFont", both, "♠ạ", goMonoFamily},
 		{"NotTheFirstCharacter", both, "日a", ""},
 		{"NoneOfIt", both, "日", ""},
+		{"NotFromALostFont", []installedFont{{ttf: monaspaceTTF}, {ttf: gomono.TTF, lost: true}}, "aạ", monaspaceFamily},
 		{"NoFonts", nil, "a", ""},
 		{"ALostFont", []installedFont{{ttf: gomono.TTF, lost: true}}, "a", ""},
 	} {
@@ -306,7 +318,7 @@ func TestReadingFontFiles(t *testing.T) {
 		{"Proportional", fontscan.Location{File: proportional}, "Go", false, ""},
 		{"Monospaced", fontscan.Location{File: monospaced}, goMonoFamily, true, ""},
 		{"NoSuchFont", fontscan.Location{File: monospaced, Index: 1}, "", false, monospaced + " has no font 1"},
-		{"NotAFont", fontscan.Location{File: fontFile(t, []byte("not a font"))}, "", false, "font"},
+		{"NotAFont", fontscan.Location{File: fontFile(t, []byte("not a font"))}, "", false, "unsupported font format"},
 		{"NoSuchFile", fontscan.Location{File: monospaced + "x"}, "", false, "no such file"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
