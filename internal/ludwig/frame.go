@@ -813,6 +813,9 @@ func setwidth(frame *Frame, wid int, setInitial bool) error {
 			Defaults.ScrWidth = wid
 		}
 		frame.ScrWidth = wid
+		if Screen.Frame == frame {
+			Screen.redraw()
+		}
 		return nil
 	}
 	return MsgScreenWidthInvalid
