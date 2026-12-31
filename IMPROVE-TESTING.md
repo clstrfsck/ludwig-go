@@ -36,20 +36,28 @@ Steps 1 and 2 are one PR. Step 3 is a series of small ones, a few files each, so
 | `grammar` | 7 | 0 | 10 | 0 | 100% |
 | `app` | 4 | 0 | 125 | 0 | 100% |
 
-## 3. Close the gaps, weakest first
+## 3. Close the gaps, weakest first (done)
 - Commands whose work can be deleted unnoticed: `execMouse`, `execEqualString`, `execDeleteParagraph`.
-- Then `findtyped.go`, `window/fonts.go`, `pattern/recognize.go`, `ludwig/screen.go`, `text/text.go`.
+- Then `findtyped.go`, `window/fonts.go`, `pattern/recognize.go`, `ludwig/screen.go`, `text/text.go`, `files/filesys.go`, `ludwig/caseditto.go`.
 - For each file: run all its mutants, read the survivors, then add result checks or record them as harmless.
 - Prefer new cases in existing table tests. If a survivor exposes a bug, report it before changing behaviour.
 - New tests go in this repo; the system tests stay as oracles for the original editor.
 
 ## 4. Cover what is not run at all
 - `internal/app` (3% unit, 56% with system tests), then the unrun commands in `exec_misc.go`, `exec_edit.go` and `execimmed.go`.
+- `internal/app` is done. A session ends by exiting, so its tests run each one in a process of its own, in batch mode or on a window's terminal with no window. That covers start-up and ways of stopping that no test in the process can.
 - In `window`, test only logic that needs no real window; leave the rest to `task window-test`.
 
 ## 5. Keep it that way
 - Keep mutation testing out of `task check`; consider a weekly CI run that reports and never blocks.
 - Done when each file in step 3 has no unexplained survivors. No percentage target, and no deleting tests on coverage overlap alone.
+
+## 6. Tidy what the tests repeat
+- One small PR for `internal/ludwig`, changing only tests. It can go in at any time, as nothing else waits for it.
+- 20 places in 11 files save and restore `editMode` by hand. Use `keepKeyboardMode`, which also covers `previousMode`; where other globals are saved with it, as in `commandFrame`, change it only if that is simpler.
+- `buildWordFrame` is only another name for `contentLinesInFrame`. Replace its 75 uses, in `newword_test.go`, `word_test.go` and `wordlines_test.go`.
+- The 21 subtests of `nextbridge_test.go` repeat the same setup. Turn each of its three tests into a table, keeping every distinct case.
+- Run the mutants of `nextbridge.go` before and after, to show that the table catches as much.
 
 ## Decision for you
 - Is a weekly CI run wanted, or only the local task? I suggest local only until the tool has proved useful.
