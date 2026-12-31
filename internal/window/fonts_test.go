@@ -93,7 +93,7 @@ func TestPainterMeasuresCells(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			p := painter{fonts: &fonts{chosen: fontStyles{tc.font}}}
 			p.setSize(tc.want.size)
-			// A failure would take minutes to print them.
+			// If they were compared, a failure would take minutes to print them.
 			p.fonts = nil
 			assert.Equal(t, tc.want, p)
 		})
@@ -118,6 +118,7 @@ func TestFontsBuiltInCanBeNamed(t *testing.T) {
 		f, err := newFonts(name)
 		require.NoError(t, err)
 		assert.NoError(t, f.problem, name)
+		// assert.Equal would take minutes to print the fonts if this failed.
 		assert.True(t, f.goMono == f.chosen, name)
 	}
 }

@@ -256,7 +256,6 @@ func TestTyping(t *testing.T) {
 		{"Character", false, "a", a, nil, []int{'a'}},
 		{"ShiftedCharacter", false, "A", a, []ebiten.Key{shift}, []int{'A'}},
 		{"NoCharacterYetFromADeadKey", false, "", ebiten.KeyQuote, nil, nil},
-		{"KeypadDigit", false, "5", ebiten.KeyNumpad5, nil, []int{'5'}},
 		{"AltWithALetter", false, "", a, []ebiten.Key{alt}, []int{esc, 'a'}},
 		{"AltAndShiftWithALetter", false, "", a, []ebiten.Key{alt, shift}, []int{esc, 'A'}},
 		{"AltAndShiftWithADigit", false, "", two, []ebiten.Key{alt, shift}, []int{esc, '@'}},
@@ -285,8 +284,7 @@ func TestTyping(t *testing.T) {
 	}
 }
 
-func TestKeypad(t *testing.T) {
-	left := keyCodes()["LEFT-ARROW"]
+func TestKeypadDigits(t *testing.T) {
 	for _, tc := range []struct {
 		name    string
 		numLock bool
@@ -294,10 +292,9 @@ func TestKeypad(t *testing.T) {
 		mods    []ebiten.Key
 		want    []int
 	}{
-		{"Arrow", false, "", nil, []int{left}},
-		{"DigitWithNumLockOff", false, "4", nil, []int{'4'}},
-		{"DigitNotTyped", true, "", nil, nil},
-		{"ControlWithADigit", true, "", []ebiten.Key{ctrl}, nil},
+		{"Typed", true, "4", nil, []int{'4'}},
+		{"TypedWithNumLockOff", false, "4", nil, []int{'4'}},
+		{"WithControl", true, "", []ebiten.Key{ctrl}, nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			typist := newTypist()

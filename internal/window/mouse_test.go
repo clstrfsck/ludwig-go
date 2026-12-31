@@ -49,6 +49,7 @@ func TestClicks(t *testing.T) {
 
 func TestDrags(t *testing.T) {
 	press := mouseFrame{at: image.Pt(9, 17), primary: buttonChange{pressed: true}}
+	pressAgain := mouseFrame{at: image.Pt(9, 17), primary: buttonChange{pressed: true, released: true}}
 	moveTo := func(x, y int) mouseFrame { return mouseFrame{at: image.Pt(x, y)} }
 	releaseAt := func(x, y int) mouseFrame {
 		return mouseFrame{at: image.Pt(x, y), primary: buttonChange{released: true}}
@@ -66,9 +67,9 @@ func TestDrags(t *testing.T) {
 		{"BackToTheFirstCell", []mouseFrame{press, moveTo(16, 17), releaseAt(9, 17)}, []terminal.Mouse{start, to(3, 2), to(2, 2)}},
 		{"OffTheScreen", []mouseFrame{press, moveTo(500, 500), releaseAt(-90, -90)}, []terminal.Mouse{start, to(10, 4), to(1, 1)}},
 		{"FromOffTheScreen", []mouseFrame{{at: image.Pt(-90, 3), primary: buttonChange{pressed: true}}, moveTo(16, 17), releaseAt(16, 17)}, nil},
-		{"LetGoAndPressedInAFrame", []mouseFrame{press, {at: image.Pt(9, 17), primary: buttonChange{pressed: true, released: true}}, releaseAt(9, 17)},
+		{"LetGoAndPressedInAFrame", []mouseFrame{press, pressAgain, releaseAt(9, 17)},
 			[]terminal.Mouse{{X: 2, Y: 2}, {X: 2, Y: 2}}},
-		{"PressedAgainInTheFrameThatLetsGo", []mouseFrame{press, {at: image.Pt(9, 17), primary: buttonChange{pressed: true, released: true}}, moveTo(16, 17)},
+		{"PressedAgainInTheFrameThatLetsGo", []mouseFrame{press, pressAgain, moveTo(16, 17)},
 			[]terminal.Mouse{{X: 2, Y: 2}, start, to(3, 2)}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

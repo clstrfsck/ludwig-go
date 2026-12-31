@@ -157,22 +157,22 @@ func TestSettingAWindowsFont(t *testing.T) {
 func TestScalingTheText(t *testing.T) {
 	w := newWindow(10, 4)
 	require.NoError(t, w.setScale(1))
-	size, painter := w.painter.size, w.painter
-	assert.Equal(t, margin, painter.margin)
+	p, size := w.painter, w.painter.size
+	assert.Equal(t, margin, p.margin)
 	width, height := w.logicalSize(10, 4)
-	assert.Equal(t, painter.screenSize(10, 4), image.Pt(width, height))
+	assert.Equal(t, p.screenSize(10, 4), image.Pt(width, height))
 
 	w.drawn.Store(w.grid.View())
 	require.NoError(t, w.setScale(1))
 	assert.NotNil(t, w.drawn.Load(), "nothing has changed")
 
 	require.NoError(t, w.setScale(2.5))
-	assert.True(t, painter == w.painter, "its fonts are kept")
-	assert.InDelta(t, 2.5*size, painter.size, 1e-9)
-	assert.Equal(t, 15, painter.margin)
+	assert.True(t, p == w.painter, "its fonts are kept")
+	assert.InDelta(t, 2.5*size, p.size, 1e-9)
+	assert.Equal(t, 15, p.margin)
 	assert.Nil(t, w.drawn.Load(), "it is to be drawn again")
 
-	painter.cellW, painter.cellH, painter.margin = 8, 16, 3
+	p.cellW, p.cellH, p.margin = 8, 16, 3
 	width, height = w.logicalSize(10, 4)
 	assert.Equal(t, [2]int{35, 27}, [2]int{width, height}, "86 by 67 pixels, with no part of one lost")
 }
@@ -274,7 +274,6 @@ func TestOneUpdateIsNotEnoughAfterTheSystemWakesTheWindow(t *testing.T) {
 		asked()
 		time.Sleep(frameRetry)
 		assert.Equal(t, 1, asked())
-		w.noteUpdate()
 	})
 }
 
