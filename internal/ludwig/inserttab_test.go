@@ -77,6 +77,7 @@ func TestTabKeyGoesToTheStopsOfTheFrame(t *testing.T) {
 		{"a tab and a bit", regularTabStops(4), "x", 1, 3, "^    x"},
 		{"a stop beyond several tabs", listedTabStops(20), "x", 1, 1, "^^   x"},
 		{"in the text", regularTabStops(4), "ab cd", 4, 2, "ab  ^cd"},
+		{"past the end of the text", regularTabStops(8), "ab", 6, 1, "ab^"},
 		{"spaces in the text stay", regularTabStops(8), "a   b", 5, 1, "a   ^b"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

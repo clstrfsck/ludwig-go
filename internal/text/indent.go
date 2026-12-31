@@ -58,11 +58,11 @@ func (line *Line) indentation() Indentation {
 
 // InsertBlanksTo inserts blanks at dst up to column col, and draws them. They
 // are tabs, as many as fit, and then spaces, if that is what new indentation
-// there is made of, and otherwise all spaces. In a line's indentation the tabs
-// take in the spaces before dst back to the last tab stop. It reports whether
-// there was room.
+// there is made of, and otherwise all spaces. The tabs take in the columns between
+// the end of the line and a dst past it, and in a line's indentation the spaces
+// before dst back to the last tab stop. It reports whether there was room.
 func InsertBlanksTo(col int, dst *Mark) bool {
-	from := dst.Col
+	from := min(dst.Col, dst.Line.Used+1)
 	tabs := dst.Line.Frame().IndentsWithTabs(dst.Line)
 	if indentStart := dst.Line.indentationFrom(from); indentStart > 0 {
 		from = indentStart

@@ -514,7 +514,8 @@ Any other blanks that a command puts in are spaces: those that pad a line when a
 such as `I` puts text beyond its end, whether typed or in a command procedure, those before
 the left margin when auto-indent is off, and those of the word-processing commands (8.10).
 
-The TAB key obeys this under option `T` (5.2), after text as well as before it. When there
+The TAB key obeys this under option `T` (5.2), after text as well as before it. With Dot
+beyond the end of the line, that includes the gap between the end and Dot. When there
 are only blanks before Dot, its tabs take in the spaces since the last tab stop of files. So
 with stops 4 columns apart, and tabs that take 8, TAB pressed twice makes one tab.
 BACKSPACE then deletes all of that tab, as it does any other (8.1), while `UU` takes back
