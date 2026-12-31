@@ -241,6 +241,7 @@
 \%
   UC     Command Introducer  Types the command introducer into the text
   UI     Insert Tab          Inserts a tab into the text
+  UM     Move Dot            Moves Dot to a line and column
   UT     Terminal Copy       Copies text to the terminal's paste buffer
   UU     Undo                Undoes or redoes changes to the frame
   V      Verify              Command Procedure interactive verify
@@ -260,9 +261,9 @@
   XF     Exit Failure        Command Procedure exit with failure
   \      Command             Switch between command and text entry modes
   (      Direct Entry        An unprompted version of Execute String
-  "      Ditto               Copies characters from line above
 !
 \%
+  "      Ditto               Copies characters from line above
   '      Ditto from below    Copies characters from line below
   {      Left Margin         Resets the left margin
   }      Right Margin        Resets the right margin
@@ -284,7 +285,6 @@
   Up    Arrow   Keyboard Up       Moves Dot to next line
   Down  Arrow   Keyboard Down     Moves Dot to previous line
   Home          Keyboard Home     Moves Dot to the home position
-
 !
 \4
 +  4. Trailing Parameters
@@ -2600,6 +2600,30 @@
 
 
  LEADING PARAMETER: [none, + ,   , +n ,    ,   ,   ,   ] UI
+!
+\UM
+ UM      MOVE DOT
+ ==      ========
+
+   This command moves Dot to a line and a column at once.  It takes both in
+ one parameter:
+         UM/line,column/
+ A number with a sign counts from Dot, and one without counts from the start
+ of the frame or the line.  The column may be past the end of the text.
+   The Equals mark is left where Dot was, as by a click of the mouse, so that
+ =DC then deletes the text between.  The command fails, moving nothing, if
+ there is no such line or column.
+
+ EXAMPLES:
+
+   UM/+2,5/      move to column 5, two lines down
+   UM/-1,+0/     move up a line, in the same column
+   UM/12,1/      move to the start of line 12
+   UM/+3,1/ =DC  delete to the start of the third line down
+
+
+
+ LEADING PARAMETER: [none,   ,   ,    ,    ,   ,   ,   ] UM
 !
 \UT
  UT      TERMINAL COPY

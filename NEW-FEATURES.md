@@ -36,6 +36,7 @@ New commands:
 | `FF` | [Shows or sets how the file is saved](#how-files-are-saved) |
 | `UB` | [Removes trailing blanks](#trailing-blanks) |
 | `UI` | [Inserts a tab](#tabs) |
+| `UM` | [Moves Dot](#moving-by-line-and-column) by line and column at once |
 | `UT` | [Copies text](#mouse-paste-and-clipboard) to the terminal's clipboard |
 | `UU` | [Undoes and redoes](#undo-and-redo) changes; it was "Not implemented" in the original |
 
@@ -102,6 +103,14 @@ and undoing past a save counts as an edit to save.
   the whole group, `@)SD'name'` makes it a span, and `@)J` jumps past its end;
   `@(J` then jumps back.  They work whether or not option `B` is set, and find
   a match anywhere in the frame.
+
+### Moving by line and column
+
+`UM/+2,5/` moves Dot down two lines, to column 5, and sets the Equals mark to
+where Dot was, as a click does.  A number with a sign counts from Dot, and one
+without is a line of the frame or a column.  As it is one jump, a command that
+takes the Equals mark can follow: `UM/+3,1/ =D` deletes from Dot to the start of
+the third line down.
 
 ### Joining lines
 

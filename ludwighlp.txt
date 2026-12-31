@@ -209,12 +209,13 @@
   UC     Command Introducer  Types the command introducer into the text
   UI     Insert Tab          Inserts a tab into the text
   UK     Key Mapping         Maps a command string onto a keyboard key
+  UM     Move Dot            Moves Dot to a line and column
   UP     Parent Process      Attaches the terminal to the parent process
   US     Subprocess          Attaches the terminal to a subprocess
   UT     Terminal Copy       Copies text to the terminal's paste buffer
-  UU     Undo                Undoes or redoes changes to the frame
 !
 \%
+  UU     Undo                Undoes or redoes changes to the frame
   V      Verify              Command Procedure interactive verify
   WB     Window Back         Moves the window back over the frame
   WE     Window End          Moves the window to the end of the frame
@@ -236,9 +237,9 @@
   YR     Align Right         Places end of line at right margin
   YS     Word Squeeze        Removes extra spaces from line
   XA     Exit Abort          Aborts Command Procedure
-  XS     Exit success        Command Procedure exit with success
 !
 \%
+  XS     Exit success        Command Procedure exit with success
   XF     Exit Failure        Command Procedure exit with failure
   ZB     Backtab             Same as <BACKTAB> key
   ZC     Carriage Return     Same as <RETURN> key
@@ -258,7 +259,6 @@
   {      Left Margin         Resets the left margin
   }      Right Margin        Resets the right margin
   ?      Invisible Insert    Insert characters invisibly
-
 
 
 !
@@ -2660,11 +2660,11 @@
   UC     Command Introducer  Types the command introducer into the text
   UI     Insert Tab          Inserts a tab into the text
   UK     Key Mapping         Maps a command string onto a keyboard key
+  UM     Move Dot            Moves Dot to a line and column
   UP     Parent Process      Attaches the terminal to the parent process
   US     Subprocess          Attaches the terminal to a subprocess
   UT     Terminal Copy       Copies text to the terminal's paste buffer
   UU     Undo                Undoes or redoes changes to the frame
-
 
 
 
@@ -2792,6 +2792,30 @@
 
 
 
+!
+\UM
+ UM      MOVE DOT
+ ==      ========
+
+   This command moves Dot to a line and a column at once.  It takes both in
+ one parameter:
+         UM/line,column/
+ A number with a sign counts from Dot, and one without counts from the start
+ of the frame or the line.  The column may be past the end of the text.
+   The Equals mark is left where Dot was, as by a click of the mouse, so that
+ =D then deletes the text between.  The command fails, moving nothing, if
+ there is no such line or column.
+
+ EXAMPLES:
+
+   UM/+2,5/      move to column 5, two lines down
+   UM/-1,+0/     move up a line, in the same column
+   UM/12,1/      move to the start of line 12
+   UM/+3,1/ =D   delete to the start of the third line down
+
+
+
+ LEADING PARAMETER: [none,   ,   ,    ,    ,   ,   ,   ] UM
 !
 \UP
  UP      PARENT PROCESS

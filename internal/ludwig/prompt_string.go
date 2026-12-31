@@ -28,15 +28,16 @@ func _() {
 	_ = x[PatternPrompt-17]
 	_ = x[PatternSetPrompt-18]
 	_ = x[DirectoryPrompt-19]
-	_ = x[OptionsPrompt-20]
+	_ = x[PositionPrompt-20]
+	_ = x[OptionsPrompt-21]
 }
 
-const _Prompt_name = "NoPromptCharPromptGetPromptEqualPromptKeyPromptCmdPromptSpanPromptTextPromptFramePromptFilePromptColumnPromptMarkPromptParamPromptTopicPromptReplacePromptByPromptVerifyPromptPatternPromptPatternSetPromptDirectoryPromptOptionsPrompt"
+const _Prompt_name = "NoPromptCharPromptGetPromptEqualPromptKeyPromptCmdPromptSpanPromptTextPromptFramePromptFilePromptColumnPromptMarkPromptParamPromptTopicPromptReplacePromptByPromptVerifyPromptPatternPromptPatternSetPromptDirectoryPromptPositionPromptOptionsPrompt"
 
-var _Prompt_index = [...]uint8{0, 8, 18, 27, 38, 47, 56, 66, 76, 87, 97, 109, 119, 130, 141, 154, 162, 174, 187, 203, 218, 231}
+var _Prompt_index = [...]uint8{0, 8, 18, 27, 38, 47, 56, 66, 76, 87, 97, 109, 119, 130, 141, 154, 162, 174, 187, 203, 218, 232, 245}
 
 func (i Prompt) String() string {
-	if i < 0 || i > 20 {
+	if i < 0 || i > 21 {
 		return "Prompt(" + strconv.FormatInt(int64(i), 10) + ")"
 	}
 	idx := int64(i) - 0

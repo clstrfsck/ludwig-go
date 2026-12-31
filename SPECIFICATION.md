@@ -1355,6 +1355,29 @@ typed, so that a replace asks before each change, as a typed one does. Any other
 procedure, including one in brackets, runs as a command procedure, and so does I or
 O alone, so that the key puts in its text rather than switching modes.
 
+#### UM — Move Dot
+
+Move Dot to a line and a column at once, setting the Equals mark to where Dot was, as a
+click does (2.1).
+
+- `UM/line,column/`
+
+A line of `+N` or `-N` counts from Dot's line, `+0` being Dot's line itself, and `N` is
+line N of the frame. A column of `+N` or `-N` counts from Dot's column, and `N` is column N.
+It may be past the end of the line's text. The null line at the end of the frame (4.3)
+counts as a line, though a click there leaves Dot alone. Spaces around either number are
+ignored.
+
+- `UM/+2,5/`: To column 5, two lines down
+- `UM/-1,+0/`: Up a line, in the same column
+- `UM/+3,1/ =D`: Delete from Dot to the start of the third line down
+
+It fails, moving neither Dot nor the Equals mark, if there is no such line, or if the
+column would be below 1 or above 32001, just past the end of the longest line. A
+parameter that is not a line and a column fails with "The position must be a line and a
+column, such as +2,5."
+The Pascal editor had no such command.
+
 #### UP — Parent Process
 
 Suspend the editor and return to the parent process/shell. It fails if there is none to

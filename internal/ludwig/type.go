@@ -158,6 +158,7 @@ const (
 	CmdUserCommandIntroducer
 	CmdUserInsertTab
 	CmdUserKey
+	CmdUserMoveDot
 	CmdUserParent
 	CmdUserSubprocess
 	CmdUserUndo
@@ -283,6 +284,7 @@ const (
 	PatternPrompt
 	PatternSetPrompt
 	DirectoryPrompt
+	PositionPrompt
 	OptionsPrompt
 )
 
