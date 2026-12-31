@@ -739,6 +739,31 @@ func TestOptionList(t *testing.T) {
 	assert.Equal(t, "(I,N)", optionList(options))
 }
 
+func TestSettingTheWidthRedrawsTheScreen(t *testing.T) {
+	frame, ed, ft := commandFrame(t, "a line that is longer than that")
+	Screen.Fixup(frame)
+
+	frame, ok := runCommands(t, frame, ed, "EP'W=20'")
+	require.True(t, ok)
+	assert.Equal(t, "a line that is longe", ft.Row(1))
+
+	_, ok = runCommands(t, frame, ed, "EP'W=80'")
+	require.True(t, ok)
+	assert.Equal(t, "a line that is longer than that", ft.Row(1))
+}
+
+func TestSettingTheWidthOfAnotherFrameLeavesTheScreen(t *testing.T) {
+	frame, _, ft := commandFrame(t, "a line that is longer than that")
+	other, ok := FrameEdit(frame, "OTHER")
+	require.True(t, ok)
+	Screen.Fixup(frame)
+	ft.ClearScreen()
+
+	require.NoError(t, setwidth(other, 20, false))
+
+	assert.Empty(t, ft.Row(1))
+}
+
 func TestScreenOptions(t *testing.T) {
 	saved := Defaults
 	t.Cleanup(func() { Defaults = saved })
