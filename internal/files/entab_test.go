@@ -58,23 +58,29 @@ func TestTabsAreReadAndWritten(t *testing.T) {
 			out := newWriteFyle(t, in)
 			out.Entab, out.TabWidth = tt.out, 4
 
-			require.True(t, CopyRest(in, out))
+			require.NoError(t, CopyRest(in, out))
 
 			assert.Equal(t, tt.want, written(t, out))
 		})
 	}
 }
 
-func TestATabThatAnEditMovedIsWrittenAsATab(t *testing.T) {
+func TestATabThatAnEditMovedIsFittedAsItIsWritten(t *testing.T) {
 	line := text.NewStrFrom("ab      c        d")
 	line.SetTab(3, 5)
 	line.SetTab(10, 8)
-	out := newWriteFyle(t, nil)
+	for entab, want := range map[Entab]string{
+		EntabAuto:  "ab\t c\td\n",
+		EntabNever: "ab       c      d\n",
+	} {
+		out := newWriteFyle(t, nil)
+		out.Entab = entab
 
-	require.True(t, Write(out, line, line.Len(), text.BreakDefault))
+		require.True(t, Write(out, line, line.Len(), text.BreakDefault))
 
-	assert.Equal(t, "ab\t c\td\n", written(t, out))
-	assert.Equal(t, "ab      c        d", line.String(), "the line itself should not change")
+		assert.Equal(t, want, written(t, out))
+		assert.Equal(t, "ab      c        d", line.String(), "the line itself should not change")
+	}
 }
 
 func TestSwitchingToUTF8KeepsTheTabsBefore(t *testing.T) {

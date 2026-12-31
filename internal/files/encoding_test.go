@@ -241,11 +241,7 @@ func TestSaveAfterASwitch(t *testing.T) {
 	name := filepath.Join(t.TempDir(), "f.txt")
 	require.NoError(t, os.WriteFile(name, []byte("caf\xe9\npaged\nframe\nt\xfcil\nend\n"), 0o644))
 
-	in := &File{Filename: name}
-	require.NoError(t, createOpen(in, nil, true))
-	out := &File{Filename: name, OutputFlag: true}
-	require.NoError(t, createOpen(out, in, true))
-	t.Cleanup(func() { in.OsFile.Close(); out.OsFile.Close(); os.Remove(out.Tnm) })
+	in, out := openToEdit(t, name, File{})
 	readLine := func() string {
 		t.Helper()
 		buf, n, ok := Read(in)
@@ -277,11 +273,7 @@ func TestSaveReadsBackInTheEncodingWritten(t *testing.T) {
 	name := dir + "/f.txt"
 	require.NoError(t, os.WriteFile(name, []byte("caf\xe9\nnext\n"), 0o644))
 
-	in := &File{Filename: name}
-	require.NoError(t, createOpen(in, nil, true))
-	out := &File{Filename: name, OutputFlag: true, Encoding: EncodingUTF8}
-	require.NoError(t, createOpen(out, in, true))
-	t.Cleanup(func() { out.OsFile.Close(); os.Remove(out.Tnm) })
+	in, out := openToEdit(t, name, File{Encoding: EncodingUTF8})
 
 	buf, n, ok := Read(in)
 	require.True(t, ok)

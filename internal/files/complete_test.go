@@ -51,6 +51,7 @@ func TestCompleteFileParam(t *testing.T) {
 		{"AnOptionsValue", "-L g", nil},
 		{"AMissingValue", "-L ", nil},
 		{"AfterTheOptionsEnd", "-- -d", []string{"-- -dash"}},
+		{"AfterAValueAndTheOptionsEnd", "-L go -- -d", []string{"-L go -- -dash"}},
 		{"LeadingSpaces", "  ma", []string{"  main.go"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

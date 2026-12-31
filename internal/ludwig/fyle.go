@@ -280,7 +280,7 @@ func (frame *Frame) endAsSaved(finalBreak files.FinalBreak, wholeFile bool) {
 }
 
 // windthru writes all the remaining input file to the output file.
-func (fs *FileState) windthru(current *Frame, fromSpan bool) bool {
+func (fs *FileState) windthru(current *Frame, fromSpan bool) (ok bool) {
 	if current.OutputFile == 0 {
 		return false
 	}
@@ -294,7 +294,8 @@ func (fs *FileState) windthru(current *Frame, fromSpan bool) bool {
 		}
 	}
 	defer func() {
-		if current.TextModified && !fromSpan {
+		// The reason for a failure must stay to be read.
+		if ok && current.TextModified && !fromSpan {
 			Screen.ClearMsgs(false)
 		}
 	}()
@@ -320,9 +321,11 @@ func (fs *FileState) windthru(current *Frame, fromSpan bool) bool {
 	if current.TextModified {
 		if current.InputFile != 0 {
 			if fs.Files[current.InputFile] != nil {
-				if !fs.Files[current.InputFile].EOF &&
-					!files.CopyRest(fs.Files[current.InputFile], fs.Files[current.OutputFile]) {
-					return false
+				if !fs.Files[current.InputFile].EOF {
+					if err := files.CopyRest(fs.Files[current.InputFile], fs.Files[current.OutputFile]); err != nil {
+						ShowMessage(err)
+						return false
+					}
 				}
 				result = fs.Files[current.InputFile].EOF
 			}

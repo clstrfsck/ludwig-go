@@ -86,6 +86,32 @@ func TestRandomFilesAreWrittenAsRead(t *testing.T) {
 	}
 }
 
+func TestBreakToKeep(t *testing.T) {
+	long := strings.Repeat("x", text.MaxStrLen)
+	const usual = text.BreakDefault
+	for _, tt := range []struct {
+		name, content string
+		want          []text.LineBreak
+	}{
+		{"LF", "a\nb\r\nc", []text.LineBreak{usual, text.BreakCRLF, text.BreakNone}},
+		{"CRLF", "a\r\nb\nc\r\n", []text.LineBreak{usual, text.BreakLF, usual}},
+		{"CRMayNotBeUsual", "a\rb\nc\r", []text.LineBreak{text.BreakCR, usual, text.BreakCR}},
+		{"SplitLineHasNone", "a\nb\r" + long + "x\n", []text.LineBreak{usual, text.BreakCR, usual, usual}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			in := newReadFyle(t, tt.content)
+			var got []text.LineBreak
+			for {
+				if _, _, ok := Read(in); !ok {
+					break
+				}
+				got = append(got, in.BreakToKeep())
+			}
+			assert.Equal(t, tt.want, got)
+		})
+	}
+}
+
 func TestALineWithNoBreakGetsOneBeforeAnother(t *testing.T) {
 	_, in := readAll(t, "a\r\n")
 	out := newWriteFyle(t, in)
@@ -120,7 +146,7 @@ func TestCopyRestKeepsLineBreaks(t *testing.T) {
 	in := newReadFyle(t, "a\r\nb\r\n")
 	out := newWriteFyle(t, in)
 
-	require.True(t, CopyRest(in, out))
+	require.NoError(t, CopyRest(in, out))
 
 	assert.Equal(t, "a\r\nb\r\n", written(t, out))
 }
@@ -129,10 +155,7 @@ func TestSavingTwiceKeepsLineBreaks(t *testing.T) {
 	captureMessages(t)
 	path := filepath.Join(t.TempDir(), "f.txt")
 	require.NoError(t, os.WriteFile(path, []byte("a\r\nb\r\n"), 0o644))
-	in := &File{Filename: path}
-	require.NoError(t, createOpen(in, nil, true))
-	out := &File{OutputFlag: true, Versions: 1}
-	require.NoError(t, createOpen(out, in, true))
+	in, out := openToEdit(t, path, File{Versions: 1})
 
 	for range 2 {
 		require.True(t, Save(in, out, 0))
