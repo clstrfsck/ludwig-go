@@ -1184,6 +1184,7 @@ func (ss *ScreenState) freeBottomLine() {
 		return
 	}
 	height := terminal.TerminalInfo.Height
+	msgRow := ss.MsgRow
 	switch {
 	case ss.MsgRow > height && ss.BotLine.ScrRowNr() < height:
 		// The bottom line is already free, so nothing needs clearing.
@@ -1214,7 +1215,8 @@ func (ss *ScreenState) freeBottomLine() {
 		terminal.MoveCurs(1, ss.MsgRow-1)
 		terminal.DeleteLines(1)
 	}
-	ss.MsgRow--
+	// Not ss.MsgRow-1, as scroll moves MsgRow if there are messages.
+	ss.MsgRow = msgRow - 1
 }
 
 // verify gets verification from user
