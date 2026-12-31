@@ -12,21 +12,10 @@ import (
 )
 
 // buildWordFrame creates a frame containing the given line contents.
-// Non-empty strings are written as line content; empty strings become
-// blank lines (Used=0). The frame's Dot is placed on lines[0] at col 1.
+// The frame's Dot is placed on lines[0] at col 1.
 // The returned lines slice gives direct access to each Line.
 func buildWordFrame(contents []string) (*Frame, []*text.Line) {
-	n := len(contents)
-	frame, lines := setupTestFrame(n)
-
-	for i, s := range contents {
-		if s != "" {
-			setLineContent(lines[i], s)
-		}
-	}
-	frame.Dot.Line = lines[0]
-	frame.Dot.Col = 1
-	return frame, lines
+	return contentLinesInFrame(contents)
 }
 
 // newDotMark creates and registers a Mark at the given line/col.

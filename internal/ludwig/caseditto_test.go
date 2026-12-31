@@ -3,7 +3,6 @@
 package ludwig
 
 import (
-	"slices"
 	"strings"
 	"testing"
 
@@ -102,6 +101,7 @@ func TestDittoInAFullLineInsertsNothing(t *testing.T) {
 func TestCaseAndDittoCommands(t *testing.T) {
 	keepKeyboardMode(t)
 	editMode = modeOvertype
+	const refused = ""
 
 	for _, tc := range []struct {
 		name    string
@@ -111,20 +111,20 @@ func TestCaseAndDittoCommands(t *testing.T) {
 		// source is the line the command copies from, for a ditto.
 		source, line string
 		col          int
-		want         string // empty if the command is refused
+		want         string // refused, for a command that is not allowed
 		wantCol      int
 	}{
 		{"Up", CmdCaseUp, LeadParamNone, 1, "", "hello", 1, "Hello", 2},
 		{"UpPlus", CmdCaseUp, LeadParamPlus, 1, "", "hello", 2, "hEllo", 3},
 		{"UpCount", CmdCaseUp, LeadParamPInt, 5, "", "hello world", 1, "HELLO world", 6},
 		{"UpToTheLastCharacter", CmdCaseUp, LeadParamPInt, 5, "", "hello", 1, "HELLO", 6},
-		{"UpTooFar", CmdCaseUp, LeadParamPInt, 6, "", "hello", 1, "", 0},
+		{"UpTooFar", CmdCaseUp, LeadParamPInt, 6, "", "hello", 1, refused, 0},
 		{"UpToTheEnd", CmdCaseUp, LeadParamPIndef, 0, "", "hello", 3, "heLLO", 6},
 		{"UpToTheEndFromTheEnd", CmdCaseUp, LeadParamPIndef, 0, "", "hello", 6, "hello", 6},
-		{"UpToTheEndFromPastIt", CmdCaseUp, LeadParamPIndef, 0, "", "hello", 7, "", 0},
+		{"UpToTheEndFromPastIt", CmdCaseUp, LeadParamPIndef, 0, "", "hello", 7, refused, 0},
 		{"UpMinus", CmdCaseUp, LeadParamMinus, -1, "", "hello", 3, "hEllo", 2},
 		{"UpBackToTheStart", CmdCaseUp, LeadParamNInt, -2, "", "hello", 3, "HEllo", 1},
-		{"UpBackTooFar", CmdCaseUp, LeadParamNInt, -3, "", "hello", 3, "", 0},
+		{"UpBackTooFar", CmdCaseUp, LeadParamNInt, -3, "", "hello", 3, refused, 0},
 		{"UpToTheStart", CmdCaseUp, LeadParamNIndef, 0, "", "hello", 4, "HELlo", 1},
 		{"Low", CmdCaseLow, LeadParamPInt, 4, "", "UPPERCASE TEXT", 5, "UPPErcasE TEXT", 9},
 		{"Edit", CmdCaseEdit, LeadParamPInt, 9, "", "HeLLo WoRLd", 1, "Hello WorLd", 10},
@@ -137,18 +137,17 @@ func TestCaseAndDittoCommands(t *testing.T) {
 		{"DittoUpPlus", CmdDittoUp, LeadParamPlus, 1, "ABCDE", "12345", 5, "1234E", 6},
 		{"DittoUpCount", CmdDittoUp, LeadParamPInt, 4, "ABCDEFGHIJ", "1234567890", 3, "12CDEF7890", 7},
 		{"DittoUpAll", CmdDittoUp, LeadParamPInt, 3, "ABC", "12345", 1, "ABC45", 4},
-		{"DittoUpTooFar", CmdDittoUp, LeadParamPInt, 4, "ABC", "12345", 1, "", 0},
-		{"DittoUpNothingThere", CmdDittoUp, LeadParamPInt, 1, "", "12345", 1, "", 0},
+		{"DittoUpTooFar", CmdDittoUp, LeadParamPInt, 4, "ABC", "12345", 1, refused, 0},
+		{"DittoUpNothingThere", CmdDittoUp, LeadParamPInt, 1, "", "12345", 1, refused, 0},
 		{"DittoUpNoneOfIt", CmdDittoUp, LeadParamPInt, 0, "AB", "12345", 5, "12345", 5},
 		{"DittoUpPastTheLinesEnd", CmdDittoUp, LeadParamPInt, 1, "ABCDE", "12", 4, "12 D", 5},
 		{"DittoUpToTheEnd", CmdDittoUp, LeadParamPIndef, 0, "COMPLETE LINE", "short", 3, "shMPLETE LINE", 14},
 		{"DittoDown", CmdDittoDown, LeadParamNone, 1, "ABCDE", "12345", 1, "A2345", 2},
 		{"DittoDownCount", CmdDittoDown, LeadParamPInt, 3, "ABCDEFGHIJ", "1234567890", 5, "1234EFG890", 8},
 		{"DittoDownLongerThanTheLine", CmdDittoDown, LeadParamPInt, 7, "BELOW LINE", "123", 1, "BELOW L", 8},
-		{"DittoDownMinus", CmdDittoDown, LeadParamNInt, -4, "ABCDE", "12345", 4, "", 0},
+		{"DittoDownMinus", CmdDittoDown, LeadParamNInt, -4, "ABCDE", "12345", 4, refused, 0},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			useFakeTerminal(t, 40, 5)
 			contents := []string{"", tc.line, ""}
 			switch tc.command {
 			case CmdDittoUp:
@@ -161,30 +160,31 @@ func TestCaseAndDittoCommands(t *testing.T) {
 
 			ok := caseDittoCommand(frame, tc.command, tc.rept, tc.count, true)
 
-			if tc.want == "" {
-				assert.False(t, ok)
-				assert.Equal(t, contents[1], getLineContent(lines[1]))
-				assert.Equal(t, tc.col, frame.Dot.Col)
-				assert.False(t, frame.TextModified)
-				assert.Nil(t, frame.Marks[text.MarkEquals])
-				return
+			allowed := tc.want != refused
+			wantCol := tc.col
+			if allowed {
+				contents[1], wantCol = tc.want, tc.wantCol
 			}
-			assert.True(t, ok)
-			contents[1] = tc.want
+			assert.Equal(t, allowed, ok)
 			assert.Equal(t, contents, frameText(frame))
-			assert.Equal(t, tc.wantCol, frame.Dot.Col)
-			assert.True(t, frame.TextModified)
-			assertMarkAt(t, frame.Marks[text.MarkEquals], lines[1], tc.col)
-			assertMarkAt(t, frame.Marks[text.MarkModified], lines[1], tc.wantCol)
+			assert.Equal(t, wantCol, frame.Dot.Col)
+			assertCaseDittoMarks(t, frame, allowed, lines[1], tc.col, wantCol)
 		})
 	}
 }
 
-func assertMarkAt(t *testing.T, mark *text.Mark, line *text.Line, col int) {
+// assertCaseDittoMarks checks what a command that started in column from and
+// ended in column to of line did to the marks of frame, which had no Equals mark
+// and had not been modified. One that did nothing leaves them alone.
+func assertCaseDittoMarks(t *testing.T, frame *Frame, did bool, line *text.Line, from, to int) {
 	t.Helper()
-	require.NotNil(t, mark)
-	assert.Same(t, line, mark.Line)
-	assert.Equal(t, col, mark.Col)
+	assert.Equal(t, did, frame.TextModified)
+	if !did {
+		assert.Nil(t, frame.Marks[text.MarkEquals])
+		return
+	}
+	assertMarkAt(t, frame.Marks[text.MarkEquals], line, from)
+	assertMarkAt(t, frame.Marks[text.MarkModified], line, to)
 }
 
 func TestDittoWithNoLineToCopyFrom(t *testing.T) {
@@ -208,15 +208,13 @@ func TestDittoOfPartOfATabCopiesSpaces(t *testing.T) {
 
 	require.True(t, caseDittoCommand(frame, CmdDittoUp, LeadParamPIndef, 0, true))
 
-	assert.Equal(t, "1234    c", getLineContent(lines[1]))
-	for start := range lines[1].Str.Tabs(1, lines[1].Used) {
-		assert.Fail(t, "there should be no tab", "in column %d", start)
-	}
+	assert.Equal(t, "1234    c", tabbedText(lines[1]))
 }
 
 // TestKeysThatGoOnWithCaseAndDitto types keys while a command waits to see
 // whether to go on. The one that ends it must be left for the editor.
 func TestKeysThatGoOnWithCaseAndDitto(t *testing.T) {
+	const above, current, below = "12345", "abCDe", "ABCDE"
 	for _, tc := range []struct {
 		name    string
 		command Commands
@@ -235,14 +233,14 @@ func TestKeysThatGoOnWithCaseAndDitto(t *testing.T) {
 		{"Backwards", CmdCaseUp, LeadParamMinus, -1, 6, "ULx", "abcDE", 3, 0},
 		{"BackwardsAfterACount", CmdCaseUp, LeadParamNInt, -2, 6, "Lx", "abcDE", 3, 0},
 		{"BackToTheStart", CmdCaseUp, LeadParamNIndef, 0, 3, "Ux", "ABCDe", 1, 1},
-		{"NothingToDo", CmdCaseUp, LeadParamPInt, 9, 1, "x", "abCDe", 1, 1},
+		{"NothingToDo", CmdCaseUp, LeadParamPInt, 9, 1, "x", current, 1, 1},
 		{"NotADitto", CmdCaseUp, LeadParamNone, 1, 1, "\"", "AbCDe", 2, 0},
 		{"EitherDitto", CmdDittoUp, LeadParamNone, 1, 1, "'\"'x", "1B3De", 5, 0},
 		{"DittoBackwards", CmdDittoDown, LeadParamMinus, -1, 4, "'\"x", "1BCDe", 1, 0},
 		{"NotACaseChange", CmdDittoUp, LeadParamNone, 1, 1, "U", "1bCDe", 2, 0},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			frame, _, ft := commandFrame(t, "12345", "abCDe", "ABCDE")
+			frame, _, ft := commandFrame(t, above, current, below)
 			editMode = modeOvertype
 			line := frame.LineFromNumber(2)
 			frame.Dot = text.MarkCreate(line, tc.col, frame.Dot)
@@ -252,18 +250,15 @@ func TestKeysThatGoOnWithCaseAndDitto(t *testing.T) {
 
 			assert.True(t, caseDittoCommand(frame, tc.command, tc.rept, tc.count, false))
 
-			assert.Equal(t, []string{"12345", tc.want, "ABCDE"}, frameText(frame))
+			assert.Equal(t, []string{above, tc.want, below}, frameText(frame))
 			assert.Equal(t, tc.wantCol, frame.Dot.Col)
 			assert.Equal(t, []int{int(tc.keys[len(tc.keys)-1])}, ft.keys, "the keys left")
 			assert.Equal(t, tc.beeps, ft.beeps)
-			if tc.want == "abCDe" {
-				assert.False(t, frame.TextModified)
-				assert.Nil(t, frame.Marks[text.MarkEquals])
-				return
+			did := tc.want != current
+			assertCaseDittoMarks(t, frame, did, line, tc.col, tc.wantCol)
+			if did {
+				assert.Contains(t, ft.Rows(), tc.want)
 			}
-			assert.True(t, slices.Contains(ft.Rows(), tc.want), "the screen: %q", ft.Rows())
-			assertMarkAt(t, frame.Marks[text.MarkEquals], line, tc.col)
-			assertMarkAt(t, frame.Marks[text.MarkModified], line, tc.wantCol)
 		})
 	}
 }
