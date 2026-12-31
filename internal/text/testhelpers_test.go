@@ -10,12 +10,6 @@ const maxTestSpace = 1000000
 // are, by default as far as tabbedStr expands tabs to.
 var testTabWidth = 4
 
-// emptyTestFrame creates a frame containing a single empty content line plus
-// the trailing NULL/sentinel line.
-func emptyTestFrame() (*Frame, *Line) {
-	return contentFrame("")
-}
-
 // contentFrame creates a frame containing a single content line plus the
 // trailing NULL/sentinel line.
 func contentFrame(content string) (*Frame, *Line) {
