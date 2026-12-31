@@ -37,7 +37,8 @@ func searchForward(contained predicate, line *text.Line, col int) (*text.Line, i
 
 // searchBackward finds the first character for which contained returns true,
 // at or before (line, col), scanning backward.
-// Returns the matching (line, col), or (nil, 0) if not found.
+// Returns the matching (line, col), or (nil, 0) if not found. With bridge set, a
+// search that stops at the start of a line returns (line, 0), just before it.
 func searchBackward(contained predicate, line *text.Line, col int, bridge bool) (*text.Line, int) {
 	for line != nil {
 		if line.Used < col {
@@ -51,13 +52,13 @@ func searchBackward(contained predicate, line *text.Line, col int, bridge bool) 
 				return line, j
 			}
 		}
-		if line.Prev() != nil {
-			line = line.Prev()
+		// The end of the line before counts as a space.
+		if bridge && (line.Prev() == nil || contained(' ')) {
+			return line, 0
+		}
+		line = line.Prev()
+		if line != nil {
 			col = line.Used + 1
-		} else if bridge {
-			return line, col // This is safe since only -1BR is allowed
-		} else {
-			return nil, 0
 		}
 	}
 	return nil, 0

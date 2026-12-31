@@ -54,7 +54,9 @@ func TestSearchBackward(t *testing.T) {
 		{"TheLastCharacterIsNotPastTheEnd", "abc", " ", markPlace{1, 3}, false, markPlace{}},
 		{"FromPastTheEndOfALine", "abc", "c", markPlace{1, 5}, false, markPlace{1, 3}},
 		{"NotFound", "abc", "x", markPlace{1, 3}, false, markPlace{}},
-		{"NotFoundByBridgeStaysPut", "abc", "x", markPlace{1, 3}, true, markPlace{1, 3}},
+		{"NotFoundByBridge", "abc", "x", markPlace{1, 3}, true, markPlace{1, 0}},
+		{"BridgeStopsAtTheEndOfTheLineBefore", "abc|xyz", " c", markPlace{2, 3}, true, markPlace{2, 0}},
+		{"BridgeGoesOnToTheLineBefore", "abc|xyz", "c", markPlace{2, 3}, true, markPlace{1, 3}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			_, lines := contentLinesInFrame(strings.Split(tc.text, "|"))
@@ -96,7 +98,6 @@ func TestNextbridgeCommand(t *testing.T) {
 		{"BackwardNotTheCharacterBeforeDot", "a b c", 5, -1, " ", next, true, 3},
 		{"NotFoundBackward", "hello", 3, -1, "x", next, false, 3},
 		{"BridgeStopsAtAnotherCharacter", "hello", 2, 1, "aeiou", bridge, true, 3},
-		{"BridgeBackward", "xaab", 4, -1, "a", bridge, true, 2},
 		{"Range", "HELLO world", 1, 1, "a..z", next, true, 7},
 		{"RangeLeavesOutItsDots", "X.b", 1, 1, "a..z", next, true, 3},
 		{"TwoRanges", "X.b5", 1, 1, "0..9a..z", next, true, 3},
@@ -117,6 +118,38 @@ func TestNextbridgeCommand(t *testing.T) {
 			} else {
 				assert.Nil(t, frame.Marks[text.MarkEquals])
 			}
+		})
+	}
+}
+
+// TestBridgeBackward checks that Dot goes back only over characters of the set.
+// The end of a line counts as a space.
+func TestBridgeBackward(t *testing.T) {
+	for _, tc := range []struct {
+		name, text, command string
+		dot, want           markPlace
+	}{
+		{"ToAnotherCharacter", "xaab", "-BR'a'", markPlace{1, 4}, markPlace{1, 2}},
+		{"ToTheStartOfTheFrame", "aaab", "-BR'a'", markPlace{1, 4}, markPlace{1, 1}},
+		{"ToTheStartOfALine", "b|aaab", "-BR'a'", markPlace{2, 4}, markPlace{2, 1}},
+		{"ToTheStartOfALineAfterAnEmptyOne", "b||aaab", "-BR'a'", markPlace{3, 4}, markPlace{3, 1}},
+		{"OverTheEndsOfLines", "b  |  | c", "-BR' '", markPlace{3, 2}, markPlace{1, 2}},
+		{"OverTheEndsOfLinesToTheStartOfTheFrame", " | c", "-BR' '", markPlace{2, 2}, markPlace{1, 1}},
+		{"OverNothing", "baab", "-BR'x'", markPlace{1, 3}, markPlace{1, 3}},
+		{"OverNothingAtTheStartOfTheFrame", "aaa", "-BR'x'", markPlace{1, 1}, markPlace{1, 1}},
+		{"OverNothingAtTheStartOfALine", "b|aaab", "-BR'x'", markPlace{2, 1}, markPlace{2, 1}},
+		{"OverNothingPastTheEndOfALine", "aaa", "-BR'a'", markPlace{1, 6}, markPlace{1, 6}},
+		{"FromPastTheEndOfALine", "ab", "-BR' '", markPlace{1, 6}, markPlace{1, 3}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			frame, ed, _ := commandFrame(t, strings.Split(tc.text, "|")...)
+			putDot(frame, tc.dot)
+
+			_, ok := runCommands(t, frame, ed, tc.command)
+
+			assert.True(t, ok)
+			assert.Equal(t, tc.want, placeOf(frame.Dot))
+			assert.Equal(t, tc.dot, placeOf(frame.Marks[text.MarkEquals]))
 		})
 	}
 }
