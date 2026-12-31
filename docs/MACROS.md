@@ -1,0 +1,167 @@
+# Recording a procedure
+
+This is a design to be agreed before any code is written. `UL` (Learn) would
+write down what is done at the keyboard as a command procedure, to be read,
+edited and then run. The result is a first draft, not an exact replay.
+
+- `UL/name/` starts recording into a new frame, `name`. `UL` alone stops.
+- `ED/name/` opens it, to be edited, and `EX/name/` runs it. `>EX/name/` repeats it
+  until it fails, so it needs no brackets of its own.
+- `UR` (Recall), which the code also has a name for, is not needed.
+
+`UL` is free in both command sets.
+
+## What it writes
+
+One command to a line, in the command set in use. Finding `foo`, deleting three
+characters, typing `bar`, then RETURN and the down arrow twice gives:
+
+```text
+G/foo/
+3D
+I/bar/
+ZC
+2ZD
+```
+
+- **A key** is written as the command it is bound to. The same key again raises the
+  count.
+- **Typed text** is written as `I` or `O`, with a delimiter that is not in it.
+- **A reply to a prompt** is written as the command's parameter.
+- **A command line** is written as it was typed.
+- **A search** is written only if a match was accepted. Matches passed over with `N`
+  are counted, so accepting the second gives `2G/foo/`. Giving up leaves nothing.
+- **A cursor key that could not move** is left out. Typed, it only beeps, but in a
+  procedure it fails, and would end the procedure there.
+- **A paste** is written as `I`, with its lines.
+- **The mouse** is written as the commands that do the same, below.
+- **What has no command**, such as a key in a directory listing, is written as a
+  comment.
+- **The command that stops the recording** is left out.
+
+## The mouse
+
+The mouse works as it does now. What is written comes from where Dot was before and
+after, not from the place on the screen:
+
+| Mouse | Written as |
+|---|---|
+| Click two lines down, at column 5 | `UM/+2,5/ ! click` |
+| Drag from there to three lines further down, at column 9 | `UM/+2,5/`, then `UM/+3,9/ ! drag` |
+| Backspace on a selection | `=D` |
+| Secondary click on a selection | `=UT` |
+| Secondary click with none | `UM`, then the paste as `I` |
+| Wheel | nothing, unless it moved Dot, when it is a click |
+
+A click says where, but not why: at the end of the line, say, or on a word. The
+comment shows which lines to replace with a search or a word command.
+
+### UM, a new command
+
+`UM/line,column/` moves Dot by line and column at once, and sets the Equals mark to
+where Dot was, as a click does. `2A 4J` is two jumps, so it leaves the Equals mark in
+the wrong place for a `=D` after it.
+
+- **Line:** `+2` and `-2` count from Dot's line, `+0` is Dot's line, and `12` is
+  line 12 of the frame.
+- **Column:** `+5` and `-5` count from Dot's column, and `5` is column 5. It may be
+  past the end of the line's text.
+- It fails, moving nothing, if there is no such line or column. It takes no leading
+  parameter.
+
+The mouse and `UM` share the code that moves Dot. `UM` is of use by itself:
+`UM/+3,1/ =D` deletes from Dot to the start of the third line down. The name is free
+in both command sets.
+
+## Helping the script to work
+
+- **What a key did is written, not only its name.** Text that wrapped is written as
+  an insert for each line with `SL` between them, and TAB as `ZT` or as the
+  white space it put in.
+- **Undo takes commands back out.** `UU` in a procedure is not the same as `UU`
+  typed: it undoes the whole procedure so far. So undoing while recording removes the
+  commands of the steps undone, and redoing puts them back. Undoing past the start of
+  the recording is written as a comment.
+- **Rubbing out is tidied.** `helo`, rubout, `lo` gives `I/hello/`, not three
+  commands.
+- **A failed script says where it stopped.** Now it only beeps. A procedure run by a
+  typed `EX` would say `Stopped at line 2 of FIX: 3D`. This helps with every
+  procedure, not only recorded ones. Compiled code has to keep the line each
+  command came from. A failure dealt with by a handler says nothing. A `>EX` that
+  ends by failing does say so, which also shows whether it ended where it should.
+
+One `UU` already undoes all that a script did, so it is safe to try.
+
+## Why the commands are not nested
+
+Each command could go in the success handler of the one before,
+`G/foo/[3D[I/bar/]]`, so that it runs only if that one worked. A plain sequence
+does this already: a command that fails with no handler ends the procedure. A
+handler, even an empty one, also makes the failure count as handled:
+
+| Procedure, on three lines that each have a `foo` | Result |
+|---|---|
+| `>(G/foo/ 3D I/bar/)` | Changes all three, and stops |
+| `>(G/foo/[3D[I/bar/]])` | Never stops |
+| `>(G/foo/[3D[I/bar/:XF]:XF])` | Changes all three, and stops |
+| `G/zip/ I/after/`, with no `zip` | Fails, inserting nothing |
+| `G/zip/[I/!/] I/after/`, with no `zip` | Inserts `after`, and succeeds |
+
+So nesting would lose the failure that ends a loop, unless every level also had
+`:XF`. A plain list is also easier to edit: a line can be added, removed or moved
+without matching brackets. A handler is best added by hand, where a failure should
+do something: `G/foo/[3D I/bar/:I/none/]`.
+
+## What will not match
+
+**Keys whose effect depends on the window**, such as the paging keys, are written as
+the key's command, and may land elsewhere on other text.
+
+## How it would work
+
+`GetKey` records each key read, and `TakeBackKey` takes it off again. A few
+places then replace the keys they read with what they meant: the command line
+in `executeImmedScreen`, the reply in `GetHelpedInput`, and the answer in
+`ScreenState.verify`. Commands that read further keys themselves, such as a held
+cursor key, need nothing. The list is turned into text when recording stops.
+
+`UK` throws away a procedure's text once compiled. It has to keep it, so that a key
+bound to a procedure can be written as that procedure, in brackets.
+
+`UL` says `Recording into name.` and, when it stops, how many commands were
+written. `ES` shows `recording` meanwhile. If a span or frame `name` exists, `UL/name/` fails
+rather than replace it. An interrupt abandons a command, not the recording.
+
+## Trial
+
+A throwaway recorder, about 60 lines, was driven with ten short key sequences, and
+each script run on a fresh copy of the text.
+
+- **Seven gave the same text as typing:** the example above with more typing, a
+  match passed over, a search given up, a mistake rubbed out, counts typed on
+  command lines, words, and a replace.
+- **Two differed** because of cursor keys that could not move, before the rule
+  above that leaves them out. That rule has not been tried.
+- **One differed** because typed text wrapped, before the rule above for that.
+
+Further runs showed that `>EX` repeats a script and ends, that RETURN and TAB come out
+right with options `N` and `T` set in the script, that a script with `UU` in it goes
+wrong, and that a failure gives no message. `UM`, the rules under "Helping the script
+to work", recording the mouse, pastes, `UK` procedures, overtype mode and the new
+command set have not been tried.
+
+## Steps
+
+One branch, a commit for each:
+
+1. **`UM`**, shared with the mouse.
+2. **A failed `EX` says where it stopped.**
+3. **`UK` keeps the text of a procedure.**
+4. **Recording**, from keys to a list of what they meant, with unit tests.
+5. **`UL`**, writing the frame, and `ES`.
+6. **The mouse.**
+
+Each brings its own part of the specification, both help files, `ludwig.1` and
+`NEW-FEATURES.md`. The last marks item 5 of `IMPROVEMENTS.md` as done.
+
+Tests type a sequence, run its script on the same text, and compare the two.
