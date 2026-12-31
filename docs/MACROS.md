@@ -87,12 +87,30 @@ in both command sets.
 - **Rubbing out is tidied.** `helo`, rubout, `lo` gives `I/hello/`, not three
   commands.
 - **A failed script says where it stopped.** Now it only beeps. A procedure run by a
-  typed `EX` would say `Stopped at line 2 of FIX: 3D`. This helps with every
+  typed `EX` would say `Stopped at line 3 of FIX: G/foo/`. This helps with every
   procedure, not only recorded ones. Compiled code has to keep the line each
   command came from. A failure dealt with by a handler says nothing. A `>EX` that
   ends by failing does say so, which also shows whether it ended where it should.
+  The details are below.
 
 One `UU` already undoes all that a script did, so it is safe to try.
+
+### Where a script stopped
+
+- `EN`, `FX`, `^` and CTRL/G say so as `EX` does, and `SX`, `SE` and `TX` in the new command
+  set. `FX`, `^` and CTRL/G name the frame COMMAND, which holds what they ran.
+- A key bound to just an `EX`, such as `>EX/fix/`, says so. One bound to several commands is a
+  procedure with no name, and only beeps.
+- A failure inside a nested `EX` is given as the line of the outer procedure that ran it.
+- `XF` and `XA` are given as the place, unless a handler deals with the `XF`. A handler after
+  the `EX` on the command line counts too.
+- A command's own message comes first.
+- An interrupt says nothing. Nor does a procedure that does not compile, which shows its
+  error in its frame.
+- Batch mode says so before `COMMAND FAILED`. The commands on standard input count as typed.
+- The initialization file still fails without a message.
+- In the script above the `G` is the likely command to fail, as `D` succeeds past the end of
+  a line.
 
 ## Why the commands are not nested
 
@@ -161,7 +179,7 @@ command set have not been tried.
 One branch, a commit for each:
 
 1. **`UM`**, shared with the mouse. (Done.)
-2. **A failed `EX` says where it stopped.**
+2. **A failed `EX` says where it stopped.** (Done.)
 3. **`UK` keeps the text of a procedure.**
 4. **Recording**, from keys to a list of what they meant, with unit tests.
 5. **`UL`**, writing the frame, and `ES`.
