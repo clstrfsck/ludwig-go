@@ -211,7 +211,7 @@ func SetScreenOptions() {
 // setOptions sets options on frame and Defaults.Options if requested
 func (p *tparParser) setOptions(frame *Frame, setInitial bool) error {
 	highlighting := false
-	showedBlanks := frame.Options.Has(text.OptTrailingBlanks)
+	old := frame.Options
 	err := p.eachOption(func(ch rune, seton bool) error {
 		if ch == 'S' {
 			if setInitial {
@@ -232,7 +232,8 @@ func (p *tparParser) setOptions(frame *Frame, setInitial bool) error {
 		highlighting = highlighting || ch == highlightLetter
 		return nil
 	})
-	if frame.Options.Has(text.OptTrailingBlanks) != showedBlanks && terminal.LudwigMode == terminal.LudwigScreen {
+	changed := func(opt text.FrameOptionsElts) bool { return frame.Options.Has(opt) != old.Has(opt) }
+	if (changed(text.OptTrailingBlanks) || changed(text.OptShowTabs)) && terminal.LudwigMode == terminal.LudwigScreen {
 		Screen.redraw()
 	}
 	if highlighting {
@@ -854,6 +855,7 @@ const highlightLetter = 'H'
 // frameOptions lists the frame options, in the order EP and EP'O=S'
 // display them.
 var frameOptions = []frameOption{
+	{'A', text.OptShowTabs, "Arrows for Tabs"},
 	{'B', text.OptBracketMatch, "Matching Brackets"},
 	{'F', text.OptFindAsTyped, "Find as Typed"},
 	{'G', text.OptSearchMatches, "Search Matches"},

@@ -676,7 +676,7 @@ func TestShowOptionsForNewFrames(t *testing.T) {
 
 func TestEachOptionLetterSetsItsOwnFlag(t *testing.T) {
 	flags := map[rune]text.FrameOptionsElts{
-		'B': text.OptBracketMatch, 'G': text.OptSearchMatches, 'I': text.OptAutoIndent,
+		'A': text.OptShowTabs, 'B': text.OptBracketMatch, 'G': text.OptSearchMatches, 'I': text.OptAutoIndent,
 		'F': text.OptFindAsTyped, 'H': text.OptHighlight, 'L': text.OptLineNumbers, 'N': text.OptNewLine, 'T': text.OptTabKeyInserts,
 		'V': text.OptTrailingBlanks, 'W': text.OptAutoWrap,
 	}
@@ -710,6 +710,7 @@ func TestShowOptionsListsEveryOptionInOrder(t *testing.T) {
 	require.Len(t, screens, 1)
 	assert.Contains(t, screens[0], strings.Join([]string{
 		"    Show current options  S",
+		"    Arrows for Tabs       A       Off",
 		"    Matching Brackets     B       Off",
 		"    Find as Typed         F       Off",
 		"    Search Matches        G       Off",

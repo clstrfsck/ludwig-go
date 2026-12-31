@@ -215,7 +215,7 @@ func (ss *ScreenState) drawMarked(line *text.Line, first, last int, standOut boo
 		for end < last && styleAt(line, end+1) == style {
 			end++
 		}
-		ss.drawMarkedText(line, col, line.Str.Slice(col, end-col+1), style, standOut)
+		ss.drawMarkedText(line, col, ss.shownText(line, col, end), style, standOut)
 		col = end + 1
 	}
 }

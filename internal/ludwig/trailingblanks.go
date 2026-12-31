@@ -20,7 +20,7 @@ const (
 // The characters that show blanks where no background can.
 const (
 	shownSpace = "·"
-	shownTab   = "→"
+	shownTab   = '→'
 )
 
 // trailingStyle is the terminal style of the blanks at the end of a line, or 0
@@ -118,7 +118,7 @@ func (ss *ScreenState) drawBlanks(line *text.Line, first, last int) {
 	terminal.MoveCurs(gutterWidth(ss.Frame)+cellOf(line, offset, first), line.ScrRowNr())
 	if syntaxTheme != nil && trailingStyle != 0 {
 		terminal.SetStyle(trailingStyle)
-		terminal.DisplayStr(spc(last-first+1), false)
+		terminal.DisplayStr(ss.shownText(line, first, last), false)
 		terminal.SetStyle(0)
 		return
 	}
@@ -137,7 +137,7 @@ func shownBlanks(line *text.Line, first, last int) string {
 		}
 		end := min(start+width-1, last)
 		sb.WriteString(strings.Repeat(shownSpace, start-first))
-		sb.WriteString(shownTab + spc(end-start))
+		sb.WriteString(string(shownTab) + spc(end-start))
 		first = end + 1
 	}
 	sb.WriteString(strings.Repeat(shownSpace, last+1-first))

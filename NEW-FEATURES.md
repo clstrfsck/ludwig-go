@@ -51,6 +51,7 @@ New editor parameters.  Options `B`, `F`, `G`, `H`, `T` and `V` are on to start 
 
 | Parameter | What it does |
 |---|---|
+| `EP'O=A'` | Shows where [tabs](#tabs) are |
 | `EP'O=B'` | Marks [matching brackets](#matching-brackets) |
 | `EP'O=F'` | Finds the target of `G` [as it is typed](#searching-and-patterns) |
 | `EP'O=G'` | Marks the [other matches](#searching-and-patterns) of a search |
@@ -113,6 +114,7 @@ A tab in a file stays a tab.  It is drawn as spaces up to the next tab stop, and
 Dot can move through its columns.  Edit the text before it and it gets narrower
 or wider, so what you see is what is saved.
 
+- `EP'O=A'` shows each tab by a `→` where it starts, to tell tabs from spaces.
 - `UI` inserts a tab, and `3UI` inserts three.
 - Option `T`, on by default, makes the TAB key insert white space up to the next
   tab stop in insert mode.  With `EP'O=(-T)'` TAB moves Dot there, as it used to.

@@ -225,6 +225,15 @@ def test_a_tab_at_the_end_of_a_line_waits_for_text(editor):
     assert _saved(ed) == "ab\t\tz\nend\n"
 
 
+def test_arrows_show_where_tabs_are(editor):
+    ed = _editor(editor, "\ta\tb\n        c\n")
+    ed.command("EP'O=A'")
+    assert ed.row(0) == "→       a→      b"
+    assert ed.row(1) == "        c"
+    ed.command("EP'O=(-A)'")
+    assert ed.row(0) == "        a       b"
+
+
 def test_a_tab_at_the_end_of_a_line_stays(editor):
     ed = _at_the_end_of_ab(editor)
     ed.send("\t")

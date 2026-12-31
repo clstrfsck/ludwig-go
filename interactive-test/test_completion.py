@@ -167,7 +167,7 @@ def test_ep_settings_are_completed_and_shown(editor):
     assert "K= Keyboard Mode: Insert" in _row_with(ed, "K=")
     ed.send("\r")
     ed.send("o=")
-    assert ed.row(23).startswith("[Editing options]  B Matching Brackets: On")
+    assert ed.row(23).startswith("[Editing options]  A Arrows for Tabs: Off  B Matching Brackets: On")
     ed.send("-w")
     assert ed.row(23).startswith("[Wrap at Right Margin: Off, now Off]  W")
     for _ in "-w":
