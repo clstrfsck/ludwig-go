@@ -273,10 +273,7 @@ func (fyle *File) ChangeSettings(s Settings) error {
 	changed.ending = ending{}
 	changed.OsFile, err = replaceOutput(fyle, func(writer *bufio.Writer) error {
 		changed.writer = writer
-		if !CopyRest(in, &changed) {
-			return errors.New("the text could not be written")
-		}
-		return nil
+		return CopyRest(in, &changed)
 	})
 	if err != nil {
 		return fmt.Errorf("Cannot change (%s): %w", fyle.Filename, err)
@@ -332,10 +329,10 @@ func WouldChange(in, out *File, lines iter.Seq[*text.Line]) (bool, *text.Line, e
 			}
 			return true, line, nil
 		}
-		ok := Write(trial, &line.Str, line.Used, line.Break())
+		err := trial.write(&line.Str, line.Used, line.Break())
 		ends.add(line, trial, compared.same)
-		if !ok {
-			return compared.result(ends, io.ErrShortWrite)
+		if err != nil {
+			return compared.result(ends, err)
 		}
 	}
 	if err := trial.finish(); err != nil {

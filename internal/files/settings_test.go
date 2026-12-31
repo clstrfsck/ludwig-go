@@ -37,7 +37,10 @@ func savedWith(t *testing.T, content string, s Settings) string {
 		require.True(t, Write(out, line, n, in.BreakToKeep()))
 	}
 	require.NoError(t, out.finish())
-	return written(t, out)
+	saved := written(t, out)
+	_, reread := readAll(t, saved)
+	require.Equal(t, reread.LCounter, out.LCounter, "the lines counted as written to %q", saved)
+	return saved
 }
 
 func TestSettingsAreAppliedToWhatIsWritten(t *testing.T) {
@@ -137,6 +140,7 @@ func TestSettingsThatCannotBeMade(t *testing.T) {
 		{ParseOutput, []string{"-e"}},
 		{ParseInput, []string{"-e", "lf", path}},
 		{ParseInput, []string{"-z", path}},
+		{ParseInput, []string{"-zt", path}},
 		{ParseGlobalInput, []string{"-n", path}},
 		{ParseExecute, []string{"-N", path}},
 	} {

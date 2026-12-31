@@ -132,6 +132,11 @@ func (fyle *File) Flush() error {
 	return fyle.writer.Flush()
 }
 
+// writeError says that err stopped output file fyle being written.
+func (fyle *File) writeError(err error) error {
+	return fmt.Errorf("Error writing (%s): %w", fyle.Tnm, err)
+}
+
 // Close closes a file
 // Action is an integer interpreted as follows:
 //
@@ -166,7 +171,7 @@ func Close(fyle *File, action int, msgs bool) error {
 	// an output file to close
 	if action != 1 {
 		if err := fyle.finish(); err != nil {
-			return fmt.Errorf("Error writing (%s): %w", fyle.Tnm, err)
+			return fyle.writeError(err)
 		}
 	}
 	if action != 2 && fyle.OsFile.Close() != nil {
@@ -271,7 +276,7 @@ func Abandon(fyle *File) (kept bool, err error) {
 	flushErr := fyle.finish()
 	closeErr := fyle.OsFile.Close()
 	if err := errors.Join(flushErr, closeErr); err != nil {
-		return false, fmt.Errorf("Error writing (%s): %w", fyle.Tnm, err)
+		return false, fyle.writeError(err)
 	}
 	return true, nil
 }
@@ -310,18 +315,18 @@ func Read(fyle *File) (*text.Str, int, bool) {
 	return fyle.decoded, outlen, ok
 }
 
-// CopyRest copies the unread rest of in to out, and reports whether every
-// line was written. The editor never holds these lines, so a line too long
-// for it is copied whole.
-func CopyRest(in, out *File) bool {
+// CopyRest copies the unread rest of in to out, stopping at the first line that
+// cannot be written. The editor never holds these lines, so a line too long for
+// it is copied whole.
+func CopyRest(in, out *File) error {
 	line := text.EmptyStr()
 	for {
 		outlen, ok := readPhysicalLine(in, line, true)
 		if !ok {
-			return true
+			return nil
 		}
-		if !Write(out, line, outlen, in.lastBreak) {
-			return false
+		if err := out.write(line, outlen, in.lastBreak); err != nil {
+			return err
 		}
 	}
 }
@@ -573,9 +578,18 @@ func Rewind(fyle *File) bool {
 // given a character Latin-1 cannot hold. The file's settings are applied to
 // the line, which ends with lineBreak unless they say otherwise. A line can be
 // written while the command that edited it is still running, so its tabs are
-// fitted to the tab stops first. The line is buffered, so a failure to write it
-// may be reported by a later Write or by Close instead.
+// fitted to the tab stops first. If it cannot be written, Write shows why and
+// returns false. The line is buffered, so that may be left to a later Write or
+// to Close.
 func Write(fyle *File, buffer *text.Str, bufsiz int, lineBreak text.LineBreak) bool {
+	if err := fyle.write(buffer, bufsiz, lineBreak); err != nil {
+		showError(err)
+		return false
+	}
+	return true
+}
+
+func (fyle *File) write(buffer *text.Str, bufsiz int, lineBreak text.LineBreak) error {
 	buffer, bufsiz = buffer.WithTabsFitted(bufsiz, fyle.tabWidth())
 	if fyle.Trim {
 		bufsiz = buffer.TrimmedLen(' ', bufsiz)
@@ -587,16 +601,15 @@ func Write(fyle *File, buffer *text.Str, bufsiz int, lineBreak text.LineBreak) b
 	}
 	line, err := encode(fyle, line, buffer, from, bufsiz)
 	if err != nil {
-		showError(err)
-		return false
+		return err
 	}
 	line = fyle.endLine(line, lineBreak, bufsiz == 0)
 	fyle.encoded = line
 	if _, err := fyle.output().Write(line); err != nil {
-		return false
+		return fyle.writeError(err)
 	}
 	fyle.LCounter++
-	return true
+	return nil
 }
 
 // Save implements part of the File Save command
@@ -609,13 +622,15 @@ func Save(iFyle *File, oFyle *File, copyLines int) bool {
 	if iFyle != nil {
 		// remember things to be restored
 		inputEOF = iFyle.EOF
-		if oFyle.Flush() != nil {
+		if err := oFyle.Flush(); err != nil {
+			showError(oFyle.writeError(err))
 			return false
 		}
 		wasLatin1 := oFyle.writeEncoding() == EncodingLatin1
 		inputPosition = tell(oFyle.OsFile) + int64(len(oFyle.breaksBeforeNext()))
 
-		if !CopyRest(iFyle, oFyle) {
+		if err := CopyRest(iFyle, oFyle); err != nil {
+			showError(err)
 			return false
 		}
 		// What is copied can switch the output to UTF-8, which moves what was
@@ -664,7 +679,8 @@ func Save(iFyle *File, oFyle *File, copyLines int) bool {
 
 	// open a new output file
 	oFyle.Create = false
-	if createOpen(oFyle, nil, true) != nil {
+	if err := createOpen(oFyle, nil, true); err != nil {
+		showError(err)
 		return false
 	}
 
@@ -758,7 +774,9 @@ func splitFileParam(param string) fileParam {
 	return split
 }
 
-// Parse parses command line arguments for file operations
+// Parse parses command line arguments for file operations. If it returns false,
+// it has shown the reason, unless no file was named or a file of commands to
+// execute could not be read.
 func Parse(
 	argv []string,
 	parseKind ParseKind,
@@ -852,6 +870,20 @@ func Parse(
 				continue
 			}
 
+			// These take the next argument whatever it starts with.
+			fileValue := func() string {
+				if optind >= len(argv) {
+					errors++
+					return ""
+				}
+				name := argv[optind]
+				optind++
+				if !expandFilename(&name) {
+					errors++
+				}
+				return name
+			}
+
 			switch c {
 			case 'b':
 				val, err := strconv.Atoi(optarg)
@@ -919,16 +951,11 @@ func Parse(
 					optind++
 				}
 			case 'i':
-				initialize = optarg
-				optind++
+				initialize = fileValue()
 			case 'I':
 				initialize = ""
 			case 'm':
-				memory = optarg
-				if !expandFilename(&memory) {
-					errors++
-				}
-				optind++
+				memory = fileValue()
 			case 'M':
 				memory = ""
 			case 'o':
@@ -964,8 +991,7 @@ func Parse(
 			default:
 				i := slices.IndexFunc(ProgramOptions, func(o ProgramOption) bool { return o.Letter == c })
 				switch {
-				case i < 0:
-				case optarg == "":
+				case i < 0 || optarg == "":
 					errors++
 				case parseKind != ParseCommand:
 					startupOnlyFlag = true
@@ -1109,7 +1135,8 @@ func Parse(
 			input.Valid = true
 		} else if createFlag {
 			output.Create = true
-			if createOpen(output, nil, true) != nil {
+			if err := createOpen(output, nil, true); err != nil {
+				showError(err)
 				return false
 			}
 			output.Valid = true
@@ -1161,7 +1188,8 @@ func Parse(
 			input.Filename = ""
 		}
 		input.Create = false
-		if input.Filename == "" || createOpen(input, nil, true) != nil {
+		if err := createOpen(input, nil, true); err != nil {
+			showError(err)
 			return false
 		}
 		input.Valid = true
@@ -1179,7 +1207,8 @@ func Parse(
 		output.Purge = purge
 		output.Versions = versions
 		output.Create = false
-		if output.Filename == "" || createOpen(output, input, true) != nil {
+		if err := createOpen(output, input, true); err != nil {
+			showError(err)
 			return false
 		}
 		output.Valid = true

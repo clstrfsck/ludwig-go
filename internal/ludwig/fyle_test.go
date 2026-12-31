@@ -551,6 +551,45 @@ func TestFailedSwitchWritesNoneOfTheLines(t *testing.T) {
 	assert.Equal(t, "café\n€next\n", string(data), "written again, each line should appear once")
 }
 
+func TestWhyAFileCouldNotBeWrittenIsShown(t *testing.T) {
+	const enoughToFillTheBuffer = 2000
+	for _, tc := range []struct {
+		name    string
+		command Commands
+		rept    LeadParam
+		space   int // what the frame reads in
+	}{
+		{"SavingTheFrame", CmdFileSave, LeadParamNone, MaxSpace},
+		{"SavingTheRest", CmdFileSave, LeadParamNone, 1000},
+		{"ClosingTheFrame", CmdFileEdit, LeadParamMinus, MaxSpace},
+		{"ClosingTheRest", CmdFileEdit, LeadParamMinus, 1000},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			frame, fs, dir, ft := fileTest(t)
+			frame.SpaceLimit, frame.SpaceLeft = tc.space, tc.space
+			path := filepath.Join(dir, "f.txt")
+			original := strings.Repeat("line\n", enoughToFillTheBuffer)
+			writeFile(t, path, original)
+			require.True(t, fs.command(frame, CmdFileEdit, LeadParamNone, 0, nil, literalTpar(path), true))
+			require.Equal(t, tc.space == MaxSpace, frame.inputFileObj().EOF)
+			insertText(t, frame, "x")
+			out := frame.outputFileObj()
+			require.NoError(t, out.OsFile.Close())
+			var err error
+			out.OsFile, err = os.Open(out.Tnm)
+			require.NoError(t, err)
+			Screen.Fixup(frame)
+
+			assert.False(t, fs.command(frame, tc.command, tc.rept, 0, nil, nil, false))
+
+			assert.Contains(t, ft.Messages(), "Error writing (")
+			got, err := os.ReadFile(path)
+			require.NoError(t, err)
+			assert.Equal(t, original, string(got))
+		})
+	}
+}
+
 func TestEndOfPageMarkerKeepsTheFrameName(t *testing.T) {
 	frame, fs, dir, _ := fileTest(t)
 	eop := frame.LastLine()
