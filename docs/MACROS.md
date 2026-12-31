@@ -66,6 +66,8 @@ the wrong place for a `=D` after it.
   line 12 of the frame.
 - **Column:** `+5` and `-5` count from Dot's column, and `5` is column 5. It may be
   past the end of the line's text.
+- **The null line** at the end of the frame counts as a line, as a secondary click below
+  the text puts a paste there.
 - It fails, moving nothing, if there is no such line or column. It takes no leading
   parameter.
 
@@ -117,6 +119,10 @@ do something: `G/foo/[3D I/bar/:I/none/]`.
 **Keys whose effect depends on the window**, such as the paging keys, are written as
 the key's command, and may land elsewhere on other text.
 
+**The Equals mark after a secondary click that pastes.** The click leaves it where Dot was
+before, but the `I` written after `UM` moves it to the start of the paste. Dot and the text
+are the same.
+
 ## How it would work
 
 `GetKey` records each key read, and `TakeBackKey` takes it off again. A few
@@ -154,7 +160,7 @@ command set have not been tried.
 
 One branch, a commit for each:
 
-1. **`UM`**, shared with the mouse.
+1. **`UM`**, shared with the mouse. (Done.)
 2. **A failed `EX` says where it stopped.**
 3. **`UK` keeps the text of a procedure.**
 4. **Recording**, from keys to a list of what they meant, with unit tests.
