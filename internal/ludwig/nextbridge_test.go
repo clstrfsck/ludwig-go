@@ -42,26 +42,21 @@ func TestSearchForward(t *testing.T) {
 func TestSearchBackward(t *testing.T) {
 	for _, tc := range []struct {
 		name, text, chars string
-		from              markPlace
-		bridge            bool
-		want              markPlace
+		from, want        markPlace
 	}{
-		{"LastOfTwo", "hello", "l", markPlace{1, 5}, false, markPlace{1, 4}},
-		{"AtTheStart", "hello", "h", markPlace{1, 5}, false, markPlace{1, 1}},
-		{"OnTheLineBefore", "abc|xyz", "b", markPlace{2, 1}, false, markPlace{1, 2}},
-		{"TheEndOfTheLineBeforeIsASpace", "abc|xyz", " ", markPlace{2, 1}, false, markPlace{1, 4}},
-		{"PastTheEndOfALineIsASpace", "abc", " ", markPlace{1, 5}, false, markPlace{1, 5}},
-		{"TheLastCharacterIsNotPastTheEnd", "abc", " ", markPlace{1, 3}, false, markPlace{}},
-		{"FromPastTheEndOfALine", "abc", "c", markPlace{1, 5}, false, markPlace{1, 3}},
-		{"NotFound", "abc", "x", markPlace{1, 3}, false, markPlace{}},
-		{"NotFoundByBridge", "abc", "x", markPlace{1, 3}, true, markPlace{1, 0}},
-		{"BridgeStopsAtTheEndOfTheLineBefore", "abc|xyz", " c", markPlace{2, 3}, true, markPlace{2, 0}},
-		{"BridgeGoesOnToTheLineBefore", "abc|xyz", "c", markPlace{2, 3}, true, markPlace{1, 3}},
+		{"LastOfTwo", "hello", "l", markPlace{1, 5}, markPlace{1, 4}},
+		{"AtTheStart", "hello", "h", markPlace{1, 5}, markPlace{1, 1}},
+		{"OnTheLineBefore", "abc|xyz", "b", markPlace{2, 1}, markPlace{1, 2}},
+		{"TheEndOfTheLineBeforeIsASpace", "abc|xyz", " ", markPlace{2, 1}, markPlace{1, 4}},
+		{"PastTheEndOfALineIsASpace", "abc", " ", markPlace{1, 5}, markPlace{1, 5}},
+		{"TheLastCharacterIsNotPastTheEnd", "abc", " ", markPlace{1, 3}, markPlace{}},
+		{"FromPastTheEndOfALine", "abc", "c", markPlace{1, 5}, markPlace{1, 3}},
+		{"NotFound", "abc", "x", markPlace{1, 3}, markPlace{}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			_, lines := contentLinesInFrame(strings.Split(tc.text, "|"))
 
-			line, col := searchBackward(oneOf(tc.chars), lines[tc.from[0]-1], tc.from[1], tc.bridge)
+			line, col := searchBackward(oneOf(tc.chars), lines[tc.from[0]-1], tc.from[1], false)
 
 			assertFound(t, tc.want, line, col)
 		})
@@ -122,8 +117,8 @@ func TestNextbridgeCommand(t *testing.T) {
 	}
 }
 
-// TestBridgeBackward checks that Dot goes back only over characters of the set.
-// The end of a line counts as a space.
+// TestBridgeBackward checks that Dot goes back only over characters of the set,
+// where the end of a line counts as a space.
 func TestBridgeBackward(t *testing.T) {
 	for _, tc := range []struct {
 		name, text, command string
