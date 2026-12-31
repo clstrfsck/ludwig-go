@@ -339,7 +339,7 @@ func textIntraMove(
 	}
 	fullLen := copyLen * count
 	textStr := markOne.Line.TextFrom(colOne, copyLen)
-	pastEnd := min(copyLen, max(colTwo-1-markOne.Line.Used, 0))
+	textLen := min(copyLen, markOne.Line.usedFrom(colOne))
 	if !copying {
 		dstCol := dst.Col
 		dstUsed := dst.Line.Used
@@ -372,11 +372,12 @@ func textIntraMove(
 			return newStart, newEnd, false
 		}
 		if dst.Col > dst.Line.Used {
-			if pastEnd == copyLen {
-				// With no text put in, the columns before it are not text either.
-				pastEnd = dst.Col - 1 - dstUsed
+			// Columns past the end of the text copied are not text.
+			textEnd := dst.Col - 1 - (copyLen - textLen)
+			if textLen == 0 {
+				textEnd = dstUsed
 			}
-			dst.Line.eraseChars(dst.Col-pastEnd, pastEnd)
+			dst.Line.eraseChars(textEnd+1, dst.Col-1-textEnd)
 		}
 	}
 	dstCol := dst.Col

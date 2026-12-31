@@ -69,7 +69,7 @@ func TestLineBreaksStayWithTheirText(t *testing.T) {
 			frame.lineAt(4).SetBreak(BreakNone)
 			before := broken(frame)
 			BeginStep(frame)
-			require.NoError(t, tt.edit(func(line, col int) *Mark { return MarkCreate(frame.lineAt(line), col, nil) }))
+			require.NoError(t, tt.edit(marksOn(frame)))
 			EndStep()
 			assert.Equal(t, tt.want, broken(frame))
 

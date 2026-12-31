@@ -95,7 +95,7 @@ func TestInsertText(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			frame := loadedFrame("Hello")
-			dst := MarkCreate(frame.LineFromNumber(tt.line), tt.col, nil)
+			dst := marksOn(frame)(tt.line, tt.col)
 			require.True(t, Insert(true, tt.count, NewStrFrom(tt.text), len(tt.text), dst))
 			assert.Equal(t, tt.want, lineTexts(frame))
 			assert.Equal(t, place{tt.line, tt.col + tt.count*len(tt.text)}, placeOf(dst))
@@ -122,7 +122,7 @@ func TestOvertypeText(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			frame := loadedFrame("Hello")
-			dst := MarkCreate(frame.LineFromNumber(tt.line), tt.col, nil)
+			dst := marksOn(frame)(tt.line, tt.col)
 			other := MarkCreate(frame.FirstLine(), 4, nil)
 			require.True(t, Overtype(true, tt.count, NewStrFrom(tt.text), len(tt.text), dst))
 			assert.Equal(t, tt.want, lineTexts(frame))
@@ -133,9 +133,7 @@ func TestOvertypeText(t *testing.T) {
 }
 
 func TestEditsNotDrawn(t *testing.T) {
-	d := &mirror{t: t, shown: map[*Line]string{}}
-	SetDisplay(d)
-	t.Cleanup(func() { SetDisplay(noDisplay{}) })
+	d := newMirror(t)
 	frame := loadedFrame("Hello")
 	line := frame.FirstLine()
 	d.show(line)
@@ -200,8 +198,8 @@ func TestRemoveText(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			frame := loadedFrame("First line", "Second line", "Third line")
-			one := MarkCreate(frame.lineAt(tt.one.line), tt.one.col, nil)
-			two := MarkCreate(frame.lineAt(tt.two.line), tt.two.col, nil)
+			at := marksOn(frame)
+			one, two := at(tt.one.line, tt.one.col), at(tt.two.line, tt.two.col)
 			require.True(t, Remove(one, two))
 			assert.Equal(t, tt.want, lineTexts(frame))
 			assert.Equal(t, tt.one, placeOf(two))
@@ -268,8 +266,8 @@ func TestMoveText(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			frame := loadedFrame("abcd", "efgh", "ijkl")
-			at := func(p place) *Mark { return MarkCreate(frame.lineAt(p.line), p.col, nil) }
-			_, _, err := Move(tt.copying, tt.count, at(tt.one), at(tt.two), at(tt.dst), nil, nil)
+			at := marksOn(frame)
+			_, _, err := Move(tt.copying, tt.count, at(tt.one.line, tt.one.col), at(tt.two.line, tt.two.col), at(tt.dst.line, tt.dst.col), nil, nil)
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, lineTexts(frame))
 		})
@@ -280,21 +278,12 @@ func TestMoveText(t *testing.T) {
 		Interrupted = func() bool { return true }
 		t.Cleanup(func() { Interrupted = interrupted })
 		frame := loadedFrame("abcd", "efgh")
-		at := func(line, col int) *Mark { return MarkCreate(frame.lineAt(line), col, nil) }
+		at := marksOn(frame)
 		_, _, err := Move(true, 3, at(1, 1), at(2, 2), at(2, 5), nil, nil)
 		assert.ErrorIs(t, err, ErrQuiet)
 		assert.Equal(t, []string{"abcd", "efgh", ""}, lineTexts(frame))
 		assert.False(t, frame.TextModified)
 	})
-}
-
-// tparOf returns a trailing parameter of lines.
-func tparOf(lines ...string) *TPar {
-	var tpar *TPar
-	for _, line := range slices.Backward(lines) {
-		tpar = &TPar{Dlm: TpdLit, Str: NewStrFrom(line), Len: len(line), Con: tpar}
-	}
-	return tpar
 }
 
 func TestInsertTpar(t *testing.T) {
@@ -313,7 +302,7 @@ func TestInsertTpar(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			frame := loadedFrame("Hello World")
-			before := MarkCreate(frame.lineAt(tt.at.line), tt.at.col, nil)
+			before := marksOn(frame)(tt.at.line, tt.at.col)
 			equals, err := InsertTpar(tparOf(tt.lines...), before, nil)
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, lineTexts(frame))
@@ -330,7 +319,7 @@ func TestTheNullLineCannotBeSplit(t *testing.T) {
 	assert.Equal(t, []string{"abc", ""}, lineTexts(frame))
 }
 
-// TestTheLongestLine makes edits that leave a line as long as one can be, and
+// TestTheLongestLine makes edits other than moves that leave a line as long as one can be, and
 // then the same ones with a character more, which must change nothing.
 func TestTheLongestLine(t *testing.T) {
 	x := func(count int) string { return strings.Repeat("x", count) }
@@ -364,26 +353,6 @@ func TestTheLongestLine(t *testing.T) {
 		{"remove a line break", func(extra int) []string { return []string{"abcde", x(most - 5 + extra)} }, func(at func(int, int) *Mark, _ int) error {
 			return inserted(Remove(at(1, 6), at(2, 1)))
 		}, 1},
-		{"copy in a line", func(extra int) []string { return []string{x(most - 6 + extra)} }, func(at func(int, int) *Mark, _ int) error {
-			_, _, err := Move(true, 3, at(1, 1), at(1, 3), at(1, 9), nil, nil)
-			return err
-		}, 1},
-		{"move to another line", func(extra int) []string { return []string{"abcdef", x(most - 2 + extra)} }, func(at func(int, int) *Mark, _ int) error {
-			_, _, err := Move(false, 1, at(1, 1), at(1, 3), at(2, 9), nil, nil)
-			return err
-		}, 2},
-		{"move past the end of another line", func(int) []string { return []string{"abcdef", "x"} }, func(at func(int, int) *Mark, extra int) error {
-			_, _, err := Move(false, 1, at(1, 1), at(1, 3), at(2, most-1+extra), nil, nil)
-			return err
-		}, 2},
-		{"copy lines before text", func(extra int) []string { return []string{"ab", "cdef", x(most - 3 + extra)} }, func(at func(int, int) *Mark, _ int) error {
-			_, _, err := Move(true, 1, at(1, 1), at(2, 4), at(3, 1), nil, nil)
-			return err
-		}, 4},
-		{"copy lines twice", func(extra int) []string { return []string{x(most - 3 + extra), "cdef", "g"} }, func(at func(int, int) *Mark, _ int) error {
-			_, _, err := Move(true, 2, at(1, 1), at(2, 4), at(3, 1), nil, nil)
-			return err
-		}, 4},
 		{"insert a line", func(extra int) []string { return []string{x(most - 3 + extra)} }, func(at func(int, int) *Mark, _ int) error {
 			_, err := InsertTpar(tparOf("abc"), at(1, 5), nil)
 			return err
@@ -401,8 +370,7 @@ func TestTheLongestLine(t *testing.T) {
 			for extra := range 3 {
 				frame := loadedFrame(tt.lines(extra)...)
 				before := lineTexts(frame)
-				at := func(line, col int) *Mark { return MarkCreate(frame.lineAt(line), col, nil) }
-				err := tt.edit(at, extra)
+				err := tt.edit(marksOn(frame), extra)
 				if extra == 0 {
 					require.NoError(t, err)
 					require.Equal(t, most, frame.lineAt(tt.longest).Used)

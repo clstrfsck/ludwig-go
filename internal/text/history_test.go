@@ -266,10 +266,7 @@ func randomEdit(r *rand.Rand, frame *Frame) string {
 		return "split"
 	case 5:
 		line := pick()
-		first := &TPar{Str: NewStrFrom("ab"), Len: 2}
-		first.Con = &TPar{Str: NewStrFrom("жук"), Len: 3}
-		first.Con.Con = &TPar{Str: NewStrFrom("z"), Len: 1}
-		InsertTpar(first, &Mark{Line: line, Col: col(line)}, nil)
+		InsertTpar(tparOf("ab", "жук", "z"), &Mark{Line: line, Col: col(line)}, nil)
 		return "insert tpar"
 	case 6:
 		if line := realLine(); line != nil {

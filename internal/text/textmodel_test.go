@@ -138,12 +138,35 @@ func (m *modelFrame) insert(dst place, text []piece) place {
 	return end
 }
 
+// move moves or copies text to the mark dst in to, which may be m. It returns
+// where the text starts and ends there.
+func (m *modelFrame) move(copying bool, count int, one, two place, to *modelFrame) (start, end place) {
+	text := m.between(one, two)
+	copies := text
+	for range count - 1 {
+		copies = joined(copies, text)
+	}
+	if !copying {
+		m.remove(one, two)
+	}
+	start = to.marks["dst"]
+	return start, to.insert(start, copies)
+}
+
 // mirror is a Display that keeps what the screen would show of each line on
 // it, changing only what it is told has changed.
 type mirror struct {
 	noDisplay
 	t     *testing.T
 	shown map[*Line]string
+}
+
+// newMirror returns a mirror showing no lines, installed until the test ends.
+func newMirror(t *testing.T) *mirror {
+	d := &mirror{t: t, shown: map[*Line]string{}}
+	SetDisplay(d)
+	t.Cleanup(func() { SetDisplay(noDisplay{}) })
+	return d
 }
 
 func (d *mirror) show(line *Line) {
@@ -250,7 +273,7 @@ func (m *modelled) randomPlace(r *rand.Rand) place {
 }
 
 func (m *modelled) mark(name string, p place) *Mark {
-	mark := MarkCreate(m.LineFromNumber(p.line), p.col, nil)
+	mark := marksOn(m.Frame)(p.line, p.col)
 	m.track(name, mark, p)
 	return mark
 }
@@ -284,13 +307,11 @@ func (m *modelled) requireRight(t *testing.T) {
 // TestEditsAgainstAModel makes random edits, checking the text, every mark and
 // what is on the screen against a simple model of each edit.
 func TestEditsAgainstAModel(t *testing.T) {
-	d := &mirror{t: t}
-	SetDisplay(d)
-	t.Cleanup(func() { SetDisplay(noDisplay{}) })
+	d := newMirror(t)
 
 	for seed := range uint64(5000) {
 		r := rand.New(rand.NewPCG(seed, 5))
-		d.shown = map[*Line]string{}
+		clear(d.shown)
 		m := newModelled(r, d)
 		dst := m
 		if r.IntN(4) == 0 {
@@ -316,23 +337,14 @@ func TestEditsAgainstAModel(t *testing.T) {
 			}
 			edit = fmt.Sprintf("move copying=%t %d of %v-%v to %v", copying, count, one, two, at)
 			markOne, markTwo, dstMark := m.mark("one", one), m.mark("two", two), dst.mark("dst", at)
-			text := m.model.between(one, two)
-			copies := text
-			for range count - 1 {
-				copies = joined(copies, text)
-			}
 			start, end, err := Move(copying, count, markOne, markTwo, dstMark, nil, nil)
 			require.NoError(t, err)
-			if !copying {
-				m.model.remove(one, two)
-			}
-			at = dst.model.marks["dst"]
-			endAt := dst.model.insert(at, copies)
+			startAt, endAt := m.model.move(copying, count, one, two, &dst.model)
 			if m != dst && !copying {
 				require.Equal(t, *markTwo, *m.Marks[MarkModified])
 			}
 			require.Equal(t, *end, *dst.Marks[MarkModified])
-			dst.track("start", start, at)
+			dst.track("start", start, startAt)
 			dst.track("end", end, endAt)
 		case 3:
 			if m.model.isNull(one.line) {
@@ -371,7 +383,7 @@ func TestEditsAgainstAModel(t *testing.T) {
 			dst.requireRight(t)
 			d.requireRight()
 		})
-		if !ok && seed > 200 {
+		if !ok {
 			t.FailNow()
 		}
 	}
@@ -419,22 +431,16 @@ func TestMovesAtTheLongestLine(t *testing.T) {
 		markOne, markTwo, dst := m.mark("one", one), m.mark("two", two), to.mark("dst", at)
 		start, end := to.mark("start", place{1, 1}), to.mark("end", place{1, 1})
 		before, toBefore := m.model.clone(), to.model.clone()
-		text := m.model.between(one, two)
-		copies := text
-		for range count - 1 {
-			copies = joined(copies, text)
-		}
-		longest := 0
+		startAt, endAt := m.model.move(copying, count, one, two, &to.model)
+		to.model.marks["start"], to.model.marks["end"] = startAt, endAt
+		longest := endAt.col - 1
 		if !copying {
-			m.model.remove(one, two)
 			// The text is taken out before it is put back, so what is left
 			// must fit too.
-			longest = len(m.model.lines[one.line-1])
+			left := before.clone()
+			left.remove(one, two)
+			longest = max(longest, len(left.lines[one.line-1]))
 		}
-		startAt := to.model.marks["dst"]
-		endAt := to.model.insert(startAt, copies)
-		to.model.marks["start"], to.model.marks["end"] = startAt, endAt
-		longest = max(longest, endAt.col-1)
 		for _, line := range to.model.lines {
 			longest = max(longest, len(line))
 		}

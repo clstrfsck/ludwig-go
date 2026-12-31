@@ -59,7 +59,7 @@ func TestColumnsPastTheTextStayOutOfIt(t *testing.T) {
 			frame := loadedFrame("ab ", "cd", "", "ef")
 			before := shown(frame)
 			BeginStep(frame)
-			tt.edit(func(line, col int) *Mark { return MarkCreate(frame.LineFromNumber(line), col, nil) })(t)
+			tt.edit(marksOn(frame))(t)
 			EndStep()
 			assert.Equal(t, tt.want, shown(frame))
 
