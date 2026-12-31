@@ -130,8 +130,7 @@ func TestUserTerminalCopy(t *testing.T) {
 		for _, tt := range tests {
 			t.Run(fmt.Sprintf("%s/OldCommands=%t", tt.name, oldCmds), func(t *testing.T) {
 				frame, ed, ft := commandFrame(t, lines...)
-				FileData.OldCmds = oldCmds
-				CmdTable.LoadKeysAndNames(oldCmds)
+				loadCommands(oldCmds)
 				frame.Dot.Col = tt.col
 				if tt.mark != nil {
 					mark := text.MarkCreate(frame.LineFromNumber(tt.mark[0]), tt.mark[1], nil)

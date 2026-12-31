@@ -305,9 +305,7 @@ func TestUserUndo(t *testing.T) {
 
 	t.Run("InTheNewCommandSet", func(t *testing.T) {
 		frame, ed := typedSteps(t)
-		FileData.OldCmds = false
-		loadCommandSpecs()
-		CmdTable.LoadKeysAndNames(FileData.OldCmds)
+		loadCommands(false)
 
 		frame, ok := runStep(t, frame, ed, "UU")
 		require.True(t, ok)

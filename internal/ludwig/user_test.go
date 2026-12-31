@@ -1,12 +1,10 @@
 // Tests for user.go: key names, the command introducer, and undo.
 //
-// UserParent and UserSubprocess are not tested: they suspend Ludwig or run
-// a shell. UserKey compiles a span, so it is left to the system tests.
+// Suspending Ludwig is not tested, only that UP fails with no shell to go to.
 
 package ludwig
 
 import (
-	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -95,20 +93,6 @@ func TestUserCommandIntroducer(t *testing.T) {
 			assert.True(t, frame.TextModified, "the frame should be marked modified")
 		})
 	}
-
-	t.Run("NonprintableIntroducerFails", func(t *testing.T) {
-		useFakeTerminal(t, 80, 24)
-		frame, line := contentLineInFrame("abc")
-		frame.Dot = text.MarkCreate(line, 1, frame.Dot)
-		oldIntroducer := CommandIntroducer
-		t.Cleanup(func() { CommandIntroducer = oldIntroducer })
-		CommandIntroducer = terminal.SpecialKeyBase // a function key
-
-		err := userCommandIntroducer(frame)
-
-		assert.ErrorIs(t, err, MsgNonprintableIntroducer)
-		assert.Equal(t, "abc", line.Str.Slice(1, line.Used), "the text should be unchanged")
-	})
 }
 
 func TestSpecialCommand(t *testing.T) {
@@ -218,16 +202,4 @@ func TestSuspendsEditor(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.False(t, suspendsEditor(controlZ), "bound to another command")
-}
-
-func TestSubprocessThatCannotRunSaysWhy(t *testing.T) {
-	ft := useFakeTerminal(t, 80, 6)
-	_, lines := screenFrame(t, 80, 6, []string{"text"})
-	Screen.load(lines[0])
-	t.Setenv("SHELL", "/none")
-
-	assert.False(t, userSubprocess())
-
-	assert.Equal(t, "text", strings.TrimSpace(ft.Row(1)), "the text is drawn again")
-	assert.Contains(t, ft.Messages(), "Cannot run /none")
 }

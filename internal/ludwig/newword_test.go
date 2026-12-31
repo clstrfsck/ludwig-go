@@ -774,8 +774,7 @@ func TestDeleteParagraphCommand(t *testing.T) {
 	} {
 		t.Run(tc.command, func(t *testing.T) {
 			frame, ed, _ := commandFrame(t, "one", "", "two", "three", "", "four")
-			FileData.OldCmds = false
-			CmdTable.LoadKeysAndNames(false)
+			loadCommands(false)
 			frame.Dot = text.MarkCreate(frame.LineFromNumber(4), 2, frame.Dot)
 
 			_, ok := runCommands(t, frame, ed, tc.command)

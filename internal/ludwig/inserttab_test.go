@@ -20,19 +20,24 @@ func TestInsertTabCommand(t *testing.T) {
 		{"+UI", "ab      cd", true},
 		{"3UI", "ab                      cd", true},
 		{"UII/x/", "ab      xcd", true},
+		{"0UI", "abcd", true},
 		{"5000UI", "abcd", false},
 	} {
 		t.Run(tc.command, func(t *testing.T) {
 			frame, ed, _ := commandFrame(t, "abcd")
 			t.Cleanup(text.EndStep)
+			shown := shownMessages(t)
 			frame.TextModified = false
 			frame.Dot.Col = 3
 
 			_, ok := runCommands(t, frame, ed, tc.command)
 
 			assert.Equal(t, tc.ok, ok)
+			if !tc.ok {
+				assert.Equal(t, []string{string(text.MsgNoRoomOnLine)}, *shown)
+			}
 			assert.Equal(t, []string{tc.want}, frameText(frame))
-			assert.Equal(t, tc.ok, frame.TextModified)
+			assert.Equal(t, tc.want != "abcd", frame.TextModified)
 		})
 	}
 }

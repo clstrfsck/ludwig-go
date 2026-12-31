@@ -97,8 +97,7 @@ func TestDiscardedEditsLeaveNoFileBehind(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, settled)
 
-	oldAborted, oldFreed := LudwigAborted, vduFreeFlag
-	t.Cleanup(func() { LudwigAborted, vduFreeFlag = oldAborted, oldFreed })
+	keepWindupState(t)
 	LudwigAborted = false
 	require.True(t, QuitCloseFiles(fs))
 
