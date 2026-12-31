@@ -198,6 +198,12 @@ tasks:
     cmds:
       - go test -race -shuffle=on ./internal/... ./cmd/...
 
+  fuzz:
+    desc: Try random edits until one fails or a minute has passed, or e.g. task fuzz -- 10m; not part of check
+    deps: [build-help, build-grammars, build-themes]
+    cmds:
+      - go test -run '^$' -fuzz FuzzEdits -fuzztime {{.CLI_ARGS | default "1m"}} ./internal/ludwig
+
   coverage:
     desc: Run unit tests with coverage
     deps: [build-help, build-grammars, build-themes]
