@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"ludwig-go/internal/highlight"
+	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
 )
 
@@ -132,23 +133,64 @@ func TestTrailingBlanksAreShownByCharactersWithoutATheme(t *testing.T) {
 	assert.Equal(t, strings.Repeat("x", 18)+"··", ft.Row(5), "nothing is drawn right of the window")
 }
 
-func TestBlanksBeforeDotAreNotShown(t *testing.T) {
+func TestTrailingBlanksAreShownWhereverDotIs(t *testing.T) {
 	withoutTheme(t)
-	frame, ft := blanksScreen(t, []string{"ab    ", "cd  "}, 5)
-	assert.Equal(t, "ab  ··", ft.Row(1), "only those Dot is not past")
-
-	frame.Dot.Col = 7
-	Screen.Fixup(frame)
-	assert.Equal(t, "ab", strings.TrimRight(ft.Row(1), " "))
-
-	frame.Dot = text.MarkCreate(frame.LineFromNumber(2), 9, frame.Dot)
-	Screen.Fixup(frame)
-	assert.Equal(t, "ab····", ft.Row(1), "Dot has left the line")
-	assert.Equal(t, "cd", strings.TrimRight(ft.Row(2), " "))
+	frame, ft := blanksScreen(t, []string{"ab    ", "cd  "}, 1)
+	for _, col := range []int{3, 5, 7, 12} {
+		frame.Dot.Col = col
+		Screen.Fixup(frame)
+		assert.Equal(t, "ab····", ft.Row(1), "column %d", col)
+	}
 
 	frame.Options.Clear(text.OptTrailingBlanks)
 	Screen.redraw()
-	assert.Equal(t, "ab", strings.TrimRight(ft.Row(1), " "))
+	assert.Equal(t, "ab", ft.Row(1))
+}
+
+func TestTypedBlanksAreShownOnceTypingStops(t *testing.T) {
+	const (
+		tab       = "\t"
+		backspace = "\x7f"
+	)
+	for _, tc := range []struct {
+		name string
+		mode keyboardMode
+		line string
+		col  int
+		keys []any
+		want string
+	}{
+		{"Typed", modeInsert, "ab", 3, []any{"c", " ", " "}, "abc"},
+		{"TypedTogether", modeInsert, "ab", 3, []any{"c  "}, "abc"},
+		{"TypedAfterOthers", modeInsert, "ab  ", 5, []any{" "}, "ab··"},
+		{"TypedBeforeOthers", modeInsert, "ab  ", 3, []any{" "}, "ab ··"},
+		{"TypedAmongOthers", modeInsert, "ab  ", 4, []any{" "}, "ab· ·"},
+		{"TypedOverOthers", modeOvertype, "ab   ", 4, []any{" "}, "ab· ·"},
+		{"TypedPastTheEnd", modeInsert, "ab", 6, []any{" "}, "ab"},
+		{"TextTypedAfterOthers", modeInsert, "ab  ", 5, []any{"c"}, "ab  c"},
+		{"TabTyped", modeInsert, "ab", 3, []any{tab}, "ab"},
+		{"TabAfterABlank", modeInsert, "ab", 3, []any{" ", tab}, "ab"},
+		{"TabThatOnlyMoves", modeOvertype, "ab  ", 3, []any{tab}, "ab··"},
+		{"RubbedOut", modeInsert, "ab", 3, []any{"   ", backspace}, "ab"},
+		{"RubbedOutAndTypedAgain", modeInsert, "abc", 4, []any{"d", backspace, backspace, " "}, "ab"},
+		{"RubbedOutWithNothingTyped", modeInsert, "ab   ", 6, []any{backspace}, "ab··"},
+		{"MovedAway", modeInsert, "ab", 3, []any{"  ", ctrlA}, "ab··"},
+		{"CommandThatDoesNotMove", modeInsert, "ab", 3, []any{"  ", "\\+M\r"}, "ab··"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			withoutTheme(t)
+			frame, ed, ft := commandFrame(t, tc.line, "end")
+			frame.Options.Set(text.OptTrailingBlanks)
+			frame.Options.Set(text.OptTabKeyInserts)
+			editMode = tc.mode
+			frame.Dot.Col = tc.col
+
+			t.Cleanup(func() { terminal.InsertMode(false) })
+			typeKeys(t, frame, ed, ft, tc.keys...)
+
+			assert.Equal(t, tc.want, ft.Row(1), "%q", frameText(frame))
+		})
+	}
 }
 
 func TestWithAThemeTrailingBlanksHaveABackground(t *testing.T) {
@@ -157,8 +199,23 @@ func TestWithAThemeTrailingBlanksHaveABackground(t *testing.T) {
 
 	assert.Equal(t, "ab", strings.TrimRight(ft.Row(1), " "))
 	plain := syntaxTheme.DefaultStyle().BG
-	assert.NotEqual(t, plain, styles[ft.styled[[2]int{3, 1}]].BG)
-	assert.Equal(t, ft.styled[[2]int{3, 1}], ft.styled[[2]int{4, 1}])
+	assert.NotEqual(t, plain, styles[trailingStyle].BG)
+	assert.NotEqual(t, trailingStyle, ft.styled[[2]int{2, 1}])
+	assert.Equal(t, trailingStyle, ft.styled[[2]int{3, 1}])
+	assert.Equal(t, trailingStyle, ft.styled[[2]int{4, 1}])
+	assert.NotEqual(t, trailingStyle, ft.styled[[2]int{5, 1}])
+	assert.Zero(t, ft.style, "the style is put back")
+}
+
+func TestTrailingBlanksAreShownInAWindowMovedRight(t *testing.T) {
+	withoutTheme(t)
+	_, ft := blanksScreen(t, []string{"ab" + strings.Repeat(" ", 28)}, 1)
+
+	Screen.slide(5)
+	assert.Equal(t, strings.Repeat("·", 20), ft.Row(1))
+
+	Screen.slide(20)
+	assert.Equal(t, strings.Repeat("·", 5), ft.Row(1))
 }
 
 func TestTrailingBlanksCanBeSeenInEveryTheme(t *testing.T) {

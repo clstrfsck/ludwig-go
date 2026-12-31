@@ -78,6 +78,14 @@ def test_trailing_blanks_are_shown_once_dot_leaves_them(editor):
     assert ed.row(1) == "end"
 
 
+def test_trailing_blanks_are_shown_with_dot_after_them(editor):
+    ed = _editor(editor, "ab  \nend\n")
+    ed.send("\\>J")
+    assert ed.row(0) == "ab··"
+    ed.send("c")
+    assert ed.row(0) == "ab  c"
+
+
 def test_trailing_blanks_have_a_background_with_a_theme(editor):
     ed = _editor(editor, "ab  \nend\n", args=("-h", "-C", "dark-plus"))
     ed.key("down-arrow")

@@ -189,8 +189,8 @@ lines they work on, and wrapping leaves none behind.
 whole frame.
 
 They are shown by a background colour or, without a theme, as `·` for a space and
-`→` for a tab.  Those just before Dot are not, so they do not flicker as you
-type.  `EP'O=(-V)'` stops showing them in a frame.  To never show them, put
+`→` for a tab.  Those you have just typed are not until you do something else, so
+they do not flicker as you type.  `EP'O=(-V)'` stops showing them in a frame.  To never show them, put
 `EP'$O=(-V)'` in your initialization file.
 
 ## Searching and patterns
