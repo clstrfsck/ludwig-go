@@ -756,7 +756,9 @@ Transfer current line to a new position.
 #### " — Ditto (Copy from Above)
 
 Copy characters from the line above into the current line. Continues copying while `"` or
-`'` keys are pressed. In insert mode, inserts; in overtype mode, overtypes.
+`'` keys are pressed. In insert mode, inserts; in overtype mode, overtypes. A negative count,
+which only overtype mode allows, moves left. Only characters that are in the other line are
+copied: Dot moves over the columns past its end and leaves them as they are.
 
 #### ' — Ditto from Below
 

@@ -174,15 +174,14 @@ func caseDittoCommand(frame *Frame, command Commands, rept LeadParam, count int,
 		// Carry out the command
 		if cmdValid {
 			var newStr *text.Str
-			length := count
+			length := max(0, min(count, otherLine.Used+1-firstCol))
 			if kind == caseCommand {
 				// The text goes back over itself, so it can start or end
 				// inside a tab, which TextFrom would make spaces of.
-				length = max(0, min(count, otherLine.Used+1-firstCol))
 				newStr = text.NewStrCopy(&otherLine.Str, firstCol, length, length)
 				changeCase(command, newStr, length, charBefore(otherLine, firstCol))
 			} else {
-				newStr = otherLine.TextFrom(firstCol, count)
+				newStr = otherLine.TextFrom(firstCol, length)
 			}
 
 			frame.Dot.Col = firstCol
