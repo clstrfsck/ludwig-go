@@ -435,6 +435,7 @@ from `-t` or `-T` (11.5), and tab stops that are not regular.
 | W | Auto-wrap | Off | Text wraps at right margin during insert |
 | T | Tab key inserts space | On | In insert mode the TAB key inserts white space up to the next tab stop (5.4), rather than moving Dot. What it inserts is as the I parameter says (5.5) |
 | V | View trailing blanks | On | The blanks at the end of each line are drawn on a background mixed from the theme's background and its colour for errors. Without a theme, or with one in the terminal's palette colours, a space is drawn as `·` and a tab as `→`. Blanks are not marked as they are typed, nor as TAB inserts them, until Dot moves or a command other than BACKSPACE is given |
+| A | Arrows for tabs | Off | Each tab is shown by a `→` in its first column, in the colour of the line numbers, or that of a match, a selection or the blanks at the end of a line that it is among. It does not mark spaces, so that the two can be told apart |
 | N | Newline | On | Return/ZC in insert mode splits line (like SL) |
 | L | Line numbers | Off | Each line's number is shown in a gutter at the left of the window |
 | B | Matching brackets | On | The opening bracket that matches a closing bracket just before Dot is marked, as is the closing bracket that matches an opening bracket at Dot, so typing a closing bracket marks its partner, and Dot between `)` and `(` marks two. A marked bracket keeps its colour on a background mixed four parts of it to six of the usual background; without a theme, or with one in the terminal's palette colours, it is drawn in reverse video. Parentheses, square brackets and braces each match only their own kind, skipping nested pairs, whether or not they are in strings or comments. Only the lines on the screen are searched, so a match off the screen is not shown |
@@ -1706,7 +1707,8 @@ kept as a backup, named after it with `~` and a number one more than the highest
 ### 11.5 Tabs
 
 A tab in a file is a tab in the text. It fills the columns up to the next tab stop, and is
-drawn as spaces, but at the end of a line option `V` (5.2) marks it. The tab stops are `-w`
+drawn as spaces, unless option `A` (5.2) shows where it starts. At the end of a line option
+`V` marks it. The tab stops are `-w`
 columns apart, or if that is not given, as far as an `.editorconfig` file says (11.8), or
 else 8. A frame's own tab stops (5.4) do not affect them. A tab copied to a frame whose file
 has other stops reaches to those.

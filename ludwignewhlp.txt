@@ -1228,8 +1228,9 @@
 
      W    screen width
 
-     O    editor options:    (all but L and W on by default)
+     O    editor options:    (all but A, L and W on by default)
           =S     Show current options; $O=S shows those for new frames
+          =A     Arrows: each tab is shown by an arrow where it starts
           =B     Matching brackets: the opening bracket that matches a
                  closing bracket before Dot, and the closing bracket that
                  matches an opening bracket at Dot, are marked

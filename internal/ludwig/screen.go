@@ -168,6 +168,7 @@ func (ss *ScreenState) drawLine(line *text.Line) {
 		}
 	}
 	if !eopLine {
+		ss.drawTabs(line)
 		ss.drawTrailingBlanks(line)
 		ss.drawSearchMatches(line)
 		ss.drawSelection(line)
@@ -189,15 +190,8 @@ func drawGutter(line *text.Line, width int) {
 		line.SetGutterNr(line.Number())
 		label = strconv.Itoa(line.GutterNr())
 	}
-	if lineNumberStyle != 0 {
-		terminal.SetStyle(lineNumberStyle)
-		defer terminal.SetStyle(0)
-	} else {
-		terminal.Dim()
-		defer terminal.Normal()
-	}
 	digits := width - terminal.StringWidth(gutterRule)
-	terminal.DisplayStr(fmt.Sprintf("%*s", digits, label)+gutterRule, false)
+	displaySubdued(fmt.Sprintf("%*s", digits, label) + gutterRule)
 }
 
 // refreshGutter redraws the numbers that lines inserted or removed have made

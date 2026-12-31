@@ -63,7 +63,7 @@ func (c *choices) command() string {
 	case 6:
 		return lead + c.of("WF", "WB", "WL", "WR", "WS", "WT", "WE", "WM", "WN", "WH")
 	default:
-		return c.of("EP'M=(5,30)'", "EP'M=(1,12)'", "EP'H=6'", "EP'W=20'", "EP'V=(2,2)'", "EP'T=W4'", "EP'T=S'", "EP'I=T'", "EP'I=S'", "EP'O=(W,I)'", "EP'O=N'", "EP'O=V'", "FF'-w 4'")
+		return c.of("EP'M=(5,30)'", "EP'M=(1,12)'", "EP'H=6'", "EP'W=20'", "EP'V=(2,2)'", "EP'T=W4'", "EP'T=S'", "EP'I=T'", "EP'I=S'", "EP'O=(W,I)'", "EP'O=N'", "EP'O=V'", "EP'O=A'", "FF'-w 4'")
 	}
 }
 
