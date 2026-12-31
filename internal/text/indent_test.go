@@ -115,7 +115,12 @@ func TestInsertBlanksTo(t *testing.T) {
 		{"inside a tab", "^x", 4, 9, "^^x"},
 		{"past the end of an empty line", "", 9, 17, "^^"},
 		{"past the end of a blank one", "  ", 5, 9, "^"},
-		{"past the end of the text", "ab", 5, 9, "ab  ^"},
+		{"past the end of the text", "ab", 5, 9, "ab^"},
+		{"past the end of the text to a later tab stop", "ab", 12, 17, "ab^^"},
+		{"past the end of the text and a bit", "ab", 6, 11, "ab^  "},
+		{"past the end of the text but short of a tab stop", "ab", 5, 7, "ab    "},
+		{"past the end of the spaces after the text", "ab ", 6, 9, "ab ^"},
+		{"past the end of the tab after the text", "ab^", 12, 17, "ab^^"},
 		{"nowhere", "    x", 5, 5, "    x"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
