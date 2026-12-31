@@ -43,10 +43,10 @@ func TestMessagesTakeRowsFromTheText(t *testing.T) {
 			"5 6 7 8 9 a", "5 6 7 8 a b", "5 6 7 a b c", "5 6 a b c d", "5 6 b c d e",
 		}},
 		{"DotOnTheBottomLine", window{5, 10, 1}, 10, []string{
-			"6 7 8 9 10 a", "7 8 9 10 a b", "8 9 10 a b c", "9 10 a b c d",
+			"6 7 8 9 10 a", "7 8 9 10 a b", "8 9 10 a b c", "9 10 a b c d", "10 a b c d e", "10 b c d e f",
 		}},
 		{"DotInTheMiddle", window{5, 10, 1}, 7, []string{
-			"5 6 7 8 9 a", "6 7 8 9 a b", "7 8 9 a b c",
+			"5 6 7 8 9 a", "6 7 8 9 a b", "7 8 9 a b c", "7 8 a b c d", "7 8 b c d e",
 		}},
 		{"RoomBelow", window{5, 6, 1}, 5, []string{
 			"5 6 . . . a", "5 6 . . a b", "5 6 . a b c", "5 6 a b c d", "5 6 b c d e",
@@ -68,6 +68,9 @@ func TestMessagesTakeRowsFromTheText(t *testing.T) {
 			assert.Equal(t, tc.want, got)
 			assert.NotZero(t, frame.Dot.Line.ScrRowNr())
 			assert.NotEqual(t, terminal.AttrNormal, ft.marked[[2]int{1, 6}], "a message stands out")
+			ft.Type('x')
+			Screen.Fixup(frame)
+			shownRows(t, ft, frame)
 		})
 	}
 }
