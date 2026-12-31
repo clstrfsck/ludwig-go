@@ -122,9 +122,8 @@ func TestTypingAWideCharacter(t *testing.T) {
 	const ctrlR = 18
 	frame, lines, ft := wideFrame(t, 20, []string{"xyz"})
 	terminal.NewIntroducer(CommandIntroducer)
-	oldMode := editMode
+	keepKeyboardMode(t)
 	editMode = modeInsert
-	t.Cleanup(func() { editMode = oldMode })
 	ft.Type('a', '字', 'b', ctrlR)
 
 	n, ok := typeTextEchoed(frame, 10)
@@ -231,9 +230,8 @@ func TestTypingBesideWideCharactersAndMarks(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			frame, lines, ft := wideFrame(t, 20, []string{tc.line})
 			terminal.NewIntroducer(CommandIntroducer)
-			oldMode := editMode
+			keepKeyboardMode(t)
 			editMode = tc.mode
-			t.Cleanup(func() { editMode = oldMode })
 			frame.Dot = text.MarkCreate(lines[0], tc.col, frame.Dot)
 			ft.Type(int(tc.stored[tc.col-1]), ctrlR)
 

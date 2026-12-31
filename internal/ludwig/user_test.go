@@ -152,9 +152,6 @@ func TestUserKeyBindingRunsAsTyped(t *testing.T) {
 	setup := func(t *testing.T) (*Frame, *Editor, *fakeTerminal) {
 		t.Helper()
 		frame, ed, ft := commandFrame(t, "alpha")
-		oldAbort, oldMode := ExitAbort, editMode
-		t.Cleanup(func() { ExitAbort, editMode = oldAbort, oldMode })
-		ExitAbort = false
 		editMode = modeOvertype
 		return frame, ed, ft
 	}

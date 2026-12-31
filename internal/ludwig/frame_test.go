@@ -543,8 +543,6 @@ func TestSetParamCommandIntroducer(t *testing.T) {
 func parameterScreens(t *testing.T, setUp func(frame *Frame), replies ...string) ([]string, *Frame, *fakeTerminal) {
 	t.Helper()
 	frame, ed, ft := commandFrame(t, "one", "two")
-	oldIntroducer, oldMode := CommandIntroducer, editMode
-	t.Cleanup(func() { CommandIntroducer, editMode = oldIntroducer, oldMode })
 	frame.Dot = text.MarkCreate(frame.FirstLine().Next(), 1, frame.Dot)
 	if setUp != nil {
 		setUp(frame)

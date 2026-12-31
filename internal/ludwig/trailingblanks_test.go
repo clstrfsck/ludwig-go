@@ -90,8 +90,6 @@ func TestLayingOutALineRemovesItsTrailingBlanks(t *testing.T) {
 }
 
 func TestRuboutInOvertypeModeAtTheEndOfALine(t *testing.T) {
-	oldMode := editMode
-	t.Cleanup(func() { editMode = oldMode })
 	for _, tt := range []struct {
 		col  int
 		want string

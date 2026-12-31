@@ -64,14 +64,14 @@ func runAnswering(
 
 // commandFrame returns the LUDWIG frame holding lines, with Dot at the start
 // of the first, ready for runCommands. The command table is loaded with the
-// default command set, and restored when the test ends.
+// default command set. It, the introducer and the keyboard mode are restored when
+// the test ends.
 func commandFrame(t testing.TB, lines ...string) (*Frame, *Editor, *fakeTerminal) {
 	t.Helper()
 	frame, ed, ft := editorStructure(t)
-	oldTable, oldIntroducer, oldMode, oldCmds := CmdTable, CommandIntroducer, editMode, FileData.OldCmds
-	t.Cleanup(func() {
-		CmdTable, CommandIntroducer, editMode, FileData.OldCmds = oldTable, oldIntroducer, oldMode, oldCmds
-	})
+	keepKeyboardMode(t)
+	oldTable, oldIntroducer, oldCmds := CmdTable, CommandIntroducer, FileData.OldCmds
+	t.Cleanup(func() { CmdTable, CommandIntroducer, FileData.OldCmds = oldTable, oldIntroducer, oldCmds })
 	loadCommandSpecs()
 	loadCommands(true)
 	CommandIntroducer = '\\'

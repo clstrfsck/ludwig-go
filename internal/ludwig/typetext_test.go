@@ -26,9 +26,8 @@ func liveTypingFrame(t *testing.T, mode keyboardMode, lines []string) (*Frame, [
 	Screen.load(textLines[0])
 	terminal.NewIntroducer(CommandIntroducer)
 
-	oldMode := editMode
+	keepKeyboardMode(t)
 	editMode = mode
-	t.Cleanup(func() { editMode = oldMode })
 	return frame, textLines, ft
 }
 

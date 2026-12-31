@@ -280,7 +280,6 @@ func TestKeysInTheEditor(t *testing.T) {
 		{"AnInterruptInCommandMode", commandMode, []any{ctrlC, "a"}, before, markPlace{2, 1}, modeCommand, 0},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			keepKeyboardMode(t)
 			frame, ed, ft := commandFrame(t, strings.Split(before, "|")...)
 			previousMode = modeInsert
 			if tc.setUp != nil {
@@ -303,7 +302,6 @@ func TestKeysInTheEditor(t *testing.T) {
 func TestWindowKeys(t *testing.T) {
 	for _, mode := range []keyboardMode{modeInsert, modeCommand} {
 		setUp := func(t *testing.T, line string) (*Frame, *Editor, *fakeTerminal) {
-			keepKeyboardMode(t)
 			frame, ed, ft := selectionFrameOf(t, markPlace{2, 1}, markPlace{4, 1}, line)
 			require.True(t, Screen.hasSelection(frame))
 			frame.TextModified = false

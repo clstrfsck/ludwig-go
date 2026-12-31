@@ -3,261 +3,120 @@
 package ludwig
 
 import (
-	"slices"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"ludwig-go/internal/text"
 )
 
-// makeCharSet builds a Predicate from the given characters.
-func makeCharSet(chars ...rune) predicate {
-	// Not performant— good enough for tests
-	return func(ch rune) bool {
-		return slices.Contains(chars, ch)
-	}
+// oneOf returns a predicate for the characters of chars.
+func oneOf(chars string) predicate {
+	return func(ch rune) bool { return strings.ContainsRune(chars, ch) }
 }
 
 func TestSearchForward(t *testing.T) {
-	t.Run("Match at start of line", func(t *testing.T) {
-		_, lines := setupTestFrame(1)
-		setLineContent(lines[0], "hello")
+	for _, tc := range []struct {
+		name, text, chars string
+		from, want        markPlace
+	}{
+		{"AtTheStart", "hello", "h", markPlace{1, 1}, markPlace{1, 1}},
+		{"FirstOfTwo", "hello", "l", markPlace{1, 1}, markPlace{1, 3}},
+		{"OnTheNextLine", "aaa|bbb", "b", markPlace{1, 1}, markPlace{2, 1}},
+		{"AtTheStartOfTheNextLineFromFurtherAlong", "aaa|bbb", "b", markPlace{1, 3}, markPlace{2, 1}},
+		{"TheEndOfALineIsASpace", "abc", " ", markPlace{1, 1}, markPlace{1, 4}},
+		{"FromTheEndOfALine", "abc", " ", markPlace{1, 4}, markPlace{1, 4}},
+		{"FromPastTheEndOfALine", "abc|x", " ", markPlace{1, 6}, markPlace{2, 2}},
+		{"NotFound", "abc", "x", markPlace{1, 1}, markPlace{}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, lines := contentLinesInFrame(strings.Split(tc.text, "|"))
 
-		line, col := searchForward(makeCharSet('h'), lines[0], 1)
+			line, col := searchForward(oneOf(tc.chars), lines[tc.from[0]-1], tc.from[1])
 
-		assert.Equal(t, lines[0], line)
-		assert.Equal(t, 1, col)
-	})
-
-	t.Run("Match mid-line skips earlier chars", func(t *testing.T) {
-		_, lines := setupTestFrame(1)
-		setLineContent(lines[0], "hello")
-
-		// First 'l' is at col 3
-		line, col := searchForward(makeCharSet('l'), lines[0], 1)
-
-		assert.Equal(t, lines[0], line)
-		assert.Equal(t, 3, col)
-	})
-
-	t.Run("Match on next line when not found on current", func(t *testing.T) {
-		_, lines := setupTestFrame(2)
-		setLineContent(lines[0], "aaa")
-		setLineContent(lines[1], "bbb")
-
-		line, col := searchForward(makeCharSet('b'), lines[0], 1)
-
-		assert.Equal(t, lines[1], line)
-		assert.Equal(t, 1, col)
-	})
-
-	t.Run("Space matches at EOL position", func(t *testing.T) {
-		// "abc" has Used=3; EOL sentinel is at col 4 (Used+1)
-		_, lines := setupTestFrame(1)
-		setLineContent(lines[0], "abc")
-
-		line, col := searchForward(makeCharSet(' '), lines[0], 1)
-
-		assert.Equal(t, lines[0], line)
-		assert.Equal(t, 4, col)
-	})
-
-	t.Run("Non-space does not match at EOL position", func(t *testing.T) {
-		_, lines := setupTestFrame(1)
-		setLineContent(lines[0], "abc")
-
-		line, col := searchForward(makeCharSet('x'), lines[0], 1)
-
-		assert.Nil(t, line)
-		assert.Equal(t, 0, col)
-	})
-
-	t.Run("Search starting past used still matches EOL space", func(t *testing.T) {
-		// col=4 is exactly Used+1; space should match there
-		_, lines := setupTestFrame(1)
-		setLineContent(lines[0], "abc") // Used=3
-
-		line, col := searchForward(makeCharSet(' '), lines[0], 4)
-
-		assert.Equal(t, lines[0], line)
-		assert.Equal(t, 4, col)
-	})
+			assertFound(t, tc.want, line, col)
+		})
+	}
 }
 
 func TestSearchBackward(t *testing.T) {
-	t.Run("Match on same line", func(t *testing.T) {
-		_, lines := setupTestFrame(1)
-		setLineContent(lines[0], "hello")
+	for _, tc := range []struct {
+		name, text, chars string
+		from              markPlace
+		bridge            bool
+		want              markPlace
+	}{
+		{"LastOfTwo", "hello", "l", markPlace{1, 5}, false, markPlace{1, 4}},
+		{"AtTheStart", "hello", "h", markPlace{1, 5}, false, markPlace{1, 1}},
+		{"OnTheLineBefore", "abc|xyz", "b", markPlace{2, 1}, false, markPlace{1, 2}},
+		{"TheEndOfTheLineBeforeIsASpace", "abc|xyz", " ", markPlace{2, 1}, false, markPlace{1, 4}},
+		{"PastTheEndOfALineIsASpace", "abc", " ", markPlace{1, 5}, false, markPlace{1, 5}},
+		{"TheLastCharacterIsNotPastTheEnd", "abc", " ", markPlace{1, 3}, false, markPlace{}},
+		{"FromPastTheEndOfALine", "abc", "c", markPlace{1, 5}, false, markPlace{1, 3}},
+		{"NotFound", "abc", "x", markPlace{1, 3}, false, markPlace{}},
+		{"NotFoundByBridgeStaysPut", "abc", "x", markPlace{1, 3}, true, markPlace{1, 3}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, lines := contentLinesInFrame(strings.Split(tc.text, "|"))
 
-		// Rightmost 'l' is at col 4
-		line, col := searchBackward(makeCharSet('l'), lines[0], 5, false)
+			line, col := searchBackward(oneOf(tc.chars), lines[tc.from[0]-1], tc.from[1], tc.bridge)
 
-		assert.Equal(t, lines[0], line)
-		assert.Equal(t, 4, col)
-	})
+			assertFound(t, tc.want, line, col)
+		})
+	}
+}
 
-	t.Run("Match on previous line when not found on current", func(t *testing.T) {
-		_, lines := setupTestFrame(2)
-		setLineContent(lines[0], "abc")
-		setLineContent(lines[1], "xyz")
-
-		// 'b' is at col 2 in lines[0]
-		line, col := searchBackward(makeCharSet('b'), lines[1], 1, false)
-
-		assert.Equal(t, lines[0], line)
-		assert.Equal(t, 2, col)
-	})
-
-	t.Run("Col past EOL with space in set returns immediately", func(t *testing.T) {
-		_, lines := setupTestFrame(1)
-		setLineContent(lines[0], "abc") // Used=3
-
-		// col=5 > Used; space is in set → return (line, 5) immediately
-		line, col := searchBackward(makeCharSet(' '), lines[0], 5, false)
-
-		assert.Equal(t, lines[0], line)
-		assert.Equal(t, 5, col)
-	})
-
-	t.Run("Col past EOL without space adjusts col to used", func(t *testing.T) {
-		_, lines := setupTestFrame(1)
-		setLineContent(lines[0], "abc") // Used=3
-
-		// col=5 > Used; space not in set → col adjusted to 3; 'c' at col 3
-		line, col := searchBackward(makeCharSet('c'), lines[0], 5, false)
-
-		assert.Equal(t, lines[0], line)
-		assert.Equal(t, 3, col)
-	})
-
-	t.Run("Not found with bridge false returns nil", func(t *testing.T) {
-		_, lines := setupTestFrame(1)
-		setLineContent(lines[0], "abc")
-
-		line, col := searchBackward(makeCharSet('x'), lines[0], 3, false)
-
-		assert.Nil(t, line)
-		assert.Equal(t, 0, col)
-	})
-
-	t.Run("Not found with bridge true at first line returns current line", func(t *testing.T) {
-		_, lines := setupTestFrame(1)
-		setLineContent(lines[0], "abc")
-
-		// BLink is nil; bridge=true → returns (line, col) as sentinel
-		line, col := searchBackward(makeCharSet('x'), lines[0], 3, true)
-
-		assert.Equal(t, lines[0], line)
-		assert.Equal(t, 3, col)
-	})
+// assertFound checks what a search returned. The zero want is for nothing found.
+func assertFound(t *testing.T, want markPlace, line *text.Line, col int) {
+	t.Helper()
+	got := markPlace{0, col}
+	if line != nil {
+		got[0] = line.Number()
+	}
+	assert.Equal(t, want, got)
 }
 
 func TestNextbridgeCommand(t *testing.T) {
-	t.Run("Count zero sets MarkEquals and returns true", func(t *testing.T) {
-		frame, lines := setupTestFrame(1)
-		setLineContent(lines[0], "hello")
-		frame.Dot = &text.Mark{Line: lines[0], Col: 3}
+	const next, bridge = false, true
+	for _, tc := range []struct {
+		name, line string
+		dot, count int
+		chars      string
+		bridge, ok bool
+		want       int
+	}{
+		{"ZeroStaysPut", "hello", 3, 0, "x", next, true, 3},
+		{"Forward", "hello world", 1, 1, " ", next, true, 6},
+		{"SecondForward", "hello world test", 1, 2, " ", next, true, 12},
+		{"SecondOfTwoTogether", "hello", 1, 2, "l", next, true, 4},
+		{"NotTheCharacterAtDot", "hello", 3, 1, "l", next, true, 4},
+		{"NotFoundForward", "hello", 1, 1, "x", next, false, 1},
+		{"BackwardStopsAfterIt", "hello world", 8, -1, " ", next, true, 7},
+		{"SecondBackward", "one two three", 10, -2, " ", next, true, 5},
+		{"BackwardNotTheCharacterBeforeDot", "a b c", 5, -1, " ", next, true, 3},
+		{"NotFoundBackward", "hello", 3, -1, "x", next, false, 3},
+		{"BridgeStopsAtAnotherCharacter", "hello", 2, 1, "aeiou", bridge, true, 3},
+		{"BridgeBackward", "xaab", 4, -1, "a", bridge, true, 2},
+		{"Range", "HELLO world", 1, 1, "a..z", next, true, 7},
+		{"RangeLeavesOutItsDots", "X.b", 1, 1, "a..z", next, true, 3},
+		{"TwoRanges", "X.b5", 1, 1, "0..9a..z", next, true, 3},
+		{"DotsWithNoEndAreThemselves", "Xb.", 1, 1, "a..", next, true, 3},
+		{"OneDotIsNoRange", "Xb.", 1, 1, "a.-z", next, true, 3},
+		{"NorIsADotAfterAnotherCharacter", "Xb.", 1, 1, "a-.z", next, true, 3},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			frame, line := contentLineInFrame(tc.line)
+			frame.Dot.Col = tc.dot
 
-		ok := nextbridgeCommand(frame, 0, createTestTpar("x"), false)
+			ok := nextbridgeCommand(frame, tc.count, createTestTpar(tc.chars), tc.bridge)
 
-		assert.True(t, ok)
-		assert.NotNil(t, frame.Marks[text.MarkEquals])
-		assert.Equal(t, lines[0], frame.Marks[text.MarkEquals].Line)
-		assert.Equal(t, 3, frame.Marks[text.MarkEquals].Col)
-	})
-
-	t.Run("Count one forward moves dot to matching char", func(t *testing.T) {
-		// "hello world": space at col 6
-		frame, lines := setupTestFrame(1)
-		setLineContent(lines[0], "hello world")
-		frame.Dot = &text.Mark{Line: lines[0], Col: 1}
-
-		ok := nextbridgeCommand(frame, 1, createTestTpar(" "), false)
-
-		assert.True(t, ok)
-		assert.Equal(t, 6, frame.Dot.Col)
-	})
-
-	t.Run("Count two forward moves dot to second occurrence", func(t *testing.T) {
-		// "hello world test": spaces at col 6 and col 12
-		frame, lines := setupTestFrame(1)
-		setLineContent(lines[0], "hello world test")
-		frame.Dot = &text.Mark{Line: lines[0], Col: 1}
-
-		ok := nextbridgeCommand(frame, 2, createTestTpar(" "), false)
-
-		assert.True(t, ok)
-		assert.Equal(t, 12, frame.Dot.Col)
-	})
-
-	t.Run("Count one forward not found returns false", func(t *testing.T) {
-		frame, lines := setupTestFrame(1)
-		setLineContent(lines[0], "hello")
-		frame.Dot = &text.Mark{Line: lines[0], Col: 1}
-
-		ok := nextbridgeCommand(frame, 1, createTestTpar("x"), false)
-
-		assert.False(t, ok)
-	})
-
-	t.Run("Count one backward lands one past the found char", func(t *testing.T) {
-		// "hello world": space at col 6; searching from col 8 ('o')
-		// finds space at col 6, lands at col 7 ('w' = start of word)
-		frame, lines := setupTestFrame(1)
-		setLineContent(lines[0], "hello world")
-		frame.Dot = &text.Mark{Line: lines[0], Col: 8}
-
-		ok := nextbridgeCommand(frame, -1, createTestTpar(" "), false)
-
-		assert.True(t, ok)
-		assert.Equal(t, 7, frame.Dot.Col)
-	})
-
-	t.Run("Count one backward not found returns false", func(t *testing.T) {
-		frame, lines := setupTestFrame(1)
-		setLineContent(lines[0], "hello")
-		frame.Dot = &text.Mark{Line: lines[0], Col: 3}
-
-		ok := nextbridgeCommand(frame, -1, createTestTpar("x"), false)
-
-		assert.False(t, ok)
-	})
-
-	t.Run("Bridge inverts char set to find first non-member", func(t *testing.T) {
-		// bridge=true with "aeiou": searches for non-vowels
-		// "hello", dot at col 2 ('e'): 'e' is vowel (skip), 'l' at col 3 is consonant (match)
-		frame, lines := setupTestFrame(1)
-		setLineContent(lines[0], "hello")
-		frame.Dot = &text.Mark{Line: lines[0], Col: 2}
-
-		ok := nextbridgeCommand(frame, 1, createTestTpar("aeiou"), true)
-
-		assert.True(t, ok)
-		assert.Equal(t, 3, frame.Dot.Col)
-	})
-
-	t.Run("Range syntax a..z covers all lowercase letters", func(t *testing.T) {
-		// "HELLO world": first lowercase is 'w' at col 7
-		frame, lines := setupTestFrame(1)
-		setLineContent(lines[0], "HELLO world")
-		frame.Dot = &text.Mark{Line: lines[0], Col: 1}
-
-		ok := nextbridgeCommand(frame, 1, createTestTpar("a..z"), false)
-
-		assert.True(t, ok)
-		assert.Equal(t, 7, frame.Dot.Col)
-	})
-
-	t.Run("MarkEquals records dot position before move", func(t *testing.T) {
-		frame, lines := setupTestFrame(1)
-		setLineContent(lines[0], "hello world")
-		frame.Dot = &text.Mark{Line: lines[0], Col: 1}
-
-		ok := nextbridgeCommand(frame, 1, createTestTpar(" "), false)
-
-		assert.True(t, ok)
-		assert.NotNil(t, frame.Marks[text.MarkEquals])
-		assert.Equal(t, 1, frame.Marks[text.MarkEquals].Col)
-		assert.Equal(t, 6, frame.Dot.Col)
-	})
+			assert.Equal(t, tc.ok, ok)
+			assertMarkAt(t, frame.Dot, line, tc.want)
+			if tc.ok {
+				assertMarkAt(t, frame.Marks[text.MarkEquals], line, tc.dot)
+			} else {
+				assert.Nil(t, frame.Marks[text.MarkEquals])
+			}
+		})
+	}
 }

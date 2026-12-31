@@ -157,9 +157,8 @@ func TestGutterCursor(t *testing.T) {
 		const ctrlR = 18
 		frame, lines, ft := numberedFrame(t, 20, 5, []string{"xyz"})
 		terminal.NewIntroducer(CommandIntroducer)
-		oldMode := editMode
+		keepKeyboardMode(t)
 		editMode = modeInsert
-		t.Cleanup(func() { editMode = oldMode })
 		Screen.Fixup(frame)
 		ft.Type('a', 'b', ctrlR)
 

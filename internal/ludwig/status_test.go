@@ -51,8 +51,7 @@ func TestESShowsTheKeyboardMode(t *testing.T) {
 
 func TestESShowsWhetherTheFileHasChanged(t *testing.T) {
 	frame, fs, dir, _ := fileTest(t)
-	oldMode := editMode
-	t.Cleanup(func() { editMode = oldMode })
+	keepKeyboardMode(t)
 	editMode = modeInsert
 	path := filepath.Join(dir, "f.txt")
 	writeFile(t, path, "a\n")
