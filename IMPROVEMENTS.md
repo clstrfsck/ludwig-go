@@ -471,14 +471,24 @@ was too full to take the character.
       in the reply. That would also serve `FO` and `FX`, but TAB does most
       of that.
 
-22. **Lazy repeats in patterns.** A repeat takes as much as it can, so text up
-    to an end marker has to be written by excluding the marker, as in
-    `` `'"',*-D/"/,'"'` ``. That is awkward if the marker is longer than one
-    character. `*?` and `+?` are free in the pattern syntax, and could take as
-    little as they can. The matcher in `contexts.go`, which patterns with a left
-    or right context use, could rank matches by them, and patterns that use them
-    would need it even without contexts. `?` alone could mean `[0,1]`, so the
-    two should be designed together.
+22. **Lazy repeats in patterns.** (Considered and rejected.) A repeat takes as
+    much as it can, so text up to an end marker has to be written by excluding
+    the marker, as in `` `'"',*-D/"/,'"'` ``. That is awkward if the marker is
+    longer than one character. `*?` and `+?` could have taken as little as they
+    can, and `?` alone could have meant `[,1]`.
+    - **The gain is small.** Markers of one character are easy already, a
+      pattern matches only within a line, and a longer marker can be excluded,
+      if not neatly: `` `'/*'*(-D"*"|+'*'-D"*/")+'*''/'` `` matches a comment
+      up to its first `*/`.
+    - **The simple rule is wrong.** The NFA matcher could prefer the match with
+      the fewest lazy repetitions, but a lazy repeat in a repeated group would
+      then stop the group early: `` `+('"'*?C'"'*S)` `` would match only the
+      first string of `"a" "b"`.
+    - **The right rule costs too much.** Each lazy repeat should stop as soon as
+      the rest of the pattern can match, with every other choice still taking
+      the longest. That depends on text further along the line, so it needs a
+      second pass of the NFA, backwards from the longest match, with its own
+      handling of contexts, marks and many matches on a line.
 
 ## Internals
 
@@ -591,7 +601,7 @@ limit is deferred until the tab ruler has an answer. Until then a longer line is
 still split when its file is read, and saving writes the added line breaks, the
 only item left where Ludwig changes a file without being asked.
 
-Items 5, 17 and 22 are independent of each other, and could each be a
-branch at any time. Items 11 and 12 change how the screen is drawn and need
-plans of their own. The clearer errors in item 19 are postponed, as they could
-change many system tests.
+Items 5 and 17 are independent of each other, and could each be a branch at
+any time. Items 11 and 12 change how the screen is drawn and need plans of
+their own. The clearer errors in item 19 are postponed, as they could change
+many system tests. Item 22 was rejected.
