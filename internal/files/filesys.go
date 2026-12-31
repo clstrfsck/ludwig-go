@@ -774,7 +774,8 @@ func splitFileParam(param string) fileParam {
 	return split
 }
 
-// Parse parses command line arguments for file operations. If it returns false,
+// Parse parses command line arguments for file operations. It opens no files if
+// fileData.NoSession then reports that none are wanted. If it returns false,
 // it has shown the reason, unless no file was named or a file of commands to
 // execute could not be read.
 func Parse(
@@ -997,7 +998,12 @@ func Parse(
 					startupOnlyFlag = true
 					optind++
 				default:
-					if err := ProgramOptions[i].Set(optarg); err != nil {
+					switch err := ProgramOptions[i].Set(optarg); err {
+					case nil:
+					case text.ErrQuiet:
+						fileData.Shown = true
+						return true
+					default:
 						showError(err)
 						return false
 					}
@@ -1017,9 +1023,10 @@ func Parse(
 	if usageFlag || errors > 0 {
 		if parseKind == ParseCommand {
 			showMessage(commandUsage())
-		} else {
-			showMessage(fileUsage)
+			fileData.Shown = errors == 0
+			return fileData.Shown
 		}
+		showMessage(fileUsage)
 		return false
 	}
 

@@ -19,6 +19,7 @@ import (
 
 	"ludwig-go/internal/files"
 	"ludwig-go/internal/terminal"
+	"ludwig-go/internal/text"
 )
 
 // sessionEnv holds the session for a test process to run in place of its tests,
@@ -93,7 +94,13 @@ func (s *session) run() {
 		terminal.Use(newScriptedTerminal(s))
 	}
 	program := Program{Name: "ludwig-test", Theme: s.Theme, Options: []files.ProgramOption{
-		{Letter: 'Q', Usage: "word", Description: "a test option", Set: func(value string) error { return errors.New("Q was " + value) }},
+		{Letter: 'Q', Usage: "word", Description: "a test option", Set: func(value string) error {
+			if value == "list" {
+				fmt.Println("Q's list")
+				return text.ErrQuiet
+			}
+			return errors.New("Q was " + value)
+		}},
 	}}
 	if s.Notices != nil {
 		program.Notices = func() (notices []error) {

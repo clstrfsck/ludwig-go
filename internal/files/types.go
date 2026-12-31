@@ -142,6 +142,10 @@ type FileDefaults struct {
 	// Theme names the theme for syntax highlighting, or is empty for the
 	// default.
 	Theme string
+	// Shown is set by an option that asks for something to be shown rather
+	// than an editing session, as -u does, once it has been. No files are
+	// opened.
+	Shown bool
 	// ListThemes is set by "-C list", which asks for the names of the
 	// themes rather than an editing session. No files are opened.
 	ListThemes bool
@@ -151,4 +155,10 @@ type FileDefaults struct {
 	// Directory is the full name of the directory given on the command line
 	// in place of a file, to be listed, or empty.
 	Directory string
+}
+
+// NoSession reports whether the command line asked for something to be shown
+// rather than an editing session.
+func (d *FileDefaults) NoSession() bool {
+	return d.Shown || d.ListThemes || d.ListLanguages
 }

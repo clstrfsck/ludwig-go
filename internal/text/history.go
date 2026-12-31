@@ -139,6 +139,14 @@ func EndStep() {
 	trimSlack()
 }
 
+// KeepOpenStep records the frames that the open step has changed as modified,
+// for when the editor stops before the step's command has done so.
+func KeepOpenStep() {
+	for _, f := range openFrames {
+		f.TextModified = true
+	}
+}
+
 // closeStep keeps the frame's open step, with the frame's state now.
 func (f *Frame) closeStep() {
 	h := f.History

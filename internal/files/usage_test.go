@@ -13,7 +13,8 @@ func TestParseShowsUsage(t *testing.T) {
 	for _, option := range []string{"-?", "-u"} {
 		messages := captureMessages(t)
 		fileData := FileDefaults{Space: 1000, TabWidth: 8}
-		assert.False(t, Parse([]string{option}, ParseCommand, &fileData, &File{}, &File{OutputFlag: true}))
+		assert.True(t, Parse([]string{option}, ParseCommand, &fileData, &File{}, &File{OutputFlag: true}))
+		assert.True(t, fileData.NoSession())
 		require.Len(t, *messages, 1)
 		assert.Equal(t, commandUsage(), (*messages)[0])
 	}

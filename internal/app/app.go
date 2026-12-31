@@ -12,6 +12,7 @@ import (
 	"ludwig-go/internal/highlight"
 	"ludwig-go/internal/ludwig"
 	"ludwig-go/internal/terminal"
+	"ludwig-go/internal/text"
 )
 
 func progWindup(ed *ludwig.Editor, setHangup bool) {
@@ -26,6 +27,7 @@ func progWindup(ed *ludwig.Editor, setHangup bool) {
 	terminal.ClearInterrupt()
 	ludwig.ExitAbort = false
 
+	text.KeepOpenStep()
 	ludwig.QuitCloseFiles(ed.Files())
 }
 
@@ -62,16 +64,17 @@ func startUp(ed *ludwig.Editor, argv []string, program Program) (*ludwig.Frame, 
 		ludwig.ShowMessage(err)
 		return nil, false
 	}
-	if ludwig.FileData.ListThemes {
+	switch {
+	case ludwig.FileData.ListThemes:
 		for _, name := range highlight.ThemeNames() {
 			fmt.Println(name)
 		}
-		return nil, false
-	}
-	if ludwig.FileData.ListLanguages {
+	case ludwig.FileData.ListLanguages:
 		for _, name := range ludwig.SyntaxLanguages() {
 			fmt.Println(name)
 		}
+	}
+	if ludwig.FileData.NoSession() {
 		return nil, false
 	}
 	if width := ludwig.FileData.TabWidth; width != 0 {
@@ -257,6 +260,8 @@ func Run(argv []string, program Program) {
 	// Parse command line, get files attached, etc.
 	if currentFrame, ok := startUp(ed, argv, program); ok {
 		ludwig.ExecuteImmed(currentFrame, ed)
+	} else if !ludwig.FileData.NoSession() {
+		files.ExitFailure()
 	}
 	if ludwig.LudwigAborted {
 		files.ExitFailure()
