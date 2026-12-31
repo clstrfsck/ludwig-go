@@ -239,8 +239,9 @@ def test_replacing_the_text_after_a_tab_keeps_it(editor):
         ed.key("right")
     for _ in range(3):
         ed.key("rubout")
-    assert ed.row(0) == "a"
+    assert ed.row(0) == "a→"
     ed.send("new")
+    assert ed.row(0) == "a       new"
     assert _saved(ed) == "a\tnew\n"
 
 

@@ -42,39 +42,76 @@ func setTrailingStyle() {
 	trailingStyle = syntaxStyleNr(style)
 }
 
-// showTrailingBlanks keeps the blanks just before Dot unmarked, so that a space
-// is not marked while it is being typed, and marks those that Dot has left.
-func (ss *ScreenState) showTrailingBlanks(frame *Frame) {
-	var typing textPos
-	if frame.Options.Has(text.OptTrailingBlanks) && ss.Frame == frame && frame.Dot.Col > frame.Dot.Line.TextEnd() {
-		typing = textPos{frame.Dot.Line, min(frame.Dot.Col, frame.Dot.Line.Used+1)}
+// blanksTyped are the columns of line from first to before end, where typing has
+// put any blanks that are at its end.
+type blanksTyped struct {
+	line       *text.Line
+	first, end int
+}
+
+// noteTyping records that what is typed at Dot goes on from what was typed before
+// it, or if that has ended, begins there.
+func (ss *ScreenState) noteTyping(frame *Frame) {
+	line, first := frame.Dot.Line, min(frame.Dot.Col, frame.Dot.Line.Used+1)
+	if ss.typing.line == line {
+		first = min(first, ss.typing.col)
 	}
-	old := ss.typingBlanks
-	if typing == old {
+	ss.typing = textPos{line, first}
+}
+
+// endTyping ends the run of typing, unless command only goes on with it.
+func (ss *ScreenState) endTyping(frame *Frame, command Commands) {
+	if command != CmdRubout && !tabInserts(frame, command) {
+		ss.typing = textPos{}
+	}
+}
+
+// showTrailingBlanks keeps the blanks being typed before Dot unmarked, so that a
+// space between words is not marked in passing, and marks those left behind.
+func (ss *ScreenState) showTrailingBlanks(frame *Frame) {
+	var typed blanksTyped
+	line := frame.Dot.Line
+	if ss.Frame == frame && ss.typing.line == line && showsBlanks(frame, line) && frame.Dot.Col > max(line.TextEnd(), ss.typing.col) {
+		typed = blanksTyped{line, ss.typing.col, min(frame.Dot.Col, line.Used+1)}
+	}
+	old := ss.typedBlanks
+	if typed == old {
 		return
 	}
-	ss.typingBlanks = typing
-	if old.line != nil && old.line != typing.line && ss.isShown(old.line) {
+	ss.typedBlanks = typed
+	if old.line != nil && old.line != typed.line && ss.isShown(old.line) {
 		ss.drawLine(old.line)
 	}
-	if typing.line != nil && ss.isShown(typing.line) {
-		ss.drawLine(typing.line)
+	if typed.line != nil && ss.isShown(typed.line) {
+		ss.drawLine(typed.line)
 	}
+}
+
+// showsBlanks reports whether line, which is in frame, ends with blanks to mark.
+func showsBlanks(frame *Frame, line *text.Line) bool {
+	return frame.Options.Has(text.OptTrailingBlanks) && line.Used > line.TextEnd()
 }
 
 // drawTrailingBlanks marks the blanks at the end of line over their places,
 // which drawLine has just drawn, where they are in view.
 func (ss *ScreenState) drawTrailingBlanks(line *text.Line) {
-	if !ss.Frame.Options.Has(text.OptTrailingBlanks) {
+	if !showsBlanks(ss.Frame, line) {
 		return
 	}
-	offset := ss.Frame.ScrOffset
 	first := line.TextEnd() + 1
-	if ss.typingBlanks.line == line {
-		first = max(first, ss.typingBlanks.col)
+	if typed := ss.typedBlanks; typed.line == line {
+		ss.drawBlanks(line, first, min(typed.first-1, line.Used))
+		first = max(first, typed.end)
 	}
+	ss.drawBlanks(line, first, line.Used)
+}
+
+// drawBlanks marks columns first to last of line, all of them blank, where they
+// are in view.
+func (ss *ScreenState) drawBlanks(line *text.Line, first, last int) {
+	offset := ss.Frame.ScrOffset
 	first = max(first, offset+1)
-	last := min(line.Used, lastOnScreen(line, offset, textWidth(ss.Frame)))
+	last = min(last, lastOnScreen(line, offset, textWidth(ss.Frame)))
 	if first > last {
 		return
 	}

@@ -200,6 +200,7 @@ outerLoop:
 		}
 
 		if !skipExec {
+			Screen.endTyping(frame, CmdTable.binding(key).Command)
 			// The command is a step of its own, apart from what was typed
 			// before it.
 			text.BeginStep(frame.Frame)
@@ -275,9 +276,11 @@ func discardTypedChar(frame *Frame) bool {
 // of typeTextEchoed and typeTextLive suits the line. The echo assumes each
 // character takes one screen cell, and moves the text after it by one, so
 // typing beside a wide character or a combining mark, or before a tab, which
-// narrows, as well as typing that syntax highlighting or the matching
-// bracket must follow, edits the line as it goes and redraws it.
+// narrows, or on a line that ends in marked blanks, as well as typing that
+// syntax highlighting or the matching bracket must follow, edits the line as it
+// goes and redraws it.
 func typeText(frame *Frame, maxLen int) (int, bool) {
+	Screen.noteTyping(frame)
 	// The frame is marked as modified only once the batch ends, which may be
 	// long after its first character.
 	if key := terminal.GetKey(); !terminal.Interrupted() {
@@ -286,7 +289,7 @@ func typeText(frame *Frame, maxLen int) (int, bool) {
 			showDocument(frame, true)
 		}
 	}
-	if frame.Highlighter != nil || frame.Options.Has(text.OptBracketMatch) || !allOneCell(frame.Dot.Line) || tabFrom(frame.Dot) {
+	if frame.Highlighter != nil || frame.Options.Has(text.OptBracketMatch) || !allOneCell(frame.Dot.Line) || tabFrom(frame.Dot) || showsBlanks(frame, frame.Dot.Line) {
 		return typeTextLive(frame, maxLen)
 	}
 	return typeTextEchoed(frame, maxLen)
@@ -476,6 +479,7 @@ func runBinding(frame *Frame, ed *Editor, b *keyBinding) (*Frame, bool) {
 	if tabInserts(frame, b.Command) {
 		Screen.hideSearch()
 		Screen.hideSelection()
+		Screen.noteTyping(frame)
 		return frame, frame.insertToTabStop(b.count())
 	}
 	return ed.Execute(frame, b.Command, b.Rep, b.count(), b.Tpar, false)

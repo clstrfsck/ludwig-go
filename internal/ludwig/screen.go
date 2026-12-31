@@ -66,10 +66,11 @@ type ScreenState struct {
 	// selectionFrame is the frame that shows the text between Dot and the
 	// Equals mark as selected, or nil.
 	selectionFrame *Frame
-	// typingBlanks is the column Dot was last shown at, if past the last
-	// character of its line that is not a blank. The blanks before it are
-	// not marked.
-	typingBlanks textPos
+	// typing is where the run of typing now under way began, if there is one.
+	typing textPos
+	// typedBlanks are the blanks before Dot not marked when last shown, as they
+	// were being typed.
+	typedBlanks blanksTyped
 	// replies are the replies given to each kind of prompt, oldest first.
 	replies map[Prompt][]string
 }
