@@ -45,8 +45,7 @@ func TestLayingOutTextIgnoresTrailingBlanks(t *testing.T) {
 							content[i] = line + ends[i]
 						}
 						frame, ed, _ := commandFrame(t, content...)
-						FileData.OldCmds = old
-						CmdTable.LoadKeysAndNames(old)
+						loadCommands(old)
 						frame.MarginLeft, frame.MarginRight = 1, 40
 						frame.Dot = text.MarkCreate(frame.LineFromNumber(nr), col, frame.Dot)
 						_, ok := runCommands(t, frame, ed, command)
@@ -200,8 +199,7 @@ func TestTheCommandThatRemovesTrailingBlanks(t *testing.T) {
 		for _, old := range []bool{true, false} {
 			t.Run(tt.command, func(t *testing.T) {
 				frame, ed, _ := commandFrame(t, "a  ", "b ", "c   ", "d ", "")
-				FileData.OldCmds = old
-				CmdTable.LoadKeysAndNames(old)
+				loadCommands(old)
 				command := tt.command
 				if !old {
 					command = strings.ReplaceAll(command, "zd", "kd")
@@ -217,6 +215,8 @@ func TestTheCommandThatRemovesTrailingBlanks(t *testing.T) {
 				assert.Equal(t, tt.want, strings.Join(frameText(frame), "|"))
 				if tt.want != before {
 					assert.True(t, frame.TextModified)
+					modified := frame.Marks[text.MarkModified]
+					assert.Equal(t, modified.Line.Used+1, modified.Col)
 					assert.Equal(t, 3, frame.Dot.Line.Number(), "Dot should stay where it was")
 					assert.Equal(t, 4, frame.Dot.Col)
 				}

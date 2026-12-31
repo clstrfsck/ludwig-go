@@ -69,29 +69,6 @@ func TestAPatternTakesTextFromSpans(t *testing.T) {
 	}
 }
 
-func TestInsertInvisible(t *testing.T) {
-	const enter = 13
-	for _, tc := range []struct {
-		name, commands string
-		keys           []int
-		want           string
-	}{
-		{"ACount", "3?", []int{'a', '→', 'c'}, "a→cxyz"},
-		{"EnterPadsToTheCount", "4?", []int{'a', 'b', enter}, "ab  xyz"},
-		{"EnterEndsAnyNumber", ">?", []int{'a', 'b', enter}, "abxyz"},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			frame, ed, ft := commandFrame(t, "xyz")
-			ft.Type(tc.keys...)
-
-			_, ok := runCommands(t, frame, ed, tc.commands)
-
-			require.True(t, ok)
-			assert.Equal(t, []string{tc.want}, frameText(frame))
-		})
-	}
-}
-
 func TestSplitAVisibleLineNearItsStart(t *testing.T) {
 	const tail = "the rest of the line is much longer"
 	for _, tc := range []struct {

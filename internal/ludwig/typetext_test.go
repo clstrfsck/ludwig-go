@@ -47,7 +47,7 @@ func TestTypeTextLive(t *testing.T) {
 			ft.Type(ctrlR)
 		}
 
-		n, ok := typeTextLive(frame, 10)
+		n, ok := typeText(frame, 10)
 
 		assert.True(t, ok)
 		assert.Equal(t, 1, n)

@@ -14,17 +14,22 @@ import (
 	"ludwig-go/internal/text"
 )
 
+// keepWindupState puts back what closing the files changes, once the test ends.
+func keepWindupState(t *testing.T) {
+	t.Helper()
+	oldAborted, oldFreed := LudwigAborted, vduFreeFlag
+	t.Cleanup(func() { LudwigAborted, vduFreeFlag = oldAborted, oldFreed })
+}
+
 // abortWindup closes the files as the editor does when it winds up without
 // a normal quit, and returns the messages it showed.
 func abortWindup(t *testing.T, fs *FileState) []string {
 	t.Helper()
-	oldAborted, oldFreed, oldShow := LudwigAborted, vduFreeFlag, showMessageText
-	t.Cleanup(func() { LudwigAborted, vduFreeFlag, showMessageText = oldAborted, oldFreed, oldShow })
-	var shown []string
-	showMessageText = func(message string) { shown = append(shown, message) }
+	keepWindupState(t)
+	shown := shownMessages(t)
 	LudwigAborted = true
 	QuitCloseFiles(fs)
-	return shown
+	return *shown
 }
 
 func readFile(t *testing.T, path string) string {

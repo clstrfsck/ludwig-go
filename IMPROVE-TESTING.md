@@ -46,6 +46,7 @@ Steps 1 and 2 are one PR. Step 3 is a series of small ones, a few files each, so
 ## 4. Cover what is not run at all
 - `internal/app` (3% unit, 56% with system tests), then the unrun commands in `exec_misc.go`, `exec_edit.go` and `execimmed.go`.
 - `internal/app` is done. A session ends by exiting, so its tests run each one in a process of its own, in batch mode or on a window's terminal with no window. That covers start-up and ways of stopping that no test in the process can.
+- The commands are done. The keyboard loop never returns, so its tests end it with a panic once their keys run out; the batch loop reads its commands from a string.
 - In `window`, test only logic that needs no real window; leave the rest to `task window-test`.
 
 ## 5. Keep it that way

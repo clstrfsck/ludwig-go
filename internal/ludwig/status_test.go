@@ -16,8 +16,7 @@ import (
 func TestESInBothCommandSets(t *testing.T) {
 	for _, oldCmds := range []bool{true, false} {
 		frame, ed, ft := commandFrame(t, "one", "two")
-		FileData.OldCmds = oldCmds
-		CmdTable.LoadKeysAndNames(oldCmds)
+		loadCommands(oldCmds)
 		frame.Dot = text.MarkCreate(frame.LineFromNumber(2), 3, frame.Dot)
 		frame.TextModified = true
 		before, marks := frameText(frame), frameMarks(frame)

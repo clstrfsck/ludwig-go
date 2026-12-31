@@ -72,9 +72,8 @@ func commandFrame(t testing.TB, lines ...string) (*Frame, *Editor, *fakeTerminal
 	t.Cleanup(func() {
 		CmdTable, CommandIntroducer, editMode, FileData.OldCmds = oldTable, oldIntroducer, oldMode, oldCmds
 	})
-	FileData.OldCmds = true
 	loadCommandSpecs()
-	CmdTable.LoadKeysAndNames(FileData.OldCmds)
+	loadCommands(true)
 	CommandIntroducer = '\\'
 	editMode = modeInsert
 	if len(lines) > 0 {
@@ -84,6 +83,13 @@ func commandFrame(t testing.TB, lines ...string) (*Frame, *Editor, *fakeTerminal
 		frame.Dot = text.MarkCreate(frame.FirstLine(), 1, frame.Dot)
 	}
 	return frame, ed, ft
+}
+
+// loadCommands changes to the old or the new command set. commandFrame puts back
+// what it replaces.
+func loadCommands(old bool) {
+	FileData.OldCmds = old
+	CmdTable.LoadKeysAndNames(old)
 }
 
 // linesTpar returns a trailing parameter that inserts lines, the last without
