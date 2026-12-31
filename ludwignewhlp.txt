@@ -1459,10 +1459,10 @@
  procedure may be edited; the error messages need not be deleted.  After
  returning to the appropriate editing frame (usually by the Edit Return
  command ER), the procedure can be re-compiled and executed.
-
-
-
-
+   If the procedure fails, a message says where it stopped, for example:
+         Stopped at line 3 of FIX: G/foo/
+ There is none if an exit handler deals with the failure.  If the procedure
+ ran another that failed, the command shown is the one that ran it.
 
 
 

@@ -44,6 +44,7 @@ outerLoop:
 	for {
 		cmdSuccess = true
 		skipExec := false
+		ed.stopped = nil
 		if !wrapping {
 			text.BeginStep(frame.Frame)
 		}
@@ -218,7 +219,7 @@ outerLoop:
 				var ok bool
 				frame, ok = codeCompile(frame, ed.codeStore(), &cmdSpan, false)
 				if ok {
-					frame, cmdSuccess = codeInterpret(
+					frame, cmdSuccess, _ = codeInterpret(
 						frame,
 						ed,
 						LeadParamNone,
@@ -250,6 +251,7 @@ outerLoop:
 		} else if !cmdSuccess {
 			terminal.Beep()  // Complain.
 			terminal.Flush() // Make sure they hear the complaint.
+			ed.reportStopped(frame)
 		} else {
 			jammed = false
 		}
@@ -436,9 +438,10 @@ func executeImmedBatch(frame *Frame, ed *Editor) {
 					frame, ok = codeCompile(frame, ed.codeStore(), &cmdSpan, true)
 					if ok {
 						text.BeginStep(frame.Frame)
-						frame, ok = codeInterpret(frame, ed, LeadParamNone, 1, cmdSpan.Code, true)
+						frame, ok, _ = codeInterpret(frame, ed, LeadParamNone, 1, cmdSpan.Code, true)
 						text.EndStep()
 						if !ok {
+							ed.reportStopped(frame)
 							fmt.Println("\aCOMMAND FAILED")
 						}
 					}
@@ -474,7 +477,14 @@ func ExecuteImmed(frame *Frame, ed *Editor) {
 // command as if typed, or compiled code as a span.
 func runBinding(frame *Frame, ed *Editor, b *keyBinding) (*Frame, bool) {
 	if b.Command == CmdExtended {
-		return codeInterpret(frame, ed, LeadParamNone, 1, b.Code, true)
+		oneCommand := b.Code.isOneCommand()
+		frame, ok, _ := codeInterpret(frame, ed, LeadParamNone, 1, b.Code, true)
+		if !oneCommand {
+			// The key's commands are a procedure of their own, so one that they
+			// ran was run from inside another.
+			ed.stopped = nil
+		}
+		return frame, ok
 	}
 	if tabInserts(frame, b.Command) {
 		Screen.hideSearch()

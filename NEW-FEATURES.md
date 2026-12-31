@@ -112,6 +112,13 @@ without is a line of the frame or a column.  As it is one jump, a command that
 takes the Equals mark can follow: `UM/+3,1/ =D` deletes from Dot to the start of
 the third line down.
 
+### Procedures that fail
+
+When a procedure run by a typed `EX`, `EN`, `FX` or `^` fails, a message says where,
+such as `Stopped at line 3 of FIX: G/foo/`.  A failure that an exit handler deals with
+says nothing.  `>EX/fix/` repeats until it fails, so its message shows whether it
+ended where it should.
+
 ### Joining lines
 
 With option `N` set, as it is by default, BACKSPACE at the start of a line in insert mode joins it

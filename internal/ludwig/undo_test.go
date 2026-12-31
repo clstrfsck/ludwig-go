@@ -368,9 +368,8 @@ func TestUndoKeys(t *testing.T) {
 	t.Run("RebindingDropsTheLeadingParameter", func(t *testing.T) {
 		frame, ed := typedSteps(t)
 
-		_, err := userKey(frame, ed.codeStore(), ed.heapFrame(), literalTpar(string(rune(redoKey))), literalTpar("A"))
+		bindProcedure(t, frame, ed, redoKey, "A")
 
-		require.NoError(t, err)
 		assert.Equal(t, keyBinding{Command: CmdAdvance, Rep: LeadParamNone}, *CmdTable.binding(redoKey))
 	})
 }

@@ -169,8 +169,7 @@ func TestUserKeyBindingRunsAsTyped(t *testing.T) {
 	} {
 		t.Run(tc.procedure, func(t *testing.T) {
 			frame, ed, ft := setup(t)
-			_, err := userKey(frame, ed.codeStore(), ed.heapFrame(), literalTpar(string(rune(key))), literalTpar(tc.procedure))
-			require.NoError(t, err)
+			bindProcedure(t, frame, ed, key, tc.procedure)
 
 			frame = pressKey(t, frame, ed, ft, key)
 
@@ -195,8 +194,7 @@ func TestSuspendsEditor(t *testing.T) {
 	assert.True(t, suspendsEditor(controlZ), "bound to the parent command, as it is at first")
 	assert.True(t, suspendsEditor(controlX), "or unbound")
 
-	_, err := userKey(frame, ed.codeStore(), ed.heapFrame(), literalTpar(string(rune(controlZ))), literalTpar("UU"))
+	bindProcedure(t, frame, ed, controlZ, "UU")
 
-	require.NoError(t, err)
 	assert.False(t, suspendsEditor(controlZ), "bound to another command")
 }

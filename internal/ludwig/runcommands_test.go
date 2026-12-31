@@ -40,7 +40,8 @@ func runCommands(t *testing.T, frame *Frame, ed *Editor, commands ...string) (*F
 	if !ok {
 		return frame, false
 	}
-	return codeInterpret(frame, ed, LeadParamNone, 1, cmd.Span.Code, true)
+	frame, ok, _ = codeInterpret(frame, ed, LeadParamNone, 1, cmd.Span.Code, true)
+	return frame, ok
 }
 
 // runAnswering runs commands with runCommands, and each time the editor waits
@@ -83,6 +84,14 @@ func commandFrame(t testing.TB, lines ...string) (*Frame, *Editor, *fakeTerminal
 		frame.Dot = text.MarkCreate(frame.FirstLine(), 1, frame.Dot)
 	}
 	return frame, ed, ft
+}
+
+// bindProcedure makes key run procedure, as UK does. commandFrame puts back what
+// it replaces.
+func bindProcedure(t *testing.T, frame *Frame, ed *Editor, key int, procedure string) {
+	t.Helper()
+	_, err := userKey(frame, ed.codeStore(), ed.heapFrame(), literalTpar(string(rune(key))), literalTpar(procedure))
+	require.NoError(t, err)
 }
 
 // loadCommands changes to the old or the new command set. commandFrame puts back

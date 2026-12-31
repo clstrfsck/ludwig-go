@@ -14,6 +14,9 @@ type Editor struct {
 	oops     *Frame
 	compiler *compiler
 	files    FileState
+	// stopped is where the procedure run by the last command stopped, or nil if
+	// that command was not a procedure that failed.
+	stopped *stoppedProcedure
 
 	// execute runs one command. The commands and the interpreter use it to
 	// run another command, which is how they reach the dispatcher without

@@ -21,6 +21,8 @@ type parseState struct {
 	endPoint     text.Mark
 	verifyCount  int
 	fromSpan     bool
+	// line is the number of currentPoint's line, from 1 at the start of the span.
+	line int
 }
 
 func isInterpCmd(cmd Commands) bool {
@@ -115,6 +117,7 @@ func nextKey(ps *parseState) bool {
 				ps.eoln = true
 				ps.currentPoint.Line = ps.currentPoint.Line.Next()
 				ps.currentPoint.Col = 1
+				ps.line++
 			} else {
 				ps.key = 0 // finished the span
 			}
@@ -164,13 +167,14 @@ func generate(
 		ps.status = MsgCompilerCodeOverflow
 		return false
 	}
-	cc := ps.compiler.at(ps.codeBase + ps.pc)
-	cc.Rep = irep
-	cc.Cnt = icnt
-	cc.Op = iop
-	cc.Tpar = itpar
-	cc.Lbl = ilbl
-	cc.Code = icode
+	*ps.compiler.at(ps.codeBase + ps.pc) = instruction{
+		Rep:  irep,
+		Cnt:  icnt,
+		Op:   iop,
+		Tpar: itpar,
+		Lbl:  ilbl,
+		Code: icode,
+	}
 	return true
 }
 
@@ -371,6 +375,8 @@ func scanTrailingParam(frame *Frame, ps *parseState, command Commands, repSym Le
 }
 
 func scanCommand(frame *Frame, ps *parseState, fullScan bool) (*Frame, bool) {
+	start, line := ps.currentPoint, ps.line
+	start.Col-- // The command's first key has been read.
 	frame, repSym, repCount, ok := scanLeadingParam(frame, ps)
 	if !ok {
 		return frame, false
@@ -419,6 +425,9 @@ func scanCommand(frame *Frame, ps *parseState, fullScan bool) (*Frame, bool) {
 		frame, pc1, ok = scanSimpleCommand(frame, ps, command, repSym, repCount, fullScan)
 		if !ok {
 			return frame, false
+		}
+		if ps.fromSpan {
+			ps.compiler.at(ps.codeBase + pc1).Source = sourceCommand{line, shownCommand(start, ps.currentPoint)}
 		}
 	} else {
 		return errorMsg(frame, ps, "Command not valid"), false
@@ -615,6 +624,7 @@ func codeCompile(frame *Frame, c *compiler, span *Span, fromSpan bool) (*Frame, 
 		ps.startPoint = *span.MarkOne
 		ps.endPoint = *span.MarkTwo
 		ps.currentPoint = ps.startPoint
+		ps.line = 1
 	}
 
 	span.Code = c.discard(span.Code)
@@ -670,7 +680,9 @@ type nestLevel struct {
 	count     int
 }
 
-// codeInterpret interprets compiled code
+// codeInterpret interprets compiled code. It returns the frame that is current
+// afterwards, whether it succeeded, and the last command run, which is where the
+// code stopped if it failed.
 func codeInterpret(
 	frame *Frame,
 	ed *Editor,
@@ -678,7 +690,7 @@ func codeInterpret(
 	count int,
 	codeHead *codeHeader,
 	fromSpan bool,
-) (*Frame, bool) {
+) (_ *Frame, ok bool, at sourceCommand) {
 	const maxLevel = 100
 	labels := make([]nestLevel, maxLevel+1)
 
@@ -713,7 +725,7 @@ func codeInterpret(
 		for pc != 0 {
 			if pc > codeHead.Len {
 				ShowMessage(DbgPcOutOfRange)
-				return frame, false
+				return frame, false, at
 			}
 
 			interpStatus = success
@@ -724,6 +736,11 @@ func codeInterpret(
 			currCnt := cc.Cnt
 			currTpar := cc.Tpar
 			currCode := cc.Code
+			if !ExitAbort {
+				// A key's code that aborts is noticed only at the next command.
+				at = cc.Source
+			}
+			ed.stopped = nil
 			pc++
 
 			if isInterpCmd(currOp) {
@@ -784,9 +801,9 @@ func codeInterpret(
 				case CmdExtended:
 					if currCode == nil {
 						ShowMessage(DbgCodePtrIsNil)
-						return frame, false
+						return frame, false, at
 					}
-					frame, _ = codeInterpret(frame, ed, currRep, currCnt, currCode, true)
+					frame, _, _ = codeInterpret(frame, ed, currRep, currCnt, currCode, true)
 
 				case CmdVerify:
 					if !verifyAlways[currCnt] {
@@ -799,7 +816,7 @@ func codeInterpret(
 								request = frame.VerifyTpar
 								if request.Len == 0 {
 									ShowMessage(MsgNoDefaultStr)
-									return frame, false
+									return frame, false, at
 								}
 							} else {
 								frame.VerifyTpar = request
@@ -822,7 +839,7 @@ func codeInterpret(
 
 				case CmdNoop:
 					ShowMessage(DbgIllegalInstruction)
-					return frame, false
+					return frame, false, at
 				}
 			} else {
 				// Call execute command
@@ -852,5 +869,5 @@ func codeInterpret(
 		}
 	}
 
-	return frame, (interpStatus == success)
+	return frame, (interpStatus == success), at
 }

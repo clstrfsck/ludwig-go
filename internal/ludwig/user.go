@@ -167,7 +167,7 @@ func userKey(frame *Frame, c *compiler, frameHeap *Frame, key *text.TPar, strng 
 	CmdTable.binding(keyCode).Rep = LeadParamNone
 
 	code := keySpan.Code
-	if (code.Len == 2) && (c.at(code.Code).Rep == LeadParamNone) &&
+	if code.isOneCommand() && (c.at(code.Code).Rep == LeadParamNone) &&
 		!specialCommand(c.at(code.Code).Op) && !takesTextOnlyInSpans(c.at(code.Code).Op) {
 		// simple command, put directly into lookup table
 		CmdTable.binding(keyCode).Command = c.at(code.Code).Op
@@ -214,12 +214,7 @@ func warnOfLostSteps(frame *Frame) {
 	if !lost {
 		return
 	}
-	// So large a change often leaves Dot outside the window, and moving the
-	// window with a message on the screen asks for RETURN first.
-	if Screen.MsgRow > terminal.TerminalInfo.Height {
-		Screen.Fixup(frame)
-	}
-	ShowMessage(MsgTooLargeToUndo)
+	showAfterMoving(frame, MsgTooLargeToUndo)
 }
 
 // userUndo undoes count steps of frame's history, or with a negative count
