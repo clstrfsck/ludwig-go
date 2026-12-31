@@ -26,7 +26,7 @@ func charcmdInsert(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 	var eqlCol int
 
 	defer func() {
-		if terminal.Interrupted() {
+		if abandoned() {
 			cmdStatus = false
 			saved.restore(frame)
 		} else if cmdStatus {
@@ -153,8 +153,10 @@ func charcmdDelete(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 		}
 		key, cmd, ok := nextCharCommand(frame, cmdValid)
 		if !ok {
-			saved.restore(frame)
-			cmdStatus = false
+			if abandoned() {
+				saved.restore(frame)
+				cmdStatus = false
+			}
 			return
 		}
 		rept = LeadParamNone
@@ -240,8 +242,10 @@ func charcmdRubout(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 		}
 		key, cmd, ok := nextCharCommand(frame, cmdValid)
 		if !ok {
-			saved.restore(frame)
-			cmdStatus = false
+			if abandoned() {
+				saved.restore(frame)
+				cmdStatus = false
+			}
 			return
 		}
 		rept = LeadParamNone

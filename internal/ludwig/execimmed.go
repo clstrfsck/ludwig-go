@@ -315,7 +315,7 @@ func typeTextEchoed(frame *Frame, maxLen int) (int, bool) {
 		terminal.InsertMode(false)
 		terminal.Flush() // Make sure in mode IS off!
 	}
-	if inputLen == 0 || terminal.Interrupted() && !terminal.WindingUp() {
+	if inputLen == 0 || abandoned() {
 		return inputLen, true
 	}
 	line, padding := frame.Dot.Line, text.PaddingAt(frame.Dot)
@@ -387,7 +387,7 @@ func typeTextLive(frame *Frame, maxLen int) (int, bool) {
 			terminal.MoveCurs(dotScreenCol(frame), line.ScrRowNr())
 		}
 	}
-	if terminal.Interrupted() && !terminal.WindingUp() && typed > 0 {
+	if abandoned() && typed > 0 {
 		rollBack()
 	}
 	return typed, true

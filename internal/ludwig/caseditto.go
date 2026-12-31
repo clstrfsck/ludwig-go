@@ -209,8 +209,10 @@ func caseDittoCommand(frame *Frame, command Commands, rept LeadParam, count int,
 		}
 		key := terminal.GetKey()
 		if terminal.Interrupted() {
-			saved.restore(frame)
-			cmdStatus = false
+			if abandoned() {
+				saved.restore(frame)
+				cmdStatus = false
+			}
 			break
 		}
 
