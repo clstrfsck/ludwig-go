@@ -1,0 +1,453 @@
+// Writing what was recorded as a command procedure.
+
+package ludwig
+
+import (
+	"slices"
+	"strconv"
+	"strings"
+	"unicode"
+
+	"ludwig-go/internal/terminal"
+	"ludwig-go/internal/text"
+)
+
+type actionKind int
+
+const (
+	command   actionKind = iota
+	procedure            // text to run as it is
+	typing               // text that command puts in, a character at a time
+	pasting              // text that command puts in
+	wrapping             // typing going on to a new line, as recording.wrapped says
+	remark               // text for the reader only
+)
+
+// action is something done at the keyboard, as it is to be written.
+type action struct {
+	kind    actionKind
+	command Commands
+	rept    LeadParam
+	count   int
+	params  params
+	text    string
+	// padded is set if typing may have filled in the line before it, or made the
+	// line, neither of which rubbing it all out takes back.
+	padded bool
+	// failed is set if it failed, but not before doing something.
+	failed bool
+	// needs is the keyboard mode it has to be run in, and leaves the one it changes
+	// to, or nil.
+	needs, leaves *inMode
+	moved, blanks int
+}
+
+// params are trailing parameters, whose lines are separated by line breaks. With
+// no delimiter to write them with, delim is 0.
+type params struct {
+	delim rune
+	parts []string
+}
+
+// delimiters are those with no meaning of their own, the plainest first.
+const delimiters = "/|~#^_:;=+%*,.-\\[](){}<>@!§¶«»¡¿·×÷±¬¦"
+
+func newParams(parts ...string) params {
+	p := params{parts: parts}
+	for _, delim := range delimiters {
+		if !slices.ContainsFunc(parts, func(part string) bool { return strings.ContainsRune(part, delim) }) {
+			p.delim = delim
+			break
+		}
+	}
+	return p
+}
+
+// paramsOf returns the parameters as they were given.
+func paramsOf(tpar *text.TPar) params {
+	var p params
+	for part := tpar; part != nil; part = part.Nxt {
+		p.delim = tpar.Dlm
+		p.parts = append(p.parts, paramText(part))
+	}
+	return p
+}
+
+func paramText(tpar *text.TPar) string {
+	var lines []string
+	for line := tpar; line != nil; line = line.Con {
+		lines = append(lines, line.Str.Slice(1, line.Len))
+	}
+	return strings.Join(lines, "\n")
+}
+
+// quotedParam returns tpar, once worked out, as a parameter that gives it again.
+func quotedParam(tpar *text.TPar) string {
+	if isNestingDelimiter(tpar.Dlm) {
+		return string(tpar.Dlm) + paramText(tpar) + string(tpar.Dlm)
+	}
+	return paramText(tpar)
+}
+
+func (p params) String() string {
+	if len(p.parts) == 0 {
+		return ""
+	}
+	delim := string(p.delim)
+	return delim + strings.Join(p.parts, delim) + delim
+}
+
+func commandAction(op Commands, rept LeadParam, count int) action {
+	return action{command: op, rept: rept, count: count}
+}
+
+func procedureAction(text string) action {
+	return action{kind: procedure, count: 1, text: text}
+}
+
+func bindingAction(b *keyBinding) action {
+	if b.Command == CmdExtended {
+		return procedureAction(b.Procedure)
+	}
+	return commandAction(b.Command, b.Rep, b.count())
+}
+
+func (a action) isProcedure() bool {
+	if a.kind != command {
+		return a.kind == procedure
+	}
+	switch a.command {
+	case CmdSpanExecute, CmdSpanExecuteNoRecompile, CmdFileExecute, CmdExecuteString, CmdDoLastCommand:
+		return true
+	}
+	return false
+}
+
+// counting returns the action with a leading parameter that is just a count.
+func (a action) counting(count int) action {
+	a.count = count
+	switch {
+	case count == 1:
+		a.rept = LeadParamNone
+	case count == -1:
+		a.rept = LeadParamMinus
+	case count < 0:
+		a.rept = LeadParamNInt
+	default:
+		a.rept = LeadParamPInt
+	}
+	return a
+}
+
+// plainly returns the action with no more of a leading parameter than it needs.
+func (a action) plainly() action {
+	if a.kind == command && repeatable[a.command] && countsAlike(a, a) {
+		return a.counting(a.count)
+	}
+	return a
+}
+
+// countsAlike reports whether a and b both have a count, in the same direction.
+func countsAlike(a, b action) bool {
+	direction := func(a action) int {
+		switch a.rept {
+		case LeadParamNone, LeadParamPlus, LeadParamPInt:
+			return 1
+		case LeadParamMinus, LeadParamNInt:
+			return -1
+		}
+		return 0
+	}
+	return direction(a) != 0 && direction(a) == direction(b)
+}
+
+// repeatable are the commands that a count repeats, with nothing else to it. Deleting
+// two words at once is not the same as deleting one twice, at the end of a line.
+var repeatable = map[Commands]bool{
+	CmdUp:             true,
+	CmdDown:           true,
+	CmdLeft:           true,
+	CmdRight:          true,
+	CmdReturn:         true,
+	CmdTab:            true,
+	CmdBacktab:        true,
+	CmdRubout:         true,
+	CmdAdvance:        true,
+	CmdJump:           true,
+	CmdWindowForward:  true,
+	CmdWindowBackward: true,
+	CmdReplace:        true,
+	CmdInsertLine:     true,
+	CmdInsertChar:     true,
+	CmdDeleteLine:     true,
+	CmdDeleteChar:     true,
+	CmdSwapLine:       true,
+	CmdDittoUp:        true,
+	CmdDittoDown:      true,
+	CmdCaseUp:         true,
+	CmdCaseLow:        true,
+	CmdCaseEdit:       true,
+	CmdWordAdvance:    true,
+	CmdUserInsertTab:  true,
+}
+
+// repeats reports whether b is what a does, over again.
+func repeats(a, b action) bool {
+	if a.kind != b.kind || a.failed || b.failed || !countsAlike(a, b) || !sameNeeds(a, b) {
+		return false
+	}
+	switch a.kind {
+	case command:
+		return repeatable[a.command] && a.command == b.command &&
+			a.params.delim == b.params.delim && slices.Equal(a.params.parts, b.params.parts)
+	case procedure:
+		return a.text == b.text && strings.HasPrefix(a.text, "(")
+	}
+	return false
+}
+
+// usesEquals reports whether the action may depend on where the Equals mark is.
+func (a action) usesEquals() bool {
+	return a.rept == LeadParamMarker && a.count == text.MarkEquals ||
+		a.command == CmdEqualMark || a.kind == procedure && strings.Contains(a.text, "=")
+}
+
+// draft is a script being put together, with what belongs together joined.
+type draft struct{ actions []action }
+
+func (d *draft) last(n int) *action {
+	if len(d.actions) < n {
+		return &action{kind: remark}
+	}
+	return &d.actions[len(d.actions)-n]
+}
+
+func (d *draft) dropLast() { d.actions = d.actions[:len(d.actions)-1] }
+
+func (d *draft) add(actions ...action) { d.actions = append(d.actions, actions...) }
+
+func (d *draft) join(a action) {
+	a = a.plainly()
+	last := d.last(1)
+	switch {
+	case a.kind == typing && last.kind == typing && a.command == last.command:
+		last.text += a.text
+	case a.kind == typing && d.coversRubout(a):
+		rubbedOut := last.count
+		d.dropLast()
+		last = d.last(1)
+		last.text = withoutLast(last.text, rubbedOut) + a.text
+	case a.kind == wrapping:
+		d.wrap(a)
+	case last.kind == typing && last.command == CmdInsertText &&
+		a.command == CmdDeleteChar && countsAlike(a, action{rept: LeadParamMinus}) &&
+		(!last.padded || -a.count < textLen(last.text)):
+		d.rubOut(-a.count)
+	case repeats(*last, a):
+		*last = last.counting(last.count + a.count)
+	default:
+		d.add(a)
+	}
+}
+
+// coversRubout reports whether a is overtyping of everything that was just rubbed
+// out of earlier overtyping. Until it is typed over, it is blank.
+func (d *draft) coversRubout(a action) bool {
+	rubout, before := d.last(1), d.last(2)
+	return a.command == CmdOvertypeText && before.kind == typing && before.command == a.command &&
+		rubout.kind == command && rubout.command == CmdRubout && countsAlike(*rubout, action{rept: LeadParamNone}) &&
+		rubout.count <= min(textLen(before.text), textLen(a.text))
+}
+
+// rubOut takes count characters off the end of the text just typed, and then off
+// what was there before it.
+func (d *draft) rubOut(count int) {
+	last := d.last(1)
+	typed := min(textLen(last.text), count)
+	last.text = withoutLast(last.text, typed)
+	if last.text == "" {
+		d.dropLast()
+	}
+	if count > typed {
+		d.join(action{command: CmdDeleteChar}.counting(typed - count))
+	}
+}
+
+// wrap goes on to a new line. If what moves there was all just inserted, it is
+// inserted there instead.
+func (d *draft) wrap(a action) {
+	split := action{command: CmdSplitLine}
+	last := d.last(1)
+	if last.kind == typing && last.command == CmdInsertText && textLen(last.text) >= a.moved+a.blanks {
+		runes := []rune(last.text)
+		word := string(runes[len(runes)-a.moved:])
+		if last.text = withoutLast(last.text, a.moved+a.blanks); last.text == "" {
+			d.dropLast()
+		}
+		d.add(split)
+		if word != "" {
+			d.add(action{kind: typing, command: CmdInsertText, text: word})
+		}
+		return
+	}
+	jump := action{command: CmdJump}
+	if a.moved > 0 {
+		d.add(jump.counting(-a.moved))
+	}
+	if a.blanks > 0 {
+		d.add(action{command: CmdDeleteChar}.counting(-a.blanks))
+	}
+	d.add(split)
+	if a.moved > 0 {
+		d.add(jump.counting(a.moved))
+	}
+}
+
+func textLen(s string) int { return len([]rune(s)) }
+
+func withoutLast(s string, count int) string {
+	runes := []rune(s)
+	return string(runes[:len(runes)-count])
+}
+
+// drafted returns the actions with what belongs together joined.
+func drafted(actions []action) []action {
+	var d draft
+	for i, a := range actions {
+		if i+1 < len(actions) && actions[i+1].usesEquals() && a.kind != wrapping {
+			// The Equals mark is to be where the last of them leaves it.
+			d.add(a.plainly())
+			continue
+		}
+		d.join(a)
+	}
+	return d.actions
+}
+
+// written returns the actions as a procedure, with one command to a line.
+func written(actions []action) string {
+	var lines []string
+	for _, a := range actions {
+		lines = append(lines, a.String())
+	}
+	return strings.Join(lines, "\n")
+}
+
+func (a action) String() string {
+	written := ""
+	switch a.kind {
+	case remark:
+		return commentOf(a.text)
+	case typing, pasting:
+		return insertion(a.command, a.text)
+	case procedure:
+		written = leadText(a.rept, a.count) + a.text
+	default:
+		name, ok := commandName(a.command)
+		if !ok || len(a.params.parts) > 0 && a.params.delim == 0 {
+			return commentOf("no way to write " + strings.TrimPrefix(a.command.String(), "Cmd"))
+		}
+		written = leadText(a.rept, a.count) + name + a.params.String()
+	}
+	if a.failed {
+		// The empty handler lets the script go on, as whoever typed it did.
+		written += "[]"
+	}
+	return written
+}
+
+func commentOf(comment string) string {
+	return "! " + strings.ReplaceAll(comment, "\n", "\n! ")
+}
+
+// insertion returns the commands that put in inserted just as it is, though it
+// may look like a parameter with a meaning.
+func insertion(op Commands, inserted string) string {
+	name, ok := commandName(op)
+	if !ok {
+		return commentOf("no way to write " + inserted)
+	}
+	quoted := inserted
+	if first := []rune(inserted); len(first) > 1 && first[0] == first[len(first)-1] && isNestingDelimiter(first[0]) {
+		quoted = string(text.TpdLit) + inserted + string(text.TpdLit)
+	}
+	p := newParams(quoted)
+	if p.delim == 0 {
+		half := textLen(inserted) / 2
+		return insertion(op, withoutLast(inserted, textLen(inserted)-half)) + "\n" +
+			insertion(op, string([]rune(inserted)[half:]))
+	}
+	return name + p.String()
+}
+
+func leadText(rept LeadParam, count int) string {
+	switch rept {
+	case LeadParamPlus:
+		return "+"
+	case LeadParamMinus:
+		return "-"
+	case LeadParamPInt, LeadParamNInt:
+		return strconv.Itoa(count)
+	case LeadParamPIndef:
+		return ">"
+	case LeadParamNIndef:
+		return "<"
+	case LeadParamMarker:
+		switch count {
+		case text.MarkEquals:
+			return "="
+		case text.MarkModified:
+			return "%"
+		case markOpeningBracket:
+			return "@("
+		case markClosingBracket:
+			return "@)"
+		}
+		return "@" + strconv.Itoa(count)
+	}
+	return ""
+}
+
+// commandName returns what op is called in the command set in use, with the keys
+// as they are bound now: by a letter if it can be, or else by two or more, or by
+// another character.
+func commandName(op Commands) (string, bool) {
+	for letter := 'A'; letter <= 'Z'; letter++ {
+		if namesCommand(letter, op) {
+			return string(letter), true
+		}
+	}
+	for prefix := CmdPrefixAst; prefix < CmdNoSuch; prefix++ {
+		for i := CmdTable.ExpansionStart[prefix]; i < CmdTable.ExpansionStart[prefix+1]; i++ {
+			if expansion := CmdTable.Expansions[i]; expansion.Command == op {
+				if name, ok := commandName(prefix); ok {
+					return name + string(rune(expansion.Extn)), true
+				}
+			}
+		}
+	}
+	const startsSomethingElse = "0123456789+-<>.,@=%!()[]: "
+	for char := '!'; char <= unicode.MaxLatin1; char++ {
+		if !strings.ContainsRune(startsSomethingElse, char) && unicode.IsPrint(char) && namesCommand(char, op) {
+			return string(char), true
+		}
+	}
+	return "", false
+}
+
+func namesCommand(char rune, op Commands) bool {
+	key := int(char)
+	b := CmdTable.binding(key)
+	return b.Command == op && b.Rep == LeadParamNone && b.Tpar == nil && text.KeyToUpper(key) == key
+}
+
+// keyName returns what to call key in a comment.
+func keyName(key int) string {
+	if !terminal.IsSpecialKey(key) && unicode.IsPrint(rune(key)) {
+		return string(rune(key))
+	}
+	if name, ok := userKeyCodeToName(key); ok {
+		return name
+	}
+	return "a key"
+}

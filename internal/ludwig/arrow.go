@@ -64,6 +64,7 @@ func arrowCommand(frame *Frame, command Commands, rept LeadParam, count int, fro
 			break
 		}
 		cmdValid := false
+		from := frame.Dot.Line
 		switch command {
 		case CmdReturn:
 			cmdValid, eopLineNr = doCmdReturn(frame, count, &newEql, eopLineNr)
@@ -97,9 +98,18 @@ func arrowCommand(frame *Frame, command Commands, rept LeadParam, count int, fro
 			break
 		}
 		Screen.Fixup(frame)
-		if !cmdValid || ((command == CmdDown) && (rept != LeadParamPIndef) &&
-			(frame.Dot.Line.Next() == nil)) {
+		// Moving down onto the null line does move, but counts as a failure.
+		failsThere := command == CmdDown && rept != LeadParamPIndef && frame.Dot.Line.Next() == nil
+		if !cmdValid || failsThere {
 			terminal.Beep()
+		}
+		switch {
+		case command == CmdDown && frame.Dot.Line == from:
+			recorder.tried(command, rept, count, false)
+		case cmdValid && failsThere:
+			recorder.movedBy(count, 0)
+		default:
+			recorder.tried(command, rept, count, cmdValid)
 		}
 		key = terminal.GetKey()
 		if terminal.Interrupted() {

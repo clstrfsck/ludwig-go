@@ -103,6 +103,7 @@ func userCommandIntroducer(frame *Frame) error {
 	temp := text.NewStrFrom(string(rune(CommandIntroducer)))
 	cmdSuccess := true
 	padding := text.PaddingAt(frame.Dot)
+	recorder.modeUsed()
 
 	switch editMode {
 	case modeInsert:

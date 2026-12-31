@@ -47,7 +47,6 @@ func discardFiles(ed *ludwig.Editor) {
 }
 
 func startUp(ed *ludwig.Editor, argv []string, program Program) (*ludwig.Frame, bool) {
-	const frameNameCmd = "COMMAND"
 	const frameNameHeap = "HEAP"
 	const frameNameOops = "OOPS"
 
@@ -126,7 +125,7 @@ func startUp(ed *ludwig.Editor, argv []string, program Program) (*ludwig.Frame, 
 	oopsFrame.SpaceLeft = ludwig.MaxSpace - 50 // Big ! - space for <eop> line !!
 	oopsFrame.MakeSpecial()
 
-	cmdFrame, cmdOk := ludwig.FrameEdit(nil, frameNameCmd)
+	cmdFrame, cmdOk := ludwig.FrameEdit(nil, ludwig.CommandFrameName)
 	if !cmdOk {
 		return nil, false
 	}

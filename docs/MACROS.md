@@ -1,6 +1,6 @@
 # Recording a procedure
 
-This is a design to be agreed before any code is written. `UL` (Learn) would
+This is a design, built a step at a time. `UL` (Learn) would
 write down what is done at the keyboard as a command procedure, to be read,
 edited and then run. The result is a first draft, not an exact replay.
 
@@ -29,9 +29,12 @@ ZC
   below.
 - **Typed text** is written as `I` or `O`, with a delimiter that is not in it.
 - **A reply to a prompt** is written as the command's parameter.
-- **A command line** is written as it was typed.
+- **A command line** of one command is written as that command, in upper case. One in brackets is
+  written as it was typed, except that a key with no character is written as its command.
 - **A search** is written only if a match was accepted. Matches passed over with `N`
   are counted, so accepting the second gives `2G/foo/`. Giving up leaves nothing.
+- **A replace that asked** is written as what was agreed to. Passing over the first `foo` and
+  replacing the second gives `G/foo/`, then `R/foo/bar/`.
 - **A cursor key that could not move** is left out. Typed, it only beeps, but in a
   procedure it fails, and would end the procedure there.
 - **A paste** is written as `I`, with its lines.
@@ -148,13 +151,58 @@ the time, but a script uses those there are when it is run.
 before, but the `I` written after `UM` moves it to the start of the paste. Dot and the text
 are the same.
 
+**Tabs in a paste, and white space that option `I` put in**, become spaces.
+
+**`UU` inside a procedure** is not followed, so the steps it undoes stay.
+
+**User mark 9** is lost where rubbing out joins two lines.
+
+**A mark or setting made between a change and its undoing** is kept, but a mark may be elsewhere.
+
+**Text that wraps on a line of only blanks**, with option `I`, may lose the indent.
+
 ## How it would work
 
-`GetKey` records each key read, and `TakeBackKey` takes it off again. A few
-places then replace the keys they read with what they meant: the command line
-in `executeImmedScreen`, the reply in `GetHelpedInput`, and the answer in
-`ScreenState.verify`. Commands that read further keys themselves, such as a held
-cursor key, need nothing. The list is turned into text when recording stops.
+`GetKey` and `TakeBackKey` record nothing, as a key alone does not say what it did. What was done
+is noted where it is done: by typing and wrapping, by the loop of a held cursor key for each press
+that worked, by the compiler for a command line, and where a prompt or a question is answered. The
+notes are kept in steps that match those of the history, so that undoing can take them out. The list
+is turned into text when recording stops.
+
+### What each thing becomes
+
+- **Names** are those of the command set in use, by the keys as they are bound when it is written.
+  Text has the first of `/ | ~ #` and so on that is not in it. If all are, it is split in two.
+  Text that would mean something as a parameter, such as `"x"`, is written as `I/'"x"'/`.
+- **The count goes up** for the same command, in the same direction, with the same parameters. It
+  does not for `G`, nor `YD`, where a count is not the same as doing it over again, nor before a
+  command that uses the Equals mark, which a count would leave elsewhere.
+- **A procedure is written as a whole**, and what is done inside it is not noted. This goes for a key's
+  procedure, brackets on a command line, and `EX`.
+- **A procedure that fails part way** is written with an empty handler, as in `(A 3D G/zip/)[]`, as
+  whoever typed it went on. So `>EX/fix/` gives `>EX/fix/[]`. Any other command that fails is left
+  out, unless it changed something or moved Dot, when it has the handler too.
+- **An interrupt** leaves out the command, or makes it a comment if it had already done something.
+  Typing before it is kept.
+- **An empty reply** that means the last target is written as that target.
+- **Down onto the null line** is written as `UM/+1,+0/`, as `ZD` fails there in a procedure.
+- **Text that wrapped** is an insert for each line. If the word that moved was there before, it is
+  jumped over instead.
+- **RETURN** is `SL` where it split the line, and `ZC` where it moved.
+- **Rubbing out** is `-D`, or `ZZ` in overtype mode. Where it joined two lines, it is `9M`, `-A`, `>J`
+  and `@9D`.
+- **`?`** is written without its text, which is not shown when it is typed either.
+- **`EP` and `FF`** at their prompts are a command for each reply.
+- **Help, `XS`** and changes to the size of the window are left out.
+- **The keyboard mode** that recording began in is set by a first line, `EP/K=I/` or `EP/K=O/`, but only if
+  something in the script depends on it: a ditto, `ZZ`, `ZC` with option `N` on, `UC` in a procedure, or
+  a parameter that looks it up, such as `?ludwig-insert_mode?` in the new command set. These count
+  inside a procedure too. It is not needed once the script has set the mode itself. If recording began
+  in command mode, `-\` follows it. The script leaves the mode as set. Undoing does not put the mode
+  back, so it may have to be set again further on where changes were undone or redone.
+- **`I` and `O` alone**, in the old command set, are `EP/K=I/` and `EP/K=O/`, as in a procedure they put
+  in text.
+- **Undoing** takes out moves made since the change as well, as it puts Dot back.
 
 ### The text of a key's procedure
 
@@ -183,6 +231,9 @@ rather than replace it. An interrupt abandons a command, not the recording.
 
 ## Trial
 
+This was before any of it was built. The ten sequences are now unit tests, and all give the same text,
+as do those for the rules that the trial left out, but for recording the mouse.
+
 A throwaway recorder, about 60 lines, was driven with ten short key sequences, and
 each script run on a fresh copy of the text.
 
@@ -206,7 +257,7 @@ One branch, a commit for each:
 1. **`UM`**, shared with the mouse. (Done.)
 2. **A failed `EX` says where it stopped.** (Done.)
 3. **`UK` keeps the text of a procedure.** (Done.)
-4. **Recording**, from keys to a list of what they meant, with unit tests.
+4. **Recording**, from what is done to a list of commands, with unit tests. (Done.)
 5. **`UL`**, writing the frame, and `ES`.
 6. **The mouse.**
 

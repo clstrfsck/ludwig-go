@@ -258,13 +258,14 @@ func findEnquiry(frame *Frame, name string) (string, bool) {
 				}
 				return string(rune(CommandIntroducer)), true
 			case "INSERT_MODE":
-				if (editMode == modeInsert) || ((editMode == modeCommand) && (previousMode == modeInsert)) {
+				recorder.modeUsed()
+				if modeNow().typing == modeInsert {
 					return "Y", true
 				}
 				return "N", true
 			case "OVERTYPE_MODE":
-				if (editMode == modeOvertype) ||
-					((editMode == modeCommand) && (previousMode == modeOvertype)) {
+				recorder.modeUsed()
+				if modeNow().typing == modeOvertype {
 					return "Y", true
 				}
 				return "N", true
@@ -382,15 +383,18 @@ func tparAnalyse(frame *Frame, cmd Commands, tran *text.TPar, depth int, thisTp 
 							tran.Str = text.NewStrFrom("Q")
 						}
 						tran.Len = 1
-					} else if tran.Len == 0 {
-						prompt := CmdTable.Prompts[promptName]
-						tran.Str, tran.Len = Screen.getLineP(frame, prompt, CmdTable.Attributes[cmd].TpCount, thisTp, help)
 					} else {
-						if tran.Con != nil {
-							return MsgPromptsAreOneLine
+						prompt := CmdTable.Prompts[promptName]
+						if tran.Len != 0 {
+							if tran.Con != nil {
+								return MsgPromptsAreOneLine
+							}
+							prompt = tran.Str.Slice(1, tran.Len)
 						}
-						prompt := tran.Str.Slice(1, tran.Len)
 						tran.Str, tran.Len = Screen.getLineP(frame, prompt, CmdTable.Attributes[cmd].TpCount, thisTp, help)
+						if !terminal.Interrupted() {
+							recorder.reply(thisTp, tran.Str.Slice(1, tran.Len))
+						}
 					}
 					tran.Dlm = '\x00'
 				} else {

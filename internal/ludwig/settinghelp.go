@@ -325,6 +325,7 @@ func lastSettingMade(out *files.File, options string) (setting files.Setting, va
 func (frame *Frame) promptForSettings(
 	prompt string, keptAs Prompt, read func(string) settingReply, show func(), set func(*text.TPar) error,
 ) {
+	recorder.noting()
 	Screen.unload()
 	screenHome(true)
 	help := helpWithSettings(read)
@@ -337,10 +338,13 @@ func (frame *Frame) promptForSettings(
 		if request.Len == 0 {
 			return
 		}
+		reply := request.Str.Slice(1, request.Len)
 		err := set(&request)
 		if err != nil {
 			ShowMessage(err)
 			ScreenBeep()
+		} else {
+			recorder.settingMade(reply)
 		}
 		help.ShowLast = err != nil
 		if terminal.Interrupted() {

@@ -108,6 +108,7 @@ func nextKey(ps *parseState) bool {
 		if terminal.Interrupted() {
 			return false
 		}
+		recorder.keyRead(ps.key)
 	} else {
 		if (ps.currentPoint.Line == ps.endPoint.Line) &&
 			(ps.currentPoint.Col == ps.endPoint.Col) {
@@ -400,6 +401,9 @@ func scanCommand(frame *Frame, ps *parseState, fullScan bool) (*Frame, bool) {
 
 	bound := CmdTable.binding(ps.key)
 	command := bound.Command
+	if !ps.fromSpan {
+		recorder.keyIsCommand(bound)
+	}
 	if bound.Rep != LeadParamNone {
 		if repSym != LeadParamNone {
 			return errorMsg(frame, ps, "Illegal leading parameter"), false
@@ -814,7 +818,9 @@ func codeInterpret(
 						ShowMessage(DbgCodePtrIsNil)
 						return frame, false, at
 					}
-					frame, _, _ = codeInterpret(frame, ed, currRep, currCnt, currCode, true)
+					var ok bool
+					frame, ok, _ = codeInterpret(frame, ed, currRep, currCnt, currCode, true)
+					recorder.keyEnded(ok)
 
 				case CmdVerify:
 					if !verifyAlways[currCnt] {

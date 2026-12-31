@@ -1331,6 +1331,7 @@ func (ss *ScreenState) verify(frame *Frame, prompt string) verifyResponse {
 	if verify == verifyReplyQuit {
 		ExitAbort = true
 	}
+	recorder.answered(verify)
 	return verify
 }
 

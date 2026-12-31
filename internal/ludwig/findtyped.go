@@ -91,6 +91,7 @@ func (ss *ScreenState) findAsTyped(frame *Frame, tparam *text.TPar, count int) (
 		return false, nil
 	}
 	ss.keepReply(GetPrompt, place.reply)
+	recorder.reply(1, place.reply)
 	if place.state == findNothing {
 		f.goBack()
 		str := text.NewStrFrom(place.reply)
@@ -105,8 +106,37 @@ func (ss *ScreenState) findAsTyped(frame *Frame, tparam *text.TPar, count int) (
 		f.goBack()
 		return false, nil
 	}
+	if recorder != nil {
+		recorder.foundAfter(f.countsTo(place))
+	}
 	f.accept(place)
 	return true, nil
+}
+
+// countsTo returns the counts of the Gs that, one after the other, lead from where
+// Dot was to the match at place, which may be before it.
+func (f *finder) countsTo(place *findPlace) []int {
+	direction := 1
+	if f.backwards {
+		direction = -1
+	}
+	if count := f.matchesTo(place, f.backwards); count > 0 {
+		return []int{count * direction}
+	}
+	// A G the other way leaves Dot at the wrong end of the match.
+	return []int{-f.matchesTo(place, !f.backwards) * direction, direction}
+}
+
+func (f *finder) matchesTo(place *findPlace, backwards bool) int {
+	s := newSearch(f.frame, place.target, f.origin, backwards)
+	for count := 1; ; count++ {
+		switch hit, found := s.next(terminal.Interrupted); {
+		case !found:
+			return 0
+		case hit == place.hit:
+			return count
+		}
+	}
 }
 
 func newFinder(ss *ScreenState, frame *Frame, tparam *text.TPar, count int) *finder {

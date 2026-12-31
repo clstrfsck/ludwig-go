@@ -1,0 +1,782 @@
+// Tests that what is typed is recorded as commands that do the same.
+
+package ludwig
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"ludwig-go/internal/terminal"
+	"ludwig-go/internal/text"
+)
+
+const (
+	ctrlD    = "\x04"
+	ctrlG    = "\x07"
+	ctrlK    = "\x0b"
+	ctrlP    = "\x10"
+	ctrlY    = "\x19"
+	downKey  = "\n"
+	upKey    = "\x15"
+	rightKey = "\x12"
+	rubKey   = "\x7f"
+	tab      = "\t"
+	enter    = "\r"
+	boundKey = 0x18   // does nothing until a test binds it
+	leftKey  = "\x17" // bound by recordedFrame, as no character is by default
+)
+
+type frameSetUp func(*testing.T, *Frame, *Editor, *fakeTerminal)
+
+// recordable is a sequence of keys to record, and the script that it should give.
+type recordable struct {
+	name  string
+	setUp frameSetUp
+	at    markPlace
+	keys  []any
+	want  []string
+	text  string // with | between lines
+}
+
+// recordedFrame returns the frame that sequences are typed in, and scripts run in.
+func recordedFrame(t *testing.T, before string, tc recordable) (*Frame, *Editor, *fakeTerminal) {
+	t.Helper()
+	frame, ed, ft := commandFrame(t, strings.Split(before, "|")...)
+	old := recorder
+	t.Cleanup(func() { recorder = old })
+	recorder = nil
+	frame.MarginLeft, frame.MarginRight = 1, 40
+	Defaults.SetRegularTabStops(text.DefaultTabWidth)
+	frame.TabStops = Defaults.TabStops
+	bindProcedure(t, frame, ed, int(leftKey[0]), "ZL")
+	if tc.setUp != nil {
+		tc.setUp(t, frame, ed, ft)
+	}
+	frame.ClearHistory()
+	at := tc.at
+	if at == (markPlace{}) {
+		at = markPlace{1, 1}
+	}
+	putDot(frame, at)
+	return frame, ed, ft
+}
+
+type recordedResult struct {
+	text string
+	dot  markPlace
+}
+
+func resultOf(frame *Frame) recordedResult {
+	return recordedResult{strings.Join(frameText(frame), "|"), placeOf(frame.Dot)}
+}
+
+// useOtherMode changes the keyboard mode, for a script to do the same in either.
+func useOtherMode() {
+	if editMode == modeInsert {
+		editMode = modeOvertype
+	} else {
+		editMode = modeInsert
+	}
+}
+
+// checkRecordings types each sequence in a frame that holds before, checks the
+// script, and that running it on the same text in another keyboard mode does the same.
+func checkRecordings(t *testing.T, before string, tests []recordable) {
+	t.Helper()
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			var typed recordedResult
+			var recorded string
+			ok := t.Run("Typed", func(t *testing.T) {
+				frame, ed, ft := recordedFrame(t, before, tc)
+				recorder = &recording{}
+				typeKeys(t, frame, ed, ft, append(tc.keys, ctrlA)...)
+				typed, recorded = resultOf(frame), recorder.script()
+				assert.Equal(t, tc.text, typed.text)
+				assert.Equal(t, strings.Join(tc.want, "\n"), recorded)
+			})
+			if !ok || strings.Trim(recorded, "\n") == "" {
+				return
+			}
+			t.Run("Run", func(t *testing.T) {
+				frame, ed, ft := recordedFrame(t, before, tc)
+				useOtherMode()
+				Screen.Fixup(frame)
+				text.BeginStep(frame.Frame)
+				ran, ok := runCommands(t, frame, ed, append(strings.Split(recorded, "\n"), "")...)
+				text.EndStep()
+				require.True(t, ok || onlyComments(recorded), "message: %s", ft.Shown())
+				assert.Same(t, frame, ran)
+				assert.Equal(t, typed, resultOf(frame))
+			})
+		})
+	}
+}
+
+func onlyComments(script string) bool {
+	for line := range strings.Lines(script) {
+		if !strings.HasPrefix(line, "!") {
+			return false
+		}
+	}
+	return true
+}
+
+func withOption(opt text.FrameOptionsElts) frameSetUp {
+	return func(_ *testing.T, frame *Frame, _ *Editor, _ *fakeTerminal) { frame.Options.Set(opt) }
+}
+
+func both(setUps ...frameSetUp) frameSetUp {
+	return func(t *testing.T, frame *Frame, ed *Editor, ft *fakeTerminal) {
+		for _, setUp := range setUps {
+			setUp(t, frame, ed, ft)
+		}
+	}
+}
+
+func wrapAt(margin int) frameSetUp {
+	return func(_ *testing.T, frame *Frame, _ *Editor, _ *fakeTerminal) {
+		frame.MarginRight = margin
+		frame.Options.Set(text.OptAutoWrap)
+	}
+}
+
+func withMode(mode keyboardMode) frameSetUp {
+	return func(*testing.T, *Frame, *Editor, *fakeTerminal) { editMode, previousMode = mode, modeInsert }
+}
+
+func withProcedure(procedure ...string) frameSetUp {
+	return func(t *testing.T, frame *Frame, ed *Editor, _ *fakeTerminal) {
+		bindProcedure(t, frame, ed, '~', procedure...)
+	}
+}
+
+const recordedText = "a foo b|foo foo c|third line|last foo"
+
+// TestTheTrialSequences has the ten sequences that the design was tried with.
+func TestTheTrialSequences(t *testing.T) {
+	checkRecordings(t, recordedText, []recordable{
+		{name: "TheExampleWithMoreTyping", keys: []any{`\gfoo`, enter, "y", `\3d`, "bar", enter, downKey, downKey, upKey, "more"},
+			want: []string{"G/foo/", "3D", "I/bar/", "ZC", "2ZD", "ZU", "I/more/"},
+			text: "a foobar|foo foo c|morethird line|last foo"},
+		{name: "AMatchPassedOver", keys: []any{`\gfoo`, enter, "ny", "x"},
+			want: []string{"2G/foo/", "I/x/"},
+			text: "a foo b|foox foo c|third line|last foo"},
+		{name: "ASearchGivenUp", keys: []any{`\gfoo`, enter, "nq", "x"},
+			want: []string{"I/x/"},
+			text: "xa foo b|foo foo c|third line|last foo"},
+		{name: "AMistakeRubbedOut", keys: []any{"helo", rubKey, "lo"},
+			want: []string{"I/hello/"},
+			text: "helloa foo b|foo foo c|third line|last foo"},
+		{name: "CountsOnCommandLines", keys: []any{`\2a`, `\3j`, `\2d`, `\-d`},
+			want: []string{"2A", "3J", "2D", "-D"},
+			text: "a foo b|foo foo c|th line|last foo"},
+		{name: "Words", keys: []any{`\ya`, `\ya`, `\yd`, `\2ya`, "x"},
+			want: []string{"2YA", "YD", "2YA", "I/x/"},
+			text: "a foo |foo foo xc|third line|last foo"},
+		{name: "AReplace", keys: []any{`\2rfoo`, enter, "bar", enter, "yy"},
+			want: []string{"2R/foo/bar/"},
+			text: "a bar b|bar foo c|third line|last foo"},
+		{name: "ACursorKeyStuckAtTheTop", keys: []any{upKey, "x", upKey, downKey, upKey, upKey, "y"},
+			want: []string{"I/x/", "ZD", "ZU", "I/y/"},
+			text: "xya foo b|foo foo c|third line|last foo"},
+		{name: "ACursorKeyStuckAtTheLeft", keys: []any{"x", leftKey, leftKey, leftKey, "y"},
+			want: []string{"I/x/", "ZL", "I/y/"},
+			text: "yxa foo b|foo foo c|third line|last foo"},
+		{name: "TypingThatWraps", setUp: withOption(text.OptAutoWrap), at: markPlace{1, 8}, keys: []any{" some words that go past the margin and on to the lines after it, twice"},
+			want: []string{"I/ some words that go past the/", "SL", "I/margin and on to the lines after it,/", "SL", "I/twice/"},
+			text: "a foo b some words that go past the|margin and on to the lines after it,|twice|foo foo c|third line|last foo"},
+	})
+}
+
+func TestRecordingTyping(t *testing.T) {
+	overtype := withMode(modeOvertype)
+	wrap, newLine, tabInserts := withOption(text.OptAutoWrap), withOption(text.OptNewLine), withOption(text.OptTabKeyInserts)
+	checkRecordings(t, recordedText, []recordable{
+		{name: "InTwoRuns", keys: []any{"ab", ctrlA, "cd"},
+			want: []string{"I/abcd/"},
+			text: "abcda foo b|foo foo c|third line|last foo"},
+		{name: "Live", setUp: withOption(text.OptBracketMatch), keys: []any{"a(b)"},
+			want: []string{"I/a(b)/"},
+			text: "a(b)a foo b|foo foo c|third line|last foo"},
+		{name: "OnTheNullLine", at: markPlace{5, 1}, keys: []any{"ab"},
+			want: []string{"I/ab/"},
+			text: "a foo b|foo foo c|third line|last foo|ab"},
+		{name: "PastTheEndOfALine", at: markPlace{1, 12}, keys: []any{"ab"},
+			want: []string{"I/ab/"},
+			text: "a foo b    ab|foo foo c|third line|last foo"},
+		{name: "WithTheUsualDelimiter", keys: []any{"a/b|c"},
+			want: []string{"I~a/b|c~"},
+			text: "a/b|ca foo b|foo foo c|third line|last foo"},
+		{name: "WithEveryDelimiter", keys: []any{"/|~#^_:;=+%*,.-", "\\\\", "[](){}<>@! and more"},
+			want: []string{"I§/|~#^_:;=+%*,.-\\[](){}<>@! and more§"},
+			text: "/|~#^_:;=+%*,.-\\[](){}<>@! and morea foo b|foo foo c|third line|last foo"},
+		{name: "InQuotes", keys: []any{`"ab"`},
+			want: []string{"I/'\"ab\"'/"},
+			text: "\"ab\"a foo b|foo foo c|third line|last foo"},
+		{name: "LikeASpan", keys: []any{`$x$`},
+			want: []string{"I/'$x$'/"},
+			text: "$x$a foo b|foo foo c|third line|last foo"},
+		{name: "LikeAPrompt", keys: []any{`&x/&`},
+			want: []string{"I|'&x/&'|"},
+			text: "&x/&a foo b|foo foo c|third line|last foo"},
+		{name: "TheIntroducer", keys: []any{"a", `\\`, "b"},
+			want: []string{"I/a\\b/"},
+			text: "a\\ba foo b|foo foo c|third line|last foo"},
+		{name: "TheIntroducerByAKey", keys: []any{"a", ctrlP, "b"},
+			want: []string{"I/a\\b/"},
+			text: "a\\ba foo b|foo foo c|third line|last foo"},
+		{name: "Interrupted", keys: []any{"ab", ctrlA, "cd", ctrlC, "e"},
+			want: []string{"I/abe/"},
+			text: "abea foo b|foo foo c|third line|last foo"},
+		{name: "RubbedOutAltogether", keys: []any{"ab", rubKey, rubKey},
+			text: "a foo b|foo foo c|third line|last foo"},
+		{name: "RubbedOutTooFar", at: markPlace{1, 5}, keys: []any{"ab", rubKey, rubKey, rubKey, "c"},
+			want: []string{"-D", "I/c/"},
+			text: "a fco b|foo foo c|third line|last foo"},
+		{name: "RubbedOutPastTheEnd", at: markPlace{5, 5}, keys: []any{"y", rubKey, rubKey},
+			want: []string{"I/y/", "-2D"},
+			text: "a foo b|foo foo c|third line|last foo|   "},
+		{name: "RubbedOutByAKeyThatFails", keys: []any{"a", rubKey, rubKey, "b"},
+			want: []string{"I/b/"},
+			text: "ba foo b|foo foo c|third line|last foo"},
+		{name: "RubbedOutAcrossRuns", keys: []any{"ab", ctrlA, "cd", rubKey, rubKey, rubKey, "x"},
+			want: []string{"I/ax/"},
+			text: "axa foo b|foo foo c|third line|last foo"},
+		{name: "ThenDeletedBeforeEquals", at: markPlace{1, 3}, keys: []any{"abc", ctrlA, "de", `\=d`, "x"},
+			want: []string{"I/abc/", "I/de/", "=D", "I/x/"},
+			text: "a abcxfoo b|foo foo c|third line|last foo"},
+		{name: "UpToTheMargin", at: markPlace{1, 38}, keys: []any{"abcdef", ctrlA, "g", leftKey, "h"},
+			want: []string{"I/abc/", "2ZL", "I/h/"},
+			text: "a foo b                              ahbc|foo foo c|third line|last foo"},
+
+		{name: "Overtyped", setUp: overtype, keys: []any{"xyz"},
+			want: []string{"O/xyz/"},
+			text: "xyzoo b|foo foo c|third line|last foo"},
+		{name: "OvertypedAMistake", setUp: overtype, keys: []any{"xyz", rubKey, rubKey, "abc"},
+			want: []string{"O/xabc/"},
+			text: "xabco b|foo foo c|third line|last foo"},
+		{name: "OvertypedAMistakeInPart", setUp: overtype, keys: []any{"xyz", rubKey, rubKey, "a"},
+			want: []string{"EP/K=O/", "O/xyz/", "2ZZ", "O/a/"},
+			text: "xa oo b|foo foo c|third line|last foo"},
+		{name: "OvertypedPastTheEnd", setUp: overtype, at: markPlace{1, 7}, keys: []any{"xyz", rubKey, "a"},
+			want: []string{"O/xya/"},
+			text: "a foo xya|foo foo c|third line|last foo"},
+		{name: "OvertypedRubbedOutTooFar", setUp: overtype, at: markPlace{1, 3}, keys: []any{"x", rubKey, rubKey, rubKey, rubKey, "a"},
+			want: []string{"EP/K=O/", "O/x/", "3ZZ", "O/a/"},
+			text: "a  oo b|foo foo c|third line|last foo"},
+		{name: "OvertypedWraps", setUp: both(overtype, wrap), at: markPlace{1, 30}, keys: []any{"some long words"},
+			want: []string{"O/some long w/", "-J", "-D", "SL", "J", "O/ords/"},
+			text: "a foo b                      some long|words|foo foo c|third line|last foo"},
+
+		{name: "WrapsAtASpace", setUp: wrap, at: markPlace{1, 35}, keys: []any{"abcdef", " ", "x"},
+			want: []string{"I/abcdef/", "SL", "I/x/"},
+			text: "a foo b                           abcdef|x|foo foo c|third line|last foo"},
+		{name: "WrapsAfterASpace", setUp: wrap, at: markPlace{1, 35}, keys: []any{"abcde ", "x"},
+			want: []string{"I/abcde/", "SL", "I/x/"},
+			text: "a foo b                           abcde|x|foo foo c|third line|last foo"},
+		{name: "WrapsAWordBegunBefore", setUp: wrapAt(12), at: markPlace{4, 9}, keys: []any{"d and more"},
+			want: []string{"I/d/", "SL", "I/and more/"},
+			text: "a foo b|foo foo c|third line|last food|and more"},
+		{name: "WrapsAWordWithTextAfterIt", setUp: wrapAt(8), at: markPlace{2, 5}, keys: []any{"abcdef"},
+			want: []string{"I/abcd/", "-4J", "-D", "SL", "4J", "I/ef/"},
+			text: "a foo b|foo|abcdeffoo c|third line|last foo"},
+		{name: "WrapsAWordAsLongAsTheLine", setUp: wrapAt(6), at: markPlace{5, 1}, keys: []any{"abcdefghijklmno"},
+			want: []string{"I/abcdef/", "SL", "I/ghijkl/", "SL", "I/mno/"},
+			text: "a foo b|foo foo c|third line|last foo|abcdef|ghijkl|mno"},
+
+		{name: "ReturnMoves", keys: []any{"ab", enter, enter, "c"},
+			want: []string{"I/ab/", "2ZC", "I/c/"},
+			text: "aba foo b|foo foo c|cthird line|last foo"},
+		{name: "ReturnPastTheEnd", at: markPlace{4, 1}, keys: []any{enter, enter, "c", enter, "d"},
+			want: []string{"2ZC", "I/c/", "ZC", "I/d/"},
+			text: "a foo b|foo foo c|third line|last foo||c|d"},
+		{name: "ReturnSplits", setUp: newLine, at: markPlace{1, 3}, keys: []any{"ab", enter, enter, "c"},
+			want: []string{"I/ab/", "SL", "SL", "I/c/"},
+			text: "a ab||cfoo b|foo foo c|third line|last foo"},
+		{name: "ReturnSplitsAtTheEnd", setUp: newLine, at: markPlace{4, 9}, keys: []any{enter, "c", enter, enter, "d", downKey, enter, "e", enter, "f"},
+			want: []string{"SL", "I/c/", "SL", "SL", "I/d/", "UM/+1,+0/", "ZC", "I/e/", "SL", "I/f/"},
+			text: "a foo b|foo foo c|third line|last foo|c||d||e|f"},
+		{name: "RuboutJoinsLines", setUp: newLine, at: markPlace{2, 2}, keys: []any{rubKey, rubKey, "x", rubKey},
+			want: []string{"-D", "9M", "-A", ">J", "@9D"},
+			text: "a foo boo foo c|third line|last foo"},
+		{name: "ReturnIndents", setUp: both(newLine, withOption(text.OptAutoIndent)), at: markPlace{1, 1}, keys: []any{"   ab", enter, "c"},
+			want: []string{"I/   ab/", "SL", "I/c/"},
+			text: "   ab|   ca foo b|foo foo c|third line|last foo"},
+
+		{name: "TabMoves", keys: []any{tab, tab, "x"},
+			want: []string{"2ZT", "I/x/"},
+			text: "a foo b         x|foo foo c|third line|last foo"},
+		{name: "TabInserts", setUp: tabInserts, at: markPlace{1, 3}, keys: []any{"x", tab, "y"},
+			want: []string{"I/x     y/"},
+			text: "a x     yfoo b|foo foo c|third line|last foo"},
+		{name: "TabInsertsPastTheEnd", setUp: tabInserts, at: markPlace{1, 12}, keys: []any{tab, "y"},
+			want: []string{"I/     y/"},
+			text: "a foo b         y|foo foo c|third line|last foo"},
+		{name: "TabInsertsTabs", setUp: both(tabInserts, withTabs), keys: []any{tab, tab, "x"},
+			want: []string{"2UI", "I/x/"},
+			text: "                xa foo b|foo foo c|third line|last foo"},
+	})
+}
+
+func withTabs(_ *testing.T, frame *Frame, _ *Editor, _ *fakeTerminal) { frame.Indent = text.IndentTabs }
+
+func TestRecordingKeysAndCommandLines(t *testing.T) {
+	checkRecordings(t, recordedText, []recordable{
+		{name: "KeysAndCommandLinesTogether", keys: []any{ctrlD, `\d`, `\+2d`, `\0d`},
+			want: []string{"4D"},
+			text: "o b|foo foo c|third line|last foo"},
+		{name: "OppositeWaysApart", at: markPlace{1, 4}, keys: []any{`\-d`, `\d`, `\>d`},
+			want: []string{"-D", "D", ">D"},
+			text: "a |foo foo c|third line|last foo"},
+		{name: "WordDeletesApart", at: markPlace{1, 8}, keys: []any{`\yd`, `\yd`, "x"},
+			want: []string{"YD", "YD", "I/x/"},
+			text: "a foo |xfoo c|third line|last foo"},
+		{name: "OtherCommandsBetween", keys: []any{ctrlK, `\a`, ctrlK, `\l`, `\l`},
+			want: []string{"K", "A", "K", "2L"},
+			text: "foo foo c|||last foo"},
+		{name: "OntoTheNullLine", keys: []any{downKey, downKey, downKey, downKey, downKey, "end"},
+			want: []string{"3ZD", "UM/+1,+0/", "I/end/"},
+			text: "a foo b|foo foo c|third line|last foo|end"},
+		{name: "FurtherThanTheEnd", keys: []any{`\9zd`, `\9zu`, "x"},
+			want: []string{"I/x/"},
+			text: "xa foo b|foo foo c|third line|last foo"},
+		{name: "EqualsAfterRepeats", keys: []any{downKey, downKey, `\=d`},
+			want: []string{"ZD", "ZD", "=D"},
+			text: "a foo b|third line|last foo"},
+		{name: "ACommandThatFails", keys: []any{`\9a`, `\a`, "x"},
+			want: []string{"A", "I/x/"},
+			text: "a foo b|xfoo foo c|third line|last foo"},
+		{name: "ACommandThatDoesNotCompile", keys: []any{`\$`, "x"},
+			want: []string{"I/x/"},
+			text: "xa foo b|foo foo c|third line|last foo"},
+		{name: "CaseChangedByKeysAfter", keys: []any{`\*u`, "uul", `\2*l`},
+			want: []string{"3*U", "3*L"},
+			text: "A Foo b|foo foo c|third line|last foo"},
+		{name: "CaseChangedBackwards", at: markPlace{1, 7}, keys: []any{`\-2*u`, "ue"},
+			want: []string{"-3*U", "-*E"},
+			text: "a FOO b|foo foo c|third line|last foo"},
+		{name: "Ditto", at: markPlace{2, 1}, keys: []any{`\"`, `""'`},
+			want: []string{"EP/K=I/", "3\"", "'"},
+			text: "a foo b|a frfoo foo c|third line|last foo"},
+		{name: "InsertedSpaces", at: markPlace{1, 3}, keys: []any{`\2c`, `\-c`, "x"},
+			want: []string{"2C", "-C", "I/x/"},
+			text: "a  x  foo b|foo foo c|third line|last foo"},
+		{name: "Marks", keys: []any{`\m`, `\2a`, `\@1d`},
+			want: []string{"M", "2A", "@1D"},
+			text: "third line|last foo"},
+		{name: "ASpan", keys: []any{`\m`, `\2a`, `\sdab`, enter, `\scab`, enter},
+			want: []string{"M", "2A", "SD/ab/", "SC/ab/"},
+			text: "a foo b|foo foo c|a foo b|foo foo c|third line|last foo"},
+		{name: "SwappedLines", keys: []any{`\sw`, `\sw`},
+			want: []string{"2SW"},
+			text: "foo foo c|third line|a foo b|last foo"},
+		{name: "SeveralCommands", keys: []any{`\2(a d)`, `\(i/x y/)`, `\(i/x y/)`},
+			want: []string{"2(a d)", "2(i/x y/)"},
+			text: "a foo b|oo foo c|x yx yhird line|last foo"},
+		{name: "SeveralCommandsWithAKey", keys: []any{`\(`, downKey, "3", ctrlD, ")"},
+			want: []string{"(ZD3D)"},
+			text: "a foo b| foo c|third line|last foo"},
+		{name: "UntilTheyFail", keys: []any{`\>(g/foo/ -d)`, "x"},
+			want: []string{">(g/foo/ -d)[]", "I/x/"},
+			text: "a fo b|fo fo c|third line|last fox"},
+		{name: "ProcedureThatFailsPartWay", keys: []any{`\(2a 9a d)`, "x"},
+			want: []string{"(2a 9a d)[]", "I/x/"},
+			text: "a foo b|foo foo c|xthird line|last foo"},
+		{name: "AComandLineProcedure", keys: []any{`\^a d`, enter, "x"},
+			want: []string{"^/a d/", "I/x/"},
+			text: "a foo b|xoo foo c|third line|last foo"},
+		{name: "TheLastCommandAgain", keys: []any{`\^a d`, enter, ctrlG, "x"},
+			want: []string{"^/a d/", "EX/COMMAND/", "I/x/"},
+			text: "a foo b|oo foo c|xhird line|last foo"},
+		{name: "FourParameters", keys: []any{`\um+1,3`, enter, `\nr`, enter, `\eqsird`, enter},
+			want: []string{"UM/+1,3/", "N/r/"},
+			text: "a foo b|foo foo c|third line|last foo"},
+		{name: "AReplyLikeAParameter", keys: []any{`\g"foo"`, enter, "y", "x"},
+			want: []string{"G/\"foo\"/", "I/x/"},
+			text: "a foox b|foo foo c|third line|last foo"},
+		{name: "AReplyWithTheUsualDelimiter", keys: []any{`\(i-x/y-)`, `\gx/y`, enter, `n`, `\-gx/y`, enter, "y"},
+			want: []string{"(i-x/y-)", "I/n/", "-G|x/y|"},
+			text: "x/yna foo b|foo foo c|third line|last foo"},
+		{name: "TheLastTargetAgain", keys: []any{`\gfoo`, enter, "y", `\g`, enter, "y", "x"},
+			want: []string{"G/foo/", "G/foo/", "I/x/"},
+			text: "a foo b|foox foo c|third line|last foo"},
+		{name: "BackwardsPastAMatch", at: markPlace{4, 9}, keys: []any{`\-gfoo`, enter, "nny", "x"},
+			want: []string{"-3G/foo/", "I/x/"},
+			text: "a foo b|xfoo foo c|third line|last foo"},
+		{name: "NoFurtherMatch", keys: []any{`\glast`, enter, "n", "x"},
+			want: []string{"I/x/"},
+			text: "xa foo b|foo foo c|third line|last foo"},
+		{name: "ReplacePassingSomeOver", keys: []any{`\>rfoo`, enter, "bar", enter, "nyna", "x"},
+			want: []string{"G/foo/", "R/foo/bar/", "G/foo/", ">R/foo/bar/", "I/x/"},
+			text: "a foo b|bar foo c|third line|last barx"},
+		{name: "ReplaceGivenUp", keys: []any{`\>rfoo`, enter, "bar", enter, "yq", "x"},
+			want: []string{"R/foo/bar/", "I/x/"},
+			text: "a barx b|foo foo c|third line|last foo"},
+		{name: "ReplaceInterrupted", keys: []any{`\>rfoo`, enter, "bar", enter, "y", ctrlC, "x"},
+			want: []string{"R/foo/bar/", "I/x/"},
+			text: "a barx b|foo foo c|third line|last foo"},
+		{name: "ReplaceMoreThanThereAre", keys: []any{`\9rfoo`, enter, "bar", enter, "ya", "x"},
+			want: []string{"R/foo/bar/", "8R/foo/bar/[]", "I/x/"},
+			text: "a bar b|bar bar c|third line|last barx"},
+		{name: "ReplaceBackwards", at: markPlace{4, 9}, keys: []any{`\-2rfoo`, enter, "ba", enter, "yny", "x"},
+			want: []string{"-R/foo/ba/", "-G/foo/", "-R/foo/ba/", "I/x/"},
+			text: "a foo b|xba foo c|third line|last ba"},
+		{name: "Paged", keys: []any{"\x06", "\x06", "\x02", "x"},
+			want: []string{"2WF", "WB", "I/x/"},
+			text: "xa foo b|foo foo c|third line|last foo"},
+		{name: "Options", keys: []any{`\ep`, enter, "o=w", enter, "m=zip", enter, strings.Repeat(rubKey, 5), "m=(1,9)", enter, enter, "x"},
+			want: []string{"EP/o=w/", "EP/m=(1,9)/", "I/x/"},
+			text: "xa foo b|foo foo c|third line|last foo"},
+		{name: "Interrupted", keys: []any{downKey, ctrlC, `\a`, `\g`, ctrlC, "x"},
+			want: []string{"A", "I/x/"},
+			text: "a foo b|xfoo foo c|third line|last foo"},
+		{name: "HelpAndExits", keys: []any{`\xs`, "x"},
+			want: []string{"I/x/"},
+			text: "xa foo b|foo foo c|third line|last foo"},
+		{name: "InsertMode", keys: []any{`\o`, "x", `\i`, "y"},
+			want: []string{"EP/K=O/", "O/x/", "EP/K=I/", "I/y/"},
+			text: "xy foo b|foo foo c|third line|last foo"},
+		{name: "RuboutInAModeSetOnTheWay", at: markPlace{1, 5}, keys: []any{`\o`, rubKey, rubKey, `\i`, enter, "y"},
+			want: []string{"EP/K=O/", "2ZZ", "EP/K=I/", "ZC", "I/y/"},
+			text: "a   o b|yfoo foo c|third line|last foo"},
+		{name: "CommandMode", keys: []any{`\-\`, "a3d", ctrlD, `\`, "x"},
+			want: []string{"-\\", "A", "4D", "\\", "I/x/"},
+			text: "a foo b|xfoo c|third line|last foo"},
+	})
+}
+
+// TestRecordingWhatDependsOnTheKeyboardMode checks that a script sets the mode only if it has to.
+func TestRecordingWhatDependsOnTheKeyboardMode(t *testing.T) {
+	overtype, command, newLine := withMode(modeOvertype), withMode(modeCommand), withOption(text.OptNewLine)
+	checkRecordings(t, recordedText, []recordable{
+		{name: "RuboutInAProcedure", setUp: withProcedure("2A 3J ZZ"), keys: []any{`\~`, "x"},
+			want: []string{"EP/K=I/", "(2A 3J ZZ)", "I/x/"},
+			text: "a foo b|foo foo c|thxrd line|last foo"},
+		{name: "RuboutInACommandLine", at: markPlace{1, 5}, setUp: overtype, keys: []any{`\(zz a)`},
+			want: []string{"EP/K=O/", "(zz a)"},
+			text: "a f o b|foo foo c|third line|last foo"},
+		{name: "RuboutInAnExecutedString", at: markPlace{1, 5}, setUp: overtype, keys: []any{`\^zz a`, enter},
+			want: []string{"EP/K=O/", "^/zz a/"},
+			text: "a f o b|foo foo c|third line|last foo"},
+		{name: "RuboutThatWasTypedOver", setUp: overtype, keys: []any{"xy", rubKey, "z"},
+			want: []string{"O/xz/"},
+			text: "xzfoo b|foo foo c|third line|last foo"},
+		{name: "RuboutThatWasUndone", at: markPlace{1, 5}, setUp: overtype, keys: []any{rubKey, ctrlUnderscore, "z"},
+			want: []string{"O/z/"},
+			text: "a foz b|foo foo c|third line|last foo"},
+		{name: "ReturnWithoutNewLines", setUp: overtype, keys: []any{enter, "z"},
+			want: []string{"ZC", "O/z/"},
+			text: "a foo b|zoo foo c|third line|last foo"},
+		{name: "ReturnWithNewLines", setUp: both(overtype, newLine), at: markPlace{1, 3}, keys: []any{enter, "z"},
+			want: []string{"EP/K=O/", "ZC", "O/z/"},
+			text: "a foo b|zoo foo c|third line|last foo"},
+		{name: "ReturnAfterAnotherCursorKey", setUp: both(overtype, newLine), keys: []any{rightKey, enter, "z"},
+			want: []string{"EP/K=O/", "ZR", "ZC", "O/z/"},
+			text: "a foo b|zoo foo c|third line|last foo"},
+		{name: "ReturnInAProcedure", setUp: both(newLine, withProcedure("A ZC")), keys: []any{`\~`, "z"},
+			want: []string{"EP/K=I/", "(A ZC)", "I/z/"},
+			text: "a foo b||zfoo foo c|third line|last foo"},
+		{name: "AfterTheModeIsSet", at: markPlace{1, 5}, keys: []any{`\o`, `\i`, `\o`, rubKey},
+			want: []string{"EP/K=O/", "EP/K=I/", "EP/K=O/", "ZZ"},
+			text: "a f o b|foo foo c|third line|last foo"},
+		{name: "BeforeTheModeIsSet", at: markPlace{2, 1}, keys: []any{`\"`, `\o`, "z"},
+			want: []string{"EP/K=I/", "\"", "EP/K=O/", "O/z/"},
+			text: "a foo b|azoo foo c|third line|last foo"},
+		{name: "SetByAProcedureThatWasUndone", setUp: withProcedure("EP/K=O/ D"), at: markPlace{1, 5}, keys: []any{"y", `\~`, ctrlUnderscore, rubKey},
+			want: []string{"EP/K=O/", "I/y/", "ZZ"},
+			text: "a fo o b|foo foo c|third line|last foo"},
+		{name: "SetBetweenUndoingAndRedoing", at: markPlace{2, 1}, keys: []any{`\"`, ctrlUnderscore, `\o`, ctrlY},
+			want: []string{"EP/K=O/", "EP/K=I/", "\""},
+			text: "a foo b|afoo foo c|third line|last foo"},
+		{name: "IntroducerInAProcedure", setUp: both(overtype, withProcedure("UC A")), keys: []any{`\~`},
+			want: []string{"EP/K=O/", "(UC A)"},
+			text: "\\ foo b|foo foo c|third line|last foo"},
+		{name: "IntroducerByItself", setUp: overtype, keys: []any{`\uc`, ctrlP, `\\`},
+			want: []string{`O/\\\/`},
+			text: `\\\oo b|foo foo c|third line|last foo`},
+		{name: "StartedInCommandMode", setUp: command, keys: []any{"d", `\`, "x"},
+			want: []string{"EP/K=I/", "-\\", "D", "\\", "I/x/"},
+			text: "x foo b|foo foo c|third line|last foo"},
+		{name: "StartedInCommandModeAndStayed", setUp: command, keys: []any{"d", "a"},
+			want: []string{"D", "A"},
+			text: " foo b|foo foo c|third line|last foo"},
+	})
+}
+
+func TestRecordingAKeysProcedure(t *testing.T) {
+	checkRecordings(t, recordedText, []recordable{
+		{name: "TypedTwice", setUp: withProcedure("A 3D"), keys: []any{`\~`, `\~`, "x"},
+			want: []string{"2(A 3D)", "I/x/"},
+			text: "a foo b| foo c|xrd line|last foo"},
+		{name: "WithACount", setUp: withProcedure("A 3D"), keys: []any{`\2~`},
+			want: []string{"2(A 3D)"},
+			text: "a foo b| foo c|rd line|last foo"},
+		{name: "WithAComment", setUp: withProcedure("A 3D ! next"), keys: []any{`\~`, `\~`},
+			want: []string{"2(A 3D ! next", ")"},
+			text: "a foo b| foo c|rd line|last foo"},
+		{name: "ThatFailsPartWay", setUp: withProcedure("A 3D G/zip/ D"), keys: []any{`\~`, "x"},
+			want: []string{"(A 3D G/zip/ D)[]", "I/x/"},
+			text: "a foo b|x foo c|third line|last foo"},
+		{name: "ThatFailsAtOnce", setUp: withProcedure("M G/zip/ D"), keys: []any{`\~`, "x"},
+			want: []string{"(M G/zip/ D)[]", "I/x/"},
+			text: "xa foo b|foo foo c|third line|last foo"},
+		{name: "ThatFailsAndSucceeds", setUp: withProcedure("G/third/ -5D"), keys: []any{`\~`, `\~`, "x"},
+			want: []string{"(G/third/ -5D)", "(G/third/ -5D)[]", "I/x/"},
+			text: "a foo b|foo foo c|x line|last foo"},
+		{name: "PressedAndFails", setUp: func(t *testing.T, frame *Frame, ed *Editor, _ *fakeTerminal) {
+			bindProcedure(t, frame, ed, boundKey, "A 3D G/zip/")
+		}, keys: []any{boundKey, "x"},
+			want: []string{"(A 3D G/zip/)[]", "I/x/"},
+			text: "a foo b|x foo c|third line|last foo"},
+		{name: "FromAKeyInACommandLine", setUp: func(t *testing.T, frame *Frame, ed *Editor, _ *fakeTerminal) {
+			bindProcedure(t, frame, ed, boundKey, "A 3D")
+		}, keys: []any{`\(2`, boundKey, "d)"},
+			want: []string{"(2(A 3D)[]d)"},
+			text: "a foo b| foo c|d line|last foo"},
+		{name: "OneCommandWithItsParameter", setUp: withProcedure("G|o/o|"), keys: []any{`\(i'o/o')`, `\-~`, "y", "x"},
+			want: []string{"(i'o/o')", "-G|o/o|", "I/x/"},
+			text: "xo/oa foo b|foo foo c|third line|last foo"},
+		{name: "OneCommandThatPrompts", setUp: withProcedure("G&Which? &"), keys: []any{`\~foo`, enter, "y", "x"},
+			want: []string{"G/foo/", "I/x/"},
+			text: "a foox b|foo foo c|third line|last foo"},
+	})
+}
+
+func TestRecordingInTheNewCommandSet(t *testing.T) {
+	newSet := func(*testing.T, *Frame, *Editor, *fakeTerminal) { loadCommands(false) }
+	checkRecordings(t, recordedText, []recordable{
+		{name: "KeysAndText", setUp: newSet, keys: []any{"ab", enter, downKey, ctrlD, "\b", rubKey, "x", rubKey, rubKey},
+			want: []string{"TI/ab/", "KC", "KD", "DC"},
+			text: "aba foo b|foo foo c|hird line|last foo"},
+		{name: "CommandLines", setUp: newSet, keys: []any{`\gfoo`, enter, "y", `\ati`, enter, `\tcu`, `\-al`, `\tix"`, enter, `\dl`},
+			want: []string{"G/foo/", "AT/i/", "TCU", "-AL", "TI/x\"/", "DL"},
+			text: "a foo b|thIrd line|last foo"},
+		{name: "Modes", setUp: newSet, at: markPlace{1, 4}, keys: []any{`\ko`, "xy", rubKey, `\ki`, "z"},
+			want: []string{"KO", "TO/xy/", "KX", "KI", "TI/z/"},
+			text: "a fxz  b|foo foo c|third line|last foo"},
+		{name: "LooksUpTheMode", setUp: newSet, keys: []any{`\ti?ludwig-insert_mode?`, enter},
+			want: []string{"EP/K=I/", "TI/?ludwig-insert_mode?/"},
+			text: "Ya foo b|foo foo c|third line|last foo"},
+		{name: "LooksUpTheModeInAProcedure", setUp: both(newSet, withMode(modeOvertype)), keys: []any{`\(dc ti?ludwig-overtype_mode?)`},
+			want: []string{"EP/K=O/", "(dc ti?ludwig-overtype_mode?)"},
+			text: "Y foo b|foo foo c|third line|last foo"},
+		{name: "LooksUpSomethingElse", setUp: newSet, keys: []any{`\ti?frame-name?`, enter},
+			want: []string{"TI/?frame-name?/"},
+			text: "LUDWIGa foo b|foo foo c|third line|last foo"},
+		{name: "Joining", setUp: func(t *testing.T, frame *Frame, ed *Editor, ft *fakeTerminal) {
+			newSet(t, frame, ed, ft)
+			frame.Options.Set(text.OptNewLine)
+		}, at: markPlace{2, 1}, keys: []any{rubKey, enter},
+			want: []string{"9M", "-AL", ">AC", "@9DC", "TB"},
+			text: "a foo b|foo foo c|third line|last foo"},
+	})
+}
+
+func TestRecordingPastes(t *testing.T) {
+	paste := func(pasted string) frameSetUp {
+		return func(_ *testing.T, _ *Frame, _ *Editor, ft *fakeTerminal) { ft.QueuePaste(terminal.Paste{Text: pasted}) }
+	}
+	checkRecordings(t, recordedText, []recordable{
+		{name: "OneLine", setUp: paste("a/b"), at: markPlace{1, 3}, keys: []any{"x"},
+			want: []string{"I|a/b|", "I/x/"},
+			text: "a a/bxfoo b|foo foo c|third line|last foo"},
+		{name: "SeveralLines", setUp: paste("one\n\n  three "), at: markPlace{1, 3}, keys: []any{"x"},
+			want: []string{"I/one", "", "  three /", "I/x/"},
+			text: "a one||  three xfoo b|foo foo c|third line|last foo"},
+		{name: "ALineBreakAtTheEnd", setUp: paste("one\n"), keys: []any{rubKey, "x"},
+			want: []string{"I/one", "/", "I/x/"},
+			text: "one|xa foo b|foo foo c|third line|last foo"},
+		{name: "InQuotes", setUp: paste("'one\ntwo'"), keys: []any{"x"},
+			want: []string{"I/''one", "two''/", "I/x/"},
+			text: "'one|two'xa foo b|foo foo c|third line|last foo"},
+		{name: "ThenRubbedOut", setUp: paste("one"), keys: []any{rubKey, "x"},
+			want: []string{"I/one/", "-D", "I/x/"},
+			text: "onxa foo b|foo foo c|third line|last foo"},
+		{name: "WithATab", setUp: paste("a\tb"), keys: []any{"x"},
+			want: []string{"I/a       b/", "I/x/"},
+			text: "a       bxa foo b|foo foo c|third line|last foo"},
+		{name: "OfNothing", setUp: paste(""), keys: []any{"x"},
+			want: []string{"I/x/"},
+			text: "xa foo b|foo foo c|third line|last foo"},
+	})
+}
+
+func TestRecordingATargetFoundAsItIsTyped(t *testing.T) {
+	asTyped := withOption(text.OptFindAsTyped)
+	checkRecordings(t, recordedText, []recordable{
+		{name: "Found", setUp: asTyped, keys: []any{`\gfoo`, enter, "x"},
+			want: []string{"G/foo/", "I/x/"},
+			text: "a foox b|foo foo c|third line|last foo"},
+		{name: "SteppedPast", setUp: asTyped, keys: []any{`\gfo`, tab, tab, "o", enter, "x"},
+			want: []string{"3G/foo/", "I/x/"},
+			text: "a foo b|foo foox c|third line|last foo"},
+		{name: "SteppedBehind", setUp: asTyped, at: markPlace{3, 1}, keys: []any{`\gfoo`, terminal.BackTabKey, terminal.BackTabKey, enter, "x"},
+			want: []string{"-2G/foo/", "G/foo/", "I/x/"},
+			text: "a foo b|foox foo c|third line|last foo"},
+		{name: "BackwardsSteppedBehind", setUp: asTyped, at: markPlace{2, 1}, keys: []any{`\-gfoo`, terminal.BackTabKey, terminal.BackTabKey, enter, "x"},
+			want: []string{"2G/foo/", "-G/foo/", "I/x/"},
+			text: "a foo b|foo xfoo c|third line|last foo"},
+		{name: "NotFound", setUp: asTyped, keys: []any{`\gzip`, enter, "x"},
+			want: []string{"I/x/"},
+			text: "xa foo b|foo foo c|third line|last foo"},
+		{name: "GivenUp", setUp: asTyped, keys: []any{`\gfoo`, ctrlC, "x"},
+			want: []string{"I/x/"},
+			text: "xa foo b|foo foo c|third line|last foo"},
+		{name: "TheLastTargetAgain", setUp: asTyped, keys: []any{`\gfoo`, enter, `\g`, tab, enter, "x"},
+			want: []string{"G/foo/", "G/foo/", "I/x/"},
+			text: "a foo b|foox foo c|third line|last foo"},
+	})
+}
+
+func TestRecordingUndoAndRedo(t *testing.T) {
+	checkRecordings(t, recordedText, []recordable{
+		{name: "UndoesTyping", keys: []any{"abc", ctrlUnderscore, rightKey, "z"},
+			want: []string{"ZR", "I/z/"},
+			text: "az foo b|foo foo c|third line|last foo"},
+		{name: "UndoesOneOfSeveral", keys: []any{"abc", ctrlD, `\k`, ctrlUnderscore, "z"},
+			want: []string{"I/abc/", "D", "I/z/"},
+			text: "abcz foo b|foo foo c|third line|last foo"},
+		{name: "UndoesAsManyAsAsked", keys: []any{"abc", ctrlD, `\k`, `\2uu`, "z"},
+			want: []string{"I/abcz/"},
+			text: "abcza foo b|foo foo c|third line|last foo"},
+		{name: "UndoesTheMovesAfter", keys: []any{"abc", downKey, rightKey, ctrlUnderscore, "z"},
+			want: []string{"I/z/"},
+			text: "za foo b|foo foo c|third line|last foo"},
+		{name: "UndoesARunThatWrapped", setUp: withOption(text.OptAutoWrap), at: markPlace{1, 30}, keys: []any{"some long words", ctrlUnderscore, "z"},
+			want: []string{"I/z/"},
+			text: "a foo b                      z|foo foo c|third line|last foo"},
+		{name: "KeepsTheMovesBefore", keys: []any{downKey, "abc", ctrlUnderscore, "z"},
+			want: []string{"ZD", "I/z/"},
+			text: "a foo b|zfoo foo c|third line|last foo"},
+		{name: "KeepsWhatDoesNotMove", keys: []any{"abc", `\ep`, enter, "o=n", enter, enter, ctrlUnderscore, "z", enter, "y"},
+			want: []string{"EP/o=n/", "I/z/", "SL", "I/y/"},
+			text: "z|ya foo b|foo foo c|third line|last foo"},
+		{name: "Redoes", keys: []any{"abc", downKey, `\k`, ctrlUnderscore, ctrlUnderscore, ctrlY, ctrlY, "z"},
+			want: []string{"I/abc/", "ZD", "K", "I/z/"},
+			text: "abca foo b|thizrd line|last foo"},
+		{name: "RedoesAfterAMove", keys: []any{"abc", downKey, `\k`, ctrlUnderscore, downKey, ctrlUnderscore, upKey, downKey, `\-2uu`, "z"},
+			want: []string{"I/abc/", "ZD", "K", "I/z/"},
+			text: "abca foo b|thizrd line|last foo"},
+		{name: "RedoesOnlyInPart", keys: []any{"abc", downKey, `\k`, `\2uu`, ctrlY, downKey, "z"},
+			want: []string{"I/abc/", "ZD", "I/z/"},
+			text: "abca foo b|fooz foo c|third line|last foo"},
+		{name: "UndoesADeleteThatDidNotMove", at: markPlace{4, 5}, keys: []any{enter, `\<d`, ctrlUnderscore, "z"},
+			want: []string{"ZC", "<D", "I/z/"},
+			text: "a foo b|foo foo c|third line|last foo|z"},
+		{name: "NothingToUndo", keys: []any{ctrlUnderscore, "z"},
+			want: []string{"I/z/"},
+			text: "za foo b|foo foo c|third line|last foo"},
+		{name: "NothingToRedo", keys: []any{"a", ctrlUnderscore, "z", ctrlY, "y"},
+			want: []string{"I/zy/"},
+			text: "zya foo b|foo foo c|third line|last foo"},
+		{name: "InAnotherFrame", keys: []any{"abc", ctrlA, `\edother`, enter, "o", ctrlA, `\edludwig`, enter, ctrlUnderscore, "z"},
+			want: []string{"ED/other/", "I/o/", "ED/ludwig/", "I/z/"},
+			text: "za foo b|foo foo c|third line|last foo"},
+	})
+}
+
+// recordedScript returns the script of keys typed in a frame that holds recordedText.
+func recordedScript(t *testing.T, setUp frameSetUp, keys ...any) []string {
+	t.Helper()
+	frame, ed, ft := recordedFrame(t, recordedText, recordable{setUp: setUp})
+	recorder = &recording{}
+	typeKeys(t, frame, ed, ft, append(keys, ctrlA)...)
+	return strings.Split(recorder.script(), "\n")
+}
+
+func TestRecordingWhatAScriptCannotDo(t *testing.T) {
+	start := func() { recorder = &recording{} }
+	const undid, redid = "! undid a change from before the recording", "! redid a change from before the recording"
+	for _, tc := range []struct {
+		name  string
+		setUp frameSetUp
+		keys  []any
+		want  []string
+	}{
+		{"UndoPastTheStart", nil, []any{"a", ctrlD, start, "b", ctrlUnderscore, ctrlUnderscore, ctrlUnderscore, "c"},
+			[]string{undid, undid, "I/c/"}},
+		{"RedoOfThat", nil, []any{"a", ctrlD, start, "b", ctrlUnderscore, `\2uu`, downKey, ctrlY, ctrlY, ctrlY, "c"},
+			[]string{"I/bc/"}},
+		{"RedoOfSomeOfThat", nil, []any{"a", ctrlD, start, `\2uu`, ctrlY, "c"},
+			[]string{undid, "I/c/"}},
+		{"RedoOfAChangeUndoneBefore", nil, []any{"a", ctrlUnderscore, start, ctrlY, "c"},
+			[]string{redid, "I/c/"}},
+		{"UndoOfThatRedo", nil, []any{"a", ctrlUnderscore, start, ctrlY, ctrlUnderscore, "c"},
+			[]string{"I/c/"}},
+		{"InterruptedPartWay", nil, []any{`\(2a v&Sure? &)`, ctrlC},
+			[]string{"! interrupted: (2a v&Sure? &)"}},
+		{"InterruptedAtOnce", nil, []any{`\(v&Sure? &)`, ctrlC},
+			[]string{""}},
+		{"InterruptedOnSeveralLines", withProcedure("2A ! down", "V&Sure? &"), []any{`\~`, ctrlC},
+			[]string{"! interrupted: (2A ! down", "! V&Sure? &)"}},
+		{"ReplacingTheRestInterrupted", nil, []any{`\>rfoo`, enter, "bar", enter, "n", ctrlC},
+			[]string{""}},
+		{"AVerifyByItself", nil, []any{`\v`, "y"}, []string{"V&&"}},
+		{"TextTypedInSecret", nil, []any{`\2?`, "ab"}, []string{"2?"}},
+		{"NoNameForTheCommand", func(t *testing.T, frame *Frame, ed *Editor, _ *fakeTerminal) {
+			bindProcedure(t, frame, ed, 'K', "A")
+		}, []any{ctrlK}, []string{"! no way to write DeleteLine"}},
+		{"ACommandUnderAnotherName", func(t *testing.T, frame *Frame, ed *Editor, _ *fakeTerminal) {
+			bindProcedure(t, frame, ed, '#', "K")
+			bindProcedure(t, frame, ed, 'K', "A")
+		}, []any{`\#`, `\k`}, []string{"#", "A"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.want, recordedScript(t, tc.setUp, tc.keys...))
+		})
+	}
+}
+
+func TestARecordingMayStartDuringACommand(t *testing.T) {
+	assert.Equal(t, []string{"I/x/"}, recordedScript(t, nil,
+		"ab", `\g`, func() { recorder = &recording{} }, "foo", enter, "y", "x"))
+}
+
+func TestRecordingInAListOfFiles(t *testing.T) {
+	frame, ed, dir, ft := directoryTest(t)
+	old := recorder
+	t.Cleanup(func() { recorder = old })
+	recorder = &recording{}
+
+	typeKeys(t, frame, ed, ft, `\fd`, dir, enter, "g", downKey, ".", ctrlA)
+
+	assert.Equal(t, []string{"FD|" + dir + "|", "! pressed g in a list of files", "ZD", "! pressed . in a list of files"},
+		strings.Split(recorder.script(), "\n"))
+}
+
+func TestInsertedTextWithEveryDelimiterIsSplit(t *testing.T) {
+	commandFrame(t)
+	assert.Equal(t, "I/|~#^_:;=+%*,.-\\[]()/\nI|{}<>@!§¶«»¡¿·×÷±¬¦/|", insertion(CmdInsertText, delimiters[1:]+"/"))
+}
+
+// TestEveryCommandHasAName checks the name of each command that can be typed.
+func TestEveryCommandHasAName(t *testing.T) {
+	for name, old := range map[string]bool{"Old": true, "New": false} {
+		t.Run(name, func(t *testing.T) {
+			commandFrame(t)
+			loadCommands(old)
+			for _, expansion := range CmdTable.Expansions {
+				if expansion.Command == CmdNoop || expansion.Command.isPrefix() || expansion.Command == CmdNoSuch {
+					continue
+				}
+				_, ok := commandName(expansion.Command)
+				assert.True(t, ok, "%s", expansion.Command)
+			}
+			for key, want := range map[Commands]string{
+				CmdDeleteChar: map[bool]string{true: "D", false: "DC"}[old],
+				CmdEqualEol:   "EOL",
+				CmdFileRead:   "FGR",
+				CmdCaseUp:     map[bool]string{true: "*U", false: "TCU"}[old],
+				CmdDittoUp:    `"`,
+				CmdCommand:    `\`,
+			} {
+				got, ok := commandName(key)
+				assert.True(t, ok)
+				assert.Equal(t, want, got)
+			}
+		})
+	}
+}

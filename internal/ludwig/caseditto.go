@@ -126,6 +126,7 @@ func caseDittoCommand(frame *Frame, command Commands, rept LeadParam, count int,
 	}
 
 	for {
+		lead := count
 		switch command {
 		case CmdDittoUp:
 			otherLine = frame.Dot.Line.Prev()
@@ -202,6 +203,7 @@ func caseDittoCommand(frame *Frame, command Commands, rept LeadParam, count int,
 		if fromSpan {
 			break
 		}
+		recorder.tried(command, rept, lead, cmdValid)
 		if cmdValid {
 			text.FitTabs()
 			Screen.Fixup(frame)

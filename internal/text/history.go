@@ -147,6 +147,11 @@ func KeepOpenStep() {
 	}
 }
 
+// ChangedFrames returns the frames that the open step has changed.
+func ChangedFrames() []*Frame {
+	return slices.Clone(openFrames)
+}
+
 // closeStep keeps the frame's open step, with the frame's state now.
 func (f *Frame) closeStep() {
 	h := f.History

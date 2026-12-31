@@ -1,0 +1,498 @@
+// Recording what is done at the keyboard as commands.
+
+package ludwig
+
+import (
+	"fmt"
+	"slices"
+	"unicode"
+
+	"ludwig-go/internal/terminal"
+	"ludwig-go/internal/text"
+)
+
+// recorder records what is done at the keyboard, or is nil if nothing is to be
+// recorded. Its methods may be called either way. They are called where each
+// thing is done, as only there is it known what a key did.
+var recorder *recording
+
+// recording is what has been done since the recording started, in steps that
+// match those of the frames' histories, so that undoing can take them out.
+type recording struct {
+	steps []*recordedStep
+	// open is the step in progress, or nil if the recording started during it.
+	open *recordedStep
+	// undone holds, for each frame, what redoing each step undone in it puts
+	// back, the next last. It is nil for a step from before the recording.
+	undone map[*text.Frame][][]*recordedStep
+}
+
+// recordedStep is a run of typing, or a command with the keys that carried it on.
+type recordedStep struct {
+	frame   *Frame
+	dot     recordedPlace
+	mode    inMode
+	actions []action
+	// asked is the command, or nil for typing.
+	asked *askedCommand
+	keys  []commandKey
+
+	// changed are the frames whose histories have the step.
+	changed []*text.Frame
+	moved   bool
+	left    bool // for another frame
+	// undoes is set for undoing a step from before the recording.
+	undoes bool
+	// stray is set for a move made after undoing, which redoing puts back.
+	stray bool
+}
+
+type recordedPlace struct{ line, col int }
+
+func recordedPlaceOf(mark *text.Mark) recordedPlace {
+	return recordedPlace{mark.Line.Number(), mark.Col}
+}
+
+// askedCommand is a command as asked for, and what was then answered.
+type askedCommand struct {
+	action
+	tpar    *text.TPar
+	replies map[int]string // to the prompt for each trailing parameter
+	answers []verifyResponse
+	found   []int // the counts that lead to the match found as its target was typed
+	// noted is set if the command has said what it did.
+	noted bool
+	// keyInLine is set if it is a key's procedure run by a command line, which
+	// succeeds even if the procedure fails, as keyFailed says it did.
+	keyInLine, keyFailed bool
+	// needs is the keyboard mode that it began in, if what it did depended on that.
+	needs *inMode
+}
+
+// commandKey is a key of a command line, and how it is written there.
+type commandKey struct {
+	key  int
+	text string
+}
+
+// CommandFrameName is the name of the frame that holds the commands given to FX and ^.
+const CommandFrameName = "COMMAND"
+
+// lastMark is the user mark that joining lines uses in a script.
+const lastMark = text.MaxUserMarkNumber
+
+func (r *recording) begin(frame *Frame) {
+	if r != nil {
+		r.open = &recordedStep{frame: frame, dot: recordedPlaceOf(frame.Dot), mode: modeNow()}
+	}
+}
+
+// end ends the step in progress, in frame. ok is whether its command succeeded.
+func (r *recording) end(frame *Frame, ok bool) {
+	if r == nil || r.open == nil {
+		return
+	}
+	s := r.open
+	r.open = nil
+	s.changed = text.ChangedFrames()
+	s.left = frame != s.frame
+	s.moved = recordedPlaceOf(s.frame.Dot) != s.dot
+	if s.asked != nil {
+		if s.asked.command == CmdUserUndo && s.asked.noted {
+			return
+		}
+		s.finish(ok)
+	}
+	if len(s.actions) > 0 || s.altered() {
+		r.add(s)
+	}
+}
+
+func (s *recordedStep) altered() bool {
+	return len(s.changed) > 0 || s.moved || s.left
+}
+
+// noting returns the step that a command says what it did in, or nil if that is
+// not to be written: a procedure is written as a whole.
+func (r *recording) noting() *recordedStep {
+	if r == nil || r.open == nil {
+		return nil
+	}
+	if asked := r.open.asked; asked != nil {
+		if asked.isProcedure() {
+			return nil
+		}
+		asked.noted = true
+	}
+	return r.open
+}
+
+func (r *recording) note(a action) {
+	if s := r.noting(); s != nil {
+		s.actions = append(s.actions, a)
+	}
+}
+
+// typedText notes that the length characters before Dot have been typed.
+func (r *recording) typedText(frame *Frame, length int) {
+	if r == nil {
+		return
+	}
+	command := CmdInsertText
+	if modeNow().typing == modeOvertype {
+		command = CmdOvertypeText
+	}
+	line, from := frame.Dot.Line, frame.Dot.Col-length
+	r.note(action{
+		kind:    typing,
+		command: command,
+		text:    line.Str.Slice(from, length),
+		padded:  line.Used < frame.Dot.Col && (from == 1 || line.Str.Get(from-1) == ' '),
+	})
+}
+
+// wrapped notes that typing wrapped: the moved characters before Dot went to a new
+// line, and blanks were trimmed from before them.
+func (r *recording) wrapped(moved, blanks int) {
+	r.note(action{kind: wrapping, moved: moved, blanks: blanks})
+}
+
+// tabbed notes that TAB put in the blanks from column from to Dot.
+func (r *recording) tabbed(frame *Frame, from int) {
+	if r == nil {
+		return
+	}
+	tabs, width := 0, 0
+	for _, w := range frame.Dot.Line.Str.Tabs(from, frame.Dot.Col-1) {
+		tabs++
+		width += w
+	}
+	if length := frame.Dot.Col - from; width != length {
+		r.typedText(frame, length)
+		return
+	}
+	r.note(action{command: CmdUserInsertTab, rept: LeadParamPInt, count: tabs})
+}
+
+func (r *recording) pasted(paste *text.TPar) {
+	r.note(action{kind: pasting, command: CmdInsertText, text: paramText(paste)})
+}
+
+// tried notes a command that a key gave, unless it could do nothing.
+func (r *recording) tried(command Commands, rept LeadParam, count int, ok bool) {
+	if s := r.noting(); s != nil && ok {
+		s.actions = append(s.actions, action{
+			command: command, rept: rept, count: count, needs: modeNeeded(s.frame, command, false),
+		})
+	}
+}
+
+// running notes that command, or a procedure it is in, is about to run in frame.
+func (r *recording) running(frame *Frame, command Commands) {
+	if asked := r.asking(); asked != nil {
+		r.needsMode(modeNeeded(frame, command, asked.isProcedure()))
+	}
+}
+
+// modeUsed notes that what the command in progress does depends on the mode now.
+func (r *recording) modeUsed() {
+	now := modeNow()
+	r.needsMode(&now)
+}
+
+// needsMode notes the mode that the command in progress needs, unless it has set
+// the mode itself.
+func (r *recording) needsMode(mode *inMode) {
+	if asked := r.asking(); asked != nil && asked.needs == nil && modeNow() == r.open.mode {
+		asked.needs = mode
+	}
+}
+
+// movedBy notes a move that the key's own command would not make in a script.
+func (r *recording) movedBy(lines, cols int) {
+	r.note(action{command: CmdUserMoveDot, params: newParams(fmt.Sprintf("%+d,%+d", lines, cols))})
+}
+
+// joined notes that Dot's line, with Dot at its start, was joined to the one
+// before.
+func (r *recording) joined() {
+	r.tried(CmdMark, LeadParamPInt, lastMark, true)
+	r.tried(CmdAdvance, LeadParamMinus, -1, true)
+	r.tried(CmdJump, LeadParamPIndef, 0, true)
+	r.tried(CmdDeleteChar, LeadParamMarker, lastMark, true)
+}
+
+// settingMade notes a reply to a command that prompts for settings until there
+// are no more.
+func (r *recording) settingMade(reply string) {
+	if s := r.noting(); s != nil {
+		made := action{command: s.asked.command, params: newParams(reply)}
+		made.leaves = made.modeLeft(s.mode)
+		s.actions = append(s.actions, made)
+	}
+}
+
+// asking returns the command of the step in progress, or nil if there is none.
+func (r *recording) asking() *askedCommand {
+	if r == nil || r.open == nil {
+		return nil
+	}
+	return r.open.asked
+}
+
+func (r *recording) ask(a action, tpar *text.TPar) {
+	if r != nil && r.open != nil {
+		r.open.asked = &askedCommand{action: a, tpar: tpar, replies: map[int]string{}}
+	}
+}
+
+// askComment is ask for what has no command.
+func (r *recording) askComment(comment string) {
+	r.ask(action{kind: remark, text: comment}, nil)
+}
+
+func (r *recording) askBinding(b *keyBinding) {
+	r.ask(bindingAction(b), b.Tpar)
+}
+
+// keyRead notes a key of a command line, after the introducer.
+func (r *recording) keyRead(key int) {
+	if r != nil && r.open != nil {
+		written := ""
+		if !terminal.IsSpecialKey(key) {
+			written = string(rune(key))
+		}
+		r.open.keys = append(r.open.keys, commandKey{key, written})
+	}
+}
+
+// keyIsCommand notes that the last key of the command line is the command bound
+// to it, which is written in its place if it is not a character that names it.
+func (r *recording) keyIsCommand(b *keyBinding) {
+	if r == nil || r.open == nil {
+		return
+	}
+	if last := &r.open.keys[len(r.open.keys)-1]; !unicode.IsPrint(rune(last.key)) {
+		a := bindingAction(b)
+		a.params = paramsOf(b.Tpar)
+		// The command line carries on after a key's procedure that fails.
+		a.failed = a.kind == procedure
+		last.text = a.String()
+	}
+}
+
+// askLine notes the command line just compiled, whose first instruction is in.
+func (r *recording) askLine(in *instruction, oneCommand bool) {
+	if r == nil || r.open == nil {
+		return
+	}
+	keys := r.open.keys
+	if !oneCommand {
+		line := ""
+		for _, k := range keys {
+			line += k.text
+		}
+		r.ask(procedureAction(line), nil)
+		return
+	}
+	a := commandAction(in.Op, in.Rep, in.Cnt)
+	if in.Op == CmdExtended {
+		a = bindingAction(CmdTable.binding(keys[len(keys)-1].key))
+		a.rept, a.count = in.Rep, in.Cnt
+	}
+	r.ask(a, in.Tpar)
+	r.open.asked.keyInLine = in.Op == CmdExtended
+}
+
+// reply notes the reply to the prompt for the nr'th trailing parameter. Later
+// ones for the same parameter are to prompts in the reply itself.
+func (r *recording) reply(nr int, reply string) {
+	asked := r.asking()
+	if asked == nil {
+		return
+	}
+	if _, given := asked.replies[nr]; !given {
+		asked.replies[nr] = reply
+	}
+}
+
+// keyEnded notes whether a key's procedure succeeded in a command line. The last to
+// end is the outermost.
+func (r *recording) keyEnded(ok bool) {
+	if asked := r.asking(); asked != nil && asked.keyInLine {
+		asked.keyFailed = !ok
+	}
+}
+
+func (r *recording) answered(answer verifyResponse) {
+	if asked := r.asking(); asked != nil {
+		asked.answers = append(asked.answers, answer)
+	}
+}
+
+func (r *recording) foundAfter(counts []int) {
+	if asked := r.asking(); asked != nil {
+		asked.found = counts
+	}
+}
+
+// finish works out what the step's command is to be written as.
+func (s *recordedStep) finish(ok bool) {
+	asked := s.asked
+	if asked.noted {
+		if terminal.Interrupted() {
+			s.actions = nil
+		}
+		return
+	}
+	done := asked.actions(s.frame)
+	if len(done) == 0 {
+		return
+	}
+	last := &done[len(done)-1]
+	done[0].needs = asked.needs
+	last.leaves = last.modeLeft(s.mode)
+	switch {
+	case asked.command == CmdReplace && !slices.Contains(asked.answers, verifyReplyAlways) && len(asked.answers) > 0:
+		// Each replacement was agreed to by itself, so none is left to fail.
+	case terminal.Interrupted():
+		if !s.altered() {
+			return
+		}
+		*last = action{kind: remark, text: "interrupted: " + last.String()}
+	case !ok || asked.keyFailed:
+		if !asked.isProcedure() && !s.altered() {
+			return
+		}
+		last.failed = true
+	}
+	s.actions = append(s.actions, done...)
+}
+
+// actions returns the commands that do what the command did in frame, given how
+// it was answered.
+func (c *askedCommand) actions(frame *Frame) []action {
+	a := c.action
+	if a.kind != command {
+		return []action{a}
+	}
+	switch a.command {
+	case CmdNoop, CmdHelp, CmdExitSuccess, CmdResizeWindow, CmdMouse:
+		return nil
+	case CmdInsertText, CmdOvertypeText:
+		if FileData.OldCmds {
+			// In a script they would insert or overtype text, not change the mode.
+			mode := map[Commands]keyboardMode{CmdInsertText: modeInsert, CmdOvertypeText: modeOvertype}
+			return []action{settingMode(mode[a.command])}
+		}
+	}
+	if CmdTable.Attributes[a.command].TpCount >= 0 || a.rept != LeadParamMinus {
+		a.params = c.params(frame)
+	}
+	switch a.command {
+	case CmdGet:
+		return c.searches(a)
+	case CmdReplace:
+		return c.replacements(a)
+	case CmdDoLastCommand:
+		a.command, a.params = CmdSpanExecute, newParams(CommandFrameName)
+	}
+	return []action{a}
+}
+
+// params returns the command's parameters, with the replies in place of its
+// prompts, and the target it used if it was given none.
+func (c *askedCommand) params(frame *Frame) params {
+	given := paramsOf(c.tpar)
+	if c.tpar != nil && c.tpar.Dlm == text.TpdPrompt && len(c.replies) > 0 {
+		replies := make([]string, len(given.parts))
+		for i := range replies {
+			replies[i] = c.replies[i+1]
+		}
+		given = newParams(replies...)
+	}
+	if len(given.parts) == 0 || given.parts[0] != "" {
+		return given
+	}
+	switch c.command {
+	case CmdGet:
+		return newParams(quotedParam(&frame.GetTpar))
+	case CmdEqualString:
+		return newParams(quotedParam(&frame.EqsTpar))
+	case CmdReplace:
+		return newParams(quotedParam(&frame.Rep1Tpar), quotedParam(&frame.Rep2Tpar))
+	}
+	return given
+}
+
+// searches returns the searches that lead to the match that was accepted.
+func (c *askedCommand) searches(get action) []action {
+	refused := 0
+	for _, answer := range c.answers {
+		if !accepted(answer) {
+			refused++
+		}
+	}
+	switch {
+	case len(c.found) > 0:
+		var done []action
+		for _, count := range c.found {
+			done = append(done, get.counting(count))
+		}
+		return done
+	case refused == 0:
+	case get.count < 0:
+		get = get.counting(get.count - refused)
+	default:
+		get = get.counting(get.count + refused)
+	}
+	return []action{get}
+}
+
+// replacements returns what R did as each match was agreed to or passed over.
+func (c *askedCommand) replacements(replace action) []action {
+	if len(c.answers) == 0 {
+		return []action{replace}
+	}
+	step := 1
+	switch replace.rept {
+	case LeadParamMinus, LeadParamNInt, LeadParamNIndef:
+		step = -1
+	}
+	var done []action
+	refused, replaced := 0, 0
+	for _, answer := range c.answers {
+		if !accepted(answer) {
+			refused++
+			continue
+		}
+		if refused > 0 {
+			get := action{command: CmdGet, params: params{replace.params.delim, replace.params.parts[:1]}}
+			done = append(done, get.counting(refused*step))
+			refused = 0
+		}
+		next := replace.counting(step)
+		if answer == verifyReplyAlways {
+			next = replace
+			if replace.rept != LeadParamPIndef && replace.rept != LeadParamNIndef {
+				next = replace.counting(replace.count - replaced*step)
+			}
+		}
+		done = append(done, next)
+		replaced++
+	}
+	return done
+}
+
+func (r *recording) actions() []action {
+	var all []action
+	for _, s := range r.steps {
+		all = append(all, s.actions...)
+	}
+	return all
+}
+
+// script returns what was recorded as lines of commands.
+func (r *recording) script() string {
+	return written(withModes(drafted(r.actions())))
+}
