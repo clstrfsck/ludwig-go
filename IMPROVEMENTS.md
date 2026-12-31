@@ -196,17 +196,12 @@ are now as long as their text. A compiled command held 32 KB for each line of
 each parameter; 100 `G/some/` commands now take 9 KB to compile rather than
 3.3 MB, and raising the limit no longer makes any of this cost more.
 
-### 21. `YF` on a line of one character
+### 21. `YF` on a line of one character (done)
 
-A line of one character that starts before the left margin, and is not the
-first of its paragraph, is not indented to the margin by `YF`, though a longer
-line is. This happens if `YF` starts on it, or if the line before is too full
-to take the character. It looks like a mistake, but it was there before `YF`
-was restructured, and `LaterLineOfOneCharacterStaysBeforeTheMargin` in
-`word_test.go` records it. The check is in `indentToFill`, in
-`internal/ludwig/word.go`.
-
-Size: small, but it changes what an old command does.
+Done: a line of one character that starts before the left margin, and is not the
+first of its paragraph, is now indented to the margin by `YF`, as a longer line
+is. The original left it where it was, if `YF` started on it or the line before
+was too full to take the character.
 
 ## Everyday features
 
@@ -590,13 +585,13 @@ likewise keeps the line storage.
 
 ## Suggested order
 
-Items 1 to 4, 6 to 10, 13 to 16 and 20 are done, as are the five steps of
+Items 1 to 4, 6 to 10, 13 to 16, 20 and 21 are done, as are the five steps of
 item 19. The groundwork for **line length (item 18)** is done, but raising the
 limit is deferred until the tab ruler has an answer. Until then a longer line is
 still split when its file is read, and saving writes the added line breaks, the
 only item left where Ludwig changes a file without being asked.
 
-Items 5, 17, 21 and 22 are independent of each other, and could each be a
+Items 5, 17 and 22 are independent of each other, and could each be a
 branch at any time. Items 11 and 12 change how the screen is drawn and need
 plans of their own. The clearer errors in item 19 are postponed, as they could
 change many system tests.
