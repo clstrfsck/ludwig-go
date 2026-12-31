@@ -14,7 +14,7 @@ import (
 
 func TestWordLeft(t *testing.T) {
 	setup := func(content ...string) (*Frame, []*text.Line) {
-		frame, lines := buildWordFrame(content)
+		frame, lines := contentLinesInFrame(content)
 		frame.MarginLeft = 3
 		frame.MarginRight = 20
 		return frame, lines
@@ -73,7 +73,7 @@ func TestWordLeft(t *testing.T) {
 
 func TestWordRight(t *testing.T) {
 	setup := func(content ...string) (*Frame, []*text.Line) {
-		frame, lines := buildWordFrame(content)
+		frame, lines := contentLinesInFrame(content)
 		frame.MarginLeft = 3
 		frame.MarginRight = 10
 		return frame, lines
@@ -133,7 +133,7 @@ func TestWordCentre(t *testing.T) {
 	// MarginLeft=3, MarginRight=11
 	// formula: spaceToAdd = (11-3-(Used-startChar))/2 - (startChar-3)
 	setup := func(content ...string) (*Frame, []*text.Line) {
-		frame, lines := buildWordFrame(content)
+		frame, lines := contentLinesInFrame(content)
 		frame.MarginLeft = 3
 		frame.MarginRight = 11
 		return frame, lines
@@ -201,7 +201,7 @@ func TestWordCentre(t *testing.T) {
 
 func TestWordJustify(t *testing.T) {
 	setup := func(content ...string) (*Frame, []*text.Line) {
-		frame, lines := buildWordFrame(content)
+		frame, lines := contentLinesInFrame(content)
 		frame.MarginLeft = 3
 		frame.MarginRight = 20
 		return frame, lines
@@ -279,7 +279,7 @@ func TestWordJustify(t *testing.T) {
 func TestWordSqueeze(t *testing.T) {
 	t.Run("CollapsesMultipleSpaces", func(t *testing.T) {
 		// "hello   world" (3 spaces) → "hello world"
-		frame, lines := buildWordFrame([]string{"hello   world"})
+		frame, lines := contentLinesInFrame([]string{"hello   world"})
 
 		ok := wordSqueeze(frame, LeadParamNone, 1)
 
@@ -288,7 +288,7 @@ func TestWordSqueeze(t *testing.T) {
 	})
 
 	t.Run("NoChangeWithSingleSpaces", func(t *testing.T) {
-		frame, lines := buildWordFrame([]string{"hello world"})
+		frame, lines := contentLinesInFrame([]string{"hello world"})
 
 		ok := wordSqueeze(frame, LeadParamNone, 1)
 
@@ -298,7 +298,7 @@ func TestWordSqueeze(t *testing.T) {
 
 	t.Run("PreservesLeadingSpaces", func(t *testing.T) {
 		// "  hello   world" → "  hello world" (leading spaces preserved)
-		frame, lines := buildWordFrame([]string{"  hello   world"})
+		frame, lines := contentLinesInFrame([]string{"  hello   world"})
 
 		ok := wordSqueeze(frame, LeadParamNone, 1)
 
@@ -308,7 +308,7 @@ func TestWordSqueeze(t *testing.T) {
 
 	t.Run("CollapsesTwoGaps", func(t *testing.T) {
 		// "a   b   c" → "a b c"
-		frame, lines := buildWordFrame([]string{"a   b   c"})
+		frame, lines := contentLinesInFrame([]string{"a   b   c"})
 
 		ok := wordSqueeze(frame, LeadParamNone, 1)
 
@@ -322,7 +322,7 @@ func TestWordSqueeze(t *testing.T) {
 func TestWordFill(t *testing.T) {
 	t.Run("SplitsLineThatExceedsMarginRight", func(t *testing.T) {
 		// "hello world" Used=11 > MarginRight=10 → split at space → "hello" + "world"
-		frame, lines := buildWordFrame([]string{"hello world"})
+		frame, lines := contentLinesInFrame([]string{"hello world"})
 		frame.MarginRight = 10
 
 		err := wordFill(frame, LeadParamNone, 1)
@@ -334,7 +334,7 @@ func TestWordFill(t *testing.T) {
 
 	t.Run("PullsWordFromNextLineWhenSpaceAvailable", func(t *testing.T) {
 		// "hello" (5) + "hi" (2): spaceToAdd=4, word fits → "hello hi"; FLink deleted
-		frame, lines := buildWordFrame([]string{"hello", "hi"})
+		frame, lines := contentLinesInFrame([]string{"hello", "hi"})
 		frame.MarginRight = 10
 
 		err := wordFill(frame, LeadParamNone, 1)
@@ -345,7 +345,7 @@ func TestWordFill(t *testing.T) {
 
 	t.Run("NoSplitNoPullWhenNextLineBlank", func(t *testing.T) {
 		// "hello" (5 <= 10), FLink is blank → no change, returns true
-		frame, lines := buildWordFrame([]string{"hello"})
+		frame, lines := contentLinesInFrame([]string{"hello"})
 		frame.MarginRight = 10
 
 		err := wordFill(frame, LeadParamNone, 1)
@@ -355,7 +355,7 @@ func TestWordFill(t *testing.T) {
 	})
 
 	t.Run("BlankLineReturnsFalse", func(t *testing.T) {
-		frame, _ := buildWordFrame([]string{""})
+		frame, _ := contentLinesInFrame([]string{""})
 		frame.MarginRight = 10
 
 		err := wordFill(frame, LeadParamNone, 1)
@@ -365,7 +365,7 @@ func TestWordFill(t *testing.T) {
 
 	t.Run("CannotSplitSingleLongWordReturnsFalse", func(t *testing.T) {
 		// Single word longer than MarginRight with no space to split at
-		frame, _ := buildWordFrame([]string{"helloworld"})
+		frame, _ := contentLinesInFrame([]string{"helloworld"})
 		frame.MarginRight = 5
 
 		err := wordFill(frame, LeadParamNone, 1)
@@ -375,7 +375,7 @@ func TestWordFill(t *testing.T) {
 
 	t.Run("PIndef_ProcessesUntilBlankLine", func(t *testing.T) {
 		// With PIndef, processes both lines; "hello world" split gives count++
-		frame, lines := buildWordFrame([]string{"hello world", "foo"})
+		frame, lines := contentLinesInFrame([]string{"hello world", "foo"})
 		frame.MarginRight = 10
 
 		err := wordFill(frame, LeadParamPIndef, 0)
@@ -516,7 +516,7 @@ func TestWordAdvanceWord(t *testing.T) {
 	// "hello world": h=1,e=2,l=3,l=4,o=5,' '=6,w=7,o=8,r=9,l=10,d=11
 
 	t.Run("MarkerReturnsFalse", func(t *testing.T) {
-		frame, lines := buildWordFrame([]string{"hello world"})
+		frame, lines := contentLinesInFrame([]string{"hello world"})
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 1
 
@@ -527,7 +527,7 @@ func TestWordAdvanceWord(t *testing.T) {
 
 	t.Run("ForwardOneWord_NoneParam", func(t *testing.T) {
 		// "hello world": dot at col 1 → col 7 (start of "world")
-		frame, lines := buildWordFrame([]string{"hello world"})
+		frame, lines := contentLinesInFrame([]string{"hello world"})
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 1
 
@@ -540,7 +540,7 @@ func TestWordAdvanceWord(t *testing.T) {
 
 	t.Run("ForwardTwoWords_PIntParam", func(t *testing.T) {
 		// "hello world foo": dot at col 1, count=2 → col 13 (start of "foo")
-		frame, lines := buildWordFrame([]string{"hello world foo"})
+		frame, lines := contentLinesInFrame([]string{"hello world foo"})
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 1
 
@@ -552,7 +552,7 @@ func TestWordAdvanceWord(t *testing.T) {
 
 	t.Run("PIndef_AdvancesToEOPLine", func(t *testing.T) {
 		// PIndef: scans to blank line then advances to EOP
-		frame, lines := buildWordFrame([]string{"hello world"})
+		frame, lines := contentLinesInFrame([]string{"hello world"})
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 1
 		eop := lines[0].Next() // EOP line (Used=0)
@@ -565,7 +565,7 @@ func TestWordAdvanceWord(t *testing.T) {
 
 	t.Run("NIndef_GoesToParagraphStart", func(t *testing.T) {
 		// NIndef: from col 8, finds paragraph start at col 1
-		frame, lines := buildWordFrame([]string{"hello world"})
+		frame, lines := contentLinesInFrame([]string{"hello world"})
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 8
 
@@ -578,7 +578,7 @@ func TestWordAdvanceWord(t *testing.T) {
 
 	t.Run("BackwardOneWord_LandsAtPreviousWordStart", func(t *testing.T) {
 		// "hello world", dot at col 8 (in "world"), NInt -1 → col 1 ("hello")
-		frame, lines := buildWordFrame([]string{"hello world"})
+		frame, lines := contentLinesInFrame([]string{"hello world"})
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 8
 
@@ -590,7 +590,7 @@ func TestWordAdvanceWord(t *testing.T) {
 
 	t.Run("BackwardZeroCount_LandsAtCurrentWordStart", func(t *testing.T) {
 		// PInt count=0 → backward mode with count=0 → start of current word
-		frame, lines := buildWordFrame([]string{"hello world"})
+		frame, lines := contentLinesInFrame([]string{"hello world"})
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 8 // in "world"
 
@@ -602,7 +602,7 @@ func TestWordAdvanceWord(t *testing.T) {
 
 	t.Run("ForwardFails_WhenNoNextWord", func(t *testing.T) {
 		// "hello" single word, FLink=EOP → no next word → false
-		frame, lines := buildWordFrame([]string{"hello"})
+		frame, lines := contentLinesInFrame([]string{"hello"})
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 1
 
@@ -613,7 +613,7 @@ func TestWordAdvanceWord(t *testing.T) {
 
 	t.Run("BackwardFails_AtFirstWordWithNoBLink", func(t *testing.T) {
 		// "hello world", col 1, NInt -1: reaches col 0, BLink=nil → false
-		frame, lines := buildWordFrame([]string{"hello world"})
+		frame, lines := contentLinesInFrame([]string{"hello world"})
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 1
 
@@ -624,7 +624,7 @@ func TestWordAdvanceWord(t *testing.T) {
 
 	t.Run("ForwardAcrossLines", func(t *testing.T) {
 		// "hello" on line0, "world" on line1; dot at col 1 → moves to line1 col 1
-		frame, lines := buildWordFrame([]string{"hello", "world"})
+		frame, lines := contentLinesInFrame([]string{"hello", "world"})
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 1
 
@@ -641,7 +641,7 @@ func TestWordAdvanceWord(t *testing.T) {
 func TestWordDeleteWord(t *testing.T) {
 
 	t.Run("MarkerReturnsFalse", func(t *testing.T) {
-		frame, lines := buildWordFrame([]string{"hello world"})
+		frame, lines := contentLinesInFrame([]string{"hello world"})
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 1
 
@@ -652,7 +652,7 @@ func TestWordDeleteWord(t *testing.T) {
 
 	t.Run("DeleteOneWordForward", func(t *testing.T) {
 		// "hello world", dot at col 1, NoneCount=1 → deletes "hello " → "world"
-		frame, lines := buildWordFrame([]string{"hello world"})
+		frame, lines := contentLinesInFrame([]string{"hello world"})
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 1
 
@@ -664,7 +664,7 @@ func TestWordDeleteWord(t *testing.T) {
 
 	t.Run("FailsWhenNoNextWord_DotRestored", func(t *testing.T) {
 		// "hello" single word: second advance fails → dot restored → false
-		frame, lines := buildWordFrame([]string{"hello"})
+		frame, lines := contentLinesInFrame([]string{"hello"})
 		frame.Dot.Line = lines[0]
 		frame.Dot.Col = 3
 

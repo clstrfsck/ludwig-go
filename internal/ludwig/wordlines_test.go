@@ -33,7 +33,7 @@ var lineCommands = []lineCommand{
 func TestLineCommands(t *testing.T) {
 	for _, command := range lineCommands {
 		setUp := func(content ...string) (*Frame, []*text.Line) {
-			frame, lines := buildWordFrame(content)
+			frame, lines := contentLinesInFrame(content)
 			frame.MarginLeft, frame.MarginRight = 3, 20
 			frame.TextModified = false
 			return frame, lines
