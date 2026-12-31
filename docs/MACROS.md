@@ -25,7 +25,8 @@ ZC
 ```
 
 - **A key** is written as the command it is bound to. The same key again raises the
-  count.
+  count. A key that `UK` bound to a procedure is written as that procedure, in brackets, as
+  below.
 - **Typed text** is written as `I` or `O`, with a delimiter that is not in it.
 - **A reply to a prompt** is written as the command's parameter.
 - **A command line** is written as it was typed.
@@ -137,6 +138,12 @@ do something: `G/foo/[3D I/bar/:I/none/]`.
 **Keys whose effect depends on the window**, such as the paging keys, are written as
 the key's command, and may land elsewhere on other text.
 
+**A key's procedure that leaves more than itself.** In brackets, `XA`, `>XS` and `2XS` end the
+whole script, where typed they end only what the key does.
+
+**A key's procedure that uses a key bound since.** `UK` compiles a procedure with the bindings of
+the time, but a script uses those there are when it is run.
+
 **The Equals mark after a secondary click that pastes.** The click leaves it where Dot was
 before, but the `I` written after `UM` moves it to the start of the paste. Dot and the text
 are the same.
@@ -149,8 +156,26 @@ in `executeImmedScreen`, the reply in `GetHelpedInput`, and the answer in
 `ScreenState.verify`. Commands that read further keys themselves, such as a held
 cursor key, need nothing. The list is turned into text when recording stops.
 
-`UK` throws away a procedure's text once compiled. It has to keep it, so that a key
-bound to a procedure can be written as that procedure, in brackets.
+### The text of a key's procedure
+
+`UK` keeps the text of a procedure with the key, already in brackets, so that a key bound
+to `A 3D` can be written as `(A 3D)`, and pressed twice as `2(A 3D)`.
+
+- **Lines and comments** are kept. After a comment at the very end, the closing bracket goes on a
+  line of its own, or it would be part of the comment.
+- **Text after `<>`**, which ends the commands of a span, is left out.
+- **One command with a leading parameter**, such as `2D`, is a procedure, and so is `I` or
+  `O` alone.
+- **Any other single command** has no text, as `UK` stores the command and its parameter, with its
+  delimiter, and loses nothing but comments. It is written as a key with a default
+  binding is, which has no text either: from the command.
+- **Binding the key again** replaces the text or removes it. If `UK` fails, the key keeps its
+  old procedure and text.
+- **`KM`**, and `UK` in the initialization file, are the same command, so they keep it too. The text
+  is in the command set in use, which cannot change in a session.
+
+The text kept to say where a script stopped is of no use here. It is for each command, without
+comments or brackets, and is cut to 40 columns of one line.
 
 `UL` says `Recording into name.` and, when it stops, how many commands were
 written. `ES` shows `recording` meanwhile. If a span or frame `name` exists, `UL/name/` fails
@@ -180,7 +205,7 @@ One branch, a commit for each:
 
 1. **`UM`**, shared with the mouse. (Done.)
 2. **A failed `EX` says where it stopped.** (Done.)
-3. **`UK` keeps the text of a procedure.**
+3. **`UK` keeps the text of a procedure.** (Done.)
 4. **Recording**, from keys to a list of what they meant, with unit tests.
 5. **`UL`**, writing the frame, and `ES`.
 6. **The mouse.**
