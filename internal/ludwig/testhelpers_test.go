@@ -4,6 +4,7 @@ import (
 	"testing"
 	"unicode/utf8"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"ludwig-go/internal/text"
@@ -96,4 +97,36 @@ func insertWithTabs(t *testing.T, dot *text.Mark, str string) {
 			require.True(t, text.Insert(true, 1, text.NewStrFrom(string(ch)), 1, dot))
 		}
 	}
+}
+
+// setupTestFrame creates a frame of lineCount empty lines, with Dot at the start
+// of the first.
+func setupTestFrame(lineCount int) (*Frame, []*text.Line) {
+	return contentLinesInFrame(make([]string, lineCount))
+}
+
+func setLineContent(line *text.Line, content string) {
+	line.Str.Assign(content)
+	line.Used = utf8.RuneCountInString(content)
+	line.Str.FillN(' ', line.Len()-line.Used, line.Used+1)
+}
+
+func getLineContent(line *text.Line) string {
+	if line == nil {
+		return ""
+	}
+	return line.Str.Slice(1, line.Used)
+}
+
+func keepKeyboardMode(t *testing.T) {
+	t.Helper()
+	oldEditMode, oldPreviousMode := editMode, previousMode
+	t.Cleanup(func() { editMode, previousMode = oldEditMode, oldPreviousMode })
+}
+
+func assertMarkAt(t *testing.T, mark *text.Mark, line *text.Line, col int) {
+	t.Helper()
+	require.NotNil(t, mark)
+	assert.Same(t, line, mark.Line)
+	assert.Equal(t, col, mark.Col)
 }

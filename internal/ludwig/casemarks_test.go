@@ -21,7 +21,7 @@ func TestCaseChangeToAMark(t *testing.T) {
 	}{
 		{"BackToEquals", []string{"one two"}, "J 3J =*U", []string{"oNE two"}, 1, 2},
 		{"OnToAUserMark", []string{"one two"}, "3J 2M <J @2*U", []string{"ONE two"}, 1, 4},
-		{"AMarkOnAnotherLine", []string{"one", "two", "", "three"}, "J 1M 3A J @1*U", []string{"oNE", "TWO", "", "Three"}, 1, 2},
+		{"AMarkOnAnotherLine", []string{"one", "two", "", "three", "four"}, "J 1M 3A J @1*U", []string{"oNE", "TWO", "", "Three", "four"}, 1, 2},
 		{"Lower", []string{"ONE", "TWO"}, "J 1M A J @1*L", []string{"One", "tWO"}, 1, 2},
 		{"EditStartsAWordOnEachLine", []string{"one TWO", "three"}, "1M A >J @1*E", []string{"One Two", "Three"}, 1, 1},
 		{"EditGoesOnWithTheWordBefore", []string{"oNE TWO"}, "J 6J =*E", []string{"one Two"}, 1, 2},
@@ -41,6 +41,7 @@ func TestCaseChangeToAMark(t *testing.T) {
 			assert.Equal(t, tc.line, frame.Dot.Line.Number(), "Dot's line")
 			assert.Equal(t, tc.col, frame.Dot.Col, "Dot's column")
 			assert.True(t, frame.TextModified)
+			assertMarkAt(t, frame.Marks[text.MarkModified], frame.Dot.Line, tc.col)
 			assert.Zero(t, strayMarks(frame))
 		})
 	}
