@@ -86,6 +86,8 @@ type commandKey struct {
 	text string
 	// begins is set if a command, with its leading parameter, starts here.
 	begins bool
+	// procedure is set for a key that is written as the procedure bound to it.
+	procedure bool
 }
 
 // CommandFrameName is the name of the frame that holds the commands given to FX and ^.
@@ -349,7 +351,8 @@ func (r *recording) keyIsCommand(b *keyBinding) {
 		a := bindingAction(b)
 		a.params = paramsOf(b.Tpar)
 		// The command line carries on after a key's procedure that fails.
-		a.failed = a.kind == procedure
+		last.procedure = a.kind == procedure
+		a.failed = last.procedure
 		if last.text = a.String(); last.text == "" {
 			last.text = a.written().String() + "\n" // A comment ends with its line.
 		}
@@ -388,14 +391,29 @@ func linesOfKeys(keys []commandKey) string {
 		line.WriteString(command.String())
 		command.Reset()
 	}
-	for _, k := range keys {
+	for i, k := range keys {
 		if k.begins {
 			endCommand()
 		}
 		command.WriteString(k.text)
+		if k.procedure && handlerFollows(keys[i+1:]) {
+			// It has a handler already, and can have only one.
+			whole := "(" + command.String() + ")"
+			command.Reset()
+			command.WriteString(whole)
+		}
 	}
 	endCommand()
 	return lines.String() + line.String()
+}
+
+func handlerFollows(keys []commandKey) bool {
+	for _, k := range keys {
+		if k.text != " " {
+			return k.text == "["
+		}
+	}
+	return false
 }
 
 // reply notes the reply to the prompt for the nr'th trailing parameter. Later
