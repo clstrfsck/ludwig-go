@@ -885,14 +885,9 @@ See the appropriate help entry for more information.
   Editing a numbered input file produces a numbered output file. The
   "quick" option is no longer accepted.
 
-- **initialize option:** The initialization option is now of the form
-
-  ```
-  /initialize=file        default=LUD_INIT        VMS
-  -i file                 default=~/.ludwigrc     Unix
-  ```
-
-  The file is executed with the Ludwig FX command.
+- **initialize option:** The initialization option is now of the form `-i file`,
+  and the default file is `~/.ludwigrc`. The file is executed with the Ludwig
+  FX command.
 
 For more information on the command line use
 
