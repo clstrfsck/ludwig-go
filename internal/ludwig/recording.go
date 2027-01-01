@@ -109,6 +109,8 @@ type askedCommand struct {
 	path []arrival
 	// returnsBefore and returnsAfter are where ER led from each frame before and after it.
 	returnsBefore, returnsAfter returnFrames
+	// leadNowhere are the frames where it stopped at an ER that leads somewhere in a script.
+	leadNowhere []*Frame
 	// settings are what it, or a command in it, set.
 	settings []setting
 	// editedIn are the frames that it may have changed, if there had been text to change.
@@ -179,6 +181,9 @@ func (r *recording) end(frame *Frame, ok bool) {
 		}
 		s.finish(ok)
 		s.keepState()
+		if s.asked.isProcedure() {
+			r.unlink(s)
+		}
 	}
 	r.linksWritten(s.actions)
 	if len(s.actions) > 0 || s.altered() {

@@ -214,11 +214,12 @@ func (s *recordedStep) setsAnything() bool {
 func (s *recordedStep) displace(frame *Frame, dot recordedPlace) {
 	asked := s.asked
 	switch {
-	case asked == nil || !asked.isProcedure() && s.left != nil && !s.placesDotIn(frame):
+	case asked != nil && !asked.isProcedure() && s.left != nil && !s.placesDotIn(frame):
 		return
 	case !s.hasState():
 		if !s.moved && len(s.changed) == 0 {
-			// All that is left to write is a remark, and that it left Dot where that no longer is.
+			// All that is left to write is a remark, or going to another frame, and that it left Dot
+			// where that no longer is.
 			s.actions = slices.DeleteFunc(slices.Clone(s.actions), func(a action) bool { return a.movesIn(frame) })
 		}
 		return
@@ -231,7 +232,8 @@ func (s *recordedStep) displace(frame *Frame, dot recordedPlace) {
 }
 
 func (s *recordedStep) wasIn(frame *Frame) bool {
-	return s.frame == frame || s.asked != nil && s.asked.visit(frame) != nil
+	return s.frame == frame || s.asked != nil && s.asked.visit(frame) != nil ||
+		slices.ContainsFunc(s.actions, func(a action) bool { return a.movesIn(frame) })
 }
 
 // targetsAlone returns a step that sets the targets of a step that is taken out, if it had
@@ -275,11 +277,10 @@ func (s *recordedStep) readsFile() bool {
 // putBack puts a step that is redone in frame in the recording again, before what was done
 // after it at first and has been kept, as redoing it does not set again what it set.
 func (r *recording) putBack(s *recordedStep, frame *Frame) {
-	// Reading a file changed the text, which cannot be undone. What began on the null line made a
-	// line of its own, which it would not do after the file.
+	// Reading a file changed the text, which cannot be undone.
 	read := 0
 	for i, later := range r.steps {
-		if later.frame == frame && later.nr > s.nr && later.readsFile() && !s.fromNull {
+		if later.frame == frame && later.nr > s.nr && later.readsFile() {
 			read = i + 1
 		}
 	}

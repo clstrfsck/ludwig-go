@@ -267,24 +267,64 @@ func TestRecordingWhatMovedInAFrameBeforeUndoingThere(t *testing.T) {
 		{name: "AQuitDeclinedWhereDotWas", setUp: both(withLongFrameFoo, withFooToAskAbout),
 			keys: []any{`\edfoo`, enter, `\2a`, `\(d 2a)`, "abc", ctrlA, `\edludwig`, enter, `\q`, "n", `\2uu`, "x"}},
 		{name: "AQuitDeclinedInTheSameFrame", setUp: withInputFile, keys: []any{`\2a`, `\(d 2j)`, `\(a q)`, "n", ctrlUnderscore, "x"}},
+		{name: "ACloseCancelled", setUp: withInputFile,
+			keys: []any{`\2a`, "abc", ctrlA, `\a`, `\edother`, enter, terminal.CloseKey, "c", ctrlUnderscore, "x"}},
 		{name: "AFrameEdited", setUp: withLongFrameFoo, keys: append(slices.Clone(inFoo), `\edfoo`, enter, ctrlUnderscore, "x")},
 	})
 }
 
-func TestRecordingTypingRedoneAfterReadingAFile(t *testing.T) {
-	frame, ed, dir, ft := directoryTest(t)
-	old := recorder
-	t.Cleanup(func() { recorder = old })
-	recorder = &recording{}
-	typeKeys(t, frame, ed, ft, `\edq1`, enter, "x", ctrlA, ctrlUnderscore, `\fi`, filepath.Join(dir, "a.txt"), enter, ctrlY, "y", ctrlA)
-	typed, lines := sessionNow()["frame Q1"], recorder.script().lines()
-	recorder = nil
+// TestRecordingWhereERGoesAfterGoingUpAnOldLink checks that going to a frame for a question
+// leaves ER leading where it did from each frame, though that was set before the recording.
+func TestRecordingWhereERGoesAfterGoingUpAnOldLink(t *testing.T) {
+	commands := func(line string) frameSetUp {
+		return func(t *testing.T, frame *Frame, ed *Editor, _ *fakeTerminal) {
+			_, ok := runCommands(t, frame, ed, line)
+			require.True(t, ok)
+		}
+	}
+	unsaved := func(name string) []any {
+		return []any{func() {
+			for span := range spans.frames() {
+				span.Frame.TextModified = false
+			}
+			span, _ := spans.find(name)
+			span.Frame.InputFile = 1
+			span.Frame.ModifiedAtDot()
+		}}
+	}
+	inARing := both(withFrameFoo, commands("ED/bar/ I/bar/ ED/foo/ ED/ludwig/"))
+	outsideARing := both(withFrameFoo, commands("ED/bar/ I/bar/ ED/foo/ ED/bar/"))
+	checkUndoRecordings(t, []undoRecordable{
+		{name: "AQuitDeclined", setUp: inARing, keys: append(unsaved("FOO"), `\q`, "n", `\er`, "z")},
+		{name: "ACloseCancelled", setUp: inARing, keys: append(unsaved("FOO"), terminal.CloseKey, "c", `\er`, "z")},
+		{name: "ThenAProcedure", setUp: inARing, keys: append(unsaved("FOO"), `\q`, "n", `\(er d er a)`, "z")},
+		{name: "IntoARing", setUp: outsideARing, keys: append(unsaved("FOO"), `\q`, "n", `\2er`, "z")},
+	})
+}
 
-	frame, ed, _, ft = directoryTest(t)
-	_, ok := runCommands(t, frame, ed, append(lines, "")...)
+func frameNamed(t *testing.T, name string) *Frame {
+	t.Helper()
+	span, found := spans.find(name)
+	require.True(t, found)
+	return span.Frame
+}
 
-	assert.True(t, ok, "message: %s", ft.Shown())
-	assert.Equal(t, typed, sessionNow()["frame Q1"], "script: %q", lines)
+func TestRecordingAProcedureThatHadNoEqualsMarkInAReadOnlyFrame(t *testing.T) {
+	readOnlyFoo := both(withLongFrameFoo, func(_ *testing.T, _ *Frame, _ *Editor, _ *fakeTerminal) {
+		foo, _ := spans.find("FOO")
+		foo.Frame.Options.Set(text.OptReadOnly)
+	})
+	checkUndoRecordings(t, []undoRecordable{
+		{name: "AfterAnInterrupt", setUp: readOnlyFoo,
+			keys: []any{`\(sj/sp/ v&Sure? &)`, ctrlC, `\(=j a)`, `\2m`, `\-a`, `\m`}},
+		{name: "AfterAnInterruptThenER", setUp: readOnlyFoo,
+			keys: []any{`\(sj/sp/ v&Sure? &)`, ctrlC, `\(=j a)`, `\2m`, `\er`, "x"}},
+		{name: "AfterAQuitWhereERGoesNowhere", setUp: both(withInputFile, withOption(text.OptReadOnly)), at: markPlace{3, 2},
+			keys: []any{func() { frameNamed(t, DefaultFrameName).ModifiedAt(frameNamed(t, DefaultFrameName).FirstLine(), 2) },
+				`\(q)`, "n", `\(=j a)`, `\2m`}},
+		{name: "ThatEndedThere", setUp: readOnlyFoo,
+			keys: []any{`\(sj/sp/ v&Sure? &)`, ctrlC, `\(=j a)`, `\-a`, `\(-a =j 3m)`}},
+	})
 }
 
 func TestRecordingWhatJoiningLinesLeaves(t *testing.T) {

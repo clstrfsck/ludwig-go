@@ -66,6 +66,38 @@ func (r *recording) linksUsed(frame *Frame, count int) {
 	}
 }
 
+// linkMissed notes that an ER of the command, count times from frame, failed as ER leads
+// nowhere, if it leads somewhere in a script as that had to go there with ED.
+func (r *recording) linkMissed(frame *Frame, count int) {
+	for ; count > 1 && frame.ReturnFrame != nil; count-- {
+		frame = frame.ReturnFrame
+	}
+	asked := r.asking()
+	if known, set := r.linked[frame]; frame.ReturnFrame == nil && set && !known && !slices.Contains(asked.leadNowhere, frame) {
+		asked.leadNowhere = append(asked.leadNowhere, frame)
+	}
+}
+
+// unlink adds a step, before s, that makes ER lead nowhere from each of the frames where the
+// procedure s found that it did.
+func (r *recording) unlink(s *recordedStep) {
+	returns := maps.Clone(s.asked.returnsBefore)
+	for _, frame := range s.asked.leadNowhere {
+		// Killing the frame that ER leads to is all that makes it lead nowhere.
+		name := unusedFrameName("nowhere")
+		way := returns.goTo(s.frame, frame)
+		for _, a := range []action{
+			{command: CmdFrameEdit, params: newParams(name)}, editAction(frame), {command: CmdFrameKill, params: newParams(name)},
+		} {
+			a.frame = frame
+			way = append(way, a)
+		}
+		way = append(way, returns.goTo(frame, s.frame)...)
+		r.add(&recordedStep{frame: s.frame, nr: s.nr, dot: s.dot, ended: s.dot, actions: way})
+		r.linked[frame] = true
+	}
+}
+
 // linksWritten notes where ER leads in a script once it has gone from frame to frame with
 // those of actions that are EDs. Typing may have gone there in a way that set nothing.
 func (r *recording) linksWritten(actions []action) {
@@ -91,10 +123,11 @@ func linksSetBy(actions []action) map[*Frame]*Frame {
 }
 
 // goTo returns the commands that go from one frame to another. They change where ER leads
-// only from a frame where it led nowhere, if at all, unless neither frame leads to the other
-// or to one that both lead to. ED always sets where ER leads from the frame that it goes to,
-// so this goes up with ER, and down again the way that ER came. It goes up with ED instead if
-// ER may lead elsewhere in a script. It updates returns.
+// only from a frame where it led nowhere, if at all. ED always sets where ER leads from the
+// frame that it goes to, so this goes up with ER, and down again the way that ER came. If ER
+// may lead elsewhere in a script, or never leads to a frame that both lead to, it goes down
+// from the furthest frame that ER leads to. If ER leads round in a ring, it goes right round
+// that, which leaves every frame in it leading where it did. It updates returns.
 func (r returnFrames) goTo(from, to *Frame) []action {
 	up, allKnown := map[*Frame]int{}, map[*Frame]bool{}
 	known := true
@@ -107,14 +140,7 @@ func (r returnFrames) goTo(from, to *Frame) []action {
 	}
 	down := []*Frame{}
 	for frame := to; frame != nil; frame = r[frame].to {
-		if slices.Contains(down, frame) {
-			down = down[:1]
-			break
-		}
-		if count, found := up[frame]; found {
-			if !allKnown[frame] {
-				return r.goDown(from, append(down, frame))
-			}
+		if count, found := up[frame]; found && allKnown[frame] {
 			var way []action
 			if count > 0 {
 				back := action{command: CmdFrameReturn}.counting(count)
@@ -123,7 +149,11 @@ func (r returnFrames) goTo(from, to *Frame) []action {
 			}
 			return append(way, r.goDown(frame, down)...)
 		}
+		inRing := slices.Contains(down, frame)
 		down = append(down, frame)
+		if inRing {
+			break
+		}
 	}
 	return r.goDown(from, down)
 }
@@ -251,7 +281,7 @@ func (s *recordedStep) retraced(by string, settings []setting) []action {
 		}
 		isLast := !slices.ContainsFunc(s.asked.path[leg+1:], func(later arrival) bool { return later.frame == v.frame })
 		if isLast && !v.killed {
-			move(markMove{dot: v.ended, equals: v.equals, noEquals: v.equals == nil, by: by})
+			move(markMove{dot: v.ended, equals: v.equals, noEquals: v.equals == nil, unset: unsetEquals(v.frame), by: by})
 		}
 	}
 	return all

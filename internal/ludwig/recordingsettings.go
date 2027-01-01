@@ -54,6 +54,9 @@ func (r *recording) ran(frame *Frame, command Commands, rept LeadParam, count in
 		r.linksUsed(asked.path[len(asked.path)-1].frame, count)
 		asked.arrive(frame, []action{commandAction(command, rept, count)})
 	} else {
+		if command == CmdFrameReturn {
+			r.linkMissed(asked.path[len(asked.path)-1].frame, count)
+		}
 		asked.arrive(frame, nil)
 	}
 	if !setsSomething[command] || command == CmdFrameEdit || len(asked.settings) == 0 {

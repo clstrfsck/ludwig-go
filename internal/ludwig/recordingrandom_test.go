@@ -68,14 +68,17 @@ var randomSteps = map[string][][]any{
 	},
 	"files": {
 		{openedOutside("a.txt")}, {openedOutside("b.txt")}, {openedOutside("a.txt")}, {`\er`}, {`\edludwig`, enter}, {"z"}, {`\(er d)`},
-		{`\edq1`, enter}, {`\edq1`, enter, `\fi`, namedFile("a.txt"), enter, `\edludwig`, enter}, {`\fi`, namedFile("a.txt"), enter}, {`\fi`, namedFile("b.txt"), enter},
 	},
-	// There is no ER here, as a script may have to change where it leads to go where a quit did.
+	// What is read cannot be undone, and a script may not do as typing did that is undone or
+	// redone after it, so these are not for sessions that undo.
+	"reads": {
+		{openedOutside("a.txt")}, {`\edq1`, enter}, {`\edq1`, enter, `\fi`, namedFile("a.txt"), enter, `\edludwig`, enter}, {`\fi`, namedFile("a.txt"), enter}, {`\fi`, namedFile("b.txt"), enter},
+	},
 	"quits": {
 		{ifAsked{`\q`, "n"}}, {ifAsked{`\q`, "n"}}, {ifAsked{`\(a q)`, "n"}}, {ifAsked{`\(sj/sp/ q)`, "n"}}, {ifAsked{`\(ed/b/ q)`, "n"}},
 		{ifAsked{`\(ed/foo/ 2a q)`, "n"}}, {ifAsked{`\q`, ctrlC}}, {ifAsked{terminal.CloseKey, "c"}}, {ifAsked{terminal.CloseKey, "c"}},
 		{`\edfoo`, enter}, {`\edb`, enter}, {`\edludwig`, enter}, {`\sjsp`, enter}, {`\(d sj/sp/)`}, {`\(ed/foo/ d 2a)`},
-		{`\(d ed/foo/ d ed/ludwig/)`}, {`\(sj/sp/ v&Sure? &)`, ctrlC},
+		{`\(d ed/foo/ d ed/ludwig/)`}, {`\(sj/sp/ v&Sure? &)`, ctrlC}, {`\er`}, {`\er`}, {`\2er`}, {`\(er d)`}, {`\(er a er 2m)`},
 		{ifAsked{`\(ed/foo/ 2a q)`, "n"}, `\(=d 2m)`}, {`\(ed/foo/ 2a v&Sure? &)`, ctrlC, `\(=d 2m)`},
 	},
 	"interrupts": {
@@ -139,9 +142,18 @@ func (s randomSession) startFrom(t *testing.T, frame *Frame, ed *Editor, from st
 	if !s.inFoo {
 		return frame
 	}
+	if s.goesUp() {
+		// Where that leads is up to where FOO was entered from.
+		from = "LUDWIG"
+	}
 	foo, ok := runCommands(t, frame, ed, "ED/other/ ED/"+from+"/ ED/foo/")
 	require.True(t, ok)
 	return foo
+}
+
+// goesUp reports whether the session has an ER.
+func (s randomSession) goesUp() bool {
+	return slices.ContainsFunc(s.steps, func(step []any) bool { return strings.Contains(fmt.Sprint(step...), "er") })
 }
 
 func quittingAsks() bool {
@@ -307,7 +319,7 @@ func TestRecordingRandomKeys(t *testing.T) {
 	const sessions = 60
 	for _, groups := range []string{
 		"typing", "typing undo", "typing marks", "typing marks undo", "typing frames undo", "typing settings modes undo",
-		"typing mouse undo", "typing searches undo", "typing files frames undo", "typing interrupts undo",
+		"typing mouse undo", "typing searches undo", "typing files frames undo", "typing reads files frames", "typing interrupts undo",
 		"typing quits", "typing quits marks undo",
 		"typing undo marks frames settings modes mouse searches files interrupts",
 	} {

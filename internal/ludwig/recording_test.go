@@ -986,6 +986,44 @@ func TestRecordingWhatGoesToAFrameEnteredBeforehand(t *testing.T) {
 	}
 }
 
+// TestRecordingAProcedureWhereERGoesNowhere checks that a procedure stops at ER in the script
+// too, though going to the frame for a quit has made ER lead back.
+func TestRecordingAProcedureWhereERGoesNowhere(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		keys []any
+	}{
+		{"AtOnce", []any{`\q`, "n", `\(er d)`, "z"}},
+		{"Twice", []any{`\q`, "n", `\(er d)`, `\(er d)`, "z"}},
+		{"FromAnotherFrame", []any{`\q`, "n", `\edbar`, enter, `\(i/w/ er a er d)`, "z"}},
+		{"ThenUndoing", []any{`\q`, "n", "ab", ctrlA, `\(d er d)`, ctrlUnderscore, ctrlUnderscore, "z"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			start := func() (*Frame, *Editor, *fakeTerminal) {
+				first, ed, ft := recordedFrame(t, recordedText, recordable{setUp: both(withInputFile, withFrameFoo)})
+				foo, ok := runCommands(t, first, ed, "ED/foo/")
+				require.True(t, ok)
+				foo.TextModified = false
+				first.ModifiedAtDot()
+				return foo, ed, ft
+			}
+			foo, ed, ft := start()
+			recorder = &recording{}
+			typeKeys(t, foo, ed, ft, append(tc.keys, ctrlA)...)
+			typed, lines := withoutReturns(sessionNow()), recorder.script().lines()
+			recorder = nil
+
+			foo, ed, ft = start()
+			_, ok := runCommands(t, foo, ed, append(lines, "")...)
+
+			assert.True(t, ok, "message: %s", ft.Shown())
+			assert.Equal(t, typed, withoutReturns(sessionNow()), "script: %q", lines)
+			_, found := spans.find("NOWHERE")
+			assert.False(t, found)
+		})
+	}
+}
+
 func TestRecordingPromptsInParameters(t *testing.T) {
 	checkRecordings(t, recordedText, []recordable{
 		{name: "ForTheSecondParameter", setUp: withProcedureOn(boundKey, "R/foo/&With? &/"), keys: []any{boundKey, "bar", enter, "y", "x"},

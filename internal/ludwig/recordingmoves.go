@@ -37,7 +37,9 @@ type markMove struct {
 	from, dot recordedPlace
 	equals    *recordedPlace // or nil if it is not set
 	noEquals  bool           // whether it is known not to be set
-	by        string         // or nothing if Dot did not move
+	// unset takes the Equals mark away, if noEquals is set.
+	unset *action
+	by    string // or nothing if Dot did not move
 	// unsure is set if the line may not be there, as what the command did is not written.
 	unsure bool
 	// absolute is set if Dot may not be at from, for the same reason.
@@ -124,7 +126,7 @@ func (s *recordedStep) noteMoveIn(frame *Frame, from recordedPlace, by string) {
 		equals := recordedPlaceOf(mark)
 		move.equals = &equals
 	} else {
-		move.noEquals = true
+		move.noEquals, move.unset = true, unsetEquals(frame)
 	}
 	s.actions = append(s.actions, action{kind: moving, frame: frame, move: move})
 }
@@ -156,13 +158,36 @@ func withMovesAsCommands(actions []action) []action {
 			all = append(all, a)
 		}
 		if actions[end-1].move.noEquals && missed[end-1] {
-			// Deleting nothing takes the mark away.
-			unset := action{command: CmdDeleteChar, frame: actions[i].frame}.counting(0)
+			unset := *actions[end-1].move.unset
+			unset.frame = actions[i].frame
 			all = append(all, unset)
 		}
 		i = end
 	}
 	return all
+}
+
+// unsetEquals returns what takes the Equals mark away in frame, and leaves Dot where it is.
+func unsetEquals(frame *Frame) *action {
+	if !refusesEdits(frame) {
+		nothing := action{command: CmdDeleteChar}.counting(0) // Deleting that takes the mark away.
+		return &nothing
+	}
+	// So does SJ from another frame, which has to be where ER leads, as SJ sets that.
+	span, other := newParams(unusedFrameName("equals")), newParams(unusedFrameName("nowhere"))
+	leave, tidy := action{command: CmdFrameReturn}, ""
+	if frame.ReturnFrame == nil {
+		leave = action{command: CmdFrameEdit, params: other}
+		tidy = " " + action{command: CmdFrameKill, params: other}.String()
+	}
+	toDot := moveDotAction(0, "+0", "") // SJ goes to the end of the span, so that has to be empty.
+	define := commandAction(CmdSpanDefine, LeadParamMarker, text.MarkEquals)
+	define.params = span
+	remove := action{command: CmdSpanDefine, params: span}.counting(-1)
+	jump := action{command: CmdSpanJump, params: span}
+	unset := procedureAction("(" + toDot.String() + " " + define.String() + " " + leave.String() + " " + jump.String() + tidy + " " + remove.String() + ")")
+	unset.failed = true
+	return &unset
 }
 
 func moveCommands(run []action, needsEquals bool) []action {
