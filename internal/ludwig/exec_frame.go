@@ -157,6 +157,7 @@ func execSpanCommand(s *execState) {
 
 					if newFrame, ok := FrameEdit(s.currentFrame, fr.Span.Name); ok {
 						s.currentFrame = newFrame
+						recorder.wentTo(newFrame)
 						if fr.Marks[text.MarkEquals] != nil {
 							fr.Marks[text.MarkEquals] = text.MarkDestroy(fr.Marks[text.MarkEquals])
 						}

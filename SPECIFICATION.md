@@ -1409,14 +1409,16 @@ one command to a line:
   set or made, so that is still written, by itself. A mark or a span is set where undoing left
   it, as in `UM/+2,1/ ! to set it again`, `2M`, `UM/-2,1/ ! put back`. The same goes for a
   command that changed no text but came after what was undone. What cannot be set by itself,
-  such as tab stops from a line that is gone, is a comment.
+  such as tab stops from a line that is gone, or an EP that takes its parameter from a span, is
+  a comment. What a command set in several frames is written in the order that it was set, with
+  the EDs and ERs that the command went by, so a later ER goes where it did when it was typed.
 - A quit that is declined is not written, as the script could then quit. Going to the edits
-  that would have been lost is, as an ED if they are in another frame, and a UM such as
+  that would have been lost is, as an ER or an ED if they are in another frame, and a UM such as
   `UM/-3,7/ ! did not quit`. A procedure that asked to quit is a comment, with what it did
-  before that left out, but the ED and the UM still go to where it ended.
+  before that left out, but these still go to where it ended.
 - The keyboard mode is set first if what follows depends on it.
-- What has no command is written as a comment, as is a procedure that was interrupted. An ED, and
-  for a procedure a UM, then goes to where it ended.
+- What has no command is written as a comment, as is a procedure that was interrupted. The EDs
+  and ERs that it went by, and for a procedure a UM in each frame, then go to where it ended.
 - A file opened from a list of files, or from outside the editor, is written as a comment, an ED
   to its frame, and an FE with its full name. If the file went in the frame that the editor was
   in, there is no ED. The script can be run again in the same session, but it stops at the FE

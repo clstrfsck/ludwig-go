@@ -3,6 +3,7 @@
 package ludwig
 
 import (
+	"maps"
 	"slices"
 	"strings"
 
@@ -45,7 +46,7 @@ func (s *recordedStep) onlyMoves() bool {
 	if s.left != nil || len(s.changed) > 0 {
 		return false
 	}
-	if s.asked != nil && s.asked.sets || s.actionsSet() {
+	if s.hasState() || s.actionsSet() {
 		return false
 	}
 	return s.moved || !s.isRemark()
@@ -78,24 +79,26 @@ type detour struct {
 // withDetours returns the step's actions, with Dot moved to where the step began in each
 // frame where undoing has put it back, and afterwards back again.
 func (s *recordedStep) withDetours() []action {
+	if len(s.detours) == 0 {
+		return slices.Clone(s.actions)
+	}
 	last := s.frame
 	if s.left != nil {
 		last = s.left
 	}
 	var before, after []action
+	returnsBefore, returnsAfter := maps.Clone(s.asked.returnsBefore), maps.Clone(s.asked.returnsAfter)
 	for _, d := range s.detours {
-		move := func(in *Frame, from, to recordedPlace, by string) []action {
+		move := func(returns returnFrames, in *Frame, from, to recordedPlace, by string) []action {
 			moved := action{kind: moving, frame: d.visit.frame, move: markMove{from: from, dot: to, by: by, unsure: d.unsure}}
-			if in == d.visit.frame {
-				return []action{moved}
-			}
-			return []action{editAction(d.visit.frame), moved, editAction(in)}
+			there := returns.goTo(in, d.visit.frame)
+			return slices.Concat(there, []action{moved}, returns.goTo(d.visit.frame, in))
 		}
 		if d.dot != d.visit.dot {
-			before = append(before, move(s.frame, d.dot, d.visit.dot, byUndone)...)
+			before = append(before, move(returnsBefore, s.frame, d.dot, d.visit.dot, byUndone)...)
 		}
 		if d.dot != d.visit.ended {
-			after = append(after, move(last, d.visit.ended, d.dot, byUndo)...)
+			after = append(after, move(returnsAfter, last, d.visit.ended, d.dot, byUndo)...)
 		}
 	}
 	done := slices.Clone(s.actions)
@@ -155,6 +158,7 @@ func (r *recording) undid(frame *Frame, count int) {
 	for range -count {
 		r.redoStep(frame)
 	}
+	r.undoneTo[frame.Frame] = recordedPlaceOf(frame.Dot)
 }
 
 // isUndone reports whether the step is undone in all the frames that it changed.
@@ -209,14 +213,13 @@ func (s *recordedStep) displace(frame *Frame, dot recordedPlace) {
 }
 
 func (s *recordedStep) wasIn(frame *Frame) bool {
-	return s.frame == frame || s.asked != nil && s.asked.hasEntered(frame)
+	return s.frame == frame || s.asked != nil && s.asked.visit(frame) != nil
 }
 
 // undoStep takes out the last step in frame's history, and the moves in the
 // frame since, as undoing puts Dot back too.
 func (r *recording) undoStep(frame *Frame) {
 	dot := recordedPlaceOf(frame.Dot)
-	r.undoneTo[frame.Frame] = dot
 	last := len(r.steps) - 1
 	for ; last >= 0; last-- {
 		s := r.steps[last]

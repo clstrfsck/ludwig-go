@@ -107,6 +107,13 @@ func (p params) mayPrompt() bool {
 	})
 }
 
+// nameSpan reports whether a parameter is to be taken from a span.
+func (p params) nameSpan() bool {
+	return p.delim == text.TpdSpan || slices.ContainsFunc(p.parts, func(part string) bool {
+		return isNested(part) && rune(part[0]) == text.TpdSpan
+	})
+}
+
 func (p params) String() string {
 	if len(p.parts) == 0 {
 		return ""

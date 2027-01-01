@@ -5,6 +5,7 @@ package ludwig
 import (
 	"regexp"
 	"slices"
+	"strings"
 
 	"ludwig-go/internal/text"
 )
@@ -19,6 +20,8 @@ type setting struct {
 	start recordedPlace
 	// span is the span that was set, or nothing.
 	span string
+	// leg is where it was set, as an index in the command's path.
+	leg int
 }
 
 // frameVisit is a frame that a command was in, and where it found and left Dot there.
@@ -35,13 +38,22 @@ func (c *askedCommand) setByCommand(frame *Frame, command Commands, rept LeadPar
 	a := commandAction(command, rept, count)
 	a.params = paramsOf(tpar)
 	a.needs = modeNeeded(frame, command, true)
-	c.settings = append(c.settings, setting{action: a, frame: frame, dot: recordedPlaceOf(frame.Dot)})
+	c.settings = append(c.settings, setting{action: a, frame: frame, dot: recordedPlaceOf(frame.Dot), leg: len(c.path) - 1})
 }
 
-// ranSetting notes whether the command last noted by running succeeded.
-func (r *recording) ranSetting(command Commands, ok bool) {
+// ran notes that a command last noted by running has ended in frame, and whether it
+// succeeded.
+func (r *recording) ran(frame *Frame, command Commands, rept LeadParam, count int, ok bool) {
 	asked := r.asking()
-	if asked == nil || !setsSomething[command] || len(asked.settings) == 0 {
+	if asked == nil {
+		return
+	}
+	if command == CmdFrameReturn && ok {
+		asked.arrive(frame, []action{commandAction(command, rept, count)})
+	} else {
+		asked.arrive(frame, nil)
+	}
+	if !setsSomething[command] || command == CmdFrameEdit || len(asked.settings) == 0 {
 		return
 	}
 	last := len(asked.settings) - 1
@@ -56,11 +68,21 @@ func (r *recording) ranSetting(command Commands, ok bool) {
 }
 
 func (m setting) replacedBy(later setting) bool {
-	if m.frame != later.frame || m.command != later.command {
+	if m.command != later.command {
 		return false
 	}
-	if m.command == CmdMark {
-		return text.Abs(m.count) == text.Abs(later.count)
+	switch m.command {
+	case CmdMark:
+		return m.frame == later.frame && text.Abs(m.count) == text.Abs(later.count)
+	case CmdSpanDefine:
+		if m.isPlaced() && later.isPlaced() {
+			return m.span == later.span
+		}
+	case CmdUserKey, CmdSpanAssign, CmdInsertMode, CmdOvertypeMode, CmdCommand:
+	default:
+		if m.frame != later.frame {
+			return false
+		}
 	}
 	return m.span == later.span && m.String() == later.String()
 }
@@ -79,21 +101,7 @@ func (s *recordedStep) keepState() {
 		return
 	}
 	if !asked.isProcedure() {
-		// These have the replies that were given, and are what is written for the command.
-		made := slices.DeleteFunc(asked.settings, func(m setting) bool { return m.span == "" && m.command != CmdMark })
-		for _, a := range s.actions {
-			if a.kind == command && setsSomething[a.command] && !isPlaced(a.command) && a.command != CmdSpanAssign {
-				made = append(made, setting{action: a, frame: s.frame, dot: s.dot})
-			}
-		}
-		asked.settings = made
-	}
-	for i := range asked.visits {
-		if v := &asked.visits[i]; v.frame.Dot == nil {
-			v.killed = true
-		} else {
-			v.leftAsNow()
-		}
+		asked.settings = s.typedSettings()
 	}
 	asked.settings = slices.DeleteFunc(asked.settings, func(m setting) bool {
 		switch m.command {
@@ -106,13 +114,44 @@ func (s *recordedStep) keepState() {
 			return !found || span.MarkOne.Line.Frame().History != nil
 		case CmdCommand:
 			return m.leaves == nil // It put the introducer in the text.
-		case CmdFrameEdit, CmdSpanCompile:
+		case CmdSpanCompile:
 			return true
 		}
 		return false
 	})
 	for i := range asked.settings {
 		asked.settings[i].findPlace(true)
+	}
+}
+
+// typedSettings returns what a command that is not a procedure set, as it is written for
+// the command, which has the replies that were given.
+func (s *recordedStep) typedSettings() []setting {
+	var made []setting
+	span := ""
+	for _, m := range s.asked.settings {
+		if m.isPlaced() {
+			made = append(made, m)
+		}
+		span = m.span
+	}
+	for _, a := range s.actions {
+		if a.kind == command && setsSomething[a.command] && a.command != CmdFrameEdit && !a.isPlaced() {
+			made = append(made, setting{action: a, frame: s.frame, dot: s.dot, span: span})
+		}
+	}
+	return made
+}
+
+// left notes where the command left Dot in each frame that it was in.
+func (c *askedCommand) left() {
+	c.returnsAfter = returnFramesNow()
+	for i := range c.visits {
+		if v := &c.visits[i]; v.frame.Dot == nil {
+			v.killed = true
+		} else {
+			v.leftAsNow()
+		}
 	}
 }
 
@@ -124,8 +163,11 @@ func (v *frameVisit) leftAsNow() {
 	}
 }
 
-// isPlaced reports whether what command sets is a place in the text.
-func isPlaced(command Commands) bool { return command == CmdMark || command == CmdSpanDefine }
+// isPlaced reports whether what the action sets, or takes away if it is a mark, is a place
+// in the text.
+func (a action) isPlaced() bool {
+	return a.command == CmdMark || a.command == CmdSpanDefine && a.rept != LeadParamMinus
+}
 
 // findPlace notes where a mark or a span is now. If it is no longer set, a later command
 // did that, unless the command that set it has only just ended.
@@ -180,32 +222,35 @@ func (c *askedCommand) findPlacesIn(frame *Frame) {
 }
 
 var (
-	// usesDotColumn finds the parameters of EP that depend on where Dot is.
+	// usesDotColumn finds the parameters of EP, without spaces, that depend on where Dot is.
 	usesDotColumn = regexp.MustCompile(`(?i)\bt=[sc]|\bm=.*\.`)
 	// usesDotLine finds those that take tab stops from Dot's line, or put it in.
 	usesDotLine = regexp.MustCompile(`(?i)\bt=[tir]`)
 )
+
+// withoutSpaces returns the parameters as EP reads them, for usesDotColumn and usesDotLine.
+func (p params) withoutSpaces() string { return strings.ReplaceAll(p.String(), " ", "") }
 
 func (m setting) needsColumn() bool {
 	switch m.command {
 	case CmdSetMarginLeft, CmdSetMarginRight:
 		return m.rept != LeadParamMinus
 	case CmdFrameParameters:
-		return usesDotColumn.MatchString(m.params.String())
+		return usesDotColumn.MatchString(m.params.withoutSpaces())
 	}
 	return false
 }
 
 // canRepeat reports whether the setting can be made by a command of its own.
 func (m setting) canRepeat() bool {
-	if isPlaced(m.command) && m.rept != LeadParamMinus {
+	if m.isPlaced() && m.rept != LeadParamMinus {
 		return true
 	}
 	prompts := m.params.mayPrompt()
 	switch m.command {
 	case CmdFrameParameters:
-		// With no parameter it prompts, or only shows them.
-		return !prompts && len(m.params.parts) > 0 && !usesDotLine.MatchString(m.params.String())
+		// With no parameter it prompts, or only shows them. In a span it may be anything.
+		return !prompts && len(m.params.parts) > 0 && !m.params.nameSpan() && !usesDotLine.MatchString(m.params.withoutSpaces())
 	case CmdFileInput, CmdFileOutput, CmdFileEdit, CmdFileWrite, CmdFileRewind, CmdFileKill, CmdFileSave,
 		CmdFileDirectory, CmdFileGlobalInput, CmdFileGlobalOutput, CmdFileGlobalRewind, CmdFileGlobalKill:
 		return false
@@ -217,60 +262,12 @@ func (m setting) canRepeat() bool {
 // left in each frame, without doing anything else that it did.
 func (s *recordedStep) whatItSet() []action {
 	if s.asked == nil {
-		if s.left != nil {
-			return []action{editAction(s.left)}
-		}
-		return nil
+		// A close only went to another frame.
+		return slices.DeleteFunc(slices.Clone(s.actions), func(a action) bool {
+			return a.command != CmdFrameEdit && a.command != CmdFrameReturn
+		})
 	}
-	var all []action
-	in, last := s.frame, s.frame
-	if s.left != nil {
-		last = s.left
-	}
-	goTo := func(frame *Frame) {
-		if frame != in {
-			edit := editAction(frame)
-			edit.frame = in
-			all = append(all, edit)
-			in = frame
-		}
-	}
-	for _, v := range s.asked.visits {
-		if v.killed {
-			continue
-		}
-		goTo(v.frame)
-		dot := v.dot
-		unsure := slices.Contains(s.changed, v.frame.Frame) && !slices.Contains(s.undoneIn, v.frame.Frame)
-		move := func(to recordedPlace, equals *recordedPlace, by string) {
-			if dot != to || equals != nil {
-				all = append(all, action{
-					kind: moving, frame: v.frame, move: markMove{from: dot, dot: to, equals: equals, by: by, unsure: unsure},
-				})
-				dot = to
-			}
-		}
-		for _, m := range s.asked.settings {
-			switch {
-			case m.frame != v.frame || !s.repeats(m):
-				continue
-			case m.command == CmdSpanDefine && m.rept == LeadParamMarker:
-				move(m.dot, &m.start, bySetting)
-			case m.command == CmdMark && m.count > 0:
-				move(m.dot, nil, bySetting)
-			case m.needsColumn():
-				move(recordedPlace{dot.line, m.dot.col}, nil, bySetting)
-			}
-			a := m.action
-			a.frame = v.frame
-			// It may have been made and killed by the same procedure.
-			a.failed = a.failed || s.asked.isProcedure() && a.command == CmdFrameKill
-			all = append(all, a)
-		}
-		move(v.ended, v.equals, byUndo)
-	}
-	goTo(last)
-	return all
+	return s.retraced(byUndo, s.asked.settings)
 }
 
 // repeats reports whether whatItSet makes the setting m again. What was typed as one

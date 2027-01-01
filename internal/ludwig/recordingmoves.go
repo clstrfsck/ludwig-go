@@ -24,6 +24,8 @@ const (
 	byUndone = "where this began"
 	// bySetting is for going to where a mark, or something else that is kept, was set.
 	bySetting = "to set it again"
+	// byFailure is for where a procedure went before one in it that did not compile.
+	byFailure = "did not compile"
 	// byInterrupt is for an interrupt putting Dot back, but not the text.
 	byInterrupt = "interrupted"
 	// byWheel leaves the comment to the click or drag before it, if any.
@@ -49,16 +51,18 @@ func (r *recording) mouseMoved(by string) {
 // broughtTo notes that asking whether to quit or close went from one frame to another,
 // or the same one, where Dot was at was.
 func (r *recording) broughtTo(from, to *Frame, was recordedPlace) {
+	way := returnFramesNow().goTo(from, to)
 	if asked := r.asking(); asked != nil {
-		asked.entered(to, was)
+		if asked.visit(to) == nil {
+			asked.visits = append(asked.visits, frameVisit{frame: to, dot: was})
+		}
+		asked.arrive(to, way)
 	}
 	s := r.noting()
 	if s == nil {
 		return
 	}
-	if from != to {
-		s.actions = append(s.actions, editAction(to))
-	}
+	s.actions = append(s.actions, way...)
 	s.noteMoveIn(to, was, byQuit)
 }
 
@@ -119,30 +123,7 @@ func (s *recordedStep) noteMoveIn(frame *Frame, from recordedPlace, by string) {
 // noteWhereLeft notes where the step's command, which is not to be written, left Dot in
 // each frame that it was in, and the frame that it ended in.
 func (s *recordedStep) noteWhereLeft(by string) {
-	in, last := s.frame, s.frame
-	if s.left != nil {
-		last = s.left
-	}
-	goTo := func(frame *Frame) {
-		if frame != in {
-			s.actions = append(s.actions, editAction(frame))
-			in = frame
-		}
-	}
-	from := recordedPlaceOf(last.Dot)
-	for _, d := range s.asked.visits {
-		switch {
-		case d.frame == last:
-			from = d.dot
-		case d.frame.Dot != nil && d.dot != recordedPlaceOf(d.frame.Dot):
-			goTo(d.frame)
-			s.noteMoveIn(d.frame, d.dot, by)
-			s.actions[len(s.actions)-1].move.unsure = slices.Contains(s.changed, d.frame.Frame)
-		}
-	}
-	goTo(last)
-	s.noteMoveIn(last, from, by)
-	s.actions[len(s.actions)-1].move.unsure = slices.Contains(s.changed, last.Frame)
+	s.actions = append(s.actions, s.retraced(by, nil)...)
 }
 
 // withMovesAsCommands returns the actions with each run of moves as the fewest

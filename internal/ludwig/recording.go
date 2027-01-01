@@ -29,7 +29,7 @@ type recording struct {
 	// bound are the keys that have been bound, which have no meaning yet when a script that
 	// binds them is compiled.
 	bound map[int]bool
-	// undoneTo is where undoing last left Dot in each frame.
+	// undoneTo is where undoing or redoing last left Dot in each frame.
 	undoneTo map[*text.Frame]recordedPlace
 }
 
@@ -97,6 +97,10 @@ type askedCommand struct {
 	opened []action
 	// visits are the frames that it has been in, with the one that it began in first.
 	visits []frameVisit
+	// path is how it went from frame to frame, from the one that it began in.
+	path []arrival
+	// returnsBefore and returnsAfter are where ER led from each frame before and after it.
+	returnsBefore, returnsAfter returnFrames
 	// settings are what it, or a command in it, set.
 	settings []setting
 	// editedIn are the frames that it may have changed, if there had been text to change.
@@ -152,6 +156,8 @@ func (r *recording) end(frame *Frame, ok bool) {
 		s.moved = s.ended != s.dot
 	}
 	if s.asked != nil {
+		s.asked.arrive(frame, nil)
+		s.asked.left()
 		if s.asked.command == CmdUserUndo && s.asked.noted {
 			// All that is left to write is the Equals mark, which undoing does not put back.
 			marks := &recordedStep{frame: frame, moved: true}
@@ -168,7 +174,7 @@ func (r *recording) end(frame *Frame, ok bool) {
 }
 
 func (s *recordedStep) altered() bool {
-	return len(s.changed) > 0 || s.moved || s.left != nil
+	return len(s.changed) > 0 || s.moved || s.left != nil || s.asked != nil && len(s.asked.path) > 1
 }
 
 // noting returns the step that a command says what it did in, or nil if that is
@@ -261,29 +267,18 @@ func (r *recording) running(frame *Frame, command Commands, rept LeadParam, coun
 		asked.ran++
 		if setsSomething[command] {
 			asked.sets = true
+		}
+		asked.arrive(frame, nil)
+		if setsSomething[command] && command != CmdFrameEdit {
 			asked.setByCommand(frame, command, rept, count, tpar)
 		}
 		if edits := commandEdits[command]; edits != nil && !slices.Contains(asked.editedIn, frame) && edits(frame, rept, true) {
 			asked.editedIn = append(asked.editedIn, frame)
 		}
-		if !asked.hasEntered(frame) {
-			asked.entered(frame, recordedPlaceOf(frame.Dot))
-		}
 		if !slices.Contains(asked.equalsIn, frame) && mayUseEquals(command, rept, count, tpar) {
 			asked.equalsIn = append(asked.equalsIn, frame)
 		}
 		r.needsMode(modeNeeded(frame, command, asked.isProcedure()))
-	}
-}
-
-func (c *askedCommand) hasEntered(frame *Frame) bool {
-	return slices.ContainsFunc(c.visits, func(v frameVisit) bool { return v.frame == frame })
-}
-
-// entered notes that the command has gone to frame, where Dot was at dot.
-func (c *askedCommand) entered(frame *Frame, dot recordedPlace) {
-	if !c.hasEntered(frame) {
-		c.visits = append(c.visits, frameVisit{frame: frame, dot: dot})
 	}
 }
 
@@ -362,8 +357,11 @@ func (r *recording) asking() *askedCommand {
 
 func (r *recording) ask(a action, tpar *text.TPar) {
 	if r != nil && r.open != nil {
+		returns := returnFramesNow()
 		r.open.asked = &askedCommand{
-			action: a, tpar: tpar, replies: map[int][]string{}, visits: []frameVisit{{frame: r.open.frame, dot: r.open.dot}},
+			action: a, tpar: tpar, replies: map[int][]string{}, returnsBefore: returns,
+			visits: []frameVisit{{frame: r.open.frame, dot: r.open.dot}},
+			path:   []arrival{{frame: r.open.frame, returns: returnFrames{r.open.frame: returns[r.open.frame]}}},
 		}
 	}
 }
@@ -577,9 +575,7 @@ func (s *recordedStep) finish(ok bool) {
 	if asked.notCompiled {
 		// This ends the script that it is in, whatever handler it has.
 		s.actions = append(s.actions, action{kind: remark, text: "did not compile: " + last.String()})
-		if s.left != nil {
-			s.actions = append(s.actions, editAction(s.left))
-		}
+		s.noteWhereLeft(byFailure)
 		return
 	}
 	if asked.quitDeclined {

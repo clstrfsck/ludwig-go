@@ -3,7 +3,9 @@
 package ludwig
 
 import (
+	"fmt"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -25,38 +27,101 @@ type undoRecordable struct {
 	setUp frameSetUp
 	at    markPlace
 	keys  []any
+	// undoMoves is set if undoing or redoing leaves marks or spans elsewhere than the script
+	// does, as it does not put them back. They are then not compared.
+	undoMoves bool
 }
 
-// checkUndoRecordings checks that running the script gives the same text, in every frame,
-// and the same Dot as typing did.
-func checkUndoRecordings(t *testing.T, tests []undoRecordable) {
-	t.Helper()
-	all := func() map[string]recordedResult {
-		found := map[string]recordedResult{}
-		for span := range spans.frames() {
-			switch span.Name {
-			case CommandFrameName, "HEAP", "OOPS":
-			default:
-				found[span.Name] = resultOf(span.Frame)
+// frameNow is what a script has to leave in a frame as typing did.
+type frameNow struct {
+	recordedResult
+	marks       map[int]markPlace
+	returnsTo   string
+	left, right int
+	tabs        string
+	options     text.FrameOptions
+}
+
+// sessionNow describes every frame but the editor's own, and every span. It leaves out the
+// Equals mark, which a script leaves elsewhere if nothing uses it.
+func sessionNow() map[string]any {
+	found := map[string]any{}
+	for span := range spans.frames() {
+		switch span.Name {
+		case CommandFrameName, "HEAP", "OOPS":
+			continue
+		}
+		f := span.Frame
+		now := frameNow{recordedResult: resultOf(f), marks: map[int]markPlace{}, left: f.MarginLeft, right: f.MarginRight,
+			tabs: fmt.Sprint(f.TabStops), options: f.Options}
+		for nr := 1; nr <= text.MaxUserMarkNumber; nr++ {
+			if f.Marks[nr] != nil {
+				now.marks[nr] = placeOf(f.Marks[nr])
 			}
 		}
-		return found
+		if f.ReturnFrame != nil {
+			now.returnsTo = f.ReturnFrame.Span.Name
+		}
+		found["frame "+span.Name] = now
 	}
+	for key := ' '; key <= '~'; key++ {
+		if b := CmdTable.binding(int(key)); b.Command == CmdExtended {
+			found["key "+string(key)] = b.Procedure
+		} else {
+			found["key "+string(key)] = fmt.Sprint(b.Command, b.Rep, b.count())
+		}
+	}
+	for span := range spans.all() {
+		if span.Frame == nil {
+			in := frameOf(span.MarkOne.Line.Frame()).Span.Name
+			if in == "HEAP" {
+				found["span "+span.Name] = in
+			} else {
+				found["span "+span.Name] = []any{in, placeOf(span.MarkOne), placeOf(span.MarkTwo)}
+			}
+		}
+	}
+	return found
+}
+
+func withoutMarks(session map[string]any) map[string]any {
+	without := map[string]any{}
+	for name, now := range session {
+		if frame, ok := now.(frameNow); ok {
+			frame.marks = nil
+			now = frame
+		} else if strings.HasPrefix(name, "span ") {
+			now = nil
+		}
+		without[name] = now
+	}
+	return without
+}
+
+// checkUndoRecordings checks that running the script leaves every frame and span as typing did.
+func checkUndoRecordings(t *testing.T, tests []undoRecordable) {
+	t.Helper()
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			rec := recordable{setUp: tc.setUp, at: tc.at}
 			frame, ed, ft := recordedFrame(t, recordedText, rec)
 			recorder = &recording{}
 			typeKeys(t, frame, ed, ft, append(tc.keys, ctrlA)...)
-			typed, lines := all(), recorder.script().lines()
+			typed, lines := sessionNow(), recorder.script().lines()
+			recorder = nil
 
 			frame, ed, ft = recordedFrame(t, recordedText, rec)
 			Screen.Fixup(frame)
 			text.BeginStep(frame.Frame)
+			terminal.ClearInterrupt()
 			_, ok := runCommands(t, frame, ed, append(lines, "")...)
 			text.EndStep()
 			assert.True(t, ok, "message: %s", ft.Shown())
-			assert.Equal(t, typed, all())
+			ran := sessionNow()
+			if tc.undoMoves {
+				typed, ran = withoutMarks(typed), withoutMarks(ran)
+			}
+			assert.Equal(t, typed, ran)
 			if t.Failed() {
 				t.Logf("script: %q", lines)
 			}
@@ -82,18 +147,24 @@ func TestRecordingWhatUndoKeeps(t *testing.T) {
 		{name: "InsertModeLowerDown", setUp: newLine, at: markPlace{3, 1}, keys: []any{enter, `\i`, ctrlUnderscore, "q"}},
 		{name: "InsertModeBetweenUndoingAndRedoing", setUp: newLine, keys: []any{"abc", ctrlUnderscore, `\o`, ctrlY, "q"}},
 		{name: "AMarkRedoneAfterAnEdit", keys: []any{"abc", ctrlA, `\(d 2m)`, ctrlUnderscore, ctrlUnderscore, ctrlY, ctrlY, `\@2d`, "z"}},
-		{name: "EqualsUsedBetweenUndoingAndRedoing", keys: []any{"abc", ctrlUnderscore, `\=sdsp`, enter, ctrlY, `\scsp`, enter, "z"}},
+		{name: "EqualsUsedBetweenUndoingAndRedoing", undoMoves: true, keys: []any{"abc", ctrlUnderscore, `\=sdsp`, enter, ctrlY, `\scsp`, enter, "z"}},
 		{name: "AMarginAtDot", keys: []any{`\(2a 3j d {)`, ctrlUnderscore, enter, "z"}},
 		{name: "AMarginByEP", keys: []any{`\(2a 3j d ep/m=(.,30)/)`, ctrlUnderscore, `\sl`, "z"}},
 		{name: "AKey", keys: []any{`\(d uk/#/a i'x'/)`, ctrlUnderscore, `\#`}},
 		{name: "ASpanInTheHeap", keys: []any{`\(d sa/n/foo/)`, ctrlUnderscore, `\scn`, enter}},
-		{name: "ASpanThatIsAssigned", keys: []any{`\m`, `\2j`, `\sdn`, enter, `\san`, enter, "foo", enter, ctrlUnderscore, `\>a`}},
+		{name: "ASpanThatIsAssigned", undoMoves: true, keys: []any{`\m`, `\2j`, `\sdn`, enter, `\san`, enter, "foo", enter, ctrlUnderscore, `\>a`}},
 		{name: "AFrameKilled", setUp: withFrameFoo, keys: []any{`\(d ek/foo/)`, ctrlUnderscore, `\edfoo`, enter, "z"}},
 		{name: "AFrameMadeAndKilled", keys: []any{`\(d ed/b/ ed/ludwig/ ek/b/)`, ctrlUnderscore, "z"}},
 		{name: "ASettingThatFailed", keys: []any{`\(d [ep/o=9/ [] ] 2m)`, ctrlUnderscore, `\@2d`, "z"}},
 		{name: "AnEditElsewhereThatStartedLowerDown", setUp: withFrameFoo, keys: []any{"abc", click(1, 3), `\(ed/foo/ 2a d ed/ludwig/ a)`, ctrlUnderscore, "z"}},
 		{name: "AnEditElsewhereFromALineThatIsGone", setUp: both(newLine, withFrameFoo), at: markPlace{4, 1}, keys: []any{enter, downKey, `\(ed/foo/ 2a d er)`, ctrlUnderscore, "z"}},
 		{name: "AnEditElsewhereRedone", setUp: withFrameFoo, keys: []any{`\(d ed/foo/ d er)`, `\(ed/foo/ a d er)`, ctrlUnderscore, ctrlY, "z"}},
+		{name: "ASpanAssignedAtItsPrompts", keys: []any{"abc", `\sa`, "n", enter, "foo", enter, ctrlUnderscore, `\scn`, enter}},
+		{name: "ASpanDeletedAtItsPrompt", setUp: withSpan("sp", "S"), keys: []any{"abc", `\-sd`, "sp", enter, ctrlUnderscore}},
+		{name: "ASpanDeletedInAProcedure", setUp: withSpan("sp", "S"), keys: []any{"abc", `\(d -sd/sp/)`, ctrlUnderscore}},
+		{name: "ASpanMadeAndDeleted", keys: []any{"abc", `\(m a =sd/q/ -sd/q/)`, ctrlUnderscore}},
+		{name: "AMarkSetBetweenRedoing", keys: []any{`\sl`, `\2j`, "def", ctrlUnderscore, ctrlUnderscore, ctrlY, `\5m`, ctrlY}},
+		{name: "AMarginByEPWithSpaces", keys: []any{`\(2a 3j d ep/m = (.,30)/)`, ctrlUnderscore, `\sl`, "z"}},
 		{name: "AnEditInAnotherFrame", setUp: withFrameFoo, keys: []any{`\(ed/foo/ 2a d)`, ctrlUnderscore, "z"}},
 		{name: "AnEditInAnotherFrameAndBack", setUp: withFrameFoo, keys: []any{`\(ed/foo/ 2a d er)`, `\edfoo`, enter, ctrlUnderscore, "z"}},
 	})
@@ -130,4 +201,45 @@ func TestRecordingUndoingWhatACloseTrimmed(t *testing.T) {
 	assert.True(t, ok, "message: %s", ft.Shown())
 	assert.Equal(t, typed, resultOf(frame))
 	assert.Equal(t, "abxz", typed.text)
+}
+
+// withLongFrameFoo makes frame FOO, with ten lines, Dot on the first and span SP on the last.
+func withLongFrameFoo(t *testing.T, frame *Frame, ed *Editor, _ *fakeTerminal) {
+	t.Helper()
+	_, ok := runCommands(t, frame, ed, "ED/foo/ 9(I/line/ SL) I/last/ <J M >J @1SD/sp/ <A ER")
+	assert.True(t, ok)
+}
+
+// withOtherToReturnTo makes ER go from the frame to OTHER.
+func withOtherToReturnTo(t *testing.T, frame *Frame, ed *Editor, _ *fakeTerminal) {
+	t.Helper()
+	_, ok := runCommands(t, frame, ed, "ED/other/ ED/ludwig/")
+	assert.True(t, ok)
+}
+
+func TestRecordingWhatUndoKeepsInSeveralFrames(t *testing.T) {
+	fromOther := both(withFrameFoo, withOtherToReturnTo)
+	checkUndoRecordings(t, []undoRecordable{
+		{name: "WhereERGoes", setUp: fromOther, keys: []any{"abc", `\(ed/foo/ 2m er)`, ctrlUnderscore, `\er`, "x"}},
+		{name: "WhereERGoesAfterED", setUp: fromOther, keys: []any{"abc", `\(ed/foo/ 2m ed/ludwig/)`, ctrlUnderscore, `\er`, "x"}},
+		{name: "WhereERGoesAfterAnEditElsewhere", setUp: fromOther,
+			keys: []any{`\edfoo`, enter, "abc", ctrlA, `\er`, `\(2a d ed/foo/ a er)`, `\edfoo`, enter, ctrlUnderscore, `\er`, `\er`, "x"}},
+		{name: "WhereERGoesAfterAnInterrupt", setUp: fromOther, keys: []any{`\(ed/foo/ 2a er v&Sure? &)`, ctrlC, `\er`, "x"}},
+		{name: "WhereERGoesAfterAQuit", setUp: both(withInputFile, withFrameFoo),
+			keys: []any{`\edfoo`, enter, `\edludwig`, enter, "x", `\edother`, enter, `\q`, "n", `\er`, "x"}},
+		{name: "WhereERGoesAfterAQuitInAProcedure", setUp: both(withInputFile, withFrameFoo),
+			keys: []any{`\edfoo`, enter, `\edludwig`, enter, "x", `\edother`, enter, `\(ed/foo/ 2a q)`, "n", `\er`, "x"}},
+		{name: "AMarkAfterSJ", setUp: withLongFrameFoo, keys: []any{"abc", `\(sj/sp/ 2m er)`, ctrlUnderscore}},
+		{name: "AfterEndingWithSJ", setUp: withLongFrameFoo, keys: []any{"abc", `\(2m sj/sp/)`, `\er`, ctrlUnderscore}},
+		{name: "AfterAnInterruptedSJ", setUp: withLongFrameFoo, keys: []any{`\(sj/sp/ v&Sure? &)`, ctrlC}},
+		{name: "AfterAQuitAfterSJ", setUp: both(withInputFile, withLongFrameFoo), keys: []any{"x", `\(sj/sp/ q)`, "n", "z"}},
+		{name: "AKeyBoundInBoth", setUp: withFrameFoo, keys: []any{"abc", `\(ed/foo/ uk/#/a/ ed/ludwig/ uk/#/d/)`, ctrlUnderscore}},
+		{name: "ASpanSetInBoth", setUp: withFrameFoo, keys: []any{"abc", `\(m a =sd/q/ ed/foo/ m a =sd/q/ er)`, ctrlUnderscore}},
+		{name: "ARoundTripRepeated", setUp: withFrameFoo, keys: []any{"abc", `\3(ed/foo/ uk/#/a/ a ed/ludwig/ uk/#/d/ 2m)`, ctrlUnderscore}},
+	})
+}
+
+func TestRecordingARoundTripRepeatedIsWrittenOnce(t *testing.T) {
+	assert.Equal(t, []string{"ED/FOO/", "2M", "ER"},
+		recordedScript(t, withFrameFoo, "abc", `\100(ed/foo/ 2m er)`, ctrlUnderscore))
 }
