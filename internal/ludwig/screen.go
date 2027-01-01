@@ -1432,17 +1432,19 @@ func screenWritelnClel() {
 	}
 }
 
-// screenHelpPrompt displays a help prompt, with note on its row where the
-// text of the help ends, and returns the reply. One of
-// commands ends the prompt at once if nothing has been typed, and is returned
-// as command; a change of the terminal's size does so at any time.
-func screenHelpPrompt(prompt, note string, commands ...int) (answer string, command int) {
-	var reply []rune
+// screenHelpPrompt displays a help prompt, with note on its row where the text
+// of the help ends, and returns the reply, which starts as typed. One of
+// commands ends the prompt at once if the reply is empty, and is returned as
+// command. ResizeKey, if it is one of them, does so at any time, and what has
+// been typed is returned with it to be passed to the next prompt.
+func screenHelpPrompt(prompt, note, typed string, commands ...int) (answer string, command int) {
+	reply := []rune(typed)
 
 	switch terminal.LudwigMode {
 	case terminal.LudwigScreen:
 		terminal.ShowPrompt(prompt)
 		terminal.ShowBesideReply(note, helpMargin+help.MaxWidth)
+		terminal.DisplayStr(typed, false)
 		terminal.Flush()
 		terminated := false
 		for !terminated {
@@ -1454,7 +1456,7 @@ func screenHelpPrompt(prompt, note string, commands ...int) (answer string, comm
 				break
 			}
 			if slices.Contains(commands, key) && (len(reply) == 0 || key == terminal.ResizeKey) {
-				return "", key
+				return string(reply), key
 			}
 			if key == 13 {
 				terminated = true

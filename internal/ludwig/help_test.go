@@ -54,6 +54,30 @@ func helpKeysOn(t *testing.T, frame *Frame, ed *Editor, ft *fakeTerminal, comman
 	return screens
 }
 
+// helpAfterResize runs commands, types typed at the help prompt, and changes the
+// size of the screen once that has been read. It returns the screen after that.
+func helpAfterResize(t *testing.T, commands string, width, height int, typed ...int) string {
+	t.Helper()
+	frame, ed, ft := commandFrame(t)
+	var screen string
+	resized := false
+	ft.idle = func() {
+		switch {
+		case len(typed) > 0:
+			ft.Type(typed...)
+			typed = nil
+		case !resized:
+			resized = true
+			ft.resize(width, height)
+			ft.Type(terminal.ResizeKey)
+		default:
+			screen = strings.Join(ft.Rows(), "\n")
+		}
+	}
+	returnsWithin(t, func() { runCommands(t, frame, ed, commands) })
+	return screen
+}
+
 const (
 	morePrompt  = "<space> for more, <return> to exit :"
 	topicPrompt = "Command or section or <return> to exit :"
@@ -250,6 +274,37 @@ func TestHelpFitsTheScreen(t *testing.T) {
 		assert.Contains(t, strings.Split(screens[1], "\n")[1], "EXAMPLES:")
 		assert.Contains(t, strings.Split(screens[2], "\n")[1], "EXAMPLES:")
 		assert.Len(t, strings.Split(screens[2], "\n"), 15)
+	})
+
+	t.Run("AResizeWrapsTheTextAgain", func(t *testing.T) {
+		resized := helpAfterResize(t, "H'G'", 50, 15)
+
+		frame, ed, ft := commandFrame(t)
+		ft.resize(50, 15)
+		assert.Equal(t, helpKeysOn(t, frame, ed, ft, "H'G'")[0], resized)
+	})
+
+	t.Run("AResizeShowsAgainThatATopicIsUnknown", func(t *testing.T) {
+		rows := strings.Split(helpAfterResize(t, "H'NOSUCH'", 60, 12), "\n")
+
+		assert.Contains(t, rows[0], "Can't find command or section in HELP")
+		assert.Contains(t, rows[11], topicPrompt)
+	})
+
+	t.Run("AResizeKeepsWhatIsTyped", func(t *testing.T) {
+		for _, topic := range []string{"G", "NOSUCH"} {
+			resized := helpAfterResize(t, "H'"+topic+"'", 60, 12, 's')
+			assert.Regexp(t, `exit : ?s( |$)`, strings.Split(resized, "\n")[11])
+
+			screens := helpKeys(t, "H'"+topic+"'", []int{'s', terminal.ResizeKey, 'd', terminal.CR})
+			assert.Contains(t, screens[1], "SD      SPAN DEFINE")
+		}
+	})
+
+	t.Run("WhatIsDeletedAfterAResizeStaysDeleted", func(t *testing.T) {
+		screens := helpKeys(t, "H'3'", []int{'s', terminal.ResizeKey, terminal.DEL, terminal.DownKey}, []int{terminal.UpKey})
+
+		assert.Equal(t, screens[0], screens[2])
 	})
 
 	t.Run("ManyResizesKeepThePlace", func(t *testing.T) {

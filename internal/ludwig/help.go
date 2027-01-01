@@ -47,10 +47,13 @@ func helpHelp(selection string) {
 
 // helpNotFound says that there is no such topic, and returns the next one.
 func helpNotFound() string {
-	screenHome(true)
-	screenWriteStr(3, "Can't find command or section in HELP")
-	_, height := helpScreenSize()
-	reply, _ := askForHelp(height, helpPrompt(true, false), "")
+	reply, key := "", terminal.ResizeKey
+	for key == terminal.ResizeKey {
+		_, height := helpScreenSize()
+		screenHome(true)
+		screenWriteStr(3, "Can't find command or section in HELP")
+		reply, key = askForHelp(height, helpPrompt(true, false), "", reply, terminal.ResizeKey)
+	}
 	return nextTopic(reply)
 }
 
@@ -59,16 +62,19 @@ func helpNotFound() string {
 func showHelp(entry *help.Entry) string {
 	view := newHelpView(entry)
 	styles := newHelpStyles()
+	typed := ""
 	for {
 		view.draw(styles)
-		reply, key := askForHelp(view.screenHeight, helpPrompt(view.atEnd(), view.top > 0), view.progress(),
+		reply, key := askForHelp(view.screenHeight, helpPrompt(view.atEnd(), view.top > 0), view.progress(), typed,
 			helpBackKey, terminal.UpKey, terminal.DownKey, terminal.PageUpKey, terminal.PageDownKey,
 			terminal.HomeKey, terminal.EndKey, terminal.ResizeKey)
+		typed = ""
 		switch {
 		case terminal.Interrupted():
 			return ""
 		case key == terminal.ResizeKey:
 			view.resize()
+			typed = reply
 		case key == terminal.UpKey:
 			view.scrollTo(view.top - 1)
 		case key == terminal.DownKey:
@@ -175,9 +181,9 @@ func helpPrompt(atEnd, canGoBack bool) string {
 
 // askForHelp asks for a reply on the last row, which is height. See
 // screenHelpPrompt for the rest.
-func askForHelp(height int, prompt, note string, commands ...int) (reply string, command int) {
+func askForHelp(height int, prompt, note, typed string, commands ...int) (reply string, command int) {
 	terminal.MoveCurs(1, height)
-	return screenHelpPrompt(prompt, note, commands...)
+	return screenHelpPrompt(prompt, note, typed, commands...)
 }
 
 // nextTopic returns the topic that reply asks for, which is the contents if it
