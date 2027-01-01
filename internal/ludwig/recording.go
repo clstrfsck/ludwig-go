@@ -43,8 +43,10 @@ type recordedStep struct {
 
 	// changed are the frames whose histories have the step.
 	changed []*text.Frame
-	moved   bool
-	left    bool // for another frame
+	// undoneIn are those of them that it is undone in.
+	undoneIn []*text.Frame
+	moved    bool
+	left     *Frame // the frame that it went to, or nil
 	// undoes is set for undoing a step from before the recording.
 	undoes bool
 	// stray is set for a move made after undoing, which redoing puts back.
@@ -111,7 +113,9 @@ func (r *recording) end(frame *Frame, ok bool) {
 	s := r.open
 	r.open = nil
 	s.changed = text.ChangedFrames()
-	s.left = frame != s.frame
+	if frame != s.frame {
+		s.left = frame
+	}
 	// A command that killed the frame it began in left no Dot there.
 	if s.frame.Dot != nil {
 		s.ended = recordedPlaceOf(s.frame.Dot)
@@ -133,7 +137,7 @@ func (r *recording) end(frame *Frame, ok bool) {
 }
 
 func (s *recordedStep) altered() bool {
-	return len(s.changed) > 0 || s.moved || s.left
+	return len(s.changed) > 0 || s.moved || s.left != nil
 }
 
 // noting returns the step that a command says what it did in, or nil if that is
@@ -570,7 +574,7 @@ func (c *askedCommand) replacements(replace action) []action {
 func (r *recording) actions() []action {
 	var all []action
 	for _, s := range r.steps {
-		all = append(all, s.actions...)
+		all = append(all, s.remaining()...)
 	}
 	return all
 }

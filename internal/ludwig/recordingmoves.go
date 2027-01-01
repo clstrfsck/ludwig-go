@@ -44,7 +44,7 @@ func (r *recording) broughtTo(from, to *Frame, was recordedPlace) {
 		return
 	}
 	if from != to {
-		s.actions = append(s.actions, action{command: CmdFrameEdit, params: newParams(to.Span.Name)})
+		s.actions = append(s.actions, editAction(to))
 	}
 	s.noteMoveIn(to, was, byQuit)
 }
@@ -126,6 +126,10 @@ func moveCommands(run []action, needsEquals bool) []action {
 		moves = append(moves, moveCommand(from, dot, by))
 	}
 	return moves
+}
+
+func editAction(frame *Frame) action {
+	return action{command: CmdFrameEdit, params: newParams(frame.Span.Name)}
 }
 
 func moveCommand(from, to recordedPlace, comment string) action {

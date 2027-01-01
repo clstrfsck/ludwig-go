@@ -4,6 +4,7 @@ package ludwig
 
 import (
 	"slices"
+	"strings"
 
 	"ludwig-go/internal/text"
 )
@@ -41,7 +42,7 @@ var setsSomething = map[Commands]bool{
 
 // onlyMoves reports whether nothing is left of the step once Dot is put back.
 func (s *recordedStep) onlyMoves() bool {
-	if s.left || len(s.changed) > 0 {
+	if s.left != nil || len(s.changed) > 0 {
 		return false
 	}
 	if s.asked != nil && s.asked.sets ||
@@ -58,7 +59,7 @@ func (s *recordedStep) isRemark() bool {
 // putDotBack makes the step, which is kept though Dot has been put back to dot, end by
 // moving it there.
 func (s *recordedStep) putDotBack(dot recordedPlace) {
-	if !s.moved || s.left || s.isRemark() {
+	if !s.moved || s.left != nil || s.isRemark() {
 		return
 	}
 	if s.putsBack {
@@ -102,20 +103,47 @@ func (r *recording) undid(frame *Frame, count int) {
 	}
 }
 
+// isUndone reports whether the step is undone in all the frames that it changed.
+func (s *recordedStep) isUndone() bool {
+	return len(s.undoneIn) > 0 && len(s.undoneIn) == len(s.changed)
+}
+
+// remaining returns the actions of the step that are still to be written. What it did
+// in some frames cannot be written without the rest.
+func (s *recordedStep) remaining() []action {
+	if len(s.undoneIn) == 0 {
+		return s.actions
+	}
+	var left []action
+	if !s.isUndone() {
+		var names []string
+		for _, frame := range s.undoneIn {
+			names = append(names, frameOf(frame).Span.Name)
+		}
+		left = append(left, action{kind: remark, text: "undone only in " + strings.Join(names, ", ") + ": " +
+			written(drafted(s.actions)).String()})
+	}
+	if s.left != nil {
+		left = append(left, editAction(s.left))
+	}
+	return left
+}
+
 // undoStep takes out the last step in frame's history, and the moves in the
 // frame since, as undoing puts Dot back too.
 func (r *recording) undoStep(frame *Frame) {
 	last := len(r.steps) - 1
 	for ; last >= 0; last-- {
 		s := r.steps[last]
-		if s.undoes && s.frame == frame || slices.Contains(s.changed, frame.Frame) {
+		if s.undoes && s.frame == frame ||
+			slices.Contains(s.changed, frame.Frame) && !slices.Contains(s.undoneIn, frame.Frame) {
 			break
 		}
 	}
 	var kept, moves []*recordedStep
 	for _, s := range r.steps[last+1:] {
 		switch {
-		case s.frame != frame:
+		case s.frame != frame || slices.Contains(s.undoneIn, frame.Frame):
 			kept = append(kept, s)
 		case !s.onlyMoves():
 			s.putDotBack(recordedPlaceOf(frame.Dot))
@@ -139,7 +167,12 @@ func (r *recording) undoStep(frame *Frame) {
 		r.undone[frame.Frame] = append(undone, nil)
 		return
 	}
-	r.undone[frame.Frame] = append(undone, []*recordedStep{r.steps[last]})
+	s := r.steps[last]
+	r.undone[frame.Frame] = append(undone, []*recordedStep{s})
+	s.undoneIn = append(s.undoneIn, frame.Frame)
+	if !s.isUndone() || s.left != nil {
+		last++
+	}
 	r.steps = append(r.steps[:last], kept...)
 }
 
@@ -166,7 +199,12 @@ func (r *recording) redoStep(frame *Frame) {
 	}
 	r.undone[frame.Frame] = undone[:last]
 	if undone[last] != nil {
-		r.steps = append(r.steps, undone[last]...)
+		for _, s := range undone[last] {
+			s.undoneIn = slices.DeleteFunc(s.undoneIn, func(f *text.Frame) bool { return f == frame.Frame })
+			if !slices.Contains(r.steps, s) {
+				r.steps = append(r.steps, s)
+			}
+		}
 		return
 	}
 	for i, s := range slices.Backward(r.steps) {
