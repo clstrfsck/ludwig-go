@@ -5,9 +5,11 @@ Department of Computer Science, University of Adelaide, Australia
 
 The help on the old command set, in a small part of Markdown. Each
 top-level heading starts an entry: the key that H takes, then the title. The
-rest can be second-level headings, paragraphs, lists, fenced blocks, `code`,
-**labels** and *placeholders*. Text in a fenced block is shown as it is, and
-should be at most 77 columns wide. Ludwig fits pages to the screen.
+rest can be second-level headings, paragraphs, lists, tables, definitions,
+fenced blocks, `code`, **labels** and *placeholders*. A definition is a line
+with a term, and then one that starts with a colon. A | in a table has a \
+before it. Text in a fenced block is shown as it is, and should be at most 77
+columns wide. Ludwig fits pages to the screen.
 -->
 
 # 0 Help for Ludwig users
@@ -34,67 +36,65 @@ should be at most 77 columns wide. Ludwig fits pages to the screen.
 
 # 1 Ludwig Basic Command Summary
 
-```
-Symbol  Name           Action
-------------------------------------------------------------------------
- A      Advance        Moves forward or backward n lines
- C      Insert Char    Inserts n spaces before Dot
- D      Delete         Deletes n characters
- G      Get            Gets nth occurrence of a string
- H      Help           Help on a command or topic
- I      Insert         Insert option--typed text is inserted
- J      Jump           Moves Dot left or right
- K      Kill           Deletes n lines
- L      Insert Line    Inserts n blank lines above Dot
- M      Mark           Defines a mark.  nM defines mark 1..9
- N      Next Char      Gets next occurrence of a character
- O      Overtype       Overtype option--typed text overwrites existing
- Q      Quit           Exits from editor
- R      Replace        Replaces one string with another
- SD     Define Span    Defines and names a span
- SC     Span Copy      Copies a previously defined span
- SW     Swap Lines     Swaps current line with one below (or above)
- "      Ditto          Copies characters from the line above
-```
+| Symbol | Name        | Action                                          |
+|--------|-------------|-------------------------------------------------|
+| `A`    | Advance     | Moves forward or backward *n* lines             |
+| `C`    | Insert Char | Inserts *n* spaces before Dot                   |
+| `D`    | Delete      | Deletes *n* characters                          |
+| `G`    | Get         | Gets *n*th occurrence of a string               |
+| `H`    | Help        | Help on a command or topic                      |
+| `I`    | Insert      | Insert option--typed text is inserted           |
+| `J`    | Jump        | Moves Dot left or right                         |
+| `K`    | Kill        | Deletes *n* lines                               |
+| `L`    | Insert Line | Inserts *n* blank lines above Dot               |
+| `M`    | Mark        | Defines a mark.  `nM` defines mark 1..9         |
+| `N`    | Next Char   | Gets next occurrence of a character             |
+| `O`    | Overtype    | Overtype option--typed text overwrites existing |
+| `Q`    | Quit        | Exits from editor                               |
+| `R`    | Replace     | Replaces one string with another                |
+| `SD`   | Define Span | Defines and names a span                        |
+| `SC`   | Span Copy   | Copies a previously defined span                |
+| `SW`   | Swap Lines  | Swaps current line with one below (or above)    |
+| `"`    | Ditto       | Copies characters from the line above           |
 
 # 2 Control Code Commands
 
 Control codes are mapped to Ludwig commands as follows:
 
-```
-CTRL/@                  Not used
-CTRL/A                  Not used
-CTRL/B                  Window Backward              { Same as WB }
-CTRL/C                  Not used
-CTRL/D                  Delete Char                  { Same as D }
-CTRL/E                  Window End                   { Same as WE }
-CTRL/F                  Window Forward               { Same as WF }
-CTRL/G                  Execute frame COMMAND        { Same as EX/COMMAND/ }
-CTRL/H or <BACKSPACE>   Delete                       { Same as ZZ }
-CTRL/I or <TAB>         Tab, or insert space         { See EP'O=T' }
-CTRL/J or <LINEFEED>    Cursor Down                  { Same as ZD }
-CTRL/K                  Kill Line                    { Same as K }
-CTRL/L                  Insert Line                  { Same as L }
-CTRL/M or <RETURN>      Carriage Return              { Same as ZC }
-CTRL/N                  New Window                   { Same as WN }
-CTRL/O                  Not used
-CTRL/P                  Type the command introducer  { Same as UC }
-CTRL/Q                  Not used
-CTRL/R                  Cursor Right                 { Same as ZR }
-CTRL/S                  Not used
-CTRL/T                  Window Top                   { Same as WT }
-CTRL/U                  Cursor Up                    { Same as ZU }
-CTRL/V                  Not used
-CTRL/W                  Word Advance                 { Same as YA }
-CTRL/X                  Not used
-CTRL/Y                  Redo                         { Same as -UU }
-CTRL/Z                  Parent Process               { Same as UP }
-CTRL/[                  Not used        { Escape sequence introducer }
-CTRL/\                  Not used
-CTRL/]                  Not used
-CTRL/^                  Insert Character             { Same as C }
-CTRL/_                  Undo                         { Same as UU }
-```
+| Key                       | Action                      |                                |
+|---------------------------|-----------------------------|--------------------------------|
+| `CTRL/@`                  | Not used                    |                                |
+| `CTRL/A`                  | Not used                    |                                |
+| `CTRL/B`                  | Window Backward             | { Same as WB }                 |
+| `CTRL/C`                  | Not used                    |                                |
+| `CTRL/D`                  | Delete Char                 | { Same as D }                  |
+| `CTRL/E`                  | Window End                  | { Same as WE }                 |
+| `CTRL/F`                  | Window Forward              | { Same as WF }                 |
+| `CTRL/G`                  | Execute frame COMMAND       | { Same as EX/COMMAND/ }        |
+| `CTRL/H` or `<BACKSPACE>` | Delete                      | { Same as ZZ }                 |
+| `CTRL/I` or `<TAB>`       | Tab, or insert space        | { See EP'O=T' }                |
+| `CTRL/J` or `<LINEFEED>`  | Cursor Down                 | { Same as ZD }                 |
+| `CTRL/K`                  | Kill Line                   | { Same as K }                  |
+| `CTRL/L`                  | Insert Line                 | { Same as L }                  |
+| `CTRL/M` or `<RETURN>`    | Carriage Return             | { Same as ZC }                 |
+| `CTRL/N`                  | New Window                  | { Same as WN }                 |
+| `CTRL/O`                  | Not used                    |                                |
+| `CTRL/P`                  | Type the command introducer | { Same as UC }                 |
+| `CTRL/Q`                  | Not used                    |                                |
+| `CTRL/R`                  | Cursor Right                | { Same as ZR }                 |
+| `CTRL/S`                  | Not used                    |                                |
+| `CTRL/T`                  | Window Top                  | { Same as WT }                 |
+| `CTRL/U`                  | Cursor Up                   | { Same as ZU }                 |
+| `CTRL/V`                  | Not used                    |                                |
+| `CTRL/W`                  | Word Advance                | { Same as YA }                 |
+| `CTRL/X`                  | Not used                    |                                |
+| `CTRL/Y`                  | Redo                        | { Same as -UU }                |
+| `CTRL/Z`                  | Parent Process              | { Same as UP }                 |
+| `CTRL/[`                  | Not used                    | { Escape sequence introducer } |
+| `CTRL/\`                  | Not used                    |                                |
+| `CTRL/]`                  | Not used                    |                                |
+| `CTRL/^`                  | Insert Character            | { Same as C }                  |
+| `CTRL/_`                  | Undo                        | { Same as UU }                 |
 
 While a command runs, the terminal's interrupt character, usually CTRL/C,
 interrupts it, and its suspend character, usually CTRL/Z, suspends Ludwig
@@ -105,133 +105,131 @@ output, though a terminal program or multiplexer may still take some keys.
 
 # 3 Complete Command Summary
 
-```
-Symbol  Name                Action
-----------------------------------------------------------------------------
-A      Advance             Moves forward or backward n lines
-BR     Bridge              Bridges any of a set of characters
-C      Character insert    Inserts n spaces before Dot
-D      Delete              Deletes n characters
-ED     Edit frame          Changes frames, possibly creating a new one
-EK     Kill Edit frame     Destroys a frame and its attributes
-EN     Execute Norecompile Executes commands in a span; no recompilation
-EOL    End Of Line         Tests for end of line
-EOP    End Of Page         Tests for end of page
-EOF    End Of File         Tests for end of file
-EP     Edit Parameters     Shows editor parameters, e.g. margins, options
-EQC    Equal Column        Tests for column position of Dot
-EQM    Equal Mark          Tests for position of mark n
-EQS    Equal String        String match at Dot
-ER     Edit Return         Returns to frame which called current frame
-ES     Edit Status         Shows the file, line, column and mode, once
-EX     Execute             Compiles and executes commands in a span
-FB     File Back           Rewinds the input file of the current frame
-FD     File Directory      Lists a directory in frame FILEDIR
-FE     File Edit           Opens input and output files for current frame
-FF     File Settings       Shows or sets how the file is written
-FGB    Global File Back    Rewinds the global input file
-FGI    Global Input File   Opens the global input file (- to close)
-FGK    Global File Kill    Closes and deletes the global output file
-FGO    Global Output File  Opens the global output file (- to close)
-FGR    Global File Read    Reads n lines from the global input file
-FGW    Global File Write   Writes n lines to the global output file
-FI     File Input          Opens input file for current frame (- to close)
-FK     File Kill           Closes and deletes an output file
-FO     File Output         Opens output file for current frame (- to close)
-FP     File Page           Writes to the output file, reads from input file
-FS     File Save           Saves contents of current frame
-FT     File Table          Displays a table of currently open files
-FX     File Execute        Read file into frame COMMAND, compile & execute
-G      Get                 Gets the nth occurrence of a string
-H      Help                Displays help on a command or topic
-I      Insert              Insert option--typed text is inserted
-J      Jump                Moves Dot left or right n characters
-K      Kill                Deletes n lines
-L      Insert Line         Inserts n blank lines above Dot
-M      Mark                Defines a mark; nM defines mark 1..9
-N      Next Character      Get nth occurrence of any of a set of characters
-O      Overtype            Overtype mode--typed text overwrites existing
-Q      Quit                Exits from editor
-R      Replace             Replaces one string with another
-SA     Span Assign         Assigns text to a span
-SC     Span Copy           Copies a previously defined span
-SD     Span Define         Defines and names a span
-SI     Span Index          Lists all spans and frames
-SJ     Span Jump           Jumps to the beginning or end of a span
-SL     Split Line          Splits a line in two
-SR     Span Recompile      Recompiles a span
-ST     Span Transfer       Moves a previously defined span (not a copy)
-SW     Swap Line           Swaps a pair of lines
-UB     Remove Blanks       Removes the blanks at the ends of lines
-UC     Command Introducer  Types the command introducer into the text
-UI     Insert Tab          Inserts a tab into the text
-UK     Key Mapping         Maps a command string onto a keyboard key
-UM     Move Dot            Moves Dot to a line and column
-UP     Parent Process      Attaches the terminal to the parent process
-US     Subprocess          Attaches the terminal to a subprocess
-UT     Terminal Copy       Copies text to the terminal's paste buffer
-UU     Undo                Undoes or redoes changes to the frame
-V      Verify              Command Procedure interactive verify
-WB     Window Back         Moves the window back over the frame
-WE     Window End          Moves the window to the end of the frame
-WF     Window Forward      Moves the  window forward over the frame
-WH     Window Height       Sets the height of the window
-WL     Window Left         Shifts the window left
-WM     Window Middle       Centres the window on Dot
-WN     New Window          Redisplays the current window
-WR     Window Right        Shifts the window right
-WS     Window Scroll       Enables scrolling with arrow keys
-WT     Window Top          Moves the window to the top of the frame
-WU     Window Update       Updates the window without a full re-draw
-YA     Word Advance        Advances n words
-YC     Centre Line         Centres line between margins
-YD     Word Delete         Deletes n words
-YF     Word Fill           Places as many words as possible on a line
-YJ     Line Justify        Expands line to fit exactly between margins
-YL     Align Left          Places start of line at left margin
-YR     Align Right         Places end of line at right margin
-YS     Word Squeeze        Removes extra spaces from line
-XA     Exit Abort          Aborts Command Procedure
-XS     Exit success        Command Procedure exit with success
-XF     Exit Failure        Command Procedure exit with failure
-ZB     Backtab             Same as <BACKTAB> key
-ZC     Carriage Return     Same as <RETURN> key
-ZD     Cursor Down         Same as down arrow key
-ZH     Cursor Home         Same as <HOME> key
-ZL     Cursor Left         Same as left arrow key
-ZR     Cursor Right        Same as right arrow key
-ZT     Tab                 Moves to the next tab stop
-ZU     Cursor Up           Same as up arrow key
-ZZ     Delete              Same as <DELETE> key
-\      Command             Switch between command and text entry modes
-^      Execute String      Prompts for and executes a Command Procedure
-(      Direct Entry        An unprompted version of Execute String
-"      Ditto               Copies characters from line above
-'      Ditto from below    Copies characters from line below
-*      Case Change         Changes case to upper, lower or editcase
-{      Left Margin         Resets the left margin
-}      Right Margin        Resets the right margin
-?      Invisible Insert    Insert characters invisibly
-```
+| Symbol | Name                | Action                                             |
+|--------|---------------------|----------------------------------------------------|
+| `A`    | Advance             | Moves forward or backward *n* lines                |
+| `BR`   | Bridge              | Bridges any of a set of characters                 |
+| `C`    | Character insert    | Inserts *n* spaces before Dot                      |
+| `D`    | Delete              | Deletes *n* characters                             |
+| `ED`   | Edit frame          | Changes frames, possibly creating a new one        |
+| `EK`   | Kill Edit frame     | Destroys a frame and its attributes                |
+| `EN`   | Execute Norecompile | Executes commands in a span; no recompilation      |
+| `EOL`  | End Of Line         | Tests for end of line                              |
+| `EOP`  | End Of Page         | Tests for end of page                              |
+| `EOF`  | End Of File         | Tests for end of file                              |
+| `EP`   | Edit Parameters     | Shows editor parameters, e.g. margins, options     |
+| `EQC`  | Equal Column        | Tests for column position of Dot                   |
+| `EQM`  | Equal Mark          | Tests for position of mark *n*                     |
+| `EQS`  | Equal String        | String match at Dot                                |
+| `ER`   | Edit Return         | Returns to frame which called current frame        |
+| `ES`   | Edit Status         | Shows the file, line, column and mode, once        |
+| `EX`   | Execute             | Compiles and executes commands in a span           |
+| `FB`   | File Back           | Rewinds the input file of the current frame        |
+| `FD`   | File Directory      | Lists a directory in frame FILEDIR                 |
+| `FE`   | File Edit           | Opens input and output files for current frame     |
+| `FF`   | File Settings       | Shows or sets how the file is written              |
+| `FGB`  | Global File Back    | Rewinds the global input file                      |
+| `FGI`  | Global Input File   | Opens the global input file (- to close)           |
+| `FGK`  | Global File Kill    | Closes and deletes the global output file          |
+| `FGO`  | Global Output File  | Opens the global output file (- to close)          |
+| `FGR`  | Global File Read    | Reads *n* lines from the global input file         |
+| `FGW`  | Global File Write   | Writes *n* lines to the global output file         |
+| `FI`   | File Input          | Opens input file for current frame (- to close)    |
+| `FK`   | File Kill           | Closes and deletes an output file                  |
+| `FO`   | File Output         | Opens output file for current frame (- to close)   |
+| `FP`   | File Page           | Writes to the output file, reads from input file   |
+| `FS`   | File Save           | Saves contents of current frame                    |
+| `FT`   | File Table          | Displays a table of currently open files           |
+| `FX`   | File Execute        | Read file into frame COMMAND, compile & execute    |
+| `G`    | Get                 | Gets the *n*th occurrence of a string              |
+| `H`    | Help                | Displays help on a command or topic                |
+| `I`    | Insert              | Insert option--typed text is inserted              |
+| `J`    | Jump                | Moves Dot left or right *n* characters             |
+| `K`    | Kill                | Deletes *n* lines                                  |
+| `L`    | Insert Line         | Inserts *n* blank lines above Dot                  |
+| `M`    | Mark                | Defines a mark; `nM` defines mark 1..9             |
+| `N`    | Next Character      | Get *n*th occurrence of any of a set of characters |
+| `O`    | Overtype            | Overtype mode--typed text overwrites existing      |
+| `Q`    | Quit                | Exits from editor                                  |
+| `R`    | Replace             | Replaces one string with another                   |
+| `SA`   | Span Assign         | Assigns text to a span                             |
+| `SC`   | Span Copy           | Copies a previously defined span                   |
+| `SD`   | Span Define         | Defines and names a span                           |
+| `SI`   | Span Index          | Lists all spans and frames                         |
+| `SJ`   | Span Jump           | Jumps to the beginning or end of a span            |
+| `SL`   | Split Line          | Splits a line in two                               |
+| `SR`   | Span Recompile      | Recompiles a span                                  |
+| `ST`   | Span Transfer       | Moves a previously defined span (not a copy)       |
+| `SW`   | Swap Line           | Swaps a pair of lines                              |
+| `UB`   | Remove Blanks       | Removes the blanks at the ends of lines            |
+| `UC`   | Command Introducer  | Types the command introducer into the text         |
+| `UI`   | Insert Tab          | Inserts a tab into the text                        |
+| `UK`   | Key Mapping         | Maps a command string onto a keyboard key          |
+| `UM`   | Move Dot            | Moves Dot to a line and column                     |
+| `UP`   | Parent Process      | Attaches the terminal to the parent process        |
+| `US`   | Subprocess          | Attaches the terminal to a subprocess              |
+| `UT`   | Terminal Copy       | Copies text to the terminal's paste buffer         |
+| `UU`   | Undo                | Undoes or redoes changes to the frame              |
+| `V`    | Verify              | Command Procedure interactive verify               |
+| `WB`   | Window Back         | Moves the window back over the frame               |
+| `WE`   | Window End          | Moves the window to the end of the frame           |
+| `WF`   | Window Forward      | Moves the  window forward over the frame           |
+| `WH`   | Window Height       | Sets the height of the window                      |
+| `WL`   | Window Left         | Shifts the window left                             |
+| `WM`   | Window Middle       | Centres the window on Dot                          |
+| `WN`   | New Window          | Redisplays the current window                      |
+| `WR`   | Window Right        | Shifts the window right                            |
+| `WS`   | Window Scroll       | Enables scrolling with arrow keys                  |
+| `WT`   | Window Top          | Moves the window to the top of the frame           |
+| `WU`   | Window Update       | Updates the window without a full re-draw          |
+| `YA`   | Word Advance        | Advances *n* words                                 |
+| `YC`   | Centre Line         | Centres line between margins                       |
+| `YD`   | Word Delete         | Deletes *n* words                                  |
+| `YF`   | Word Fill           | Places as many words as possible on a line         |
+| `YJ`   | Line Justify        | Expands line to fit exactly between margins        |
+| `YL`   | Align Left          | Places start of line at left margin                |
+| `YR`   | Align Right         | Places end of line at right margin                 |
+| `YS`   | Word Squeeze        | Removes extra spaces from line                     |
+| `XA`   | Exit Abort          | Aborts Command Procedure                           |
+| `XS`   | Exit success        | Command Procedure exit with success                |
+| `XF`   | Exit Failure        | Command Procedure exit with failure                |
+| `ZB`   | Backtab             | Same as `<BACKTAB>` key                            |
+| `ZC`   | Carriage Return     | Same as `<RETURN>` key                             |
+| `ZD`   | Cursor Down         | Same as down arrow key                             |
+| `ZH`   | Cursor Home         | Same as `<HOME>` key                               |
+| `ZL`   | Cursor Left         | Same as left arrow key                             |
+| `ZR`   | Cursor Right        | Same as right arrow key                            |
+| `ZT`   | Tab                 | Moves to the next tab stop                         |
+| `ZU`   | Cursor Up           | Same as up arrow key                               |
+| `ZZ`   | Delete              | Same as `<DELETE>` key                             |
+| `\`    | Command             | Switch between command and text entry modes        |
+| `^`    | Execute String      | Prompts for and executes a Command Procedure       |
+| `(`    | Direct Entry        | An unprompted version of Execute String            |
+| `"`    | Ditto               | Copies characters from line above                  |
+| `'`    | Ditto from below    | Copies characters from line below                  |
+| `*`    | Case Change         | Changes case to upper, lower or editcase           |
+| `{`    | Left Margin         | Resets the left margin                             |
+| `}`    | Right Margin        | Resets the right margin                            |
+| `?`    | Invisible Insert    | Insert characters invisibly                        |
 
 ## Special Keys
 
 By default these keys do the following.  See UK and Topic 6 to redefine the
 action of keys.
 
-```
-<RETURN>      Carriage Return   Places Dot on next line on margin or indent
-<LINEFEED>    Cursor Down       Moves Dot to next line
-<TAB>         Tab               Goes to the next tab stop, or inserts space
-<BACKSPACE>   Backspace         Moves Dot to left
-<DELETE>      Delete            Delete the previous character, move Dot left
-<BACKTAB>     Backtab           Moves Dot to the previous tab stop
-Left  Arrow   Cursor Left       Moves Dot to left (same as Backspace)
-Right Arrow   Cursor Right      Moves Dot to right
-Up    Arrow   Cursor Up         Moves Dot to next line
-Down  Arrow   Cursor Down       Moves Dot to previous line
-Home          Cursor Home       Moves Dot to the home position
-```
+| Key           | Name            | Action                                       |
+|---------------|-----------------|----------------------------------------------|
+| `<RETURN>`    | Carriage Return | Places Dot on next line on margin or indent  |
+| `<LINEFEED>`  | Cursor Down     | Moves Dot to next line                       |
+| `<TAB>`       | Tab             | Goes to the next tab stop, or inserts space  |
+| `<BACKSPACE>` | Backspace       | Moves Dot to left                            |
+| `<DELETE>`    | Delete          | Delete the previous character, move Dot left |
+| `<BACKTAB>`   | Backtab         | Moves Dot to the previous tab stop           |
+| Left  Arrow   | Cursor Left     | Moves Dot to left (same as Backspace)        |
+| Right Arrow   | Cursor Right    | Moves Dot to right                           |
+| Up    Arrow   | Cursor Up       | Moves Dot to next line                       |
+| Down  Arrow   | Cursor Down     | Moves Dot to previous line                   |
+| Home          | Cursor Home     | Moves Dot to the home position               |
 
 # 4 Trailing Parameters
 
@@ -263,34 +261,22 @@ Some characters used as delimiters have a special meaning:
 
 - `&` The string is to be used as a prompt for interactive parameter entry.
 
-  ```
-  So G&What Do You Want ? &  will prompt "What Do You Want ? "
-    instead of "Get    :".
-  V&Do it ?&[ i"Done it" ] will insert "Done it" if
-    Y is answered in response to the prompt "Do it ?".
-  ```
+  So `G&What Do You Want ? &` will prompt "What Do You Want ? " instead of
+  `"Get    :"`.
+
+  `V&Do it ?&[ i"Done it" ]` will insert "Done it" if Y is answered in
+  response to the prompt "Do it ?".
 
   If the string is empty ("&&") the default prompt for the command is used.
 
-  ```
-  R&&With   :& will use the default prompt for the first parameter
-  ("Replace:") and use "With   :" as the prompt for the second parameter.
-  ```
+  `R&&With   :&` will use the default prompt for the first parameter
+  ("Replace:") and use `"With   :"` as the prompt for the second parameter.
 
 - `$` The string is taken to be a span name, and is replaced by the span
   itself, i.e. the span is dereferenced.
 
-  ```
-  eg.   g/$name$/
-  ```
-
-  searches for the string which is the contents of the span called NAME,
-
-  ```
-        g/$$name$$/
-  ```
-
-  dereferences the span name twice.  i.e. The contents of span called NAME is
+  eg. `g/$name$/` searches for the string which is the contents of the span called NAME,
+  `g/$$name$$/` dereferences the span name twice.  i.e. The contents of span called NAME is
   used as the name of the span in which the target string is located.
 
   Dereferenced spans must contain one line only, unless the command allows
@@ -306,15 +292,14 @@ to the function of the delimiter.  If the processing yields a delimited
 string, Ludwig processes it according to the same rules, and then resumes
 applying the delimiters from the original string.
 
-```
-eg.    G/$name$/ uses the contents of the span called NAME.
-       G'$name$' looks for the string $name$ with inexact case match.
-         as does G/'$name$'/.
-       G$name$ is functionally the same as G/$name$/ and G$'name'$.
-       G$&Span name ? &$  prompts "Span name ? " treating the reply as a
-       span name, and uses the contents of the named span as the Get
-       target.
-```
+eg.
+
+- `G/$name$/` uses the contents of the span called NAME.
+- `G'$name$'` looks for the string `$name$` with inexact case match. as does
+  `G/'$name$'/`.
+- `G$name$` is functionally the same as `G/$name$/` and `G$'name'$`.
+- `G$&Span name ? &$` prompts "Span name ? " treating the reply as a span
+  name, and uses the contents of the named span as the Get target.
 
 The commands R (Replace), SA (Span Assign), and UK (Key Mapping) take
 2 trailing parameters.  These are specified so that the outermost delimiter
@@ -413,22 +398,41 @@ Parameters are
 
 **The sets ::**
 
-```
-A : Alphabetic characters.
-U : Uppercase alphabetic.
-L : Lowercase alphabetic.
-P : Punctuation characters, as Unicode defines them.
-N : Numeric characters.
-S : Space characters.  (non-space is therefore -S)
-C : All printable characters.
-D : Define.  To define a set.
+`A`
+: Alphabetic characters.
 
-  D<delimiter> { {char} | {char .. char} } <delimiter>
-       (the syntax is identical to NEXT and BRIDGE)
-  EG.  D/a..z/ is the same as L
-       D/a..zA..Z$_0..9/ are all the valid characters in a
-                         VAX Pascal identifier.
+`U`
+: Uppercase alphabetic.
+
+`L`
+: Lowercase alphabetic.
+
+`P`
+: Punctuation characters, as Unicode defines them.
+
+`N`
+: Numeric characters.
+
+`S`
+: Space characters.  (non-space is therefore `-S`)
+
+`C`
+: All printable characters.
+
+`D`
+: Define.  To define a set.
+
 ```
+D<delimiter> { {char} | {char .. char} } <delimiter>
+```
+
+(the syntax is identical to NEXT and BRIDGE) EG.
+
+`D/a..z/`
+: is the same as L
+
+`D/a..zA..Z$_0..9/`
+: are all the valid characters in a VAX Pascal identifier.
 
 If the delimiters are `$` or `&`, then the standard Ludwig span dereferencing
 and prompting mechanisms are used.  The returned span is used as the contents
@@ -441,15 +445,14 @@ quotes are used to indicate exact case matching, whilst single quotes
 indicate inexact case matching.  Dereferencing is allowed within strings if
 the string contains only a dereference.  ie.
 
-```
-'$fred$' will use the contents of span fred as a quoted string.
-'&String : &' will prompt  "String : ",
-  and the input treated as a quoted string with inexact case match
-(both work with " as well, in which case exact case matching is
-  used).
-To get the string $fred$ use '$''fred$', so $ is not both the
-  first and last char of the string.
-```
+- `'$fred$'` will use the contents of span fred as a quoted string.
+- `'&String : &'` will prompt "String : ", and the input treated as a quoted
+  string with inexact case match
+
+(both work with `"` as well, in which case exact case matching is used).
+
+To get the string `$fred$` use `'$''fred$'`, so `$` is not both the first and
+last char of the string.
 
 **Marks.**
 
@@ -459,11 +462,14 @@ not affect the normal execution of the pattern matcher.
 
 **Positionals.**
 
-```
-< > are respectively the beginning and end of lines.
-{ } the left and right margins.
- ^  the column that the Dot was in when the match started.
-```
+`< >`
+: are respectively the beginning and end of lines.
+
+`{ }`
+: the left and right margins.
+
+` ^`
+: the column that the Dot was in when the match started.
 
 Note : The marks and positionals are conceptually in the gaps to the left of
 the character in a column.  Also note that it is possible for more than one
@@ -513,21 +519,37 @@ DEREFERENCE ::=
 The Key Mapping command UK defines keys by name.  Names are not case
 sensitive, and a single character names itself.
 
-```
-control keys: control-@ .. control-_
-standard keys: backspace, tab, line-feed, return, delete, back-tab
-cursor keys: up-arrow, down-arrow, left-arrow, right-arrow, home, end
-function keys: function-1 .. function-12, shift-function-1 ..,
-    control-function-1 .., control-shift-function-1 ..
-editing keys: insert-char, delete-char, page-up, page-down
-with CTRL: control-left, control-page-up ..
-with Shift: shift-left, shift-page-up .., and for the up and down
-    arrows, scroll-reverse, scroll-forward
-other keys: print, pause, menu, keypad-center
-reported keys: control-shift-a .. control-shift-z, shift-return,
-    control-return, control-tab
-events: mouse, window-resize-event
-```
+control keys
+: control-@ .. control-_
+
+standard keys
+: backspace, tab, line-feed, return, delete, back-tab
+
+cursor keys
+: up-arrow, down-arrow, left-arrow, right-arrow, home, end
+
+function keys
+: function-1 .. function-12, shift-function-1 .., control-function-1 ..,
+  control-shift-function-1 ..
+
+editing keys
+: insert-char, delete-char, page-up, page-down
+
+with CTRL
+: control-left, control-page-up ..
+
+with Shift
+: shift-left, shift-page-up .., and for the up and down arrows,
+  scroll-reverse, scroll-forward
+
+other keys
+: print, pause, menu, keypad-center
+
+reported keys
+: control-shift-a .. control-shift-z, shift-return, control-return, control-tab
+
+events
+: mouse, window-resize-event
 
 Only a terminal that reports keys tells the reported keys apart, and
 until UK binds one it acts as the key the terminal would send otherwise.
@@ -539,44 +561,56 @@ The ludwigkeys program shows the name of each key as it is typed.
 
 ## Removed Commands
 
-```
-FA  \
-FC   > The slot number parameters have been removed. These command are no
-FF  /  longer required.
-UD  Replaced by the new UK command.
-```
+`FA` `FC` `FF`
+: The slot number parameters have been removed. These command are no longer
+  required.
+
+`UD`
+: Replaced by the new UK command.
 
 The following control characters are no longer initially mapped to Ludwig
 commands or special functions.
 
-```
-CTRL/A  string invoke
-CTRL/C  ZH
-CTRL/Z  ZB
-CTRL/]  create sub-process
-CTRL/\  string define
-```
+`CTRL/A`
+: string invoke
+
+`CTRL/C`
+: ZH
+
+`CTRL/Z`
+: ZB
+
+`CTRL/]`
+: create sub-process
+
+`CTRL/\`
+: string define
 
 ## Renamed Commands
 
-```
-Old  New  Descriptive Name
----  ---  --------------------
-FR   FGR  Global File Read
-FW   FGW  Global File Write
-P    FP   File Page
-|    {    Left Margin
-```
+| Old  | New | Descriptive Name  |
+|------|-----|-------------------|
+| `FR` | FGR | Global File Read  |
+| `FW` | FGW | Global File Write |
+| `P`  | FP  | File Page         |
+| `\|` | {   | Left Margin       |
 
 ## Added Commands
 
-```
-UC     Command Introducer
-UK     Key Mapping
-UP     Parent Process
-US     Subprocess
-}      Right Margin
-```
+`UC`
+: Command Introducer
+
+`UK`
+: Key Mapping
+
+`UP`
+: Parent Process
+
+`US`
+: Subprocess
+
+`}`
+: Right Margin
 
 See the appropriate help entry for more information.
 
@@ -633,14 +667,11 @@ See the appropriate help entry for more information.
 - **UK:** All existing uses of the UD command can be rewritten using the revised
   SA command and the new UK command.
 
-  ```
-  old usage                       new usage
-  ---------                       ---------
-  /span-name//text                SA/span-name/text/
-  //key-number/commands           UK/key-name/commands/
-  /span-name/key-number/commands  SA/span-name/commands/
-                                    UK/key-name/EN'span-name'/
-  ```
+  | old usage                        | new usage                                         |
+  |----------------------------------|---------------------------------------------------|
+  | `/span-name//text`               | SA/span-name/text/                                |
+  | `//key-number/commands`          | UK/key-name/commands/                             |
+  | `/span-name/key-number/commands` | SA/span-name/commands/ UK/key-name/EN'span-name'/ |
 
 - **YA:** `<YA` moves to the beginning of the current paragraph in all cases. -nYA
   moves to the start of the n'th previous word. Use `0YA` to move to start
@@ -681,10 +712,11 @@ See the appropriate help entry for more information.
   form of the number option ("#") is no longer accepted. For more
   information on file options use
 
-  ```
-  help ludwig             (VMS)
-  man ludwig              (Unix)
-  ```
+  `help ludwig`
+  : (VMS)
+
+  `man ludwig`
+  : (Unix)
 
 - **frame C:** The frame used by the ^ and FX commands has been renamed from C to
   COMMAND.
@@ -866,10 +898,11 @@ See the appropriate help entry for more information.
 
 For more information on the command line use
 
-```
-help ludwig             (VMS)
-man ludwig              (Unix)
-```
+`help ludwig`
+: (VMS)
+
+`man ludwig`
+: (Unix)
 
 # 8 Ludwig in a Window
 
@@ -902,14 +935,23 @@ will never fail.  If the command fails, Dot does not move.
 
 **EXAMPLES:**
 
-```
- 9A   move forward 9 lines
--9A   move backward 9 lines
- 0A   move to the beginning of the current line
- >A   move to the end of file marker <End of File>
- @A   move to the line containing mark 1
- =A   move to where Dot was previously
-```
+` 9A`
+: move forward 9 lines
+
+`-9A`
+: move backward 9 lines
+
+` 0A`
+: move to the beginning of the current line
+
+` >A`
+: move to the end of file marker <End of File>
+
+` @A`
+: move to the line containing mark 1
+
+` =A`
+: move to where Dot was previously
 
 **LEADING PARAMETER:** `[none, + , - , +n , -n , > , < , @ ] A`
 
@@ -921,14 +963,23 @@ command does not fail.  Exact case matching is used.
 
 **EXAMPLES:**
 
-```
- BR'a'    skip occurrences of the character "a" to the right
--BR'a'    skip occurrences of the character "a" to the left
- BR'abc'  skip occurrences of any of "a", "b" or "c"
- BR'aBc'  skip occurrences of any of "a", "B" or "c"
- BR'a..z' skip occurrences of any lower case alphabetic character
- BR'0..9' skip occurrences of any numeric string
-```
+` BR'a'`
+: skip occurrences of the character "a" to the right
+
+`-BR'a'`
+: skip occurrences of the character "a" to the left
+
+` BR'abc'`
+: skip occurrences of any of "a", "b" or "c"
+
+` BR'aBc'`
+: skip occurrences of any of "a", "B" or "c"
+
+` BR'a..z'`
+: skip occurrences of any lower case alphabetic character
+
+` BR'0..9'`
+: skip occurrences of any numeric string
 
 **LEADING PARAMETER:** `[none, + , - ,    ,    ,   ,   ,   ] BR`
 
@@ -953,13 +1004,20 @@ the deleted text into frame OOPS.
 
 **EXAMPLES:**
 
-```
- 9D   delete 9 characters at and to the right of Dot
- >D   delete all characters from the current position to the end of line
- -D   delete a character to the left of Dot
-@5D   delete all characters from Dot to mark 5
- =D   delete all characters from Dot to the previous Dot position
-```
+` 9D`
+: delete 9 characters at and to the right of Dot
+
+` >D`
+: delete all characters from the current position to the end of line
+
+` -D`
+: delete a character to the left of Dot
+
+`@5D`
+: delete all characters from Dot to mark 5
+
+` =D`
+: delete all characters from Dot to the previous Dot position
 
 **LEADING PARAMETER:** `[none, + , - , +n , -n , > , < , @ ] D`
 
@@ -974,29 +1032,32 @@ Commands beginning with "E" fall into 4 categories.
 
    Other frames always created by Ludwig are :
 
-   ```
-   COMMAND the command frame.  FX and ^ place commands here and compile
-           and execute them.
-   OOPS    all text deleted from any other frame is placed here.
-   HEAP    a special scratch frame.  Used especially by SA and UK.
-   ```
+   `COMMAND`
+   : the command frame.  FX and ^ place commands here and compile and execute
+     them.
+
+   `OOPS`
+   : all text deleted from any other frame is placed here.
+
+   `HEAP`
+   : a special scratch frame.  Used especially by SA and UK.
 
    The command FD creates FILEDIR, which lists a directory.
 
-   ```
-   ED     Edit frame          Changes frames, possibly creating a new one
-   EK     Kill Edit frame     Destroys a frame and its attributes
-   EP     Edit Parameters     Show and/or change editor parameters.
-   ER     Edit Return         Returns to frame which called current frame
-   ES     Edit Status         Shows the file, line, column and mode, once
-   ```
+   | Symbol | Name            | Action                                      |
+   |--------|-----------------|---------------------------------------------|
+   | `ED`   | Edit frame      | Changes frames, possibly creating a new one |
+   | `EK`   | Kill Edit frame | Destroys a frame and its attributes         |
+   | `EP`   | Edit Parameters | Show and/or change editor parameters.       |
+   | `ER`   | Edit Return     | Returns to frame which called current frame |
+   | `ES`   | Edit Status     | Shows the file, line, column and mode, once |
 
 2. EX and EN execute the contents of spans as Ludwig command code.
 
-   ```
-   EX     Execute             Compiles and executes commands in a span
-   EN     Execute Norecompile Executes commands in a span; no recompilation
-   ```
+   | Symbol | Name                | Action                                        |
+   |--------|---------------------|-----------------------------------------------|
+   | `EX`   | Execute             | Compiles and executes commands in a span      |
+   | `EN`   | Execute Norecompile | Executes commands in a span; no recompilation |
 
 3. `EQ*` The EQUALS commands (see EQ)
 
@@ -1038,11 +1099,11 @@ SR followed by EN.
 Commands beginning with EO are used in Command Procedures to test whether
 Dot is at the END OF a construct.
 
-```
-EOL    End Of Line         Tests for end of line
-EOP    End Of Page         Tests for end of page
-EOF    End Of File         Tests for end of file
-```
+| Symbol | Name        | Action                |
+|--------|-------------|-----------------------|
+| `EOL`  | End Of Line | Tests for end of line |
+| `EOP`  | End Of Page | Tests for end of page |
+| `EOF`  | End Of File | Tests for end of file |
 
 # EOL END OF LINE
 
@@ -1076,68 +1137,126 @@ assignment refers to the global default value, and the new value will be
 used in new frames.  An empty trailing parameter (`<RETURN>` after the prompt)
 produces a display of the current parameters in the following order:
 
-```
-K    keyboard :
-     =I     insert from keyboard (default)
-     =O     overtype from keyboard
-     =C     commands executed from keyboard without command introducer
+`K`
+: keyboard :
 
-C    interactive command introducer  (default is "\")
-     The introducer can be a single ASCII character not in the set
-     [' ','A'..'Z','a'..'z'], or any key name supported by the keyboard
-     interface.  This parameter can only be defined in screen mode.
+  `=I`
+  : insert from keyboard (default)
 
-S    how much of its input file a frame reads in (default 100000000
-     characters, at most 1000000000)
+  `=O`
+  : overtype from keyboard
 
-H    screen height
+  `=C`
+  : commands executed from keyboard without command introducer
 
-W    screen width
+`C`
+: interactive command introducer (default is "\").  The introducer can be a
+  single ASCII character not in the set [' ','A'..'Z','a'..'z'], or any key
+  name supported by the keyboard interface.  This parameter can only be
+  defined in screen mode.
 
-O    editor options:    (all but A, L and W on by default)
-     =S     Show current options; $O=S shows those for new frames
-     =A     Arrows: each tab is shown by an arrow where it starts
-     =B     Matching brackets: the opening bracket that matches a
-            closing bracket before Dot, and the closing bracket that
-            matches an opening bracket at Dot, are marked
-     =F     Find as typed: G goes to its target as it is typed
-     =G     Search matches: after G, and while R asks, the other
-            matches of the target on the screen are marked
-     =H     Highlighting of the text by its language; it is off by
-            default if Ludwig was started with -H
-     =I     Indentation tracker, <RETURN> to current indentation, not
-            margin
-     =L     Line numbers in a gutter at the left of the screen
-     =N     Newline when <RETURN> is pressed in insert mode
-     =T     Tab: <TAB> inserts space to the next tab stop in insert mode
-     =V     View the blanks at the ends of lines
-     =W     Wrap at right margin
+`S`
+: how much of its input file a frame reads in (default 100000000 characters,
+  at most 1000000000)
 
-M    left and right margin settings (default is M=(1,terminal_width))
-            The character "." represents the column containing Dot.
+`H`
+: screen height
 
-V    top and bottom margin settings (default depends on terminal height)
+`W`
+: screen width
 
-P    mouse: =ON reports clicks and the wheel (default); =OFF leaves
-     the mouse to the terminal.  It is for the whole editor.
+`O`
+: editor options: (all but A, L and W on by default)
 
-T    set and clear tabs:
-     =(c1,c2,...cn) for tabs at columns c1,c2,...cn
-     =D     return to default tab setting
-     =S     set a tab at Dot
-     =C     clear a tab at Dot
-     =T     set tabs using the current line as a template
-     =I     insert a line in the text showing tab stops and margins
-     =R     set tabs and margins using the current line as a ruler--
-              as inserted by T=I
+  `=S`
+  : Show current options; $O=S shows those for new frames
 
-I    indentation, what new indentation is made of:
-     =T     tabs, as many as fit, and then spaces
-     =S     spaces
-     =A     automatic (default): whichever the nearest indented line
-            has, or if there is none, tabs if that is usual for the
-            language of the file, such as Go or a makefile
-```
+  `=A`
+  : Arrows: each tab is shown by an arrow where it starts
+
+  `=B`
+  : Matching brackets: the opening bracket that matches a closing bracket
+    before Dot, and the closing bracket that matches an opening bracket at
+    Dot, are marked
+
+  `=F`
+  : Find as typed: G goes to its target as it is typed
+
+  `=G`
+  : Search matches: after G, and while R asks, the other matches of the
+    target on the screen are marked
+
+  `=H`
+  : Highlighting of the text by its language; it is off by default if Ludwig
+    was started with -H
+
+  `=I`
+  : Indentation tracker, `<RETURN>` to current indentation, not margin
+
+  `=L`
+  : Line numbers in a gutter at the left of the screen
+
+  `=N`
+  : Newline when `<RETURN>` is pressed in insert mode
+
+  `=T`
+  : Tab: `<TAB>` inserts space to the next tab stop in insert mode
+
+  `=V`
+  : View the blanks at the ends of lines
+
+  `=W`
+  : Wrap at right margin
+
+`M`
+: left and right margin settings (default is M=(1,terminal_width)).  The
+  character "." represents the column containing Dot.
+
+`V`
+: top and bottom margin settings (default depends on terminal height)
+
+`P`
+: mouse: =ON reports clicks and the wheel (default); =OFF leaves the mouse
+  to the terminal.  It is for the whole editor.
+
+`T`
+: set and clear tabs:
+
+  `=(c1,c2,...cn)`
+  : for tabs at columns c1,c2,...cn
+
+  `=D`
+  : return to default tab setting
+
+  `=S`
+  : set a tab at Dot
+
+  `=C`
+  : clear a tab at Dot
+
+  `=T`
+  : set tabs using the current line as a template
+
+  `=I`
+  : insert a line in the text showing tab stops and margins
+
+  `=R`
+  : set tabs and margins using the current line as a ruler-- as inserted by
+    T=I
+
+`I`
+: indentation, what new indentation is made of:
+
+  `=T`
+  : tabs, as many as fit, and then spaces
+
+  `=S`
+  : spaces
+
+  `=A`
+  : automatic (default): whichever the nearest indented line has, or if
+    there is none, tabs if that is usual for the language of the file, such
+    as Go or a makefile
 
 T and I can also come from an .editorconfig file, if they are not set here.
 
@@ -1146,18 +1265,35 @@ session, to put in the file ~/.ludwigrc, if they are not as they started.
 
 **EXAMPLES:**
 
-```
-EP'H=15'       set the screen height to 15 lines
-EP'O=I'        turn on the indentation tracker
-EP'O=-I'       turn off the indentation tracker
-EP'M=(12,70)'  set left margin to column 12, right margin to column 70
-EP'M=(20)'     set left margin to column 20
-EP'M=(,50)'    set right margin to column 50
-EP'M=(,.)'     set right margin to current Dot position
-EP'I=T'        indent with tabs
-EP'$S=300000'  set space for any new frame to 300000 characters
-EP'$O=(w,i,n)' set W,I,N options as global defaults
-```
+`EP'H=15'`
+: set the screen height to 15 lines
+
+`EP'O=I'`
+: turn on the indentation tracker
+
+`EP'O=-I'`
+: turn off the indentation tracker
+
+`EP'M=(12,70)'`
+: set left margin to column 12, right margin to column 70
+
+`EP'M=(20)'`
+: set left margin to column 20
+
+`EP'M=(,50)'`
+: set right margin to column 50
+
+`EP'M=(,.)'`
+: set right margin to current Dot position
+
+`EP'I=T'`
+: indent with tabs
+
+`EP'$S=300000'`
+: set space for any new frame to 300000 characters
+
+`EP'$O=(w,i,n)'`
+: set W,I,N options as global defaults
 
 **LEADING PARAMETER:** `[none,   ,   ,    ,    ,   ,   ,   ] EP`
 
@@ -1166,11 +1302,11 @@ EP'$O=(w,i,n)' set W,I,N options as global defaults
 Commands beginning with EQ are used in Command Procedures to test whether
 Dot is at a particular place, or at a particular piece of text.
 
-```
-EQC    Equal Column        Tests for column position of Dot
-EQM    Equal Mark          Tests for position of mark n
-EQS    Equal String        String match at Dot
-```
+| Symbol | Name         | Action                           |
+|--------|--------------|----------------------------------|
+| `EQC`  | Equal Column | Tests for column position of Dot |
+| `EQM`  | Equal Mark   | Tests for position of mark *n*   |
+| `EQS`  | Equal String | String match at Dot              |
 
 # EQC EQUAL COLUMN
 
@@ -1179,12 +1315,17 @@ Column numbers range from 1 to 32000 (an implementation limit).
 
 **EXAMPLES:**
 
-```
- EQC'9'       succeeds if Dot is in column 9
--EQC'9'       fails if Dot is in column 9
->EQC'9'       succeeds if Dot is at, or to the right of column 9
-<EQC'9'       succeeds if Dot is at, or to the left of column 9
-```
+` EQC'9'`
+: succeeds if Dot is in column 9
+
+`-EQC'9'`
+: fails if Dot is in column 9
+
+`>EQC'9'`
+: succeeds if Dot is at, or to the right of column 9
+
+`<EQC'9'`
+: succeeds if Dot is at, or to the left of column 9
 
 **LEADING PARAMETER:** `[none, + , - ,    ,    , > , < ,   ] EQC`
 
@@ -1196,12 +1337,17 @@ The Equals and Modified marks are tested for using trailing parameters of
 
 **EXAMPLES:**
 
-```
- EQM'9'       succeeds if Dot is at mark 9
--EQM'9'       fails if Dot is at mark 9
->EQM'9'       succeeds if Dot is at, or to the right of mark 9
-<EQM'9'       succeeds if Dot is at, or to the left of mark 9
-```
+` EQM'9'`
+: succeeds if Dot is at mark 9
+
+`-EQM'9'`
+: fails if Dot is at mark 9
+
+`>EQM'9'`
+: succeeds if Dot is at, or to the right of mark 9
+
+`<EQM'9'`
+: succeeds if Dot is at, or to the left of mark 9
 
 **LEADING PARAMETER:** `[none, + , - ,    ,    , > , < ,   ] EQM`
 
@@ -1215,14 +1361,17 @@ returns to its original position after the match.
 
 **EXAMPLES:**
 
-```
- EQS'cat'     succeeds if Dot is at the start of string cat
--EQS'cat'     fails if Dot is at the start of string cat
->EQS'cat'     succeeds if the text string is equal to or lexically greater
-              than cat
-<EQS'cat'     succeeds if the text string is equal to or lexically less
-              than cat
-```
+` EQS'cat'`
+: succeeds if Dot is at the start of string cat
+
+`-EQS'cat'`
+: fails if Dot is at the start of string cat
+
+`>EQS'cat'`
+: succeeds if the text string is equal to or lexically greater than cat
+
+`<EQS'cat'`
+: succeeds if the text string is equal to or lexically less than cat
 
 **LEADING PARAMETER:** `[none, + , - ,    ,    , > , < ,   ] EQS`
 
@@ -1293,19 +1442,19 @@ file, and one output file.
 Commands beginning with FG pertain to Global Files.
 Global files are not attached to frames.  (See help entry FG)
 
-```
-FB     File Back           Rewinds the input file of the current frame
-FD     File Directory      Lists a directory in frame FILEDIR
-FE     File Edit           Opens input and output files for current frame
-FF     File Settings       Shows or sets how the file is written
-FI     File Input          Opens input file for current frame (- to close)
-FK     File Kill           Closes and deletes an output file
-FO     File Output         Opens output file for current frame (- to close)
-FP     File Page           Writes to the output file, reads from input file
-FS     File Save           Saves contents of current frame
-FT     File Table          Displays a table of currently open files
-FX     File Execute        Read file into frame COMMAND, compile & execute
-```
+| Symbol | Name           | Action                                           |
+|--------|----------------|--------------------------------------------------|
+| `FB`   | File Back      | Rewinds the input file of the current frame      |
+| `FD`   | File Directory | Lists a directory in frame FILEDIR               |
+| `FE`   | File Edit      | Opens input and output files for current frame   |
+| `FF`   | File Settings  | Shows or sets how the file is written            |
+| `FI`   | File Input     | Opens input file for current frame (- to close)  |
+| `FK`   | File Kill      | Closes and deletes an output file                |
+| `FO`   | File Output    | Opens output file for current frame (- to close) |
+| `FP`   | File Page      | Writes to the output file, reads from input file |
+| `FS`   | File Save      | Saves contents of current frame                  |
+| `FT`   | File Table     | Displays a table of currently open files         |
+| `FX`   | File Execute   | Read file into frame COMMAND, compile & execute  |
 
 # FB FILE BACK
 
@@ -1338,15 +1487,24 @@ that directory.
 
 In screen mode these keys have meanings of their own in FILEDIR:
 
-```
-<RETURN>      Edits the file at Dot, or lists the directory at Dot
-<BACKSPACE>   Lists the parent directory
-<DELETE>      Lists the parent directory
-n             Prompts for a name, and starts a new file in the directory,
-              or opens the file if there is one already
-g             Reads the directory again
-.             Shows hidden files, or hides them again
-```
+`<RETURN>`
+: Edits the file at Dot, or lists the directory at Dot
+
+`<BACKSPACE>`
+: Lists the parent directory
+
+`<DELETE>`
+: Lists the parent directory
+
+`n`
+: Prompts for a name, and starts a new file in the directory, or opens the
+  file if there is one already
+
+`g`
+: Reads the directory again
+
+`.`
+: Shows hidden files, or hides them again
 
 ER goes back to the listing from a file, and the directory is then read
 again.  Dot returns to where it was in each directory.
@@ -1390,11 +1548,11 @@ of the settings and where each came from.  EP is for how the frame behaves.
 
 **EXAMPLES:**
 
-```
-FF'-z -n'       take the blanks off the ends of lines, and end the file
-                with a line break
-FF'-e lf'       end every line with LF
-```
+`FF'-z -n'`
+: take the blanks off the ends of lines, and end the file with a line break
+
+`FF'-e lf'`
+: end every line with LF
 
 **LEADING PARAMETER:** `[none,   ,   ,    ,    ,   ,   ,   ] FF`
 
@@ -1404,14 +1562,14 @@ Commands beginning with FG pertain to Global Files.  Ludwig may have one
 Global Input file, and one Global Output file.  Input may be read into any
 frame, and output written from any frame.
 
-```
-FGB    Global File Back    Rewinds the global input file
-FGI    Global Input File   Opens the global input file  (- to close)
-FGK    Global File Kill    Closes and deletes the global output file
-FGO    Global Output File  Opens the global output file (- to close)
-FGR    File Read           Reads n lines from the global input file
-FGW    File Write          Writes n lines to the global output file
-```
+| Symbol | Name               | Action                                     |
+|--------|--------------------|--------------------------------------------|
+| `FGB`  | Global File Back   | Rewinds the global input file              |
+| `FGI`  | Global Input File  | Opens the global input file  (- to close)  |
+| `FGK`  | Global File Kill   | Closes and deletes the global output file  |
+| `FGO`  | Global Output File | Opens the global output file (- to close)  |
+| `FGR`  | File Read          | Reads *n* lines from the global input file |
+| `FGW`  | File Write         | Writes *n* lines to the global output file |
 
 # FGB FILE BACK (global)
 
@@ -1561,25 +1719,40 @@ Verify command is not part of the Get command.
 
 **EXAMPLES:**
 
-```
- G'cat'     search for the string cat, Cat, CAT etc.
-3G'cat'     search for the third occurrence of cat, Cat, CAT etc.
--G'cat'     search backwards through the text for the pattern
- G"Cat"     search uses exact case match
- G'cat'=J   move to the start of the found string (i.e. the previous
-            position of Dot)
- G'cat'=D   delete the found string
-```
+` G'cat'`
+: search for the string cat, Cat, CAT etc.
+
+`3G'cat'`
+: search for the third occurrence of cat, Cat, CAT etc.
+
+`-G'cat'`
+: search backwards through the text for the pattern
+
+` G"Cat"`
+: search uses exact case match
+
+` G'cat'=J`
+: move to the start of the found string (i.e. the previous position of Dot)
+
+` G'cat'=D`
+: delete the found string
 
 With `EP'O=F'`, G goes to its target as it is typed at the prompt, and:
 
-```
-<TAB>         goes to the next match
-<BACK-TAB>    goes to the match before
-<BACKSPACE>   takes back the last key, <TAB> included
-<RETURN>      accepts the match shown, which is not then verified
-CTRL/C        goes back to where Dot was
-```
+`<TAB>`
+: goes to the next match
+
+`<BACK-TAB>`
+: goes to the match before
+
+`<BACKSPACE>`
+: takes back the last key, `<TAB>` included
+
+`<RETURN>`
+: accepts the match shown, which is not then verified
+
+`CTRL/C`
+: goes back to where Dot was
 
 `<TAB>` before anything is typed goes to the next match of the last pattern.
 
@@ -1630,12 +1803,17 @@ examples below.
 
 **EXAMPLES:**
 
-```
- I/cat and dog/       insert the string "cat and dog" at Dot
-9I/cat and dog/       insert the string "cat and dog" at Dot 9 times
- I&&                  prompts for the text to be inserted
- I&Enter name:&       user defined prompt for the text to be inserted
-```
+` I/cat and dog/`
+: insert the string "cat and dog" at Dot
+
+`9I/cat and dog/`
+: insert the string "cat and dog" at Dot 9 times
+
+` I&&`
+: prompts for the text to be inserted
+
+` I&Enter name:&`
+: user defined prompt for the text to be inserted
 
 **LEADING PARAMETER:** `[none, + ,   , +n ,    ,   ,   ,   ] I`
 
@@ -1648,18 +1826,27 @@ command fails, and the Dot is not moved.
 
 **EXAMPLES:**
 
-```
- 9J   advance the Dot 9 characters to the right, moving the window to the
-      right if necessary.
--9J   advance the Dot 9 characters to the left, moving the window to the
-      left if necessary
- >J   advance to the position after the last non-space character in a
-      line, i.e. jump to the end-of-line.  If Dot is past the end-of-line,
-      the command >J fails
- <J   move the Dot to column 1
- =J   jump to the previous Dot position (not necessarily in the same line)
-@9J   jump to mark 9 (not necessarily in the same line)
-```
+` 9J`
+: advance the Dot 9 characters to the right, moving the window to the right
+  if necessary.
+
+`-9J`
+: advance the Dot 9 characters to the left, moving the window to the left if
+  necessary
+
+` >J`
+: advance to the position after the last non-space character in a line, i.e.
+  jump to the end-of-line.  If Dot is past the end-of-line, the command >J
+  fails
+
+` <J`
+: move the Dot to column 1
+
+` =J`
+: jump to the previous Dot position (not necessarily in the same line)
+
+`@9J`
+: jump to mark 9 (not necessarily in the same line)
 
 **LEADING PARAMETER:** `[none, + , - , +n , -n , > , < , @ ] J`
 
@@ -1671,14 +1858,23 @@ All deleted text is placed in frame OOPS.
 
 **EXAMPLES:**
 
-```
- 9K   delete 9 lines at and below the current line
--9K   delete 9 lines above the current line
- >K   delete from the current line to the end-of-page
- <K   delete above the current line to the beginning of the page
- @K   delete lines from the current line to the line containing mark 1
- =K   delete lines from the current line to the previous Dot position
-```
+` 9K`
+: delete 9 lines at and below the current line
+
+`-9K`
+: delete 9 lines above the current line
+
+` >K`
+: delete from the current line to the end-of-page
+
+` <K`
+: delete above the current line to the beginning of the page
+
+` @K`
+: delete lines from the current line to the line containing mark 1
+
+` =K`
+: delete lines from the current line to the previous Dot position
 
 **LEADING PARAMETER:** `[none, + , - , +n , -n , > , < , @ ] K`
 
@@ -1704,13 +1900,20 @@ the closing bracket it matches.  The text between is the whole group.
 
 **EXAMPLES:**
 
-```
-  M    define mark number 1
- 9M    define mark number 9.  Mark numbers range 1..9
--9M    undefine mark number 9
-@)J    move the Dot from a ( to just after its matching )
-@(D    delete back from just after a ) to its matching (, inclusive
-```
+`  M`
+: define mark number 1
+
+` 9M`
+: define mark number 9.  Mark numbers range 1..9
+
+`-9M`
+: undefine mark number 9
+
+`@)J`
+: move the Dot from a ( to just after its matching )
+
+`@(D`
+: delete back from just after a ) to its matching (, inclusive
 
 **LEADING PARAMETER:** `[none, + , - , +n , -n ,   ,   ,   ] M`
 
@@ -1722,13 +1925,20 @@ frame.  Exact case matching is used.
 
 **EXAMPLES:**
 
-```
- N'a'    search for the first occurrence of the character "a" forwards
--N'a'    search for the first occurrence of the character "a" backwards
-9N'a'    search for the ninth occurrence of the character "a" forwards
- N'abc'  search for the first occurrence of any of "a", "b" or "c"
- N'a..z' search for the first occurrence of any lower case alphabetic
-```
+` N'a'`
+: search for the first occurrence of the character "a" forwards
+
+`-N'a'`
+: search for the first occurrence of the character "a" backwards
+
+`9N'a'`
+: search for the ninth occurrence of the character "a" forwards
+
+` N'abc'`
+: search for the first occurrence of any of "a", "b" or "c"
+
+` N'a..z'`
+: search for the first occurrence of any lower case alphabetic
 
 **LEADING PARAMETER:** `[none, + , - , +n , -n ,   ,   ,   ] N`
 
@@ -1748,12 +1958,17 @@ examples below.
 
 **EXAMPLES:**
 
-```
- O/cat and dog/       overtype the string "cat and dog" at Dot
-9O/cat and dog/       overtype the string "cat and dog" at Dot 9 times
- O&&                  prompts for the text to be overtyped
- O&Enter name:&       user defined prompt for the text to be overtyped
-```
+` O/cat and dog/`
+: overtype the string "cat and dog" at Dot
+
+`9O/cat and dog/`
+: overtype the string "cat and dog" at Dot 9 times
+
+` O&&`
+: prompts for the text to be overtyped
+
+` O&Enter name:&`
+: user defined prompt for the text to be overtyped
 
 **LEADING PARAMETER:** `[none, + ,   , +n ,    ,   ,   ,   ] O`
 
@@ -1770,11 +1985,14 @@ It asks only if the frame has had a file, or is LUDWIG and is not empty.
 Text in any other frame is lost without asking.  The following responses are
 possible:
 
-```
-A       will cause Ludwig to disregard all frames in this condition
-Y       will disregard this frame but continue checking for others
-N or Q  will return to editing in the displayed frame
-```
+`A`
+: will cause Ludwig to disregard all frames in this condition
+
+`Y`
+: will disregard this frame but continue checking for others
+
+`N` or `Q`
+: will return to editing in the displayed frame
 
 **LEADING PARAMETER:** `[none,   ,   ,    ,    ,   ,   ,   ] Q`
 
@@ -1800,18 +2018,26 @@ Replacement is not verified (see the Get command).
 
 **EXAMPLES:**
 
-```
- R/cat/mouse/    replace the next occurrence of cat, Cat or CAT etc.
-                 by mouse
- R/"cat"/mouse/  replace the next occurrence of cat by mouse (exact case
-                 match)
- R"cat"mouse"    an abbreviation for  R/"cat"/mouse/
->R/cat/mouse/    replace all occurrences of cat by mouse, from Dot to
-                 the end-of-page
-9R/X/Y/          replace the next 9 occurrences of x or X by Y
- R&&&            prompt interactively from a Command Procedure
- R&this&that&    user defined prompt from a Command Procedure
-```
+` R/cat/mouse/`
+: replace the next occurrence of cat, Cat or CAT etc. by mouse
+
+` R/"cat"/mouse/`
+: replace the next occurrence of cat by mouse (exact case match)
+
+` R"cat"mouse"`
+: an abbreviation for R/"cat"/mouse/
+
+`>R/cat/mouse/`
+: replace all occurrences of cat by mouse, from Dot to the end-of-page
+
+`9R/X/Y/`
+: replace the next 9 occurrences of x or X by Y
+
+` R&&&`
+: prompt interactively from a Command Procedure
+
+` R&this&that&`
+: user defined prompt from a Command Procedure
 
 **LEADING PARAMETER:** `[none, + , - , +n , -n , > , < ,   ] R`
 
@@ -1823,23 +2049,22 @@ method of text transport inside Ludwig.  Spans may contain Ludwig command
 code, which is executed with EX or EN.  Spans may also be associated with
 compiled Ludwig commands (created by SR or EX, and used by EN and EX).
 
-```
-SA     Span Assign         Assigns text to a span
-SC     Span Copy           Copies a previously defined span
-SD     Span Define         Defines and names a span
-SI     Span Index          Lists all spans and frames
-SJ     Span Jump           Jumps to the beginning or end of a span
-SR     Span Recompile      Recompiles a span
-ST     Span Transfer       Moves a previously defined span (not a copy)
-        --------------------------------
-```
+| Symbol | Name           | Action                                                     |
+|--------|----------------|------------------------------------------------------------|
+| `SA`   | Span Assign    | Assigns text to a span                                     |
+| `SC`   | Span Copy      | Copies a previously defined span                           |
+| `SD`   | Span Define    | Defines and names a span                                   |
+| `SI`   | Span Index     | Lists all spans and frames                                 |
+| `SJ`   | Span Jump      | Jumps to the beginning or end of a span                    |
+| `SR`   | Span Recompile | Recompiles a span                                          |
+| `ST`   | Span Transfer  | Moves a previously defined span (not a copy)               |
 
 The SW and SL commands are useful for fast manipulation of text lines.
 
-```
-SL     Split Line          Splits a line in two
-SW     Swap Line           Swaps a pair of lines
-```
+| Symbol | Name       | Action                |
+|--------|------------|-----------------------|
+| `SL`   | Split Line | Splits a line in two  |
+| `SW`   | Swap Line  | Swaps a pair of lines |
 
 # SA SPAN ASSIGN
 
@@ -1849,13 +2074,14 @@ frame HEAP.  The old contents of the span (if any) are placed in frame OOPS.
 
 **EXAMPLES:**
 
-```
-SA/name/Hello/    places the text "Hello" in the span called NAME.
-SA/name/$name2$/  places a copy of the text in the span called NAME2 in
-                  the span called NAME.
-V$Flag$[ SA/Flag/N/ : SA/Flag/Y/ ]
-    replaces the contents of Flag by N if it is currently Y, and Y if N.
-```
+`SA/name/Hello/`
+: places the text "Hello" in the span called NAME.
+
+`SA/name/$name2$/`
+: places a copy of the text in the span called NAME2 in the span called NAME.
+
+`V$Flag$[ SA/Flag/N/ : SA/Flag/Y/ ]`
+: replaces the contents of Flag by N if it is currently Y, and Y if N.
 
 **LEADING PARAMETER:** `[none,   ,   ,    ,    ,   ,   ,   ] SA`
 
@@ -1883,11 +2109,14 @@ converted to upper case.
 
 **EXAMPLES:**
 
-```
- SD'cat'      defines a span named cat between the Dot and mark 1
-9SD'cat'      as above, but uses mark 9
-=SD'cat'      as above, but uses the previous position of Dot for the mark
-```
+` SD'cat'`
+: defines a span named cat between the Dot and mark 1
+
+`9SD'cat'`
+: as above, but uses mark 9
+
+`=SD'cat'`
+: as above, but uses the previous position of Dot for the mark
 
 **LEADING PARAMETER:** `[none, + , - , +n ,    ,   ,   , @ ] SD`
 
@@ -1942,13 +2171,20 @@ line above it.  The Dot stays with the line as it moves.
 
 **EXAMPLES:**
 
-```
-  SW  swap the current line with the line below it
- 3SW  move the current line 3 lines down
- -SW  swap the current line with the line above it
--3SW  move the current line 3 lines up
- @SW  move the current line to a position before line with the mark
-```
+`  SW`
+: swap the current line with the line below it
+
+` 3SW`
+: move the current line 3 lines down
+
+` -SW`
+: swap the current line with the line above it
+
+`-3SW`
+: move the current line 3 lines up
+
+` @SW`
+: move the current line to a position before line with the mark
 
 **LEADING PARAMETER:** `[none, + , - , +n , -n , > , < , @ ] SW`
 
@@ -1957,17 +2193,17 @@ line above it.  The Dot stays with the line as it moves.
 Commands beginning with U are a miscellaneous group with various
 functions.
 
-```
-UB     Remove Blanks       Removes the blanks at the ends of lines
-UC     Command Introducer  Types the command introducer into the text
-UI     Insert Tab          Inserts a tab into the text
-UK     Key Mapping         Maps a command string onto a keyboard key
-UM     Move Dot            Moves Dot to a line and column
-UP     Parent Process      Attaches the terminal to the parent process
-US     Subprocess          Attaches the terminal to a subprocess
-UT     Terminal Copy       Copies text to the terminal's paste buffer
-UU     Undo                Undoes or redoes changes to the frame
-```
+| Symbol | Name               | Action                                      |
+|--------|--------------------|---------------------------------------------|
+| `UB`   | Remove Blanks      | Removes the blanks at the ends of lines     |
+| `UC`   | Command Introducer | Types the command introducer into the text  |
+| `UI`   | Insert Tab         | Inserts a tab into the text                 |
+| `UK`   | Key Mapping        | Maps a command string onto a keyboard key   |
+| `UM`   | Move Dot           | Moves Dot to a line and column              |
+| `UP`   | Parent Process     | Attaches the terminal to the parent process |
+| `US`   | Subprocess         | Attaches the terminal to a subprocess       |
+| `UT`   | Terminal Copy      | Copies text to the terminal's paste buffer  |
+| `UU`   | Undo               | Undoes or redoes changes to the frame       |
 
 # UB REMOVE BLANKS
 
@@ -1979,13 +2215,20 @@ deleting them, or the commands that lay out text.
 
 **EXAMPLES:**
 
-```
-     UB     remove them from the current line
-    3UB     remove them from this line and the next two
-   >UB      remove them from this line to the end of the frame
-   <UB      remove them from every line above this one
-(<UB>UB)    remove them from the whole frame
-```
+`     UB`
+: remove them from the current line
+
+`    3UB`
+: remove them from this line and the next two
+
+`   >UB`
+: remove them from this line to the end of the frame
+
+`   <UB`
+: remove them from every line above this one
+
+`(<UB>UB)`
+: remove them from the whole frame
 
 **LEADING PARAMETER:** `[none, + , - , +n , -n , > , < , @ ] UB`
 
@@ -2012,10 +2255,11 @@ The `<TAB>` key inserts tabs or spaces, as `EP'I=...'` says.
 
 **EXAMPLES:**
 
-```
- UI   insert a tab
-3UI   insert 3 tabs
-```
+` UI`
+: insert a tab
+
+`3UI`
+: insert 3 tabs
 
 **LEADING PARAMETER:** `[none, + ,   , +n ,    ,   ,   ,   ] UI`
 
@@ -2086,12 +2330,17 @@ there is no such line or column.
 
 **EXAMPLES:**
 
-```
-UM/+2,5/      move to column 5, two lines down
-UM/-1,+0/     move up a line, in the same column
-UM/12,1/      move to the start of line 12
-UM/+3,1/ =D   delete to the start of the third line down
-```
+`UM/+2,5/`
+: move to column 5, two lines down
+
+`UM/-1,+0/`
+: move up a line, in the same column
+
+`UM/12,1/`
+: move to the start of line 12
+
+`UM/+3,1/ =D`
+: delete to the start of the third line down
 
 **LEADING PARAMETER:** `[none,   ,   ,    ,    ,   ,   ,   ] UM`
 
@@ -2131,11 +2380,14 @@ in screen mode.
 
 **EXAMPLES:**
 
-```
- >UT   copy from Dot to the end of the line
-@5UT   copy everything from Dot to mark 5
- =UT   copy everything from Dot to the previous Dot position
-```
+` >UT`
+: copy from Dot to the end of the line
+
+`@5UT`
+: copy everything from Dot to mark 5
+
+` =UT`
+: copy everything from Dot to the previous Dot position
 
 **LEADING PARAMETER:** `[none, + , - , +n , -n , > , < , @ ] UT`
 
@@ -2147,14 +2399,23 @@ Undoing a step puts back the frame's text, Dot, modified flag, and the marks
 and spans it moved, but not the Equals mark or any set since.  A negative
 leading parameter redoes steps undone, if no other change was made since.
 
-```
-  UU    undoes the last step
- nUU    undoes the last n steps
- >UU    undoes every step
- -UU    redoes the last step undone
--nUU    redoes the last n steps undone
- <UU    redoes every step undone
-```
+`  UU`
+: undoes the last step
+
+` nUU`
+: undoes the last *n* steps
+
+` >UU`
+: undoes every step
+
+` -UU`
+: redoes the last step undone
+
+`-nUU`
+: redoes the last *n* steps undone
+
+` <UU`
+: redoes every step undone
 
 The command fails, changing nothing, if there are fewer steps than asked
 for.  Writing lines out to the frame's file forgets the steps before.  The
@@ -2174,11 +2435,14 @@ other response is taken as 'n' or 'N' and V fails.
 
 **EXAMPLE:**
 
-```
-V&Shall I Go On?&     prompts "Shall I Go On?"
-V/Shall I Go On?/     uses "S" as the answer (watch out for this!)
-V&&                   prompts "Verify?"
-```
+`V&Shall I Go On?&`
+: prompts "Shall I Go On?"
+
+`V/Shall I Go On?/`
+: uses "S" as the answer (watch out for this!)
+
+`V&&`
+: prompts "Verify?"
 
 **LEADING PARAMETER:** `[none,   ,   ,    ,    ,   ,   ,   ] V`
 
@@ -2192,19 +2456,19 @@ off the screen, in which case no further updating is attempted unless a WU
 command forces a new screen image to be made, or the Command Procedure
 terminates.
 
-```
-WB     Window Back         Moves the window back over the frame
-WE     Window End          Moves the window to the end of the frame
-WF     Window Forward      Moves the  window forward over the frame
-WH     Window Height       Sets the height of the window
-WL     Window Left         Shifts the window left
-WM     Window Middle       Centres the window on Dot
-WN     New Window          Redisplays the current window
-WR     Window Right        Shifts the window right
-WS     Window Scroll       Enables scrolling with arrow keys
-WT     Window Top          Moves the window to the top of the frame
-WU     Window Update       Updates the window without a full re-draw
-```
+| Symbol | Name           | Action                                    |
+|--------|----------------|-------------------------------------------|
+| `WB`   | Window Back    | Moves the window back over the frame      |
+| `WE`   | Window End     | Moves the window to the end of the frame  |
+| `WF`   | Window Forward | Moves the  window forward over the frame  |
+| `WH`   | Window Height  | Sets the height of the window             |
+| `WL`   | Window Left    | Shifts the window left                    |
+| `WM`   | Window Middle  | Centres the window on Dot                 |
+| `WN`   | New Window     | Redisplays the current window             |
+| `WR`   | Window Right   | Shifts the window right                   |
+| `WS`   | Window Scroll  | Enables scrolling with arrow keys         |
+| `WT`   | Window Top     | Moves the window to the top of the frame  |
+| `WU`   | Window Update  | Updates the window without a full re-draw |
 
 # WB WINDOW BACK
 
@@ -2307,11 +2571,11 @@ Exit handlers have the form
 
 If the colon is omitted the code (if any) is assumed to be a success handler.
 
-```
-XA     Exit Abort          Aborts Command Procedure
-XS     Exit success        Command Procedure exit with success
-XF     Exit Failure        Command Procedure exit with failure
-```
+| Symbol | Name         | Action                              |
+|--------|--------------|-------------------------------------|
+| `XA`   | Exit Abort   | Aborts Command Procedure            |
+| `XS`   | Exit success | Command Procedure exit with success |
+| `XF`   | Exit Failure | Command Procedure exit with failure |
 
 # XA EXIT ABORT
 
@@ -2374,16 +2638,16 @@ Commands beginning with Y are the word processor commands.  These commands
 are used to construct Command Procedures, or may be used in sequence, to
 format text according to normal text layout conventions.
 
-```
-YA     Word Advance        Advances n words
-YC     Centre Line         Centres line between margins
-YD     Word Delete         Deletes n words
-YF     Word Fill           Places as many words as possible on a line
-YJ     Line Justify        Expands line to fit exactly between margins
-YL     Align Left          Places start of line at left margin
-YR     Align Right         Places end of line at right margin
-YS     Word Squeeze        Removes extra spaces from line
-```
+| Symbol | Name         | Action                                      |
+|--------|--------------|---------------------------------------------|
+| `YA`   | Word Advance | Advances *n* words                          |
+| `YC`   | Centre Line  | Centres line between margins                |
+| `YD`   | Word Delete  | Deletes *n* words                           |
+| `YF`   | Word Fill    | Places as many words as possible on a line  |
+| `YJ`   | Line Justify | Expands line to fit exactly between margins |
+| `YL`   | Align Left   | Places start of line at left margin         |
+| `YR`   | Align Right  | Places end of line at right margin          |
+| `YS`   | Word Squeeze | Removes extra spaces from line              |
 
 # YA WORD ADVANCE
 
@@ -2450,11 +2714,14 @@ Suggested use to format a paragraph is as follows :
 Place Dot on the first character of the first word (indented to its
 intended position).
 
-```
-Ragged Right Format          >YS=J>YF
-Ragged Left Format           >YS=J>YF=J>YR
-Left and Right Justified     >YS=J>YF=J>YJ
-```
+Ragged Right Format
+: `>YS=J>YF`
+
+Ragged Left Format
+: `>YS=J>YF=J>YR`
+
+Left and Right Justified
+: `>YS=J>YF=J>YJ`
 
 **LEADING PARAMETER:** `[none, + ,   , +n ,    , > ,   ,   ] YF`
 
@@ -2518,11 +2785,14 @@ Suggested use to format a paragraph is as follows :
 Place Dot on the first character of the first word (indented to its
 intended position).
 
-```
-Ragged Right Format          >YS=J>YF
-Ragged Left Format           >YS=J>YF=J>YR
-Left and Right Justified     >YS=J>YF=J>YJ
-```
+Ragged Right Format
+: `>YS=J>YF`
+
+Ragged Left Format
+: `>YS=J>YF=J>YR`
+
+Left and Right Justified
+: `>YS=J>YF=J>YJ`
 
 **LEADING PARAMETER:** `[none, + ,   , +n ,    , > ,   ,   ] YS`
 
@@ -2536,17 +2806,17 @@ not available elsewhere in Ludwig.
 The keyboard keys only invoke the associated command by default.  It is
 possible to map a command string onto any of these keys.
 
-```
-ZB     Backtab             Same as <BACKTAB> key
-ZC     Carriage Return     Same as <RETURN> key
-ZD     Cursor Down         Same as down arrow key
-ZH     Cursor Home         Same as <HOME> key
-ZL     Cursor Left         Same as left arrow key
-ZR     Cursor Right        Same as right arrow key
-ZT     Tab                 Moves to the next tab stop
-ZU     Cursor Up           Same as up arrow key
-ZZ     Delete              Same as <DELETE> key
-```
+| Symbol | Name            | Action                     |
+|--------|-----------------|----------------------------|
+| `ZB`   | Backtab         | Same as `<BACKTAB>` key    |
+| `ZC`   | Carriage Return | Same as `<RETURN>` key     |
+| `ZD`   | Cursor Down     | Same as down arrow key     |
+| `ZH`   | Cursor Home     | Same as `<HOME>` key       |
+| `ZL`   | Cursor Left     | Same as left arrow key     |
+| `ZR`   | Cursor Right    | Same as right arrow key    |
+| `ZT`   | Tab             | Moves to the next tab stop |
+| `ZU`   | Cursor Up       | Same as up arrow key       |
+| `ZZ`   | Delete          | Same as `<DELETE>` key     |
 
 # ZB BACKTAB
 
@@ -2691,16 +2961,29 @@ a negative leading parameter, copying moves from right to left.  The command
 
 **EXAMPLES:**
 
-```
-  "    copy a character from above the Dot
-  '    copy a character from below the Dot
- 9"    copy nine characters from above and to the right of the Dot
--9"    copy nine characters from above and to the left of the Dot
- >"    copy all characters from above the Dot to the end of line
- <"    copy all characters from above the Dot to column one
- >'    copy all characters from below the Dot to the end of line
- <'    copy all characters from below the Dot to column one
-```
+`  "`
+: copy a character from above the Dot
+
+`  '`
+: copy a character from below the Dot
+
+` 9"`
+: copy nine characters from above and to the right of the Dot
+
+`-9"`
+: copy nine characters from above and to the left of the Dot
+
+` >"`
+: copy all characters from above the Dot to the end of line
+
+` <"`
+: copy all characters from above the Dot to column one
+
+` >'`
+: copy all characters from below the Dot to the end of line
+
+` <'`
+: copy all characters from below the Dot to column one
 
 **LEADING PARAMETER:** `[none, + , - , +n , -n , > , < ,   ] "`
 
@@ -2715,16 +2998,29 @@ a negative leading parameter, copying moves from right to left.  The command
 
 **EXAMPLES:**
 
-```
-  '    copy a character from below the Dot
-  "    copy a character from above the Dot
- 9'    copy nine characters from below and to the right of the Dot
--9'    copy nine characters from below and to the left of the Dot
- >'    copy all characters from below the Dot to the end of line
- <'    copy all characters from below the Dot to column one
- >"    copy all characters from above the Dot to the end of line
- <"    copy all characters from above the Dot to column one
-```
+`  '`
+: copy a character from below the Dot
+
+`  "`
+: copy a character from above the Dot
+
+` 9'`
+: copy nine characters from below and to the right of the Dot
+
+`-9'`
+: copy nine characters from below and to the left of the Dot
+
+` >'`
+: copy all characters from below the Dot to the end of line
+
+` <'`
+: copy all characters from below the Dot to column one
+
+` >"`
+: copy all characters from above the Dot to the end of line
+
+` <"`
+: copy all characters from above the Dot to column one
 
 **LEADING PARAMETER:** `[none, + , - , +n , -n , > , < ,   ] '`
 
@@ -2744,14 +3040,23 @@ without waiting for another U, L or E.
 
 **EXAMPLES:**
 
-```
- 9*U  change nine characters to upper case, from the Dot to the right
--9*U  change nine characters to upper case, from the Dot to the left
- >*L  change all characters to lower case, from the Dot to the end of line
- <*L  change all characters to lower case, from the Dot to column one
- =*U  change all characters from the Dot to the Equals mark to upper case
- >*E  Changes The Rest Of The Line To Edit Case (This Is Edit Case)
-```
+` 9*U`
+: change nine characters to upper case, from the Dot to the right
+
+`-9*U`
+: change nine characters to upper case, from the Dot to the left
+
+` >*L`
+: change all characters to lower case, from the Dot to the end of line
+
+` <*L`
+: change all characters to lower case, from the Dot to column one
+
+` =*U`
+: change all characters from the Dot to the Equals mark to upper case
+
+` >*E`
+: Changes The Rest Of The Line To Edit Case (This Is Edit Case)
 
 **LEADING PARAMETER:** `[none, + , - , +n , -n , > , < , @ ] *`
 
