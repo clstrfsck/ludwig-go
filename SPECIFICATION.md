@@ -1412,8 +1412,13 @@ one command to a line:
   before that left out, but the ED and the UM still go to where it ended.
 - The keyboard mode is set first if what follows depends on it.
 - What has no command is written as a comment, as is a procedure that was interrupted. An ED, and
-  for a procedure a UM, then goes to where it ended. Opening a file from a list of files does
-  not open it in the script: the ED goes to its frame, or makes an empty one.
+  for a procedure a UM, then goes to where it ended.
+- A file opened from a list of files, or from outside the editor, is written as a comment, an ED
+  to its frame, and an FE with its full name. The FE has an empty exit handler, as the frame has
+  the file already if the script is run again. If the file went in the frame that the editor was
+  in, there is no ED and no handler, so the script stops if that frame has a file. For a new
+  file the FE is followed by an FO in case there is still no such file, as in
+  `FE|/a/new|[:FO|/a/new|[]]`. A directory is written as FD.
 - A line that would be too long for a frame is split, or is a comment if it cannot be.
 - The UL that starts the recording and the one that stops it are left out.
 

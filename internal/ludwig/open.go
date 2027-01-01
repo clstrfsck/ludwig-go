@@ -42,7 +42,11 @@ const MsgNotAnOrdinaryFile text.Error = "That is not an ordinary file."
 func openFile(current *Frame, ed *Editor, name string) (*Frame, bool) {
 	if info, err := os.Stat(name); err == nil {
 		if info.IsDir() {
-			return ListDirectory(current, name, "")
+			listed, ok := ListDirectory(current, name, "")
+			if ok {
+				recorder.openedDirectory(name)
+			}
+			return listed, ok
 		}
 		if !info.Mode().IsRegular() {
 			// Opening a pipe would wait for something to write to it.
@@ -50,26 +54,30 @@ func openFile(current *Frame, ed *Editor, name string) (*Frame, bool) {
 			return current, false
 		}
 	}
-	return openWith(current, ed, name, func(target *Frame) error {
+	return openWith(current, ed, name, false, func(target *Frame) error {
 		return ed.Files().editFile(target, func() ([]string, error) { return []string{name}, nil }, true)
 	})
 }
 
 // startFile is openFile for a file that does not exist yet.
 func startFile(current *Frame, ed *Editor, name string) (*Frame, bool) {
-	return openWith(current, ed, name, func(target *Frame) error {
+	return openWith(current, ed, name, true, func(target *Frame) error {
 		return ed.Files().openOutput(target, func() ([]string, error) { return []string{name}, nil })
 	})
 }
 
 // openWith chooses the frame for a file as openFile does, and calls open to
-// give the file to a frame that does not have it.
-func openWith(current *Frame, ed *Editor, name string, open func(*Frame) error) (*Frame, bool) {
+// give the file to a frame that does not have it. isNew is whether the file is yet to be made.
+func openWith(current *Frame, ed *Editor, name string, isNew bool, open func(*Frame) error) (*Frame, bool) {
 	if frame := ed.Files().frameEditing(name); frame != nil {
 		if frame == current {
 			return current, true
 		}
-		return FrameEdit(current, frame.Span.Name)
+		moved, ok := FrameEdit(current, frame.Span.Name)
+		if ok {
+			recorder.openedFile(moved, name, true, isNew)
+		}
+		return moved, ok
 	}
 	target := current
 	if !isBlank(current) {
@@ -85,6 +93,7 @@ func openWith(current *Frame, ed *Editor, name string, open func(*Frame) error) 
 		}
 		return current, false
 	}
+	recorder.openedFile(target, name, target != current, isNew)
 	return target, true
 }
 

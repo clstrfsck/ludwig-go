@@ -39,6 +39,8 @@ type action struct {
 	padded bool
 	// failed is set if it failed, but not before doing something.
 	failed bool
+	// otherwise is what to do instead if it fails, or nil.
+	otherwise *action
 	// needs is the keyboard mode it has to be run in, and leaves the one it changes
 	// to, or nil.
 	needs, leaves *inMode
@@ -462,7 +464,10 @@ func (a action) String() string {
 		typed = name + a.params.String()
 	}
 	typed = leadText(a.rept, a.count) + typed
-	if a.failed {
+	switch {
+	case a.otherwise != nil:
+		typed += "[:" + a.otherwise.String() + "]"
+	case a.failed:
 		// The empty handler lets the script go on, as whoever typed it did.
 		typed += "[]"
 	}

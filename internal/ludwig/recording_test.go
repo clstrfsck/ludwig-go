@@ -1062,41 +1062,137 @@ func TestRecordingInAListOfFiles(t *testing.T) {
 		recorder.script().lines())
 }
 
-// TestRecordingWhereAFileIsOpened checks that what is typed in a file opened without a
-// command goes in its frame.
-func TestRecordingWhereAFileIsOpened(t *testing.T) {
+// TestRecordingAFileOpenedWithoutACommand checks that the script opens the file too, in the
+// same session, where a frame has it already, and in one where none has.
+func TestRecordingAFileOpenedWithoutACommand(t *testing.T) {
+	const fromOutside = "! opened files from outside the editor"
 	for _, tc := range []struct {
-		name string
-		keys func(dir string) []any
-		want func(dir string) []string
+		name   string
+		opens  []string
+		keys   func(dir string) []any
+		want   func(dir string) []string
+		in     string
+		typed  []string
+		atDisk []string // as at typed, when the new file has been saved since
+		// onlyOnce is set if the script stops when it is run again in the same session.
+		onlyOnce bool
 	}{
-		{"FromAListOfFiles", func(dir string) []any { return []any{`\fd`, dir, enter, downKey, enter, "z"} }, func(dir string) []string {
-			return []string{"FD|" + dir + "|", "ZD", "! pressed RETURN in a list of files", "ED/A.TXT/", "I/z/"}
-		}},
-		{"FromOutsideTheEditor", func(string) []any {
-			return []any{"y", terminal.OpenKey, "z"}
-		}, func(string) []string {
-			return []string{"I/y/", "! opened files from outside the editor", "ED/A.TXT/", "I/z/"}
-		}},
+		{
+			name: "FromAListOfFiles",
+			keys: func(dir string) []any { return []any{"y", `\fd`, dir, enter, downKey, enter, "z"} },
+			want: func(dir string) []string {
+				return []string{"I/y/", "FD|" + dir + "|", "ZD", "! pressed RETURN in a list of files",
+					"ED/A.TXT/", "FE|" + dir + "/a.txt|[]", "I/z/"}
+			},
+			in: "A.TXT", typed: []string{"zx"},
+		},
+		{
+			name: "ADirectoryInAList",
+			keys: func(dir string) []any { return []any{"y", `\fd`, dir, enter, enter, enter, "z"} },
+			want: func(dir string) []string {
+				return []string{"I/y/", "FD|" + dir + "|", "! pressed RETURN in a list of files", "FD|" + dir + "/sub|",
+					"! pressed RETURN in a list of files", "ED/C.TXT/", "FE|" + dir + "/sub/c.txt|[]", "I/z/"}
+			},
+			in: "C.TXT", typed: []string{"zx"},
+		},
+		{
+			name: "ANewFile",
+			keys: func(dir string) []any { return []any{"y", `\fd`, dir, enter, "n", "new.txt", enter, "z"} },
+			want: func(dir string) []string {
+				return []string{"I/y/", "FD|" + dir + "|", "! pressed n in a list of files",
+					"ED/NEW.TXT/", "FE|" + dir + "/new.txt|[:FO|" + dir + "/new.txt|[]]", "I/z/"}
+			},
+			in: "NEW.TXT", typed: []string{"z"}, atDisk: []string{"zx"},
+		},
+		{
+			name: "FromOutsideTheEditor", opens: []string{"a.txt"},
+			keys: func(string) []any { return []any{"y", terminal.OpenKey, "z"} },
+			want: func(dir string) []string {
+				return []string{"I/y/", fromOutside, "ED/A.TXT/", "FE|" + dir + "/a.txt|[]", "I/z/"}
+			},
+			in: "A.TXT", typed: []string{"zx"},
+		},
+		{
+			name: "InAnEmptyFrame", opens: []string{"a.txt"},
+			keys: func(string) []any { return []any{terminal.OpenKey, "z"} },
+			want: func(dir string) []string { return []string{fromOutside, "FE|" + dir + "/a.txt|", "I/z/"} },
+			in:   DefaultFrameName, typed: []string{"zx"}, onlyOnce: true,
+		},
+		{
+			name: "SeveralAtOnce", opens: []string{"a.txt", "b.txt"},
+			keys: func(string) []any { return []any{terminal.OpenKey, "z"} },
+			want: func(dir string) []string {
+				return []string{fromOutside, "FE|" + dir + "/a.txt|", "ED/B.TXT/", "FE|" + dir + "/b.txt|[]", "I/z/"}
+			},
+			in: "B.TXT", typed: []string{"zx"}, onlyOnce: true,
+		},
+		{
+			name: "OneThatIsOpenAlready", opens: []string{"a.txt", "b.txt", "a.txt"},
+			keys: func(string) []any { return []any{"y", terminal.OpenKey, "z"} },
+			want: func(dir string) []string {
+				return []string{"I/y/", fromOutside, "ED/A.TXT/", "FE|" + dir + "/a.txt|[]",
+					"ED/B.TXT/", "FE|" + dir + "/b.txt|[]", "ED/A.TXT/", "FE|" + dir + "/a.txt|[]", "I/z/"}
+			},
+			in: "A.TXT", typed: []string{"zx"},
+		},
+		{
+			name: "OneOfThemMissing", opens: []string{"a.txt", "missing"},
+			keys: func(string) []any { return []any{terminal.OpenKey, enter, "z"} },
+			want: func(dir string) []string { return []string{fromOutside, "FE|" + dir + "/a.txt|", "I/z/"} },
+			in:   DefaultFrameName, typed: []string{"zx"}, onlyOnce: true,
+		},
+		{
+			name: "ADirectoryFromOutside", opens: []string{"sub"},
+			keys: func(string) []any { return []any{"y", terminal.OpenKey, enter, "z"} },
+			want: func(dir string) []string {
+				return []string{"I/y/", fromOutside, "FD|" + dir + "/sub|", "! pressed RETURN in a list of files",
+					"ED/C.TXT/", "FE|" + dir + "/sub/c.txt|[]", "I/z/"}
+			},
+			in: "C.TXT", typed: []string{"zx"},
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			frame, ed, dir, ft := directoryTest(t)
 			old := recorder
 			t.Cleanup(func() { recorder = old })
 			recorder = &recording{}
-			ft.filesToOpen = []string{filepath.Join(dir, "a.txt")}
+			for _, name := range tc.opens {
+				ft.filesToOpen = append(ft.filesToOpen, filepath.Join(dir, name))
+			}
 			typeKeys(t, frame, ed, ft, append(tc.keys(dir), ctrlA)...)
 			recorded := recorder.script().lines()
 			recorder = nil
 			assert.Equal(t, tc.want(dir), recorded)
-			opened, found := spans.find("A.TXT")
-			require.True(t, found)
-			assert.Equal(t, []string{"zx"}, frameText(opened.Frame))
+			check := func(want []string) {
+				t.Helper()
+				opened, found := spans.find(tc.in)
+				require.True(t, found)
+				assert.Equal(t, want, frameText(opened.Frame))
+			}
+			check(tc.typed)
 
-			ran, ok := runCommands(t, frame, ed, append(recorded, "")...)
-			assert.True(t, ok, "message: %s", ft.Shown())
-			assert.Same(t, opened.Frame, ran)
-			assert.Equal(t, []string{"zzx"}, frameText(opened.Frame))
+			_, ok := runCommands(t, frame, ed, append(recorded, "")...)
+			assert.Equal(t, !tc.onlyOnce, ok, "message: %s", ft.Shown())
+			if tc.onlyOnce {
+				check(tc.typed)
+			} else {
+				check(append([]string{"z" + tc.typed[0]}, tc.typed[1:]...))
+			}
+
+			anew := func(want []string) {
+				t.Helper()
+				frame, ed, _, ft := directoryTest(t)
+				ran, ok := runCommands(t, frame, ed, append(recorded, "")...)
+				require.True(t, ok, "message: %s", ft.Shown())
+				assert.Equal(t, tc.in, ran.Span.Name)
+				assert.NotZero(t, ran.OutputFile)
+				check(want)
+			}
+			anew(tc.typed)
+			if tc.atDisk != nil {
+				writeFile(t, filepath.Join(dir, "new.txt"), "x\n")
+				anew(tc.atDisk)
+			}
 		})
 	}
 }

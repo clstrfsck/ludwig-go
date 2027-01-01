@@ -93,6 +93,8 @@ type askedCommand struct {
 	refused bool
 	// quitDeclined is set if it, or a procedure in it, asked to quit and was refused.
 	quitDeclined bool
+	// opened opens again the files and directories that were opened without a command.
+	opened []action
 	// visits are the frames that it has been in, with the one that it began in first.
 	visits []frameVisit
 	// settings are what it, or a command in it, set.
@@ -371,6 +373,33 @@ func (r *recording) askComment(comment string) {
 	r.ask(action{kind: remark, text: comment}, nil)
 }
 
+// openedFile notes that the file name was opened in frame, which is where the editor was
+// unless moved is set. isNew is set if there was no such file.
+func (r *recording) openedFile(frame *Frame, name string, moved, isNew bool) {
+	asked := r.asking()
+	if asked == nil {
+		return
+	}
+	// When a script is run again, the frame it moved to has the file already, and FE fails. In
+	// the frame it is run in, that may be another file, which is not to be typed in.
+	edit := action{frame: frame, command: CmdFileEdit, params: newParams(name), failed: moved}
+	if isNew {
+		start := edit
+		start.command = CmdFileOutput
+		edit.otherwise = &start
+	}
+	if moved {
+		asked.opened = append(asked.opened, editAction(frame))
+	}
+	asked.opened = append(asked.opened, edit)
+}
+
+func (r *recording) openedDirectory(name string) {
+	if asked := r.asking(); asked != nil {
+		asked.opened = append(asked.opened, action{command: CmdFileDirectory, params: newParams(name)})
+	}
+}
+
 func (r *recording) askBinding(b *keyBinding) {
 	// What the mouse did depends on its event, so it is noted as it is done.
 	if b.Command != CmdMouse {
@@ -577,7 +606,7 @@ func (s *recordedStep) finish(ok bool) {
 		s.noteWhereLeft(byInterrupt)
 		return
 	case !ok || asked.keyFailed:
-		if !asked.isProcedure() && !s.altered() {
+		if !asked.isProcedure() && !s.altered() && len(asked.opened) == 0 {
 			return
 		}
 		last.failed = true
@@ -586,9 +615,7 @@ func (s *recordedStep) finish(ok bool) {
 	if asked.foundByMoving {
 		s.noteMove(s.dot, byMatch)
 	}
-	if last.kind == remark && s.left != nil {
-		s.actions = append(s.actions, editAction(s.left))
-	}
+	s.actions = append(s.actions, asked.opened...)
 	if asked.switchesMode() {
 		// Typed, it sets the Equals mark, which EP does not.
 		s.noteMove(recordedPlaceOf(s.frame.Dot), "")
