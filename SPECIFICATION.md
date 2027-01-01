@@ -1326,7 +1326,8 @@ it has to be confirmed, if the frame either:
 - is LUDWIG and is not empty.
 
 Text in any other frame is lost without asking, as such frames are often used as scratch
-space.
+space. So is text in the editor's own frames, such as HEAP, even if a file was read into
+them.
 
 #### XA — Exit Abort
 

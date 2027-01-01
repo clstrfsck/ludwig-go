@@ -23,18 +23,13 @@ const (
 // losesEditsToKeep reports whether quitting would lose edits that the user may
 // have meant to keep, as the frame has no output file. Text in a frame that never
 // had a file is not meant to be kept, except in LUDWIG, which the user may be in
-// only because Ludwig was started with no file.
+// only because Ludwig was started with no file. Nor is text in the editor's own
+// frames, though COMMAND has had a file once FX has been used.
 func (frame *Frame) losesEditsToKeep() bool {
-	switch {
-	case !frame.TextModified || frame.OutputFile != 0:
+	if !frame.TextModified || frame.OutputFile != 0 || frame.Options.Has(text.OptSpecialFrame) {
 		return false
-	case frame.Options.Has(text.OptSpecialFrame):
-		// COMMAND has a file only while FX reads it.
-		return frame.InputFile != 0
-	case frame.hadFile:
-		return true
 	}
-	return frame.Span.Name == DefaultFrameName && !frame.isEmpty()
+	return frame.hadFile || frame.Span.Name == DefaultFrameName && !frame.isEmpty()
 }
 
 // quitCommand handles the quit command

@@ -34,6 +34,7 @@ func TestQuittingAsksAboutEditsThatWouldBeLost(t *testing.T) {
 		{"NoEdits", "fe'old' fk", false},
 		{"EditsUndone", "fo'new' fk i'a' uu", false},
 		{"EditsSaved", "fo'new' i'a' -fo", false},
+		{"AFileReadIntoHeap", "ed'heap' fi'old' i'a'", false},
 		{"AProcedureRunFromAFile", "ed'other' fx'procedure'", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
