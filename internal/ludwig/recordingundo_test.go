@@ -263,3 +263,12 @@ func TestRecordingTypingInterruptedOnTheNullLine(t *testing.T) {
 		{name: "ThenDeletingTheLine", at: markPlace{5, 1}, keys: []any{"w", ctrlC, ctrlK, "x"}},
 	})
 }
+
+func TestRecordingAProcedureThatHadNoEqualsMark(t *testing.T) {
+	checkUndoRecordings(t, []undoRecordable{
+		{name: "AfterATab", setUp: withOption(text.OptTabKeyInserts), at: markPlace{4, 3}, keys: []any{tab, `\(=d 2m)`, "x"}},
+		{name: "AfterJoiningLines", setUp: withOption(text.OptNewLine), at: markPlace{4, 1}, keys: []any{rubKey, `\(=d 2m)`, "x"}},
+		{name: "AfterAnUndo", keys: []any{click(3, 2), `\(d {)`, ctrlUnderscore, `\(=d 2m)`, "x"}},
+		{name: "AfterAnUndoInAnotherFrame", setUp: withFrameFoo, keys: []any{`\(ed/foo/ 2a d)`, ctrlUnderscore, `\(=d 2m)`, "x"}},
+	})
+}

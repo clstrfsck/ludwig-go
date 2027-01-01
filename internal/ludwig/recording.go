@@ -342,6 +342,7 @@ func (r *recording) joined() {
 	r.tried(CmdJump, LeadParamPIndef, 0, true)
 	r.tried(CmdDeleteChar, LeadParamMarker, nr, true)
 	r.tried(CmdMark, LeadParamNInt, -nr, true)
+	r.equalsLeft()
 }
 
 // typingInterrupted notes that an interrupt took back what was just typed. That leaves the

@@ -36,6 +36,7 @@ const (
 type markMove struct {
 	from, dot recordedPlace
 	equals    *recordedPlace // or nil if it is not set
+	noEquals  bool           // whether it is known not to be set
 	by        string         // or nothing if Dot did not move
 	// unsure is set if the line may not be there, as what the command did is not written.
 	unsure bool
@@ -116,6 +117,8 @@ func (s *recordedStep) noteMoveIn(frame *Frame, from recordedPlace, by string) {
 	if mark := frame.Marks[text.MarkEquals]; mark != nil {
 		equals := recordedPlaceOf(mark)
 		move.equals = &equals
+	} else {
+		move.noEquals = true
 	}
 	s.actions = append(s.actions, action{kind: moving, frame: frame, move: move})
 }
@@ -129,7 +132,7 @@ func (s *recordedStep) noteWhereLeft(by string) {
 // withMovesAsCommands returns the actions with each run of moves as the fewest
 // commands that leave Dot, and the Equals mark if that is used, where the run did.
 func withMovesAsCommands(actions []action) []action {
-	needed := equalsNeeded(actions)
+	needed, missed := equalsNeeded(actions), equalsMissed(actions)
 	var all []action
 	for i := 0; i < len(actions); {
 		if actions[i].kind != moving {
@@ -145,6 +148,11 @@ func withMovesAsCommands(actions []action) []action {
 			a.frame = actions[i].frame
 			a.failed = slices.ContainsFunc(actions[i:end], func(a action) bool { return a.move.unsure })
 			all = append(all, a)
+		}
+		if actions[end-1].move.noEquals && missed[end-1] {
+			// Deleting nothing takes the mark away.
+			unset := action{command: CmdDeleteChar, frame: actions[i].frame}.counting(0)
+			all = append(all, unset)
 		}
 		i = end
 	}

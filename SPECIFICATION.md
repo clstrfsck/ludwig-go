@@ -1440,7 +1440,8 @@ went, not from the place on the screen:
 - A secondary click that pastes is a UM, then the paste as I.
 - The wheel is left out, unless it moved Dot, when it is written as a click.
 - If the Equals mark is used where these commands, or others, would leave it elsewhere, two
-  UM commands first put it and Dot where they were.
+  UM commands first put it and Dot where they were. If a procedure stopped and the mark that it
+  may have used was not set, a `0D` first takes the mark away, for it to stop there again.
 
 UL is allowed only in screen mode, and not in a command procedure, nor in brackets on a
 command line. An interrupt abandons a command, but not the recording. Quitting loses the

@@ -268,7 +268,7 @@ func (a action) usesEquals() bool {
 // not depend on where it was.
 func (a action) setsEquals() bool {
 	switch {
-	case a.kind == typing || a.kind == pasting || a.kind == moving && a.move.equals != nil:
+	case a.kind == typing || a.kind == pasting || a.kind == moving && (a.move.equals != nil || a.move.noEquals):
 		return true
 	case a.kind != command || a.failed:
 		return false
@@ -291,6 +291,26 @@ func equalsNeeded(actions []action) []bool {
 		}
 	}
 	return needed
+}
+
+// equalsMissed returns, for each of the actions, whether the next that may depend on where
+// it leaves the Equals mark stopped, which may be for want of the mark.
+func equalsMissed(actions []action) []bool {
+	missed := make([]bool, len(actions))
+	missedLater := map[*Frame]bool{}
+	for i, a := range slices.Backward(actions) {
+		missed[i] = missedLater[a.frame]
+		if a.setsEquals() {
+			missedLater[a.frame] = false
+		}
+		if a.usesEquals() {
+			missedLater[a.frame] = a.failed
+		}
+		for _, frame := range a.equalsIn {
+			missedLater[frame] = a.failed
+		}
+	}
+	return missed
 }
 
 // draft is a script being put together, with what belongs together joined.
