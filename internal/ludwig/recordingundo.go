@@ -214,7 +214,13 @@ func (s *recordedStep) setsAnything() bool {
 func (s *recordedStep) displace(frame *Frame, dot recordedPlace) {
 	asked := s.asked
 	switch {
-	case asked == nil || !asked.isProcedure() && s.left != nil || !s.hasState():
+	case asked == nil || !asked.isProcedure() && s.left != nil && !s.placesDotIn(frame):
+		return
+	case !s.hasState():
+		if !s.moved && len(s.changed) == 0 {
+			// All that is left to write is a remark, and that it left Dot where that no longer is.
+			s.actions = slices.DeleteFunc(slices.Clone(s.actions), func(a action) bool { return a.movesIn(frame) })
+		}
 		return
 	case len(s.changed) > 0 && !slices.Contains(asked.editedIn, frame):
 		s.startWhereItDid(frame, dot)
@@ -269,10 +275,11 @@ func (s *recordedStep) readsFile() bool {
 // putBack puts a step that is redone in frame in the recording again, before what was done
 // after it at first and has been kept, as redoing it does not set again what it set.
 func (r *recording) putBack(s *recordedStep, frame *Frame) {
-	// Reading a file changed the text, which cannot be undone.
+	// Reading a file changed the text, which cannot be undone. What began on the null line made a
+	// line of its own, which it would not do after the file.
 	read := 0
 	for i, later := range r.steps {
-		if later.frame == frame && later.nr > s.nr && later.readsFile() {
+		if later.frame == frame && later.nr > s.nr && later.readsFile() && !s.fromNull {
 			read = i + 1
 		}
 	}

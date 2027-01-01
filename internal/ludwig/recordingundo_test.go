@@ -5,6 +5,7 @@ package ludwig
 import (
 	"fmt"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -253,6 +254,37 @@ func TestRecordingWhatUndoKeepsInSeveralFrames(t *testing.T) {
 func TestRecordingARoundTripRepeatedIsWrittenOnce(t *testing.T) {
 	assert.Equal(t, []string{"ED/FOO/", "2M", "ER"},
 		recordedScript(t, withFrameFoo, "abc", `\100(ed/foo/ 2m er)`, ctrlUnderscore))
+}
+
+func TestRecordingWhatMovedInAFrameBeforeUndoingThere(t *testing.T) {
+	inFoo := []any{`\edfoo`, enter, "abc", ctrlA, `\a`, `\edludwig`, enter}
+	checkUndoRecordings(t, []undoRecordable{
+		{name: "ASpanJumpedTo", setUp: withLongFrameFoo, keys: append(slices.Clone(inFoo), `\sjsp`, enter, ctrlUnderscore, "x")},
+		{name: "ASpanJumpedToThenRedoing", setUp: withLongFrameFoo,
+			keys: append(slices.Clone(inFoo), `\sjsp`, enter, ctrlUnderscore, ctrlY, "x")},
+		{name: "AQuitDeclined", setUp: both(withLongFrameFoo, withFooToAskAbout),
+			keys: append(slices.Clone(inFoo), `\q`, "n", ctrlUnderscore, "x")},
+		{name: "AQuitDeclinedWhereDotWas", setUp: both(withLongFrameFoo, withFooToAskAbout),
+			keys: []any{`\edfoo`, enter, `\2a`, `\(d 2a)`, "abc", ctrlA, `\edludwig`, enter, `\q`, "n", `\2uu`, "x"}},
+		{name: "AQuitDeclinedInTheSameFrame", setUp: withInputFile, keys: []any{`\2a`, `\(d 2j)`, `\(a q)`, "n", ctrlUnderscore, "x"}},
+		{name: "AFrameEdited", setUp: withLongFrameFoo, keys: append(slices.Clone(inFoo), `\edfoo`, enter, ctrlUnderscore, "x")},
+	})
+}
+
+func TestRecordingTypingRedoneAfterReadingAFile(t *testing.T) {
+	frame, ed, dir, ft := directoryTest(t)
+	old := recorder
+	t.Cleanup(func() { recorder = old })
+	recorder = &recording{}
+	typeKeys(t, frame, ed, ft, `\edq1`, enter, "x", ctrlA, ctrlUnderscore, `\fi`, filepath.Join(dir, "a.txt"), enter, ctrlY, "y", ctrlA)
+	typed, lines := sessionNow()["frame Q1"], recorder.script().lines()
+	recorder = nil
+
+	frame, ed, _, ft = directoryTest(t)
+	_, ok := runCommands(t, frame, ed, append(lines, "")...)
+
+	assert.True(t, ok, "message: %s", ft.Shown())
+	assert.Equal(t, typed, sessionNow()["frame Q1"], "script: %q", lines)
 }
 
 func TestRecordingWhatJoiningLinesLeaves(t *testing.T) {

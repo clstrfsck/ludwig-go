@@ -203,6 +203,15 @@ func (c *askedCommand) visit(frame *Frame) *frameVisit {
 	return nil
 }
 
+// placesDotIn reports whether the step left Dot in frame elsewhere than it found it, or is
+// written with moves to where it was left.
+func (s *recordedStep) placesDotIn(frame *Frame) bool {
+	v := s.asked.visit(frame)
+	return v != nil && !v.killed && (v.began != v.stopped || slices.ContainsFunc(s.actions, func(a action) bool { return a.movesIn(frame) }))
+}
+
+func (a action) movesIn(frame *Frame) bool { return a.kind == moving && a.frame == frame }
+
 // retraced returns the commands that go from frame to frame as the step's command did, make
 // those of settings that can be made again, and leave Dot where it was left in each frame.
 func (s *recordedStep) retraced(by string, settings []setting) []action {
