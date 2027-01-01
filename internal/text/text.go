@@ -148,6 +148,7 @@ func Overtype(
 		}
 
 		// Update the destination mark
+		dstLine.noteMove(dst)
 		dst.Col += overtypeLen
 	}
 	return true
@@ -672,6 +673,7 @@ func SplitLine(beforeMark *Mark, newCol int, equalsMark *Mark) (*Mark, error) {
 		MarksShift(beforeMark.Line, beforeMark.Col, MaxStrLenP+1-beforeMark.Col, newLine, newCol)
 	} else {
 		// Move front up and adjust rest
+		beforeMark.Line.noteMove(beforeMark)
 		equalsCol = beforeMark.Col
 		equalsLine = newLine
 		if beforeMark.Col <= beforeMark.Line.Used {

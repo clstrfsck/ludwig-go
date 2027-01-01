@@ -38,7 +38,7 @@ func loadedFrame(texts ...string) *Frame {
 func historyFrame(lines ...string) (*Frame, []*Line) {
 	frame, ls := contentLinesFrame(lines)
 	frame.History = NewHistory()
-	frame.Dot = MarkCreate(ls[0], 1, nil)
+	frame.Dot = MarkCreate(ls[0], 1, frame.Dot)
 	return frame, ls
 }
 
@@ -401,6 +401,10 @@ func TestUndoRedoAgainstSnapshots(t *testing.T) {
 			require.Equal(t, before[i].lines, snap(frame).lines, "seed %d undoing step %d %v", seed, i, edits[i])
 			require.Equal(t, before[i].dot, snap(frame).dot, "seed %d undoing step %d %v", seed, i, edits[i])
 			marks.requireAt(t, frame, i, marksBefore[i], "seed %d undoing step %d %v", seed, i, edits[i])
+			require.True(t, frame.Redo(), "seed %d", seed)
+			marks.requireAt(t, frame, i, marksAfter[i], "seed %d redoing step %d %v", seed, i, edits[i])
+			require.True(t, frame.Undo(), "seed %d", seed)
+			marks.requireAt(t, frame, i, marksBefore[i], "seed %d undoing step %d %v again", seed, i, edits[i])
 			require.Equal(t, before[i].textModified, frame.TextModified, "seed %d step %d", seed, i)
 			require.Equal(t, heldText(frame.History), frame.History.size, "seed %d", seed)
 		}
@@ -415,7 +419,8 @@ func TestUndoRedoAgainstSnapshots(t *testing.T) {
 			require.NoError(t, frame.Check(), "seed %d redoing %v", seed, edits[i])
 			require.Equal(t, after[i].lines, snap(frame).lines, "seed %d redoing step %d %v", seed, i, edits[i])
 			require.Equal(t, after[i].dot, snap(frame).dot, "seed %d redoing step %d %v", seed, i, edits[i])
-			marks.requireAt(t, frame, i, marksAfter[i], "seed %d redoing step %d %v", seed, i, edits[i])
+			// A mark set later was moved by undoing the steps before that.
+			marks.requireAt(t, frame, 0, marksAfter[i], "seed %d redoing step %d %v", seed, i, edits[i])
 			require.Equal(t, heldText(frame.History), frame.History.size, "seed %d", seed)
 		}
 		require.False(t, frame.Redo(), "seed %d: nothing should be left to redo", seed)
@@ -652,6 +657,7 @@ func heldText(h *History) int {
 		steps = append(steps, h.open)
 	}
 	for _, s := range steps {
+		size += len(s.moves) * changeCost
 		for _, c := range s.changes {
 			size += c.size()
 		}
@@ -665,7 +671,9 @@ func TestHistoryLimit(t *testing.T) {
 	typeOver := func(t *testing.T, frame *Frame, s string) {
 		t.Helper()
 		BeginStep(frame)
-		require.True(t, Overtype(false, 1, NewStrFrom(s), len(s), &Mark{Line: frame.FirstLine(), Col: 1}))
+		mark := MarkCreate(frame.FirstLine(), 1, nil)
+		require.True(t, Overtype(false, 1, NewStrFrom(s), len(s), mark))
+		MarkDestroy(mark)
 		EndStep()
 	}
 

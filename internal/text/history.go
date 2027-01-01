@@ -19,7 +19,8 @@ type History struct {
 	open   *step
 	// serial is the step that open belongs to.
 	serial int
-	// size is what the steps hold, as counted by change.size.
+	// size is what the steps hold, as counted by change.size, and changeCost
+	// for each mark they move.
 	size int
 	// overflowed is the step that outgrew the history, if any, which
 	// records nothing more.
@@ -27,6 +28,9 @@ type History struct {
 	// stepLost is whether a step has outgrown the history since TakeStepLost
 	// was last called.
 	stepLost bool
+	// moving are the marks that step movingSerial has moved so far.
+	moving       map[*Mark]pendingMove
+	movingSerial int
 }
 
 // NewHistory returns an empty history.
@@ -39,6 +43,7 @@ func NewHistory() *History {
 // redoes it.
 type step struct {
 	changes []change
+	moves   []markMove
 	before  frameState
 	after   frameState
 	size    int
@@ -154,6 +159,11 @@ func (f *Frame) closeStep() {
 		return
 	}
 	h.open.after = f.state()
+	h.open.moves = f.takeMoves()
+	h.charge(len(h.open.moves)*changeCost, f.SpaceLimit)
+	if h.open == nil {
+		return
+	}
 	h.done = append(h.done, h.open)
 	h.open = nil
 }
@@ -182,6 +192,7 @@ func (h *History) forget() {
 	h.done = nil
 	h.undone = nil
 	h.open = nil
+	h.moving = nil
 	h.size = 0
 }
 
@@ -279,7 +290,7 @@ func (h *History) charge(size, limit int) {
 // or redoing it changes that.
 func (h *History) recount(s *step) {
 	h.size -= s.size
-	s.size = 0
+	s.size = len(s.moves) * changeCost
 	for i := range s.changes {
 		s.size += s.changes[i].size()
 	}
@@ -287,8 +298,9 @@ func (h *History) recount(s *step) {
 }
 
 // Undo undoes the frame's most recent step, including one still open,
-// putting back its text, Dot, Modified mark and modified flag. It reports
-// whether there was a step to undo.
+// putting back its text, Dot, Modified mark and modified flag, and the marks it
+// moved that have not been set since, but for the Equals mark. It reports whether
+// there was a step to undo.
 func (f *Frame) Undo() bool {
 	h := f.History
 	return h != nil && f.replay(&h.done, &h.undone)
@@ -308,6 +320,7 @@ func (f *Frame) replay(from, to *[]*step) bool {
 	// not fit them.
 	FitTabs()
 	f.closeStep()
+	f.History.moving = nil
 	last := len(*from) - 1
 	if last < 0 {
 		return false
@@ -319,6 +332,7 @@ func (f *Frame) replay(from, to *[]*step) bool {
 		for i := range s.changes {
 			f.undoChange(&s.changes[i])
 		}
+		f.undoMoves(s.moves)
 		f.restore(s.before)
 	})
 	s.before, s.after = s.after, s.before
