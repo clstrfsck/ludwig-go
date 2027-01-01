@@ -801,7 +801,8 @@ See the appropriate help entry for more information.
 - **output file close:** No new file is created if the frame has not been
   modified.
 
-- **prompted reads:** line editing is available during all prompted reads.
+- **prompted reads:** Replies to prompts can be completed, and earlier replies
+  brought back. See section 4.
 
 - **window position:** The window is redrawn in the same position after returning
   from commands such as ER and H.
@@ -840,10 +841,6 @@ See the appropriate help entry for more information.
 
 - **Dot, initial position:** The initial position of Dot in a new frame is
   (left-margin,1) instead of (1,1).
-
-- **output files:** The temporary file is now created with delete access so that
-  FK will not fail. The required access is put on the file when it is
-  closed and renamed.
 
 - **initialization:** Failure during execution of the initialization commands no
   longer aborts Ludwig.
