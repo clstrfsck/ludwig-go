@@ -312,8 +312,10 @@ func (r *recording) undoStep(frame *Frame) {
 		case s.onlySetsTargets() || slices.Contains(s.undoneIn, frame.Frame) || s.frame != frame || !s.onlyMoves():
 			s.settle(frame, dot)
 			kept = append(kept, s)
-		case !s.stray:
-			moves = append(moves, s)
+		default:
+			if !s.stray {
+				moves = append(moves, s)
+			}
 			kept = append(kept, s.targetsAlone()...)
 		}
 	}
@@ -385,6 +387,7 @@ func (r *recording) redoStep(frame *Frame) {
 				if len(s.changed) > 1 || s.left != nil || s.frame != frame {
 					if s.asked != nil && s.asked.visit(frame) != nil {
 						dot := s.asked.redoneIn(frame)
+						r.undoneTo[frame.Frame] = dot
 						for _, later := range r.steps[at+1:] {
 							if later.wasIn(frame) {
 								later.settle(frame, dot)

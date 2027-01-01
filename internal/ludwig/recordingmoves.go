@@ -54,7 +54,11 @@ func (r *recording) mouseMoved(by string) {
 // broughtTo notes that asking whether to quit or close went from one frame to another,
 // or the same one, where Dot was at was.
 func (r *recording) broughtTo(from, to *Frame, was recordedPlace) {
-	way := returnFramesNow().goTo(from, to)
+	if r == nil {
+		return
+	}
+	way := r.returnFramesNow().goTo(from, to)
+	r.linksWritten(way)
 	if asked := r.asking(); asked != nil {
 		if asked.visit(to) == nil {
 			asked.visits = append(asked.visits, frameVisit{frame: to, dot: was})

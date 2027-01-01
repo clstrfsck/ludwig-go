@@ -7,8 +7,15 @@ import (
 	"slices"
 )
 
-// returnFrames is where ER leads from each frame, or nil if it leads nowhere.
-type returnFrames map[*Frame]*Frame
+// returnFrames is where ER leads from each frame.
+type returnFrames map[*Frame]returnLink
+
+// returnLink is where ER leads from a frame.
+type returnLink struct {
+	to *Frame // or nil if it leads nowhere
+	// known is set if it leads there in a script too, wherever that is run.
+	known bool
+}
 
 // arrival is a command coming to a frame.
 type arrival struct {
@@ -18,33 +25,96 @@ type arrival struct {
 	returns returnFrames
 }
 
-func returnFramesNow() returnFrames {
+// returnFramesNow returns where ER leads now. If the command in progress is to be written as
+// where it went, that makes known where ER leads from the frames on the way.
+func (r *recording) returnFramesNow() returnFrames {
 	returns := returnFrames{}
 	for span := range spans.frames() {
-		returns[span.Frame] = span.Frame.ReturnFrame
+		returns[span.Frame] = returnLink{span.Frame.ReturnFrame, r.linked[span.Frame]}
+	}
+	if asked := r.asking(); asked != nil {
+		for frame, link := range asked.path[len(asked.path)-1].returns {
+			if link.known && link.to == frame.ReturnFrame {
+				returns[frame] = link
+			}
+		}
 	}
 	return returns
+}
+
+// linkMade notes that the command in progress has set where ER leads from frame.
+func (r *recording) linkMade(frame *Frame) {
+	if r == nil {
+		return
+	}
+	if r.linked == nil {
+		r.linked = map[*Frame]bool{}
+	}
+	r.linked[frame] = true
+}
+
+// linksUsed notes that a command has gone up with ER, count times from frame. A script that
+// does the same relies on where that leads, whatever set it.
+func (r *recording) linksUsed(frame *Frame, count int) {
+	asked := r.asking()
+	for ; count > 0 && frame != nil; count-- {
+		r.linkMade(frame)
+		if before, found := asked.returnsBefore[frame]; found && before.to == frame.ReturnFrame {
+			asked.returnsBefore[frame] = returnLink{before.to, true}
+		}
+		frame = frame.ReturnFrame
+	}
+}
+
+// linksWritten notes where ER leads in a script once it has gone from frame to frame with
+// those of actions that are EDs. Typing may have gone there in a way that set nothing.
+func (r *recording) linksWritten(actions []action) {
+	for frame, from := range linksSetBy(actions) {
+		r.linkMade(frame)
+		r.linked[frame] = frame.ReturnFrame == from
+	}
+}
+
+// linksSetBy returns where ER leads from each frame that actions go to with ED, for those
+// that say where they go from.
+func linksSetBy(actions []action) map[*Frame]*Frame {
+	links := map[*Frame]*Frame{}
+	for _, a := range actions {
+		if a.kind != command || a.command != CmdFrameEdit || a.frame == nil || len(a.params.parts) == 0 {
+			continue
+		}
+		if span, found := spans.find(a.params.parts[0]); found && span.Frame != nil && span.Frame != a.frame {
+			links[span.Frame] = a.frame
+		}
+	}
+	return links
 }
 
 // goTo returns the commands that go from one frame to another. They change where ER leads
 // only from a frame where it led nowhere, if at all, unless neither frame leads to the other
 // or to one that both lead to. ED always sets where ER leads from the frame that it goes to,
-// so this goes up with ER, and down again the way that ER came. It updates returns.
+// so this goes up with ER, and down again the way that ER came. It goes up with ED instead if
+// ER may lead elsewhere in a script. It updates returns.
 func (r returnFrames) goTo(from, to *Frame) []action {
-	up := map[*Frame]int{}
-	for frame := from; frame != nil; frame = r[frame] {
+	up, allKnown := map[*Frame]int{}, map[*Frame]bool{}
+	known := true
+	for frame := from; frame != nil; frame = r[frame].to {
 		if _, seen := up[frame]; seen {
 			break
 		}
-		up[frame] = len(up)
+		up[frame], allKnown[frame] = len(up), known
+		known = known && r[frame].known
 	}
 	down := []*Frame{}
-	for frame := to; frame != nil; frame = r[frame] {
+	for frame := to; frame != nil; frame = r[frame].to {
 		if slices.Contains(down, frame) {
 			down = down[:1]
 			break
 		}
 		if count, found := up[frame]; found {
+			if !allKnown[frame] {
+				return r.goDown(from, append(down, frame))
+			}
 			var way []action
 			if count > 0 {
 				back := action{command: CmdFrameReturn}.counting(count)
@@ -65,7 +135,7 @@ func (r returnFrames) goDown(from *Frame, frames []*Frame) []action {
 		edit := editAction(frame)
 		edit.frame = from
 		way = append(way, edit)
-		r[frame] = from
+		r[frame] = returnLink{from, true}
 		from = frame
 	}
 	return way
@@ -92,7 +162,7 @@ func (c *askedCommand) arrive(frame *Frame, by []action) {
 		if frame.ReturnFrame == from.frame {
 			by = []action{editAction(frame)}
 		} else {
-			by = returnFramesNow().goTo(from.frame, frame)
+			by = recorder.returnFramesNow().goTo(from.frame, frame)
 		}
 	}
 	for i := range by {
@@ -100,9 +170,13 @@ func (c *askedCommand) arrive(frame *Frame, by []action) {
 			by[i].frame = from.frame
 		}
 	}
-	returns[frame] = nil
+	now, set := recorder.returnFramesNow(), linksSetBy(by)
+	returns[frame] = returnLink{}
 	for visited := range returns {
-		returns[visited] = visited.ReturnFrame
+		returns[visited] = returnLink{to: visited.ReturnFrame, known: now[visited].known}
+		if link, found := set[visited]; found {
+			returns[visited] = returnLink{to: visited.ReturnFrame, known: link == visited.ReturnFrame}
+		}
 	}
 	if c.visit(frame) == nil {
 		c.visits = append(c.visits, frameVisit{frame: frame, dot: recordedPlaceOf(frame.Dot)})
@@ -141,12 +215,11 @@ func (s *recordedStep) retraced(by string, settings []setting) []action {
 		all = append(all, at.by...)
 		v := s.asked.visit(at.frame)
 		unsure := slices.Contains(s.changed, v.frame.Frame) && !slices.Contains(s.undoneIn, v.frame.Frame)
-		move := func(to recordedPlace, equals *recordedPlace, by string) {
-			if dots[v.frame] != to || equals != nil {
-				all = append(all, action{
-					kind: moving, frame: v.frame, move: markMove{from: dots[v.frame], dot: to, equals: equals, by: by, unsure: unsure},
-				})
-				dots[v.frame] = to
+		move := func(m markMove) {
+			m.from, m.unsure = dots[v.frame], unsure
+			if m.from != m.dot || m.equals != nil || m.noEquals {
+				all = append(all, action{kind: moving, frame: v.frame, move: m})
+				dots[v.frame] = m.dot
 			}
 		}
 		for _, m := range settings {
@@ -155,11 +228,11 @@ func (s *recordedStep) retraced(by string, settings []setting) []action {
 			}
 			switch {
 			case m.command == CmdSpanDefine && m.rept == LeadParamMarker:
-				move(m.dot, &m.start, bySetting)
+				move(markMove{dot: m.dot, equals: &m.start, by: bySetting})
 			case m.command == CmdMark && m.count > 0:
-				move(m.dot, nil, bySetting)
+				move(markMove{dot: m.dot, by: bySetting})
 			case m.needsColumn():
-				move(recordedPlace{dots[v.frame].line, m.dot.col}, nil, bySetting)
+				move(markMove{dot: recordedPlace{dots[v.frame].line, m.dot.col}, by: bySetting})
 			}
 			a := m.action
 			a.frame = v.frame
@@ -169,7 +242,7 @@ func (s *recordedStep) retraced(by string, settings []setting) []action {
 		}
 		isLast := !slices.ContainsFunc(s.asked.path[leg+1:], func(later arrival) bool { return later.frame == v.frame })
 		if isLast && !v.killed {
-			move(v.ended, v.equals, by)
+			move(markMove{dot: v.ended, equals: v.equals, noEquals: v.equals == nil, by: by})
 		}
 	}
 	return all

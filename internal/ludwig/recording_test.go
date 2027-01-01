@@ -945,6 +945,47 @@ func TestRecordingACloseThatIsCancelled(t *testing.T) {
 	})
 }
 
+// TestRecordingWhatGoesToAFrameEnteredBeforehand checks that the script goes to the same frame
+// wherever the one that it starts in was entered from.
+func TestRecordingWhatGoesToAFrameEnteredBeforehand(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		keys []any
+	}{
+		{"AQuitDeclined", []any{`\q`, "n", "z"}},
+		{"AQuitDeclinedInAProcedure", []any{`\(a q)`, "n", "z"}},
+		{"ACloseCancelled", []any{terminal.CloseKey, "c", "z"}},
+		{"AQuitDeclinedAfterGoingOn", []any{`\edother`, enter, `\q`, "n", "z"}},
+	} {
+		for _, from := range []string{"LUDWIG", "BAR"} {
+			t.Run(tc.name+"/RunFrom"+from, func(t *testing.T) {
+				start := func(from string) (*Frame, *Frame, *Editor, *fakeTerminal) {
+					first, ed, ft := recordedFrame(t, recordedText, recordable{setUp: both(withInputFile, withFrameFoo)})
+					_, ok := runCommands(t, first, ed, "I/x/ ED/bar/ ED/ludwig/")
+					require.True(t, ok)
+					_, ok = runCommands(t, first, ed, "ED/"+from+"/ ED/foo/")
+					require.True(t, ok)
+					foo, _ := spans.find("FOO")
+					foo.Frame.TextModified = false
+					return first, foo.Frame, ed, ft
+				}
+				first, foo, ed, ft := start("LUDWIG")
+				recorder = &recording{}
+				typeKeys(t, foo, ed, ft, append(tc.keys, ctrlA)...)
+				typed, lines := resultOf(first), recorder.script().lines()
+				require.Contains(t, typed.text, "z")
+
+				first, foo, ed, ft = start(from)
+				ran, ok := runCommands(t, foo, ed, append(lines, "")...)
+
+				assert.True(t, ok, "message: %s", ft.Shown())
+				assert.Same(t, first, ran)
+				assert.Equal(t, typed, resultOf(first), "script: %q", lines)
+			})
+		}
+	}
+}
+
 func TestRecordingPromptsInParameters(t *testing.T) {
 	checkRecordings(t, recordedText, []recordable{
 		{name: "ForTheSecondParameter", setUp: withProcedureOn(boundKey, "R/foo/&With? &/"), keys: []any{boundKey, "bar", enter, "y", "x"},
@@ -1258,6 +1299,34 @@ func TestEveryCommandHasAName(t *testing.T) {
 				assert.True(t, ok)
 				assert.Equal(t, want, got)
 			}
+		})
+	}
+}
+
+func TestRecordingAFileOpenedThatAFrameOnlyReads(t *testing.T) {
+	for _, tc := range []struct{ name, has string }{
+		{"OnlyRead", "FI|DIR/a.txt|"},
+		{"WrittenToAnother", "FI|DIR/a.txt| FO|DIR/new.txt|"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			frame, ed, dir, ft := directoryTest(t)
+			old := recorder
+			t.Cleanup(func() { recorder = old })
+			recorder = nil
+			_, ok := runCommands(t, frame, ed, "ED/q1/ "+strings.ReplaceAll(tc.has, "DIR", dir)+" ED/ludwig/")
+			require.True(t, ok, "message: %s", ft.Shown())
+			recorder = &recording{}
+			ft.filesToOpen = []string{filepath.Join(dir, "a.txt")}
+
+			typeKeys(t, frame, ed, ft, "y", terminal.OpenKey, "z", ctrlA)
+			recorded := recorder.script().lines()
+			recorder = nil
+
+			assert.Equal(t, []string{"I/y/", "! opened files from outside the editor", "ED/Q1/", "I/z/"}, recorded)
+			ran, ok := runCommands(t, frame, ed, append(recorded, "")...)
+			assert.True(t, ok, "message: %s", ft.Shown())
+			assert.Equal(t, "Q1", ran.Span.Name)
+			assert.Equal(t, []string{"zzx"}, frameText(ran))
 		})
 	}
 }

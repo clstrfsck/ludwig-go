@@ -628,6 +628,7 @@ func FrameEdit(returnFrame *Frame, frameName string) (*Frame, bool) {
 		if ptr.Frame != nil {
 			if ptr.Frame != returnFrame {
 				ptr.Frame.ReturnFrame = returnFrame
+				recorder.linkMade(ptr.Frame)
 			}
 			return ptr.Frame, true
 		}
@@ -661,6 +662,7 @@ func FrameEdit(returnFrame *Frame, frameName string) (*Frame, bool) {
 	fptr.ScrDotLine = 1
 	fptr.Span = sptr
 	fptr.ReturnFrame = returnFrame
+	recorder.linkMade(fptr)
 	fptr.InputCount = 0
 	fptr.SpaceLimit = FileData.Space
 	fptr.SpaceLeft = FileData.Space

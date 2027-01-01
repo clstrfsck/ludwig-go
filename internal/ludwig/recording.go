@@ -32,6 +32,9 @@ type recording struct {
 	bound map[int]bool
 	// undoneTo is where undoing or redoing last left Dot in each frame.
 	undoneTo map[*text.Frame]recordedPlace
+	// linked are the frames from which ER leads where it does because of what was recorded, and
+	// so does in a script.
+	linked map[*Frame]bool
 }
 
 // recordedStep is a run of typing, or a command with the keys that carried it on.
@@ -177,6 +180,7 @@ func (r *recording) end(frame *Frame, ok bool) {
 		s.finish(ok)
 		s.keepState()
 	}
+	r.linksWritten(s.actions)
 	if len(s.actions) > 0 || s.altered() {
 		r.add(s)
 	}
@@ -397,7 +401,7 @@ func (r *recording) asking() *askedCommand {
 
 func (r *recording) ask(a action, tpar *text.TPar) {
 	if r != nil && r.open != nil {
-		returns := returnFramesNow()
+		returns := r.returnFramesNow()
 		r.open.asked = &askedCommand{
 			action: a, tpar: tpar, replies: map[int][]string{}, returnsBefore: returns,
 			visits: []frameVisit{{frame: r.open.frame, dot: r.open.dot}},
@@ -428,6 +432,14 @@ func (r *recording) openedFile(frame *Frame, name string, moved, isNew bool) {
 		asked.opened = append(asked.opened, editAction(frame))
 	}
 	asked.opened = append(asked.opened, edit)
+}
+
+// openedFrame notes that the editor went to frame, as that has the file that was to be opened,
+// but not as FE would open it.
+func (r *recording) openedFrame(frame *Frame) {
+	if asked := r.asking(); asked != nil {
+		asked.opened = append(asked.opened, editAction(frame))
+	}
 }
 
 func (r *recording) openedDirectory(name string) {
@@ -607,15 +619,16 @@ func (s *recordedStep) finish(ok bool) {
 	if asked.noted || asked.refused {
 		return
 	}
-	done := asked.actions(s.frame)
-	if len(done) == 0 {
-		return
-	}
-	last := &done[len(done)-1]
 	if asked.kind == command {
 		asked.noteTargets(s.frame, asked.command, asked.params(s.frame))
 	}
 	s.targets = slices.DeleteFunc(slices.Clone(asked.targets), func(a action) bool { return a.frame != s.frame })
+	done := asked.actions(s.frame)
+	if len(done) == 0 {
+		s.actions = append(s.actions, s.targets...)
+		return
+	}
+	last := &done[len(done)-1]
 	if asked.notCompiled {
 		// This ends the script that it is in, whatever handler it has.
 		s.actions = append(s.actions, action{kind: remark, text: "did not compile: " + last.String()})

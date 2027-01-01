@@ -51,6 +51,7 @@ func (r *recording) ran(frame *Frame, command Commands, rept LeadParam, count in
 		return
 	}
 	if command == CmdFrameReturn && ok {
+		r.linksUsed(asked.path[len(asked.path)-1].frame, count)
 		asked.arrive(frame, []action{commandAction(command, rept, count)})
 	} else {
 		asked.arrive(frame, nil)
@@ -147,7 +148,7 @@ func (s *recordedStep) typedSettings() []setting {
 
 // left notes where the command left Dot in each frame that it was in.
 func (c *askedCommand) left() {
-	c.returnsAfter = returnFramesNow()
+	c.returnsAfter = recorder.returnFramesNow()
 	for i := range c.visits {
 		if v := &c.visits[i]; v.frame.Dot == nil {
 			v.killed = true

@@ -499,7 +499,12 @@ func (fs *FileState) editsAlready(frame *Frame, tparam *text.TPar) bool {
 		return false
 	}
 	name, ok := files.PlainFileParam(request.Str.Slice(1, request.Len))
-	return ok && isFileNamed(fs.Files[frame.OutputFile], name) &&
+	return ok && fs.editsOnly(frame, name)
+}
+
+// editsOnly reports whether frame writes the file name, and reads no other.
+func (fs *FileState) editsOnly(frame *Frame, name string) bool {
+	return frame.OutputFile != 0 && isFileNamed(fs.Files[frame.OutputFile], name) &&
 		(frame.InputFile == 0 || isFileNamed(fs.Files[frame.InputFile], name))
 }
 

@@ -76,7 +76,11 @@ func openWith(current *Frame, ed *Editor, name string, isNew bool, open func(*Fr
 		}
 		moved, ok := FrameEdit(current, frame.Span.Name)
 		if ok {
-			recorder.openedFile(moved, name, true, isNew)
+			if ed.Files().editsOnly(moved, name) {
+				recorder.openedFile(moved, name, true, isNew)
+			} else {
+				recorder.openedFrame(moved)
+			}
 		}
 		return moved, ok
 	}

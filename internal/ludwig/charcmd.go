@@ -133,8 +133,8 @@ func charcmdDelete(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 			frame.Dot.Col, count = from, length
 		} else if (rept == LeadParamMinus || rept == LeadParamNInt) &&
 			!fromSpan && count == -1 && dotCol == 1 && joinLines(frame) {
-			recorder.joined()
 			frame.Marks[text.MarkEquals] = text.MarkDestroy(frame.Marks[text.MarkEquals])
+			recorder.joined()
 			return
 		}
 

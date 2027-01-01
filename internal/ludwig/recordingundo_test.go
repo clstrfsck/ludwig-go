@@ -271,12 +271,25 @@ func TestRecordingTypingInterruptedOnTheNullLine(t *testing.T) {
 	})
 }
 
+// withFooToAskAbout makes frame FOO one that quitting asks about.
+func withFooToAskAbout(t *testing.T, _ *Frame, _ *Editor, _ *fakeTerminal) {
+	t.Helper()
+	foo, found := spans.find("FOO")
+	require.True(t, found)
+	foo.Frame.InputFile = 1
+}
+
 func TestRecordingAProcedureThatHadNoEqualsMark(t *testing.T) {
 	checkUndoRecordings(t, []undoRecordable{
 		{name: "AfterATab", setUp: withOption(text.OptTabKeyInserts), at: markPlace{4, 3}, keys: []any{tab, `\(=d 2m)`, "x"}},
 		{name: "AfterJoiningLines", setUp: withOption(text.OptNewLine), at: markPlace{4, 1}, keys: []any{rubKey, `\(=d 2m)`, "x"}},
+		{name: "AfterAClickAndJoiningLines", setUp: withOption(text.OptNewLine), at: markPlace{3, 3}, keys: []any{click(1, 3), rubKey, `\(=d 2m)`, "x"}},
 		{name: "AfterAnUndo", keys: []any{click(3, 2), `\(d {)`, ctrlUnderscore, `\(=d 2m)`, "x"}},
 		{name: "AfterAnUndoInAnotherFrame", setUp: withFrameFoo, keys: []any{`\(ed/foo/ 2a d)`, ctrlUnderscore, `\(=d 2m)`, "x"}},
+		{name: "AfterAnInterruptedSJ", setUp: withLongFrameFoo, keys: []any{`\(sj/sp/ v&Sure? &)`, ctrlC, `\(=d 2m)`, "x"}},
+		{name: "AfterAnUndoneSJ", setUp: withLongFrameFoo, keys: []any{`\(d sj/sp/)`, `\edludwig`, enter, ctrlUnderscore, `\edfoo`, enter, `\(=d 2m)`, "x"}},
+		{name: "AfterAQuitDeclinedAfterSJ", setUp: both(withLongFrameFoo, withFooToAskAbout),
+			keys: []any{`\(sj/sp/ q)`, "n", `\(=d 2m)`, "x"}},
 	})
 }
 
@@ -288,6 +301,9 @@ func TestRecordingTheTargetOfAnEarlierSearch(t *testing.T) {
 		{name: "ThatWasUndone", keys: []any{`\(g/oo/ d)`, ctrlUnderscore, again}},
 		{name: "ThatWasRedone", keys: []any{`\(g/oo/ d)`, ctrlUnderscore, ctrlY, again}},
 		{name: "ThatReplacePassedOver", setUp: withTarget, keys: []any{`\2rfoo`, enter, "ba", enter, "nyq", again}},
+		{name: "ThatReplaceGaveUp", keys: []any{`\rfoo`, enter, "ba", enter, "q", `\(r//x/)`, "x"}},
+		{name: "ThatCameBetweenUndos", setUp: withTarget,
+			keys: []any{"abc", ctrlA, `\a`, "def", ctrlUnderscore, `\gfoo`, enter, "y", ctrlUnderscore, again}},
 	})
 }
 
@@ -298,6 +314,8 @@ func TestRecordingWhatRedoingComesBefore(t *testing.T) {
 			keys: []any{`\(a 2d [3a] )`, `\edfoo`, enter, `\(er d)`, `\>uu`, `\-2uu`, "x"}},
 		{name: "AMarkSetInAnotherFrameSince", setUp: withFrameFoo, undoMoves: true,
 			keys: []any{`\(d ed/foo/ d er)`, `\(ed/foo/ 2a d ed/ludwig/ 3a)`, `\(er 2m)`, ctrlUnderscore, ctrlUnderscore, `\-2uu`, "x"}},
+		{name: "TypingInAFrameThatAProcedureWentTo", setUp: withFrameFoo,
+			keys: []any{`\(ed/foo/ d 2a)`, "ab", ctrlA, `\2uu`, `\-2uu`, "x"}},
 	})
 }
 
