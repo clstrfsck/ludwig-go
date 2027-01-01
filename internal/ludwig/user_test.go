@@ -96,7 +96,7 @@ func TestUserCommandIntroducer(t *testing.T) {
 }
 
 func TestSpecialCommand(t *testing.T) {
-	for _, cmd := range []Commands{CmdVerify, CmdExitAbort, CmdExitFail, CmdExitSuccess} {
+	for _, cmd := range []Commands{CmdExtended, CmdVerify, CmdExitAbort, CmdExitFail, CmdExitSuccess} {
 		assert.True(t, specialCommand(cmd), "command %d", cmd)
 	}
 	assert.False(t, specialCommand(CmdInsertText))
@@ -197,4 +197,14 @@ func TestSuspendsEditor(t *testing.T) {
 	bindProcedure(t, frame, ed, controlZ, "UU")
 
 	assert.False(t, suspendsEditor(controlZ), "bound to another command")
+}
+
+func TestAKeyBoundToAnotherKeyRunsItsProcedure(t *testing.T) {
+	frame, ed, ft := commandFrame(t, "one", "two", "three", "four")
+	_, ok := runCommands(t, frame, ed, "<A UK/~/A D/ UK/w/~/")
+	require.True(t, ok)
+
+	typeKeys(t, frame, ed, ft, `\w`)
+
+	assert.Equal(t, []string{"one", "wo", "three", "four"}, frameText(frame), "message: %s", ft.Shown())
 }

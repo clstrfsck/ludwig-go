@@ -23,9 +23,10 @@ func takesTextOnlyInSpans(command Commands) bool {
 	return command == CmdInsertText || command == CmdOvertypeText
 }
 
-// specialCommand checks if a command is a special command
+// specialCommand reports whether only the interpreter can run cmd, so that a key
+// bound to it needs compiled code.
 func specialCommand(cmd Commands) bool {
-	return cmd == CmdVerify || cmd == CmdExitAbort ||
+	return cmd == CmdExtended || cmd == CmdVerify || cmd == CmdExitAbort ||
 		cmd == CmdExitFail || cmd == CmdExitSuccess
 }
 
