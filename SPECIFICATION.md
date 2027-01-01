@@ -1395,6 +1395,8 @@ one command to a line:
   in brackets. Doing the same again raises the count.
 - Text is written as I or O (TI or TO in the new command set), with what was rubbed
   out left out. Text that wrapped has SL between its lines.
+- Lines that a rubout joined are joined with the highest user mark that is not set, which is then
+  taken away, as in `9M`, `-A`, `>J`, `@9D`, `-9M`. If they are all set, mark 1 is used.
 - A reply to a prompt is written as the command's parameter.
 - A search is written if a match was accepted, with a count of the matches it took to get
   there. If option F went back to a match that no search from there finds, such as one around

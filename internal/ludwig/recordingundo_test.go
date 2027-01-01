@@ -247,3 +247,19 @@ func TestRecordingARoundTripRepeatedIsWrittenOnce(t *testing.T) {
 	assert.Equal(t, []string{"ED/FOO/", "2M", "ER"},
 		recordedScript(t, withFrameFoo, "abc", `\100(ed/foo/ 2m er)`, ctrlUnderscore))
 }
+
+func TestRecordingWhatJoiningLinesLeaves(t *testing.T) {
+	newLine := withOption(text.OptNewLine)
+	checkUndoRecordings(t, []undoRecordable{
+		{name: "NoMark", setUp: newLine, at: markPlace{2, 1}, keys: []any{rubKey, "x"}},
+		{name: "AMarkThatIsInUse", setUp: newLine, at: markPlace{1, 2}, keys: []any{`\9m`, click(1, 2), rubKey, "x"}},
+	})
+}
+
+func TestRecordingTypingInterruptedOnTheNullLine(t *testing.T) {
+	checkUndoRecordings(t, []undoRecordable{
+		{name: "ThenTyping", at: markPlace{5, 3}, keys: []any{"w", ctrlC, "x"}},
+		{name: "ThenGoingToTheEnd", at: markPlace{5, 3}, keys: []any{"w", ctrlC, `\>a`, "x"}},
+		{name: "ThenDeletingTheLine", at: markPlace{5, 1}, keys: []any{"w", ctrlC, ctrlK, "x"}},
+	})
+}

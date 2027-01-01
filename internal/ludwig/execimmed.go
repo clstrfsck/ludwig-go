@@ -124,6 +124,7 @@ outerLoop:
 					if terminal.WindingUp() && inputLen > 0 && cmdSuccess {
 						frame.ModifiedAtDot()
 					}
+					recorder.typingInterrupted()
 					skipExec = true
 					break
 				}

@@ -311,7 +311,7 @@ func TestRecordingTyping(t *testing.T) {
 			want: []string{"SL", "I/c/", "SL", "SL", "I/d/", "UM/+1,+0/", "ZC", "I/e/", "SL", "I/f/"},
 			text: "a foo b|foo foo c|third line|last foo|c||d||e|f"},
 		{name: "RuboutJoinsLines", setUp: newLine, at: markPlace{2, 2}, keys: []any{rubKey, rubKey, "x", rubKey},
-			want: []string{"-D", "9M", "-A", ">J", "@9D"},
+			want: []string{"-D", "9M", "-A", ">J", "@9D", "-9M"},
 			text: "a foo boo foo c|third line|last foo"},
 		{name: "ReturnIndents", setUp: both(newLine, withOption(text.OptAutoIndent)), at: markPlace{1, 1}, keys: []any{"   ab", enter, "c"},
 			want: []string{"I/   ab/", "SL", "I/c/"},
@@ -632,7 +632,7 @@ func TestRecordingInTheNewCommandSet(t *testing.T) {
 			newSet(t, frame, ed, ft)
 			frame.Options.Set(text.OptNewLine)
 		}, at: markPlace{2, 1}, keys: []any{rubKey, enter},
-			want: []string{"9M", "-AL", ">AC", "@9DC", "TB"},
+			want: []string{"9M", "-AL", ">AC", "@9DC", "-9M", "TB"},
 			text: "a foo b|foo foo c|third line|last foo"},
 	})
 }

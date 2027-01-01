@@ -125,9 +125,6 @@ type commandKey struct {
 // CommandFrameName is the name of the frame that holds the commands given to FX and ^.
 const CommandFrameName = "COMMAND"
 
-// lastMark is the user mark that joining lines uses in a script.
-const lastMark = text.MaxUserMarkNumber
-
 func (r *recording) begin(frame *Frame) {
 	if r != nil {
 		r.open = &recordedStep{
@@ -329,12 +326,39 @@ func (r *recording) movedDown(lines int) {
 }
 
 // joined notes that Dot's line, with Dot at its start, was joined to the one
-// before.
+// before. It takes a mark to do that in a script, so that it does not depend on how long the
+// lines are.
 func (r *recording) joined() {
-	r.tried(CmdMark, LeadParamPInt, lastMark, true)
+	s := r.noting()
+	if s == nil {
+		return
+	}
+	nr := text.MaxUserMarkNumber
+	for nr > 1 && s.frame.Marks[nr] != nil {
+		nr--
+	}
+	r.tried(CmdMark, LeadParamPInt, nr, true)
 	r.tried(CmdAdvance, LeadParamMinus, -1, true)
 	r.tried(CmdJump, LeadParamPIndef, 0, true)
-	r.tried(CmdDeleteChar, LeadParamMarker, lastMark, true)
+	r.tried(CmdDeleteChar, LeadParamMarker, nr, true)
+	r.tried(CmdMark, LeadParamNInt, -nr, true)
+}
+
+// typingInterrupted notes that an interrupt took back what was just typed. That leaves the
+// line that typing on the null line made.
+func (r *recording) typingInterrupted() {
+	s := r.noting()
+	if s == nil || !s.fromNull || len(s.actions) > 0 || s.frame.Dot.Line.Next() == nil {
+		return
+	}
+	// Text put in from column 1 leaves no blanks before it.
+	dot := recordedPlaceOf(s.frame.Dot)
+	start := recordedPlace{dot.line, 1}
+	s.actions = append(s.actions,
+		action{kind: moving, move: markMove{from: dot, dot: start}},
+		action{kind: pasting, command: CmdInsertText, text: "x"},
+		action{command: CmdDeleteChar}.counting(-1))
+	s.noteMove(start, "")
 }
 
 // settingMade notes a reply to a command that prompts for settings until there
