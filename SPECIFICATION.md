@@ -393,8 +393,13 @@ line, a key's command or span, or a paste. A run of typed text is one step too,
 across word wraps, ended by any command, such as RETURN or a cursor key.
 
 Undoing a step puts back the frame's text as it was before the step, with Dot,
-the Modified mark and the `TextModified` flag. Other marks moved by the step
-stay where it left them. Steps undone can be redone until the frame's text is
+the Modified mark and the `TextModified` flag. User marks and the ends of spans that
+the step moved go back too, and redoing it moves them again. One that has been set or
+removed since stays as it is, as does one that the step itself set (`M`, `SD`), though
+the step's later moves of it are undone. `ST` and `SA` move their span rather than set
+it, so undoing them puts it back. If `ST` took the span from another frame, it goes
+back when the step is undone in that frame. The Equals mark stays where the step left
+it. Steps undone can be redone until the frame's text is
 changed again. FS keeps the history, and undoing or redoing away from the text that
 was saved leaves the frame modified, until undo or redo comes back to it. If the frame
 had no Modified mark then, the mark is put at Dot.
@@ -403,7 +408,7 @@ The history is cleared when lines are written out to the frame's file, by
 paging or closing the output, since the line numbers it holds no longer apply.
 Reading more of the input file in at the end keeps it. A history holds at most
 as much as the frame's space (`EP $S`), counting the text its changes replaced
-and 100 for each change, and drops its oldest steps to stay within it. A step
+and 100 for each change and each mark moved, and drops its oldest steps to stay within it. A step
 that alone holds more cannot be undone, and leaves nothing before it to undo; in screen
 mode Ludwig then says "Change too large to undo."
 

@@ -92,7 +92,8 @@ New command-line options:
 terminals send CTRL/_ for CTRL and `/` too.  A step is a command line, a key's
 command, a paste or a run of typed text.  Each frame has a history of its own,
 which is cleared when `FP` or closing the file writes lines out.  `FS` keeps it,
-and undoing past a save counts as an edit to save.
+and undoing past a save counts as an edit to save.  Marks and spans that a step
+moved go back too, unless they have been set since.
 
 ### Matching brackets
 
