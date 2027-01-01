@@ -49,7 +49,8 @@ func TestHelpPromptReadsCharacters(t *testing.T) {
 			ft := useFakeTerminal(t, 40, 5)
 			ft.Type(tt.keys...)
 
-			assert.Equal(t, tt.reply, screenHelpPrompt("Topic : "))
+			reply, _ := screenHelpPrompt("Topic : ")
+			assert.Equal(t, tt.reply, reply)
 		})
 	}
 }

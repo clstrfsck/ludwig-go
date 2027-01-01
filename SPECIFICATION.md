@@ -1315,6 +1315,22 @@ Prompt the user for confirmation.
 
 Display help on a topic or command. Screen mode only.
 
+The text is laid out to fit the screen: paragraphs are wrapped at the width of the screen
+or at 77 columns, whichever is less, and pages fill its height. A change of the screen's
+size lays it out again, at the same place in the text. Headings are bold and underlined, in
+the theme's colour for headings if there is a theme.
+
+At the prompt below a page:
+
+- Space shows the next page, or the contents after the last page.
+- Backspace, before anything is typed, or PAGE-UP shows the page before.
+- PAGE-DOWN shows the next page, if there is one.
+- RETURN before the last page prompts for a topic, and after that leaves the help.
+- Anything else is the topic to show next. It has at most 4 characters.
+
+The environment variables `LUD_HELPFILE` and `LUD_NEWHELPFILE` name help files to use instead
+of the built-in ones, in the same form of Markdown. One with no entries cannot be opened.
+
 #### Q — Quit
 
 Exit the editor. Writes all frames with output files.

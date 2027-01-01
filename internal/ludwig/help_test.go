@@ -4,11 +4,14 @@
 package ludwig
 
 import (
+	"maps"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"ludwig-go/internal/highlight"
 	"ludwig-go/internal/terminal"
 )
 
@@ -27,9 +30,34 @@ func helpScreens(t *testing.T, commands string, replies ...string) ([]string, bo
 	return screens, ok
 }
 
+// helpKeys runs commands and types the next of keys at each help prompt. It
+// returns the screen as it was at each, and lets an interrupt end the help.
+func helpKeys(t *testing.T, commands string, keys ...[]int) []string {
+	t.Helper()
+	frame, ed, ft := commandFrame(t)
+	return helpKeysOn(t, frame, ed, ft, commands, keys...)
+}
+
+func helpKeysOn(t *testing.T, frame *Frame, ed *Editor, ft *fakeTerminal, commands string, keys ...[]int) []string {
+	t.Helper()
+	var screens []string
+	want := len(keys) + 1
+	ft.idle = func() {
+		screens = append(screens, strings.Join(ft.Rows(), "\n"))
+		if len(keys) > 0 {
+			ft.Type(keys[0]...)
+			keys = keys[1:]
+		}
+	}
+	returnsWithin(t, func() { runCommands(t, frame, ed, commands) })
+	require.GreaterOrEqual(t, len(screens), want)
+	return screens
+}
+
 const (
 	morePrompt  = "<space> for more, <return> to exit :"
 	topicPrompt = "Command or section or <return> to exit :"
+	lastPrompt  = "Command or section, <backspace> for back, or <return> to exit :"
 )
 
 func TestHelp(t *testing.T) {
@@ -59,7 +87,7 @@ func TestHelp(t *testing.T) {
 		assert.Contains(t, screens[0], morePrompt)
 		assert.NotContains(t, screens[0], "EXAMPLES:")
 		assert.Contains(t, screens[1], "EXAMPLES:")
-		assert.Contains(t, screens[1], topicPrompt)
+		assert.Contains(t, screens[1], lastPrompt)
 	})
 
 	t.Run("ReturnLeavesTheEntryForAnother", func(t *testing.T) {
@@ -97,6 +125,33 @@ func TestHelp(t *testing.T) {
 		assert.Contains(t, screens[0], topicPrompt)
 	})
 
+	t.Run("BackspaceShowsThePageBefore", func(t *testing.T) {
+		screens := helpKeys(t, "H'G'", []int{' '}, []int{terminal.DEL}, []int{terminal.PageDownKey}, []int{terminal.PageUpKey})
+
+		assert.Equal(t, screens[0], screens[2])
+		assert.Equal(t, screens[1], screens[3])
+		assert.Equal(t, screens[0], screens[4])
+	})
+
+	t.Run("BackspaceTakesBackATypedCharacterFirst", func(t *testing.T) {
+		screens := helpKeys(t, "H'G'", []int{' '}, []int{'x', terminal.DEL, 'a', terminal.CR})
+
+		assert.Contains(t, screens[2], "A       ADVANCE")
+	})
+
+	t.Run("BackspaceOnTheFirstPageStaysThere", func(t *testing.T) {
+		screens := helpKeys(t, "H'G'", []int{terminal.DEL})
+
+		assert.Equal(t, screens[0], screens[1])
+	})
+
+	t.Run("BackspaceAfterReturnGoesOnWithTheEntry", func(t *testing.T) {
+		screens := helpKeys(t, "H'G'", []int{terminal.CR}, []int{terminal.DEL})
+
+		assert.Contains(t, screens[1], topicPrompt)
+		assert.Contains(t, screens[2], morePrompt)
+	})
+
 	t.Run("InterruptEndsHelp", func(t *testing.T) {
 		var screens []string
 		returnsWithin(t, func() { screens, _ = helpScreens(t, "H'G'") })
@@ -111,5 +166,80 @@ func TestHelp(t *testing.T) {
 		_, ok := runCommands(t, frame, ed, "H'A'")
 
 		assert.False(t, ok)
+	})
+}
+
+func TestHelpFitsTheScreen(t *testing.T) {
+	t.Cleanup(func() { terminal.TtWinChanged = false })
+
+	t.Run("ATallScreenShowsMore", func(t *testing.T) {
+		frame, ed, ft := commandFrame(t)
+		ft.resize(80, 60)
+		screens := helpKeysOn(t, frame, ed, ft, "H'G'")
+
+		assert.Contains(t, screens[0], "EXAMPLES:")
+		assert.True(t, strings.HasPrefix(screens[0], "  G       GET\n"))
+		assert.Contains(t, screens[0], topicPrompt)
+	})
+
+	t.Run("AResizeKeepsThePlace", func(t *testing.T) {
+		frame, ed, ft := commandFrame(t)
+		var screens []string
+		ft.idle = func() {
+			screens = append(screens, strings.Join(ft.Rows(), "\n"))
+			switch len(screens) {
+			case 1:
+				ft.Type(' ')
+			case 2:
+				ft.resize(50, 15)
+				ft.Type(terminal.ResizeKey)
+			}
+		}
+		returnsWithin(t, func() { runCommands(t, frame, ed, "H'G'") })
+
+		require.Len(t, screens, 3)
+		assert.Contains(t, strings.SplitN(screens[1], "\n", 2)[0], "EXAMPLES:")
+		assert.Contains(t, screens[2], "EXAMPLES:")
+		assert.Len(t, strings.Split(screens[2], "\n"), 15)
+	})
+}
+
+func TestHelpStyles(t *testing.T) {
+	t.Run("WithATheme", func(t *testing.T) {
+		loaded, err := highlight.LoadTheme("catppuccin-mocha")
+		require.NoError(t, err)
+		frame, ed, ft := commandFrame(t)
+		styles := numberStylesOf(t, loaded)
+		plain := loaded.DefaultStyle()
+		var styled map[[2]int]int
+		var labelRow int
+		ft.idle = func() {
+			styled = maps.Clone(ft.styled)
+			labelRow = slices.IndexFunc(ft.Rows(), func(row string) bool {
+				return strings.Contains(row, "LEADING PARAMETER:")
+			}) + 1
+		}
+		returnsWithin(t, func() { runCommands(t, frame, ed, "H'D'") })
+
+		title := styles[styled[[2]int{3, 1}]]
+		assert.True(t, title.Bold && title.Underline)
+		assert.NotEqual(t, plain.FG, title.FG, "the title is in the colour of headings")
+		assert.Zero(t, styled[[2]int{4, 1}], "the gap after the key is plain")
+		assert.Zero(t, ft.style)
+
+		label := styles[styled[[2]int{3, labelRow}]]
+		assert.True(t, label.Bold && !label.Underline)
+		assert.Equal(t, title.FG, label.FG)
+	})
+
+	t.Run("WithoutAThemeUsesAttributes", func(t *testing.T) {
+		frame, ed, ft := commandFrame(t)
+		withoutTheme(t)
+		var title terminal.Attr
+		ft.idle = func() { title = ft.marked[[2]int{3, 1}] }
+		returnsWithin(t, func() { runCommands(t, frame, ed, "H'D'") })
+
+		assert.NotEqual(t, terminal.AttrNormal, title)
+		assert.Equal(t, terminal.AttrNormal, ft.attr)
 	})
 }

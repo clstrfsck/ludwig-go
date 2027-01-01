@@ -34,9 +34,9 @@ func newListingStyles() (listingStyles, bool) {
 	plain := syntaxTheme.DefaultStyle().FG
 	return listingStyles{
 		plain:     defaultStyle,
-		directory: listingStyle(themeColor(plain, "entity.name.function", "entity.name.type"), true),
-		quiet:     listingStyle(themeColor(plain, "comment"), false),
-		broken:    listingStyle(themeRed(), false),
+		directory: readableStyle(themeColor(plain, "entity.name.function", "entity.name.type"), highlight.Style{Bold: true}),
+		quiet:     readableStyle(themeColor(plain, "comment"), highlight.Style{}),
+		broken:    readableStyle(themeRed(), highlight.Style{}),
 	}, true
 }
 
@@ -60,13 +60,13 @@ func themeRed() highlight.Color {
 	return themeColor(red, "invalid.illegal")
 }
 
-// listingStyle returns the terminal style for text in color on the theme's
-// background, with color made more like that of plain text if it is too faint.
-func listingStyle(color highlight.Color, bold bool) int {
-	style := syntaxTheme.DefaultStyle()
-	style.Bold = bold
-	plain := style.FG
-	style.FG = color
+// readableStyle returns the terminal style for text in color on the theme's
+// background, with color made more like that of plain text if it is too faint,
+// and bold, italic or underlined as in shape.
+func readableStyle(color highlight.Color, shape highlight.Style) int {
+	style := shape
+	plain := syntaxTheme.DefaultStyle().FG
+	style.FG, style.BG = color, syntaxTheme.DefaultStyle().BG
 	if color.RGB && plain.RGB && style.BG.RGB {
 		enough := min(minContrast, minContrastShare*contrast(plain, style.BG))
 		for part := 0.9; part > 0 && contrast(style.FG, style.BG) < enough; part -= 0.1 {

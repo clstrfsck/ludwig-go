@@ -1,6 +1,6 @@
 // Package files is Ludwig's file and operating-system layer: opening,
 // reading, writing and closing files, making backups, parsing the command
-// line, reading the help index, and running a shell or suspending.
+// line, and running a shell or suspending.
 //
 // A [File] is one open input or output file. [Parse] reads the command line
 // and the file arguments to commands, [Read] and [Write] move one line at a

@@ -38,9 +38,9 @@ deal added, such as undo, syntax highlighting, Unicode and mouse support.
 Ludwig needs only Go to build: no C compiler, and no C libraries.
 
 The easiest way to build is by using `task`.  The build is a multi-stage build
-where the indexed helpfile is embedded into the output binary.  This means the
-online help is always available.  The minor downside is that the build process
-is slightly more complicated.
+that first converts the grammars and themes that are embedded into the output
+binary.  The online help, `internal/help/*.md`, is embedded too, so it is always
+available.
 
 Using `task`:
 
@@ -76,7 +76,8 @@ your preferred directory for local binaries, eg `/usr/local/bin`.
 If you would prefer to use a different help file than the embedded
 documentation, you can set the environment variables `LUD_HELPFILE` and
 `LUD_NEWHELPFILE` to point to the locations of the old and new command help
-files respectively.
+files respectively.  They are in a small part of Markdown, which the comment at
+the top of [`internal/help/ludwighlp.md`](internal/help/ludwighlp.md) describes.
 
 ## Coverage
 
@@ -165,8 +166,7 @@ anywhere by typing:
 man ./ludwig.1
 ```
 
-Once in the editor, typing `\h` will bring up the help information, assuming
-you have installed the help file in the appropriate spot.  Use `\q` to quit
+Once in the editor, typing `\h` will bring up the help information.  Use `\q` to quit
 the editor.
 
 `ludwig-gui`, built by `task build-gui`, is the same editor in a window of its

@@ -12,7 +12,7 @@ way, and what was deliberately left alone, see [`archive/`](archive/).
 
 ## 1. Packages and their dependencies
 
-Eleven packages under `internal/`, plus `cmd/ludwig`, whose `main` only calls
+Twelve packages under `internal/`, plus `cmd/ludwig`, whose `main` only calls
 `app.Run`, and `cmd/ludwig-gui`, which does so with the terminal that
 `window` shows. The build tools under `cmd/` are left out.
 Imports only ever point one way, so the graph is acyclic. `internal/ludwig`
@@ -28,6 +28,7 @@ graph TD
     LUD["internal/ludwig<br/><small>the editor · 12.3k lines</small>"]
     PAT["pattern<br/><small>search · 2.1k</small>"]
     FIL["files<br/><small>file I/O · 1.5k</small>"]
+    HLP["help<br/><small>help text, pages · 0.6k</small>"]
     EDC["editorconfig<br/><small>.editorconfig files · 0.3k</small>"]
     TRM["terminal<br/><small>screen, keys · 2.9k</small>"]
     HL["highlight<br/><small>colour themes · 1.0k</small>"]
@@ -45,6 +46,7 @@ graph TD
     LUD --> PAT
     LUD --> FIL
     LUD --> TRM
+    LUD --> HLP
     LUD --> HL
     LUD --> GRM
     LUD ==> TXT
@@ -53,6 +55,7 @@ graph TD
     FIL --> EDC
     TRM --> TXT
     TRM --> HL
+    HLP --> TRM
     HL --> CFG
 
     classDef key fill:#e2f1e8,stroke:#1f7a4d,stroke-width:2px,color:#1c2420

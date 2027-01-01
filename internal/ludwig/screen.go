@@ -7,6 +7,7 @@ package ludwig
 import (
 	"bufio"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode"
@@ -1430,15 +1431,16 @@ func screenWritelnClel() {
 	}
 }
 
-// screenHelpPrompt displays help prompt
-func screenHelpPrompt(prompt string) string {
+// screenHelpPrompt displays a help prompt, and returns the reply. One of
+// commands ends the prompt at once if nothing has been typed, and is returned
+// as command; a change of the terminal's size does so at any time.
+func screenHelpPrompt(prompt string, commands ...int) (answer string, command int) {
 	var reply []rune
 
 	switch terminal.LudwigMode {
 	case terminal.LudwigScreen:
-		terminal.Bold()
-		screenWriteStr(0, prompt)
-		terminal.Normal()
+		terminal.ShowPrompt(prompt)
+		terminal.Flush()
 		terminated := false
 		for !terminated {
 			key := terminal.GetPromptKey()
@@ -1447,6 +1449,9 @@ func screenHelpPrompt(prompt string) string {
 			// sees the interrupt and abandons the help.
 			if terminal.Interrupted() {
 				break
+			}
+			if slices.Contains(commands, key) && (len(reply) == 0 || key == terminal.ResizeKey) {
+				return "", key
 			}
 			if key == 13 {
 				terminated = true
@@ -1470,7 +1475,7 @@ func screenHelpPrompt(prompt string) string {
 		reply = nil
 	}
 
-	return string(reply)
+	return string(reply), 0
 }
 
 // The Display methods below report a change to one line. Each redraws the

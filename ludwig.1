@@ -435,15 +435,14 @@ instead of
 .IR ~/.config/ludwig .
 .TP
 .B LUD_HELPFILE
-Path to the help index for the old command language.  If unset, the help
-index built into the executable is used, falling back to
-.IR /usr/local/help/ludwighlp.idx .
+Path to a help file for the old command language, in the form of Markdown
+that Ludwig's own help is in.  If unset, or if there is no such file, the help
+built into the executable is used.
 .TP
 .B LUD_NEWHELPFILE
 As
 .BR LUD_HELPFILE ,
-but for the new command language
-.RI ( /usr/local/help/ludwignewhlp.idx ).
+but for the new command language.
 .SH FILES
 .TP
 .I ~/.ludwigrc

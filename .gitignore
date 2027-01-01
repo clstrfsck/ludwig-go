@@ -3,7 +3,6 @@
 .vscode/
 bin/
 c_src/
-internal/files/data/
 internal/grammar/data/
 internal/highlight/data/
 system-test/
