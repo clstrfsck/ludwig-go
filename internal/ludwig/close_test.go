@@ -3,6 +3,7 @@ package ludwig
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -122,6 +123,38 @@ func TestClosingAsksOnceAboutSeveralFiles(t *testing.T) {
 	assert.Contains(t, asked, "Save changes to 2 files?")
 	assert.Equal(t, "xa\n", readFile(t, one))
 	assert.Equal(t, "xa\n", readFile(t, two))
+}
+
+func TestClosingAsksAboutAnEmptiedFrameOnlyIfItHadAFile(t *testing.T) {
+	for _, tc := range []struct {
+		name, commands, state string
+		asks                  bool
+	}{
+		{"HadAFile", "fo'new' fk i'a' k", "modified", true},
+		{"NeverHadAFile", "i'a' k", "unmodified", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, _, dir, _ := openTest(t)
+			t.Chdir(dir)
+			frame, ed, ft := commandFrame(t)
+			for command := range strings.FieldsSeq(tc.commands) {
+				_, ok := runStep(t, frame, ed, command)
+				require.True(t, ok, command)
+			}
+			require.Empty(t, frameText(frame))
+			require.True(t, frame.TextModified)
+			assert.Contains(t, frameStatus(frame, maxInt), ", "+tc.state+",")
+			Screen.ClearMsgs(false)
+			asked := false
+			ft.idle = func() { asked = true; ft.idle = nil; ft.Type('c') }
+
+			_, settled, err := settleEdits(frame, ed.Files())
+
+			require.NoError(t, err)
+			assert.Equal(t, tc.asks, asked)
+			assert.Equal(t, !tc.asks, settled)
+		})
+	}
 }
 
 func TestClosingAsksAboutTextWithNoFile(t *testing.T) {
