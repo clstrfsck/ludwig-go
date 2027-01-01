@@ -553,7 +553,8 @@ The Key Mapping command KM defines keys by name.  Names are not case
 sensitive, and a single character names itself.
 
 control keys
-: control-@ .. control-_
+: control-@ .. control-_, but control-h, control-i, control-j and control-m are
+  called backspace, tab, line-feed and return
 
 standard keys
 : backspace, tab, line-feed, return, delete, back-tab
