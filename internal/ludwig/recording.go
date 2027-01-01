@@ -65,7 +65,9 @@ func recordedPlaceOf(mark *text.Mark) recordedPlace {
 type askedCommand struct {
 	action
 	tpar    *text.TPar
-	replies map[int]string // to the prompt for each trailing parameter
+	replies map[int][]string // to the prompts for each trailing parameter
+	// ran is how many commands it has run, itself among them.
+	ran     int
 	answers []verifyResponse
 	found   []int // the counts that lead to the match found as its target was typed
 	// noted is set if the command has said what it did.
@@ -231,6 +233,7 @@ func (r *recording) tried(command Commands, rept LeadParam, count int, ok bool) 
 // running notes that command, or a procedure it is in, is about to run in frame.
 func (r *recording) running(frame *Frame, command Commands) {
 	if asked := r.asking(); asked != nil {
+		asked.ran++
 		asked.sets = asked.sets || setsSomething[command]
 		r.needsMode(modeNeeded(frame, command, asked.isProcedure()))
 	}
@@ -308,7 +311,7 @@ func (r *recording) asking() *askedCommand {
 
 func (r *recording) ask(a action, tpar *text.TPar) {
 	if r != nil && r.open != nil {
-		r.open.asked = &askedCommand{action: a, tpar: tpar, replies: map[int]string{}}
+		r.open.asked = &askedCommand{action: a, tpar: tpar, replies: map[int][]string{}}
 	}
 }
 
@@ -418,15 +421,11 @@ func handlerFollows(keys []commandKey) bool {
 	return false
 }
 
-// reply notes the reply to the prompt for the nr'th trailing parameter. Later
-// ones for the same parameter are to prompts in the reply itself.
+// reply notes a reply to a prompt for the nr'th trailing parameter of the command in
+// progress, but not of one that it runs.
 func (r *recording) reply(nr int, reply string) {
-	asked := r.asking()
-	if asked == nil {
-		return
-	}
-	if _, given := asked.replies[nr]; !given {
-		asked.replies[nr] = reply
+	if asked := r.asking(); asked != nil && asked.ran <= 1 {
+		asked.replies[nr] = append(asked.replies[nr], reply)
 	}
 }
 
@@ -539,12 +538,13 @@ func (c *askedCommand) actions(frame *Frame) []action {
 // prompts, and the target it used if it was given none.
 func (c *askedCommand) params(frame *Frame) params {
 	given := paramsOf(c.tpar)
-	if c.tpar != nil && c.tpar.Dlm == text.TpdPrompt && len(c.replies) > 0 {
-		replies := make([]string, len(given.parts))
-		for i := range replies {
-			replies[i] = c.replies[i+1]
+	if len(c.replies) > 0 {
+		answered := make([]string, len(given.parts))
+		for i, part := range given.parts {
+			replies := slices.Clone(c.replies[i+1])
+			answered[i] = answeredParam(given.delim, part, &replies)
 		}
-		given = newParams(replies...)
+		given = newParams(answered...)
 	}
 	if len(given.parts) == 0 || given.parts[0] != "" {
 		return given
@@ -558,6 +558,34 @@ func (c *askedCommand) params(frame *Frame) params {
 		return newParams(quotedParam(&frame.Rep1Tpar), quotedParam(&frame.Rep2Tpar))
 	}
 	return given
+}
+
+// answeredParam returns what a parameter in delim comes to, as it is written within
+// another, once its prompts are answered by replies in turn. It follows tparAnalyse,
+// which works out what is nested in a parameter first.
+func answeredParam(delim rune, param string, replies *[]string) string {
+	for {
+		if isNested(param) && !isQuote(delim) {
+			param = answeredParam(rune(param[0]), param[1:len(param)-1], replies) // All of them are ASCII.
+		}
+		looksUp := delim == text.TpdSpan || delim == text.TpdEnvironment
+		switch {
+		case (delim == text.TpdPrompt || looksUp) && len(*replies) > 0:
+			// A prompt left over after a look up was in the text that it found.
+			param, *replies = (*replies)[0], (*replies)[1:]
+			delim = 0
+		case delim == text.TpdPrompt:
+			return "" // It was not needed, so it was never shown.
+		case isNestingDelimiter(delim):
+			return string(delim) + param + string(delim)
+		default:
+			return param
+		}
+	}
+}
+
+func isQuote(delim rune) bool {
+	return delim == text.TpdSmart || delim == text.TpdExact || delim == text.TpdLit
 }
 
 // searches returns the searches that lead to the match that was accepted.

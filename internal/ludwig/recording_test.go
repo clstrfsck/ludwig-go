@@ -774,6 +774,8 @@ func TestRecordingWhatAScriptCannotDo(t *testing.T) {
 			[]string{""}},
 		{"AProcedureThatDoesNotCompileInAnother", nil, []any{`\(a ^/$/)`, enter, `\er`, "x"},
 			[]string{"! did not compile: (a ^/$/)", "ED/COMMAND/", "ER", "I/x/"}},
+		{"AProcedureThatPrompts", nil, []any{`\edpr`, enter, "g&Which? &", ctrlA, `\er`, `\ex`, "pr", enter, "foo", enter},
+			[]string{"ED/pr/", "I/g&Which? &/", "UM/+0,1/", "UM/+0,11/", "ER", "EX/pr/"}},
 		{"AVerifyByItself", nil, []any{`\v`, "y"}, []string{"V&&"}},
 		{"TextTypedInSecret", nil, []any{`\2?`, "ab"}, []string{"2?"}},
 		{"NoNameForTheCommand", func(t *testing.T, frame *Frame, ed *Editor, _ *fakeTerminal) {
@@ -824,6 +826,47 @@ func TestRecordingACloseThatIsCancelled(t *testing.T) {
 			want: []string{"I/x/", "ED/other/", "ED/LUDWIG/", "I/z/"},
 			text: "xza foo b|foo foo c|third line|last foo"},
 	})
+}
+
+func TestRecordingPromptsInParameters(t *testing.T) {
+	checkRecordings(t, recordedText, []recordable{
+		{name: "ForTheSecondParameter", setUp: withProcedureOn(boundKey, "R/foo/&With? &/"), keys: []any{boundKey, "bar", enter, "y", "x"},
+			want: []string{"R/foo/bar/", "I/x/"},
+			text: "a barx b|foo foo c|third line|last foo"},
+		{name: "InAReply", keys: []any{`\g`, "&Sure? &", enter, "foo", enter, "y", "x"},
+			want: []string{"G/foo/", "I/x/"},
+			text: "a foox b|foo foo c|third line|last foo"},
+		{name: "ForTheNameOfASpan", setUp: withProcedureOn(boundKey, "G$&Which? &$"), at: markPlace{1, 3},
+			keys: []any{`\m`, `\3j`, `\sdn`, enter, boundKey, "n", enter, "y", "x"},
+			want: []string{"M", "3J", "SD/n/", "G/$n$/", "I/x/"},
+			text: "a foo b|foox foo c|third line|last foo"},
+	})
+}
+
+func TestAnsweredParameters(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		delim   rune
+		text    string
+		replies []string
+		want    string
+	}{
+		{"Plain", '/', "foo", nil, "foo"},
+		{"Prompt", '&', "", []string{"foo"}, "foo"},
+		{"PromptNeverShown", '&', "", nil, ""},
+		{"PromptInside", '/', "&With? &", []string{"foo"}, "foo"},
+		{"PromptForAPrompt", '&', "&What? &", []string{"Sure? ", "foo"}, "foo"},
+		{"ReplyInQuotes", '/', "&With? &", []string{`"foo"`}, `"foo"`},
+		{"ReplyThatNamesASpan", '&', "", []string{"$n$"}, "$n$"},
+		{"ReplyThatPromptsForASpan", '&', "", []string{"$&Which? &$", "n"}, "$n$"},
+		{"PromptInQuotes", '/', "'&With? &'", nil, "'&With? &'"},
+		{"PromptInTheTextOfASpan", '$', "n", []string{"foo"}, "foo"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.want, answeredParam(tc.delim, tc.text, &tc.replies))
+			assert.Empty(t, tc.replies)
+		})
+	}
 }
 
 func TestRecordingAProcedureThatDoesNotCompile(t *testing.T) {

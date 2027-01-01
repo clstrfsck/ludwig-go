@@ -464,7 +464,7 @@ func insertion(op Commands, inserted string) script {
 		return commentOf("no way to write " + inserted)
 	}
 	quoted := inserted
-	if first := []rune(inserted); len(first) > 1 && first[0] == first[len(first)-1] && isNestingDelimiter(first[0]) {
+	if isNested(inserted) {
 		quoted = string(text.TpdLit) + inserted + string(text.TpdLit)
 	}
 	p := newParams(quoted)
