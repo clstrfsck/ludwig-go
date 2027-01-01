@@ -97,7 +97,7 @@ func TestAPasteByTheMouseHidesTheMatches(t *testing.T) {
 	require.Same(t, frame, Screen.searchFrame)
 	ft.SetClipboard("X")
 
-	require.NoError(t, mouseCommand(frame, terminal.Mouse{X: 1, Y: 1, Secondary: true}))
+	require.NoError(t, mouseCommand(frame, secondaryClickAt(1, 1)))
 
 	assert.Nil(t, Screen.searchFrame)
 	assert.Empty(t, markedText(ft, frame))

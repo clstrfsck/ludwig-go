@@ -29,7 +29,7 @@ type outOfKeys struct{}
 
 // typeKeys runs the editor on frame until it has read keys, each of which is
 // typed only once the editor waits for it. A key is a string of characters, or
-// the code of one key. A function among them is called when its turn comes.
+// the code of one key, or an event of the mouse or a paste. A function among them is called when its turn comes.
 func typeKeys(t *testing.T, frame *Frame, ed *Editor, ft *fakeTerminal, keys ...any) {
 	t.Helper()
 	terminal.NewIntroducer(CommandIntroducer)
@@ -44,6 +44,10 @@ func typeKeys(t *testing.T, frame *Frame, ed *Editor, ft *fakeTerminal, keys ...
 				ft.TypeString(key)
 			case int:
 				ft.Type(key)
+			case terminal.Mouse:
+				ft.QueueMouse(key)
+			case terminal.Paste:
+				ft.QueuePaste(key)
 			case func():
 				key()
 			}

@@ -402,17 +402,22 @@ func (t *fakeTerminal) Clipboard() (string, bool) {
 	return t.clipboard[len(t.clipboard)-1], true
 }
 
-// Click queues a click at the 1-based cell (x, y).
-func (t *fakeTerminal) Click(x, y int) {
-	t.keys = append(t.keys, terminal.MouseKey)
-	t.mice = append(t.mice, terminal.Mouse{X: x, Y: y})
-}
+// The events of the mouse at column x of the window's row y.
+func click(x, y int) terminal.Mouse            { return terminal.Mouse{X: x, Y: y} }
+func secondaryClickAt(x, y int) terminal.Mouse { return terminal.Mouse{X: x, Y: y, Secondary: true} }
+func dragFrom(x, y int) terminal.Mouse         { return terminal.Mouse{X: x, Y: y, Drag: terminal.DragStart} }
+func dragTo(x, y int) terminal.Mouse           { return terminal.Mouse{X: x, Y: y, Drag: terminal.DragTo} }
+func dragHeld(x, y int) terminal.Mouse         { return terminal.Mouse{X: x, Y: y, Drag: terminal.DragHold} }
 
-// Wheel queues a step of the wheel, -1 up or 1 down, over the 1-based cell
-// (x, y).
-func (t *fakeTerminal) Wheel(step, x, y int) {
+var (
+	wheelUp   = terminal.Mouse{X: 1, Y: 1, Wheel: -1}
+	wheelDown = terminal.Mouse{X: 1, Y: 1, Wheel: 1}
+)
+
+// QueueMouse queues a mouse event.
+func (t *fakeTerminal) QueueMouse(ev terminal.Mouse) {
 	t.keys = append(t.keys, terminal.MouseKey)
-	t.mice = append(t.mice, terminal.Mouse{X: x, Y: y, Wheel: step})
+	t.mice = append(t.mice, ev)
 }
 
 func (t *fakeTerminal) Pasted() terminal.Paste { return t.pasted }

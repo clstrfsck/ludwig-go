@@ -23,6 +23,7 @@ const (
 // quitCommand handles the quit command
 func quitCommand(frame *Frame, fs *FileState) (*Frame, bool) {
 	if terminal.LudwigMode != terminal.LudwigBatch {
+		shown := frame
 	spanLoop:
 		for span := range spans.frames() {
 			modified := span.Frame
@@ -31,11 +32,14 @@ func quitCommand(frame *Frame, fs *FileState) (*Frame, bool) {
 			}
 			// Show the user the unsaved frame, and leave them in it if they
 			// decline to quit.
+			was := recordedPlaceOf(modified.Dot)
 			modified.Dot = text.MarkCreate(
 				modified.Marks[text.MarkModified].Line,
 				modified.Marks[text.MarkModified].Col,
 				modified.Dot,
 			)
+			recorder.broughtTo(shown, modified, was)
+			shown = modified
 			if terminal.LudwigMode == terminal.LudwigScreen {
 				Screen.Fixup(modified)
 			}
@@ -45,6 +49,7 @@ func quitCommand(frame *Frame, fs *FileState) (*Frame, bool) {
 				break spanLoop
 			case verifyReplyNo, verifyReplyQuit:
 				ExitAbort = true
+				recorder.quitDeclined()
 				return modified, false
 			}
 		}

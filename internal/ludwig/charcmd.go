@@ -36,6 +36,10 @@ func charcmdInsert(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 	}()
 
 	for {
+		lead := count
+		if rept == LeadParamNInt {
+			lead = -count
+		}
 		cmdValid := count <= maximum
 		if cmdValid {
 			maximum -= count
@@ -53,6 +57,7 @@ func charcmdInsert(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 		if fromSpan {
 			return
 		}
+		recorder.tried(CmdInsertChar, rept, lead, cmdValid)
 		key, cmd, ok := nextCharCommand(frame, cmdValid)
 		if !ok {
 			return
@@ -122,13 +127,14 @@ func charcmdDelete(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 	}()
 
 	for {
-		dotCol := frame.Dot.Col
+		dotCol, lead := frame.Dot.Col, count
 		from, length, cmdValid := charRange(dotCol, rept, count)
 		if cmdValid {
 			frame.Dot.Col, count = from, length
 		} else if (rept == LeadParamMinus || rept == LeadParamNInt) &&
 			!fromSpan && count == -1 && dotCol == 1 && joinLines(frame) {
 			frame.Marks[text.MarkEquals] = text.MarkDestroy(frame.Marks[text.MarkEquals])
+			recorder.joined()
 			return
 		}
 
@@ -150,6 +156,7 @@ func charcmdDelete(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 		if fromSpan {
 			return
 		}
+		recorder.tried(CmdDeleteChar, rept, lead, cmdValid)
 		key, cmd, ok := nextCharCommand(frame, cmdValid)
 		if !ok {
 			if saved.restoreIfAbandoned(frame) {
@@ -211,6 +218,7 @@ func charcmdRubout(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 	}()
 
 	for {
+		lead := count
 		if rept == LeadParamPIndef {
 			count = frame.Dot.Col - 1
 		} else {
@@ -238,6 +246,7 @@ func charcmdRubout(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 		if fromSpan {
 			return
 		}
+		recorder.tried(CmdRubout, rept, lead, cmdValid)
 		key, cmd, ok := nextCharCommand(frame, cmdValid)
 		if !ok {
 			if saved.restoreIfAbandoned(frame) {

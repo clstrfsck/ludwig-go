@@ -125,3 +125,37 @@ func TestADirectoryIsListed(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, "F.TXT", opened.Span.Name)
 }
+
+func TestFEOfAFileThatTheFrameMayHave(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		has, asks string // with DIR for the directory
+		want      bool
+	}{
+		{"TheSameFile", "FE|DIR/a.txt|", "FE|DIR/a.txt|", true},
+		{"TheSameFileByAnotherName", "FE|DIR/a.txt|", "FE|DIR/sub/../link.txt|", true},
+		{"ANewFile", "FO|DIR/new.txt|", "FE|DIR/new.txt|", true},
+		{"AnotherNewFile", "FO|DIR/new.txt|", "FE|DIR/newer.txt|", false},
+		{"AnotherFile", "FE|DIR/a.txt|", "FE|DIR/b.txt|", false},
+		{"OnlyRead", "FI|DIR/a.txt|", "FE|DIR/a.txt|", false},
+		{"ReadFromAnother", "FI|DIR/b.txt| FO|DIR/a.txt|", "FE|DIR/a.txt|", false},
+		{"WithSettings", "FE|DIR/a.txt|", "FE|-z DIR/a.txt|", false},
+		{"AsksForNoName", "FE|DIR/a.txt|", "FE&&", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			frame, ed, dir, ft := directoryTest(t)
+			require.NoError(t, os.Symlink(filepath.Join(dir, "a.txt"), filepath.Join(dir, "link.txt")))
+			in := func(commands string) string { return strings.ReplaceAll(commands, "DIR", dir) }
+			_, ok := runCommands(t, frame, ed, in(tc.has), "I/typed/")
+			require.True(t, ok)
+			before, files := resultOf(frame), [2]int{frame.InputFile, frame.OutputFile}
+			ft.idle = func() { panic("it asked for a name") }
+
+			_, ok = runCommands(t, frame, ed, in(tc.asks))
+
+			assert.Equal(t, tc.want, ok)
+			assert.Equal(t, before, resultOf(frame))
+			assert.Equal(t, files, [2]int{frame.InputFile, frame.OutputFile})
+		})
+	}
+}

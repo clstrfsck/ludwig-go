@@ -970,7 +970,7 @@ Leaves a back-reference for ER to return.
 #### EK — Edit Kill
 
 Destroy a named frame and its contents. Fails if the frame has files attached, is
-currently being edited, or is a special frame.
+currently being edited, is being recorded into (UL), or is a special frame.
 
 #### ER — Edit Return
 
@@ -1002,6 +1002,7 @@ other:
   counts as modified once edited, unless it is empty, but special frames never do. A
   read-only frame (3.2) shows `read-only` instead.
 - **Keyboard mode:** `insert`, `overtype` or `command` (5.1).
+- **Recording:** `recording` comes last while UL is recording what is typed.
 
 ES takes no parameters, always succeeds, and leaves Dot, the marks and the text alone. Like
 most commands it removes the marks of option `G`. In a command procedure each ES shows a
@@ -1038,6 +1039,10 @@ If the frame has no input file, its text is highlighted by the output file's nam
 #### FE — File Edit
 
 Open both input and output files. `-FE` writes and closes both.
+
+It fails if the frame has a file, unless it is editing the one named already. FE then
+succeeds and does nothing, so a procedure can be run again. An FE with options, or that
+prompts for the name, always fails if the frame has a file. In the Pascal editor every FE did.
 
 #### FF — File Settings
 
@@ -1357,6 +1362,94 @@ A key bound to a single command with no leading parameter runs it as if it were
 typed, so that a replace asks before each change, as a typed one does. Any other
 procedure, including one in brackets, runs as a command procedure, and so does I or
 O alone, so that the key puts in its text rather than switching modes.
+
+#### UL — Learn
+
+Record what is typed, and done with the mouse, as a command procedure.
+
+- `UL/name/`: Make the frame `name` and start recording into it
+- `UL`: Stop recording, and write the procedure in the frame
+- `-UL`: Abandon the recording, writing nothing
+
+UL is typed as `UL`, and asks for a name only when nothing is being recorded. `ED/name/`
+then opens the procedure, to be read and changed, and `EX/name/` runs it.
+
+**Starting** makes the frame, and says `Recording into NAME.` It fails if there is a span or
+a frame of that name, or if something is being recorded already.
+
+**Stopping** says how many commands were written, such as `3 commands written into NAME.`
+Comments do not count. If there are no commands, it says so and writes nothing. If text has
+been put in the frame, the procedure goes after that text. Dot is left at the start of the
+procedure. EK refuses to kill the frame during the recording, so it is always there to
+write to.
+
+**Abandoning** says `Recording into NAME abandoned.` and removes the frame, unless it has text in
+it or is being edited.
+
+UL and -UL fail with "Nothing is being recorded." if nothing is.
+
+**What is written** does the same to the text as what was typed, in the command set in use, with
+one command to a line:
+
+- A key is written as its command, or, if UK bound it to a procedure, as that procedure
+  in brackets. Doing the same again raises the count.
+- Text is written as I or O (TI or TO in the new command set), with what was rubbed
+  out left out. Text that wrapped has SL between its lines.
+- Lines that a rubout joined are joined with the highest user mark that is not set, which is then
+  taken away, as in `9M`, `-A`, `>J`, `@9D`, `-9M`. If they are all set, mark 1 is used.
+- A reply to a prompt is written as the command's parameter.
+- A search is written if a match was accepted, with a count of the matches it took to get
+  there. If option F went back to a match that no search from there finds, such as one around
+  Dot, it is a UM such as `UM/+0,4/ ! the match`, after a `0G` that sets the target. A search
+  that failed, was given up or was undone is a `0G` too, if a later one uses its target.
+  A replace that asked is written as the replacements that were agreed to.
+- A command line in brackets is written as it was typed, but for a key that does not print, or
+  that was bound during the recording. Its command or procedure is written in its place, as the
+  key may mean nothing when the script is compiled.
+- What was undone is left out, unless it was redone. So is a command that failed, but if it did
+  something first it is written with an empty exit handler.
+- Undoing does not take back a mark, span, option, key, keyboard mode or frame that a command
+  set or made, so that is still written, by itself. A mark or a span is set where undoing left
+  it, as in `UM/+2,1/ ! to set it again`, `2M`, `UM/-2,1/ ! put back`. The same goes for a
+  command that changed no text but came after what was undone. What cannot be set by itself,
+  such as tab stops from a line that is gone, or an EP that takes its parameter from a span, is
+  a comment. What a command set in several frames is written in the order that it was set, with
+  the EDs and ERs that the command went by, so a later ER goes where it did when it was typed.
+- What was redone is written before what was set after it was first done, as redoing it does not
+  set again what it set.
+- A quit that is declined is not written, as the script could then quit. Going to the edits
+  that would have been lost is, as an ER or an ED if they are in another frame, and a UM such as
+  `UM/-3,7/ ! did not quit`. A procedure that asked to quit is a comment, with what it did
+  before that left out, but these still go to where it ended.
+- The keyboard mode is set first if what follows depends on it.
+- What has no command is written as a comment, as is a procedure that was interrupted. The EDs
+  and ERs that it went by, and for a procedure a UM in each frame, then go to where it ended.
+- A file opened from a list of files, or from outside the editor, is written as a comment, an ED
+  to its frame, and an FE with its full name. If the file went in the frame that the editor was
+  in, there is no ED. The script can be run again in the same session, but it stops at the FE
+  if the frame has another file. For a new file the FE is followed by an FO in case there is
+  still no such file, as in `FE|/a/new|[:FO|/a/new|]`. A directory is written as FD.
+- A line that would be too long for a frame is split, or is a comment if it cannot be.
+- The UL that starts the recording and the one that stops it are left out.
+
+**The mouse** (2.1) is written as the commands that do the same, from where Dot was to where it
+went, not from the place on the screen:
+
+- A click is `UM/+2,5/ ! click`, for two lines down at column 5. Several in a row are written
+  as one. A click that moves nothing is left out.
+- A drag is a UM to its start, unless Dot is there, then one to its end, such as
+  `UM/+3,9/ ! drag`. The Equals mark is then at its start, for `=D` and the like.
+- Deleting the selection is `=D`, and copying it is `=UT`. A paste that replaces it is `=D`, then I.
+- A secondary click that pastes is a UM, then the paste as I.
+- The wheel is left out, unless it moved Dot, when it is written as a click.
+- If the Equals mark is used where these commands, or others, would leave it elsewhere, two
+  UM commands first put it and Dot where they were. If a procedure stopped and the mark that it
+  may have used was not set, a `0D` first takes the mark away, for it to stop there again.
+
+UL is allowed only in screen mode, and not in a command procedure, nor in brackets on a
+command line. An interrupt abandons a command, but not the recording. Quitting loses the
+recording. No key is bound to UL by default; `UK/function-4/UL&&/` binds one that starts and
+stops. -UL has to be typed, as a key bound to it would be a procedure. ES shows whether Ludwig is recording. The Pascal editor had no such command.
 
 #### UM — Move Dot
 

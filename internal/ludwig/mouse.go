@@ -57,6 +57,7 @@ func mouseCommand(frame *Frame, ev terminal.Mouse) error {
 			Screen.hideSelection()
 			if line := Screen.nearestLineForDot(frame, ev.Wheel > 0); line != nil {
 				frame.Dot = text.MarkCreate(line, frame.Dot.Col, frame.Dot)
+				recorder.mouseMoved(byWheel)
 			}
 		}
 		return nil
@@ -69,6 +70,7 @@ func mouseCommand(frame *Frame, ev terminal.Mouse) error {
 	default:
 		Screen.hideSelection()
 		frame.jumpTo(line, col)
+		recorder.mouseMoved(byClick)
 	}
 	return nil
 }
@@ -105,8 +107,10 @@ func secondaryClick(frame *Frame, ev terminal.Mouse) error {
 	from := text.MarkCreate(frame.Dot.Line, frame.Dot.Col, nil)
 	defer text.MarkDestroy(from)
 	frame.Dot = text.MarkCreate(line, col, frame.Dot)
+	recorder.mouseMoved(byClick)
 	err := insertPaste(frame, terminal.Paste{Text: copied})
 	frame.Marks[text.MarkEquals] = text.MarkCreate(from.Line, from.Col, frame.Marks[text.MarkEquals])
+	recorder.equalsLeft()
 	return err
 }
 

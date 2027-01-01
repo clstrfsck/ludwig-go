@@ -6,7 +6,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
 )
 
@@ -132,7 +131,7 @@ func TestMoveDotDoesAsAClickDoes(t *testing.T) {
 	clicked.Dot.Col = 2
 	Screen.Fixup(clicked)
 	row := clicked.LineFromNumber(3).ScrRowNr()
-	require.NoError(t, mouseCommand(clicked, terminal.Mouse{X: 9, Y: row}))
+	require.NoError(t, mouseCommand(clicked, click(9, row)))
 	require.Zero(t, ft.beeps)
 	dot, equals := *clicked.Dot, *clicked.Marks[text.MarkEquals]
 	want := [4]int{dot.Line.Number(), dot.Col, equals.Line.Number(), equals.Col}

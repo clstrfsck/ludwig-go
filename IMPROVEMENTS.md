@@ -70,7 +70,11 @@ A frame holds 500,000 characters by default (`FileData.Space`) and at most
 be paged through with `FP`. The caps suited memory on the original
 machines; in Go they could be lifted or raised a long way.
 
-### 5. Keystroke macros
+### 5. Keystroke macros (done)
+
+Done: `UL/name/` records what is typed, and done with the mouse, as a command
+procedure in a frame, to be read, edited and run. `UR` is not needed, as `EX`
+runs it. The design is in `docs/archive/MACROS.md`.
 
 `CmdUserLearn` and `CmdUserRecall` exist as commands with no
 implementation. Spans cover some of the same ground, but recording
@@ -595,13 +599,13 @@ likewise keeps the line storage.
 
 ## Suggested order
 
-Items 1 to 4, 6 to 10, 13 to 16, 20 and 21 are done, as are the five steps of
+Items 1 to 10, 13 to 16, 20 and 21 are done, as are the five steps of
 item 19. The groundwork for **line length (item 18)** is done, but raising the
 limit is deferred until the tab ruler has an answer. Until then a longer line is
 still split when its file is read, and saving writes the added line breaks, the
 only item left where Ludwig changes a file without being asked.
 
-Items 5 and 17 are independent of each other, and could each be a branch at
-any time. Items 11 and 12 change how the screen is drawn and need plans of
-their own. The clearer errors in item 19 are postponed, as they could change
-many system tests. Item 22 was rejected.
+Item 17 is independent of the others, and could be a branch at any time.
+Items 11 and 12 change how the screen is drawn and need plans of their own.
+The clearer errors in item 19 are postponed, as they could change many system
+tests. Item 22 was rejected.

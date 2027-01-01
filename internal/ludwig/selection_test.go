@@ -12,9 +12,9 @@ import (
 )
 
 func drag(frame *Frame, x, y int, to ...[2]int) {
-	mouseCommand(frame, terminal.Mouse{X: x, Y: y, Drag: terminal.DragStart})
+	mouseCommand(frame, dragFrom(x, y))
 	for _, cell := range to {
-		mouseCommand(frame, terminal.Mouse{X: cell[0], Y: cell[1], Drag: terminal.DragTo})
+		mouseCommand(frame, dragTo(cell[0], cell[1]))
 	}
 }
 
@@ -38,14 +38,14 @@ func TestADragBackShrinksAndTurnsTheSelection(t *testing.T) {
 	frame, lines, ft := mouseScreen(t, []string{"abcd", "efgh", "ijkl"}, 0)
 
 	drag(frame, 2, 2, [2]int{4, 3})
-	mouseCommand(frame, terminal.Mouse{X: 4, Y: 2, Drag: terminal.DragTo})
+	mouseCommand(frame, dragTo(4, 2))
 	assert.ElementsMatch(t, [][2]int{{2, 2}, {3, 2}}, markedCells(ft))
 
-	mouseCommand(frame, terminal.Mouse{X: 4, Y: 1, Drag: terminal.DragTo})
+	mouseCommand(frame, dragTo(4, 1))
 	assert.ElementsMatch(t, [][2]int{{4, 1}, {5, 1}, {1, 2}}, markedCells(ft))
 	assert.Equal(t, [2]any{lines[0], 4}, markAt(frame.Dot))
 
-	mouseCommand(frame, terminal.Mouse{X: 2, Y: 2, Drag: terminal.DragTo})
+	mouseCommand(frame, dragTo(2, 2))
 	assert.Empty(t, markedCells(ft))
 }
 
@@ -82,18 +82,17 @@ func TestADragFromOutsideTheWindowSelectsNothing(t *testing.T) {
 }
 
 func TestWhatHidesTheSelection(t *testing.T) {
-	click := terminal.Mouse{X: 1, Y: 1}
 	for _, tc := range []struct {
 		name string
 		act  func(*Frame)
 		kept bool
 	}{
-		{"AClick", func(frame *Frame) { mouseCommand(frame, click) }, false},
+		{"AClick", func(frame *Frame) { mouseCommand(frame, click(1, 1)) }, false},
 		{"TheWheelMovingDot", func(frame *Frame) {
-			mouseCommand(frame, terminal.Mouse{X: 1, Y: 1, Wheel: 1})
-			mouseCommand(frame, terminal.Mouse{X: 1, Y: 1, Wheel: 1})
+			mouseCommand(frame, wheelDown)
+			mouseCommand(frame, wheelDown)
 		}, false},
-		{"TheWheelLeavingDot", func(frame *Frame) { mouseCommand(frame, terminal.Mouse{X: 1, Y: 1, Wheel: 1}) }, true},
+		{"TheWheelLeavingDot", func(frame *Frame) { mouseCommand(frame, wheelDown) }, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			withoutTheme(t)
@@ -114,7 +113,7 @@ func TestADragAfterTheSelectionIsHiddenIsIgnored(t *testing.T) {
 	drag(frame, 1, 1, [2]int{3, 1})
 	Screen.hideSelection()
 
-	mouseCommand(frame, terminal.Mouse{X: 4, Y: 2, Drag: terminal.DragTo})
+	mouseCommand(frame, dragTo(4, 2))
 
 	assert.Equal(t, 3, frame.Dot.Col)
 }
@@ -296,7 +295,7 @@ func TestAPasteReplacesTheSelectionOnlyIfItFits(t *testing.T) {
 }
 
 func hold(frame *Frame, x, y int) {
-	mouseCommand(frame, terminal.Mouse{X: x, Y: y, Drag: terminal.DragHold})
+	mouseCommand(frame, dragHeld(x, y))
 	Screen.Fixup(frame)
 }
 
@@ -347,7 +346,7 @@ func TestHoldingADragScrollsALineAtATime(t *testing.T) {
 func TestASecondaryClickCopiesTheSelection(t *testing.T) {
 	frame, _, ft := selectionFrameOf(t, [2]int{3, 2}, [2]int{3, 1}, "abcd", "efgh")
 
-	require.NoError(t, mouseCommand(frame, terminal.Mouse{X: 1, Y: 1, Secondary: true}))
+	require.NoError(t, mouseCommand(frame, secondaryClickAt(1, 1)))
 
 	assert.Equal(t, []string{"cd\nef"}, ft.clipboard)
 	assert.Equal(t, []string{"abcd", "efgh"}, frameText(frame))
@@ -371,7 +370,7 @@ func TestASecondaryClickPastesWhereItIs(t *testing.T) {
 			frame, _, ft := selectionFrameOf(t, [2]int{3, 2}, [2]int{3, 2}, "abcd", "efgh")
 			ft.SetClipboard("X\nY")
 
-			require.NoError(t, mouseCommand(frame, terminal.Mouse{X: tc.x, Y: tc.y, Secondary: true}))
+			require.NoError(t, mouseCommand(frame, secondaryClickAt(tc.x, tc.y)))
 
 			equals := frame.Marks[text.MarkEquals]
 			assert.Equal(t, tc.want, frameText(frame))
@@ -403,7 +402,7 @@ func TestASecondaryClickThatCannotPasteLeavesDotAlone(t *testing.T) {
 				frame.Options.Set(text.OptReadOnly)
 			}
 
-			err := mouseCommand(frame, terminal.Mouse{X: 1, Y: tc.y, Secondary: true})
+			err := mouseCommand(frame, secondaryClickAt(1, tc.y))
 
 			assert.Equal(t, tc.fails, err != nil)
 			assert.Equal(t, []string{"abcd"}, frameText(frame))
@@ -416,7 +415,7 @@ func TestASecondaryClickReportsAPasteThatFails(t *testing.T) {
 	frame, _, ft := selectionFrameOf(t, [2]int{3, 1}, [2]int{3, 1}, "abcd")
 	ft.SetClipboard(strings.Repeat("x", text.MaxStrLen+1))
 
-	assert.Error(t, mouseCommand(frame, terminal.Mouse{X: 1, Y: 1, Secondary: true}))
+	assert.Error(t, mouseCommand(frame, secondaryClickAt(1, 1)))
 
 	assert.Equal(t, []string{"abcd"}, frameText(frame))
 }

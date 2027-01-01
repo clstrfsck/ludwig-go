@@ -23,6 +23,10 @@ type parseState struct {
 	fromSpan     bool
 	// line is the number of currentPoint's line, from 1 at the start of the span.
 	line int
+	// commentLine is the line of the last comment read, or 0.
+	commentLine int
+	// end is set once the end of the commands has been read.
+	end commandsEnd
 }
 
 func isInterpCmd(cmd Commands) bool {
@@ -104,6 +108,7 @@ func nextKey(ps *parseState) bool {
 		if terminal.Interrupted() {
 			return false
 		}
+		recorder.keyRead(ps.key)
 	} else {
 		if (ps.currentPoint.Line == ps.endPoint.Line) &&
 			(ps.currentPoint.Col == ps.endPoint.Col) {
@@ -128,7 +133,9 @@ func nextKey(ps *parseState) bool {
 
 func nextNonBl(ps *parseState) bool {
 	for {
+		var from int
 		for {
+			from = ps.currentPoint.Col
 			if !nextKey(ps) {
 				return false
 			}
@@ -142,6 +149,9 @@ func nextNonBl(ps *parseState) bool {
 				break
 			}
 		}
+		if ps.key == 0 {
+			ps.end = commandsEnd{line: ps.line, col: from, inComment: ps.commentLine == ps.line}
+		}
 		if ps.key != '!' {
 			return true
 		}
@@ -150,6 +160,7 @@ func nextNonBl(ps *parseState) bool {
 			return false
 		}
 		ps.currentPoint.Col = ps.currentPoint.Line.Used + 1
+		ps.commentLine = ps.line
 	}
 }
 
@@ -377,6 +388,9 @@ func scanTrailingParam(frame *Frame, ps *parseState, command Commands, repSym Le
 func scanCommand(frame *Frame, ps *parseState, fullScan bool) (*Frame, bool) {
 	start, line := ps.currentPoint, ps.line
 	start.Col-- // The command's first key has been read.
+	if !ps.fromSpan {
+		recorder.commandBegins()
+	}
 	frame, repSym, repCount, ok := scanLeadingParam(frame, ps)
 	if !ok {
 		return frame, false
@@ -390,6 +404,9 @@ func scanCommand(frame *Frame, ps *parseState, fullScan bool) (*Frame, bool) {
 
 	bound := CmdTable.binding(ps.key)
 	command := bound.Command
+	if !ps.fromSpan {
+		recorder.keyIsCommand(bound)
+	}
 	if bound.Rep != LeadParamNone {
 		if repSym != LeadParamNone {
 			return errorMsg(frame, ps, "Illegal leading parameter"), false
@@ -547,6 +564,10 @@ func scanSimpleCommand(
 	if !allowed {
 		return errorMsg(frame, ps, "Illegal leading parameter"), pc1, false
 	}
+	if command == CmdUserLearn && fullScan && !ps.fromSpan {
+		ps.status = MsgNotInAProcedure // which brackets on a command line are
+		return frame, pc1, false
+	}
 
 	if command == CmdVerify {
 		ps.verifyCount++
@@ -616,6 +637,7 @@ func codeCompile(frame *Frame, c *compiler, span *Span, fromSpan bool) (*Frame, 
 	defer func() {
 		if ps.status != "" {
 			ExitAbort = true
+			recorder.compileFailed()
 			ShowMessage(ps.status)
 		}
 	}()
@@ -665,6 +687,7 @@ func codeCompile(frame *Frame, c *compiler, span *Span, fromSpan bool) (*Frame, 
 		Ref:   1,
 		Code:  ps.codeBase + 1,
 		Len:   ps.pc,
+		End:   ps.end,
 		FLink: c.list.FLink,
 		BLink: c.list,
 	}
@@ -803,7 +826,9 @@ func codeInterpret(
 						ShowMessage(DbgCodePtrIsNil)
 						return frame, false, at
 					}
-					frame, _, _ = codeInterpret(frame, ed, currRep, currCnt, currCode, true)
+					var ok bool
+					frame, ok, _ = codeInterpret(frame, ed, currRep, currCnt, currCode, true)
+					recorder.keyEnded(ok)
 
 				case CmdVerify:
 					if !verifyAlways[currCnt] {

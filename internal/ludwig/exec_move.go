@@ -147,6 +147,7 @@ func execArrowCommand(s *execState) {
 				s.tparam,
 				s.fromSpan,
 			)
+			recorder.tried(CmdSplitLine, LeadParamNone, 1, s.cmdSuccess)
 		}
 	} else {
 		s.cmdSuccess = arrowCommand(s.currentFrame, s.command, s.rept, s.count, s.fromSpan)

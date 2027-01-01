@@ -152,10 +152,7 @@ func (frame *Frame) showListing(listing *directoryListing, nr int) {
 		frame.Marks[i] = text.MarkDestroy(frame.Marks[i])
 	}
 	frame.removeLines()
-	var lines []*text.Line
-	for _, s := range listing.lines {
-		lines = append(lines, newTextLine(s))
-	}
+	lines := newTextLines(listing.lines)
 	text.LinesInject(lines, frame.LastLine())
 	// Lines lose any colours when they are put in a frame.
 	if styles, ok := newListingStyles(); ok {
@@ -166,6 +163,14 @@ func (frame *Frame) showListing(listing *directoryListing, nr int) {
 	}
 	frame.listing = listing
 	frame.Dot = text.MarkCreate(frame.LineFromNumber(nr), listingNameCol, frame.Dot)
+}
+
+func newTextLines(strs []string) []*text.Line {
+	var lines []*text.Line
+	for _, s := range strs {
+		lines = append(lines, newTextLine(s))
+	}
+	return lines
 }
 
 // newTextLine returns a line holding s, in no frame.

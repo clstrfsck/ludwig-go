@@ -86,11 +86,11 @@ func commandFrame(t testing.TB, lines ...string) (*Frame, *Editor, *fakeTerminal
 	return frame, ed, ft
 }
 
-// bindProcedure makes key run procedure, as UK does. commandFrame puts back what
+// bindProcedure makes key run the lines of procedure, as UK does. commandFrame puts back what
 // it replaces.
-func bindProcedure(t *testing.T, frame *Frame, ed *Editor, key int, procedure string) {
+func bindProcedure(t *testing.T, frame *Frame, ed *Editor, key int, procedure ...string) {
 	t.Helper()
-	_, err := userKey(frame, ed.codeStore(), ed.heapFrame(), literalTpar(string(rune(key))), literalTpar(procedure))
+	_, err := userKey(frame, ed.codeStore(), ed.heapFrame(), literalTpar(string(rune(key))), linesTpar(procedure))
 	require.NoError(t, err)
 }
 

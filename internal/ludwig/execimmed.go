@@ -47,6 +47,7 @@ outerLoop:
 		ed.stopped = nil
 		if !wrapping {
 			text.BeginStep(frame.Frame)
+			recorder.begin(frame)
 		}
 		wrapping = false
 
@@ -123,6 +124,7 @@ outerLoop:
 					if terminal.WindingUp() && inputLen > 0 && cmdSuccess {
 						frame.ModifiedAtDot()
 					}
+					recorder.typingInterrupted()
 					skipExec = true
 					break
 				}
@@ -131,7 +133,9 @@ outerLoop:
 				}
 				if cmdSuccess {
 					frame.ModifiedAtDot()
+					recorder.typedText(frame, inputLen)
 					frame.Marks[text.MarkEquals] = text.MarkCreate(frame.Dot.Line, frame.Dot.Col-inputLen, frame.Marks[text.MarkEquals])
+					recorder.equalsAfterText(inputLen)
 				} else {
 					skipExec = true
 					break
@@ -171,8 +175,10 @@ outerLoop:
 							}
 							frame.Dot.Col = col1 + 1
 							frame.Marks[text.MarkEquals], _ = text.SplitLine(frame.Dot, 0, frame.Marks[text.MarkEquals])
-							frame.Marks[text.MarkEquals].Line.TrimBlanks()
+							above := frame.Marks[text.MarkEquals].Line
+							above.TrimBlanks()
 							frame.Dot.Col += frame.MarginRight - col1
+							recorder.wrapped(frame.MarginRight-col1, col1-above.Used)
 							text.FitTabs()
 							wrapping = true
 							continue outerLoop
@@ -181,6 +187,8 @@ outerLoop:
 					} else {
 						terminal.Beep()
 						frame.Dot.Col--
+						recorder.tried(CmdLeft, LeadParamNone, 1, true)
+						recorder.equalsLeft()
 						terminal.MoveCurs(
 							dotScreenCol(frame),
 							frame.Dot.Line.ScrRowNr(),
@@ -204,7 +212,9 @@ outerLoop:
 			Screen.endTyping(frame, CmdTable.binding(key).Command)
 			// The command is a step of its own, apart from what was typed
 			// before it.
+			recorder.end(frame, true)
 			text.BeginStep(frame.Frame)
+			recorder.begin(frame)
 			if key == terminal.PasteKey {
 				frame, cmdSuccess = pasteCommand(frame, ed)
 			} else if actsOnSelection(frame, key) {
@@ -214,11 +224,13 @@ outerLoop:
 				frame, cmdSuccess = closeCommand(frame, ed.Files())
 			} else if key == terminal.OpenKey {
 				Screen.hideSelection()
+				recorder.askComment("opened files from outside the editor")
 				frame, cmdSuccess = openFiles(frame, ed, terminal.FilesToOpen())
 			} else if key == CommandIntroducer {
 				var ok bool
 				frame, ok = codeCompile(frame, ed.codeStore(), &cmdSpan, false)
 				if ok {
+					recorder.askLine(ed.codeStore().at(cmdSpan.Code.Code), cmdSpan.Code.isOneCommand())
 					frame, cmdSuccess, _ = codeInterpret(
 						frame,
 						ed,
@@ -233,12 +245,15 @@ outerLoop:
 			} else if own := frame.ownKey(key); own != nil {
 				Screen.hideSearch()
 				Screen.hideSelection()
+				recorder.askComment("pressed " + keyName(key) + " in a list of files")
 				frame, cmdSuccess = own(frame, ed)
 			} else {
+				recorder.askBinding(CmdTable.binding(key))
 				frame, cmdSuccess = runBinding(frame, ed, CmdTable.binding(key))
 			}
 		}
 
+		recorder.end(frame, cmdSuccess)
 		text.EndStep()
 
 		if terminal.Interrupted() {
@@ -490,7 +505,12 @@ func runBinding(frame *Frame, ed *Editor, b *keyBinding) (*Frame, bool) {
 		Screen.hideSearch()
 		Screen.hideSelection()
 		Screen.noteTyping(frame)
-		return frame, frame.insertToTabStop(b.count())
+		from := frame.Dot.Col
+		ok := frame.insertToTabStop(b.count())
+		if ok {
+			recorder.tabbed(frame, from)
+		}
+		return frame, ok
 	}
 	return ed.Execute(frame, b.Command, b.Rep, b.count(), b.Tpar, false)
 }

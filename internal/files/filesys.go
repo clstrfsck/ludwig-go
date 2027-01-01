@@ -735,6 +735,16 @@ func FileParamArgs(param string) []string {
 	return args
 }
 
+// PlainFileParam returns the full name of the file that the parameter of a file command
+// names, or reports that it has options too, or no name.
+func PlainFileParam(param string) (string, bool) {
+	split := splitFileParam(strings.TrimSpace(param))
+	if split.name == "" || len(split.options) > 0 || !expandFilename(&split.name) {
+		return "", false
+	}
+	return split.name, true
+}
+
 // fileParam is the parameter of a file command, split up.
 type fileParam struct {
 	options    []string // with their values

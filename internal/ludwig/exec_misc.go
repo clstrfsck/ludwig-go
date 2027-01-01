@@ -17,6 +17,7 @@ func execDump(s *execState) {
 func execStringCommand(s *execState) {
 	if s.currentFrame == s.ed.cmdFrame() {
 		ShowMessage(MsgNotWhileEditingCmd)
+		recorder.refusedHere()
 		s.returned = true
 		return
 	}
@@ -74,6 +75,7 @@ func execCommand(s *execState) {
 		if editMode != modeCommand {
 			previousMode = editMode
 			editMode = modeCommand
+			recorder.modeSet(anyMode, true)
 		} else {
 			s.returned = true
 			return
@@ -81,6 +83,7 @@ func execCommand(s *execState) {
 	} else {
 		if editMode == modeCommand {
 			editMode = previousMode
+			recorder.modeSet(anyMode, false)
 		} else {
 			if terminal.LudwigMode != terminal.LudwigScreen {
 				ShowMessage(MsgScreenModeOnly)
@@ -91,6 +94,8 @@ func execCommand(s *execState) {
 				s.returned = true
 				return
 			}
+			recorder.typedText(s.currentFrame, 1)
+			recorder.equalsLeft()
 		}
 	}
 	s.cmdSuccess = true
@@ -127,6 +132,9 @@ func execUserCommandIntroducer(s *execState) {
 	}
 	s.cmdErr = userCommandIntroducer(s.currentFrame)
 	s.cmdSuccess = s.cmdErr == nil
+	if s.cmdSuccess {
+		recorder.typedText(s.currentFrame, 1)
+	}
 }
 
 func execUserTrimBlanks(s *execState) {
@@ -198,7 +206,10 @@ func execUserSubprocess(s *execState) {
 }
 
 func execUserUndo(s *execState) {
+	history := s.currentFrame.History
+	before := history.Steps()
 	s.cmdSuccess = userUndo(s.currentFrame, s.rept, s.count)
+	recorder.undid(s.currentFrame, before-history.Steps())
 }
 
 func execValidate(s *execState) {

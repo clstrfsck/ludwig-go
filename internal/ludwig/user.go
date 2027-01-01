@@ -3,6 +3,7 @@
 package ludwig
 
 import (
+	"strings"
 	"unicode"
 
 	"ludwig-go/internal/files"
@@ -102,6 +103,7 @@ func userCommandIntroducer(frame *Frame) error {
 	temp := text.NewStrFrom(string(rune(CommandIntroducer)))
 	cmdSuccess := true
 	padding := text.PaddingAt(frame.Dot)
+	recorder.modeUsed()
 
 	switch editMode {
 	case modeInsert:
@@ -162,24 +164,38 @@ func userKey(frame *Frame, c *compiler, frameHeap *Frame, key *text.TPar, strng 
 	if frame, ok = codeCompile(frame, c, keySpan, true); !ok {
 		return frame, text.ErrQuiet
 	}
-	// discard code_ptr, if it exists, NOW!
-	CmdTable.binding(keyCode).Code = c.discard(CmdTable.binding(keyCode).Code)
-	CmdTable.binding(keyCode).Tpar = nil
-	CmdTable.binding(keyCode).Rep = LeadParamNone
+	binding := CmdTable.binding(keyCode)
+	c.discard(binding.Code)
 
 	code := keySpan.Code
-	if code.isOneCommand() && (c.at(code.Code).Rep == LeadParamNone) &&
-		!specialCommand(c.at(code.Code).Op) && !takesTextOnlyInSpans(c.at(code.Code).Op) {
-		// simple command, put directly into lookup table
-		CmdTable.binding(keyCode).Command = c.at(code.Code).Op
-		CmdTable.binding(keyCode).Tpar = c.at(code.Code).Tpar
-		c.at(code.Code).Tpar = nil
+	first := c.at(code.Code)
+	if code.isOneCommand() && first.Rep == LeadParamNone &&
+		!specialCommand(first.Op) && !takesTextOnlyInSpans(first.Op) {
+		*binding = keyBinding{Command: first.Op, Tpar: first.Tpar}
 	} else {
-		CmdTable.binding(keyCode).Command = CmdExtended
-		CmdTable.binding(keyCode).Code = code
+		*binding = keyBinding{Command: CmdExtended, Code: code, Procedure: inBrackets(strng, code.End)}
 		keySpan.Code = nil
 	}
+	recorder.keyBound(keyCode)
 	return frame, nil
+}
+
+// inBrackets returns the lines of procedure up to end, in brackets.
+func inBrackets(procedure *text.TPar, end commandsEnd) string {
+	var out strings.Builder
+	out.WriteByte('(')
+	line := procedure
+	for range end.line - 1 {
+		out.WriteString(line.Str.Slice(1, line.Len))
+		out.WriteByte('\n')
+		line = line.Con
+	}
+	out.WriteString(line.Str.Slice(1, min(line.Len, end.col-1)))
+	if end.inComment {
+		out.WriteByte('\n')
+	}
+	out.WriteByte(')')
+	return out.String()
 }
 
 // userParent suspends Ludwig and returns to the parent shell, then redraws,

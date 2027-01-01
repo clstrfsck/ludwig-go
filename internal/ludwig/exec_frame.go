@@ -34,6 +34,7 @@ func execFileExecute(s *execState) {
 func (s *execState) executeFile(mayHaveNoCommands bool) {
 	if s.currentFrame == s.ed.cmdFrame() {
 		ShowMessage(MsgNotWhileEditingCmd)
+		recorder.refusedHere()
 		s.returned = true
 		return
 	}
@@ -133,6 +134,7 @@ func execSpanCommand(s *execState) {
 			} else {
 				s.cmdErr = spans.create(s.ed.codeStore(), newName, s.theMark, s.currentFrame.Dot)
 				s.cmdSuccess = s.cmdErr == nil
+				recorder.spanSet(newName)
 			}
 
 		case CmdSpanJump:
@@ -155,6 +157,7 @@ func execSpanCommand(s *execState) {
 
 					if newFrame, ok := FrameEdit(s.currentFrame, fr.Span.Name); ok {
 						s.currentFrame = newFrame
+						recorder.wentTo(newFrame)
 						if fr.Marks[text.MarkEquals] != nil {
 							fr.Marks[text.MarkEquals] = text.MarkDestroy(fr.Marks[text.MarkEquals])
 						}
@@ -232,6 +235,7 @@ func execSpanAssign(s *execState) {
 		return
 	}
 	newName := request.Str.Slice(1, request.Len)
+	recorder.spanSet(newName)
 	newSpan, found := spans.find(newName)
 	if found {
 		if s.cmdErr = checkEditable(frameOf(newSpan.MarkOne.Line.Frame())); s.cmdErr != nil {

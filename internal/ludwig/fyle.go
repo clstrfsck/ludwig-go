@@ -487,6 +487,27 @@ func getFileArgs(frame *Frame, tparam *text.TPar, command Commands) ([]string, e
 	return files.FileParamArgs(tpFileName.Str.Slice(1, tpFileName.Len)), nil
 }
 
+// editsAlready reports whether frame is editing the file that tparam, a parameter of FE,
+// names with no options. It does not prompt for the name, as FE fails without asking for it
+// in a frame with any other file.
+func (fs *FileState) editsAlready(frame *Frame, tparam *text.TPar) bool {
+	if frame.OutputFile == 0 || paramsOf(tparam).mayPrompt() {
+		return false
+	}
+	var request text.TPar
+	if err := tparGet1(frame, tparam, CmdFileEdit, &request); err != nil {
+		return false
+	}
+	name, ok := files.PlainFileParam(request.Str.Slice(1, request.Len))
+	return ok && fs.editsOnly(frame, name)
+}
+
+// editsOnly reports whether frame writes the file name, and reads no other.
+func (fs *FileState) editsOnly(frame *Frame, name string) bool {
+	return frame.OutputFile != 0 && isFileNamed(fs.Files[frame.OutputFile], name) &&
+		(frame.InputFile == 0 || isFileNamed(fs.Files[frame.InputFile], name))
+}
+
 // editFile gives frame, which must have no files, the files that args names to
 // read and write.
 func (fs *FileState) editFile(frame *Frame, args func() ([]string, error), fromSpan bool) error {
@@ -620,6 +641,9 @@ func (fs *FileState) command(frame *Frame, command Commands, rept LeadParam, cou
 		fs.GlobalInput = fileSlot
 
 	case CmdFileEdit:
+		if fs.editsAlready(frame, tparam) {
+			return true
+		}
 		if err = fs.editFile(frame, func() ([]string, error) { return getFileArgs(frame, tparam, command) }, fromSpan); err != nil {
 			return false
 		}

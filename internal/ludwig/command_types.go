@@ -37,6 +37,15 @@ type codeHeader struct {
 	Ref   int
 	Code  int
 	Len   int
+	End   commandsEnd
+}
+
+// commandsEnd is where in the text of a span its commands end, which is before
+// any <> there. The line is counted from 1 at the start of the span.
+type commandsEnd struct {
+	line, col int
+	// inComment is set if anything added there would be part of a comment.
+	inComment bool
 }
 
 // isOneCommand reports whether the code is a single command, which the end of
@@ -67,6 +76,9 @@ type keyBinding struct {
 	Rep     LeadParam
 	Code    *codeHeader
 	Tpar    *text.TPar
+	// Procedure is the text that Code was compiled from, in brackets so that it
+	// is one command wherever it is written.
+	Procedure string
 }
 
 // count is the count a typed command with the binding's leading parameter

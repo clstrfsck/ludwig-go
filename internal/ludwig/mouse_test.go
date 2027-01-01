@@ -18,7 +18,7 @@ func TestTheMouseIsIgnoredWhereNothingUsesIt(t *testing.T) {
 		ft := useFakeTerminal(t, 20, 6)
 		_, lines := screenFrame(t, 20, 6, []string{"text"})
 		Screen.load(lines[0])
-		ft.Click(2, 1)
+		ft.QueueMouse(click(2, 1))
 		ft.Type('Y')
 
 		got := Screen.verify(frameOf(lines[0].Frame()), "Sure? ")
@@ -29,9 +29,9 @@ func TestTheMouseIsIgnoredWhereNothingUsesIt(t *testing.T) {
 
 	t.Run("AtAPrompt", func(t *testing.T) {
 		ft := useFakeTerminal(t, 20, 6)
-		ft.Click(2, 1)
+		ft.QueueMouse(click(2, 1))
 		ft.TypeString("ab")
-		ft.Wheel(1, 2, 1)
+		ft.QueueMouse(wheelDown)
 		ft.Type(13)
 
 		got, n := terminal.GetInput("P: ", 10)
@@ -41,7 +41,7 @@ func TestTheMouseIsIgnoredWhereNothingUsesIt(t *testing.T) {
 
 	t.Run("InACommandBeingTyped", func(t *testing.T) {
 		ft := useFakeTerminal(t, 20, 6)
-		ft.Click(2, 1)
+		ft.QueueMouse(click(2, 1))
 		ft.Type('J')
 		ps := &parseState{}
 
@@ -190,7 +190,7 @@ func TestAClickMovesDot(t *testing.T) {
 	frame, lines, ft := mouseScreen(t, []string{"one", "two"}, 0)
 	frame.Dot.Col = 2
 
-	mouseCommand(frame, terminal.Mouse{X: 3, Y: lines[1].ScrRowNr()})
+	mouseCommand(frame, click(3, lines[1].ScrRowNr()))
 
 	assert.Equal(t, lines[1], frame.Dot.Line)
 	assert.Equal(t, 3, frame.Dot.Col)
@@ -204,8 +204,8 @@ func TestAClickOnTheNullLineBeeps(t *testing.T) {
 	frame, lines, ft := mouseScreen(t, []string{"one"}, 0)
 	nullRow := lines[0].ScrRowNr() + 1
 
-	mouseCommand(frame, terminal.Mouse{X: 3, Y: nullRow})
-	mouseCommand(frame, terminal.Mouse{X: 3, Y: nullRow + 1})
+	mouseCommand(frame, click(3, nullRow))
+	mouseCommand(frame, click(3, nullRow+1))
 
 	assert.Equal(t, 2, ft.beeps)
 	assert.Equal(t, lines[0], frame.Dot.Line, "Dot is left alone")
@@ -217,7 +217,7 @@ func TestAClickOutsideTheWindowDoesNothing(t *testing.T) {
 	frame, lines := screenFrame(t, 10, 6, []string{"one"})
 	Screen.Fixup(frame)
 
-	mouseCommand(frame, terminal.Mouse{X: 15, Y: lines[0].ScrRowNr()})
+	mouseCommand(frame, click(15, lines[0].ScrRowNr()))
 
 	assert.Equal(t, 1, frame.Dot.Col)
 	assert.Zero(t, ft.beeps)
@@ -228,7 +228,7 @@ func TestTheWheel(t *testing.T) {
 		frame, lines, _ := mouseScreen(t, numberedLines(30), 0)
 		top := lines[0].Number()
 
-		mouseCommand(frame, terminal.Mouse{X: 1, Y: 1, Wheel: 1})
+		mouseCommand(frame, wheelDown)
 		Screen.Fixup(frame)
 
 		assert.Equal(t, top+wheelLines, Screen.TopLine.Number(), "the window moves down a step")
@@ -241,7 +241,7 @@ func TestTheWheel(t *testing.T) {
 		frame.MarginTop, frame.MarginBottom = 2, 2
 		Screen.Fixup(frame)
 
-		mouseCommand(frame, terminal.Mouse{X: 1, Y: 1, Wheel: 1})
+		mouseCommand(frame, wheelDown)
 		top := Screen.TopLine
 		Screen.Fixup(frame)
 
@@ -252,13 +252,12 @@ func TestTheWheel(t *testing.T) {
 
 	t.Run("LeavesAVisibleDotAlone", func(t *testing.T) {
 		frame, lines, _ := mouseScreen(t, numberedLines(30), 0)
-		down := terminal.Mouse{X: 1, Y: 1, Wheel: 1}
-		mouseCommand(frame, down)
+		mouseCommand(frame, wheelDown)
 		frame.Dot = text.MarkCreate(lines[4], 1, frame.Dot)
 		Screen.Fixup(frame)
 		dotRow := frame.Dot.Line.ScrRowNr()
 
-		mouseCommand(frame, terminal.Mouse{X: 1, Y: 1, Wheel: -1})
+		mouseCommand(frame, wheelUp)
 		Screen.Fixup(frame)
 
 		assert.Equal(t, lines[4], frame.Dot.Line)
@@ -267,18 +266,17 @@ func TestTheWheel(t *testing.T) {
 
 	t.Run("ScrollsUpAndKeepsDotsColumn", func(t *testing.T) {
 		frame, lines, _ := mouseScreen(t, numberedLines(30), 0)
-		down := terminal.Mouse{X: 1, Y: 1, Wheel: 1}
 		for range len(lines) {
 			if Screen.BotLine == lines[11] {
 				break
 			}
-			mouseCommand(frame, down)
+			mouseCommand(frame, wheelDown)
 		}
 		frame.Dot = text.MarkCreate(lines[11], 2, frame.Dot)
 		Screen.Fixup(frame)
 		require.Equal(t, Screen.BotLine, lines[11], "Dot must be on the bottom row")
 
-		mouseCommand(frame, terminal.Mouse{X: 1, Y: 1, Wheel: -1})
+		mouseCommand(frame, wheelUp)
 		Screen.Fixup(frame)
 
 		assert.Equal(t, Screen.BotLine, frame.Dot.Line, "Dot, scrolled off the bottom, moves to it")
@@ -297,7 +295,7 @@ func TestTheMouseKeyRunsTheMouseCommand(t *testing.T) {
 func TestTheMouseCommandActsOnTheLastEvent(t *testing.T) {
 	frame, ed, ft := commandFrame(t, "one", "two")
 	Screen.Fixup(frame)
-	ft.Click(3, frame.LineFromNumber(2).ScrRowNr())
+	ft.QueueMouse(click(3, frame.LineFromNumber(2).ScrRowNr()))
 	require.Equal(t, terminal.MouseKey, terminal.GetKey())
 
 	_, ok := ed.Execute(frame, CmdMouse, LeadParamNone, 1, nil, false)
@@ -310,8 +308,7 @@ func TestTheMouseCommandActsOnTheLastEvent(t *testing.T) {
 func TestTheMouseCommandReportsAFailure(t *testing.T) {
 	frame, ed, ft := commandFrame(t, "one", "two")
 	Screen.Fixup(frame)
-	ft.keys = append(ft.keys, terminal.MouseKey)
-	ft.mice = append(ft.mice, terminal.Mouse{X: 1, Y: 1, Secondary: true})
+	ft.QueueMouse(secondaryClickAt(1, 1))
 	require.Equal(t, terminal.MouseKey, terminal.GetKey())
 
 	_, ok := ed.Execute(frame, CmdMouse, LeadParamNone, 1, nil, false)
@@ -325,7 +322,7 @@ func TestAClickIsOnlyForTheFrameOnTheScreen(t *testing.T) {
 		_, lines, _ := mouseScreen(t, []string{"one", "two"}, 0)
 		other, otherLines := contentLinesInFrame([]string{"other"})
 
-		require.NoError(t, mouseCommand(other, terminal.Mouse{X: 2, Y: lines[1].ScrRowNr()}))
+		require.NoError(t, mouseCommand(other, click(2, lines[1].ScrRowNr())))
 
 		assert.Equal(t, [2]any{otherLines[0], 1}, markAt(other.Dot))
 	})
@@ -334,7 +331,7 @@ func TestAClickIsOnlyForTheFrameOnTheScreen(t *testing.T) {
 		frame, lines, _ := mouseScreen(t, []string{"one", "two"}, 0)
 		terminal.LudwigMode = terminal.LudwigBatch
 
-		require.NoError(t, mouseCommand(frame, terminal.Mouse{X: 2, Y: lines[1].ScrRowNr()}))
+		require.NoError(t, mouseCommand(frame, click(2, lines[1].ScrRowNr())))
 
 		assert.Equal(t, [2]any{lines[0], 1}, markAt(frame.Dot))
 	})
