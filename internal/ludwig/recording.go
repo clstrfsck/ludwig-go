@@ -107,7 +107,8 @@ func (r *recording) end(frame *Frame, ok bool) {
 	r.open = nil
 	s.changed = text.ChangedFrames()
 	s.left = frame != s.frame
-	s.moved = recordedPlaceOf(s.frame.Dot) != s.dot
+	// A command that killed the frame it began in left no Dot there.
+	s.moved = s.frame.Dot != nil && recordedPlaceOf(s.frame.Dot) != s.dot
 	if s.asked != nil {
 		if s.asked.command == CmdUserUndo && s.asked.noted {
 			// All that is left to write is the Equals mark, which undoing does not put back.

@@ -745,6 +745,25 @@ func TestARecordingMayStartDuringACommand(t *testing.T) {
 		"ab", `\g`, func() { recorder = &recording{} }, "foo", enter, "y", "x"))
 }
 
+func TestRecordingACommandThatKillsItsFrame(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		keys []any
+		want []string
+	}{
+		{"AfterShowingAFile", []any{`\eda`, enter, `\(ed/b/ ft ek/a/)`, enter, "x"},
+			[]string{"ED/a/", "(ed/b/ ft ek/a/)", "I/x/"}},
+		{"AfterSettingOptions", []any{`\eda`, enter, `\(ed/b/ ep/o=s/ ek/a/)`, enter, "x"},
+			[]string{"ED/a/", "(ed/b/ ep/o=s/ ek/a/)", "I/x/"}},
+		{"AfterAQuestion", []any{`\(ed/other/ v&Sure? & ek/ludwig/)`, "y", "x"},
+			[]string{"(ed/other/ v&Sure? & ek/ludwig/)", "I/x/"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.want, recordedScript(t, nil, tc.keys...))
+		})
+	}
+}
+
 func TestRecordingInAListOfFiles(t *testing.T) {
 	frame, ed, dir, ft := directoryTest(t)
 	old := recorder
