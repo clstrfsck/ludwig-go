@@ -765,12 +765,12 @@ See the appropriate help entry for more information.
   makes it easier to insert multiple lines of text in hardcopy and
   non-interactive modes.
 
-  ```
-  a                                  >ji/
-  li/line 1/a                        line 1
-  li/line 2/a        becomes         line 2
-  li/line 3/a                        line 3/
-  ```
+  | old usage     | new usage |
+  |---------------|-----------|
+  | `a`           | `>ji/`    |
+  | `li/line 1/a` | `line 1`  |
+  | `li/line 2/a` | `line 2`  |
+  | `li/line 3/a` | `line 3/` |
 
 - **SI:** The Span Index display no longer displays text beyond the end of a
   span. Spans longer than 31 characters, and spans containing more than
