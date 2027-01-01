@@ -114,21 +114,30 @@ func (ss *ScreenState) findAsTyped(frame *Frame, tparam *text.TPar, count int) (
 }
 
 // countsTo returns the counts of the Gs that, one after the other, lead from where
-// Dot was to the match at place, which may be before it.
+// Dot was to the match at place, which may be before it. It returns nil if none do, as
+// when Dot was inside the match.
 func (f *finder) countsTo(place *findPlace) []int {
 	direction := 1
 	if f.backwards {
 		direction = -1
 	}
-	if count := f.matchesTo(place, f.backwards); count > 0 {
+	if count := f.matchesTo(place, f.origin, f.backwards); count > 0 {
 		return []int{count * direction}
 	}
 	// A G the other way leaves Dot at the wrong end of the match.
-	return []int{-f.matchesTo(place, !f.backwards) * direction, direction}
+	wrongEnd := text.Mark{Line: place.hit.line, Col: place.hit.start}
+	if f.backwards {
+		wrongEnd.Col = place.hit.finish
+	}
+	count := f.matchesTo(place, f.origin, !f.backwards)
+	if count == 0 || f.matchesTo(place, wrongEnd, f.backwards) != 1 {
+		return nil
+	}
+	return []int{-count * direction, direction}
 }
 
-func (f *finder) matchesTo(place *findPlace, backwards bool) int {
-	s := newSearch(f.frame, place.target, f.origin, backwards)
+func (f *finder) matchesTo(place *findPlace, from text.Mark, backwards bool) int {
+	s := newSearch(f.frame, place.target, from, backwards)
 	for count := 1; ; count++ {
 		switch hit, found := s.next(terminal.Interrupted); {
 		case !found:

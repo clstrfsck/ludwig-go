@@ -16,6 +16,8 @@ const (
 	byDrag  = "drag"
 	// byQuit is for going to the edits that a quit which was declined would lose.
 	byQuit = "did not quit"
+	// byMatch is for going to a match that no search from where Dot was finds.
+	byMatch = "the match"
 	// byUndo is for what undoing or redoing did to a move that it came after.
 	byUndo = "put back"
 	// byUndone is for going to where a command that is not undone began.

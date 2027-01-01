@@ -78,6 +78,8 @@ type askedCommand struct {
 	ran     int
 	answers []verifyResponse
 	found   []int // the counts that lead to the match found as its target was typed
+	// foundByMoving is set if no count leads to that match.
+	foundByMoving bool
 	// noted is set if the command has said what it did.
 	noted bool
 	// keyInLine is set if it is a key's procedure run by a command line, which
@@ -530,7 +532,7 @@ func (r *recording) answered(answer verifyResponse) {
 
 func (r *recording) foundAfter(counts []int) {
 	if asked := r.asking(); asked != nil {
-		asked.found = counts
+		asked.found, asked.foundByMoving = counts, len(counts) == 0
 	}
 }
 
@@ -581,6 +583,9 @@ func (s *recordedStep) finish(ok bool) {
 		last.failed = true
 	}
 	s.actions = append(s.actions, done...)
+	if asked.foundByMoving {
+		s.noteMove(s.dot, byMatch)
+	}
 	if last.kind == remark && s.left != nil {
 		s.actions = append(s.actions, editAction(s.left))
 	}
@@ -688,6 +693,9 @@ func (c *askedCommand) searches(get action) []action {
 		}
 	}
 	switch {
+	case c.foundByMoving:
+		// This only makes it the target for the next search that is given none.
+		return []action{get.counting(0)}
 	case len(c.found) > 0:
 		var done []action
 		for _, count := range c.found {

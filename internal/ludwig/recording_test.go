@@ -665,6 +665,15 @@ func TestRecordingATargetFoundAsItIsTyped(t *testing.T) {
 		{name: "BackwardsSteppedBehind", setUp: asTyped, at: markPlace{2, 1}, keys: []any{`\-gfoo`, terminal.BackTabKey, terminal.BackTabKey, enter, "x"},
 			want: []string{"2G/foo/", "-G/foo/", "I/x/"},
 			text: "a foo b|foo xfoo c|third line|last foo"},
+		{name: "SteppedBackToTheOneAroundDot", setUp: asTyped, at: markPlace{2, 3}, keys: []any{`\gfoo`, terminal.BackTabKey, enter, "x"},
+			want: []string{"0G/foo/", "UM/+0,4/ ! the match", "I/x/"},
+			text: "a foo b|foox foo c|third line|last foo"},
+		{name: "SteppedBackToTheOneAroundDotBeforeEquals", setUp: asTyped, at: markPlace{2, 3}, keys: []any{`\gfoo`, terminal.BackTabKey, enter, `\=d`, `\(g// d)`},
+			want: []string{"0G/foo/", "UM/+0,1/", "UM/+0,4/ ! the match", "=D", "(g// d)"},
+			text: "a foo b| fooc|third line|last foo"},
+		{name: "BackwardsSteppedBackToTheOneAroundDot", setUp: asTyped, at: markPlace{2, 6}, keys: []any{`\-gfoo`, terminal.BackTabKey, enter, "x"},
+			want: []string{"0G/foo/", "UM/+0,5/ ! the match", "I/x/"},
+			text: "a foo b|foo xfoo c|third line|last foo"},
 		{name: "NotFound", setUp: asTyped, keys: []any{`\gzip`, enter, "x"},
 			want: []string{"I/x/"},
 			text: "xa foo b|foo foo c|third line|last foo"},
@@ -674,6 +683,18 @@ func TestRecordingATargetFoundAsItIsTyped(t *testing.T) {
 		{name: "TheLastTargetAgain", setUp: asTyped, keys: []any{`\gfoo`, enter, `\g`, tab, enter, "x"},
 			want: []string{"G/foo/", "G/foo/", "I/x/"},
 			text: "a foo b|foox foo c|third line|last foo"},
+	})
+}
+
+func TestRecordingATargetWhoseMatchesOverlap(t *testing.T) {
+	asTyped := withOption(text.OptFindAsTyped)
+	checkRecordings(t, "xaaaaay|end", []recordable{
+		{name: "FromInsideAnEarlierOne", setUp: asTyped, at: markPlace{1, 4}, keys: []any{`\gaa`, terminal.BackTabKey, enter, "z"},
+			want: []string{"-G/aa/", "G/aa/", "I/z/"},
+			text: "xaazaaay|end"},
+		{name: "FromInsideTheNextOne", setUp: asTyped, at: markPlace{1, 5}, keys: []any{`\gaa`, terminal.BackTabKey, enter, "z"},
+			want: []string{"0G/aa/", "UM/+0,4/ ! the match", "I/z/"},
+			text: "xaazaaay|end"},
 	})
 }
 
