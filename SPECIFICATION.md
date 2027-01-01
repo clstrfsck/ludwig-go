@@ -398,20 +398,25 @@ the step moved go back too, and redoing it moves them again. One that has been s
 removed since stays as it is, as does one that the step itself set (`M`, `SD`), though
 the step's later moves of it are undone. `ST` and `SA` move their span rather than set
 it, so undoing them puts it back. If `ST` took the span from another frame, it goes
-back when the step is undone in that frame. A mark set since on a line that undoing
-the step takes out goes to the line after, and back again if the step is redone. The Equals mark stays where the step left
-it. Steps undone can be redone until the frame's text is
-changed again. FS keeps the history, and undoing or redoing away from the text that
-was saved leaves the frame modified, until undo or redo comes back to it. If the frame
-had no Modified mark then, the mark is put at Dot.
+back when the step is undone in that frame. A span taken to another frame and back can
+be left in the other one if the steps are not undone in the reverse of their order. A
+mark set since on a line that undoing the step takes out goes to the line after, and
+back again if the step is redone. The Equals mark stays where the step left it. A
+command that moves marks but changes no text, such as `D` past the end of a line, is
+not a step, so it cannot be undone.
+
+Steps undone can be redone until the frame's text is changed again. FS keeps the
+history, and undoing or redoing away from the text that was saved leaves the frame
+modified, until undo or redo comes back to it. If the frame had no Modified mark then,
+the mark is put at Dot.
 
 The history is cleared when lines are written out to the frame's file, by
 paging or closing the output, since the line numbers it holds no longer apply.
 Reading more of the input file in at the end keeps it. A history holds at most
 as much as the frame's space (`EP $S`), counting the text its changes replaced
-and 100 for each change and each mark moved, and drops its oldest steps to stay within it. A step
-that alone holds more cannot be undone, and leaves nothing before it to undo; in screen
-mode Ludwig then says "Change too large to undo."
+and 100 for each change and each mark moved, and drops its oldest steps to stay within
+it. A step that alone holds more cannot be undone, and leaves nothing before it to
+undo; in screen mode Ludwig then says "Change too large to undo."
 
 ## 5. Editor Parameters
 

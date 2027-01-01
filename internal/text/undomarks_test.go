@@ -235,6 +235,22 @@ func TestUndoAndMarksSetSince(t *testing.T) {
 		assert.Equal(t, at(3, 3), frame.positionOf(mark))
 	})
 
+	t.Run("FirstSetByTheStepOnALineItAdded", func(t *testing.T) {
+		frame, _ := marked()
+		var mark *Mark
+		inStep(frame, func() {
+			LinesInject(LinesCreate(2), frame.LineFromNumber(2))
+			mark = SetMark(frame.LineFromNumber(3), 5, nil)
+			insertAt(t, frame, 3, 1, "x")
+		})
+		for range 2 {
+			require.Equal(t, at(3, 6), frame.positionOf(mark))
+			require.True(t, frame.Undo())
+			assert.Equal(t, at(2, 1), frame.positionOf(mark), "the line after those the step added")
+			require.True(t, frame.Redo())
+		}
+	})
+
 	t.Run("MovedThenSetByTheStep", func(t *testing.T) {
 		frame, mark := marked()
 		inStep(frame, func() {
@@ -327,6 +343,16 @@ func TestRedoPutsBackMarksThatUndoPushed(t *testing.T) {
 			require.True(t, frame.Redo())
 			assert.Equal(t, set, positionsOf(frame, marks))
 			assert.Equal(t, heldText(frame.History), frame.History.size)
+		}
+	})
+
+	t.Run("OnlyThoseOnTheLinesTakenOut", func(t *testing.T) {
+		frame, _ := inserted()
+		for range 3 {
+			require.True(t, frame.Undo())
+			assert.Len(t, frame.History.undone[0].moves, 3, "all but the mark on a line that stays")
+			require.True(t, frame.Redo())
+			assert.Len(t, frame.History.done[0].moves, 3)
 		}
 	})
 

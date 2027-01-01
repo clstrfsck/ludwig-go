@@ -43,8 +43,8 @@ func MarkCreate(inLine *Line, column int, mark *Mark) *Mark {
 	return mark
 }
 
-// SetMark is MarkCreate for a mark that the user's command sets, rather than one
-// that its edits move. Undoing a step leaves a mark that was set since it began.
+// SetMark is MarkCreate for a mark that undo is to leave where this puts it, such
+// as one that the user's command sets, rather than one that its edits move.
 func SetMark(inLine *Line, column int, mark *Mark) *Mark {
 	mark = MarkCreate(inLine, column, mark)
 	mark.sets++

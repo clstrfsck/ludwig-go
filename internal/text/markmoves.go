@@ -2,8 +2,8 @@ package text
 
 import "slices"
 
-// markMove is where a step, or undoing it, moved a mark from and to, by the numbers that the
-// frame's lines have before and after the step.
+// markMove is where a step, or undoing it, moved a mark from and to, by the
+// numbers that the frame's lines have before and after the step.
 type markMove struct {
 	mark   *Mark
 	sets   int
@@ -97,10 +97,10 @@ func (s *step) startOf(p position, made int) position {
 	return p
 }
 
-// isLeft reports whether the mark is still one that undoing the move puts back: it
-// was not set or removed since, and is in f unless the move took it elsewhere.
-func (m *markMove) isLeft(f *Frame) bool {
-	return m.mark.sets == m.sets && (m.after.line == 0 || m.mark.Line.Frame() == f)
+// dropMarksSetSince forgets the step's moves of marks that have been set or
+// removed since, as neither undo nor redo is to put those back.
+func (s *step) dropMarksSetSince() {
+	s.moves = slices.DeleteFunc(s.moves, func(m markMove) bool { return m.sets != m.mark.sets })
 }
 
 // pushedMarks are the marks that undoing step pushes off the lines it takes out,
@@ -114,10 +114,7 @@ type pushedMarks struct {
 	known map[*Mark]bool
 }
 
-// newPushedMarks returns none yet for s, dropping the moves of s whose marks have
-// been set or removed since, as nothing will put those back.
 func (f *Frame) newPushedMarks(s *step) *pushedMarks {
-	s.moves = slices.DeleteFunc(s.moves, func(m markMove) bool { return m.sets != m.mark.sets })
 	known := make(map[*Mark]bool, len(s.moves))
 	for _, m := range s.moves {
 		known[m.mark] = true
@@ -154,11 +151,12 @@ func (p *pushedMarks) movesBack() []markMove {
 }
 
 // undoMoves puts back the marks that moves says were moved, and turns the moves
-// into those that redo them.
+// into those that redo them. It leaves a mark that is now in another frame, unless
+// the move is what took it there.
 func (f *Frame) undoMoves(moves []markMove) {
 	for i := range moves {
 		m := &moves[i]
-		if line := f.lineAtPosition(m.before); line != nil && m.isLeft(f) {
+		if line := f.lineAtPosition(m.before); line != nil && (m.after.line == 0 || m.mark.Line.Frame() == f) {
 			MarkCreate(line, m.before.col, m.mark)
 		}
 		m.before, m.after = m.after, m.before

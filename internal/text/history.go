@@ -49,7 +49,8 @@ type step struct {
 	size    int
 }
 
-// frameState is what undoing a step puts back besides the text.
+// frameState is what undoing a step puts back besides the text and the marks it
+// moved.
 type frameState struct {
 	dot          position
 	modified     position
@@ -330,6 +331,7 @@ func (f *Frame) replay(from, to *[]*step) bool {
 	*from = (*from)[:last]
 	WithoutHistory(func() {
 		slices.Reverse(s.changes)
+		s.dropMarksSetSince()
 		pushed := f.newPushedMarks(s)
 		for i := range s.changes {
 			pushed.note(i)
