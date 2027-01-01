@@ -58,6 +58,9 @@ func showHelp(entry *help.Entry) string {
 	pages := helpPages(entry, width, height)
 	styles := newHelpStyles()
 	page := 0
+	// place is the page last gone to. A resize looks for that and not for the
+	// page shown, which can start earlier, so that resizes do not add up.
+	place := pages[page]
 	// ending is whether RETURN has been pressed before the last page, which
 	// offers a choice of another topic.
 	ending := false
@@ -69,9 +72,9 @@ func showHelp(entry *help.Entry) string {
 		switch {
 		case key == terminal.ResizeKey:
 			width, height = helpScreenSize()
-			was := pages[page]
 			pages = helpPages(entry, width, height)
-			page = help.PageAt(pages, was)
+			page = help.PageAt(pages, place)
+			continue
 		case key == helpBackKey || key == terminal.PageUpKey:
 			page, ending = max(page-1, 0), false
 		case key == terminal.PageDownKey:
@@ -85,6 +88,7 @@ func showHelp(entry *help.Entry) string {
 		default:
 			return nextTopic(reply)
 		}
+		place = pages[page]
 	}
 }
 

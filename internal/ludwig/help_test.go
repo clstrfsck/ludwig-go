@@ -202,6 +202,35 @@ func TestHelpFitsTheScreen(t *testing.T) {
 		assert.Contains(t, screens[2], "EXAMPLES:")
 		assert.Len(t, strings.Split(screens[2], "\n"), 15)
 	})
+
+	t.Run("ManyResizesKeepThePlace", func(t *testing.T) {
+		heights := []int{14}
+		for height := 15; height <= 24; height++ {
+			heights = append(heights, height)
+		}
+		frame, ed, ft := commandFrame(t)
+		ft.resize(80, 24)
+		var lastPage, screen string
+		ft.idle = func() {
+			screen = strings.Join(ft.Rows(), "\n")
+			switch {
+			case lastPage == "" && strings.Contains(screen, morePrompt[:len("<space> for more")]):
+				ft.Type(' ')
+			case len(heights) > 0:
+				if lastPage == "" {
+					lastPage = screen
+				}
+				ft.resize(80, heights[0])
+				ft.Type(terminal.ResizeKey)
+				heights = heights[1:]
+			}
+		}
+		returnsWithin(t, func() { runCommands(t, frame, ed, "H'3'") })
+
+		assert.Empty(t, heights)
+		assert.NotEmpty(t, lastPage)
+		assert.Equal(t, lastPage, screen)
+	})
 }
 
 func TestHelpStyles(t *testing.T) {
