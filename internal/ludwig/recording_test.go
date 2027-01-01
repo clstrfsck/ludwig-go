@@ -48,6 +48,7 @@ func recordedFrame(t *testing.T, before string, tc recordable) (*Frame, *Editor,
 	old := recorder
 	t.Cleanup(func() { recorder = old })
 	recorder = nil
+	previousMode = modeInsert
 	UserKeyInitialize()
 	frame.MarginLeft, frame.MarginRight = 1, 40
 	Defaults.SetRegularTabStops(text.DefaultTabWidth)
@@ -74,8 +75,14 @@ func resultOf(frame *Frame) recordedResult {
 	return recordedResult{strings.Join(frameText(frame), "|"), placeOf(frame.Dot)}
 }
 
-// useOtherMode changes the keyboard mode, for a script to do the same in either.
+// useOtherMode changes the keyboard mode, and the one that leaving command mode goes back
+// to, for a script to do the same in either.
 func useOtherMode() {
+	if previousMode == modeInsert {
+		previousMode = modeOvertype
+	} else {
+		previousMode = modeInsert
+	}
 	if editMode == modeInsert {
 		editMode = modeOvertype
 	} else {
@@ -513,6 +520,15 @@ func TestRecordingWhatDependsOnTheKeyboardMode(t *testing.T) {
 		{name: "StartedInCommandMode", setUp: command, keys: []any{"d", `\`, "x"},
 			want: []string{"EP/K=I/", "-\\", "D", "\\", "I/x/"},
 			text: "x foo b|foo foo c|third line|last foo"},
+		{name: "SetByEPBeforeReturn", setUp: both(overtype, newLine), keys: []any{`\-\`, `\`, `\j`, `\ep`, "k=c", enter, `\`, enter, "y"},
+			want: []string{"-\\", "\\", "J", "EP/k=c/", "\\", "EP/K=O/", "ZC", "O/y/"},
+			text: "a foo b|yoo foo c|third line|last foo"},
+		{name: "SetByEPBeforeRubout", setUp: overtype, at: markPlace{1, 3}, keys: []any{`\-\`, `\`, `\ep`, "k=c", enter, "j", `\`, rubKey, "y"},
+			want: []string{"-\\", "\\", "EP/k=c/", "J", "\\", "EP/K=O/", "ZZ", "O/y/"},
+			text: "a yoo b|foo foo c|third line|last foo"},
+		{name: "SetByEPAfterAnotherMode", at: markPlace{1, 3}, keys: []any{`\o`, `\ep`, "k=c", enter, `\`, `\(zz a)`},
+			want: []string{"EP/K=O/", "EP/k=c/", "\\", "EP/K=I/", "(zz a)"},
+			text: "afoo b|foo foo c|third line|last foo"},
 		{name: "StartedInCommandModeAndStayed", setUp: command, keys: []any{"d", "a"},
 			want: []string{"D", "A"},
 			text: " foo b|foo foo c|third line|last foo"},

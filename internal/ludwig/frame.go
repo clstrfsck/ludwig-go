@@ -276,7 +276,7 @@ func (p *tparParser) setMode() {
 		useTypingMode(modeOvertype)
 	case 'C':
 		editMode = modeCommand
-		recorder.modeSet(previousMode, true)
+		recorder.modeSet(unknownMode, true)
 	default:
 		// The original reports the bad mode but leaves the mode alone and
 		// treats the command as successful, so the message is shown here

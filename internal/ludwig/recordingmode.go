@@ -14,8 +14,13 @@ type inMode struct {
 	command bool
 }
 
-// anyMode is for typing modes that are not known, or make no difference.
-const anyMode keyboardMode = -1
+const (
+	// anyMode is for typing modes that make no difference, or are left alone.
+	anyMode keyboardMode = -1
+	// unknownMode is for the one to go back to after EP/K=C, which does not set it. It is
+	// then the one before command mode was last used, and a script may have started in another.
+	unknownMode keyboardMode = -2
+)
 
 func modeNow() inMode {
 	if editMode == modeCommand {

@@ -1394,7 +1394,8 @@ one command to a line:
 - A reply to a prompt is written as the command's parameter.
 - A search is written if a match was accepted, with a count of the matches it took to get
   there. If option F went back to a match that no search from there finds, such as one around
-  Dot, it is a UM such as `UM/+0,4/ ! the match`, after a `0G` that sets the target. A replace that asked as the replacements that were agreed to.
+  Dot, it is a UM such as `UM/+0,4/ ! the match`, after a `0G` that sets the target.
+  A replace that asked is written as the replacements that were agreed to.
 - A command line in brackets is written as it was typed, but for a key that does not print, or
   that was bound during the recording. Its command or procedure is written in its place, as the
   key may mean nothing when the script is compiled.
