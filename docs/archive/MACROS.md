@@ -179,6 +179,10 @@ the script, as a `UM` written for the wheel sets the mark. It could then delete 
 
 **Tabs in a paste, and white space that option `I` put in**, become spaces.
 
+**Columns on a line with tabs in it.** Typed, a tab is fitted again after each command that moves it,
+but in a script only once the whole script ends. So after `I/x/` before a tab, `>J` goes a column
+further than it did when typed, and what follows is out by as much.
+
 **The Equals mark after text that had to be split**, as its line was too long for a frame, is at the
 start of the second part.
 
