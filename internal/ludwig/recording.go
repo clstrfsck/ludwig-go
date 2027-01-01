@@ -69,6 +69,8 @@ type recordedStep struct {
 	// displaced is set if it would run from elsewhere, or on other text, than it did, as what
 	// came before it was undone. Then only what it set is written.
 	displaced bool
+	// afterFile is set if it was redone after a file was read, and is written after that.
+	afterFile bool
 }
 
 type recordedPlace struct{ line, col int }

@@ -167,27 +167,15 @@ func withMovesAsCommands(actions []action) []action {
 	return all
 }
 
-// unsetEquals returns what takes the Equals mark away in frame, and leaves Dot where it is.
+// unsetEquals returns what takes the Equals mark away in frame, and leaves Dot where it is. In
+// a read-only frame only SJ from another frame would, which relies on too much else, so that
+// is a remark.
 func unsetEquals(frame *Frame) *action {
-	if !refusesEdits(frame) {
-		nothing := action{command: CmdDeleteChar}.counting(0) // Deleting that takes the mark away.
-		return &nothing
+	if refusesEdits(frame) {
+		return &action{kind: remark, text: "no way to take the Equals mark away in a read-only frame"}
 	}
-	// So does SJ from another frame, which has to be where ER leads, as SJ sets that.
-	span, other := newParams(unusedFrameName("equals")), newParams(unusedFrameName("nowhere"))
-	leave, tidy := action{command: CmdFrameReturn}, ""
-	if frame.ReturnFrame == nil {
-		leave = action{command: CmdFrameEdit, params: other}
-		tidy = " " + action{command: CmdFrameKill, params: other}.String()
-	}
-	toDot := moveDotAction(0, "+0", "") // SJ goes to the end of the span, so that has to be empty.
-	define := commandAction(CmdSpanDefine, LeadParamMarker, text.MarkEquals)
-	define.params = span
-	remove := action{command: CmdSpanDefine, params: span}.counting(-1)
-	jump := action{command: CmdSpanJump, params: span}
-	unset := procedureAction("(" + toDot.String() + " " + define.String() + " " + leave.String() + " " + jump.String() + tidy + " " + remove.String() + ")")
-	unset.failed = true
-	return &unset
+	nothing := action{command: CmdDeleteChar}.counting(0) // Deleting that takes the mark away.
+	return &nothing
 }
 
 func moveCommands(run []action, needsEquals bool) []action {

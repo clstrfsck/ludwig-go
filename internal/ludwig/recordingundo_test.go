@@ -4,6 +4,7 @@ package ludwig
 
 import (
 	"fmt"
+	"maps"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -273,6 +274,40 @@ func TestRecordingWhatMovedInAFrameBeforeUndoingThere(t *testing.T) {
 	})
 }
 
+// TestRecordingTypingRedoneAfterReadingAFile checks that typing that made a line of its own
+// still does in the script, though that has a file to go in front of.
+func TestRecordingTypingRedoneAfterReadingAFile(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "a.txt")
+	writeFile(t, file, "x\n")
+	inEmpty := func(keys ...any) []any { return append([]any{`\edq1`, enter}, keys...) }
+	for _, tc := range []struct {
+		name string
+		keys []any
+	}{
+		{"Input", inEmpty("x", ctrlA, ctrlUnderscore, `\fi`, file, enter, ctrlY, "y")},
+		{"Edit", inEmpty("x", ctrlA, ctrlUnderscore, `\fe`, file, enter, ctrlY, "y")},
+		{"Paste", inEmpty(terminal.Paste{Text: "p\nq"}, ctrlUnderscore, `\fi`, file, enter, ctrlY, "y")},
+		{"RedoneTwice", inEmpty("x", ctrlA, ctrlUnderscore, `\fi`, file, enter, ctrlY, ctrlUnderscore, ctrlY, "y")},
+		{"SeveralLines", inEmpty("abc", ctrlA, enter, "de", ctrlA, ctrlUnderscore, ctrlUnderscore, ctrlUnderscore, `\fi`, file, enter, ctrlY, ctrlY, ctrlY, "y")},
+		{"AfterOtherText", []any{"q", ctrlA, `\>a`, "x", ctrlA, `\2uu`, `\fi`, file, enter, `\-2uu`, "y"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			frame, ed, ft := recordedFrame(t, recordedText, recordable{})
+			closeFilesAfter(t, ed.Files())
+			recorder = &recording{}
+			typeKeys(t, frame, ed, ft, append(tc.keys, ctrlA)...)
+			typed, lines := sessionNow(), recorder.script().lines()
+
+			frame, ed, ft = recordedFrame(t, recordedText, recordable{})
+			closeFilesAfter(t, ed.Files())
+			_, ok := runCommands(t, frame, ed, append(lines, "")...)
+
+			assert.True(t, ok, "message: %s", ft.Shown())
+			assert.Equal(t, typed, sessionNow(), "script: %q", lines)
+		})
+	}
+}
+
 // TestRecordingWhereERGoesAfterGoingUpAnOldLink checks that going to a frame for a question
 // leaves ER leading where it did from each frame, though that was set before the recording.
 func TestRecordingWhereERGoesAfterGoingUpAnOldLink(t *testing.T) {
@@ -309,22 +344,71 @@ func frameNamed(t *testing.T, name string) *Frame {
 	return span.Frame
 }
 
+// TestRecordingAProcedureThatHadNoEqualsMarkInAReadOnlyFrame checks that the script says that it
+// cannot take the mark away, and goes on in the same frame with nothing of its own left over.
 func TestRecordingAProcedureThatHadNoEqualsMarkInAReadOnlyFrame(t *testing.T) {
-	readOnlyFoo := both(withLongFrameFoo, func(_ *testing.T, _ *Frame, _ *Editor, _ *fakeTerminal) {
-		foo, _ := spans.find("FOO")
-		foo.Frame.Options.Set(text.OptReadOnly)
+	readOnlyFoo := both(withLongFrameFoo, func(t *testing.T, _ *Frame, _ *Editor, _ *fakeTerminal) {
+		frameNamed(t, "FOO").Options.Set(text.OptReadOnly)
 	})
-	checkUndoRecordings(t, []undoRecordable{
-		{name: "AfterAnInterrupt", setUp: readOnlyFoo,
-			keys: []any{`\(sj/sp/ v&Sure? &)`, ctrlC, `\(=j a)`, `\2m`, `\-a`, `\m`}},
-		{name: "AfterAnInterruptThenER", setUp: readOnlyFoo,
-			keys: []any{`\(sj/sp/ v&Sure? &)`, ctrlC, `\(=j a)`, `\2m`, `\er`, "x"}},
-		{name: "AfterAQuitWhereERGoesNowhere", setUp: both(withInputFile, withOption(text.OptReadOnly)), at: markPlace{3, 2},
-			keys: []any{func() { frameNamed(t, DefaultFrameName).ModifiedAt(frameNamed(t, DefaultFrameName).FirstLine(), 2) },
-				`\(q)`, "n", `\(=j a)`, `\2m`}},
-		{name: "ThatEndedThere", setUp: readOnlyFoo,
-			keys: []any{`\(sj/sp/ v&Sure? &)`, ctrlC, `\(=j a)`, `\-a`, `\(-a =j 3m)`}},
-	})
+	readOnlyLudwig := both(withInputFile, withOption(text.OptReadOnly))
+	unsaved := func() {
+		frame := frameNamed(t, DefaultFrameName)
+		frame.ModifiedAt(frame.FirstLine(), 2)
+	}
+	sKeyRebound := func(t *testing.T, frame *Frame, ed *Editor, _ *fakeTerminal) {
+		_, ok := runCommands(t, frame, ed, "UK/s/A/")
+		require.True(t, ok)
+	}
+	for _, tc := range []undoRecordable{
+		{name: "AfterAnInterrupt", setUp: readOnlyFoo, keys: []any{`\(sj/sp/ v&Sure? &)`, ctrlC, `\(=j a)`, `\2m`}},
+		{name: "AfterAQuit", setUp: readOnlyLudwig, at: markPlace{3, 2}, keys: []any{unsaved, `\(q)`, "n", `\(=j a)`, `\2m`}},
+		{name: "AfterAQuitWithSRebound", setUp: both(readOnlyLudwig, sKeyRebound), at: markPlace{3, 2},
+			keys: []any{unsaved, `\(q)`, "n", `\(=j a)`, `\2m`}},
+		{name: "WhereERLedNowhereUntilAfterAnUndo", setUp: both(withFrameFoo, withOption(text.OptReadOnly)), at: markPlace{3, 2},
+			keys: []any{`\(ed/foo/ d)`, ctrlUnderscore, `\edludwig`, enter, `\(=j a)`, `\2m`}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			rec := recordable{setUp: tc.setUp, at: tc.at}
+			frame, ed, ft := recordedFrame(t, recordedText, rec)
+			recorder = &recording{}
+			typeKeys(t, frame, ed, ft, append(tc.keys, ctrlA)...)
+			ended := Screen.Frame.Span.Name
+			typed, lines := sessionNow(), recorder.script().lines()
+			assert.Contains(t, lines, "! no way to take the Equals mark away in a read-only frame")
+
+			terminal.ClearInterrupt()
+			frame, ed, ft = recordedFrame(t, recordedText, rec)
+			ran, ok := runCommands(t, frame, ed, append(lines, "")...)
+
+			assert.True(t, ok, "message: %s", ft.Shown())
+			assert.Equal(t, ended, ran.Span.Name)
+			assert.ElementsMatch(t, slices.Collect(maps.Keys(typed)), slices.Collect(maps.Keys(sessionNow())), "script: %q", lines)
+		})
+	}
+}
+
+// TestRecordingLeavesAFrameNamedNowhereAlone checks that a script that makes ER lead nowhere
+// does not do that with a frame of the user's, which may not have been there when it was recorded.
+func TestRecordingLeavesAFrameNamedNowhereAlone(t *testing.T) {
+	rec := recordable{setUp: both(withInputFile, withFrameFoo)}
+	inFoo := func(before string) (*Frame, *Editor, *fakeTerminal) {
+		frame, ed, ft := recordedFrame(t, recordedText, rec)
+		frame.ModifiedAtDot()
+		foo, ok := runCommands(t, frame, ed, before+"ED/foo/")
+		require.True(t, ok)
+		return foo, ed, ft
+	}
+	frame, ed, ft := inFoo("")
+	recorder = &recording{}
+	typeKeys(t, frame, ed, ft, `\q`, "n", `\(er d)`, ctrlA)
+	lines := recorder.script().lines()
+	require.Contains(t, strings.Join(lines, "\n"), "EK/", "nothing was killed")
+
+	frame, ed, ft = inFoo("ED/nowhere/ I/mine/ ED/ludwig/ ")
+	_, ok := runCommands(t, frame, ed, append(lines, "")...)
+
+	assert.True(t, ok, "message: %s", ft.Shown())
+	assert.Equal(t, []string{"mine"}, frameText(frameNamed(t, "NOWHERE")), "script: %q", lines)
 }
 
 func TestRecordingWhatJoiningLinesLeaves(t *testing.T) {

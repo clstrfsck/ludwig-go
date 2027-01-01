@@ -5,6 +5,7 @@ package ludwig
 import (
 	"maps"
 	"slices"
+	"strconv"
 	"strings"
 
 	"ludwig-go/internal/text"
@@ -181,7 +182,7 @@ func (s *recordedStep) isUndone() bool {
 // in some frames cannot be written without the rest, but what it set can.
 func (s *recordedStep) remaining() []action {
 	if len(s.undoneIn) == 0 && !s.displaced {
-		return s.withDetours()
+		return slices.Concat(s.ownLine(), s.withDetours())
 	}
 	why := ""
 	switch {
@@ -202,6 +203,19 @@ func (s *recordedStep) remaining() []action {
 	}
 	left = append(left, s.targets...)
 	return append(left, s.whatItSet()...)
+}
+
+// ownLine returns what makes the line that typing on the null line made, if that is written
+// after a file that left another line there.
+func (s *recordedStep) ownLine() []action {
+	if !s.afterFile || !s.fromNull || len(s.actions) == 0 || s.actions[0].kind != typing && s.actions[0].kind != pasting {
+		return nil
+	}
+	return []action{
+		moveToAction(strconv.Itoa(s.dot.line), "1", ""),
+		action{command: CmdInsertLine}.counting(1),
+		moveToAction(strconv.Itoa(s.dot.line), strconv.Itoa(s.dot.col), byUndo),
+	}
 }
 
 // setsAnything reports whether something may be left of the step once it is undone.
@@ -284,6 +298,7 @@ func (r *recording) putBack(s *recordedStep, frame *Frame) {
 			read = i + 1
 		}
 	}
+	s.afterFile = read > 0
 	at := slices.IndexFunc(r.steps[read:], func(later *recordedStep) bool {
 		return later.nr > s.nr && (read == 0 || later.frame == frame)
 	})

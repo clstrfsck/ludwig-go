@@ -7,6 +7,10 @@ import (
 	"slices"
 )
 
+// passingFrameName is for a frame that a script makes and then kills, with all that is in it,
+// so it has to be a name that no one is likely to have given a frame of their own.
+const passingFrameName = "LUDWIG-SCRIPT-NOWHERE"
+
 // returnFrames is where ER leads from each frame.
 type returnFrames map[*Frame]returnLink
 
@@ -84,7 +88,7 @@ func (r *recording) unlink(s *recordedStep) {
 	returns := maps.Clone(s.asked.returnsBefore)
 	for _, frame := range s.asked.leadNowhere {
 		// Killing the frame that ER leads to is all that makes it lead nowhere.
-		name := unusedFrameName("nowhere")
+		name := unusedFrameName(passingFrameName)
 		way := returns.goTo(s.frame, frame)
 		for _, a := range []action{
 			{command: CmdFrameEdit, params: newParams(name)}, editAction(frame), {command: CmdFrameKill, params: newParams(name)},
