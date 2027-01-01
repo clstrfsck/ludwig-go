@@ -772,6 +772,8 @@ func TestRecordingWhatAScriptCannotDo(t *testing.T) {
 			[]string{"! interrupted: (2A ! down", "! V&Sure? &)"}},
 		{"ReplacingTheRestInterrupted", nil, []any{`\>rfoo`, enter, "bar", enter, "n", ctrlC},
 			[]string{""}},
+		{"AProcedureThatDoesNotCompileInAnother", nil, []any{`\(a ^/$/)`, enter, `\er`, "x"},
+			[]string{"! did not compile: (a ^/$/)", "ED/COMMAND/", "ER", "I/x/"}},
 		{"AVerifyByItself", nil, []any{`\v`, "y"}, []string{"V&&"}},
 		{"TextTypedInSecret", nil, []any{`\2?`, "ab"}, []string{"2?"}},
 		{"NoNameForTheCommand", func(t *testing.T, frame *Frame, ed *Editor, _ *fakeTerminal) {
@@ -821,6 +823,20 @@ func TestRecordingACloseThatIsCancelled(t *testing.T) {
 		{name: "FromAnotherFrame", setUp: withInputFile, keys: []any{"x", ctrlA, `\edother`, enter, terminal.CloseKey, "c", "z"},
 			want: []string{"I/x/", "ED/other/", "ED/LUDWIG/", "I/z/"},
 			text: "xza foo b|foo foo c|third line|last foo"},
+	})
+}
+
+func TestRecordingAProcedureThatDoesNotCompile(t *testing.T) {
+	checkRecordings(t, recordedText, []recordable{
+		{name: "ExecutedString", keys: []any{`\^$`, enter, enter, `\er`, `\a`, "x"},
+			want: []string{"! did not compile: ^/$/", "ED/COMMAND/", "ER", "A", "I/x/"},
+			text: "a foo b|xfoo foo c|third line|last foo"},
+		{name: "ASpan", keys: []any{`\edqq`, enter, "$", ctrlA, `\er`, `\exqq`, enter, enter, `\er`, `\a`, "x"},
+			want: []string{"ED/qq/", "I/$/", "ER", "! did not compile: EX/qq/", "ED/QQ/", "ER", "A", "I/x/"},
+			text: "a foo b|xfoo foo c|third line|last foo"},
+		{name: "AKeyBinding", keys: []any{`\uk~`, enter, "$", enter, enter, `\er`, `\a`, "x"},
+			want: []string{"! did not compile: UK/~/$/", "ED/HEAP/", "ER", "A", "I/x/"},
+			text: "a foo b|xfoo foo c|third line|last foo"},
 	})
 }
 

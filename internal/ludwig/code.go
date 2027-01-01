@@ -637,6 +637,7 @@ func codeCompile(frame *Frame, c *compiler, span *Span, fromSpan bool) (*Frame, 
 	defer func() {
 		if ps.status != "" {
 			ExitAbort = true
+			recorder.compileFailed()
 			ShowMessage(ps.status)
 		}
 	}()

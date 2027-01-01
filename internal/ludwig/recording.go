@@ -73,6 +73,8 @@ type askedCommand struct {
 	// keyInLine is set if it is a key's procedure run by a command line, which
 	// succeeds even if the procedure fails, as keyFailed says it did.
 	keyInLine, keyFailed bool
+	// notCompiled is set if it, or a procedure in it, could not be compiled.
+	notCompiled bool
 	// sets is set if it, or a command in it, is one of setsSomething.
 	sets bool
 	// needs is the keyboard mode that it began in, if what it did depended on that,
@@ -436,6 +438,14 @@ func (r *recording) keyEnded(ok bool) {
 	}
 }
 
+// compileFailed notes that a procedure that the command in progress was to run, or to
+// bind to a key, could not be compiled.
+func (r *recording) compileFailed() {
+	if asked := r.asking(); asked != nil {
+		asked.notCompiled = true
+	}
+}
+
 func (r *recording) answered(answer verifyResponse) {
 	if asked := r.asking(); asked != nil {
 		asked.answers = append(asked.answers, answer)
@@ -459,6 +469,14 @@ func (s *recordedStep) finish(ok bool) {
 		return
 	}
 	last := &done[len(done)-1]
+	if asked.notCompiled {
+		// This ends the script that it is in, whatever handler it has.
+		s.actions = append(s.actions, action{kind: remark, text: "did not compile: " + last.String()})
+		if s.left != nil {
+			s.actions = append(s.actions, editAction(s.left))
+		}
+		return
+	}
 	done[0].needs = asked.needs
 	last.leaves = asked.leaves
 	switch {
