@@ -409,6 +409,7 @@ A pattern definition consists of
 ```
 
 each context being a context free pattern (COMPOUND in syntax).
+
 - defaulting to left and middle if a third pattern is not specified.
 
 When a pattern has been successfully matched, the marks Dot and Equals are
@@ -716,7 +717,7 @@ insufficient lines below or above the line containing Dot; however `>AL` and
 : move to the beginning of the current line
 
 ` >AL`
-: move to the end of file marker <End of File>
+: move to the end of file marker `<End of File>`
 
 ` @AL`
 : move to the line containing mark 1

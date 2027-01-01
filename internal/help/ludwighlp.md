@@ -374,6 +374,7 @@ A pattern definition consists of
 ```
 
 each context being a context free pattern (COMPOUND in syntax).
+
 - defaulting to left and middle if a third pattern is not specified.
 
 When a pattern has been successfully matched, the marks Dot and Equals are
@@ -706,9 +707,9 @@ See the appropriate help entry for more information.
   the output file without an explicit P command. The "Paging" message has
   been changed to "Loading file".
 
-- **file options:** The options on the command line and those on the F* commands
-  are now consistent. The options on the F* commands are no longer just a
-  single character. Thus option "t" is now ambiguous. The old internal
+- **file options:** The options on the command line and those on the `F*`
+  commands are now consistent. The options on the `F*` commands are no longer
+  just a single character. Thus option "t" is now ambiguous. The old internal
   form of the number option ("#") is no longer accepted. For more
   information on file options use `man ludwig`.
 
@@ -903,7 +904,7 @@ will never fail.  If the command fails, Dot does not move.
 : move to the beginning of the current line
 
 ` >A`
-: move to the end of file marker <End of File>
+: move to the end of file marker `<End of File>`
 
 ` @A`
 : move to the line containing mark 1
