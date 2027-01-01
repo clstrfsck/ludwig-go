@@ -14,6 +14,15 @@ const maxWidth = 77
 // which is set apart from the rest by another blank row if there is room.
 const leadingParameter = "LEADING PARAMETER:"
 
+const (
+	// blockIndent is how far fenced blocks, tables and definitions are set in.
+	blockIndent = 2
+	columnGap   = 2
+	// minLastColumn is the narrowest that the last column of a table is made
+	// to fit the screen.
+	minLastColumn = 10
+)
+
 // keyWidth is how much of the title's row the key takes.
 const keyWidth = 8
 
@@ -62,13 +71,22 @@ func (e *Entry) rows(width int, setApart bool) []Row {
 	l.add(e.title())
 	l.keepNext = true
 	for i, b := range e.blocks {
-		if b.spaced || i == 0 {
+		if i == 0 || b.spaced && !b.continuesList(e.blocks[i-1]) {
 			l.add(nil)
 		}
 		if setApart && b.spaced && i > 0 && b.startsWith(leadingParameter) {
 			l.add(nil)
 		}
-		l.addBlock(b)
+		switch b.kind {
+		case verbatim:
+			l.addVerbatim(b)
+		case table:
+			l.addTable(b)
+		case definition:
+			l.addDefinition(b, termsWith(e.blocks, i))
+		default:
+			l.addText(b)
+		}
 	}
 	return l.rows
 }
@@ -99,12 +117,7 @@ func (l *layout) add(spans []Span) {
 	}
 }
 
-func (l *layout) addBlock(b block) {
-	if b.kind == verbatim {
-		l.addVerbatim(b)
-		l.keepNext = false
-		return
-	}
+func (l *layout) addText(b block) {
 	first := strings.Repeat(" ", b.indent) + b.marker
 	rest := strings.Repeat(" ", len(first))
 	for i, spans := range wrap(b.spans, max(l.width-len(first), 1)) {
@@ -127,7 +140,7 @@ func (l *layout) addVerbatim(b block) {
 	for _, line := range b.lines {
 		longest = max(longest, terminal.StringWidth(line))
 	}
-	indent := strings.Repeat(" ", b.indent+min(max(l.width-b.indent-longest, 0), 2))
+	indent := strings.Repeat(" ", b.indent+min(max(l.width-b.indent-longest, 0), blockIndent))
 	for _, line := range b.lines {
 		if line == "" {
 			l.add(nil)
@@ -136,6 +149,118 @@ func (l *layout) addVerbatim(b block) {
 		}
 		l.keepNext = false
 	}
+}
+
+// addTable lays out b in columns as wide as what is in them, but for the last,
+// which wraps to fit the screen.
+func (l *layout) addTable(b block) {
+	rows := b.cells
+	if b.headings != nil {
+		headings := make([][]Span, len(b.headings))
+		for i, cell := range b.headings {
+			for _, s := range cell {
+				headings[i] = append(headings[i], Span{s.Text, Strong})
+			}
+		}
+		rows = append([][][]Span{headings}, rows...)
+	}
+	var widths []int
+	for _, cells := range rows {
+		for i, cell := range cells {
+			if i == len(widths) {
+				widths = append(widths, 0)
+			}
+			widths[i] = max(widths[i], spansWidth(cell))
+		}
+	}
+	for i, cells := range rows {
+		l.addColumns(b.indent+blockIndent, widths, cells)
+		l.keepNext = i == 0 && b.headings != nil
+	}
+}
+
+// addColumns lays out cells side by side. Only the last one can wrap, and it is
+// under the one before if that is too wide for its column.
+func (l *layout) addColumns(indent int, widths []int, cells [][]Span) {
+	var lead []Span
+	used, start := 0, indent
+	pad := func(to int) {
+		if to > used {
+			lead = append(lead, Span{strings.Repeat(" ", to-used), Plain})
+			used = to
+		}
+	}
+	last := len(cells) - 1
+	for i, cell := range cells[:last] {
+		pad(start)
+		lead = append(lead, cell...)
+		used += spansWidth(cell)
+		start += widths[i] + columnGap
+	}
+	if used > start-columnGap && last > 0 {
+		l.add(lead)
+		l.keepNext = true
+		lead, used = nil, 0
+	}
+	if len(cells[last]) == 0 {
+		if lead != nil {
+			l.add(lead)
+		}
+		l.keepNext = false
+		return
+	}
+	for _, spans := range wrap(cells[last], max(l.width-start, minLastColumn)) {
+		pad(start)
+		l.add(append(lead, spans...))
+		l.keepNext = true
+		lead, used = nil, 0
+	}
+	l.keepNext = false
+}
+
+// addDefinition lays out b's term with what it means beside it, in line with
+// the others in its list, whose terms are terms.
+func (l *layout) addDefinition(b block, terms [][]Span) {
+	indent := b.indent + blockIndent
+	widest := 0
+	for _, term := range terms {
+		if width := spansWidth(term); width <= (l.width-indent)/2 {
+			widest = max(widest, width)
+		}
+	}
+	if widest == 0 {
+		widest = blockIndent
+	}
+	l.addColumns(indent, []int{widest}, [][]Span{b.term, b.spans})
+}
+
+// termsWith returns the terms of the list of definitions that blocks[at] is in.
+// Blocks set in further are part of the definitions.
+func termsWith(blocks []block, at int) [][]Span {
+	indent := blocks[at].indent
+	inList := func(b block) bool { return b.indent > indent || b.kind == definition && b.indent == indent }
+	first, end := at, at+1
+	for first > 0 && inList(blocks[first-1]) {
+		first--
+	}
+	for end < len(blocks) && inList(blocks[end]) {
+		end++
+	}
+	var terms [][]Span
+	for _, b := range blocks[first:end] {
+		if b.kind == definition && b.indent == indent {
+			terms = append(terms, b.term)
+		}
+	}
+	return terms
+}
+
+func spansWidth(spans []Span) int {
+	width := 0
+	for _, s := range spans {
+		width += terminal.StringWidth(s.Text)
+	}
+	return width
 }
 
 // wrap breaks spans into rows of at most width columns. It breaks code only if
@@ -176,10 +301,7 @@ func (w *wrapper) endWord() {
 	if len(w.word) == 0 {
 		return
 	}
-	cells := 0
-	for _, s := range w.word {
-		cells += terminal.StringWidth(s.Text)
-	}
+	cells := spansWidth(w.word)
 	if w.used > 0 {
 		if w.used+1+cells > w.width {
 			w.endRow()

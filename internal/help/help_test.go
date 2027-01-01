@@ -93,6 +93,16 @@ func TestLayout(t *testing.T) {
 		{"ParagraphInAnItem", "- a\n\n  b c", 4, []string{"- a", "", "  b", "  c"}},
 		{"DoesNotWrapAFence", "```\na  b  c d e f\n```", 5, []string{"a  b  c d e f"}},
 		{"IndentsAFenceThatFits", "```\na\n\n b\n```", 10, []string{"  a", "", "   b"}},
+		{"Table", "| A | B |\n| - | - |\n| one | x y |\n| `2` | z\\|w |", 20, []string{"  A    B", "  one  x y", "  2    z|w"}},
+		{"TableWithNoHeadings", "| | |\n| - | - |\n| a | b |", 20, []string{"  a  b"}},
+		{"WrapsTheLastColumn", "| A | B |\n| - | - |\n| a | one two three |", 15, []string{"  A  B", "  a  one two", "     three"}},
+		{"EmptyLastCell", "| A | B |\n| - | - |\n| a | |", 20, []string{"  A  B", "  a"}},
+		{"TableInAnItem", "- x\n\n  | A | B |\n  | - | - |\n  | a | b |", 20, []string{"- x", "", "    A  B", "    a  b"}},
+		{"Definitions", "a\n: one two\n  three\n\n`` bcd``\n: x", 15, []string{"  a     one two", "        three", "   bcd  x"}},
+		{"LongTermHasARowToItself", "a\n: x\n\nabcdefghijk\n: y", 20, []string{"  a  x", "  abcdefghijk", "     y"}},
+		{"OneLongTerm", "abcdefghijk\n: y", 20, []string{"  abcdefghijk", "      y"}},
+		{"NestedDefinitions", "a\n: x\n\n  b\n  : y\n\nc\n: z", 20, []string{"  a  x", "", "    b  y", "", "  c  z"}},
+		{"ColonIsTextWithoutATerm", "a\n\n: b", 20, []string{"a", "", ": b"}},
 		{"HeadingInAFenceIsText", "```\n# a\n```", 10, []string{"  # a"}},
 		{"DoesNotBreakCode", "ab `c d e` f", 7, []string{"ab", "c d e f"}},
 		{"BreaksAWordTooLongForARow", "abcdefgh i", 5, []string{"abcde", "fgh i"}},
@@ -245,6 +255,7 @@ func TestEmbeddedHelp(t *testing.T) {
 
 func FuzzPages(f *testing.F) {
 	f.Add("- a `b c` *d*\n\n## e\n```\nf\n```\n", 5, 3)
+	f.Add("| a | `b` |\n|-|-|\n| c\\| | |\n\nd\n: e\n\n  f\n  : g\n", 9, 4)
 	f.Fuzz(func(t *testing.T, source string, width, height int) {
 		entries, err := parse("# X Y\n" + source)
 		require.NoError(t, err)

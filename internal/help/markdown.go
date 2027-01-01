@@ -34,9 +34,12 @@ const (
 	paragraph blockKind = iota
 	heading
 	verbatim
+	table
+	definition
 )
 
-// block is a paragraph, a list item, a heading or a fenced block.
+// block is a paragraph, a list item, a heading, a fenced block, a table or a
+// term with its definition.
 type block struct {
 	kind blockKind
 	// spaced is whether a blank line comes before the block.
@@ -47,6 +50,12 @@ type block struct {
 	spans  []Span
 	// lines are the lines of a fenced block.
 	lines []string
+	// headings are the cells of a table's first row, if any has text, and
+	// cells are those of the others.
+	headings [][]Span
+	cells    [][][]Span
+	// term is what spans define.
+	term []Span
 }
 
 // Entry is the help on one topic.
@@ -59,14 +68,16 @@ var errNoEntries = errors.New("no help entries found")
 
 var (
 	listItem     = regexp.MustCompile(`^( *)(- |\d+\. )(.*)$`)
+	tableRule    = regexp.MustCompile(`^:?-+:?$`)
 	commentStart = "<!--"
 	commentEnd   = "-->"
 	fence        = "```"
 )
 
 // parse reads a help file, which is in a small part of Markdown: headings,
-// paragraphs, list items, fenced blocks, code spans, **strong** text and
-// *placeholders*. Each top-level heading starts an entry, and is the key of
+// paragraphs, list items, fenced blocks, tables, definitions, code spans,
+// **strong** text and *placeholders*. A definition is a line that starts with a
+// colon, straight after the line with its term. Each top-level heading starts an entry, and is the key of
 // the entry and then its title. Anything else, such as an underscore or a
 // backslash, stands for itself.
 func parse(source string) (map[string]*Entry, error) {
@@ -131,6 +142,17 @@ func (p *parser) addText(line, content string) {
 		p.open = false
 		return
 	}
+	if strings.HasPrefix(content, "|") {
+		p.addTableRow(content, len(line)-len(content))
+		return
+	}
+	if meaning, ok := strings.CutPrefix(content, ": "); ok && p.open && p.last().kind == paragraph {
+		b := p.last()
+		b.kind, b.term = definition, b.spans
+		p.text = strings.TrimSpace(meaning)
+		b.spans = inline(p.text, Plain)
+		return
+	}
 	if item := listItem.FindStringSubmatch(line); item != nil {
 		p.start(block{indent: len(item[1]), marker: item[2]})
 		p.text = item[3]
@@ -142,6 +164,41 @@ func (p *parser) addText(line, content string) {
 	}
 	p.open = true
 	p.last().spans = inline(p.text, Plain)
+}
+
+// addTableRow adds a row to the table just before it, or starts a table whose
+// headings it is.
+func (p *parser) addTableRow(row string, indent int) {
+	p.open = false
+	var cells [][]Span
+	isRule, isBlank := true, true
+	for _, cell := range splitCells(row) {
+		isRule = isRule && tableRule.MatchString(cell)
+		isBlank = isBlank && cell == ""
+		cells = append(cells, inline(cell, Plain))
+	}
+	if p.blank || len(p.entry.blocks) == 0 || p.last().kind != table {
+		p.start(block{kind: table, indent: indent})
+		if !isBlank {
+			p.last().headings = cells
+		}
+		return
+	}
+	if !isRule {
+		p.last().cells = append(p.last().cells, cells)
+	}
+}
+
+// splitCells returns the cells of a row of a table. A bar in a cell has a
+// backslash before it.
+func splitCells(row string) []string {
+	const bar = "\x00"
+	row = strings.ReplaceAll(strings.TrimPrefix(row, "|"), `\|`, bar)
+	cells := strings.Split(strings.TrimSuffix(row, "|"), "|")
+	for i, cell := range cells {
+		cells[i] = strings.ReplaceAll(strings.TrimSpace(cell), bar, "|")
+	}
+	return cells
 }
 
 func (p *parser) start(b block) {
@@ -233,6 +290,12 @@ func unpadded(code string) string {
 		return code[1 : len(code)-1]
 	}
 	return code
+}
+
+// continuesList reports whether b is the definition after before in a list. Its
+// source needs a blank line between them, which is not shown.
+func (b block) continuesList(before block) bool {
+	return b.kind == definition && before.kind == definition && b.indent == before.indent
 }
 
 func (b block) startsWith(label string) bool {
