@@ -3,9 +3,12 @@
 package ludwig
 
 import (
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
 )
 
@@ -94,4 +97,37 @@ func TestRecordingWhatUndoKeeps(t *testing.T) {
 		{name: "AnEditInAnotherFrame", setUp: withFrameFoo, keys: []any{`\(ed/foo/ 2a d)`, ctrlUnderscore, "z"}},
 		{name: "AnEditInAnotherFrameAndBack", setUp: withFrameFoo, keys: []any{`\(ed/foo/ 2a d er)`, `\edfoo`, enter, ctrlUnderscore, "z"}},
 	})
+}
+
+// TestRecordingUndoingWhatACloseTrimmed checks a close that trimmed the blanks from one file,
+// as it was saved, and then stopped at another in a frame that it had asked about.
+func TestRecordingUndoingWhatACloseTrimmed(t *testing.T) {
+	setUp := func() (*Frame, *Editor, *fakeTerminal, func()) {
+		frame, ed, dir, ft := directoryTest(t)
+		old := recorder
+		t.Cleanup(func() { recorder = old })
+		recorder = nil
+		_, ok := runCommands(t, frame, ed, "FE|-z "+filepath.Join(dir, "a.txt")+"|",
+			"ED/ZZ/ FE|"+filepath.Join(dir, "b.txt")+"| I/x/ ED/NOFILE/ I/w/ ED/LUDWIG/")
+		require.True(t, ok, "message: %s", ft.Shown())
+		frame.ClearHistory()
+		return frame, ed, ft, func() {
+			failing, _ := spans.find("ZZ")
+			require.NoError(t, ed.Files().Files[failing.Frame.OutputFile].OsFile.Close())
+		}
+	}
+	frame, ed, ft, failToSave := setUp()
+	recorder = &recording{}
+	trimmed := func() { assert.Equal(t, []string{"abx"}, frameText(frame)) }
+
+	typeKeys(t, frame, ed, ft, "ab", ctrlA, `\>j`, "  ", ctrlA, failToSave, terminal.CloseKey, "ds", trimmed,
+		`\edludwig`, enter, ctrlUnderscore, ctrlUnderscore, "z", ctrlA)
+	typed, lines := resultOf(frame), recorder.script().lines()
+	recorder = nil
+
+	frame, ed, ft, _ = setUp()
+	_, ok := runCommands(t, frame, ed, append(lines, "")...)
+	assert.True(t, ok, "message: %s", ft.Shown())
+	assert.Equal(t, typed, resultOf(frame))
+	assert.Equal(t, "abxz", typed.text)
 }

@@ -231,8 +231,10 @@ func (r *recording) undoStep(frame *Frame) {
 		case !s.wasIn(frame):
 			kept = append(kept, s)
 		case slices.Contains(s.undoneIn, frame.Frame):
-			s.asked.putBackIn(frame, dot)
-			s.asked.findPlacesIn(frame)
+			if s.asked != nil {
+				s.asked.putBackIn(frame, dot)
+				s.asked.findPlacesIn(frame)
+			}
 			kept = append(kept, s)
 		case s.frame != frame || !s.onlyMoves():
 			s.displace(frame, dot)
