@@ -324,45 +324,98 @@ func drafted(actions []action) []action {
 	return d.actions
 }
 
-// written returns the actions as a procedure, with one command to a line.
-func written(actions []action) string {
-	var lines []string
+// script is a procedure: commands and comments, each of one line or more.
+type script []string
+
+func written(actions []action) script {
+	var s script
 	for _, a := range actions {
-		lines = append(lines, a.String())
+		s = append(s, a.written()...)
 	}
-	return strings.Join(lines, "\n")
+	return s
 }
 
-func (a action) String() string {
-	written := ""
+func (s script) String() string { return strings.Join(s, "\n") }
+
+func (s script) lines() []string { return strings.Split(s.String(), "\n") }
+
+func (s script) commandCount() int {
+	count := 0
+	for _, part := range s {
+		if !strings.HasPrefix(part, commentStart) {
+			count++
+		}
+	}
+	return count
+}
+
+// written returns the action as commands, or as a comment if it cannot be a
+// command, with no line too long for a frame.
+func (a action) written() script {
 	switch a.kind {
 	case remark:
 		return commentOf(a.text)
 	case typing, pasting:
 		return insertion(a.command, a.text)
-	case procedure:
-		written = leadText(a.rept, a.count) + a.text
-	default:
-		name, ok := commandName(a.command)
-		if !ok || len(a.params.parts) > 0 && a.params.delim == 0 {
-			return commentOf("no way to write " + strings.TrimPrefix(a.command.String(), "Cmd"))
-		}
-		written = leadText(a.rept, a.count) + name + a.params.String()
 	}
-	if a.failed {
-		// The empty handler lets the script go on, as whoever typed it did.
-		written += "[]"
+	whole := a.String()
+	if a.kind == procedure && tooLong(whole) && strings.HasPrefix(a.text, "(") {
+		// The brackets may be all that makes a line of a key's procedure too long.
+		a.text = "(\n" + a.text[1:len(a.text)-1] + "\n)"
+		whole = a.String()
 	}
-	return written
+	switch {
+	case whole == "":
+		return commentOf("no way to write " + strings.TrimPrefix(a.command.String(), "Cmd"))
+	case tooLong(whole):
+		return commentOf("too long to write: " + whole)
+	}
+	return script{whole}
 }
 
-func commentOf(comment string) string {
-	return "! " + strings.ReplaceAll(comment, "\n", "\n! ")
+func tooLong(s string) bool {
+	for line := range strings.SplitSeq(s, "\n") {
+		if textLen(line) > text.MaxStrLen {
+			return true
+		}
+	}
+	return false
+}
+
+// String returns the action as it is typed on a command line, or nothing if that
+// is not possible.
+func (a action) String() string {
+	typed := a.text
+	if a.kind != procedure {
+		name, ok := commandName(a.command)
+		if !ok || len(a.params.parts) > 0 && a.params.delim == 0 {
+			return ""
+		}
+		typed = name + a.params.String()
+	}
+	typed = leadText(a.rept, a.count) + typed
+	if a.failed {
+		// The empty handler lets the script go on, as whoever typed it did.
+		typed += "[]"
+	}
+	return typed
+}
+
+const commentStart = "! "
+
+// commentOf returns comment as one, cutting lines that are too long for a frame.
+func commentOf(comment string) script {
+	lines := strings.Split(comment, "\n")
+	for i, line := range lines {
+		runes := []rune(commentStart + line)
+		lines[i] = string(runes[:min(len(runes), text.MaxStrLen)])
+	}
+	return script{strings.Join(lines, "\n")}
 }
 
 // insertion returns the commands that put in inserted just as it is, though it
 // may look like a parameter with a meaning.
-func insertion(op Commands, inserted string) string {
+func insertion(op Commands, inserted string) script {
 	name, ok := commandName(op)
 	if !ok {
 		return commentOf("no way to write " + inserted)
@@ -372,12 +425,12 @@ func insertion(op Commands, inserted string) string {
 		quoted = string(text.TpdLit) + inserted + string(text.TpdLit)
 	}
 	p := newParams(quoted)
-	if p.delim == 0 {
-		half := textLen(inserted) / 2
-		return insertion(op, withoutLast(inserted, textLen(inserted)-half)) + "\n" +
-			insertion(op, string([]rune(inserted)[half:]))
+	if whole := name + p.String(); p.delim != 0 && !tooLong(whole) {
+		return script{whole}
 	}
-	return name + p.String()
+	half := textLen(inserted) / 2
+	return append(insertion(op, withoutLast(inserted, textLen(inserted)-half)),
+		insertion(op, string([]rune(inserted)[half:]))...)
 }
 
 func leadText(rept LeadParam, count int) string {

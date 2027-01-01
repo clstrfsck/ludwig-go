@@ -4,7 +4,6 @@ package ludwig
 
 import (
 	"slices"
-	"strings"
 
 	"ludwig-go/internal/text"
 )
@@ -56,20 +55,10 @@ func sameNeeds(a, b action) bool {
 	return *a.needs == *b.needs
 }
 
-// modeLeft returns the mode that the action, just done, has set, or nil. before is
-// the mode when it began.
-func (a action) modeLeft(before inMode) *inMode {
-	now := modeNow()
-	switch {
-	case a.kind == remark:
-		return nil
-	case a.command == CmdCommand && a.kind == command:
-		return &inMode{anyMode, now.command}
-	case a.command == CmdFrameParameters && len(a.params.parts) > 0 && strings.Contains(strings.ToUpper(a.params.parts[0]), "K="),
-		a.command == CmdInsertMode, a.command == CmdOvertypeMode, now != before:
-		return &now
-	}
-	return nil
+// useTypingMode changes to insert or overtype mode, from any mode.
+func useTypingMode(mode keyboardMode) {
+	editMode = mode
+	recorder.modeSet(mode, false)
 }
 
 func settingMode(mode keyboardMode) action {

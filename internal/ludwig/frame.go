@@ -271,11 +271,12 @@ func (p *tparParser) setMode() {
 	ch := p.nextChar()
 	switch ch {
 	case 'I':
-		editMode = modeInsert
+		useTypingMode(modeInsert)
 	case 'O':
-		editMode = modeOvertype
+		useTypingMode(modeOvertype)
 	case 'C':
 		editMode = modeCommand
+		recorder.modeSet(previousMode, true)
 	default:
 		// The original reports the bad mode but leaves the mode alone and
 		// treats the command as successful, so the message is shown here
@@ -721,6 +722,9 @@ func frameKill(frame *Frame, c *compiler, frameName string) error {
 	thisFrame := sptr.Frame
 	if thisFrame == frame || thisFrame == Screen.Frame || thisFrame.Options.Has(text.OptSpecialFrame) {
 		return MsgCantKillFrame
+	}
+	if recorder.recordedInto(thisFrame) {
+		return MsgFrameBeingRecorded
 	}
 
 	if thisFrame.InputFile != 0 || thisFrame.OutputFile != 0 {

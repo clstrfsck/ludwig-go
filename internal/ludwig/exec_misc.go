@@ -74,6 +74,7 @@ func execCommand(s *execState) {
 		if editMode != modeCommand {
 			previousMode = editMode
 			editMode = modeCommand
+			recorder.modeSet(anyMode, true)
 		} else {
 			s.returned = true
 			return
@@ -81,6 +82,7 @@ func execCommand(s *execState) {
 	} else {
 		if editMode == modeCommand {
 			editMode = previousMode
+			recorder.modeSet(anyMode, false)
 		} else {
 			if terminal.LudwigMode != terminal.LudwigScreen {
 				ShowMessage(MsgScreenModeOnly)

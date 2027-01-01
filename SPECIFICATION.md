@@ -970,7 +970,7 @@ Leaves a back-reference for ER to return.
 #### EK — Edit Kill
 
 Destroy a named frame and its contents. Fails if the frame has files attached, is
-currently being edited, or is a special frame.
+currently being edited, is being recorded into (UL), or is a special frame.
 
 #### ER — Edit Return
 
@@ -1002,6 +1002,7 @@ other:
   counts as modified once edited, unless it is empty, but special frames never do. A
   read-only frame (3.2) shows `read-only` instead.
 - **Keyboard mode:** `insert`, `overtype` or `command` (5.1).
+- **Recording:** `recording` comes last while UL is recording what is typed.
 
 ES takes no parameters, always succeeds, and leaves Dot, the marks and the text alone. Like
 most commands it removes the marks of option `G`. In a command procedure each ES shows a
@@ -1357,6 +1358,57 @@ A key bound to a single command with no leading parameter runs it as if it were
 typed, so that a replace asks before each change, as a typed one does. Any other
 procedure, including one in brackets, runs as a command procedure, and so does I or
 O alone, so that the key puts in its text rather than switching modes.
+
+#### UL — Learn
+
+Record what is typed as a command procedure.
+
+- `UL/name/`: Make the frame `name` and start recording into it
+- `UL`: Stop recording, and write the procedure in the frame
+- `-UL`: Abandon the recording, writing nothing
+
+UL is typed as `UL`, and asks for a name only when nothing is being recorded. `ED/name/`
+then opens the procedure, to be read and changed, and `EX/name/` runs it.
+
+**Starting** makes the frame, and says `Recording into NAME.` It fails if there is a span or
+a frame of that name, or if something is being recorded already.
+
+**Stopping** says how many commands were written, such as `3 commands written into NAME.`
+Comments do not count. If there are no commands, it says so and writes nothing. If text has
+been put in the frame, the procedure goes after that text. Dot is left at the start of the
+procedure. EK refuses to kill the frame during the recording, so it is always there to
+write to.
+
+**Abandoning** says `Recording into NAME abandoned.` and removes the frame, unless it has text in
+it or is being edited.
+
+UL and -UL fail with "Nothing is being recorded." if nothing is.
+
+**What is written** does the same to the text as what was typed, in the command set in use, with
+one command to a line:
+
+- A key is written as its command, or, if UK bound it to a procedure, as that procedure
+  in brackets. Doing the same again raises the count.
+- Text is written as I or O (TI or TO in the new command set), with what was rubbed
+  out left out. Text that wrapped has SL between its lines.
+- A reply to a prompt is written as the command's parameter.
+- A search is written if a match was accepted, with a count of the matches it took to get
+  there, and a replace that asked as the replacements that were agreed to.
+- A command line in brackets is written as it was typed.
+- What was undone is left out, unless it was redone. So is a command that failed, but if it did
+  something first it is written with an empty exit handler.
+- The keyboard mode is set first if what follows depends on it.
+- What has no command is written as a comment.
+- A line that would be too long for a frame is split, or is a comment if it cannot be.
+- The UL that starts the recording and the one that stops it are left out.
+
+The mouse is not recorded yet. What is done with it is left out, so the procedure may not
+do the same.
+
+UL is allowed only in screen mode, and not in a command procedure, nor in brackets on a
+command line. An interrupt abandons a command, but not the recording. Quitting loses the
+recording. No key is bound to UL by default; `UK/function-4/UL&&/` binds one that starts and
+stops. -UL has to be typed, as a key bound to it would be a procedure. ES shows whether Ludwig is recording. The Pascal editor had no such command.
 
 #### UM — Move Dot
 

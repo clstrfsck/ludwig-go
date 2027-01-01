@@ -23,9 +23,9 @@ func execFrameStatus(s *execState) {
 	s.cmdSuccess = true
 }
 
-// frameStatus describes frame's file, Dot, whether it has unsaved edits, and
-// the keyboard mode, cutting the start of a long file name to fit in width
-// columns.
+// frameStatus describes frame's file, Dot, whether it has unsaved edits, the
+// keyboard mode, and whether what is typed is being recorded, cutting the start
+// of a long file name to fit in width columns.
 func frameStatus(frame *Frame, width int) string {
 	state := "unmodified"
 	if refusesEdits(frame) {
@@ -35,6 +35,9 @@ func frameStatus(frame *Frame, width int) string {
 	}
 	rest := fmt.Sprintf(": line %d, column %d, %s, %s",
 		frame.Dot.Line.Number(), frame.Dot.Col, state, strings.ToLower(keyboardModeNames[editMode]))
+	if recorder != nil {
+		rest += ", recording"
+	}
 
 	f := frame.editedFileObj()
 	if f == nil {

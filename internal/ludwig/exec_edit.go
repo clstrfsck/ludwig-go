@@ -101,14 +101,14 @@ func execInsertLine(s *execState) {
 }
 
 func execInsertMode(s *execState) {
-	editMode = modeInsert
+	useTypingMode(modeInsert)
 	s.cmdSuccess = true
 }
 
 func execInsertText(s *execState) {
 	if FileData.OldCmds && !s.fromSpan {
 		if s.rept == LeadParamNone {
-			editMode = modeInsert
+			useTypingMode(modeInsert)
 			s.cmdSuccess = true
 		} else {
 			ShowMessage(MsgSyntaxError)
@@ -235,14 +235,14 @@ func execDeleteParagraph(s *execState) {
 }
 
 func execOvertypeMode(s *execState) {
-	editMode = modeOvertype
+	useTypingMode(modeOvertype)
 	s.cmdSuccess = true
 }
 
 func execOvertypeText(s *execState) {
 	if FileData.OldCmds && !s.fromSpan {
 		if s.rept == LeadParamNone {
-			editMode = modeOvertype
+			useTypingMode(modeOvertype)
 			s.cmdSuccess = true
 		} else {
 			ShowMessage(MsgSyntaxError)

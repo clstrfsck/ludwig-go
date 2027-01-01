@@ -1,15 +1,16 @@
 # Recording a procedure
 
-This is a design, built a step at a time. `UL` (Learn) would
-write down what is done at the keyboard as a command procedure, to be read,
-edited and then run. The result is a first draft, not an exact replay.
+This is a design, built a step at a time. `UL` (Learn) writes down what is done at
+the keyboard as a command procedure, to be read, edited and then run. The result is a
+first draft, not an exact replay. All of it is built but the mouse, which is not
+recorded yet.
 
-- `UL/name/` starts recording into a new frame, `name`. `UL` alone stops.
+- `UL/name/` starts recording into a new frame, `name`. `UL` alone stops, and `-UL` abandons it.
 - `ED/name/` opens it, to be edited, and `EX/name/` runs it. `>EX/name/` repeats it
   until it fails, so it needs no brackets of its own.
 - `UR` (Recall), which the code also has a name for, is not needed.
 
-`UL` is free in both command sets.
+`UL` is the same in both command sets.
 
 ## What it writes
 
@@ -45,7 +46,7 @@ ZC
 
 ## The mouse
 
-The mouse works as it does now. What is written comes from where Dot was before and
+This is not built yet. The mouse works as it does now. What is written comes from where Dot was before and
 after, not from the place on the screen:
 
 | Mouse | Written as |
@@ -153,6 +154,9 @@ are the same.
 
 **Tabs in a paste, and white space that option `I` put in**, become spaces.
 
+**The Equals mark after text that had to be split**, as its line was too long for a frame, is at the
+start of the second part.
+
 **`UU` inside a procedure** is not followed, so the steps it undoes stay.
 
 **User mark 9** is lost where rubbing out joins two lines.
@@ -182,6 +186,10 @@ is turned into text when recording stops.
 - **A procedure that fails part way** is written with an empty handler, as in `(A 3D G/zip/)[]`, as
   whoever typed it went on. So `>EX/fix/` gives `>EX/fix/[]`. Any other command that fails is left
   out, unless it changed something or moved Dot, when it has the handler too.
+- **A line break or a tab typed in a parameter** on a command line is a space, as it is in the text.
+  RETURN is kept there as the character that it puts in.
+- **A line too long for a frame** is split: text in two halves, and a command line before one of its
+  commands. If a single command is too long, it becomes a comment.
 - **An interrupt** leaves out the command, or makes it a comment if it had already done something.
   Typing before it is kept.
 - **An empty reply** that means the last target is written as that target.
@@ -197,7 +205,7 @@ is turned into text when recording stops.
 - **The keyboard mode** that recording began in is set by a first line, `EP/K=I/` or `EP/K=O/`, but only if
   something in the script depends on it: a ditto, `ZZ`, `ZC` with option `N` on, `UC` in a procedure, or
   a parameter that looks it up, such as `?ludwig-insert_mode?` in the new command set. These count
-  inside a procedure too. It is not needed once the script has set the mode itself. If recording began
+  inside a procedure too. It is not needed once the script has set the mode itself, even to what it already was. If recording began
   in command mode, `-\` follows it. The script leaves the mode as set. Undoing does not put the mode
   back, so it may have to be set again further on where changes were undone or redone.
 - **`I` and `O` alone**, in the old command set, are `EP/K=I/` and `EP/K=O/`, as in a procedure they put
@@ -225,9 +233,21 @@ to `A 3D` can be written as `(A 3D)`, and pressed twice as `2(A 3D)`.
 The text kept to say where a script stopped is of no use here. It is for each command, without
 comments or brackets, and is cut to 40 columns of one line.
 
-`UL` says `Recording into name.` and, when it stops, how many commands were
-written. `ES` shows `recording` meanwhile. If a span or frame `name` exists, `UL/name/` fails
-rather than replace it. An interrupt abandons a command, not the recording.
+### UL
+
+- **`UL/name/`** makes the frame, and says `Recording into NAME.` If a span or frame `name` exists,
+  it fails rather than replace it.
+- **`UL` typed while recording** stops at once, as there is no name to ask for. A key bound to
+  `UL&&` so starts and stops.
+- **It says how many commands were written**, not counting comments. If there are none, the frame
+  is left empty.
+- **The frame is always there to write to**, as `EK` refuses to kill it during the recording. If it
+  has text, the script goes after that, and is not mixed with it.
+- **`-UL`** abandons the recording. The frame goes too, unless it has text or is being edited, so that
+  the name can be used again.
+- **It is refused** in a procedure, in brackets on a command line, and out of screen mode.
+- **An interrupt** abandons a command, not the recording. Quitting abandons it.
+- **`ES`** shows `recording` meanwhile.
 
 ## Trial
 
@@ -258,7 +278,7 @@ One branch, a commit for each:
 2. **A failed `EX` says where it stopped.** (Done.)
 3. **`UK` keeps the text of a procedure.** (Done.)
 4. **Recording**, from what is done to a list of commands, with unit tests. (Done.)
-5. **`UL`**, writing the frame, and `ES`.
+5. **`UL`**, writing the frame, and `ES`. (Done.)
 6. **The mouse.**
 
 Each brings its own part of the specification, both help files, `ludwig.1` and

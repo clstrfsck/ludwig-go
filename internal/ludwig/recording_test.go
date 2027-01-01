@@ -93,7 +93,7 @@ func checkRecordings(t *testing.T, before string, tests []recordable) {
 				frame, ed, ft := recordedFrame(t, before, tc)
 				recorder = &recording{}
 				typeKeys(t, frame, ed, ft, append(tc.keys, ctrlA)...)
-				typed, recorded = resultOf(frame), recorder.script()
+				typed, recorded = resultOf(frame), recorder.script().String()
 				assert.Equal(t, tc.text, typed.text)
 				assert.Equal(t, strings.Join(tc.want, "\n"), recorded)
 			})
@@ -491,6 +491,15 @@ func TestRecordingWhatDependsOnTheKeyboardMode(t *testing.T) {
 		{name: "SetBetweenUndoingAndRedoing", at: markPlace{2, 1}, keys: []any{`\"`, ctrlUnderscore, `\o`, ctrlY},
 			want: []string{"EP/K=O/", "EP/K=I/", "\""},
 			text: "a foo b|afoo foo c|third line|last foo"},
+		{name: "SetToWhatItWasAndRedoneLater", setUp: both(overtype, withProcedure("EP/K=O/ D")), at: markPlace{1, 5}, keys: []any{`\~`, ctrlUnderscore, `\i`, ctrlY, `\(uc)`},
+			want: []string{"EP/K=I/", "(EP/K=O/ D)", "EP/K=I/", "(uc)"},
+			text: "a fo\\ b|foo foo c|third line|last foo"},
+		{name: "ACommandModeSetInAProcedure", setUp: both(overtype, withProcedure(`-\ D`)), keys: []any{`\~`, `\`, `\(uc)`},
+			want: []string{`(-\ D)`, `\`, "EP/K=O/", "(uc)"},
+			text: "\\foo b|foo foo c|third line|last foo"},
+		{name: "ACommandModeSetBeforeItIsUsed", setUp: overtype, keys: []any{`\(-\ uc)`},
+			want: []string{"EP/K=O/", `(-\ uc)`},
+			text: "\\ foo b|foo foo c|third line|last foo"},
 		{name: "IntroducerInAProcedure", setUp: both(overtype, withProcedure("UC A")), keys: []any{`\~`},
 			want: []string{"EP/K=O/", "(UC A)"},
 			text: "\\ foo b|foo foo c|third line|last foo"},
@@ -684,7 +693,7 @@ func recordedScript(t *testing.T, setUp frameSetUp, keys ...any) []string {
 	frame, ed, ft := recordedFrame(t, recordedText, recordable{setUp: setUp})
 	recorder = &recording{}
 	typeKeys(t, frame, ed, ft, append(keys, ctrlA)...)
-	return strings.Split(recorder.script(), "\n")
+	return recorder.script().lines()
 }
 
 func TestRecordingWhatAScriptCannotDo(t *testing.T) {
@@ -744,12 +753,12 @@ func TestRecordingInAListOfFiles(t *testing.T) {
 	typeKeys(t, frame, ed, ft, `\fd`, dir, enter, "g", downKey, ".", ctrlA)
 
 	assert.Equal(t, []string{"FD|" + dir + "|", "! pressed g in a list of files", "ZD", "! pressed . in a list of files"},
-		strings.Split(recorder.script(), "\n"))
+		recorder.script().lines())
 }
 
 func TestInsertedTextWithEveryDelimiterIsSplit(t *testing.T) {
 	commandFrame(t)
-	assert.Equal(t, "I/|~#^_:;=+%*,.-\\[]()/\nI|{}<>@!§¶«»¡¿·×÷±¬¦/|", insertion(CmdInsertText, delimiters[1:]+"/"))
+	assert.Equal(t, script{"I/|~#^_:;=+%*,.-\\[]()/", "I|{}<>@!§¶«»¡¿·×÷±¬¦/|"}, insertion(CmdInsertText, delimiters[1:]+"/"))
 }
 
 // TestEveryCommandHasAName checks the name of each command that can be typed.

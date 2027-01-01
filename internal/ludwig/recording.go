@@ -5,6 +5,7 @@ package ludwig
 import (
 	"fmt"
 	"slices"
+	"strings"
 	"unicode"
 
 	"ludwig-go/internal/terminal"
@@ -19,6 +20,7 @@ var recorder *recording
 // recording is what has been done since the recording started, in steps that
 // match those of the frames' histories, so that undoing can take them out.
 type recording struct {
+	into  *Frame // to write it in
 	steps []*recordedStep
 	// open is the step in progress, or nil if the recording started during it.
 	open *recordedStep
@@ -65,14 +67,17 @@ type askedCommand struct {
 	// keyInLine is set if it is a key's procedure run by a command line, which
 	// succeeds even if the procedure fails, as keyFailed says it did.
 	keyInLine, keyFailed bool
-	// needs is the keyboard mode that it began in, if what it did depended on that.
-	needs *inMode
+	// needs is the keyboard mode that it began in, if what it did depended on that,
+	// and leaves the one that it set, or nil.
+	needs, leaves *inMode
 }
 
 // commandKey is a key of a command line, and how it is written there.
 type commandKey struct {
 	key  int
 	text string
+	// begins is set if a command, with its leading parameter, starts here.
+	begins bool
 }
 
 // CommandFrameName is the name of the frame that holds the commands given to FX and ^.
@@ -200,12 +205,36 @@ func (r *recording) modeUsed() {
 	r.needsMode(&now)
 }
 
-// needsMode notes the mode that the command in progress needs, unless it has set
-// the mode itself.
+// needsMode notes the mode that the command in progress needs, or as much of it as
+// the command has not set itself.
 func (r *recording) needsMode(mode *inMode) {
-	if asked := r.asking(); asked != nil && asked.needs == nil && modeNow() == r.open.mode {
-		asked.needs = mode
+	asked := r.asking()
+	if asked == nil || mode == nil {
+		return
 	}
+	if set := asked.leaves; set != nil && (set.typing != anyMode || mode.typing == anyMode) {
+		return
+	}
+	if asked.needs == nil {
+		asked.needs = &inMode{anyMode, r.open.mode.command}
+	}
+	if asked.needs.typing == anyMode {
+		asked.needs.typing = mode.typing
+	}
+}
+
+// modeSet notes that the command in progress has set the mode, even if to what it
+// already was. typing is anyMode if that part of it was left alone.
+func (r *recording) modeSet(typing keyboardMode, command bool) {
+	asked := r.asking()
+	if asked == nil {
+		return
+	}
+	set := inMode{typing, command}
+	if typing == anyMode && asked.leaves != nil {
+		set.typing = asked.leaves.typing
+	}
+	asked.leaves = &set
 }
 
 // movedBy notes a move that the key's own command would not make in a script.
@@ -226,9 +255,9 @@ func (r *recording) joined() {
 // are no more.
 func (r *recording) settingMade(reply string) {
 	if s := r.noting(); s != nil {
-		made := action{command: s.asked.command, params: newParams(reply)}
-		made.leaves = made.modeLeft(s.mode)
-		s.actions = append(s.actions, made)
+		s.actions = append(s.actions, action{
+			command: s.asked.command, params: newParams(reply), leaves: s.asked.leaves,
+		})
 	}
 }
 
@@ -260,9 +289,17 @@ func (r *recording) keyRead(key int) {
 	if r != nil && r.open != nil {
 		written := ""
 		if !terminal.IsSpecialKey(key) {
-			written = string(rune(key))
+			// As a parameter keeps it: a line break or a tab typed there is a space.
+			written = text.NewStrFrom(string(rune(key))).String()
 		}
-		r.open.keys = append(r.open.keys, commandKey{key, written})
+		r.open.keys = append(r.open.keys, commandKey{key: key, text: written})
+	}
+}
+
+// commandBegins notes that the last key read is the first of a command.
+func (r *recording) commandBegins() {
+	if r != nil && r.open != nil {
+		r.open.keys[len(r.open.keys)-1].begins = true
 	}
 }
 
@@ -277,7 +314,9 @@ func (r *recording) keyIsCommand(b *keyBinding) {
 		a.params = paramsOf(b.Tpar)
 		// The command line carries on after a key's procedure that fails.
 		a.failed = a.kind == procedure
-		last.text = a.String()
+		if last.text = a.String(); last.text == "" {
+			last.text = a.written().String() + "\n" // A comment ends with its line.
+		}
 	}
 }
 
@@ -288,11 +327,7 @@ func (r *recording) askLine(in *instruction, oneCommand bool) {
 	}
 	keys := r.open.keys
 	if !oneCommand {
-		line := ""
-		for _, k := range keys {
-			line += k.text
-		}
-		r.ask(procedureAction(line), nil)
+		r.ask(procedureAction(linesOfKeys(keys)), nil)
 		return
 	}
 	a := commandAction(in.Op, in.Rep, in.Cnt)
@@ -302,6 +337,29 @@ func (r *recording) askLine(in *instruction, oneCommand bool) {
 	}
 	r.ask(a, in.Tpar)
 	r.open.asked.keyInLine = in.Op == CmdExtended
+}
+
+// linesOfKeys returns what was typed as a command line. It goes on to a new line, before
+// a command, only when there is no more room in a frame's line.
+func linesOfKeys(keys []commandKey) string {
+	const room = text.MaxStrLen - len("[]")
+	var lines, line, command strings.Builder
+	endCommand := func() {
+		if line.Len()+command.Len() > room && line.Len() > 0 {
+			lines.WriteString(line.String() + "\n")
+			line.Reset()
+		}
+		line.WriteString(command.String())
+		command.Reset()
+	}
+	for _, k := range keys {
+		if k.begins {
+			endCommand()
+		}
+		command.WriteString(k.text)
+	}
+	endCommand()
+	return lines.String() + line.String()
 }
 
 // reply notes the reply to the prompt for the nr'th trailing parameter. Later
@@ -351,7 +409,7 @@ func (s *recordedStep) finish(ok bool) {
 	}
 	last := &done[len(done)-1]
 	done[0].needs = asked.needs
-	last.leaves = last.modeLeft(s.mode)
+	last.leaves = asked.leaves
 	switch {
 	case asked.command == CmdReplace && !slices.Contains(asked.answers, verifyReplyAlways) && len(asked.answers) > 0:
 		// Each replacement was agreed to by itself, so none is left to fail.
@@ -492,7 +550,7 @@ func (r *recording) actions() []action {
 	return all
 }
 
-// script returns what was recorded as lines of commands.
-func (r *recording) script() string {
+// script returns what was recorded as a procedure.
+func (r *recording) script() script {
 	return written(withModes(drafted(r.actions())))
 }

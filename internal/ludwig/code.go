@@ -388,6 +388,9 @@ func scanTrailingParam(frame *Frame, ps *parseState, command Commands, repSym Le
 func scanCommand(frame *Frame, ps *parseState, fullScan bool) (*Frame, bool) {
 	start, line := ps.currentPoint, ps.line
 	start.Col-- // The command's first key has been read.
+	if !ps.fromSpan {
+		recorder.commandBegins()
+	}
 	frame, repSym, repCount, ok := scanLeadingParam(frame, ps)
 	if !ok {
 		return frame, false
@@ -560,6 +563,10 @@ func scanSimpleCommand(
 	}
 	if !allowed {
 		return errorMsg(frame, ps, "Illegal leading parameter"), pc1, false
+	}
+	if command == CmdUserLearn && fullScan && !ps.fromSpan {
+		ps.status = MsgNotInAProcedure // which brackets on a command line are
+		return frame, pc1, false
 	}
 
 	if command == CmdVerify {

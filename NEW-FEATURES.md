@@ -36,6 +36,7 @@ New commands:
 | `FF` | [Shows or sets how the file is saved](#how-files-are-saved) |
 | `UB` | [Removes trailing blanks](#trailing-blanks) |
 | `UI` | [Inserts a tab](#tabs) |
+| `UL` | [Records what you type](#recording-a-procedure) as a command procedure |
 | `UM` | [Moves Dot](#moving-by-line-and-column) by line and column at once |
 | `UT` | [Copies text](#mouse-paste-and-clipboard) to the terminal's clipboard |
 | `UU` | [Undoes and redoes](#undo-and-redo) changes; it was "Not implemented" in the original |
@@ -111,6 +112,28 @@ where Dot was, as a click does.  A number with a sign counts from Dot, and one
 without is a line of the frame or a column.  As it is one jump, a command that
 takes the Equals mark can follow: `UM/+3,1/ =D` deletes from Dot to the start of
 the third line down.
+
+### Recording a procedure
+
+`UL/fix/` makes the frame `FIX` and starts recording what you type.  `UL` alone stops,
+and writes it in the frame as a command procedure, one command to a line:
+
+```text
+G/foo/
+3D
+I/bar/
+ZC
+2ZD
+```
+
+- `ED/fix/` opens the procedure, to be read and changed, and `EX/fix/` runs it.
+  `>EX/fix/` repeats it until it fails.
+- It is what you did that is written, not each key.  What you undo or rub out is
+  left out, and so are searches you give up and commands that fail.
+- `-UL` abandons the recording.  So does quitting.
+- `ES` shows `recording` while it is on.
+- `UK/function-4/UL&&/` binds a key that starts and stops.
+- The mouse is not recorded yet.
 
 ### Procedures that fail
 
@@ -233,8 +256,8 @@ they do not flicker as you type.  `EP'O=(-V)'` stops showing them in a frame.  T
 - Option `L`, set with `EP'O=L'`, numbers the lines in a gutter at the left of
   the window.
 - `ES` shows the frame's file, Dot's line and column, whether there are unsaved
-  edits, and the keyboard mode, in a message that the next key clears.  No key
-  is bound to it, but `UK/function-2/ES/` binds one.
+  edits, the keyboard mode, and whether `UL` is recording, in a message that the
+  next key clears.  No key is bound to it, but `UK/function-2/ES/` binds one.
 - A failed command rings the terminal's bell, so that the terminal's settings
   decide whether that is a sound, a flash or nothing.  The original flashed
   the screen.

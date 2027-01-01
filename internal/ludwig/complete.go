@@ -24,6 +24,7 @@ const (
 	spanToDefine                // any span, but not a frame, or a new one
 	spanToDelete                // an existing span, but not a frame
 	frameToEdit                 // any frame, or a new one
+	frameToMake                 // a new frame
 	frameToKill                 // an existing frame, but not one of the editor's own
 	fileToRead                  // an existing file
 	fileToEdit                  // an existing file, whose language -L can give
@@ -83,7 +84,7 @@ func (kind nameKind) keptAs(prompt Prompt) Prompt {
 	switch kind {
 	case spanToUse, spanToSet, spanToDefine, spanToDelete:
 		return SpanPrompt
-	case frameToEdit, frameToKill:
+	case frameToEdit, frameToMake, frameToKill:
 		return FramePrompt
 	case fileToRead, fileToEdit, fileToWrite:
 		return FilePrompt
@@ -110,6 +111,9 @@ func helpFor(kind nameKind) promptHelp {
 	case frameToEdit:
 		help = nameRules{names: spansThat(isFrame), unsuitable: anySpanIs("That is a span"),
 			onNew: "New frame", onOld: "Existing frame"}.help()
+	case frameToMake:
+		help = nameRules{names: func() []matchingName { return nil },
+			unsuitable: anySpanIs("That name is in use"), onNew: "New frame"}.help()
 	case frameToKill:
 		help = nameRules{names: spansThat(isKillable), unsuitable: anySpanIs("That cannot be killed"),
 			missing: "No such frame"}.help()
@@ -164,7 +168,8 @@ func isFrame(span *Span) bool    { return span.Frame != nil }
 func isNotFrame(span *Span) bool { return span.Frame == nil }
 
 func isKillable(span *Span) bool {
-	return span.Frame != nil && !span.Frame.Options.Has(text.OptSpecialFrame)
+	return span.Frame != nil && !span.Frame.Options.Has(text.OptSpecialFrame) &&
+		!recorder.recordedInto(span.Frame)
 }
 
 // nameRules is which names a reply may give, and what the command does with

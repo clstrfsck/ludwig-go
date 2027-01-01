@@ -209,12 +209,13 @@
   UC     Command Introducer  Types the command introducer into the text
   UI     Insert Tab          Inserts a tab into the text
   UK     Key Mapping         Maps a command string onto a keyboard key
+  UL     Learn               Records what you type as a Command Procedure
   UM     Move Dot            Moves Dot to a line and column
   UP     Parent Process      Attaches the terminal to the parent process
   US     Subprocess          Attaches the terminal to a subprocess
-  UT     Terminal Copy       Copies text to the terminal's paste buffer
 !
 \%
+  UT     Terminal Copy       Copies text to the terminal's paste buffer
   UU     Undo                Undoes or redoes changes to the frame
   V      Verify              Command Procedure interactive verify
   WB     Window Back         Moves the window back over the frame
@@ -236,9 +237,9 @@
   YL     Align Left          Places start of line at left margin
   YR     Align Right         Places end of line at right margin
   YS     Word Squeeze        Removes extra spaces from line
-  XA     Exit Abort          Aborts Command Procedure
 !
 \%
+  XA     Exit Abort          Aborts Command Procedure
   XS     Exit success        Command Procedure exit with success
   XF     Exit Failure        Command Procedure exit with failure
   ZB     Backtab             Same as <BACKTAB> key
@@ -259,7 +260,6 @@
   {      Left Margin         Resets the left margin
   }      Right Margin        Resets the right margin
   ?      Invisible Insert    Insert characters invisibly
-
 
 !
 \%
@@ -1157,7 +1157,7 @@
    Deletes a frame and its text.  The command will fail if there are files
  attached to the frame, the frame is currently being edited, or the
  frame is a special frame (COMMAND, OOPS, HEAP, FILEDIR).  The default
- frame can be deleted.
+ frame can be deleted.  The frame that UL is recording into cannot.
 
 
 
@@ -1529,7 +1529,8 @@
    src/main.c: line 120, column 14, modified, insert
 
    This is the frame's file, where Dot is in the frame, whether there are
- changes that have not been saved, and the keyboard mode.  The start of a long
+ changes that have not been saved, and the keyboard mode, with "recording"
+ after it while UL is recording what you type.  The start of a long
  file name is left out.  A file that is not in or below the current directory
  has its full name.  A frame with no file is named instead, and a frame that
  cannot be edited, such as FILEDIR, is shown as read-only.
@@ -1540,7 +1541,6 @@
    ES changes nothing and never fails.  In a Command Procedure put it last, as
  Ludwig waits for <RETURN> if the text on the screen moves after a message.
  In batch mode a long file name is not cut.
-
 
  LEADING PARAMETER: [none,   ,   ,    ,    ,   ,   ,   ] ES
 !
@@ -2660,12 +2660,12 @@
   UC     Command Introducer  Types the command introducer into the text
   UI     Insert Tab          Inserts a tab into the text
   UK     Key Mapping         Maps a command string onto a keyboard key
+  UL     Learn               Records what you type as a Command Procedure
   UM     Move Dot            Moves Dot to a line and column
   UP     Parent Process      Attaches the terminal to the parent process
   US     Subprocess          Attaches the terminal to a subprocess
   UT     Terminal Copy       Copies text to the terminal's paste buffer
   UU     Undo                Undoes or redoes changes to the frame
-
 
 
 
@@ -2792,6 +2792,30 @@
 
 
 
+!
+\UL
+ UL      LEARN
+ ==      =====
+
+   This command records what you type as a Command Procedure:
+         UL/name/    makes the frame and starts recording
+         UL          stops, and writes the procedure into the frame
+        -UL          abandons the recording, writing nothing
+ It fails if there is a span or a frame of that name.  What is written does
+ the same as what you typed, one command to a line.  ED/name/ opens it to be
+ changed, and EX/name/ runs it.
+   What you undo while recording is left out, as is a command that fails.  A
+ key is written as its command, or as the procedure bound to it.  What has no
+ command is written as a comment.  The mouse is not recorded yet.
+   ES says whether Ludwig is recording.  An interrupt does not stop it.  If
+ you quit, the recording is lost.
+   This command is allowed only in screen mode, and not in a Command
+ Procedure.  To start and stop with one key, use for example:
+         UK/function-4/UL&&/
+
+
+
+ LEADING PARAMETER: [none,   , - ,    ,    ,   ,   ,   ] UL
 !
 \UM
  UM      MOVE DOT
