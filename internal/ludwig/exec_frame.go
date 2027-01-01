@@ -134,6 +134,7 @@ func execSpanCommand(s *execState) {
 			} else {
 				s.cmdErr = spans.create(s.ed.codeStore(), newName, s.theMark, s.currentFrame.Dot)
 				s.cmdSuccess = s.cmdErr == nil
+				recorder.spanSet(newName)
 			}
 
 		case CmdSpanJump:
@@ -233,6 +234,7 @@ func execSpanAssign(s *execState) {
 		return
 	}
 	newName := request.Str.Slice(1, request.Len)
+	recorder.spanSet(newName)
 	newSpan, found := spans.find(newName)
 	if found {
 		if s.cmdErr = checkEditable(frameOf(newSpan.MarkOne.Line.Frame())); s.cmdErr != nil {

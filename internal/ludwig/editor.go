@@ -53,7 +53,9 @@ func (ed *Editor) Execute(
 	fromSpan bool,
 ) (*Frame, bool) {
 	recorder.running(frame, command, rept, count, tparam)
-	return ed.execute(frame, ed, command, rept, count, tparam, fromSpan)
+	after, ok := ed.execute(frame, ed, command, rept, count, tparam, fromSpan)
+	recorder.ranSetting(command, ok)
+	return after, ok
 }
 
 // SetFrames records the three automatic frames, which NewEditor cannot

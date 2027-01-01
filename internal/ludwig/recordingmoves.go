@@ -18,6 +18,10 @@ const (
 	byQuit = "did not quit"
 	// byUndo is for what undoing or redoing did to a move that it came after.
 	byUndo = "put back"
+	// byUndone is for going to where a command that is not undone began.
+	byUndone = "where this began"
+	// bySetting is for going to where a mark, or something else that is kept, was set.
+	bySetting = "to set it again"
 	// byInterrupt is for an interrupt putting Dot back, but not the text.
 	byInterrupt = "interrupted"
 	// byWheel leaves the comment to the click or drag before it, if any.
@@ -29,6 +33,8 @@ type markMove struct {
 	from, dot recordedPlace
 	equals    *recordedPlace // or nil if it is not set
 	by        string         // or nothing if Dot did not move
+	// unsure is set if the line may not be there, as what the command did is not written.
+	unsure bool
 }
 
 // mouseMoved notes that the mouse has moved Dot.
@@ -122,17 +128,19 @@ func (s *recordedStep) noteWhereLeft(by string) {
 		}
 	}
 	from := recordedPlaceOf(last.Dot)
-	for _, d := range s.asked.dots {
+	for _, d := range s.asked.visits {
 		switch {
 		case d.frame == last:
 			from = d.dot
 		case d.frame.Dot != nil && d.dot != recordedPlaceOf(d.frame.Dot):
 			goTo(d.frame)
 			s.noteMoveIn(d.frame, d.dot, by)
+			s.actions[len(s.actions)-1].move.unsure = slices.Contains(s.changed, d.frame.Frame)
 		}
 	}
 	goTo(last)
 	s.noteMoveIn(last, from, by)
+	s.actions[len(s.actions)-1].move.unsure = slices.Contains(s.changed, last.Frame)
 }
 
 // withMovesAsCommands returns the actions with each run of moves as the fewest
@@ -152,6 +160,7 @@ func withMovesAsCommands(actions []action) []action {
 		}
 		for _, a := range moveCommands(actions[i:end], needed[end-1]) {
 			a.frame = actions[i].frame
+			a.failed = slices.ContainsFunc(actions[i:end], func(a action) bool { return a.move.unsure })
 			all = append(all, a)
 		}
 		i = end

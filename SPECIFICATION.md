@@ -1397,6 +1397,11 @@ one command to a line:
 - A command line in brackets is written as it was typed.
 - What was undone is left out, unless it was redone. So is a command that failed, but if it did
   something first it is written with an empty exit handler.
+- Undoing does not take back a mark, span, option, key, keyboard mode or frame that a command
+  set or made, so that is still written, by itself. A mark or a span is set where undoing left
+  it, as in `UM/+2,1/ ! to set it again`, `2M`, `UM/-2,1/ ! put back`. The same goes for a
+  command that changed no text but came after what was undone. What cannot be set by itself,
+  such as tab stops from a line that is gone, is a comment.
 - A quit that is declined is not written, as the script could then quit. Going to the edits
   that would have been lost is, as an ED if they are in another frame, and a UM such as
   `UM/-3,7/ ! did not quit`. A procedure that asked to quit is a comment, with what it did

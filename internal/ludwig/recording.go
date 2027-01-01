@@ -26,6 +26,8 @@ type recording struct {
 	// undone holds, for each frame, what redoing each step undone in it puts
 	// back, the next last. It is nil for a step from before the recording.
 	undone map[*text.Frame][][]*recordedStep
+	// undoneTo is where undoing last left Dot in each frame.
+	undoneTo map[*text.Frame]recordedPlace
 }
 
 // recordedStep is a run of typing, or a command with the keys that carried it on.
@@ -51,8 +53,11 @@ type recordedStep struct {
 	undoes bool
 	// stray is set for a move made after undoing, which redoing puts back.
 	stray bool
-	// putsBack is set if the last of the actions undoes the step's move.
-	putsBack bool
+	// detours are for the frames where it is written as starting from elsewhere.
+	detours []detour
+	// displaced is set if it would run from elsewhere, or on other text, than it did, as what
+	// came before it was undone. Then only what it set is written.
+	displaced bool
 }
 
 type recordedPlace struct{ line, col int }
@@ -83,18 +88,17 @@ type askedCommand struct {
 	refused bool
 	// quitDeclined is set if it, or a procedure in it, asked to quit and was refused.
 	quitDeclined bool
-	// dots are where Dot was in each frame that it has been in, before it moved there.
-	dots []frameDot
+	// visits are the frames that it has been in, with the one that it began in first.
+	visits []frameVisit
+	// settings are what it, or a command in it, set.
+	settings []setting
+	// editedIn are the frames that it may have changed, if there had been text to change.
+	editedIn []*Frame
 	// equalsIn are the frames whose Equals mark it, or a command in it, may have used.
 	equalsIn []*Frame
 	// needs is the keyboard mode that it began in, if what it did depended on that,
 	// and leaves the one that it set, or nil.
 	needs, leaves *inMode
-}
-
-type frameDot struct {
-	frame *Frame
-	dot   recordedPlace
 }
 
 // commandKey is a key of a command line, and how it is written there.
@@ -149,6 +153,7 @@ func (r *recording) end(frame *Frame, ok bool) {
 			return
 		}
 		s.finish(ok)
+		s.keepState()
 	}
 	if len(s.actions) > 0 || s.altered() {
 		r.add(s)
@@ -247,7 +252,13 @@ func (r *recording) tried(command Commands, rept LeadParam, count int, ok bool) 
 func (r *recording) running(frame *Frame, command Commands, rept LeadParam, count int, tpar *text.TPar) {
 	if asked := r.asking(); asked != nil {
 		asked.ran++
-		asked.sets = asked.sets || setsSomething[command]
+		if setsSomething[command] {
+			asked.sets = true
+			asked.setByCommand(frame, command, rept, count, tpar)
+		}
+		if edits := commandEdits[command]; edits != nil && !slices.Contains(asked.editedIn, frame) && edits(frame, rept, true) {
+			asked.editedIn = append(asked.editedIn, frame)
+		}
 		if !asked.hasEntered(frame) {
 			asked.entered(frame, recordedPlaceOf(frame.Dot))
 		}
@@ -259,13 +270,13 @@ func (r *recording) running(frame *Frame, command Commands, rept LeadParam, coun
 }
 
 func (c *askedCommand) hasEntered(frame *Frame) bool {
-	return slices.ContainsFunc(c.dots, func(d frameDot) bool { return d.frame == frame })
+	return slices.ContainsFunc(c.visits, func(v frameVisit) bool { return v.frame == frame })
 }
 
 // entered notes that the command has gone to frame, where Dot was at dot.
 func (c *askedCommand) entered(frame *Frame, dot recordedPlace) {
 	if !c.hasEntered(frame) {
-		c.dots = append(c.dots, frameDot{frame, dot})
+		c.visits = append(c.visits, frameVisit{frame: frame, dot: dot})
 	}
 }
 
@@ -305,6 +316,9 @@ func (r *recording) modeSet(typing keyboardMode, command bool) {
 		set.typing = asked.leaves.typing
 	}
 	asked.leaves = &set
+	if n := len(asked.settings); n > 0 {
+		asked.settings[n-1].leaves = &set
+	}
 }
 
 // movedDown notes a move that the key's own command would not make in a script.
@@ -342,7 +356,7 @@ func (r *recording) asking() *askedCommand {
 func (r *recording) ask(a action, tpar *text.TPar) {
 	if r != nil && r.open != nil {
 		r.open.asked = &askedCommand{
-			action: a, tpar: tpar, replies: map[int][]string{}, dots: []frameDot{{r.open.frame, r.open.dot}},
+			action: a, tpar: tpar, replies: map[int][]string{}, visits: []frameVisit{{frame: r.open.frame, dot: r.open.dot}},
 		}
 	}
 }
