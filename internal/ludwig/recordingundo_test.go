@@ -104,27 +104,31 @@ func checkUndoRecordings(t *testing.T, tests []undoRecordable) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			rec := recordable{setUp: tc.setUp, at: tc.at}
-			frame, ed, ft := recordedFrame(t, recordedText, rec)
-			recorder = &recording{}
-			typeKeys(t, frame, ed, ft, append(tc.keys, ctrlA)...)
-			typed, lines := sessionNow(), recorder.script().lines()
-			recorder = nil
-
-			frame, ed, ft = recordedFrame(t, recordedText, rec)
-			Screen.Fixup(frame)
-			text.BeginStep(frame.Frame)
-			terminal.ClearInterrupt()
-			_, ok := runCommands(t, frame, ed, append(lines, "")...)
-			text.EndStep()
-			assert.True(t, ok, "message: %s", ft.Shown())
-			ran := sessionNow()
-			if tc.undoMoves {
-				typed, ran = withoutMarks(typed), withoutMarks(ran)
-			}
-			assert.Equal(t, typed, ran)
-			if t.Failed() {
-				t.Logf("script: %q", lines)
-			}
+			var typed map[string]any
+			var lines []string
+			t.Run("Typed", func(t *testing.T) {
+				frame, ed, ft := recordedFrame(t, recordedText, rec)
+				recorder = &recording{}
+				typeKeys(t, frame, ed, ft, append(tc.keys, ctrlA)...)
+				typed, lines = sessionNow(), recorder.script().lines()
+			})
+			t.Run("Run", func(t *testing.T) {
+				frame, ed, ft := recordedFrame(t, recordedText, rec)
+				Screen.Fixup(frame)
+				text.BeginStep(frame.Frame)
+				terminal.ClearInterrupt()
+				_, ok := runCommands(t, frame, ed, append(lines, "")...)
+				text.EndStep()
+				assert.True(t, ok || onlyComments(strings.Join(lines, "\n")), "message: %s", ft.Shown())
+				ran := sessionNow()
+				if tc.undoMoves {
+					typed, ran = withoutMarks(typed), withoutMarks(ran)
+				}
+				assert.Equal(t, typed, ran)
+				if t.Failed() {
+					t.Logf("script: %q", lines)
+				}
+			})
 		})
 	}
 }

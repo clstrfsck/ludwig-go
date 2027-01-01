@@ -537,7 +537,7 @@ func (r *recording) compileFailed() {
 // refusedHere notes that the command typed is not allowed in this frame. One that is part
 // of a procedure is refused by the script too.
 func (r *recording) refusedHere() {
-	if asked := r.asking(); asked != nil && asked.ran <= 1 {
+	if asked := r.asking(); asked != nil && asked.ran <= 1 && asked.kind == command {
 		asked.refused = true
 	}
 }

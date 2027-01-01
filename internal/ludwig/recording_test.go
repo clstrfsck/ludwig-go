@@ -928,6 +928,10 @@ func TestRecordingWhatIsRefusedInFrameCommand(t *testing.T) {
 			want: []string{"ED/command/", "I/d/", "ED/ludwig/", "I/z/"},
 			text: "za foo b|foo foo c|third line|last foo"},
 	})
+	checkUndoRecordings(t, []undoRecordable{
+		{name: "FirstInBrackets", keys: inCommand(`\(^/x/[] ed/ludwig/ i/abc/)`)},
+		{name: "FirstInAKeysProcedure", setUp: withProcedure("^/x/[] ED/ludwig/ I/abc/"), keys: inCommand(`\~`)},
+	})
 }
 
 func TestRecordingACloseThatIsCancelled(t *testing.T) {
@@ -1155,6 +1159,7 @@ func TestRecordingAFileOpenedWithoutACommand(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			frame, ed, dir, ft := directoryTest(t)
+			UserKeyInitialize()
 			old := recorder
 			t.Cleanup(func() { recorder = old })
 			recorder = &recording{}
