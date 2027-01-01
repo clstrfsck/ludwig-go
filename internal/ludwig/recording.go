@@ -593,10 +593,18 @@ func (s *recordedStep) finish(ok bool) {
 	case asked.command == CmdReplace && !slices.Contains(asked.answers, verifyReplyAlways) && len(asked.answers) > 0:
 		// Each replacement was agreed to by itself, so none is left to fail.
 	case terminal.Interrupted():
-		if !s.altered() {
+		if !s.altered() && len(asked.opened) == 0 {
 			return
 		}
-		s.actions = append(s.actions, action{kind: remark, text: "interrupted: " + last.String()})
+		what := last.String()
+		if asked.kind == remark {
+			what = asked.text
+		}
+		s.actions = append(s.actions, action{kind: remark, text: "interrupted: " + what})
+		if len(asked.opened) > 0 {
+			s.actions = append(s.actions, asked.opened...)
+			return
+		}
 		s.noteWhereLeft(byInterrupt)
 		return
 	case !ok || asked.keyFailed:

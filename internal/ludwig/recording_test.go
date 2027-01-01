@@ -1073,7 +1073,7 @@ func TestRecordingInAListOfFiles(t *testing.T) {
 // TestRecordingAFileOpenedWithoutACommand checks that the script opens the file too, in the
 // same session, where a frame has it already, and in one where none has.
 func TestRecordingAFileOpenedWithoutACommand(t *testing.T) {
-	const fromOutside = "! opened files from outside the editor"
+	const fromOutside, interrupted = "! opened files from outside the editor", "! interrupted: opened files from outside the editor"
 	for _, tc := range []struct {
 		name   string
 		opens  []string
@@ -1145,6 +1145,20 @@ func TestRecordingAFileOpenedWithoutACommand(t *testing.T) {
 			name: "OneOfThemMissing", opens: []string{"a.txt", "missing"},
 			keys: func(string) []any { return []any{terminal.OpenKey, enter, "z"} },
 			want: func(dir string) []string { return []string{fromOutside, "FE|" + dir + "/a.txt|", "I/z/"} },
+			in:   DefaultFrameName, typed: []string{"zx"},
+		},
+		{
+			name: "InterruptedAtTheMessage", opens: []string{"a.txt", "missing"},
+			keys: func(string) []any { return []any{"y", terminal.OpenKey, ctrlC, "z"} },
+			want: func(dir string) []string {
+				return []string{"I/y/", interrupted, "ED/A.TXT/", "FE|" + dir + "/a.txt|", "I/z/"}
+			},
+			in: "A.TXT", typed: []string{"zx"},
+		},
+		{
+			name: "InterruptedInAnEmptyFrame", opens: []string{"a.txt", "missing"},
+			keys: func(string) []any { return []any{terminal.OpenKey, ctrlC, "z"} },
+			want: func(dir string) []string { return []string{interrupted, "FE|" + dir + "/a.txt|", "I/z/"} },
 			in:   DefaultFrameName, typed: []string{"zx"},
 		},
 		{
