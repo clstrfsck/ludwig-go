@@ -68,8 +68,7 @@ func mouseCommand(frame *Frame, ev terminal.Mouse) error {
 		terminal.Beep()
 	default:
 		Screen.hideSelection()
-		frame.Marks[text.MarkEquals] = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkEquals])
-		frame.Dot = text.MarkCreate(line, col, frame.Dot)
+		frame.jumpTo(line, col)
 	}
 	return nil
 }

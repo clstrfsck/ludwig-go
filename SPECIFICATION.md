@@ -1228,6 +1228,9 @@ Compile and execute the contents of a named span as a command procedure.
 
 - `EX/name/`: Execute span NAME
 - `NEX/name/`: Execute N times
+- `>EX/name/`: Execute until it fails
+
+If the procedure fails, a message says where it stopped (9.5).
 
 #### EN — Execute Norecompile
 
@@ -1355,6 +1358,29 @@ typed, so that a replace asks before each change, as a typed one does. Any other
 procedure, including one in brackets, runs as a command procedure, and so does I or
 O alone, so that the key puts in its text rather than switching modes.
 
+#### UM — Move Dot
+
+Move Dot to a line and a column at once, setting the Equals mark to where Dot was, as a
+click does (2.1).
+
+- `UM/line,column/`
+
+A line of `+N` or `-N` counts from Dot's line, `+0` being Dot's line itself, and `N` is
+line N of the frame. A column of `+N` or `-N` counts from Dot's column, and `N` is column N.
+It may be past the end of the line's text. The null line at the end of the frame (4.3)
+counts as a line, though a click there leaves Dot alone. Spaces around either number are
+ignored.
+
+- `UM/+2,5/`: To column 5, two lines down
+- `UM/-1,+0/`: Up a line, in the same column
+- `UM/+3,1/ =D`: Delete from Dot to the start of the third line down
+
+It fails, moving neither Dot nor the Equals mark, if there is no such line, or if the
+column would be below 1 or above 32001, just past the end of the longest line. A
+parameter that is not a line and a column fails with "The position must be a line and a
+column, such as +2,5."
+The Pascal editor had no such command.
+
 #### UP — Parent Process
 
 Suspend the editor and return to the parent process/shell. It fails if there is none to
@@ -1452,6 +1478,34 @@ Every command either succeeds or fails. In a grouped command `(commands)`:
 
 - If any command fails, the group fails
 - Execution continues with the exit handler
+
+When a procedure run by a typed command fails, a message says which of its commands
+failed, after any message of that command's own:
+
+```text
+Stopped at line 3 of FIX: G/foo/
+```
+
+- **Which commands:** EX, EN, FX, ^ and CTRL/G, also with a count or `>`, and SX, SE and TX
+  in the new command set. The name is that of the span or frame. For FX, ^ and CTRL/G it is
+  COMMAND, which holds what they ran.
+- **The line** is counted from the start of the span. EN counts lines as they were when the
+  span was compiled.
+- **The command** is shown as it was written, without its exit handler. Only its first line is
+  shown, and at most 40 columns, with `...` for the rest.
+- **A failure with an exit handler** gives no message, whether the handler is in the procedure
+  or follows the EX on the command line. If the handler itself fails, or is XF, that command
+  is where the procedure stopped. XA always gives the message, as no handler can stop it.
+- **A procedure run by another** is not named. The message gives the line of the
+  procedure that was typed, such as `Stopped at line 2 of FIX: EX/INNER/`.
+- **A key** bound to just an EX, with or without a leading parameter, acts as if it were
+  typed. One bound to several commands is a procedure itself, with no name, and only beeps.
+- **There is no message** after an interrupt, if the procedure does not compile, or for the
+  initialization file (14).
+- **In batch mode** the message is written before `COMMAND FAILED`. The commands on standard
+  input count as typed.
+
+The Pascal editor gave no such message.
 
 ### 9.6 Exit Commands
 

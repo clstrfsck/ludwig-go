@@ -157,6 +157,7 @@ var commands = map[Commands]commandSpec{
 	CmdUserTrimBlanks:         {lead: allLeadParams, equals: eqOld, edits: always, run: execUserTrimBlanks},
 	CmdUserInsertTab:          {lead: forwardCount, equals: eqOld, edits: always, run: execUserInsertTab},
 	CmdUserKey:                {lead: noLead, tpars: []tparSpec{{prompt: KeyPrompt, names: keyToBind, trim: true}, {prompt: CmdPrompt, multiLine: true}}, run: execUserKey},
+	CmdUserMoveDot:            {lead: noLead, tpars: []tparSpec{{prompt: PositionPrompt}}, run: execUserMoveDot},
 	CmdUserParent:             {lead: noLead, run: execUserParent},
 	CmdUserSubprocess:         {lead: noLead, run: execUserSubprocess},
 	CmdUserUndo:               {lead: signedOrAll, edits: always, run: execUserUndo},

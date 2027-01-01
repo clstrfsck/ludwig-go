@@ -56,6 +56,7 @@ func setupInitialValues() {
 	CmdTable.Prompts[PatternPrompt] = "Pattern:"
 	CmdTable.Prompts[PatternSetPrompt] = "Pat Set:"
 	CmdTable.Prompts[DirectoryPrompt] = "Dir    :"
+	CmdTable.Prompts[PositionPrompt] = "Pos    :"
 	CmdTable.Prompts[OptionsPrompt] = "Options:"
 
 	FileData.OldCmds = true

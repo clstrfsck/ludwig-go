@@ -39,6 +39,12 @@ type codeHeader struct {
 	Len   int
 }
 
+// isOneCommand reports whether the code is a single command, which the end of
+// the code follows.
+func (h *codeHeader) isOneCommand() bool {
+	return h.Len == 2
+}
+
 // verifyArray represents an array of verify flags
 type verifyArray [maxVerify + 1]bool
 
@@ -50,6 +56,8 @@ type instruction struct {
 	Tpar *text.TPar
 	Code *codeHeader
 	Lbl  int
+	// Source is set only for a command from the text of a span.
+	Source sourceCommand
 }
 
 // keyBinding is what a key runs: a command with its leading parameter, none

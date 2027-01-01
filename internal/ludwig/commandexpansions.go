@@ -95,6 +95,7 @@ var oldExpansions = []expansionGroup{
 			{'C', CmdUserCommandIntroducer},
 			{'I', CmdUserInsertTab},
 			{'K', CmdUserKey},
+			{'M', CmdUserMoveDot},
 			{'P', CmdUserParent},
 			{'S', CmdUserSubprocess},
 			{'T', CmdUserTerminalCopy},
@@ -332,6 +333,7 @@ var newExpansions = []expansionGroup{
 			{'B', CmdUserTrimBlanks},
 			{'C', CmdUserCommandIntroducer},
 			{'I', CmdUserInsertTab},
+			{'M', CmdUserMoveDot},
 			{'T', CmdUserTerminalCopy},
 			{'U', CmdUserUndo},
 		},
@@ -372,6 +374,7 @@ var newExpansions = []expansionGroup{
 // each prefix's first entry. Entry 0 is unused, and a sentinel entry marks
 // the end, so that a prefix with no names has an empty range.
 func (t *CommandTable) loadExpansions(groups []expansionGroup) {
+	clear(t.ExpansionStart[:])
 	next := 1
 	for _, g := range groups {
 		t.ExpansionStart[g.Prefix] = next

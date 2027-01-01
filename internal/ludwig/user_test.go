@@ -96,7 +96,7 @@ func TestUserCommandIntroducer(t *testing.T) {
 }
 
 func TestSpecialCommand(t *testing.T) {
-	for _, cmd := range []Commands{CmdVerify, CmdExitAbort, CmdExitFail, CmdExitSuccess} {
+	for _, cmd := range []Commands{CmdExtended, CmdVerify, CmdExitAbort, CmdExitFail, CmdExitSuccess} {
 		assert.True(t, specialCommand(cmd), "command %d", cmd)
 	}
 	assert.False(t, specialCommand(CmdInsertText))
@@ -169,8 +169,7 @@ func TestUserKeyBindingRunsAsTyped(t *testing.T) {
 	} {
 		t.Run(tc.procedure, func(t *testing.T) {
 			frame, ed, ft := setup(t)
-			_, err := userKey(frame, ed.codeStore(), ed.heapFrame(), literalTpar(string(rune(key))), literalTpar(tc.procedure))
-			require.NoError(t, err)
+			bindProcedure(t, frame, ed, key, tc.procedure)
 
 			frame = pressKey(t, frame, ed, ft, key)
 
@@ -195,8 +194,34 @@ func TestSuspendsEditor(t *testing.T) {
 	assert.True(t, suspendsEditor(controlZ), "bound to the parent command, as it is at first")
 	assert.True(t, suspendsEditor(controlX), "or unbound")
 
-	_, err := userKey(frame, ed.codeStore(), ed.heapFrame(), literalTpar(string(rune(controlZ))), literalTpar("UU"))
+	bindProcedure(t, frame, ed, controlZ, "UU")
 
-	require.NoError(t, err)
 	assert.False(t, suspendsEditor(controlZ), "bound to another command")
+}
+
+func TestAKeyBoundToAnotherKeyRunsItsProcedure(t *testing.T) {
+	frame, ed, ft := commandFrame(t, "one", "two", "three", "four")
+	_, ok := runCommands(t, frame, ed, "<A UK/~/A D/ UK/w/~/")
+	require.True(t, ok)
+
+	typeKeys(t, frame, ed, ft, `\w`)
+
+	assert.Equal(t, []string{"one", "wo", "three", "four"}, frameText(frame), "message: %s", ft.Shown())
+}
+
+func TestRebindingAKeyThatRanAnotherLeavesOtherKeysAlone(t *testing.T) {
+	for _, procedure := range []string{"A ~", "~"} {
+		t.Run(procedure, func(t *testing.T) {
+			frame, ed, ft := commandFrame(t, "one", "two", "three", "four", "five", "six")
+			bindProcedure(t, frame, ed, '~', "2A")
+			bindProcedure(t, frame, ed, 'w', procedure)
+			bindProcedure(t, frame, ed, '#', "3A D")
+			bindProcedure(t, frame, ed, '~', "D")
+			bindProcedure(t, frame, ed, 'w', "D")
+
+			typeKeys(t, frame, ed, ft, `\#`)
+
+			assert.Equal(t, []string{"one", "two", "three", "our", "five", "six"}, frameText(frame), "message: %s", ft.Shown())
+		})
+	}
 }

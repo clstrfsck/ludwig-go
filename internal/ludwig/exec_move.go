@@ -3,9 +3,58 @@
 package ludwig
 
 import (
+	"strconv"
+	"strings"
+
 	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
 )
+
+// MsgInvalidPosition is shown when the parameter of UM is not a line and a
+// column.
+const MsgInvalidPosition text.Error = "The position must be a line and a column, such as +2,5."
+
+// jumpTo moves Dot to column col of line, setting the Equals mark to where Dot
+// was.
+func (frame *Frame) jumpTo(line *text.Line, col int) {
+	frame.Marks[text.MarkEquals] = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, frame.Marks[text.MarkEquals])
+	frame.Dot = text.MarkCreate(line, col, frame.Dot)
+}
+
+func execUserMoveDot(s *execState) {
+	var request text.TPar
+	if s.cmdErr = tparGet1(s.currentFrame, s.tparam, s.command, &request); s.cmdErr != nil {
+		return
+	}
+	dot := s.currentFrame.Dot
+	lineText, colText, _ := strings.Cut(request.Str.Slice(1, request.Len), ",")
+	lineNr, lineOK := numberFrom(dot.Line.Number(), lineText)
+	col, colOK := numberFrom(dot.Col, colText)
+	if !lineOK || !colOK {
+		s.cmdErr = MsgInvalidPosition
+		return
+	}
+	line := s.currentFrame.LineFromNumber(lineNr)
+	if line == nil || col < 1 || col > text.MaxStrLenP {
+		return
+	}
+	s.currentFrame.jumpTo(line, col)
+	s.cmdSuccess = true
+}
+
+// numberFrom returns the number written in str, counted from base if it has a
+// sign, and whether it is one.
+func numberFrom(base int, str string) (int, bool) {
+	str = strings.TrimSpace(str)
+	number, err := strconv.Atoi(str)
+	if err != nil {
+		return 0, false
+	}
+	if str[0] == '+' || str[0] == '-' {
+		number += base
+	}
+	return number, true
+}
 
 func execAdvance(s *execState) {
 	// Establish which line to advance to

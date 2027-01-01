@@ -51,7 +51,7 @@ func (c *choices) command() string {
 	case 0:
 		return lead + c.of("I", "O") + "'" + c.text() + "'"
 	case 1:
-		return lead + c.of("A", "J", "N'a'", "N'a..z'", "BR' '", "YA", "ZU", "ZD", "ZL", "ZR", "ZT", "ZB", "M", "G'o'", "G/ /", "G`+A`")
+		return lead + c.of("A", "J", "UM'+1,+2'", "UM'-2,5'", "UM'3,1'", "N'a'", "N'a..z'", "BR' '", "YA", "ZU", "ZD", "ZL", "ZR", "ZT", "ZB", "M", "G'o'", "G/ /", "G`+A`")
 	case 2:
 		return lead + c.of("D", "K", "L", "C", "?", "SL", "SW", "ZC", "ZZ", "YD", "\"", "'", "*U", "*L", "*E")
 	case 3:

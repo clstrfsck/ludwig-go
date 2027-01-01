@@ -50,14 +50,7 @@ func execStringCommand(s *execState) {
 			s.returned = true
 			return
 		}
-		s.currentFrame, s.cmdSuccess = codeInterpret(
-			s.currentFrame,
-			s.ed,
-			s.rept,
-			s.count,
-			s.ed.cmdFrame().Span.Code,
-			true,
-		)
+		s.runProcedure(s.ed.cmdFrame().Span)
 	}
 }
 

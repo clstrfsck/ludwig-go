@@ -55,14 +55,7 @@ func (s *execState) executeFile(mayHaveNoCommands bool) {
 				var ok bool
 				s.currentFrame, ok = codeCompile(s.currentFrame, s.ed.codeStore(), s.ed.cmdFrame().Span, true)
 				if ok {
-					s.currentFrame, s.cmdSuccess = codeInterpret(
-						s.currentFrame,
-						s.ed,
-						s.rept,
-						s.count,
-						s.ed.cmdFrame().Span.Code,
-						true,
-					)
+					s.runProcedure(s.ed.cmdFrame().Span)
 				}
 			}
 		} else {
@@ -215,14 +208,7 @@ func execSpanCommand(s *execState) {
 				if s.command == CmdSpanCompile {
 					s.cmdSuccess = true
 				} else {
-					s.currentFrame, s.cmdSuccess = codeInterpret(
-						s.currentFrame,
-						s.ed,
-						s.rept,
-						s.count,
-						newSpan.Code,
-						true,
-					)
+					s.runProcedure(newSpan)
 				}
 			} else {
 				ShowMessage(MsgNoSuchSpan)
