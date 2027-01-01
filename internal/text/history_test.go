@@ -419,8 +419,7 @@ func TestUndoRedoAgainstSnapshots(t *testing.T) {
 			require.NoError(t, frame.Check(), "seed %d redoing %v", seed, edits[i])
 			require.Equal(t, after[i].lines, snap(frame).lines, "seed %d redoing step %d %v", seed, i, edits[i])
 			require.Equal(t, after[i].dot, snap(frame).dot, "seed %d redoing step %d %v", seed, i, edits[i])
-			// A mark set later was moved by undoing the steps before that.
-			marks.requireAt(t, frame, 0, marksAfter[i], "seed %d redoing step %d %v", seed, i, edits[i])
+			marks.requireAt(t, frame, i, marksAfter[i], "seed %d redoing step %d %v", seed, i, edits[i])
 			require.Equal(t, heldText(frame.History), frame.History.size, "seed %d", seed)
 		}
 		require.False(t, frame.Redo(), "seed %d: nothing should be left to redo", seed)

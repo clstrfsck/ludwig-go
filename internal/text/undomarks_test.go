@@ -300,6 +300,95 @@ func TestUndoAndMarksSetSince(t *testing.T) {
 	})
 }
 
+// TestRedoPutsBackMarksThatUndoPushed sets marks on lines that a step put in,
+// which are pushed off them when undoing it takes the lines out.
+func TestRedoPutsBackMarksThatUndoPushed(t *testing.T) {
+	t.Cleanup(EndStep)
+	// inserted returns a frame with two lines put in before its second, by a
+	// step that then put in another at the top, and marks on and after them.
+	inserted := func() (*Frame, []*Mark) {
+		frame := loadedFrame("one", "two")
+		inStep(frame, func() {
+			LinesInject(LinesCreate(2), frame.LineFromNumber(2))
+			LinesInject(LinesCreate(1), frame.FirstLine())
+		})
+		on := marksOn(frame)
+		return frame, []*Mark{on(1, 4), on(3, 2), on(4, 5), on(5, 3)}
+	}
+	set := []position{at(1, 4), at(3, 2), at(4, 5), at(5, 3)}
+	pushed := []position{at(1, 1), at(2, 1), at(2, 1), at(2, 3)}
+
+	t.Run("LeftAlone", func(t *testing.T) {
+		frame, marks := inserted()
+		for range 3 {
+			require.True(t, frame.Undo())
+			assert.Equal(t, pushed, positionsOf(frame, marks))
+			assert.Equal(t, heldText(frame.History), frame.History.size)
+			require.True(t, frame.Redo())
+			assert.Equal(t, set, positionsOf(frame, marks))
+			assert.Equal(t, heldText(frame.History), frame.History.size)
+		}
+	})
+
+	t.Run("SetOrRemovedInBetween", func(t *testing.T) {
+		frame, marks := inserted()
+		require.True(t, frame.Undo())
+		marks[1] = SetMark(frame.FirstLine(), 2, marks[1])
+		MarkDestroy(marks[2])
+		require.True(t, frame.Redo())
+		assert.Equal(t, at(2, 2), frame.positionOf(marks[1]))
+		for line := range frame.Lines() {
+			assert.NotContains(t, line.Marks(), marks[2])
+		}
+	})
+
+	t.Run("SetAgainOnALineThatTheStepPutIn", func(t *testing.T) {
+		frame, marks := inserted()
+		require.True(t, frame.Undo())
+		require.True(t, frame.Redo())
+		marks[1] = SetMark(frame.LineFromNumber(4), 7, marks[1])
+		require.True(t, frame.Undo())
+		require.True(t, frame.Redo())
+		assert.Equal(t, at(4, 7), frame.positionOf(marks[1]))
+	})
+
+	t.Run("BetweenSeveralSteps", func(t *testing.T) {
+		frame, marks := inserted()
+		inStep(frame, func() { insertAt(t, frame, 3, 1, "ab") })
+		require.Equal(t, at(3, 4), frame.positionOf(marks[1]))
+		for range 2 {
+			require.True(t, frame.Undo())
+			require.True(t, frame.Undo())
+			require.True(t, frame.Redo())
+			assert.Equal(t, set, positionsOf(frame, marks))
+			require.True(t, frame.Redo())
+			assert.Equal(t, at(3, 4), frame.positionOf(marks[1]))
+		}
+	})
+
+	t.Run("SetBeforeARedoThatTakesTheLineOut", func(t *testing.T) {
+		frame := loadedFrame("one", "two", "three")
+		inStep(frame, func() {
+			MarksSqueeze(frame.FirstLine(), 1, frame.LineFromNumber(3), 1)
+			LinesExtract(frame.FirstLine(), frame.LineFromNumber(2))
+		})
+		require.True(t, frame.Undo())
+		mark := SetMark(frame.LineFromNumber(2), 3, nil)
+		require.True(t, frame.Redo())
+		assert.Equal(t, at(1, 1), frame.positionOf(mark))
+		require.True(t, frame.Undo())
+		assert.Equal(t, at(2, 3), frame.positionOf(mark))
+	})
+
+	t.Run("TheEqualsMarkIsLeft", func(t *testing.T) {
+		frame, marks := inserted()
+		frame.Marks[MarkEquals] = marks[1]
+		require.True(t, frame.Undo())
+		require.True(t, frame.Redo())
+		assert.Equal(t, at(5, 1), frame.positionOf(marks[1]))
+	})
+}
+
 // TestUndoOfAMoveBetweenFrames moves text and the marks around it from one frame
 // to another, as ST does a span, which is a step in each.
 func TestUndoOfAMoveBetweenFrames(t *testing.T) {

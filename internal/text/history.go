@@ -299,8 +299,9 @@ func (h *History) recount(s *step) {
 
 // Undo undoes the frame's most recent step, including one still open,
 // putting back its text, Dot, Modified mark and modified flag, and the marks it
-// moved that have not been set since, but for the Equals mark. It reports whether
-// there was a step to undo.
+// moved that have not been set since, but for the Equals mark. Redo puts back any
+// other mark that this pushes off a line it takes out. It reports whether there
+// was a step to undo.
 func (f *Frame) Undo() bool {
 	h := f.History
 	return h != nil && f.replay(&h.done, &h.undone)
@@ -329,10 +330,13 @@ func (f *Frame) replay(from, to *[]*step) bool {
 	*from = (*from)[:last]
 	WithoutHistory(func() {
 		slices.Reverse(s.changes)
+		pushed := f.newPushedMarks(s)
 		for i := range s.changes {
+			pushed.note(i)
 			f.undoChange(&s.changes[i])
 		}
 		f.undoMoves(s.moves)
+		s.moves = append(s.moves, pushed.movesBack()...)
 		f.restore(s.before)
 	})
 	s.before, s.after = s.after, s.before

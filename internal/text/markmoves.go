@@ -1,6 +1,8 @@
 package text
 
-// markMove is where a step moved a mark from and to, by the numbers that the
+import "slices"
+
+// markMove is where a step, or undoing it, moved a mark from and to, by the numbers that the
 // frame's lines have before and after the step.
 type markMove struct {
 	mark   *Mark
@@ -99,6 +101,56 @@ func (s *step) startOf(p position, made int) position {
 // was not set or removed since, and is in f unless the move took it elsewhere.
 func (m *markMove) isLeft(f *Frame) bool {
 	return m.mark.sets == m.sets && (m.after.line == 0 || m.mark.Line.Frame() == f)
+}
+
+// pushedMarks are the marks that undoing step pushes off the lines it takes out,
+// and that the step did not move there, as they were set since. The step that
+// redoes it is to put them back.
+type pushedMarks struct {
+	frame *Frame
+	step  *step
+	moves []markMove
+	// known are the marks in moves and in the step's own.
+	known map[*Mark]bool
+}
+
+// newPushedMarks returns none yet for s, dropping the moves of s whose marks have
+// been set or removed since, as nothing will put those back.
+func (f *Frame) newPushedMarks(s *step) *pushedMarks {
+	s.moves = slices.DeleteFunc(s.moves, func(m markMove) bool { return m.sets != m.mark.sets })
+	known := make(map[*Mark]bool, len(s.moves))
+	for _, m := range s.moves {
+		known[m.mark] = true
+	}
+	return &pushedMarks{frame: f, step: s, known: known}
+}
+
+// note notes the marks that undoing change i of the step is about to push. The
+// changes before it have been undone, and so now say how to redo them.
+func (p *pushedMarks) note(i int) {
+	c := &p.step.changes[i]
+	if c.kind != linesInjected {
+		return
+	}
+	first, last := p.frame.LineFromNumber(c.line), p.frame.LineFromNumber(c.line+c.count-1)
+	for line := range LinesBetween(first, last) {
+		for _, mark := range line.Marks() {
+			if p.known[mark] || p.frame.keepsOwn(mark) {
+				continue
+			}
+			p.known[mark] = true
+			from := p.step.startOf(p.frame.positionOf(mark), i)
+			p.moves = append(p.moves, markMove{mark: mark, sets: mark.sets, before: from})
+		}
+	}
+}
+
+// movesBack returns the moves that put the marks back, once the step is undone.
+func (p *pushedMarks) movesBack() []markMove {
+	for i := range p.moves {
+		p.moves[i].after = p.frame.positionOf(p.moves[i].mark)
+	}
+	return p.moves
 }
 
 // undoMoves puts back the marks that moves says were moved, and turns the moves
