@@ -55,8 +55,8 @@ func (l *spanList) create(c *compiler, spanName string, firstMark *text.Mark, la
 		l.insert(ptr, oldp, p)
 	}
 
-	mrk1 = text.MarkCreate(firstMark.Line, firstMark.Col, mrk1)
-	mrk2 = text.MarkCreate(lastMark.Line, lastMark.Col, mrk2)
+	mrk1 = text.SetMark(firstMark.Line, firstMark.Col, mrk1)
+	mrk2 = text.SetMark(lastMark.Line, lastMark.Col, mrk2)
 
 	lineNrFirst := mrk1.Line.Number()
 	lineNrLast := mrk2.Line.Number()

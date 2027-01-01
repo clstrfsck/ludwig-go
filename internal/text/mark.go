@@ -38,6 +38,12 @@ func MarkCreate(inLine *Line, column int, mark *Mark) *Mark {
 	return mark
 }
 
+// SetMark is MarkCreate for a mark that the user's command sets, rather than one
+// that its edits move.
+func SetMark(inLine *Line, column int, mark *Mark) *Mark {
+	return MarkCreate(inLine, column, mark)
+}
+
 // MarkDestroy detaches mark from its line and always returns nil. The result
 // must be assigned back to the caller's variable, since a detached mark is no
 // longer usable:
