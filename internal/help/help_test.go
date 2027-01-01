@@ -113,6 +113,12 @@ func TestLayout(t *testing.T) {
 		{"TableWithNoHeadings", "| | |\n| - | - |\n| a | b |", 20, []string{"  a  b"}},
 		{"WrapsTheLastColumn", "| A | B |\n| - | - |\n| a | one two three |", 15, []string{"  A  B", "  a  one two", "     three"}},
 		{"EmptyLastCell", "| A | B |\n| - | - |\n| a | |", 20, []string{"  A  B", "  a"}},
+		{"LastColumnThatDoesNotFitGoesBelow", "| Aaaa | Bbbb | Cccc |\n| - | - | - |\n| one | two | three four five |\n| six | | |", 18,
+			[]string{"  Aaaa  Bbbb", "    Cccc", "  one   two", "    three four", "    five", "  six"}},
+		{"EachColumnThatDoesNotFitGoesBelow", "| | | |\n| - | - | - |\n| one two three | four five six | seven |", 14,
+			[]string{"  one two", "  three", "    four five", "    six", "    seven"}},
+		{"ShortLastColumnNeedsLittleRoom", "| | |\n| - | - |\n| abcdefgh | xy |", 14, []string{"  abcdefgh  xy"}},
+		{"LongTermWraps", "abc def ghi jkl\n: y", 12, []string{"  abc def", "  ghi jkl", "      y"}},
 		{"TableInAnItem", "- x\n\n  | A | B |\n  | - | - |\n  | a | b |", 20, []string{"- x", "", "    A  B", "    a  b"}},
 		{"Definitions", "a\n: one two\n  three\n\n`` bcd``\n: x", 15, []string{"  a     one two", "        three", "   bcd  x"}},
 		{"LongTermHasARowToItself", "a\n: x\n\nabcdefghijk\n: y", 20, []string{"  a  x", "  abcdefghijk", "     y"}},
@@ -265,6 +271,38 @@ func TestEmbeddedHelp(t *testing.T) {
 				}
 			}
 			assert.Len(t, entries[Contents].Pages(78, 22), 1, "the contents fit on a small screen")
+		})
+	}
+}
+
+func TestEmbeddedHelpOnNarrowScreens(t *testing.T) {
+	for name, source := range map[string]string{"Old": oldHelp, "New": newHelp} {
+		t.Run(name, func(t *testing.T) {
+			entries, err := parse(source)
+			require.NoError(t, err)
+			allText := func(pages []Page) string {
+				text := strings.Join(pageText(slices.Concat(pages...)), "")
+				return strings.ReplaceAll(text, " ", "")
+			}
+
+			for key, entry := range entries {
+				fenced := map[string]bool{}
+				for _, b := range entry.blocks {
+					for _, line := range b.lines {
+						fenced[strings.TrimSpace(line)] = true
+					}
+				}
+				want := allText(entry.Pages(78, 22))
+				for width := 20; width < 78; width++ {
+					pages := entry.Pages(width, 22)
+					assert.Equal(t, want, allText(pages), "%s at %d", key, width)
+					for _, row := range slices.Concat(pages...)[1:] {
+						if text := rowText(row); !fenced[strings.TrimSpace(text)] {
+							assert.LessOrEqual(t, terminal.StringWidth(text), width, "%s: %s", key, text)
+						}
+					}
+				}
+			}
 		})
 	}
 }

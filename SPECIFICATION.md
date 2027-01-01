@@ -1317,7 +1317,8 @@ Display help on a topic or command. Screen mode only.
 
 The text is laid out to fit the screen: paragraphs are wrapped at the width of the screen
 or at 77 columns, whichever is less, and pages fill its height. A change of the screen's
-size lays it out again, at the same place in the text. Headings are bold and underlined, in
+size lays it out again, at the same place in the text. Columns of a table that do not fit
+beside the others go below them, set in. Headings are bold and underlined, in
 the theme's colour for headings if there is a theme. Two blank rows come before the leading
 parameters of a command, or one if two would need another page.
 

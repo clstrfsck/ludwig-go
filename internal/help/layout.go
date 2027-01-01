@@ -19,7 +19,7 @@ const (
 	blockIndent = 2
 	columnGap   = 2
 	// minLastColumn is the narrowest that the last column of a table is made
-	// to fit the screen.
+	// to fit the screen. With less room than that it goes below the others.
 	minLastColumn = 10
 )
 
@@ -152,7 +152,7 @@ func (l *layout) addVerbatim(b block) {
 }
 
 // addTable lays out b in columns as wide as what is in them, but for the last,
-// which wraps to fit the screen.
+// which wraps to fit the screen. Columns that there is no room for go below.
 func (l *layout) addTable(b block) {
 	rows := b.cells
 	if b.headings != nil {
@@ -173,49 +173,70 @@ func (l *layout) addTable(b block) {
 			widths[i] = max(widths[i], spansWidth(cell))
 		}
 	}
+	indent := b.indent + blockIndent
+	beside := l.columnsThatFit(indent, widths)
 	for i, cells := range rows {
-		l.addColumns(b.indent+blockIndent, widths, cells)
+		l.addColumns(indent, widths, cells, beside)
 		l.keepNext = i == 0 && b.headings != nil
 	}
 }
 
-// addColumns lays out cells side by side. Only the last one can wrap, and it is
-// under the one before if that is too wide for its column.
-func (l *layout) addColumns(indent int, widths []int, cells [][]Span) {
+// columnsThatFit returns how many columns of widths fit side by side, which is
+// at least one. The last of them all can wrap, so it needs less room.
+func (l *layout) columnsThatFit(indent int, widths []int) int {
+	start := indent
+	for i, width := range widths {
+		needed := width
+		if i == len(widths)-1 {
+			needed = min(width, minLastColumn)
+		}
+		if i > 0 && start+needed > l.width {
+			return i
+		}
+		start += width + columnGap
+	}
+	return len(widths)
+}
+
+// addColumns lays out the first beside of cells side by side, and each of the
+// rest below them, set in.
+func (l *layout) addColumns(indent int, widths []int, cells [][]Span, beside int) {
+	beside = min(beside, len(cells))
 	var lead []Span
 	used, start := 0, indent
-	pad := func(to int) {
-		if to > used {
-			lead = append(lead, Span{strings.Repeat(" ", to-used), Plain})
-			used = to
+	for i, cell := range cells[:beside-1] {
+		if len(cell) > 0 {
+			lead = append(lead, Span{strings.Repeat(" ", start-used), Plain})
+			lead = append(lead, cell...)
+			used = start + spansWidth(cell)
 		}
-	}
-	last := len(cells) - 1
-	for i, cell := range cells[:last] {
-		pad(start)
-		lead = append(lead, cell...)
-		used += spansWidth(cell)
 		start += widths[i] + columnGap
 	}
-	if used > start-columnGap && last > 0 {
-		l.add(lead)
-		l.keepNext = true
-		lead, used = nil, 0
-	}
-	if len(cells[last]) == 0 {
-		if lead != nil {
-			l.add(lead)
-		}
-		l.keepNext = false
-		return
-	}
-	for _, spans := range wrap(cells[last], max(l.width-start, minLastColumn)) {
-		pad(start)
-		l.add(append(lead, spans...))
-		l.keepNext = true
-		lead, used = nil, 0
+	l.addWrapped(lead, used, start, cells[beside-1])
+	for _, cell := range cells[beside:] {
+		l.addWrapped(nil, 0, indent+blockIndent, cell)
 	}
 	l.keepNext = false
+}
+
+// addWrapped wraps spans from the column start, after lead on the first row,
+// which takes used columns. It keeps what is added next on the same page.
+func (l *layout) addWrapped(lead []Span, used, start int, spans []Span) {
+	if len(spans) == 0 {
+		if lead != nil {
+			l.add(lead)
+			l.keepNext = true
+		}
+		return
+	}
+	for _, row := range wrap(spans, max(l.width-start, 1)) {
+		if start > used {
+			lead = append(lead, Span{strings.Repeat(" ", start-used), Plain})
+		}
+		l.add(append(lead, row...))
+		l.keepNext = true
+		lead, used = nil, 0
+	}
 }
 
 // addDefinition lays out b's term with what it means beside it, in line with
@@ -231,7 +252,13 @@ func (l *layout) addDefinition(b block, terms [][]Span) {
 	if widest == 0 {
 		widest = blockIndent
 	}
-	l.addColumns(indent, []int{widest}, [][]Span{b.term, b.spans})
+	if spansWidth(b.term) > widest {
+		l.addWrapped(nil, 0, indent, b.term)
+		l.addWrapped(nil, 0, indent+widest+columnGap, b.spans)
+		l.keepNext = false
+		return
+	}
+	l.addColumns(indent, []int{widest}, [][]Span{b.term, b.spans}, 2)
 }
 
 // termsWith returns the terms of the list of definitions that blocks[at] is in.
