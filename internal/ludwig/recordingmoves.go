@@ -16,6 +16,8 @@ const (
 	byDrag  = "drag"
 	// byQuit is for going to the edits that a quit which was declined would lose.
 	byQuit = "did not quit"
+	// byUndo is for what undoing or redoing did to a move that it came after.
+	byUndo = "put back"
 	// byWheel leaves the comment to the click or drag before it, if any.
 	byWheel = ""
 )

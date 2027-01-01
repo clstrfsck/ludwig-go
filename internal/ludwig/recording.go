@@ -31,7 +31,8 @@ type recording struct {
 // recordedStep is a run of typing, or a command with the keys that carried it on.
 type recordedStep struct {
 	frame *Frame
-	dot   recordedPlace
+	// dot is where Dot was when it began, and ended where it was after.
+	dot, ended recordedPlace
 	// fromNull is set if it began on the null line.
 	fromNull bool
 	mode     inMode
@@ -48,6 +49,8 @@ type recordedStep struct {
 	undoes bool
 	// stray is set for a move made after undoing, which redoing puts back.
 	stray bool
+	// putsBack is set if the last of the actions undoes the step's move.
+	putsBack bool
 }
 
 type recordedPlace struct{ line, col int }
@@ -68,6 +71,8 @@ type askedCommand struct {
 	// keyInLine is set if it is a key's procedure run by a command line, which
 	// succeeds even if the procedure fails, as keyFailed says it did.
 	keyInLine, keyFailed bool
+	// sets is set if it, or a command in it, is one of setsSomething.
+	sets bool
 	// needs is the keyboard mode that it began in, if what it did depended on that,
 	// and leaves the one that it set, or nil.
 	needs, leaves *inMode
@@ -108,7 +113,10 @@ func (r *recording) end(frame *Frame, ok bool) {
 	s.changed = text.ChangedFrames()
 	s.left = frame != s.frame
 	// A command that killed the frame it began in left no Dot there.
-	s.moved = s.frame.Dot != nil && recordedPlaceOf(s.frame.Dot) != s.dot
+	if s.frame.Dot != nil {
+		s.ended = recordedPlaceOf(s.frame.Dot)
+		s.moved = s.ended != s.dot
+	}
 	if s.asked != nil {
 		if s.asked.command == CmdUserUndo && s.asked.noted {
 			// All that is left to write is the Equals mark, which undoing does not put back.
@@ -208,6 +216,7 @@ func (r *recording) tried(command Commands, rept LeadParam, count int, ok bool) 
 // running notes that command, or a procedure it is in, is about to run in frame.
 func (r *recording) running(frame *Frame, command Commands) {
 	if asked := r.asking(); asked != nil {
+		asked.sets = asked.sets || setsSomething[command]
 		r.needsMode(modeNeeded(frame, command, asked.isProcedure()))
 	}
 }
