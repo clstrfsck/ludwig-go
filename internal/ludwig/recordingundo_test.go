@@ -73,6 +73,8 @@ func TestRecordingWhatUndoKeeps(t *testing.T) {
 		{name: "ASpanFromAllTypingUndone", setUp: newLine, keys: []any{"abc", enter, `\=sdsp`, enter, ctrlUnderscore, ctrlUnderscore, "q"}},
 		{name: "ASpanFromAllTypingUndoneAndUsed", setUp: newLine, keys: []any{"abc", enter, `\=sdsp`, enter, ctrlUnderscore, ctrlUnderscore, `\scsp`, enter, "q"}},
 		{name: "AMarkTypedAfterAMove", keys: []any{"abc", click(3, 3), `\2m`, ctrlUnderscore, `\@2d`}},
+		{name: "BackingOffTheNullLine", setUp: newLine, keys: []any{"abc", `\>a`, rubKey, ctrlUnderscore, "z"}},
+		{name: "BackingOffTheNullLineLowerDown", setUp: newLine, at: markPlace{3, 1}, keys: []any{"abc", `\>a`, rubKey, ctrlUnderscore, "z"}},
 		{name: "InsertMode", setUp: newLine, keys: []any{enter, `\i`, ctrlUnderscore, "q"}},
 		{name: "InsertModeLowerDown", setUp: newLine, at: markPlace{3, 1}, keys: []any{enter, `\i`, ctrlUnderscore, "q"}},
 		{name: "InsertModeBetweenUndoingAndRedoing", setUp: newLine, keys: []any{"abc", ctrlUnderscore, `\o`, ctrlY, "q"}},

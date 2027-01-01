@@ -571,7 +571,9 @@ func (s *recordedStep) finish(ok bool) {
 		if !s.altered() {
 			return
 		}
-		*last = action{kind: remark, text: "interrupted: " + last.String()}
+		s.actions = append(s.actions, action{kind: remark, text: "interrupted: " + last.String()})
+		s.noteWhereLeft(byInterrupt)
+		return
 	case !ok || asked.keyFailed:
 		if !asked.isProcedure() && !s.altered() {
 			return
@@ -579,6 +581,9 @@ func (s *recordedStep) finish(ok bool) {
 		last.failed = true
 	}
 	s.actions = append(s.actions, done...)
+	if last.kind == remark && s.left != nil {
+		s.actions = append(s.actions, editAction(s.left))
+	}
 	if asked.switchesMode() {
 		// Typed, it sets the Equals mark, which EP does not.
 		s.noteMove(recordedPlaceOf(s.frame.Dot), "")

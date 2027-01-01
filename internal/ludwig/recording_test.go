@@ -3,6 +3,7 @@
 package ludwig
 
 import (
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -787,11 +788,11 @@ func TestRecordingWhatAScriptCannotDo(t *testing.T) {
 		{"UndoOnlyInTheFrameThatItWentTo", nil, []any{`\(d ed/other/ i/x/)`, ctrlUnderscore, "y"},
 			[]string{"! undone only in OTHER: (d ed/other/ i/x/)", "ED/OTHER/", "I/y/"}},
 		{"InterruptedPartWay", nil, []any{`\(2a v&Sure? &)`, ctrlC},
-			[]string{"! interrupted: (2a v&Sure? &)"}},
+			[]string{"! interrupted: (2a v&Sure? &)", "UM/+2,1/ ! interrupted"}},
 		{"InterruptedAtOnce", nil, []any{`\(v&Sure? &)`, ctrlC},
 			[]string{""}},
 		{"InterruptedOnSeveralLines", withProcedure("2A ! down", "V&Sure? &"), []any{`\~`, ctrlC},
-			[]string{"! interrupted: (2A ! down", "! V&Sure? &)"}},
+			[]string{"! interrupted: (2A ! down", "! V&Sure? &)", "UM/+2,1/ ! interrupted"}},
 		{"ReplacingTheRestInterrupted", nil, []any{`\>rfoo`, enter, "bar", enter, "n", ctrlC},
 			[]string{""}},
 		{"AProcedureThatDoesNotCompileInAnother", nil, []any{`\(a ^/$/)`, enter, `\er`, "x"},
@@ -981,6 +982,12 @@ func TestRecordingWhatAnInterruptLeaves(t *testing.T) {
 		{name: "NothingOfInsertedSpaces", keys: []any{`\c`, ctrlC, "z"},
 			want: []string{"I/z/"},
 			text: "za foo b|foo foo c|third line|last foo"},
+		{name: "WhereAProcedureWent", keys: []any{`\(2a v&Sure? &)`, ctrlC, "z"},
+			want: []string{"! interrupted: (2a v&Sure? &)", "UM/+2,1/ ! interrupted", "I/z/"},
+			text: "a foo b|foo foo c|zthird line|last foo"},
+		{name: "TheFrameThatAProcedureWentTo", keys: []any{`\(ed/other/ v&Sure? &)`, ctrlC, "z", ctrlA, `\edludwig`, enter, "y"},
+			want: []string{"! interrupted: (ed/other/ v&Sure? &)", "ED/OTHER/", "I/z/", "ED/ludwig/", "I/y/"},
+			text: "ya foo b|foo foo c|third line|last foo"},
 		{name: "WhereAQuitWent", setUp: withInputFile, keys: []any{"x", ctrlA, `\a`, `\q`, ctrlC, "z"},
 			want: []string{"I/x/", "A", "UM/-1,2/ ! did not quit", "I/z/"},
 			text: "xza foo b|foo foo c|third line|last foo"},
@@ -1016,6 +1023,45 @@ func TestRecordingInAListOfFiles(t *testing.T) {
 
 	assert.Equal(t, []string{"FD|" + dir + "|", "! pressed g in a list of files", "ZD", "! pressed . in a list of files"},
 		recorder.script().lines())
+}
+
+// TestRecordingWhereAFileIsOpened checks that what is typed in a file opened without a
+// command goes in its frame.
+func TestRecordingWhereAFileIsOpened(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		keys func(dir string) []any
+		want func(dir string) []string
+	}{
+		{"FromAListOfFiles", func(dir string) []any { return []any{`\fd`, dir, enter, downKey, enter, "z"} }, func(dir string) []string {
+			return []string{"FD|" + dir + "|", "ZD", "! pressed RETURN in a list of files", "ED/A.TXT/", "I/z/"}
+		}},
+		{"FromOutsideTheEditor", func(string) []any {
+			return []any{"y", terminal.OpenKey, "z"}
+		}, func(string) []string {
+			return []string{"I/y/", "! opened files from outside the editor", "ED/A.TXT/", "I/z/"}
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			frame, ed, dir, ft := directoryTest(t)
+			old := recorder
+			t.Cleanup(func() { recorder = old })
+			recorder = &recording{}
+			ft.filesToOpen = []string{filepath.Join(dir, "a.txt")}
+			typeKeys(t, frame, ed, ft, append(tc.keys(dir), ctrlA)...)
+			recorded := recorder.script().lines()
+			recorder = nil
+			assert.Equal(t, tc.want(dir), recorded)
+			opened, found := spans.find("A.TXT")
+			require.True(t, found)
+			assert.Equal(t, []string{"zx"}, frameText(opened.Frame))
+
+			ran, ok := runCommands(t, frame, ed, append(recorded, "")...)
+			assert.True(t, ok, "message: %s", ft.Shown())
+			assert.Same(t, opened.Frame, ran)
+			assert.Equal(t, []string{"zzx"}, frameText(opened.Frame))
+		})
+	}
 }
 
 func TestInsertedTextWithEveryDelimiterIsSplit(t *testing.T) {
