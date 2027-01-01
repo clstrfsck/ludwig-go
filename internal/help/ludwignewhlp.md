@@ -2164,21 +2164,17 @@ The following definitions are pre-loaded by Ludwig:
 | `km/control-e/we/`          | `km/left-arrow/kl/`  |
 | `km/control-f/wf/`          | `km/right-arrow/kr/` |
 | `km/control-g/sx'command'/` | `km/home/kh/`        |
-| `km/control-h/kl/`          | `km/back-tab/kb/`    |
-| `km/control-i/kt/`          | `km/delete/kx/`      |
-| `km/control-j/kd/`          | `km/insert-char/cc/` |
-| `km/control-k/dl/`          | `km/delete-char/dc/` |
-| `km/control-l/cl/`          | `km/help/h&&/`       |
-| `km/control-m/kc/`          | `km/page-down/wf/`   |
-| `km/control-n/wn/`          | `km/page-up/wb/`     |
-| `km/control-p/uc/`          |                      |
-| `km/control-r/kr/`          |                      |
-| `km/control-t/wt/`          |                      |
-| `km/control-u/ku/`          |                      |
-| `km/control-w/aw/`          |                      |
-| `km/control-y/-uu/`         |                      |
-| `km/control-z/op/`          |                      |
-| `km/control-^/cc/`          |                      |
+| `km/control-k/dl/`          | `km/backspace/kl/`   |
+| `km/control-l/cl/`          | `km/tab/kt/`         |
+| `km/control-n/wn/`          | `km/line-feed/kd/`   |
+| `km/control-p/uc/`          | `km/return/kc/`      |
+| `km/control-r/kr/`          | `km/back-tab/kb/`    |
+| `km/control-t/wt/`          | `km/delete/kx/`      |
+| `km/control-u/ku/`          | `km/insert-char/cc/` |
+| `km/control-w/aw/`          | `km/delete-char/dc/` |
+| `km/control-y/-uu/`         | `km/help/h&&/`       |
+| `km/control-z/op/`          | `km/page-down/wf/`   |
+| `km/control-^/cc/`          | `km/page-up/wb/`     |
 | `km/control-_/uu/`          |                      |
 
 # OP OPERATING SYSTEM PARENT

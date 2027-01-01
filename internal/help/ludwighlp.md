@@ -2254,21 +2254,17 @@ The following definitions are pre-loaded by Ludwig:
 | `uk/control-e/we/`          | `uk/left-arrow/zl/`  |
 | `uk/control-f/wf/`          | `uk/right-arrow/zr/` |
 | `uk/control-g/ex'command'/` | `uk/home/zh/`        |
-| `uk/control-h/zz/`          | `uk/back-tab/zb/`    |
-| `uk/control-i/zt/`          | `uk/delete/zz/`      |
-| `uk/control-j/zd/`          | `uk/insert-char/c/`  |
-| `uk/control-k/k/`           | `uk/delete-char/d/`  |
-| `uk/control-l/l/`           | `uk/help/h&&/`       |
-| `uk/control-m/zc/`          | `uk/page-down/wf/`   |
-| `uk/control-n/wn/`          | `uk/page-up/wb/`     |
-| `uk/control-p/uc/`          |                      |
-| `uk/control-r/zr/`          |                      |
-| `uk/control-t/wt/`          |                      |
-| `uk/control-u/zu/`          |                      |
-| `uk/control-w/ya/`          |                      |
-| `uk/control-y/-uu/`         |                      |
-| `uk/control-z/up/`          |                      |
-| `uk/control-^/c/`           |                      |
+| `uk/control-k/k/`           | `uk/backspace/zz/`   |
+| `uk/control-l/l/`           | `uk/tab/zt/`         |
+| `uk/control-n/wn/`          | `uk/line-feed/zd/`   |
+| `uk/control-p/uc/`          | `uk/return/zc/`      |
+| `uk/control-r/zr/`          | `uk/back-tab/zb/`    |
+| `uk/control-t/wt/`          | `uk/delete/zz/`      |
+| `uk/control-u/zu/`          | `uk/insert-char/c/`  |
+| `uk/control-w/ya/`          | `uk/delete-char/d/`  |
+| `uk/control-y/-uu/`         | `uk/help/h&&/`       |
+| `uk/control-z/up/`          | `uk/page-down/wf/`   |
+| `uk/control-^/c/`           | `uk/page-up/wb/`     |
 | `uk/control-_/uu/`          |                      |
 
 # UM MOVE DOT
