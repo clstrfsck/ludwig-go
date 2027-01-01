@@ -297,9 +297,47 @@ func randomEdit(r *rand.Rand, frame *Frame) string {
 	}
 }
 
+// randomMarks are marks set at random as a frame is edited. setAt is the step
+// that each was last set before.
+type randomMarks struct {
+	marks [6]*Mark
+	setAt [6]int
+}
+
+// setSome sets or removes some of the marks before step i, and sets again those
+// that the step before moved though it changed no text, as it cannot be undone.
+func (m *randomMarks) setSome(r *rand.Rand, frame *Frame, i int, movedWithoutText []bool) {
+	for n := range m.marks {
+		switch {
+		case i == 0 || r.IntN(25) == 0:
+			line := frame.LineFromNumber(1 + r.IntN(frame.LastLine().Number()))
+			m.marks[n] = SetMark(line, 1+r.IntN(line.Used+4), m.marks[n])
+		case m.marks[n] != nil && r.IntN(60) == 0:
+			m.marks[n] = MarkDestroy(m.marks[n])
+		case m.marks[n] != nil && movedWithoutText != nil && movedWithoutText[n]:
+			m.marks[n] = SetMark(m.marks[n].Line, m.marks[n].Col, m.marks[n])
+		default:
+			continue
+		}
+		m.setAt[n] = i
+	}
+}
+
+// requireAt checks that the marks last set before step i or earlier are at want.
+func (m *randomMarks) requireAt(t *testing.T, frame *Frame, i int, want []position, msg string, args ...any) {
+	t.Helper()
+	got := positionsOf(frame, m.marks[:])
+	for n := range want {
+		if m.setAt[n] <= i {
+			require.Equal(t, want[n], got[n], "mark %d %s", n, fmt.Sprintf(msg, args...))
+		}
+	}
+}
+
 // TestUndoRedoAgainstSnapshots makes random steps of random edits, then
 // undoes them one at a time, checking after each that the frame is as it
 // was before the step, then redoes them, checking it is as it was after.
+// Marks that were not set since are checked too.
 func TestUndoRedoAgainstSnapshots(t *testing.T) {
 	t.Cleanup(EndStep)
 	for seed := range uint64(40) {
@@ -315,11 +353,16 @@ func TestUndoRedoAgainstSnapshots(t *testing.T) {
 		var before, after []snapshot
 		var edits [][]string
 		var kept []int
+		var marks randomMarks
+		var marksBefore, marksAfter [][]position
+		var movedWithoutText []bool
 		for i := range 30 {
 			// Dot moves before a step, as a command moves it before editing.
 			line := frame.LineFromNumber(1 + r.IntN(frame.LastLine().Number()))
 			frame.Dot = MarkCreate(line, 1+r.IntN(line.Used+2), frame.Dot)
 			before = append(before, snap(frame))
+			marks.setSome(r, frame, i, movedWithoutText)
+			marksBefore = append(marksBefore, positionsOf(frame, marks.marks[:]))
 			BeginStep(frame)
 			var names []string
 			for range 1 + r.IntN(4) {
@@ -334,11 +377,16 @@ func TestUndoRedoAgainstSnapshots(t *testing.T) {
 			require.Equal(t, heldText(frame.History), frame.History.size, "seed %d", seed)
 			edits = append(edits, names)
 			after = append(after, snap(frame))
+			marksAfter = append(marksAfter, positionsOf(frame, marks.marks[:]))
+			movedWithoutText = nil
 			// A step that made no change is not kept, so undo skips it.
 			if frame.History.Steps() > len(kept) {
 				kept = append(kept, i)
 			} else {
 				require.Equal(t, before[i].lines, after[i].lines, "seed %d: a step not kept changed the text", seed)
+				for n, place := range marksAfter[i] {
+					movedWithoutText = append(movedWithoutText, place != marksBefore[i][n])
+				}
 			}
 		}
 
@@ -352,6 +400,7 @@ func TestUndoRedoAgainstSnapshots(t *testing.T) {
 			requireWholeTabs(t, frame, "seed %d undoing %v", seed, edits[i])
 			require.Equal(t, before[i].lines, snap(frame).lines, "seed %d undoing step %d %v", seed, i, edits[i])
 			require.Equal(t, before[i].dot, snap(frame).dot, "seed %d undoing step %d %v", seed, i, edits[i])
+			marks.requireAt(t, frame, i, marksBefore[i], "seed %d undoing step %d %v", seed, i, edits[i])
 			require.Equal(t, before[i].textModified, frame.TextModified, "seed %d step %d", seed, i)
 			require.Equal(t, heldText(frame.History), frame.History.size, "seed %d", seed)
 		}
@@ -366,6 +415,7 @@ func TestUndoRedoAgainstSnapshots(t *testing.T) {
 			require.NoError(t, frame.Check(), "seed %d redoing %v", seed, edits[i])
 			require.Equal(t, after[i].lines, snap(frame).lines, "seed %d redoing step %d %v", seed, i, edits[i])
 			require.Equal(t, after[i].dot, snap(frame).dot, "seed %d redoing step %d %v", seed, i, edits[i])
+			marks.requireAt(t, frame, i, marksAfter[i], "seed %d redoing step %d %v", seed, i, edits[i])
 			require.Equal(t, heldText(frame.History), frame.History.size, "seed %d", seed)
 		}
 		require.False(t, frame.Redo(), "seed %d: nothing should be left to redo", seed)
