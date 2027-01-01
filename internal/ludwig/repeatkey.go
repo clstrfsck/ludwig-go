@@ -60,6 +60,7 @@ func (s *savedLine) restoreIfAbandoned(frame *Frame) bool {
 		return false
 	}
 	s.restore(frame)
+	recorder.rolledBack()
 	return true
 }
 

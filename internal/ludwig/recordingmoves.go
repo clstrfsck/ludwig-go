@@ -18,6 +18,8 @@ const (
 	byQuit = "did not quit"
 	// byUndo is for what undoing or redoing did to a move that it came after.
 	byUndo = "put back"
+	// byInterrupt is for an interrupt putting Dot back, but not the text.
+	byInterrupt = "interrupted"
 	// byWheel leaves the comment to the click or drag before it, if any.
 	byWheel = ""
 )
@@ -47,6 +49,19 @@ func (r *recording) broughtTo(from, to *Frame, was recordedPlace) {
 		s.actions = append(s.actions, editAction(to))
 	}
 	s.noteMoveIn(to, was, byQuit)
+}
+
+// moveInterrupted notes that an interrupt has put Dot back from where a held cursor key
+// had moved it. Lines that the key added are still there.
+func (r *recording) moveInterrupted(from recordedPlace) {
+	s := r.noting()
+	switch {
+	case s == nil:
+	case slices.Contains(text.ChangedFrames(), s.frame.Frame):
+		s.noteMove(from, byInterrupt)
+	default:
+		r.rolledBack()
+	}
 }
 
 // equalsLeft notes where the Equals mark is, when the commands written before leave

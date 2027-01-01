@@ -805,6 +805,39 @@ func TestRecordingAQuitThatIsDeclined(t *testing.T) {
 	})
 }
 
+func TestRecordingWhatAnInterruptLeaves(t *testing.T) {
+	newLine, atTheEnd := withOption(text.OptNewLine), markPlace{5, 1}
+	checkRecordings(t, recordedText, []recordable{
+		{name: "OptionsSet", keys: []any{`\ep`, enter, "m=(3,9)", enter, "o=w", enter, ctrlC, "z"},
+			want: []string{"EP/m=(3,9)/", "EP/o=w/", "I/z/"},
+			text: "za foo b|foo foo c|third line|last foo"},
+		{name: "LinesAdded", setUp: both(newLine, withMode(modeOvertype)), at: atTheEnd, keys: []any{enter, enter, ctrlC, "z"},
+			want: []string{"EP/K=O/", "2ZC", "O/z/"},
+			text: "a foo b|foo foo c|third line|last foo|||z"},
+		{name: "LinesAddedInInsertMode", setUp: newLine, at: atTheEnd, keys: []any{enter, ctrlC, "z"},
+			want: []string{"ZC", "UM/-1,1/ ! interrupted", "I/z/"},
+			text: "a foo b|foo foo c|third line|last foo|z"},
+		{name: "NothingOfAMove", keys: []any{downKey, rightKey, ctrlC, "z"},
+			want: []string{"I/z/"},
+			text: "za foo b|foo foo c|third line|last foo"},
+		{name: "NothingOfADelete", keys: []any{ctrlD, ctrlD, ctrlC, "z"},
+			want: []string{"I/z/"},
+			text: "za foo b|foo foo c|third line|last foo"},
+		{name: "NothingOfARubout", setUp: withMode(modeOvertype), at: markPlace{1, 5}, keys: []any{rubKey, rubKey, ctrlC, "z"},
+			want: []string{"O/z/"},
+			text: "a foz b|foo foo c|third line|last foo"},
+		{name: "NothingOfADitto", at: markPlace{2, 1}, keys: []any{`\"`, `"`, ctrlC, "z"},
+			want: []string{"I/z/"},
+			text: "a foo b|zfoo foo c|third line|last foo"},
+		{name: "NothingOfInsertedSpaces", keys: []any{`\c`, ctrlC, "z"},
+			want: []string{"I/z/"},
+			text: "za foo b|foo foo c|third line|last foo"},
+		{name: "WhereAQuitWent", setUp: withInputFile, keys: []any{"x", ctrlA, `\a`, `\q`, ctrlC, "z"},
+			want: []string{"I/x/", "A", "UM/-1,2/ ! did not quit", "I/z/"},
+			text: "xza foo b|foo foo c|third line|last foo"},
+	})
+}
+
 func TestRecordingACommandThatKillsItsFrame(t *testing.T) {
 	for _, tc := range []struct {
 		name string

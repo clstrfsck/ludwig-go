@@ -126,7 +126,9 @@ func arrowCommand(frame *Frame, command Commands, rept LeadParam, count int, fro
 	}
 
 	if terminal.Interrupted() {
+		reached := recordedPlaceOf(frame.Dot)
 		frame.Dot = text.MarkCreate(oldDot.Line, oldDot.Col, frame.Dot)
+		recorder.moveInterrupted(reached)
 	} else {
 		// Define Equals.
 		if cmdStatus {

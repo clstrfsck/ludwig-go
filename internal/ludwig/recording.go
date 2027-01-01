@@ -161,6 +161,13 @@ func (r *recording) note(a action) {
 	}
 }
 
+// rolledBack notes that an interrupt took back all that the command in progress did.
+func (r *recording) rolledBack() {
+	if s := r.noting(); s != nil {
+		s.actions = nil
+	}
+}
+
 // typedText notes that the length characters before Dot have been typed.
 func (r *recording) typedText(frame *Frame, length int) {
 	if r == nil {
@@ -427,9 +434,6 @@ func (r *recording) foundAfter(counts []int) {
 func (s *recordedStep) finish(ok bool) {
 	asked := s.asked
 	if asked.noted {
-		if terminal.Interrupted() {
-			s.actions = nil
-		}
 		return
 	}
 	done := asked.actions(s.frame)
