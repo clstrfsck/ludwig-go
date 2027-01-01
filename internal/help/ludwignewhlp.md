@@ -2165,18 +2165,21 @@ The following definitions are pre-loaded by Ludwig:
 | `km/control-f/wf/`          | `km/right-arrow/kr/` |
 | `km/control-g/sx'command'/` | `km/home/kh/`        |
 | `km/control-h/kl/`          | `km/back-tab/kb/`    |
-| `km/control-i/kt/`          | `km/insert-char/cc/` |
-| `km/control-j/kd/`          | `km/delete-char/dc/` |
-| `km/control-k/dl/`          | `km/help/h&&/`       |
-| `km/control-l/cl/`          | `km/page-down/wf/`   |
-| `km/control-m/kc/`          | `km/page-up/wb/`     |
-| `km/control-n/wn/`          |                      |
+| `km/control-i/kt/`          | `km/delete/kx/`      |
+| `km/control-j/kd/`          | `km/insert-char/cc/` |
+| `km/control-k/dl/`          | `km/delete-char/dc/` |
+| `km/control-l/cl/`          | `km/help/h&&/`       |
+| `km/control-m/kc/`          | `km/page-down/wf/`   |
+| `km/control-n/wn/`          | `km/page-up/wb/`     |
 | `km/control-p/uc/`          |                      |
 | `km/control-r/kr/`          |                      |
 | `km/control-t/wt/`          |                      |
 | `km/control-u/ku/`          |                      |
 | `km/control-w/aw/`          |                      |
+| `km/control-y/-uu/`         |                      |
+| `km/control-z/op/`          |                      |
 | `km/control-^/cc/`          |                      |
+| `km/control-_/uu/`          |                      |
 
 # OP OPERATING SYSTEM PARENT
 
