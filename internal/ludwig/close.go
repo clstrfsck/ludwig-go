@@ -71,13 +71,17 @@ func settleEdits(frame *Frame, fs *FileState) (shown *Frame, settled bool, err e
 }
 
 // hasUnsavedEdits reports whether closing the window would lose text typed in
-// frame. A frame with no file counts, unless it is empty, as what is in it is
-// kept nowhere else. The editor's own frames do not.
+// frame. A frame that never had a file counts, unless it is empty, as what is in
+// it is kept nowhere else. The editor's own frames do not.
 func hasUnsavedEdits(frame *Frame) bool {
 	if !frame.TextModified || frame.Options.Has(text.OptSpecialFrame) {
 		return false
 	}
-	return frame.InputFile != 0 || frame.OutputFile != 0 || frame.FirstLine().Next() != nil
+	return frame.hadFile || !frame.isEmpty()
+}
+
+func (frame *Frame) isEmpty() bool {
+	return frame.FirstLine().Next() == nil
 }
 
 // askOnClose shows frame and asks question until it is answered with one of

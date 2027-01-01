@@ -503,6 +503,10 @@ A few things that worked one way in the Pascal version work another way here:
   has.  The Pascal version put blanks where Dot was past its end.
 - The file commands take one file name.  The Pascal version split the parameter
   at spaces, so `FE` also accepted an input and an output name.
+- `Q` also asks about edits with nowhere to go in a frame that has had a file but
+  has none now, such as a new file's after `FK`, and in frame LUDWIG.  The Pascal
+  version asked only about a frame that still had its input file, and lost the
+  others.
 - The pattern set `P` is Unicode's punctuation.  It now also matches
   ``#%&*-/@[\]_{}``, and no longer matches the backquote.
 - `UK` uses different names for some keys.  Section 6 of the built-in help lists

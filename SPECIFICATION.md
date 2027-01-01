@@ -138,7 +138,7 @@ out do on a Mac, acts as Q does, but first asks about unsaved edits:
   every such file. If one cannot be saved, the window stays open.
 - A modified frame with no output file is shown, and asked about by itself, before that.
   Its edits can only be discarded or kept. This includes a frame with no file at all,
-  unless it is empty, though Q does not ask about one.
+  unless it is empty, though Q asks about one only if it is LUDWIG.
 - Escape and the interrupt character cancel. A prompt or a command being typed is
   abandoned to ask. A command that is running is left to finish, unless the window is
   closed again, which interrupts it.
@@ -1317,8 +1317,16 @@ Display help on a topic or command. Screen mode only.
 
 #### Q — Quit
 
-Exit the editor. Writes all frames with output files. For modified frames without output
-files, prompts for confirmation.
+Exit the editor. Writes all frames with output files.
+
+In interactive modes, a modified frame with no output file is first shown, and quitting
+it has to be confirmed, if the frame either:
+
+- has had an input or output file, even if it was closed or deleted since (`-FI`, `FK`), or
+- is LUDWIG and is not empty.
+
+Text in any other frame is lost without asking, as such frames are often used as scratch
+space.
 
 #### XA — Exit Abort
 

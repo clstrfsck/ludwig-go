@@ -136,10 +136,10 @@ func TestScreenSessions(t *testing.T) {
 			[][]string{screen([]string{"first one", "two", endOfFile}), screen([]string{"first xone", "two", endOfFile})}, "first x" + contents, 1},
 		{"BoundKey", session{Args: []string{"a"}, Steps: []string{stepDownArrow, "x", `\q`}},
 			[][]string{screen(unedited), screen(unedited), screen([]string{"one", "xtwo", endOfFile})}, "one\nxtwo\n", 0},
-		{"DefaultTabWidth", session{Args: []string{"-M"}, Steps: []string{"\tx", `\q`}},
-			[][]string{screen([]string{endOfFile}), screen([]string{"        x", endOfFile})}, contents, 0},
-		{"TabWidth", session{Args: []string{"-M", "-w", "3"}, Steps: []string{"\tx", `\q`}},
-			[][]string{screen([]string{endOfFile}), screen([]string{"   x", endOfFile})}, contents, 0},
+		{"DefaultTabWidth", session{Args: []string{"-M"}, Steps: []string{"\tx", `\qy`}},
+			[][]string{screen([]string{endOfFile}), screen([]string{"        x", endOfFile})}, contents, 1},
+		{"TabWidth", session{Args: []string{"-M", "-w", "3"}, Steps: []string{"\tx", `\qy`}},
+			[][]string{screen([]string{endOfFile}), screen([]string{"   x", endOfFile})}, contents, 1},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := sessionDir(t, "init", "i/first /\n", "fails", "i/first /\nxa\n")
