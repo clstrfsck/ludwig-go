@@ -17,6 +17,7 @@ const (
 	Plain Style = iota
 	Title
 	Subheading
+	MinorHeading
 	Strong
 	Code
 	Placeholder
@@ -137,10 +138,12 @@ func (p *parser) add(line string) {
 }
 
 func (p *parser) addText(line, content string) {
-	if subheading, ok := strings.CutPrefix(content, "## "); ok {
-		p.start(block{kind: heading, spans: inline(subheading, Subheading)})
-		p.open = false
-		return
+	for marker, style := range map[string]Style{"## ": Subheading, "### ": MinorHeading} {
+		if title, ok := strings.CutPrefix(content, marker); ok {
+			p.start(block{kind: heading, spans: inline(title, style)})
+			p.open = false
+			return
+		}
 	}
 	if strings.HasPrefix(content, "|") {
 		p.addTableRow(content, len(line)-len(content))

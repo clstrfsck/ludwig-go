@@ -5,11 +5,11 @@ Department of Computer Science, University of Adelaide, Australia
 
 The help on the old command set, in a small part of Markdown. Each
 top-level heading starts an entry: the key that H takes, then the title. The
-rest can be second-level headings, paragraphs, lists, tables, definitions,
-fenced blocks, `code`, **labels** and *placeholders*. A definition is a line
-with a term, and then one that starts with a colon. A | in a table has a \
-before it. Text in a fenced block is shown as it is, and should be at most 77
-columns wide. Ludwig fits pages to the screen.
+rest can be second- and third-level headings, paragraphs, lists, tables,
+definitions, fenced blocks, `code`, **labels** and *placeholders*. A definition
+is a line with a term, and then one that starts with a colon. A | in a table
+has a \ before it. Text in a fenced block is shown as it is, and should be at
+most 77 columns wide. Ludwig fits pages to the screen.
 -->
 
 # 0 Help for Ludwig users
@@ -282,7 +282,7 @@ Some characters used as delimiters have a special meaning:
   Dereferenced spans must contain one line only, unless the command allows
   multiple line trailing parameters.
 
-## Rules for the processing of trailing parameters.
+## Rules for the processing of trailing parameters
 
 Ludwig processes delimiters as follows.  The innermost set of delimiters are
 found, the search terminating when `"`, `'` or `` ` `` are encountered.
@@ -326,7 +326,7 @@ In interactive use the outermost delimiters are implicitly supplied.
 introducer).  However `\G'cat'` looks for the string "cat" rather than the
 string "'cat'", because `'` is a special delimiter.
 
-## Help with replies to prompts.
+## Help with replies to prompts
 
 In screen mode Ludwig helps with the reply to a prompt for a span, a
 frame, a file, a key name, a help topic, or the settings of EP and FF.
@@ -384,7 +384,7 @@ A context free pattern is defined with a regular expression.  `|` is used to
 denote OR (alternative). Concatenation is implicit.  Parentheses are used to
 structure the expression.  Most elements will take a repeat count parameter.
 
-Parameters are
+## Parameters
 
 - Numeric : (positive integers only)
 - Kleene star : `*`.  0 or more repetitions.
@@ -394,9 +394,9 @@ Parameters are
   comma is therefore mandatory.
 - Negation : `-`.  Applies only to sets.
 
-## Elements of Patterns.
+## Elements of Patterns
 
-**The sets ::**
+### The sets
 
 `A`
 : Alphabetic characters.
@@ -438,7 +438,7 @@ If the delimiters are `$` or `&`, then the standard Ludwig span dereferencing
 and prompting mechanisms are used.  The returned span is used as the contents
 of a set definition specification.
 
-**Strings.**
+### Strings
 
 Character strings are delimited with either single or double quotes.  Double
 quotes are used to indicate exact case matching, whilst single quotes
@@ -454,13 +454,13 @@ the string contains only a dereference.  ie.
 To get the string `$fred$` use `'$''fred$'`, so `$` is not both the first and
 last char of the string.
 
-**Marks.**
+### Marks
 
 `@n`, where *n* is a mark number, is used in a pattern to test for a mark at
 the present position.  Note that the presence of a mark where not needed will
 not affect the normal execution of the pattern matcher.
 
-**Positionals.**
+### Positionals
 
 `< >`
 : are respectively the beginning and end of lines.
@@ -476,7 +476,7 @@ the character in a column.  Also note that it is possible for more than one
 positional or mark to appear in exactly the same place.  A pattern can test
 for any number of them there, in any order, so `<>` matches an empty line.
 
-**Dereferenced Patterns.**
+### Dereferenced Patterns
 
 A pattern definition may be obtained using standard Ludwig dereferencing
 mechanisms.
@@ -488,7 +488,7 @@ Note :
 2. Dereferenced spans are Context free patterns and therefore may not contain
    context changes (commas).
 
-## SYNTAX.
+## Syntax
 
 Numbers are positive integers, letters are case independent except in literal
 strings, delimiters are matching non-alphanumeric characters.
@@ -559,7 +559,7 @@ The ludwigkeys program shows the name of each key as it is typed.
 
 ## Changes in Command Names and Control Character Mappings
 
-## Removed Commands
+### Removed Commands
 
 `FA` `FC` `FF`
 : The slot number parameters have been removed. These command are no longer
@@ -586,7 +586,7 @@ commands or special functions.
 `CTRL/\`
 : string define
 
-## Renamed Commands
+### Renamed Commands
 
 | Old  | New | Descriptive Name  |
 |------|-----|-------------------|
@@ -595,7 +595,7 @@ commands or special functions.
 | `P`  | FP  | File Page         |
 | `\|` | {   | Left Margin       |
 
-## Added Commands
+### Added Commands
 
 `UC`
 : Command Introducer
@@ -1483,7 +1483,7 @@ with SC.
 Starting Ludwig with the name of a directory, as in "ludwig src/", lists
 that directory.
 
-## Keys in the frame FILEDIR.
+## Keys in the frame FILEDIR
 
 In screen mode these keys have meanings of their own in FILEDIR:
 

@@ -80,6 +80,15 @@ func TestInline(t *testing.T) {
 	}
 }
 
+func TestHeadings(t *testing.T) {
+	page := entryOf(t, "## A `b`\n### C\n#### D\n").Pages(40, 10)[0]
+
+	assert.Equal(t, []Span{{"X", Title}, {"       ", Plain}, {"TITLE", Title}}, page[0].Spans)
+	assert.Equal(t, []Span{{"A ", Subheading}, {"b", Code}}, page[2].Spans)
+	assert.Equal(t, []Span{{"C", MinorHeading}}, page[3].Spans)
+	assert.Equal(t, []Span{{"#### D", Plain}}, page[4].Spans)
+}
+
 func TestLayout(t *testing.T) {
 	tests := []struct {
 		name, source string
@@ -142,11 +151,11 @@ func TestPages(t *testing.T) {
 		assert.Len(t, pages[1], 10)
 	})
 	t.Run("KeepsAHeadingWithWhatFollows", func(t *testing.T) {
-		for _, heading := range []string{"## Sub", "**LABEL:**"} {
+		for _, heading := range []string{"## Sub", "### Minor", "**LABEL:**"} {
 			pages := entryOf(t, lines(5)+"\n"+heading+"\n\n"+lines(20)).Pages(20, 10)
 
 			assert.Len(t, pages[0], 7, heading)
-			assert.Contains(t, []string{"Sub", "LABEL:"}, rowText(pages[1][0]))
+			assert.Contains(t, []string{"Sub", "Minor", "LABEL:"}, rowText(pages[1][0]))
 		}
 	})
 	t.Run("SetsTheLeadingParameterApartIfThereIsRoom", func(t *testing.T) {

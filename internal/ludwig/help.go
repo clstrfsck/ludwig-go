@@ -152,11 +152,12 @@ func newHelpStyles() helpStyles {
 	heading := themeColor(plain, "markup.heading", "entity.name.section", "entity.name.function", "entity.name.type")
 	code := themeColor(plain, "markup.inline.raw", "markup.raw", "string")
 	return helpStyles{
-		help.Title:       readableStyle(heading, highlight.Style{Bold: true, Underline: true}),
-		help.Subheading:  readableStyle(heading, highlight.Style{Bold: true}),
-		help.Strong:      readableStyle(heading, highlight.Style{Bold: true}),
-		help.Code:        readableStyle(code, highlight.Style{}),
-		help.Placeholder: readableStyle(plain, highlight.Style{Italic: true}),
+		help.Title:        readableStyle(heading, highlight.Style{Bold: true, Underline: true}),
+		help.Subheading:   readableStyle(heading, highlight.Style{Bold: true}),
+		help.MinorHeading: readableStyle(heading, highlight.Style{}),
+		help.Strong:       readableStyle(heading, highlight.Style{Bold: true}),
+		help.Code:         readableStyle(code, highlight.Style{}),
+		help.Placeholder:  readableStyle(plain, highlight.Style{Italic: true}),
 	}
 }
 
@@ -172,7 +173,7 @@ func (s helpStyles) draw(span help.Span) {
 		terminal.BoldUnderline()
 	case help.Subheading, help.Strong:
 		terminal.Bold()
-	case help.Placeholder:
+	case help.MinorHeading, help.Placeholder:
 		terminal.Italic()
 	}
 	terminal.DisplayStr(span.Text, false)
