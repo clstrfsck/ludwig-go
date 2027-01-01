@@ -305,9 +305,7 @@ The commands R (Replace), SA (Span Assign), and UK (Key Mapping) take
 2 trailing parameters.  These are specified so that the outermost delimiter
 is also used to separate the 2 parameters.
 
-```
-i.e. R/1st param/2nd param/
-```
+i.e. `R/1st param/2nd param/`
 
 Inside the outermost delimiters the rules are the same as those for single
 parameters.  If the outermost delimiters have a special function then it will
