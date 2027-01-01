@@ -41,6 +41,9 @@ func (r *recording) mouseMoved(by string) {
 // broughtTo notes that asking whether to quit or close went from one frame to another,
 // or the same one, where Dot was at was.
 func (r *recording) broughtTo(from, to *Frame, was recordedPlace) {
+	if asked := r.asking(); asked != nil {
+		asked.entered(to, was)
+	}
 	s := r.noting()
 	if s == nil {
 		return
@@ -103,6 +106,33 @@ func (s *recordedStep) noteMoveIn(frame *Frame, from recordedPlace, by string) {
 		move.equals = &equals
 	}
 	s.actions = append(s.actions, action{kind: moving, move: move})
+}
+
+// noteWhereLeft notes where the step's command, which is not to be written, left Dot in
+// each frame that it was in, and the frame that it ended in.
+func (s *recordedStep) noteWhereLeft(by string) {
+	in, last := s.frame, s.frame
+	if s.left != nil {
+		last = s.left
+	}
+	goTo := func(frame *Frame) {
+		if frame != in {
+			s.actions = append(s.actions, editAction(frame))
+			in = frame
+		}
+	}
+	from := recordedPlaceOf(last.Dot)
+	for _, d := range s.asked.dots {
+		switch {
+		case d.frame == last:
+			from = d.dot
+		case d.frame.Dot != nil && d.dot != recordedPlaceOf(d.frame.Dot):
+			goTo(d.frame)
+			s.noteMoveIn(d.frame, d.dot, by)
+		}
+	}
+	goTo(last)
+	s.noteMoveIn(last, from, by)
 }
 
 // withMovesAsCommands returns the actions with each run of moves as the fewest

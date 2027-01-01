@@ -817,6 +817,32 @@ func TestRecordingAQuitThatIsDeclined(t *testing.T) {
 	})
 }
 
+func TestRecordingAQuitThatIsDeclinedInAProcedure(t *testing.T) {
+	checkRecordings(t, recordedText, []recordable{
+		{name: "InBrackets", setUp: withInputFile, keys: []any{"x", `\(q)`, "n", "z"},
+			want: []string{"I/x/", "! did not quit: (q)", "I/z/"},
+			text: "xza foo b|foo foo c|third line|last foo"},
+		{name: "ByAnExecutedString", setUp: withInputFile, keys: []any{"x", `\^q`, enter, "n", "z"},
+			want: []string{"I/x/", "! did not quit: ^/q/", "I/z/"},
+			text: "xza foo b|foo foo c|third line|last foo"},
+		{name: "ByAKeysProcedure", setUp: both(withInputFile, withProcedure("Q A")), keys: []any{"x", `\~`, "n", "z"},
+			want: []string{"I/x/", "! did not quit: (Q A)", "I/z/"},
+			text: "xza foo b|foo foo c|third line|last foo"},
+		{name: "AfterMoving", setUp: withInputFile, keys: []any{`\a`, "x", ctrlA, `\a`, `\(a q)`, "n", "z"},
+			want: []string{"A", "I/x/", "A", "! did not quit: (a q)", "UM/-1,2/ ! did not quit", "I/z/"},
+			text: "a foo b|xzfoo foo c|third line|last foo"},
+		{name: "FromAnotherFrame", setUp: withInputFile, keys: []any{"x", ctrlA, `\a`, `\edother`, enter, `\(q)`, "n", "z"},
+			want: []string{"I/x/", "A", "ED/other/", "! did not quit: (q)", "ED/LUDWIG/", "UM/-1,2/ ! did not quit", "I/z/"},
+			text: "xza foo b|foo foo c|third line|last foo"},
+		{name: "AfterMovingInTheFrameItWentTo", setUp: withInputFile, keys: []any{"x", ctrlA, `\edother`, enter, `\(ed/ludwig/ 2a q)`, "n", "z"},
+			want: []string{"I/x/", "ED/other/", "! did not quit: (ed/ludwig/ 2a q)", "ED/LUDWIG/", "I/z/"},
+			text: "xza foo b|foo foo c|third line|last foo"},
+		{name: "Interrupted", setUp: withInputFile, keys: []any{"x", ctrlA, `\a`, `\edother`, enter, `\(q)`, ctrlC, "z"},
+			want: []string{"I/x/", "A", "ED/other/", "! did not quit: (q)", "ED/LUDWIG/", "UM/-1,2/ ! did not quit", "I/z/"},
+			text: "xza foo b|foo foo c|third line|last foo"},
+	})
+}
+
 func TestRecordingACloseThatIsCancelled(t *testing.T) {
 	checkRecordings(t, recordedText, []recordable{
 		{name: "InTheSameFrame", setUp: withInputFile, keys: []any{"x", terminal.CloseKey, "c", "z"},

@@ -49,6 +49,7 @@ func quitCommand(frame *Frame, fs *FileState) (*Frame, bool) {
 				break spanLoop
 			case verifyReplyNo, verifyReplyQuit:
 				ExitAbort = true
+				recorder.quitDeclined()
 				return modified, false
 			}
 		}

@@ -1399,7 +1399,8 @@ one command to a line:
   something first it is written with an empty exit handler.
 - A quit that is declined is not written, as the script could then quit. Going to the edits
   that would have been lost is, as an ED if they are in another frame, and a UM such as
-  `UM/-3,7/ ! did not quit`.
+  `UM/-3,7/ ! did not quit`. A procedure that asked to quit is a comment, with what it did
+  before that left out, but the ED and the UM still go to where it ended.
 - The keyboard mode is set first if what follows depends on it.
 - What has no command is written as a comment.
 - A line that would be too long for a frame is split, or is a comment if it cannot be.

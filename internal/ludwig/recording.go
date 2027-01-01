@@ -79,9 +79,18 @@ type askedCommand struct {
 	notCompiled bool
 	// sets is set if it, or a command in it, is one of setsSomething.
 	sets bool
+	// quitDeclined is set if it, or a procedure in it, asked to quit and was refused.
+	quitDeclined bool
+	// dots are where Dot was in each frame that it has been in, before it moved there.
+	dots []frameDot
 	// needs is the keyboard mode that it began in, if what it did depended on that,
 	// and leaves the one that it set, or nil.
 	needs, leaves *inMode
+}
+
+type frameDot struct {
+	frame *Frame
+	dot   recordedPlace
 }
 
 // commandKey is a key of a command line, and how it is written there.
@@ -235,7 +244,21 @@ func (r *recording) running(frame *Frame, command Commands) {
 	if asked := r.asking(); asked != nil {
 		asked.ran++
 		asked.sets = asked.sets || setsSomething[command]
+		if !asked.hasEntered(frame) {
+			asked.entered(frame, recordedPlaceOf(frame.Dot))
+		}
 		r.needsMode(modeNeeded(frame, command, asked.isProcedure()))
+	}
+}
+
+func (c *askedCommand) hasEntered(frame *Frame) bool {
+	return slices.ContainsFunc(c.dots, func(d frameDot) bool { return d.frame == frame })
+}
+
+// entered notes that the command has gone to frame, where Dot was at dot.
+func (c *askedCommand) entered(frame *Frame, dot recordedPlace) {
+	if !c.hasEntered(frame) {
+		c.dots = append(c.dots, frameDot{frame, dot})
 	}
 }
 
@@ -311,7 +334,9 @@ func (r *recording) asking() *askedCommand {
 
 func (r *recording) ask(a action, tpar *text.TPar) {
 	if r != nil && r.open != nil {
-		r.open.asked = &askedCommand{action: a, tpar: tpar, replies: map[int][]string{}}
+		r.open.asked = &askedCommand{
+			action: a, tpar: tpar, replies: map[int][]string{}, dots: []frameDot{{r.open.frame, r.open.dot}},
+		}
 	}
 }
 
@@ -445,6 +470,13 @@ func (r *recording) compileFailed() {
 	}
 }
 
+// quitDeclined notes that a quit was asked about and declined.
+func (r *recording) quitDeclined() {
+	if asked := r.asking(); asked != nil {
+		asked.quitDeclined = true
+	}
+}
+
 func (r *recording) answered(answer verifyResponse) {
 	if asked := r.asking(); asked != nil {
 		asked.answers = append(asked.answers, answer)
@@ -474,6 +506,12 @@ func (s *recordedStep) finish(ok bool) {
 		if s.left != nil {
 			s.actions = append(s.actions, editAction(s.left))
 		}
+		return
+	}
+	if asked.quitDeclined {
+		// Run where there is nothing to ask about, it would quit.
+		s.actions = append(s.actions, action{kind: remark, text: "did not quit: " + last.String()})
+		s.noteWhereLeft(byQuit)
 		return
 	}
 	done[0].needs = asked.needs
