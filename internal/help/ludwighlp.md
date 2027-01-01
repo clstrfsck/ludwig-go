@@ -2247,26 +2247,26 @@ uk/keypad-2/(i"2")/
 
 The following definitions are pre-loaded by Ludwig:
 
-```
-uk/control-b/wb/                uk/up-arrow/zu/
-uk/control-d/d/                 uk/down-arrow/zd/
-uk/control-e/we/                uk/left-arrow/zl/
-uk/control-f/wf/                uk/right-arrow/zr/
-uk/control-g/ex'command'/       uk/home/zh/
-uk/control-h/zl/                uk/back-tab/zb/
-uk/control-i/zt/                uk/insert-char/c/
-uk/control-j/zd/                uk/delete-char/d/
-uk/control-k/k/                 uk/help/h&&/
-uk/control-l/l/                 uk/page-down/wf/
-uk/control-m/zc/                uk/page-up/wb/
-uk/control-n/wn/
-uk/control-p/uc/
-uk/control-r/zr/
-uk/control-t/wt/
-uk/control-u/zu/
-uk/control-w/ya/
-uk/control-^/c/
-```
+| Control keys                | Other keys           |
+|-----------------------------|----------------------|
+| `uk/control-b/wb/`          | `uk/up-arrow/zu/`    |
+| `uk/control-d/d/`           | `uk/down-arrow/zd/`  |
+| `uk/control-e/we/`          | `uk/left-arrow/zl/`  |
+| `uk/control-f/wf/`          | `uk/right-arrow/zr/` |
+| `uk/control-g/ex'command'/` | `uk/home/zh/`        |
+| `uk/control-h/zl/`          | `uk/back-tab/zb/`    |
+| `uk/control-i/zt/`          | `uk/insert-char/c/`  |
+| `uk/control-j/zd/`          | `uk/delete-char/d/`  |
+| `uk/control-k/k/`           | `uk/help/h&&/`       |
+| `uk/control-l/l/`           | `uk/page-down/wf/`   |
+| `uk/control-m/zc/`          | `uk/page-up/wb/`     |
+| `uk/control-n/wn/`          |                      |
+| `uk/control-p/uc/`          |                      |
+| `uk/control-r/zr/`          |                      |
+| `uk/control-t/wt/`          |                      |
+| `uk/control-u/zu/`          |                      |
+| `uk/control-w/ya/`          |                      |
+| `uk/control-^/c/`           |                      |
 
 # UM MOVE DOT
 

@@ -2157,26 +2157,26 @@ This command is allowed only in screen mode.
 
 The following definitions are pre-loaded by Ludwig:
 
-```
-km/control-b/wb/                km/up-arrow/ku/
-km/control-d/dc/                km/down-arrow/kd/
-km/control-e/we/                km/left-arrow/kl/
-km/control-f/wf/                km/right-arrow/kr/
-km/control-g/sx'command'/       km/home/kh/
-km/control-h/kl/                km/back-tab/kb/
-km/control-i/kt/                km/insert-char/cc/
-km/control-j/kd/                km/delete-char/dc/
-km/control-k/dl/                km/help/h&&/
-km/control-l/cl/                km/page-down/wf/
-km/control-m/kc/                km/page-up/wb/
-km/control-n/wn/
-km/control-p/uc/
-km/control-r/kr/
-km/control-t/wt/
-km/control-u/ku/
-km/control-w/aw/
-km/control-^/cc/
-```
+| Control keys                | Other keys           |
+|-----------------------------|----------------------|
+| `km/control-b/wb/`          | `km/up-arrow/ku/`    |
+| `km/control-d/dc/`          | `km/down-arrow/kd/`  |
+| `km/control-e/we/`          | `km/left-arrow/kl/`  |
+| `km/control-f/wf/`          | `km/right-arrow/kr/` |
+| `km/control-g/sx'command'/` | `km/home/kh/`        |
+| `km/control-h/kl/`          | `km/back-tab/kb/`    |
+| `km/control-i/kt/`          | `km/insert-char/cc/` |
+| `km/control-j/kd/`          | `km/delete-char/dc/` |
+| `km/control-k/dl/`          | `km/help/h&&/`       |
+| `km/control-l/cl/`          | `km/page-down/wf/`   |
+| `km/control-m/kc/`          | `km/page-up/wb/`     |
+| `km/control-n/wn/`          |                      |
+| `km/control-p/uc/`          |                      |
+| `km/control-r/kr/`          |                      |
+| `km/control-t/wt/`          |                      |
+| `km/control-u/ku/`          |                      |
+| `km/control-w/aw/`          |                      |
+| `km/control-^/cc/`          |                      |
 
 # OP OPERATING SYSTEM PARENT
 
