@@ -348,7 +348,7 @@ func (r *recording) askLine(in *instruction, oneCommand bool) {
 	}
 	a := commandAction(in.Op, in.Rep, in.Cnt)
 	if in.Op == CmdExtended {
-		a = bindingAction(CmdTable.binding(keys[len(keys)-1].key))
+		a = bindingAction(CmdTable.binding(text.KeyToUpper(keys[len(keys)-1].key)))
 		a.rept, a.count = in.Rep, in.Cnt
 	}
 	r.ask(a, in.Tpar)

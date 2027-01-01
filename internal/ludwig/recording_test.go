@@ -148,9 +148,11 @@ func withMode(mode keyboardMode) frameSetUp {
 	return func(*testing.T, *Frame, *Editor, *fakeTerminal) { editMode, previousMode = mode, modeInsert }
 }
 
-func withProcedure(procedure ...string) frameSetUp {
+func withProcedure(procedure ...string) frameSetUp { return withProcedureOn('~', procedure...) }
+
+func withProcedureOn(key int, procedure ...string) frameSetUp {
 	return func(t *testing.T, frame *Frame, ed *Editor, _ *fakeTerminal) {
-		bindProcedure(t, frame, ed, '~', procedure...)
+		bindProcedure(t, frame, ed, key, procedure...)
 	}
 }
 
@@ -521,6 +523,9 @@ func TestRecordingAKeysProcedure(t *testing.T) {
 		{name: "TypedTwice", setUp: withProcedure("A 3D"), keys: []any{`\~`, `\~`, "x"},
 			want: []string{"2(A 3D)", "I/x/"},
 			text: "a foo b| foo c|xrd line|last foo"},
+		{name: "ByALowerCaseLetter", setUp: withProcedureOn('Z', "A 3D"), keys: []any{`\z`, "x"},
+			want: []string{"(A 3D)", "I/x/"},
+			text: "a foo b|x foo c|third line|last foo"},
 		{name: "WithACount", setUp: withProcedure("A 3D"), keys: []any{`\2~`},
 			want: []string{"2(A 3D)"},
 			text: "a foo b| foo c|rd line|last foo"},
