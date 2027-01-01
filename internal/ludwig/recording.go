@@ -3,7 +3,6 @@
 package ludwig
 
 import (
-	"fmt"
 	"slices"
 	"strings"
 	"unicode"
@@ -31,10 +30,12 @@ type recording struct {
 
 // recordedStep is a run of typing, or a command with the keys that carried it on.
 type recordedStep struct {
-	frame   *Frame
-	dot     recordedPlace
-	mode    inMode
-	actions []action
+	frame *Frame
+	dot   recordedPlace
+	// fromNull is set if it began on the null line.
+	fromNull bool
+	mode     inMode
+	actions  []action
 	// asked is the command, or nil for typing.
 	asked *askedCommand
 	keys  []commandKey
@@ -88,7 +89,12 @@ const lastMark = text.MaxUserMarkNumber
 
 func (r *recording) begin(frame *Frame) {
 	if r != nil {
-		r.open = &recordedStep{frame: frame, dot: recordedPlaceOf(frame.Dot), mode: modeNow()}
+		r.open = &recordedStep{
+			frame:    frame,
+			dot:      recordedPlaceOf(frame.Dot),
+			fromNull: frame.Dot.Line.Next() == nil,
+			mode:     modeNow(),
+		}
 	}
 }
 
@@ -104,6 +110,10 @@ func (r *recording) end(frame *Frame, ok bool) {
 	s.moved = recordedPlaceOf(s.frame.Dot) != s.dot
 	if s.asked != nil {
 		if s.asked.command == CmdUserUndo && s.asked.noted {
+			// All that is left to write is the Equals mark, which undoing does not put back.
+			marks := &recordedStep{frame: frame, moved: true}
+			marks.noteMove(recordedPlaceOf(frame.Dot), "")
+			r.add(marks)
 			return
 		}
 		s.finish(ok)
@@ -174,13 +184,15 @@ func (r *recording) tabbed(frame *Frame, from int) {
 	}
 	if length := frame.Dot.Col - from; width != length {
 		r.typedText(frame, length)
-		return
+	} else {
+		r.note(action{command: CmdUserInsertTab, rept: LeadParamPInt, count: tabs})
 	}
-	r.note(action{command: CmdUserInsertTab, rept: LeadParamPInt, count: tabs})
+	r.equalsAfterText(frame.Dot.Col - from)
 }
 
 func (r *recording) pasted(paste *text.TPar) {
 	r.note(action{kind: pasting, command: CmdInsertText, text: paramText(paste)})
+	r.equalsAfterText(paste.Len)
 }
 
 // tried notes a command that a key gave, unless it could do nothing.
@@ -237,9 +249,9 @@ func (r *recording) modeSet(typing keyboardMode, command bool) {
 	asked.leaves = &set
 }
 
-// movedBy notes a move that the key's own command would not make in a script.
-func (r *recording) movedBy(lines, cols int) {
-	r.note(action{command: CmdUserMoveDot, params: newParams(fmt.Sprintf("%+d,%+d", lines, cols))})
+// movedDown notes a move that the key's own command would not make in a script.
+func (r *recording) movedDown(lines int) {
+	r.note(moveDotAction(lines, "+0", ""))
 }
 
 // joined notes that Dot's line, with Dot at its start, was joined to the one
@@ -281,7 +293,10 @@ func (r *recording) askComment(comment string) {
 }
 
 func (r *recording) askBinding(b *keyBinding) {
-	r.ask(bindingAction(b), b.Tpar)
+	// What the mouse did depends on its event, so it is noted as it is done.
+	if b.Command != CmdMouse {
+		r.ask(bindingAction(b), b.Tpar)
+	}
 }
 
 // keyRead notes a key of a command line, after the introducer.
@@ -435,7 +450,7 @@ func (c *askedCommand) actions(frame *Frame) []action {
 		return []action{a}
 	}
 	switch a.command {
-	case CmdNoop, CmdHelp, CmdExitSuccess, CmdResizeWindow, CmdMouse:
+	case CmdNoop, CmdHelp, CmdExitSuccess, CmdResizeWindow:
 		return nil
 	case CmdInsertText, CmdOvertypeText:
 		if FileData.OldCmds {

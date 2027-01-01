@@ -2613,8 +2613,8 @@
  the same as what you typed, one command to a line.  ED/name/ opens it to be
  changed, and SX/name/ runs it.
    What you undo while recording is left out, as is a command that fails.  A
- key is written as its command, or as the procedure bound to it.  What has no
- command is written as a comment.  The mouse is not recorded yet.
+ key is written as its command, or as the procedure bound to it.  A click or a
+ drag is written as UM.  What has no command is written as a comment.
    ES says whether Ludwig is recording.  An interrupt does not stop it.  If
  you quit, the recording is lost.
    This command is allowed only in screen mode, and not in a Command

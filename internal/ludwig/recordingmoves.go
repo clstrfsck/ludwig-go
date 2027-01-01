@@ -1,0 +1,122 @@
+// Writing where Dot and the Equals mark were left, by the mouse above all, as commands.
+
+package ludwig
+
+import (
+	"fmt"
+	"slices"
+	"strconv"
+
+	"ludwig-go/internal/text"
+)
+
+// What the mouse did, as the comment on a move says.
+const (
+	byClick = "click"
+	byDrag  = "drag"
+	// byWheel leaves the comment to the click or drag before it, if any.
+	byWheel = ""
+)
+
+// markMove is a move of Dot, and where it and the Equals mark were left.
+type markMove struct {
+	from, dot recordedPlace
+	equals    *recordedPlace // or nil if it is not set
+	by        string         // or nothing if Dot did not move
+}
+
+// mouseMoved notes that the mouse has moved Dot.
+func (r *recording) mouseMoved(by string) {
+	if s := r.noting(); s != nil {
+		s.noteMove(s.dot, by)
+	}
+}
+
+// equalsLeft notes where the Equals mark is, when the commands written before leave
+// it elsewhere.
+func (r *recording) equalsLeft() {
+	if s := r.noting(); s != nil {
+		s.noteMove(recordedPlaceOf(s.frame.Dot), "")
+	}
+}
+
+// equalsAfterText is equalsLeft after text was put in, the last length characters of it
+// on Dot's line, unless it is all on that line with the Equals mark at its start. The
+// commands that put text in do not leave the mark there from the null line.
+func (r *recording) equalsAfterText(length int) {
+	s := r.noting()
+	if s == nil {
+		return
+	}
+	dot, equals := s.frame.Dot, s.frame.Marks[text.MarkEquals]
+	if s.fromNull || equals == nil || equals.Line != dot.Line || equals.Col != dot.Col-length {
+		r.equalsLeft()
+	}
+}
+
+func (s *recordedStep) noteMove(from recordedPlace, by string) {
+	move := markMove{from: from, dot: recordedPlaceOf(s.frame.Dot), by: by}
+	if mark := s.frame.Marks[text.MarkEquals]; mark != nil {
+		equals := recordedPlaceOf(mark)
+		move.equals = &equals
+	}
+	s.actions = append(s.actions, action{kind: moving, move: move})
+}
+
+// withMovesAsCommands returns the actions with each run of moves as the fewest
+// commands that leave Dot, and the Equals mark if that is used, where the run did.
+func withMovesAsCommands(actions []action) []action {
+	needed := equalsNeeded(actions)
+	var all []action
+	for i := 0; i < len(actions); {
+		if actions[i].kind != moving {
+			all = append(all, actions[i])
+			i++
+			continue
+		}
+		end := i + 1
+		for end < len(actions) && actions[end].kind == moving {
+			end++
+		}
+		all = append(all, moveCommands(actions[i:end], needed[end-1])...)
+		i = end
+	}
+	return all
+}
+
+func moveCommands(run []action, needsEquals bool) []action {
+	last := run[len(run)-1].move
+	from, dot, equals, by := run[0].move.from, last.dot, last.equals, ""
+	for _, a := range slices.Backward(run) {
+		if by = a.move.by; by != "" {
+			break
+		}
+	}
+	if by == "" && from != dot {
+		by = byClick
+	}
+	// UM sets the Equals mark to where it starts from.
+	var moves []action
+	if equals != nil && (needsEquals || by == byDrag && *equals != dot) {
+		if from != *equals {
+			moves = append(moves, moveCommand(from, *equals, ""))
+		}
+		return append(moves, moveCommand(*equals, dot, by))
+	}
+	if from != dot {
+		moves = append(moves, moveCommand(from, dot, by))
+	}
+	return moves
+}
+
+func moveCommand(from, to recordedPlace, comment string) action {
+	return moveDotAction(to.line-from.line, strconv.Itoa(to.col), comment)
+}
+
+func moveDotAction(lines int, col, comment string) action {
+	return action{
+		command: CmdUserMoveDot,
+		params:  newParams(fmt.Sprintf("%+d,%s", lines, col)),
+		comment: comment,
+	}
+}

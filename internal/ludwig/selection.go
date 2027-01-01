@@ -91,13 +91,16 @@ func copySelection(frame *Frame) error {
 		return MsgNothingToCopy
 	}
 	terminal.SetClipboard(copied)
+	recorder.tried(CmdUserTerminalCopy, LeadParamMarker, text.MarkEquals, true)
 	return nil
 }
 
 // deleteSelection deletes the selection as =D does, which keeps its text in
 // frame OOPS.
 func deleteSelection(frame *Frame, ed *Editor) (*Frame, bool) {
-	return ed.Execute(frame, CmdDeleteChar, LeadParamMarker, text.MarkEquals, nil, false)
+	frame, ok := ed.Execute(frame, CmdDeleteChar, LeadParamMarker, text.MarkEquals, nil, false)
+	recorder.tried(CmdDeleteChar, LeadParamMarker, text.MarkEquals, ok)
+	return frame, ok
 }
 
 // pasteCommand inserts the paste that GetKey last returned, in place of the
@@ -180,8 +183,10 @@ func dragCommand(frame *Frame, ev terminal.Mouse) {
 	case line == nil:
 	case ev.Drag == terminal.DragStart:
 		Screen.startSelection(frame, line, col)
+		recorder.mouseMoved(byDrag)
 	default:
 		Screen.extendSelection(frame, line, col)
+		recorder.mouseMoved(byDrag)
 	}
 }
 

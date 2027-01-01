@@ -53,7 +53,7 @@ func arrowCommand(frame *Frame, command Commands, rept LeadParam, count int, fro
 	var newEql text.Mark
 	oldDot := *frame.Dot
 	eopLineNr := frame.LastLine().Number()
-	refused := false
+	refused, stuck := false, false
 
 	var key int
 	for {
@@ -103,13 +103,11 @@ func arrowCommand(frame *Frame, command Commands, rept LeadParam, count int, fro
 		if !cmdValid || failsThere {
 			terminal.Beep()
 		}
-		switch {
-		case command == CmdDown && frame.Dot.Line == from:
-			recorder.tried(command, rept, count, false)
-		case cmdValid && failsThere:
-			recorder.movedBy(count, 0)
-		default:
-			recorder.tried(command, rept, count, cmdValid)
+		stuck = !cmdValid || command == CmdDown && frame.Dot.Line == from
+		if failsThere && !stuck {
+			recorder.movedDown(count)
+		} else {
+			recorder.tried(command, rept, count, !stuck)
 		}
 		key = terminal.GetKey()
 		if terminal.Interrupted() {
@@ -133,6 +131,9 @@ func arrowCommand(frame *Frame, command Commands, rept LeadParam, count int, fro
 		// Define Equals.
 		if cmdStatus {
 			frame.Marks[text.MarkEquals] = text.MarkCreate(newEql.Line, newEql.Col, frame.Marks[text.MarkEquals])
+			if stuck {
+				recorder.equalsLeft()
+			}
 			if (command == CmdDown) && (rept != LeadParamPIndef) &&
 				(frame.Dot.Line.Next() == nil) {
 				cmdStatus = false

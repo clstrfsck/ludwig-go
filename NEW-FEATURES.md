@@ -133,7 +133,9 @@ ZC
 - `-UL` abandons the recording.  So does quitting.
 - `ES` shows `recording` while it is on.
 - `UK/function-4/UL&&/` binds a key that starts and stops.
-- The mouse is not recorded yet.
+- A click is written as `UM/+2,5/ ! click`, and a drag as `UM` to each end of it.  Deleting
+  what is selected is `=D`, and copying it is `=UT`.  The comment shows where a search or a
+  word command may be better, as a click does not say why it went there.
 
 ### Procedures that fail
 

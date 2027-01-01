@@ -1361,7 +1361,7 @@ O alone, so that the key puts in its text rather than switching modes.
 
 #### UL — Learn
 
-Record what is typed as a command procedure.
+Record what is typed, and done with the mouse, as a command procedure.
 
 - `UL/name/`: Make the frame `name` and start recording into it
 - `UL`: Stop recording, and write the procedure in the frame
@@ -1402,8 +1402,18 @@ one command to a line:
 - A line that would be too long for a frame is split, or is a comment if it cannot be.
 - The UL that starts the recording and the one that stops it are left out.
 
-The mouse is not recorded yet. What is done with it is left out, so the procedure may not
-do the same.
+**The mouse** (2.1) is written as the commands that do the same, from where Dot was to where it
+went, not from the place on the screen:
+
+- A click is `UM/+2,5/ ! click`, for two lines down at column 5. Several in a row are written
+  as one. A click that moves nothing is left out.
+- A drag is a UM to its start, unless Dot is there, then one to its end, such as
+  `UM/+3,9/ ! drag`. The Equals mark is then at its start, for `=D` and the like.
+- Deleting the selection is `=D`, and copying it is `=UT`. A paste that replaces it is `=D`, then I.
+- A secondary click that pastes is a UM, then the paste as I.
+- The wheel is left out, unless it moved Dot, when it is written as a click.
+- If the Equals mark is used where these commands, or others, would leave it elsewhere, two
+  UM commands first put it and Dot where they were.
 
 UL is allowed only in screen mode, and not in a command procedure, nor in brackets on a
 command line. An interrupt abandons a command, but not the recording. Quitting loses the

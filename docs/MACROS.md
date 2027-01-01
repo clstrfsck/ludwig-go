@@ -2,8 +2,7 @@
 
 This is a design, built a step at a time. `UL` (Learn) writes down what is done at
 the keyboard as a command procedure, to be read, edited and then run. The result is a
-first draft, not an exact replay. All of it is built but the mouse, which is not
-recorded yet.
+first draft, not an exact replay. All of it is built.
 
 - `UL/name/` starts recording into a new frame, `name`. `UL` alone stops, and `-UL` abandons it.
 - `ED/name/` opens it, to be edited, and `EX/name/` runs it. `>EX/name/` repeats it
@@ -46,8 +45,8 @@ ZC
 
 ## The mouse
 
-This is not built yet. The mouse works as it does now. What is written comes from where Dot was before and
-after, not from the place on the screen:
+The mouse works as it does when nothing is recorded. What is written comes from where Dot was
+before and after, not from the place on the screen:
 
 | Mouse | Written as |
 |---|---|
@@ -55,11 +54,34 @@ after, not from the place on the screen:
 | Drag from there to three lines further down, at column 9 | `UM/+2,5/`, then `UM/+3,9/ ! drag` |
 | Backspace on a selection | `=D` |
 | Secondary click on a selection | `=UT` |
-| Secondary click with none | `UM`, then the paste as `I` |
+| Secondary click with none | `UM/+2,5/ ! click`, then the paste as `I` |
 | Wheel | nothing, unless it moved Dot, when it is a click |
 
 A click says where, but not why: at the end of the line, say, or on a word. The
 comment shows which lines to replace with a search or a word command.
+
+- **Several clicks in a row** are one `UM`, to the last of them, unless the Equals mark is used
+  next, as it is then where the click before was. A click after a drag replaces the drag too.
+- **A drag** is two `UM` commands however many steps it took, and though it scrolled. The first is left
+  out if Dot was already there. One that selects nothing is a single `UM`.
+- **What moves nothing** is left out: a click where Dot is, one below the text, which only beeps, or
+  one outside the window. It does not stop a count going up. A click in the gutter is column 1.
+- **Typing on a selection** does not replace it, so it is `I` or `O` at Dot. A paste does, and is `=D`
+  and then `I`.
+- **Copy and Cut** in a window of its own are `=UT`, and `=UT` then `=D`.
+- **The comment** is part of its command, not a line of its own, so it does not come between
+  two commands that belong together.
+- **If `UK` binds `MOUSE`** to something else, that is what is written.
+
+### The Equals mark
+
+A click leaves the Equals mark where Dot was, as `UM` does, but the wheel leaves it alone, and so does
+a TAB that puts in white space. `I` with several lines, or on the null line, does not leave it at the
+start of the text in a procedure, as typing and pasting do. So wherever the commands would leave it
+elsewhere, the places of Dot and the Equals mark are noted. If it is used before something else
+sets it, two `UM` commands put both right: one to where the Equals mark was, and one back to Dot.
+This is also done after undoing, which does not put the mark back, and after a held cursor key that
+ended by not moving.
 
 ### UM, a new command
 
@@ -148,9 +170,8 @@ whole script, where typed they end only what the key does.
 **A key's procedure that uses a key bound since.** `UK` compiles a procedure with the bindings of
 the time, but a script uses those there are when it is run.
 
-**The Equals mark after a secondary click that pastes.** The click leaves it where Dot was
-before, but the `I` written after `UM` moves it to the start of the paste. Dot and the text
-are the same.
+**A procedure that failed as the Equals mark was not set**, such as a typed `(=D A)`, may work in
+the script, as a `UM` written for the wheel sets the mark. It could then delete text.
 
 **Tabs in a paste, and white space that option `I` put in**, become spaces.
 
@@ -179,8 +200,8 @@ is turned into text when recording stops.
   Text has the first of `/ | ~ #` and so on that is not in it. If all are, it is split in two.
   Text that would mean something as a parameter, such as `"x"`, is written as `I/'"x"'/`.
 - **The count goes up** for the same command, in the same direction, with the same parameters. It
-  does not for `G`, nor `YD`, where a count is not the same as doing it over again, nor before a
-  command that uses the Equals mark, which a count would leave elsewhere.
+  does not for `G`, nor `YD`, where a count is not the same as doing it over again, nor where the
+  Equals mark is used before something else sets it, as a count would leave it elsewhere.
 - **A procedure is written as a whole**, and what is done inside it is not noted. This goes for a key's
   procedure, brackets on a command line, and `EX`.
 - **A procedure that fails part way** is written with an empty handler, as in `(A 3D G/zip/)[]`, as
@@ -210,7 +231,8 @@ is turned into text when recording stops.
   back, so it may have to be set again further on where changes were undone or redone.
 - **`I` and `O` alone**, in the old command set, are `EP/K=I/` and `EP/K=O/`, as in a procedure they put
   in text.
-- **Undoing** takes out moves made since the change as well, as it puts Dot back.
+- **Undoing** takes out moves made since the change as well, as it puts Dot back. Clicks, drags and
+  a copy with the mouse are among them. A click that pasted is taken out with its paste.
 
 ### The text of a key's procedure
 
@@ -252,7 +274,7 @@ comments or brackets, and is cut to 40 columns of one line.
 ## Trial
 
 This was before any of it was built. The ten sequences are now unit tests, and all give the same text,
-as do those for the rules that the trial left out, but for recording the mouse.
+as do those for the rules that the trial left out.
 
 A throwaway recorder, about 60 lines, was driven with ten short key sequences, and
 each script run on a fresh copy of the text.
@@ -279,9 +301,9 @@ One branch, a commit for each:
 3. **`UK` keeps the text of a procedure.** (Done.)
 4. **Recording**, from what is done to a list of commands, with unit tests. (Done.)
 5. **`UL`**, writing the frame, and `ES`. (Done.)
-6. **The mouse.**
+6. **The mouse.** (Done.)
 
 Each brings its own part of the specification, both help files, `ludwig.1` and
-`NEW-FEATURES.md`. The last marks item 5 of `IMPROVEMENTS.md` as done.
+`NEW-FEATURES.md`. The last marked item 5 of `IMPROVEMENTS.md` as done.
 
 Tests type a sequence, run its script on the same text, and compare the two.

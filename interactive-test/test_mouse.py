@@ -15,24 +15,6 @@ DRAGS_ON = b"\x1b[?1002h"
 ALL_MOTION_ON = b"\x1b[?1003h"
 
 
-def _click(ed, x, y, button=0):
-    ed.child.send(f"\x1b[<{button};{x};{y}M\x1b[<{button};{x};{y}m")
-    ed.settle(0.5)
-
-
-def _right_click(ed, x, y):
-    _click(ed, x, y, button=2)
-
-
-def _drag(ed, start, *cells):
-    x, y = start
-    ed.child.send(f"\x1b[<0;{x};{y}M")
-    for x, y in cells:
-        ed.child.send(f"\x1b[<32;{x};{y}M")
-    ed.child.send(f"\x1b[<0;{x};{y}m")
-    ed.settle(0.5)
-
-
 def _marked(ed):
     """The 1-based cells drawn in reverse video, as (column, row)."""
     return {
@@ -41,19 +23,6 @@ def _marked(ed):
         for x, cell in row.items()
         if cell.reverse
     }
-
-
-def _wheel(ed, button):
-    ed.child.send(f"\x1b[<{button};1;1M")
-    ed.settle(0.5)
-
-
-def _wheel_down(ed):
-    _wheel(ed, 65)
-
-
-def _wheel_up(ed):
-    _wheel(ed, 64)
 
 
 def test_mouse_reporting_is_on_by_default(editor):
@@ -80,7 +49,7 @@ def test_ep_p_off_turns_it_off(editor):
 
 def test_a_click_moves_dot(editor):
     ed = editor(content="alpha\nbeta\ngamma\n", args=["-M", "-I", "-H", "f.txt"])
-    _click(ed, 3, 3)
+    ed.click(3, 3)
     assert (ed.screen.cursor.x, ed.screen.cursor.y) == (2, 2)
     ed.send("X")
     assert ed.row(2) == "gaXmma", "typing goes in where the click put Dot"
@@ -90,14 +59,14 @@ def test_a_click_moves_dot(editor):
 def test_a_click_moves_dot_in_command_mode(editor):
     ed = editor(content="alpha\nbeta\n", args=["-M", "-I", "-H", "f.txt"])
     ed.command("EP'K=C'")
-    _click(ed, 3, 2)
+    ed.click(3, 2)
     assert (ed.screen.cursor.x, ed.screen.cursor.y) == (2, 1)
 
 
 def test_a_click_while_typing_ends_the_typing_first(editor):
     ed = editor(content="alpha\nbeta\n", args=["-M", "-I", "-H", "f.txt"])
     ed.send("12")
-    _click(ed, 2, 2)
+    ed.click(2, 2)
     ed.send("Y")
     assert ed.rows()[:2] == ["12alpha", "bYeta"]
     assert ed.quits_cleanly()
@@ -107,17 +76,17 @@ def test_the_wheel_scrolls(editor):
     content = "".join(f"line {n}\n" for n in range(1, 101))
     ed = editor(content=content, args=["-M", "-I", "-H", "f.txt"])
     assert ed.row(0) == "line 1"
-    _wheel_down(ed)
+    ed.wheel_down()
     assert ed.row(0) == "line 2"
-    _wheel_down(ed)
-    _wheel_up(ed)
+    ed.wheel_down()
+    ed.wheel_up()
     assert ed.row(0) == "line 2", "and back up"
     assert ed.quits_cleanly()
 
 
 def test_a_drag_selects_text_that_equals_d_deletes(editor):
     ed = editor(content="alpha\nbeta\ngamma\n", args=["-M", "-I", "-H", "f.txt"])
-    _drag(ed, (4, 1), (5, 1), (3, 2))
+    ed.drag((4, 1), (5, 1), (3, 2))
     assert _marked(ed) == {(4, 1), (5, 1), (6, 1), (1, 2), (2, 2)}
     ed.send("\\=D")
     assert ed.rows()[:2] == ["alpta", "gamma"]
@@ -127,7 +96,7 @@ def test_a_drag_selects_text_that_equals_d_deletes(editor):
 
 def test_a_drag_back_to_the_left_selects_too(editor):
     ed = editor(content="alpha\n", args=["-M", "-I", "-H", "f.txt"])
-    _drag(ed, (5, 1), (4, 1), (2, 1))
+    ed.drag((5, 1), (4, 1), (2, 1))
     assert _marked(ed) == {(2, 1), (3, 1), (4, 1)}
     ed.send("\\=D")
     assert ed.row(0) == "aa"
@@ -136,7 +105,7 @@ def test_a_drag_back_to_the_left_selects_too(editor):
 
 def test_typing_hides_the_selection_and_keeps_its_text(editor):
     ed = editor(content="alpha\nbeta\n", args=["-M", "-I", "-H", "f.txt"])
-    _drag(ed, (2, 1), (4, 1))
+    ed.drag((2, 1), (4, 1))
     assert _marked(ed)
     ed.send("X")
     assert ed.row(0) == "alpXha"
@@ -146,7 +115,7 @@ def test_typing_hides_the_selection_and_keeps_its_text(editor):
 
 def test_a_paste_replaces_the_selection_in_one_step(editor):
     ed = editor(content="alpha\nbeta\n", args=["-M", "-I", "-H", "f.txt"])
-    _drag(ed, (2, 1), (4, 1))
+    ed.drag((2, 1), (4, 1))
     ed.child.send("\x1b[200~123\x1b[201~")
     ed.settle()
     assert ed.row(0) == "a123ha"
@@ -160,7 +129,7 @@ def test_a_paste_replaces_the_selection_in_one_step(editor):
 def test_the_delete_keys_delete_the_selection(editor, key, mode):
     ed = editor(content="alpha\nbeta\n", args=["-M", "-I", "-H", "f.txt"])
     ed.command(f"EP'K={mode}'")
-    _drag(ed, (2, 1), (4, 1))
+    ed.drag((2, 1), (4, 1))
     ed.child.send(key)
     ed.settle()
     assert ed.row(0) == "aha"
@@ -207,14 +176,14 @@ def test_a_key_stops_a_drag_scrolling(editor):
 def test_the_mouse_alone_copies_and_pastes(editor, mode):
     ed = editor(content="alpha\nbeta\n", args=["-M", "-I", "-H", "f.txt"])
     ed.command(f"EP'K={mode}'")
-    _drag(ed, (2, 1), (4, 1))
+    ed.drag((2, 1), (4, 1))
     ed.output = b""
-    _right_click(ed, 1, 1)
+    ed.right_click(1, 1)
     assert b"\x1b]52;c;bHA=" in ed.output, "lp in base 64"
     assert _marked(ed) == set()
-    _right_click(ed, 3, 2)
+    ed.right_click(3, 2)
     assert ed.rows()[:2] == ["alpha", "belpta"]
-    _right_click(ed, 1, 9)
+    ed.right_click(1, 9)
     assert ed.rows()[:3] == ["alpha", "belpta", "lp"]
     ed.send("\\UU")
     assert ed.rows()[:2] == ["alpha", "belpta"], "each paste is undone by itself"
@@ -223,6 +192,6 @@ def test_the_mouse_alone_copies_and_pastes(editor, mode):
 
 def test_a_right_click_with_nothing_copied_says_so(editor):
     ed = editor(content="alpha\n", args=["-M", "-I", "-H", "f.txt"])
-    _right_click(ed, 2, 1)
+    ed.right_click(2, 1)
     assert any("Nothing to paste." in row for row in ed.rows())
     assert ed.row(0) == "alpha"

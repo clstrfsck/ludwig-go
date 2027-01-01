@@ -47,6 +47,7 @@ func recordedFrame(t *testing.T, before string, tc recordable) (*Frame, *Editor,
 	old := recorder
 	t.Cleanup(func() { recorder = old })
 	recorder = nil
+	UserKeyInitialize()
 	frame.MarginLeft, frame.MarginRight = 1, 40
 	Defaults.SetRegularTabStops(text.DefaultTabWidth)
 	frame.TabStops = Defaults.TabStops

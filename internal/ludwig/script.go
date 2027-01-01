@@ -20,6 +20,7 @@ const (
 	typing               // text that command puts in, a character at a time
 	pasting              // text that command puts in
 	wrapping             // typing going on to a new line, as recording.wrapped says
+	moving               // leaving Dot and the Equals mark as move says
 	remark               // text for the reader only
 )
 
@@ -40,6 +41,9 @@ type action struct {
 	// to, or nil.
 	needs, leaves *inMode
 	moved, blanks int
+	move          markMove
+	// comment is for the reader, on the same line.
+	comment string
 }
 
 // params are trailing parameters, whose lines are separated by line breaks. With
@@ -208,8 +212,43 @@ func repeats(a, b action) bool {
 
 // usesEquals reports whether the action may depend on where the Equals mark is.
 func (a action) usesEquals() bool {
-	return a.rept == LeadParamMarker && a.count == text.MarkEquals ||
-		a.command == CmdEqualMark || a.kind == procedure && strings.Contains(a.text, "=")
+	switch {
+	case a.rept == LeadParamMarker && a.count == text.MarkEquals:
+		return true
+	case a.kind == procedure:
+		return strings.Contains(a.text, "=")
+	}
+	switch a.command {
+	case CmdExecuteString, CmdGet, CmdReplace, CmdEqualString:
+		// It may be in the commands, or in a pattern.
+		return strings.Contains(a.params.String(), "=")
+	}
+	// What a procedure run by name does is not known.
+	return a.command == CmdEqualMark || a.isProcedure()
+}
+
+// setsEquals reports whether the action leaves the Equals mark in a place that does
+// not depend on where it was.
+func (a action) setsEquals() bool {
+	switch {
+	case a.kind == typing || a.kind == pasting || a.kind == moving && a.move.equals != nil:
+		return true
+	case a.kind != command || a.failed:
+		return false
+	case a.command == CmdAdvance || a.command == CmdUserMoveDot || isArrowCommand(a.command):
+		return true
+	}
+	return CmdTable.Attributes[a.command].EqAction != eqNil
+}
+
+// equalsNeeded returns, for each of the actions, whether those after it may depend on
+// where it leaves the Equals mark.
+func equalsNeeded(actions []action) []bool {
+	needed := make([]bool, len(actions))
+	for i := len(actions) - 1; i > 0; i-- {
+		needed[i-1] = actions[i].usesEquals() || needed[i] && !actions[i].setsEquals()
+	}
+	return needed
 }
 
 // draft is a script being put together, with what belongs together joined.
@@ -312,9 +351,11 @@ func withoutLast(s string, count int) string {
 
 // drafted returns the actions with what belongs together joined.
 func drafted(actions []action) []action {
+	actions = withMovesAsCommands(actions)
+	needed := equalsNeeded(actions)
 	var d draft
 	for i, a := range actions {
-		if i+1 < len(actions) && actions[i+1].usesEquals() && a.kind != wrapping {
+		if a.kind != wrapping && needed[i] {
 			// The Equals mark is to be where the last of them leaves it.
 			d.add(a.plainly())
 			continue
@@ -369,6 +410,8 @@ func (a action) written() script {
 		return commentOf("no way to write " + strings.TrimPrefix(a.command.String(), "Cmd"))
 	case tooLong(whole):
 		return commentOf("too long to write: " + whole)
+	case a.comment != "":
+		whole += " " + commentStart + a.comment
 	}
 	return script{whole}
 }

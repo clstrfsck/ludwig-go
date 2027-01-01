@@ -134,6 +134,7 @@ outerLoop:
 					frame.ModifiedAtDot()
 					recorder.typedText(frame, inputLen)
 					frame.Marks[text.MarkEquals] = text.MarkCreate(frame.Dot.Line, frame.Dot.Col-inputLen, frame.Marks[text.MarkEquals])
+					recorder.equalsAfterText(inputLen)
 				} else {
 					skipExec = true
 					break

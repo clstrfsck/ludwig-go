@@ -197,6 +197,32 @@ class Editor:
         self.child.send(codes[name])
         self.settle()
 
+    def _mouse(self, *reports: str) -> None:
+        """Send SGR mouse reports: button;x;y, and M for a press or m for a release."""
+        self._sending()
+        self.child.send("".join(f"\x1b[<{report}" for report in reports))
+        self.settle(0.5)
+
+    def click(self, x: int, y: int, button: int = 0) -> None:
+        self._mouse(f"{button};{x};{y}M", f"{button};{x};{y}m")
+
+    def right_click(self, x: int, y: int) -> None:
+        self.click(x, y, button=2)
+
+    def drag(self, start: tuple[int, int], *cells: tuple[int, int]) -> None:
+        end = cells[-1]
+        self._mouse(
+            f"0;{start[0]};{start[1]}M",
+            *(f"32;{x};{y}M" for x, y in cells),
+            f"0;{end[0]};{end[1]}m",
+        )
+
+    def wheel_down(self) -> None:
+        self._mouse("65;1;1M")
+
+    def wheel_up(self) -> None:
+        self._mouse("64;1;1M")
+
     def _last_key_event(self) -> tuple[datetime, str] | None:
         """The editor's latest entry in its key log, and when it was made."""
         if not self.key_log.exists():
