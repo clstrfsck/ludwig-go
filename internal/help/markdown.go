@@ -235,6 +235,10 @@ func unpadded(code string) string {
 	return code
 }
 
+func (b block) startsWith(label string) bool {
+	return len(b.spans) > 0 && b.spans[0] == Span{label, Strong}
+}
+
 // isLabel reports whether b is only strong text, which introduces what follows.
 func (b block) isLabel() bool {
 	return b.kind == paragraph && b.marker == "" &&

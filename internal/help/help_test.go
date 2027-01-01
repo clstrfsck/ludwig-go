@@ -139,6 +139,15 @@ func TestPages(t *testing.T) {
 			assert.Contains(t, []string{"Sub", "LABEL:"}, rowText(pages[1][0]))
 		}
 	})
+	t.Run("SetsTheLeadingParameterApartIfThereIsRoom", func(t *testing.T) {
+		entry := entryOf(t, "a\n\n**LEADING PARAMETER:** `[none] X`\n")
+
+		assert.Equal(t, []string{"a", "", "", "LEADING PARAMETER: [none] X"}, pageText(entry.Pages(40, 6)[0])[2:])
+
+		tight := entry.Pages(40, 5)
+		require.Len(t, tight, 1)
+		assert.Equal(t, []string{"a", "", "LEADING PARAMETER: [none] X"}, pageText(tight[0])[2:])
+	})
 	t.Run("FindsThePlaceAgain", func(t *testing.T) {
 		entry := entryOf(t, strings.Repeat("some words to wrap ", 60))
 		narrow := entry.Pages(20, 8)

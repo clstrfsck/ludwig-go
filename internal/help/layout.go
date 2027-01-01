@@ -10,6 +10,10 @@ import (
 // maxWidth is the longest row, as longer ones are hard to read.
 const maxWidth = 77
 
+// leadingParameter is the label of the line that ends the help on a command,
+// which is set apart from the rest by another blank row if there is room.
+const leadingParameter = "LEADING PARAMETER:"
+
 // keyWidth is how much of the title's row the key takes.
 const keyWidth = 8
 
@@ -31,7 +35,12 @@ type Page []Row
 // Pages lays the entry out in pages of at most height rows, each at most width
 // columns unless it is from a fenced block.
 func (e *Entry) Pages(width, height int) []Page {
-	return paginate(e.rows(max(min(width, maxWidth), 1)), max(height, 1))
+	width, height = max(min(width, maxWidth), 1), max(height, 1)
+	pages := paginate(e.rows(width, true), height)
+	if closer := paginate(e.rows(width, false), height); len(closer) < len(pages) {
+		return closer
+	}
+	return pages
 }
 
 // PageAt returns the number of the page that shows what starts page was in
@@ -46,12 +55,17 @@ func PageAt(pages []Page, was Page) int {
 	return found
 }
 
-func (e *Entry) rows(width int) []Row {
+// rows lays the entry out as one page, with another blank row before the
+// leading parameter if setApart.
+func (e *Entry) rows(width int, setApart bool) []Row {
 	l := layout{width: width}
 	l.add(e.title())
 	l.keepNext = true
 	for i, b := range e.blocks {
 		if b.spaced || i == 0 {
+			l.add(nil)
+		}
+		if setApart && b.spaced && i > 0 && b.startsWith(leadingParameter) {
 			l.add(nil)
 		}
 		l.addBlock(b)
