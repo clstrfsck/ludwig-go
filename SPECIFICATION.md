@@ -137,8 +137,8 @@ out do on a Mac, acts as Q does, but first asks about unsaved edits:
   by cancelling: `Save changes to f.txt? S(ave),D(iscard),C(ancel)`. One question covers
   every such file. If one cannot be saved, the window stays open.
 - A modified frame with no output file is shown, and asked about by itself, before that.
-  Its edits can only be discarded or kept. This includes a frame with no file at all,
-  unless it is empty, though Q does not ask about one.
+  Its edits can only be discarded or kept. This includes a frame that never had a file,
+  unless it is empty, though Q asks about one only if it is LUDWIG.
 - Escape and the interrupt character cancel. A prompt or a command being typed is
   abandoned to ask. A command that is running is left to finish, unless the window is
   closed again, which interrupts it.
@@ -1009,9 +1009,9 @@ other:
   `Frame NOTES, no file: line 3, column 1, unmodified, insert`.
 - **Line and column** of Dot in the frame. Once lines have been written out by FP, the line
   is not that of the file.
-- **State:** `modified` if the frame has unsaved edits, or `unmodified`. A frame with no file
-  counts as modified once edited, unless it is empty, but special frames never do. A
-  read-only frame (3.2) shows `read-only` instead.
+- **State:** `modified` if the frame has unsaved edits, or `unmodified`. A frame that
+  never had a file counts as modified once edited, unless it is empty, but special frames
+  never do. A read-only frame (3.2) shows `read-only` instead.
 - **Keyboard mode:** `insert`, `overtype` or `command` (5.1).
 
 ES takes no parameters, always succeeds, and leaves Dot, the marks and the text alone. Like
@@ -1317,8 +1317,17 @@ Display help on a topic or command. Screen mode only.
 
 #### Q — Quit
 
-Exit the editor. Writes all frames with output files. For modified frames without output
-files, prompts for confirmation.
+Exit the editor. Writes all frames with output files.
+
+In interactive modes, a modified frame with no output file is first shown, and quitting
+it has to be confirmed, if the frame either:
+
+- has had an input or output file, even if it was closed or deleted since (`-FI`, `FK`), or
+- is LUDWIG and is not empty.
+
+Text in any other frame is lost without asking, as such frames are often used as scratch
+space. So is text in the editor's own frames, such as HEAP, even if a file was read into
+them.
 
 #### XA — Exit Abort
 

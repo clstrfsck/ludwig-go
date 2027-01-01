@@ -20,13 +20,25 @@ const (
 	noOutputFileMsg = "This frame has no output file--are you sure you want to QUIT? "
 )
 
+// losesEditsToKeep reports whether quitting would lose edits that the user may
+// have meant to keep, as the frame has no output file. Text in a frame that never
+// had a file is not meant to be kept, except in LUDWIG, which the user may be in
+// only because Ludwig was started with no file. Nor is text in the editor's own
+// frames, though COMMAND has had a file once FX has been used.
+func (frame *Frame) losesEditsToKeep() bool {
+	if !frame.TextModified || frame.OutputFile != 0 || frame.Options.Has(text.OptSpecialFrame) {
+		return false
+	}
+	return frame.hadFile || frame.Span.Name == DefaultFrameName && !frame.isEmpty()
+}
+
 // quitCommand handles the quit command
 func quitCommand(frame *Frame, fs *FileState) (*Frame, bool) {
 	if terminal.LudwigMode != terminal.LudwigBatch {
 	spanLoop:
 		for span := range spans.frames() {
 			modified := span.Frame
-			if !modified.TextModified || modified.OutputFile != 0 || modified.InputFile == 0 {
+			if !modified.losesEditsToKeep() {
 				continue
 			}
 			// Show the user the unsaved frame, and leave them in it if they

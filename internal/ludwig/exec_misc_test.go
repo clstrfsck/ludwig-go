@@ -257,6 +257,7 @@ func TestExecutingAString(t *testing.T) {
 
 func TestQuittingIsDeclined(t *testing.T) {
 	frame, ed, ft := commandFrame(t, "one", "two")
+	frame.TextModified = false
 	path := filepath.Join(t.TempDir(), "in.txt")
 	writeFile(t, path, "a\n")
 	closeFilesAfter(t, ed.Files())

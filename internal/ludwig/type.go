@@ -311,10 +311,13 @@ type Frame struct {
 	// InputFile and OutputFile are slots in FileState, 0 for no file.
 	// inputFile and outputFile are the files in those slots, kept in step
 	// by FileState.Attach and FileState.Detach.
-	InputFile     int
-	OutputFile    int
-	inputFile     *files.File
-	outputFile    *files.File
+	InputFile  int
+	OutputFile int
+	inputFile  *files.File
+	outputFile *files.File
+	// hadFile records that the frame has had an input or output file, even if
+	// it has none now.
+	hadFile       bool
 	GetTpar       text.TPar
 	GetPatternPtr *pattern.Table
 	EqsTpar       text.TPar

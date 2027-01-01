@@ -54,6 +54,7 @@ func (fs *FileState) warnOfUnhighlightedFrames() {
 // the frame.
 func (fs *FileState) Attach(slot int, frame *Frame) {
 	fs.Frames[slot] = frame
+	frame.hadFile = true
 	configure(fs.Files[slot])
 	if fs.Files[slot].OutputFlag {
 		frame.OutputFile = slot

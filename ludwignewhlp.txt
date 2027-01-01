@@ -2225,14 +2225,14 @@
  files are written to their corresponding output files.  For each frame with
  both an input and an output file attached, any remaining lines in the input
  file are copied to the output file.  All files are then closed.
-   If a frame has an input file, no output file, and has been modified, then
- Ludwig will display the frame at the point of its last modification, and ask
- if the user wishes to continue the quit operation.  The following responses
- are possible:
+   If a frame has been modified but has no output file, Ludwig will display it
+ at the point of its last modification, and ask if the user wishes to quit.
+ It asks only if the frame has had a file, or is LUDWIG and is not empty.
+ Text in any other frame is lost without asking.  The following responses are
+ possible:
       A       will cause Ludwig to disregard all frames in this condition
       Y       will disregard this frame but continue checking for others
       N or Q  will return to editing in the displayed frame
-
 
 
 
