@@ -106,6 +106,20 @@ func TestUndoLeavesMarksThatAStepSet(t *testing.T) {
 	}
 }
 
+// TestNamingAFrameMovesNoMarks checks that a frame's own two marks, which are put
+// at its ends whenever it is named, take up none of its history.
+func TestNamingAFrameMovesNoMarks(t *testing.T) {
+	t.Cleanup(text.EndStep)
+	frame, ed, _ := commandFrame(t, "one", "two")
+	frame, ok := runCommands(t, frame, ed, "A ED'other' ER")
+	require.True(t, ok)
+	// Room for the change, but not for a mark as well.
+	frame.SpaceLimit = 150
+	frame = runUndoStep(t, frame, ed, "I'x' ED'LUDWIG' ED'other' ED'LUDWIG'")
+	assert.Equal(t, []string{"one", "xtwo"}, frameText(frame))
+	assert.Equal(t, 1, frame.History.Steps())
+}
+
 func TestASpanRunsAfterUndo(t *testing.T) {
 	t.Cleanup(text.EndStep)
 	frame, ed, _ := commandFrame(t, "target", "I'one'", "A I'two'", "end")
