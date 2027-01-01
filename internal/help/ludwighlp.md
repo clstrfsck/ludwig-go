@@ -708,13 +708,7 @@ See the appropriate help entry for more information.
   are now consistent. The options on the F* commands are no longer just a
   single character. Thus option "t" is now ambiguous. The old internal
   form of the number option ("#") is no longer accepted. For more
-  information on file options use
-
-  `help ludwig`
-  : (VMS)
-
-  `man ludwig`
-  : (Unix)
+  information on file options use `man ludwig`.
 
 - **frame C:** The frame used by the ^ and FX commands has been renamed from C to
   COMMAND.
@@ -722,24 +716,12 @@ See the appropriate help entry for more information.
 - **memory:** The memory is set when the output file is closed rather than when it
   is opened.
 
-  VMS: The ";" has been removed from the logical name definition to make
-  it more useful in DCL commands.
-
-- **output files:**
-
-  VMS: Output files are opened with a temporary name and with
-  (rwed,rwed,,) protection. The temporary name is the final name with
-  "-LW" appended to the file type. The file is renamed and given the same
-  protection and ACLs as any earlier version of the file (or the default
-  protection and ACLs if there is no earlier version) after the file has
-  been written and closed.
-
-  Unix: Output files are opened with a temporary name and with mode 0644.
-  The temporary name is the final name with "-lw" appended to the file
-  name. If necessary, a number is also appended to ensure that the name
-  does not conflict with any existing file. The file is renamed after the
-  file has been written and closed. If this replaces an earlier file,
-  the mode of the earlier file is retained.
+- **output files:** Output files are opened with a temporary name and with
+  mode 0644. The temporary name is the final name with "-lw" appended to the
+  file name. If necessary, a number is also appended to ensure that the name
+  does not conflict with any existing file. The file is renamed after the file
+  has been written and closed. If this replaces an earlier file, the mode of
+  the earlier file is retained.
 
 - **pattern matcher:**
   1. The tests for left and right margin are { and }; to be consistent
@@ -758,8 +740,7 @@ See the appropriate help entry for more information.
   [' ','A'..'Z','a'..'z'] or any key name supported by the keyboard
   interface.
 
-- **FX:** nFX is now implemented. Under VMS the file parameter is now parsed with
-  a default file type of ".LUD".
+- **FX:** nFX is now implemented.
 
 - **I:** The I command can now have multiple line trailing parameters. This
   makes it easier to insert multiple lines of text in hardcopy and
@@ -788,9 +769,6 @@ See the appropriate help entry for more information.
   terminal.
 
 - **^:** Repeat counts are now allowed on the ^ command.
-
-- **character set:** The DEC Multinational Character Set is now supported under
-  VMS. This includes case conversions.
 
 - **command introducer:** The command introducer can now be any ASCII character
   not in the set [' ','A'..'Z','a'..'z'], or any key name supported by
@@ -823,8 +801,7 @@ See the appropriate help entry for more information.
 - **output file close:** No new file is created if the frame has not been
   modified.
 
-- **prompted reads:** line editing is available during all prompted reads under
-  VMS.
+- **prompted reads:** line editing is available during all prompted reads.
 
 - **window position:** The window is redrawn in the same position after returning
   from commands such as ER and H.
@@ -880,22 +857,11 @@ See the appropriate help entry for more information.
 - **file options:** The "tab" option is global in meaning, and is applied to all
   output files unless overridden on the FO or FE command.
 
-  VMS: The "list", "fortran" and "number" options have been replaced by
-  the "type" and "attribute" options. Stream_LF files are supported.
-  Editing a numbered input file produces a numbered output file. The
-  "quick" option is no longer accepted.
-
 - **initialize option:** The initialization option is now of the form `-i file`,
   and the default file is `~/.ludwigrc`. The file is executed with the Ludwig
   FX command.
 
-For more information on the command line use
-
-`help ludwig`
-: (VMS)
-
-`man ludwig`
-: (Unix)
+For more information on the command line use `man ludwig`.
 
 # 8 Ludwig in a Window
 
