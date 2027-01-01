@@ -1,0 +1,268 @@
+package help
+
+import (
+	"strings"
+	"unicode/utf8"
+
+	"ludwig-go/internal/terminal"
+)
+
+// maxWidth is the longest row, as longer ones are hard to read.
+const maxWidth = 77
+
+// keyWidth is how much of the title's row the key takes.
+const keyWidth = 8
+
+// Row is a row of the screen.
+type Row struct {
+	Spans []Span
+	// at is how much of the entry's text comes before the row, which is
+	// the same place however wide the screen is.
+	at int
+	// kept is whether the row has to be on the same page as the one before.
+	kept bool
+}
+
+func (r Row) blank() bool { return len(r.Spans) == 0 }
+
+// Page is the rows shown at once.
+type Page []Row
+
+// Pages lays the entry out in pages of at most height rows, each at most width
+// columns unless it is from a fenced block.
+func (e *Entry) Pages(width, height int) []Page {
+	return paginate(e.rows(max(min(width, maxWidth), 1)), max(height, 1))
+}
+
+// PageAt returns the number of the page that shows what starts page was in
+// another layout of the same entry.
+func PageAt(pages []Page, was Page) int {
+	found := 0
+	for i, page := range pages {
+		if len(was) > 0 && len(page) > 0 && page[0].at <= was[0].at {
+			found = i
+		}
+	}
+	return found
+}
+
+func (e *Entry) rows(width int) []Row {
+	l := layout{width: width}
+	l.add(e.title())
+	l.keepNext = true
+	for i, b := range e.blocks {
+		if b.spaced || i == 0 {
+			l.add(nil)
+		}
+		l.addBlock(b)
+	}
+	return l.rows
+}
+
+// title returns the entry's heading. The contents, whose key is no command,
+// show only the title.
+func (e *Entry) title() []Span {
+	if e.Key == Contents {
+		return []Span{{e.Title, Title}}
+	}
+	gap := strings.Repeat(" ", max(keyWidth-len(e.Key), 1))
+	return []Span{{e.Key, Title}, {gap, Plain}, {e.Title, Title}}
+}
+
+type layout struct {
+	width int
+	rows  []Row
+	at    int
+	// keepNext is whether the next block has to start on the page of the
+	// last row.
+	keepNext bool
+}
+
+func (l *layout) add(spans []Span) {
+	l.rows = append(l.rows, Row{Spans: spans, at: l.at, kept: l.keepNext})
+	for _, s := range spans {
+		l.at += len(s.Text) - strings.Count(s.Text, " ")
+	}
+}
+
+func (l *layout) addBlock(b block) {
+	if b.kind == verbatim {
+		l.addVerbatim(b)
+		l.keepNext = false
+		return
+	}
+	first := strings.Repeat(" ", b.indent) + b.marker
+	rest := strings.Repeat(" ", len(first))
+	for i, spans := range wrap(b.spans, max(l.width-len(first), 1)) {
+		lead := rest
+		if i == 0 {
+			lead = first
+		}
+		if lead != "" {
+			spans = append([]Span{{lead, Plain}}, spans...)
+		}
+		l.add(spans)
+		l.keepNext = false
+	}
+	l.keepNext = b.kind == heading || b.isLabel()
+}
+
+// addVerbatim indents the lines of b, unless they then would not fit.
+func (l *layout) addVerbatim(b block) {
+	longest := 0
+	for _, line := range b.lines {
+		longest = max(longest, terminal.StringWidth(line))
+	}
+	indent := strings.Repeat(" ", b.indent+min(max(l.width-b.indent-longest, 0), 2))
+	for _, line := range b.lines {
+		if line == "" {
+			l.add(nil)
+		} else {
+			l.add([]Span{{indent + line, Plain}})
+		}
+		l.keepNext = false
+	}
+}
+
+// wrap breaks spans into rows of at most width columns. It breaks code only if
+// the code is wider than a row.
+func wrap(spans []Span, width int) [][]Span {
+	w := wrapper{width: width}
+	for _, s := range spans {
+		if s.Style == Code {
+			w.word = append(w.word, s)
+			continue
+		}
+		for i, part := range strings.Split(s.Text, " ") {
+			if i > 0 {
+				w.endWord()
+				w.space = s.Style
+			}
+			if part != "" {
+				w.word = append(w.word, Span{part, s.Style})
+			}
+		}
+	}
+	w.endWord()
+	return append(w.rows, w.row)
+}
+
+type wrapper struct {
+	width int
+	rows  [][]Span
+	row   []Span
+	used  int
+	// word is what has been read since the last space.
+	word []Span
+	// space is the style of that space.
+	space Style
+}
+
+func (w *wrapper) endWord() {
+	if len(w.word) == 0 {
+		return
+	}
+	cells := 0
+	for _, s := range w.word {
+		cells += terminal.StringWidth(s.Text)
+	}
+	if w.used > 0 {
+		if w.used+1+cells > w.width {
+			w.endRow()
+		} else {
+			w.put(Span{" ", w.space})
+		}
+	}
+	for _, s := range w.word {
+		for w.used+terminal.StringWidth(s.Text) > w.width {
+			part := terminal.FirstCells(s.Text, w.width-w.used)
+			if part == "" && w.used == 0 {
+				_, size := utf8.DecodeRuneInString(s.Text)
+				if size == len(s.Text) {
+					break
+				}
+				part = s.Text[:size]
+			}
+			w.put(Span{part, s.Style})
+			s.Text = s.Text[len(part):]
+			w.endRow()
+		}
+		w.put(s)
+	}
+	w.word = nil
+}
+
+func (w *wrapper) endRow() {
+	w.rows = append(w.rows, w.row)
+	w.row, w.used = nil, 0
+}
+
+func (w *wrapper) put(s Span) {
+	if s.Text == "" {
+		return
+	}
+	w.used += terminal.StringWidth(s.Text)
+	if last := len(w.row) - 1; last >= 0 && w.row[last].Style == s.Style {
+		w.row[last].Text += s.Text
+		return
+	}
+	w.row = append(w.row, s)
+}
+
+// paginate splits rows into pages, without the blank rows between two pages.
+func paginate(rows []Row, height int) []Page {
+	var pages []Page
+	for {
+		for len(rows) > 0 && rows[0].blank() {
+			rows = rows[1:]
+		}
+		for len(rows) > 0 && rows[len(rows)-1].blank() {
+			rows = rows[:len(rows)-1]
+		}
+		if len(rows) <= height {
+			return append(pages, Page(rows))
+		}
+		end := pageEnd(rows, height)
+		page := rows[:end]
+		for page[len(page)-1].blank() {
+			page = page[:len(page)-1]
+		}
+		pages = append(pages, Page(page))
+		rows = rows[end:]
+	}
+}
+
+// pageEnd returns how many of rows, which are more than height, go on the first
+// page. It is where a group of rows ends in the lower half of the page, unless
+// the next group is too long to be kept whole on any page.
+func pageEnd(rows []Row, height int) int {
+	for end := height; end > height/2; end-- {
+		if rows[end].kept || !rows[end].blank() && !rows[end-1].blank() {
+			continue
+		}
+		if end == height || groupLen(rows[end:]) <= height {
+			return end
+		}
+		break
+	}
+	for end := height; end > height/2; end-- {
+		if !rows[end].kept {
+			return end
+		}
+	}
+	return height
+}
+
+// groupLen returns how many rows there are before the first blank row between
+// groups, after any that rows starts with.
+func groupLen(rows []Row) int {
+	length := 0
+	for _, r := range rows {
+		if !r.blank() || r.kept {
+			length++
+		} else if length > 0 {
+			break
+		}
+	}
+	return length
+}
