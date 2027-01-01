@@ -218,7 +218,7 @@ func execMark(s *execState) {
 	if s.count < 0 {
 		s.currentFrame.Marks[-s.count] = text.MarkDestroy(s.currentFrame.Marks[-s.count])
 	} else {
-		s.currentFrame.Marks[s.count] = text.MarkCreate(s.currentFrame.Dot.Line, s.currentFrame.Dot.Col, s.currentFrame.Marks[s.count])
+		s.currentFrame.Marks[s.count] = text.SetMark(s.currentFrame.Dot.Line, s.currentFrame.Dot.Col, s.currentFrame.Marks[s.count])
 	}
 }
 

@@ -6,6 +6,9 @@ package text
 type Mark struct {
 	Line *Line
 	Col  int
+	// sets counts the times the mark has been set by SetMark or destroyed, so
+	// that undo can tell it from one that only edits have moved since.
+	sets int
 }
 
 // MarkCreate creates mark at the specified line and column, or moves it there
@@ -24,6 +27,7 @@ func MarkCreate(inLine *Line, column int, mark *Mark) *Mark {
 	}
 
 	currentLine := mark.Line
+	currentLine.noteMove(mark)
 	if currentLine == inLine {
 		// Mark is already on this line, just update column
 		mark.Col = column
@@ -31,10 +35,19 @@ func MarkCreate(inLine *Line, column int, mark *Mark) *Mark {
 	}
 
 	// Move mark from current line to new line
+	inLine.noteMove(mark)
 	currentLine.removeMark(mark)
 	inLine.addMark(mark)
 	mark.Line = inLine
 	mark.Col = column
+	return mark
+}
+
+// SetMark is MarkCreate for a mark that undo is to leave where this puts it, such
+// as one that the user's command sets, rather than one that its edits move.
+func SetMark(inLine *Line, column int, mark *Mark) *Mark {
+	mark = MarkCreate(inLine, column, mark)
+	mark.sets++
 	return mark
 }
 
@@ -45,6 +58,10 @@ func MarkCreate(inLine *Line, column int, mark *Mark) *Mark {
 //	here = MarkDestroy(here)
 func MarkDestroy(mark *Mark) *Mark {
 	if mark != nil {
+		if f := mark.Line.Frame(); f != nil && f.History != nil {
+			delete(f.History.moving, mark)
+		}
+		mark.sets++
 		mark.Line.removeMark(mark)
 	}
 	return nil
@@ -61,6 +78,7 @@ func MarksSqueeze(
 		// Simple case: all marks are on the same line
 		for _, mark := range lastLine.Marks() {
 			if mark.Col >= firstColumn && mark.Col < lastColumn {
+				lastLine.noteMove(mark)
 				mark.Col = lastColumn
 			}
 		}
@@ -71,6 +89,7 @@ func MarksSqueeze(
 	// Move marks in last line that are before the last column
 	for _, mark := range lastLine.Marks() {
 		if mark.Col < lastColumn {
+			lastLine.noteMove(mark)
 			mark.Col = lastColumn
 		}
 	}
@@ -84,6 +103,7 @@ func MarksSqueeze(
 			mark := marks[i]
 			if mark.Col >= firstColumn {
 				// Move this mark to the last line
+				currentLine.noteMove(mark)
 				mark.Col = lastColumn
 				mark.Line = lastLine
 				lastLine.addMark(mark)
@@ -114,6 +134,7 @@ func MarksShift(
 		// Same line: just adjust column positions
 		for _, mark := range sourceLine.Marks() {
 			if mark.Col >= sourceColumn && mark.Col <= sourceEnd {
+				sourceLine.noteMove(mark)
 				mark.Col = min(mark.Col+offset, MaxStrLenP)
 			}
 		}
@@ -127,6 +148,7 @@ func MarksShift(
 		mark := marks[i]
 		if mark.Col >= sourceColumn && mark.Col <= sourceEnd {
 			// Move mark to destination line with offset
+			sourceLine.noteMove(mark)
 			mark.Line = destLine
 			mark.Col = min(mark.Col+offset, MaxStrLenP)
 			destLine.addMark(mark)

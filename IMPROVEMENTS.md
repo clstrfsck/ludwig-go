@@ -593,6 +593,33 @@ about 370 direct uses of a line's text and length in 21 files would all be
 rewritten, to save roughly another 250 MB on a 100 MB file. The undo plan
 likewise keeps the line storage.
 
+### 23. One way of recording moved marks
+
+Undo and redo put back the marks that a step moved, and `internal/text/markmoves.go`
+records those moves in two ways that do nearly the same job:
+
+- **A command's moves.** `noteMove` keeps where each mark was before the step
+  first moved it, as a `pendingMove`, and `takeMoves` makes them into
+  `markMove`s when the step ends.
+- **Undo's own moves.** Undoing a step that put lines in takes them out, which
+  pushes off any mark set on them since. `pushedMarks` looks for those marks
+  before each change is undone, so that redo can put them back.
+
+Both keep the first place of each mark and work it back through the changes made
+so far with `startOf`. A change to one may have to be made to the other, and
+nothing says so if it is forgotten.
+
+`takeOutLines` already moves marks with `MarksSqueeze`, which calls `noteMove`,
+but that records nothing during an undo. If it did, counting the changes undone so
+far in place of those made, `takeMoves` could serve both and most of
+`pushedMarks` could go. It must still leave out the marks that the step moved
+itself, which undo puts back anyway, and the moves that `undoMoves` and `restore`
+make.
+
+Behaviour should not change. The tests in `undomarks_test.go` and the random edits
+in `TestUndoRedoAgainstSnapshots` cover both ways. If the result is no simpler,
+leave the code as it is and say so here.
+
 ## Suggested order
 
 Items 1 to 4, 6 to 10, 13 to 16, 20 and 21 are done, as are the five steps of
@@ -601,7 +628,8 @@ limit is deferred until the tab ruler has an answer. Until then a longer line is
 still split when its file is read, and saving writes the added line breaks, the
 only item left where Ludwig changes a file without being asked.
 
-Items 5 and 17 are independent of each other, and could each be a branch at
-any time. Items 11 and 12 change how the screen is drawn and need plans of
+Items 5, 17 and 23 are independent of each other, and could each be a branch at
+any time. Item 23 is small, and best done before anything else changes how undo
+keeps marks. Items 11 and 12 change how the screen is drawn and need plans of
 their own. The clearer errors in item 19 are postponed, as they could change
 many system tests. Item 22 was rejected.

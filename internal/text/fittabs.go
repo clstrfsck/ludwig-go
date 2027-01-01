@@ -156,6 +156,7 @@ func (line *Line) fitTabs(tabWidth int) {
 	line.Used = used
 	line.noteSlack()
 	for _, mark := range line.Marks() {
+		line.noteMove(mark)
 		mark.Col = fittedCol(fits, mark.Col)
 	}
 

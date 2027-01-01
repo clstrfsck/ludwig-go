@@ -2655,9 +2655,9 @@
 
    This command undoes the changes made to the current frame, a step at a
  time.  A step is a command line, a key's command, or a run of typed text.
- Undoing a step puts back the frame's text, Dot, and modified flag as they
- were before it.  A negative leading parameter redoes steps undone, as long
- as no other change has been made since.
+ Undoing a step puts back the frame's text, Dot, modified flag, and the marks
+ and spans it moved, but not the Equals mark or any set since.  A negative
+ leading parameter redoes steps undone, if no other change was made since.
          UU    undoes the last step
         nUU    undoes the last n steps
         >UU    undoes every step
@@ -2665,11 +2665,10 @@
        -nUU    redoes the last n steps undone
         <UU    redoes every step undone
    The command fails, changing nothing, if there are fewer steps than asked
- for.  Other marks are not put back.  Writing lines out to the frame's file
- forgets the steps before.  The editor's own frames, such as OOPS, keep none.
- A change too large for the frame's space cannot be undone, nor can those
- before it, and in screen mode a message says so.
-   In screen mode, CTRL/_ undoes the last step and CTRL/Y redoes one.
+ for.  Writing lines out to the frame's file forgets the steps before.  The
+ editor's own frames, such as OOPS, keep none.  A change too large for the
+ frame's space cannot be undone, nor can those before it; in screen mode, a
+ message says so.  There, CTRL/_ undoes the last step and CTRL/Y redoes one.
 
 
  LEADING PARAMETER: [none, + , - , +n , -n , > , < ,   ] UU
