@@ -79,9 +79,10 @@ var (
 // parse reads a help file, which is in a small part of Markdown: headings,
 // paragraphs, list items, fenced blocks, tables, definitions, code spans,
 // **strong** text and *placeholders*. A definition is a line that starts with a
-// colon, straight after the line with its term. Each top-level heading starts an entry, and is the key of
-// the entry and then its title. Anything else, such as an underscore or a
-// backslash, stands for itself.
+// colon, straight after the line with its term. Each top-level heading starts
+// an entry, and is the key of the entry and then its title. A comment starts at
+// the start of a line, and takes up the whole of each line it is on. Anything
+// else, such as an underscore or a backslash, stands for itself.
 func parse(source string) (map[string]*Entry, error) {
 	entries := map[string]*Entry{}
 	var p parser

@@ -65,6 +65,7 @@ func TestInline(t *testing.T) {
 		{"Placeholder", "the *n*th", []Span{{"the ", Plain}, {"n", Placeholder}, {"th", Plain}}},
 		{"UnderscoreIsItself", "a_b_ _c_", []Span{{"a_b_ _c_", Plain}}},
 		{"AsteriskAfterALetter", "the F* commands and F* options", []Span{{"the F* commands and F* options", Plain}}},
+		{"AsteriskInAWord", "2*n* and a*b*", []Span{{"2*n* and a*b*", Plain}}},
 		{"AsteriskAlone", "2 * 3 * 4", []Span{{"2 * 3 * 4", Plain}}},
 		{"BacktickAlone", "a ` b", []Span{{"a ", Plain}, {"`", Plain}, {" b", Plain}}},
 		{"Backslash", `\Gcat`, []Span{{`\Gcat`, Plain}}},

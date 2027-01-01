@@ -192,6 +192,14 @@ func TestHelp(t *testing.T) {
 		assert.Contains(t, screens[0], topicPrompt)
 	})
 
+	t.Run("TakesATopicAfterAnUnknownOne", func(t *testing.T) {
+		screens, _ := helpScreens(t, "H'NOSUCH'", "j", "")
+
+		require.Len(t, screens, 2)
+		assert.Contains(t, screens[1], "J       JUMP")
+		assert.NotContains(t, screens[1], "Can't find")
+	})
+
 	t.Run("BackspaceGoesBack", func(t *testing.T) {
 		screens := helpKeys(t, "H'G'", []int{' '}, []int{terminal.DEL}, []int{terminal.PageDownKey}, []int{terminal.PageUpKey})
 
