@@ -195,6 +195,13 @@ const (
 	PageDownKey = keyPageDown
 )
 
+// HomeKey and EndKey are the keys GetKey returns for the keys named HOME and
+// END.
+const (
+	HomeKey = keyHome
+	EndKey  = keyEnd
+)
+
 // ResizeKey is the key GetKey returns when the size of the terminal has changed.
 const ResizeKey = keyResize
 

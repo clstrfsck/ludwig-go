@@ -4,7 +4,6 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"slices"
 	"strings"
 	"testing"
 
@@ -39,20 +38,18 @@ func rowText(r Row) string {
 	return b.String()
 }
 
-func pageText(p Page) []string {
+func textOf(shown []Row) []string {
 	var rows []string
-	for _, r := range p {
+	for _, r := range shown {
 		rows = append(rows, rowText(r))
 	}
 	return rows
 }
 
-// bodyOf lays source out on one page, and returns the rows after the title.
+// bodyOf lays source out, and returns the rows after the title.
 func bodyOf(t *testing.T, source string, width int) []string {
 	t.Helper()
-	pages := entryOf(t, source).Pages(width, 1000)
-	require.Len(t, pages, 1)
-	return pageText(pages[0])[2:]
+	return textOf(entryOf(t, source).Rows(width, 1000))[2:]
 }
 
 func TestInline(t *testing.T) {
@@ -81,7 +78,7 @@ func TestInline(t *testing.T) {
 }
 
 func TestHeadings(t *testing.T) {
-	page := entryOf(t, "## A `b`\n### C\n#### D\n").Pages(40, 10)[0]
+	page := entryOf(t, "## A `b`\n### C\n#### D\n").Rows(40, 10)
 
 	assert.Equal(t, []Span{{"X", Title}, {"       ", Plain}, {"TITLE", Title}}, page[0].Spans)
 	assert.Equal(t, []Span{{"A ", Subheading}, {"b", Code}}, page[2].Spans)
@@ -90,7 +87,7 @@ func TestHeadings(t *testing.T) {
 }
 
 func TestFencesAreCodeUnlessText(t *testing.T) {
-	page := entryOf(t, "```\na *b*\n```\n\n```text\nc `d`\n```\n").Pages(40, 10)[0]
+	page := entryOf(t, "```\na *b*\n```\n\n```text\nc `d`\n```\n").Rows(40, 10)
 
 	assert.Equal(t, []Span{{"  a *b*", Code}}, page[2].Spans)
 	assert.Equal(t, []Span{{"  c `d`", Plain}}, page[4].Spans)
@@ -139,7 +136,7 @@ func TestLayout(t *testing.T) {
 
 	t.Run("RowsAreNeverTooLongToRead", func(t *testing.T) {
 		for _, row := range bodyOf(t, strings.Repeat("word ", 100), 500) {
-			assert.LessOrEqual(t, len(row), maxWidth)
+			assert.LessOrEqual(t, len(row), MaxWidth)
 		}
 	})
 	t.Run("AWideCharacterInOneColumnIsStillShown", func(t *testing.T) {
@@ -147,49 +144,26 @@ func TestLayout(t *testing.T) {
 	})
 }
 
-func TestPages(t *testing.T) {
-	lines := func(n int) string { return "```\n" + strings.Repeat("x\n", n) + "```\n" }
-
-	t.Run("BreaksBetweenBlocks", func(t *testing.T) {
-		pages := entryOf(t, lines(4)+"\n"+lines(5)).Pages(20, 10)
-
-		require.Len(t, pages, 2)
-		assert.Len(t, pages[0], 6)
-		assert.Len(t, pages[1], 5)
-	})
-	t.Run("FillsThePageWithABlockTooLongForOne", func(t *testing.T) {
-		pages := entryOf(t, lines(4)+"\n"+lines(25)).Pages(20, 10)
-
-		assert.Len(t, pages[0], 10)
-		assert.Len(t, pages[1], 10)
-	})
-	t.Run("KeepsAHeadingWithWhatFollows", func(t *testing.T) {
-		for _, heading := range []string{"## Sub", "### Minor", "**LABEL:**"} {
-			pages := entryOf(t, lines(5)+"\n"+heading+"\n\n"+lines(20)).Pages(20, 10)
-
-			assert.Len(t, pages[0], 7, heading)
-			assert.Contains(t, []string{"Sub", "Minor", "LABEL:"}, rowText(pages[1][0]))
-		}
-	})
-	t.Run("SetsTheLeadingParameterApartIfThereIsRoom", func(t *testing.T) {
+func TestRows(t *testing.T) {
+	t.Run("SetsTheLeadingParameterApartUnlessThatStopsItFitting", func(t *testing.T) {
 		entry := entryOf(t, "a\n\n**LEADING PARAMETER:** `[none] X`\n")
+		apart := []string{"a", "", "", "LEADING PARAMETER: [none] X"}
 
-		assert.Equal(t, []string{"a", "", "", "LEADING PARAMETER: [none] X"}, pageText(entry.Pages(40, 6)[0])[2:])
-
-		tight := entry.Pages(40, 5)
-		require.Len(t, tight, 1)
-		assert.Equal(t, []string{"a", "", "LEADING PARAMETER: [none] X"}, pageText(tight[0])[2:])
+		assert.Equal(t, apart, textOf(entry.Rows(40, 6))[2:])
+		assert.Equal(t, []string{"a", "", "LEADING PARAMETER: [none] X"}, textOf(entry.Rows(40, 5))[2:])
+		assert.Equal(t, apart, textOf(entry.Rows(40, 4))[2:])
 	})
 	t.Run("FindsThePlaceAgain", func(t *testing.T) {
-		entry := entryOf(t, strings.Repeat("some words to wrap ", 60))
-		narrow := entry.Pages(20, 8)
-		wide := entry.Pages(60, 8)
+		entry := entryOf(t, strings.Repeat("some words to wrap\n\n", 20)+"```\na\n\n\nb\n```\n")
+		narrow := entry.Rows(10, 8)
+		wide := entry.Rows(60, 8)
 
-		for i, page := range wide {
-			at := PageAt(narrow, page)
-			assert.LessOrEqual(t, narrow[at][0].at, page[0].at)
+		for i, row := range wide {
+			assert.Equal(t, i, RowAt(wide, row))
+			at := RowAt(narrow, row)
+			assert.LessOrEqual(t, narrow[at].at, row.at)
 			if at+1 < len(narrow) {
-				assert.Greater(t, narrow[at+1][0].at, page[0].at, "page %d", i)
+				assert.Greater(t, narrow[at+1].at, row.at, "row %d", i)
 			}
 		}
 	})
@@ -252,7 +226,7 @@ func TestEmbeddedHelp(t *testing.T) {
 			assert.Len(t, entries, len(headings), "each key is used once")
 			assert.Zero(t, strings.Count(source, "\n```")%2, "each fence is closed")
 
-			contents := strings.Join(pageText(entries[Contents].Pages(80, 1000)[0]), "\n")
+			contents := strings.Join(textOf(entries[Contents].Rows(80, 1000)), "\n")
 			for key, entry := range entries {
 				assert.LessOrEqual(t, len(key), terminal.KeyLen, "the prompt takes no longer key")
 				if key >= "0" && key <= "9" {
@@ -261,8 +235,8 @@ func TestEmbeddedHelp(t *testing.T) {
 				if key >= "1" && key <= "9" {
 					assert.Contains(t, contents, key+". "+entry.Title)
 				}
-				for _, row := range slices.Concat(entry.Pages(78, 22)...) {
-					assert.LessOrEqual(t, terminal.StringWidth(rowText(row)), maxWidth, "%s: %s", key, rowText(row))
+				for _, row := range entry.Rows(78, 22) {
+					assert.LessOrEqual(t, terminal.StringWidth(rowText(row)), MaxWidth, "%s: %s", key, rowText(row))
 					for _, s := range row.Spans {
 						if s.Style != Code && !strings.Contains(s.Text, "/*****/") {
 							assert.NotContains(t, s.Text, "**", "stray markup in %s", key)
@@ -270,7 +244,7 @@ func TestEmbeddedHelp(t *testing.T) {
 					}
 				}
 			}
-			assert.Len(t, entries[Contents].Pages(78, 22), 1, "the contents fit on a small screen")
+			assert.LessOrEqual(t, len(entries[Contents].Rows(78, 22)), 22, "the contents fit on a small screen")
 		})
 	}
 }
@@ -280,8 +254,8 @@ func TestEmbeddedHelpOnNarrowScreens(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			entries, err := parse(source)
 			require.NoError(t, err)
-			allText := func(pages []Page) string {
-				text := strings.Join(pageText(slices.Concat(pages...)), "")
+			allText := func(rows []Row) string {
+				text := strings.Join(textOf(rows), "")
 				return strings.ReplaceAll(text, " ", "")
 			}
 
@@ -292,11 +266,11 @@ func TestEmbeddedHelpOnNarrowScreens(t *testing.T) {
 						fenced[strings.TrimSpace(line)] = true
 					}
 				}
-				want := allText(entry.Pages(78, 22))
+				want := allText(entry.Rows(78, 22))
 				for width := 20; width < 78; width++ {
-					pages := entry.Pages(width, 22)
-					assert.Equal(t, want, allText(pages), "%s at %d", key, width)
-					for _, row := range slices.Concat(pages...)[1:] {
+					rows := entry.Rows(width, 22)
+					assert.Equal(t, want, allText(rows), "%s at %d", key, width)
+					for _, row := range rows[1:] {
 						if text := rowText(row); !fenced[strings.TrimSpace(text)] {
 							assert.LessOrEqual(t, terminal.StringWidth(text), width, "%s: %s", key, text)
 						}
@@ -307,15 +281,17 @@ func TestEmbeddedHelpOnNarrowScreens(t *testing.T) {
 	}
 }
 
-func FuzzPages(f *testing.F) {
+func FuzzRows(f *testing.F) {
 	f.Add("- a `b c` *d*\n\n## e\n```\nf\n```\n", 5, 3)
 	f.Add("| a | `b` |\n|-|-|\n| c\\| | |\n\nd\n: e\n\n  f\n  : g\n", 9, 4)
 	f.Fuzz(func(t *testing.T, source string, width, height int) {
 		entries, err := parse("# X Y\n" + source)
 		require.NoError(t, err)
-		for _, page := range entries["X"].Pages(width, height) {
-			assert.NotEmpty(t, page)
-			assert.LessOrEqual(t, len(page), max(height, 1))
+		rows := entries["X"].Rows(width, height)
+		require.NotEmpty(t, rows)
+		assert.False(t, rows[len(rows)-1].blank())
+		for i := range rows[1:] {
+			assert.LessOrEqual(t, rows[i].at, rows[i+1].at)
 		}
 	})
 }

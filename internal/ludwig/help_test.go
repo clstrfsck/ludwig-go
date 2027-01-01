@@ -78,25 +78,68 @@ func TestHelp(t *testing.T) {
 		assert.Contains(t, screens[0], "Help for Ludwig users")
 	})
 
-	t.Run("SpaceShowsTheNextPage", func(t *testing.T) {
-		screens, ok := helpScreens(t, "H'G'", " ", "")
+	t.Run("SpaceShowsTheNextScreenful", func(t *testing.T) {
+		screens, ok := helpScreens(t, "H'G'", " ", " ", "")
 
 		require.True(t, ok)
-		require.Len(t, screens, 2)
+		require.Len(t, screens, 3)
 		assert.Contains(t, screens[0], "G       GET")
 		assert.Contains(t, screens[0], morePrompt)
-		assert.NotContains(t, screens[0], "EXAMPLES:")
-		assert.Contains(t, screens[1], "EXAMPLES:")
-		assert.Contains(t, screens[1], lastPrompt)
+		assert.NotContains(t, screens[0], "G'cat'")
+		assert.Contains(t, screens[1], "G'cat'")
+		assert.Contains(t, screens[2], lastPrompt)
+		assert.Regexp(t, `exit : +\d\d%$`, screens[0])
+		assert.Regexp(t, `exit : +100%$`, screens[2])
 	})
 
-	t.Run("ReturnLeavesTheEntryForAnother", func(t *testing.T) {
-		screens, ok := helpScreens(t, "H'G'", "", "")
+	t.Run("ReturnLeavesTheHelpFromAnywhere", func(t *testing.T) {
+		screens, ok := helpScreens(t, "H'G'", "")
 
 		require.True(t, ok)
-		require.Len(t, screens, 2)
-		assert.NotContains(t, screens[1], "EXAMPLES:")
-		assert.Contains(t, screens[1], topicPrompt)
+		assert.Len(t, screens, 1)
+	})
+
+	t.Run("HelpThatFitsHasNoPercentage", func(t *testing.T) {
+		screens, _ := helpScreens(t, "H'A'", "")
+
+		assert.NotContains(t, screens[0], "%")
+	})
+
+	t.Run("ArrowsScrollOneRow", func(t *testing.T) {
+		screens := helpKeys(t, "H'3'", []int{terminal.UpKey}, []int{terminal.DownKey}, []int{terminal.UpKey})
+
+		first, second := strings.Split(screens[0], "\n"), strings.Split(screens[2], "\n")
+		assert.Equal(t, screens[0], screens[1], "there is nothing above the start")
+		assert.Equal(t, first[1:22], second[:21])
+		assert.Equal(t, screens[0], screens[3])
+	})
+
+	t.Run("AScreenfulKeepsTwoRowsInView", func(t *testing.T) {
+		screens := helpKeys(t, "H'3'", []int{terminal.PageDownKey})
+
+		first, second := strings.Split(screens[0], "\n"), strings.Split(screens[1], "\n")
+		assert.Equal(t, first[20:22], second[:2])
+	})
+
+	t.Run("HomeAndEnd", func(t *testing.T) {
+		screens := helpKeys(t, "H'3'", []int{terminal.EndKey}, []int{terminal.DownKey}, []int{terminal.HomeKey})
+
+		assert.Contains(t, screens[1], "100%")
+		assert.Equal(t, screens[1], screens[2], "there is nothing below the end")
+		assert.Equal(t, screens[0], screens[3])
+	})
+
+	t.Run("OnlyTheEndIs100Percent", func(t *testing.T) {
+		screens := helpKeys(t, "H'3'", []int{terminal.EndKey}, []int{terminal.UpKey})
+
+		assert.Contains(t, screens[2], "99%")
+		assert.Contains(t, screens[2], morePrompt[:len("<space> for more")])
+	})
+
+	t.Run("ScrollingKeysDoNothingOnceATopicIsTyped", func(t *testing.T) {
+		screens := helpKeys(t, "H'G'", []int{'a', terminal.DownKey, terminal.EndKey, terminal.CR})
+
+		assert.Contains(t, screens[1], "A       ADVANCE")
 	})
 
 	t.Run("ShowsTheTopicTypedNextIgnoringCase", func(t *testing.T) {
@@ -125,7 +168,7 @@ func TestHelp(t *testing.T) {
 		assert.Contains(t, screens[0], topicPrompt)
 	})
 
-	t.Run("BackspaceShowsThePageBefore", func(t *testing.T) {
+	t.Run("BackspaceGoesBack", func(t *testing.T) {
 		screens := helpKeys(t, "H'G'", []int{' '}, []int{terminal.DEL}, []int{terminal.PageDownKey}, []int{terminal.PageUpKey})
 
 		assert.Equal(t, screens[0], screens[2])
@@ -139,24 +182,17 @@ func TestHelp(t *testing.T) {
 		assert.Contains(t, screens[2], "A       ADVANCE")
 	})
 
-	t.Run("BackspaceOnTheFirstPageStaysThere", func(t *testing.T) {
+	t.Run("BackspaceAtTheStartStaysThere", func(t *testing.T) {
 		screens := helpKeys(t, "H'G'", []int{terminal.DEL})
 
 		assert.Equal(t, screens[0], screens[1])
-	})
-
-	t.Run("BackspaceAfterReturnGoesOnWithTheEntry", func(t *testing.T) {
-		screens := helpKeys(t, "H'G'", []int{terminal.CR}, []int{terminal.DEL})
-
-		assert.Contains(t, screens[1], topicPrompt)
-		assert.Contains(t, screens[2], morePrompt)
 	})
 
 	t.Run("InterruptEndsHelp", func(t *testing.T) {
 		var screens []string
 		returnsWithin(t, func() { screens, _ = helpScreens(t, "H'G'") })
 
-		assert.NotContains(t, strings.Join(screens, "\n"), "EXAMPLES:", "the next page should not be shown")
+		assert.NotContains(t, strings.Join(screens, "\n"), "G'cat'", "the next screenful should not be shown")
 	})
 
 	t.Run("RefusedInBatchMode", func(t *testing.T) {
@@ -182,6 +218,19 @@ func TestHelpFitsTheScreen(t *testing.T) {
 		assert.Contains(t, screens[0], topicPrompt)
 	})
 
+	t.Run("ThePercentageEndsWhereTheTextDoes", func(t *testing.T) {
+		for width, end := range map[int]int{60: 60, 80: 79, 200: 79} {
+			frame, ed, ft := commandFrame(t)
+			ft.resize(width, 24)
+			screens := helpKeysOn(t, frame, ed, ft, "H'3'")
+
+			rows := strings.Split(screens[0], "\n")
+			prompt := rows[len(rows)-1]
+			assert.Regexp(t, `\d%$`, prompt)
+			assert.Len(t, prompt, end, "on a screen of %d columns", width)
+		}
+	})
+
 	t.Run("AResizeKeepsThePlace", func(t *testing.T) {
 		frame, ed, ft := commandFrame(t)
 		var screens []string
@@ -198,8 +247,8 @@ func TestHelpFitsTheScreen(t *testing.T) {
 		returnsWithin(t, func() { runCommands(t, frame, ed, "H'G'") })
 
 		require.Len(t, screens, 3)
-		assert.Contains(t, strings.SplitN(screens[1], "\n", 2)[0], "EXAMPLES:")
-		assert.Contains(t, screens[2], "EXAMPLES:")
+		assert.Contains(t, strings.Split(screens[1], "\n")[1], "EXAMPLES:")
+		assert.Contains(t, strings.Split(screens[2], "\n")[1], "EXAMPLES:")
 		assert.Len(t, strings.Split(screens[2], "\n"), 15)
 	})
 
@@ -210,15 +259,15 @@ func TestHelpFitsTheScreen(t *testing.T) {
 		}
 		frame, ed, ft := commandFrame(t)
 		ft.resize(80, 24)
-		var lastPage, screen string
+		var atEnd, screen string
 		ft.idle = func() {
 			screen = strings.Join(ft.Rows(), "\n")
 			switch {
-			case lastPage == "" && strings.Contains(screen, morePrompt[:len("<space> for more")]):
-				ft.Type(' ')
+			case atEnd == "" && !strings.Contains(screen, "100%"):
+				ft.Type(terminal.EndKey)
 			case len(heights) > 0:
-				if lastPage == "" {
-					lastPage = screen
+				if atEnd == "" {
+					atEnd = screen
 				}
 				ft.resize(80, heights[0])
 				ft.Type(terminal.ResizeKey)
@@ -228,8 +277,8 @@ func TestHelpFitsTheScreen(t *testing.T) {
 		returnsWithin(t, func() { runCommands(t, frame, ed, "H'3'") })
 
 		assert.Empty(t, heights)
-		assert.NotEmpty(t, lastPage)
-		assert.Equal(t, lastPage, screen)
+		assert.NotEmpty(t, atEnd)
+		assert.Equal(t, atEnd, screen)
 	})
 }
 

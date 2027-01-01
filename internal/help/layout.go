@@ -7,8 +7,8 @@ import (
 	"ludwig-go/internal/terminal"
 )
 
-// maxWidth is the longest row, as longer ones are hard to read.
-const maxWidth = 77
+// MaxWidth is the longest row, as longer ones are hard to read.
+const MaxWidth = 77
 
 // leadingParameter is the label of the line that ends the help on a command,
 // which is set apart from the rest by another blank row if there is room.
@@ -29,53 +29,50 @@ const keyWidth = 8
 // Row is a row of the screen.
 type Row struct {
 	Spans []Span
-	// at is how much of the entry's text comes before the row, which is
-	// the same place however wide the screen is.
+	// at is how much of the entry comes before the row, which is the same
+	// place however wide the screen is.
 	at int
-	// kept is whether the row has to be on the same page as the one before.
-	kept bool
 }
 
 func (r Row) blank() bool { return len(r.Spans) == 0 }
 
-// Page is the rows shown at once.
-type Page []Row
-
-// Pages lays the entry out in pages of at most height rows, each at most width
-// columns unless it is from a fenced block.
-func (e *Entry) Pages(width, height int) []Page {
-	width, height = max(min(width, maxWidth), 1), max(height, 1)
-	pages := paginate(e.rows(width, true), height)
-	if closer := paginate(e.rows(width, false), height); len(closer) < len(pages) {
-		return closer
+// Rows lays the entry out in rows of at most width columns, unless they are
+// from a fenced block. height is how many rows are shown at once.
+func (e *Entry) Rows(width, height int) []Row {
+	width = max(min(width, MaxWidth), 1)
+	rows := e.rows(width, true)
+	if len(rows) > height {
+		if closer := e.rows(width, false); len(closer) <= height {
+			return closer
+		}
 	}
-	return pages
+	return rows
 }
 
-// PageAt returns the number of the page that shows what starts page was in
+// RowAt returns the number of the row that shows what starts was, which is from
 // another layout of the same entry.
-func PageAt(pages []Page, was Page) int {
+func RowAt(rows []Row, was Row) int {
 	found := 0
-	for i, page := range pages {
-		if len(was) > 0 && len(page) > 0 && page[0].at <= was[0].at {
+	for i, row := range rows {
+		if row.at <= was.at {
 			found = i
 		}
 	}
 	return found
 }
 
-// rows lays the entry out as one page, with another blank row before the
-// leading parameter if setApart.
+// rows lays the entry out, with another blank row before the leading parameter
+// if setApart.
 func (e *Entry) rows(width int, setApart bool) []Row {
 	l := layout{width: width}
 	l.add(e.title())
-	l.keepNext = true
 	for i, b := range e.blocks {
 		if i == 0 || b.spaced && !b.continuesList(e.blocks[i-1]) {
 			l.add(nil)
 		}
 		if setApart && b.spaced && i > 0 && b.startsWith(leadingParameter) {
-			l.add(nil)
+			// Not every layout has this row, so it does not count in at.
+			l.rows = append(l.rows, Row{at: l.at})
 		}
 		switch b.kind {
 		case verbatim:
@@ -87,6 +84,9 @@ func (e *Entry) rows(width int, setApart bool) []Row {
 		default:
 			l.addText(b)
 		}
+	}
+	for l.rows[len(l.rows)-1].blank() {
+		l.rows = l.rows[:len(l.rows)-1]
 	}
 	return l.rows
 }
@@ -105,13 +105,13 @@ type layout struct {
 	width int
 	rows  []Row
 	at    int
-	// keepNext is whether the next block has to start on the page of the
-	// last row.
-	keepNext bool
 }
 
 func (l *layout) add(spans []Span) {
-	l.rows = append(l.rows, Row{Spans: spans, at: l.at, kept: l.keepNext})
+	l.rows = append(l.rows, Row{Spans: spans, at: l.at})
+	if len(spans) == 0 {
+		l.at++
+	}
 	for _, s := range spans {
 		l.at += len(s.Text) - strings.Count(s.Text, " ")
 	}
@@ -129,9 +129,7 @@ func (l *layout) addText(b block) {
 			spans = append([]Span{{lead, Plain}}, spans...)
 		}
 		l.add(spans)
-		l.keepNext = false
 	}
-	l.keepNext = b.kind == heading || b.isLabel()
 }
 
 // addVerbatim indents the lines of b, unless they then would not fit.
@@ -147,7 +145,6 @@ func (l *layout) addVerbatim(b block) {
 		} else {
 			l.add([]Span{{indent + line, b.lineStyle}})
 		}
-		l.keepNext = false
 	}
 }
 
@@ -175,9 +172,8 @@ func (l *layout) addTable(b block) {
 	}
 	indent := b.indent + blockIndent
 	beside := l.columnsThatFit(indent, widths)
-	for i, cells := range rows {
+	for _, cells := range rows {
 		l.addColumns(indent, widths, cells, beside)
-		l.keepNext = i == 0 && b.headings != nil
 	}
 }
 
@@ -216,16 +212,14 @@ func (l *layout) addColumns(indent int, widths []int, cells [][]Span, beside int
 	for _, cell := range cells[beside:] {
 		l.addWrapped(nil, 0, indent+blockIndent, cell)
 	}
-	l.keepNext = false
 }
 
 // addWrapped wraps spans from the column start, after lead on the first row,
-// which takes used columns. It keeps what is added next on the same page.
+// which takes used columns.
 func (l *layout) addWrapped(lead []Span, used, start int, spans []Span) {
 	if len(spans) == 0 {
 		if lead != nil {
 			l.add(lead)
-			l.keepNext = true
 		}
 		return
 	}
@@ -234,7 +228,6 @@ func (l *layout) addWrapped(lead []Span, used, start int, spans []Span) {
 			lead = append(lead, Span{strings.Repeat(" ", start-used), Plain})
 		}
 		l.add(append(lead, row...))
-		l.keepNext = true
 		lead, used = nil, 0
 	}
 }
@@ -255,7 +248,6 @@ func (l *layout) addDefinition(b block, terms [][]Span) {
 	if spansWidth(b.term) > widest {
 		l.addWrapped(nil, 0, indent, b.term)
 		l.addWrapped(nil, 0, indent+widest+columnGap, b.spans)
-		l.keepNext = false
 		return
 	}
 	l.addColumns(indent, []int{widest}, [][]Span{b.term, b.spans}, 2)
@@ -370,62 +362,4 @@ func (w *wrapper) put(s Span) {
 		return
 	}
 	w.row = append(w.row, s)
-}
-
-// paginate splits rows into pages, without the blank rows between two pages.
-func paginate(rows []Row, height int) []Page {
-	var pages []Page
-	for {
-		for len(rows) > 0 && rows[0].blank() {
-			rows = rows[1:]
-		}
-		for len(rows) > 0 && rows[len(rows)-1].blank() {
-			rows = rows[:len(rows)-1]
-		}
-		if len(rows) <= height {
-			return append(pages, Page(rows))
-		}
-		end := pageEnd(rows, height)
-		page := rows[:end]
-		for page[len(page)-1].blank() {
-			page = page[:len(page)-1]
-		}
-		pages = append(pages, Page(page))
-		rows = rows[end:]
-	}
-}
-
-// pageEnd returns how many of rows, which are more than height, go on the first
-// page. It is where a group of rows ends in the lower half of the page, unless
-// the next group is too long to be kept whole on any page.
-func pageEnd(rows []Row, height int) int {
-	for end := height; end > height/2; end-- {
-		if rows[end].kept || !rows[end].blank() && !rows[end-1].blank() {
-			continue
-		}
-		if end == height || groupLen(rows[end:]) <= height {
-			return end
-		}
-		break
-	}
-	for end := height; end > height/2; end-- {
-		if !rows[end].kept {
-			return end
-		}
-	}
-	return height
-}
-
-// groupLen returns how many rows there are before the first blank row between
-// groups, after any that rows starts with.
-func groupLen(rows []Row) int {
-	length := 0
-	for _, r := range rows {
-		if !r.blank() || r.kept {
-			length++
-		} else if length > 0 {
-			break
-		}
-	}
-	return length
 }

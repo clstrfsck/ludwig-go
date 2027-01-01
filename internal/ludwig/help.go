@@ -4,6 +4,7 @@ package ludwig
 
 import (
 	"cmp"
+	"fmt"
 	"strings"
 
 	"ludwig-go/internal/help"
@@ -13,9 +14,11 @@ import (
 
 const (
 	helpMargin = 2
-	// helpPromptRows is how many rows a page leaves for the prompt and the
+	// helpPromptRows is how many rows of the screen are left for the prompt and the
 	// blank row above it.
 	helpPromptRows = 2
+	// helpOverlap is how many rows stay in view when scrolling a screenful.
+	helpOverlap = 2
 
 	// helpBackKey is the Backspace key.
 	helpBackKey = terminal.DEL
@@ -47,48 +50,107 @@ func helpNotFound() string {
 	screenHome(true)
 	screenWriteStr(3, "Can't find command or section in HELP")
 	_, height := helpScreenSize()
-	reply, _ := askForHelp(height, helpPrompt(true, false))
+	reply, _ := askForHelp(height, helpPrompt(true, false), "")
 	return nextTopic(reply)
 }
 
-// showHelp shows entry a page at a time, and returns the topic to show next, or
-// nothing to leave the help.
+// showHelp shows entry, scrolling it if it does not fit, and returns the topic
+// to show next, or nothing to leave the help.
 func showHelp(entry *help.Entry) string {
-	width, height := helpScreenSize()
-	pages := helpPages(entry, width, height)
+	view := newHelpView(entry)
 	styles := newHelpStyles()
-	page := 0
-	// place is the page last gone to. A resize looks for that and not for the
-	// page shown, which can start earlier, so that resizes do not add up.
-	place := pages[page]
-	// ending is whether RETURN has been pressed before the last page, which
-	// offers a choice of another topic.
-	ending := false
 	for {
-		drawHelp(pages[page], styles)
-		last := ending || page == len(pages)-1
-		reply, key := askForHelp(height, helpPrompt(last, page > 0),
-			helpBackKey, terminal.PageUpKey, terminal.PageDownKey, terminal.ResizeKey)
+		view.draw(styles)
+		reply, key := askForHelp(view.screenHeight, helpPrompt(view.atEnd(), view.top > 0), view.progress(),
+			helpBackKey, terminal.UpKey, terminal.DownKey, terminal.PageUpKey, terminal.PageDownKey,
+			terminal.HomeKey, terminal.EndKey, terminal.ResizeKey)
 		switch {
+		case terminal.Interrupted():
+			return ""
 		case key == terminal.ResizeKey:
-			width, height = helpScreenSize()
-			pages = helpPages(entry, width, height)
-			page = help.PageAt(pages, place)
-			continue
+			view.resize()
+		case key == terminal.UpKey:
+			view.scrollTo(view.top - 1)
+		case key == terminal.DownKey:
+			view.scrollTo(view.top + 1)
 		case key == helpBackKey || key == terminal.PageUpKey:
-			page, ending = max(page-1, 0), false
-		case key == terminal.PageDownKey:
-			page, ending = min(page+1, len(pages)-1), false
-		case last || terminal.Interrupted():
-			return nextTopic(reply)
-		case strings.HasPrefix(reply, " "):
-			page++
-		case reply == "":
-			ending = true
+			view.scrollTo(view.top - view.screenful())
+		case key == terminal.PageDownKey, strings.HasPrefix(reply, " ") && !view.atEnd():
+			view.scrollTo(view.top + view.screenful())
+		case key == terminal.HomeKey:
+			view.scrollTo(0)
+		case key == terminal.EndKey:
+			view.scrollTo(len(view.rows))
 		default:
 			return nextTopic(reply)
 		}
-		place = pages[page]
+	}
+}
+
+// helpView is the part of an entry that is on the screen: height rows from top.
+type helpView struct {
+	entry        *help.Entry
+	rows         []help.Row
+	top          int
+	height       int
+	screenHeight int
+	// place is the row last scrolled to. A resize looks for that and not for
+	// the top row, which can start earlier, so that resizes do not add up.
+	place help.Row
+}
+
+func newHelpView(entry *help.Entry) *helpView {
+	v := &helpView{entry: entry}
+	v.layOut()
+	v.scrollTo(0)
+	return v
+}
+
+func (v *helpView) layOut() {
+	width, height := helpScreenSize()
+	v.screenHeight = height
+	v.height = max(height-helpPromptRows, 1)
+	v.rows = v.entry.Rows(width-helpMargin, v.height)
+}
+
+func (v *helpView) resize() {
+	v.layOut()
+	v.top = min(help.RowAt(v.rows, v.place), v.lastTop())
+}
+
+func (v *helpView) scrollTo(top int) {
+	v.top = max(min(top, v.lastTop()), 0)
+	v.place = v.rows[v.top]
+}
+
+func (v *helpView) lastTop() int { return max(len(v.rows)-v.height, 0) }
+
+func (v *helpView) atEnd() bool { return v.top == v.lastTop() }
+
+// screenful is how far to scroll for the next screen.
+func (v *helpView) screenful() int { return max(v.height-helpOverlap, 1) }
+
+// progress says how much of the entry comes before the bottom of the screen, or
+// nothing if it all fits.
+func (v *helpView) progress() string {
+	if v.lastTop() == 0 {
+		return ""
+	}
+	return fmt.Sprintf("%d%%", 100*(v.top+v.height)/len(v.rows))
+}
+
+// draw does not clear the screen first, which would flicker when scrolling.
+func (v *helpView) draw(styles helpStyles) {
+	shown := v.rows[v.top:min(v.top+v.height, len(v.rows))]
+	for i := range v.screenHeight {
+		terminal.MoveCurs(1, 1+i)
+		terminal.ClearEOL()
+		if i < len(shown) {
+			terminal.MoveCurs(1+helpMargin, 1+i)
+			for _, span := range shown[i].Spans {
+				styles.draw(span)
+			}
+		}
 	}
 }
 
@@ -99,15 +161,11 @@ func helpScreenSize() (width, height int) {
 	return terminal.TerminalInfo.Width, terminal.TerminalInfo.Height
 }
 
-func helpPages(entry *help.Entry, width, height int) []help.Page {
-	return entry.Pages(width-helpMargin, height-helpPromptRows)
-}
-
-func helpPrompt(last, canGoBack bool) string {
+func helpPrompt(atEnd, canGoBack bool) string {
 	switch {
-	case last && canGoBack:
+	case atEnd && canGoBack:
 		return "Command or section, <backspace> for back, or <return> to exit : "
-	case last:
+	case atEnd:
 		return "Command or section or <return> to exit : "
 	case canGoBack:
 		return "<space> for more, <backspace> for back, <return> to exit : "
@@ -116,10 +174,10 @@ func helpPrompt(last, canGoBack bool) string {
 }
 
 // askForHelp asks for a reply on the last row, which is height. See
-// screenHelpPrompt for commands.
-func askForHelp(height int, prompt string, commands ...int) (reply string, command int) {
+// screenHelpPrompt for the rest.
+func askForHelp(height int, prompt, note string, commands ...int) (reply string, command int) {
 	terminal.MoveCurs(1, height)
-	return screenHelpPrompt(prompt, commands...)
+	return screenHelpPrompt(prompt, note, commands...)
 }
 
 // nextTopic returns the topic that reply asks for, which is the contents if it
@@ -132,16 +190,6 @@ func nextTopic(reply string) string {
 		return help.Contents
 	}
 	return strings.ToUpper(strings.TrimSpace(reply))
-}
-
-func drawHelp(page help.Page, styles helpStyles) {
-	screenHome(true)
-	for i, row := range page {
-		terminal.MoveCurs(1+helpMargin, 1+i)
-		for _, span := range row.Spans {
-			styles.draw(span)
-		}
-	}
 }
 
 // helpStyles are the terminal styles of the parts of the help, or nil if there

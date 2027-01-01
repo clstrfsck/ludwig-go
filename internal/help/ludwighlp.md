@@ -23,7 +23,8 @@ fence. Ludwig fits pages to the screen.
   will eventually get you back here.
 - `<RETURN>` by itself, returns you back to Ludwig.
 - On long help items, `<SPACE>` will get more help on that item, and
-  `<BACKSPACE>` goes back a page.
+  `<BACKSPACE>` goes back. The arrow keys, `<PAGE-UP>`, `<PAGE-DOWN>`, `<HOME>`
+  and `<END>` also move through it.
 
   0. Main Help Menu
   1. Ludwig Basic Command Summary
@@ -1725,7 +1726,8 @@ With `EP'O=F'`, G goes to its target as it is typed at the prompt, and:
   the section number, then pressing `<RETURN>`.
 - `<RETURN>` by itself, returns you back to Ludwig.
 - On long help items, `<SPACE>` will get more help on that item, and
-  `<BACKSPACE>` goes back a page.
+  `<BACKSPACE>` goes back. The arrow keys, `<PAGE-UP>`, `<PAGE-DOWN>`, `<HOME>`
+  and `<END>` also move through it.
 - Pressing space will eventually get you to Topic 0.
 
   0. Help for Ludwig users

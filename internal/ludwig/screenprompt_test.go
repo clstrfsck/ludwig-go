@@ -447,7 +447,7 @@ func TestTheHelpPromptShowsWhatIsTyped(t *testing.T) {
 	ft := useFakeTerminal(t, 40, 3)
 	screens := showsAtEachKey(ft, "a", "b", "\x7f", "\x7f", "\x7f", "c", "\r")
 
-	reply, _ := screenHelpPrompt("Topic:")
+	reply, _ := screenHelpPrompt("Topic:", "")
 	assert.Equal(t, "c", reply)
 
 	assert.Equal(t, []string{

@@ -1316,19 +1316,28 @@ Prompt the user for confirmation.
 Display help on a topic or command. Screen mode only.
 
 The text is laid out to fit the screen: paragraphs are wrapped at the width of the screen
-or at 77 columns, whichever is less, and pages fill its height. A change of the screen's
+or at 77 columns, whichever is less. A change of the screen's
 size lays it out again, at the same place in the text. Columns of a table that do not fit
 beside the others go below them, set in. Headings are bold and underlined, in
 the theme's colour for headings if there is a theme. Two blank rows come before the leading
-parameters of a command, or one if two would need another page.
+parameters of a command, or one if the help on it then fits the screen.
 
-At the prompt below a page:
+Help that does not fit the screen scrolls. The prompt's row then shows, in line with the
+right-hand edge of the text, how much of it comes before the bottom of the screen, so
+`100%` is the end.
 
-- Space shows the next page, or the contents after the last page.
-- Backspace, before anything is typed, or PAGE-UP shows the page before.
-- PAGE-DOWN shows the next page, if there is one.
-- RETURN before the last page prompts for a topic, and after that leaves the help.
-- Anything else is the topic to show next. It has at most 4 characters.
+| Key | What it does |
+| --- | ------------ |
+| UP-ARROW, DOWN-ARROW | Scrolls one row |
+| PAGE-UP, PAGE-DOWN | Scrolls a screenful, less two rows that stay in view |
+| HOME, END | Goes to the start or the end |
+| Space | As PAGE-DOWN, or at the end shows the contents |
+| Backspace | As PAGE-UP |
+| RETURN | Leaves the help |
+| Anything else | Is the topic to show next, of at most 4 characters |
+
+Once part of a topic is typed, backspace takes back a character and the other keys that
+scroll do nothing.
 
 The environment variables `LUD_HELPFILE` and `LUD_NEWHELPFILE` name help files to use instead
 of the built-in ones, in the same form of Markdown. One with no entries cannot be opened.
