@@ -14,6 +14,8 @@ import (
 const (
 	byClick = "click"
 	byDrag  = "drag"
+	// byQuit is for going to the edits that a quit which was declined would lose.
+	byQuit = "did not quit"
 	// byWheel leaves the comment to the click or drag before it, if any.
 	byWheel = ""
 )
@@ -30,6 +32,19 @@ func (r *recording) mouseMoved(by string) {
 	if s := r.noting(); s != nil {
 		s.noteMove(s.dot, by)
 	}
+}
+
+// broughtTo notes that asking whether to quit went from one frame to another, or the
+// same one, and moved Dot there from where it was.
+func (r *recording) broughtTo(from, to *Frame, was recordedPlace) {
+	s := r.noting()
+	if s == nil {
+		return
+	}
+	if from != to {
+		s.actions = append(s.actions, action{command: CmdFrameEdit, params: newParams(to.Span.Name)})
+	}
+	s.noteMoveIn(to, was, byQuit)
 }
 
 // equalsLeft notes where the Equals mark is, when the commands written before leave
@@ -54,9 +69,11 @@ func (r *recording) equalsAfterText(length int) {
 	}
 }
 
-func (s *recordedStep) noteMove(from recordedPlace, by string) {
-	move := markMove{from: from, dot: recordedPlaceOf(s.frame.Dot), by: by}
-	if mark := s.frame.Marks[text.MarkEquals]; mark != nil {
+func (s *recordedStep) noteMove(from recordedPlace, by string) { s.noteMoveIn(s.frame, from, by) }
+
+func (s *recordedStep) noteMoveIn(frame *Frame, from recordedPlace, by string) {
+	move := markMove{from: from, dot: recordedPlaceOf(frame.Dot), by: by}
+	if mark := frame.Marks[text.MarkEquals]; mark != nil {
 		equals := recordedPlaceOf(mark)
 		move.equals = &equals
 	}

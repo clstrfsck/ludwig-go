@@ -1397,6 +1397,9 @@ one command to a line:
 - A command line in brackets is written as it was typed.
 - What was undone is left out, unless it was redone. So is a command that failed, but if it did
   something first it is written with an empty exit handler.
+- A quit that is declined is not written, as the script could then quit. Going to the edits
+  that would have been lost is, as an ED if they are in another frame, and a UM such as
+  `UM/-3,7/ ! did not quit`.
 - The keyboard mode is set first if what follows depends on it.
 - What has no command is written as a comment.
 - A line that would be too long for a frame is split, or is a comment if it cannot be.

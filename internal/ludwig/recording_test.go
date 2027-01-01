@@ -745,6 +745,26 @@ func TestARecordingMayStartDuringACommand(t *testing.T) {
 		"ab", `\g`, func() { recorder = &recording{} }, "foo", enter, "y", "x"))
 }
 
+// withInputFile makes the frame one that quitting asks about once it is changed.
+func withInputFile(_ *testing.T, frame *Frame, _ *Editor, _ *fakeTerminal) { frame.InputFile = 1 }
+
+func TestRecordingAQuitThatIsDeclined(t *testing.T) {
+	checkRecordings(t, recordedText, []recordable{
+		{name: "AfterMoving", setUp: withInputFile, keys: []any{`\a`, "x", ctrlA, `\2a`, `\q`, "n", "z"},
+			want: []string{"A", "I/x/", "2A", "UM/-2,2/ ! did not quit", "I/z/"},
+			text: "a foo b|xzfoo foo c|third line|last foo"},
+		{name: "WithoutMoving", setUp: withInputFile, keys: []any{"x", ctrlA, `\q`, "n", "z"},
+			want: []string{"I/xz/"},
+			text: "xza foo b|foo foo c|third line|last foo"},
+		{name: "FromAnotherFrame", setUp: withInputFile, keys: []any{"x", ctrlA, `\a`, `\edother`, enter, `\q`, "n", "z"},
+			want: []string{"I/x/", "A", "ED/other/", "ED/LUDWIG/", "UM/-1,2/ ! did not quit", "I/z/"},
+			text: "xza foo b|foo foo c|third line|last foo"},
+		{name: "ThenDeletedBeforeEquals", setUp: withInputFile, keys: []any{"xy", ctrlA, `\a`, `\a`, `\q`, "n", `\=d`},
+			want: []string{"I/xy/", "2A", "UM/-1,1/", "UM/-1,3/ ! did not quit", "=D"},
+			text: "xyfoo foo c|third line|last foo"},
+	})
+}
+
 func TestRecordingACommandThatKillsItsFrame(t *testing.T) {
 	for _, tc := range []struct {
 		name string
