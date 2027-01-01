@@ -2633,7 +2633,7 @@ after:   -YA   0YA   1YA
             and right margins, with an equal number of blanks at
              each end.  YC fails if the line is too long to fit
            between the margins.  Dot is placed at the left margin
-          of the next line.  >YA centres a paragraph beginning at
+          of the next line.  >YC centres a paragraph beginning at
             the current line, where a paragraph is a contiguous
                          block of non-blank lines.
           |                                                      |
