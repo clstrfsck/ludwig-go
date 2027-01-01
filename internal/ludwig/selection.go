@@ -91,7 +91,7 @@ func copySelection(frame *Frame) error {
 		return MsgNothingToCopy
 	}
 	terminal.SetClipboard(copied)
-	recorder.tried(CmdUserTerminalCopy, LeadParamMarker, text.MarkEquals, true)
+	recorder.copied(copied)
 	return nil
 }
 

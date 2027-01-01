@@ -64,6 +64,14 @@ func (r *recording) moveInterrupted(from recordedPlace) {
 	}
 }
 
+// copied notes that the selection, whose text is copied, was copied. UT refuses what is
+// too long for a terminal, which the copy keys do not.
+func (r *recording) copied(copied string) {
+	a := commandAction(CmdUserTerminalCopy, LeadParamMarker, text.MarkEquals)
+	a.failed = len(copied) > maxTerminalCopy
+	r.note(a)
+}
+
 // equalsLeft notes where the Equals mark is, when the commands written before leave
 // it elsewhere.
 func (r *recording) equalsLeft() {

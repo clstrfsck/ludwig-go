@@ -3,6 +3,7 @@
 package ludwig
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -198,6 +199,15 @@ func TestRecordingWhatScrolls(t *testing.T) {
 		{name: "TheWheelAndUndoing", setUp: shortWindow, keys: []any{"ab", wheelDown, wheelDown, ctrlUnderscore, "x"},
 			want: []string{"I/x/"},
 			text: "xone|two|three|four|five|six|seven|eight"},
+	})
+}
+
+func TestRecordingACopyThatIsTooLongForUT(t *testing.T) {
+	line := strings.Repeat("x", maxTerminalCopy/3) + "|"
+	checkRecordings(t, strings.Repeat(line, 4)+"last", []recordable{
+		{name: "Copied", keys: []any{dragFrom(1, 1), dragTo(1, 5), terminal.CopyKey, "y"},
+			want: []string{"UM/+4,1/ ! drag", "=UT[]", "I/y/"},
+			text: strings.Repeat(line, 4) + "ylast"},
 	})
 }
 
