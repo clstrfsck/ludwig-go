@@ -29,6 +29,8 @@ type frameVisit struct {
 	frame      *Frame
 	dot, ended recordedPlace
 	equals     *recordedPlace // where it left the Equals mark, or nil if that is not set
+	// began and stopped are dot and ended as they were before any undoing.
+	began, stopped recordedPlace
 	// killed is set if the command left no frame.
 	killed bool
 }
@@ -151,6 +153,7 @@ func (c *askedCommand) left() {
 			v.killed = true
 		} else {
 			v.leftAsNow()
+			v.began, v.stopped = v.dot, v.ended
 		}
 	}
 }
@@ -180,6 +183,8 @@ func (m *setting) findPlace(justEnded bool) {
 			m.dot = recordedPlaceOf(mark)
 		} else if justEnded {
 			m.action = commandAction(CmdMark, LeadParamNInt, -nr)
+		} else if m.count > 0 {
+			m.placeAnywhere()
 		}
 	case m.command == CmdSpanDefine && m.rept != LeadParamMinus:
 		span, found := spans.find(m.span)
@@ -187,18 +192,36 @@ func (m *setting) findPlace(justEnded bool) {
 			m.action = commandAction(CmdSpanDefine, LeadParamMarker, text.MarkEquals)
 			m.params = newParams(m.span)
 			m.start, m.dot = recordedPlaceOf(span.MarkOne), recordedPlaceOf(span.MarkTwo)
+		} else if !justEnded {
+			m.placeAnywhere()
 		}
 	}
+}
+
+// placeAnywhere puts a mark or a span that is no longer set where Dot is, as the line that it
+// was on may have gone.
+func (m *setting) placeAnywhere() {
+	m.dot = recordedPlaceOf(m.frame.Dot)
+	m.start = m.dot
 }
 
 // putBackIn notes that what the command set is to be written in frame as starting from
 // dot, where undoing put Dot, and ending there.
 func (c *askedCommand) putBackIn(frame *Frame, dot recordedPlace) {
 	for i := range c.visits {
-		if v := &c.visits[i]; v.frame == frame {
+		if v := &c.visits[i]; v.frame == frame && !v.killed {
+			v.leftAsNow()
 			v.dot, v.ended = dot, dot
 		}
 	}
+}
+
+// redoneIn notes that the command itself has been redone in frame, and returns where that
+// left Dot.
+func (c *askedCommand) redoneIn(frame *Frame) recordedPlace {
+	v := c.visit(frame)
+	v.dot, v.ended = v.began, v.stopped
+	return v.ended
 }
 
 // undoneIn notes that the command itself has been undone in frame. Undoing leaves Dot where

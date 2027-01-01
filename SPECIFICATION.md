@@ -1400,7 +1400,8 @@ one command to a line:
 - A reply to a prompt is written as the command's parameter.
 - A search is written if a match was accepted, with a count of the matches it took to get
   there. If option F went back to a match that no search from there finds, such as one around
-  Dot, it is a UM such as `UM/+0,4/ ! the match`, after a `0G` that sets the target.
+  Dot, it is a UM such as `UM/+0,4/ ! the match`, after a `0G` that sets the target. A search
+  that failed, was given up or was undone is a `0G` too, if a later one uses its target.
   A replace that asked is written as the replacements that were agreed to.
 - A command line in brackets is written as it was typed, but for a key that does not print, or
   that was bound during the recording. Its command or procedure is written in its place, as the
@@ -1414,6 +1415,8 @@ one command to a line:
   such as tab stops from a line that is gone, or an EP that takes its parameter from a span, is
   a comment. What a command set in several frames is written in the order that it was set, with
   the EDs and ERs that the command went by, so a later ER goes where it did when it was typed.
+- What was redone is written before what was set after it was first done, as redoing it does not
+  set again what it set.
 - A quit that is declined is not written, as the script could then quit. Going to the edits
   that would have been lost is, as an ER or an ED if they are in another frame, and a UM such as
   `UM/-3,7/ ! did not quit`. A procedure that asked to quit is a comment, with what it did

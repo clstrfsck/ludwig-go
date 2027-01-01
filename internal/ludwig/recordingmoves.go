@@ -40,6 +40,8 @@ type markMove struct {
 	by        string         // or nothing if Dot did not move
 	// unsure is set if the line may not be there, as what the command did is not written.
 	unsure bool
+	// absolute is set if Dot may not be at from, for the same reason.
+	absolute bool
 }
 
 // mouseMoved notes that the mouse has moved Dot.
@@ -170,16 +172,23 @@ func moveCommands(run []action, needsEquals bool) []action {
 	if by == "" && from != dot {
 		by = byClick
 	}
+	absolute := slices.ContainsFunc(run, func(a action) bool { return a.move.absolute })
+	first := func(to recordedPlace, comment string) action {
+		if absolute {
+			return moveToAction(strconv.Itoa(to.line), strconv.Itoa(to.col), comment)
+		}
+		return moveCommand(from, to, comment)
+	}
 	// UM sets the Equals mark to where it starts from.
 	var moves []action
 	if equals != nil && (needsEquals || by == byDrag && *equals != dot) {
-		if from != *equals {
-			moves = append(moves, moveCommand(from, *equals, ""))
+		if from != *equals || absolute {
+			moves = append(moves, first(*equals, ""))
 		}
 		return append(moves, moveCommand(*equals, dot, by))
 	}
-	if from != dot {
-		moves = append(moves, moveCommand(from, dot, by))
+	if from != dot || absolute {
+		moves = append(moves, first(dot, by))
 	}
 	return moves
 }
@@ -193,9 +202,9 @@ func moveCommand(from, to recordedPlace, comment string) action {
 }
 
 func moveDotAction(lines int, col, comment string) action {
-	return action{
-		command: CmdUserMoveDot,
-		params:  newParams(fmt.Sprintf("%+d,%s", lines, col)),
-		comment: comment,
-	}
+	return moveToAction(fmt.Sprintf("%+d", lines), col, comment)
+}
+
+func moveToAction(line, col, comment string) action {
+	return action{command: CmdUserMoveDot, params: newParams(line + "," + col), comment: comment}
 }

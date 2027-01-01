@@ -21,6 +21,13 @@ func withFrameFoo(t *testing.T, frame *Frame, ed *Editor, _ *fakeTerminal) {
 	assert.True(t, ok)
 }
 
+// withTarget gives a search with no target of its own one to look for.
+func withTarget(t *testing.T, frame *Frame, ed *Editor, _ *fakeTerminal) {
+	t.Helper()
+	_, ok := runCommands(t, frame, ed, "0G/last/")
+	assert.True(t, ok)
+}
+
 // undoRecordable is a sequence whose script must do the same, however that is written.
 type undoRecordable struct {
 	name  string
@@ -270,5 +277,43 @@ func TestRecordingAProcedureThatHadNoEqualsMark(t *testing.T) {
 		{name: "AfterJoiningLines", setUp: withOption(text.OptNewLine), at: markPlace{4, 1}, keys: []any{rubKey, `\(=d 2m)`, "x"}},
 		{name: "AfterAnUndo", keys: []any{click(3, 2), `\(d {)`, ctrlUnderscore, `\(=d 2m)`, "x"}},
 		{name: "AfterAnUndoInAnotherFrame", setUp: withFrameFoo, keys: []any{`\(ed/foo/ 2a d)`, ctrlUnderscore, `\(=d 2m)`, "x"}},
+	})
+}
+
+func TestRecordingTheTargetOfAnEarlierSearch(t *testing.T) {
+	const again = `\(g// 2d)`
+	checkUndoRecordings(t, []undoRecordable{
+		{name: "ThatWasGivenUp", keys: []any{`\gfoo`, enter, "nq", again}},
+		{name: "ThatFoundNothing", keys: []any{`\gfoo`, enter, "y", `\gnone`, enter, `\(g//[:d])`}},
+		{name: "ThatWasUndone", keys: []any{`\(g/oo/ d)`, ctrlUnderscore, again}},
+		{name: "ThatWasRedone", keys: []any{`\(g/oo/ d)`, ctrlUnderscore, ctrlY, again}},
+		{name: "ThatReplacePassedOver", setUp: withTarget, keys: []any{`\2rfoo`, enter, "ba", enter, "nyq", again}},
+	})
+}
+
+func TestRecordingWhatRedoingComesBefore(t *testing.T) {
+	checkUndoRecordings(t, []undoRecordable{
+		{name: "AKeyBoundSince", keys: []any{`\(d uk/~/i'u'/)`, ctrlUnderscore, `\uk~`, enter, "2a", enter, ctrlY, `\~`}},
+		{name: "AFrameLeftSince", setUp: withFrameFoo, at: markPlace{2, 3},
+			keys: []any{`\(a 2d [3a] )`, `\edfoo`, enter, `\(er d)`, `\>uu`, `\-2uu`, "x"}},
+		{name: "AMarkSetInAnotherFrameSince", setUp: withFrameFoo, undoMoves: true,
+			keys: []any{`\(d ed/foo/ d er)`, `\(ed/foo/ 2a d ed/ludwig/ 3a)`, `\(er 2m)`, ctrlUnderscore, ctrlUnderscore, `\-2uu`, "x"}},
+	})
+}
+
+func TestRecordingWhatUndoingLeftNoPlaceFor(t *testing.T) {
+	atTheEnd := markPlace{5, 1}
+	checkUndoRecordings(t, []undoRecordable{
+		{name: "AMarkTakenAway", at: atTheEnd, keys: []any{`\epo=f`, enter, enter, `\2m`, `\-2m`, ctrlUnderscore, "x"}},
+		{name: "ALineThatWasAdded", at: atTheEnd,
+			keys: []any{`\epk=i`, enter, enter, `\i`, `\(d uk/~/i'u'/)`, `\>uu`, `\(2a d ep/t = t/)`, "x"}},
+		{name: "ADragUndoneAndRedone", at: atTheEnd, keys: []any{dragFrom(2, 1), dragTo(5, 1), terminal.Paste{Text: "P"}, rubKey,
+			dragFrom(2, 1), dragTo(4, 1), `\>uu`, `\-2uu`, `\yd`, "x"}},
+		{name: "AProcedureThatStoppedThen", setUp: withFrameFoo, at: markPlace{1, 4},
+			keys: []any{ctrlK, `\(ed/foo/ 2a d ed/ludwig/ 3a)`, ctrlUnderscore, "x"}},
+		{name: "AProcedureThatStoppedThenAfterAMark", setUp: withFrameFoo,
+			keys: []any{ctrlK, `\(ed/foo/ uk/#/a/ ed/ludwig/ m)`, `\(ed/foo/ 2a d ed/ludwig/ 3a)`, ctrlUnderscore, "x"}},
+		{name: "AnEditElsewhereUndoneToo", setUp: withOption(text.OptNewLine), at: markPlace{1, 2},
+			keys: []any{enter, `\(ed/b/ i/w/ ed/ludwig/)`, ctrlUnderscore, `\er`, ctrlUnderscore, "x"}},
 	})
 }

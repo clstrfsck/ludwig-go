@@ -21,6 +21,7 @@ var recorder *recording
 type recording struct {
 	into  *Frame // to write it in
 	steps []*recordedStep
+	begun int // how many steps have been
 	// open is the step in progress, or nil if the recording started during it.
 	open *recordedStep
 	// undone holds, for each frame, what redoing each step undone in it puts
@@ -36,6 +37,7 @@ type recording struct {
 // recordedStep is a run of typing, or a command with the keys that carried it on.
 type recordedStep struct {
 	frame *Frame
+	nr    int // in the order that they were done
 	// dot is where Dot was when it began, and ended where it was after.
 	dot, ended recordedPlace
 	// fromNull is set if it began on the null line.
@@ -56,6 +58,9 @@ type recordedStep struct {
 	undoes bool
 	// stray is set for a move made after undoing, which redoing puts back.
 	stray bool
+	// targets set only the targets that the step gave searches in its frame, which undoing does
+	// not take back.
+	targets []action
 	// detours are for the frames where it is written as starting from elsewhere.
 	detours []detour
 	// displaced is set if it would run from elsewhere, or on other text, than it did, as what
@@ -107,6 +112,10 @@ type askedCommand struct {
 	editedIn []*Frame
 	// equalsIn are the frames whose Equals mark it, or a command in it, may have used.
 	equalsIn []*Frame
+	// targets set only the targets that it gave searches, each in its frame.
+	targets []action
+	// targetIn are the frames where a search in it used the target of an earlier one.
+	targetIn []*Frame
 	// needs is the keyboard mode that it began in, if what it did depended on that,
 	// and leaves the one that it set, or nil.
 	needs, leaves *inMode
@@ -127,8 +136,10 @@ const CommandFrameName = "COMMAND"
 
 func (r *recording) begin(frame *Frame) {
 	if r != nil {
+		r.begun++
 		r.open = &recordedStep{
 			frame:    frame,
+			nr:       r.begun,
 			dot:      recordedPlaceOf(frame.Dot),
 			fromNull: frame.Dot.Line.Next() == nil,
 			mode:     modeNow(),
@@ -157,7 +168,8 @@ func (r *recording) end(frame *Frame, ok bool) {
 		s.asked.left()
 		if s.asked.command == CmdUserUndo && s.asked.noted {
 			// All that is left to write is the Equals mark, which undoing does not put back.
-			marks := &recordedStep{frame: frame, moved: true}
+			at := recordedPlaceOf(frame.Dot)
+			marks := &recordedStep{frame: frame, nr: s.nr, dot: at, ended: at, moved: true}
 			marks.noteMove(recordedPlaceOf(frame.Dot), "")
 			r.add(marks)
 			return
@@ -274,6 +286,9 @@ func (r *recording) running(frame *Frame, command Commands, rept LeadParam, coun
 		}
 		if !slices.Contains(asked.equalsIn, frame) && mayUseEquals(command, rept, count, tpar) {
 			asked.equalsIn = append(asked.equalsIn, frame)
+		}
+		if asked.isProcedure() {
+			asked.noteTargets(frame, command, paramsOf(tpar))
 		}
 		r.needsMode(modeNeeded(frame, command, asked.isProcedure()))
 	}
@@ -597,6 +612,10 @@ func (s *recordedStep) finish(ok bool) {
 		return
 	}
 	last := &done[len(done)-1]
+	if asked.kind == command {
+		asked.noteTargets(s.frame, asked.command, asked.params(s.frame))
+	}
+	s.targets = slices.DeleteFunc(slices.Clone(asked.targets), func(a action) bool { return a.frame != s.frame })
 	if asked.notCompiled {
 		// This ends the script that it is in, whatever handler it has.
 		s.actions = append(s.actions, action{kind: remark, text: "did not compile: " + last.String()})
@@ -612,13 +631,14 @@ func (s *recordedStep) finish(ok bool) {
 	done[0].needs = asked.needs
 	last.leaves = asked.leaves
 	if asked.isProcedure() {
-		done[0].equalsIn = asked.equalsIn
+		done[0].equalsIn, done[0].targetIn = asked.equalsIn, asked.targetIn
 	}
 	switch {
 	case asked.command == CmdReplace && !slices.Contains(asked.answers, verifyReplyAlways) && len(asked.answers) > 0:
 		// Each replacement was agreed to by itself, so none is left to fail.
 	case terminal.Interrupted():
 		if !s.altered() && len(asked.opened) == 0 {
+			s.actions = append(s.actions, s.targets...)
 			return
 		}
 		what := last.String()
@@ -634,11 +654,20 @@ func (s *recordedStep) finish(ok bool) {
 		return
 	case !ok || asked.keyFailed:
 		if !asked.isProcedure() && !s.altered() && len(asked.opened) == 0 {
+			s.actions = append(s.actions, s.targets...)
 			return
 		}
 		last.failed = true
 	}
 	s.actions = append(s.actions, done...)
+	if asked.command == CmdReplace && s.frame.GetTpar.Len > 0 {
+		// The searches that pass over matches set the target of G, which R does not.
+		s.actions = append(s.actions,
+			action{command: CmdGet, params: newParams(quotedParam(&s.frame.GetTpar)), onlyTarget: true}.counting(0))
+	}
+	if asked.command == CmdReplace && !slices.ContainsFunc(done, func(a action) bool { return a.command == CmdReplace }) {
+		s.actions = append(s.actions, s.targets...)
+	}
 	if asked.foundByMoving {
 		s.noteMove(s.dot, byMatch)
 	}
@@ -646,6 +675,28 @@ func (s *recordedStep) finish(ok bool) {
 	if asked.switchesMode() {
 		// Typed, it sets the Equals mark, which EP does not.
 		s.noteMove(recordedPlaceOf(s.frame.Dot), "")
+	}
+}
+
+// noteTargets notes that the command, or one in it, is a search in frame, if it is, and
+// whether that was given a target or used the last one.
+func (c *askedCommand) noteTargets(frame *Frame, command Commands, given params) {
+	set := action{frame: frame, command: command, params: given, onlyTarget: true}
+	switch command {
+	case CmdGet, CmdReplace:
+		set = set.counting(0)
+	case CmdEqualString:
+		set.failed = true
+	default:
+		return
+	}
+	switch {
+	case len(given.parts) == 0 || given.mayPrompt():
+	case given.parts[0] != "":
+		c.targets = slices.DeleteFunc(c.targets, func(a action) bool { return a.frame == frame && a.command == command })
+		c.targets = append(c.targets, set)
+	case !slices.Contains(c.targetIn, frame):
+		c.targetIn = append(c.targetIn, frame)
 	}
 }
 
@@ -810,6 +861,23 @@ func (r *recording) actions() []action {
 			all = append(all, a)
 		}
 	}
+	return withTargetsUsed(all)
+}
+
+// withTargetsUsed leaves out the actions that only set a target that no later one uses.
+func withTargetsUsed(actions []action) []action {
+	usedLater := map[*Frame]bool{}
+	var all []action
+	for _, a := range slices.Backward(actions) {
+		if a.onlyTarget && !usedLater[a.frame] {
+			continue
+		}
+		for _, frame := range a.targetIn {
+			usedLater[frame] = true
+		}
+		all = append(all, a)
+	}
+	slices.Reverse(all)
 	return all
 }
 

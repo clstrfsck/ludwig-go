@@ -86,6 +86,9 @@ func (s *recordedStep) withDetours() []action {
 	if s.left != nil {
 		last = s.left
 	}
+	done := slices.Clone(s.actions)
+	// What stopped it may not now, as the text is not the same.
+	failed := done[len(done)-1].failed
 	var before, after []action
 	returnsBefore, returnsAfter := maps.Clone(s.asked.returnsBefore), maps.Clone(s.asked.returnsAfter)
 	for _, d := range s.detours {
@@ -97,11 +100,16 @@ func (s *recordedStep) withDetours() []action {
 		if d.dot != d.visit.dot {
 			before = append(before, move(returnsBefore, s.frame, d.dot, d.visit.dot, byUndone)...)
 		}
-		if d.dot != d.visit.ended {
-			after = append(after, move(returnsAfter, last, d.visit.ended, d.dot, byUndo)...)
+		if d.dot != d.visit.ended || failed || d.unsure {
+			back := move(returnsAfter, last, d.visit.ended, d.dot, byUndo)
+			for i := range back {
+				if back[i].kind == moving {
+					back[i].move.unsure, back[i].move.absolute = false, failed || d.unsure
+				}
+			}
+			after = append(after, back...)
 		}
 	}
-	done := slices.Clone(s.actions)
 	if slices.ContainsFunc(s.detours, func(d detour) bool { return d.unsure }) {
 		done[len(done)-1].failed = true
 	}
@@ -114,6 +122,7 @@ func (s *recordedStep) startWhereItDid(frame *Frame, dot recordedPlace) {
 	s.detours = slices.DeleteFunc(s.detours, func(d detour) bool { return d.visit.frame == frame })
 	for _, v := range s.asked.visits {
 		if v.frame == frame && !v.killed {
+			v.dot, v.ended = v.began, v.stopped
 			unsure := max(v.dot.line, v.ended.line) >= frame.LastLine().Number() && v.dot != dot
 			if unsure {
 				v.ended.line += dot.line - v.dot.line
@@ -158,7 +167,9 @@ func (r *recording) undid(frame *Frame, count int) {
 	for range -count {
 		r.redoStep(frame)
 	}
-	r.undoneTo[frame.Frame] = recordedPlaceOf(frame.Dot)
+	if count != 0 {
+		r.undoneTo[frame.Frame] = recordedPlaceOf(frame.Dot)
+	}
 }
 
 // isUndone reports whether the step is undone in all the frames that it changed.
@@ -189,6 +200,7 @@ func (s *recordedStep) remaining() []action {
 	if why != "" {
 		left = append(left, action{kind: remark, text: why + written(drafted(s.actions)).String()})
 	}
+	left = append(left, s.targets...)
 	return append(left, s.whatItSet()...)
 }
 
@@ -216,6 +228,70 @@ func (s *recordedStep) wasIn(frame *Frame) bool {
 	return s.frame == frame || s.asked != nil && s.asked.visit(frame) != nil
 }
 
+// targetsAlone returns a step that sets the targets of a step that is taken out, if it had
+// any.
+func (s *recordedStep) targetsAlone() []*recordedStep {
+	if len(s.targets) == 0 {
+		return nil
+	}
+	return []*recordedStep{{frame: s.frame, nr: s.nr, actions: s.targets, targets: s.targets}}
+}
+
+// onlySetsTargets reports whether the step is one from targetsAlone.
+func (s *recordedStep) onlySetsTargets() bool {
+	return len(s.targets) > 0 && !slices.ContainsFunc(s.actions, func(a action) bool { return !a.onlyTarget })
+}
+
+// settle makes the step, which is kept, fit where undoing or redoing what came before it in
+// frame has left Dot.
+func (s *recordedStep) settle(frame *Frame, dot recordedPlace) {
+	if slices.Contains(s.undoneIn, frame.Frame) {
+		if s.asked != nil {
+			s.asked.putBackIn(frame, dot)
+			s.asked.findPlacesIn(frame)
+		}
+		return
+	}
+	s.displace(frame, dot)
+	if s.isUndone() && s.asked != nil {
+		s.asked.putBackIn(frame, dot)
+	}
+	if s.displaced || s.isUndone() && s.asked != nil {
+		s.asked.findPlacesIn(frame)
+	}
+	s.stray = false
+}
+
+func (s *recordedStep) readsFile() bool {
+	return slices.ContainsFunc(s.actions, func(a action) bool { return a.command == CmdFileEdit || a.command == CmdFileInput })
+}
+
+// putBack puts a step that is redone in frame in the recording again, before what was done
+// after it at first and has been kept, as redoing it does not set again what it set.
+func (r *recording) putBack(s *recordedStep, frame *Frame) {
+	// Reading a file changed the text, which cannot be undone.
+	read := 0
+	for i, later := range r.steps {
+		if later.frame == frame && later.nr > s.nr && later.readsFile() {
+			read = i + 1
+		}
+	}
+	at := slices.IndexFunc(r.steps[read:], func(later *recordedStep) bool {
+		return later.nr > s.nr && (read == 0 || later.frame == frame)
+	})
+	if at < 0 || s.frame != frame || s.left != nil || len(s.changed) > 1 {
+		r.steps = append(r.steps, s)
+		return
+	}
+	at += read
+	r.steps = slices.Insert(r.steps, at, s)
+	for _, later := range r.steps[at+1:] {
+		if later.wasIn(frame) {
+			later.settle(frame, s.ended)
+		}
+	}
+}
+
 // undoStep takes out the last step in frame's history, and the moves in the
 // frame since, as undoing puts Dot back too.
 func (r *recording) undoStep(frame *Frame) {
@@ -233,21 +309,12 @@ func (r *recording) undoStep(frame *Frame) {
 		switch {
 		case !s.wasIn(frame):
 			kept = append(kept, s)
-		case slices.Contains(s.undoneIn, frame.Frame):
-			if s.asked != nil {
-				s.asked.putBackIn(frame, dot)
-				s.asked.findPlacesIn(frame)
-			}
-			kept = append(kept, s)
-		case s.frame != frame || !s.onlyMoves():
-			s.displace(frame, dot)
-			if s.displaced {
-				s.asked.findPlacesIn(frame)
-			}
-			s.stray = false
+		case s.onlySetsTargets() || slices.Contains(s.undoneIn, frame.Frame) || s.frame != frame || !s.onlyMoves():
+			s.settle(frame, dot)
 			kept = append(kept, s)
 		case !s.stray:
 			moves = append(moves, s)
+			kept = append(kept, s.targetsAlone()...)
 		}
 	}
 	undone := r.undone[frame.Frame]
@@ -269,18 +336,31 @@ func (r *recording) undoStep(frame *Frame) {
 	s.undoneIn = append(s.undoneIn, frame.Frame)
 	if s.asked != nil {
 		s.asked.undoneIn(frame)
+		if s.isUndone() {
+			for _, d := range s.detours {
+				s.asked.putBackIn(d.visit.frame, d.dot)
+			}
+		}
 	}
 	if !s.isUndone() || s.setsAnything() {
 		last++
+	} else {
+		kept = append(s.targetsAlone(), kept...)
 	}
 	r.steps = append(r.steps[:last], kept...)
 }
 
 // redoStep puts back what the last undoStep in frame took out.
 func (r *recording) redoStep(frame *Frame) {
-	r.steps = slices.DeleteFunc(r.steps, func(s *recordedStep) bool {
-		return s.stray && s.frame == frame && s.onlyMoves()
-	})
+	var left []*recordedStep
+	for _, s := range r.steps {
+		if s.stray && s.frame == frame && s.onlyMoves() {
+			left = append(left, s.targetsAlone()...)
+		} else {
+			left = append(left, s)
+		}
+	}
+	r.steps = left
 	for _, s := range r.steps {
 		if s.stray && s.frame == frame {
 			s.displace(frame, r.undoneTo[frame.Frame])
@@ -303,12 +383,30 @@ func (r *recording) redoStep(frame *Frame) {
 			s.undoneIn = slices.DeleteFunc(s.undoneIn, func(f *text.Frame) bool { return f == frame.Frame })
 			if at := slices.Index(r.steps, s); at >= 0 {
 				if len(s.changed) > 1 || s.left != nil || s.frame != frame {
+					if s.asked != nil && s.asked.visit(frame) != nil {
+						dot := s.asked.redoneIn(frame)
+						for _, later := range r.steps[at+1:] {
+							if later.wasIn(frame) {
+								later.settle(frame, dot)
+							}
+						}
+					}
 					continue // What came after it in another frame has to stay after it.
 				}
 				// What it set was kept, but it is redone after what was redone before it.
 				r.steps = slices.Delete(r.steps, at, at+1)
 			}
-			r.steps = append(r.steps, s)
+			if from := r.undoneTo[frame.Frame]; s.frame == frame && s.dot != from {
+				// A step that moved Dot before it was undone is kept only for what it set.
+				r.putBack(&recordedStep{
+					frame: frame, nr: s.nr, dot: from, ended: s.dot, moved: true,
+					actions: []action{{kind: moving, move: markMove{from: from, dot: s.dot, by: byUndone}}},
+				}, frame)
+			}
+			r.putBack(s, frame)
+			if s.frame == frame {
+				r.undoneTo[frame.Frame] = s.ended
+			}
 		}
 		return
 	}

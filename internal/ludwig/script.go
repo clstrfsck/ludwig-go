@@ -45,7 +45,11 @@ type action struct {
 	// to, or nil.
 	needs, leaves *inMode
 	// equalsIn are the frames whose Equals mark a procedure may use.
-	equalsIn      []*Frame
+	equalsIn []*Frame
+	// targetIn are the frames where a search in a procedure uses the target of an earlier one.
+	targetIn []*Frame
+	// onlyTarget is set if it does nothing but set a target.
+	onlyTarget    bool
 	moved, blanks int
 	move          markMove
 	// comment is for the reader, on the same line.
