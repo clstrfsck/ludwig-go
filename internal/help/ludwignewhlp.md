@@ -782,9 +782,9 @@ frame.  Exact case matching is used.
 
 Advance Word moves to the beginning of the *n*th word, where a word is a
 contiguous block of non-blank characters.  `0AW` moves to the beginning of the
-current word.  `>AW` moves to the beginning of the next paragraph, and `<AW` to
-the beginning of the current paragraph, where a paragraph is a contiguous
-block of non-blank lines.
+current word.  `>AW` moves to the end of the current paragraph, leaving a space
+after its last word, and `<AW` to the beginning of the current paragraph, where
+a paragraph is a contiguous block of non-blank lines.
 
 **EXAMPLES:**
 
@@ -894,9 +894,9 @@ All deleted text is placed in frame OOPS.
 # DW DELETE WORD
 
 Delete Word deletes *n* words, where a word is a contiguous block of
-non-blank characters.  `>DW` deletes to the beginning of the next paragraph,
-and `<DW` to the beginning of the current paragraph, where a paragraph is a
-contiguous block of non-blank lines.
+non-blank characters.  `>DW` deletes from the start of the current word to the
+end of the current paragraph, and `<DW` to the beginning of the current
+paragraph, where a paragraph is a contiguous block of non-blank lines.
 
 **LEADING PARAMETER:** `[none, + , - , +n , -n , > , < ,   ] DW`
 
