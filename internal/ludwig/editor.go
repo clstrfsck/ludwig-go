@@ -52,7 +52,7 @@ func (ed *Editor) Execute(
 	tparam *text.TPar,
 	fromSpan bool,
 ) (*Frame, bool) {
-	recorder.running(frame, command)
+	recorder.running(frame, command, rept, count, tparam)
 	return ed.execute(frame, ed, command, rept, count, tparam, fromSpan)
 }
 

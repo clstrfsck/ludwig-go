@@ -775,7 +775,7 @@ func TestRecordingWhatAScriptCannotDo(t *testing.T) {
 		{"AProcedureThatDoesNotCompileInAnother", nil, []any{`\(a ^/$/)`, enter, `\er`, "x"},
 			[]string{"! did not compile: (a ^/$/)", "ED/COMMAND/", "ER", "I/x/"}},
 		{"AProcedureThatPrompts", nil, []any{`\edpr`, enter, "g&Which? &", ctrlA, `\er`, `\ex`, "pr", enter, "foo", enter},
-			[]string{"ED/pr/", "I/g&Which? &/", "UM/+0,1/", "UM/+0,11/", "ER", "EX/pr/"}},
+			[]string{"ED/pr/", "I/g&Which? &/", "ER", "EX/pr/"}},
 		{"AVerifyByItself", nil, []any{`\v`, "y"}, []string{"V&&"}},
 		{"TextTypedInSecret", nil, []any{`\2?`, "ab"}, []string{"2?"}},
 		{"NoNameForTheCommand", func(t *testing.T, frame *Frame, ed *Editor, _ *fakeTerminal) {

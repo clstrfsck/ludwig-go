@@ -26,7 +26,9 @@ const (
 
 // action is something done at the keyboard, as it is to be written.
 type action struct {
-	kind    actionKind
+	kind actionKind
+	// frame is where it is done, or nil if that is not known.
+	frame   *Frame
 	command Commands
 	rept    LeadParam
 	count   int
@@ -40,6 +42,8 @@ type action struct {
 	// needs is the keyboard mode it has to be run in, and leaves the one it changes
 	// to, or nil.
 	needs, leaves *inMode
+	// equalsIn are the frames whose Equals mark a procedure may use.
+	equalsIn      []*Frame
 	moved, blanks int
 	move          markMove
 	// comment is for the reader, on the same line.
@@ -210,7 +214,23 @@ func repeats(a, b action) bool {
 	return false
 }
 
-// usesEquals reports whether the action may depend on where the Equals mark is.
+// mayUseEquals reports whether a command in a procedure may depend on where the Equals
+// mark is. Where the target of a search is not in the procedure, it may be a pattern.
+func mayUseEquals(command Commands, rept LeadParam, count int, tpar *text.TPar) bool {
+	switch command {
+	case CmdEqualMark:
+		return true
+	case CmdGet, CmdReplace, CmdEqualString:
+		target := paramsOf(tpar).String()
+		if tpar == nil || tpar.Len == 0 || strings.ContainsAny(target, "=$&") {
+			return true
+		}
+	}
+	return rept == LeadParamMarker && count == text.MarkEquals
+}
+
+// usesEquals reports whether the action may depend on where the Equals mark of its
+// frame is.
 func (a action) usesEquals() bool {
 	switch {
 	case a.rept == LeadParamMarker && a.count == text.MarkEquals:
@@ -220,8 +240,8 @@ func (a action) usesEquals() bool {
 	}
 	switch a.command {
 	case CmdExecuteString, CmdGet, CmdReplace, CmdEqualString:
-		// It may be in the commands, or in a pattern.
-		return strings.Contains(a.params.String(), "=")
+		// It may be in the commands, or in a pattern, which may come from a span.
+		return strings.ContainsAny(a.params.String(), "=$")
 	}
 	// What a procedure run by name does is not known.
 	return a.command == CmdEqualMark || a.isProcedure()
@@ -242,11 +262,16 @@ func (a action) setsEquals() bool {
 }
 
 // equalsNeeded returns, for each of the actions, whether those after it may depend on
-// where it leaves the Equals mark.
+// where it leaves the Equals mark. Each frame has its own.
 func equalsNeeded(actions []action) []bool {
 	needed := make([]bool, len(actions))
-	for i := len(actions) - 1; i > 0; i-- {
-		needed[i-1] = actions[i].usesEquals() || needed[i] && !actions[i].setsEquals()
+	usedLater := map[*Frame]bool{}
+	for i, a := range slices.Backward(actions) {
+		needed[i] = usedLater[a.frame]
+		usedLater[a.frame] = a.usesEquals() || needed[i] && !a.setsEquals()
+		for _, frame := range a.equalsIn {
+			usedLater[frame] = true
+		}
 	}
 	return needed
 }

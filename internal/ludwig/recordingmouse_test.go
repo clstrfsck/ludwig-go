@@ -3,6 +3,7 @@
 package ludwig
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -266,6 +267,67 @@ func TestRecordingWhereTheEqualsMarkIs(t *testing.T) {
 		{name: "AfterACursorKeyThatStuck", at: markPlace{1, 3}, keys: []any{enter, leftKey, `\=d`, "x"},
 			want: []string{"ZC", "UM/+0,1/", "=D", "I/x/"},
 			text: "a foo b|xfoo foo c|third line|last foo"},
+	})
+}
+
+// withSpan defines a span called name that holds contents, in a frame of its own.
+func withSpan(name, contents string) frameSetUp {
+	return func(t *testing.T, frame *Frame, ed *Editor, _ *fakeTerminal) {
+		t.Helper()
+		_, ok := runCommands(t, frame, ed, fmt.Sprintf("ED/spans/ I/x%s/ -%dJ =SD/%s/ ER", contents, len(contents), name))
+		assert.True(t, ok)
+		editMode = modeInsert
+	}
+}
+
+// TestRecordingUsesOfTheEqualsMarkInAProcedure checks that the moves before a procedure
+// are kept apart if it uses the Equals mark, though it may not say so itself.
+func TestRecordingUsesOfTheEqualsMarkInAProcedure(t *testing.T) {
+	deletes := withSpan("foo", "=D")
+	checkRecordings(t, recordedText, []recordable{
+		{name: "ThroughASpan", setUp: deletes, at: markPlace{2, 1}, keys: []any{`\a`, `\a`, `\(ex/foo/ a)`},
+			want: []string{"A", "A", "(ex/foo/ a)[]"},
+			text: "a foo b|foo foo c|last foo"},
+		{name: "ThroughASpanInAnExecutedString", setUp: deletes, at: markPlace{2, 1}, keys: []any{`\a`, `\a`, `\^ex/foo/ a`, enter},
+			want: []string{"A", "A", "^|ex/foo/ a|[]"},
+			text: "a foo b|foo foo c|last foo"},
+		{name: "ThroughAKeysProcedure", setUp: both(deletes, withProcedure("EX/foo/ A")), at: markPlace{2, 1}, keys: []any{`\a`, `\a`, `\~`},
+			want: []string{"A", "A", "(EX/foo/ A)[]"},
+			text: "a foo b|foo foo c|last foo"},
+		{name: "ThroughAKeyThatIsACharacter", setUp: withProcedure("=D A"), at: markPlace{2, 1}, keys: []any{`\a`, `\a`, `\(~ -a)`},
+			want: []string{"A", "A", "(~ -a)"},
+			text: "a foo b|foo foo c|last foo"},
+		{name: "ThroughAPatternInASpan", setUp: withSpan("foo", "="), at: markPlace{1, 3}, keys: []any{downKey, downKey, "\\-g`$foo$`", enter, "y", "x"},
+			want: []string{"ZD", "ZD", "-G/`$foo$`/", "I/x/"},
+			text: "a foo b|foxo foo c|third line|last foo"},
+		{name: "NotUsed", setUp: withSpan("foo", "D"), at: markPlace{1, 1}, keys: []any{`\a`, `\a`, `\(ex/foo/ a)`},
+			want: []string{"2A", "(ex/foo/ a)"},
+			text: "a foo b|foo foo c|hird line|last foo"},
+	})
+}
+
+// TestRecordingTheEqualsMarkOfEachFrame checks that what is done in one frame is not
+// taken to set the Equals mark of another.
+func TestRecordingTheEqualsMarkOfEachFrame(t *testing.T) {
+	checkRecordings(t, recordedText, []recordable{
+		{name: "AfterTypingInAnother", at: markPlace{2, 1}, keys: []any{`\a`, `\a`, `\edb`, enter, "x", ctrlA, `\er`, `\=d`},
+			want: []string{"A", "A", "ED/b/", "I/x/", "ER", "=D"},
+			text: "a foo b|foo foo c|last foo"},
+		{name: "AfterMovingInAnother", at: markPlace{2, 1}, keys: []any{`\a`, `\a`, `\edb`, enter, enter, `\er`, `\=d`},
+			want: []string{"A", "A", "ED/b/", "ZC", "ER", "=D"},
+			text: "a foo b|foo foo c|last foo"},
+		{name: "AfterUndoing", keys: []any{"x", ctrlUnderscore, `\edb`, enter, enter, `\er`, `\=d`, "y"},
+			want: []string{"UM/+0,1/", "ED/b/", "ZC", "ER", "=D", "I/y/"},
+			text: "ya foo b|foo foo c|third line|last foo"},
+		{name: "AfterAClick", keys: []any{click(3, 1), click(3, 2), `\edb`, enter, "x", ctrlA, `\er`, `\=d`},
+			want: []string{"UM/+0,3/", "UM/+1,3/ ! click", "ED/b/", "I/x/", "ER", "=D"},
+			text: "a o foo c|third line|last foo"},
+		{name: "UsedInTheOther", keys: []any{`\a`, `\a`, `\edb`, enter, "xy", ctrlA, "z", `\=d`, `\er`, "x"},
+			want: []string{"2A", "ED/b/", "I/xy/", "I/z/", "=D", "ER", "I/x/"},
+			text: "a foo b|foo foo c|xthird line|last foo"},
+		{name: "UsedByAProcedureFromTheOther", at: markPlace{2, 1}, keys: []any{`\a`, `\a`, `\edb`, enter, `\(i/x/ ed/ludwig/ =d)`},
+			want: []string{"A", "A", "ED/b/", "(i/x/ ed/ludwig/ =d)"},
+			text: "a foo b|foo foo c|last foo"},
 	})
 }
 

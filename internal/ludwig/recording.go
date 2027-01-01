@@ -85,6 +85,8 @@ type askedCommand struct {
 	quitDeclined bool
 	// dots are where Dot was in each frame that it has been in, before it moved there.
 	dots []frameDot
+	// equalsIn are the frames whose Equals mark it, or a command in it, may have used.
+	equalsIn []*Frame
 	// needs is the keyboard mode that it began in, if what it did depended on that,
 	// and leaves the one that it set, or nil.
 	needs, leaves *inMode
@@ -241,13 +243,16 @@ func (r *recording) tried(command Commands, rept LeadParam, count int, ok bool) 
 	}
 }
 
-// running notes that command, or a procedure it is in, is about to run in frame.
-func (r *recording) running(frame *Frame, command Commands) {
+// running notes that a command, or a procedure it is in, is about to run in frame.
+func (r *recording) running(frame *Frame, command Commands, rept LeadParam, count int, tpar *text.TPar) {
 	if asked := r.asking(); asked != nil {
 		asked.ran++
 		asked.sets = asked.sets || setsSomething[command]
 		if !asked.hasEntered(frame) {
 			asked.entered(frame, recordedPlaceOf(frame.Dot))
+		}
+		if !slices.Contains(asked.equalsIn, frame) && mayUseEquals(command, rept, count, tpar) {
+			asked.equalsIn = append(asked.equalsIn, frame)
 		}
 		r.needsMode(modeNeeded(frame, command, asked.isProcedure()))
 	}
@@ -526,6 +531,9 @@ func (s *recordedStep) finish(ok bool) {
 	}
 	done[0].needs = asked.needs
 	last.leaves = asked.leaves
+	if asked.isProcedure() {
+		done[0].equalsIn = asked.equalsIn
+	}
 	switch {
 	case asked.command == CmdReplace && !slices.Contains(asked.answers, verifyReplyAlways) && len(asked.answers) > 0:
 		// Each replacement was agreed to by itself, so none is left to fail.
@@ -698,7 +706,12 @@ func (c *askedCommand) replacements(replace action) []action {
 func (r *recording) actions() []action {
 	var all []action
 	for _, s := range r.steps {
-		all = append(all, s.remaining()...)
+		for _, a := range s.remaining() {
+			if a.frame == nil {
+				a.frame = s.frame
+			}
+			all = append(all, a)
+		}
 	}
 	return all
 }

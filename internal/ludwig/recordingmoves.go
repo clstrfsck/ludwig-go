@@ -105,7 +105,7 @@ func (s *recordedStep) noteMoveIn(frame *Frame, from recordedPlace, by string) {
 		equals := recordedPlaceOf(mark)
 		move.equals = &equals
 	}
-	s.actions = append(s.actions, action{kind: moving, move: move})
+	s.actions = append(s.actions, action{kind: moving, frame: frame, move: move})
 }
 
 // noteWhereLeft notes where the step's command, which is not to be written, left Dot in
@@ -147,10 +147,13 @@ func withMovesAsCommands(actions []action) []action {
 			continue
 		}
 		end := i + 1
-		for end < len(actions) && actions[end].kind == moving {
+		for end < len(actions) && actions[end].kind == moving && actions[end].frame == actions[i].frame {
 			end++
 		}
-		all = append(all, moveCommands(actions[i:end], needed[end-1])...)
+		for _, a := range moveCommands(actions[i:end], needed[end-1]) {
+			a.frame = actions[i].frame
+			all = append(all, a)
+		}
 		i = end
 	}
 	return all
