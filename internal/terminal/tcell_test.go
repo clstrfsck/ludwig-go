@@ -746,3 +746,20 @@ func TestTcellSetsTheClipboard(t *testing.T) {
 	assert.Eventually(t, func() bool { return string(clipboard.GetClipboard()) == "one\ntwo é" },
 		time.Second, time.Millisecond, "the terminal should get the text through OSC 52")
 }
+
+func TestTcellItalicAndBoldUnderline(t *testing.T) {
+	term, _ := mockTcell(t, 3, 1)
+	term.SetAttr(attrItalic)
+	term.Print("a")
+	term.SetAttr(attrBoldUnderline)
+	term.Print("b")
+	term.SetAttr(AttrNormal)
+	term.Print("c")
+
+	_, a, _ := term.screen.Get(0, 0)
+	_, b, _ := term.screen.Get(1, 0)
+	_, c, _ := term.screen.Get(2, 0)
+	assert.True(t, a.HasItalic() && !a.HasBold() && !a.HasUnderline())
+	assert.True(t, b.HasBold() && b.HasUnderline() && !b.HasItalic())
+	assert.False(t, c.HasBold() || c.HasUnderline() || c.HasItalic())
+}
