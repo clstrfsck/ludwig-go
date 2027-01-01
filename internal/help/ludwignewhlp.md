@@ -952,7 +952,7 @@ K    keyboard :
      =C     commands executed from keyboard without command introducer
 
 C    interactive command introducer  (default is "\")
-     The introducer can be a single ASCII characater not in the set
+     The introducer can be a single ASCII character not in the set
      [' ','A'..'Z','a'..'z'], or any key name supported by the keyboard
      interface.  This parameter can only be defined in screen mode.
 
