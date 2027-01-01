@@ -94,6 +94,7 @@ func execCommand(s *execState) {
 				return
 			}
 			recorder.typedText(s.currentFrame, 1)
+			recorder.equalsLeft()
 		}
 	}
 	s.cmdSuccess = true
