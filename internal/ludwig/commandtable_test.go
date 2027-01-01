@@ -107,6 +107,17 @@ func TestLoadKeysAndNamesDiffersByVersion(t *testing.T) {
 	assert.False(t, ok, "the current set should have no * expansions")
 }
 
+func TestLoadingAnotherCommandSetLeavesNoNamesOfTheFirst(t *testing.T) {
+	for _, old := range []bool{false, true} {
+		var fresh, reloaded CommandTable
+		fresh.LoadKeysAndNames(old)
+		reloaded.LoadKeysAndNames(!old)
+		reloaded.LoadKeysAndNames(old)
+
+		assert.Equal(t, fresh.ExpansionStart, reloaded.ExpansionStart, "old command set: %v", old)
+	}
+}
+
 func TestCommandTableBinding(t *testing.T) {
 	var tbl CommandTable
 	tbl.Keys['x'].Command = CmdInsertChar
