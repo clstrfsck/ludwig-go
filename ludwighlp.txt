@@ -1679,7 +1679,7 @@
  both the input and output files.  No output file is created if the
  frame has not been modified.
    The file name may follow the options described for FO.
-
+   If the frame is editing that file already, FE does nothing.
 
 
 

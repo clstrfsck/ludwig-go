@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"ludwig-go/internal/files"
 	"ludwig-go/internal/text"
 )
 
@@ -104,29 +105,30 @@ func isBlank(frame *Frame) bool {
 		!frame.Options.Has(text.OptSpecialFrame) && !refusesEdits(frame) && frame.FirstLine().Next() == nil
 }
 
-// frameEditing returns the frame that reads or writes the file name, or nil. A
-// new file is not on the disk until it is saved, so it is known by its name.
+// frameEditing returns the frame that reads or writes the file name, or nil.
 func (fs *FileState) frameEditing(name string) *Frame {
-	wanted, err := os.Stat(name)
-	isNew := err != nil
 	for span := range spans.frames() {
 		for _, slot := range []int{span.Frame.OutputFile, span.Frame.InputFile} {
-			if slot == 0 || fs.Files[slot] == nil {
-				continue
-			}
-			filename := fs.Files[slot].Filename
-			if isNew {
-				if filename == name {
-					return span.Frame
-				}
-				continue
-			}
-			if info, err := os.Stat(filename); err == nil && os.SameFile(info, wanted) {
+			if slot != 0 && isFileNamed(fs.Files[slot], name) {
 				return span.Frame
 			}
 		}
 	}
 	return nil
+}
+
+// isFileNamed reports whether file, which may be nil, is the file name. A new file is not on
+// the disk until it is saved, so it is known by its name.
+func isFileNamed(file *files.File, name string) bool {
+	if file == nil {
+		return false
+	}
+	wanted, err := os.Stat(name)
+	if err != nil {
+		return file.Filename == name
+	}
+	info, err := os.Stat(file.Filename)
+	return err == nil && os.SameFile(info, wanted)
 }
 
 // unusedFrameName returns the name for a new frame for a file, numbered if a

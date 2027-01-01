@@ -380,9 +380,7 @@ func (r *recording) openedFile(frame *Frame, name string, moved, isNew bool) {
 	if asked == nil {
 		return
 	}
-	// When a script is run again, the frame it moved to has the file already, and FE fails. In
-	// the frame it is run in, that may be another file, which is not to be typed in.
-	edit := action{frame: frame, command: CmdFileEdit, params: newParams(name), failed: moved}
+	edit := action{frame: frame, command: CmdFileEdit, params: newParams(name)}
 	if isNew {
 		start := edit
 		start.command = CmdFileOutput

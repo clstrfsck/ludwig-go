@@ -99,6 +99,14 @@ func quotedParam(tpar *text.TPar) string {
 	return paramText(tpar)
 }
 
+// mayPrompt reports whether a command given the parameters may ask for one. The text of a
+// span that they name may too.
+func (p params) mayPrompt() bool {
+	return p.delim == text.TpdPrompt || slices.ContainsFunc(p.parts, func(part string) bool {
+		return isNested(part) && strings.ContainsRune(part, text.TpdPrompt)
+	})
+}
+
 func (p params) String() string {
 	if len(p.parts) == 0 {
 		return ""

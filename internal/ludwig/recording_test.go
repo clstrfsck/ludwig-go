@@ -1074,15 +1074,13 @@ func TestRecordingAFileOpenedWithoutACommand(t *testing.T) {
 		in     string
 		typed  []string
 		atDisk []string // as at typed, when the new file has been saved since
-		// onlyOnce is set if the script stops when it is run again in the same session.
-		onlyOnce bool
 	}{
 		{
 			name: "FromAListOfFiles",
 			keys: func(dir string) []any { return []any{"y", `\fd`, dir, enter, downKey, enter, "z"} },
 			want: func(dir string) []string {
 				return []string{"I/y/", "FD|" + dir + "|", "ZD", "! pressed RETURN in a list of files",
-					"ED/A.TXT/", "FE|" + dir + "/a.txt|[]", "I/z/"}
+					"ED/A.TXT/", "FE|" + dir + "/a.txt|", "I/z/"}
 			},
 			in: "A.TXT", typed: []string{"zx"},
 		},
@@ -1091,7 +1089,7 @@ func TestRecordingAFileOpenedWithoutACommand(t *testing.T) {
 			keys: func(dir string) []any { return []any{"y", `\fd`, dir, enter, enter, enter, "z"} },
 			want: func(dir string) []string {
 				return []string{"I/y/", "FD|" + dir + "|", "! pressed RETURN in a list of files", "FD|" + dir + "/sub|",
-					"! pressed RETURN in a list of files", "ED/C.TXT/", "FE|" + dir + "/sub/c.txt|[]", "I/z/"}
+					"! pressed RETURN in a list of files", "ED/C.TXT/", "FE|" + dir + "/sub/c.txt|", "I/z/"}
 			},
 			in: "C.TXT", typed: []string{"zx"},
 		},
@@ -1100,7 +1098,7 @@ func TestRecordingAFileOpenedWithoutACommand(t *testing.T) {
 			keys: func(dir string) []any { return []any{"y", `\fd`, dir, enter, "n", "new.txt", enter, "z"} },
 			want: func(dir string) []string {
 				return []string{"I/y/", "FD|" + dir + "|", "! pressed n in a list of files",
-					"ED/NEW.TXT/", "FE|" + dir + "/new.txt|[:FO|" + dir + "/new.txt|[]]", "I/z/"}
+					"ED/NEW.TXT/", "FE|" + dir + "/new.txt|[:FO|" + dir + "/new.txt|]", "I/z/"}
 			},
 			in: "NEW.TXT", typed: []string{"z"}, atDisk: []string{"zx"},
 		},
@@ -1108,7 +1106,7 @@ func TestRecordingAFileOpenedWithoutACommand(t *testing.T) {
 			name: "FromOutsideTheEditor", opens: []string{"a.txt"},
 			keys: func(string) []any { return []any{"y", terminal.OpenKey, "z"} },
 			want: func(dir string) []string {
-				return []string{"I/y/", fromOutside, "ED/A.TXT/", "FE|" + dir + "/a.txt|[]", "I/z/"}
+				return []string{"I/y/", fromOutside, "ED/A.TXT/", "FE|" + dir + "/a.txt|", "I/z/"}
 			},
 			in: "A.TXT", typed: []string{"zx"},
 		},
@@ -1116,22 +1114,22 @@ func TestRecordingAFileOpenedWithoutACommand(t *testing.T) {
 			name: "InAnEmptyFrame", opens: []string{"a.txt"},
 			keys: func(string) []any { return []any{terminal.OpenKey, "z"} },
 			want: func(dir string) []string { return []string{fromOutside, "FE|" + dir + "/a.txt|", "I/z/"} },
-			in:   DefaultFrameName, typed: []string{"zx"}, onlyOnce: true,
+			in:   DefaultFrameName, typed: []string{"zx"},
 		},
 		{
 			name: "SeveralAtOnce", opens: []string{"a.txt", "b.txt"},
 			keys: func(string) []any { return []any{terminal.OpenKey, "z"} },
 			want: func(dir string) []string {
-				return []string{fromOutside, "FE|" + dir + "/a.txt|", "ED/B.TXT/", "FE|" + dir + "/b.txt|[]", "I/z/"}
+				return []string{fromOutside, "FE|" + dir + "/a.txt|", "ED/B.TXT/", "FE|" + dir + "/b.txt|", "I/z/"}
 			},
-			in: "B.TXT", typed: []string{"zx"}, onlyOnce: true,
+			in: "B.TXT", typed: []string{"zx"},
 		},
 		{
 			name: "OneThatIsOpenAlready", opens: []string{"a.txt", "b.txt", "a.txt"},
 			keys: func(string) []any { return []any{"y", terminal.OpenKey, "z"} },
 			want: func(dir string) []string {
-				return []string{"I/y/", fromOutside, "ED/A.TXT/", "FE|" + dir + "/a.txt|[]",
-					"ED/B.TXT/", "FE|" + dir + "/b.txt|[]", "ED/A.TXT/", "FE|" + dir + "/a.txt|[]", "I/z/"}
+				return []string{"I/y/", fromOutside, "ED/A.TXT/", "FE|" + dir + "/a.txt|",
+					"ED/B.TXT/", "FE|" + dir + "/b.txt|", "ED/A.TXT/", "FE|" + dir + "/a.txt|", "I/z/"}
 			},
 			in: "A.TXT", typed: []string{"zx"},
 		},
@@ -1139,14 +1137,14 @@ func TestRecordingAFileOpenedWithoutACommand(t *testing.T) {
 			name: "OneOfThemMissing", opens: []string{"a.txt", "missing"},
 			keys: func(string) []any { return []any{terminal.OpenKey, enter, "z"} },
 			want: func(dir string) []string { return []string{fromOutside, "FE|" + dir + "/a.txt|", "I/z/"} },
-			in:   DefaultFrameName, typed: []string{"zx"}, onlyOnce: true,
+			in:   DefaultFrameName, typed: []string{"zx"},
 		},
 		{
 			name: "ADirectoryFromOutside", opens: []string{"sub"},
 			keys: func(string) []any { return []any{"y", terminal.OpenKey, enter, "z"} },
 			want: func(dir string) []string {
 				return []string{"I/y/", fromOutside, "FD|" + dir + "/sub|", "! pressed RETURN in a list of files",
-					"ED/C.TXT/", "FE|" + dir + "/sub/c.txt|[]", "I/z/"}
+					"ED/C.TXT/", "FE|" + dir + "/sub/c.txt|", "I/z/"}
 			},
 			in: "C.TXT", typed: []string{"zx"},
 		},
@@ -1172,12 +1170,22 @@ func TestRecordingAFileOpenedWithoutACommand(t *testing.T) {
 			check(tc.typed)
 
 			_, ok := runCommands(t, frame, ed, append(recorded, "")...)
-			assert.Equal(t, !tc.onlyOnce, ok, "message: %s", ft.Shown())
-			if tc.onlyOnce {
-				check(tc.typed)
-			} else {
-				check(append([]string{"z" + tc.typed[0]}, tc.typed[1:]...))
+			assert.True(t, ok, "message: %s", ft.Shown())
+			check(append([]string{"z" + tc.typed[0]}, tc.typed[1:]...))
+
+			frame, ed, elsewhere, _ := directoryTest(t)
+			writeFile(t, filepath.Join(elsewhere, "other.txt"), "theirs\n")
+			if tc.in != DefaultFrameName {
+				frame, _ = FrameEdit(frame, tc.in)
 			}
+			_, ok = runCommands(t, frame, ed, "FE|"+filepath.Join(elsewhere, "other.txt")+"|")
+			require.True(t, ok)
+			if tc.in != DefaultFrameName {
+				frame, _ = FrameEdit(frame, DefaultFrameName)
+			}
+			_, ok = runCommands(t, frame, ed, append(recorded, "")...)
+			assert.False(t, ok, "it should stop where the frame has another file")
+			check([]string{"theirs"})
 
 			anew := func(want []string) {
 				t.Helper()

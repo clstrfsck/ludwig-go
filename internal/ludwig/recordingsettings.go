@@ -5,7 +5,6 @@ package ludwig
 import (
 	"regexp"
 	"slices"
-	"strings"
 
 	"ludwig-go/internal/text"
 )
@@ -202,9 +201,7 @@ func (m setting) canRepeat() bool {
 	if isPlaced(m.command) && m.rept != LeadParamMinus {
 		return true
 	}
-	prompts := m.params.delim == text.TpdPrompt || slices.ContainsFunc(m.params.parts, func(part string) bool {
-		return isNested(part) && strings.ContainsRune(part, text.TpdPrompt)
-	})
+	prompts := m.params.mayPrompt()
 	switch m.command {
 	case CmdFrameParameters:
 		// With no parameter it prompts, or only shows them.
