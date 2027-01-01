@@ -34,6 +34,7 @@ func execFileExecute(s *execState) {
 func (s *execState) executeFile(mayHaveNoCommands bool) {
 	if s.currentFrame == s.ed.cmdFrame() {
 		ShowMessage(MsgNotWhileEditingCmd)
+		recorder.refusedHere()
 		s.returned = true
 		return
 	}

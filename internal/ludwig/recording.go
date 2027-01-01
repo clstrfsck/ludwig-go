@@ -79,6 +79,8 @@ type askedCommand struct {
 	notCompiled bool
 	// sets is set if it, or a command in it, is one of setsSomething.
 	sets bool
+	// refused is set if it was not allowed in the frame that it was typed in.
+	refused bool
 	// quitDeclined is set if it, or a procedure in it, asked to quit and was refused.
 	quitDeclined bool
 	// dots are where Dot was in each frame that it has been in, before it moved there.
@@ -470,6 +472,14 @@ func (r *recording) compileFailed() {
 	}
 }
 
+// refusedHere notes that the command typed is not allowed in this frame. One that is part
+// of a procedure is refused by the script too.
+func (r *recording) refusedHere() {
+	if asked := r.asking(); asked != nil && asked.ran <= 1 {
+		asked.refused = true
+	}
+}
+
 // quitDeclined notes that a quit was asked about and declined.
 func (r *recording) quitDeclined() {
 	if asked := r.asking(); asked != nil {
@@ -492,7 +502,7 @@ func (r *recording) foundAfter(counts []int) {
 // finish works out what the step's command is to be written as.
 func (s *recordedStep) finish(ok bool) {
 	asked := s.asked
-	if asked.noted {
+	if asked.noted || asked.refused {
 		return
 	}
 	done := asked.actions(s.frame)

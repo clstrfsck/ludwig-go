@@ -17,6 +17,7 @@ func execDump(s *execState) {
 func execStringCommand(s *execState) {
 	if s.currentFrame == s.ed.cmdFrame() {
 		ShowMessage(MsgNotWhileEditingCmd)
+		recorder.refusedHere()
 		s.returned = true
 		return
 	}

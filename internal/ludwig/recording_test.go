@@ -843,6 +843,23 @@ func TestRecordingAQuitThatIsDeclinedInAProcedure(t *testing.T) {
 	})
 }
 
+func TestRecordingWhatIsRefusedInFrameCommand(t *testing.T) {
+	inCommand := func(keys ...any) []any {
+		return append(append([]any{`\edcommand`, enter, "d", ctrlA}, keys...), `\edludwig`, enter, "z")
+	}
+	checkRecordings(t, recordedText, []recordable{
+		{name: "TheLastCommandAgain", keys: inCommand(ctrlG),
+			want: []string{"ED/command/", "I/d/", "ED/ludwig/", "I/z/"},
+			text: "za foo b|foo foo c|third line|last foo"},
+		{name: "AFileOfCommands", keys: inCommand(`\fx`),
+			want: []string{"ED/command/", "I/d/", "ED/ludwig/", "I/z/"},
+			text: "za foo b|foo foo c|third line|last foo"},
+		{name: "AnExecutedString", keys: inCommand(`\^`),
+			want: []string{"ED/command/", "I/d/", "ED/ludwig/", "I/z/"},
+			text: "za foo b|foo foo c|third line|last foo"},
+	})
+}
+
 func TestRecordingACloseThatIsCancelled(t *testing.T) {
 	checkRecordings(t, recordedText, []recordable{
 		{name: "InTheSameFrame", setUp: withInputFile, keys: []any{"x", terminal.CloseKey, "c", "z"},
