@@ -208,3 +208,20 @@ func TestAKeyBoundToAnotherKeyRunsItsProcedure(t *testing.T) {
 
 	assert.Equal(t, []string{"one", "wo", "three", "four"}, frameText(frame), "message: %s", ft.Shown())
 }
+
+func TestRebindingAKeyThatRanAnotherLeavesOtherKeysAlone(t *testing.T) {
+	for _, procedure := range []string{"A ~", "~"} {
+		t.Run(procedure, func(t *testing.T) {
+			frame, ed, ft := commandFrame(t, "one", "two", "three", "four", "five", "six")
+			bindProcedure(t, frame, ed, '~', "2A")
+			bindProcedure(t, frame, ed, 'w', procedure)
+			bindProcedure(t, frame, ed, '#', "3A D")
+			bindProcedure(t, frame, ed, '~', "D")
+			bindProcedure(t, frame, ed, 'w', "D")
+
+			typeKeys(t, frame, ed, ft, `\#`)
+
+			assert.Equal(t, []string{"one", "two", "three", "our", "five", "six"}, frameText(frame), "message: %s", ft.Shown())
+		})
+	}
+}

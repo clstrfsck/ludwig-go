@@ -43,15 +43,13 @@ func (c *compiler) discard(codeHead *codeHeader) *codeHeader {
 		return codeHead
 	}
 
-	start := codeHead.Code
 	size := codeHead.Len
-
-	for source := start; source < start+size; source++ {
-		if c.code[source].Code != nil {
-			c.code[source].Code = c.discard(c.code[source].Code)
-		}
-		c.code[source].Tpar = nil
+	for i := range size {
+		// This may release code from before this code, which moves it down.
+		c.discard(c.code[codeHead.Code+i].Code)
+		c.code[codeHead.Code+i].Tpar = nil
 	}
+	start := codeHead.Code
 
 	for source := start + size; source <= c.top; source++ {
 		c.code[source-size] = c.code[source]
