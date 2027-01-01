@@ -490,6 +490,44 @@ was too full to take the character.
       second pass of the NFA, backwards from the longest match, with its own
       handling of contexts, marks and many matches on a line.
 
+24. **Line editing at prompts.** A reply can only be changed at its end:
+    characters are added there, BACKSPACE takes the last one off, and
+    LEFT-ARROW, RIGHT-ARROW, HOME and END only beep. A mistake near the start
+    of a long path or pattern means deleting everything after it, and
+    replies brought back by UP-ARROW, or left by `EP` or a query to be
+    corrected, are where that is most often wanted.
+
+    | Key | What it would do |
+    |---|---|
+    | LEFT-ARROW, RIGHT-ARROW | Move the cursor one character |
+    | HOME, END | Move to the start or end of the reply |
+    | BACKSPACE | Delete the character before the cursor |
+    | DELETE-CHAR | Delete the character at the cursor |
+    | A character, a paste | Insert at the cursor |
+
+    RETURN would take the whole reply wherever the cursor is.
+
+    - **Where it goes.** `replyLine` in `internal/terminal/reply.go` needs a
+      cursor position. `add`, BACKSPACE and pastes work there, and `replace`
+      puts it at the end, so recall and completion behave as now.
+    - **Scrolling.** `tail` shows the end of a reply too long for the row. It
+      would have to show the part around the cursor instead, still without
+      splitting a wide character or starting with a combining mark. The
+      cursor should move over a character and its combining marks together.
+    - **Completion.** TAB completes the whole reply. The simplest rule is
+      that it does so wherever the cursor is, and leaves the cursor at the end.
+    - **Finding as typed.** With option `F`, `G`'s prompt handles keys first,
+      through `ReplyHelp.Key`, which is given the reply but not the cursor.
+      BACKSPACE there takes back the last key, TAB included, which has no
+      clear meaning once the middle of the target can be changed.
+    - **To decide:** whether to add the control keys that shells use, such as
+      CONTROL-A, -E, -K, -U and -W, and moving by words; and whether typing
+      always inserts, or follows the keyboard mode and can overtype.
+    - **Screen mode only.** Batch mode reads whole lines, so the system tests
+      are not affected.
+
+    Size: small to medium. Scrolling and finding as typed are most of it.
+
 ## Internals
 
 ### 15. Text storage
@@ -628,8 +666,8 @@ limit is deferred until the tab ruler has an answer. Until then a longer line is
 still split when its file is read, and saving writes the added line breaks, the
 only item left where Ludwig changes a file without being asked.
 
-Items 5, 17 and 23 are independent of each other, and could each be a branch at
-any time. Item 23 is small, and best done before anything else changes how undo
+Items 5, 17, 23 and 24 are independent of each other, and could each be a branch
+at any time. Item 23 is small, and best done before anything else changes how undo
 keeps marks. Items 11 and 12 change how the screen is drawn and need plans of
 their own. The clearer errors in item 19 are postponed, as they could change
 many system tests. Item 22 was rejected.
