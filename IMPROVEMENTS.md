@@ -74,7 +74,7 @@ machines; in Go they could be lifted or raised a long way.
 
 Done: `UL/name/` records what is typed, and done with the mouse, as a command
 procedure in a frame, to be read, edited and run. `UR` is not needed, as `EX`
-runs it. The design is in `docs/MACROS.md`.
+runs it. The design is in `docs/archive/MACROS.md`.
 
 `CmdUserLearn` and `CmdUserRecall` exist as commands with no
 implementation. Spans cover some of the same ground, but recording

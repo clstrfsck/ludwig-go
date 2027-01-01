@@ -1,5 +1,9 @@
 # Recording a procedure
 
+> **Archived.** This plan is complete and kept as a historical record, not a
+> list of work. It says why a script is written as it is, and what will not
+> match. `SPECIFICATION.md` has the exact rules.
+
 This is a design, built a step at a time. `UL` (Learn) writes down what is done at
 the keyboard as a command procedure, to be read, edited and then run. The result is a
 first draft, not an exact replay. All of it is built.
