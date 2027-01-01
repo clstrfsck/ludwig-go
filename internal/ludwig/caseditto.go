@@ -112,6 +112,7 @@ func caseDittoCommand(frame *Frame, command Commands, rept LeadParam, count int,
 		saved = saveDotLine(frame)
 	}
 
+	presses := 0
 	kind := commandKindOf(command)
 	var otherLine *text.Line
 	switch command {
@@ -198,6 +199,7 @@ func caseDittoCommand(frame *Frame, command Commands, rept LeadParam, count int,
 			// Reposition dot
 			frame.Dot.Col = newCol
 			cmdStatus = true
+			presses++
 		}
 
 		if fromSpan {
@@ -254,6 +256,9 @@ func caseDittoCommand(frame *Frame, command Commands, rept LeadParam, count int,
 			oldDotCol,
 			frame.Marks[text.MarkEquals],
 		)
+		if presses > 1 {
+			recorder.equalsLeft()
+		}
 	}
 	return cmdStatus || !fromSpan
 }
