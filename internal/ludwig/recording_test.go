@@ -805,6 +805,17 @@ func TestRecordingAQuitThatIsDeclined(t *testing.T) {
 	})
 }
 
+func TestRecordingACloseThatIsCancelled(t *testing.T) {
+	checkRecordings(t, recordedText, []recordable{
+		{name: "InTheSameFrame", setUp: withInputFile, keys: []any{"x", terminal.CloseKey, "c", "z"},
+			want: []string{"I/xz/"},
+			text: "xza foo b|foo foo c|third line|last foo"},
+		{name: "FromAnotherFrame", setUp: withInputFile, keys: []any{"x", ctrlA, `\edother`, enter, terminal.CloseKey, "c", "z"},
+			want: []string{"I/x/", "ED/other/", "ED/LUDWIG/", "I/z/"},
+			text: "xza foo b|foo foo c|third line|last foo"},
+	})
+}
+
 func TestRecordingWhatAnInterruptLeaves(t *testing.T) {
 	newLine, atTheEnd := withOption(text.OptNewLine), markPlace{5, 1}
 	checkRecordings(t, recordedText, []recordable{

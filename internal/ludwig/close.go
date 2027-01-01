@@ -18,12 +18,13 @@ const MsgNotAllSaved text.Error = "Not everything could be saved, so the window 
 // closeCommand quits, as the user has asked for the window to be closed,
 // unless settleEdits stops it.
 func closeCommand(frame *Frame, fs *FileState) (*Frame, bool) {
-	frame, settled, err := settleEdits(frame, fs)
+	shown, settled, err := settleEdits(frame, fs)
+	recorder.broughtTo(frame, shown, recordedPlaceOf(shown.Dot))
 	if !settled {
 		ShowMessage(err)
-		return frame, err == nil
+		return shown, err == nil
 	}
-	return quitCommand(frame, fs)
+	return quitCommand(shown, fs)
 }
 
 // settleEdits asks what to do with any unsaved edits, and saves them or marks

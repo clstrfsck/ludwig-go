@@ -38,8 +38,8 @@ func (r *recording) mouseMoved(by string) {
 	}
 }
 
-// broughtTo notes that asking whether to quit went from one frame to another, or the
-// same one, and moved Dot there from where it was.
+// broughtTo notes that asking whether to quit or close went from one frame to another,
+// or the same one, where Dot was at was.
 func (r *recording) broughtTo(from, to *Frame, was recordedPlace) {
 	s := r.noting()
 	if s == nil {
