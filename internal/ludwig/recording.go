@@ -26,6 +26,9 @@ type recording struct {
 	// undone holds, for each frame, what redoing each step undone in it puts
 	// back, the next last. It is nil for a step from before the recording.
 	undone map[*text.Frame][][]*recordedStep
+	// bound are the keys that have been bound, which have no meaning yet when a script that
+	// binds them is compiled.
+	bound map[int]bool
 	// undoneTo is where undoing last left Dot in each frame.
 	undoneTo map[*text.Frame]recordedPlace
 }
@@ -393,12 +396,14 @@ func (r *recording) commandBegins() {
 }
 
 // keyIsCommand notes that the last key of the command line is the command bound
-// to it, which is written in its place if it is not a character that names it.
+// to it, which is written in its place unless it is a character that will name it when the
+// script is compiled.
 func (r *recording) keyIsCommand(b *keyBinding) {
 	if r == nil || r.open == nil {
 		return
 	}
-	if last := &r.open.keys[len(r.open.keys)-1]; !unicode.IsPrint(rune(last.key)) {
+	last := &r.open.keys[len(r.open.keys)-1]
+	if !unicode.IsPrint(rune(last.key)) || r.bound[text.KeyToUpper(last.key)] {
 		a := bindingAction(b)
 		a.params = paramsOf(b.Tpar)
 		// The command line carries on after a key's procedure that fails.
@@ -408,6 +413,17 @@ func (r *recording) keyIsCommand(b *keyBinding) {
 			last.text = a.written().String() + "\n" // A comment ends with its line.
 		}
 	}
+}
+
+// keyBound notes that UK has bound key.
+func (r *recording) keyBound(key int) {
+	if r == nil {
+		return
+	}
+	if r.bound == nil {
+		r.bound = map[int]bool{}
+	}
+	r.bound[text.KeyToUpper(key)] = true
 }
 
 // askLine notes the command line just compiled, whose first instruction is in.

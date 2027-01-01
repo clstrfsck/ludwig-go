@@ -176,6 +176,7 @@ func userKey(frame *Frame, c *compiler, frameHeap *Frame, key *text.TPar, strng 
 		*binding = keyBinding{Command: CmdExtended, Code: code, Procedure: inBrackets(strng, code.End)}
 		keySpan.Code = nil
 	}
+	recorder.keyBound(keyCode)
 	return frame, nil
 }
 

@@ -1394,7 +1394,9 @@ one command to a line:
 - A reply to a prompt is written as the command's parameter.
 - A search is written if a match was accepted, with a count of the matches it took to get
   there, and a replace that asked as the replacements that were agreed to.
-- A command line in brackets is written as it was typed.
+- A command line in brackets is written as it was typed, but for a key that does not print, or
+  that was bound during the recording. Its command or procedure is written in its place, as the
+  key may mean nothing when the script is compiled.
 - What was undone is left out, unless it was redone. So is a command that failed, but if it did
   something first it is written with an empty exit handler.
 - Undoing does not take back a mark, span, option, key, keyboard mode or frame that a command

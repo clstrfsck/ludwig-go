@@ -568,6 +568,28 @@ func TestRecordingAKeysProcedure(t *testing.T) {
 	})
 }
 
+// TestRecordingAKeyBoundWhileRecording checks that a command line does not use a key that
+// has no meaning until the script that it is in has run.
+func TestRecordingAKeyBoundWhileRecording(t *testing.T) {
+	checkRecordings(t, recordedText, []recordable{
+		{name: "ToAProcedure", keys: []any{"y", `\uk#`, enter, "a i/r/", enter, `\(#)`},
+			want: []string{"I/y/", "UK|#|a i/r/|", "((a i/r/)[])"},
+			text: "ya foo b|rfoo foo c|third line|last foo"},
+		{name: "WithACountAndAHandler", keys: []any{`\uk#`, enter, "a d", enter, `\(2# [a] d)`},
+			want: []string{"UK/#/a d/", "((2(a d)[]) [a] d)"},
+			text: "a foo b|oo foo c|hird line|ast foo"},
+		{name: "ToOneCommand", keys: []any{`\uk#`, enter, "g/foo/", enter, `\(# d)`},
+			want: []string{"UK|#|g/foo/|", "(G/foo/ d)"},
+			text: "a foob|foo foo c|third line|last foo"},
+		{name: "ThatNamedACommand", keys: []any{`\ukk`, enter, "a d", enter, `\(k d)`},
+			want: []string{"UK/k/a d/", "((a d)[] d)"},
+			text: "a foo b|o foo c|third line|last foo"},
+		{name: "ByItself", keys: []any{`\uk#`, enter, "a d", enter, `\#`},
+			want: []string{"UK/#/a d/", "(a d)"},
+			text: "a foo b|oo foo c|third line|last foo"},
+	})
+}
+
 func TestRecordingInTheNewCommandSet(t *testing.T) {
 	newSet := func(*testing.T, *Frame, *Editor, *fakeTerminal) { loadCommands(false) }
 	checkRecordings(t, recordedText, []recordable{
