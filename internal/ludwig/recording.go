@@ -458,6 +458,16 @@ func (s *recordedStep) finish(ok bool) {
 		last.failed = true
 	}
 	s.actions = append(s.actions, done...)
+	if asked.switchesMode() {
+		// Typed, it sets the Equals mark, which EP does not.
+		s.noteMove(recordedPlaceOf(s.frame.Dot), "")
+	}
+}
+
+// switchesMode reports whether the command changes the keyboard mode as it was typed,
+// but in a script would insert or overtype text.
+func (c *askedCommand) switchesMode() bool {
+	return FileData.OldCmds && c.kind == command && takesTextOnlyInSpans(c.command)
 }
 
 // actions returns the commands that do what the command did in frame, given how
@@ -470,12 +480,10 @@ func (c *askedCommand) actions(frame *Frame) []action {
 	switch a.command {
 	case CmdNoop, CmdHelp, CmdExitSuccess, CmdResizeWindow:
 		return nil
-	case CmdInsertText, CmdOvertypeText:
-		if FileData.OldCmds {
-			// In a script they would insert or overtype text, not change the mode.
-			mode := map[Commands]keyboardMode{CmdInsertText: modeInsert, CmdOvertypeText: modeOvertype}
-			return []action{settingMode(mode[a.command])}
-		}
+	}
+	if c.switchesMode() {
+		mode := map[Commands]keyboardMode{CmdInsertText: modeInsert, CmdOvertypeText: modeOvertype}
+		return []action{settingMode(mode[a.command])}
 	}
 	if CmdTable.Attributes[a.command].TpCount >= 0 || a.rept != LeadParamMinus {
 		a.params = c.params(frame)

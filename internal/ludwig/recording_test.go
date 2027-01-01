@@ -495,7 +495,7 @@ func TestRecordingWhatDependsOnTheKeyboardMode(t *testing.T) {
 			want: []string{"EP/K=O/", "EP/K=I/", "\""},
 			text: "a foo b|afoo foo c|third line|last foo"},
 		{name: "SetToWhatItWasAndRedoneLater", setUp: both(overtype, withProcedure("EP/K=O/ D")), at: markPlace{1, 5}, keys: []any{`\~`, ctrlUnderscore, `\i`, ctrlY, `\(uc)`},
-			want: []string{"EP/K=I/", "(EP/K=O/ D)", "EP/K=I/", "(uc)"},
+			want: []string{"EP/K=I/", "UM/+0,5/", "(EP/K=O/ D)", "EP/K=I/", "(uc)"},
 			text: "a fo\\ b|foo foo c|third line|last foo"},
 		{name: "ACommandModeSetInAProcedure", setUp: both(overtype, withProcedure(`-\ D`)), keys: []any{`\~`, `\`, `\(uc)`},
 			want: []string{`(-\ D)`, `\`, "EP/K=O/", "(uc)"},
