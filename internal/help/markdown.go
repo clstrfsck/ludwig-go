@@ -49,8 +49,9 @@ type block struct {
 	// marker is what starts a list item, such as "- ".
 	marker string
 	spans  []Span
-	// lines are the lines of a fenced block.
-	lines []string
+	// lines are the lines of a fenced block, and lineStyle is their style.
+	lines     []string
+	lineStyle Style
 	// headings are the cells of a table's first row, if any has text, and
 	// cells are those of the others.
 	headings [][]Span
@@ -73,6 +74,7 @@ var (
 	commentStart = "<!--"
 	commentEnd   = "-->"
 	fence        = "```"
+	textFence    = "```text"
 )
 
 // parse reads a help file, which is in a small part of Markdown: headings,
@@ -124,7 +126,11 @@ func (p *parser) add(line string) {
 	case p.entry == nil:
 	case strings.HasPrefix(content, fence):
 		if p.inFence = !p.inFence; p.inFence {
-			p.start(block{kind: verbatim, indent: len(line) - len(content)})
+			style := Code
+			if strings.TrimSpace(content) == textFence {
+				style = Plain
+			}
+			p.start(block{kind: verbatim, indent: len(line) - len(content), lineStyle: style})
 		}
 		p.open = false
 	case p.inFence:

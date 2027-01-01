@@ -89,6 +89,13 @@ func TestHeadings(t *testing.T) {
 	assert.Equal(t, []Span{{"#### D", Plain}}, page[4].Spans)
 }
 
+func TestFencesAreCodeUnlessText(t *testing.T) {
+	page := entryOf(t, "```\na *b*\n```\n\n```text\nc `d`\n```\n").Pages(40, 10)[0]
+
+	assert.Equal(t, []Span{{"  a *b*", Code}}, page[2].Spans)
+	assert.Equal(t, []Span{{"  c `d`", Plain}}, page[4].Spans)
+}
+
 func TestLayout(t *testing.T) {
 	tests := []struct {
 		name, source string

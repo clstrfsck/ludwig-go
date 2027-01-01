@@ -9,7 +9,8 @@ rest can be second- and third-level headings, paragraphs, lists, tables,
 definitions, fenced blocks, `code`, **labels** and *placeholders*. A definition
 is a line with a term, and then one that starts with a colon. A | in a table
 has a \ before it. Text in a fenced block is shown as it is, and should be at
-most 77 columns wide. Ludwig fits pages to the screen.
+most 77 columns wide. It is shown as code, unless "text" follows the opening
+fence. Ludwig fits pages to the screen.
 -->
 
 # 0 Help for Ludwig users
@@ -1348,7 +1349,7 @@ Note that ER itself does not leave a back reference.
 
 Shows the current frame's status in a message, which the next key clears:
 
-```
+```text
 src/main.c: line 120, column 14, modified, insert
 ```
 
@@ -1382,7 +1383,7 @@ command ER), the procedure can be re-compiled and executed.
 
 If the procedure fails, a message says where it stopped, for example:
 
-```
+```text
 Stopped at line 3 of FIX: G/foo/
 ```
 
@@ -2615,7 +2616,7 @@ block of non-blank lines.
 
 **EXAMPLES:**
 
-```
+```text
 before:           Dot
                   v
          hello there freddy
@@ -2627,7 +2628,7 @@ after:   -YA   0YA   1YA
 
 # YC CENTRE LINE
 
-```
+```text
           |                                                      |
             Centre Line places the current line between the left
             and right margins, with an equal number of blanks at
@@ -2683,7 +2684,7 @@ Left and Right Justified
 
 # YJ LINE JUSTIFY
 
-```
+```text
   Line Justify expands the current line by inserting spaces between words so
 that the line  fits between the margins.   If text protrudes to  the left of
 the  left margin  the protruding  text is  not  modified.  The  line is  not
@@ -2719,7 +2720,7 @@ contiguous block of non-blank lines.
 
 # YR ALIGN RIGHT
 
-```
+```text
      Align Right places the last character of the last word of the current
 line on the right margin.  If the line protrudes to the right of the right
  margin the text is not modified.  The Dot is placed on the left margin of

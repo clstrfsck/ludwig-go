@@ -145,7 +145,7 @@ func (l *layout) addVerbatim(b block) {
 		if line == "" {
 			l.add(nil)
 		} else {
-			l.add([]Span{{indent + line, Plain}})
+			l.add([]Span{{indent + line, b.lineStyle}})
 		}
 		l.keepNext = false
 	}
