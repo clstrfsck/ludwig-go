@@ -187,6 +187,7 @@ outerLoop:
 						terminal.Beep()
 						frame.Dot.Col--
 						recorder.tried(CmdLeft, LeadParamNone, 1, true)
+						recorder.equalsLeft()
 						terminal.MoveCurs(
 							dotScreenCol(frame),
 							frame.Dot.Line.ScrRowNr(),
