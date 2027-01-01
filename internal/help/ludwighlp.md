@@ -2690,8 +2690,8 @@ the  left margin  the protruding  text is  not  modified.  The  line is  not
 modified if the  next line is blank.   If the line protrudes  past the right
 margin  the command  fails.   >YJ  justifies an  entire  paragraph from  Dot
 onward, but will  not expand the last line of  the paragraph.  3YJ justifies
-the next 3 lines, but will not expand the last line of the paragraph if it is
-one of them. Dot is placed on the left margin of the next line.
+the next  3 lines, but will not expand the last  line of the paragraph if it
+is one of them. Dot is placed on the left margin of the next line.
 ```
 
 Suggested use to justify a paragraph is as follows :
