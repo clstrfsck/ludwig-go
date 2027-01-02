@@ -64,22 +64,6 @@ func IsDelimiter(ch rune) bool {
 	return unicode.In(ch, unicode.P, unicode.S)
 }
 
-// IsWordElement reports whether ch belongs to the given word-character set:
-// 0 is whitespace, and 1 is everything else, so a character that cannot be
-// printed, such as a control character or a zero-width space, is part of the
-// word it is in. The word commands look for the set a character is in by
-// trying each in turn, so every character must be in one.
-func IsWordElement(set int, ch rune) bool {
-	switch set {
-	case 0:
-		return unicode.IsSpace(ch)
-	case 1:
-		return !unicode.IsSpace(ch)
-	default:
-		return false
-	}
-}
-
 // KeyToUpper uppercases a key code that can have a binding, up to
 // MaxBindableChar, leaving other codes unchanged.
 func KeyToUpper(key int) int {

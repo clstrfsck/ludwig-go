@@ -190,7 +190,7 @@ Then the classes, recorded in `SPECIFICATION.md` (10.2 and 10.4):
   just up to U+00FF. `*E` now treats letters in any script as letters; it
   used to capitalise every Cyrillic letter.
 - The word commands do not use `IsLetter`: a word is a run of characters
-  that are not space (`text.IsWordElement`). What changed for them is
+  that are not space (`unicode.IsSpace`). What changed for them is
   `IsSpace`, so Unicode spaces such as U+3000 now separate words. The
   second word set used to be printable characters that are not space, which
   left a control character or a zero-width space in neither set; with Dot on

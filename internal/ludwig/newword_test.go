@@ -472,15 +472,84 @@ func TestAdvanceToEndOfParagraphStopsAtTheLineLimit(t *testing.T) {
 	assert.Equal(t, markPlace{1, text.MaxStrLenP}, placeOf(frame.Dot))
 }
 
-func TestAdvanceToEndOfParagraphOverAFormFeed(t *testing.T) {
-	frame, ed, _ := commandFrame(t, "one\f", "two", "", "three")
-	loadCommands(false)
-	putDot(frame, markPlace{1, 2})
+func TestWordsAndParagraphsAroundWhiteSpace(t *testing.T) {
+	for name, space := range map[string]string{
+		"FormFeed": "\f", "VerticalTab": "\v", "NoBreakSpace": "\u00a0", "IdeographicSpace": "\u3000",
+		"LineSeparator": "\u2028", "NextLine": "\u0085",
+	} {
+		lines := []string{"one" + space, space + "two", space + space, space + " three", "four" + space + "five"}
+		for _, tc := range []struct {
+			command   string
+			dot, want markPlace
+		}{
+			{"AW", markPlace{1, 2}, markPlace{2, 2}},
+			{"AW", markPlace{1, 4}, markPlace{2, 2}},
+			{"AW", markPlace{4, 4}, markPlace{5, 1}},
+			{"AW", markPlace{5, 1}, markPlace{5, 6}},
+			{"AW", markPlace{2, 2}, markPlace{}},
+			{"AW", markPlace{3, 1}, markPlace{}},
+			{"0AW", markPlace{1, 4}, markPlace{1, 1}},
+			{"0AW", markPlace{2, 1}, markPlace{1, 1}},
+			{"0AW", markPlace{3, 2}, markPlace{}},
+			{"0AW", markPlace{4, 1}, markPlace{}},
+			{"-AW", markPlace{2, 3}, markPlace{1, 1}},
+			{"-AW", markPlace{5, 7}, markPlace{5, 1}},
+			{"-AW", markPlace{4, 4}, markPlace{}},
+			{">AW", markPlace{1, 2}, markPlace{2, 6}},
+			{"<AW", markPlace{5, 7}, markPlace{4, 3}},
+			{"AP", markPlace{1, 2}, markPlace{4, 3}},
+			{"AP", markPlace{3, 1}, markPlace{4, 3}},
+			{"AP", markPlace{4, 1}, markPlace{4, 3}},
+			{"0AP", markPlace{2, 1}, markPlace{1, 1}},
+			{"0AP", markPlace{3, 2}, markPlace{1, 1}},
+			{"0AP", markPlace{4, 1}, markPlace{4, 3}},
+			{"-AP", markPlace{5, 2}, markPlace{1, 1}},
+			{"<AP", markPlace{5, 2}, markPlace{1, 1}},
+		} {
+			t.Run(fmt.Sprint(name, tc.command, tc.dot), func(t *testing.T) {
+				frame, ed, _ := commandFrame(t, lines...)
+				loadCommands(false)
+				putDot(frame, tc.dot)
 
-	_, ok := runCommands(t, frame, ed, ">AW")
+				_, ok := runCommands(t, frame, ed, tc.command)
 
-	assert.True(t, ok)
-	assert.Equal(t, markPlace{2, 5}, placeOf(frame.Dot))
+				if tc.want == (markPlace{}) {
+					assert.False(t, ok)
+					assert.Equal(t, tc.dot, placeOf(frame.Dot))
+					return
+				}
+				assert.True(t, ok)
+				assert.Equal(t, tc.want, placeOf(frame.Dot))
+			})
+		}
+	}
+}
+
+func TestDeletingWordsAndParagraphsAroundWhiteSpace(t *testing.T) {
+	for _, space := range []string{"\f", "\v", "\u00a0", "\u3000"} {
+		lines := []string{"one" + space, "two", space, "three"}
+		for _, tc := range []struct {
+			command string
+			dot     markPlace
+			want    []string
+		}{
+			{"DW", markPlace{1, 2}, []string{"", "two", space, "three"}},
+			{"DP", markPlace{1, 2}, []string{"three"}},
+			{"DP", markPlace{3, 1}, []string{"three"}},
+			{"-DP", markPlace{4, 1}, []string{"three"}},
+		} {
+			t.Run(fmt.Sprintf("%q%s%v", space, tc.command, tc.dot), func(t *testing.T) {
+				frame, ed, _ := commandFrame(t, lines...)
+				loadCommands(false)
+				putDot(frame, tc.dot)
+
+				_, ok := runCommands(t, frame, ed, tc.command)
+
+				assert.True(t, ok)
+				assert.Equal(t, tc.want, frameText(frame))
+			})
+		}
+	}
 }
 
 func TestCurrentParagraph(t *testing.T) {

@@ -3,6 +3,8 @@
 package ludwig
 
 import (
+	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -675,4 +677,24 @@ func TestWordDeleteWord(t *testing.T) {
 		assert.Error(t, err)
 		assert.Equal(t, 3, frame.Dot.Col) // dot restored
 	})
+}
+
+func TestFillKeepsWhiteSpaceThatIsNotBlank(t *testing.T) {
+	for _, space := range []string{"\f", "\u00a0", "\u3000"} {
+		for _, tc := range []struct{ name, before, after string }{
+			{"DoesNotBreakInAWord", "one two|3" + space + "km four", "one two|3" + space + "km four"},
+			{"KeepsWhatDoesNotFit", "one|two34 " + space, "one two34|" + space},
+			{"StopsAtALineOfIt", "one|two|" + space + "|six", "one two|" + space + "|six"},
+			{"LeavesALineOfItAlone", space + "|one", space + "|one"},
+		} {
+			t.Run(fmt.Sprintf("%s%q", tc.name, space), func(t *testing.T) {
+				frame, ed, _ := commandFrame(t, strings.Split(tc.before, "|")...)
+				frame.MarginLeft, frame.MarginRight = 1, 9
+
+				runCommands(t, frame, ed, ">YF")
+
+				assert.Equal(t, tc.after, strings.Join(frameText(frame), "|"))
+			})
+		}
+	}
 }
