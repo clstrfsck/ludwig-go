@@ -4,14 +4,6 @@ package ludwig
 
 import "ludwig-go/internal/text"
 
-func startsParagraph(line *text.Line) bool {
-	return line.Prev() == nil || wordsEnd(line.Prev()) == 0
-}
-
-func endsParagraph(line *text.Line) bool {
-	return line.Next() == nil || wordsEnd(line.Next()) == 0
-}
-
 // currentWord positions the mark at the start of the current word
 func currentWord(dot *text.Mark) bool {
 	end := wordsEnd(dot.Line)
@@ -190,8 +182,8 @@ func currentParagraph(dot *text.Mark) bool {
 // the one it is on if it is in the indentation of the first line.
 func nextParagraph(dot *text.Mark) bool {
 	line := dot.Line
-	// A line of only Unicode spaces has an end but no first word, so look for the
-	// word only if the mark is before the end.
+	// firstWord needs a word to find. A blank line has none, but it has no column
+	// before its end either.
 	if startsParagraph(line) && dot.Col < wordsEnd(line) && dot.Col < firstWord(line) {
 		dot.Col = firstWord(line)
 		return true

@@ -4,6 +4,7 @@ package ludwig
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -427,6 +428,50 @@ func TestNewwordAdvanceWord(t *testing.T) {
 	})
 }
 
+func TestAdvanceFromPastTheEndOfALine(t *testing.T) {
+	for _, tc := range []struct {
+		command   string
+		dot, want markPlace
+	}{
+		{"0AW", markPlace{1, 12}, markPlace{1, 1}},
+		{"0AW", markPlace{2, 7}, markPlace{2, 3}},
+		{"0AW", markPlace{2, 8}, markPlace{}},
+		{"0AW", markPlace{5, 5}, markPlace{}},
+		{">AW", markPlace{1, 12}, markPlace{2, 7}},
+		{">AW", markPlace{2, 7}, markPlace{2, 7}},
+		{">AW", markPlace{2, 8}, markPlace{}},
+		{">AW", markPlace{5, 5}, markPlace{}},
+		{">AP", markPlace{2, 8}, markPlace{5, 4}},
+	} {
+		t.Run(fmt.Sprint(tc.command, tc.dot), func(t *testing.T) {
+			frame, ed, _ := commandFrame(t, "one", "  two", "", "three")
+			loadCommands(false)
+			frame.MarginLeft = 4
+			putDot(frame, tc.dot)
+
+			_, ok := runCommands(t, frame, ed, tc.command)
+
+			if tc.want == (markPlace{}) {
+				assert.False(t, ok)
+				assert.Equal(t, tc.dot, placeOf(frame.Dot))
+				return
+			}
+			assert.True(t, ok)
+			assert.Equal(t, tc.want, placeOf(frame.Dot))
+		})
+	}
+}
+
+func TestAdvanceToEndOfParagraphStopsAtTheLineLimit(t *testing.T) {
+	frame, ed, _ := commandFrame(t, strings.Repeat("x", text.MaxStrLenP-1))
+	loadCommands(false)
+
+	_, ok := runCommands(t, frame, ed, ">AW")
+
+	assert.True(t, ok)
+	assert.Equal(t, markPlace{1, text.MaxStrLenP}, placeOf(frame.Dot))
+}
+
 func TestAdvanceToEndOfParagraphOverAFormFeed(t *testing.T) {
 	frame, ed, _ := commandFrame(t, "one\f", "two", "", "three")
 	loadCommands(false)
@@ -733,17 +778,20 @@ func TestAdvanceParagraphCommandInIndentation(t *testing.T) {
 		{"AP", second, first, markPlace{3, 3}},
 		{"0AP", second, first, markPlace{3, 3}},
 		{"-AP", second, first, markPlace{1, 3}},
-		{"-2AP", markPlace{5, 1}, first, markPlace{1, 3}},
-		{"@1AP", markPlace{5, 1}, second, markPlace{3, 3}},
-		{"@1AP", markPlace{5, 1}, first, markPlace{1, 3}},
+		{"-2AP", markPlace{6, 1}, first, markPlace{1, 3}},
+		{"@1AP", markPlace{6, 1}, second, markPlace{3, 3}},
+		{"@1AP", markPlace{6, 1}, first, markPlace{1, 3}},
 		{"AP", first, second, markPlace{1, 3}},
 		{"0AP", first, second, markPlace{1, 3}},
 		{"-AP", first, second, markPlace{}},
-		{"<AP", markPlace{5, 1}, second, markPlace{1, 3}},
+		{"<AP", markPlace{6, 1}, second, markPlace{1, 3}},
 		{"<AP", first, second, markPlace{1, 3}},
+		{"AP", markPlace{4, 1}, first, markPlace{6, 3}},
+		{"AP", markPlace{2, 1}, first, markPlace{3, 3}},
+		{"AP", markPlace{8, 1}, first, markPlace{9, 3}},
 	} {
 		t.Run(fmt.Sprint(tc.command, tc.dot, tc.mark), func(t *testing.T) {
-			frame, ed, _ := commandFrame(t, "  one", "", "  two", "", "  three")
+			frame, ed, _ := commandFrame(t, "  one", "", "  two", "  more", "", "  three", "", "", "  four")
 			loadCommands(false)
 			putDot(frame, tc.dot)
 			frame.Marks[1] = text.MarkCreate(frame.LineFromNumber(tc.mark[0]), tc.mark[1], nil)
