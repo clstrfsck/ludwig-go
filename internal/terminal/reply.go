@@ -20,9 +20,10 @@ func GetInput(prompt string, getLen int) (*text.Str, int) {
 }
 
 // GetHelpedInput is GetInput with help for the reply. TAB and BACK-TAB
-// complete it, and UP-ARROW and DOWN-ARROW bring back earlier ones. RETURN on
-// a reply that has something wrong says what, beside it, and leaves it to be
-// changed; RETURN again takes it as it is.
+// complete it, and UP-ARROW and DOWN-ARROW bring back earlier ones; each works
+// on the whole reply, and leaves the cursor at its end. RETURN on a reply that
+// has something wrong says what, beside it, and leaves it to be changed; RETURN
+// again takes it as it is.
 func GetHelpedInput(prompt string, getLen int, help ReplyHelp) (*text.Str, int) {
 	ShowPrompt(prompt)
 
@@ -118,7 +119,7 @@ func (l *replyLine) press(key int) bool {
 	}
 	ends := key == CR || key == NL
 	if l.help.Key != nil && !ends {
-		if becomes, ok, handled := l.help.Key(key, l.typed()); handled {
+		if becomes, ok, handled := l.help.Key(key, l.typed(), l.cursor == l.len); handled {
 			if !l.replace(becomes, ok) {
 				Beep()
 			}
@@ -139,7 +140,10 @@ func (l *replyLine) press(key int) bool {
 	case tabbed:
 		ok = l.replace(l.completing.press(l.typed(), key == BackTabKey))
 	case key == UpKey, key == DownKey:
-		ok = l.replace(l.recalling.press(l.typed(), key == UpKey))
+		var recalled string
+		if recalled, ok = l.recalling.press(l.typed(), key == UpKey); ok {
+			l.replace(recalled, ok)
+		}
 	case key == keyLeft:
 		ok = l.cursor > 0
 		l.cursor = l.before(l.cursor)

@@ -102,6 +102,57 @@ func TestPastingInTheMiddleOfAReply(t *testing.T) {
 	assert.Equal(t, "abc!d", reply.Slice(1, n))
 }
 
+func TestCompletionAndRecallTakeTheWholeReply(t *testing.T) {
+	help := terminal.ReplyHelp{
+		Complete: func(reply string) []string {
+			return slices.DeleteFunc([]string{"header", "help"}, func(name string) bool { return !strings.HasPrefix(name, reply) })
+		},
+		Earlier: []string{"old", "new"},
+	}
+	up, down := terminal.UpKey, terminal.DownKey
+	for _, tc := range []struct {
+		name  string
+		keys  []any
+		want  string
+		beeps int
+	}{
+		{"TabFromTheMiddle", []any{"hea", leftKey, tabKey, "!"}, "header!", 0},
+		{"TabAsFarAsTheyAgree", []any{"h", leftKey, tabKey, "!"}, "he!", 1},
+		{"TabWithNoMatch", []any{"ab", leftKey, tabKey, "!"}, "ab!", 1},
+		{"MovingEndsGoingThroughMatches", []any{"he", tabKey, leftKey, tabKey, "!"}, "header!", 1},
+		{"UpFromTheMiddle", []any{"ab", leftKey, up, "!"}, "new!", 0},
+		{"DownFromTheMiddle", []any{"ab", up, leftKey, down, "!"}, "ab!", 0},
+		{"UpWithNothingEarlierStaysPut", []any{up, up, leftKey, up, "!"}, "ol!d", 1},
+		{"ARecalledReplyIsChanged", []any{up, leftKey, charKey, "t"}, "net", 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ft := useFakeTerminal(t, 40, 3)
+			typeAll(ft, append(tc.keys, retKey)...)
+
+			reply, n := terminal.GetHelpedInput("? ", 20, help)
+
+			assert.Equal(t, tc.want, reply.Slice(1, n))
+			assert.Equal(t, tc.beeps, ft.beeps)
+		})
+	}
+}
+
+func TestChangingTheMiddleOfAReplyThatWasQueried(t *testing.T) {
+	ft := useFakeTerminal(t, 50, 2)
+	typeAll(ft, "haeder", retKey, homeKey, rightKey, charKey, rightKey, "a", retKey)
+
+	reply, n := terminal.GetHelpedInput("? ", 20, terminal.ReplyHelp{Check: func(reply string) string {
+		if reply != "header" {
+			return "Wrong"
+		}
+		return ""
+	}})
+
+	require.False(t, terminal.Interrupted())
+	assert.Equal(t, "header", reply.Slice(1, n))
+	assert.Equal(t, "? header", ft.Row(1))
+}
+
 func TestALongReplyScrollsWithTheCursor(t *testing.T) {
 	for _, tc := range []struct {
 		name string
