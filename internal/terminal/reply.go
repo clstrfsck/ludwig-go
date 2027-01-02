@@ -12,8 +12,9 @@ import (
 const minReplyCells = 10
 
 // GetInput shows a prompt and reads a reply of up to getLen characters, which
-// ends at RETURN or an interrupt. It returns the reply and its length. A
-// reply too long for the row scrolls sideways, so that its end is shown.
+// ends at RETURN or an interrupt. It returns the reply and its length. The
+// reply can be changed anywhere along it, and one too long for the row scrolls
+// sideways to keep the cursor in view.
 func GetInput(prompt string, getLen int) (*text.Str, int) {
 	return GetHelpedInput(prompt, getLen, ReplyHelp{})
 }
@@ -70,6 +71,8 @@ type replyLine struct {
 	help       ReplyHelp
 	str        *text.Str
 	len        int
+	cursor     int // how many characters are before the cursor
+	from       int // how many are scrolled off the left of the row
 	maxLen     int
 	column     int // where on the screen the reply starts
 	row        int
@@ -137,9 +140,20 @@ func (l *replyLine) press(key int) bool {
 		ok = l.replace(l.completing.press(l.typed(), key == BackTabKey))
 	case key == UpKey, key == DownKey:
 		ok = l.replace(l.recalling.press(l.typed(), key == UpKey))
-	case l.len > 0 && (key == BS || key == DEL):
-		l.str.Set(l.len, ' ')
-		l.len--
+	case key == keyLeft:
+		ok = l.cursor > 0
+		l.cursor = l.before(l.cursor)
+	case key == keyRight:
+		ok = l.cursor < l.len
+		l.cursor = l.after(l.cursor)
+	case key == keyHome:
+		l.cursor = 0
+	case key == keyEnd:
+		l.cursor = l.len
+	case l.cursor > 0 && (key == BS || key == DEL):
+		l.remove(l.cursor-1, l.cursor)
+	case l.cursor < l.len && key == keyDeleteChar:
+		l.remove(l.cursor, l.after(l.cursor))
 	case key == PasteKey:
 		// A reply is one line, so a paste gives only its first; the
 		// rest is dropped rather than typed, where a line break would
@@ -149,19 +163,57 @@ func (l *replyLine) press(key int) bool {
 	default:
 		ok = l.add(rune(key))
 	}
+	if l.cursor > 0 && l.markAt(l.cursor) {
+		l.cursor = l.after(l.cursor)
+	}
 	if !ok {
 		Beep()
 	}
 	return false
 }
 
-// add adds r to the reply, and reports whether it could.
+// markAt reports whether the character after the first i is a combining mark,
+// which the cursor does not go in front of.
+func (l *replyLine) markAt(i int) bool {
+	return i < l.len && CharWidth(l.str.Get(i+1)) == 0
+}
+
+// before returns where the character that ends at i starts. Its combining marks
+// are part of it, as they are for after.
+func (l *replyLine) before(i int) int {
+	i = max(i-1, 0)
+	for i > 0 && l.markAt(i) {
+		i--
+	}
+	return i
+}
+
+// after returns where the character that starts at i ends.
+func (l *replyLine) after(i int) int {
+	i = min(i+1, l.len)
+	for l.markAt(i) {
+		i++
+	}
+	return i
+}
+
+// remove takes out what is between from and to, and leaves the cursor there.
+func (l *replyLine) remove(from, to int) {
+	l.str.Erase(to-from, from+1)
+	l.len -= to - from
+	l.cursor = from
+}
+
+// add puts r in at the cursor, and reports whether it could.
 func (l *replyLine) add(r rune) bool {
 	if l.len >= l.maxLen || isControlChar(int(r)) || !unicode.IsPrint(r) {
 		return false
 	}
 	l.len++
-	l.str.SetGrowing(l.len, r)
+	l.cursor++
+	l.str.SetGrowing(l.len, ' ')
+	l.str.Insert(1, l.cursor)
+	l.str.Set(l.cursor, r)
 	return true
 }
 
@@ -176,22 +228,22 @@ func (l *replyLine) addAll(str string) bool {
 	return true
 }
 
-// replace makes str the reply. It returns ok, which came with str.
+// replace makes str the reply, with the cursor at its end. It returns ok, which
+// came with str.
 func (l *replyLine) replace(str string, ok bool) bool {
 	l.str.Fill(' ', 1, l.len)
-	l.len = 0
+	l.len, l.cursor = 0, 0
 	l.addAll(str)
 	return ok
 }
 
-// show draws as much of the end of the reply as fits, with what is wrong with
-// it beside it, and leaves the cursor after the reply.
+// show draws as much of the reply as fits, with what is wrong with it beside it,
+// and leaves the cursor at its place in the reply.
 func (l *replyLine) show() {
 	// What is known of the reply can wait while more is being typed.
 	if l.help.Changed != nil && !KeyPending() {
 		l.help.Changed(l.completing.typedOf(l.typed()), l.typed())
 	}
-	MoveCurs(l.column, l.row)
 	note := ""
 	switch {
 	case l.problem != "":
@@ -201,32 +253,50 @@ func (l *replyLine) show() {
 			note = "  [" + known + "]"
 		}
 	}
-	if note == "" {
-		DisplayStr(l.tail(l.cells), true)
-		return
-	}
 	noteCells := min(StringWidth(note), max(l.cells-minReplyCells, 0))
-	DisplayStr(l.tail(l.cells-noteCells), true)
+	replyCells := l.cells - noteCells
+	l.scroll(replyCells)
+
+	MoveCurs(l.column, l.row)
+	DisplayStr(l.str.Slice(l.from+1, l.cursor-l.from), false)
 	x, y := terminal.CursorPos()
-	Bold()
-	DisplayStr(FirstCells(note, noteCells), false)
-	Normal()
+	rest := l.str.Slice(l.cursor+1, l.len-l.cursor)
+	DisplayStr(FirstCells(rest, replyCells-(x-l.column)), true)
+	if noteCells > 0 {
+		Bold()
+		DisplayStr(FirstCells(note, noteCells), false)
+		Normal()
+	}
 	MoveCurs(x, y)
 }
 
-// tail returns as much of the end of the reply as fits in cells screen cells.
-// It does not start with a combining mark whose base character does not fit.
-func (l *replyLine) tail(cells int) string {
-	first := l.len + 1
-	for i := l.len; i > 0; i-- {
-		charCells := CharWidth(l.str.Get(i))
+// scroll moves the reply along a row of cells screen cells no further than it
+// must to show the characters on both sides of the cursor, and to leave no cells
+// empty while there is more of the reply to show in them.
+func (l *replyLine) scroll(cells int) {
+	// A mark typed at the left of the row joins the character scrolled off it.
+	if l.markAt(l.from) {
+		l.from = l.before(l.from)
+	}
+	latest := min(l.from, l.before(l.cursor), l.firstFitting(l.len, cells))
+	earliest := l.firstFitting(l.after(l.cursor), cells)
+	l.from = min(max(latest, earliest), l.cursor)
+}
+
+// firstFitting returns where to start to show as much as fits in cells screen
+// cells of what is before end. It is not at a combining mark whose base
+// character does not fit.
+func (l *replyLine) firstFitting(end, cells int) int {
+	first := end
+	for i := end - 1; i >= 0; i-- {
+		charCells := CharWidth(l.str.Get(i + 1))
 		if charCells > cells {
 			break
 		}
 		cells -= charCells
-		if charCells > 0 || i == 1 {
+		if charCells > 0 || i == 0 {
 			first = i
 		}
 	}
-	return l.str.Slice(first, l.len-first+1)
+	return first
 }
