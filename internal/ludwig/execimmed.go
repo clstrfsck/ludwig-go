@@ -5,7 +5,6 @@ package ludwig
 import (
 	"fmt"
 	"time"
-	"unicode"
 
 	"ludwig-go/internal/files"
 	"ludwig-go/internal/terminal"
@@ -183,7 +182,7 @@ func takeTyping(frame *Frame, jammed bool) (end typingEnd, nowJammed bool) {
 				return typingInterrupted, false
 			}
 			terminal.TakeBackKey(key)
-			if unicode.IsPrint(rune(key)) && key != CommandIntroducer {
+			if !terminal.EndsText(key) {
 				if frame.Dot.Line.Next() == nil {
 					frame.Dot.Line.RealizeNull()
 				}
@@ -233,7 +232,7 @@ func takeTyping(frame *Frame, jammed bool) (end typingEnd, nowJammed bool) {
 		if terminal.Interrupted() {
 			return typingInterrupted, false
 		}
-		if unicode.IsPrint(rune(key)) && key != CommandIntroducer {
+		if !terminal.EndsText(key) {
 			if wrapLine(frame, key) != nil {
 				return typingRefused, true
 			}
@@ -305,7 +304,7 @@ func discardTypedChar(frame *Frame) bool {
 	if terminal.Interrupted() {
 		return false
 	}
-	if unicode.IsPrint(rune(key)) && key != CommandIntroducer && frame.ownKey(key) == nil {
+	if !terminal.EndsText(key) && frame.ownKey(key) == nil {
 		return true
 	}
 	terminal.TakeBackKey(key)

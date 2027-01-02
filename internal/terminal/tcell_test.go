@@ -81,6 +81,8 @@ func TestTcellMovesTheCursorByLudwigsWidths(t *testing.T) {
 		"\U0001F1E6\U0001F1FA", // the flag of Australia, two regional indicators
 		"\U0001F1E6",           // a regional indicator alone
 		"a\u0897",              // a combining mark newer than tcell's tables
+		"a\u00a0",              // a no-break space
+		"a\u00ad",              // a soft hyphen
 	} {
 		term, _ := mockTcell(t, 20, 1)
 		term.Print(str + "z")
