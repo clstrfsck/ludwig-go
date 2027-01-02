@@ -208,7 +208,7 @@ func TestDeletingToTheEndOfTheLastParagraph(t *testing.T) {
 		oops    []string
 	}{
 		{"FromTheStartOfALine", markPlace{3, 2}, []string{"one", ""}, markPlace{3, 1}, []string{"two three", "four"}},
-		{"FromInsideALine", markPlace{3, 5}, []string{"one", "", "two ", ""}, markPlace{4, 1}, []string{"three", "four"}},
+		{"FromInsideALine", markPlace{3, 5}, []string{"one", "", "two "}, markPlace{4, 1}, []string{"three", "four"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			forDeletionsInEachFrame(t, commandIn{">YD", ""}, func(t *testing.T, d deletion) {
@@ -231,6 +231,17 @@ func TestDeletingToTheEndOfTheLastParagraph(t *testing.T) {
 			})
 		})
 	}
+}
+
+func TestTextInsertedAfterDeletingToTheEndGoesOnALineOfItsOwn(t *testing.T) {
+	frame, ed, ft := commandFrame(t, "two three", "four")
+	putDot(frame, markPlace{1, 5})
+
+	_, ok := runCommands(t, frame, ed, ">YD I'X'")
+
+	require.True(t, ok, ft.Messages())
+	assert.Equal(t, []string{"two ", "X"}, frameText(frame))
+	assert.Equal(t, markPlace{2, 2}, placeOf(frame.Dot))
 }
 
 func TestDeletingNoWordsGoesToTheStartOfTheWord(t *testing.T) {
