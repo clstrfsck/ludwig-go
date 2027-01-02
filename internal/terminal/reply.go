@@ -3,7 +3,6 @@ package terminal
 import (
 	"slices"
 	"strings"
-	"unicode"
 	"unicode/utf8"
 
 	"ludwig-go/internal/text"
@@ -245,7 +244,7 @@ func (l *replyLine) remove(from, to int) {
 
 // add puts r in at the cursor, and reports whether it could.
 func (l *replyLine) add(r rune) bool {
-	if l.len >= l.maxLen || isControlChar(int(r)) || !unicode.IsPrint(r) {
+	if l.len >= l.maxLen || !IsText(r) {
 		return false
 	}
 	l.len++

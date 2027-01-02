@@ -3,8 +3,6 @@
 package ludwig
 
 import (
-	"unicode"
-
 	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
 )
@@ -137,7 +135,7 @@ func execInsertInvisible(s *execState) {
 			s.returned = true
 			return
 		}
-		if unicode.IsPrint(rune(key)) {
+		if terminal.IsText(rune(key)) {
 			i++
 			newStr.SetGrowing(i, rune(key))
 		} else if key == 13 {

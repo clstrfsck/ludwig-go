@@ -83,6 +83,8 @@ func TestTcellMovesTheCursorByLudwigsWidths(t *testing.T) {
 		"a\u0897",              // a combining mark newer than tcell's tables
 		"a\u00a0",              // a no-break space
 		"a\u00ad",              // a soft hyphen
+		"a\u2009",              // a thin space
+		"a\u3000",              // an ideographic space, which is wide
 	} {
 		term, _ := mockTcell(t, 20, 1)
 		term.Print(str + "z")

@@ -108,10 +108,10 @@ func TestNoTwoKeysShareAName(t *testing.T) {
 
 func TestEndsText(t *testing.T) {
 	NewIntroducer('\\')
-	for _, key := range []int{'a', 'é', 'ж', '€', 'ł', 0x1F642, 0xA0, 0xAD} {
+	for _, key := range []int{'a', 'é', 'ж', '€', 'ł', 0x1F642, 0xA0, 0xAD, 0x2009, 0x202F, 0x3000} {
 		assert.False(t, EndsText(key), "%q is text", rune(key))
 	}
-	for _, key := range []int{'\\', 13, 127, 0x80, 0x85, 0x9F, 0x200B, SpecialKeyBase, SpecialKeyBase + 5} {
+	for _, key := range []int{'\\', 13, 127, 0x80, 0x85, 0x9F, 0x200B, 0x2028, SpecialKeyBase, SpecialKeyBase + 5} {
 		assert.True(t, EndsText(key), "%#x ends typed text", key)
 	}
 }

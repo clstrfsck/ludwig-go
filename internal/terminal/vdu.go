@@ -380,17 +380,9 @@ func Use(t Terminal) Terminal {
 
 // Global variables
 var (
-	terminators  map[int]bool
+	introducer   int
 	inInsertMode bool
 )
-
-func init() {
-	terminators = make(map[int]bool)
-}
-
-func isControlChar(key int) bool {
-	return (key >= 0 && key <= 31) || key == 127
-}
 
 // Init opens the terminal, filling in terminalInfo, and reports whether it
 // was opened; see Terminal.Start.
@@ -616,31 +608,27 @@ func TakeBackKey(key int) {
 	terminal.UngetKey(key)
 }
 
-// NewIntroducer sets up terminators for input
+// NewIntroducer sets the command introducer, which ends typed text; see
+// [EndsText].
 func NewIntroducer(key int) {
-	terminators = make(map[int]bool)
-	for k := range unicode.MaxLatin1 + 1 {
-		if unicode.IsControl(k) {
-			terminators[int(k)] = true
-		}
-	}
-	if key > 0 {
-		terminators[key] = true
-	}
+	introducer = key
+}
+
+// IsText reports whether ch is a character that can be typed as text: any that
+// has a glyph, every kind of space, and the soft hyphen. Control characters,
+// the special keys and characters with no glyph, such as a zero-width space,
+// are not.
+func IsText(ch rune) bool {
+	const softHyphen = 0xAD
+	// unicode.IsPrint would leave out every space but U+0020.
+	return unicode.IsGraphic(ch) || ch == softHyphen
 }
 
 // EndsText reports whether key ends a run of typed text, as it does for
-// [GetText]: the control characters (C0, DEL and C1), the command
-// introducer, the special keys, and any character beyond Latin-1 that is
-// not printable. Latin-1's other non-printing characters, the no-break
-// space and the soft hyphen, are text.
+// [GetText]: the command introducer, and any key that is not text; see
+// [IsText].
 func EndsText(key int) bool {
-	// The no-break space is typed on purpose, as Option-Space on a Mac,
-	// although unicode.IsPrint says it is not printable.
-	if key >= 0 && key <= unicode.MaxLatin1 {
-		return terminators[key]
-	}
-	return !unicode.IsPrint(rune(key))
+	return key == introducer || !IsText(rune(key))
 }
 
 // KeyPending reports whether a key has already been typed and is waiting to

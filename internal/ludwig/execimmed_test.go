@@ -28,8 +28,9 @@ const (
 // Characters that are text to type, though unicode.IsPrint says they are not
 // printable.
 const (
-	noBreakSpace = 0xA0
-	softHyphen   = 0xAD
+	noBreakSpace     = 0xA0
+	softHyphen       = 0xAD
+	ideographicSpace = 0x3000
 )
 
 // outOfKeys is what stops the editor once it has no more keys to read.
@@ -153,6 +154,10 @@ func TestTyping(t *testing.T) {
 		{"WrapsAWordAfterOnlyANoBreakSpace", modeInsert, wrap, markPlace{3, 1}, []any{noBreakSpace, " abcdefgh", "i", ctrlA}, "one|two|\u00a0 abcdefgh|i", markPlace{4, 2}, markPlace{4, 1}, 1},
 		{"WrapsANoBreakSpaceWithNowhereToSplit", modeInsert, wrap, markPlace{3, 1}, []any{"abcdefghij", noBreakSpace, "k", ctrlA}, "one|two|abcdefghij|\u00a0k", markPlace{4, 3}, markPlace{4, 1}, 1},
 		{"WrapsANoBreakSpaceAfterOnlyBlanks", modeInsert, wrap, markPlace{3, 1}, []any{"         ", noBreakSpace, noBreakSpace, ctrlA}, "one|two|         \u00a0|\u00a0", markPlace{4, 2}, markPlace{4, 1}, 1},
+		{"AWideSpace", modeInsert, nil, markPlace{1, 2}, []any{ideographicSpace, ctrlA}, "o\u3000ne|two", markPlace{1, 3}, markPlace{1, 2}, 1},
+		{"OvertypesWithAWideSpace", modeOvertype, nil, markPlace{1, 2}, []any{ideographicSpace, ctrlA}, "o\u3000e|two", markPlace{1, 3}, markPlace{1, 2}, 1},
+		{"WrapsAWordBeforeAWideSpace", modeInsert, wrap, markPlace{2, 4}, []any{" threes", ideographicSpace, ctrlA}, "one|two|threes\u3000", markPlace{3, 8}, markPlace{3, 7}, 1},
+		{"AWideSpacePastTheMargin", modeInsert, nil, markPlace{1, 7}, []any{"abcd", "e", ideographicSpace}, "one   abcd|two", markPlace{1, 10}, markPlace{1, 7}, 3},
 		{"ANoBreakSpacePastTheMargin", modeInsert, nil, markPlace{1, 7}, []any{"abcd", noBreakSpace}, "one   abcd|two", markPlace{1, 10}, markPlace{1, 7}, 2},
 		{"ANoBreakSpacePastTheMarginForLong", modeInsert, nil, markPlace{1, 7}, []any{"abcd", "e", noBreakSpace, "f", noBreakSpace}, "one   abcd|two", markPlace{1, 10}, markPlace{1, 7}, 5},
 		{"ANoBreakSpaceOnTheMargin", modeInsert, nil, markPlace{1, 10}, []any{noBreakSpace, "b"}, "one      \u00a0|two", markPlace{1, 10}, markPlace{1, 10}, 2},
