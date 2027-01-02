@@ -12,379 +12,80 @@ import (
 	"ludwig-go/internal/text"
 )
 
-// ---- WordLeft -----------------------------------------------------------
+func TestLayingOutALine(t *testing.T) {
+	for _, tc := range []struct {
+		name, command string
+		left, right   int
+		before, after string
+	}{
+		{"LeftAddsSpaces", "YL", 3, 20, "hello", "  hello"},
+		{"LeftAtTheMargin", "YL", 3, 20, "  hello", "  hello"},
+		{"LeftRemovesSpaces", "YL", 3, 20, "    hello", "  hello"},
+		{"LeftOfALineThatEndsAtTheLeftMargin", "YL", 3, 20, "  a", "  a"},
+		{"LeftRefusesALineThatEndsBeforeTheMargin", "YL", 3, 20, "ab", ""},
+		{"LeftRefusesALineThatEndsPastTheMargin", "YL", 3, 20, "  hello world foo bar!", ""},
 
-func TestWordLeft(t *testing.T) {
-	setup := func(content ...string) (*Frame, []*text.Line) {
-		frame, lines := contentLinesInFrame(content)
-		frame.MarginLeft = 3
-		frame.MarginRight = 20
-		return frame, lines
+		{"RightAddsSpaces", "YR", 3, 10, "  hello", "     hello"},
+		{"RightAtTheMargin", "YR", 3, 10, "     hello", "     hello"},
+		{"RightOfALineThatEndsAtTheLeftMargin", "YR", 3, 10, "  a", "         a"},
+		{"RightRefusesALineThatStartsBeforeTheMargin", "YR", 3, 10, " hello", ""},
+		{"RightRefusesALineThatEndsBeforeTheMargin", "YR", 3, 10, "ab", ""},
+		{"RightRefusesALineThatEndsPastTheMargin", "YR", 3, 10, "  hello world!", ""},
+
+		{"CentreAddsSpaces", "YC", 3, 11, "  hello", "    hello"},
+		{"CentreInTheMiddle", "YC", 3, 11, "    hello", "    hello"},
+		{"CentreRemovesSpaces", "YC", 3, 11, "      hello", "    hello"},
+		{"CentreOfALineThatEndsAtTheLeftMargin", "YC", 3, 11, "  a", "      a"},
+		{"CentreRefusesALineThatStartsBeforeTheMargin", "YC", 3, 11, " hello", ""},
+		{"CentreRefusesALineThatEndsBeforeTheMargin", "YC", 3, 11, "ab", ""},
+		{"CentreRefusesALineThatEndsPastTheMargin", "YC", 3, 11, "  hello world", ""},
+
+		{"JustifyWidensTheGap", "YJ", 3, 20, "  hello world|next line", "  hello        world|next line"},
+		{"JustifyLeavesTheLastLine", "YJ", 3, 20, "  hello world", "  hello world"},
+		{"JustifyLeavesTheLastLineOfSeveral", "2YJ", 3, 20, "  hello world|  foo bar", "  hello        world|  foo bar"},
+		{"JustifyLeavesOneWord", "YJ", 3, 20, "  hello|next line", "  hello|next line"},
+		{"JustifyRefusesALineThatEndsPastTheMargin", "YJ", 3, 20, "  hello world foo bar!|next line", ""},
+		{"JustifyBeforeALastWordOfOneLetter", "YJ", 3, 20, "  hello a|next line", "  hello            a|next line"},
+		{"JustifyTwoGaps", "YJ", 3, 20, "  hello world a|next line", "  hello    world   a|next line"},
+		{"JustifyWordsOfOneLetter", "YJ", 3, 20, "  a b|next line", "  a                b|next line"},
+		{"JustifyLeavesOneLetter", "YJ", 3, 20, "  a|next line", "  a|next line"},
+		{"JustifyLeavesOneLetterBeforeTheMargin", "YJ", 3, 20, "a|next line", "a|next line"},
+		{"JustifyLeavesALineThatEndsAtTheRightMargin", "YJ", 3, 13, "  hello world|next line", "  hello world|next line"},
+		{"JustifyLeavesAGapAtTheLeftMargin", "YJ", 3, 13, "ab cdef|next line", "ab cdef|next line"},
+
+		{"SqueezeAGap", "YS", 1, 20, "hello   world", "hello world"},
+		{"SqueezeLeavesOneSpace", "YS", 1, 20, "hello world", "hello world"},
+		{"SqueezeLeavesTheIndentation", "YS", 1, 20, "  hello   world", "  hello world"},
+		{"SqueezeTwoGaps", "YS", 1, 20, "a   b   c", "a b c"},
+
+		{"FillSplitsALine", "YF", 1, 10, "hello world", "hello|world"},
+		{"FillPullsAWordUp", "YF", 1, 10, "hello|hi", "hello hi"},
+		{"FillLeavesALineThatFits", "YF", 1, 10, "hello", "hello"},
+		{"FillRefusesABlankLine", "YF", 1, 10, "|hello", ""},
+		{"FillRefusesAWordThatIsTooLong", "YF", 1, 5, "helloworld", ""},
+		{"FillRefusesToSplitAfterOneLetterAtTheMargin", "YF", 1, 10, "a longwords", ""},
+		{"FillRefusesToSplitAtAGapAtTheMargin", "YF", 3, 9, "a  longword", ""},
+		{"FillLeavesTheLineAfterAFullOne", "YF", 1, 10, "abcdefghi|   longword", "abcdefghi|   longword"},
+		{"FillLeavesALineAtTheMarginThatDoesNotFit", "YF", 3, 7, "  abc|  longword", "  abc|  longword"},
+		{"FillSplitsAndThenPullsUp", ">YF", 1, 10, "hello world|foo", "hello|world foo"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			frame, ed, ft := commandFrame(t, strings.Split(tc.before, "|")...)
+			frame.MarginLeft, frame.MarginRight = tc.left, tc.right
+			putDot(frame, markPlace{1, 1})
+
+			_, ok := runCommands(t, frame, ed, tc.command)
+
+			after := tc.after
+			if after == "" {
+				after = tc.before
+			}
+			assert.Equal(t, tc.after != "", ok)
+			assert.Equal(t, after, strings.Join(frameText(frame), "|"))
+			assert.Equal(t, after != tc.before, frame.TextModified)
+			assert.Empty(t, ft.Messages())
+		})
 	}
-
-	t.Run("AddSpacesToReachMargin", func(t *testing.T) {
-		// "hello": startChar=1 < MarginLeft=3, insert 2 spaces → "  hello"
-		frame, lines := setup("hello")
-
-		ok := wordLeft(frame, LeadParamNone, 1)
-
-		assert.True(t, ok)
-		assert.Equal(t, "  hello", getLineContent(lines[0]))
-	})
-
-	t.Run("NoChangeWhenAlreadyAtMargin", func(t *testing.T) {
-		// "  hello": startChar=3 == MarginLeft=3, no change
-		frame, lines := setup("  hello")
-
-		ok := wordLeft(frame, LeadParamNone, 1)
-
-		assert.True(t, ok)
-		assert.Equal(t, "  hello", getLineContent(lines[0]))
-	})
-
-	t.Run("RemoveExcessLeadingSpaces", func(t *testing.T) {
-		// "    hello": startChar=5 > MarginLeft=3, remove 2 spaces → "  hello"
-		frame, lines := setup("    hello")
-
-		ok := wordLeft(frame, LeadParamNone, 1)
-
-		assert.True(t, ok)
-		assert.Equal(t, "  hello", getLineContent(lines[0]))
-	})
-
-	t.Run("UsedLessThanMarginLeftReturnsFalse", func(t *testing.T) {
-		// "ab": Used=2 < MarginLeft=3 → main loop returns false
-		frame, _ := setup("ab")
-
-		ok := wordLeft(frame, LeadParamNone, 1)
-
-		assert.False(t, ok)
-	})
-
-	t.Run("UsedGreaterThanMarginRightReturnsFalse", func(t *testing.T) {
-		// 21-char string exceeds MarginRight=20
-		frame, _ := setup("  hello world foo bar!")
-
-		ok := wordLeft(frame, LeadParamNone, 1)
-
-		assert.False(t, ok)
-	})
-}
-
-// ---- WordRight ----------------------------------------------------------
-
-func TestWordRight(t *testing.T) {
-	setup := func(content ...string) (*Frame, []*text.Line) {
-		frame, lines := contentLinesInFrame(content)
-		frame.MarginLeft = 3
-		frame.MarginRight = 10
-		return frame, lines
-	}
-
-	t.Run("AddSpacesToReachMarginRight", func(t *testing.T) {
-		// "  hello": Used=7, MarginRight=10, spaceToAdd=3 → "     hello"
-		frame, lines := setup("  hello")
-
-		ok := wordRight(frame, LeadParamNone, 1)
-
-		assert.True(t, ok)
-		assert.Equal(t, "     hello", getLineContent(lines[0]))
-	})
-
-	t.Run("NoChangeWhenAlreadyAtMarginRight", func(t *testing.T) {
-		// "     hello": Used=10 == MarginRight=10, spaceToAdd=0
-		frame, lines := setup("     hello")
-
-		ok := wordRight(frame, LeadParamNone, 1)
-
-		assert.True(t, ok)
-		assert.Equal(t, "     hello", getLineContent(lines[0]))
-	})
-
-	t.Run("StartCharBelowMarginLeftReturnsFalse", func(t *testing.T) {
-		// " hello": startChar=2 < MarginLeft=3 → false
-		frame, _ := setup(" hello")
-
-		ok := wordRight(frame, LeadParamNone, 1)
-
-		assert.False(t, ok)
-	})
-
-	t.Run("UsedBelowMarginLeftReturnsFalse", func(t *testing.T) {
-		// "ab": Used=2 < MarginLeft=3 → false
-		frame, _ := setup("ab")
-
-		ok := wordRight(frame, LeadParamNone, 1)
-
-		assert.False(t, ok)
-	})
-
-	t.Run("UsedAboveMarginRightReturnsFalse", func(t *testing.T) {
-		// "  hello world!" Used=14 > MarginRight=10 → false
-		frame, _ := setup("  hello world!")
-
-		ok := wordRight(frame, LeadParamNone, 1)
-
-		assert.False(t, ok)
-	})
-}
-
-// ---- WordCentre ---------------------------------------------------------
-
-func TestWordCentre(t *testing.T) {
-	// MarginLeft=3, MarginRight=11
-	// formula: spaceToAdd = (11-3-(Used-startChar))/2 - (startChar-3)
-	setup := func(content ...string) (*Frame, []*text.Line) {
-		frame, lines := contentLinesInFrame(content)
-		frame.MarginLeft = 3
-		frame.MarginRight = 11
-		return frame, lines
-	}
-
-	t.Run("AddSpacesToCentre", func(t *testing.T) {
-		// "  hello": Used=7, startChar=3; spaceToAdd=(8-4)/2-0=2 → "    hello"
-		frame, lines := setup("  hello")
-
-		ok := wordCentre(frame, LeadParamNone, 1)
-
-		assert.True(t, ok)
-		assert.Equal(t, "    hello", getLineContent(lines[0]))
-	})
-
-	t.Run("NoChangeWhenAlreadyCentred", func(t *testing.T) {
-		// "    hello": Used=9, startChar=5; spaceToAdd=(8-4)/2-2=0
-		frame, lines := setup("    hello")
-
-		ok := wordCentre(frame, LeadParamNone, 1)
-
-		assert.True(t, ok)
-		assert.Equal(t, "    hello", getLineContent(lines[0]))
-	})
-
-	t.Run("RemoveExcessLeadingSpaces", func(t *testing.T) {
-		// "      hello": Used=11, startChar=7; spaceToAdd=(8-4)/2-4=-2 → "    hello"
-		frame, lines := setup("      hello")
-
-		ok := wordCentre(frame, LeadParamNone, 1)
-
-		assert.True(t, ok)
-		assert.Equal(t, "    hello", getLineContent(lines[0]))
-	})
-
-	t.Run("UsedAboveMarginRightReturnsFalse", func(t *testing.T) {
-		// "  hello world": Used=13 > MarginRight=11 → false
-		frame, _ := setup("  hello world")
-
-		ok := wordCentre(frame, LeadParamNone, 1)
-
-		assert.False(t, ok)
-	})
-
-	t.Run("UsedBelowMarginLeftReturnsFalse", func(t *testing.T) {
-		// "ab": Used=2 < MarginLeft=3 → false
-		frame, _ := setup("ab")
-
-		ok := wordCentre(frame, LeadParamNone, 1)
-
-		assert.False(t, ok)
-	})
-
-	t.Run("StartCharBelowMarginLeftReturnsFalse", func(t *testing.T) {
-		// " hello": startChar=2 < MarginLeft=3 → false
-		frame, _ := setup(" hello")
-
-		ok := wordCentre(frame, LeadParamNone, 1)
-
-		assert.False(t, ok)
-	})
-}
-
-// ---- WordJustify --------------------------------------------------------
-
-func TestWordJustify(t *testing.T) {
-	setup := func(content ...string) (*Frame, []*text.Line) {
-		frame, lines := contentLinesInFrame(content)
-		frame.MarginLeft = 3
-		frame.MarginRight = 20
-		return frame, lines
-	}
-
-	t.Run("JustifiesWhenNextLineNonBlank", func(t *testing.T) {
-		// "  hello world" Used=13 + non-blank FLink → add 7 spaces → Used=20
-		frame, lines := setup("  hello world", "next line")
-
-		ok := wordJustify(frame, LeadParamNone, 1)
-
-		assert.True(t, ok)
-		assert.Equal(t, 20, lines[0].Used)
-	})
-
-	t.Run("SkipsLastLineOfParagraph", func(t *testing.T) {
-		// FLink (EOP) Used=0: skip justification, advance dot, return true
-		frame, lines := setup("  hello world")
-		before := getLineContent(lines[0])
-
-		ok := wordJustify(frame, LeadParamNone, 1)
-
-		assert.True(t, ok)
-		assert.Equal(t, before, getLineContent(lines[0]))
-	})
-
-	t.Run("UsedAboveMarginRightReturnsFalse", func(t *testing.T) {
-		// Used=22 > MarginRight=20 with non-blank FLink → false
-		frame, _ := setup("  hello world foo bar!", "next line")
-
-		ok := wordJustify(frame, LeadParamNone, 1)
-
-		assert.False(t, ok)
-	})
-
-	t.Run("SingleWordNoChange", func(t *testing.T) {
-		// 1 word → holes=0, fillRatio=0, no insertion; still advances dot
-		frame, lines := setup("  hello", "next line")
-		before := getLineContent(lines[0])
-
-		ok := wordJustify(frame, LeadParamNone, 1)
-
-		assert.True(t, ok)
-		assert.Equal(t, before, getLineContent(lines[0]))
-	})
-
-	t.Run("TwoLinesWithCount2", func(t *testing.T) {
-		// Process 2 lines; first line justified, second line is last of para (skipped)
-		frame, lines := setup("  hello world", "  foo bar")
-
-		ok := wordJustify(frame, LeadParamPInt, 2)
-
-		assert.True(t, ok)
-		assert.Equal(t, 20, lines[0].Used)
-	})
-
-	t.Run("WidensGapBeforeOneLetterLastWord", func(t *testing.T) {
-		for _, test := range []struct{ line, want string }{
-			{"  hello a", "  hello            a"},
-			{"  hello world a", "  hello    world   a"},
-			{"  a b", "  a                b"},
-			{"  a", "  a"},
-			{"a", "a"},
-		} {
-			frame, lines := setup(test.line, "next line")
-
-			assert.True(t, wordJustify(frame, LeadParamNone, 1))
-			assert.Equal(t, test.want, getLineContent(lines[0]))
-		}
-	})
-}
-
-// ---- WordSqueeze --------------------------------------------------------
-
-func TestWordSqueeze(t *testing.T) {
-	t.Run("CollapsesMultipleSpaces", func(t *testing.T) {
-		// "hello   world" (3 spaces) → "hello world"
-		frame, lines := contentLinesInFrame([]string{"hello   world"})
-
-		ok := wordSqueeze(frame, LeadParamNone, 1)
-
-		assert.True(t, ok)
-		assert.Equal(t, "hello world", getLineContent(lines[0]))
-	})
-
-	t.Run("NoChangeWithSingleSpaces", func(t *testing.T) {
-		frame, lines := contentLinesInFrame([]string{"hello world"})
-
-		ok := wordSqueeze(frame, LeadParamNone, 1)
-
-		assert.True(t, ok)
-		assert.Equal(t, "hello world", getLineContent(lines[0]))
-	})
-
-	t.Run("PreservesLeadingSpaces", func(t *testing.T) {
-		// "  hello   world" → "  hello world" (leading spaces preserved)
-		frame, lines := contentLinesInFrame([]string{"  hello   world"})
-
-		ok := wordSqueeze(frame, LeadParamNone, 1)
-
-		assert.True(t, ok)
-		assert.Equal(t, "  hello world", getLineContent(lines[0]))
-	})
-
-	t.Run("CollapsesTwoGaps", func(t *testing.T) {
-		// "a   b   c" → "a b c"
-		frame, lines := contentLinesInFrame([]string{"a   b   c"})
-
-		ok := wordSqueeze(frame, LeadParamNone, 1)
-
-		assert.True(t, ok)
-		assert.Equal(t, "a b c", getLineContent(lines[0]))
-	})
-}
-
-// ---- WordFill -----------------------------------------------------------
-
-func TestWordFill(t *testing.T) {
-	t.Run("SplitsLineThatExceedsMarginRight", func(t *testing.T) {
-		// "hello world" Used=11 > MarginRight=10 → split at space → "hello" + "world"
-		frame, lines := contentLinesInFrame([]string{"hello world"})
-		frame.MarginRight = 10
-
-		err := wordFill(frame, LeadParamNone, 1)
-
-		assert.NoError(t, err)
-		assert.Equal(t, "hello", getLineContent(lines[0]))
-		assert.Equal(t, "world", getLineContent(lines[0].Next()))
-	})
-
-	t.Run("PullsWordFromNextLineWhenSpaceAvailable", func(t *testing.T) {
-		// "hello" (5) + "hi" (2): spaceToAdd=4, word fits → "hello hi"; FLink deleted
-		frame, lines := contentLinesInFrame([]string{"hello", "hi"})
-		frame.MarginRight = 10
-
-		err := wordFill(frame, LeadParamNone, 1)
-
-		assert.NoError(t, err)
-		assert.Equal(t, "hello hi", getLineContent(lines[0]))
-	})
-
-	t.Run("NoSplitNoPullWhenNextLineBlank", func(t *testing.T) {
-		// "hello" (5 <= 10), FLink is blank → no change, returns true
-		frame, lines := contentLinesInFrame([]string{"hello"})
-		frame.MarginRight = 10
-
-		err := wordFill(frame, LeadParamNone, 1)
-
-		assert.NoError(t, err)
-		assert.Equal(t, "hello", getLineContent(lines[0]))
-	})
-
-	t.Run("BlankLineReturnsFalse", func(t *testing.T) {
-		frame, _ := contentLinesInFrame([]string{""})
-		frame.MarginRight = 10
-
-		err := wordFill(frame, LeadParamNone, 1)
-
-		assert.Error(t, err)
-	})
-
-	t.Run("CannotSplitSingleLongWordReturnsFalse", func(t *testing.T) {
-		// Single word longer than MarginRight with no space to split at
-		frame, _ := contentLinesInFrame([]string{"helloworld"})
-		frame.MarginRight = 5
-
-		err := wordFill(frame, LeadParamNone, 1)
-
-		assert.Error(t, err)
-	})
-
-	t.Run("PIndef_ProcessesUntilBlankLine", func(t *testing.T) {
-		// With PIndef, processes both lines; "hello world" split gives count++
-		frame, lines := contentLinesInFrame([]string{"hello world", "foo"})
-		frame.MarginRight = 10
-
-		err := wordFill(frame, LeadParamPIndef, 0)
-
-		assert.NoError(t, err)
-		assert.Equal(t, "hello", getLineContent(lines[0]))
-	})
 }
 
 func TestWordFillLinesAndDot(t *testing.T) {
@@ -514,129 +215,24 @@ func TestWordFillMovesMarksWithTheirWords(t *testing.T) {
 	}
 }
 
-// ---- WordAdvanceWord ----------------------------------------------------
+func TestOldWordCommandsRefuseAMark(t *testing.T) {
+	frame, _, _ := commandFrame(t, "hello world")
 
-func TestWordAdvanceWord(t *testing.T) {
-	// "hello world": h=1,e=2,l=3,l=4,o=5,' '=6,w=7,o=8,r=9,l=10,d=11
+	assert.Equal(t, MsgSyntaxError, wordAdvanceWord(frame, LeadParamMarker, 1))
+	assert.Equal(t, MsgSyntaxError, wordDeleteWord(frame, frame, LeadParamMarker, 1))
+	assert.Equal(t, []string{"hello world"}, frameText(frame))
+}
 
-	t.Run("MarkerReturnsFalse", func(t *testing.T) {
-		frame, lines := contentLinesInFrame([]string{"hello world"})
-		frame.Dot.Line = lines[0]
-		frame.Dot.Col = 1
-
-		err := wordAdvanceWord(frame, LeadParamMarker, 1)
-
-		assert.Error(t, err)
-	})
-
-	t.Run("ForwardOneWord_NoneParam", func(t *testing.T) {
-		// "hello world": dot at col 1 → col 7 (start of "world")
-		frame, lines := contentLinesInFrame([]string{"hello world"})
-		frame.Dot.Line = lines[0]
-		frame.Dot.Col = 1
-
-		err := wordAdvanceWord(frame, LeadParamNone, 1)
-
-		assert.NoError(t, err)
-		assert.Equal(t, lines[0], frame.Dot.Line)
-		assert.Equal(t, 7, frame.Dot.Col)
-	})
-
-	t.Run("ForwardTwoWords_PIntParam", func(t *testing.T) {
-		// "hello world foo": dot at col 1, count=2 → col 13 (start of "foo")
-		frame, lines := contentLinesInFrame([]string{"hello world foo"})
-		frame.Dot.Line = lines[0]
-		frame.Dot.Col = 1
-
-		err := wordAdvanceWord(frame, LeadParamPInt, 2)
-
-		assert.NoError(t, err)
-		assert.Equal(t, 13, frame.Dot.Col)
-	})
-
-	t.Run("PIndef_AdvancesToEOPLine", func(t *testing.T) {
-		// PIndef: scans to blank line then advances to EOP
-		frame, lines := contentLinesInFrame([]string{"hello world"})
-		frame.Dot.Line = lines[0]
-		frame.Dot.Col = 1
-		eop := lines[0].Next() // EOP line (Used=0)
-
-		err := wordAdvanceWord(frame, LeadParamPIndef, 0)
-
-		assert.NoError(t, err)
-		assert.Equal(t, eop, frame.Dot.Line)
-	})
-
-	t.Run("NIndef_GoesToParagraphStart", func(t *testing.T) {
-		// NIndef: from col 8, finds paragraph start at col 1
-		frame, lines := contentLinesInFrame([]string{"hello world"})
-		frame.Dot.Line = lines[0]
-		frame.Dot.Col = 8
-
-		err := wordAdvanceWord(frame, LeadParamNIndef, 0)
-
-		assert.NoError(t, err)
-		assert.Equal(t, lines[0], frame.Dot.Line)
-		assert.Equal(t, 1, frame.Dot.Col)
-	})
-
-	t.Run("BackwardOneWord_LandsAtPreviousWordStart", func(t *testing.T) {
-		// "hello world", dot at col 8 (in "world"), NInt -1 → col 1 ("hello")
-		frame, lines := contentLinesInFrame([]string{"hello world"})
-		frame.Dot.Line = lines[0]
-		frame.Dot.Col = 8
-
-		err := wordAdvanceWord(frame, LeadParamNInt, -1)
-
-		assert.NoError(t, err)
-		assert.Equal(t, 1, frame.Dot.Col)
-	})
-
-	t.Run("BackwardZeroCount_LandsAtCurrentWordStart", func(t *testing.T) {
-		// PInt count=0 → backward mode with count=0 → start of current word
-		frame, lines := contentLinesInFrame([]string{"hello world"})
-		frame.Dot.Line = lines[0]
-		frame.Dot.Col = 8 // in "world"
-
-		err := wordAdvanceWord(frame, LeadParamPInt, 0)
-
-		assert.NoError(t, err)
-		assert.Equal(t, 7, frame.Dot.Col) // start of "world"
-	})
-
-	t.Run("ForwardFails_WhenNoNextWord", func(t *testing.T) {
-		// "hello" single word, FLink=EOP → no next word → false
-		frame, lines := contentLinesInFrame([]string{"hello"})
-		frame.Dot.Line = lines[0]
-		frame.Dot.Col = 1
-
-		err := wordAdvanceWord(frame, LeadParamNone, 1)
-
-		assert.Error(t, err)
-	})
-
-	t.Run("BackwardFails_AtFirstWordWithNoBLink", func(t *testing.T) {
-		// "hello world", col 1, NInt -1: reaches col 0, BLink=nil → false
-		frame, lines := contentLinesInFrame([]string{"hello world"})
-		frame.Dot.Line = lines[0]
-		frame.Dot.Col = 1
-
-		err := wordAdvanceWord(frame, LeadParamNInt, -1)
-
-		assert.Error(t, err)
-	})
-
-	t.Run("ForwardAcrossLines", func(t *testing.T) {
-		// "hello" on line0, "world" on line1; dot at col 1 → moves to line1 col 1
-		frame, lines := contentLinesInFrame([]string{"hello", "world"})
-		frame.Dot.Line = lines[0]
-		frame.Dot.Col = 1
-
-		err := wordAdvanceWord(frame, LeadParamNone, 1)
-
-		assert.NoError(t, err)
-		assert.Equal(t, lines[1], frame.Dot.Line)
-		assert.Equal(t, 1, frame.Dot.Col)
+func TestAdvanceWordInAFrameOfOneLine(t *testing.T) {
+	checkOldDotMoves(t, []string{"hello world foo"}, []dotMove{
+		{"YA", markPlace{1, 1}, markPlace{1, 7}},
+		{"2YA", markPlace{1, 1}, markPlace{1, 13}},
+		{"YA", markPlace{1, 13}, markPlace{}},
+		{"0YA", markPlace{1, 8}, markPlace{1, 7}},
+		{"-1YA", markPlace{1, 8}, markPlace{1, 1}},
+		{"-1YA", markPlace{1, 1}, markPlace{}},
+		{">YA", markPlace{1, 1}, markPlace{2, 1}},
+		{"<YA", markPlace{1, 8}, markPlace{1, 1}},
 	})
 }
 
@@ -645,68 +241,47 @@ func TestAdvanceWordCommand(t *testing.T) {
 	const before = "|  one two|three||  |  four|five six|"
 	const nullLine = 9
 	for _, space := range []string{" ", "\f", "\u00a0", "\u3000"} {
-		for _, tc := range []struct {
-			command   string
-			dot, want markPlace
-		}{
-			{"YA", markPlace{2, 1}, markPlace{2, 3}},
-			{"YA", markPlace{2, 4}, markPlace{2, 7}},
-			{"YA", markPlace{2, 6}, markPlace{2, 7}},
-			{"YA", markPlace{2, 9}, markPlace{3, 1}},
-			{"YA", markPlace{2, 20}, markPlace{3, 1}},
-			{"YA", markPlace{3, 2}, markPlace{6, 3}},
-			{"YA", markPlace{5, 1}, markPlace{6, 3}},
-			{"4YA", markPlace{1, 1}, markPlace{6, 3}},
-			{"YA", markPlace{7, 6}, markPlace{}},
-			{"9YA", markPlace{2, 4}, markPlace{}},
-			{"YA", markPlace{nullLine, 1}, markPlace{}},
-			{"0YA", markPlace{2, 8}, markPlace{2, 7}},
-			{"0YA", markPlace{2, 6}, markPlace{2, 3}},
-			{"0YA", markPlace{2, 2}, markPlace{}},
-			{"0YA", markPlace{6, 1}, markPlace{3, 1}},
-			{"0YA", markPlace{5, 2}, markPlace{3, 1}},
-			{"0YA", markPlace{7, 20}, markPlace{7, 6}},
-			{"0YA", markPlace{nullLine, 5}, markPlace{7, 6}},
-			{"-YA", markPlace{2, 8}, markPlace{2, 3}},
-			{"-YA", markPlace{2, 4}, markPlace{}},
-			{"-YA", markPlace{7, 1}, markPlace{6, 3}},
-			{"-2YA", markPlace{7, 2}, markPlace{3, 1}},
-			{">YA", markPlace{2, 4}, markPlace{6, 3}},
-			{">YA", markPlace{4, 1}, markPlace{6, 3}},
-			{">YA", markPlace{6, 1}, markPlace{nullLine, 1}},
-			{">YA", markPlace{nullLine, 5}, markPlace{nullLine, 1}},
-			{"<YA", markPlace{3, 2}, markPlace{2, 3}},
-			{"<YA", markPlace{5, 1}, markPlace{2, 3}},
-			{"<YA", markPlace{6, 1}, markPlace{6, 3}},
-			{"<YA", markPlace{1, 1}, markPlace{2, 3}},
-			{"<YA", markPlace{nullLine, 1}, markPlace{6, 3}},
-		} {
-			t.Run(fmt.Sprintf("%q%s%v", space, tc.command, tc.dot), func(t *testing.T) {
-				frame, ed, _ := commandFrame(t, strings.Split(strings.ReplaceAll(before, " ", space), "|")...)
-				putDot(frame, tc.dot)
-
-				_, ok := runCommands(t, frame, ed, tc.command)
-
-				if tc.want == (markPlace{}) {
-					assert.False(t, ok)
-					assert.Equal(t, tc.dot, placeOf(frame.Dot))
-					return
-				}
-				assert.True(t, ok)
-				assert.Equal(t, tc.want, placeOf(frame.Dot))
+		t.Run(fmt.Sprintf("%q", space), func(t *testing.T) {
+			lines := strings.Split(strings.ReplaceAll(before, " ", space), "|")
+			checkOldDotMoves(t, lines, []dotMove{
+				{"YA", markPlace{2, 1}, markPlace{2, 3}},
+				{"YA", markPlace{2, 4}, markPlace{2, 7}},
+				{"YA", markPlace{2, 6}, markPlace{2, 7}},
+				{"YA", markPlace{2, 9}, markPlace{3, 1}},
+				{"YA", markPlace{2, 20}, markPlace{3, 1}},
+				{"YA", markPlace{3, 2}, markPlace{6, 3}},
+				{"YA", markPlace{5, 1}, markPlace{6, 3}},
+				{"4YA", markPlace{1, 1}, markPlace{6, 3}},
+				{"YA", markPlace{7, 6}, markPlace{}},
+				{"9YA", markPlace{2, 4}, markPlace{}},
+				{"YA", markPlace{nullLine, 1}, markPlace{}},
+				{"0YA", markPlace{2, 8}, markPlace{2, 7}},
+				{"0YA", markPlace{2, 6}, markPlace{2, 3}},
+				{"0YA", markPlace{2, 2}, markPlace{}},
+				{"0YA", markPlace{6, 1}, markPlace{3, 1}},
+				{"0YA", markPlace{5, 2}, markPlace{3, 1}},
+				{"0YA", markPlace{7, 20}, markPlace{7, 6}},
+				{"0YA", markPlace{nullLine, 5}, markPlace{7, 6}},
+				{"-YA", markPlace{2, 8}, markPlace{2, 3}},
+				{"-YA", markPlace{2, 4}, markPlace{}},
+				{"-YA", markPlace{7, 1}, markPlace{6, 3}},
+				{"-2YA", markPlace{7, 2}, markPlace{3, 1}},
+				{">YA", markPlace{2, 4}, markPlace{6, 3}},
+				{">YA", markPlace{4, 1}, markPlace{6, 3}},
+				{">YA", markPlace{6, 1}, markPlace{nullLine, 1}},
+				{">YA", markPlace{nullLine, 5}, markPlace{nullLine, 1}},
+				{"<YA", markPlace{3, 2}, markPlace{2, 3}},
+				{"<YA", markPlace{5, 1}, markPlace{2, 3}},
+				{"<YA", markPlace{6, 1}, markPlace{6, 3}},
+				{"<YA", markPlace{1, 1}, markPlace{2, 3}},
+				{"<YA", markPlace{nullLine, 1}, markPlace{6, 3}},
 			})
-		}
+		})
 	}
 }
 
 func TestStartOfParagraphFailsInAFrameWithNone(t *testing.T) {
-	frame, ed, _ := commandFrame(t, "", " ", "")
-	putDot(frame, markPlace{2, 1})
-
-	_, ok := runCommands(t, frame, ed, "<YA")
-
-	assert.False(t, ok)
-	assert.Equal(t, markPlace{2, 1}, placeOf(frame.Dot))
+	checkOldDotMoves(t, []string{"", " ", ""}, []dotMove{{"<YA", markPlace{2, 1}, markPlace{}}})
 }
 
 func TestDeletingWordsSeparatedByWhiteSpace(t *testing.T) {
@@ -738,45 +313,6 @@ func TestDeletingWordsSeparatedByWhiteSpace(t *testing.T) {
 			})
 		}
 	}
-}
-
-// ---- WordDeleteWord -----------------------------------------------------
-
-func TestWordDeleteWord(t *testing.T) {
-
-	t.Run("MarkerReturnsFalse", func(t *testing.T) {
-		frame, lines := contentLinesInFrame([]string{"hello world"})
-		frame.Dot.Line = lines[0]
-		frame.Dot.Col = 1
-
-		err := wordDeleteWord(frame, frame, LeadParamMarker, 1)
-
-		assert.Error(t, err)
-	})
-
-	t.Run("DeleteOneWordForward", func(t *testing.T) {
-		// "hello world", dot at col 1, NoneCount=1 → deletes "hello " → "world"
-		frame, lines := contentLinesInFrame([]string{"hello world"})
-		frame.Dot.Line = lines[0]
-		frame.Dot.Col = 1
-
-		err := wordDeleteWord(frame, frame, LeadParamNone, 1)
-
-		assert.NoError(t, err)
-		assert.Equal(t, "world", getLineContent(lines[0]))
-	})
-
-	t.Run("FailsWhenNoNextWord_DotRestored", func(t *testing.T) {
-		// "hello" single word: second advance fails → dot restored → false
-		frame, lines := contentLinesInFrame([]string{"hello"})
-		frame.Dot.Line = lines[0]
-		frame.Dot.Col = 3
-
-		err := wordDeleteWord(frame, frame, LeadParamNone, 1)
-
-		assert.Error(t, err)
-		assert.Equal(t, 3, frame.Dot.Col) // dot restored
-	})
 }
 
 func TestLayingOutTextKeepsWhiteSpaceThatIsNotBlank(t *testing.T) {
