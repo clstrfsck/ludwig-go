@@ -403,8 +403,8 @@ read a file, and then any control characters.  Now:
   characters, such as CJK and most emoji, and combining marks are drawn
   correctly.
 - Every Unicode space separates words, so `YA` stops at the `km` of `10 km` even
-  if the space is a no-break space.  Neither `YF` nor auto-wrap breaks a line
-  there.
+  if the space is a no-break space.  `YF` does not break a line there, nor does
+  auto-wrap unless there is nowhere else to break it.
 - Changing case, searching without regard to case, and the character sets in
   patterns use Unicode's rules.
 
