@@ -83,38 +83,7 @@ func executeImmedScreen(frame *Frame, ed *Editor) {
 			// The command is a step of its own, apart from what was typed
 			// before it.
 			text.BeginStep(frame.Frame)
-			if key == terminal.PasteKey {
-				frame, cmdSuccess = pasteCommand(frame, ed)
-			} else if actsOnSelection(frame, key) {
-				frame, cmdSuccess = selectionCommand(frame, ed, key)
-			} else if key == terminal.CloseKey {
-				Screen.hideSelection()
-				frame, cmdSuccess = closeCommand(frame, ed.Files())
-			} else if key == terminal.OpenKey {
-				Screen.hideSelection()
-				frame, cmdSuccess = openFiles(frame, ed, terminal.FilesToOpen())
-			} else if key == CommandIntroducer {
-				var ok bool
-				frame, ok = codeCompile(frame, ed.codeStore(), &cmdSpan, false)
-				if ok {
-					frame, cmdSuccess, _ = codeInterpret(
-						frame,
-						ed,
-						LeadParamNone,
-						1,
-						cmdSpan.Code,
-						false,
-					)
-				} else {
-					cmdSuccess = false
-				}
-			} else if own := frame.ownKey(key); own != nil {
-				Screen.hideSearch()
-				Screen.hideSelection()
-				frame, cmdSuccess = own(frame, ed)
-			} else {
-				frame, cmdSuccess = runBinding(frame, ed, CmdTable.binding(key))
-			}
+			frame, cmdSuccess = runKey(frame, ed, &cmdSpan, key)
 		}
 
 		text.EndStep()
@@ -135,6 +104,37 @@ func executeImmedScreen(frame *Frame, ed *Editor) {
 		}
 		ExitAbort = false
 	}
+}
+
+// runKey runs what key does when it is not typed as text, and returns the frame to
+// go on in and whether it succeeded. The command introducer reads a command line,
+// which is compiled into cmdSpan.
+func runKey(frame *Frame, ed *Editor, cmdSpan *Span, key int) (*Frame, bool) {
+	switch {
+	case key == terminal.PasteKey:
+		return pasteCommand(frame, ed)
+	case actsOnSelection(frame, key):
+		return selectionCommand(frame, ed, key)
+	case key == terminal.CloseKey:
+		Screen.hideSelection()
+		return closeCommand(frame, ed.Files())
+	case key == terminal.OpenKey:
+		Screen.hideSelection()
+		return openFiles(frame, ed, terminal.FilesToOpen())
+	case key == CommandIntroducer:
+		frame, ok := codeCompile(frame, ed.codeStore(), cmdSpan, false)
+		if !ok {
+			return frame, false
+		}
+		frame, ok, _ = codeInterpret(frame, ed, LeadParamNone, 1, cmdSpan.Code, false)
+		return frame, ok
+	}
+	if own := frame.ownKey(key); own != nil {
+		Screen.hideSearch()
+		Screen.hideSelection()
+		return own(frame, ed)
+	}
+	return runBinding(frame, ed, CmdTable.binding(key))
 }
 
 // typingEnd is why takeTyping stopped.
