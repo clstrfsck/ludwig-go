@@ -283,7 +283,7 @@ func TestLeadingParametersNameTheirEntry(t *testing.T) {
 }
 
 func TestReferencesLeadToEntries(t *testing.T) {
-	reference := regexp.MustCompile(`\b(?:[Ss]ee|[Ss]ee help entry|[Ss]ection|[Tt]opic|type)\s+([A-Z]{1,4}|[0-9])\b`)
+	reference := regexp.MustCompile(`\b(?:[Ss]ee(?: the| help entry| command)?|[Ss]ection|[Tt]opic|type)\s+([A-Z]{1,4}|[0-9])\b`)
 	for name, source := range map[string]string{"Old": oldHelp + sharedHelp, "New": newHelp + sharedHelp} {
 		t.Run(name, func(t *testing.T) {
 			entries, err := parse(source)

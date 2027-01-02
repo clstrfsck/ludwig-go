@@ -478,7 +478,7 @@ command fails, and the Dot is not moved.
 
 ` >AC`
 : advance to the position after the last non-space character in a line, i.e.
-  jump to the end-of-line.  If Dot is past the end-of-line, the command >J
+  jump to the end-of-line.  If Dot is past the end-of-line, the command `>AC`
   fails
 
 ` <AC`
@@ -915,11 +915,11 @@ The command takes a trailing parameter and inserts *n* copies in the text.
 Defines a mark in the text at the Dot.  If text containing a mark is
 deleted, the mark becomes attached to the first character to the right of
 the deleted text.  The commands which use marks are { AL DC FGW AC DL
-SD TS }; for example, @9AC moves the Dot to the position of mark number 9.
+SD TS }; for example, `@9AC` moves the Dot to the position of mark number 9.
 
-The marks @( and @) are worked out from the Dot by each command using
-them.  With the Dot just after a closing bracket, @( is on the opening
-bracket it matches; with the Dot on an opening bracket, @) is just after
+The marks `@(` and `@)` are worked out from the Dot by each command using
+them.  With the Dot just after a closing bracket, `@(` is on the opening
+bracket it matches; with the Dot on an opening bracket, `@)` is just after
 the closing bracket it matches.  The text between is the whole group.
 
 **EXAMPLES:**
@@ -1481,8 +1481,8 @@ Moves Dot up; useful in Command Procedures.
 # KX DELETE
 
 Equivalent to the keyboard DEL key; useful in Command Procedures.
-Equivalent to the command sequence `-AC` TO/ / `-AC` when in overtype mode
-and `-AC` DC when in insert mode.
+Equivalent to the command sequence `-AC TO/ / -AC` when in overtype mode
+and `-AC DC` when in insert mode.
 
 A tab just before Dot is taken as one character.
 
@@ -1497,12 +1497,12 @@ the text, but enables the keyboard to be used to enter the name of a single
 editing command.  The command will be executed if it is valid.
 
 Normally, the command introducer is needed for every command entry. The
-command -\ enables a sequence of editing commands to be entered
+command `-\` enables a sequence of editing commands to be entered
 interactively without the need for a command introducer. This facility is
 especially useful for hand simulating Command Procedures, but should be used
-with care. The command \ re-establishes normal text entry from the keyboard
-(as do the commands KO and KI). \ returns Ludwig to the editing mode stored
-by the most recent -\ command. KI or KO put it into Insert or Overtype modes
+with care. The command `\` re-establishes normal text entry from the keyboard
+(as do the commands KO and KI). `\` returns Ludwig to the editing mode stored
+by the most recent `-\` command. KI or KO put it into Insert or Overtype modes
 respectively.
 
 **LEADING PARAMETER:** `[none, + , - ,    ,    ,   ,   ,   ] \`
@@ -1520,7 +1520,7 @@ comments, the comment marker (!) pointing to the error.  The erroneous
 procedure may be edited in frame COMMAND; the error messages need not be
 deleted.  After returning to the appropriate editing frame (usually by the
 Edit Return command ER), the procedure in COMMAND can be re-compiled and
-executed by the Execute command SX.  Unless remapped (see the UK command),
+executed by the Execute command SX.  Unless remapped (see the KM command),
 CTRL/G is a convenient synonym for `SX/COMMAND/`.
 
 **LEADING PARAMETER:** `[none, + ,   , +n ,    , > ,   ,   ] TX`

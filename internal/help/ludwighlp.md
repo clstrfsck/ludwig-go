@@ -1002,7 +1002,7 @@ command fails, and the Dot is not moved.
 
 ` >J`
 : advance to the position after the last non-space character in a line, i.e.
-  jump to the end-of-line.  If Dot is past the end-of-line, the command >J
+  jump to the end-of-line.  If Dot is past the end-of-line, the command `>J`
   fails
 
 ` <J`
@@ -1057,11 +1057,11 @@ current line, but does not move the Dot.
 Defines a mark in the text at the Dot.  If text containing a mark is
 deleted, the mark becomes attached to the first character to the right of
 the deleted text.  The commands which use marks are { A D FGW J K SD SW };
-for example, @9J moves the Dot to the position of mark number 9.
+for example, `@9J` moves the Dot to the position of mark number 9.
 
-The marks @( and @) are worked out from the Dot by each command using
-them.  With the Dot just after a closing bracket, @( is on the opening
-bracket it matches; with the Dot on an opening bracket, @) is just after
+The marks `@(` and `@)` are worked out from the Dot by each command using
+them.  With the Dot just after a closing bracket, `@(` is on the opening
+bracket it matches; with the Dot on an opening bracket, `@)` is just after
 the closing bracket it matches.  The text between is the whole group.
 
 **EXAMPLES:**
@@ -1682,8 +1682,8 @@ Moves Dot up; useful in Command Procedures.
 # ZZ DELETE
 
 Equivalent to the keyboard DEL key; useful in Command Procedures.
-Equivalent to the command sequence `-J` O/ / `-J` when in overtype mode
-and `-J` D when in insert mode.
+Equivalent to the command sequence `-J O/ / -J` when in overtype mode
+and `-J D` when in insert mode.
 
 A tab just before Dot is taken as one character.
 
@@ -1698,12 +1698,12 @@ the text, but enables the keyboard to be used to enter the name of a single
 editing command.  The command will be executed if it is valid.
 
 Normally, the command introducer is needed for every command entry.  The
-command -\ enables a sequence of editing commands to be entered
+command `-\` enables a sequence of editing commands to be entered
 interactively without the need for a command introducer.  This facility is
 especially useful for hand simulating Command Procedures, but should be used
-with care.  The command \ re-establishes normal text entry from the keyboard
-(as do the commands O and I).  \ returns Ludwig to the editing mode stored
-by the most recent -\ command.  I or O put it into Insert or Overtype modes
+with care.  The command `\` re-establishes normal text entry from the keyboard
+(as do the commands O and I).  `\` returns Ludwig to the editing mode stored
+by the most recent `-\` command.  I or O put it into Insert or Overtype modes
 respectively.
 
 **LEADING PARAMETER:** `[none, + , - ,    ,    ,   ,   ,   ] \`

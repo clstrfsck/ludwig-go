@@ -178,8 +178,8 @@ All the keys named in section 6 can be told apart.
 UP and US, or OP and OS in the new command set, fail, as there is no shell
 behind the window.
 
-The option `-F` "Font Name 14" sets the font and its size, and `-G` 120x40
-the width and height of the window.  `-F` list lists the fonts.  The file
+The option `-F "Font Name 14"` sets the font and its size, and `-G 120x40`
+the width and height of the window.  `-F list` lists the fonts.  The file
 ~/.config/ludwig/ludwig-gui.toml keeps such settings; "man ludwig"
 describes it.
 
@@ -333,7 +333,7 @@ produces a display of the current parameters in the following order:
 : editor options: (all but A, L and W on by default)
 
   `=S`
-  : Show current options; $O=S shows those for new frames
+  : Show current options; `$O=S` shows those for new frames
 
   `=A`
   : Arrows: each tab is shown by an arrow where it starts
@@ -352,7 +352,7 @@ produces a display of the current parameters in the following order:
 
   `=H`
   : Highlighting of the text by its language; it is off by default if Ludwig
-    was started with -H
+    was started with `-H`
 
   `=I`
   : Indentation tracker, `<RETURN>` to current indentation, not margin
@@ -381,7 +381,7 @@ produces a display of the current parameters in the following order:
 : top and bottom margin settings (default depends on terminal height)
 
 `P`
-: mouse: =ON reports clicks, drags and the wheel (default); =OFF leaves the mouse
+: mouse: `=ON` reports clicks, drags and the wheel (default); `=OFF` leaves the mouse
   to the terminal.  It is for the whole editor.  See MP for what the mouse
   does.
 
@@ -408,7 +408,7 @@ produces a display of the current parameters in the following order:
 
   `=R`
   : set tabs and margins using the current line as a ruler-- as inserted by
-    T=I
+    `T=I`
 
 `I`
 : indentation, what new indentation is made of:
@@ -981,7 +981,7 @@ Replacement is not verified (see the Get command).
 : replace the next occurrence of cat by mouse (exact case match)
 
 ` R"cat"mouse"`
-: an abbreviation for R/"cat"/mouse/
+: an abbreviation for `R/"cat"/mouse/`
 
 `>R/cat/mouse/`
 : replace all occurrences of cat by mouse, from Dot to the end-of-page
