@@ -2,7 +2,11 @@
 
 package ludwig
 
-import "ludwig-go/internal/text"
+import (
+	"unicode"
+
+	"ludwig-go/internal/text"
+)
 
 // currentWord positions the mark at the start of the current word
 func currentWord(dot *text.Mark) bool {
@@ -14,64 +18,46 @@ func currentWord(dot *text.Mark) bool {
 	if dot.Col == 0 {
 		return false
 	}
-	for dot.Col > 1 && text.IsWordElement(0, dot.Line.Str.Get(dot.Col)) {
+	for dot.Col > 1 && unicode.IsSpace(dot.Line.Str.Get(dot.Col)) {
 		dot.Col--
 	}
-	if text.IsWordElement(0, dot.Line.Str.Get(dot.Col)) {
+	if unicode.IsSpace(dot.Line.Str.Get(dot.Col)) {
 		if startsParagraph(dot.Line) {
 			return false
 		}
 		text.MarkCreate(dot.Line.Prev(), wordsEnd(dot.Line.Prev()), dot)
 	}
-	element := 0
-	for !text.IsWordElement(element, dot.Line.Str.Get(dot.Col)) {
-		element++
-	}
-	for dot.Col > 1 && text.IsWordElement(element, dot.Line.Str.Get(dot.Col)) {
+	for dot.Col > 1 && !unicode.IsSpace(dot.Line.Str.Get(dot.Col-1)) {
 		dot.Col--
-	}
-	if !text.IsWordElement(element, dot.Line.Str.Get(dot.Col)) {
-		dot.Col++
 	}
 	return true
 }
 
 // nextWord positions the mark at the start of the next word
 func nextWord(dot *text.Mark) bool {
-	end := wordsEnd(dot.Line)
-	if end == 0 {
+	if isBlankLine(dot.Line) {
 		return false
 	}
-	dot.Col = min(dot.Col, end)
-	element := 0
-	for !text.IsWordElement(element, dot.Line.Str.Get(dot.Col)) {
-		element++
-	}
-	for dot.Col < end && text.IsWordElement(element, dot.Line.Str.Get(dot.Col)) {
+	end := wordsEnd(dot.Line)
+	for dot.Col <= end && !unicode.IsSpace(dot.Line.Str.Get(dot.Col)) {
 		dot.Col++
 	}
-	if text.IsWordElement(element, dot.Line.Str.Get(dot.Col)) {
+	if dot.Col > end {
 		if endsParagraph(dot.Line) {
 			return false
 		}
 		text.MarkCreate(dot.Line.Next(), 1, dot)
 	}
-	for text.IsWordElement(0, dot.Line.Str.Get(dot.Col)) {
-		dot.Col++
-	}
+	dot.Col = wordFrom(dot.Line, dot.Col)
 	return true
 }
 
 // previousWord positions the mark at the start of the previous word
 func previousWord(dot *text.Mark) bool {
-	element := 0
-	for !text.IsWordElement(element, dot.Line.Str.Get(dot.Col)) {
-		element++
-	}
-	for dot.Col > 1 && text.IsWordElement(element, dot.Line.Str.Get(dot.Col)) {
+	for dot.Col > 1 && !unicode.IsSpace(dot.Line.Str.Get(dot.Col)) {
 		dot.Col--
 	}
-	if text.IsWordElement(element, dot.Line.Str.Get(dot.Col)) {
+	if !unicode.IsSpace(dot.Line.Str.Get(dot.Col)) {
 		if startsParagraph(dot.Line) {
 			return false
 		}
@@ -147,19 +133,23 @@ func newwordDeleteWord(frame, oops *Frame, rept LeadParam, count int, mark *text
 	})
 }
 
-// firstWord returns the column of the first word on line, which must have one.
-func firstWord(line *text.Line) int {
-	col := 1
-	for text.IsWordElement(0, line.Str.Get(col)) {
+// wordFrom returns the first column of line, from col on, that is not white
+// space. There must be one.
+func wordFrom(line *text.Line, col int) int {
+	for unicode.IsSpace(line.Str.Get(col)) {
 		col++
 	}
 	return col
 }
 
+func firstWord(line *text.Line) int {
+	return wordFrom(line, 1)
+}
+
 // lastLineWithText returns line, or if it is blank the nearest line before it
 // that is not, or nil if there is none.
 func lastLineWithText(line *text.Line) *text.Line {
-	for line != nil && wordsEnd(line) == 0 {
+	for line != nil && isBlankLine(line) {
 		line = line.Prev()
 	}
 	return line
@@ -182,16 +172,14 @@ func currentParagraph(dot *text.Mark) bool {
 // the one it is on if it is in the indentation of the first line.
 func nextParagraph(dot *text.Mark) bool {
 	line := dot.Line
-	// firstWord needs a word to find. A blank line has none, but it has no column
-	// before its end either.
-	if startsParagraph(line) && dot.Col < wordsEnd(line) && dot.Col < firstWord(line) {
+	if startsParagraph(line) && !isBlankLine(line) && dot.Col < firstWord(line) {
 		dot.Col = firstWord(line)
 		return true
 	}
-	for wordsEnd(line) != 0 {
+	for !isBlankLine(line) {
 		line = line.Next()
 	}
-	for line != nil && wordsEnd(line) == 0 {
+	for line != nil && isBlankLine(line) {
 		line = line.Next()
 	}
 	if line == nil {
@@ -248,7 +236,7 @@ func newwordAdvanceParagraph(frame *Frame, rept LeadParam, count int, mark *text
 			return text.ErrQuiet
 		}
 		line := frame.FirstLine()
-		for wordsEnd(line) == 0 {
+		for isBlankLine(line) {
 			line = line.Next()
 		}
 		frame.Dot = text.MarkCreate(line, firstWord(line), frame.Dot)

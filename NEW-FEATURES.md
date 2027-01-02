@@ -157,7 +157,8 @@ of more than 32,000 characters, which is still split.
 
 A form feed or vertical tab no longer ends a line.  It is a character like any
 other, drawn as `␌` or `␋`, so line numbers agree with those of other programs.
-A line with nothing else on it still separates paragraphs.
+A line with nothing else on it still separates paragraphs, and so does one of
+other white space, such as no-break spaces.
 
 ### How files are saved
 

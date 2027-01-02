@@ -190,13 +190,10 @@ Then the classes, recorded in `SPECIFICATION.md` (10.2 and 10.4):
   just up to U+00FF. `*E` now treats letters in any script as letters; it
   used to capitalise every Cyrillic letter.
 - The word commands do not use `IsLetter`: a word is a run of characters
-  that are not space (`text.IsWordElement`). What changed for them is
-  `IsSpace`, so Unicode spaces such as U+3000 now separate words. The
-  second word set used to be printable characters that are not space, which
-  left a control character or a zero-width space in neither set; with Dot on
-  one, the word commands looped for ever. Since stage 1 keeps such
-  characters in files, that could happen, so the second set is now
-  everything that is not space, and such a character is part of its word.
+  that are not space (`unicode.IsSpace`). What changed for them is
+  `IsSpace`, so Unicode spaces such as U+3000 now separate words. Any
+  other character is part of the word it is in, even one that cannot be
+  drawn, such as a control character or a zero-width space.
 - The pattern classes are Unicode categories: `A` letters, `L` and `U`
   lower and upper case, `N` decimal digits (so `½` is not one), `S` space
   separators, `P` punctuation, `C` anything printable. For every class but

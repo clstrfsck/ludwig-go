@@ -247,14 +247,6 @@ func TestIsDelimiter(t *testing.T) {
 	}
 }
 
-func TestIsWordElement(t *testing.T) {
-	assert.True(t, IsWordElement(1, 'ж'), "letters beyond Latin-1 are part of words")
-	assert.True(t, IsWordElement(0, '\u3000'), "Unicode spaces separate words")
-	for _, ch := range []rune{'\x01', '\u200b'} {
-		assert.True(t, IsWordElement(0, ch) != IsWordElement(1, ch), "%q must be in exactly one word set", ch)
-	}
-}
-
 func TestFoldCase(t *testing.T) {
 	for r := range rune(0x80) {
 		assert.Equal(t, unicode.ToUpper(r), FoldCase(r),

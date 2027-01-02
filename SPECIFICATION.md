@@ -1276,9 +1276,13 @@ old code.
 ### 8.10 Word Processing
 
 These commands take no notice of blanks at the end of a line, so a line of only blanks
-separates paragraphs as an empty line does. So does one of only blanks, form feeds and
-vertical tabs. YS, YF, YJ, YC, YL and YR remove the blanks at the end of each line they
-lay out. Neither YF nor auto-wrap (5.2) leaves a blank where it breaks a line.
+separates paragraphs as an empty line does. So does one of any other white space, which
+is what Unicode's `White_Space` property says, such as form feeds and no-break spaces.
+In the new command set white space of any kind also separates words. The commands that
+lay out text break lines only at blanks, and keep other white space. Any after the last
+word of a line may go past the right margin. YS, YF, YJ, YC, YL and YR remove the blanks
+at the end of each line they lay out. Neither YF nor auto-wrap (5.2) leaves a blank
+where it breaks a line.
 
 #### YA — Word Advance
 

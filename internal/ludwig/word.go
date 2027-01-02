@@ -2,27 +2,35 @@
 
 package ludwig
 
-import "ludwig-go/internal/text"
+import (
+	"unicode"
 
-// wordsEnd returns the column of the last character on line that is not a blank,
-// or 0 if the line separates paragraphs: it is empty, or has only blanks, form
-// feeds and vertical tabs.
+	"ludwig-go/internal/text"
+)
+
+// wordsEnd returns the column of the last character on line that is not white
+// space, or 0 if there is none.
 func wordsEnd(line *text.Line) int {
-	end := line.TextEnd()
-	for col := end; col > 0; col-- {
-		if ch := line.Str.Get(col); ch != ' ' && ch != '\f' && ch != '\v' {
-			return end
+	for col := line.TextEnd(); col > 0; col-- {
+		if !unicode.IsSpace(line.Str.Get(col)) {
+			return col
 		}
 	}
 	return 0
 }
 
+// isBlankLine reports whether line separates paragraphs, as one with only white
+// space does.
+func isBlankLine(line *text.Line) bool {
+	return wordsEnd(line) == 0
+}
+
 func startsParagraph(line *text.Line) bool {
-	return line.Prev() == nil || wordsEnd(line.Prev()) == 0
+	return line.Prev() == nil || isBlankLine(line.Prev())
 }
 
 func endsParagraph(line *text.Line) bool {
-	return line.Next() == nil || wordsEnd(line.Next()) == 0
+	return line.Next() == nil || isBlankLine(line.Next())
 }
 
 // wordFill fills/wraps text within margins
@@ -62,7 +70,7 @@ func splitAtMargin(frame *Frame, line *text.Line) error {
 	for line.Str.Get(end) == ' ' && end > frame.MarginLeft {
 		end--
 	}
-	if end == frame.MarginLeft {
+	if end == frame.MarginLeft || end < firstWord(line) {
 		return text.ErrQuiet
 	}
 	if frame.Dot.Col > end {
@@ -84,9 +92,9 @@ func splitAtMargin(frame *Frame, line *text.Line) error {
 // that makes left lines, and otherwise leaves the next line at the left margin.
 func fillFromNextLines(frame *Frame, line *text.Line, left int) (int, error) {
 	for joined := 0; ; {
-		width := frame.MarginRight - wordsEnd(line) - 1
+		width := frame.MarginRight - line.TextEnd() - 1
 		next := line.Next()
-		if width <= 0 || wordsEnd(next) == 0 {
+		if width <= 0 || isBlankLine(next) {
 			return joined, nil
 		}
 		start := wordsStart(next)
@@ -95,7 +103,7 @@ func fillFromNextLines(frame *Frame, line *text.Line, left int) (int, error) {
 				return joined, err
 			}
 		}
-		if wordsEnd(next) != 0 {
+		if !isBlankLine(next) {
 			if !moveToLeftMargin(frame, next) {
 				return joined, text.ErrQuiet
 			}
@@ -111,18 +119,23 @@ func fillFromNextLines(frame *Frame, line *text.Line, left int) (int, error) {
 }
 
 // endOfWordsThatFit returns the column after the last of the words from column
-// start of line that fit in width columns, or start if none do.
+// start of line that fit in width columns, or start if none do. White space after
+// the last word goes with it, whether or not that fits.
 func endOfWordsThatFit(line *text.Line, start, width int) int {
 	fit := start
-	for col, end := start, wordsEnd(line); col <= end; {
+	last := wordsEnd(line)
+	for col := start; col <= last; {
 		col = skipBlanks(line, col)
-		for col <= end && line.Str.Get(col) != ' ' {
+		for col <= last && line.Str.Get(col) != ' ' {
 			col++
 		}
 		if col-start > width {
 			break
 		}
 		fit = col
+	}
+	if fit > last {
+		return line.TextEnd() + 1
 	}
 	return fit
 }
@@ -135,7 +148,7 @@ func moveWordsUp(frame *Frame, line *text.Line, start, end int) error {
 	defer text.MarkDestroy(from)
 	to := text.MarkCreate(next, end, nil)
 	defer text.MarkDestroy(to)
-	frame.Dot = text.MarkCreate(line, wordsEnd(line)+2, frame.Dot)
+	frame.Dot = text.MarkCreate(line, line.TextEnd()+2, frame.Dot)
 	newStart, newEnd, err := text.Move(true, 1, from, to, frame.Dot, nil, nil)
 	defer text.MarkDestroy(newStart)
 	defer text.MarkDestroy(newEnd)
@@ -178,7 +191,7 @@ func layOutLinesCounted(
 		return text.ErrQuiet
 	}
 	defer frame.ModifiedAtDotSince(frame.Edits())
-	for count > 0 && wordsEnd(frame.Dot.Line) > 0 {
+	for count > 0 && !isBlankLine(frame.Dot.Line) {
 		if frame.Dot.Line.Next() == nil {
 			return text.ErrQuiet
 		}
@@ -199,7 +212,7 @@ func layOutLinesCounted(
 
 func hasLinesToLayOut(line *text.Line, count int) bool {
 	for ; count > 0; count-- {
-		if wordsEnd(line) == 0 || line.Next() == nil {
+		if isBlankLine(line) || line.Next() == nil {
 			return false
 		}
 		line = line.Next()
@@ -272,8 +285,7 @@ func wordCentre(frame *Frame, rept LeadParam, count int) bool {
 func wordJustify(frame *Frame, rept LeadParam, count int) bool {
 	return layOutLines(frame, rept, count, func(line *text.Line) bool {
 		line.TrimBlanks()
-		lastOfParagraph := wordsEnd(line.Next()) == 0
-		if lastOfParagraph {
+		if endsParagraph(line) {
 			return true
 		}
 		end := wordsEnd(line)
@@ -324,7 +336,7 @@ func countHoles(line *text.Line, start, end int) int {
 func wordSqueeze(frame *Frame, rept LeadParam, count int) bool {
 	return layOutLines(frame, rept, count, func(line *text.Line) bool {
 		line.TrimBlanks()
-		for col := wordsStart(line); col < wordsEnd(line); col++ {
+		for col := wordsStart(line); col < line.TextEnd(); col++ {
 			if line.Str.Get(col) != ' ' {
 				continue
 			}

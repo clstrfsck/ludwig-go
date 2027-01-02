@@ -13,8 +13,8 @@ import (
 )
 
 // TestLayingOutTextIgnoresTrailingBlanks runs the word and paragraph commands on
-// text with blanks at the ends of its lines, or form feeds and vertical tabs on
-// the lines between paragraphs, and on the same text without. Dot and the
+// text with blanks at the ends of its lines, or other white space on the
+// lines between paragraphs, and on the same text without. Dot and the
 // visible text should end up the same.
 func TestLayingOutTextIgnoresTrailingBlanks(t *testing.T) {
 	lines := []string{
@@ -24,6 +24,7 @@ func TestLayingOutTextIgnoresTrailingBlanks(t *testing.T) {
 		{"  ", "", "   ", "", " ", "    ", " ", " ", " "},
 		{"", "", "\f", "", "", "", "", "\v", ""},
 		{"", "", "\f", " \f ", "", "", "", "\f\v", ""},
+		{"", "", "\u00a0", " \u3000 ", "", "", "", "\u2028", ""},
 	}
 	oldCommands := []string{
 		"yf", "2yf", ">yf", "yj", ">yj", "yc", ">yc", "yl", ">yl", "yr", ">yr", "ys", ">ys",
@@ -52,7 +53,7 @@ func TestLayingOutTextIgnoresTrailingBlanks(t *testing.T) {
 						_, ok := runCommands(t, frame, ed, command)
 						got := frameText(frame)
 						for i := range got {
-							got[i] = strings.TrimRight(got[i], " \f\v")
+							got[i] = strings.TrimRight(got[i], " \f\v\u00a0\u3000\u2028")
 						}
 						return got, frame.Dot.Line.Number(), frame.Dot.Col, ok
 					}

@@ -566,8 +566,9 @@ is passed over, so that repeating the command finds the next.
 # AW ADVANCE WORD
 
 Advance Word moves to the beginning of the *n*th word, where a word is a
-contiguous block of non-blank characters.  `0AW` moves to the beginning of the
-current word.  `>AW` moves to the end of the current paragraph, leaving a space
+contiguous block of non-blank characters.  Form feeds and Unicode spaces, such as
+no-break spaces, count as blank.  `0AW` moves to the beginning of the current
+word.  `>AW` moves to the end of the current paragraph, leaving a space
 after its last word, and `<AW` to the beginning of the current paragraph, where
 a paragraph is a contiguous block of non-blank lines.
 
