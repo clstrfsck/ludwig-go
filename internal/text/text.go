@@ -215,10 +215,11 @@ func InsertTpar(tp *TPar, beforeMark *Mark, equalsMark *Mark) (*Mark, error) {
 }
 
 // DeleteChars deletes count characters at dot, closing up the rest of the
-// line. What is left of a tab it takes part of becomes spaces. Unlike Remove,
-// it leaves the line's marks where they are, and it does not redraw the line.
-func DeleteChars(dot *Mark, count int) {
-	dot.Line.eraseChars(dot.Col, count)
+// line, and reports whether there was any text to delete. What is left of a tab
+// it takes part of becomes spaces. Unlike Remove, it leaves the line's marks
+// where they are, and it does not redraw the line.
+func DeleteChars(dot *Mark, count int) bool {
+	return dot.Line.eraseChars(dot.Col, count)
 }
 
 // eraseChars takes size characters out of line from col, closing up the rest
@@ -309,6 +310,15 @@ func textInterRemove(markOne *Mark, markTwo *Mark) bool {
 	}
 	LinesExtract(extrOne, extrTwo)
 	return true
+}
+
+// IsTextBetween reports whether there is any text, or a line break, from first
+// to last. Columns past the end of a line are not text.
+func IsTextBetween(first, last *Mark) bool {
+	if first.Line != last.Line {
+		return true
+	}
+	return first.Col < last.Col && first.Col <= first.Line.Used
 }
 
 // Remove removes text between two marks. What is left of a tab it takes part
@@ -577,7 +587,8 @@ func textInterMove(
 // Move moves or copies text between two marks to a destination. It
 // returns newStart and newEnd, created or moved to the start and end of the
 // text at the destination. The returned marks should always be assigned back,
-// even on failure.
+// even on failure. A frame is marked as modified only if its text changes, so
+// not for an empty move, or for columns past the end of a line.
 func Move(
 	copying bool,
 	count int,
@@ -588,11 +599,22 @@ func Move(
 	newEnd *Mark,
 ) (*Mark, *Mark, error) {
 	if count > 0 {
+		oneLine := markOne.Line == markTwo.Line
+		isText := IsTextBetween(markOne, markTwo)
+		// Columns past the end of a line become blanks before text, and make
+		// a line of the null line.
+		makesText := isText || markOne.Col < markTwo.Col && (dst.Col <= dst.Line.Used || dst.Line.Next() == nil)
 		var cmdSuccess bool
-		if markOne.Line == markTwo.Line {
+		if oneLine {
 			newStart, newEnd, cmdSuccess = textIntraMove(copying, count, markOne, markTwo, dst, newStart, newEnd)
 		} else {
 			newStart, newEnd, cmdSuccess = textInterMove(copying, count, markOne, markTwo, dst, newStart, newEnd)
+		}
+		if cmdSuccess && !copying && isText {
+			markTwo.Line.Frame().ModifiedAt(markTwo.Line, markTwo.Col)
+		}
+		if cmdSuccess && makesText {
+			newEnd.Line.Frame().ModifiedAt(newEnd.Line, newEnd.Col)
 		}
 		if Interrupted() {
 			return newStart, newEnd, ErrQuiet
@@ -600,10 +622,6 @@ func Move(
 		if !cmdSuccess {
 			return newStart, newEnd, MsgNoRoomOnLine
 		}
-		if !copying {
-			markTwo.Line.Frame().ModifiedAt(markTwo.Line, markTwo.Col)
-		}
-		newEnd.Line.Frame().ModifiedAt(newEnd.Line, newEnd.Col)
 	}
 	return newStart, newEnd, nil
 }

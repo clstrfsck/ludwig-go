@@ -441,15 +441,19 @@ func (f *Frame) restore(st frameState) {
 	if line := f.lineAtPosition(st.dot); line != nil {
 		f.Dot = MarkCreate(line, st.dot.col, f.Dot)
 	}
+	f.restoreModified(st)
+	if f.TextModified && f.Marks[MarkModified] == nil {
+		f.ModifiedAtDot()
+	}
+}
+
+func (f *Frame) restoreModified(st frameState) {
 	if line := f.lineAtPosition(st.modified); line != nil {
 		f.Marks[MarkModified] = MarkCreate(line, st.modified.col, f.Marks[MarkModified])
 	} else {
 		f.Marks[MarkModified] = MarkDestroy(f.Marks[MarkModified])
 	}
 	f.TextModified = st.textModified
-	if f.TextModified && f.Marks[MarkModified] == nil {
-		f.ModifiedAtDot()
-	}
 }
 
 // lineAtPosition returns the line at p, or nil for no mark. A line beyond

@@ -101,7 +101,7 @@ func changeCaseToMark(frame *Frame, command Commands, mark *text.Mark) bool {
 
 // caseDittoCommand handles case change and ditto commands
 func caseDittoCommand(frame *Frame, command Commands, rept LeadParam, count int, fromSpan bool) bool {
-	cmdStatus := false
+	cmdStatus, changed := false, false
 	insert := (command == CmdDittoUp || command == CmdDittoDown) &&
 		((editMode == modeInsert) ||
 			((editMode == modeCommand) && (previousMode == modeInsert)))
@@ -197,6 +197,7 @@ func caseDittoCommand(frame *Frame, command Commands, rept LeadParam, count int,
 			// Reposition dot
 			frame.Dot.Col = newCol
 			cmdStatus = true
+			changed = changed || length > 0
 		}
 
 		if fromSpan {
@@ -246,7 +247,9 @@ func caseDittoCommand(frame *Frame, command Commands, rept LeadParam, count int,
 	}
 
 	if cmdStatus {
-		frame.ModifiedAtDot()
+		if changed {
+			frame.ModifiedAtDot()
+		}
 		frame.Marks[text.MarkEquals] = text.MarkCreate(
 			frame.Dot.Line,
 			oldDotCol,

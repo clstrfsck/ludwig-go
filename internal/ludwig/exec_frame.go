@@ -233,6 +233,7 @@ func execSpanAssign(s *execState) {
 	}
 	newName := request.Str.Slice(1, request.Len)
 	newSpan, found := spans.find(newName)
+	changed := request2.Len > 0 || request2.Con != nil
 	if found {
 		if s.cmdErr = checkEditable(frameOf(newSpan.MarkOne.Line.Frame())); s.cmdErr != nil {
 			s.returned = true
@@ -240,7 +241,8 @@ func execSpanAssign(s *execState) {
 		}
 		// Grunge the old one
 		if newSpan == s.ed.oopsFrame().Span {
-			if !text.Remove(s.ed.oopsFrame().Span.MarkOne, s.ed.oopsFrame().Span.MarkTwo) {
+			changed = changed || text.IsTextBetween(newSpan.MarkOne, newSpan.MarkTwo)
+			if !text.Remove(newSpan.MarkOne, newSpan.MarkTwo) {
 				s.returned = true
 				return
 			}
@@ -277,7 +279,8 @@ func execSpanAssign(s *execState) {
 		s.returned = true
 		return
 	}
-	fr := frameOf(newSpan.MarkTwo.Line.Frame())
-	fr.ModifiedAt(newSpan.MarkTwo.Line, newSpan.MarkTwo.Col)
+	if changed {
+		newSpan.MarkTwo.Line.Frame().ModifiedAt(newSpan.MarkTwo.Line, newSpan.MarkTwo.Col)
+	}
 	s.cmdSuccess = true
 }

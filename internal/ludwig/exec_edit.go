@@ -43,11 +43,13 @@ func execDeleteChar(s *execState) {
 				s.ed.oopsFrame().Dot,                    // leave at end
 			)
 			s.cmdSuccess = s.cmdErr == nil
-			s.ed.oopsFrame().ModifiedAtDot()
 		} else {
+			isText := text.IsTextBetween(theOtherMark, s.theMark)
 			s.cmdSuccess = text.Remove(theOtherMark, s.theMark)
+			if isText {
+				s.currentFrame.ModifiedAtDot()
+			}
 		}
-		s.currentFrame.ModifiedAtDot()
 	}
 }
 
@@ -128,7 +130,9 @@ func execInsertText(s *execState) {
 						return
 					}
 				}
-				s.currentFrame.ModifiedAtDot()
+				if s.count > 0 {
+					s.currentFrame.ModifiedAtDot()
+				}
 				s.cmdSuccess = true
 			}
 		}

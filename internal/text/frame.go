@@ -227,3 +227,11 @@ func (f *Frame) ModifiedAt(line *Line, col int) {
 func (f *Frame) ModifiedAtDot() {
 	f.ModifiedAt(f.Dot.Line, f.Dot.Col)
 }
+
+// KeepingModified runs edit, which must leave the frame's text as it was, and
+// puts back the modified flag and the Modified mark.
+func (f *Frame) KeepingModified(edit func()) {
+	before := f.state()
+	edit()
+	f.restoreModified(before)
+}

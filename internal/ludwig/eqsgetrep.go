@@ -279,7 +279,9 @@ outerLoop:
 			frame.Marks[text.MarkEquals].Col,
 			oldEquals,
 		)
-		frame.ModifiedAtDot()
+		if length > 0 || tpar2.Len > 0 || tpar2.Con != nil {
+			frame.ModifiedAtDot()
+		}
 		count--
 	}
 

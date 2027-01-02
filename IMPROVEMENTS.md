@@ -711,22 +711,21 @@ parentheses in `UK`, and the wrong command names in `KX`, `KM`, `FGK` and the ne
 command set's section 3. Tests check that the leading parameters in each entry are for
 its own command, and that references to other entries lead somewhere.
 
-### 30. Commands that change nothing mark the frame as modified
+### 30. Commands that change nothing mark the frame as modified (done)
 
-`0D` deletes nothing, but sets the modified flag, so the file is written again when
-Ludwig quits, and a backup made. So do `@D` with Dot at the mark, `0C`, `0YD`, `0ZZ`,
-`0SW`, `0*U` and, in the new command set, `0DW` and `0DP`. `0K`, `0L`, `0I` and `0UI` do
-not, and need no change. The V4.0 release notes listed `0D` and `@D` as fixed.
+Done: a command that changes nothing now leaves the modified flag and the Modified mark
+alone, in both command sets. Besides those first listed, `0D`, `@D` with Dot at the mark,
+`0C`, `0YD`, `0ZZ`, `0SW`, `0*U`, `0DW` and `0DP`, this is so of:
 
-`execDeleteChar` marks the frame after `@D` whatever it deleted, and `charcmdDelete`
-takes a count of 0 as a deletion. The other commands need the same check, that
-something was changed, before they call `ModifiedAtDot`. The Modified mark should not
-move either.
+- `D` and `ZZ` past the end of a line, or with nothing before or after Dot to delete
+- `SW` with a mark on the same line or the next, and `<SW` and `>SW` on the first and last
+- the other case changes and the dittos, when there are no characters to change or copy
+- `YC`, `YF`, `YJ`, `YL`, `YR` and `YS` on lines already laid out
+- `SC`, `ST` and `SA` of nothing, `R` of nothing by nothing, and `0I` of several lines
 
-The system test for `0D` is skipped, as it expects the original's behaviour, and says
-that it looks like a bug. The tests for this belong in this repository.
-
-Size: small.
+What else these commands do is unchanged, and so is whether they succeed. One that
+replaces text with the same text, such as `*U` on upper case or `ST` of a span to where
+it is, still marks the frame.
 
 ### 31. The paragraph commands when Dot is in an indentation
 
@@ -758,15 +757,15 @@ help file named by the environment is still used alone.
 
 ## Suggested order
 
-Items 1 to 4, 6 to 10, 13 to 16, 20, 21, 24, 25, 27 to 29 and 32 are done, as are the
+Items 1 to 4, 6 to 10, 13 to 16, 20, 21, 24, 25, 27 to 30 and 32 are done, as are the
 five steps of item 19. The groundwork for **line length (item 18)** is done, but raising
 the limit is deferred until the tab ruler has an answer. Until then a longer line is
 still split when its file is read, and saving writes the added line breaks, the only
 item left where Ludwig changes a file without being asked.
 
-Items 17, 23, 26, 30 and 31 are independent of each other, and could each be a branch
+Items 17, 23, 26 and 31 are independent of each other, and could each be a branch
 at any time. All but 17 are small, and 23 is best done before anything else changes how
-undo keeps marks. Items 30 and 31 are bugs, or look like them, and 31 needs a decision
-first. Items 11 and 12 change how the screen is drawn and need
-plans of their own. The clearer errors in item 19 are postponed, as they could change
-many system tests. Item 5 is on hold, and item 22 was rejected.
+undo keeps marks. Item 31 looks like a bug, and needs a decision first. Items 11 and 12
+change how the screen is drawn and need plans of their own. The clearer errors in item 19
+are postponed, as they could change many system tests. Item 5 is on hold, and item 22 was
+rejected.
