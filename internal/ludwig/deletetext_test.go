@@ -117,6 +117,8 @@ func TestDeletionsThatFail(t *testing.T) {
 			markPlace{1, 1}, tooLong},
 		{"NoWordBeforeDot", commandIn{">YD", ">DW"}, false, []string{"", "one", "", "two"}, markPlace{1, 1}, ""},
 		{"NoParagraphBeforeDot", commandIn{"", "DP"}, false, []string{"", "one", "", "two"}, markPlace{1, 1}, ""},
+		{"NoWordAfter", commandIn{"YD", "DW"}, false, []string{"hello"}, markPlace{1, 3}, ""},
+		{"NoParagraphAfter", commandIn{"", "DP"}, false, []string{"hello world"}, markPlace{1, 3}, ""},
 		{"TooManyWords", commandIn{"9YD", "9DW"}, false, []string{"one two"}, markPlace{1, 6}, ""},
 		{"TooManyParagraphs", commandIn{"", "9DP"}, false, []string{"one", "", "two"}, markPlace{1, 2}, ""},
 	} {

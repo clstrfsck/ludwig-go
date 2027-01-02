@@ -4,6 +4,7 @@
 package ludwig
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -163,4 +164,42 @@ func TestRunCommands(t *testing.T) {
 		assert.Equal(t, []string{"XYone"}, frameText(frame))
 		assert.Equal(t, []string{"I'Y'"}, frameText(ed.cmdFrame()))
 	})
+}
+
+// dotMove is a command that moves Dot from dot to want, or that fails and leaves
+// it there if want is zero.
+type dotMove struct {
+	command   string
+	dot, want markPlace
+}
+
+func (m dotMove) check(t *testing.T, frame *Frame, ed *Editor, ft *fakeTerminal) {
+	t.Helper()
+	putDot(frame, m.dot)
+
+	_, ok := runCommands(t, frame, ed, m.command)
+
+	want := m.want
+	if want == (markPlace{}) {
+		want = m.dot
+	}
+	assert.Equal(t, m.want != markPlace{}, ok)
+	assert.Equal(t, want, placeOf(frame.Dot))
+	assert.Empty(t, ft.Messages())
+}
+
+// checkDotMoves checks each of moves in the old or the new command set, in a frame
+// of its own that holds lines, with mark 1 at mark unless that is zero.
+func checkDotMoves(t *testing.T, old bool, lines []string, mark markPlace, moves []dotMove) {
+	t.Helper()
+	for _, move := range moves {
+		t.Run(fmt.Sprint(move.command, move.dot), func(t *testing.T) {
+			frame, ed, ft := commandFrame(t, lines...)
+			loadCommands(old)
+			if mark != (markPlace{}) {
+				frame.Marks[1] = text.MarkCreate(frame.LineFromNumber(mark[0]), mark[1], nil)
+			}
+			move.check(t, frame, ed, ft)
+		})
+	}
 }
