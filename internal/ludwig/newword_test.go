@@ -742,6 +742,8 @@ func TestAdvanceParagraphCommandInIndentation(t *testing.T) {
 		{"AP", first, second, markPlace{1, 3}},
 		{"0AP", first, second, markPlace{1, 3}},
 		{"-AP", first, second, markPlace{}},
+		{"<AP", markPlace{5, 1}, second, markPlace{1, 3}},
+		{"<AP", first, second, markPlace{1, 3}},
 	} {
 		t.Run(fmt.Sprint(tc.command, tc.dot, tc.mark), func(t *testing.T) {
 			frame, ed, _ := commandFrame(t, "  one", "", "  two", "", "  three")

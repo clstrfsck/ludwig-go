@@ -522,8 +522,9 @@ A few things that worked one way in the Pascal version work another way here:
   not mark the frame as modified, so the file is not written again.  The Pascal
   version marked it.
 - In the new command set, `DP`, `0AP` and `-AP` with Dot in the indentation of a
-  paragraph's first line start from that paragraph.  The Pascal version started
-  from the one before it, so `DP` deleted the paragraph above.
+  paragraph's first line start from that paragraph, and `@1AP` and `@1DP` treat
+  a mark there in the same way.  The Pascal version started from the one before
+  it, so `DP` deleted the paragraph above.
 - The file commands take one file name.  The Pascal version split the parameter
   at spaces, so `FE` also accepted an input and an output name.
 - `Q` asks before it loses edits in frame LUDWIG, or in any frame that has had a
