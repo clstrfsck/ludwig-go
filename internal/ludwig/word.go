@@ -38,10 +38,10 @@ func splitAtMargin(frame *Frame, line *text.Line) error {
 		gap--
 	}
 	end := gap
-	for line.Str.Get(end) == ' ' && end > frame.MarginLeft {
+	for end > 0 && line.Str.Get(end) == ' ' {
 		end--
 	}
-	if end == frame.MarginLeft || end < firstWord(line) {
+	if end == gap || end < firstWord(line) {
 		return text.ErrQuiet
 	}
 	if frame.Dot.Col > end {

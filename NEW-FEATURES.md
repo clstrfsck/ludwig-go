@@ -516,6 +516,9 @@ A few things that worked one way in the Pascal version work another way here:
   others.  The Pascal version left it as it was.
 - `YF` indents a line of one character to the left margin, as it does longer
   lines.  The Pascal version could leave it where it was.
+- `YF` splits a line after a word that ends at the left margin or before it, such
+  as a first word of one letter, if the next word starts past the margin and does
+  not fit.  The Pascal version failed, and left the line too long.
 - `-BR` stops at the start of a line, unless the set has a space in it.  The
   Pascal version went past the end of the line above, and did not move at all if
   every character back to the start of the frame was in the set.

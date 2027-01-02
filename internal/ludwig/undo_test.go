@@ -62,6 +62,7 @@ func TestUndoCommands(t *testing.T) {
 		{"WordDelete", "4J", "2YD"},
 		{"WordSqueeze", "3A", "YS"},
 		{"Fill", "11J } -11J", "YF"},
+		{"FillAfterOneLetter", "2D 6J } -6J", "YF"},
 		{"FillAParagraph", "29J } -29J", ">YF"},
 		{"Justify", "29J } -29J", "YJ"},
 		{"Centre", "39J } -39J", "2YC"},
