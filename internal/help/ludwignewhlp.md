@@ -908,7 +908,7 @@ Sets the mode of keyboard entry so that typed characters are typed over
 existing text rather than inserted into the text.  Overtyping will fail at
 the right margin when the EP wrap option is turned off.  (See help on EP.)
 
-**LEADING PARAMETER:** `[none, + ,   , +n ,    ,   ,   ,   ] KO`
+**LEADING PARAMETER:** `[none,   ,   ,    ,    ,   ,   ,   ] KO`
 
 # TO TEXT OVERTYPE
 
