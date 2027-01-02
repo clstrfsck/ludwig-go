@@ -4,6 +4,7 @@
 package ludwig
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -113,6 +114,8 @@ func TestTyping(t *testing.T) {
 		{"AfterAMoveFromTheMargin", modeInsert, nil, markPlace{1, 7}, []any{"abcd", "e", `\2zl`, "f", ctrlA}, "one   afbcd|two", markPlace{1, 9}, markPlace{1, 8}, 3},
 		{"UpToTheMarginAndWaits", modeInsert, nil, markPlace{1, 7}, []any{"abcd"}, "one   abcd|two", markPlace{1, 10}, markPlace{1, 7}, 1},
 		{"OnTheMargin", modeInsert, nil, markPlace{1, 10}, []any{"ab"}, "one      a|two", markPlace{1, 10}, markPlace{1, 10}, 2},
+		{"PastTheMarginAfterAnInterrupt", modeInsert, nil, markPlace{1, 7}, []any{"abcd", ctrlC, "e"}, "one   abcd|two", markPlace{1, 10}, markPlace{1, 7}, 2},
+		{"PastTheMarginAfterACommandThatFails", modeInsert, nil, markPlace{1, 7}, []any{"abcd", ctrlA, "e"}, "one   abcd|two", markPlace{1, 10}, markPlace{1, 7}, 3},
 		{"BeyondTheMargin", modeInsert, nil, markPlace{1, 12}, []any{"abc", ctrlA}, "one        abc|two", markPlace{1, 15}, markPlace{1, 12}, 1},
 		{"BeyondTheLongestLine", modeInsert, nil, markPlace{1, text.MaxStrLenP}, []any{"A"}, "one|two", markPlace{1, text.MaxStrLenP}, markPlace{}, 1},
 		{"InAReadOnlyFrame", modeInsert, readOnly, markPlace{1, 2}, []any{"a"}, "one|two", markPlace{1, 2}, markPlace{}, 1},
@@ -135,12 +138,15 @@ func TestTyping(t *testing.T) {
 		{"WrapsAfterAWordOfOneLetterInOvertype", modeOvertype, wrap, markPlace{3, 1}, []any{"a longword", "s", ctrlA}, "one|two|a|longwords", markPlace{4, 10}, markPlace{4, 9}, 1},
 		{"DoesNotWrapForACommandLine", modeInsert, wrap, markPlace{2, 4}, []any{" threes", `\zc`, ctrlA}, "one|two threes", markPlace{3, 1}, markPlace{2, 11}, 1},
 		{"DoesNotWrapForACommand", modeInsert, wrap, markPlace{2, 4}, []any{" threes", ctrlA}, "one|two threes", markPlace{2, 11}, markPlace{2, 4}, 1},
+		{"InterruptedAfterAWrap", modeInsert, wrap, markPlace{2, 4}, []any{" threes", "x", ctrlC, "y", ctrlA}, "one|two|threesy", markPlace{3, 8}, markPlace{3, 7}, 1},
 		{"InterruptedAtTheMargin", modeInsert, wrap, markPlace{2, 4}, []any{" threes", ctrlC}, "one|two threes", markPlace{2, 11}, markPlace{2, 4}, 0},
 
 		{"IsUndoneApartFromACommand", modeInsert, nil, markPlace{1, 1}, []any{"ab", `\d`, ctrlUnderscore}, "abone|two", markPlace{1, 3}, markPlace{}, 0},
 		{"IsUndoneAsOne", modeInsert, nil, markPlace{1, 1}, []any{"ab", ctrlUnderscore}, "one|two", markPlace{1, 1}, markPlace{1, 1}, 0},
 		{"IsUndoneApartFromAnEarlierWrap", modeInsert, wrap, markPlace{2, 4}, []any{" threes", "x", ctrlA, "y", ctrlUnderscore}, "one|two|threesx", markPlace{3, 8}, markPlace{3, 8}, 1},
 		{"IsUndoneWithItsWrap", modeInsert, wrap, markPlace{2, 4}, []any{" threes", "x", ctrlUnderscore}, "one|two", markPlace{2, 4}, markPlace{3, 1}, 0},
+		{"IsUndoneWithBothItsWraps", modeInsert, wrap, markPlace{2, 4}, []any{" threes", "x four", "s", ctrlUnderscore}, "one|two", markPlace{2, 4}, markPlace{3, 1}, 0},
+		{"IsUndoneApartFromWhatIsTypedAfterAnInterrupt", modeInsert, wrap, markPlace{2, 4}, []any{" threes", "x", ctrlC, "y", ctrlUnderscore}, "one|two|threes", markPlace{3, 7}, markPlace{3, 7}, 0},
 	} {
 		for how, live := range waysToType {
 			t.Run(tc.name+how, func(t *testing.T) {
@@ -170,6 +176,77 @@ func TestTyping(t *testing.T) {
 			})
 		}
 	}
+}
+
+// TestWrappingALineOfText types past the right margin of a line that has text
+// after Dot, or tabs, each written as ^.
+func TestWrappingALineOfText(t *testing.T) {
+	for _, tc := range []struct {
+		name        string
+		mode        keyboardMode
+		autoIndent  bool
+		line        string
+		col         int
+		keys        []any
+		want        string
+		dot, equals markPlace
+	}{
+		{"BeforeAWord", modeInsert, false, "one three four", 10, []any{"s", "x", ctrlA}, "one|threesx four", markPlace{2, 8}, markPlace{2, 7}},
+		{"InAWord", modeInsert, false, "one threefour", 10, []any{"s", "x", ctrlA}, "one|threesxfour", markPlace{2, 8}, markPlace{2, 7}},
+		{"AtASpaceInAWord", modeInsert, false, "one threefour", 10, []any{"s", " ", "x", ctrlA}, "one threes|xfour", markPlace{2, 2}, markPlace{2, 1}},
+		{"WithNowhereToSplit", modeInsert, false, "abcdefghijkl", 10, []any{"x", "y", ctrlA}, "abcdefghix|yjkl", markPlace{2, 2}, markPlace{2, 1}},
+		{"WithAutoIndent", modeInsert, true, "  a bcdef gh", 10, []any{"x", "y", ctrlA}, "  a|  bcdefxy gh", markPlace{2, 10}, markPlace{2, 9}},
+		{"AtASpaceWithAutoIndentBeforeBlanks", modeInsert, true, "            four", 10, []any{" ", "x", ctrlA}, "|             x   four", markPlace{2, 15}, markPlace{2, 14}},
+		{"OvertypingAWord", modeOvertype, false, "one threefour", 10, []any{"s", "x", ctrlA}, "one|threesxur", markPlace{2, 8}, markPlace{2, 7}},
+		{"AtATab", modeInsert, false, "a^b", 10, []any{"c", "d", ctrlA}, "a|bcd", markPlace{2, 4}, markPlace{2, 3}},
+		{"AfterATab", modeInsert, false, "^b", 10, []any{"c", "d", ctrlA}, "        bc|d", markPlace{2, 2}, markPlace{2, 1}},
+		{"BeforeATab", modeInsert, false, "one three^four", 10, []any{"s", "x", ctrlA}, "one|threesx four", markPlace{2, 8}, markPlace{2, 7}},
+		{"InATab", modeInsert, false, "one three^four", 10, []any{"s", " ", "x", ctrlA}, "one threes|x       four", markPlace{2, 2}, markPlace{2, 1}},
+	} {
+		for how, live := range waysToType {
+			t.Run(tc.name+how, func(t *testing.T) {
+				frame, ed, ft := commandFrame(t, "")
+				insertWithTabs(t, frame.Dot, tc.line)
+				before := frameText(frame)
+				editMode = tc.mode
+				frame.MarginLeft, frame.MarginRight = 1, 10
+				frame.Options.Set(text.OptAutoWrap)
+				if tc.autoIndent {
+					frame.Options.Set(text.OptAutoIndent)
+				}
+				if live {
+					frame.Options.Set(text.OptBracketMatch)
+				}
+				frame.ClearHistory()
+				putDot(frame, markPlace{1, tc.col})
+
+				typeKeys(t, frame, ed, ft, tc.keys...)
+
+				assert.Equal(t, tc.want, strings.Join(frameText(frame), "|"))
+				assert.Equal(t, tc.dot, placeOf(frame.Dot), "Dot")
+				assert.Equal(t, tc.equals, placeOf(frame.Marks[text.MarkEquals]), "Equals")
+				require.NoError(t, frame.Check())
+				assertShown(t, ft, frame)
+
+				typeKeys(t, frame, ed, ft, ctrlUnderscore)
+
+				assert.Equal(t, before, frameText(frame), "undone")
+				assert.Equal(t, markPlace{1, tc.col}, placeOf(frame.Dot), "Dot, undone")
+			})
+		}
+	}
+}
+
+func TestWrappingFitsTabsAtOnce(t *testing.T) {
+	frame, ed, ft := commandFrame(t, "")
+	insertWithTabs(t, frame.Dot, "one three^four")
+	frame.MarginRight = 10
+	frame.Options.Set(text.OptAutoWrap)
+	putDot(frame, markPlace{1, 10})
+
+	typeKeys(t, frame, ed, ft, "s", " ")
+
+	assert.Equal(t, "        four", ft.Row(2))
 }
 
 // TestTypingAtTheEdgeOfTheScreen types up to the last column, and past it, and
@@ -274,6 +351,52 @@ func TestAnInterruptDrawsTheScreenAgain(t *testing.T) {
 	typeKeys(t, frame, ed, ft, ft.ClearScreen, ctrlC)
 
 	assertShown(t, ft, frame)
+}
+
+func TestAnInterruptWithDotOffTheScreenCentresIt(t *testing.T) {
+	frame, ed, ft := commandFrame(t, strings.Split(strings.Repeat("x\n", 99)+"last", "\n")...)
+
+	typeKeys(t, frame, ed, ft, func() { putDot(frame, markPlace{30, 1}) }, ctrlC)
+
+	assert.Equal(t, ft.height/2, frame.Dot.Line.ScrRowNr(), "Dot is in the middle of the screen")
+}
+
+// interruptedTerminal is interrupted, as by a signal, as the turn-th key is read.
+type interruptedTerminal struct {
+	*fakeTerminal
+	turn int
+}
+
+func (t *interruptedTerminal) ReadKey() int {
+	key := t.fakeTerminal.ReadKey()
+	t.turn--
+	if t.turn == 0 {
+		terminal.Interrupt()
+	}
+	return key
+}
+
+// TestAnInterruptAsACommandIsRead interrupts the editor each time it reads a
+// command's key, as it looks at the key and puts it back before running it.
+func TestAnInterruptAsACommandIsRead(t *testing.T) {
+	const reads = 3
+	for how, live := range waysToType {
+		for turn := 1; turn <= reads; turn++ {
+			t.Run(fmt.Sprint(how, turn), func(t *testing.T) {
+				frame, ed, ft := commandFrame(t, "one", "two")
+				if live {
+					frame.Options.Set(text.OptBracketMatch)
+				}
+				terminal.Use(&interruptedTerminal{ft, turn})
+
+				typeKeys(t, frame, ed, ft, "\x0b")
+
+				assert.Equal(t, []string{"one", "two"}, frameText(frame))
+				assert.Zero(t, ft.beeps)
+				assertShown(t, ft, frame)
+			})
+		}
+	}
 }
 
 func TestKeysInTheEditor(t *testing.T) {
