@@ -50,22 +50,74 @@ func advanceFromStart(
 
 // deleteWords deletes the words that advance moves Dot over, as advanceFromStart
 // calls it. If they start and end on different lines, the text after them stays
-// on a line of its own, in the column it was in.
+// on a line of its own, in the column that Dot was moved to. If that fails with
+// nothing deleted, Dot is where it was.
 func deleteWords(
 	frame, oops *Frame, rept LeadParam, count int, advance func(rept LeadParam, count int) error,
 ) error {
+	was := text.MarkCreate(frame.Dot.Line, frame.Dot.Col, nil)
+	defer text.MarkDestroy(was)
 	start, err := advanceFromStart(frame, rept, count, advance)
 	if err != nil {
 		return err
 	}
 	defer text.MarkDestroy(start)
-	endCol := frame.Dot.Col
-	onOneLine := start.Line == frame.Dot.Line
-	err = deleteBetween(frame, oops, start, frame.Dot)
-	if onOneLine {
-		return err
+	first, last := inOrder(start, frame.Dot)
+	if first.Line == last.Line {
+		return deleteBetween(frame, oops, first, last)
 	}
-	split, err := text.SplitLine(frame.Dot, endCol, nil)
-	text.MarkDestroy(split)
+	var deleted bool
+	if last.Line.Next() == nil {
+		deleted, err = deleteWordsToEnd(frame, oops, first, last)
+	} else {
+		deleted, err = deleteWordsOverLines(frame, oops, first, last, frame.Dot.Col)
+	}
+	if !deleted {
+		frame.Dot = text.MarkCreate(was.Line, was.Col, frame.Dot)
+	}
 	return err
+}
+
+// deleteWordsToEnd deletes the text from first, on an earlier line, to last, on the
+// null line, and reports whether it did, as deleteWordsOverLines does. An empty
+// line stays after any text that is left before first on its line.
+func deleteWordsToEnd(frame, oops *Frame, first, last *text.Mark) (deleted bool, err error) {
+	err = deleteBetween(frame, oops, first, last)
+	if first.Line != last.Line {
+		return false, err
+	}
+	if last.Line.Next() == nil {
+		return true, err
+	}
+	end, splitErr := text.SplitLine(last, 1, nil)
+	text.MarkDestroy(end)
+	if err == nil {
+		err = splitErr
+	}
+	return true, err
+}
+
+// deleteWordsOverLines deletes the text from first to last, which are on different
+// lines, and moves the text after last to column col of its line. It reports
+// whether it deleted the text, as it can have done so and then been interrupted.
+//
+// It puts the text after last on a new line before it deletes, as the deletion
+// joins what is left of the two lines, which may not fit on one.
+func deleteWordsOverLines(frame, oops *Frame, first, last *text.Mark, col int) (deleted bool, err error) {
+	keepModified := frame.KeepModified()
+	lineBreak := last.Line.Break()
+	end, err := text.SplitLine(last, col, nil)
+	if err != nil {
+		return false, err
+	}
+	defer text.MarkDestroy(end)
+	err = deleteBetween(frame, oops, first, end)
+	if first.Line != end.Line {
+		text.Remove(end, last)
+		last.Line.SetBreak(lineBreak)
+		keepModified()
+		return false, err
+	}
+	text.MarksSqueeze(first.Line, first.Col, last.Line, last.Col)
+	return true, err
 }
