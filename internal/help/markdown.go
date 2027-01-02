@@ -155,7 +155,7 @@ func (p *parser) addText(line, content string) {
 		p.addTableRow(content, len(line)-len(content))
 		return
 	}
-	if meaning, ok := strings.CutPrefix(content, ": "); ok && p.open && p.last().kind == paragraph {
+	if meaning, ok := strings.CutPrefix(content, ": "); ok && p.open && p.last().canBeTerm() {
 		b := p.last()
 		b.kind, b.term = definition, b.spans
 		p.text = strings.TrimSpace(meaning)
@@ -300,6 +300,10 @@ func unpadded(code string) string {
 	}
 	return code
 }
+
+// canBeTerm reports whether b can turn out to be the term of a definition. A
+// list item cannot, as its marker would have no place.
+func (b block) canBeTerm() bool { return b.kind == paragraph && b.marker == "" }
 
 // continuesList reports whether b is the definition after before in a list. Its
 // source needs a blank line between them, which is not shown.

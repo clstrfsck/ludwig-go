@@ -267,7 +267,7 @@ func termsWith(blocks []block, at int) [][]Span {
 	}
 	var terms [][]Span
 	for _, b := range blocks[first:end] {
-		if b.kind == definition && b.indent == indent {
+		if b.indent == indent {
 			terms = append(terms, b.term)
 		}
 	}
