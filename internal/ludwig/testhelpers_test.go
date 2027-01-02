@@ -99,6 +99,16 @@ func insertWithTabs(t *testing.T, dot *text.Mark, str string) {
 	}
 }
 
+// fillLinesWithTabs puts lines into the empty lines of frame, with a tab for each ^.
+func fillLinesWithTabs(t *testing.T, frame *Frame, lines []string) {
+	t.Helper()
+	for i, line := range lines {
+		mark := text.MarkCreate(frame.LineFromNumber(i+1), 1, nil)
+		insertWithTabs(t, mark, line)
+		text.MarkDestroy(mark)
+	}
+}
+
 // setupTestFrame creates a frame of lineCount empty lines, with Dot at the start
 // of the first.
 func setupTestFrame(lineCount int) (*Frame, []*text.Line) {
