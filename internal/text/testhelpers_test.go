@@ -2,6 +2,7 @@ package text
 
 import (
 	"slices"
+	"testing"
 	"unicode/utf8"
 )
 
@@ -73,4 +74,13 @@ func contentLinesFrame(lines []string) (*Frame, []*Line) {
 	frame := newTestFrame(contentLines)
 	frame.Dot = MarkCreate(contentLines[0], 1, frame.Dot)
 	return frame, contentLines
+}
+
+// interruptAll makes the text operations find that the user has interrupted them
+// whenever they look.
+func interruptAll(t *testing.T) {
+	t.Helper()
+	interrupted := Interrupted
+	t.Cleanup(func() { Interrupted = interrupted })
+	Interrupted = func() bool { return true }
 }

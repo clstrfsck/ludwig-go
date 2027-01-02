@@ -463,7 +463,7 @@ func textInterMove(
 	// Take count copies. d is the place in run of the next line to fill.
 	d := 0
 	for i := count - 1; i >= 0; i-- {
-		if Interrupted() {
+		if count > 1 && Interrupted() {
 			return newStart, newEnd, false
 		}
 		nextSrcLine := lineOne.Next()
@@ -587,7 +587,9 @@ func textInterMove(
 // returns newStart and newEnd, created or moved to the start and end of the
 // text at the destination. The returned marks should always be assigned back,
 // even on failure. A frame is marked as modified only if its text changes, so
-// not for an empty move, or for columns past the end of a line.
+// not for an empty move, or for columns past the end of a line. If it returns an
+// error, the text is unchanged. An interrupt stops it, with ErrQuiet, only while it
+// makes several copies of text over more than one line.
 func Move(
 	copying bool,
 	count int,
@@ -615,10 +617,10 @@ func Move(
 		if cmdSuccess && makesText {
 			newEnd.Line.Frame().ModifiedAt(newEnd.Line, newEnd.Col)
 		}
-		if Interrupted() {
-			return newStart, newEnd, ErrQuiet
-		}
 		if !cmdSuccess {
+			if Interrupted() {
+				return newStart, newEnd, ErrQuiet
+			}
 			return newStart, newEnd, MsgNoRoomOnLine
 		}
 	}

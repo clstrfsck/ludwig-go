@@ -1,6 +1,7 @@
 package ludwig
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -120,36 +121,230 @@ func TestDeletionsThatFail(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			tc.command.forEachSet(t, func(t *testing.T, old bool, command string) {
-				frame, ed, ft := commandFrame(t)
-				oops := ed.oopsFrame()
-				if tc.inOops {
-					frame = oops
-				}
-				var err error
-				frame.Marks[text.MarkEquals], err = text.InsertTpar(linesTpar(tc.lines), frame.Dot, frame.Marks[text.MarkEquals])
-				require.NoError(t, err)
-				loadCommands(old)
-				frame.Marks[1] = text.MarkCreate(frame.LineFromNumber(2), 1, frame.Marks[1])
-				require.NoError(t, spans.create(ed.codeStore(), "S",
-					text.MarkCreate(frame.FirstLine(), frame.FirstLine().Used+1, nil),
-					text.MarkCreate(frame.LineFromNumber(2), 1, nil)))
-				putDot(frame, tc.dot)
+				d := newDeletion(t, old, tc.inOops, command)
+				d.fill(t, tc.lines, tc.dot)
+				d.frame.Marks[1] = text.MarkCreate(d.frame.LineFromNumber(2), 1, d.frame.Marks[1])
+				require.NoError(t, spans.create(d.ed.codeStore(), "S",
+					text.MarkCreate(d.frame.FirstLine(), d.frame.FirstLine().Used+1, nil),
+					text.MarkCreate(d.frame.LineFromNumber(2), 1, nil)))
 
-				_, ok := runCommands(t, frame, ed, command)
+				require.False(t, d.run(t))
 
-				assert.False(t, ok)
-				assert.Equal(t, tc.lines, frameText(frame))
-				assert.Equal(t, tc.dot, placeOf(frame.Dot))
-				assert.False(t, frame.TextModified)
+				assert.Equal(t, tc.lines, frameText(d.frame))
+				assert.Equal(t, tc.dot, placeOf(d.frame.Dot))
+				assert.False(t, d.frame.TextModified)
 				if tc.message != "" {
-					assert.Contains(t, ft.Messages(), tc.message)
+					assert.Contains(t, d.ft.Messages(), tc.message)
 				}
 				if !tc.inOops {
-					assert.Empty(t, frameText(oops))
+					assert.Empty(t, frameText(d.oops))
 				}
-				require.NoError(t, frame.Check())
+				require.NoError(t, d.frame.Check())
 			})
 		})
+	}
+}
+
+func TestDeletingWordsOverLinesTooLongToJoin(t *testing.T) {
+	x, y := strings.Repeat("x", 20000), strings.Repeat("y", 20000)
+	forDeletionsInEachFrame(t, commandIn{"3YD", "3DW"}, func(t *testing.T, d deletion) {
+		lines := []string{x + " one", "middle", "two " + y, "end"}
+		d.fill(t, lines, markPlace{1, 20003})
+		d.frame.Marks[1] = text.MarkCreate(d.frame.LineFromNumber(1), 20001, nil)
+		d.frame.Marks[2] = text.MarkCreate(d.frame.LineFromNumber(1), 20002, nil)
+		d.frame.Marks[3] = text.MarkCreate(d.frame.LineFromNumber(2), 3, nil)
+		d.frame.Marks[4] = text.MarkCreate(d.frame.LineFromNumber(3), 7, nil)
+		want := []string{x + " ", "    " + y, "end"}
+
+		require.True(t, d.run(t), d.ft.Messages())
+
+		assert.Equal(t, want, frameText(d.frame))
+		assert.Equal(t, markPlace{2, 5}, placeOf(d.frame.Dot))
+		assert.Equal(t, markPlace{1, 20001}, placeOf(d.frame.Marks[1]))
+		assert.Equal(t, markPlace{2, 5}, placeOf(d.frame.Marks[2]))
+		assert.Equal(t, markPlace{2, 5}, placeOf(d.frame.Marks[3]))
+		assert.Equal(t, markPlace{2, 7}, placeOf(d.frame.Marks[4]))
+		assert.Equal(t, markPlace{2, 5}, placeOf(d.frame.Marks[text.MarkModified]))
+		assert.True(t, d.frame.TextModified)
+		requireNoStrayMarks(t, d.frame)
+		require.NoError(t, d.frame.Check())
+		if d.frame != d.oops {
+			assert.Equal(t, []string{"one", "middle", "two "}, frameText(d.oops))
+		}
+
+		require.True(t, d.frame.Undo())
+		assert.Equal(t, lines, frameText(d.frame))
+		assert.Equal(t, markPlace{1, 20003}, placeOf(d.frame.Dot))
+		assert.Equal(t, markPlace{1, 20002}, placeOf(d.frame.Marks[2]))
+		assert.Equal(t, markPlace{2, 3}, placeOf(d.frame.Marks[3]))
+		assert.Equal(t, markPlace{3, 7}, placeOf(d.frame.Marks[4]))
+		require.True(t, d.frame.Redo())
+		assert.Equal(t, want, frameText(d.frame))
+	})
+}
+
+// Going backwards, the text after the words goes to the column that they start in,
+// where it may not fit.
+func TestDeletingWordsFailsIfTheTextAfterThemDoesNotFit(t *testing.T) {
+	x, y := strings.Repeat("x", 20000), strings.Repeat("y", 20000)
+	forDeletionsInEachFrame(t, commandIn{"-2YD", "-2DW"}, func(t *testing.T, d deletion) {
+		lines := []string{x + " one", "two " + y}
+		d.fill(t, lines, markPlace{2, 9})
+
+		require.False(t, d.run(t))
+
+		assert.Contains(t, d.ft.Messages(), string(text.MsgNoRoomOnLine))
+		d.requireUntouched(t, lines, markPlace{2, 9})
+	})
+}
+
+func TestDeletingToTheEndOfTheLastParagraph(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		dot     markPlace
+		want    []string
+		wantDot markPlace
+		oops    []string
+	}{
+		{"FromTheStartOfALine", markPlace{3, 2}, []string{"one", ""}, markPlace{3, 1}, []string{"two three", "four"}},
+		{"FromInsideALine", markPlace{3, 5}, []string{"one", "", "two ", ""}, markPlace{4, 1}, []string{"three", "four"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			forDeletionsInEachFrame(t, commandIn{">YD", ""}, func(t *testing.T, d deletion) {
+				lines := []string{"one", "", "two three", "four"}
+				d.fill(t, lines, tc.dot)
+
+				require.True(t, d.run(t), d.ft.Messages())
+
+				assert.Empty(t, d.ft.Messages())
+				assert.Equal(t, tc.want, frameText(d.frame))
+				assert.Equal(t, tc.wantDot, placeOf(d.frame.Dot))
+				assert.True(t, d.frame.TextModified)
+				if d.frame != d.oops {
+					assert.Equal(t, tc.oops, frameText(d.oops))
+				}
+				requireNoStrayMarks(t, d.frame)
+				require.True(t, d.frame.Undo())
+				assert.Equal(t, lines, frameText(d.frame))
+				assert.Equal(t, tc.dot, placeOf(d.frame.Dot))
+			})
+		})
+	}
+}
+
+func TestDeletingNoWordsGoesToTheStartOfTheWord(t *testing.T) {
+	forDeletionsInEachFrame(t, commandIn{"0YD", "0DW"}, func(t *testing.T, d deletion) {
+		lines := []string{"one two"}
+		d.fill(t, lines, markPlace{1, 7})
+
+		require.True(t, d.run(t), d.ft.Messages())
+
+		d.requireUntouched(t, lines, markPlace{1, 5})
+	})
+}
+
+func TestInterruptedCommandsThatMoveTextFinish(t *testing.T) {
+	lines := []string{"one two", "three four", "", "five"}
+	for _, command := range []commandIn{
+		{"2YD", "2DW"}, {">YD", ">DW"}, {"", "DP"}, {"@1D", "@1DC"}, {"SA'S'new'", "SA'S'new'"},
+		{"SC'S'", "SC'S'"}, {"ST'S'", "SM'S'"}, {"SW", ""}, {"YF", ""},
+	} {
+		command.forEachSet(t, func(t *testing.T, old bool, command string) {
+			run := func(t *testing.T, interrupted bool) (view, oops frameView) {
+				d := newDeletion(t, old, false, command)
+				d.fill(t, lines, markPlace{1, 6})
+				d.frame.Marks[1] = text.MarkCreate(d.frame.LineFromNumber(2), 3, nil)
+				require.NoError(t, spans.create(d.ed.codeStore(), "S",
+					text.MarkCreate(d.frame.LineFromNumber(2), 7, nil),
+					text.MarkCreate(d.frame.LineFromNumber(4), 3, nil)))
+				wasInterrupted := text.Interrupted
+				defer func() { text.Interrupted = wasInterrupted }()
+				text.Interrupted = func() bool { return interrupted }
+
+				require.True(t, d.run(t), d.ft.Messages())
+
+				view, oops = viewOf(d.frame), viewOf(d.oops)
+				require.NotEqual(t, lines, view.lines)
+				require.NoError(t, d.frame.Check())
+				require.True(t, d.frame.Undo())
+				require.Equal(t, lines, frameText(d.frame))
+				return view, oops
+			}
+			var want, wantOops frameView
+			t.Run("Uninterrupted", func(t *testing.T) { want, wantOops = run(t, false) })
+			t.Run("Interrupted", func(t *testing.T) {
+				view, oops := run(t, true)
+				assert.Equal(t, want, view)
+				assert.Equal(t, wantOops, oops)
+			})
+		})
+	}
+}
+
+// deletion is a command that deletes text, and the frame to run it in, which may
+// be OOPS.
+type deletion struct {
+	frame   *Frame
+	oops    *Frame
+	ed      *Editor
+	ft      *fakeTerminal
+	command string
+}
+
+func newDeletion(t *testing.T, old, inOops bool, command string) deletion {
+	t.Helper()
+	frame, ed, ft := commandFrame(t)
+	loadCommands(old)
+	oops := ed.oopsFrame()
+	if inOops {
+		frame = oops
+	}
+	return deletion{frame, oops, ed, ft, command}
+}
+
+func forDeletionsInEachFrame(t *testing.T, command commandIn, test func(t *testing.T, d deletion)) {
+	t.Helper()
+	for _, inOops := range []bool{false, true} {
+		t.Run(fmt.Sprintf("InOops=%v", inOops), func(t *testing.T) {
+			command.forEachSet(t, func(t *testing.T, old bool, command string) {
+				test(t, newDeletion(t, old, inOops, command))
+			})
+		})
+	}
+}
+
+func (d deletion) fill(t *testing.T, lines []string, dot markPlace) {
+	t.Helper()
+	var err error
+	d.frame.Marks[text.MarkEquals], err = text.InsertTpar(linesTpar(lines), d.frame.Dot, d.frame.Marks[text.MarkEquals])
+	require.NoError(t, err)
+	d.frame.TextModified = false
+	putDot(d.frame, dot)
+	d.frame.History = text.NewHistory()
+}
+
+func (d deletion) run(t *testing.T) bool {
+	t.Helper()
+	text.BeginStep(d.frame.Frame)
+	defer text.EndStep()
+	_, ok := runCommands(t, d.frame, d.ed, d.command)
+	return ok
+}
+
+func (d deletion) requireRestored(t *testing.T, lines []string, dot markPlace) {
+	t.Helper()
+	assert.Equal(t, lines, frameText(d.frame))
+	assert.Equal(t, dot, placeOf(d.frame.Dot))
+	assert.False(t, d.frame.TextModified)
+	requireNoStrayMarks(t, d.frame)
+	require.NoError(t, d.frame.Check())
+}
+
+func (d deletion) requireUntouched(t *testing.T, lines []string, dot markPlace) {
+	t.Helper()
+	d.requireRestored(t, lines, dot)
+	if d.frame != d.oops {
+		assert.Empty(t, frameText(d.oops))
 	}
 }
 

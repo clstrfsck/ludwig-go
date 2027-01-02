@@ -274,9 +274,7 @@ func TestMoveText(t *testing.T) {
 	}
 
 	t.Run("copying stops when interrupted", func(t *testing.T) {
-		interrupted := Interrupted
-		Interrupted = func() bool { return true }
-		t.Cleanup(func() { Interrupted = interrupted })
+		interruptAll(t)
 		frame := loadedFrame("abcd", "efgh")
 		at := marksOn(frame)
 		_, _, err := Move(true, 3, at(1, 1), at(2, 2), at(2, 5), nil, nil)
@@ -285,13 +283,20 @@ func TestMoveText(t *testing.T) {
 		assert.False(t, frame.TextModified)
 	})
 
-	t.Run("a move interrupted once made still modifies", func(t *testing.T) {
-		interrupted := Interrupted
-		Interrupted = func() bool { return true }
-		t.Cleanup(func() { Interrupted = interrupted })
+	t.Run("a single move over lines finishes when interrupted", func(t *testing.T) {
+		interruptAll(t)
+		from, to := loadedFrame("abcd", "efgh"), loadedFrame("ij")
+		_, _, err := Move(false, 1, marksOn(from)(1, 3), marksOn(from)(2, 3), marksOn(to)(1, 3), nil, nil)
+		assert.NoError(t, err)
+		assert.Equal(t, []string{"abgh", ""}, lineTexts(from))
+		assert.Equal(t, []string{"ijcd", "ef", ""}, lineTexts(to))
+	})
+
+	t.Run("a move within a line finishes when interrupted", func(t *testing.T) {
+		interruptAll(t)
 		from, to := loadedFrame("abcd"), loadedFrame("efgh")
 		_, _, err := Move(false, 1, marksOn(from)(1, 1), marksOn(from)(1, 3), marksOn(to)(1, 5), nil, nil)
-		assert.ErrorIs(t, err, ErrQuiet)
+		assert.NoError(t, err)
 		assert.Equal(t, []string{"cd", ""}, lineTexts(from))
 		assert.Equal(t, []string{"efghab", ""}, lineTexts(to))
 		assert.True(t, from.TextModified)
