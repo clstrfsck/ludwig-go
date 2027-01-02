@@ -31,15 +31,15 @@ func deleteBetween(frame, oops *Frame, a, b *text.Mark) error {
 
 // deleteFromStart moves Dot to the start of the word or paragraph it is in, by
 // calling advance with a count of 0, and then as advance does for rept and count.
-// It then calls del to delete the text between that start and Dot. If that fails
-// with the text unchanged, Dot is where it was.
+// It then calls del to delete the text between that start and Dot, which must leave
+// the text unchanged if it fails. If anything fails, Dot is where it was.
 func deleteFromStart(
 	frame *Frame, rept LeadParam, count int, advance func(rept LeadParam, count int) error,
 	del func(start *text.Mark) error,
 ) (err error) {
-	oldLine, oldCol, edits := frame.Dot.Line, frame.Dot.Col, frame.Edits()
+	oldLine, oldCol := frame.Dot.Line, frame.Dot.Col
 	defer func() {
-		if err != nil && frame.Edits() == edits {
+		if err != nil {
 			frame.Dot = text.MarkCreate(oldLine, oldCol, frame.Dot)
 		}
 	}()
@@ -90,7 +90,8 @@ func deleteWordsToEnd(frame, oops *Frame, first, last *text.Mark) error {
 // lines, and moves the text after last to column col of its line.
 //
 // It puts the text after last on a new line before it deletes, as the deletion
-// joins what is left of the two lines, which may not fit on one.
+// joins what is left of the two lines, which may not fit on one. The split takes
+// last with the text after it, and leaves end where last was.
 func deleteWordsOverLines(frame, oops *Frame, first, last *text.Mark, col int) error {
 	end, err := text.SplitLine(last, col, nil)
 	if err != nil {

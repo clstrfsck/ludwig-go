@@ -587,9 +587,9 @@ func textInterMove(
 // returns newStart and newEnd, created or moved to the start and end of the
 // text at the destination. The returned marks should always be assigned back,
 // even on failure. A frame is marked as modified only if its text changes, so
-// not for an empty move, or for columns past the end of a line. An interrupt can
-// stop it between copies, but not before a single one; it then gives ErrQuiet
-// though the text was moved.
+// not for an empty move, or for columns past the end of a line. If it returns an
+// error, the text is unchanged. An interrupt stops it, with ErrQuiet, only while it
+// makes several copies of text over more than one line.
 func Move(
 	copying bool,
 	count int,
@@ -617,10 +617,10 @@ func Move(
 		if cmdSuccess && makesText {
 			newEnd.Line.Frame().ModifiedAt(newEnd.Line, newEnd.Col)
 		}
-		if Interrupted() {
-			return newStart, newEnd, ErrQuiet
-		}
 		if !cmdSuccess {
+			if Interrupted() {
+				return newStart, newEnd, ErrQuiet
+			}
 			return newStart, newEnd, MsgNoRoomOnLine
 		}
 	}

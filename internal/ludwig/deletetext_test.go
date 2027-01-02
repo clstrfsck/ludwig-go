@@ -243,39 +243,39 @@ func TestDeletingNoWordsGoesToTheStartOfTheWord(t *testing.T) {
 	})
 }
 
-func TestInterruptingADeletionLetsItFinish(t *testing.T) {
+func TestInterruptedCommandsThatMoveTextFinish(t *testing.T) {
 	lines := []string{"one two", "three four", "", "five"}
-	for _, tc := range []struct {
-		name    string
-		command commandIn
-		lines   []string
-		want    []string
-		dot     markPlace
-		oops    []string
-	}{
-		{"Words", commandIn{"2YD", "2DW"}, lines,
-			[]string{"one ", "      four", "", "five"}, markPlace{2, 7}, []string{"two", "three "}},
-		{"WordsToTheNullLine", commandIn{">YD", ""}, lines[:2],
-			[]string{"one ", ""}, markPlace{2, 1}, []string{"two", "three four"}},
-		{"Paragraph", commandIn{"", "DP"}, lines,
-			[]string{"five"}, markPlace{1, 1}, []string{"one two", "three four", ""}},
+	for _, command := range []commandIn{
+		{"2YD", "2DW"}, {">YD", ">DW"}, {"", "DP"}, {"@1D", "@1DC"}, {"SA'S'new'", "SA'S'new'"},
+		{"SC'S'", "SC'S'"}, {"ST'S'", "SM'S'"}, {"SW", ""}, {"YF", ""},
 	} {
-		t.Run(tc.name, func(t *testing.T) {
-			tc.command.forEachSet(t, func(t *testing.T, old bool, command string) {
+		command.forEachSet(t, func(t *testing.T, old bool, command string) {
+			run := func(t *testing.T, interrupted bool) (view, oops frameView) {
 				d := newDeletion(t, old, false, command)
-				d.fill(t, tc.lines, markPlace{1, 6})
-				interrupted := text.Interrupted
-				t.Cleanup(func() { text.Interrupted = interrupted })
-				text.Interrupted = func() bool { return true }
+				d.fill(t, lines, markPlace{1, 6})
+				d.frame.Marks[1] = text.MarkCreate(d.frame.LineFromNumber(2), 3, nil)
+				require.NoError(t, spans.create(d.ed.codeStore(), "S",
+					text.MarkCreate(d.frame.LineFromNumber(2), 7, nil),
+					text.MarkCreate(d.frame.LineFromNumber(4), 3, nil)))
+				wasInterrupted := text.Interrupted
+				defer func() { text.Interrupted = wasInterrupted }()
+				text.Interrupted = func() bool { return interrupted }
 
-				require.False(t, d.run(t))
+				require.True(t, d.run(t), d.ft.Messages())
 
-				assert.Equal(t, tc.want, frameText(d.frame))
-				assert.Equal(t, tc.dot, placeOf(d.frame.Dot))
-				assert.Equal(t, tc.oops, frameText(d.oops))
-				assert.True(t, d.frame.TextModified)
+				view, oops = viewOf(d.frame), viewOf(d.oops)
+				require.NotEqual(t, lines, view.lines)
+				require.NoError(t, d.frame.Check())
 				require.True(t, d.frame.Undo())
-				d.requireRestored(t, tc.lines, markPlace{1, 6})
+				require.Equal(t, lines, frameText(d.frame))
+				return view, oops
+			}
+			var want, wantOops frameView
+			t.Run("Uninterrupted", func(t *testing.T) { want, wantOops = run(t, false) })
+			t.Run("Interrupted", func(t *testing.T) {
+				view, oops := run(t, true)
+				assert.Equal(t, want, view)
+				assert.Equal(t, wantOops, oops)
 			})
 		})
 	}
