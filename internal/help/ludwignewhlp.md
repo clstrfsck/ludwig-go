@@ -401,7 +401,7 @@ reported keys
 : control-shift-a .. control-shift-z, shift-return, control-return, control-tab
 
 events
-: mouse, window-resize-event
+: mouse (see MP), window-resize-event
 
 Only a terminal that reports keys tells the reported keys apart, and
 until KM binds one it acts as the key the terminal would send otherwise.
@@ -458,7 +458,8 @@ whether to save them, discard them, or cancel.
 Files dropped on the window, or opened from the Finder, each get a
 frame, named after the file.  A directory dropped on it is listed.
 
-Cmd-V on a Mac, or Ctrl-Shift-V elsewhere, pastes from the clipboard.
+Cmd-C, Cmd-X and Cmd-V on a Mac, or Ctrl-Shift with C, X and V elsewhere,
+copy and cut the text selected with the mouse, and paste from the clipboard.
 
 All the keys named in section 6 can be told apart.
 

@@ -336,7 +336,8 @@ produces a display of the current parameters in the following order:
   : Line numbers in a gutter at the left of the screen
 
   `=N`
-  : Newline when `<RETURN>` is pressed in insert mode
+  : Newline when `<RETURN>` is pressed in insert mode, and `<BACKSPACE>` at the
+    start of a line joins it to the line before
 
   `=T`
   : Tab: `<TAB>` inserts space to the next tab stop in insert mode
@@ -356,7 +357,8 @@ produces a display of the current parameters in the following order:
 
 `P`
 : mouse: =ON reports clicks and the wheel (default); =OFF leaves the mouse
-  to the terminal.  It is for the whole editor.
+  to the terminal.  It is for the whole editor.  See MP for what the mouse
+  does.
 
 `T`
 : set and clear tabs:
@@ -616,7 +618,8 @@ copies any lines left in the input file to the output file, and closes
 both the input and output files.  No output file is created if the
 frame has not been modified.
 
-The file name may follow the options described for FO.
+The file name may follow the options described for FO, and `-L` with the
+name of a language to highlight the file as, such as `FE'-L python build'`.
 
 ## If Ludwig is stopped before the file is saved
 
@@ -735,6 +738,9 @@ Opens an input file for the current frame, and loads the file into
 the frame.  The command `-FI` closes the input file attached to the
 current frame.
 
+The file name may follow `-L` and the name of a language to highlight the
+file as, such as `FI'-L python build'`.
+
 **LEADING PARAMETER:** `[none, + , - ,    ,    ,   ,   ,   ] FI`
 
 # FK FILE KILL
@@ -765,6 +771,11 @@ none, `-t` for tabs in indentation, `-T` for no tabs, and `-U` for UTF-8.
 
 What no option says comes from .editorconfig files in the file's directory
 and those above it, if there are any.  `-E` ignores them.
+
+A file is read as UTF-8, or as Latin-1 if it is not UTF-8, and is written in
+the encoding it was read in.  A new file is written as UTF-8.  If a Latin-1
+file is given a character that Latin-1 does not have, it is written as UTF-8
+instead, and Ludwig says so.  `-U` always writes UTF-8.
 
 **LEADING PARAMETER:** `[none, + , - ,    ,    ,   ,   ,   ] FO`
 
@@ -839,9 +850,47 @@ frame COMMAND (if any) are placed in frame OOPS.
   8. Ludwig in a Window
   9. Replies to Prompts
 
+For help with the mouse and pasting, type MP.
+
 This command is not allowed in non-interactive mode.
 
 **LEADING PARAMETER:** `[none,   ,   ,    ,    ,   ,   ,   ] H`
+
+# MP MOUSE AND PASTE
+
+In screen mode Ludwig uses the mouse, unless `EP'P=OFF'` or the option `-P`
+leaves it to the terminal.
+
+Click
+: moves Dot, and sets the Equals mark to where Dot was
+
+Wheel
+: scrolls the window
+
+Drag
+: selects text, from the Equals mark to Dot; hold the drag at the top or
+  bottom of the screen to scroll
+
+Right-click
+: copies the text selected, or if there is none, pastes where clicked
+
+## Text that is selected
+
+`<BACKSPACE>` or `<DELETE>` deletes the text, and a paste replaces it.
+Commands that take the Equals mark act on it too, so `=UT` copies it and
+`=SD'name'` makes it a span.  Typing does not replace it: what is typed goes in
+at Dot, and the text is no longer shown as selected.
+
+In a terminal, a right-click pastes only what was copied in Ludwig, as few
+terminals let their clipboard be read.  Some keep the right button for a
+menu of their own.  To select text for the terminal to copy, hold its
+modifier key while dragging, which is Shift in most terminals.
+
+## Pasting from the terminal
+
+Text pasted with the terminal's own paste goes in at Dot as one block, as
+it was copied, whatever the keyboard mode.  It is not indented or wrapped,
+and nothing in it is run as a command.  One UU takes it all back.
 
 # Q QUIT
 
@@ -1043,7 +1092,8 @@ It does not delete anything.  The text, Dot and the marks do not change.
 Lines are joined with newlines, and tabs are kept.
 
 The terminal does not reply, so UT cannot tell whether the copy worked.
-It reports what it sent.  To bring text back in, use the terminal's paste.
+It reports what it sent.  To bring text back in, use the terminal's paste
+(see MP).
 
 UT fails if there is nothing to copy, or more than 64 KiB.  It works only
 in screen mode.

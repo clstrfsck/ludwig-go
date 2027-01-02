@@ -174,7 +174,8 @@ Syntax highlighting is enabled by default.
 Disable syntax highlighting.
 .TP
 .B \-p
-Report the mouse: a click moves Dot, and the wheel scrolls.
+Report the mouse: a click moves Dot, a drag selects text, a right\-click copies
+or pastes, and the wheel scrolls.
 This is the default.
 The command
 .B UM/line,column/
@@ -386,7 +387,8 @@ height = 40     # lines
 .fi
 .PP
 Closing the window quits, after asking whether to save any unsaved edits.
-Cmd\-V on a Mac, or Ctrl\-Shift\-V elsewhere, pastes from the clipboard; on
+Cmd\-C, Cmd\-X and Cmd\-V on a Mac, or Ctrl\-Shift with C, X and V elsewhere,
+copy and cut the text selected with the mouse, and paste from the clipboard; on
 Linux this needs
 .IR xclip ,
 .I xsel
