@@ -158,6 +158,72 @@ DEREFERENCE ::=
   ( '$' span name '$' ) | ( '&' prompt '&' )
 ```
 
+# 9 Replies to Prompts
+
+## Changing the reply to a prompt
+
+In screen mode the reply to a prompt can be changed anywhere along it.
+Typing always inserts, whatever the keyboard mode.
+
+`<LEFT-ARROW>`, `<RIGHT-ARROW>`
+: move a character along the reply
+
+`<HOME>`, `<END>`
+: move to its start or its end
+
+`<BACKSPACE>`
+: deletes the character before the cursor
+
+`<DELETE-CHAR>`
+: deletes the character at the cursor
+
+`<RETURN>`
+: takes the whole reply, wherever the cursor is
+
+A reply too long for the screen scrolls sideways.
+
+## Help with replies to prompts
+
+In screen mode Ludwig helps with the reply to a prompt for a span, a
+frame, a file, a key name, a help topic, or the settings of EP and FF.
+
+As the reply is typed, the names that match it are shown on a line by the
+prompt, spans and frames with the start of their text.  Where a command
+takes a new name as well as an old one, the line says which it is, such as
+"New frame" for ED or "Redefines this span" for SD.
+
+`<TAB>` completes the reply as far as only one name matches.  After that
+each `<TAB>` shows the next name that matches, and `<BACK-TAB>` the one before.
+The cursor is left at the end of the reply.
+
+A file's name is completed one directory at a time.  A file whose name
+starts with "." is offered only once the "." is typed, and a backup only if
+nothing else matches.  Files in another directory are shown after `<TAB>`.
+
+After `-L`, the FI and FE commands are offered the names of the languages
+for highlighting.
+
+At the prompts of EP and FF, the line shows the settings that match with
+their values now, and what the last one typed would do, such as "Tab Key
+Inserts Space: Off, now On".  `<TAB>` completes it.
+
+If the command could not use the name in a reply, such as that of a span
+that does not exist, `<RETURN>` beeps and says what is wrong beside the reply,
+with a similar name if there is one.  The reply can then be corrected, or
+`<RETURN>` pressed again to use it as it is.
+
+`<UP-ARROW>` brings back earlier replies, the latest first, to be changed or
+used again.  `<DOWN-ARROW>` goes forward through them to what had been typed.
+All prompts for spans share their replies, as do those for frames and those
+for files.  Any other prompt has replies of its own, so that G brings back
+only what G was given.
+
+If the EP command does not accept its "New Values:", they are left to be
+corrected.  `<DOWN-ARROW>` clears them, and `<RETURN>` then leaves EP.
+
+A reply in special delimiters of its own, such as $name$, is not checked
+(see section 4).
+
 # EK EDIT KILL
 
 Deletes a frame and its text.  The command will fail if there are files
@@ -743,8 +809,10 @@ frame COMMAND (if any) are placed in frame OOPS.
   3. Complete Command Summary
   4. Trailing Parameters
   5. Use of the Pattern Matcher
-  6. Key Map Numbering
-  7. Ludwig Notices (for latest information on Ludwig)
+  6. Keyboard Interface
+  7. Release Notes
+  8. Ludwig in a Window
+  9. Replies to Prompts
 
 This command is not allowed in non-interactive mode.
 

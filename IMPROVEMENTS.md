@@ -673,30 +673,29 @@ which draws a space. `DisplayStr` could do that, and `DisplayCh` could go too.
 
 Behaviour should not change. Size: small.
 
-### 27. One copy of the help on prompts
+### 27. One copy of the help on prompts (done)
 
-The help on changing a reply, and on completing, checking and recalling one, is
-about 60 lines that are the same in `ludwighlp.md` and `ludwignewhlp.md`. It is in
-both because it is part of entry 4, Trailing Parameters, which differs between the
-command sets, and only a whole entry can be shared (item 25).
+Done: the help on changing a reply, and on completing, checking and recalling one, was
+about 60 lines that were the same in `ludwighlp.md` and `ludwignewhlp.md`, as part of
+entry 4, Trailing Parameters, which differs between the command sets. Only a whole
+entry can be shared (item 25), so it is now section 9, Replies to Prompts, in
+`sharedhlp.md`, and entry 4 points to it. The list of sections in `H`, which was out of
+date, now has them all with their titles, and a test checks it. Section 7 has a
+different title in each command set, so `H` calls it Release Notes.
 
-It could be an entry of its own in `sharedhlp.md`, such as section 9, with a line
-in entry 4 that points to it. The lists of sections in entry 0 of both files and in
-`H` would need it too. The list in `H` is already out of date: it leaves out section
-8, and its titles for 6 and 7 are not those of the sections.
-
-Size: small.
+Entry 0 now just fits a screen of 24 rows, so a tenth section would need another row
+saved there.
 
 ## Suggested order
 
-Items 1 to 4, 6 to 10, 13 to 16, 20, 21, 24 and 25 are done, as are the five steps of
-item 19. The groundwork for **line length (item 18)** is done, but raising the
+Items 1 to 4, 6 to 10, 13 to 16, 20, 21, 24, 25 and 27 are done, as are the five steps
+of item 19. The groundwork for **line length (item 18)** is done, but raising the
 limit is deferred until the tab ruler has an answer. Until then a longer line is
 still split when its file is read, and saving writes the added line breaks, the
 only item left where Ludwig changes a file without being asked.
 
-Items 17, 23, 26 and 27 are independent of each other, and could each be a branch at
-any time. Items 23, 26 and 27 are small, and 23 is best done before anything else
+Items 17, 23 and 26 are independent of each other, and could each be a branch at any
+time. Items 23 and 26 are small, and 23 is best done before anything else
 changes how undo keeps marks. Items 11 and 12 change how the screen is drawn and need
 plans of their own. The clearer errors in item 19 are postponed, as they could change
 many system tests. Item 5 is on hold, and item 22 was rejected.
