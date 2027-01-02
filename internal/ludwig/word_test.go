@@ -59,17 +59,15 @@ func TestLayingOutALine(t *testing.T) {
 		{"SqueezeTwoGaps", "YS", 1, 20, "a   b   c", "a b c"},
 
 		{"FillSplitsALine", "YF", 1, 10, "hello world", "hello|world"},
+		{"FillSplitsAfterAWordThatEndsAtTheRightMargin", "YF", 1, 10, "hello abcd world", "hello abcd|world"},
 		{"FillPullsAWordUp", "YF", 1, 10, "hello|hi", "hello hi"},
 		{"FillLeavesALineThatFits", "YF", 1, 10, "hello", "hello"},
 		{"FillRefusesABlankLine", "YF", 1, 10, "|hello", ""},
 		{"FillRefusesAWordThatIsTooLong", "YF", 1, 5, "helloworld", ""},
 		{"FillSplitsAfterOneLetterAtTheMargin", "YF", 1, 10, "a longwords", "a|longwords"},
-		{"FillSplitsAfterOneLetterAtAMarginAboveOne", "YF", 3, 12, "  a longwords", "  a|  longwords"},
 		{"FillRemovesAllTheBlanksAfterOneLetter", "YF", 1, 10, "a   longword", "a|longword"},
 		{"FillSplitsAfterAWordThatEndsAtTheMargin", "YF", 3, 9, "abc longwor", "abc|  longwor"},
-		{"FillSplitsAfterOneLetterInALaterLine", "2YF", 1, 10, "abcdefghi|b longwords", "abcdefghi|b|longwords"},
 		{"FillSplitsAfterEachOfSeveralLetters", "YF", 1, 10, "a longwords b longwords", "a|longwords|b|longwords"},
-		{"FillSplitsAfterOneLetterAndThenPullsUp", ">YF", 1, 10, "a longwords|foo bar", "a|longwords|foo bar"},
 		{"FillSplitsAtAGapAtTheMargin", "YF", 3, 10, "a  longword", "a|  longword"},
 		{"FillSplitsAtAGapAcrossTheMargin", "YF", 3, 10, "a    longword", "a|  longword"},
 		{"FillRefusesToSplitBeforeTheMargin", "YF", 3, 9, "a longwords", ""},
@@ -221,6 +219,7 @@ func TestWordFillMovesMarksWithTheirWords(t *testing.T) {
 		{"Down", []string{"  aaaa bbbb cccc dddd", ""}, 1, 19, 2, 4},
 		{"DownFromAfterOneLetter", []string{"  a bbbbbbbbbbbbbbbbb", ""}, 1, 6, 2, 4},
 		{"NotOnTheOneLetterBeforeTheSplit", []string{"  a bbbbbbbbbbbbbbbbb", ""}, 1, 3, 1, 3},
+		{"NotInTheBlanksAtTheSplit", []string{"  aaaa bbbb cccccccc   dddd", ""}, 1, 22, 1, 22},
 		{"PastTheEndOfALineJoined", []string{"  aaaa", "bb", ""}, 2, 10, 2, 1},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

@@ -31,7 +31,8 @@ func indentToFill(frame *Frame, line *text.Line) bool {
 
 // splitAtMargin moves the words of line that are past the right margin to a new
 // line. Dot stays with the words before them. The line it is on may not be line,
-// as text.SplitLine can put either half in the new one.
+// as text.SplitLine can put either half in the new one. It returns text.ErrQuiet
+// if there is no blank to split at, or no word before it.
 func splitAtMargin(frame *Frame, line *text.Line) error {
 	gap := frame.MarginRight + 1
 	for line.Str.Get(gap) != ' ' && gap > frame.MarginLeft {
