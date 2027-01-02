@@ -188,15 +188,29 @@ func (m dotMove) check(t *testing.T, frame *Frame, ed *Editor, ft *fakeTerminal)
 	assert.Empty(t, ft.Messages())
 }
 
-// checkDotMoves checks each of moves in the old or the new command set, in a frame
-// of its own that holds lines, with mark 1 at mark unless that is zero.
+// noMark is the place of a mark that is not set.
+var noMark markPlace
+
+// checkOldDotMoves checks each of moves in the old command set, in a frame of its
+// own that holds lines.
+func checkOldDotMoves(t *testing.T, lines []string, moves []dotMove) {
+	t.Helper()
+	checkDotMoves(t, true, lines, noMark, moves)
+}
+
+// checkNewDotMoves is checkOldDotMoves for the new command set, with mark 1 at mark.
+func checkNewDotMoves(t *testing.T, lines []string, mark markPlace, moves []dotMove) {
+	t.Helper()
+	checkDotMoves(t, false, lines, mark, moves)
+}
+
 func checkDotMoves(t *testing.T, old bool, lines []string, mark markPlace, moves []dotMove) {
 	t.Helper()
 	for _, move := range moves {
 		t.Run(fmt.Sprint(move.command, move.dot), func(t *testing.T) {
 			frame, ed, ft := commandFrame(t, lines...)
 			loadCommands(old)
-			if mark != (markPlace{}) {
+			if mark != noMark {
 				frame.Marks[1] = text.MarkCreate(frame.LineFromNumber(mark[0]), mark[1], nil)
 			}
 			move.check(t, frame, ed, ft)

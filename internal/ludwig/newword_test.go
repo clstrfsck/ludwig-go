@@ -79,7 +79,7 @@ func TestPreviousWord(t *testing.T) {
 }
 
 func TestAdvanceWordInTheNewCommands(t *testing.T) {
-	checkDotMoves(t, false, []string{"hello world foo", "", "hello"}, markPlace{1, 9}, []dotMove{
+	checkNewDotMoves(t, []string{"hello world foo", "", "hello"}, markPlace{1, 9}, []dotMove{
 		{"AW", markPlace{1, 1}, markPlace{1, 7}},
 		{"2AW", markPlace{1, 1}, markPlace{1, 13}},
 		{"AW", markPlace{1, 13}, markPlace{}},
@@ -137,7 +137,7 @@ func TestWordsAndParagraphsAroundWhiteSpace(t *testing.T) {
 	} {
 		lines := []string{"one" + space, space + "two", space + space, space + " three", "four" + space + "five"}
 		t.Run(name, func(t *testing.T) {
-			checkDotMoves(t, false, lines, markPlace{}, []dotMove{
+			checkNewDotMoves(t, lines, noMark, []dotMove{
 				{"AW", markPlace{1, 2}, markPlace{2, 2}},
 				{"AW", markPlace{1, 4}, markPlace{2, 2}},
 				{"AW", markPlace{4, 4}, markPlace{5, 1}},
@@ -236,7 +236,7 @@ func TestNextParagraph(t *testing.T) {
 }
 
 func TestAdvanceParagraphInTheNewCommands(t *testing.T) {
-	checkDotMoves(t, false, []string{"hello world", "", "foo bar"}, markPlace{3, 3}, []dotMove{
+	checkNewDotMoves(t, []string{"hello world", "", "foo bar"}, markPlace{3, 3}, []dotMove{
 		{"AP", markPlace{1, 1}, markPlace{3, 1}},
 		{"1AP", markPlace{1, 3}, markPlace{3, 1}},
 		{"AP", markPlace{3, 1}, markPlace{}},
@@ -250,12 +250,12 @@ func TestAdvanceParagraphInTheNewCommands(t *testing.T) {
 }
 
 func TestStartOfFirstParagraphFailsAboveIt(t *testing.T) {
-	checkDotMoves(t, false, []string{"", "", "foo bar"}, markPlace{}, []dotMove{{"<AP", markPlace{1, 1}, markPlace{}}})
+	checkNewDotMoves(t, []string{"", "", "foo bar"}, noMark, []dotMove{{"<AP", markPlace{1, 1}, markPlace{}}})
 }
 
 func TestAdvanceParagraphFromIndentation(t *testing.T) {
 	lines := []string{"  one", "", "  two", "  more", "", "  three", "", "", "  four"}
-	checkDotMoves(t, false, lines, markPlace{3, 2}, []dotMove{
+	checkNewDotMoves(t, lines, markPlace{3, 2}, []dotMove{
 		{"AP", markPlace{3, 2}, markPlace{3, 3}},
 		{"-AP", markPlace{3, 2}, markPlace{1, 3}},
 		{"-2AP", markPlace{6, 1}, markPlace{1, 3}},
@@ -269,7 +269,7 @@ func TestAdvanceParagraphFromIndentation(t *testing.T) {
 		{"AP", markPlace{8, 1}, markPlace{9, 3}},
 	})
 	t.Run("MarkInTheFirst", func(t *testing.T) {
-		checkDotMoves(t, false, lines, markPlace{1, 2}, []dotMove{{"@1AP", markPlace{6, 1}, markPlace{1, 3}}})
+		checkNewDotMoves(t, lines, markPlace{1, 2}, []dotMove{{"@1AP", markPlace{6, 1}, markPlace{1, 3}}})
 	})
 }
 

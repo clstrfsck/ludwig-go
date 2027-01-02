@@ -21,11 +21,13 @@ func TestLayingOutALine(t *testing.T) {
 		{"LeftAddsSpaces", "YL", 3, 20, "hello", "  hello"},
 		{"LeftAtTheMargin", "YL", 3, 20, "  hello", "  hello"},
 		{"LeftRemovesSpaces", "YL", 3, 20, "    hello", "  hello"},
+		{"LeftOfALineThatEndsAtTheLeftMargin", "YL", 3, 20, "  a", "  a"},
 		{"LeftRefusesALineThatEndsBeforeTheMargin", "YL", 3, 20, "ab", ""},
 		{"LeftRefusesALineThatEndsPastTheMargin", "YL", 3, 20, "  hello world foo bar!", ""},
 
 		{"RightAddsSpaces", "YR", 3, 10, "  hello", "     hello"},
 		{"RightAtTheMargin", "YR", 3, 10, "     hello", "     hello"},
+		{"RightOfALineThatEndsAtTheLeftMargin", "YR", 3, 10, "  a", "         a"},
 		{"RightRefusesALineThatStartsBeforeTheMargin", "YR", 3, 10, " hello", ""},
 		{"RightRefusesALineThatEndsBeforeTheMargin", "YR", 3, 10, "ab", ""},
 		{"RightRefusesALineThatEndsPastTheMargin", "YR", 3, 10, "  hello world!", ""},
@@ -33,6 +35,7 @@ func TestLayingOutALine(t *testing.T) {
 		{"CentreAddsSpaces", "YC", 3, 11, "  hello", "    hello"},
 		{"CentreInTheMiddle", "YC", 3, 11, "    hello", "    hello"},
 		{"CentreRemovesSpaces", "YC", 3, 11, "      hello", "    hello"},
+		{"CentreOfALineThatEndsAtTheLeftMargin", "YC", 3, 11, "  a", "      a"},
 		{"CentreRefusesALineThatStartsBeforeTheMargin", "YC", 3, 11, " hello", ""},
 		{"CentreRefusesALineThatEndsBeforeTheMargin", "YC", 3, 11, "ab", ""},
 		{"CentreRefusesALineThatEndsPastTheMargin", "YC", 3, 11, "  hello world", ""},
@@ -47,6 +50,8 @@ func TestLayingOutALine(t *testing.T) {
 		{"JustifyWordsOfOneLetter", "YJ", 3, 20, "  a b|next line", "  a                b|next line"},
 		{"JustifyLeavesOneLetter", "YJ", 3, 20, "  a|next line", "  a|next line"},
 		{"JustifyLeavesOneLetterBeforeTheMargin", "YJ", 3, 20, "a|next line", "a|next line"},
+		{"JustifyLeavesALineThatEndsAtTheRightMargin", "YJ", 3, 13, "  hello world|next line", "  hello world|next line"},
+		{"JustifyLeavesAGapAtTheLeftMargin", "YJ", 3, 13, "ab cdef|next line", "ab cdef|next line"},
 
 		{"SqueezeAGap", "YS", 1, 20, "hello   world", "hello world"},
 		{"SqueezeLeavesOneSpace", "YS", 1, 20, "hello world", "hello world"},
@@ -58,11 +63,16 @@ func TestLayingOutALine(t *testing.T) {
 		{"FillLeavesALineThatFits", "YF", 1, 10, "hello", "hello"},
 		{"FillRefusesABlankLine", "YF", 1, 10, "|hello", ""},
 		{"FillRefusesAWordThatIsTooLong", "YF", 1, 5, "helloworld", ""},
+		{"FillRefusesToSplitAfterOneLetterAtTheMargin", "YF", 1, 10, "a longwords", ""},
+		{"FillRefusesToSplitAtAGapAtTheMargin", "YF", 3, 9, "a  longword", ""},
+		{"FillLeavesTheLineAfterAFullOne", "YF", 1, 10, "abcdefghi|   longword", "abcdefghi|   longword"},
+		{"FillLeavesALineAtTheMarginThatDoesNotFit", "YF", 3, 7, "  abc|  longword", "  abc|  longword"},
 		{"FillSplitsAndThenPullsUp", ">YF", 1, 10, "hello world|foo", "hello|world foo"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			frame, ed, ft := commandFrame(t, strings.Split(tc.before, "|")...)
 			frame.MarginLeft, frame.MarginRight = tc.left, tc.right
+			putDot(frame, markPlace{1, 1})
 
 			_, ok := runCommands(t, frame, ed, tc.command)
 
@@ -72,6 +82,7 @@ func TestLayingOutALine(t *testing.T) {
 			}
 			assert.Equal(t, tc.after != "", ok)
 			assert.Equal(t, after, strings.Join(frameText(frame), "|"))
+			assert.Equal(t, after != tc.before, frame.TextModified)
 			assert.Empty(t, ft.Messages())
 		})
 	}
@@ -213,7 +224,7 @@ func TestOldWordCommandsRefuseAMark(t *testing.T) {
 }
 
 func TestAdvanceWordInAFrameOfOneLine(t *testing.T) {
-	checkDotMoves(t, true, []string{"hello world foo"}, markPlace{}, []dotMove{
+	checkOldDotMoves(t, []string{"hello world foo"}, []dotMove{
 		{"YA", markPlace{1, 1}, markPlace{1, 7}},
 		{"2YA", markPlace{1, 1}, markPlace{1, 13}},
 		{"YA", markPlace{1, 13}, markPlace{}},
@@ -232,7 +243,7 @@ func TestAdvanceWordCommand(t *testing.T) {
 	for _, space := range []string{" ", "\f", "\u00a0", "\u3000"} {
 		t.Run(fmt.Sprintf("%q", space), func(t *testing.T) {
 			lines := strings.Split(strings.ReplaceAll(before, " ", space), "|")
-			checkDotMoves(t, true, lines, markPlace{}, []dotMove{
+			checkOldDotMoves(t, lines, []dotMove{
 				{"YA", markPlace{2, 1}, markPlace{2, 3}},
 				{"YA", markPlace{2, 4}, markPlace{2, 7}},
 				{"YA", markPlace{2, 6}, markPlace{2, 7}},
@@ -270,7 +281,7 @@ func TestAdvanceWordCommand(t *testing.T) {
 }
 
 func TestStartOfParagraphFailsInAFrameWithNone(t *testing.T) {
-	checkDotMoves(t, true, []string{"", " ", ""}, markPlace{}, []dotMove{{"<YA", markPlace{2, 1}, markPlace{}}})
+	checkOldDotMoves(t, []string{"", " ", ""}, []dotMove{{"<YA", markPlace{2, 1}, markPlace{}}})
 }
 
 func TestDeletingWordsSeparatedByWhiteSpace(t *testing.T) {
