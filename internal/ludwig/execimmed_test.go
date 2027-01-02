@@ -25,6 +25,13 @@ const (
 	ctrlUnderscore = "\x1f"
 )
 
+// Characters that are text to type, though unicode.IsPrint says they are not
+// printable.
+const (
+	noBreakSpace = 0xA0
+	softHyphen   = 0xAD
+)
+
 // outOfKeys is what stops the editor once it has no more keys to read.
 type outOfKeys struct{}
 
@@ -137,6 +144,22 @@ func TestTyping(t *testing.T) {
 		{"WrapsAfterAWordOfOneLetterWithAutoIndent", modeInsert, autoIndent(wrap), markPlace{3, 1}, []any{" a longwor", "d", ctrlA}, "one|two| a| longword", markPlace{4, 10}, markPlace{4, 9}, 1},
 		{"WrapsAWordThatAutoIndentWouldNotMove", modeInsert, autoIndent(wrapIndented), markPlace{3, 1}, []any{"a  longwor", "d", ctrlA}, "one|two|a  longwor|   d", markPlace{4, 5}, markPlace{4, 4}, 1},
 		{"WrapsAfterAWordOfOneLetterInOvertype", modeOvertype, wrap, markPlace{3, 1}, []any{"a longword", "s", ctrlA}, "one|two|a|longwords", markPlace{4, 10}, markPlace{4, 9}, 1},
+		{"WrapsAWordBeforeANoBreakSpace", modeInsert, wrap, markPlace{2, 4}, []any{" threes", noBreakSpace, "xyz", ctrlA}, "one|two|threes\u00a0xyz", markPlace{3, 11}, markPlace{3, 7}, 1},
+		{"WrapsAWordBeforeANoBreakSpaceInOvertype", modeOvertype, wrap, markPlace{2, 4}, []any{" threes", noBreakSpace, "x", ctrlA}, "one|two|threes\u00a0x", markPlace{3, 9}, markPlace{3, 7}, 1},
+		{"WrapsAWordWithANoBreakSpaceInIt", modeInsert, wrap, markPlace{2, 4}, []any{" ab", noBreakSpace, "cde", "f", ctrlA}, "one|two|ab\u00a0cdef", markPlace{3, 8}, markPlace{3, 7}, 1},
+		{"WrapsAfterANoBreakSpaceAtTheMargin", modeInsert, wrap, markPlace{2, 4}, []any{" three", noBreakSpace, "x", ctrlA}, "one|two|three\u00a0x", markPlace{3, 8}, markPlace{3, 7}, 1},
+		{"WrapsAtASpaceAfterANoBreakSpace", modeInsert, wrap, markPlace{2, 4}, []any{" three", noBreakSpace, " ", "x", ctrlA}, "one|two three\u00a0|x", markPlace{3, 2}, markPlace{3, 1}, 1},
+		{"WrapsANoBreakSpaceAfterASpace", modeInsert, wrap, markPlace{2, 4}, []any{" three ", noBreakSpace, "x", ctrlA}, "one|two three|\u00a0x", markPlace{3, 3}, markPlace{3, 1}, 1},
+		{"WrapsAfterANoBreakSpaceThatStartsTheLine", modeInsert, wrap, markPlace{3, 1}, []any{noBreakSpace, "a longwor", "d", ctrlA}, "one|two|\u00a0a|longword", markPlace{4, 9}, markPlace{4, 8}, 1},
+		{"WrapsAWordAfterOnlyANoBreakSpace", modeInsert, wrap, markPlace{3, 1}, []any{noBreakSpace, " abcdefgh", "i", ctrlA}, "one|two|\u00a0 abcdefgh|i", markPlace{4, 2}, markPlace{4, 1}, 1},
+		{"WrapsANoBreakSpaceWithNowhereToSplit", modeInsert, wrap, markPlace{3, 1}, []any{"abcdefghij", noBreakSpace, "k", ctrlA}, "one|two|abcdefghij|\u00a0k", markPlace{4, 3}, markPlace{4, 1}, 1},
+		{"WrapsANoBreakSpaceAfterOnlyBlanks", modeInsert, wrap, markPlace{3, 1}, []any{"         ", noBreakSpace, noBreakSpace, ctrlA}, "one|two|         \u00a0|\u00a0", markPlace{4, 2}, markPlace{4, 1}, 1},
+		{"ANoBreakSpacePastTheMargin", modeInsert, nil, markPlace{1, 7}, []any{"abcd", noBreakSpace}, "one   abcd|two", markPlace{1, 10}, markPlace{1, 7}, 2},
+		{"ANoBreakSpacePastTheMarginForLong", modeInsert, nil, markPlace{1, 7}, []any{"abcd", "e", noBreakSpace, "f", noBreakSpace}, "one   abcd|two", markPlace{1, 10}, markPlace{1, 7}, 5},
+		{"ANoBreakSpaceOnTheMargin", modeInsert, nil, markPlace{1, 10}, []any{noBreakSpace, "b"}, "one      \u00a0|two", markPlace{1, 10}, markPlace{1, 10}, 2},
+		{"ASoftHyphenPastTheMargin", modeInsert, nil, markPlace{1, 7}, []any{"abcd", "e", softHyphen}, "one   abcd|two", markPlace{1, 10}, markPlace{1, 7}, 3},
+		{"ANoBreakSpaceOnTheNullLine", modeInsert, nil, markPlace{3, 1}, []any{noBreakSpace, ctrlA}, "one|two|\u00a0", markPlace{3, 2}, markPlace{3, 1}, 1},
+		{"ANoBreakSpaceInAReadOnlyFrame", modeInsert, readOnly, markPlace{1, 2}, []any{noBreakSpace}, "one|two", markPlace{1, 2}, markPlace{}, 1},
 		{"DoesNotWrapForACommandLine", modeInsert, wrap, markPlace{2, 4}, []any{" threes", `\zc`, ctrlA}, "one|two threes", markPlace{3, 1}, markPlace{2, 11}, 1},
 		{"DoesNotWrapForACommand", modeInsert, wrap, markPlace{2, 4}, []any{" threes", ctrlA}, "one|two threes", markPlace{2, 11}, markPlace{2, 4}, 1},
 		{"InterruptedAfterAWrap", modeInsert, wrap, markPlace{2, 4}, []any{" threes", "x", ctrlC, "y", ctrlA}, "one|two|threesy", markPlace{3, 8}, markPlace{3, 7}, 1},
@@ -176,6 +199,28 @@ func TestTyping(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+// TestWrappingAWordBeforeASoftHyphen is apart from TestTyping because a soft
+// hyphen is drawn as a stand-in, so the screen does not show the text as it is.
+func TestWrappingAWordBeforeASoftHyphen(t *testing.T) {
+	for how, live := range waysToType {
+		t.Run(how, func(t *testing.T) {
+			frame, ed, ft := commandFrame(t, "two")
+			frame.MarginRight = 10
+			frame.Options.Set(text.OptAutoWrap)
+			if live {
+				frame.Options.Set(text.OptBracketMatch)
+			}
+			putDot(frame, markPlace{1, 4})
+
+			typeKeys(t, frame, ed, ft, " threes", softHyphen, "x", ctrlA)
+
+			assert.Equal(t, []string{"two", "threes\u00adx"}, frameText(frame))
+			assert.Equal(t, markPlace{2, 9}, placeOf(frame.Dot), "Dot")
+			assert.Equal(t, [2]int{9, 2}, [2]int{ft.x, ft.y}, "the cursor")
+		})
 	}
 }
 
@@ -368,12 +413,16 @@ func TestTypingABracketShowsItsMatch(t *testing.T) {
 }
 
 func TestTypingInAReadOnlyFrameSaysSo(t *testing.T) {
-	frame, ed, ft := commandFrame(t, "one")
-	frame.Options.Set(text.OptReadOnly)
+	for _, key := range []int{'a', noBreakSpace, softHyphen} {
+		t.Run(fmt.Sprintf("%q", rune(key)), func(t *testing.T) {
+			frame, ed, ft := commandFrame(t, "one")
+			frame.Options.Set(text.OptReadOnly)
 
-	typeKeys(t, frame, ed, ft, "a")
+			typeKeys(t, frame, ed, ft, key)
 
-	assert.Equal(t, readOnlyError(frame).Error(), string(ft.Shown()))
+			assert.Equal(t, readOnlyError(frame).Error(), string(ft.Shown()))
+		})
+	}
 }
 
 func TestAnInterruptDrawsTheScreenAgain(t *testing.T) {
@@ -539,6 +588,7 @@ func TestTypingHidesMatchesAndTheSelection(t *testing.T) {
 		row  string
 	}{
 		{"Typing", []any{"x"}, hidden, "abxcabc"},
+		{"TypingANoBreakSpace", []any{noBreakSpace}, hidden, "ab\u00a0cabc"},
 		{"TheTabKey", []any{"\t"}, hidden, "ab      cabc"},
 		{"AnInterrupt", []any{ctrlC}, !hidden, "abcabc"},
 	} {
