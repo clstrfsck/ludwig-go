@@ -653,6 +653,32 @@ Another 19 entries are in both files but differ, many only in the names of comma
 so a correction to one of these still has to be made twice. Filling in the names
 would save that, but make the files harder to read and to change.
 
+### 26. Backspace in `PutChar`
+
+`PutChar` moves the cursor back a cell if it is given a backspace. Only the old
+prompt in the help used that, to rub out a character, and it now draws its reply
+as other prompts do. The handling can go from `tcellTerminal`, `gridTerminal` and
+the tests' `fakeTerminal`, along with the test of it in `grid_test.go`.
+
+`DisplayCh`, which passed the backspace on, has one caller left, in `screen.go`,
+which draws a space. `DisplayStr` could do that, and `DisplayCh` could go too.
+
+Behaviour should not change. Size: small.
+
+### 27. One copy of the help on prompts
+
+The help on changing a reply, and on completing, checking and recalling one, is
+about 60 lines that are the same in `ludwighlp.md` and `ludwignewhlp.md`. It is in
+both because it is part of entry 4, Trailing Parameters, which differs between the
+command sets, and only a whole entry can be shared (item 25).
+
+It could be an entry of its own in `sharedhlp.md`, such as section 9, with a line
+in entry 4 that points to it. The lists of sections in entry 0 of both files and in
+`H` would need it too. The list in `H` is already out of date: it leaves out section
+8, and its titles for 6 and 7 are not those of the sections.
+
+Size: small.
+
 ## Suggested order
 
 Items 1 to 4, 6 to 10, 13 to 16, 20, 21, 24 and 25 are done, as are the five steps of
@@ -661,8 +687,8 @@ limit is deferred until the tab ruler has an answer. Until then a longer line is
 still split when its file is read, and saving writes the added line breaks, the
 only item left where Ludwig changes a file without being asked.
 
-Items 5, 17 and 23 are independent of each other, and could each be a
-branch at any time. Item 23 is small, and best done before anything else changes
-how undo keeps marks. Items 11 and 12 change how the screen is drawn and need plans of
-their own. The clearer errors in item 19 are postponed, as they could change
-many system tests. Item 22 was rejected.
+Items 5, 17, 23, 26 and 27 are independent of each other, and could each be a
+branch at any time. Items 23, 26 and 27 are small, and 23 is best done before
+anything else changes how undo keeps marks. Items 11 and 12 change how the screen is
+drawn and need plans of their own. The clearer errors in item 19 are postponed, as
+they could change many system tests. Item 22 was rejected.
