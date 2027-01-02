@@ -20,35 +20,10 @@ func execCaseDittoCommand(s *execState) {
 func execDeleteChar(s *execState) {
 	if s.rept != LeadParamMarker {
 		s.cmdSuccess = charcmdDelete(s.currentFrame, s.rept, s.count, s.fromSpan)
-	} else {
-		theOtherMark := s.currentFrame.Dot
-		lineNr := s.currentFrame.Dot.Line.Number()
-		line2Nr := s.theMark.Line.Number()
-		if lineNr > line2Nr || (lineNr == line2Nr && s.currentFrame.Dot.Col > s.theMark.Col) {
-			// Reverse mark pointers to get theOtherMark first
-			anotherMark := s.theMark
-			s.theMark = theOtherMark
-			theOtherMark = anotherMark
-		}
-		if s.currentFrame != s.ed.oopsFrame() {
-			// Make sure oops_span is okay
-			s.ed.oopsFrame().Span.MarkTwo = text.MarkCreate(s.ed.oopsFrame().LastLine(), 1, s.ed.oopsFrame().Span.MarkTwo)
-			s.ed.oopsFrame().Marks[text.MarkEquals], s.ed.oopsFrame().Dot, s.cmdErr = text.Move(
-				false,                                   // Don't copy, transfer
-				1,                                       // One instance of
-				theOtherMark,                            // starting pos
-				s.theMark,                               // ending pos
-				s.ed.oopsFrame().Span.MarkTwo,           // destination
-				s.ed.oopsFrame().Marks[text.MarkEquals], // leave at start
-				s.ed.oopsFrame().Dot,                    // leave at end
-			)
-			s.cmdSuccess = s.cmdErr == nil
-		} else {
-			edits := s.currentFrame.Edits()
-			s.cmdSuccess = text.Remove(theOtherMark, s.theMark)
-			s.currentFrame.ModifiedAtDotSince(edits)
-		}
+		return
 	}
+	s.cmdErr = deleteBetween(s.currentFrame, s.ed.oopsFrame(), s.currentFrame.Dot, s.theMark)
+	s.cmdSuccess = s.cmdErr == nil
 }
 
 func execDeleteLine(s *execState) {

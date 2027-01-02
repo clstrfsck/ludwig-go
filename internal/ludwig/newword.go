@@ -188,73 +188,14 @@ func newwordAdvanceWord(frame *Frame, rept LeadParam, count int, mark *text.Mark
 	return true
 }
 
-// newwordDeleteWord deletes words (same words as advance word advances over)
-// Note that frameOops must not be nil.
+// newwordDeleteWord deletes the words that newwordAdvanceWord goes over.
 func newwordDeleteWord(frame *Frame, frameOops *Frame, rept LeadParam, count int, mark *text.Mark) error {
-	result := false
-	var moveErr error
-	var oldPos *text.Mark
-	var here *text.Mark
-	var theOtherMark *text.Mark
-	oldPos = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, oldPos)
-
-	defer func() {
-		oldPos = text.MarkDestroy(oldPos)
-		here = text.MarkDestroy(here)
-		theOtherMark = text.MarkDestroy(theOtherMark)
-	}()
-
-	// First Step: Get to the beginning of the word if we are in the middle of it
-	if !newwordAdvanceWord(frame, LeadParamPInt, 0, nil) {
-		return text.ErrQuiet
-	}
-	// ASSERTION: We are on the beginning of a word
-	here = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, here)
-	if !newwordAdvanceWord(frame, rept, count, mark) {
-		// Put Dot back and bail out
-		frame.Dot = text.MarkCreate(oldPos.Line, oldPos.Col, frame.Dot)
-		return text.ErrQuiet
-	}
-	// OK. We now wipe out everything from Dot to here
-	oldDotCol := frame.Dot.Col
-	theOtherMark = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, theOtherMark)
-	lineNr := theOtherMark.Line.Number()
-	newLineNr := here.Line.Number()
-	if (lineNr > newLineNr) || ((lineNr == newLineNr) && (theOtherMark.Col > here.Col)) {
-		// Reverse mark pointers to get The_Other_Mark first.
-		anotherMark := here
-		here = theOtherMark
-		theOtherMark = anotherMark
-	}
-	if frame != frameOops {
-		// Make sure oops_span is okay.
-		frameOops.Span.MarkTwo = text.MarkCreate(frameOops.LastLine(), 1, frameOops.Span.MarkTwo)
-		frameOops.Marks[text.MarkEquals], frameOops.Dot, moveErr = text.Move(
-			false,                            // Don't copy, transfer
-			1,                                // One instance of
-			theOtherMark,                     // starting pos.
-			here,                             // ending pos.
-			frameOops.Span.MarkTwo,           // destination.
-			frameOops.Marks[text.MarkEquals], // leave at start.
-			frameOops.Dot,                    // leave at end.
-		)
-		result = moveErr == nil
-	} else {
-		result = text.Remove(
-			theOtherMark, // starting pos.
-			here,         // ending pos.
-		)
-		moveErr = text.ErrQuiet
-	}
-	if lineNr != newLineNr {
-		var err error
-		here, err = text.SplitLine(frame.Dot, oldDotCol, here)
-		return err
-	}
-	if !result {
-		return moveErr
-	}
-	return nil
+	return deleteWords(frame, frameOops, rept, count, func(rept LeadParam, count int) error {
+		if !newwordAdvanceWord(frame, rept, count, mark) {
+			return text.ErrQuiet
+		}
+		return nil
+	})
 }
 
 // currentParagraph positions the mark at the start of the current paragraph
@@ -405,60 +346,20 @@ func newwordAdvanceParagraph(frame *Frame, rept LeadParam, count int, mark *text
 	return true
 }
 
-// newwordDeleteParagraph deletes paragraphs.
-// Note that frameOops must not be nil.
+// newwordDeleteParagraph deletes the paragraphs that newwordAdvanceParagraph
+// goes over, as whole lines.
 func newwordDeleteParagraph(frame *Frame, frameOops *Frame, rept LeadParam, count int, mark *text.Mark) error {
-	var oldPos *text.Mark
-	var here *text.Mark
-	var theOtherMark *text.Mark
-	oldPos = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, oldPos)
-
-	defer func() {
-		oldPos = text.MarkDestroy(oldPos)
-		here = text.MarkDestroy(here)
-		theOtherMark = text.MarkDestroy(theOtherMark)
-	}()
-
-	// Get to the beginning of the paragraph
+	oldLine, oldCol := frame.Dot.Line, frame.Dot.Col
 	if !newwordAdvanceParagraph(frame, LeadParamPInt, 0, nil) {
 		return text.ErrQuiet
 	}
-	here = text.MarkCreate(frame.Dot.Line, 1, here)
+	start := text.MarkCreate(frame.Dot.Line, 1, nil)
+	defer text.MarkDestroy(start)
 	if !newwordAdvanceParagraph(frame, rept, count, mark) {
-		// Something wrong so put dot back and abort
-		frame.Dot = text.MarkCreate(oldPos.Line, oldPos.Col, frame.Dot)
+		frame.Dot = text.MarkCreate(oldLine, oldCol, frame.Dot)
 		return text.ErrQuiet
 	}
-
-	// Now delete all the lines between marks dot and here
-	theOtherMark = text.MarkCreate(frame.Dot.Line, 1, theOtherMark)
-	lineNr := theOtherMark.Line.Number()
-	newLineNr := here.Line.Number()
-	if lineNr > newLineNr {
-		// reverse marks to get the_other_mark first.
-		anotherMark := here
-		here = theOtherMark
-		theOtherMark = anotherMark
-	}
-	if frame != frameOops {
-		// Make sure oops_span is okay.
-		frameOops.Span.MarkTwo = text.MarkCreate(frameOops.LastLine(), 1, frameOops.Span.MarkTwo)
-		var moveErr error
-		frameOops.Marks[text.MarkEquals], frameOops.Dot, moveErr = text.Move(
-			false,                            // Don't copy, transfer
-			1,                                // One instance of
-			theOtherMark,                     // starting pos.
-			here,                             // ending pos.
-			frameOops.Span.MarkTwo,           // destination.
-			frameOops.Marks[text.MarkEquals], // leave at start.
-			frameOops.Dot,                    // leave at end.
-		)
-		return moveErr
-	} else if !text.Remove(
-		theOtherMark, // starting pos.
-		here,         // ending pos.
-	) {
-		return text.ErrQuiet
-	}
-	return nil
+	end := text.MarkCreate(frame.Dot.Line, 1, nil)
+	defer text.MarkDestroy(end)
+	return deleteBetween(frame, frameOops, start, end)
 }

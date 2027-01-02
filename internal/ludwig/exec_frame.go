@@ -249,21 +249,9 @@ func execSpanAssign(s *execState) {
 				s.returned = true
 				return
 			}
-		} else {
-			// Make sure oops_span is okay
-			s.ed.oopsFrame().Span.MarkTwo = text.MarkCreate(s.ed.oopsFrame().LastLine(), 1, s.ed.oopsFrame().Span.MarkTwo)
-			if s.ed.oopsFrame().Marks[text.MarkEquals], s.ed.oopsFrame().Dot, s.cmdErr = text.Move(
-				false, // Don't copy, transfer
-				1,     // One instance of
-				newSpan.MarkOne,
-				newSpan.MarkTwo,
-				s.ed.oopsFrame().Span.MarkTwo,           // destination
-				s.ed.oopsFrame().Marks[text.MarkEquals], // leave at start
-				s.ed.oopsFrame().Dot,                    // leave at end
-			); s.cmdErr != nil {
-				s.returned = true
-				return
-			}
+		} else if s.cmdErr = moveToOops(s.ed.oopsFrame(), newSpan.MarkOne, newSpan.MarkTwo); s.cmdErr != nil {
+			s.returned = true
+			return
 		}
 	} else {
 		// Create a span in frame "HEAP"

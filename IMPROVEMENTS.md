@@ -759,25 +759,16 @@ such as from `H` or from completing its topics, allocates nothing, where it took
 of one cannot swallow the start of the next. What the help shows is unchanged, and a
 help file named by the environment is still used alone.
 
-### 33. Duplicated code in the commands that delete
+### 33. Duplicated code in the commands that delete (done)
 
-Several commands each have their own copy of the same steps:
+Done: `internal/ludwig/deletetext.go` has the steps that `@D`, `SA`, `YD`, `DW` and `DP`
+each had a copy of. `moveToOops` moves text to the end of OOPS, `deleteBetween` deletes
+what is between two marks in either order, and `deleteWords` is all of `YD` and `DW` but
+how they find the words.
 
-- **Moving text to OOPS.** `@D`, `SA`, `YD`, `DW` and `DP` each put the end of the
-  OOPS span at the end of its frame, then call `text.Move` with the same seven
-  arguments but for the marks the text is between. One function that takes those two
-  marks would serve all five.
-- **Putting two marks in order.** `execDeleteChar`, `wordDeleteWord`,
-  `newwordDeleteWord` and `newwordDeleteParagraph` compare line numbers and columns, and
-  swap the marks by hand. `inOrder` in `selection.go` does the same.
-- **Deleting words.** `wordDeleteWord` and `newwordDeleteWord` are the same but for how
-  they find the words, and that `YD` refuses a mark. They could share all that follows
-  the move of Dot.
-
-In frame OOPS itself, `@D` marks the frame as modified but `YD`, `DW` and `DP` do not.
-Sharing the code would settle that one way, which should be to mark it.
-
-Otherwise behaviour should not change. Size: small.
+`YD`, `DW` and `DP` now mark frame OOPS as modified when they delete text in it, as `@D`
+did. Nothing else that the commands do has changed: 20,000 random deletions gave the same
+text, marks, messages and undo before and after, but for that.
 
 ### 34. Marks and results that are hard to follow
 
@@ -797,18 +788,31 @@ Two habits from the original make the commands harder to read than they need be:
 Behaviour should not change. The first touches most of the commands, so it is best done a
 file at a time. Size: medium.
 
+### 35. Deleting words when the line left would be too long
+
+`YD` and `DW` over more than one line first join what is left of the lines, then split
+it again. If the joined line would be longer than `text.MaxStrLen`, the move to OOPS
+fails and nothing is deleted, but `deleteWords` in `deletetext.go` still splits the line
+at Dot and the command succeeds. It should fail, with the move's message, and leave the
+text alone.
+
+The split cannot just be left out whenever the move gives an error, as a move that is
+interrupted gives one after it has joined the lines. Better still would be not to join
+them, as the two lines that are left would fit.
+
+Size: small.
+
 ## Suggested order
 
-Items 1 to 4, 6 to 10, 13 to 16, 20, 21, 24, 25, 27 to 30 and 32 are done, as are the
+Items 1 to 4, 6 to 10, 13 to 16, 20, 21, 24, 25, 27 to 30, 32 and 33 are done, as are the
 five steps of item 19. The groundwork for **line length (item 18)** is done, but raising
 the limit is deferred until the tab ruler has an answer. Until then a longer line is
 still split when its file is read, and saving writes the added line breaks, the only
 item left where Ludwig changes a file without being asked.
 
-Items 17, 23, 26, 31, 33 and 34 are independent of each other, and could each be a branch
-at any time. All but 17 and 34 are small, and 23 is best done before anything else
-changes how undo keeps marks. Item 33 is best done before 34, as it leaves less to
-change. Item 31 looks like a bug, and needs a decision first. Items 11 and 12 change how
-the screen is drawn and need plans of their own. The clearer errors in item 19 are
-postponed, as they could change many system tests. Item 5 is on hold, and item 22 was
-rejected.
+Items 17, 23, 26, 31, 34 and 35 are independent of each other, and could each be a
+branch at any time. All but 17 and 34 are small, and 23 is best done before anything
+else changes how undo keeps marks. Item 35 is a bug, though a rare one. Item 31 looks
+like a bug, and needs a decision first. Items 11 and 12 change how the screen is drawn
+and need plans of their own. The clearer errors in item 19 are postponed, as they could
+change many system tests. Item 5 is on hold, and item 22 was rejected.
