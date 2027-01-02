@@ -1,6 +1,7 @@
 package terminal
 
 import (
+	"slices"
 	"strings"
 	"unicode"
 
@@ -52,19 +53,37 @@ func ShowPrompt(prompt string) {
 	Normal()
 }
 
-// ShowBesideReply draws str on the cursor's row so that it ends at column end, or
-// at the edge of the screen if that is sooner, and leaves the cursor where it is.
-// It does nothing if that would leave no room for the name of a key to be typed.
-func ShowBesideReply(str string, end int) {
-	width, _ := terminal.Size()
-	x, y := terminal.CursorPos()
-	column := min(width, end) + 1 - StringWidth(str)
-	if column <= x+KeyLen {
-		return
+// GetShortReply shows a prompt and reads a reply of up to KeyLen characters,
+// which starts as typed. It ends at RETURN, a space or the last character there is
+// room for. note is shown on the same row, ending at column noteEnd or at the edge
+// of the screen if that is sooner, if there is room for it and the reply.
+//
+// One of commands ends the prompt at once if the reply is empty, and is returned
+// as command. ResizeKey, if it is one of them, does so at any time.
+func GetShortReply(prompt, note string, noteEnd int, typed string, commands ...int) (answer string, command int) {
+	ShowPrompt(prompt)
+
+	reply := newReplyLine(KeyLen, ReplyHelp{})
+	reply.addAll(typed)
+	for {
+		reply.show()
+		reply.showNote(note, noteEnd)
+		key := GetPromptKey()
+		if Interrupted() {
+			return reply.typed(), 0
+		}
+		if slices.Contains(commands, key) && (reply.len == 0 || key == ResizeKey) {
+			return reply.typed(), key
+		}
+		if key == SPC {
+			// It ends the reply, so it does not go into the middle.
+			reply.cursor = reply.len
+		}
+		if reply.press(key) || reply.len == KeyLen || strings.Contains(reply.typed(), " ") {
+			reply.show()
+			return reply.typed(), 0
+		}
 	}
-	MoveCurs(column, y)
-	DisplayStr(str, false)
-	MoveCurs(x, y)
 }
 
 // replyLine is the reply to a prompt as it is typed.
@@ -271,6 +290,20 @@ func (l *replyLine) show() {
 		DisplayStr(FirstCells(note, noteCells), false)
 		Normal()
 	}
+	MoveCurs(x, y)
+}
+
+// showNote draws note on the row of the reply, as GetShortReply describes, and
+// leaves the cursor where it is.
+func (l *replyLine) showNote(note string, end int) {
+	width, _ := terminal.Size()
+	column := min(width, end) + 1 - StringWidth(note)
+	if column <= l.column+KeyLen {
+		return
+	}
+	x, y := terminal.CursorPos()
+	MoveCurs(column, l.row)
+	DisplayStr(note, false)
 	MoveCurs(x, y)
 }
 

@@ -7,10 +7,8 @@ package ludwig
 import (
 	"bufio"
 	"fmt"
-	"slices"
 	"strconv"
 	"strings"
-	"unicode"
 	"unicode/utf8"
 
 	"ludwig-go/internal/files"
@@ -1438,49 +1436,14 @@ func screenWritelnClel() {
 // command. ResizeKey, if it is one of them, does so at any time, and what has
 // been typed is returned with it to be passed to the next prompt.
 func screenHelpPrompt(prompt, note, typed string, commands ...int) (answer string, command int) {
-	reply := []rune(typed)
-
-	switch terminal.LudwigMode {
-	case terminal.LudwigScreen:
-		terminal.ShowPrompt(prompt)
-		terminal.ShowBesideReply(note, helpMargin+help.MaxWidth)
-		terminal.DisplayStr(typed, false)
-		terminal.Flush()
-		terminated := false
-		for !terminated {
-			key := terminal.GetPromptKey()
-			// GetKey returns at once while an interrupt is pending, so this
-			// loop would spin if it waited for a terminator; the caller
-			// sees the interrupt and abandons the help.
-			if terminal.Interrupted() {
-				break
-			}
-			if slices.Contains(commands, key) && (len(reply) == 0 || key == terminal.ResizeKey) {
-				return string(reply), key
-			}
-			if key == 13 {
-				terminated = true
-			} else if key == 127 {
-				if len(reply) > 0 {
-					reply = reply[:len(reply)-1]
-					terminal.DisplayCh(8)
-					terminal.DisplayCh(' ')
-					terminal.DisplayCh(8)
-				}
-			} else if unicode.IsPrint(rune(key)) {
-				ch := rune(key)
-				terminal.DisplayCh(ch)
-				reply = append(reply, ch)
-				terminated = (ch == ' ') || len(reply) == terminal.KeyLen
-			}
-		}
-		screenWriteln()
-
-	case terminal.LudwigBatch:
-		reply = nil
+	if terminal.LudwigMode != terminal.LudwigScreen {
+		return "", 0
 	}
-
-	return string(reply), 0
+	answer, command = terminal.GetShortReply(prompt, note, helpMargin+help.MaxWidth, typed, commands...)
+	if command == 0 {
+		screenWriteln()
+	}
+	return answer, command
 }
 
 // The Display methods below report a change to one line. Each redraws the
