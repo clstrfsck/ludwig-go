@@ -91,12 +91,14 @@ output, though a terminal program or multiplexer may still take some keys.
 | `AC`   | Advance Character   | Moves Dot left or right *n* characters             |
 | `AL`   | Advance Line        | Moves forward or backward *n* lines                |
 | `AO`   | Advance Over        | Bridges any of a set of characters                 |
+| `AP`   | Advance Paragraph   | Advances *n* paragraphs                            |
 | `AT`   | Advance To          | Get *n*th occurrence of any of a set of characters |
 | `AW`   | Advance Word        | Advances *n* words                                 |
 | `CC`   | Create Character    | Inserts *n* spaces before Dot                      |
 | `CL`   | Create Line         | Inserts *n* blank lines above Dot                  |
 | `DC`   | Delete Character    | Deletes *n* characters                             |
 | `DL`   | Delete Line         | Deletes *n* lines                                  |
+| `DP`   | Delete Paragraph    | Deletes *n* paragraphs                             |
 | `DW`   | Delete Word         | Deletes *n* words                                  |
 | `ED`   | Edit frame          | Changes frames, possibly creating a new one        |
 | `EK`   | Kill Edit frame     | Destroys a frame and its attributes                |
@@ -396,6 +398,7 @@ Commands beginning with A pertain to moving dot.
 | `AC`   | Advance Character | Advances one character to the right.           |
 | `AL`   | Advance Line      | Advances to the start of the next line.        |
 | `AO`   | Advance Over      | Advances to the next character not in the set. |
+| `AP`   | Advance Paragraph | Advances to the start of the next paragraph.   |
 | `AT`   | Advance To        | Advances to the next character in the set.     |
 | `AW`   | Advance Word      | Advances to the start of the next word.        |
 
@@ -495,6 +498,40 @@ puts the marks around it.
 
 **LEADING PARAMETER:** `[none, + , - ,    ,    ,   ,   ,   ] AO`
 
+# AP ADVANCE PARAGRAPH
+
+Advance Paragraph moves to the first word of the *n*th paragraph after the
+current one, where a paragraph is a contiguous block of non-blank lines.  With
+a negative leading parameter, it moves to the *n*th paragraph before.  The
+command fails, and Dot does not move, if there are not that many.
+
+On a blank line, the current paragraph is the one before it.  The same is true
+in the indentation of a paragraph's first line.
+
+**EXAMPLES:**
+
+`  AP`
+: move to the start of the next paragraph
+
+` 0AP`
+: move to the start of the current paragraph
+
+` -AP`
+: move to the start of the paragraph before the current one
+
+` >AP`
+: move to the end of file marker `<End of File>`
+
+` <AP`
+: move to the start of the first paragraph
+
+`@1AP`
+: move to the start of the paragraph containing mark 1
+
+In the old command set, `>YA` and `<YA` do much the same as `AP` and `0AP`.
+
+**LEADING PARAMETER:** `[none, + , - , +n , -n , > , < , @ ] AP`
+
 # AT ADVANCE TO
 
 Searches for the *n*th occurrence of any of a set of specified characters.
@@ -580,6 +617,7 @@ Commands beginning with D pertain to deleting text.
 |--------|------------------|---------------------------------|
 | `DC`   | Delete Character | Delete the character under dot. |
 | `DL`   | Delete Line      | Delete the current line.        |
+| `DP`   | Delete Paragraph | Delete the current paragraph.   |
 | `DW`   | Delete Word      | Delete the current word.        |
 
 # DC DELETE CHARACTER
@@ -636,6 +674,40 @@ All deleted text is placed in frame OOPS.
 : delete lines from the current line to the previous Dot position
 
 **LEADING PARAMETER:** `[none, + , - , +n , -n , > , < , @ ] DL`
+
+# DP DELETE PARAGRAPH
+
+Delete Paragraph deletes whole lines, from the start of the current paragraph
+to the start of the one that AP would move to with the same leading parameter.
+The blank lines after each paragraph are deleted with it.  All deleted text is
+placed in frame OOPS.
+
+The current paragraph is as described for AP, so on a blank line `DP` deletes
+the paragraph before it.  The command fails, deleting nothing, if AP would.
+Since there is no paragraph after the last one, use `>DP` to delete that.
+
+**EXAMPLES:**
+
+`  DP`
+: delete the current paragraph
+
+` 3DP`
+: delete the current paragraph and the next two
+
+` -DP`
+: delete the paragraph before the current one
+
+` >DP`
+: delete from the start of the current paragraph to the end of the frame
+
+` <DP`
+: delete all the paragraphs before the current one
+
+`@1DP`
+: delete from the start of the paragraph containing mark 1 to the start of the
+  current one, or the other way round if the mark is further on
+
+**LEADING PARAMETER:** `[none, + , - , +n , -n , > , < , @ ] DP`
 
 # DW DELETE WORD
 
