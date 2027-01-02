@@ -402,6 +402,8 @@ read a file, and then any control characters.  Now:
 - Each column holds one character, whatever its size in bytes.  Wide
   characters, such as CJK and most emoji, and combining marks are drawn
   correctly.
+- Every Unicode space separates words, so `YA` stops at the `km` of `10 km` even
+  if the space is a no-break space.  `YF` still does not break a line there.
 - Changing case, searching without regard to case, and the character sets in
   patterns use Unicode's rules.
 

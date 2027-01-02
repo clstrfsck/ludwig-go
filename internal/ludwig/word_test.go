@@ -640,6 +640,84 @@ func TestWordAdvanceWord(t *testing.T) {
 	})
 }
 
+func TestAdvanceWordCommand(t *testing.T) {
+	// The frame is lines 1 to 8, with the null line after them.
+	const before = "|  one two|three||  |  four|five six|"
+	const nullLine = 9
+	for _, space := range []string{" ", "\f", "\u00a0", "\u3000"} {
+		for _, tc := range []struct {
+			command   string
+			dot, want markPlace
+		}{
+			{"YA", markPlace{2, 1}, markPlace{2, 3}},
+			{"YA", markPlace{2, 4}, markPlace{2, 7}},
+			{"YA", markPlace{2, 6}, markPlace{2, 7}},
+			{"YA", markPlace{2, 9}, markPlace{3, 1}},
+			{"YA", markPlace{2, 20}, markPlace{3, 1}},
+			{"YA", markPlace{3, 2}, markPlace{6, 3}},
+			{"YA", markPlace{5, 1}, markPlace{6, 3}},
+			{"4YA", markPlace{1, 1}, markPlace{6, 3}},
+			{"YA", markPlace{7, 6}, markPlace{}},
+			{"9YA", markPlace{2, 4}, markPlace{}},
+			{"YA", markPlace{nullLine, 1}, markPlace{}},
+			{"0YA", markPlace{2, 8}, markPlace{2, 7}},
+			{"0YA", markPlace{2, 6}, markPlace{2, 3}},
+			{"0YA", markPlace{2, 2}, markPlace{}},
+			{"0YA", markPlace{6, 1}, markPlace{3, 1}},
+			{"0YA", markPlace{5, 2}, markPlace{3, 1}},
+			{"0YA", markPlace{7, 20}, markPlace{7, 6}},
+			{"0YA", markPlace{nullLine, 5}, markPlace{7, 6}},
+			{"-YA", markPlace{2, 8}, markPlace{2, 3}},
+			{"-YA", markPlace{2, 4}, markPlace{}},
+			{"-YA", markPlace{7, 1}, markPlace{6, 3}},
+			{"-2YA", markPlace{7, 2}, markPlace{3, 1}},
+			{">YA", markPlace{2, 4}, markPlace{6, 3}},
+			{">YA", markPlace{4, 1}, markPlace{6, 3}},
+			{">YA", markPlace{6, 1}, markPlace{nullLine, 1}},
+			{">YA", markPlace{nullLine, 5}, markPlace{nullLine, 1}},
+			{"<YA", markPlace{3, 2}, markPlace{2, 3}},
+			{"<YA", markPlace{5, 1}, markPlace{2, 3}},
+			{"<YA", markPlace{6, 1}, markPlace{6, 3}},
+			{"<YA", markPlace{1, 1}, markPlace{2, 3}},
+			{"<YA", markPlace{nullLine, 1}, markPlace{6, 3}},
+		} {
+			t.Run(fmt.Sprintf("%q%s%v", space, tc.command, tc.dot), func(t *testing.T) {
+				frame, ed, _ := commandFrame(t, strings.Split(strings.ReplaceAll(before, " ", space), "|")...)
+				putDot(frame, tc.dot)
+
+				_, ok := runCommands(t, frame, ed, tc.command)
+
+				if tc.want == (markPlace{}) {
+					assert.False(t, ok)
+					assert.Equal(t, tc.dot, placeOf(frame.Dot))
+					return
+				}
+				assert.True(t, ok)
+				assert.Equal(t, tc.want, placeOf(frame.Dot))
+			})
+		}
+	}
+}
+
+func TestStartOfParagraphFailsInAFrameWithNone(t *testing.T) {
+	frame, ed, _ := commandFrame(t, "", " ", "")
+	putDot(frame, markPlace{2, 1})
+
+	_, ok := runCommands(t, frame, ed, "<YA")
+
+	assert.False(t, ok)
+	assert.Equal(t, markPlace{2, 1}, placeOf(frame.Dot))
+}
+
+func TestDeletingWordsSeparatedByUnicodeSpaces(t *testing.T) {
+	frame, ed, _ := commandFrame(t, "10\u00a0km far")
+
+	_, ok := runCommands(t, frame, ed, "YD")
+
+	assert.True(t, ok)
+	assert.Equal(t, []string{"km far"}, frameText(frame))
+}
+
 // ---- WordDeleteWord -----------------------------------------------------
 
 func TestWordDeleteWord(t *testing.T) {

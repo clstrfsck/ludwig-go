@@ -236,17 +236,6 @@ func TestNextWord(t *testing.T) {
 func TestPreviousWord(t *testing.T) {
 	// "hello world foo": h=1…o=5 _=6 w=7…d=11 _=12 f=13 o=14 o=15
 
-	t.Run("GoesToPreviousWordSameLine", func(t *testing.T) {
-		_, lines := contentLinesInFrame([]string{"hello world foo"})
-		dot := newDotMark(lines[0], 9) // 'r' in "world"
-		defer func() { dot = text.MarkDestroy(dot) }()
-
-		ok := previousWord(dot)
-
-		assert.True(t, ok)
-		assert.Equal(t, 1, dot.Col) // start of "hello"
-	})
-
 	t.Run("GoesToPreviousWordFromWordStart", func(t *testing.T) {
 		// At start of "world"; previousWord → start of "hello"
 		_, lines := contentLinesInFrame([]string{"hello world"})
@@ -260,9 +249,8 @@ func TestPreviousWord(t *testing.T) {
 	})
 
 	t.Run("FailsAtFirstWordNoBLink", func(t *testing.T) {
-		// currentWord finds start of "hello", BLink is nil → false
 		_, lines := contentLinesInFrame([]string{"hello world"})
-		dot := newDotMark(lines[0], 3) // 'l' in "hello"
+		dot := newDotMark(lines[0], 1)
 		defer func() { dot = text.MarkDestroy(dot) }()
 
 		ok := previousWord(dot)
@@ -273,7 +261,7 @@ func TestPreviousWord(t *testing.T) {
 	t.Run("FailsAtFirstWordBlankBLink", func(t *testing.T) {
 		// Paragraph boundary: BLink.Used == 0 → false
 		_, lines := contentLinesInFrame([]string{"", "hello world"})
-		dot := newDotMark(lines[1], 3)
+		dot := newDotMark(lines[1], 1)
 		defer func() { dot = text.MarkDestroy(dot) }()
 
 		ok := previousWord(dot)

@@ -2,34 +2,18 @@
 
 package ludwig
 
-import (
-	"unicode"
-
-	"ludwig-go/internal/text"
-)
+import "ludwig-go/internal/text"
 
 // currentWord positions the mark at the start of the current word
 func currentWord(dot *text.Mark) bool {
-	end := wordsEnd(dot.Line)
-	if dot.Col > end+2 && endsParagraph(dot.Line) {
+	if isBlankLine(dot.Line) || dot.Col > wordsEnd(dot.Line)+2 && endsParagraph(dot.Line) {
 		return false
 	}
-	dot.Col = min(dot.Col, end)
-	if dot.Col == 0 {
+	line, col := wordAtOrBefore(dot.Line, dot.Col)
+	if line == nil || line != dot.Line && startsParagraph(dot.Line) {
 		return false
 	}
-	for dot.Col > 1 && unicode.IsSpace(dot.Line.Str.Get(dot.Col)) {
-		dot.Col--
-	}
-	if unicode.IsSpace(dot.Line.Str.Get(dot.Col)) {
-		if startsParagraph(dot.Line) {
-			return false
-		}
-		text.MarkCreate(dot.Line.Prev(), wordsEnd(dot.Line.Prev()), dot)
-	}
-	for dot.Col > 1 && !unicode.IsSpace(dot.Line.Str.Get(dot.Col-1)) {
-		dot.Col--
-	}
+	text.MarkCreate(line, col, dot)
 	return true
 }
 
@@ -38,32 +22,23 @@ func nextWord(dot *text.Mark) bool {
 	if isBlankLine(dot.Line) {
 		return false
 	}
-	end := wordsEnd(dot.Line)
-	for dot.Col <= end && !unicode.IsSpace(dot.Line.Str.Get(dot.Col)) {
-		dot.Col++
+	line, col := wordAfter(dot.Line, dot.Col)
+	if line == nil || line != dot.Line && endsParagraph(dot.Line) {
+		return false
 	}
-	if dot.Col > end {
-		if endsParagraph(dot.Line) {
-			return false
-		}
-		text.MarkCreate(dot.Line.Next(), 1, dot)
-	}
-	dot.Col = wordFrom(dot.Line, dot.Col)
+	text.MarkCreate(line, col, dot)
 	return true
 }
 
-// previousWord positions the mark at the start of the previous word
+// previousWord moves the mark from the start of a word to the start of the one
+// before
 func previousWord(dot *text.Mark) bool {
-	for dot.Col > 1 && !unicode.IsSpace(dot.Line.Str.Get(dot.Col)) {
-		dot.Col--
+	line, col := wordAtOrBefore(dot.Line, dot.Col-1)
+	if line == nil || line != dot.Line && startsParagraph(dot.Line) {
+		return false
 	}
-	if !unicode.IsSpace(dot.Line.Str.Get(dot.Col)) {
-		if startsParagraph(dot.Line) {
-			return false
-		}
-		text.MarkCreate(dot.Line.Prev(), wordsEnd(dot.Line.Prev()), dot)
-	}
-	return currentWord(dot)
+	text.MarkCreate(line, col, dot)
+	return true
 }
 
 // newwordAdvanceWord advances cursor by word count
@@ -133,37 +108,13 @@ func newwordDeleteWord(frame, oops *Frame, rept LeadParam, count int, mark *text
 	})
 }
 
-// wordFrom returns the first column of line, from col on, that is not white
-// space. There must be one.
-func wordFrom(line *text.Line, col int) int {
-	for unicode.IsSpace(line.Str.Get(col)) {
-		col++
-	}
-	return col
-}
-
-func firstWord(line *text.Line) int {
-	return wordFrom(line, 1)
-}
-
-// lastLineWithText returns line, or if it is blank the nearest line before it
-// that is not, or nil if there is none.
-func lastLineWithText(line *text.Line) *text.Line {
-	for line != nil && isBlankLine(line) {
-		line = line.Prev()
-	}
-	return line
-}
-
 // currentParagraph positions the mark at the start of the current paragraph
 func currentParagraph(dot *text.Mark) bool {
 	line := lastLineWithText(dot.Line)
 	if line == nil {
 		return false
 	}
-	for !startsParagraph(line) {
-		line = line.Prev()
-	}
+	line = firstLineOfParagraph(line)
 	text.MarkCreate(line, firstWord(line), dot)
 	return true
 }
@@ -179,9 +130,7 @@ func nextParagraph(dot *text.Mark) bool {
 	for !isBlankLine(line) {
 		line = line.Next()
 	}
-	for line != nil && isBlankLine(line) {
-		line = line.Next()
-	}
+	line = firstLineWithText(line)
 	if line == nil {
 		return false
 	}
@@ -235,10 +184,7 @@ func newwordAdvanceParagraph(frame *Frame, rept LeadParam, count int, mark *text
 		if lastLineWithText(newDot.Line) == nil {
 			return text.ErrQuiet
 		}
-		line := frame.FirstLine()
-		for isBlankLine(line) {
-			line = line.Next()
-		}
+		line := firstLineWithText(frame.FirstLine())
 		frame.Dot = text.MarkCreate(line, firstWord(line), frame.Dot)
 
 	default:
