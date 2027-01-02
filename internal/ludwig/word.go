@@ -29,20 +29,28 @@ func indentToFill(frame *Frame, line *text.Line) bool {
 	return moveToLeftMargin(frame, line)
 }
 
+// gapToSplitAt returns the last blank of line in the columns from the left margin
+// to col, and the end of the words before it, which may be before the left
+// margin. It reports false if there is no such blank, or no word before it.
+func gapToSplitAt(frame *Frame, line *text.Line, col int) (gap, end int, ok bool) {
+	gap = col
+	for line.Str.Get(gap) != ' ' && gap > frame.MarginLeft {
+		gap--
+	}
+	end = gap
+	for end > 0 && line.Str.Get(end) == ' ' {
+		end--
+	}
+	return gap, end, end < gap && !isBlankLine(line) && end >= firstWord(line)
+}
+
 // splitAtMargin moves the words of line that are past the right margin to a new
 // line. Dot stays with the words before them. The line it is on may not be line,
 // as text.SplitLine can put either half in the new one. It returns text.ErrQuiet
 // if there is no blank to split at, or no word before it.
 func splitAtMargin(frame *Frame, line *text.Line) error {
-	gap := frame.MarginRight + 1
-	for line.Str.Get(gap) != ' ' && gap > frame.MarginLeft {
-		gap--
-	}
-	end := gap
-	for end > 0 && line.Str.Get(end) == ' ' {
-		end--
-	}
-	if end == gap || end < firstWord(line) {
+	gap, end, ok := gapToSplitAt(frame, line, frame.MarginRight+1)
+	if !ok {
 		return text.ErrQuiet
 	}
 	if frame.Dot.Col > end {
