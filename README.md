@@ -189,3 +189,14 @@ was measured and deliberately not done, are archived in
 [`docs/archive/`](docs/archive/): `MIGRATION.md` for the overall plan and
 `ENCAPSULATION.md` for the global-variable work.  They explain why the code is
 shaped as it is, and are worth reading before restructuring it further.
+[`docs/design-notes.md`](docs/design-notes.md) does the same for what has been
+added since.
+
+## Planned work
+
+What is left to do is in the
+[GitHub issues](https://github.com/clstrfsck/ludwig-go/issues).  Those labelled
+[`tech-debt`](https://github.com/clstrfsck/ludwig-go/labels/tech-debt) are cleanup
+that leaves behaviour unchanged, and those labelled
+[`internals`](https://github.com/clstrfsck/ludwig-go/labels/internals) are
+improvements to the architecture.

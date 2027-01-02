@@ -6,7 +6,8 @@ text is stored, how a keystroke becomes a command, and how an interrupt
 reaches a command that is already running.
 
 Names are the real types and functions. For why the editor is shaped this
-way, and what was deliberately left alone, see [`archive/`](archive/).
+way, and what was deliberately left alone, see [`design-notes.md`](design-notes.md)
+and [`archive/`](archive/).
 
 ---
 
@@ -110,17 +111,17 @@ batch mode relies on.
 
 ## 3. How a frame stores its text
 
-A frame's lines are a doubly-linked list, and are also held in order by a
-B-tree, the frame's *index*. Its bottom nodes hold up to 64 lines each, and
-every other node up to 64 children, and each node counts the lines under it.
-A line records its bottom node and its slot there, so its number is that
-slot plus the counts before it at each level above, and finding line *n*
-goes down the tree by counts and indexes a bottom node. Both take time that
-grows with the depth of the tree: four levels for 2,500,000 lines, about a
-100 MB file. An insert or delete changes only the nodes on its path, and the
-bottom nodes either side of a deleted run merge if their lines fit in one.
-A mark is a line pointer and a column, and each line keeps a list of the
-marks on it so that an edit can move them.
+A frame's lines are held in order by a B-tree, the frame's *index*. Its
+bottom nodes hold up to 64 lines each, and every other node up to 64
+children, and each node counts the lines under it. A line records its bottom
+node and its slot there, so its number is that slot plus the counts before
+it at each level above, and finding line *n* goes down the tree by counts
+and indexes a bottom node. Both take time that grows with the depth of the
+tree: four levels for 2,500,000 lines, about a 100 MB file. An insert or
+delete changes only the nodes on its path, and the bottom nodes either side
+of a deleted run merge if their lines fit in one. A mark is a line pointer
+and a column, and each line keeps a list of the marks on it so that an edit
+can move them.
 
 ```mermaid
 graph LR
@@ -140,9 +141,7 @@ graph LR
     B1 --> |"slot 0"| L1
     B1 --> |"slot 1"| L2
     B2 --> |"slot 0"| L65
-    L1 <--> L2
-    L2 -.-> |"…"| L65
-    L65 -.-> |"…"| EOF
+    B2 --> |"slot 32"| EOF
     FR --> |Dot| DOT
     DOT ==> |"points at"| L2
     L2 --> |"Line.Marks lists it"| DOT
@@ -156,12 +155,12 @@ sit on it. When text moves, the edit walks that line's own `Marks` and shifts
 them — which is why lines are long-lived objects rather than offsets into a
 buffer, and why a gap buffer or piece table would not drop in behind this.
 
-The links and the index are private to `text`; callers use `Next`, `Prev`,
-the `Frame.Lines` iterator, `Line.Number` and `Frame.LineFromNumber`, and
-`Frame.Check` checks the whole structure. Bottom nodes have no links of
-their own, as the line links cross from one to the next. A run of lines
-that belongs to no frame, such as lines read ahead from a file, is a
-`text.LineChain`.
+The index is private to `text`; callers use `Next`, `Prev`, the `Frame.Lines`
+iterator, `Line.Number` and `Frame.LineFromNumber`, and `Frame.Check` checks
+the whole structure. Lines do not link to their neighbours, nor do bottom
+nodes: `Next` and `Prev` step through the line's bottom node, and go up and
+down the tree to reach the one beside it. A run of lines that belongs to no
+frame, such as lines read ahead from a file, is a slice of them.
 
 ---
 

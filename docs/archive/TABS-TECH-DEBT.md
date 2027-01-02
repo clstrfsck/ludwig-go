@@ -1,8 +1,8 @@
 # Technical debt found with the tabs work
 
 > **Archived.** All four items are fixed, and this is kept as a historical
-> record, not a list of work. The oddity of `YF` that item 2 leaves is item 21
-> of `IMPROVEMENTS.md`.
+> record, not a list of work. The oddity of `YF` that item 2 leaves has since
+> been fixed too.
 
 Found while reviewing the `tabs` branch, and left out of it because most of it was there before, or because fixing it would touch code that has nothing to do with tabs. None of it is a known bug that users have met.
 
