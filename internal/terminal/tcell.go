@@ -49,12 +49,13 @@ type tcellTerminal struct {
 	blank tcell.Style
 	// styles are the highlighting styles InitColors set up, by number;
 	// style 0 is none.
-	styles   []tcell.Style
-	styleNrs map[highlight.Style]int
-	style    int
-	bold     bool
-	dim      bool
-	reverse  bool
+	styles            []tcell.Style
+	styleNrs          map[highlight.Style]int
+	style             int
+	bold              bool
+	dim               bool
+	reverse           bool
+	italic, underline bool
 
 	keys    *keyQueue
 	stop    chan struct{}
@@ -579,6 +580,12 @@ func (t *tcellTerminal) current() tcell.Style {
 	if t.style != 0 {
 		st = t.styles[t.style]
 	}
+	if t.italic {
+		st = st.Italic(true)
+	}
+	if t.underline {
+		st = st.Underline(true)
+	}
 	return st.Bold(st.HasBold() || t.bold).Dim(t.dim).Reverse(t.reverse)
 }
 
@@ -781,17 +788,16 @@ func (t *tcellTerminal) InsertChars(n int) {
 }
 
 func (t *tcellTerminal) SetAttr(attr Attr) {
-	switch attr {
-	case attrBold:
-		t.bold, t.dim, t.reverse = true, false, false
-	case attrDim:
-		t.bold, t.dim, t.reverse = false, true, false
-	case attrReverse:
+	if attr == attrReverse {
 		// Added to whatever is set, so a stand-in keeps its colour.
 		t.reverse = true
-	default:
-		t.bold, t.dim, t.reverse = false, false, false
+		return
 	}
+	t.reverse = false
+	t.bold = attr == attrBold || attr == attrBoldUnderline
+	t.dim = attr == attrDim
+	t.italic = attr == attrItalic
+	t.underline = attr == attrBoldUnderline
 }
 
 func (t *tcellTerminal) SetStyle(style int) {

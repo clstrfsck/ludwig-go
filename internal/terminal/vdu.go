@@ -28,12 +28,14 @@ import (
 // Attr is a display attribute passed to Terminal.SetAttr.
 type Attr int
 
-// The display attributes: normal, bold, dim and reverse.
+// The display attributes.
 const (
 	AttrNormal Attr = iota
 	attrBold
 	attrDim
 	attrReverse
+	attrItalic
+	attrBoldUnderline
 )
 
 // currentAttr is the attribute last chosen by Bold, Dim or Normal, which
@@ -185,6 +187,23 @@ const SpecialKeyBase int = unicode.MaxRune + 1
 // brackets pastes, so that the text can be taken whole, by Pasted, rather
 // than as typed keys. TakeBackKey keeps its text.
 const PasteKey = keyPaste
+
+// PageUpKey and PageDownKey are the keys GetKey returns for the keys named
+// PAGE-UP and PAGE-DOWN.
+const (
+	PageUpKey   = keyPageUp
+	PageDownKey = keyPageDown
+)
+
+// HomeKey and EndKey are the keys GetKey returns for the keys named HOME and
+// END.
+const (
+	HomeKey = keyHome
+	EndKey  = keyEnd
+)
+
+// ResizeKey is the key GetKey returns when the size of the terminal has changed.
+const ResizeKey = keyResize
 
 // BackTabKey is the key GetKey returns for TAB with Shift, the key named
 // BACK-TAB.
@@ -772,6 +791,16 @@ func GetNewDimensions() (int, int) {
 // Bold turns on bold attribute
 func Bold() {
 	setAttr(attrBold)
+}
+
+// Italic turns on italic, which some terminals do not show.
+func Italic() {
+	setAttr(attrItalic)
+}
+
+// BoldUnderline turns on bold and underline together.
+func BoldUnderline() {
+	setAttr(attrBoldUnderline)
 }
 
 // Dim turns on dim attribute

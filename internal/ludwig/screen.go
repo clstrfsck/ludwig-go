@@ -7,12 +7,14 @@ package ludwig
 import (
 	"bufio"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode"
 	"unicode/utf8"
 
 	"ludwig-go/internal/files"
+	"ludwig-go/internal/help"
 	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
 )
@@ -1430,15 +1432,20 @@ func screenWritelnClel() {
 	}
 }
 
-// screenHelpPrompt displays help prompt
-func screenHelpPrompt(prompt string) string {
-	var reply []rune
+// screenHelpPrompt displays a help prompt, with note on its row where the text
+// of the help ends, and returns the reply, which starts as typed. One of
+// commands ends the prompt at once if the reply is empty, and is returned as
+// command. ResizeKey, if it is one of them, does so at any time, and what has
+// been typed is returned with it to be passed to the next prompt.
+func screenHelpPrompt(prompt, note, typed string, commands ...int) (answer string, command int) {
+	reply := []rune(typed)
 
 	switch terminal.LudwigMode {
 	case terminal.LudwigScreen:
-		terminal.Bold()
-		screenWriteStr(0, prompt)
-		terminal.Normal()
+		terminal.ShowPrompt(prompt)
+		terminal.ShowBesideReply(note, helpMargin+help.MaxWidth)
+		terminal.DisplayStr(typed, false)
+		terminal.Flush()
 		terminated := false
 		for !terminated {
 			key := terminal.GetPromptKey()
@@ -1447,6 +1454,9 @@ func screenHelpPrompt(prompt string) string {
 			// sees the interrupt and abandons the help.
 			if terminal.Interrupted() {
 				break
+			}
+			if slices.Contains(commands, key) && (len(reply) == 0 || key == terminal.ResizeKey) {
+				return string(reply), key
 			}
 			if key == 13 {
 				terminated = true
@@ -1470,7 +1480,7 @@ func screenHelpPrompt(prompt string) string {
 		reply = nil
 	}
 
-	return string(reply)
+	return string(reply), 0
 }
 
 // The Display methods below report a change to one line. Each redraws the

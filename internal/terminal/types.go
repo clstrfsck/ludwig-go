@@ -21,7 +21,7 @@ var LudwigMode RunMode
 // TerminalInfo describes the terminal in use: its name and size.
 var TerminalInfo TermInfo
 
-// KeyLen is the key length in the help file index.
+// KeyLen is the most characters that the key of a help entry can have.
 const KeyLen = 4
 
 // TermInfo represents terminal information

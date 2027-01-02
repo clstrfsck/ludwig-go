@@ -32,8 +32,8 @@ func lookOf(view *terminal.GridView, cell terminal.GridCell) look {
 		fg:        exact(style.FG, defaultFG),
 		bg:        exact(style.BG, defaultBG),
 		bold:      cell.Bold || style.Bold,
-		italic:    style.Italic,
-		underline: style.Underline,
+		italic:    cell.Italic || style.Italic,
+		underline: cell.Underline || style.Underline,
 	}
 	if cell.Dim {
 		l.fg = halfway(l.fg, l.bg)

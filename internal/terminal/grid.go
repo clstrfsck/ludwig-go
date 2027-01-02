@@ -49,6 +49,7 @@ type GridCell struct {
 	// a wide cluster.
 	Width              int
 	Bold, Dim, Reverse bool
+	Italic, Underline  bool
 	// Style is an index into the view's Styles.
 	Style int
 }
@@ -412,12 +413,14 @@ func (t *gridTerminal) put(cluster string, width int) {
 	splitWide(row, t.x)
 	splitWide(row, t.x+width)
 	cell := GridCell{
-		Text:    cluster,
-		Width:   width,
-		Bold:    t.attr == attrBold,
-		Dim:     t.attr == attrDim,
-		Reverse: t.reverse,
-		Style:   t.style,
+		Text:      cluster,
+		Width:     width,
+		Bold:      t.attr == attrBold || t.attr == attrBoldUnderline,
+		Dim:       t.attr == attrDim,
+		Reverse:   t.reverse,
+		Italic:    t.attr == attrItalic,
+		Underline: t.attr == attrBoldUnderline,
+		Style:     t.style,
 	}
 	row[t.x] = cell
 	if width == 2 {

@@ -21,6 +21,7 @@ these, and [`SPECIFICATION.md`](SPECIFICATION.md) gives the details.
 - [Files and directories](#files-and-directories)
 - [Unicode](#unicode)
 - [Ludwig in a window](#ludwig-in-a-window)
+- [Help](#help)
 - [Building and installing](#building-and-installing)
 - [Restored from older versions](#restored-from-older-versions)
 - [Behaviour that differs](#behaviour-that-differs)
@@ -450,6 +451,19 @@ command set) fail in one.
 
 The icon is drawn in `packaging/icon.svg`; after changing it, run
 `task build-icon`.
+
+## Help
+
+- The help is laid out to fit the screen, whatever its size, with headings,
+  labels and names of keys in the theme's colours.
+- Help that does not fit scrolls: a screenful with <kbd>Space</kbd> or
+  <kbd>Page Down</kbd>, and back with <kbd>Backspace</kbd> or
+  <kbd>Page Up</kbd>; a row with the up and down arrows; and to the start or the
+  end with <kbd>Home</kbd> and <kbd>End</kbd>.  The prompt's row shows how far
+  through it the screen is, as a percentage.
+- The help files are in a small part of Markdown.  `LUD_HELPFILE` and
+  `LUD_NEWHELPFILE` name others to use instead; the indexed `.idx` files that
+  they used to name no longer work.
 
 ## Building and installing
 

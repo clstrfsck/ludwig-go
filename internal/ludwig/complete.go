@@ -9,6 +9,7 @@ import (
 	"unicode/utf8"
 
 	"ludwig-go/internal/files"
+	"ludwig-go/internal/help"
 	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
 )
@@ -352,8 +353,12 @@ func keyNamesToBind() []matchingName {
 
 func helpTopics() []matchingName {
 	var names []matchingName
-	for _, topic := range files.HelpTopics(FileData.OldCmds) {
-		names = append(names, matchingName{name: topic.Key, detail: `"` + topic.Title + `"`})
+	file, err := help.Open(FileData.OldCmds)
+	if err != nil {
+		return nil
+	}
+	for _, entry := range file.Entries() {
+		names = append(names, matchingName{name: entry.Key, detail: `"` + entry.Title + `"`})
 	}
 	return names
 }

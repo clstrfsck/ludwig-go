@@ -50,6 +50,21 @@ func ShowPrompt(prompt string) {
 	Normal()
 }
 
+// ShowBesideReply draws str on the cursor's row so that it ends at column end, or
+// at the edge of the screen if that is sooner, and leaves the cursor where it is.
+// It does nothing if that would leave no room for the name of a key to be typed.
+func ShowBesideReply(str string, end int) {
+	width, _ := terminal.Size()
+	x, y := terminal.CursorPos()
+	column := min(width, end) + 1 - StringWidth(str)
+	if column <= x+KeyLen {
+		return
+	}
+	MoveCurs(column, y)
+	DisplayStr(str, false)
+	MoveCurs(x, y)
+}
+
 // replyLine is the reply to a prompt as it is typed.
 type replyLine struct {
 	help       ReplyHelp

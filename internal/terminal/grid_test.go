@@ -560,3 +560,19 @@ func TestGridRequestOpen(t *testing.T) {
 	assert.Equal(t, []string{"/a", "/b", "/c"}, term.FilesToOpen())
 	assert.Empty(t, term.FilesToOpen())
 }
+
+func TestGridItalicAndBoldUnderline(t *testing.T) {
+	term, _ := testGrid(3, 1)
+	term.SetAttr(attrItalic)
+	term.Print("a")
+	term.SetAttr(attrBoldUnderline)
+	term.Print("b")
+	term.SetAttr(AttrNormal)
+	term.Print("c")
+
+	assert.Equal(t, []GridCell{
+		{Text: "a", Width: 1, Italic: true},
+		{Text: "b", Width: 1, Bold: true, Underline: true},
+		{Text: "c", Width: 1},
+	}, term.cells[0])
+}

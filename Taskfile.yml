@@ -2,12 +2,11 @@ version: '3'
 
 vars:
   output_dir: bin
-  embed_dir: internal/files/data
+  help_dir: internal/help
   grammar_dir: internal/grammar/data
   theme_dir: internal/highlight/data
   ludpkg: ./cmd/ludwig
   guipkg: ./cmd/ludwig-gui
-  hlppkg: ./cmd/ludwighlpbld
   grmpkg: ./cmd/ludwiggrambld
   keyspkg: ./cmd/ludwigkeys
 
@@ -21,7 +20,6 @@ tasks:
     desc: Build debug binary
     deps:
       - setup
-      - build-help
       - build-grammars
       - build-themes
     sources:
@@ -30,7 +28,7 @@ tasks:
       - ./{{.theme_dir}}/*.json.gz
       - ./{{.grammar_dir}}/*.json.gz
       - ./{{.grammar_dir}}/languages.json
-      - ./{{.embed_dir}}/*.idx
+      - ./{{.help_dir}}/*.md
       - go.mod
       - go.sum
     generates:
@@ -42,7 +40,6 @@ tasks:
     desc: Build release binary
     deps:
       - setup
-      - build-help
       - build-grammars
       - build-themes
     sources:
@@ -51,7 +48,7 @@ tasks:
       - ./{{.theme_dir}}/*.json.gz
       - ./{{.grammar_dir}}/*.json.gz
       - ./{{.grammar_dir}}/languages.json
-      - ./{{.embed_dir}}/*.idx
+      - ./{{.help_dir}}/*.md
       - go.mod
       - go.sum
     generates:
@@ -63,7 +60,6 @@ tasks:
     desc: Build ludwig-gui, the editor in a window of its own
     deps:
       - setup
-      - build-help
       - build-grammars
       - build-themes
     sources:
@@ -74,7 +70,7 @@ tasks:
       - ./{{.theme_dir}}/*.json.gz
       - ./{{.grammar_dir}}/*.json.gz
       - ./{{.grammar_dir}}/languages.json
-      - ./{{.embed_dir}}/*.idx
+      - ./{{.help_dir}}/*.md
       - go.mod
       - go.sum
     generates:
@@ -106,23 +102,6 @@ tasks:
       - internal/window/icon.png
     cmds:
       - rsvg-convert -w 1024 -h 1024 packaging/icon.svg -o internal/window/icon.png
-
-  build-help:
-    desc: Build help documentation
-    deps: [build-hlpbld]
-    sources:
-      - ./ludwighlp.txt
-      - ./ludwignewhlp.txt
-    generates:
-      - ./{{.output_dir}}/ludwighlp.idx
-      - ./{{.output_dir}}/ludwignewhlp.idx
-      - ./{{.embed_dir}}/ludwighlp.idx
-      - ./{{.embed_dir}}/ludwignewhlp.idx
-    cmds:
-      - ./{{.output_dir}}/ludwighlpbld ludwighlp.txt {{.output_dir}}/ludwighlp.idx
-      - ./{{.output_dir}}/ludwighlpbld ludwignewhlp.txt {{.output_dir}}/ludwignewhlp.idx
-      - mkdir -p {{.embed_dir}}
-      - cp {{.output_dir}}/ludwighlp.idx {{.output_dir}}/ludwignewhlp.idx {{.embed_dir}}
 
   build-grammars:
     desc: Build the grammars and language table the editor embeds, from micro's syntax files and the vendored grammars
@@ -161,18 +140,6 @@ tasks:
     cmds:
       - go build -o {{.output_dir}}/ludwiggrambld -ldflags "-s -w" {{.grmpkg}}
 
-  build-hlpbld:
-    desc: Build help documentation builder
-    deps: [setup]
-    sources:
-      - ./{{.hlppkg}}/*.go
-      - go.mod
-      - go.sum
-    generates:
-      - ./bin/ludwighlpbld
-    cmds:
-      - go build -o {{.output_dir}}/ludwighlpbld -ldflags "-s -w" {{.hlppkg}}
-
   build-keys:
     desc: Build ludwigkeys, which shows the name of each key typed
     deps: [setup]
@@ -188,32 +155,32 @@ tasks:
 
   test:
     desc: Run tests
-    deps: [build-help, build-grammars, build-themes]
+    deps: [build-grammars, build-themes]
     cmds:
       - go test -shuffle=on ./internal/... ./cmd/...
 
   test-race:
     desc: Run tests under the race detector; several times slower, so not part of check
-    deps: [build-help, build-grammars, build-themes]
+    deps: [build-grammars, build-themes]
     cmds:
       - go test -race -shuffle=on ./internal/... ./cmd/...
 
   fuzz:
     desc: Try random edits until one fails or a minute has passed, or e.g. task fuzz -- 10m; not part of check
-    deps: [build-help, build-grammars, build-themes]
+    deps: [build-grammars, build-themes]
     cmds:
       - go test -run '^$' -fuzz FuzzEdits -fuzztime {{.CLI_ARGS | default "1m"}} ./internal/ludwig
 
   coverage:
     desc: Run unit tests with coverage
-    deps: [build-help, build-grammars, build-themes]
+    deps: [build-grammars, build-themes]
     cmds:
       - go test -coverprofile=coverage.out ./internal/...
       - go tool cover -html=coverage.out
 
   coverage-all:
     desc: Report coverage from the unit tests and system tests combined
-    deps: [build-help, build-grammars, build-themes]
+    deps: [build-grammars, build-themes]
     cmds:
       - ./scripts/coverage-all.sh {{.CLI_ARGS}}
 
@@ -239,7 +206,7 @@ tasks:
 
   mutation:
     desc: Report changes to a package or file that no unit test notices, e.g. task mutation -- internal/pattern; not part of check
-    deps: [build-help, build-grammars, build-themes]
+    deps: [build-grammars, build-themes]
     cmds:
       - ./scripts/mutation.sh {{.CLI_ARGS}}
 
@@ -282,10 +249,9 @@ tasks:
       - task: system-test
 
   clean:
-    desc: Remove built binaries, help files, grammars, themes, and coverage and mutation data
+    desc: Remove built binaries, grammars, themes, and coverage and mutation data
     cmds:
       - rm -rf {{.output_dir}}
-      - rm -rf {{.embed_dir}}
       - rm -rf {{.grammar_dir}}
       - rm -rf {{.theme_dir}}
       - rm -rf .coverage coverage.out coverage-all.out
