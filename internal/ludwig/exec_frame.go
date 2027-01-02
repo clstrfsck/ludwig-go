@@ -80,8 +80,6 @@ func execFrameEdit(s *execState) {
 		if newFrame, ok := FrameEdit(s.currentFrame, newName); ok {
 			s.currentFrame = newFrame
 			s.cmdSuccess = true
-		} else {
-			s.cmdSuccess = false
 		}
 	}
 }

@@ -62,7 +62,7 @@ func execHelp(s *execState) {
 	}
 	var request text.TPar
 	if s.cmdErr = tparGet1(s.currentFrame, s.tparam, s.command, &request); s.cmdErr == nil {
-		helpHelp(string(request.Str.Slice(1, request.Len)))
+		helpHelp(request.Str.Slice(1, request.Len))
 		s.cmdSuccess = true // Never fails
 	}
 }
@@ -169,9 +169,7 @@ func execUserKey(s *execState) {
 	}
 	var request, request2 text.TPar
 	if s.cmdErr = tparGet2(s.currentFrame, s.tparam, s.command, &request, &request2); s.cmdErr == nil {
-		if request.Len == 0 {
-			s.cmdSuccess = false
-		} else {
+		if request.Len != 0 {
 			var err error
 			s.currentFrame, err = userKey(s.currentFrame, s.ed.codeStore(), s.ed.heapFrame(), &request, &request2)
 			s.setResult(err)
