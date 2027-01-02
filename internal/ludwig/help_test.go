@@ -11,6 +11,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"ludwig-go/internal/help"
 	"ludwig-go/internal/highlight"
 	"ludwig-go/internal/terminal"
 )
@@ -382,5 +383,27 @@ func TestHelpStyles(t *testing.T) {
 
 		assert.NotEqual(t, terminal.AttrNormal, title)
 		assert.Equal(t, terminal.AttrNormal, ft.attr)
+	})
+
+	t.Run("EachStyleHasItsAttributeWithoutATheme", func(t *testing.T) {
+		ft := useFakeTerminal(t, 40, 1)
+		for style, setAttr := range map[help.Style]func(){
+			help.Plain:        terminal.Normal,
+			help.Title:        terminal.BoldUnderline,
+			help.Subheading:   terminal.Bold,
+			help.MinorHeading: terminal.Italic,
+			help.Strong:       terminal.Bold,
+			help.Code:         terminal.Normal,
+			help.Placeholder:  terminal.Italic,
+		} {
+			setAttr()
+			want := ft.attr
+			terminal.Normal()
+			terminal.MoveCurs(1, 1)
+			helpStyles(nil).draw(help.Span{Text: "x", Style: style})
+
+			assert.Equal(t, want, ft.marked[[2]int{1, 1}], "style %d", style)
+			assert.Equal(t, terminal.AttrNormal, ft.attr)
+		}
 	})
 }

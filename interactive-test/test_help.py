@@ -35,3 +35,15 @@ def test_backspace_goes_back_a_page(editor):
     assert "<backspace> for back" in ed.row(23)
     ed.send(BACKSPACE)
     assert ed.rows() == first
+
+
+def test_a_help_file_without_entries_cannot_be_opened(editor, tmp_path):
+    path = tmp_path / "help.md"
+    path.write_text("no headings\n")
+    ed = editor(env={"LUD_HELPFILE": str(path), "LUD_NEWHELPFILE": str(path)})
+    before = ed.rows()
+    ed.send("\\h")
+    ed.send("sd\r\r")
+    assert "Can't open HELP file" in ed.row(0)
+    ed.send("\r")
+    assert ed.rows() == before
