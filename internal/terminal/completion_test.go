@@ -47,6 +47,8 @@ func TestCompletionPress(t *testing.T) {
 			[]press{{tab, "é1", true}}},
 		{"LeavesOutWhatCannotBeTyped", []string{"a\n", "a\xff", "a-name-that-is-too-long", "ab"}, "a",
 			[]press{{tab, "ab", true}}},
+		{"TakesSpacesOfAnyKind", []string{"a\u00a0b\u3000c"}, "a",
+			[]press{{tab, "a\u00a0b\u3000c", true}}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			c := completion{complete: amongWords(tc.words...), maxLen: 10}

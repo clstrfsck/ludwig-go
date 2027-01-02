@@ -2,7 +2,6 @@ package terminal
 
 import (
 	"slices"
-	"unicode"
 	"unicode/utf8"
 )
 
@@ -94,7 +93,7 @@ func (c *completion) canBeTyped(str string) bool {
 		return false
 	}
 	for _, r := range str {
-		if !unicode.IsPrint(r) {
+		if !IsText(r) {
 			return false
 		}
 	}

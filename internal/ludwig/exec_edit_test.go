@@ -257,6 +257,10 @@ func TestInsertInvisibleKeys(t *testing.T) {
 		{"EnterPadsToTheCount", "4?", "ab\r", true, "ab  xyz", 0},
 		{"EnterEndsAnyNumber", ">?", "ab\r", true, "abxyz", 0},
 		{"BeyondASCII", "3?", "a→c", true, "a→cxyz", 0},
+		{"SpacesOfAnyKind", "3?", "\u00a0\u2009\u3000", true, "\u00a0\u2009\u3000xyz", 0},
+		{"ASoftHyphen", "1?", "\u00ad", true, "\u00adxyz", 0},
+		{"ACharacterWithNoGlyphBeeps", "1?", "\u200ba", true, "axyz", 1},
+		{"TheIntroducer", "1?", `\`, true, `\xyz`, 0},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			frame, ed, ft := commandFrame(t, "xyz")

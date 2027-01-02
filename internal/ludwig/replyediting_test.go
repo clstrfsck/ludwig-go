@@ -3,6 +3,7 @@
 package ludwig
 
 import (
+	"fmt"
 	"math/rand/v2"
 	"slices"
 	"strings"
@@ -64,6 +65,9 @@ func TestEditingAReply(t *testing.T) {
 		{"RightGoesPastMarks", []any{"e\u0301\u0302b", homeKey, rightKey, "x"}, "e\u0301\u0302xb", 2, 0},
 		{"DeleteCharTakesTheMarksToo", []any{"ae\u0301b", homeKey, rightKey, charKey}, "ab", 1, 0},
 		{"BackspaceTakesOnlyTheMark", []any{"ae\u0301b", leftKey, delKey}, "aeb", 2, 0},
+		{"NoBreakSpace", []any{"ab", leftKey, noBreakSpace}, "a\u00a0b", 2, 0},
+		{"WideSpace", []any{"ab", leftKey, ideographicSpace}, "a\u3000b", 3, 0},
+		{"ACharacterWithNoGlyph", []any{"ab", "\u200b"}, "ab", 2, 1},
 		{"AMarkTypedInTheMiddle", []any{"eb", leftKey, "\u0301"}, "e\u0301b", 1, 0},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -92,14 +96,32 @@ func TestTypingBeforeAMarkWithNoCharacter(t *testing.T) {
 }
 
 func TestPastingInTheMiddleOfAReply(t *testing.T) {
+	for _, pasted := range []string{"bc", "b\u00a0c", "b\u00adc", "b\u3000c"} {
+		t.Run(fmt.Sprintf("%+q", pasted), func(t *testing.T) {
+			ft := useFakeTerminal(t, 40, 3)
+			typeAll(ft, "ad", leftKey)
+			ft.Paste(pasted)
+			typeAll(ft, "!", retKey)
+
+			reply, n := terminal.GetInput("? ", 10)
+
+			assert.Equal(t, "a"+pasted+"!d", reply.Slice(1, n))
+			assert.Zero(t, ft.beeps)
+		})
+	}
+}
+
+// TestASoftHyphenInAReply is apart from TestEditingAReply because a soft hyphen
+// is drawn as a stand-in.
+func TestASoftHyphenInAReply(t *testing.T) {
 	ft := useFakeTerminal(t, 40, 3)
-	typeAll(ft, "ad", leftKey)
-	ft.QueuePaste(terminal.Paste{Text: "bc"})
-	typeAll(ft, "!", retKey)
+	typeAll(ft, "ab", leftKey, softHyphen, retKey)
 
 	reply, n := terminal.GetInput("? ", 10)
 
-	assert.Equal(t, "abc!d", reply.Slice(1, n))
+	assert.Equal(t, "a\u00adb", reply.Slice(1, n))
+	assert.Equal(t, "? a\ufffdb", ft.Row(1))
+	assert.Zero(t, ft.beeps)
 }
 
 func TestCompletionAndRecallTakeTheWholeReply(t *testing.T) {
