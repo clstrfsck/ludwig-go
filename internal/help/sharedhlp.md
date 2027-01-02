@@ -158,6 +158,31 @@ DEREFERENCE ::=
   ( '$' span name '$' ) | ( '&' prompt '&' )
 ```
 
+# 8 Ludwig in a Window
+
+The program ludwig-gui is Ludwig in a window of its own rather than in a
+terminal.  The commands are the same, with these differences:
+
+Closing the window quits.  If there are unsaved edits, Ludwig asks
+whether to save them, discard them, or cancel.
+
+Files dropped on the window, or opened from the Finder, each get a
+frame, named after the file.  A directory dropped on it is listed.
+
+Cmd-C copies the text selected with the mouse, Cmd-X cuts it, and Cmd-V
+pastes from the clipboard.  Except on a Mac, use Ctrl-Shift with the same
+letters.
+
+All the keys named in section 6 can be told apart.
+
+UP and US, or OP and OS in the new command set, fail, as there is no shell
+behind the window.
+
+The option `-F` "Font Name 14" sets the font and its size, and `-G` 120x40
+the width and height of the window.  `-F` list lists the fonts.  The file
+~/.config/ludwig/ludwig-gui.toml keeps such settings; "man ludwig"
+describes it.
+
 # 9 Replies to Prompts
 
 ## Changing the reply to a prompt
@@ -356,7 +381,7 @@ produces a display of the current parameters in the following order:
 : top and bottom margin settings (default depends on terminal height)
 
 `P`
-: mouse: =ON reports clicks and the wheel (default); =OFF leaves the mouse
+: mouse: =ON reports clicks, drags and the wheel (default); =OFF leaves the mouse
   to the terminal.  It is for the whole editor.  See MP for what the mouse
   does.
 
@@ -623,25 +648,29 @@ name of a language to highlight the file as, such as `FE'-L python build'`.
 
 ## If Ludwig is stopped before the file is saved
 
-If the terminal goes away, as when an ssh connection drops, or Ludwig is
-told to terminate or has an internal error, it keeps unsaved edits.  Those
+In screen mode, if the terminal goes away, as when an ssh connection drops,
+or Ludwig is told to terminate or has an internal error, it keeps unsaved
+edits.  Those
 of each frame with an output file are written beside the file, under its
 name with "-lw" added, or "-lw1" and so on if there is such a file already.
 The file itself is left unchanged.  Ludwig lists the files kept, unless the
 terminal has gone.
 
-To get the edits back, compare the two files, and then copy the one kept
-over the other, for example:
+To get the edits back, find the newest of these files that is not empty, and
+make sure that no other Ludwig is using it.  Compare it with the original,
+and then copy it over that, for example:
 
 ```
+ls -lt notes.txt-lw*
 diff notes.txt notes.txt-lw
 cp notes.txt-lw notes.txt
 rm notes.txt-lw
 ```
 
 A command that was running may be half done in the file kept.  Nothing is
-kept of a frame with no output file, or if Ludwig is killed outright, by
-"kill -9" or a loss of power.
+kept of a frame with no output file.  If Ludwig is killed outright, by
+"kill -9" or a loss of power, edits not saved are lost, and the "-lw" file left
+is empty or has only part of the text, so do not copy it.
 
 **LEADING PARAMETER:** `[none, + , - ,    ,    ,   ,   ,   ] FE`
 
@@ -775,7 +804,8 @@ and those above it, if there are any.  `-E` ignores them.
 A file is read as UTF-8, or as Latin-1 if it is not UTF-8, and is written in
 the encoding it was read in.  A new file is written as UTF-8.  If a Latin-1
 file is given a character that Latin-1 does not have, it is written as UTF-8
-instead, and Ludwig says so.  `-U` always writes UTF-8.
+instead, and Ludwig says so.  A charset in .editorconfig of utf-8 or latin1
+chooses the encoding written, and `-U` always writes UTF-8.
 
 **LEADING PARAMETER:** `[none, + , - ,    ,    ,   ,   ,   ] FO`
 
@@ -881,16 +911,22 @@ Commands that take the Equals mark act on it too, so `=UT` copies it and
 `=SD'name'` makes it a span.  Typing does not replace it: what is typed goes in
 at Dot, and the text is no longer shown as selected.
 
-In a terminal, a right-click pastes only what was copied in Ludwig, as few
-terminals let their clipboard be read.  Some keep the right button for a
-menu of their own.  To select text for the terminal to copy, hold its
-modifier key while dragging, which is Shift in most terminals.
+In ludwig-gui, Cmd-C, Cmd-X and Cmd-V, or Ctrl-Shift with the same letters
+except on a Mac, copy, cut and paste too (see section 8).  In a terminal,
+copy with a right-click or `=UT`.  A right-click there pastes only what was
+copied in Ludwig, as few terminals let their clipboard be read.  Some keep
+the right button for a menu of their own.  To select text for the terminal
+to copy, hold its modifier key while dragging, which is Shift in most
+terminals.
 
 ## Pasting from the terminal
 
 Text pasted with the terminal's own paste goes in at Dot as one block, as
 it was copied, whatever the keyboard mode.  It is not indented or wrapped,
 and nothing in it is run as a command.  One UU takes it all back.
+
+Once a command has been started, by typing "\" for example, a paste is taken
+as part of that command.  At a prompt, only its first line is used.
 
 # Q QUIT
 

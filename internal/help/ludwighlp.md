@@ -679,29 +679,6 @@ See the appropriate help entry for more information.
 
 For more information on the command line use `man ludwig`.
 
-# 8 Ludwig in a Window
-
-The program ludwig-gui is Ludwig in a window of its own rather than in a
-terminal.  The commands are the same, with these differences:
-
-Closing the window quits.  If there are unsaved edits, Ludwig asks
-whether to save them, discard them, or cancel.
-
-Files dropped on the window, or opened from the Finder, each get a
-frame, named after the file.  A directory dropped on it is listed.
-
-Cmd-C, Cmd-X and Cmd-V on a Mac, or Ctrl-Shift with C, X and V elsewhere,
-copy and cut the text selected with the mouse, and paste from the clipboard.
-
-All the keys named in section 6 can be told apart.
-
-UP and US fail, as there is no shell behind the window.
-
-The option `-F` "Font Name 14" sets the font and its size, and `-G` 120x40
-the width and height of the window.  `-F` list lists the fonts.  The file
-~/.config/ludwig/ludwig-gui.toml keeps such settings; "man ludwig"
-describes it.
-
 # A ADVANCE
 
 Moves Dot forwards or backwards through the text by lines, each time

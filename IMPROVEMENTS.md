@@ -718,11 +718,12 @@ get back edits kept in `-lw` files is in `FE` and in `ludwig.1`. The mouse, sele
 text and pasting have an entry of their own, `MP`, which `EP`, `UT`, `H` and section 6
 point to; it has no number, as entry 0 has no row to spare (item 27). Encodings are in
 `FO`, `-L` in `FI` and `FE`, joining lines with BACKSPACE in `EP`, and copying and
-cutting in `ludwig-gui` in section 8.
+cutting in `ludwig-gui` in section 8, which both command sets now share.
 
 The mistakes found are corrected: the arrow keys and BACKSPACE in section 3, the
-parentheses in `UK`, and the wrong command names in `KX`, `KM` and `FGK`. A test checks
-that the leading parameters in each entry are for its own command.
+parentheses in `UK`, and the wrong command names in `KX`, `KM`, `FGK` and the new
+command set's section 3. Tests check that the leading parameters in each entry are for
+its own command, and that references to other entries lead somewhere.
 
 ## Suggested order
 

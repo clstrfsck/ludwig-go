@@ -225,7 +225,7 @@ output, though a terminal program or multiplexer may still take some keys.
 
 ## Special Keys
 
-By default these keys do the following.  See UK and Topic 6 to redefine the
+By default these keys do the following.  See KM and Topic 6 to redefine the
 action of keys.
 
 | Key           | Name            | Action                                       |
@@ -233,10 +233,10 @@ action of keys.
 | `<RETURN>`    | Carriage Return | Places Dot on next line on margin or indent  |
 | `<LINEFEED>`  | Keyboard Down   | Moves Dot to next line                       |
 | `<TAB>`       | Tab             | Goes to the next tab stop, or inserts space  |
-| `<BACKSPACE>` | Backspace       | Moves Dot to left                            |
+| `<BACKSPACE>` | Backspace       | Same as `<DELETE>`, but CTRL/H moves Dot left |
 | `<DELETE>`    | Delete          | Delete the previous character, move Dot left |
 | `<BACKTAB>`   | Backtab         | Moves Dot to the previous tab stop           |
-| Left  Arrow   | Keyboard Left   | Moves Dot to left (same as Backspace)        |
+| Left  Arrow   | Keyboard Left   | Moves Dot to left                            |
 | Right Arrow   | Keyboard Right  | Moves Dot to right                           |
 | Up    Arrow   | Keyboard Up     | Moves Dot to previous line                   |
 | Down  Arrow   | Keyboard Down   | Moves Dot to next line                       |
@@ -446,29 +446,6 @@ to the new language as follows -
 `?`
 : The string delimited by `?'s is interpreted as an environment variable and
   the value of the variable is substituted for the string.
-
-# 8 Ludwig in a Window
-
-The program ludwig-gui is Ludwig in a window of its own rather than in a
-terminal.  The commands are the same, with these differences:
-
-Closing the window quits.  If there are unsaved edits, Ludwig asks
-whether to save them, discard them, or cancel.
-
-Files dropped on the window, or opened from the Finder, each get a
-frame, named after the file.  A directory dropped on it is listed.
-
-Cmd-C, Cmd-X and Cmd-V on a Mac, or Ctrl-Shift with C, X and V elsewhere,
-copy and cut the text selected with the mouse, and paste from the clipboard.
-
-All the keys named in section 6 can be told apart.
-
-OP and OS fail, as there is no shell behind the window.
-
-The option `-F` "Font Name 14" sets the font and its size, and `-G` 120x40
-the width and height of the window.  `-F` list lists the fonts.  The file
-~/.config/ludwig/ludwig-gui.toml keeps such settings; "man ludwig"
-describes it.
 
 # A PREFIX A COMMANDS
 
@@ -1133,6 +1110,13 @@ The command will fail if the key name is not supported by the user's
 terminal.  If the compilation of the command procedure fails, the command
 aborts and errors are reported in the same way as by the Execute SX command.
 This command is allowed only in screen mode.
+
+A key can be mapped onto a single TI or TO command, and then puts in its
+text.  For example
+
+```
+km/function-5/ti"text"/
+```
 
 **LEADING PARAMETER:** `[none,   ,   ,    ,    ,   ,   ,   ] KM`
 

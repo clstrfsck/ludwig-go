@@ -277,7 +277,23 @@ func TestLeadingParametersNameTheirEntry(t *testing.T) {
 				assert.Equal(t, key, match[2])
 				checked++
 			}
-			assert.NotZero(t, checked)
+			assert.Equal(t, strings.Count(source, "LEADING PARAMETER:"), checked, "each is checked")
+		})
+	}
+}
+
+func TestReferencesLeadToEntries(t *testing.T) {
+	reference := regexp.MustCompile(`\b(?:[Ss]ee|[Ss]ee help entry|[Ss]ection|[Tt]opic|type)\s+([A-Z]{1,4}|[0-9])\b`)
+	for name, source := range map[string]string{"Old": oldHelp + sharedHelp, "New": newHelp + sharedHelp} {
+		t.Run(name, func(t *testing.T) {
+			entries, err := parse(source)
+			require.NoError(t, err)
+
+			references := reference.FindAllStringSubmatch(source, -1)
+			assert.NotEmpty(t, references)
+			for _, match := range references {
+				assert.NotNil(t, entries[match[1]], "%q leads nowhere", match[0])
+			}
 		})
 	}
 }
