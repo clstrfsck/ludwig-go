@@ -17,6 +17,14 @@ func wordsEnd(line *text.Line) int {
 	return 0
 }
 
+func startsParagraph(line *text.Line) bool {
+	return line.Prev() == nil || wordsEnd(line.Prev()) == 0
+}
+
+func endsParagraph(line *text.Line) bool {
+	return line.Next() == nil || wordsEnd(line.Next()) == 0
+}
+
 // wordFill fills/wraps text within margins
 func wordFill(frame *Frame, rept LeadParam, count int) error {
 	return layOutLinesCounted(frame, rept, count, func(line *text.Line, left int) (int, error) {
@@ -36,7 +44,7 @@ func wordFill(frame *Frame, rept LeadParam, count int) error {
 // indentToFill moves line's text to the left margin, unless line is the first
 // of its paragraph, which keeps its indentation.
 func indentToFill(frame *Frame, line *text.Line) bool {
-	if line.Prev() == nil || wordsEnd(line.Prev()) == 0 {
+	if startsParagraph(line) {
 		return true
 	}
 	return moveToLeftMargin(frame, line)

@@ -188,7 +188,8 @@ func execWordAdvance(s *execState) {
 		s.cmdErr = wordAdvanceWord(s.currentFrame, s.rept, s.count)
 		s.cmdSuccess = s.cmdErr == nil
 	} else {
-		s.cmdSuccess = newwordAdvanceWord(s.currentFrame, s.rept, s.count, s.theMark)
+		s.cmdErr = newwordAdvanceWord(s.currentFrame, s.rept, s.count, s.theMark)
+		s.cmdSuccess = s.cmdErr == nil
 	}
 }
 
@@ -203,7 +204,8 @@ func execWordDelete(s *execState) {
 }
 
 func execAdvanceParagraph(s *execState) {
-	s.cmdSuccess = newwordAdvanceParagraph(s.currentFrame, s.rept, s.count, s.theMark)
+	s.cmdErr = newwordAdvanceParagraph(s.currentFrame, s.rept, s.count, s.theMark)
+	s.cmdSuccess = s.cmdErr == nil
 }
 
 func execDeleteParagraph(s *execState) {
