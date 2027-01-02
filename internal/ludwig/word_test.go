@@ -797,6 +797,8 @@ func TestLayingOutTextKeepsWhiteSpaceThatIsNotBlank(t *testing.T) {
 		{"RightLeavesItPastTheMargin", "YR", "one _", "      one _"},
 		{"CentreTakesNoNoticeOfIt", "YC", "one _", "   one _"},
 		{"LeftTakesNoNoticeOfIt", "YL", " two34678 _", "two34678 _"},
+		{"JustifyDoesNotWidenIt", "YJ", "a 1_km|b", "a    1_km|b"},
+		{"SqueezeKeepsItBetweenWords", "YS", "a  1__km  b", "a 1__km b"},
 		{"SqueezeKeepsIt", "YS", "one  two  _", "one two _"},
 	} {
 		for _, space := range []string{"\f", "\u00a0", "\u3000"} {
