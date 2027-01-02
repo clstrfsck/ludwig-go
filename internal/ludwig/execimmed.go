@@ -236,7 +236,7 @@ func takeTyping(frame *Frame, jammed bool) (end typingEnd, nowJammed bool) {
 		}
 		if unicode.IsPrint(rune(key)) && key != CommandIntroducer {
 			if wrapLine(frame, key) != nil {
-				return typingRefused, false
+				return typingRefused, true
 			}
 			return typingWrapped, false
 		}

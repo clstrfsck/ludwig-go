@@ -114,6 +114,7 @@ func TestTyping(t *testing.T) {
 		{"AfterAMoveFromTheMargin", modeInsert, nil, markPlace{1, 7}, []any{"abcd", "e", `\2zl`, "f", ctrlA}, "one   afbcd|two", markPlace{1, 9}, markPlace{1, 8}, 3},
 		{"UpToTheMarginAndWaits", modeInsert, nil, markPlace{1, 7}, []any{"abcd"}, "one   abcd|two", markPlace{1, 10}, markPlace{1, 7}, 1},
 		{"OnTheMargin", modeInsert, nil, markPlace{1, 10}, []any{"ab"}, "one      a|two", markPlace{1, 10}, markPlace{1, 10}, 2},
+		{"PastTheMarginForLong", modeInsert, nil, markPlace{1, 7}, []any{"abcd", "e", "f", "g", "h"}, "one   abcd|two", markPlace{1, 10}, markPlace{1, 7}, 5},
 		{"PastTheMarginAfterAnInterrupt", modeInsert, nil, markPlace{1, 7}, []any{"abcd", ctrlC, "e"}, "one   abcd|two", markPlace{1, 10}, markPlace{1, 7}, 2},
 		{"PastTheMarginAfterACommandThatFails", modeInsert, nil, markPlace{1, 7}, []any{"abcd", ctrlA, "e"}, "one   abcd|two", markPlace{1, 10}, markPlace{1, 7}, 3},
 		{"BeyondTheMargin", modeInsert, nil, markPlace{1, 12}, []any{"abc", ctrlA}, "one        abc|two", markPlace{1, 15}, markPlace{1, 12}, 1},
@@ -331,12 +332,12 @@ func TestWrappingTheLongestLine(t *testing.T) {
 				}
 				putDot(frame, markPlace{1, 10})
 
-				typeKeys(t, frame, ed, ft, " ", key)
+				typeKeys(t, frame, ed, ft, " ", key, "b", "c")
 
 				assert.Equal(t, []string{line}, frameText(frame))
 				assert.Equal(t, markPlace{1, 11}, placeOf(frame.Dot), "Dot")
 				assert.Equal(t, markPlace{1, 10}, placeOf(frame.Marks[text.MarkEquals]), "Equals")
-				assert.Equal(t, 1, ft.beeps)
+				assert.Equal(t, 3, ft.beeps)
 				require.NoError(t, frame.Check())
 				assertShown(t, ft, frame)
 			})
