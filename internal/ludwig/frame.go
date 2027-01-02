@@ -393,6 +393,7 @@ func (p *tparParser) setTabs(frame *Frame, setInitial bool) error {
 		text.MarksSqueeze(firstLine, 1, firstLine.Next(), 1)
 		text.LinesExtract(firstLine, firstLine)
 		frame.Dot.Col = dotCol
+		frame.ModifiedAtDot()
 
 	case 'S', 'C': // Set or clear tab
 		if frame.Dot.Col == text.MaxStrLenP {

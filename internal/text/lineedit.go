@@ -69,6 +69,7 @@ func recordLineChange(line *Line, col, removed, added int) {
 	if frame == nil {
 		return
 	}
+	frame.edits++
 	h := frame.recorder()
 	if h == nil {
 		return

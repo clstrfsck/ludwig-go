@@ -153,7 +153,8 @@ func layOutLines(frame *Frame, rept LeadParam, count int, layOut func(line *text
 // layOutLinesCounted runs layOut on each of the lines that rept and count give,
 // starting at Dot's, and moves Dot past them. A count of more lines than are
 // left in the paragraph does nothing. If layOut refuses a line, those before it
-// stay laid out and Dot stays on it.
+// stay laid out and Dot stays on it. The frame is marked as modified if any line
+// was changed, even by a layOut that then failed.
 //
 // layOut is given the number of lines left to lay out, and returns how many it
 // did: none if it split its line, as the rest is still to do, or more than one
@@ -168,6 +169,7 @@ func layOutLinesCounted(
 	} else if !hasLinesToLayOut(frame.Dot.Line, count) {
 		return text.ErrQuiet
 	}
+	defer frame.ModifiedAtDotSince(frame.Edits())
 	for count > 0 && wordsEnd(frame.Dot.Line) > 0 {
 		if frame.Dot.Line.Next() == nil {
 			return text.ErrQuiet
@@ -180,7 +182,6 @@ func layOutLinesCounted(
 		if count >= 0 {
 			frame.Dot = text.MarkCreate(frame.Dot.Line.Next(), frame.MarginLeft, frame.Dot)
 		}
-		frame.ModifiedAtDot()
 	}
 	if count > 0 && !toParagraphEnd {
 		return text.ErrQuiet

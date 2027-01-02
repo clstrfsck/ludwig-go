@@ -56,6 +56,10 @@ func swapLine(frame *Frame, rept LeadParam, count int, mark *text.Mark) error {
 	topMark = text.MarkCreate(thisLine, 1, topMark)
 	endMark = text.MarkCreate(nextLine, 1, endMark)
 	destMark = text.MarkCreate(destLine, 1, destMark)
+	if destLine == thisLine || destLine == nextLine {
+		restoreModified := frame.KeepModified()
+		defer restoreModified()
+	}
 	var err error
 	if frame.Dot, topMark, err = text.Move(false, 1, topMark, endMark, destMark, frame.Dot, topMark); err != nil {
 		return err

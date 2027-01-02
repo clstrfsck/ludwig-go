@@ -337,13 +337,22 @@ func TestEditsAgainstAModel(t *testing.T) {
 			}
 			edit = fmt.Sprintf("move copying=%t %d of %v-%v to %v", copying, count, one, two, at)
 			markOne, markTwo, dstMark := m.mark("one", one), m.mark("two", two), dst.mark("dst", at)
+			movesText := one.line != two.line || one.col < two.col && one.col <= len(m.model.lines[one.line-1])
+			dstBefore := slices.Clone(dst.model.lines)
+			m.TextModified, dst.TextModified = false, false
 			start, end, err := Move(copying, count, markOne, markTwo, dstMark, nil, nil)
 			require.NoError(t, err)
 			startAt, endAt := m.model.move(copying, count, one, two, &dst.model)
-			if m != dst && !copying {
-				require.Equal(t, *markTwo, *m.Marks[MarkModified])
+			if m != dst {
+				require.Equal(t, movesText && !copying, m.TextModified, edit)
+				if m.TextModified {
+					require.Equal(t, *markTwo, *m.Marks[MarkModified])
+				}
 			}
-			require.Equal(t, *end, *dst.Marks[MarkModified])
+			require.Equal(t, movesText || !slices.Equal(dstBefore, dst.model.lines), dst.TextModified, edit)
+			if dst.TextModified {
+				require.Equal(t, *end, *dst.Marks[MarkModified])
+			}
 			dst.track("start", start, startAt)
 			dst.track("end", end, endAt)
 		case 3:

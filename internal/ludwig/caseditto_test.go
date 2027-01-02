@@ -180,23 +180,28 @@ func TestCaseAndDittoCommands(t *testing.T) {
 			assert.Equal(t, allowed, ok)
 			assert.Equal(t, contents, frameText(frame))
 			assert.Equal(t, wantCol, frame.Dot.Col)
-			assertCaseDittoMarks(t, frame, allowed, lines[1], tc.col, wantCol)
+			assertCaseDittoMarks(t, frame, allowed, allowed && tc.want != tc.line, lines[1], tc.col, wantCol)
 		})
 	}
 }
 
 // assertCaseDittoMarks checks what a command that started in column from and
 // ended in column to of line did to the marks of frame, which had no Equals mark
-// and had not been modified. One that did nothing leaves them alone.
-func assertCaseDittoMarks(t *testing.T, frame *Frame, did bool, line *text.Line, from, to int) {
+// and had not been modified. One that was refused leaves them alone, and one that
+// changed no text leaves the frame unmodified.
+func assertCaseDittoMarks(t *testing.T, frame *Frame, did, changed bool, line *text.Line, from, to int) {
 	t.Helper()
-	assert.Equal(t, did, frame.TextModified)
+	assert.Equal(t, changed, frame.TextModified)
 	if !did {
 		assert.Nil(t, frame.Marks[text.MarkEquals])
 		return
 	}
 	assertMarkAt(t, frame.Marks[text.MarkEquals], line, from)
-	assertMarkAt(t, frame.Marks[text.MarkModified], line, to)
+	if changed {
+		assertMarkAt(t, frame.Marks[text.MarkModified], line, to)
+	} else {
+		assert.Nil(t, frame.Marks[text.MarkModified])
+	}
 }
 
 func TestDittoWithNoLineToCopyFrom(t *testing.T) {
@@ -267,7 +272,7 @@ func TestKeysThatGoOnWithCaseAndDitto(t *testing.T) {
 			assert.Equal(t, []int{int(tc.keys[len(tc.keys)-1])}, ft.keys, "the keys left")
 			assert.Equal(t, tc.beeps, ft.beeps)
 			did := tc.want != current
-			assertCaseDittoMarks(t, frame, did, line, tc.col, tc.wantCol)
+			assertCaseDittoMarks(t, frame, did, did, line, tc.col, tc.wantCol)
 			if did {
 				assert.Contains(t, ft.Rows(), tc.want)
 			}

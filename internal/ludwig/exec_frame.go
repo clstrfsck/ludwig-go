@@ -233,8 +233,13 @@ func execSpanAssign(s *execState) {
 	}
 	newName := request.Str.Slice(1, request.Len)
 	newSpan, found := spans.find(newName)
+	frame := s.ed.heapFrame()
 	if found {
-		if s.cmdErr = checkEditable(frameOf(newSpan.MarkOne.Line.Frame())); s.cmdErr != nil {
+		frame = frameOf(newSpan.MarkOne.Line.Frame())
+	}
+	edits := frame.Edits()
+	if found {
+		if s.cmdErr = checkEditable(frame); s.cmdErr != nil {
 			s.returned = true
 			return
 		}
@@ -277,7 +282,8 @@ func execSpanAssign(s *execState) {
 		s.returned = true
 		return
 	}
-	fr := frameOf(newSpan.MarkTwo.Line.Frame())
-	fr.ModifiedAt(newSpan.MarkTwo.Line, newSpan.MarkTwo.Col)
+	if frame.Edits() != edits {
+		frame.ModifiedAt(newSpan.MarkTwo.Line, newSpan.MarkTwo.Col)
+	}
 	s.cmdSuccess = true
 }

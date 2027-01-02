@@ -401,6 +401,11 @@ When text is modified in a frame:
 - The frame's `SpaceLeft` is adjusted
 - The change is recorded in the frame's history, so that `UU` can undo it
 
+A command that changes nothing sets neither the flag nor the mark: for example, one with
+a count of 0, such as `0D`, `@D` with Dot at the mark, `D` past the end of a line, or
+`YL` on a line already at the left margin. One that replaces text with the same text,
+such as `*U` on upper case, does set them.
+
 ### 4.5 History
 
 Each frame other than OOPS, COMMAND, HEAP and FILEDIR keeps a history of the changes

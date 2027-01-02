@@ -518,6 +518,9 @@ A few things that worked one way in the Pascal version work another way here:
   every character back to the start of the frame was in the set.
 - `"` and `'` with a negative count copy only the characters that the other line
   has.  The Pascal version put blanks where Dot was past its end.
+- A command that changes nothing, such as `0D`, or `D` past the end of a line, does
+  not mark the frame as modified, so the file is not written again.  The Pascal
+  version marked it.
 - The file commands take one file name.  The Pascal version split the parameter
   at spaces, so `FE` also accepted an input and an output name.
 - `Q` asks before it loses edits in frame LUDWIG, or in any frame that has had a

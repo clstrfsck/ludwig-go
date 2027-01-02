@@ -43,11 +43,11 @@ func execDeleteChar(s *execState) {
 				s.ed.oopsFrame().Dot,                    // leave at end
 			)
 			s.cmdSuccess = s.cmdErr == nil
-			s.ed.oopsFrame().ModifiedAtDot()
 		} else {
+			edits := s.currentFrame.Edits()
 			s.cmdSuccess = text.Remove(theOtherMark, s.theMark)
+			s.currentFrame.ModifiedAtDotSince(edits)
 		}
-		s.currentFrame.ModifiedAtDot()
 	}
 }
 
@@ -128,7 +128,9 @@ func execInsertText(s *execState) {
 						return
 					}
 				}
-				s.currentFrame.ModifiedAtDot()
+				if s.count > 0 {
+					s.currentFrame.ModifiedAtDot()
+				}
 				s.cmdSuccess = true
 			}
 		}
