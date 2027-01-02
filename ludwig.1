@@ -120,8 +120,9 @@ visible on the screen. Ludwig may also be used in shell
 scripts, but it is primarily an interactive screen editor.
 .PP
 With one file, the edited text replaces it.  With two, the first is read and
-the edited text is written to the second.  With none, Ludwig edits the last
-file edited, if it still exists; see
+the edited text is written to the second.  A single file that does not exist is
+created when it is saved, if any changes have been made.  With none, Ludwig
+edits the last file edited, if it still exists; see
 .BR \-m .
 Given a directory instead, it starts by listing it, in the frame FILEDIR, to
 choose a file from.
@@ -259,6 +260,7 @@ editing.  An unknown name is reported, and no file opened.
 .B \-i file
 Specify a file to be executed after the default frame LUDWIG has been
 loaded but before editing may commence, the default file is ~/.ludwigrc.
+If it fails, editing starts all the same.
 .TP
 .B \-I
 Do not perform any initialization.
@@ -266,8 +268,8 @@ Do not perform any initialization.
 .B \-m file
 If no file is given, use the first line in the named file as the name of the
 file to edit.
-Ludwig will update this file with the path of the current output file,
-by default this file is ~/.lud_memory.
+Ludwig writes the path of an output file to this file when it is saved or
+closed with changes; by default this file is ~/.lud_memory.
 .TP
 .B \-M
 Don't use, or set, the ludwig filename memory.
@@ -286,9 +288,8 @@ left out.
 Use the old command language.  This is the default action.
 .TP
 .B \-O
-Use the new command language introduced with Ludwig V4.1.  Further
-information may be obtained from section 7 of the interactive help
-facility of the new version of Ludwig.
+Use the new command language introduced with Ludwig V4.1.  Section 7 of
+the interactive help lists the commands whose names differ between the two.
 .TP
 .B \-r
 Open the file without an output file, i.e. in read\-only mode.

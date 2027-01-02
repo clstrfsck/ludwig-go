@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"ludwig-go/internal/help"
 	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
 )
@@ -409,5 +410,59 @@ func TestCommandNames(t *testing.T) {
 			assert.Equal(t, commandText(set.want), commandText(names))
 			assert.Empty(t, repeated, "a repeated name can never be reached")
 		})
+	}
+}
+
+// typedCommands returns what each command name of a command set runs, those of
+// one character included.
+func typedCommands(oldVersion bool) map[string]Commands {
+	var tbl CommandTable
+	tbl.LoadKeysAndNames(oldVersion)
+	names, _ := commandNames(&tbl)
+	for key := '!'; key <= '~'; key++ {
+		names[string(key)] = tbl.Keys[key].Command
+	}
+	for name, command := range names {
+		if command.isPrefix() || command == CmdNoop {
+			delete(names, name)
+		}
+	}
+	return names
+}
+
+func TestHelpOnOldAndNewCommandNames(t *testing.T) {
+	t.Setenv("LUD_HELPFILE", "")
+	file, err := help.Open(true)
+	require.NoError(t, err)
+	oldNames, newNames := typedCommands(true), typedCommands(false)
+
+	renamed := map[string]bool{}
+	for _, row := range file.Entry("7").Rows(78, 100) {
+		var names []string
+		for _, span := range row.Spans {
+			if span.Style == help.Code {
+				names = append(names, span.Text)
+			}
+		}
+		if len(names) < 2 {
+			continue
+		}
+		for len(names) > 0 {
+			was, now := names[0], names[1]
+			names = names[2:]
+			if was == "I" || was == "O" {
+				// These became a mode and a command that takes text.
+				now, names = names[0], names[1:]
+			}
+			renamed[was] = true
+			require.Contains(t, oldNames, was)
+			require.Contains(t, newNames, now)
+			assert.Equal(t, oldNames[was].String(), newNames[now].String(), "%s is now %s", was, now)
+		}
+	}
+
+	for name, command := range oldNames {
+		now, isNew := newNames[name]
+		assert.Equal(t, !isNew || now != command, renamed[name], "%s is listed if its name changed", name)
 	}
 }
