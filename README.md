@@ -195,8 +195,17 @@ added since.
 ## Planned work
 
 What is left to do is in the
-[GitHub issues](https://github.com/clstrfsck/ludwig-go/issues).  Those labelled
-[`tech-debt`](https://github.com/clstrfsck/ludwig-go/labels/tech-debt) are cleanup
-that leaves behaviour unchanged, and those labelled
-[`internals`](https://github.com/clstrfsck/ludwig-go/labels/internals) are
-improvements to the architecture.
+[GitHub issues](https://github.com/clstrfsck/ludwig-go/issues), labelled by kind and
+by what holds them up:
+
+| Label | Meaning |
+|---|---|
+| [`bug`](https://github.com/clstrfsck/ludwig-go/labels/bug) | Something that does not work as it should |
+| [`feature`](https://github.com/clstrfsck/ludwig-go/labels/feature) | Something Ludwig cannot do at all now |
+| [`enhancement`](https://github.com/clstrfsck/ludwig-go/labels/enhancement) | An improvement to something it already does |
+| [`internals`](https://github.com/clstrfsck/ludwig-go/labels/internals) | An improvement to the architecture |
+| [`tech-debt`](https://github.com/clstrfsck/ludwig-go/labels/tech-debt) | Cleanup that leaves behaviour unchanged: duplication, dead code, workarounds |
+| [`needs-decision`](https://github.com/clstrfsck/ludwig-go/labels/needs-decision) | Cannot start until something is decided |
+| [`deferred`](https://github.com/clstrfsck/ludwig-go/labels/deferred) | Waiting on something else, which the issue names |
+
+Ideas that were turned down or put on hold are closed as not planned, with the reasons.
