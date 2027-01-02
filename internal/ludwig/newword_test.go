@@ -13,6 +13,26 @@ import (
 	"ludwig-go/internal/text"
 )
 
+// placeSearch is a search from a place in lines, and the place it should find, or
+// none if it should fail.
+type placeSearch struct {
+	name       string
+	lines      []string
+	from, want markPlace
+}
+
+func (ps placeSearch) run(t *testing.T, search func(line *text.Line, col int) (*text.Line, int)) {
+	t.Helper()
+	frame, _ := contentLinesInFrame(ps.lines)
+	line, col := search(frame.LineFromNumber(ps.from[0]), ps.from[1])
+	if ps.want == (markPlace{}) {
+		assert.Nil(t, line)
+		return
+	}
+	require.NotNil(t, line)
+	assert.Equal(t, ps.want, markPlace{line.Number(), col})
+}
+
 func TestCurrentWord(t *testing.T) {
 	for _, tc := range []placeSearch{
 		{"InMiddleOfWord", []string{"hello world foo"}, markPlace{1, 8}, markPlace{1, 7}},
@@ -346,7 +366,6 @@ func TestToStartOfParagraphFromIndentation(t *testing.T) {
 			_, ok := runCommands(t, frame, ed, "0AP")
 
 			require.True(t, ok)
-
 			assert.Equal(t, tc.want, placeOf(frame.Dot))
 		})
 	}

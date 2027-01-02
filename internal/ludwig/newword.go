@@ -10,8 +10,9 @@ func isPastParagraph(line *text.Line, col int) bool {
 	return isBlankLine(line) || col > wordsEnd(line)+2 && endsParagraph(line)
 }
 
-// currentWord returns the place of the last word of the paragraph that starts at
-// column col of line or before. The line is nil if there is none.
+// currentWord returns the place of the word at column col of line, or if there is
+// none there, of the last word before it in the same paragraph. The line is nil if
+// there is none.
 func currentWord(line *text.Line, col int) (*text.Line, int) {
 	if isPastParagraph(line, col) {
 		return nil, 0
@@ -19,8 +20,8 @@ func currentWord(line *text.Line, col int) (*text.Line, int) {
 	return previousWord(line, col+1)
 }
 
-// nextWord returns the place of the first word of the paragraph that starts after
-// the one at column col of line. The line is nil if there is none.
+// nextWord returns the place of the first word after column col of line, and after
+// any word there, in the same paragraph. The line is nil if there is none.
 func nextWord(line *text.Line, col int) (*text.Line, int) {
 	if isBlankLine(line) {
 		return nil, 0
@@ -32,8 +33,8 @@ func nextWord(line *text.Line, col int) (*text.Line, int) {
 	return next, nextCol
 }
 
-// previousWord returns the place of the last word of the paragraph that starts
-// before column col of line. The line is nil if there is none.
+// previousWord returns the place of the last word to start before column col of
+// line, in the same paragraph. The line is nil if there is none.
 func previousWord(line *text.Line, col int) (*text.Line, int) {
 	previous, previousCol := wordAtOrBefore(line, col-1)
 	if previous != line && startsParagraph(line) {
@@ -45,7 +46,9 @@ func previousWord(line *text.Line, col int) (*text.Line, int) {
 // advanceFrom returns the place that an advance starts from, with its leading
 // parameter and count. Going to a mark, or with a count of 0, is to go to the start
 // of what is there, which is where a negative count starts from.
-func advanceFrom(dot, mark *text.Mark, rept LeadParam, count int) (*text.Line, int, LeadParam, int) {
+func advanceFrom(
+	dot, mark *text.Mark, rept LeadParam, count int,
+) (line *text.Line, col int, fromRept LeadParam, fromCount int) {
 	switch {
 	case rept == LeadParamMarker:
 		return mark.Line, mark.Col, LeadParamNInt, 0
