@@ -62,7 +62,7 @@ func execHelp(s *execState) {
 	}
 	var request text.TPar
 	if s.cmdErr = tparGet1(s.currentFrame, s.tparam, s.command, &request); s.cmdErr == nil {
-		helpHelp(string(request.Str.Slice(1, request.Len)))
+		helpHelp(request.Str.Slice(1, request.Len))
 		s.cmdSuccess = true // Never fails
 	}
 }
@@ -125,8 +125,7 @@ func execUserCommandIntroducer(s *execState) {
 		s.returned = true
 		return
 	}
-	s.cmdErr = userCommandIntroducer(s.currentFrame)
-	s.cmdSuccess = s.cmdErr == nil
+	s.setResult(userCommandIntroducer(s.currentFrame))
 }
 
 func execUserTrimBlanks(s *execState) {
@@ -170,11 +169,10 @@ func execUserKey(s *execState) {
 	}
 	var request, request2 text.TPar
 	if s.cmdErr = tparGet2(s.currentFrame, s.tparam, s.command, &request, &request2); s.cmdErr == nil {
-		if request.Len == 0 {
-			s.cmdSuccess = false
-		} else {
-			s.currentFrame, s.cmdErr = userKey(s.currentFrame, s.ed.codeStore(), s.ed.heapFrame(), &request, &request2)
-			s.cmdSuccess = s.cmdErr == nil
+		if request.Len != 0 {
+			var err error
+			s.currentFrame, err = userKey(s.currentFrame, s.ed.codeStore(), s.ed.heapFrame(), &request, &request2)
+			s.setResult(err)
 		}
 	}
 }
@@ -202,8 +200,7 @@ func execUserUndo(s *execState) {
 }
 
 func execValidate(s *execState) {
-	s.cmdErr = validateCommand(s.currentFrame, s.ed)
-	s.cmdSuccess = s.cmdErr == nil
+	s.setResult(validateCommand(s.currentFrame, s.ed))
 }
 
 func execBlockCommand(*execState) {

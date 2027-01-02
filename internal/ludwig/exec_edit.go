@@ -22,8 +22,7 @@ func execDeleteChar(s *execState) {
 		s.cmdSuccess = charcmdDelete(s.currentFrame, s.rept, s.count, s.fromSpan)
 		return
 	}
-	s.cmdErr = deleteBetween(s.currentFrame, s.ed.oopsFrame(), s.currentFrame.Dot, s.theMark)
-	s.cmdSuccess = s.cmdErr == nil
+	s.setResult(deleteBetween(s.currentFrame, s.ed.oopsFrame(), s.currentFrame.Dot, s.theMark))
 }
 
 func execDeleteLine(s *execState) {
@@ -163,8 +162,7 @@ func execLineCentre(s *execState) {
 }
 
 func execLineFill(s *execState) {
-	s.cmdErr = wordFill(s.currentFrame, s.rept, s.count)
-	s.cmdSuccess = s.cmdErr == nil
+	s.setResult(wordFill(s.currentFrame, s.rept, s.count))
 }
 
 func execLineJustify(s *execState) {
@@ -185,32 +183,26 @@ func execLineRight(s *execState) {
 
 func execWordAdvance(s *execState) {
 	if FileData.OldCmds {
-		s.cmdErr = wordAdvanceWord(s.currentFrame, s.rept, s.count)
-		s.cmdSuccess = s.cmdErr == nil
+		s.setResult(wordAdvanceWord(s.currentFrame, s.rept, s.count))
 	} else {
-		s.cmdErr = newwordAdvanceWord(s.currentFrame, s.rept, s.count, s.theMark)
-		s.cmdSuccess = s.cmdErr == nil
+		s.setResult(newwordAdvanceWord(s.currentFrame, s.rept, s.count, s.theMark))
 	}
 }
 
 func execWordDelete(s *execState) {
 	if FileData.OldCmds {
-		s.cmdErr = wordDeleteWord(s.currentFrame, s.ed.oopsFrame(), s.rept, s.count)
-		s.cmdSuccess = s.cmdErr == nil
+		s.setResult(wordDeleteWord(s.currentFrame, s.ed.oopsFrame(), s.rept, s.count))
 	} else {
-		s.cmdErr = newwordDeleteWord(s.currentFrame, s.ed.oopsFrame(), s.rept, s.count, s.theMark)
-		s.cmdSuccess = s.cmdErr == nil
+		s.setResult(newwordDeleteWord(s.currentFrame, s.ed.oopsFrame(), s.rept, s.count, s.theMark))
 	}
 }
 
 func execAdvanceParagraph(s *execState) {
-	s.cmdErr = newwordAdvanceParagraph(s.currentFrame, s.rept, s.count, s.theMark)
-	s.cmdSuccess = s.cmdErr == nil
+	s.setResult(newwordAdvanceParagraph(s.currentFrame, s.rept, s.count, s.theMark))
 }
 
 func execDeleteParagraph(s *execState) {
-	s.cmdErr = newwordDeleteParagraph(s.currentFrame, s.ed.oopsFrame(), s.rept, s.count, s.theMark)
-	s.cmdSuccess = s.cmdErr == nil
+	s.setResult(newwordDeleteParagraph(s.currentFrame, s.ed.oopsFrame(), s.rept, s.count, s.theMark))
 }
 
 func execOvertypeMode(s *execState) {
@@ -273,11 +265,11 @@ func execSplitLine(s *execState) {
 	if s.currentFrame.Dot.Line.Next() == nil {
 		s.currentFrame.Dot.Line.RealizeNull()
 	}
-	s.currentFrame.Marks[text.MarkEquals], s.cmdErr = text.SplitLine(s.currentFrame.Dot, 0, s.currentFrame.Marks[text.MarkEquals])
-	s.cmdSuccess = s.cmdErr == nil
+	var err error
+	s.currentFrame.Marks[text.MarkEquals], err = text.SplitLine(s.currentFrame.Dot, 0, s.currentFrame.Marks[text.MarkEquals])
+	s.setResult(err)
 }
 
 func execSwapLine(s *execState) {
-	s.cmdErr = swapLine(s.currentFrame, s.rept, s.count, s.theMark)
-	s.cmdSuccess = s.cmdErr == nil
+	s.setResult(swapLine(s.currentFrame, s.rept, s.count, s.theMark))
 }

@@ -21,10 +21,9 @@ func execFileDirectory(s *execState) {
 	if s.cmdErr = tparGet1(s.currentFrame, s.tparam, s.command, &request); s.cmdErr != nil {
 		return
 	}
-	param := request.Str.Slice(1, request.Len)
-	if s.currentFrame, s.cmdErr = openDirectory(s.currentFrame, param); s.cmdErr == nil {
-		s.cmdSuccess = true
-	}
+	var err error
+	s.currentFrame, err = openDirectory(s.currentFrame, request.Str.Slice(1, request.Len))
+	s.setResult(err)
 }
 
 // openDirectory lists the directory param in the directory frame, and returns
