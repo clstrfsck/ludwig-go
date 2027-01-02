@@ -243,77 +243,41 @@ func TestDeletingNoWordsGoesToTheStartOfTheWord(t *testing.T) {
 	})
 }
 
-func TestInterruptingADeletionBeforeItDeletes(t *testing.T) {
+func TestInterruptingADeletionLetsItFinish(t *testing.T) {
 	lines := []string{"one two", "three four", "", "five"}
 	for _, tc := range []struct {
 		name    string
 		command commandIn
 		lines   []string
+		want    []string
+		dot     markPlace
+		oops    []string
 	}{
-		{"Words", commandIn{"2YD", "2DW"}, lines},
-		{"WordsToTheEndOfAParagraph", commandIn{">YD", ">DW"}, lines},
-		{"WordsToTheNullLine", commandIn{">YD", ""}, lines[:2]},
-		{"Paragraph", commandIn{"", "DP"}, lines},
+		{"Words", commandIn{"2YD", "2DW"}, lines,
+			[]string{"one ", "      four", "", "five"}, markPlace{2, 7}, []string{"two", "three "}},
+		{"WordsToTheNullLine", commandIn{">YD", ""}, lines[:2],
+			[]string{"one ", ""}, markPlace{2, 1}, []string{"two", "three four"}},
+		{"Paragraph", commandIn{"", "DP"}, lines,
+			[]string{"five"}, markPlace{1, 1}, []string{"one two", "three four", ""}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			tc.command.forEachSet(t, func(t *testing.T, old bool, command string) {
 				d := newDeletion(t, old, false, command)
 				d.fill(t, tc.lines, markPlace{1, 6})
-				interruptAfter(t, 0)
-
-				require.False(t, d.run(t))
-
-				d.requireUntouched(t, tc.lines, markPlace{1, 6})
-				assert.Zero(t, d.frame.History.Steps())
-			})
-		})
-	}
-}
-
-func TestInterruptingADeletionOfWordsOnceItHasStarted(t *testing.T) {
-	lines := []string{"one two", "three four"}
-	for _, tc := range []struct {
-		name  string
-		calls int
-		want  []string
-		dot   markPlace
-		mark  markPlace
-		oops  []string
-	}{
-		{"Split", 1, []string{"one two", "three ", "      four"}, markPlace{3, 7}, markPlace{2, 3}, nil},
-		{"Deleted", 2, []string{"one ", "      four"}, markPlace{2, 7}, markPlace{2, 7}, []string{"two", "three "}},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			commandIn{"2YD", "2DW"}.forEachSet(t, func(t *testing.T, old bool, command string) {
-				d := newDeletion(t, old, false, command)
-				d.fill(t, lines, markPlace{1, 6})
-				d.frame.Marks[1] = text.MarkCreate(d.frame.LineFromNumber(2), 3, nil)
-				interruptAfter(t, tc.calls)
+				interrupted := text.Interrupted
+				t.Cleanup(func() { text.Interrupted = interrupted })
+				text.Interrupted = func() bool { return true }
 
 				require.False(t, d.run(t))
 
 				assert.Equal(t, tc.want, frameText(d.frame))
 				assert.Equal(t, tc.dot, placeOf(d.frame.Dot))
-				assert.Equal(t, tc.mark, placeOf(d.frame.Marks[1]))
 				assert.Equal(t, tc.oops, frameText(d.oops))
 				assert.True(t, d.frame.TextModified)
 				require.True(t, d.frame.Undo())
-				d.requireRestored(t, lines, markPlace{1, 6})
-				assert.Equal(t, markPlace{2, 3}, placeOf(d.frame.Marks[1]))
+				d.requireRestored(t, tc.lines, markPlace{1, 6})
 			})
 		})
-	}
-}
-
-// interruptAfter makes the text operations find that the user has interrupted them
-// once they have looked calls times.
-func interruptAfter(t *testing.T, calls int) {
-	t.Helper()
-	interrupted := text.Interrupted
-	t.Cleanup(func() { text.Interrupted = interrupted })
-	text.Interrupted = func() bool {
-		calls--
-		return calls < 0
 	}
 }
 

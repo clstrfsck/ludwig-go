@@ -90,20 +90,14 @@ func deleteWordsToEnd(frame, oops *Frame, first, last *text.Mark) error {
 // lines, and moves the text after last to column col of its line.
 //
 // It puts the text after last on a new line before it deletes, as the deletion
-// joins what is left of the two lines, which may not fit on one. An interrupt
-// would stop the deletion but not the split, so it is looked for before both.
+// joins what is left of the two lines, which may not fit on one.
 func deleteWordsOverLines(frame, oops *Frame, first, last *text.Mark, col int) error {
-	if text.Interrupted() {
-		return text.ErrQuiet
-	}
 	end, err := text.SplitLine(last, col, nil)
 	if err != nil {
 		return err
 	}
 	defer text.MarkDestroy(end)
 	err = deleteBetween(frame, oops, first, end)
-	if first.Line == end.Line {
-		text.MarksSqueeze(first.Line, first.Col, last.Line, last.Col)
-	}
+	text.MarksSqueeze(first.Line, first.Col, last.Line, last.Col)
 	return err
 }

@@ -285,6 +285,17 @@ func TestMoveText(t *testing.T) {
 		assert.False(t, frame.TextModified)
 	})
 
+	t.Run("a single move over lines finishes when interrupted", func(t *testing.T) {
+		interrupted := Interrupted
+		Interrupted = func() bool { return true }
+		t.Cleanup(func() { Interrupted = interrupted })
+		from, to := loadedFrame("abcd", "efgh"), loadedFrame("ij")
+		_, _, err := Move(false, 1, marksOn(from)(1, 3), marksOn(from)(2, 3), marksOn(to)(1, 3), nil, nil)
+		assert.ErrorIs(t, err, ErrQuiet)
+		assert.Equal(t, []string{"abgh", ""}, lineTexts(from))
+		assert.Equal(t, []string{"ijcd", "ef", ""}, lineTexts(to))
+	})
+
 	t.Run("a move interrupted once made still modifies", func(t *testing.T) {
 		interrupted := Interrupted
 		Interrupted = func() bool { return true }
