@@ -746,13 +746,23 @@ it as it is now.
 
 Size: small.
 
+### 32. Joining the help files in memory (done)
+
+Done: `parse` takes any number of sources, and adds the entries of each to one map, so
+`help.Open` passes it the file for the command set and `sharedHelp` without joining
+them. `Open` chooses them only once it knows that it must read the help, so a later call,
+such as from `H` or from completing its topics, allocates nothing, where it took up to
+238 KB. Each source starts with a new parser, so a fence or comment left open at the end
+of one cannot swallow the start of the next. What the help shows is unchanged, and a
+help file named by the environment is still used alone.
+
 ## Suggested order
 
-Items 1 to 4, 6 to 10, 13 to 16, 20, 21, 24, 25 and 27 to 29 are done, as are the five
-steps of item 19. The groundwork for **line length (item 18)** is done, but raising the
-limit is deferred until the tab ruler has an answer. Until then a longer line is
-still split when its file is read, and saving writes the added line breaks, the
-only item left where Ludwig changes a file without being asked.
+Items 1 to 4, 6 to 10, 13 to 16, 20, 21, 24, 25, 27 to 29 and 32 are done, as are the
+five steps of item 19. The groundwork for **line length (item 18)** is done, but raising
+the limit is deferred until the tab ruler has an answer. Until then a longer line is
+still split when its file is read, and saving writes the added line breaks, the only
+item left where Ludwig changes a file without being asked.
 
 Items 17, 23, 26, 30 and 31 are independent of each other, and could each be a branch
 at any time. All but 17 are small, and 23 is best done before anything else changes how

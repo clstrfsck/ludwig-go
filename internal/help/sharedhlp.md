@@ -7,6 +7,9 @@ The help that is the same for the old and new command sets, in the form that
 ludwighlp.md describes. It is read after the file for the command set, so an
 entry should be in only one of the two. One that comes to differ between the
 command sets belongs in both of their files instead.
+
+Entries are in order of their keys: the numbered sections, then letters, then
+symbols in ASCII order. A prefix comes before its commands, as in FG, FGB, FGI.
 -->
 
 # 0 Help for Ludwig users
@@ -315,6 +318,13 @@ Dot is at the END OF a construct.
 | `EOP`  | End Of Page | Tests for end of page |
 | `EOF`  | End Of File | Tests for end of file |
 
+# EOF END OF FILE
+
+Test if Dot is on the null line at the end of file, which is displayed as
+`<End of File>`.
+
+**LEADING PARAMETER:** `[none, + , - ,    ,    ,   ,   ,   ] EOF`
+
 # EOL END OF LINE
 
 Tests that Dot is at the end of line, which is defined to be the position
@@ -330,13 +340,6 @@ Tests if Dot is on the null line at the end of page, which is displayed as
 `<Page Boundary>`.  Note that EOP succeeds at end of file as well.
 
 **LEADING PARAMETER:** `[none, + , - ,    ,    ,   ,   ,   ] EOP`
-
-# EOF END OF FILE
-
-Test if Dot is on the null line at the end of file, which is displayed as
-`<End of File>`.
-
-**LEADING PARAMETER:** `[none, + , - ,    ,    ,   ,   ,   ] EOF`
 
 # EP EDITOR PARAMETERS
 
@@ -1369,19 +1372,6 @@ entry; signals failure on return.
 
 **LEADING PARAMETER:** `[none,   ,   ,    ,    ,   ,   ,   ] XA`
 
-# ( DIRECT ENTRY EXECUTE STRING
-
-The Direct Entry Execute String command "(" is used in exactly the same way as
-the command that prompts for a Command Procedure, but it does not provide a
-line to type on, nor does it echo the command string to the terminal.  The
-command string is submitted for execution by a balancing ")", but the command
-string is not copied into frame COMMAND.  Syntax errors are reported by
-ringing the terminal bell at the time the error is typed.  Any valid Command
-Procedure may be entered this way.  This method of command entry is most
-useful for Command Procedures stored in terminal function keys.
-
-**LEADING PARAMETER:** `[ none, + ,   , +n ,    , > ,   ,   ] (`
-
 # " DITTO
 
 Copies characters from the line immediately above the Dot, inserting or
@@ -1455,6 +1445,19 @@ a negative leading parameter, copying moves from right to left.  The command
 : copy all characters from above the Dot to column one
 
 **LEADING PARAMETER:** `[none, + , - , +n , -n , > , < ,   ] '`
+
+# ( DIRECT ENTRY EXECUTE STRING
+
+The Direct Entry Execute String command "(" is used in exactly the same way as
+the command that prompts for a Command Procedure, but it does not provide a
+line to type on, nor does it echo the command string to the terminal.  The
+command string is submitted for execution by a balancing ")", but the command
+string is not copied into frame COMMAND.  Syntax errors are reported by
+ringing the terminal bell at the time the error is typed.  Any valid Command
+Procedure may be entered this way.  This method of command entry is most
+useful for Command Procedures stored in terminal function keys.
+
+**LEADING PARAMETER:** `[ none, + ,   , +n ,    , > ,   ,   ] (`
 
 # { LEFT MARGIN
 

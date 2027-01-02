@@ -37,19 +37,20 @@ var oldFile, newFile *File
 // once. A help file named by the environment is used instead of Ludwig's own,
 // unless there is no such file. It is an error if the file has no entries.
 func Open(oldCommands bool) (*File, error) {
-	file, env, source := &newFile, newHelpEnv, newHelp+sharedHelp
+	file, env, own := &newFile, newHelpEnv, newHelp
 	if oldCommands {
-		file, env, source = &oldFile, oldHelpEnv, oldHelp+sharedHelp
+		file, env, own = &oldFile, oldHelpEnv, oldHelp
 	}
 	if *file != nil {
 		return *file, nil
 	}
+	sources := []string{own, sharedHelp}
 	if path := os.Getenv(env); path != "" {
 		if data, err := os.ReadFile(path); err == nil {
-			source = string(data)
+			sources = []string{string(data)}
 		}
 	}
-	entries, err := parse(source)
+	entries, err := parse(sources...)
 	if err != nil {
 		return nil, err
 	}

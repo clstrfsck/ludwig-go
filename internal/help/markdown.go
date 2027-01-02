@@ -76,24 +76,27 @@ var (
 	textFence    = "```text"
 )
 
-// parse reads a help file, which is in a small part of Markdown: headings,
-// paragraphs, list items, fenced blocks, tables, definitions, code spans,
-// **strong** text and *placeholders*. A definition is a line that starts with a
-// colon, straight after the line with its term. Each top-level heading starts
-// an entry, and is the key of the entry and then its title. A comment starts at
-// the start of a line, and takes up the whole of each line it is on. Anything
-// else, such as an underscore or a backslash, stands for itself.
-func parse(source string) (map[string]*Entry, error) {
+// parse reads the entries of help files, each of which is in a small part of
+// Markdown: headings, paragraphs, list items, fenced blocks, tables,
+// definitions, code spans, **strong** text and *placeholders*. A definition is
+// a line that starts with a colon, straight after the line with its term. Each
+// top-level heading starts an entry, and is the key of the entry and then its
+// title. A comment starts at the start of a line, and takes up the whole of
+// each line it is on. Anything else, such as an underscore or a backslash,
+// stands for itself.
+func parse(sources ...string) (map[string]*Entry, error) {
 	entries := map[string]*Entry{}
-	var p parser
-	for line := range strings.Lines(source) {
-		line = strings.TrimRight(line, " \r\n")
-		if title, ok := strings.CutPrefix(line, "# "); ok && !p.inFence && !p.inComment {
-			p = parser{entry: newEntry(strings.TrimSpace(title))}
-			entries[p.entry.Key] = p.entry
-			continue
+	for _, source := range sources {
+		var p parser
+		for line := range strings.Lines(source) {
+			line = strings.TrimRight(line, " \r\n")
+			if title, ok := strings.CutPrefix(line, "# "); ok && !p.inFence && !p.inComment {
+				p = parser{entry: newEntry(strings.TrimSpace(title))}
+				entries[p.entry.Key] = p.entry
+				continue
+			}
+			p.add(line)
 		}
-		p.add(line)
 	}
 	if len(entries) == 0 {
 		return nil, errNoEntries
