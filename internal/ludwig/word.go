@@ -81,9 +81,9 @@ func wordAfter(line *text.Line, col int) (*text.Line, int) {
 	}
 	if col > end {
 		line, col = firstLineWithText(line.Next()), 1
-	}
-	if line == nil {
-		return nil, 0
+		if line == nil {
+			return nil, 0
+		}
 	}
 	return line, wordFrom(line, col)
 }

@@ -1197,7 +1197,9 @@ Suggested use is
 # YD WORD DELETE
 
 Word Delete deletes *n* words, where a word is a contiguous block of
-non-blank characters.  `>YD` deletes to the beginning of the next paragraph,
+non-blank characters.  Form feeds and Unicode spaces count as blank, so `YD`
+deletes only the `10` of `10 km`, and the space, even if that is a no-break
+space.  `>YD` deletes to the beginning of the next paragraph,
 and `<YD` to the beginning of the current paragraph, where a paragraph is a
 contiguous block of non-blank lines.
 

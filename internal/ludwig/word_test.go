@@ -709,13 +709,35 @@ func TestStartOfParagraphFailsInAFrameWithNone(t *testing.T) {
 	assert.Equal(t, markPlace{2, 1}, placeOf(frame.Dot))
 }
 
-func TestDeletingWordsSeparatedByUnicodeSpaces(t *testing.T) {
-	frame, ed, _ := commandFrame(t, "10\u00a0km far")
+func TestDeletingWordsSeparatedByWhiteSpace(t *testing.T) {
+	for _, space := range []string{" ", "\f", "\u00a0", "\u3000"} {
+		for _, tc := range []struct {
+			command       string
+			before        string
+			dot           markPlace
+			want, deleted string
+		}{
+			{"YD", "10_km_far", markPlace{1, 2}, "km_far", "10_"},
+			{"YD", "one_two_three|_four", markPlace{1, 4}, "two_three|_four", "one_"},
+			{"-YD", "one_two_three|_four", markPlace{1, 10}, "one_three|_four", "two_"},
+			{"2YD", "one_two_three|_four", markPlace{1, 5}, "one_| four", "two_three|_"},
+			{"YD", "one_|_|_two", markPlace{1, 1}, "| two", "one_|_|_"},
+			{">YD", "one_two|_|three", markPlace{1, 5}, "one_|three", "two|_|"},
+			{"<YD", "one_two_three|_four", markPlace{1, 9}, "three|_four", "one_two_"},
+		} {
+			t.Run(fmt.Sprintf("%q%s%s", space, tc.command, tc.before), func(t *testing.T) {
+				lines := func(s string) []string { return strings.Split(strings.ReplaceAll(s, "_", space), "|") }
+				frame, ed, _ := commandFrame(t, lines(tc.before)...)
+				putDot(frame, tc.dot)
 
-	_, ok := runCommands(t, frame, ed, "YD")
+				_, ok := runCommands(t, frame, ed, tc.command)
 
-	assert.True(t, ok)
-	assert.Equal(t, []string{"km far"}, frameText(frame))
+				assert.True(t, ok)
+				assert.Equal(t, lines(tc.want), frameText(frame))
+				assert.Equal(t, strings.TrimSuffix(strings.Join(lines(tc.deleted), "|"), "|"), strings.Join(frameText(ed.oopsFrame()), "|"))
+			})
+		}
+	}
 }
 
 // ---- WordDeleteWord -----------------------------------------------------
