@@ -711,6 +711,41 @@ parentheses in `UK`, and the wrong command names in `KX`, `KM`, `FGK` and the ne
 command set's section 3. Tests check that the leading parameters in each entry are for
 its own command, and that references to other entries lead somewhere.
 
+### 30. Commands that change nothing mark the frame as modified
+
+`0D` deletes nothing, but sets the modified flag, so the file is written again when
+Ludwig quits, and a backup made. So do `@D` with Dot at the mark, `0C`, `0YD`, `0ZZ`,
+`0SW`, `0*U` and, in the new command set, `0DW` and `0DP`. `0K`, `0L`, `0I` and `0UI` do
+not, and need no change. The V4.0 release notes listed `0D` and `@D` as fixed.
+
+`execDeleteChar` marks the frame after `@D` whatever it deleted, and `charcmdDelete`
+takes a count of 0 as a deletion. The other commands need the same check, that
+something was changed, before they call `ModifiedAtDot`. The Modified mark should not
+move either.
+
+The system test for `0D` is skipped, as it expects the original's behaviour, and says
+that it looks like a bug. The tests for this belong in this repository.
+
+Size: small.
+
+### 31. The paragraph commands when Dot is in an indentation
+
+In the new command set, with Dot in the indentation of a paragraph's first line, the
+current paragraph is taken to be the one before. So `DP` there deletes the paragraph
+above rather than the one Dot is on, and `0AP` goes to its start, or fails if there is
+none. In the old command set, `<YA` goes to the start of the paragraph Dot is on.
+
+`currentParagraph` in `newword.go` steps back a line if there are only blanks up to
+Dot. This may be deliberate: `nextParagraph` does the same, so that `AP` there goes to the
+first word of the paragraph Dot is on. `DP` is the one that can surprise, as it deletes
+text that Dot is not in, though undo brings it back.
+
+To decide: whether to change `currentParagraph` alone, which would leave `AP` as it is,
+or to keep the rule. If it changes, so must the help on `AP` and `DP`, which describes
+it as it is now.
+
+Size: small.
+
 ## Suggested order
 
 Items 1 to 4, 6 to 10, 13 to 16, 20, 21, 24, 25 and 27 to 29 are done, as are the five
@@ -719,8 +754,9 @@ limit is deferred until the tab ruler has an answer. Until then a longer line is
 still split when its file is read, and saving writes the added line breaks, the
 only item left where Ludwig changes a file without being asked.
 
-Items 17, 23 and 26 are independent of each other, and could each be a branch at any
-time. All but 17 are small, and 23 is best done before anything else
-changes how undo keeps marks. Items 11 and 12 change how the screen is drawn and need
+Items 17, 23, 26, 30 and 31 are independent of each other, and could each be a branch
+at any time. All but 17 are small, and 23 is best done before anything else changes how
+undo keeps marks. Items 30 and 31 are bugs, or look like them, and 31 needs a decision
+first. Items 11 and 12 change how the screen is drawn and need
 plans of their own. The clearer errors in item 19 are postponed, as they could change
 many system tests. Item 5 is on hold, and item 22 was rejected.
