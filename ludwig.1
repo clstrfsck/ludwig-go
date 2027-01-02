@@ -24,7 +24,7 @@
 .\"  ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 .\"  CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 .\"  SOFTWARE.
-.TH LUDWIG 1 "2026-12-27" "ludwig-go"
+.TH LUDWIG 1 "2027-01-02" "ludwig-go"
 .SH NAME
 ludwig, ludwig\-gui \- an interactive, screen-oriented text editor.
 .SH SYNTAX
@@ -407,6 +407,33 @@ Ludwig says so and exits with status 1, leaving the files alone.
 .PP
 When standard input or standard output is not a terminal, Ludwig runs in
 batch mode, reading its commands from standard input.
+.SH RECOVERING EDITS
+If its terminal goes away (SIGHUP), as when an ssh connection drops, or
+.I Ludwig
+is told to terminate (SIGTERM) or has an internal error, it keeps unsaved edits.
+Those of each frame with an output file are written beside the file, under its
+name with
+.B \-lw
+added, or
+.B \-lw1
+and so on if there is such a file already.  The file itself is left unchanged.
+Ludwig lists the files kept, unless the terminal has gone, and exits with
+status 1.
+.PP
+To get the edits back, compare the two files, and then copy the one kept over
+the other:
+.PP
+.nf
+.RS
+diff notes.txt notes.txt\-lw
+cp notes.txt\-lw notes.txt
+rm notes.txt\-lw
+.RE
+.fi
+.PP
+A command that was running may be half done in the file kept.  Nothing is kept
+of a frame with no output file, or if Ludwig is killed outright, by SIGKILL or a
+loss of power.
 .SH ENVIRONMENT
 .TP
 .B TERM
@@ -444,6 +471,12 @@ As
 .BR LUD_HELPFILE ,
 but for the new command language.
 .SH FILES
+.TP
+.IB file \-lw
+Output being written to
+.IR file ,
+or edits kept when Ludwig was stopped; see
+.BR "RECOVERING EDITS" .
 .TP
 .I ~/.ludwigrc
 Default initialization file executed at start\-up; see

@@ -618,6 +618,28 @@ frame has not been modified.
 
 The file name may follow the options described for FO.
 
+## If Ludwig is stopped before the file is saved
+
+If the terminal goes away, as when an ssh connection drops, or Ludwig is
+told to terminate or has an internal error, it keeps unsaved edits.  Those
+of each frame with an output file are written beside the file, under its
+name with "-lw" added, or "-lw1" and so on if there is such a file already.
+The file itself is left unchanged.  Ludwig lists the files kept, unless the
+terminal has gone.
+
+To get the edits back, compare the two files, and then copy the one kept
+over the other, for example:
+
+```
+diff notes.txt notes.txt-lw
+cp notes.txt-lw notes.txt
+rm notes.txt-lw
+```
+
+A command that was running may be half done in the file kept.  Nothing is
+kept of a frame with no output file, or if Ludwig is killed outright, by
+"kill -9" or a loss of power.
+
 **LEADING PARAMETER:** `[none, + , - ,    ,    ,   ,   ,   ] FE`
 
 # FF FILE SETTINGS
@@ -764,6 +786,9 @@ output file; the output file is renamed from its temporary name to its
 final name; backup copies are created; and a new output file is opened.
 
 The editing environment is not altered.
+
+Edits not yet saved are kept in another file if Ludwig is stopped, as when
+its terminal goes away (see FE).
 
 If options given to FE or FO change what is written, such as `-z` to take the
 blanks off the ends of lines, the frame then shows what was saved.
