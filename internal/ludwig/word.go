@@ -36,7 +36,7 @@ func wordFill(frame *Frame, rept LeadParam, count int) error {
 // indentToFill moves line's text to the left margin, unless line is the first
 // of its paragraph, which keeps its indentation.
 func indentToFill(frame *Frame, line *text.Line) bool {
-	if line.Prev() == nil || wordsEnd(line.Prev()) == 0 {
+	if startsParagraph(line) {
 		return true
 	}
 	return moveToLeftMargin(frame, line)
