@@ -2,112 +2,7 @@
 
 package ludwig
 
-import (
-	"unicode"
-
-	"ludwig-go/internal/text"
-)
-
-// wordsEnd returns the column of the last character on line that is not white
-// space, or 0 if there is none.
-func wordsEnd(line *text.Line) int {
-	for col := line.TextEnd(); col > 0; col-- {
-		if !unicode.IsSpace(line.Str.Get(col)) {
-			return col
-		}
-	}
-	return 0
-}
-
-// isBlankLine reports whether line separates paragraphs, as one with only white
-// space does.
-func isBlankLine(line *text.Line) bool {
-	return wordsEnd(line) == 0
-}
-
-func startsParagraph(line *text.Line) bool {
-	return line.Prev() == nil || isBlankLine(line.Prev())
-}
-
-func endsParagraph(line *text.Line) bool {
-	return line.Next() == nil || isBlankLine(line.Next())
-}
-
-func firstLineOfParagraph(line *text.Line) *text.Line {
-	for !startsParagraph(line) {
-		line = line.Prev()
-	}
-	return line
-}
-
-// firstLineWithText returns line, or if it is blank the nearest line after it
-// that is not, or nil if there is none.
-func firstLineWithText(line *text.Line) *text.Line {
-	for line != nil && isBlankLine(line) {
-		line = line.Next()
-	}
-	return line
-}
-
-// lastLineWithText returns line, or if it is blank the nearest line before it
-// that is not, or nil if there is none.
-func lastLineWithText(line *text.Line) *text.Line {
-	for line != nil && isBlankLine(line) {
-		line = line.Prev()
-	}
-	return line
-}
-
-// wordFrom returns the first column of line, from col on, that is not white
-// space. There must be one.
-func wordFrom(line *text.Line, col int) int {
-	for unicode.IsSpace(line.Str.Get(col)) {
-		col++
-	}
-	return col
-}
-
-func firstWord(line *text.Line) int {
-	return wordFrom(line, 1)
-}
-
-// wordAfter returns the place of the first word that starts after the one at
-// column col of line, or after the white space there. The line is nil if there
-// is none.
-func wordAfter(line *text.Line, col int) (*text.Line, int) {
-	end := wordsEnd(line)
-	for col <= end && !unicode.IsSpace(line.Str.Get(col)) {
-		col++
-	}
-	if col > end {
-		line, col = firstLineWithText(line.Next()), 1
-		if line == nil {
-			return nil, 0
-		}
-	}
-	return line, wordFrom(line, col)
-}
-
-// wordAtOrBefore returns the place of the start of the word at column col of
-// line, or if there is none there, of the last word before. The line is nil if
-// there is none.
-func wordAtOrBefore(line *text.Line, col int) (*text.Line, int) {
-	col = min(col, wordsEnd(line))
-	for col > 0 && unicode.IsSpace(line.Str.Get(col)) {
-		col--
-	}
-	if col == 0 {
-		line = lastLineWithText(line.Prev())
-		if line == nil {
-			return nil, 0
-		}
-		col = wordsEnd(line)
-	}
-	for col > 1 && !unicode.IsSpace(line.Str.Get(col-1)) {
-		col--
-	}
-	return line, col
-}
+import "ludwig-go/internal/text"
 
 // wordFill fills/wraps text within margins
 func wordFill(frame *Frame, rept LeadParam, count int) error {
@@ -485,10 +380,7 @@ func wordAdvanceWord(frame *Frame, rept LeadParam, count int) error {
 // startOfNextParagraph returns the place of the first word of the paragraph
 // after the one line is in, or the start of the null line if there is none.
 func startOfNextParagraph(frame *Frame, line *text.Line) (*text.Line, int) {
-	for !isBlankLine(line) {
-		line = line.Next()
-	}
-	next := firstLineWithText(line)
+	next := paragraphAfter(line)
 	if next == nil {
 		return frame.LastLine(), 1
 	}
@@ -499,14 +391,13 @@ func startOfNextParagraph(frame *Frame, line *text.Line) (*text.Line, int) {
 // in, or of the one before if line is blank, or of the first in the frame if
 // there is none before. The line is nil if the frame has no paragraphs.
 func startOfParagraph(frame *Frame, line *text.Line) (*text.Line, int) {
-	start := lastLineWithText(line)
+	start := paragraphAtOrBefore(line)
 	if start == nil {
 		start = firstLineWithText(frame.FirstLine())
 	}
 	if start == nil {
 		return nil, 0
 	}
-	start = firstLineOfParagraph(start)
 	return start, firstWord(start)
 }
 
