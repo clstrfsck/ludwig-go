@@ -13,275 +13,49 @@ import (
 	"ludwig-go/internal/text"
 )
 
-// newDotMark creates and registers a Mark at the given line/col.
-func newDotMark(line *text.Line, col int) *text.Mark {
-	var m *text.Mark
-	m = text.MarkCreate(line, col, m)
-	return m
-}
-
 func TestCurrentWord(t *testing.T) {
-	// "hello world foo"
-	// h=1 e=2 l=3 l=4 o=5 _=6 w=7 o=8 r=9 l=10 d=11 _=12 f=13 o=14 o=15
-	const line = "hello world foo"
-
-	t.Run("DotInMiddleOfWord", func(t *testing.T) {
-		_, lines := contentLinesInFrame([]string{line})
-		dot := newDotMark(lines[0], 8) // 'o' in "world"
-		defer func() { dot = text.MarkDestroy(dot) }()
-
-		ok := currentWord(dot)
-
-		assert.True(t, ok)
-		assert.Equal(t, 7, dot.Col) // 'w' = start of "world"
-	})
-
-	t.Run("DotAtWordStart", func(t *testing.T) {
-		_, lines := contentLinesInFrame([]string{line})
-		dot := newDotMark(lines[0], 7) // 'w' start of "world"
-		defer func() { dot = text.MarkDestroy(dot) }()
-
-		ok := currentWord(dot)
-
-		assert.True(t, ok)
-		assert.Equal(t, 7, dot.Col) // unchanged
-	})
-
-	t.Run("DotAtFirstWordStart", func(t *testing.T) {
-		_, lines := contentLinesInFrame([]string{line})
-		dot := newDotMark(lines[0], 1)
-		defer func() { dot = text.MarkDestroy(dot) }()
-
-		ok := currentWord(dot)
-
-		assert.True(t, ok)
-		assert.Equal(t, 1, dot.Col)
-	})
-
-	t.Run("DotInSpaceBetweenWords", func(t *testing.T) {
-		// col 6 is the space between "hello" and "world"
-		// currentWord moves backward past the space and finds start of "hello"
-		_, lines := contentLinesInFrame([]string{line})
-		dot := newDotMark(lines[0], 6)
-		defer func() { dot = text.MarkDestroy(dot) }()
-
-		ok := currentWord(dot)
-
-		assert.True(t, ok)
-		assert.Equal(t, 1, dot.Col) // start of "hello"
-	})
-
-	t.Run("DotSlightlyPastEnd", func(t *testing.T) {
-		// col = Used+1 → clamped to Used then word-start found
-		_, lines := contentLinesInFrame([]string{"hello"})
-		dot := newDotMark(lines[0], 6) // Used=5, col=6=Used+1
-		defer func() { dot = text.MarkDestroy(dot) }()
-
-		ok := currentWord(dot)
-
-		assert.True(t, ok)
-		assert.Equal(t, 1, dot.Col) // start of "hello"
-	})
-
-	t.Run("DotFarPastEndBlankFLink", func(t *testing.T) {
-		// col > Used+1 and FLink (null line) has Used=0 → false
-		_, lines := contentLinesInFrame([]string{"hello"})
-		dot := newDotMark(lines[0], 8) // Used=5, col=8 > Used+2=7
-		defer func() { dot = text.MarkDestroy(dot) }()
-
-		ok := currentWord(dot)
-
-		assert.False(t, ok)
-	})
-
-	t.Run("BlankLine", func(t *testing.T) {
-		// Used=0 → dot.Col clamped to 0 → false
-		_, lines := contentLinesInFrame([]string{""})
-		dot := newDotMark(lines[0], 1)
-		defer func() { dot = text.MarkDestroy(dot) }()
-
-		ok := currentWord(dot)
-
-		assert.False(t, ok)
-	})
-
-	t.Run("LeadingSpacesBLinkNil", func(t *testing.T) {
-		// dot at col 1 which is a space, BLink is nil → false
-		_, lines := contentLinesInFrame([]string{"  abc"})
-		require.Nil(t, lines[0].Prev())
-		dot := newDotMark(lines[0], 1) // col 1 = ' '
-		defer func() { dot = text.MarkDestroy(dot) }()
-
-		ok := currentWord(dot)
-
-		assert.False(t, ok)
-	})
-
-	t.Run("LeadingSpacesBLinkBlank", func(t *testing.T) {
-		// dot at col 1 (space), BLink exists but is blank → false
-		_, lines := contentLinesInFrame([]string{"", "  abc"})
-		// lines[1] has Used=5 and starts with spaces
-		dot := newDotMark(lines[1], 1) // col 1 = ' '
-		defer func() { dot = text.MarkDestroy(dot) }()
-
-		ok := currentWord(dot)
-
-		assert.False(t, ok)
-	})
-
-	t.Run("LineOfBlanksEndsAParagraph", func(t *testing.T) {
-		_, lines := contentLinesInFrame([]string{"foo bar", "  "})
-
-		dot := newDotMark(lines[1], 1)
-		assert.False(t, currentWord(dot))
-		text.MarkDestroy(dot)
-	})
-
-	t.Run("CrossesToPreviousLineWord", func(t *testing.T) {
-		// currentWord crosses to line 0 and finds start of its last word.
-		// "foo bar": f=1 o=2 o=3 _=4 b=5 a=6 r=7
-		_, lines := contentLinesInFrame([]string{"foo bar  ", "  x"})
-		dot := newDotMark(lines[1], 1) // col 1 = ' ' on line 1
-		defer func() { dot = text.MarkDestroy(dot) }()
-
-		ok := currentWord(dot)
-
-		assert.True(t, ok)
-		assert.Equal(t, lines[0], dot.Line)
-		assert.Equal(t, 5, dot.Col) // 'b' = start of "bar"
-	})
+	for _, tc := range []placeSearch{
+		{"InMiddleOfWord", []string{"hello world foo"}, markPlace{1, 8}, markPlace{1, 7}},
+		{"AtWordStart", []string{"hello world foo"}, markPlace{1, 7}, markPlace{1, 7}},
+		{"AtFirstWordStart", []string{"hello world foo"}, markPlace{1, 1}, markPlace{1, 1}},
+		{"InSpaceBetweenWords", []string{"hello world foo"}, markPlace{1, 6}, markPlace{1, 1}},
+		{"SlightlyPastEnd", []string{"hello"}, markPlace{1, 6}, markPlace{1, 1}},
+		{"FarPastEndOfParagraph", []string{"hello"}, markPlace{1, 8}, markPlace{}},
+		{"BlankLine", []string{""}, markPlace{1, 1}, markPlace{}},
+		{"IndentationOfFirstLine", []string{"  abc"}, markPlace{1, 1}, markPlace{}},
+		{"IndentationAfterBlankLine", []string{"", "  abc"}, markPlace{2, 1}, markPlace{}},
+		{"LineOfBlanksEndsAParagraph", []string{"foo bar", "  "}, markPlace{2, 1}, markPlace{}},
+		{"CrossesToPreviousLine", []string{"foo bar  ", "  x"}, markPlace{2, 1}, markPlace{1, 5}},
+	} {
+		t.Run(tc.name, func(t *testing.T) { tc.run(t, currentWord) })
+	}
 }
 
 func TestNextWord(t *testing.T) {
-	// "hello world": h=1 e=2 l=3 l=4 o=5 _=6 w=7 o=8 r=9 l=10 d=11
-
-	t.Run("AdvancesFromStartOfWord", func(t *testing.T) {
-		_, lines := contentLinesInFrame([]string{"hello world"})
-		dot := newDotMark(lines[0], 1) // 'h'
-		defer func() { dot = text.MarkDestroy(dot) }()
-
-		ok := nextWord(dot)
-
-		assert.True(t, ok)
-		assert.Equal(t, 7, dot.Col) // start of "world"
-	})
-
-	t.Run("AdvancesFromMiddleOfWord", func(t *testing.T) {
-		_, lines := contentLinesInFrame([]string{"hello world"})
-		dot := newDotMark(lines[0], 3) // 'l' in "hello"
-		defer func() { dot = text.MarkDestroy(dot) }()
-
-		ok := nextWord(dot)
-
-		assert.True(t, ok)
-		assert.Equal(t, 7, dot.Col) // start of "world"
-	})
-
-	t.Run("AdvancesToWordOnNextLine", func(t *testing.T) {
-		_, lines := contentLinesInFrame([]string{"hello", "world"})
-		dot := newDotMark(lines[0], 3) // 'l' in "hello"
-		defer func() { dot = text.MarkDestroy(dot) }()
-
-		ok := nextWord(dot)
-
-		assert.True(t, ok)
-		assert.Equal(t, lines[1], dot.Line)
-		assert.Equal(t, 1, dot.Col) // start of "world"
-	})
-
-	t.Run("FailsOnBlankLine", func(t *testing.T) {
-		_, lines := contentLinesInFrame([]string{""})
-		dot := newDotMark(lines[0], 1)
-		defer func() { dot = text.MarkDestroy(dot) }()
-
-		ok := nextWord(dot)
-
-		assert.False(t, ok)
-	})
-
-	t.Run("FailsAtEndOfLastWordBlankFLink", func(t *testing.T) {
-		// Single word; FLink is null (Used=0) → false
-		_, lines := contentLinesInFrame([]string{"hello"})
-		dot := newDotMark(lines[0], 3) // 'l'
-		defer func() { dot = text.MarkDestroy(dot) }()
-
-		ok := nextWord(dot)
-
-		assert.False(t, ok)
-	})
-
-	t.Run("FailsAtEndOfParagraph", func(t *testing.T) {
-		// Last word before blank line (paragraph end) → false
-		_, lines := contentLinesInFrame([]string{"hello world", ""})
-		dot := newDotMark(lines[0], 7) // 'w' start of "world"
-		defer func() { dot = text.MarkDestroy(dot) }()
-
-		ok := nextWord(dot)
-
-		assert.False(t, ok) // FLink.Used == 0
-	})
-
-	t.Run("ColPastEndClampsToUsed", func(t *testing.T) {
-		// dot.Col > Used → clamped to Used, then advance; FLink blank → false
-		_, lines := contentLinesInFrame([]string{"hello world"})
-		dot := newDotMark(lines[0], 20) // past end
-		defer func() { dot = text.MarkDestroy(dot) }()
-
-		ok := nextWord(dot)
-
-		assert.False(t, ok)
-	})
+	for _, tc := range []placeSearch{
+		{"FromStartOfWord", []string{"hello world"}, markPlace{1, 1}, markPlace{1, 7}},
+		{"FromMiddleOfWord", []string{"hello world"}, markPlace{1, 3}, markPlace{1, 7}},
+		{"ToWordOnNextLine", []string{"hello", "world"}, markPlace{1, 3}, markPlace{2, 1}},
+		{"BlankLine", []string{""}, markPlace{1, 1}, markPlace{}},
+		{"LastWordInFrame", []string{"hello"}, markPlace{1, 3}, markPlace{}},
+		{"LastWordOfParagraph", []string{"hello world", ""}, markPlace{1, 7}, markPlace{}},
+		{"LastWordBeforeAnotherParagraph", []string{"hello", "", "world"}, markPlace{1, 1}, markPlace{}},
+		{"PastTheEnd", []string{"hello world"}, markPlace{1, 20}, markPlace{}},
+	} {
+		t.Run(tc.name, func(t *testing.T) { tc.run(t, nextWord) })
+	}
 }
 
 func TestPreviousWord(t *testing.T) {
-	// "hello world foo": h=1…o=5 _=6 w=7…d=11 _=12 f=13 o=14 o=15
-
-	t.Run("GoesToPreviousWordFromWordStart", func(t *testing.T) {
-		// At start of "world"; previousWord → start of "hello"
-		_, lines := contentLinesInFrame([]string{"hello world"})
-		dot := newDotMark(lines[0], 7) // 'w'
-		defer func() { dot = text.MarkDestroy(dot) }()
-
-		ok := previousWord(dot)
-
-		assert.True(t, ok)
-		assert.Equal(t, 1, dot.Col) // start of "hello"
-	})
-
-	t.Run("FailsAtFirstWordNoBLink", func(t *testing.T) {
-		_, lines := contentLinesInFrame([]string{"hello world"})
-		dot := newDotMark(lines[0], 1)
-		defer func() { dot = text.MarkDestroy(dot) }()
-
-		ok := previousWord(dot)
-
-		assert.False(t, ok)
-	})
-
-	t.Run("FailsAtFirstWordBlankBLink", func(t *testing.T) {
-		// Paragraph boundary: BLink.Used == 0 → false
-		_, lines := contentLinesInFrame([]string{"", "hello world"})
-		dot := newDotMark(lines[1], 1)
-		defer func() { dot = text.MarkDestroy(dot) }()
-
-		ok := previousWord(dot)
-
-		assert.False(t, ok)
-	})
-
-	t.Run("CrossesToPreviousLine", func(t *testing.T) {
-		// dot at start of "hello" on line 1; crosses to last word of line 0
-		// "foo bar": f=1 o=2 o=3 _=4 b=5 a=6 r=7
-		_, lines := contentLinesInFrame([]string{"foo bar", "hello"})
-		dot := newDotMark(lines[1], 1) // 'h' at col 1
-		defer func() { dot = text.MarkDestroy(dot) }()
-
-		ok := previousWord(dot)
-
-		assert.True(t, ok)
-		assert.Equal(t, lines[0], dot.Line)
-		assert.Equal(t, 5, dot.Col) // 'b' = start of "bar"
-	})
+	for _, tc := range []placeSearch{
+		{"FromWordStart", []string{"hello world"}, markPlace{1, 7}, markPlace{1, 1}},
+		{"FirstWordInFrame", []string{"hello world"}, markPlace{1, 1}, markPlace{}},
+		{"FirstWordAfterBlankLine", []string{"", "hello world"}, markPlace{2, 1}, markPlace{}},
+		{"FirstWordAfterAnotherParagraph", []string{"foo", "", "bar"}, markPlace{3, 1}, markPlace{}},
+		{"CrossesToPreviousLine", []string{"foo bar", "hello"}, markPlace{2, 1}, markPlace{1, 5}},
+	} {
+		t.Run(tc.name, func(t *testing.T) { tc.run(t, previousWord) })
+	}
 }
 
 func TestNewwordAdvanceWord(t *testing.T) {
@@ -429,6 +203,8 @@ func TestAdvanceFromPastTheEndOfALine(t *testing.T) {
 		{">AW", markPlace{2, 7}, markPlace{2, 7}},
 		{">AW", markPlace{2, 8}, markPlace{}},
 		{">AW", markPlace{5, 5}, markPlace{}},
+		{"<AW", markPlace{2, 7}, markPlace{1, 1}},
+		{"<AW", markPlace{2, 8}, markPlace{}},
 		{">AP", markPlace{2, 8}, markPlace{5, 4}},
 	} {
 		t.Run(fmt.Sprint(tc.command, tc.dot), func(t *testing.T) {
@@ -540,75 +316,7 @@ func TestDeletingWordsAndParagraphsAroundWhiteSpace(t *testing.T) {
 	}
 }
 
-func TestCurrentParagraph(t *testing.T) {
-	// Structure: para1 (line0), blank (line1), para2 (line2)
-	setup := func() (*Frame, []*text.Line) {
-		return contentLinesInFrame([]string{"hello world", "", "foo bar"})
-	}
-
-	t.Run("AlreadyAtParaStart", func(t *testing.T) {
-		_, lines := setup()
-		dot := newDotMark(lines[0], 1)
-		defer func() { dot = text.MarkDestroy(dot) }()
-
-		ok := currentParagraph(dot)
-
-		assert.True(t, ok)
-		assert.Equal(t, lines[0], dot.Line)
-		assert.Equal(t, 1, dot.Col)
-	})
-
-	t.Run("MiddleOfFirstParagraph", func(t *testing.T) {
-		_, lines := setup()
-		dot := newDotMark(lines[0], 5) // 'o' in "hello"
-		defer func() { dot = text.MarkDestroy(dot) }()
-
-		ok := currentParagraph(dot)
-
-		assert.True(t, ok)
-		assert.Equal(t, lines[0], dot.Line)
-		assert.Equal(t, 1, dot.Col)
-	})
-
-	t.Run("SecondParagraphGoesToItsStart", func(t *testing.T) {
-		_, lines := setup()
-		dot := newDotMark(lines[2], 5) // 'b' in "foo bar"
-		defer func() { dot = text.MarkDestroy(dot) }()
-
-		ok := currentParagraph(dot)
-
-		assert.True(t, ok)
-		assert.Equal(t, lines[2], dot.Line)
-		assert.Equal(t, 1, dot.Col)
-	})
-
-	t.Run("BlankSeparatorGoesToPrecedingParaStart", func(t *testing.T) {
-		// A blank line between paragraphs is treated as part of the preceding
-		// paragraph by currentParagraph
-		_, lines := setup()
-		dot := newDotMark(lines[1], 1) // blank separator line
-		defer func() { dot = text.MarkDestroy(dot) }()
-
-		ok := currentParagraph(dot)
-
-		assert.True(t, ok)
-		assert.Equal(t, lines[0], dot.Line) // preceding paragraph
-		assert.Equal(t, 1, dot.Col)
-	})
-
-	t.Run("FailsOnBlankLineAtTopOfBuffer", func(t *testing.T) {
-		// Blank line at very top (BLink is nil) → false
-		_, lines := contentLinesInFrame([]string{"", "hello world"})
-		dot := newDotMark(lines[0], 1)
-		defer func() { dot = text.MarkDestroy(dot) }()
-
-		ok := currentParagraph(dot)
-
-		assert.False(t, ok)
-	})
-}
-
-func TestCurrentParagraphInIndentation(t *testing.T) {
+func TestToStartOfParagraphFromIndentation(t *testing.T) {
 	lines := []string{"  one", "  two", "", "   three", " four", "", "^five", "", "  x", "", "y"}
 	for _, tc := range []struct {
 		name      string
@@ -630,11 +338,14 @@ func TestCurrentParagraphInIndentation(t *testing.T) {
 		{"PastTheEndOfABlankLine", markPlace{6, 9}, markPlace{4, 4}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			frame, _, _ := commandFrame(t, make([]string, len(lines))...)
+			frame, ed, _ := commandFrame(t, make([]string, len(lines))...)
+			loadCommands(false)
 			fillLinesWithTabs(t, frame, lines)
 			putDot(frame, tc.dot)
 
-			require.True(t, currentParagraph(frame.Dot))
+			_, ok := runCommands(t, frame, ed, "0AP")
+
+			require.True(t, ok)
 
 			assert.Equal(t, tc.want, placeOf(frame.Dot))
 		})
@@ -642,55 +353,15 @@ func TestCurrentParagraphInIndentation(t *testing.T) {
 }
 
 func TestNextParagraph(t *testing.T) {
-	// Structure: para1 (line0), blank (line1), para2 (line2)
-	setup := func() (*Frame, []*text.Line) {
-		return contentLinesInFrame([]string{"hello world", "", "foo bar"})
+	paragraphs := []string{"hello world", "", "foo bar"}
+	for _, tc := range []placeSearch{
+		{"FromItsStart", paragraphs, markPlace{1, 1}, markPlace{3, 1}},
+		{"FromItsMiddle", paragraphs, markPlace{1, 5}, markPlace{3, 1}},
+		{"FromTheLast", paragraphs, markPlace{3, 1}, markPlace{}},
+		{"FromTheOnlyOne", []string{"hello world"}, markPlace{1, 1}, markPlace{}},
+	} {
+		t.Run(tc.name, func(t *testing.T) { tc.run(t, nextParagraph) })
 	}
-
-	t.Run("AdvancesToNextParagraph", func(t *testing.T) {
-		_, lines := setup()
-		dot := newDotMark(lines[0], 1)
-		defer func() { dot = text.MarkDestroy(dot) }()
-
-		ok := nextParagraph(dot)
-
-		assert.True(t, ok)
-		assert.Equal(t, lines[2], dot.Line) // "foo bar"
-		assert.Equal(t, 1, dot.Col)
-	})
-
-	t.Run("AdvancesFromMiddleOfParagraph", func(t *testing.T) {
-		_, lines := setup()
-		dot := newDotMark(lines[0], 5) // 'o' in "hello"
-		defer func() { dot = text.MarkDestroy(dot) }()
-
-		ok := nextParagraph(dot)
-
-		assert.True(t, ok)
-		assert.Equal(t, lines[2], dot.Line)
-		assert.Equal(t, 1, dot.Col)
-	})
-
-	t.Run("FailsWhenNoNextParagraph", func(t *testing.T) {
-		// Already at the last paragraph → no next → false
-		_, lines := setup()
-		dot := newDotMark(lines[2], 1)
-		defer func() { dot = text.MarkDestroy(dot) }()
-
-		ok := nextParagraph(dot)
-
-		assert.False(t, ok)
-	})
-
-	t.Run("FailsOnSingleParagraph", func(t *testing.T) {
-		_, lines := contentLinesInFrame([]string{"hello world"})
-		dot := newDotMark(lines[0], 1)
-		defer func() { dot = text.MarkDestroy(dot) }()
-
-		ok := nextParagraph(dot)
-
-		assert.False(t, ok)
-	})
 }
 
 func TestNewwordAdvanceParagraph(t *testing.T) {
@@ -951,15 +622,14 @@ func TestDeleteParagraphCommand(t *testing.T) {
 func TestWordsAroundUndrawableCharacters(t *testing.T) {
 	for name, ch := range map[string]string{"Control": "\x01", "ZeroWidthSpace": "\u200b"} {
 		t.Run(name, func(t *testing.T) {
-			for cmd, move := range map[string]func(*text.Mark) bool{
+			for cmd, move := range map[string]func(*text.Line, int) (*text.Line, int){
 				"current": currentWord, "next": nextWord, "previous": previousWord,
 			} {
 				_, lines := contentLinesInFrame([]string{"ab" + ch + "cd ef"})
-				dot := text.MarkCreate(lines[0], 3, nil)
 				finished := make(chan struct{})
 				go func() {
 					defer close(finished)
-					move(dot)
+					move(lines[0], 3)
 				}()
 				select {
 				case <-finished:
@@ -969,9 +639,8 @@ func TestWordsAroundUndrawableCharacters(t *testing.T) {
 			}
 
 			_, lines := contentLinesInFrame([]string{"ab" + ch + "cd ef"})
-			dot := text.MarkCreate(lines[0], 3, nil)
-			require.True(t, nextWord(dot))
-			assert.Equal(t, 7, dot.Col, "the character is part of the word it sits in")
+			_, col := nextWord(lines[0], 3)
+			assert.Equal(t, 7, col, "the character is part of the word it sits in")
 		})
 	}
 }
@@ -979,15 +648,12 @@ func TestWordsAroundUndrawableCharacters(t *testing.T) {
 func TestWordsSeparatedByIdeographicSpace(t *testing.T) {
 	_, lines := contentLinesInFrame([]string{"\u4e00\u4e8c\u3000\u4e09\u56db\u3000x"})
 
-	dot := text.MarkCreate(lines[0], 1, nil)
-	require.True(t, nextWord(dot))
-	assert.Equal(t, 4, dot.Col, "the ideographic space should end the first word")
+	_, col := nextWord(lines[0], 1)
+	assert.Equal(t, 4, col, "the ideographic space should end the first word")
 
-	dot = text.MarkCreate(lines[0], 5, nil)
-	require.True(t, currentWord(dot))
-	assert.Equal(t, 4, dot.Col, "the current word should start after the ideographic space")
+	_, col = currentWord(lines[0], 5)
+	assert.Equal(t, 4, col, "the current word should start after the ideographic space")
 
-	dot = text.MarkCreate(lines[0], 7, nil)
-	require.True(t, previousWord(dot))
-	assert.Equal(t, 4, dot.Col)
+	_, col = previousWord(lines[0], 7)
+	assert.Equal(t, 4, col)
 }
