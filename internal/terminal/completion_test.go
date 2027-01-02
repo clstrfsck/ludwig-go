@@ -45,7 +45,7 @@ func TestCompletionPress(t *testing.T) {
 			[]press{{tab, "help", true}, {tab, "he", true}}},
 		{"AgreesByWholeCharacters", []string{"é1", "è2"}, "",
 			[]press{{tab, "é1", true}}},
-		{"LeavesOutWhatCannotBeTyped", []string{"a\n", "a\xff", "a-name-that-is-too-long", "ab"}, "a",
+		{"LeavesOutWhatCannotBeTyped", []string{"a\n", "a\xff", "a\u200b", "a-name-that-is-too-long", "ab"}, "a",
 			[]press{{tab, "ab", true}}},
 		{"TakesSpacesOfAnyKind", []string{"a\u00a0b\u3000c"}, "a",
 			[]press{{tab, "a\u00a0b\u3000c", true}}},

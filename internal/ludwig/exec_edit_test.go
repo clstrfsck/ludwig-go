@@ -264,6 +264,7 @@ func TestInsertInvisibleKeys(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			frame, ed, ft := commandFrame(t, "xyz")
+			terminal.NewIntroducer(CommandIntroducer)
 			putDot(frame, markPlace{1, 1})
 			for _, key := range tc.keys {
 				ft.Type(int(key))
