@@ -153,26 +153,17 @@ outerLoop:
 							break
 						}
 						if unicode.IsPrint(rune(key)) && key != CommandIntroducer {
-							col1 := frame.MarginRight
+							splitCol := frame.MarginRight
 							if key != ' ' {
-								for frame.Dot.Line.Str.Get(col1) != ' ' &&
-									col1 > frame.MarginLeft {
-									col1--
-								}
-								col2 := col1
-								for frame.Dot.Line.Str.Get(col2) == ' ' &&
-									col2 > frame.MarginLeft {
-									col2--
-								}
-								if col2 == frame.MarginLeft { // Line has only one word
-									col1 = frame.MarginRight // Split at right margin
+								if gap, _, ok := gapToSplitAt(frame, frame.Dot.Line, frame.MarginRight); ok {
+									splitCol = gap
 								}
 								terminal.TakeBackKey(key)
 							}
-							frame.Dot.Col = col1 + 1
+							frame.Dot.Col = splitCol + 1
 							frame.Marks[text.MarkEquals], _ = text.SplitLine(frame.Dot, 0, frame.Marks[text.MarkEquals])
 							frame.Marks[text.MarkEquals].Line.TrimBlanks()
-							frame.Dot.Col += frame.MarginRight - col1
+							frame.Dot.Col += frame.MarginRight - splitCol
 							text.FitTabs()
 							wrapping = true
 							continue outerLoop
