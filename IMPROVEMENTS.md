@@ -746,6 +746,27 @@ it as it is now.
 
 Size: small.
 
+### 32. Joining the help files in memory
+
+`help.Open` joins the file for a command set to `sharedHelp`, and parses the result. The
+joined copy, about 115 KB, is not needed, as `parse` only goes through it a line at a
+time.
+
+It is also made before `Open` looks for help it has already read, so each later call
+makes it again and throws it away, or for the old command set makes one for each set.
+`H` and completing its topics both call `Open`. Such a call takes 21 µs and allocates
+238 KB for the old command set, and 11 µs and 123 KB for the new one, when it need do
+nothing. The first call spends about 8 µs on each copy, but nearly 1 ms on parsing, so
+this is for tidiness more than speed.
+
+`parse` could take any number of sources, and add the entries of each to one map, with
+`Open` choosing them only once it knows that it must read the help. Go passes a string by
+reference, so nothing would be copied. Each source would start with a new parser, so a
+fence or comment left open at the end of one could not swallow the start of the next. A
+help file named by the environment is still used alone.
+
+What the help shows should not change. Size: small.
+
 ## Suggested order
 
 Items 1 to 4, 6 to 10, 13 to 16, 20, 21, 24, 25 and 27 to 29 are done, as are the five
@@ -754,7 +775,7 @@ limit is deferred until the tab ruler has an answer. Until then a longer line is
 still split when its file is read, and saving writes the added line breaks, the
 only item left where Ludwig changes a file without being asked.
 
-Items 17, 23, 26, 30 and 31 are independent of each other, and could each be a branch
+Items 17, 23, 26 and 30 to 32 are independent of each other, and could each be a branch
 at any time. All but 17 are small, and 23 is best done before anything else changes how
 undo keeps marks. Items 30 and 31 are bugs, or look like them, and 31 needs a decision
 first. Items 11 and 12 change how the screen is drawn and need
