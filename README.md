@@ -78,6 +78,9 @@ documentation, you can set the environment variables `LUD_HELPFILE` and
 `LUD_NEWHELPFILE` to point to the locations of the old and new command help
 files respectively.  They are in a small part of Markdown, which the comment at
 the top of [`internal/help/ludwighlp.md`](internal/help/ludwighlp.md) describes.
+Such a file is used alone, so one that starts as a copy of Ludwig's own help needs
+the entries in [`internal/help/sharedhlp.md`](internal/help/sharedhlp.md) added to
+it, which are the same for both command sets.
 
 ## Coverage
 

@@ -201,6 +201,7 @@ func TestOpen(t *testing.T) {
 		own, err := Open(false)
 		require.NoError(t, err)
 		assert.Equal(t, "MINE", own.Entry("ZZ").Title)
+		assert.Len(t, own.Entries(), 1, "the shared help is not added to it")
 	})
 	t.Run("MissingFileFallsBackToTheEmbeddedOne", func(t *testing.T) {
 		closedHelp(t)
@@ -223,7 +224,7 @@ func TestOpen(t *testing.T) {
 }
 
 func TestEmbeddedHelp(t *testing.T) {
-	for name, source := range map[string]string{"Old": oldHelp, "New": newHelp} {
+	for name, source := range map[string]string{"Old": oldHelp + sharedHelp, "New": newHelp + sharedHelp} {
 		t.Run(name, func(t *testing.T) {
 			entries, err := parse(source)
 			require.NoError(t, err)
@@ -255,8 +256,21 @@ func TestEmbeddedHelp(t *testing.T) {
 	}
 }
 
+func TestEntriesThatAreTheSameAreShared(t *testing.T) {
+	oldEntries, err := parse(oldHelp)
+	require.NoError(t, err)
+	newEntries, err := parse(newHelp)
+	require.NoError(t, err)
+
+	for key, entry := range oldEntries {
+		if other := newEntries[key]; other != nil {
+			assert.NotEqual(t, entry, other, "%s belongs in sharedhlp.md", key)
+		}
+	}
+}
+
 func TestEmbeddedHelpOnNarrowScreens(t *testing.T) {
-	for name, source := range map[string]string{"Old": oldHelp, "New": newHelp} {
+	for name, source := range map[string]string{"Old": oldHelp + sharedHelp, "New": newHelp + sharedHelp} {
 		t.Run(name, func(t *testing.T) {
 			entries, err := parse(source)
 			require.NoError(t, err)

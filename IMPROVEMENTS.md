@@ -666,39 +666,29 @@ Behaviour should not change. The tests in `undomarks_test.go` and the random edi
 in `TestUndoRedoAgainstSnapshots` cover both ways. If the result is no simpler,
 leave the code as it is and say so here.
 
-### 25. One copy of the help that both command sets share
+### 25. One copy of the help that both command sets share (done)
 
-`internal/help/ludwighlp.md` and `ludwignewhlp.md` are the help on the old and
-new command sets. About 1,480 lines that are not blank are in both, some 70% of
-each. 59 entries are the same in the two, 815 lines in all, and others differ only
-in the names of commands. A correction to any of these has to be made twice, and
-nothing says so if one is forgotten.
+Done: the 59 entries that were the same in `internal/help/ludwighlp.md` and
+`ludwignewhlp.md` are now only in `sharedhlp.md`, which `Open` reads with the file
+for the command set. What the help shows is unchanged. A help file named by
+`LUD_HELPFILE` or `LUD_NEWHELPFILE` is still used alone, as it may leave out entries
+on purpose. Tests check that no entry is in both the shared file and another, and
+that none is the same in the other two.
 
-- **The entries that are the same** could go in a third file, which `Open` reads
-  with the one for the command set. A help file named by `LUD_HELPFILE` or
-  `LUD_NEWHELPFILE` should still be used alone, as it may leave out entries on
-  purpose.
-- **The entries that nearly are** could stay as they are. Filling in the names of
-  commands would save more, but make the files harder to read and to change.
-- **A test** should check that no entry is in both the shared file and another, as
-  the second would silently replace the first.
-
-What the help shows should not change, which comparing every entry's rows before
-and after would prove.
-
-Size: small.
+Another 20 entries are in both files but differ, many only in the names of commands,
+so a correction to one of these still has to be made twice. Filling in the names
+would save that, but make the files harder to read and to change.
 
 ## Suggested order
 
-Items 1 to 4, 6 to 10, 13 to 16, 20 and 21 are done, as are the five steps of
+Items 1 to 4, 6 to 10, 13 to 16, 20, 21 and 25 are done, as are the five steps of
 item 19. The groundwork for **line length (item 18)** is done, but raising the
 limit is deferred until the tab ruler has an answer. Until then a longer line is
 still split when its file is read, and saving writes the added line breaks, the
 only item left where Ludwig changes a file without being asked.
 
-Items 5, 17, 23, 24 and 25 are independent of each other, and could each be a
+Items 5, 17, 23 and 24 are independent of each other, and could each be a
 branch at any time. Item 23 is small, and best done before anything else changes
-how undo keeps marks. Item 25 is small too, and best done before the help is next
-corrected. Items 11 and 12 change how the screen is drawn and need plans of
+how undo keeps marks. Items 11 and 12 change how the screen is drawn and need plans of
 their own. The clearer errors in item 19 are postponed, as they could change
 many system tests. Item 22 was rejected.
