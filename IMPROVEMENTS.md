@@ -490,51 +490,25 @@ was too full to take the character.
       second pass of the NFA, backwards from the longest match, with its own
       handling of contexts, marks and many matches on a line.
 
-24. **Line editing at prompts.** A reply can only be changed at its end:
-    characters are added there, BACKSPACE takes the last one off, and
-    LEFT-ARROW, RIGHT-ARROW, HOME and END only beep. A mistake near the start
-    of a long path or pattern means deleting everything after it, and
-    replies brought back by UP-ARROW, or left by `EP` or a query to be
-    corrected, are where that is most often wanted.
+24. **Line editing at prompts.** (Done.) A reply could only be changed at its
+    end, so a mistake near the start of a long path or pattern, or of an
+    earlier reply brought back by UP-ARROW, meant deleting everything after it.
+    LEFT-ARROW, RIGHT-ARROW, HOME and END now move a cursor along the reply,
+    and DELETE-CHAR, BACKSPACE, typing and pastes work at it.
 
-    | Key | What it would do |
-    |---|---|
-    | LEFT-ARROW, RIGHT-ARROW | Move the cursor one character |
-    | HOME, END | Move to the start or end of the reply |
-    | BACKSPACE | Delete the character before the cursor |
-    | DELETE-CHAR | Delete the character at the cursor |
-    | A character, a paste | Insert at the cursor |
-
-    RETURN would take the whole reply wherever the cursor is.
-
-    - **Where it goes.** `replyLine` in `internal/terminal/reply.go` needs a
-      cursor position. `add`, BACKSPACE and pastes work there, and `replace`
-      puts it at the end, so recall and completion behave as now.
-    - **Scrolling.** `tail` shows the end of a reply too long for the row. It
-      would have to show the part around the cursor instead, still without
-      splitting a wide character or starting with a combining mark. The
-      cursor should move over a character and its combining marks together.
-    - **Completion.** TAB completes the whole reply. The simplest rule is
-      that it does so wherever the cursor is, and leaves the cursor at the end.
-    - **Finding as typed.** With option `F`, `G`'s prompt handles keys first,
-      through `ReplyHelp.Key`, which is given the reply but not the cursor.
-      BACKSPACE there takes back the last key, TAB included, which has no
-      clear meaning once the middle of the target can be changed.
-    - **The prompt in the help.** `screenHelpPrompt` in
-      `internal/ludwig/screen.go` reads its reply with a loop of its own, so it
-      would not get any of this. It should use `replyLine` too, which would
-      leave one place that edits a reply. What differs there has to stay: a
-      space or a fourth character ends the reply, the keys that scroll do so
-      only while it is empty, and a resize keeps what is typed. HOME and END
-      would then scroll an empty reply and move within any other.
-    - **To decide:** whether to add the control keys that shells use, such as
-      CONTROL-A, -E, -K, -U and -W, and moving by words; and whether typing
-      always inserts, or follows the keyboard mode and can overtype.
-    - **Screen mode only.** Batch mode reads whole lines, so the system tests
-      are not affected.
-
-    Size: small to medium. Scrolling, finding as typed and the prompt in the
-    help are most of it.
+    - **Typing always inserts,** whatever the keyboard mode.
+    - **TAB and UP-ARROW** work on the whole reply, wherever the cursor is, and
+      leave it at the end.
+    - **Finding as typed.** With option `F`, BACKSPACE takes back the last key
+      only at the end of the target. Elsewhere it deletes the character
+      before the cursor. A change before the end counts as taking back the
+      characters after it and typing them again, so matches that TAB went to
+      before that point are kept.
+    - **The prompt in the help** uses the same `replyLine`, and keeps its own
+      rules: a space or a fourth character ends the reply, keys that scroll
+      do so only while it is empty, and a resize keeps what is typed.
+    - **Left out:** the control keys that shells use, such as CONTROL-A, -E,
+      -K, -U and -W, and moving by words.
 
 ## Internals
 
@@ -681,13 +655,13 @@ would save that, but make the files harder to read and to change.
 
 ## Suggested order
 
-Items 1 to 4, 6 to 10, 13 to 16, 20, 21 and 25 are done, as are the five steps of
+Items 1 to 4, 6 to 10, 13 to 16, 20, 21, 24 and 25 are done, as are the five steps of
 item 19. The groundwork for **line length (item 18)** is done, but raising the
 limit is deferred until the tab ruler has an answer. Until then a longer line is
 still split when its file is read, and saving writes the added line breaks, the
 only item left where Ludwig changes a file without being asked.
 
-Items 5, 17, 23 and 24 are independent of each other, and could each be a
+Items 5, 17 and 23 are independent of each other, and could each be a
 branch at any time. Item 23 is small, and best done before anything else changes
 how undo keeps marks. Items 11 and 12 change how the screen is drawn and need plans of
 their own. The clearer errors in item 19 are postponed, as they could change

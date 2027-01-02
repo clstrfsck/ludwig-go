@@ -732,6 +732,9 @@ frame COMMAND (if any) are placed in frame OOPS.
 - On long help items, `<SPACE>` will get more help on that item, and
   `<BACKSPACE>` goes back. The arrow keys, `<PAGE-UP>`, `<PAGE-DOWN>`, `<HOME>`
   and `<END>` also move through it.
+- Once part of a command name is typed, `<BACKSPACE>`, `<LEFT-ARROW>`,
+  `<RIGHT-ARROW>`, `<HOME>` and `<END>` change it as they do the reply to any
+  prompt.
 - Pressing space will eventually get you to Topic 0.
 
   0. Help for Ludwig users
