@@ -234,6 +234,7 @@ func TestEmbeddedHelp(t *testing.T) {
 			assert.Zero(t, strings.Count(source, "\n```")%2, "each fence is closed")
 
 			contents := strings.Join(textOf(entries[Contents].Rows(80, 1000)), "\n")
+			topicsInH := strings.Join(textOf(entries["H"].Rows(80, 1000)), "\n")
 			for key, entry := range entries {
 				assert.LessOrEqual(t, len(key), terminal.KeyLen, "the prompt takes no longer key")
 				if key >= "0" && key <= "9" {
@@ -241,6 +242,12 @@ func TestEmbeddedHelp(t *testing.T) {
 				}
 				if key >= "1" && key <= "9" {
 					assert.Contains(t, contents, key+". "+entry.Title)
+					title := entry.Title
+					if key == "7" {
+						// Its title differs between the command sets, which share H.
+						title = "Release Notes"
+					}
+					assert.Contains(t, topicsInH, "  "+key+". "+title)
 				}
 				for _, row := range entry.Rows(78, 22) {
 					assert.LessOrEqual(t, terminal.StringWidth(rowText(row)), MaxWidth, "%s: %s", key, rowText(row))
