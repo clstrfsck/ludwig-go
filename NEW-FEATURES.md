@@ -524,6 +524,9 @@ A few things that worked one way in the Pascal version work another way here:
 - A command that changes nothing, such as `0D`, or `D` past the end of a line, does
   not mark the frame as modified, so the file is not written again.  The Pascal
   version marked it.
+- `>YD` in the last paragraph deletes to the end of the frame and adds no empty
+  line there.  The Pascal version added one, or if the deletion started in
+  column 1, said that it could not split the null line.
 - In the new command set, `DP`, `0AP` and `-AP` with Dot in the indentation of a
   paragraph's first line start from that paragraph, and `@1AP` and `@1DP` treat
   a mark there in the same way.  The Pascal version started from the one before

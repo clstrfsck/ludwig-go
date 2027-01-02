@@ -73,17 +73,15 @@ func deleteWords(
 	})
 }
 
-// deleteWordsToEnd deletes the text from first, on an earlier line, to last, on the
-// null line. An empty line stays after any text that is left before first on its
-// line.
+// deleteWordsToEnd deletes the text from first to last, which is on the null line.
+// Dot and the other marks there stay on it, and are joined by those that were in
+// the text, as there is no text after last to keep on a line.
 func deleteWordsToEnd(frame, oops *Frame, first, last *text.Mark) error {
-	err := deleteBetween(frame, oops, first, last)
-	if last.Line.Next() != nil {
-		// This cannot fail, as there is no text after last to fit on a line.
-		end, _ := text.SplitLine(last, 1, nil)
-		text.MarkDestroy(end)
+	if err := deleteBetween(frame, oops, first, last); err != nil {
+		return err
 	}
-	return err
+	text.MarksShift(first.Line, first.Col, text.MaxStrLenP+1-first.Col, frame.LastLine(), 1)
+	return nil
 }
 
 // deleteWordsOverLines deletes the text from first to last, which are on different

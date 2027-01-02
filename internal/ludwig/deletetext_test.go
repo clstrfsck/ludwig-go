@@ -208,7 +208,7 @@ func TestDeletingToTheEndOfTheLastParagraph(t *testing.T) {
 		oops    []string
 	}{
 		{"FromTheStartOfALine", markPlace{3, 2}, []string{"one", ""}, markPlace{3, 1}, []string{"two three", "four"}},
-		{"FromInsideALine", markPlace{3, 5}, []string{"one", "", "two ", ""}, markPlace{4, 1}, []string{"three", "four"}},
+		{"FromInsideALine", markPlace{3, 5}, []string{"one", "", "two "}, markPlace{4, 1}, []string{"three", "four"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			forDeletionsInEachFrame(t, commandIn{">YD", ""}, func(t *testing.T, d deletion) {
@@ -231,6 +231,43 @@ func TestDeletingToTheEndOfTheLastParagraph(t *testing.T) {
 			})
 		})
 	}
+}
+
+func TestDeletingToTheEndMovesTheMarksWithDot(t *testing.T) {
+	forDeletionsInEachFrame(t, commandIn{">YD", ""}, func(t *testing.T, d deletion) {
+		places := map[markPlace]markPlace{
+			{1, 2}: {1, 2}, {1, 5}: {2, 1}, {1, 7}: {2, 1}, {2, 3}: {2, 1}, {3, 1}: {2, 1}, {3, 4}: {2, 4},
+		}
+		d.fill(t, []string{"two three", "four"}, markPlace{1, 7})
+		marks := map[markPlace]*text.Mark{}
+		for from := range places {
+			marks[from] = text.MarkCreate(d.frame.LineFromNumber(from[0]), from[1], nil)
+			d.frame.Marks[len(marks)] = marks[from]
+		}
+
+		require.True(t, d.run(t), d.ft.Messages())
+
+		for from, want := range places {
+			assert.Equal(t, want, placeOf(marks[from]), "the mark at %v", from)
+		}
+		assert.Equal(t, markPlace{2, 1}, placeOf(d.frame.Dot))
+		assert.Equal(t, markPlace{2, 1}, placeOf(d.frame.Marks[text.MarkModified]))
+		require.True(t, d.frame.Undo())
+		for from := range places {
+			assert.Equal(t, from, placeOf(marks[from]), "undone")
+		}
+	})
+}
+
+func TestTextInsertedAfterDeletingToTheEndGoesOnALineOfItsOwn(t *testing.T) {
+	frame, ed, ft := commandFrame(t, "two three", "four")
+	putDot(frame, markPlace{1, 5})
+
+	_, ok := runCommands(t, frame, ed, ">YD I'X'")
+
+	require.True(t, ok, ft.Messages())
+	assert.Equal(t, []string{"two ", "X"}, frameText(frame))
+	assert.Equal(t, markPlace{2, 2}, placeOf(frame.Dot))
 }
 
 func TestDeletingNoWordsGoesToTheStartOfTheWord(t *testing.T) {
