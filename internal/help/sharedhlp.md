@@ -682,7 +682,7 @@ closes the global input file.  There may only be one global input file.
 
 Closes and deletes the global output file.
 
-**LEADING PARAMETER:** `[none,   ,   ,    ,    ,   ,   ,   ] FK`
+**LEADING PARAMETER:** `[none,   ,   ,    ,    ,   ,   ,   ] FGK`
 
 # FGO FILE OUTPUT (global)
 

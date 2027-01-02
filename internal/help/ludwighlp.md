@@ -226,13 +226,13 @@ action of keys.
 | `<RETURN>`    | Carriage Return | Places Dot on next line on margin or indent  |
 | `<LINEFEED>`  | Cursor Down     | Moves Dot to next line                       |
 | `<TAB>`       | Tab             | Goes to the next tab stop, or inserts space  |
-| `<BACKSPACE>` | Backspace       | Moves Dot to left                            |
+| `<BACKSPACE>` | Backspace       | Same as `<DELETE>`                           |
 | `<DELETE>`    | Delete          | Delete the previous character, move Dot left |
 | `<BACKTAB>`   | Backtab         | Moves Dot to the previous tab stop           |
-| Left  Arrow   | Cursor Left     | Moves Dot to left (same as Backspace)        |
+| Left  Arrow   | Cursor Left     | Moves Dot to left                            |
 | Right Arrow   | Cursor Right    | Moves Dot to right                           |
-| Up    Arrow   | Cursor Up       | Moves Dot to next line                       |
-| Down  Arrow   | Cursor Down     | Moves Dot to previous line                   |
+| Up    Arrow   | Cursor Up       | Moves Dot to previous line                   |
+| Down  Arrow   | Cursor Down     | Moves Dot to next line                       |
 | Home          | Cursor Home     | Moves Dot to the home position               |
 
 # 4 Trailing Parameters
@@ -1279,11 +1279,11 @@ terminal.  If the compilation of the command procedure fails, the command
 aborts and errors are reported in the same way as by the Execute EX command.
 This command is allowed only in screen mode.
 
-If the command procedure consists of a single I or O command, it is
-necessary to put the command in ( ).  For example
+A key can be mapped onto a single I or O command, and then puts in its text.
+For example
 
 ```
-uk/keypad-2/(i"2")/
+uk/function-5/i"text"/
 ```
 
 **LEADING PARAMETER:** `[none,   ,   ,    ,    ,   ,   ,   ] UK`

@@ -263,6 +263,25 @@ func TestEmbeddedHelp(t *testing.T) {
 	}
 }
 
+func TestLeadingParametersNameTheirEntry(t *testing.T) {
+	line := regexp.MustCompile("(?m)^(?:# (\\S+) .*|\\*\\*LEADING PARAMETER:\\*\\*.*\\] *(\\S+?) *`+)$")
+	for name, source := range map[string]string{"Old": oldHelp, "New": newHelp, "Shared": sharedHelp} {
+		t.Run(name, func(t *testing.T) {
+			var key string
+			checked := 0
+			for _, match := range line.FindAllStringSubmatch(source, -1) {
+				if match[1] != "" {
+					key = match[1]
+					continue
+				}
+				assert.Equal(t, key, match[2])
+				checked++
+			}
+			assert.NotZero(t, checked)
+		})
+	}
+}
+
 func TestEntriesThatAreTheSameAreShared(t *testing.T) {
 	oldEntries, err := parse(oldHelp)
 	require.NoError(t, err)

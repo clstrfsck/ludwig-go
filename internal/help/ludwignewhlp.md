@@ -238,8 +238,8 @@ action of keys.
 | `<BACKTAB>`   | Backtab         | Moves Dot to the previous tab stop           |
 | Left  Arrow   | Keyboard Left   | Moves Dot to left (same as Backspace)        |
 | Right Arrow   | Keyboard Right  | Moves Dot to right                           |
-| Up    Arrow   | Keyboard Up     | Moves Dot to next line                       |
-| Down  Arrow   | Keyboard Down   | Moves Dot to previous line                   |
+| Up    Arrow   | Keyboard Up     | Moves Dot to previous line                   |
+| Down  Arrow   | Keyboard Down   | Moves Dot to next line                       |
 | Home          | Keyboard Home   | Moves Dot to the home position               |
 
 # 4 Trailing Parameters
@@ -1130,7 +1130,7 @@ command procedure may contain multiple lines of text.
 
 The command will fail if the key name is not supported by the user's
 terminal.  If the compilation of the command procedure fails, the command
-aborts and errors are reported in the same way as by the Execute EX command.
+aborts and errors are reported in the same way as by the Execute SX command.
 This command is allowed only in screen mode.
 
 **LEADING PARAMETER:** `[none,   ,   ,    ,    ,   ,   ,   ] KM`
@@ -1501,7 +1501,7 @@ and `-AC` DC when in insert mode.
 
 A tab just before Dot is taken as one character.
 
-**LEADING PARAMETER:** `[none, + ,   , +n ,    , > ,   ,   ] KZ`
+**LEADING PARAMETER:** `[none, + ,   , +n ,    , > ,   ,   ] KX`
 
 # \ COMMAND
 
