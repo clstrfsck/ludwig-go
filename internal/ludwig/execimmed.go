@@ -67,6 +67,8 @@ func executeImmedScreen(frame *Frame, ed *Editor) {
 		} else {
 			var end typingEnd
 			end, jammed = takeTyping(frame, jammed)
+			// typingInterrupted needs no case, as the interrupt is still pending
+			// and so stops a command from running below.
 			switch end {
 			case typingWrapped:
 				wrapping = true
@@ -165,14 +167,11 @@ func takeTyping(frame *Frame, jammed bool) (end typingEnd, nowJammed bool) {
 		}
 
 		// Typing stops at the right margin and the edge of the screen.
-		tmpScrCol := dotCell(frame)
 		inputLen := text.MaxStrLenP - frame.Dot.Col
 		if frame.Dot.Col <= frame.MarginRight {
 			inputLen = frame.MarginRight - frame.Dot.Col + 1
 		}
-		if inputLen > textWidth(frame)+1-tmpScrCol {
-			inputLen = textWidth(frame) + 1 - tmpScrCol
-		}
+		inputLen = min(inputLen, textWidth(frame)+1-dotCell(frame))
 
 		// A key about to be typed needs the null line past the end of
 		// the frame made real, and any shown matches or selection
