@@ -9,7 +9,7 @@ import (
 
 // charcmdInsert handles character insertion commands
 func charcmdInsert(frame *Frame, rept LeadParam, count int, fromSpan bool) (result bool) {
-	cmdStatus, changed := false, false
+	cmdStatus := false
 	if rept == LeadParamMinus {
 		rept = LeadParamNInt
 	}
@@ -23,15 +23,14 @@ func charcmdInsert(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 	}
 
 	saved := saveDotLine(frame)
+	edits := frame.Edits()
 	var eqlCol int
 
 	defer func() {
 		if saved.restoreIfAbandoned(frame) {
 			cmdStatus = false
 		} else if cmdStatus {
-			if changed {
-				frame.ModifiedAtDot()
-			}
+			frame.ModifiedAtDotSince(edits)
 			frame.Marks[text.MarkEquals] = text.MarkCreate(frame.Dot.Line, eqlCol, frame.Marks[text.MarkEquals])
 		}
 		result = cmdStatus || !fromSpan
@@ -51,7 +50,6 @@ func charcmdInsert(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 				frame.Dot.Col -= count
 			}
 			cmdStatus = true
-			changed = changed || count > 0
 		}
 		if fromSpan {
 			return
@@ -108,17 +106,16 @@ func charRange(dotCol int, rept LeadParam, count int) (from, length int, ok bool
 
 // charcmdDelete handles character deletion commands
 func charcmdDelete(frame *Frame, rept LeadParam, count int, fromSpan bool) (result bool) {
-	cmdStatus, changed := false, false
+	cmdStatus := false
 	var saved *savedLine
 	if !fromSpan {
 		saved = saveDotLine(frame)
 	}
+	edits := frame.Edits()
 
 	defer func() {
 		if cmdStatus {
-			if changed {
-				frame.ModifiedAtDot()
-			}
+			frame.ModifiedAtDotSince(edits)
 			if frame.Marks[text.MarkEquals] != nil {
 				frame.Marks[text.MarkEquals] = text.MarkDestroy(frame.Marks[text.MarkEquals])
 			}
@@ -142,9 +139,7 @@ func charcmdDelete(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 			line := frame.Dot.Line
 			oldUsed := line.Used
 			to := from + length
-			if text.DeleteChars(frame.Dot, count) {
-				changed = true
-			}
+			text.DeleteChars(frame.Dot, count)
 			text.MarksSqueeze(line, from, line, to)
 			text.MarksShift(line, to, text.MaxStrLenP-to+1, line, from)
 
@@ -207,14 +202,12 @@ func charcmdRubout(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 	if !fromSpan {
 		saved = saveDotLine(frame)
 	}
+	edits := frame.Edits()
 	var eqlCol int
-	changed := false
 
 	defer func() {
 		if cmdStatus {
-			if changed {
-				frame.ModifiedAtDot()
-			}
+			frame.ModifiedAtDotSince(edits)
 			frame.Marks[text.MarkEquals] = text.MarkCreate(frame.Dot.Line, eqlCol, frame.Marks[text.MarkEquals])
 		}
 		result = cmdStatus || !fromSpan
@@ -233,9 +226,7 @@ func charcmdRubout(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 			atEnd := frame.Dot.Col > line.Used
 			frame.Dot.Col -= count
 			if atEnd {
-				if text.DeleteChars(frame.Dot, count) {
-					changed = true
-				}
+				text.DeleteChars(frame.Dot, count)
 				if line.ScrRowNr() != 0 {
 					Screen.drawLine(line)
 				}
@@ -244,7 +235,6 @@ func charcmdRubout(frame *Frame, rept LeadParam, count int, fromSpan bool) (resu
 					return
 				}
 				frame.Dot.Col -= count
-				changed = changed || count > 0
 			}
 			cmdStatus = true
 		}

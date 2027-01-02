@@ -725,7 +725,11 @@ alone, in both command sets. Besides those first listed, `0D`, `@D` with Dot at 
 
 What else these commands do is unchanged, and so is whether they succeed. One that
 replaces text with the same text, such as `*U` on upper case or `ST` of a span to where
-it is, still marks the frame.
+it is, still marks the frame. Each frame counts the edits made to its text, and a
+command marks the frame if the count has gone up since it started.
+
+Two commands that changed text without marking the frame now do: `EP'T=R'`, which deletes
+the ruler line, and the `Y` commands when they trim blanks from a line and then fail.
 
 ### 31. The paragraph commands when Dot is in an indentation
 
@@ -755,6 +759,44 @@ such as from `H` or from completing its topics, allocates nothing, where it took
 of one cannot swallow the start of the next. What the help shows is unchanged, and a
 help file named by the environment is still used alone.
 
+### 33. Duplicated code in the commands that delete
+
+Several commands each have their own copy of the same steps:
+
+- **Moving text to OOPS.** `@D`, `SA`, `YD`, `DW` and `DP` each put the end of the
+  OOPS span at the end of its frame, then call `text.Move` with the same seven
+  arguments but for the marks the text is between. One function that takes those two
+  marks would serve all five.
+- **Putting two marks in order.** `execDeleteChar`, `wordDeleteWord`,
+  `newwordDeleteWord` and `newwordDeleteParagraph` compare line numbers and columns, and
+  swap the marks by hand. `inOrder` in `selection.go` does the same.
+- **Deleting words.** `wordDeleteWord` and `newwordDeleteWord` are the same but for how
+  they find the words, and that `YD` refuses a mark. They could share all that follows
+  the move of Dot.
+
+In frame OOPS itself, `@D` marks the frame as modified but `YD`, `DW` and `DP` do not.
+Sharing the code would settle that one way, which should be to mark it.
+
+Otherwise behaviour should not change. Size: small.
+
+### 34. Marks and results that are hard to follow
+
+Two habits from the original make the commands harder to read than they need be:
+
+- **Assigning marks back.** `MarkCreate` moves a mark if it is given one and makes one if
+  not, so about 145 calls have the form `x = MarkCreate(line, col, x)`. Functions such as
+  `Move` and `SplitLine` take marks only to return them, and losing one that is returned
+  is a bug that nothing reports. A method that moves a mark that exists, with
+  `MarkCreate` only for new ones, would say which is meant. Dot always exists, so its
+  moves are the place to start.
+- **Results changed in `defer`.** `charcmdInsert`, `charcmdDelete` and `charcmdRubout`
+  set the marks and their result in a deferred function, from a `cmdStatus` set in the
+  loop, so what each `return` gives is not to be seen where it is. Running the loop in
+  a function of its own, and setting the marks after it, would show it.
+
+Behaviour should not change. The first touches most of the commands, so it is best done a
+file at a time. Size: medium.
+
 ## Suggested order
 
 Items 1 to 4, 6 to 10, 13 to 16, 20, 21, 24, 25, 27 to 30 and 32 are done, as are the
@@ -763,9 +805,10 @@ the limit is deferred until the tab ruler has an answer. Until then a longer lin
 still split when its file is read, and saving writes the added line breaks, the only
 item left where Ludwig changes a file without being asked.
 
-Items 17, 23, 26 and 31 are independent of each other, and could each be a branch
-at any time. All but 17 are small, and 23 is best done before anything else changes how
-undo keeps marks. Item 31 looks like a bug, and needs a decision first. Items 11 and 12
-change how the screen is drawn and need plans of their own. The clearer errors in item 19
-are postponed, as they could change many system tests. Item 5 is on hold, and item 22 was
+Items 17, 23, 26, 31, 33 and 34 are independent of each other, and could each be a branch
+at any time. All but 17 and 34 are small, and 23 is best done before anything else
+changes how undo keeps marks. Item 33 is best done before 34, as it leaves less to
+change. Item 31 looks like a bug, and needs a decision first. Items 11 and 12 change how
+the screen is drawn and need plans of their own. The clearer errors in item 19 are
+postponed, as they could change many system tests. Item 5 is on hold, and item 22 was
 rejected.

@@ -230,6 +230,7 @@ outerLoop:
 			}
 		}
 
+		edits := frame.Edits()
 		length := frame.Marks[text.MarkEquals].Col - frame.Dot.Col
 		if length < 0 {
 			frame.Dot.Col = frame.Marks[text.MarkEquals].Col
@@ -279,9 +280,7 @@ outerLoop:
 			frame.Marks[text.MarkEquals].Col,
 			oldEquals,
 		)
-		if length > 0 || tpar2.Len > 0 || tpar2.Con != nil {
-			frame.ModifiedAtDot()
-		}
+		frame.ModifiedAtDotSince(edits)
 		count--
 	}
 

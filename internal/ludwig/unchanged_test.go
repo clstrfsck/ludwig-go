@@ -3,6 +3,7 @@
 package ludwig
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -223,16 +224,127 @@ func TestMultilineLayoutMarksWhereItEndsIfAnyLineChanges(t *testing.T) {
 	assertMarkAt(t, frame.Marks[text.MarkModified], frame.LastLine(), 1)
 }
 
-func TestTypingACommandThatChangesNothing(t *testing.T) {
+func TestTypingDeletes(t *testing.T) {
 	for _, tc := range []struct {
+		name     string
 		col      int
+		keys     string
+		want     string
 		modified bool
-	}{{8, false}, {3, true}} {
-		frame, _, ft := unchangedFrame(t, true, modeInsert, 1, tc.col)
-		ft.TypeString("A")
+	}{
+		{"past the end", 8, "A", "one two", false},
+		{"past the end again", 8, "DA", "one two", false},
+		{"in the text", 3, "A", "on two", true},
+		{"at the end, then past it", 7, "DA", "one tw", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			frame, _, ft := unchangedFrame(t, true, modeInsert, 1, tc.col)
+			ft.TypeString(tc.keys)
 
-		assert.True(t, charcmdDelete(frame, LeadParamNone, 1, false))
+			assert.True(t, charcmdDelete(frame, LeadParamNone, 1, false))
 
-		assert.Equal(t, tc.modified, frame.TextModified)
+			assert.Equal(t, tc.want, frameText(frame)[0])
+			assert.Equal(t, tc.modified, frame.TextModified)
+		})
+	}
+}
+
+func TestLayoutModifiesOnlyIfItChangesTheText(t *testing.T) {
+	centred, right := strings.Repeat(" ", 6)+"one two", strings.Repeat(" ", 13)+"one two"
+	tooLong := strings.Repeat("x", 25)
+	for _, tc := range []struct {
+		name    string
+		command commandIn
+		lines   []string
+		line    int
+		want    []string
+		ok      bool
+	}{
+		{"centred", commandIn{"YC", "TFC"}, []string{centred}, 1, []string{centred}, true},
+		{"centred with blanks", commandIn{"YC", "TFC"}, []string{centred + "  "}, 1, []string{centred}, true},
+		{"at the right", commandIn{"YR", "TFR"}, []string{right}, 1, []string{right}, true},
+		{"left with blanks", commandIn{"YL", "TFL"}, []string{"one two  "}, 1, []string{"one two"}, true},
+		{"squeezed with blanks", commandIn{"YS", "TFS"}, []string{"one two  "}, 1, []string{"one two"}, true},
+		{"justified with blanks", commandIn{"YJ", "TFJ"}, []string{"one two  "}, 1, []string{"one two"}, true},
+		{"filled with blanks", commandIn{"YF", "TFF"}, []string{"one two  "}, 1, []string{"one two"}, true},
+		{"filled before a full line", commandIn{"YF", "TFF"},
+			[]string{"one two three four", "next"}, 1, []string{"one two three four", "next"}, true},
+		{"filled, indenting the next line", commandIn{"YF", "TFF"},
+			[]string{"one two three four", "  next"}, 1, []string{"one two three four", "next"}, true},
+		{"filled, indenting the line", commandIn{"YF", "TFF"},
+			[]string{"one two three four", "  next"}, 2, []string{"one two three four", "next"}, true},
+		{"fill failing", commandIn{"YF", "TFF"}, []string{tooLong}, 1, []string{tooLong}, false},
+		{"fill failing after trimming", commandIn{"YF", "TFF"}, []string{tooLong + "  "}, 1, []string{tooLong}, false},
+		{"justify failing after trimming", commandIn{"YJ", "TFJ"},
+			[]string{tooLong + "  ", "next"}, 1, []string{tooLong, "next"}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			tc.command.forEachSet(t, func(t *testing.T, old bool, command string) {
+				t.Cleanup(text.EndStep)
+				frame, ed, _ := commandFrame(t, tc.lines...)
+				loadCommands(old)
+				frame.MarginLeft, frame.MarginRight = 1, 20
+				frame.Dot = text.MarkCreate(frame.LineFromNumber(tc.line), 1, frame.Dot)
+				frame.TextModified = false
+
+				_, ok := runLines(t, frame, ed, command)
+
+				assert.Equal(t, tc.ok, ok)
+				assert.Equal(t, tc.want, frameText(frame))
+				assert.Equal(t, !slices.Equal(tc.lines, tc.want), frame.TextModified)
+			})
+		})
+	}
+}
+
+func TestReplacingNothingByLinesModifies(t *testing.T) {
+	frame, ed, _ := unchangedFrame(t, true, modeInsert, 1, 1)
+
+	_, ok := runLines(t, frame, ed, "R`<`\n`")
+
+	require.True(t, ok)
+	assert.Equal(t, []string{"", "one two"}, frameText(frame)[:2])
+	assert.True(t, frame.TextModified)
+}
+
+func TestUsingARulerModifies(t *testing.T) {
+	frame, ed, _ := commandFrame(t, "L   T   R", "text")
+	t.Cleanup(text.EndStep)
+	frame.TextModified = false
+
+	_, ok := runLines(t, frame, ed, "EP'T=R'")
+
+	require.True(t, ok)
+	assert.Equal(t, []string{"text"}, frameText(frame))
+	assert.True(t, frame.TextModified)
+	assertMarkAt(t, frame.Marks[text.MarkModified], frame.FirstLine(), 1)
+}
+
+func TestChangingOopsItself(t *testing.T) {
+	for _, tc := range []struct {
+		command  string
+		want     []string
+		modified bool
+	}{
+		{"@1D", []string{"deleted"}, false},
+		{"3J @1D", []string{"eted"}, true},
+		{"SA'oops''", nil, true},
+	} {
+		t.Run(tc.command, func(t *testing.T) {
+			frame, ed, _ := commandFrame(t, "deleted text")
+			t.Cleanup(text.EndStep)
+			_, ok := runLines(t, frame, ed, "M 7J @1D")
+			require.True(t, ok)
+			oops := ed.oopsFrame()
+			oops.Dot = text.MarkCreate(oops.FirstLine(), 1, oops.Dot)
+			oops.Marks[1] = text.MarkCreate(oops.FirstLine(), 1, oops.Marks[1])
+			oops.TextModified = false
+
+			_, ok = runLines(t, oops, ed, tc.command)
+
+			require.True(t, ok)
+			assert.Equal(t, tc.want, frameText(oops))
+			assert.Equal(t, tc.modified, oops.TextModified)
+		})
 	}
 }

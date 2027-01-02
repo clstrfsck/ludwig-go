@@ -490,6 +490,7 @@ func (f *Frame) positionOf(m *Mark) position {
 // frame.
 func recordInject(first *Line, count int) {
 	frame := first.Frame()
+	frame.edits++
 	if h := frame.recorder(); h != nil {
 		h.add(change{kind: linesInjected, line: first.Number(), count: count}, frame.SpaceLimit)
 	}
@@ -499,6 +500,7 @@ func recordInject(first *Line, count int) {
 // frame, before they are taken out.
 func recordExtract(first, last *Line) {
 	frame := first.Frame()
+	frame.edits++
 	if h := frame.recorder(); h != nil {
 		texts, breaks := contentsBetween(first, last)
 		h.add(change{kind: linesExtracted, line: first.Number(), texts: texts, breaks: breaks}, frame.SpaceLimit)

@@ -215,11 +215,10 @@ func InsertTpar(tp *TPar, beforeMark *Mark, equalsMark *Mark) (*Mark, error) {
 }
 
 // DeleteChars deletes count characters at dot, closing up the rest of the
-// line, and reports whether there was any text to delete. What is left of a tab
-// it takes part of becomes spaces. Unlike Remove, it leaves the line's marks
-// where they are, and it does not redraw the line.
-func DeleteChars(dot *Mark, count int) bool {
-	return dot.Line.eraseChars(dot.Col, count)
+// line. What is left of a tab it takes part of becomes spaces. Unlike Remove,
+// it leaves the line's marks where they are, and it does not redraw the line.
+func DeleteChars(dot *Mark, count int) {
+	dot.Line.eraseChars(dot.Col, count)
 }
 
 // eraseChars takes size characters out of line from col, closing up the rest
@@ -312,9 +311,9 @@ func textInterRemove(markOne *Mark, markTwo *Mark) bool {
 	return true
 }
 
-// IsTextBetween reports whether there is any text, or a line break, from first
+// isTextBetween reports whether there is any text, or a line break, from first
 // to last. Columns past the end of a line are not text.
-func IsTextBetween(first, last *Mark) bool {
+func isTextBetween(first, last *Mark) bool {
 	if first.Line != last.Line {
 		return true
 	}
@@ -600,7 +599,7 @@ func Move(
 ) (*Mark, *Mark, error) {
 	if count > 0 {
 		oneLine := markOne.Line == markTwo.Line
-		isText := IsTextBetween(markOne, markTwo)
+		isText := isTextBetween(markOne, markTwo)
 		// Columns past the end of a line become blanks before text, and make
 		// a line of the null line.
 		makesText := isText || markOne.Col < markTwo.Col && (dst.Col <= dst.Line.Used || dst.Line.Next() == nil)

@@ -44,11 +44,9 @@ func execDeleteChar(s *execState) {
 			)
 			s.cmdSuccess = s.cmdErr == nil
 		} else {
-			isText := text.IsTextBetween(theOtherMark, s.theMark)
+			edits := s.currentFrame.Edits()
 			s.cmdSuccess = text.Remove(theOtherMark, s.theMark)
-			if isText {
-				s.currentFrame.ModifiedAtDot()
-			}
+			s.currentFrame.ModifiedAtDotSince(edits)
 		}
 	}
 }

@@ -69,7 +69,7 @@ func changeCaseToMark(frame *Frame, command Commands, mark *text.Mark) bool {
 	// The mark may be the Equals or the Modified mark, which are about to move.
 	from, to := *frame.Dot, *mark
 	first, last := inOrder(&from, &to)
-	changed := false
+	edits := frame.Edits()
 	for line := first.Line; line != nil; line = line.Next() {
 		firstCol, endCol := 1, line.Used+1
 		if line == first.Line {
@@ -85,7 +85,6 @@ func changeCaseToMark(frame *Frame, command Commands, mark *text.Mark) bool {
 			if !text.Overtype(true, 1, str, count, frame.Dot) {
 				return false
 			}
-			changed = true
 		}
 		if line == last.Line {
 			break
@@ -93,15 +92,13 @@ func changeCaseToMark(frame *Frame, command Commands, mark *text.Mark) bool {
 	}
 	frame.Dot = text.MarkCreate(to.Line, to.Col, frame.Dot)
 	frame.Marks[text.MarkEquals] = text.MarkCreate(from.Line, from.Col, frame.Marks[text.MarkEquals])
-	if changed {
-		frame.ModifiedAt(to.Line, to.Col)
-	}
+	frame.ModifiedAtDotSince(edits)
 	return true
 }
 
 // caseDittoCommand handles case change and ditto commands
 func caseDittoCommand(frame *Frame, command Commands, rept LeadParam, count int, fromSpan bool) bool {
-	cmdStatus, changed := false, false
+	cmdStatus := false
 	insert := (command == CmdDittoUp || command == CmdDittoDown) &&
 		((editMode == modeInsert) ||
 			((editMode == modeCommand) && (previousMode == modeInsert)))
@@ -111,6 +108,7 @@ func caseDittoCommand(frame *Frame, command Commands, rept LeadParam, count int,
 	if !fromSpan {
 		saved = saveDotLine(frame)
 	}
+	edits := frame.Edits()
 
 	kind := commandKindOf(command)
 	var otherLine *text.Line
@@ -197,7 +195,6 @@ func caseDittoCommand(frame *Frame, command Commands, rept LeadParam, count int,
 			// Reposition dot
 			frame.Dot.Col = newCol
 			cmdStatus = true
-			changed = changed || length > 0
 		}
 
 		if fromSpan {
@@ -247,9 +244,7 @@ func caseDittoCommand(frame *Frame, command Commands, rept LeadParam, count int,
 	}
 
 	if cmdStatus {
-		if changed {
-			frame.ModifiedAtDot()
-		}
+		frame.ModifiedAtDotSince(edits)
 		frame.Marks[text.MarkEquals] = text.MarkCreate(
 			frame.Dot.Line,
 			oldDotCol,

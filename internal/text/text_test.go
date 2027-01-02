@@ -284,6 +284,19 @@ func TestMoveText(t *testing.T) {
 		assert.Equal(t, []string{"abcd", "efgh", ""}, lineTexts(frame))
 		assert.False(t, frame.TextModified)
 	})
+
+	t.Run("a move interrupted once made still modifies", func(t *testing.T) {
+		interrupted := Interrupted
+		Interrupted = func() bool { return true }
+		t.Cleanup(func() { Interrupted = interrupted })
+		from, to := loadedFrame("abcd"), loadedFrame("efgh")
+		_, _, err := Move(false, 1, marksOn(from)(1, 1), marksOn(from)(1, 3), marksOn(to)(1, 5), nil, nil)
+		assert.ErrorIs(t, err, ErrQuiet)
+		assert.Equal(t, []string{"cd", ""}, lineTexts(from))
+		assert.Equal(t, []string{"efghab", ""}, lineTexts(to))
+		assert.True(t, from.TextModified)
+		assert.True(t, to.TextModified)
+	})
 }
 
 func TestInsertTpar(t *testing.T) {

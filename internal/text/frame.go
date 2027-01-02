@@ -15,10 +15,12 @@ type Frame struct {
 	SpaceLimit   int
 	SpaceLeft    int
 	TextModified bool
-	MarginLeft   int
-	MarginRight  int
-	Options      FrameOptions
-	Indent       Indentation
+	// edits counts the changes made to the text.
+	edits       int
+	MarginLeft  int
+	MarginRight int
+	Options     FrameOptions
+	Indent      Indentation
 	// TabWidth is how far apart the tab stops of the frame's file are, or 0
 	// for DefaultTabWidth.
 	TabWidth int
@@ -228,10 +230,23 @@ func (f *Frame) ModifiedAtDot() {
 	f.ModifiedAt(f.Dot.Line, f.Dot.Col)
 }
 
-// KeepingModified runs edit, which must leave the frame's text as it was, and
-// puts back the modified flag and the Modified mark.
-func (f *Frame) KeepingModified(edit func()) {
+// Edits returns a count that goes up whenever the frame's text is edited, even to
+// what it was before.
+func (f *Frame) Edits() int {
+	return f.edits
+}
+
+// ModifiedAtDotSince is ModifiedAtDot if the frame's text has been edited since
+// Edits returned edits, and otherwise does nothing.
+func (f *Frame) ModifiedAtDotSince(edits int) {
+	if f.edits != edits {
+		f.ModifiedAtDot()
+	}
+}
+
+// KeepModified returns a function that puts back the modified flag and the
+// Modified mark as they are now, for an edit that leaves the text as it was.
+func (f *Frame) KeepModified() (restore func()) {
 	before := f.state()
-	edit()
-	f.restoreModified(before)
+	return func() { f.restoreModified(before) }
 }

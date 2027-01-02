@@ -34,3 +34,39 @@ func TestModifiedAt(t *testing.T) {
 	assert.Equal(t, 2, mark.Col)
 	assert.NotContains(t, second.Marks(), mark)
 }
+
+func TestEdits(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		edit  func(frame *Frame, at func(line, col int) *Mark)
+		edits bool
+	}{
+		{"inserting", func(_ *Frame, at func(int, int) *Mark) { InsertSpaces(1, at(1, 2)) }, true},
+		{"inserting nothing", func(_ *Frame, at func(int, int) *Mark) { InsertSpaces(0, at(1, 2)) }, false},
+		{"overtyping the same text", func(_ *Frame, at func(int, int) *Mark) {
+			Overtype(true, 1, NewStrFrom("ab"), 2, at(1, 1))
+		}, true},
+		{"deleting", func(_ *Frame, at func(int, int) *Mark) { DeleteChars(at(1, 2), 1) }, true},
+		{"deleting past the end", func(_ *Frame, at func(int, int) *Mark) { DeleteChars(at(1, 5), 1) }, false},
+		{"putting in a line", func(frame *Frame, _ func(int, int) *Mark) {
+			LinesInject(LinesCreate(1), frame.FirstLine())
+		}, true},
+		{"taking out a line", func(frame *Frame, _ func(int, int) *Mark) {
+			LinesExtract(frame.FirstLine(), frame.FirstLine())
+		}, true},
+		{"moving a mark", func(_ *Frame, at func(int, int) *Mark) { MarkDestroy(at(1, 2)) }, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			frame := loadedFrame("abcd", "efgh")
+			frame.Dot = MarkCreate(frame.FirstLine(), 1, frame.Dot)
+			at := marksOn(frame)
+			before := frame.Edits()
+
+			tc.edit(frame, at)
+			frame.ModifiedAtDotSince(before)
+
+			assert.Equal(t, tc.edits, frame.Edits() != before)
+			assert.Equal(t, tc.edits, frame.TextModified)
+		})
+	}
+}
