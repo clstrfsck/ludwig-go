@@ -487,70 +487,12 @@ func wordAdvanceWord(frame *Frame, rept LeadParam, count int) error {
 	return nil
 }
 
-// wordDeleteWord deletes words at cursor.
-// Note that frameOops must not be nil.
-func wordDeleteWord(frame *Frame, frameOops *Frame, rept LeadParam, count int) error {
-	var oldPos *text.Mark
-	var here *text.Mark
-	var theOtherMark *text.Mark
-	defer func() {
-		oldPos = text.MarkDestroy(oldPos)
-		here = text.MarkDestroy(here)
-		theOtherMark = text.MarkDestroy(theOtherMark)
-	}()
-
+// wordDeleteWord deletes the words that wordAdvanceWord goes over.
+func wordDeleteWord(frame, oops *Frame, rept LeadParam, count int) error {
 	if rept == LeadParamMarker {
 		return MsgSyntaxError
 	}
-	oldPos = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, oldPos)
-	// Get to beginning of word if in middle
-	if err := wordAdvanceWord(frame, LeadParamPInt, 0); err != nil {
-		return err
-	}
-	here = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, here)
-	if err := wordAdvanceWord(frame, rept, count); err != nil {
-		// Put dot back and bail out
-		frame.Dot = text.MarkCreate(oldPos.Line, oldPos.Col, frame.Dot)
-		return err
-	}
-	// Wipe out everything from dot to here
-	oldDotCol := frame.Dot.Col
-	theOtherMark = text.MarkCreate(frame.Dot.Line, frame.Dot.Col, theOtherMark)
-	lineNr := frame.Dot.Line.Number()
-	newLineNr := here.Line.Number()
-	if (lineNr > newLineNr) ||
-		((lineNr == newLineNr) && (frame.Dot.Col > here.Col)) {
-		// Reverse mark pointers
-		anotherMark := here
-		here = theOtherMark
-		theOtherMark = anotherMark
-	}
-	result := false
-	var moveErr error
-	if frame != frameOops {
-		// Make sure oops_span is okay
-		frameOops.Span.MarkTwo = text.MarkCreate(frameOops.LastLine(), 1, frameOops.Span.MarkTwo)
-		frameOops.Marks[text.MarkEquals], frameOops.Dot, moveErr = text.Move(
-			false,
-			1,
-			theOtherMark,
-			here,
-			frameOops.Span.MarkTwo,
-			frameOops.Marks[text.MarkEquals],
-			frameOops.Dot,
-		)
-		result = moveErr == nil
-	} else {
-		result = text.Remove(theOtherMark, here)
-		moveErr = text.ErrQuiet
-	}
-	if lineNr != newLineNr {
-		var err error
-		here, err = text.SplitLine(frame.Dot, oldDotCol, here)
-		return err
-	}
-	if !result {
-		return moveErr
-	}
-	return nil
+	return deleteWords(frame, oops, rept, count, func(rept LeadParam, count int) error {
+		return wordAdvanceWord(frame, rept, count)
+	})
 }
