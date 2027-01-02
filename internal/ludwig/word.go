@@ -33,6 +33,82 @@ func endsParagraph(line *text.Line) bool {
 	return line.Next() == nil || isBlankLine(line.Next())
 }
 
+func firstLineOfParagraph(line *text.Line) *text.Line {
+	for !startsParagraph(line) {
+		line = line.Prev()
+	}
+	return line
+}
+
+// firstLineWithText returns line, or if it is blank the nearest line after it
+// that is not, or nil if there is none.
+func firstLineWithText(line *text.Line) *text.Line {
+	for line != nil && isBlankLine(line) {
+		line = line.Next()
+	}
+	return line
+}
+
+// lastLineWithText returns line, or if it is blank the nearest line before it
+// that is not, or nil if there is none.
+func lastLineWithText(line *text.Line) *text.Line {
+	for line != nil && isBlankLine(line) {
+		line = line.Prev()
+	}
+	return line
+}
+
+// wordFrom returns the first column of line, from col on, that is not white
+// space. There must be one.
+func wordFrom(line *text.Line, col int) int {
+	for unicode.IsSpace(line.Str.Get(col)) {
+		col++
+	}
+	return col
+}
+
+func firstWord(line *text.Line) int {
+	return wordFrom(line, 1)
+}
+
+// wordAfter returns the place of the first word that starts after the one at
+// column col of line, or after the white space there. The line is nil if there
+// is none.
+func wordAfter(line *text.Line, col int) (*text.Line, int) {
+	end := wordsEnd(line)
+	for col <= end && !unicode.IsSpace(line.Str.Get(col)) {
+		col++
+	}
+	if col > end {
+		line, col = firstLineWithText(line.Next()), 1
+		if line == nil {
+			return nil, 0
+		}
+	}
+	return line, wordFrom(line, col)
+}
+
+// wordAtOrBefore returns the place of the start of the word at column col of
+// line, or if there is none there, of the last word before. The line is nil if
+// there is none.
+func wordAtOrBefore(line *text.Line, col int) (*text.Line, int) {
+	col = min(col, wordsEnd(line))
+	for col > 0 && unicode.IsSpace(line.Str.Get(col)) {
+		col--
+	}
+	if col == 0 {
+		line = lastLineWithText(line.Prev())
+		if line == nil {
+			return nil, 0
+		}
+		col = wordsEnd(line)
+	}
+	for col > 1 && !unicode.IsSpace(line.Str.Get(col-1)) {
+		col--
+	}
+	return line, col
+}
+
 // wordFill fills/wraps text within margins
 func wordFill(frame *Frame, rept LeadParam, count int) error {
 	return layOutLinesCounted(frame, rept, count, func(line *text.Line, left int) (int, error) {
@@ -374,137 +450,64 @@ func wordLeft(frame *Frame, rept LeadParam, count int) bool {
 
 // wordAdvanceWord advances cursor to start of a word
 func wordAdvanceWord(frame *Frame, rept LeadParam, count int) error {
-	thisLine := frame.Dot.Line
-	pos := frame.Dot.Col
+	line, col := frame.Dot.Line, frame.Dot.Col
+	switch rept {
+	case LeadParamNone, LeadParamPlus, LeadParamPInt:
+		if count == 0 {
+			line, col = wordAtOrBefore(line, col)
+		}
+		for ; count > 0 && line != nil; count-- {
+			line, col = wordAfter(line, col)
+		}
 
-	if rept == LeadParamMarker {
+	case LeadParamMinus, LeadParamNInt:
+		line, col = wordAtOrBefore(line, col)
+		for ; count < 0 && line != nil; count++ {
+			line, col = wordAtOrBefore(line, col-1)
+		}
+
+	case LeadParamPIndef:
+		line, col = startOfNextParagraph(frame, line)
+
+	case LeadParamNIndef:
+		line, col = startOfParagraph(frame, line)
+
+	default:
 		return MsgSyntaxError
 	}
-	if rept == LeadParamNone || rept == LeadParamPlus || rept == LeadParamPIndef ||
-		((rept == LeadParamPInt) && (count != 0)) {
-		// Handle PINDEF case
-		if rept == LeadParamPIndef {
-			// Get to blank line between paragraphs
-			for (wordsEnd(thisLine) != 0) && (thisLine.Next() != nil) {
-				thisLine = thisLine.Next()
-			}
-			pos = 1
-			count = 1
-		}
-	outerLoop:
-		for count > 0 {
-			// Move forwards - locate next whitespace
-			for {
-				if pos < wordsEnd(thisLine) {
-					if thisLine.Str.Get(pos) != ' ' {
-						pos++
-					} else {
-						break
-					}
-				} else {
-					break
-				}
-			}
-			// Skip whitespace until non-space
-			if pos >= wordsEnd(thisLine) {
-				// Must move to next line
-				pos = 1
-				// Get next line with something on it
-				for {
-					if thisLine.Next() == nil {
-						if rept == LeadParamPIndef {
-							break outerLoop
-						}
-						return text.ErrQuiet
-					}
-					thisLine = thisLine.Next()
-					if !(wordsEnd(thisLine) <= 0) {
-						break
-					}
-				}
-			}
-			for thisLine.Str.Get(pos) == ' ' {
-				pos++
-			}
-			count--
-		}
-		frame.Dot = text.MarkCreate(thisLine, pos, frame.Dot)
-	} else if rept == LeadParamNIndef {
-		// Find non-blank line in paragraph
-		for (wordsEnd(thisLine) == 0) && (thisLine.Prev() != nil) {
-			thisLine = thisLine.Prev()
-		}
-		// Find blank line separating this para from previous
-		for (wordsEnd(thisLine) != 0) && (thisLine.Prev() != nil) {
-			thisLine = thisLine.Prev()
-		}
-		// Find first non-blank
-		pos = 1
-		for wordsEnd(thisLine) == 0 {
-			if thisLine.Next() == nil {
-				return text.ErrQuiet
-			}
-			thisLine = thisLine.Next()
-		}
-		for thisLine.Str.Get(pos) == ' ' {
-			pos++
-		}
-		frame.Dot = text.MarkCreate(thisLine, pos, frame.Dot)
-	} else {
-		// Move backwards
-		count = -count
-		if pos > wordsEnd(thisLine) {
-			pos = wordsEnd(thisLine)
-		}
-		for {
-			// If at start of line or on eop-line, go back
-			if (pos == 0) || (thisLine.Next() == nil) {
-				for {
-					if thisLine.Prev() == nil {
-						return text.ErrQuiet
-					}
-					thisLine = thisLine.Prev()
-					pos = wordsEnd(thisLine)
-					if pos > 0 {
-						break
-					}
-				}
-			}
-			// Skip whitespace
-			for (thisLine.Str.Get(pos) == ' ') && (pos > 1) {
-				pos--
-			}
-			if (pos == 1) && (thisLine.Str.Get(1) == ' ') {
-				for {
-					if thisLine.Prev() == nil {
-						return text.ErrQuiet
-					}
-					thisLine = thisLine.Prev()
-					pos = wordsEnd(thisLine)
-					if !(pos <= 0) {
-						break
-					}
-				}
-			}
-			// Find start of word
-			for (thisLine.Str.Get(pos) != ' ') && (pos > 1) {
-				pos--
-			}
-			count--
-			if count < 0 {
-				if thisLine.Str.Get(pos) == ' ' {
-					pos++
-				}
-			} else {
-				pos--
-			}
-			if !(count >= 0) {
-				break
-			}
-		}
-		frame.Dot = text.MarkCreate(thisLine, pos, frame.Dot)
+	if line == nil {
+		return text.ErrQuiet
 	}
+	frame.Dot = text.MarkCreate(line, col, frame.Dot)
 	return nil
+}
+
+// startOfNextParagraph returns the place of the first word of the paragraph
+// after the one line is in, or the start of the null line if there is none.
+func startOfNextParagraph(frame *Frame, line *text.Line) (*text.Line, int) {
+	for !isBlankLine(line) {
+		line = line.Next()
+	}
+	next := firstLineWithText(line)
+	if next == nil {
+		return frame.LastLine(), 1
+	}
+	return next, firstWord(next)
+}
+
+// startOfParagraph returns the place of the first word of the paragraph line is
+// in, or of the one before if line is blank, or of the first in the frame if
+// there is none before. The line is nil if the frame has no paragraphs.
+func startOfParagraph(frame *Frame, line *text.Line) (*text.Line, int) {
+	start := lastLineWithText(line)
+	if start == nil {
+		start = firstLineWithText(frame.FirstLine())
+	}
+	if start == nil {
+		return nil, 0
+	}
+	start = firstLineOfParagraph(start)
+	return start, firstWord(start)
 }
 
 // wordDeleteWord deletes the words that wordAdvanceWord goes over.
