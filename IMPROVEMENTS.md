@@ -686,6 +686,60 @@ different title in each command set, so `H` calls it Release Notes.
 Entry 0 now just fits a screen of 24 rows, so a tenth section would need another row
 saved there.
 
+### 28. Replace the release notes in the help
+
+Section 7 of the help has a different title and text in each command set, and both are
+mostly historical.
+
+- **Old command set, "Release Notes for Ludwig V4.0".** It explains V4.0 to users of
+  the version before it, and some of it is now wrong. It lists `FF` as removed, but that
+  is now the file settings command, and it gives options `I` and `N` as off at first. It
+  should go. Before it does, what it says that is still true, such as where `SC` leaves
+  Dot, or that `=SD` replaces `0SD`, should be checked against the command's own entry,
+  and added there if it is missing.
+- **New command set, "Changes between V4.0 and V4.1".** The table of old and new command
+  names still helps anyone moving between the command sets. The rest is in other
+  entries: `PC`, `PL` and `OX` in their own, and the delimiter `?` in section 4.
+
+Section 7 would become one entry in `sharedhlp.md`, Old and New Command Names, with
+just that table. The lists in entry 0 of both files and in `H` would use that title, and
+the exception for section 7 in `TestEmbeddedHelp` would go. `ludwig.1` sends readers to
+section 7 for the new command set, which would still be right.
+
+There should be no new release notes in the help: `NEW-FEATURES.md` lists what is new,
+and a second copy would go out of date.
+
+Size: small. Most of it is checking the V4.0 notes.
+
+### 29. Gaps and mistakes in the help
+
+Found by comparing the help with `NEW-FEATURES.md`. New commands and options are well
+covered, but neither command set's help has these:
+
+| Missing | Where it could go |
+|---|---|
+| Edits kept in `-lw` files if Ludwig is killed, which `ludwig.1` leaves out too | `FS` or `FE` |
+| Dragging to select, `=D` and `=UT` on what is selected, and right-clicking to copy or paste; `EP` mentions only clicks and the wheel | An entry of its own |
+| A paste goes in as one block, and is never run as commands | The same entry |
+| UTF-8 and Latin-1, and when a file changes from one to the other; only `-U` is mentioned | `FO` |
+| BACKSPACE at the start of a line joins it to the one before, with option `N` | `EP` |
+| `-L` in the parameter of `FI` and `FE`, which only the help on prompts mentions | `FI` and `FE` |
+| Copying and cutting in `ludwig-gui`; only pasting is mentioned | Section 8 |
+
+The first matters most. An entry with a number would need another row saved in entry 0
+(item 27).
+
+These are wrong:
+
+- In section 3 of both, Up Arrow is said to move to the next line, and Down Arrow to the
+  previous one.
+- `UK` in the old set says that a single `I` or `O` command has to be in parentheses,
+  which is no longer so.
+- In the new set, the leading parameters of `KX` are given for `KZ`, and `KM` refers to
+  `EX` rather than `SX`.
+
+Size: small. The mistakes could be corrected on their own first.
+
 ## Suggested order
 
 Items 1 to 4, 6 to 10, 13 to 16, 20, 21, 24, 25 and 27 are done, as are the five steps
@@ -694,8 +748,8 @@ limit is deferred until the tab ruler has an answer. Until then a longer line is
 still split when its file is read, and saving writes the added line breaks, the
 only item left where Ludwig changes a file without being asked.
 
-Items 17, 23 and 26 are independent of each other, and could each be a branch at any
-time. Items 23 and 26 are small, and 23 is best done before anything else
+Items 17, 23, 26, 28 and 29 are independent of each other, and could each be a branch
+at any time. All but 17 are small, and 23 is best done before anything else
 changes how undo keeps marks. Items 11 and 12 change how the screen is drawn and need
 plans of their own. The clearer errors in item 19 are postponed, as they could change
 many system tests. Item 5 is on hold, and item 22 was rejected.
