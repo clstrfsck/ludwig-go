@@ -349,18 +349,16 @@ func newwordAdvanceParagraph(frame *Frame, rept LeadParam, count int, mark *text
 // newwordDeleteParagraph deletes the paragraphs that newwordAdvanceParagraph
 // goes over, as whole lines.
 func newwordDeleteParagraph(frame, oops *Frame, rept LeadParam, count int, mark *text.Mark) error {
-	start, err := advanceFromStart(frame, rept, count, func(rept LeadParam, count int) error {
+	return deleteFromStart(frame, rept, count, func(rept LeadParam, count int) error {
 		if !newwordAdvanceParagraph(frame, rept, count, mark) {
 			return text.ErrQuiet
 		}
 		return nil
+	}, func(start *text.Mark) error {
+		first := text.MarkCreate(start.Line, 1, nil)
+		defer text.MarkDestroy(first)
+		last := text.MarkCreate(frame.Dot.Line, 1, nil)
+		defer text.MarkDestroy(last)
+		return deleteBetween(frame, oops, first, last)
 	})
-	if err != nil {
-		return err
-	}
-	start = text.MarkCreate(start.Line, 1, start)
-	defer text.MarkDestroy(start)
-	end := text.MarkCreate(frame.Dot.Line, 1, nil)
-	defer text.MarkDestroy(end)
-	return deleteBetween(frame, oops, start, end)
 }

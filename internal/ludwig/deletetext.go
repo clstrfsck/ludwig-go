@@ -29,95 +29,81 @@ func deleteBetween(frame, oops *Frame, a, b *text.Mark) error {
 	return nil
 }
 
-// advanceFromStart moves Dot to the start of the word or paragraph it is in, by
+// deleteFromStart moves Dot to the start of the word or paragraph it is in, by
 // calling advance with a count of 0, and then as advance does for rept and count.
-// It returns a mark at that start, for the caller to destroy. If it fails, there
-// is no mark and Dot is where it was.
-func advanceFromStart(
+// It then calls del to delete the text between that start and Dot. If that fails
+// with the text unchanged, Dot is where it was.
+func deleteFromStart(
 	frame *Frame, rept LeadParam, count int, advance func(rept LeadParam, count int) error,
-) (start *text.Mark, err error) {
-	oldLine, oldCol := frame.Dot.Line, frame.Dot.Col
+	del func(start *text.Mark) error,
+) (err error) {
+	oldLine, oldCol, edits := frame.Dot.Line, frame.Dot.Col, frame.Edits()
+	defer func() {
+		if err != nil && frame.Edits() == edits {
+			frame.Dot = text.MarkCreate(oldLine, oldCol, frame.Dot)
+		}
+	}()
 	if err := advance(LeadParamPInt, 0); err != nil {
-		return nil, err
+		return err
 	}
-	startLine, startCol := frame.Dot.Line, frame.Dot.Col
+	start := text.MarkCreate(frame.Dot.Line, frame.Dot.Col, nil)
+	defer text.MarkDestroy(start)
 	if err := advance(rept, count); err != nil {
-		frame.Dot = text.MarkCreate(oldLine, oldCol, frame.Dot)
-		return nil, err
+		return err
 	}
-	return text.MarkCreate(startLine, startCol, nil), nil
+	return del(start)
 }
 
-// deleteWords deletes the words that advance moves Dot over, as advanceFromStart
+// deleteWords deletes the words that advance moves Dot over, as deleteFromStart
 // calls it. If they start and end on different lines, the text after them stays
-// on a line of its own, in the column that Dot was moved to. If that fails with
-// nothing deleted, Dot is where it was.
+// on a line of its own, in the column that Dot was moved to.
 func deleteWords(
 	frame, oops *Frame, rept LeadParam, count int, advance func(rept LeadParam, count int) error,
 ) error {
-	was := text.MarkCreate(frame.Dot.Line, frame.Dot.Col, nil)
-	defer text.MarkDestroy(was)
-	start, err := advanceFromStart(frame, rept, count, advance)
-	if err != nil {
-		return err
-	}
-	defer text.MarkDestroy(start)
-	first, last := inOrder(start, frame.Dot)
-	if first.Line == last.Line {
-		return deleteBetween(frame, oops, first, last)
-	}
-	var deleted bool
-	if last.Line.Next() == nil {
-		deleted, err = deleteWordsToEnd(frame, oops, first, last)
-	} else {
-		deleted, err = deleteWordsOverLines(frame, oops, first, last, frame.Dot.Col)
-	}
-	if !deleted {
-		frame.Dot = text.MarkCreate(was.Line, was.Col, frame.Dot)
+	return deleteFromStart(frame, rept, count, advance, func(start *text.Mark) error {
+		first, last := inOrder(start, frame.Dot)
+		switch {
+		case first.Line == last.Line:
+			return deleteBetween(frame, oops, first, last)
+		case last.Line.Next() == nil:
+			return deleteWordsToEnd(frame, oops, first, last)
+		default:
+			return deleteWordsOverLines(frame, oops, first, last, frame.Dot.Col)
+		}
+	})
+}
+
+// deleteWordsToEnd deletes the text from first, on an earlier line, to last, on the
+// null line. An empty line stays after any text that is left before first on its
+// line.
+func deleteWordsToEnd(frame, oops *Frame, first, last *text.Mark) error {
+	err := deleteBetween(frame, oops, first, last)
+	if last.Line.Next() != nil {
+		// This cannot fail, as there is no text after last to fit on a line.
+		end, _ := text.SplitLine(last, 1, nil)
+		text.MarkDestroy(end)
 	}
 	return err
 }
 
-// deleteWordsToEnd deletes the text from first, on an earlier line, to last, on the
-// null line, and reports whether it did, as deleteWordsOverLines does. An empty
-// line stays after any text that is left before first on its line.
-func deleteWordsToEnd(frame, oops *Frame, first, last *text.Mark) (deleted bool, err error) {
-	err = deleteBetween(frame, oops, first, last)
-	if first.Line != last.Line {
-		return false, err
-	}
-	if last.Line.Next() == nil {
-		return true, err
-	}
-	end, splitErr := text.SplitLine(last, 1, nil)
-	text.MarkDestroy(end)
-	if err == nil {
-		err = splitErr
-	}
-	return true, err
-}
-
 // deleteWordsOverLines deletes the text from first to last, which are on different
-// lines, and moves the text after last to column col of its line. It reports
-// whether it deleted the text, as it can have done so and then been interrupted.
+// lines, and moves the text after last to column col of its line.
 //
 // It puts the text after last on a new line before it deletes, as the deletion
-// joins what is left of the two lines, which may not fit on one.
-func deleteWordsOverLines(frame, oops *Frame, first, last *text.Mark, col int) (deleted bool, err error) {
-	keepModified := frame.KeepModified()
-	lineBreak := last.Line.Break()
+// joins what is left of the two lines, which may not fit on one. An interrupt
+// would stop the deletion but not the split, so it is looked for before both.
+func deleteWordsOverLines(frame, oops *Frame, first, last *text.Mark, col int) error {
+	if text.Interrupted() {
+		return text.ErrQuiet
+	}
 	end, err := text.SplitLine(last, col, nil)
 	if err != nil {
-		return false, err
+		return err
 	}
 	defer text.MarkDestroy(end)
 	err = deleteBetween(frame, oops, first, end)
-	if first.Line != end.Line {
-		text.Remove(end, last)
-		last.Line.SetBreak(lineBreak)
-		keepModified()
-		return false, err
+	if first.Line == end.Line {
+		text.MarksSqueeze(first.Line, first.Col, last.Line, last.Col)
 	}
-	text.MarksSqueeze(first.Line, first.Col, last.Line, last.Col)
-	return true, err
+	return err
 }
