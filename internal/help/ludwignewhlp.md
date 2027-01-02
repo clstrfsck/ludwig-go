@@ -15,29 +15,6 @@ fence. Ludwig fits pages to the screen.
 Entries that are the same for both command sets are in sharedhlp.md.
 -->
 
-# 0 Help for Ludwig users
-
-- You may ask for the display of any of the sections listed below by typing
-  the section number, then pressing `<RETURN>`.
-- For help on a command, type its name (e.g. SC), then press `<RETURN>`.
-- If you get lost, type 0 `<RETURN>` to get back here, also pressing `<SPACE>`
-  will eventually get you back here.
-- `<RETURN>` by itself, returns you back to Ludwig.
-- On long help items, `<SPACE>` will get more help on that item, and
-  `<BACKSPACE>` goes back. The arrow keys, `<PAGE-UP>`, `<PAGE-DOWN>`, `<HOME>`
-  and `<END>` also move through it.
-
-  0. Main Help Menu
-  1. Ludwig Basic Command Summary
-  2. Control Code Commands
-  3. Complete Command Summary
-  4. Trailing Parameters
-  5. Use of the Pattern Matcher
-  6. Keyboard Interface
-  7. Changes between V4.0 and V4.1
-  8. Ludwig in a Window
-  9. Replies to Prompts
-
 # 1 Ludwig Basic Command Summary
 
 | Symbol | Name          | Action                                          |
@@ -254,6 +231,9 @@ Multiple line trailing parameters are restricted to the following commands:
 TI, R (second parameter), SA (second parameter), KM (second parameter),
 and TX.
 
+A span name between $ delimiters, or a prompt between & delimiters, must be on
+one line even in these.
+
 Multiple line trailing parameters cannot be entered in response to a prompt
 in screen mode.
 
@@ -407,46 +387,6 @@ Only a terminal that reports keys tells the reported keys apart, and
 until KM binds one it acts as the key the terminal would send otherwise.
 The ludwigkeys program shows the name of each key as it is typed.
 
-# 7 Changes between V4.0 and V4.1
-
-A new command language is available. Commands in the old language are mapped
-to the new language as follows -
-
-| Old  | New       | Old  | New | Old  | New |
-|------|-----------|------|-----|------|-----|
-| `A`  | AL        | `SW` | TS  | `ZC` | KC  |
-| `BR` | AO        | `UK` | KM  | `ZD` | KD  |
-| `C`  | CC        | `UP` | OP  | `ZH` | KH  |
-| `D`  | DC        | `US` | OS  | `ZL` | KL  |
-| `EN` | SE        | `WM` | WC  | `ZR` | KR  |
-| `EX` | SX        | `WS` | WM  | `ZT` | KT  |
-| `I`  | KI and TI | `YA` | AW  | `ZU` | KU  |
-| `J`  | AC        | `YC` | TFC | `ZZ` | KX  |
-| `K`  | DL        | `YD` | DW  | `*E` | TCE |
-| `L`  | CL        | `YF` | TFF | `*L` | TCL |
-| `N`  | AT        | `YJ` | TFJ | `*U` | TCU |
-| `O`  | KO and TO | `YL` | TFL | `^`  | TX  |
-| `SI` | ST        | `YR` | TFR | `?`  | TN  |
-| `SL` | TB        | `YS` | TFS |      |     |
-| `ST` | SM        | `ZB` | KB  |      |     |
-
-## New Commands
-
-`PC`
-: Position in Column
-
-`PL`
-: Position in Line
-
-`OX`
-: Operating system Command
-
-## New Trailing parameter Delimiter
-
-`?`
-: The string delimited by `?'s is interpreted as an environment variable and
-  the value of the variable is substituted for the string.
-
 # A PREFIX A COMMANDS
 
 Commands beginning with A pertain to moving dot.
@@ -498,6 +438,8 @@ Moves Dot forwards or backwards through the text by lines, each time
 re-setting Dot to column one.  The command will fail if there are
 insufficient lines below or above the line containing Dot; however `>AL` and
 `<AL` will never fail.  If the command fails, Dot does not move.
+A count never moves Dot to the end of file marker, so `1AL` fails on the last
+line.
 
 **EXAMPLES:**
 
@@ -527,6 +469,10 @@ Skips over occurrences of any of a set of specified characters.  If the
 character at Dot is not in the set specified, Dot does not move, and the
 command does not fail.  Exact case matching is used.
 
+The Equals mark is left where Dot was, so only characters in the set are
+between the two.  For example, `-AT/0..9/ -AO/0..9/` goes back to a number and
+puts the marks around it.
+
 **EXAMPLES:**
 
 ` AO'a'`
@@ -554,6 +500,10 @@ command does not fail.  Exact case matching is used.
 Searches for the *n*th occurrence of any of a set of specified characters.
 The command fails if there are less than *n* occurrences remaining in the
 frame.  Exact case matching is used.
+
+Dot moves to the character found, or when searching backwards, to just after
+it.  The character at Dot, or when searching backwards the one just before it,
+is passed over, so that repeating the command finds the next.
 
 **EXAMPLES:**
 
@@ -741,6 +691,10 @@ contains all text deleted by the DL, `@DC`, SA, FX, and TX commands.  Frame
 HEAP is used by the SA command to hold any spans it creates, and by the KM
 command.
 
+An empty name means LUDWIG, so `ED//` goes to the default frame.  Commands on
+spans, such as SC and SM, do not accept an empty name.  Dot starts at the left
+margin in a new frame.
+
 **LEADING PARAMETER:** `[none,   ,   ,    ,    ,   ,   ,   ] ED`
 
 # SE SPAN EXECUTE
@@ -797,6 +751,9 @@ Stopped at line 3 of FIX: G/foo/
 
 There is none if an exit handler deals with the failure.  If the procedure
 ran another that failed, the command shown is the one that ran it.
+
+Procedures that run others, or themselves, can be nested about 100 deep.  A
+command that would go deeper fails.
 
 **LEADING PARAMETER:** `[none, + ,   , +n ,    , > ,   ,   ] SX`
 
@@ -922,6 +879,10 @@ them.  With the Dot just after a closing bracket, `@(` is on the opening
 bracket it matches; with the Dot on an opening bracket, `@)` is just after
 the closing bracket it matches.  The text between is the whole group.
 
+The Modified mark is where the frame was last changed, and is not defined until
+it has been.  Its leading parameter is %, so `%AC` moves the Dot there, and
+`EQM'%'` tests whether the Dot is there.
+
 **EXAMPLES:**
 
 `  M`
@@ -1004,8 +965,9 @@ SR or SX, and used by SE and SX).
 
 # ST SPAN TABLE
 
-Displays all span names and the first 31 characters of each span.  All
-frames and their attached files are also displayed.
+Displays all span names and the first 31 characters of each span, followed by
+"..." if it has more characters or more lines.  All frames and their attached
+files are also displayed.
 
 **LEADING PARAMETER:** `[none,   ,   ,    ,    ,   ,   ,   ] ST`
 
@@ -1035,6 +997,9 @@ The Span Define command SD, defines and names spans of text; the Span Move
 command SM inserts a named span into the text, immediately to the left of
 Dot.  Note that the span is moved, not copied.
 
+Dot is left at the end of the text inserted, and the Equals mark at its start.
+If the span was in another frame, that frame is modified too.
+
 **LEADING PARAMETER:** `[none,   ,   ,    ,    ,   ,   ,   ] SM`
 
 # TS TEXT SWAP
@@ -1056,6 +1021,12 @@ line above it.  The Dot stays with the line as it moves.
 
 `-3TS`
 : move the current line 3 lines up
+
+` >TS`
+: move the current line to the end of the frame
+
+` <TS`
+: move the current line to the start of the frame
 
 ` @TS`
 : move the current line to a position before line with the mark
@@ -1116,6 +1087,12 @@ text.  For example
 
 ```
 km/function-5/ti"text"/
+```
+
+To have a key run a span, map it onto SE.  For example
+
+```
+sa/greet/ti"hello"/ km/function-5/se"greet"/
 ```
 
 **LEADING PARAMETER:** `[none,   ,   ,    ,    ,   ,   ,   ] KM`
@@ -1425,6 +1402,8 @@ was executed.  (The behaviour of the indentation tracker is actually more
 complex than this, but is best understood by experimentation.)  When working
 in insert mode, if the EP newline option is turned on, KC or `<RETURN>`
 behaves as Text Break TB.
+
+On the line `<End of File>`, it first adds an empty line to the frame.
 
 **LEADING PARAMETER:** `[none, + ,   , +n ,    ,   ,   ,   ] KC`
 

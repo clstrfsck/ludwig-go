@@ -680,36 +680,22 @@ about 60 lines that were the same in `ludwighlp.md` and `ludwignewhlp.md`, as pa
 entry 4, Trailing Parameters, which differs between the command sets. Only a whole
 entry can be shared (item 25), so it is now section 9, Replies to Prompts, in
 `sharedhlp.md`, and entry 4 points to it. The list of sections in `H`, which was out of
-date, now has them all with their titles, and a test checks it. Section 7 has a
-different title in each command set, so `H` calls it Release Notes.
+date, now has them all with their titles, and a test checks it.
 
 Entry 0 now just fits a screen of 24 rows, so a tenth section would need another row
 saved there.
 
-### 28. Replace the release notes in the help
+### 28. Replace the release notes in the help (done)
 
-Section 7 of the help has a different title and text in each command set, and both are
-mostly historical.
-
-- **Old command set, "Release Notes for Ludwig V4.0".** It explains V4.0 to users of
-  the version before it, and some of it is now wrong. It lists `FF` as removed, but that
-  is now the file settings command, and it gives options `I` and `N` as off at first. It
-  should go. Before it does, what it says that is still true, such as where `SC` leaves
-  Dot, or that `=SD` replaces `0SD`, should be checked against the command's own entry,
-  and added there if it is missing.
-- **New command set, "Changes between V4.0 and V4.1".** The table of old and new command
-  names still helps anyone moving between the command sets. The rest is in other
-  entries: `PC`, `PL` and `OX` in their own, and the delimiter `?` in section 4.
-
-Section 7 would become one entry in `sharedhlp.md`, Old and New Command Names, with
-just that table. The lists in entry 0 of both files and in `H` would use that title, and
-the exception for section 7 in `TestEmbeddedHelp` would go. `ludwig.1` sends readers to
-section 7 for the new command set, which would still be right.
+Done: section 7 is now Old and New Command Names, one entry in `sharedhlp.md` with the
+table of the names that differ, which a test checks against the command tables. The
+V4.0 and V4.1 notes are gone. Each was checked against the code first, and what was
+still true and not said elsewhere is in the command's own entry, such as where SC, ST,
+FGR and R leave Dot, and the Modified mark in M. Entry 0 became the same for both
+command sets, so it is in `sharedhlp.md` too.
 
 There should be no new release notes in the help: `NEW-FEATURES.md` lists what is new,
 and a second copy would go out of date.
-
-Size: small. Most of it is checking the V4.0 notes.
 
 ### 29. Gaps and mistakes in the help (done)
 
@@ -727,14 +713,14 @@ its own command, and that references to other entries lead somewhere.
 
 ## Suggested order
 
-Items 1 to 4, 6 to 10, 13 to 16, 20, 21, 24, 25, 27 and 29 are done, as are the five steps
-of item 19. The groundwork for **line length (item 18)** is done, but raising the
+Items 1 to 4, 6 to 10, 13 to 16, 20, 21, 24, 25 and 27 to 29 are done, as are the five
+steps of item 19. The groundwork for **line length (item 18)** is done, but raising the
 limit is deferred until the tab ruler has an answer. Until then a longer line is
 still split when its file is read, and saving writes the added line breaks, the
 only item left where Ludwig changes a file without being asked.
 
-Items 17, 23, 26 and 28 are independent of each other, and could each be a branch
-at any time. All but 17 are small, and 23 is best done before anything else
+Items 17, 23 and 26 are independent of each other, and could each be a branch at any
+time. All but 17 are small, and 23 is best done before anything else
 changes how undo keeps marks. Items 11 and 12 change how the screen is drawn and need
 plans of their own. The clearer errors in item 19 are postponed, as they could change
 many system tests. Item 5 is on hold, and item 22 was rejected.

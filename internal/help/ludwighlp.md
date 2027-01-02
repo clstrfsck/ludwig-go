@@ -15,29 +15,6 @@ fence. Ludwig fits pages to the screen.
 Entries that are the same for both command sets are in sharedhlp.md.
 -->
 
-# 0 Help for Ludwig users
-
-- You may ask for the display of any of the sections listed below by typing
-  the section number, then pressing `<RETURN>`.
-- For help on a command, type its name (e.g. SC), then press `<RETURN>`.
-- If you get lost, type 0 `<RETURN>` to get back here, also pressing `<SPACE>`
-  will eventually get you back here.
-- `<RETURN>` by itself, returns you back to Ludwig.
-- On long help items, `<SPACE>` will get more help on that item, and
-  `<BACKSPACE>` goes back. The arrow keys, `<PAGE-UP>`, `<PAGE-DOWN>`, `<HOME>`
-  and `<END>` also move through it.
-
-  0. Main Help Menu
-  1. Ludwig Basic Command Summary
-  2. Control Code Commands
-  3. Complete Command Summary
-  4. Trailing Parameters
-  5. Use of the Pattern Matcher
-  6. Keyboard Interface
-  7. Release Notes for Ludwig V4.0
-  8. Ludwig in a Window
-  9. Replies to Prompts
-
 # 1 Ludwig Basic Command Summary
 
 | Symbol | Name        | Action                                          |
@@ -247,6 +224,9 @@ Multiple line trailing parameters are restricted to the following commands:
 I, R (second parameter), SA (second parameter), UK (second parameter),
 and ^.
 
+A span name between $ delimiters, or a prompt between & delimiters, must be on
+one line even in these.
+
 Multiple line trailing parameters cannot be entered in response to a prompt
 in screen mode.
 
@@ -372,319 +352,14 @@ Only a terminal that reports keys tells the reported keys apart, and
 until UK binds one it acts as the key the terminal would send otherwise.
 The ludwigkeys program shows the name of each key as it is typed.
 
-# 7 Release Notes for Ludwig V4.0
-
-## Changes in Command Names and Control Character Mappings
-
-### Removed Commands
-
-`FA` `FC` `FF`
-: The slot number parameters have been removed. These command are no longer
-  required.
-
-`UD`
-: Replaced by the new UK command.
-
-The following control characters are no longer initially mapped to Ludwig
-commands or special functions.
-
-`CTRL/A`
-: string invoke
-
-`CTRL/C`
-: ZH
-
-`CTRL/Z`
-: ZB
-
-`CTRL/]`
-: create sub-process
-
-`CTRL/\`
-: string define
-
-### Renamed Commands
-
-| Old  | New | Descriptive Name  |
-|------|-----|-------------------|
-| `FR` | FGR | Global File Read  |
-| `FW` | FGW | Global File Write |
-| `P`  | FP  | File Page         |
-| `\|` | {   | Left Margin       |
-
-### Added Commands
-
-`UC`
-: Command Introducer
-
-`UK`
-: Key Mapping
-
-`UP`
-: Parent Process
-
-`US`
-: Subprocess
-
-`}`
-: Right Margin
-
-See the appropriate help entry for more information.
-
-## Modified Behaviour of Existing Commands and Features
-
-- **A:** +nA fails without moving Dot when the n'th line is the end-of-file
-  line. This command no longer moves Dot when it fails.
-
-- **BR:** +nBR and -nBR are no longer allowed. `-BR` has been redefined to move Dot
-  backwards over occurrences of any of the set of characters given in the
-  trailing parameter. The characters spanned between Dot and Equals are
-  now only from the parameter set. Coupled with the redefinition of `-N`
-  this makes command strings such as "-N/0..9/-BR/0..9/" work correctly.
-  In interactive mode, BR now prompts for a character set instead of just
-  taking the next character from the keyboard.
-
-- **EP:** The following initial settings have been changed: "K=I,
-  M=(1,terminal_width), O=(-I,-N,-W)". The sense of O=N has been
-  reversed: it means treat carriage return as new line in insert mode.
-  The default setting has been changed to O=-N so that the default action
-  is unchanged.
-
-- **EQM:** The test for Equals is `EQM/=/` instead of `EQM/0/`.
-
-- **F*:** The slot number parameters have been removed.
-
-- **FGR:** Dot is now positioned at the end of the inserted text, not at the
-  beginning.
-
-- **FP:** See "File loading" below.
-
-- **FX:** The frame used by the FX command has been renamed from C to COMMAND.
-
-- **N:** `-N` now leaves Dot to the right of the located character and does not
-  fail when all the characters between Dot and beginning of file are in
-  the command's character set. See BR. In interactive mode, N now prompts
-  for a character set instead of just taking the next character from the
-  keyboard.
-
-- **Q:** Attempting to quit when a frame has been modified, has had a file, and
-  has no output file now prompts with
-  "This frame has no output file--are you sure you want to QUIT?"
-  The sense of the question is different and the the positive and
-  negative answers are therefore reversed in meaning.
-
-- **SC:** Dot is now positioned at the end of the inserted text, not at the
-  beginning.
-
-- **SD:** `0SD` is now illegal; `=SD` should be used.
-
-- **ST:** Dot is now positioned at the end of the inserted text, not at the
-  beginning.
-
-- **UK:** All existing uses of the UD command can be rewritten using the revised
-  SA command and the new UK command.
-
-  | old usage                        | new usage                                         |
-  |----------------------------------|---------------------------------------------------|
-  | `/span-name//text`               | SA/span-name/text/                                |
-  | `//key-number/commands`          | UK/key-name/commands/                             |
-  | `/span-name/key-number/commands` | SA/span-name/commands/ UK/key-name/EN'span-name'/ |
-
-- **YA:** `<YA` moves to the beginning of the current paragraph in all cases. -nYA
-  moves to the start of the n'th previous word. Use `0YA` to move to start
-  of current word.
-
-- **" and ':** The ditto commands now insert when the keyboard is in insert mode.
-  Negative leading parameters are illegal in insert mode.
-
-- **^:** The frame used by the ^ command has been renamed from C to COMMAND.
-
-- **command line:** The command line "ludwig file" will now create a new file if
-  the named file does not exist. If the file name was mistyped the user
-  can quit immediately and no new file will be created. See file options.
-
-- **control-]:** This key no longer creates a sub-process. The key can be mapped
-  onto the new US command to emulate the previous functionality - this
-  mapping is not present by default.
-
-- **default frame:** The name of the default frame is now "LUDWIG". ED// is
-  equivalent to `ED/LUDWIG/`, but the empty name is not accepted by span
-  commands such as SC and ST.
-
-- **Dot, position after text insertion:** Dot is now positioned at the end of the
-  inserted text, not at the beginning. This affects the FGR, SC and ST
-  commands.
-
-- **Equals:** The Equals Mark is no longer accessible as mark number 0.
-
-- **file loading:** The FI and FE commands now load the input file into the frame
-  without an explicit P command. The `-FO` and `-FE` commands write the
-  contents of the frame (and the remainder of the input file, if any) to
-  the output file without an explicit P command. The "Paging" message has
-  been changed to "Loading file".
-
-- **file options:** The options on the command line and those on the `F*`
-  commands are now consistent. The options on the `F*` commands are no longer
-  just a single character. Thus option "t" is now ambiguous. The old internal
-  form of the number option ("#") is no longer accepted. For more
-  information on file options use `man ludwig`.
-
-- **frame C:** The frame used by the ^ and FX commands has been renamed from C to
-  COMMAND.
-
-- **memory:** The memory is set when the output file is closed rather than when it
-  is opened.
-
-- **output files:** Output files are opened with a temporary name and with
-  mode 0644. The temporary name is the final name with "-lw" appended to the
-  file name. If necessary, a number is also appended to ensure that the name
-  does not conflict with any existing file. The file is renamed after the file
-  has been written and closed. If this replaces an earlier file, the mode of
-  the earlier file is retained.
-
-- **pattern matcher:**
-  1. The tests for left and right margin are { and }; to be consistent
-     with the new margin setting commands.
-  2. Ranges are specified with [ and ] instead of { and }.
-
-- **trailing parameters:** The trailing parameter "?" has been replaced by "&&",
-  or "&&&" for commands with two trailing parameters. An empty prompt
-  string in any context is replaced by the default prompt string for the
-  command. Span names and prompt strings can no longer end with an
-  end-of-line.
-
-## New Features
-
-- **EP:** The C option takes a single ASCII character not in the set
-  [' ','A'..'Z','a'..'z'] or any key name supported by the keyboard
-  interface.
-
-- **FX:** nFX is now implemented.
-
-- **I:** The I command can now have multiple line trailing parameters. This
-  makes it easier to insert multiple lines of text in hardcopy and
-  non-interactive modes.
-
-  | old usage     | new usage |
-  |---------------|-----------|
-  | `a`           | `>ji/`    |
-  | `li/line 1/a` | `line 1`  |
-  | `li/line 2/a` | `line 2`  |
-  | `li/line 3/a` | `line 3/` |
-
-- **SI:** The Span Index display no longer displays text beyond the end of a
-  span. Spans longer than 31 characters, and spans containing more than
-  one line, have "..." printed to show that the display is not the whole
-  span.
-
-- **SW:** `>SW` and `<SW` are now implemented, moving the line to the bottom and top
-  of the frame respectively.
-
-- **WB:** nWB is now implemented.
-
-- **WF:** nWF is now implemented.
-
-- **WH:** WH with no leading parameter now sets the window to the height of the
-  terminal.
-
-- **^:** Repeat counts are now allowed on the ^ command.
-
-- **command introducer:** The command introducer can now be any ASCII character
-  not in the set [' ','A'..'Z','a'..'z'], or any key name supported by
-  the keyboard interface. This is set by the C option of the EP command.
-
-- **control-P:** This key is now mapped to the new UC command. The key can now be
-  remapped without losing the "type command introducer" function.
-
-- **keyboard interface:** The keyboard interface has been redesigned. See help
-  section 6.
-
-- **leading parameters:** The leading parameter "+" is allowed wherever the
-  leading parameters "+n" or "-" are allowed.
-
-- **Modified mark:** A new mark has been implemented to mark the point of last
-  modification of a frame. The mark is undefined until the modified flag
-  is set. It is referenced by the leading parameter "%". To test for the
-  Modified mark use `EQM/%/`.
-
-- **multiple line trailing parameters:** The syntax of trailing parameters has
-  been generalized to allow parameters to contain end-of-line's. Multiple
-  line trailing parameters are restricted to the following commands: I,
-  R:second parameter, SA:second parameter, UK:second parameter, and ^.
-
-  Multiple line trailing parameters cannot be entered in response to a
-  prompt in screen mode.
-
-- **nested execution:** The main executor routine has a recursion limit of 100.
-
-- **output file close:** No new file is created if the frame has not been
-  modified.
-
-- **prompted reads:** Replies to prompts can be completed, and earlier replies
-  brought back. See section 9.
-
-- **window position:** The window is redrawn in the same position after returning
-  from commands such as ER and H.
-
-## Bugs Fixed
-
-- **D:** `0D`, and `@D` with Dot=mark no longer set the modified flag.
-
-- **EK:** The modified flag is no longer set in the current frame.
-
-- **FT:** The bug in displaying long file specifications has been fixed.
-
-- **H:** The delete key is now processed in the internal prompt.
-
-- **K:** `0K`, and `@K` with Dot on the same line as the mark no longer set the
-  modified flag.
-
-- **R:** Dot and Equals are moved, and the modified flag set, only after a
-  completed replacement.
-
-- **ST:** ST from one frame to another now sets the modified flag in the source
-  frame.
-
-- **V:** In non-interactive mode V aborts as if receiving an answer of 'Q'.
-
-- **YA:** The modified flag is no longer set by the YA command.
-
-- **WL:** `>WL` is now a syntax error.
-
-- **WR:** `>WR` is now a syntax error.
-
-- **YJ:** YJ no longer hangs when there is no text between the margins and text
-  to the left of the left margin.
-
-- **ZC:** ZC executed on the end-of-file line sets the modified flag.
-
-- **Dot, initial position:** The initial position of Dot in a new frame is
-  (left-margin,1) instead of (1,1).
-
-- **initialization:** Failure during execution of the initialization commands no
-  longer aborts Ludwig.
-
-- **right margin:** The default setting of the right margin is the terminal width,
-  not always 80. Text entry at the right margin without the wrap option
-  set now jams properly.
-
-## Changes to the Ludwig command line
-
-- **file options:** The "tab" option is global in meaning, and is applied to all
-  output files unless overridden on the FO or FE command.
-
-- **initialize option:** The initialization option is now of the form `-i file`,
-  and the default file is `~/.ludwigrc`. The file is executed with the Ludwig
-  FX command.
-
-For more information on the command line use `man ludwig`.
-
 # A ADVANCE
 
 Moves Dot forwards or backwards through the text by lines, each time
 re-setting Dot to column one.  The command will fail if there are
 insufficient lines below or above the line containing Dot; however `>A` and `<A`
 will never fail.  If the command fails, Dot does not move.
+A count never moves Dot to the end of file marker, so `1A` fails on the last
+line.
 
 **EXAMPLES:**
 
@@ -713,6 +388,10 @@ will never fail.  If the command fails, Dot does not move.
 Skips over occurrences of any of a set of specified characters.  If the
 character at Dot is not in the set specified, Dot does not move, and the
 command does not fail.  Exact case matching is used.
+
+The Equals mark is left where Dot was, so only characters in the set are
+between the two.  For example, `-N/0..9/ -BR/0..9/` goes back to a number and
+puts the marks around it.
 
 **EXAMPLES:**
 
@@ -826,6 +505,10 @@ contains all text deleted by the K, `@D`, SA, FX, and ^ commands.  Frame HEAP
 is used by the SA command to hold any spans it creates, and by the UK
 command.
 
+An empty name means LUDWIG, so `ED//` goes to the default frame.  Commands on
+spans, such as SC and ST, do not accept an empty name.  Dot starts at the left
+margin in a new frame.
+
 **LEADING PARAMETER:** `[none,   ,   ,    ,    ,   ,   ,   ] ED`
 
 # EN EXECUTE NORECOMPILE
@@ -882,6 +565,9 @@ Stopped at line 3 of FIX: G/foo/
 
 There is none if an exit handler deals with the failure.  If the procedure
 ran another that failed, the command shown is the one that ran it.
+
+Procedures that run others, or themselves, can be nested about 100 deep.  A
+command that would go deeper fails.
 
 **LEADING PARAMETER:** `[none, + ,   , +n ,    , > ,   ,   ] EX`
 
@@ -1064,6 +750,10 @@ them.  With the Dot just after a closing bracket, `@(` is on the opening
 bracket it matches; with the Dot on an opening bracket, `@)` is just after
 the closing bracket it matches.  The text between is the whole group.
 
+The Modified mark is where the frame was last changed, and is not defined until
+it has been.  Its leading parameter is %, so `%J` moves the Dot there, and
+`EQM'%'` tests whether the Dot is there.
+
 **EXAMPLES:**
 
 `  M`
@@ -1088,6 +778,10 @@ the closing bracket it matches.  The text between is the whole group.
 Searches for the *n*th occurrence of any of a set of specified characters.
 The command fails if there are less than *n* occurrences remaining in the
 frame.  Exact case matching is used.
+
+Dot moves to the character found, or when searching backwards, to just after
+it.  The character at Dot, or when searching backwards the one just before it,
+is passed over, so that repeating the command finds the next.
 
 **EXAMPLES:**
 
@@ -1165,8 +859,9 @@ The SW and SL commands are useful for fast manipulation of text lines.
 
 # SI SPAN INDEX
 
-Displays all span names and the first 31 characters of each span.  All
-frames and their attached files are also displayed.
+Displays all span names and the first 31 characters of each span, followed by
+"..." if it has more characters or more lines.  All frames and their attached
+files are also displayed.
 
 **LEADING PARAMETER:** `[none,   ,   ,    ,    ,   ,   ,   ] SI`
 
@@ -1196,6 +891,9 @@ The Span Define command SD, defines and names spans of text; the Span
 Transfer command ST inserts a named span into the text, immediately to the
 left of Dot.  Note that the span is moved, not copied.
 
+Dot is left at the end of the text inserted, and the Equals mark at its start.
+If the span was in another frame, that frame is modified too.
+
 **LEADING PARAMETER:** `[none,   ,   ,    ,    ,   ,   ,   ] ST`
 
 # SW SWAP LINE
@@ -1217,6 +915,12 @@ line above it.  The Dot stays with the line as it moves.
 
 `-3SW`
 : move the current line 3 lines up
+
+` >SW`
+: move the current line to the end of the frame
+
+` <SW`
+: move the current line to the start of the frame
 
 ` @SW`
 : move the current line to a position before line with the mark
@@ -1262,6 +966,12 @@ For example
 
 ```
 uk/function-5/i"text"/
+```
+
+To have a key run a span, map it onto EN.  For example
+
+```
+sa/greet/i"hello"/ uk/function-5/en"greet"/
 ```
 
 **LEADING PARAMETER:** `[none,   ,   ,    ,    ,   ,   ,   ] UK`
@@ -1626,6 +1336,8 @@ was executed.  (The behaviour of the indentation tracker is actually more
 complex than this, but is best understood by experimentation.)  When working
 in insert mode, if the EP newline option is turned on, ZC or `<RETURN>`
 behaves as Split Line SL.
+
+On the line `<End of File>`, it first adds an empty line to the frame.
 
 **LEADING PARAMETER:** `[none, + ,   , +n ,    ,   ,   ,   ] ZC`
 

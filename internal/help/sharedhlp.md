@@ -9,6 +9,29 @@ entry should be in only one of the two. One that comes to differ between the
 command sets belongs in both of their files instead.
 -->
 
+# 0 Help for Ludwig users
+
+- You may ask for the display of any of the sections listed below by typing
+  the section number, then pressing `<RETURN>`.
+- For help on a command, type its name (e.g. SC), then press `<RETURN>`.
+- If you get lost, type 0 `<RETURN>` to get back here, also pressing `<SPACE>`
+  will eventually get you back here.
+- `<RETURN>` by itself, returns you back to Ludwig.
+- On long help items, `<SPACE>` will get more help on that item, and
+  `<BACKSPACE>` goes back. The arrow keys, `<PAGE-UP>`, `<PAGE-DOWN>`, `<HOME>`
+  and `<END>` also move through it.
+
+  0. Main Help Menu
+  1. Ludwig Basic Command Summary
+  2. Control Code Commands
+  3. Complete Command Summary
+  4. Trailing Parameters
+  5. Use of the Pattern Matcher
+  6. Keyboard Interface
+  7. Old and New Command Names
+  8. Ludwig in a Window
+  9. Replies to Prompts
+
 # 5 Use of the Pattern Matcher
 
 A pattern definition consists of
@@ -157,6 +180,29 @@ STRING ::=
 DEREFERENCE ::=
   ( '$' span name '$' ) | ( '&' prompt '&' )
 ```
+
+# 7 Old and New Command Names
+
+These commands have different names in the old and the new command sets.  The
+option `-O` starts Ludwig with the new set.
+
+| Old  | New           | Old  | New   | Old  | New   |
+|------|---------------|------|-------|------|-------|
+| `A`  | `AL`          | `SW` | `TS`  | `ZC` | `KC`  |
+| `BR` | `AO`          | `UK` | `KM`  | `ZD` | `KD`  |
+| `C`  | `CC`          | `UP` | `OP`  | `ZH` | `KH`  |
+| `D`  | `DC`          | `US` | `OS`  | `ZL` | `KL`  |
+| `EN` | `SE`          | `WM` | `WC`  | `ZR` | `KR`  |
+| `EX` | `SX`          | `WS` | `WM`  | `ZT` | `KT`  |
+| `I`  | `KI` and `TI` | `YA` | `AW`  | `ZU` | `KU`  |
+| `J`  | `AC`          | `YC` | `TFC` | `ZZ` | `KX`  |
+| `K`  | `DL`          | `YD` | `DW`  | `*E` | `TCE` |
+| `L`  | `CL`          | `YF` | `TFF` | `*L` | `TCL` |
+| `N`  | `AT`          | `YJ` | `TFJ` | `*U` | `TCU` |
+| `O`  | `KO` and `TO` | `YL` | `TFL` | `^`  | `TX`  |
+| `SI` | `ST`          | `YR` | `TFR` | `?`  | `TN`  |
+| `SL` | `TB`          | `YS` | `TFS` |      |       |
+| `ST` | `SM`          | `ZB` | `KB`  |      |       |
 
 # 8 Ludwig in a Window
 
@@ -315,9 +361,8 @@ produces a display of the current parameters in the following order:
 
 `C`
 : interactive command introducer (default is "\").  The introducer can be a
-  single ASCII character not in the set [' ','A'..'Z','a'..'z'], or any key
-  name supported by the keyboard interface.  This parameter can only be
-  defined in screen mode.
+  single punctuation mark or symbol, or any key name supported by the keyboard
+  interface.  This parameter can only be defined in screen mode.
 
 `S`
 : how much of its input file a frame reads in (default 100000000 characters,
@@ -551,6 +596,9 @@ If ER were then executed in frame B, the editor would return to frame A, as
 if `ED/A/` were executed.  A chain of returns is possible (as are cycles!).
 Note that ER itself does not leave a back reference.
 
+The window is then as it was when the frame was left, with Dot on the same row
+of the screen.
+
 **LEADING PARAMETER:** `[none, + ,   , +n ,    ,   ,   ,   ] ER`
 
 # F PREFIX F COMMANDS
@@ -750,7 +798,8 @@ closes the global output file.  There may only be one global output file.
 # FGR FILE READ (global)
 
 Reads *n* lines from the global input file into the current frame, above the
-current line.
+current line.  Dot is left at the start of the line after those read, and the
+Equals mark at the start of the first.
 
 **LEADING PARAMETER:** `[none, + ,   , +n ,    , > ,   ,   ] FGR`
 
@@ -787,6 +836,11 @@ field removed.
 
 If the frame has no input file, the output file's name decides how its
 text is highlighted.
+
+While the file is open, output goes to a file beside it, under its name with
+"-lw" added, or "-lw1" and so on if there is such a file already.  This is given
+the file's name when it is closed, and has the permissions of any file that it
+replaces.
 
 The command `-FO` writes the contents of the frame to the output file,
 copies any lines left in the input file (if any) to the output file, and
@@ -876,7 +930,7 @@ frame COMMAND (if any) are placed in frame OOPS.
   4. Trailing Parameters
   5. Use of the Pattern Matcher
   6. Keyboard Interface
-  7. Release Notes
+  7. Old and New Command Names
   8. Ludwig in a Window
   9. Replies to Prompts
 
@@ -933,7 +987,8 @@ as part of that command.  At a prompt, only its first line is used.
 Quits the editor altogether.  All lines from frames with attached output
 files are written to their corresponding output files.  For each frame with
 both an input and an output file attached, any remaining lines in the input
-file are copied to the output file.  All files are then closed.
+file are copied to the output file.  All files are then closed.  No output file
+is created for a frame that has not been modified.
 
 If a frame has been modified but has no output file, Ludwig will display it
 at the point of its last modification, and ask if the user wishes to quit.
@@ -967,6 +1022,10 @@ replacement.  The command prompts for both the target pattern and the
 replacement string unless a `<RETURN>` is given for the first parameter, in
 which case they will be the same as used by the previous Replace command in
 that frame.  Pattern matching is the same as for the Get command G.
+
+Dot is left after the last replacement and the Equals mark at its start, or the
+other way round after replacing backwards.  If nothing is replaced, neither
+moves.
 
 ## Command Procedure Use
 
@@ -1021,6 +1080,8 @@ frame HEAP.  The old contents of the span (if any) are placed in frame OOPS.
 The Span Define command SD, defines and names spans of text; the Span
 Copy command SC inserts a named span into the text, immediately to the
 left of Dot.  The command does not delete the original span.
+
+Dot is left at the end of the text inserted, and the Equals mark at its start.
 
 **LEADING PARAMETER:** `[none, + ,   , +n ,    ,   ,   ,   ] SC`
 
@@ -1188,6 +1249,8 @@ either a 'y', a 'Y' or a space then the V command succeeds.  If the first
 character is an 'a' or 'A' then the V command will not prompt again, and will
 always return success.  Entering 'q' or 'Q' causes an ABORT (see XA).  Any
 other response is taken as 'n' or 'N' and V fails.
+
+In batch mode V always causes an ABORT, whatever its parameter.
 
 **EXAMPLE:**
 
@@ -1403,7 +1466,7 @@ can also be set by the Editor Parameters command EP.
 
 # } RIGHT MARGIN
 
-The command } sets the right margin at the current column and -{ sets it
+The command } sets the right margin at the current column and -} sets it
 to the default right margin for the frame.  The right margin is significant
 for interactive text entry.  The left and right margins can also be set by
 the Editor Parameters

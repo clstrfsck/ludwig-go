@@ -242,12 +242,7 @@ func TestEmbeddedHelp(t *testing.T) {
 				}
 				if key >= "1" && key <= "9" {
 					assert.Contains(t, contents, key+". "+entry.Title)
-					title := entry.Title
-					if key == "7" {
-						// Its title differs between the command sets, which share H.
-						title = "Release Notes"
-					}
-					assert.Contains(t, topicsInH, "  "+key+". "+title)
+					assert.Contains(t, topicsInH, "  "+key+". "+entry.Title)
 				}
 				for _, row := range entry.Rows(78, 22) {
 					assert.LessOrEqual(t, terminal.StringWidth(rowText(row)), MaxWidth, "%s: %s", key, rowText(row))
