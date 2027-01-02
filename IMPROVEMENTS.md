@@ -70,7 +70,15 @@ A frame holds 500,000 characters by default (`FileData.Space`) and at most
 be paged through with `FP`. The caps suited memory on the original
 machines; in Go they could be lifted or raised a long way.
 
-### 5. Keystroke macros
+### 5. Keystroke macros (on hold)
+
+On hold: a draft, PR #269 on the branch `record-procedures`, records what is
+typed as a command procedure, with `UL`. It works, but was brittle to write, as it
+has to follow what every command does, and keeping it up would probably cost more
+than it is worth. It may never be merged, and is not to be picked up as it stands.
+The parts of use without it, `UM` and saying where a procedure that fails stopped,
+were merged separately. Simpler macros, which record the keys themselves, may be
+looked at later, but not now.
 
 `CmdUserLearn` and `CmdUserRecall` exist as commands with no
 implementation. Spans cover some of the same ground, but recording
@@ -687,8 +695,8 @@ limit is deferred until the tab ruler has an answer. Until then a longer line is
 still split when its file is read, and saving writes the added line breaks, the
 only item left where Ludwig changes a file without being asked.
 
-Items 5, 17, 23, 26 and 27 are independent of each other, and could each be a
-branch at any time. Items 23, 26 and 27 are small, and 23 is best done before
-anything else changes how undo keeps marks. Items 11 and 12 change how the screen is
-drawn and need plans of their own. The clearer errors in item 19 are postponed, as
-they could change many system tests. Item 22 was rejected.
+Items 17, 23, 26 and 27 are independent of each other, and could each be a branch at
+any time. Items 23, 26 and 27 are small, and 23 is best done before anything else
+changes how undo keeps marks. Items 11 and 12 change how the screen is drawn and need
+plans of their own. The clearer errors in item 19 are postponed, as they could change
+many system tests. Item 5 is on hold, and item 22 was rejected.
