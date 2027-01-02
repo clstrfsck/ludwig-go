@@ -15,6 +15,9 @@ var oldHelp string
 //go:embed ludwignewhlp.md
 var newHelp string
 
+//go:embed sharedhlp.md
+var sharedHelp string
+
 const (
 	oldHelpEnv = "LUD_HELPFILE"
 	newHelpEnv = "LUD_NEWHELPFILE"
@@ -34,9 +37,9 @@ var oldFile, newFile *File
 // once. A help file named by the environment is used instead of Ludwig's own,
 // unless there is no such file. It is an error if the file has no entries.
 func Open(oldCommands bool) (*File, error) {
-	file, env, source := &newFile, newHelpEnv, newHelp
+	file, env, source := &newFile, newHelpEnv, newHelp+sharedHelp
 	if oldCommands {
-		file, env, source = &oldFile, oldHelpEnv, oldHelp
+		file, env, source = &oldFile, oldHelpEnv, oldHelp+sharedHelp
 	}
 	if *file != nil {
 		return *file, nil
