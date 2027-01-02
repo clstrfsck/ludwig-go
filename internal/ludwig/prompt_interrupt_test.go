@@ -31,11 +31,11 @@ func returnsWithin(t *testing.T, f func()) {
 // spins. The fake terminal raises an interrupt once its keys run out, which
 // is the situation a CTRL/C at the prompt creates.
 func TestPromptsStopOnInterrupt(t *testing.T) {
-	t.Run("ScreenHelpPrompt", func(t *testing.T) {
+	t.Run("AskForHelp", func(t *testing.T) {
 		ft := useFakeTerminal(t, 40, 10)
 		ft.TypeString("AB") // no terminator follows
 		var reply string
-		returnsWithin(t, func() { reply, _ = screenHelpPrompt("Topic : ", "", "") })
+		returnsWithin(t, func() { reply, _ = askForHelp(1, "Topic : ", "", "") })
 		assert.True(t, terminal.Interrupted())
 		assert.Equal(t, "AB", reply, "keys typed before the interrupt are kept")
 	})

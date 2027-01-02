@@ -12,7 +12,6 @@ import (
 	"unicode/utf8"
 
 	"ludwig-go/internal/files"
-	"ludwig-go/internal/help"
 	"ludwig-go/internal/terminal"
 	"ludwig-go/internal/text"
 )
@@ -1428,22 +1427,6 @@ func screenWritelnClel() {
 	} else {
 		fmt.Println("")
 	}
-}
-
-// screenHelpPrompt displays a help prompt, with note on its row where the text
-// of the help ends, and returns the reply, which starts as typed. One of
-// commands ends the prompt at once if the reply is empty, and is returned as
-// command. ResizeKey, if it is one of them, does so at any time, and what has
-// been typed is returned with it to be passed to the next prompt.
-func screenHelpPrompt(prompt, note, typed string, commands ...int) (answer string, command int) {
-	if terminal.LudwigMode != terminal.LudwigScreen {
-		return "", 0
-	}
-	answer, command = terminal.GetShortReply(prompt, note, helpMargin+help.MaxWidth, typed, commands...)
-	if command == 0 {
-		screenWriteln()
-	}
-	return answer, command
 }
 
 // The Display methods below report a change to one line. Each redraws the

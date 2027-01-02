@@ -447,7 +447,7 @@ func TestTheHelpPromptShowsWhatIsTyped(t *testing.T) {
 	ft := useFakeTerminal(t, 40, 3)
 	screens := showsAtEachKey(ft, "a", "b", "\x7f", "\x7f", "\x7f", "c", "\r")
 
-	reply, _ := screenHelpPrompt("Topic:", "", "")
+	reply, _ := askForHelp(1, "Topic:", "", "")
 	assert.Equal(t, "c", reply)
 
 	assert.Equal(t, []string{
@@ -484,7 +484,7 @@ func TestEditingTheReplyToTheHelpPrompt(t *testing.T) {
 			ft := useFakeTerminal(t, 40, 3)
 			typeAll(ft, tc.keys...)
 
-			reply, command := screenHelpPrompt("Topic:", "", "", append(scrolling, terminal.ResizeKey)...)
+			reply, command := askForHelp(1, "Topic:", "", "", append(scrolling, terminal.ResizeKey)...)
 
 			require.False(t, terminal.Interrupted())
 			assert.Equal(t, tc.want, reply)
@@ -499,7 +499,7 @@ func TestTheHelpPromptKeepsItsNote(t *testing.T) {
 	ft := useFakeTerminal(t, 30, 3)
 	screens := showsAtEachKey(ft, "a", "b", "\x7f", "\r")
 
-	screenHelpPrompt("Topic:", "50%", "")
+	askForHelp(1, "Topic:", "50%", "")
 
 	assert.Equal(t, []string{
 		"Topic:                     50% . .", "Topic:a                    50% . .",
@@ -512,7 +512,7 @@ func TestPastingATopicAtTheHelpPrompt(t *testing.T) {
 	ft.QueuePaste(terminal.Paste{Text: "sd"})
 	typeAll(ft, retKey)
 
-	reply, _ := screenHelpPrompt("Topic:", "", "")
+	reply, _ := askForHelp(1, "Topic:", "", "")
 
 	assert.Equal(t, "sd", reply)
 }

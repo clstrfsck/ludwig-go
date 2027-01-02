@@ -81,7 +81,7 @@ func showHelp(entry *help.Entry) string {
 			view.scrollTo(view.top + 1)
 		case key == helpBackKey || key == terminal.PageUpKey:
 			view.scrollTo(view.top - view.screenful())
-		case key == terminal.PageDownKey, strings.HasPrefix(reply, " ") && !view.atEnd():
+		case key == terminal.PageDownKey, isSpace(reply) && !view.atEnd():
 			view.scrollTo(view.top + view.screenful())
 		case key == terminal.HomeKey:
 			view.scrollTo(0)
@@ -179,11 +179,18 @@ func helpPrompt(atEnd, canGoBack bool) string {
 	return "<space> for more, <return> to exit : "
 }
 
-// askForHelp asks for a reply on the last row, which is height. See
-// screenHelpPrompt for the rest.
-func askForHelp(height int, prompt, note, typed string, commands ...int) (reply string, command int) {
-	terminal.MoveCurs(1, height)
-	return screenHelpPrompt(prompt, note, typed, commands...)
+// askForHelp displays a help prompt on row, with note on the same row where the
+// text of the help ends, and returns the reply, which starts as typed. One of
+// commands ends the prompt at once if the reply is empty, and is returned as
+// command. ResizeKey, if it is one of them, does so at any time, and what has
+// been typed is returned with it to be passed to the next prompt.
+func askForHelp(row int, prompt, note, typed string, commands ...int) (reply string, command int) {
+	terminal.MoveCurs(1, row)
+	reply, command = terminal.GetShortReply(prompt, note, helpMargin+help.MaxWidth, typed, commands...)
+	if command == 0 {
+		screenWriteln()
+	}
+	return reply, command
 }
 
 // nextTopic returns the topic that reply asks for, which is the contents if it
@@ -192,10 +199,16 @@ func nextTopic(reply string) string {
 	switch {
 	case terminal.Interrupted():
 		return ""
-	case strings.HasPrefix(reply, " "):
+	case isSpace(reply):
 		return help.Contents
 	}
 	return strings.ToUpper(strings.TrimSpace(reply))
+}
+
+// isSpace reports whether reply is a space, and not a topic pasted with spaces
+// around it.
+func isSpace(reply string) bool {
+	return reply != "" && strings.TrimSpace(reply) == ""
 }
 
 // helpStyles are the terminal styles of the parts of the help, or nil if there

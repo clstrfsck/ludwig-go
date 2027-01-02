@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 
 	"ludwig-go/internal/text"
 )
@@ -119,7 +120,8 @@ func newReplyLine(maxLen int, help ReplyHelp) *replyLine {
 		recalling:  recall{replies: help.Earlier, at: len(help.Earlier)},
 	}
 	if help.ShowLast {
-		l.replace(l.recalling.press("", true))
+		last, _ := l.recalling.press("", true)
+		l.replace(last)
 	}
 	return l
 }
@@ -139,7 +141,8 @@ func (l *replyLine) press(key int) bool {
 	ends := key == CR || key == NL
 	if l.help.Key != nil && !ends {
 		if becomes, ok, handled := l.help.Key(key, l.typed(), l.cursor == l.len); handled {
-			if !l.replace(becomes, ok) {
+			l.replace(becomes)
+			if !ok {
 				Beep()
 			}
 			return false
@@ -157,25 +160,41 @@ func (l *replyLine) press(key int) bool {
 		}
 		ok = false
 	case tabbed:
-		ok = l.replace(l.completing.press(l.typed(), key == BackTabKey))
+		var completed string
+		completed, ok = l.completing.press(l.typed(), key == BackTabKey)
+		l.replace(completed)
 	case key == UpKey, key == DownKey:
 		var recalled string
 		if recalled, ok = l.recalling.press(l.typed(), key == UpKey); ok {
-			l.replace(recalled, ok)
+			l.replace(recalled)
 		}
-	case key == keyLeft:
+	default:
+		ok = l.edit(key)
+	}
+	if !ok {
+		Beep()
+	}
+	return false
+}
+
+// edit moves the cursor or changes the reply at it, as key says, and reports
+// whether it could.
+func (l *replyLine) edit(key int) bool {
+	ok := true
+	switch {
+	case key == LeftKey:
 		ok = l.cursor > 0
 		l.cursor = l.before(l.cursor)
-	case key == keyRight:
+	case key == RightKey:
 		ok = l.cursor < l.len
 		l.cursor = l.after(l.cursor)
-	case key == keyHome:
+	case key == HomeKey:
 		l.cursor = 0
-	case key == keyEnd:
+	case key == EndKey:
 		l.cursor = l.len
 	case l.cursor > 0 && (key == BS || key == DEL):
 		l.remove(l.cursor-1, l.cursor)
-	case l.cursor < l.len && key == keyDeleteChar:
+	case l.cursor < l.len && key == DeleteCharKey:
 		l.remove(l.cursor, l.after(l.cursor))
 	case key == PasteKey:
 		// A reply is one line, so a paste gives only its first; the
@@ -189,10 +208,7 @@ func (l *replyLine) press(key int) bool {
 	if l.cursor > 0 && l.markAt(l.cursor) {
 		l.cursor = l.after(l.cursor)
 	}
-	if !ok {
-		Beep()
-	}
-	return false
+	return ok
 }
 
 // markAt reports whether the character after the first i is a combining mark,
@@ -251,13 +267,11 @@ func (l *replyLine) addAll(str string) bool {
 	return true
 }
 
-// replace makes str the reply, with the cursor at its end. It returns ok, which
-// came with str.
-func (l *replyLine) replace(str string, ok bool) bool {
+// replace makes str the reply, with the cursor at its end.
+func (l *replyLine) replace(str string) {
 	l.str.Fill(' ', 1, l.len)
 	l.len, l.cursor = 0, 0
 	l.addAll(str)
-	return ok
 }
 
 // show draws as much of the reply as fits, with what is wrong with it beside it,
@@ -321,19 +335,7 @@ func (l *replyLine) scroll(cells int) {
 }
 
 // firstFitting returns where to start to show as much as fits in cells screen
-// cells of what is before end. It is not at a combining mark whose base
-// character does not fit.
+// cells of what is before end.
 func (l *replyLine) firstFitting(end, cells int) int {
-	first := end
-	for i := end - 1; i >= 0; i-- {
-		charCells := CharWidth(l.str.Get(i + 1))
-		if charCells > cells {
-			break
-		}
-		cells -= charCells
-		if charCells > 0 || i == 0 {
-			first = i
-		}
-	}
-	return first
+	return end - utf8.RuneCountInString(LastCells(l.str.Slice(1, end), cells))
 }
