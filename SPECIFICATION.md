@@ -152,7 +152,23 @@ available.
 
 ### 2.4 Help with Replies
 
-In screen mode, TAB completes the reply to a prompt for a span, a frame, a file, a
+In screen mode, the reply to a prompt can be changed anywhere along it:
+
+| Key | What it does |
+| --- | ------------ |
+| LEFT-ARROW, RIGHT-ARROW | Moves the cursor one character, with its combining marks |
+| HOME, END | Moves to the start or the end of the reply |
+| BACKSPACE | Deletes the character before the cursor, or only its last combining mark if it has any |
+| DELETE-CHAR | Deletes the character at the cursor, with its combining marks |
+| A character, a paste | Goes in at the cursor, whatever the keyboard mode |
+| RETURN | Takes the whole reply, wherever the cursor is |
+
+A key that can do nothing where the cursor is, such as LEFT-ARROW at the start, beeps. A
+reply too long for the row scrolls to keep the cursor in view, with the characters on both
+sides of it. TAB, BACK-TAB, and the earlier replies that UP-ARROW and DOWN-ARROW bring
+back, work on the whole reply and leave the cursor at its end.
+
+TAB completes the reply to a prompt for a span, a frame, a file, a
 directory, a key's name, a help topic or the settings of EP (5) and FF (8.7):
 
 - It completes as far as all the names that match agree, and beeps if more than one still
@@ -823,13 +839,16 @@ bold and reverse video, and the others on the screen are marked as option `G` ma
 | A character | Finds the target as it now is: the Nth match from Dot, as `G` would, until TAB is pressed. After that the search goes on from the match shown, which is kept if it still matches |
 | TAB | Goes to the next match, backwards for `-G`. A key bound to `G` does the same |
 | BACK-TAB | Goes to the match before, forwards for `-G` |
-| BACKSPACE | Takes back the last key, whether a character or TAB: both the target and the match shown are as they were before it |
+| BACKSPACE | At the end of the target, takes back the last key, whether a character or TAB: both the target and the match shown are as they were before it. Elsewhere it deletes the character before the cursor |
 | UP-ARROW, DOWN-ARROW | Bring back earlier replies (2.4), found from where Dot was |
 | RETURN | Accepts the match shown, setting Dot and Equals as `G` does, without asking about it |
 | The interrupt character | Puts Dot and the window back where they were |
 
 - With nothing typed, TAB brings back the frame's last target and goes to its first match
   from Dot, and RETURN does what it does without the option.
+- A change before the end of the target is looked for as if the characters after it had been
+  taken back and typed again. The matches TAB went to before that point are kept, and
+  those after it are not.
 - TAB beeps if there are no more matches. The search does not go round to the other end of
   the frame.
 - If nothing matches, the prompt says `[No match]` and the window goes back to where it was.
@@ -1336,8 +1355,9 @@ right-hand edge of the text, how much of it comes before the bottom of the scree
 | RETURN | Leaves the help |
 | Anything else | Is the topic to show next, of at most 4 characters |
 
-Once part of a topic is typed, backspace takes back a character and the other keys that
-scroll do nothing.
+Once part of a topic is typed, it can be changed as any other reply can (2.4), so HOME, END
+and backspace work on it. The other keys that scroll only beep. A space or a fourth
+character ends it wherever the cursor is.
 
 The environment variables `LUD_HELPFILE` and `LUD_NEWHELPFILE` name help files to use
 instead of the built-in ones, in the same form of Markdown. One with no entries cannot be

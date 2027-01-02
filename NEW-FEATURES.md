@@ -216,8 +216,8 @@ they do not flicker as you type.  `EP'O=(-V)'` stops showing them in a frame.  T
 ## Searching and patterns
 
 - Option `F`, on by default, finds the target of `G` as it is typed.  TAB
-  goes to the next match and BACK-TAB to the one before.  BACKSPACE takes back
-  the last key, TAB included.  RETURN accepts the match shown, and CTRL/C goes
+  goes to the next match and BACK-TAB to the one before.  At the end of the
+  target BACKSPACE takes back the last key, TAB included.  RETURN accepts the match shown, and CTRL/C goes
   back to where Dot was.  `\G` and then TAB carries on the last search.
 - Option `G`, on by default, marks every match on the screen of the
   target of `G`.  The marks stay while `G` is repeated or the window moves.
@@ -316,6 +316,9 @@ Your own themes go in `~/.config/ludwig/themes`, or
 
 ## Prompts
 
+- A reply can be changed anywhere along it: the left and right arrows, HOME and END
+  move the cursor, DELETE-CHAR deletes the character at it, and typing and
+  pastes go in there.
 - TAB completes the name of a span, frame, file, directory, key or help topic,
   and the language after `-L`.  TAB again goes through the matches, and
   BACK-TAB goes back.
@@ -328,8 +331,8 @@ Your own themes go in `~/.config/ludwig/themes`, or
 - RETURN on a name that the command could not use says why, with the name most
   like it, and lets you correct it.  RETURN again uses it anyway.
 - UP-ARROW and DOWN-ARROW go through earlier replies.
-- A reply too long for the screen scrolls sideways, rather than ending at the
-  edge.
+- A reply too long for the screen scrolls sideways with the cursor, rather than
+  ending at the edge.
 
 ## Keys
 

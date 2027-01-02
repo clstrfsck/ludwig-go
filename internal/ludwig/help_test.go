@@ -184,6 +184,15 @@ func TestHelp(t *testing.T) {
 		assert.Contains(t, screens[1], "Help for Ludwig users")
 	})
 
+	t.Run("TakesATopicPastedWithSpacesAroundIt", func(t *testing.T) {
+		frame, ed, ft := commandFrame(t)
+		ft.QueuePaste(terminal.Paste{Text: " sd "})
+
+		screens := helpKeysOn(t, frame, ed, ft, "H'G'")
+
+		assert.Contains(t, screens[0], "SD      SPAN DEFINE")
+	})
+
 	t.Run("ReportsAnUnknownTopic", func(t *testing.T) {
 		screens, ok := helpScreens(t, "H'NOSUCH'", "")
 

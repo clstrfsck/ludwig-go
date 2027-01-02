@@ -363,6 +363,28 @@ In interactive use the outermost delimiters are implicitly supplied.
 introducer).  However `\G'cat'` looks for the string "cat" rather than the
 string "'cat'", because `'` is a special delimiter.
 
+## Changing the reply to a prompt
+
+In screen mode the reply to a prompt can be changed anywhere along it.
+Typing always inserts, whatever the keyboard mode.
+
+`<LEFT-ARROW>`, `<RIGHT-ARROW>`
+: move a character along the reply
+
+`<HOME>`, `<END>`
+: move to its start or its end
+
+`<BACKSPACE>`
+: deletes the character before the cursor
+
+`<DELETE-CHAR>`
+: deletes the character at the cursor
+
+`<RETURN>`
+: takes the whole reply, wherever the cursor is
+
+A reply too long for the screen scrolls sideways.
+
 ## Help with replies to prompts
 
 In screen mode Ludwig helps with the reply to a prompt for a span, a
@@ -375,6 +397,7 @@ takes a new name as well as an old one, the line says which it is, such as
 
 `<TAB>` completes the reply as far as only one name matches.  After that
 each `<TAB>` shows the next name that matches, and `<BACK-TAB>` the one before.
+The cursor is left at the end of the reply.
 
 A file's name is completed one directory at a time.  A file whose name
 starts with "." is offered only once the "." is typed, and a backup only if
@@ -910,7 +933,8 @@ With `EP'O=F'`, G goes to its target as it is typed at the prompt, and:
 : goes to the match before
 
 `<BACKSPACE>`
-: takes back the last key, `<TAB>` included
+: takes back the last key, `<TAB>` included, at the end of the target, and
+  deletes the character before the cursor elsewhere
 
 `<RETURN>`
 : accepts the match shown, which is not then verified

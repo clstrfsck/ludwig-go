@@ -447,7 +447,7 @@ func TestTheHelpPromptShowsWhatIsTyped(t *testing.T) {
 	ft := useFakeTerminal(t, 40, 3)
 	screens := showsAtEachKey(ft, "a", "b", "\x7f", "\x7f", "\x7f", "c", "\r")
 
-	reply, _ := screenHelpPrompt("Topic:", "", "")
+	reply, _ := askForHelp(1, "Topic:", "", "")
 	assert.Equal(t, "c", reply)
 
 	assert.Equal(t, []string{
@@ -458,4 +458,61 @@ func TestTheHelpPromptShowsWhatIsTyped(t *testing.T) {
 	assert.Equal(t, 2, y)
 	assert.NotContains(t, ft.marked, [2]int{7, 1}, "the reply is not bold")
 	assert.Contains(t, ft.marked, [2]int{1, 1}, "the prompt is bold")
+}
+
+func TestEditingTheReplyToTheHelpPrompt(t *testing.T) {
+	scrolling := []int{homeKey, endKey, terminal.UpKey, delKey}
+	for _, tc := range []struct {
+		name    string
+		keys    []any
+		want    string
+		command int
+		beeps   int
+	}{
+		{"InTheMiddle", []any{"sx", leftKey, "d", rightKey, delKey, retKey}, "sd", 0, 0},
+		{"HomeAndEndMoveWithinIt", []any{"d", homeKey, "s", endKey, "x", retKey}, "sdx", 0, 0},
+		{"HomeScrollsWhenEmpty", []any{homeKey}, "", homeKey, 0},
+		{"EndScrollsOnceEmptyAgain", []any{"s", delKey, endKey}, "", endKey, 0},
+		{"DeleteCharEmptiesItToo", []any{"s", homeKey, charKey, delKey}, "", delKey, 0},
+		{"UpDoesNotScrollOtherwise", []any{"s", terminal.UpKey, retKey}, "s", 0, 1},
+		{"TheFourthCharacterEndsItAnywhere", []any{"abd", leftKey, "c"}, "abcd", 0, 0},
+		{"ASpaceEndsItAnywhere", []any{"sd", homeKey, " "}, "sd ", 0, 0},
+		{"ASpaceAlone", []any{" "}, " ", 0, 0},
+		{"AResizeKeepsIt", []any{"sd", leftKey, terminal.ResizeKey}, "sd", terminal.ResizeKey, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ft := useFakeTerminal(t, 40, 3)
+			typeAll(ft, tc.keys...)
+
+			reply, command := askForHelp(1, "Topic:", "", "", append(scrolling, terminal.ResizeKey)...)
+
+			require.False(t, terminal.Interrupted())
+			assert.Equal(t, tc.want, reply)
+			assert.Equal(t, tc.command, command)
+			assert.Equal(t, tc.beeps, ft.beeps)
+			assert.Empty(t, ft.keys)
+		})
+	}
+}
+
+func TestTheHelpPromptKeepsItsNote(t *testing.T) {
+	ft := useFakeTerminal(t, 30, 3)
+	screens := showsAtEachKey(ft, "a", "b", "\x7f", "\r")
+
+	askForHelp(1, "Topic:", "50%", "")
+
+	assert.Equal(t, []string{
+		"Topic:                     50% . .", "Topic:a                    50% . .",
+		"Topic:ab                   50% . .", "Topic:a                    50% . .",
+	}, *screens)
+}
+
+func TestPastingATopicAtTheHelpPrompt(t *testing.T) {
+	ft := useFakeTerminal(t, 30, 3)
+	ft.QueuePaste(terminal.Paste{Text: "sd"})
+	typeAll(ft, retKey)
+
+	reply, _ := askForHelp(1, "Topic:", "", "")
+
+	assert.Equal(t, "sd", reply)
 }

@@ -26,9 +26,10 @@ type ReplyHelp struct {
 	Earlier  []string
 	ShowLast bool
 	// Key is offered each key but RETURN before the prompt acts on it, with
-	// the reply so far. If it handles the key, it returns what the reply
-	// becomes, and whether to accept that without a beep.
-	Key func(key int, reply string) (becomes string, ok, handled bool)
+	// the reply so far and whether the cursor is at its end. If it handles the
+	// key, it returns what the reply becomes, and whether to accept that
+	// without a beep.
+	Key func(key int, reply string, atEnd bool) (becomes string, ok, handled bool)
 	// Note returns what to show beside the reply, or nothing.
 	Note func() string
 }

@@ -171,15 +171,19 @@ func (f *finder) last() *findPlace {
 }
 
 // follow returns the place for reply, once it has made one for each character
-// typed since the last.
+// typed since the last. A change before the end of the reply is followed as if
+// the characters after it had been taken back and typed again.
 func (f *finder) follow(reply string) *findPlace {
 	last := f.last()
 	if reply == last.reply {
 		f.recalling = false
 		return last
 	}
-	if f.recalling || !strings.HasPrefix(reply, last.reply) {
+	if f.recalling {
 		f.places = f.places[:1]
+	}
+	for !strings.HasPrefix(reply, f.last().reply) {
+		f.places = f.places[:len(f.places)-1]
 	}
 	f.recalling = false
 	known := len(f.last().reply)
@@ -196,13 +200,14 @@ func (f *finder) follow(reply string) *findPlace {
 }
 
 // press does what key does at the prompt, if it is one that goes to another
-// match or takes back the last key.
-func (f *finder) press(key int, reply string) (becomes string, ok, handled bool) {
+// match or takes back the last key. BACKSPACE takes that back only at the end of
+// the reply, as elsewhere it deletes the character before the cursor.
+func (f *finder) press(key int, reply string, atEnd bool) (becomes string, ok, handled bool) {
 	place := f.follow(reply)
 	switch {
 	case key == terminal.UpKey, key == terminal.DownKey:
 		f.recalling = true
-	case key == terminal.BS, key == terminal.DEL:
+	case atEnd && (key == terminal.BS || key == terminal.DEL):
 		if len(f.places) == 1 {
 			return reply, false, true
 		}

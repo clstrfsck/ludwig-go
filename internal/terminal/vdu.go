@@ -216,6 +216,16 @@ const (
 	DownKey = keyDown
 )
 
+// LeftKey and RightKey are the keys GetKey returns for the arrows named
+// LEFT-ARROW and RIGHT-ARROW.
+const (
+	LeftKey  = keyLeft
+	RightKey = keyRight
+)
+
+// DeleteCharKey is the key GetKey returns for the key named DELETE-CHAR.
+const DeleteCharKey = keyDeleteChar
+
 // MouseKey is the key GetKey returns for a click, a drag or a turn of the
 // wheel, while mouse events are reported, with the event itself from MouseEvent.
 // It is the key named MOUSE.
