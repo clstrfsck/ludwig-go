@@ -34,6 +34,13 @@ type execState struct {
 	returned bool
 }
 
+// setResult sets the result of a command that fails only with an error: that it
+// succeeded if err is nil, or otherwise failed with err as its message.
+func (s *execState) setResult(err error) {
+	s.cmdErr = err
+	s.cmdSuccess = err == nil
+}
+
 // Messages a command handler shows.
 const (
 	MsgNotWhileEditingCmd text.Error = "Operation not allowed while editing frame COMMAND."

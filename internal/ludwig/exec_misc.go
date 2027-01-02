@@ -125,8 +125,7 @@ func execUserCommandIntroducer(s *execState) {
 		s.returned = true
 		return
 	}
-	s.cmdErr = userCommandIntroducer(s.currentFrame)
-	s.cmdSuccess = s.cmdErr == nil
+	s.setResult(userCommandIntroducer(s.currentFrame))
 }
 
 func execUserTrimBlanks(s *execState) {
@@ -173,8 +172,9 @@ func execUserKey(s *execState) {
 		if request.Len == 0 {
 			s.cmdSuccess = false
 		} else {
-			s.currentFrame, s.cmdErr = userKey(s.currentFrame, s.ed.codeStore(), s.ed.heapFrame(), &request, &request2)
-			s.cmdSuccess = s.cmdErr == nil
+			var err error
+			s.currentFrame, err = userKey(s.currentFrame, s.ed.codeStore(), s.ed.heapFrame(), &request, &request2)
+			s.setResult(err)
 		}
 	}
 }
@@ -202,8 +202,7 @@ func execUserUndo(s *execState) {
 }
 
 func execValidate(s *execState) {
-	s.cmdErr = validateCommand(s.currentFrame, s.ed)
-	s.cmdSuccess = s.cmdErr == nil
+	s.setResult(validateCommand(s.currentFrame, s.ed))
 }
 
 func execBlockCommand(*execState) {

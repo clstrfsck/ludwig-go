@@ -65,8 +65,7 @@ func (s *execState) executeFile(mayHaveNoCommands bool) {
 }
 
 func execFileSettings(s *execState) {
-	s.cmdErr = s.currentFrame.fileSettings(s.tparam)
-	s.cmdSuccess = s.cmdErr == nil
+	s.setResult(s.currentFrame.fileSettings(s.tparam))
 }
 
 func execFileTable(s *execState) {
@@ -91,14 +90,12 @@ func execFrameKill(s *execState) {
 	var request text.TPar
 	if s.cmdErr = tparGet1(s.currentFrame, s.tparam, s.command, &request); s.cmdErr == nil {
 		newName := request.Str.Slice(1, request.Len)
-		s.cmdErr = frameKill(s.currentFrame, s.ed.codeStore(), newName)
-		s.cmdSuccess = s.cmdErr == nil
+		s.setResult(frameKill(s.currentFrame, s.ed.codeStore(), newName))
 	}
 }
 
 func execFrameParameters(s *execState) {
-	s.cmdErr = s.currentFrame.parameter(s.tparam)
-	s.cmdSuccess = s.cmdErr == nil
+	s.setResult(s.currentFrame.parameter(s.tparam))
 }
 
 func execFrameReturn(s *execState) {
@@ -125,14 +122,12 @@ func execSpanCommand(s *execState) {
 		case CmdSpanDefine:
 			if s.rept == LeadParamMinus {
 				if newSpan, ok := spans.find(newName); ok {
-					s.cmdErr = spans.destroy(s.ed.codeStore(), newSpan)
-					s.cmdSuccess = s.cmdErr == nil
+					s.setResult(spans.destroy(s.ed.codeStore(), newSpan))
 				} else {
 					s.cmdErr = MsgNoSuchSpan
 				}
 			} else {
-				s.cmdErr = spans.create(s.ed.codeStore(), newName, s.theMark, s.currentFrame.Dot)
-				s.cmdSuccess = s.cmdErr == nil
+				s.setResult(spans.create(s.ed.codeStore(), newName, s.theMark, s.currentFrame.Dot))
 			}
 
 		case CmdSpanJump:
@@ -173,7 +168,8 @@ func execSpanCommand(s *execState) {
 						return
 					}
 				}
-				s.currentFrame.Marks[text.MarkEquals], s.currentFrame.Dot, s.cmdErr = text.Move(
+				var err error
+				s.currentFrame.Marks[text.MarkEquals], s.currentFrame.Dot, err = text.Move(
 					s.command == CmdSpanCopy,
 					s.count,
 					newSpan.MarkOne,
@@ -182,7 +178,7 @@ func execSpanCommand(s *execState) {
 					s.currentFrame.Marks[text.MarkEquals], // New_Start
 					s.currentFrame.Dot,                    // New_End
 				)
-				s.cmdSuccess = s.cmdErr == nil
+				s.setResult(err)
 				if s.command == CmdSpanTransfer && newSpan.Frame == nil && s.cmdSuccess {
 					newSpan.MarkOne = text.MarkCreate(
 						s.currentFrame.Marks[text.MarkEquals].Line,

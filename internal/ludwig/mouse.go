@@ -26,8 +26,7 @@ func SetMouseReporting(on bool) {
 }
 
 func execMouse(s *execState) {
-	s.cmdErr = mouseCommand(s.currentFrame, terminal.MouseEvent())
-	s.cmdSuccess = s.cmdErr == nil
+	s.setResult(mouseCommand(s.currentFrame, terminal.MouseEvent()))
 }
 
 // mouseCommand acts on a mouse event in frame, if the screen shows it. A
