@@ -1184,7 +1184,8 @@ This command copies text to the terminal's paste buffer.  The terminal
 then puts the text on its clipboard, if it supports this.  This works over
 ssh too.
 
-UT copies the text that D would delete with the same leading parameter.
+UT copies the text that the Delete Character command would delete with the same
+leading parameter.
 It does not delete anything.  The text, Dot and the marks do not change.
 Lines are joined with newlines, and tabs are kept.
 
@@ -1370,14 +1371,14 @@ entry; signals failure on return.
 
 # ( DIRECT ENTRY EXECUTE STRING
 
-The Direct Entry Execute String command "(" is used in exactly the same
-way as the Execute String command "^", but it does not provide a line to
-type on, nor does it echo the command string to the terminal.  The command
-string is submitted for execution by a balancing ")", but the command string
-is not copied into frame COMMAND.  Syntax errors are reported by ringing the
-terminal bell at the time the error is typed.  Any valid Command Procedure
-may be entered this way.  This method of command entry is most useful for
-Command Procedures stored in terminal function keys.
+The Direct Entry Execute String command "(" is used in exactly the same way as
+the command that prompts for a Command Procedure, but it does not provide a
+line to type on, nor does it echo the command string to the terminal.  The
+command string is submitted for execution by a balancing ")", but the command
+string is not copied into frame COMMAND.  Syntax errors are reported by
+ringing the terminal bell at the time the error is typed.  Any valid Command
+Procedure may be entered this way.  This method of command entry is most
+useful for Command Procedures stored in terminal function keys.
 
 **LEADING PARAMETER:** `[ none, + ,   , +n ,    , > ,   ,   ] (`
 

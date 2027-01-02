@@ -528,8 +528,6 @@ in the indentation of a paragraph's first line.
 `@1AP`
 : move to the start of the paragraph containing mark 1
 
-In the old command set, `>YA` and `<YA` do much the same as `AP` and `0AP`.
-
 **LEADING PARAMETER:** `[none, + , - , +n , -n , > , < , @ ] AP`
 
 # AT ADVANCE TO
