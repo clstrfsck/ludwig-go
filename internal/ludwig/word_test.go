@@ -679,22 +679,51 @@ func TestWordDeleteWord(t *testing.T) {
 	})
 }
 
-func TestFillKeepsWhiteSpaceThatIsNotBlank(t *testing.T) {
-	for _, space := range []string{"\f", "\u00a0", "\u3000"} {
-		for _, tc := range []struct{ name, before, after string }{
-			{"DoesNotBreakInAWord", "one two|3" + space + "km four", "one two|3" + space + "km four"},
-			{"KeepsWhatDoesNotFit", "one|two34 " + space, "one two34|" + space},
-			{"StopsAtALineOfIt", "one|two|" + space + "|six", "one two|" + space + "|six"},
-			{"LeavesALineOfItAlone", space + "|one", space + "|one"},
-		} {
+func TestLayingOutTextKeepsWhiteSpaceThatIsNotBlank(t *testing.T) {
+	for _, tc := range []struct{ name, command, before, after string }{
+		{"FillDoesNotBreakAtIt", ">YF", "one two|3_km four", "one two|3_km four"},
+		{"FillBreaksAfterIt", ">YF", "one|two _ six", "one two _|six"},
+		{"FillStopsAtALineOfIt", ">YF", "one|two|_|six", "one two|_|six"},
+		{"FillLeavesALineOfItAlone", ">YF", "_|one", "_|one"},
+		{"FillMovesItWithTheWordBefore", ">YF", "one|two34 _|six|seven", "one two34 _|six seven"},
+		{"FillMovesItOnTheEndOfAWord", ">YF", "one|two34_|six|seven", "one two34_|six seven"},
+		{"FillLeavesItWithAWordThatDoesNotFit", ">YF", "one|two345 _|six|seven", "one|two345 _|six seven"},
+		{"FillLeavesItPastTheMargin", ">YF", "one two34 _|six|seven", "one two34 _|six seven"},
+		{"FillSplitsBeforeTheWordItIsAfter", ">YF", "one two345 _|six|seven", "one|two345 _|six seven"},
+		{"FillJoinsWordsAfterIt", ">YF", "a _|b|ccc", "a _ b ccc"},
+		{"FillLeavesRoomForItBetweenWords", ">YF", "a _|b23456|c", "a _|b23456 c"},
+		{"FillCountsLinesThatEndInIt", "4YF", "one|two34 _|six|seven", "one two34 _|six seven"},
+		{"JustifyLeavesItPastTheMargin", "YJ", "one two _|six", "one   two _|six"},
+		{"RightLeavesItPastTheMargin", "YR", "one _", "      one _"},
+		{"CentreTakesNoNoticeOfIt", "YC", "one _", "   one _"},
+		{"LeftTakesNoNoticeOfIt", "YL", " two34678 _", "two34678 _"},
+		{"SqueezeKeepsIt", "YS", "one  two  _", "one two _"},
+	} {
+		for _, space := range []string{"\f", "\u00a0", "\u3000"} {
 			t.Run(fmt.Sprintf("%s%q", tc.name, space), func(t *testing.T) {
-				frame, ed, _ := commandFrame(t, strings.Split(tc.before, "|")...)
+				frame, ed, _ := commandFrame(t, strings.Split(strings.ReplaceAll(tc.before, "_", space), "|")...)
 				frame.MarginLeft, frame.MarginRight = 1, 9
 
-				runCommands(t, frame, ed, ">YF")
+				_, ok := runCommands(t, frame, ed, tc.command)
 
-				assert.Equal(t, tc.after, strings.Join(frameText(frame), "|"))
+				assert.True(t, ok)
+				assert.Equal(t, strings.ReplaceAll(tc.after, "_", space), strings.Join(frameText(frame), "|"))
 			})
 		}
+	}
+}
+
+func TestFillDoesNotBreakBeforeTheFirstWord(t *testing.T) {
+	for _, space := range []string{"\f", "\u00a0", "\u3000"} {
+		t.Run(fmt.Sprintf("%q", space), func(t *testing.T) {
+			lines := []string{space + " " + space + " abcdef", "two"}
+			frame, ed, _ := commandFrame(t, lines...)
+			frame.MarginLeft, frame.MarginRight = 1, 9
+
+			_, ok := runCommands(t, frame, ed, ">YF")
+
+			assert.False(t, ok)
+			assert.Equal(t, lines, frameText(frame))
+		})
 	}
 }

@@ -35,11 +35,10 @@ func currentWord(dot *text.Mark) bool {
 
 // nextWord positions the mark at the start of the next word
 func nextWord(dot *text.Mark) bool {
-	end := wordsEnd(dot.Line)
-	if end == 0 {
+	if isBlankLine(dot.Line) {
 		return false
 	}
-	dot.Col = min(dot.Col, end)
+	end := wordsEnd(dot.Line)
 	for dot.Col <= end && !unicode.IsSpace(dot.Line.Str.Get(dot.Col)) {
 		dot.Col++
 	}
@@ -150,7 +149,7 @@ func firstWord(line *text.Line) int {
 // lastLineWithText returns line, or if it is blank the nearest line before it
 // that is not, or nil if there is none.
 func lastLineWithText(line *text.Line) *text.Line {
-	for line != nil && wordsEnd(line) == 0 {
+	for line != nil && isBlankLine(line) {
 		line = line.Prev()
 	}
 	return line
@@ -173,14 +172,14 @@ func currentParagraph(dot *text.Mark) bool {
 // the one it is on if it is in the indentation of the first line.
 func nextParagraph(dot *text.Mark) bool {
 	line := dot.Line
-	if startsParagraph(line) && wordsEnd(line) != 0 && dot.Col < firstWord(line) {
+	if startsParagraph(line) && !isBlankLine(line) && dot.Col < firstWord(line) {
 		dot.Col = firstWord(line)
 		return true
 	}
-	for wordsEnd(line) != 0 {
+	for !isBlankLine(line) {
 		line = line.Next()
 	}
-	for line != nil && wordsEnd(line) == 0 {
+	for line != nil && isBlankLine(line) {
 		line = line.Next()
 	}
 	if line == nil {
@@ -237,7 +236,7 @@ func newwordAdvanceParagraph(frame *Frame, rept LeadParam, count int, mark *text
 			return text.ErrQuiet
 		}
 		line := frame.FirstLine()
-		for wordsEnd(line) == 0 {
+		for isBlankLine(line) {
 			line = line.Next()
 		}
 		frame.Dot = text.MarkCreate(line, firstWord(line), frame.Dot)
