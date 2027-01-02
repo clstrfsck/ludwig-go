@@ -711,44 +711,29 @@ and a second copy would go out of date.
 
 Size: small. Most of it is checking the V4.0 notes.
 
-### 29. Gaps and mistakes in the help
+### 29. Gaps and mistakes in the help (done)
 
-Found by comparing the help with `NEW-FEATURES.md`. New commands and options are well
-covered, but neither command set's help has these:
+Done: the help was compared with `NEW-FEATURES.md`, and now has what it lacked. How to
+get back edits kept in `-lw` files is in `FE` and in `ludwig.1`. The mouse, selected
+text and pasting have an entry of their own, `MP`, which `EP`, `UT`, `H` and section 6
+point to; it has no number, as entry 0 has no row to spare (item 27). Encodings are in
+`FO`, `-L` in `FI` and `FE`, joining lines with BACKSPACE in `EP`, and copying and
+cutting in `ludwig-gui` in section 8, which both command sets now share.
 
-| Missing | Where it could go |
-|---|---|
-| Edits kept in `-lw` files if Ludwig is killed, which `ludwig.1` leaves out too | `FS` or `FE` |
-| Dragging to select, `=D` and `=UT` on what is selected, and right-clicking to copy or paste; `EP` mentions only clicks and the wheel | An entry of its own |
-| A paste goes in as one block, and is never run as commands | The same entry |
-| UTF-8 and Latin-1, and when a file changes from one to the other; only `-U` is mentioned | `FO` |
-| BACKSPACE at the start of a line joins it to the one before, with option `N` | `EP` |
-| `-L` in the parameter of `FI` and `FE`, which only the help on prompts mentions | `FI` and `FE` |
-| Copying and cutting in `ludwig-gui`; only pasting is mentioned | Section 8 |
-
-The first matters most. An entry with a number would need another row saved in entry 0
-(item 27).
-
-These are wrong:
-
-- In section 3 of both, Up Arrow is said to move to the next line, and Down Arrow to the
-  previous one.
-- `UK` in the old set says that a single `I` or `O` command has to be in parentheses,
-  which is no longer so.
-- In the new set, the leading parameters of `KX` are given for `KZ`, and `KM` refers to
-  `EX` rather than `SX`.
-
-Size: small. The mistakes could be corrected on their own first.
+The mistakes found are corrected: the arrow keys and BACKSPACE in section 3, the
+parentheses in `UK`, and the wrong command names in `KX`, `KM`, `FGK` and the new
+command set's section 3. Tests check that the leading parameters in each entry are for
+its own command, and that references to other entries lead somewhere.
 
 ## Suggested order
 
-Items 1 to 4, 6 to 10, 13 to 16, 20, 21, 24, 25 and 27 are done, as are the five steps
+Items 1 to 4, 6 to 10, 13 to 16, 20, 21, 24, 25, 27 and 29 are done, as are the five steps
 of item 19. The groundwork for **line length (item 18)** is done, but raising the
 limit is deferred until the tab ruler has an answer. Until then a longer line is
 still split when its file is read, and saving writes the added line breaks, the
 only item left where Ludwig changes a file without being asked.
 
-Items 17, 23, 26, 28 and 29 are independent of each other, and could each be a branch
+Items 17, 23, 26 and 28 are independent of each other, and could each be a branch
 at any time. All but 17 are small, and 23 is best done before anything else
 changes how undo keeps marks. Items 11 and 12 change how the screen is drawn and need
 plans of their own. The clearer errors in item 19 are postponed, as they could change

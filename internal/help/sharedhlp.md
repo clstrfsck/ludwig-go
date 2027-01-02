@@ -158,6 +158,31 @@ DEREFERENCE ::=
   ( '$' span name '$' ) | ( '&' prompt '&' )
 ```
 
+# 8 Ludwig in a Window
+
+The program ludwig-gui is Ludwig in a window of its own rather than in a
+terminal.  The commands are the same, with these differences:
+
+Closing the window quits.  If there are unsaved edits, Ludwig asks
+whether to save them, discard them, or cancel.
+
+Files dropped on the window, or opened from the Finder, each get a
+frame, named after the file.  A directory dropped on it is listed.
+
+Cmd-C copies the text selected with the mouse, Cmd-X cuts it, and Cmd-V
+pastes from the clipboard.  Except on a Mac, use Ctrl-Shift with the same
+letters.
+
+All the keys named in section 6 can be told apart.
+
+UP and US, or OP and OS in the new command set, fail, as there is no shell
+behind the window.
+
+The option `-F "Font Name 14"` sets the font and its size, and `-G 120x40`
+the width and height of the window.  `-F list` lists the fonts.  The file
+~/.config/ludwig/ludwig-gui.toml keeps such settings; "man ludwig"
+describes it.
+
 # 9 Replies to Prompts
 
 ## Changing the reply to a prompt
@@ -308,7 +333,7 @@ produces a display of the current parameters in the following order:
 : editor options: (all but A, L and W on by default)
 
   `=S`
-  : Show current options; $O=S shows those for new frames
+  : Show current options; `$O=S` shows those for new frames
 
   `=A`
   : Arrows: each tab is shown by an arrow where it starts
@@ -327,7 +352,7 @@ produces a display of the current parameters in the following order:
 
   `=H`
   : Highlighting of the text by its language; it is off by default if Ludwig
-    was started with -H
+    was started with `-H`
 
   `=I`
   : Indentation tracker, `<RETURN>` to current indentation, not margin
@@ -336,7 +361,8 @@ produces a display of the current parameters in the following order:
   : Line numbers in a gutter at the left of the screen
 
   `=N`
-  : Newline when `<RETURN>` is pressed in insert mode
+  : Newline when `<RETURN>` is pressed in insert mode, and `<BACKSPACE>` at the
+    start of a line joins it to the line before
 
   `=T`
   : Tab: `<TAB>` inserts space to the next tab stop in insert mode
@@ -355,8 +381,9 @@ produces a display of the current parameters in the following order:
 : top and bottom margin settings (default depends on terminal height)
 
 `P`
-: mouse: =ON reports clicks and the wheel (default); =OFF leaves the mouse
-  to the terminal.  It is for the whole editor.
+: mouse: `=ON` reports clicks, drags and the wheel (default); `=OFF` leaves the mouse
+  to the terminal.  It is for the whole editor.  See MP for what the mouse
+  does.
 
 `T`
 : set and clear tabs:
@@ -381,7 +408,7 @@ produces a display of the current parameters in the following order:
 
   `=R`
   : set tabs and margins using the current line as a ruler-- as inserted by
-    T=I
+    `T=I`
 
 `I`
 : indentation, what new indentation is made of:
@@ -616,7 +643,34 @@ copies any lines left in the input file to the output file, and closes
 both the input and output files.  No output file is created if the
 frame has not been modified.
 
-The file name may follow the options described for FO.
+The file name may follow the options described for FO, and `-L` with the
+name of a language to highlight the file as, such as `FE'-L python build'`.
+
+## If Ludwig is stopped before the file is saved
+
+In screen mode, if the terminal goes away, as when an ssh connection drops,
+or Ludwig is told to terminate or has an internal error, it keeps unsaved
+edits.  Those
+of each frame with an output file are written beside the file, under its
+name with "-lw" added, or "-lw1" and so on if there is such a file already.
+The file itself is left unchanged.  Ludwig lists the files kept, unless the
+terminal has gone.
+
+To get the edits back, find the newest of these files that is not empty, and
+make sure that no other Ludwig is using it.  Compare it with the original,
+and then copy it over that, for example:
+
+```
+ls -lt notes.txt-lw*
+diff notes.txt notes.txt-lw
+cp notes.txt-lw notes.txt
+rm notes.txt-lw
+```
+
+A command that was running may be half done in the file kept.  Nothing is
+kept of a frame with no output file.  If Ludwig is killed outright, by
+"kill -9" or a loss of power, edits not saved are lost, and the "-lw" file left
+is empty or has only part of the text, so do not copy it.
 
 **LEADING PARAMETER:** `[none, + , - ,    ,    ,   ,   ,   ] FE`
 
@@ -682,7 +736,7 @@ closes the global input file.  There may only be one global input file.
 
 Closes and deletes the global output file.
 
-**LEADING PARAMETER:** `[none,   ,   ,    ,    ,   ,   ,   ] FK`
+**LEADING PARAMETER:** `[none,   ,   ,    ,    ,   ,   ,   ] FGK`
 
 # FGO FILE OUTPUT (global)
 
@@ -712,6 +766,9 @@ with the current line.
 Opens an input file for the current frame, and loads the file into
 the frame.  The command `-FI` closes the input file attached to the
 current frame.
+
+The file name may follow `-L` and the name of a language to highlight the
+file as, such as `FI'-L python build'`.
 
 **LEADING PARAMETER:** `[none, + , - ,    ,    ,   ,   ,   ] FI`
 
@@ -744,6 +801,12 @@ none, `-t` for tabs in indentation, `-T` for no tabs, and `-U` for UTF-8.
 What no option says comes from .editorconfig files in the file's directory
 and those above it, if there are any.  `-E` ignores them.
 
+A file is read as UTF-8, or as Latin-1 if it is not UTF-8, and is written in
+the encoding it was read in.  A new file is written as UTF-8.  If a Latin-1
+file is given a character that Latin-1 does not have, it is written as UTF-8
+instead, and Ludwig says so.  A charset in .editorconfig of utf-8 or latin1
+chooses the encoding written, and `-U` always writes UTF-8.
+
 **LEADING PARAMETER:** `[none, + , - ,    ,    ,   ,   ,   ] FO`
 
 # FP FILE PAGE
@@ -764,6 +827,9 @@ output file; the output file is renamed from its temporary name to its
 final name; backup copies are created; and a new output file is opened.
 
 The editing environment is not altered.
+
+Edits not yet saved are kept in another file if Ludwig is stopped, as when
+its terminal goes away (see FE).
 
 If options given to FE or FO change what is written, such as `-z` to take the
 blanks off the ends of lines, the frame then shows what was saved.
@@ -814,9 +880,53 @@ frame COMMAND (if any) are placed in frame OOPS.
   8. Ludwig in a Window
   9. Replies to Prompts
 
+For help with the mouse and pasting, type MP.
+
 This command is not allowed in non-interactive mode.
 
 **LEADING PARAMETER:** `[none,   ,   ,    ,    ,   ,   ,   ] H`
+
+# MP MOUSE AND PASTE
+
+In screen mode Ludwig uses the mouse, unless `EP'P=OFF'` or the option `-P`
+leaves it to the terminal.
+
+Click
+: moves Dot, and sets the Equals mark to where Dot was
+
+Wheel
+: scrolls the window
+
+Drag
+: selects text, from the Equals mark to Dot; hold the drag at the top or
+  bottom of the screen to scroll
+
+Right-click
+: copies the text selected, or if there is none, pastes where clicked
+
+## Text that is selected
+
+`<BACKSPACE>` or `<DELETE>` deletes the text, and a paste replaces it.
+Commands that take the Equals mark act on it too, so `=UT` copies it and
+`=SD'name'` makes it a span.  Typing does not replace it: what is typed goes in
+at Dot, and the text is no longer shown as selected.
+
+In ludwig-gui, Cmd-C, Cmd-X and Cmd-V, or Ctrl-Shift with the same letters
+except on a Mac, copy, cut and paste too (see section 8).  In a terminal,
+copy with a right-click or `=UT`.  A right-click there pastes only what was
+copied in Ludwig, as few terminals let their clipboard be read.  Some keep
+the right button for a menu of their own.  To select text for the terminal
+to copy, hold its modifier key while dragging, which is Shift in most
+terminals.
+
+## Pasting from the terminal
+
+Text pasted with the terminal's own paste goes in at Dot as one block, as
+it was copied, whatever the keyboard mode.  It is not indented or wrapped,
+and nothing in it is run as a command.  One UU takes it all back.
+
+Once a command has been started, by typing "\" for example, a paste is taken
+as part of that command.  At a prompt, only its first line is used.
 
 # Q QUIT
 
@@ -871,7 +981,7 @@ Replacement is not verified (see the Get command).
 : replace the next occurrence of cat by mouse (exact case match)
 
 ` R"cat"mouse"`
-: an abbreviation for R/"cat"/mouse/
+: an abbreviation for `R/"cat"/mouse/`
 
 `>R/cat/mouse/`
 : replace all occurrences of cat by mouse, from Dot to the end-of-page
@@ -1018,7 +1128,8 @@ It does not delete anything.  The text, Dot and the marks do not change.
 Lines are joined with newlines, and tabs are kept.
 
 The terminal does not reply, so UT cannot tell whether the copy worked.
-It reports what it sent.  To bring text back in, use the terminal's paste.
+It reports what it sent.  To bring text back in, use the terminal's paste
+(see MP).
 
 UT fails if there is nothing to copy, or more than 64 KiB.  It works only
 in screen mode.

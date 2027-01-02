@@ -225,7 +225,7 @@ output, though a terminal program or multiplexer may still take some keys.
 
 ## Special Keys
 
-By default these keys do the following.  See UK and Topic 6 to redefine the
+By default these keys do the following.  See KM and Topic 6 to redefine the
 action of keys.
 
 | Key           | Name            | Action                                       |
@@ -233,13 +233,13 @@ action of keys.
 | `<RETURN>`    | Carriage Return | Places Dot on next line on margin or indent  |
 | `<LINEFEED>`  | Keyboard Down   | Moves Dot to next line                       |
 | `<TAB>`       | Tab             | Goes to the next tab stop, or inserts space  |
-| `<BACKSPACE>` | Backspace       | Moves Dot to left                            |
+| `<BACKSPACE>` | Backspace       | Same as `<DELETE>`, but CTRL/H moves Dot left |
 | `<DELETE>`    | Delete          | Delete the previous character, move Dot left |
 | `<BACKTAB>`   | Backtab         | Moves Dot to the previous tab stop           |
-| Left  Arrow   | Keyboard Left   | Moves Dot to left (same as Backspace)        |
+| Left  Arrow   | Keyboard Left   | Moves Dot to left                            |
 | Right Arrow   | Keyboard Right  | Moves Dot to right                           |
-| Up    Arrow   | Keyboard Up     | Moves Dot to next line                       |
-| Down  Arrow   | Keyboard Down   | Moves Dot to previous line                   |
+| Up    Arrow   | Keyboard Up     | Moves Dot to previous line                   |
+| Down  Arrow   | Keyboard Down   | Moves Dot to next line                       |
 | Home          | Keyboard Home   | Moves Dot to the home position               |
 
 # 4 Trailing Parameters
@@ -401,7 +401,7 @@ reported keys
 : control-shift-a .. control-shift-z, shift-return, control-return, control-tab
 
 events
-: mouse, window-resize-event
+: mouse (see MP), window-resize-event
 
 Only a terminal that reports keys tells the reported keys apart, and
 until KM binds one it acts as the key the terminal would send otherwise.
@@ -447,28 +447,6 @@ to the new language as follows -
 : The string delimited by `?'s is interpreted as an environment variable and
   the value of the variable is substituted for the string.
 
-# 8 Ludwig in a Window
-
-The program ludwig-gui is Ludwig in a window of its own rather than in a
-terminal.  The commands are the same, with these differences:
-
-Closing the window quits.  If there are unsaved edits, Ludwig asks
-whether to save them, discard them, or cancel.
-
-Files dropped on the window, or opened from the Finder, each get a
-frame, named after the file.  A directory dropped on it is listed.
-
-Cmd-V on a Mac, or Ctrl-Shift-V elsewhere, pastes from the clipboard.
-
-All the keys named in section 6 can be told apart.
-
-OP and OS fail, as there is no shell behind the window.
-
-The option `-F` "Font Name 14" sets the font and its size, and `-G` 120x40
-the width and height of the window.  `-F` list lists the fonts.  The file
-~/.config/ludwig/ludwig-gui.toml keeps such settings; "man ludwig"
-describes it.
-
 # A PREFIX A COMMANDS
 
 Commands beginning with A pertain to moving dot.
@@ -500,7 +478,7 @@ command fails, and the Dot is not moved.
 
 ` >AC`
 : advance to the position after the last non-space character in a line, i.e.
-  jump to the end-of-line.  If Dot is past the end-of-line, the command >J
+  jump to the end-of-line.  If Dot is past the end-of-line, the command `>AC`
   fails
 
 ` <AC`
@@ -937,11 +915,11 @@ The command takes a trailing parameter and inserts *n* copies in the text.
 Defines a mark in the text at the Dot.  If text containing a mark is
 deleted, the mark becomes attached to the first character to the right of
 the deleted text.  The commands which use marks are { AL DC FGW AC DL
-SD TS }; for example, @9AC moves the Dot to the position of mark number 9.
+SD TS }; for example, `@9AC` moves the Dot to the position of mark number 9.
 
-The marks @( and @) are worked out from the Dot by each command using
-them.  With the Dot just after a closing bracket, @( is on the opening
-bracket it matches; with the Dot on an opening bracket, @) is just after
+The marks `@(` and `@)` are worked out from the Dot by each command using
+them.  With the Dot just after a closing bracket, `@(` is on the opening
+bracket it matches; with the Dot on an opening bracket, `@)` is just after
 the closing bracket it matches.  The text between is the whole group.
 
 **EXAMPLES:**
@@ -1130,8 +1108,15 @@ command procedure may contain multiple lines of text.
 
 The command will fail if the key name is not supported by the user's
 terminal.  If the compilation of the command procedure fails, the command
-aborts and errors are reported in the same way as by the Execute EX command.
+aborts and errors are reported in the same way as by the Execute SX command.
 This command is allowed only in screen mode.
+
+A key can be mapped onto a single TI or TO command, and then puts in its
+text.  For example
+
+```
+km/function-5/ti"text"/
+```
 
 **LEADING PARAMETER:** `[none,   ,   ,    ,    ,   ,   ,   ] KM`
 
@@ -1496,12 +1481,12 @@ Moves Dot up; useful in Command Procedures.
 # KX DELETE
 
 Equivalent to the keyboard DEL key; useful in Command Procedures.
-Equivalent to the command sequence `-AC` TO/ / `-AC` when in overtype mode
-and `-AC` DC when in insert mode.
+Equivalent to the command sequence `-AC TO/ / -AC` when in overtype mode
+and `-AC DC` when in insert mode.
 
 A tab just before Dot is taken as one character.
 
-**LEADING PARAMETER:** `[none, + ,   , +n ,    , > ,   ,   ] KZ`
+**LEADING PARAMETER:** `[none, + ,   , +n ,    , > ,   ,   ] KX`
 
 # \ COMMAND
 
@@ -1512,12 +1497,12 @@ the text, but enables the keyboard to be used to enter the name of a single
 editing command.  The command will be executed if it is valid.
 
 Normally, the command introducer is needed for every command entry. The
-command -\ enables a sequence of editing commands to be entered
+command `-\` enables a sequence of editing commands to be entered
 interactively without the need for a command introducer. This facility is
 especially useful for hand simulating Command Procedures, but should be used
-with care. The command \ re-establishes normal text entry from the keyboard
-(as do the commands KO and KI). \ returns Ludwig to the editing mode stored
-by the most recent -\ command. KI or KO put it into Insert or Overtype modes
+with care. The command `\` re-establishes normal text entry from the keyboard
+(as do the commands KO and KI). `\` returns Ludwig to the editing mode stored
+by the most recent `-\` command. KI or KO put it into Insert or Overtype modes
 respectively.
 
 **LEADING PARAMETER:** `[none, + , - ,    ,    ,   ,   ,   ] \`
@@ -1535,7 +1520,7 @@ comments, the comment marker (!) pointing to the error.  The erroneous
 procedure may be edited in frame COMMAND; the error messages need not be
 deleted.  After returning to the appropriate editing frame (usually by the
 Edit Return command ER), the procedure in COMMAND can be re-compiled and
-executed by the Execute command SX.  Unless remapped (see the UK command),
+executed by the Execute command SX.  Unless remapped (see the KM command),
 CTRL/G is a convenient synonym for `SX/COMMAND/`.
 
 **LEADING PARAMETER:** `[none, + ,   , +n ,    , > ,   ,   ] TX`

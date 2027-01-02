@@ -226,13 +226,13 @@ action of keys.
 | `<RETURN>`    | Carriage Return | Places Dot on next line on margin or indent  |
 | `<LINEFEED>`  | Cursor Down     | Moves Dot to next line                       |
 | `<TAB>`       | Tab             | Goes to the next tab stop, or inserts space  |
-| `<BACKSPACE>` | Backspace       | Moves Dot to left                            |
+| `<BACKSPACE>` | Backspace       | Same as `<DELETE>`                           |
 | `<DELETE>`    | Delete          | Delete the previous character, move Dot left |
 | `<BACKTAB>`   | Backtab         | Moves Dot to the previous tab stop           |
-| Left  Arrow   | Cursor Left     | Moves Dot to left (same as Backspace)        |
+| Left  Arrow   | Cursor Left     | Moves Dot to left                            |
 | Right Arrow   | Cursor Right    | Moves Dot to right                           |
-| Up    Arrow   | Cursor Up       | Moves Dot to next line                       |
-| Down  Arrow   | Cursor Down     | Moves Dot to previous line                   |
+| Up    Arrow   | Cursor Up       | Moves Dot to previous line                   |
+| Down  Arrow   | Cursor Down     | Moves Dot to next line                       |
 | Home          | Cursor Home     | Moves Dot to the home position               |
 
 # 4 Trailing Parameters
@@ -366,7 +366,7 @@ reported keys
 : control-shift-a .. control-shift-z, shift-return, control-return, control-tab
 
 events
-: mouse, window-resize-event
+: mouse (see MP), window-resize-event
 
 Only a terminal that reports keys tells the reported keys apart, and
 until UK binds one it acts as the key the terminal would send otherwise.
@@ -678,28 +678,6 @@ See the appropriate help entry for more information.
   FX command.
 
 For more information on the command line use `man ludwig`.
-
-# 8 Ludwig in a Window
-
-The program ludwig-gui is Ludwig in a window of its own rather than in a
-terminal.  The commands are the same, with these differences:
-
-Closing the window quits.  If there are unsaved edits, Ludwig asks
-whether to save them, discard them, or cancel.
-
-Files dropped on the window, or opened from the Finder, each get a
-frame, named after the file.  A directory dropped on it is listed.
-
-Cmd-V on a Mac, or Ctrl-Shift-V elsewhere, pastes from the clipboard.
-
-All the keys named in section 6 can be told apart.
-
-UP and US fail, as there is no shell behind the window.
-
-The option `-F` "Font Name 14" sets the font and its size, and `-G` 120x40
-the width and height of the window.  `-F` list lists the fonts.  The file
-~/.config/ludwig/ludwig-gui.toml keeps such settings; "man ludwig"
-describes it.
 
 # A ADVANCE
 
@@ -1024,7 +1002,7 @@ command fails, and the Dot is not moved.
 
 ` >J`
 : advance to the position after the last non-space character in a line, i.e.
-  jump to the end-of-line.  If Dot is past the end-of-line, the command >J
+  jump to the end-of-line.  If Dot is past the end-of-line, the command `>J`
   fails
 
 ` <J`
@@ -1079,11 +1057,11 @@ current line, but does not move the Dot.
 Defines a mark in the text at the Dot.  If text containing a mark is
 deleted, the mark becomes attached to the first character to the right of
 the deleted text.  The commands which use marks are { A D FGW J K SD SW };
-for example, @9J moves the Dot to the position of mark number 9.
+for example, `@9J` moves the Dot to the position of mark number 9.
 
-The marks @( and @) are worked out from the Dot by each command using
-them.  With the Dot just after a closing bracket, @( is on the opening
-bracket it matches; with the Dot on an opening bracket, @) is just after
+The marks `@(` and `@)` are worked out from the Dot by each command using
+them.  With the Dot just after a closing bracket, `@(` is on the opening
+bracket it matches; with the Dot on an opening bracket, `@)` is just after
 the closing bracket it matches.  The text between is the whole group.
 
 **EXAMPLES:**
@@ -1279,11 +1257,11 @@ terminal.  If the compilation of the command procedure fails, the command
 aborts and errors are reported in the same way as by the Execute EX command.
 This command is allowed only in screen mode.
 
-If the command procedure consists of a single I or O command, it is
-necessary to put the command in ( ).  For example
+A key can be mapped onto a single I or O command, and then puts in its text.
+For example
 
 ```
-uk/keypad-2/(i"2")/
+uk/function-5/i"text"/
 ```
 
 **LEADING PARAMETER:** `[none,   ,   ,    ,    ,   ,   ,   ] UK`
@@ -1704,8 +1682,8 @@ Moves Dot up; useful in Command Procedures.
 # ZZ DELETE
 
 Equivalent to the keyboard DEL key; useful in Command Procedures.
-Equivalent to the command sequence `-J` O/ / `-J` when in overtype mode
-and `-J` D when in insert mode.
+Equivalent to the command sequence `-J O/ / -J` when in overtype mode
+and `-J D` when in insert mode.
 
 A tab just before Dot is taken as one character.
 
@@ -1720,12 +1698,12 @@ the text, but enables the keyboard to be used to enter the name of a single
 editing command.  The command will be executed if it is valid.
 
 Normally, the command introducer is needed for every command entry.  The
-command -\ enables a sequence of editing commands to be entered
+command `-\` enables a sequence of editing commands to be entered
 interactively without the need for a command introducer.  This facility is
 especially useful for hand simulating Command Procedures, but should be used
-with care.  The command \ re-establishes normal text entry from the keyboard
-(as do the commands O and I).  \ returns Ludwig to the editing mode stored
-by the most recent -\ command.  I or O put it into Insert or Overtype modes
+with care.  The command `\` re-establishes normal text entry from the keyboard
+(as do the commands O and I).  `\` returns Ludwig to the editing mode stored
+by the most recent `-\` command.  I or O put it into Insert or Overtype modes
 respectively.
 
 **LEADING PARAMETER:** `[none, + , - ,    ,    ,   ,   ,   ] \`
