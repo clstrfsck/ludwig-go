@@ -37,13 +37,10 @@ func executeImmedScreen(frame *Frame, ed *Editor) {
 	// wrapping is set when typing wraps onto a new line, and so carries on
 	// the step the typing began.
 	wrapping := false
-	var cmdSuccess bool
 	var previous *Frame
 	var lastCommand time.Time
-outerLoop:
 	for {
-		cmdSuccess = true
-		skipExec := false
+		cmdSuccess := true
 		ed.stopped = nil
 		if !wrapping {
 			text.BeginStep(frame.Frame)
@@ -63,169 +60,32 @@ outerLoop:
 		var key int
 		if editMode == modeCommand {
 			key = terminal.GetKey()
-			if terminal.Interrupted() {
-				skipExec = true
-			} else if beginsCommand(frame, key) {
+			if !terminal.Interrupted() && beginsCommand(frame, key) {
 				terminal.TakeBackKey(key)
 				key = CommandIntroducer
 			}
 		} else {
-			// Typing in overtype or insert mode is handled here rather than
-			// as a command, because the text is drawn as it is typed.
-			for {
-				// Check for boundaries where text cannot be accepted.
-				if jammed || frame.Dot.Col == text.MaxStrLenP || refusesEdits(frame) {
-					if discardTypedChar(frame) {
-						if refusesEdits(frame) {
-							ShowMessage(readOnlyError(frame))
-						}
-						cmdSuccess = false
-						skipExec = true
-					} else if terminal.Interrupted() {
-						skipExec = true
-					}
-					break
-				}
-
-				// Typing stops at the right margin and the edge of the screen.
-				tmpScrCol := dotCell(frame)
-				inputLen := text.MaxStrLenP - frame.Dot.Col
-				if frame.Dot.Col <= frame.MarginRight {
-					inputLen = frame.MarginRight - frame.Dot.Col + 1
-				}
-				if inputLen > textWidth(frame)+1-tmpScrCol {
-					inputLen = textWidth(frame) + 1 - tmpScrCol
-				}
-
-				// A key about to be typed needs the null line past the end of
-				// the frame made real, and any shown matches or selection
-				// hidden. These redraw, so Fixup then puts the cursor back at
-				// Dot, where typing is echoed.
-				if frame.Dot.Line.Next() == nil || Screen.searchFrame != nil || Screen.selectionFrame != nil {
-					key = terminal.GetKey()
-					if terminal.Interrupted() {
-						skipExec = true
-						break
-					}
-					terminal.TakeBackKey(key)
-					if unicode.IsPrint(rune(key)) && key != CommandIntroducer {
-						if frame.Dot.Line.Next() == nil {
-							frame.Dot.Line.RealizeNull()
-						}
-						Screen.hideSearch()
-						Screen.hideSelection()
-					}
-					Screen.Fixup(frame)
-				}
-
-				inputLen, cmdSuccess = typeText(frame, inputLen)
-				if terminal.Interrupted() {
-					if terminal.WindingUp() && inputLen > 0 && cmdSuccess {
-						frame.ModifiedAtDot()
-					}
-					skipExec = true
-					break
-				}
-				if inputLen == 0 && cmdSuccess {
-					break // Simulate a continue
-				}
-				if cmdSuccess {
-					frame.ModifiedAtDot()
-					frame.Marks[text.MarkEquals] = text.MarkCreate(frame.Dot.Line, frame.Dot.Col-inputLen, frame.Marks[text.MarkEquals])
-				} else {
-					skipExec = true
-					break
-				}
-				if frame.Dot.Col != frame.MarginRight+1 {
-					Screen.position(frame.Dot.Line, frame.Dot.Col)
-					Screen.showAtDot(frame)
-					terminal.MoveCurs(
-						dotScreenCol(frame),
-						frame.Dot.Line.ScrRowNr(),
-					)
-				} else {
-					// Dot has reached the right margin.
-					if frame.Options.Has(text.OptAutoWrap) {
-						// Take care of Wrap Option.
-						key = terminal.GetKey()
-						if terminal.Interrupted() {
-							skipExec = true
-							break
-						}
-						if unicode.IsPrint(rune(key)) && key != CommandIntroducer {
-							splitCol := frame.MarginRight
-							if key != ' ' {
-								splitCol = wrapCol(frame)
-								terminal.TakeBackKey(key)
-							}
-							frame.Dot.Col = splitCol + 1
-							frame.Marks[text.MarkEquals], _ = text.SplitLine(frame.Dot, 0, frame.Marks[text.MarkEquals])
-							frame.Marks[text.MarkEquals].Line.TrimBlanks()
-							frame.Dot.Col += frame.MarginRight - splitCol
-							text.FitTabs()
-							wrapping = true
-							continue outerLoop
-						}
-						terminal.TakeBackKey(key)
-					} else {
-						terminal.Beep()
-						frame.Dot.Col--
-						terminal.MoveCurs(
-							dotScreenCol(frame),
-							frame.Dot.Line.ScrRowNr(),
-						)
-						jammed = true
-					}
-				}
-			} // of overtyping loop
-
-			if !skipExec {
-				key = terminal.GetKey() // key is a terminator
-				if terminal.Interrupted() {
-					skipExec = true
-				}
+			var end typingEnd
+			end, jammed = takeTyping(frame, jammed)
+			// typingInterrupted needs no case, as the interrupt is still pending
+			// and so stops a command from running below.
+			switch end {
+			case typingWrapped:
+				wrapping = true
+				continue
+			case typingRefused:
+				cmdSuccess = false
+			case typingAtCommand:
+				key = terminal.GetKey()
 			}
-
-			// DEBUG code removed - would check for printable characters
 		}
 
-		if !skipExec {
+		if cmdSuccess && !terminal.Interrupted() {
 			Screen.endTyping(frame, CmdTable.binding(key).Command)
 			// The command is a step of its own, apart from what was typed
 			// before it.
 			text.BeginStep(frame.Frame)
-			if key == terminal.PasteKey {
-				frame, cmdSuccess = pasteCommand(frame, ed)
-			} else if actsOnSelection(frame, key) {
-				frame, cmdSuccess = selectionCommand(frame, ed, key)
-			} else if key == terminal.CloseKey {
-				Screen.hideSelection()
-				frame, cmdSuccess = closeCommand(frame, ed.Files())
-			} else if key == terminal.OpenKey {
-				Screen.hideSelection()
-				frame, cmdSuccess = openFiles(frame, ed, terminal.FilesToOpen())
-			} else if key == CommandIntroducer {
-				var ok bool
-				frame, ok = codeCompile(frame, ed.codeStore(), &cmdSpan, false)
-				if ok {
-					frame, cmdSuccess, _ = codeInterpret(
-						frame,
-						ed,
-						LeadParamNone,
-						1,
-						cmdSpan.Code,
-						false,
-					)
-				} else {
-					cmdSuccess = false
-				}
-			} else if own := frame.ownKey(key); own != nil {
-				Screen.hideSearch()
-				Screen.hideSelection()
-				frame, cmdSuccess = own(frame, ed)
-			} else {
-				frame, cmdSuccess = runBinding(frame, ed, CmdTable.binding(key))
-			}
+			frame, cmdSuccess = runKey(frame, ed, &cmdSpan, key)
 		}
 
 		text.EndStep()
@@ -246,6 +106,182 @@ outerLoop:
 		}
 		ExitAbort = false
 	}
+}
+
+// runKey runs what key does when it is not typed as text, and returns the frame to
+// go on in and whether it succeeded. The command introducer reads a command line,
+// which is compiled into cmdSpan.
+func runKey(frame *Frame, ed *Editor, cmdSpan *Span, key int) (*Frame, bool) {
+	switch {
+	case key == terminal.PasteKey:
+		return pasteCommand(frame, ed)
+	case actsOnSelection(frame, key):
+		return selectionCommand(frame, ed, key)
+	case key == terminal.CloseKey:
+		Screen.hideSelection()
+		return closeCommand(frame, ed.Files())
+	case key == terminal.OpenKey:
+		Screen.hideSelection()
+		return openFiles(frame, ed, terminal.FilesToOpen())
+	case key == CommandIntroducer:
+		frame, ok := codeCompile(frame, ed.codeStore(), cmdSpan, false)
+		if !ok {
+			return frame, false
+		}
+		frame, ok, _ = codeInterpret(frame, ed, LeadParamNone, 1, cmdSpan.Code, false)
+		return frame, ok
+	}
+	if own := frame.ownKey(key); own != nil {
+		Screen.hideSearch()
+		Screen.hideSelection()
+		return own(frame, ed)
+	}
+	return runBinding(frame, ed, CmdTable.binding(key))
+}
+
+// typingEnd is why takeTyping stopped.
+type typingEnd int
+
+const (
+	// typingAtCommand is for a key that is not text, which is the next to read.
+	typingAtCommand typingEnd = iota
+	// typingRefused is for text that there was no room for, or that the frame
+	// does not take, which has been dropped.
+	typingRefused
+	// typingInterrupted is for an interrupt, which is still pending.
+	typingInterrupted
+	// typingWrapped is for text that goes on, on a new line.
+	typingWrapped
+)
+
+// takeTyping takes what is typed in overtype or insert mode into frame at Dot,
+// until something else is to be done. Typing is handled here rather than as a
+// command, because the text is drawn as it is typed. jammed is whether typing
+// has stopped at the right margin, so that no more is taken until a command
+// succeeds; takeTyping returns whether it now has.
+func takeTyping(frame *Frame, jammed bool) (end typingEnd, nowJammed bool) {
+	for {
+		// Check for boundaries where text cannot be accepted.
+		if jammed || frame.Dot.Col == text.MaxStrLenP || refusesEdits(frame) {
+			return refuseTyping(frame), jammed
+		}
+
+		// Typing stops at the right margin and the edge of the screen.
+		inputLen := text.MaxStrLenP - frame.Dot.Col
+		if frame.Dot.Col <= frame.MarginRight {
+			inputLen = frame.MarginRight - frame.Dot.Col + 1
+		}
+		inputLen = min(inputLen, textWidth(frame)+1-dotCell(frame))
+
+		// A key about to be typed needs the null line past the end of
+		// the frame made real, and any shown matches or selection
+		// hidden. These redraw, so Fixup then puts the cursor back at
+		// Dot, where typing is echoed.
+		if frame.Dot.Line.Next() == nil || Screen.searchFrame != nil || Screen.selectionFrame != nil {
+			key := terminal.GetKey()
+			if terminal.Interrupted() {
+				return typingInterrupted, false
+			}
+			terminal.TakeBackKey(key)
+			if unicode.IsPrint(rune(key)) && key != CommandIntroducer {
+				if frame.Dot.Line.Next() == nil {
+					frame.Dot.Line.RealizeNull()
+				}
+				Screen.hideSearch()
+				Screen.hideSelection()
+			}
+			Screen.Fixup(frame)
+		}
+
+		typed, ok := typeText(frame, inputLen)
+		if terminal.Interrupted() {
+			if terminal.WindingUp() && typed > 0 && ok {
+				frame.ModifiedAtDot()
+			}
+			return typingInterrupted, false
+		}
+		if !ok {
+			return typingRefused, false
+		}
+		if typed == 0 {
+			return typingAtCommand, false
+		}
+		frame.ModifiedAtDot()
+		frame.Marks[text.MarkEquals] = text.MarkCreate(frame.Dot.Line, frame.Dot.Col-typed, frame.Marks[text.MarkEquals])
+
+		if frame.Dot.Col != frame.MarginRight+1 {
+			Screen.position(frame.Dot.Line, frame.Dot.Col)
+			Screen.showAtDot(frame)
+			terminal.MoveCurs(
+				dotScreenCol(frame),
+				frame.Dot.Line.ScrRowNr(),
+			)
+			continue
+		}
+
+		if !frame.Options.Has(text.OptAutoWrap) {
+			terminal.Beep()
+			frame.Dot.Col--
+			terminal.MoveCurs(
+				dotScreenCol(frame),
+				frame.Dot.Line.ScrRowNr(),
+			)
+			return refuseTyping(frame), true
+		}
+
+		key := terminal.GetKey()
+		if terminal.Interrupted() {
+			return typingInterrupted, false
+		}
+		if unicode.IsPrint(rune(key)) && key != CommandIntroducer {
+			if wrapLine(frame, key) != nil {
+				return typingRefused, true
+			}
+			return typingWrapped, false
+		}
+		terminal.TakeBackKey(key)
+	}
+}
+
+// refuseTyping reads the next key, where frame can take no text at Dot.
+func refuseTyping(frame *Frame) typingEnd {
+	if discardTypedChar(frame) {
+		if refusesEdits(frame) {
+			ShowMessage(readOnlyError(frame))
+		}
+		return typingRefused
+	}
+	if terminal.Interrupted() {
+		return typingInterrupted
+	}
+	return typingAtCommand
+}
+
+// wrapLine splits Dot's line, which is full to the right margin, for key, which
+// is typed next. A space only ends the line; any other key is put back, to be
+// typed on the new line after the part of its word that moves there. If the line
+// cannot be split, key is dropped, and Dot and the text stay as they were.
+func wrapLine(frame *Frame, key int) error {
+	splitCol := frame.MarginRight
+	if key != ' ' {
+		splitCol = wrapCol(frame)
+	}
+	frame.Dot.Col = splitCol + 1
+	// Auto-indent can start the new line to the right of the split, if only
+	// blanks are before it, and so leave no room for the text after Dot.
+	equals, err := text.SplitLine(frame.Dot, 0, frame.Marks[text.MarkEquals])
+	frame.Marks[text.MarkEquals] = equals
+	if err != nil {
+		frame.Dot.Col = frame.MarginRight + 1
+		return err
+	}
+	equals.Line.TrimBlanks()
+	frame.Dot.Col += frame.MarginRight - splitCol
+	text.FitTabs()
+	if key != ' ' {
+		terminal.TakeBackKey(key)
+	}
+	return nil
 }
 
 // wrapCol returns the last column to leave on Dot's line when a word typed past
