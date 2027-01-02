@@ -73,13 +73,14 @@ func deleteWords(
 	})
 }
 
-// deleteWordsToEnd deletes the text from first to last, which is on the null line,
-// and leaves Dot there, as there is no text after last to keep on a line.
+// deleteWordsToEnd deletes the text from first to last, which is on the null line.
+// Dot and the other marks there stay on it, and are joined by those that were in
+// the text, as there is no text after last to keep on a line.
 func deleteWordsToEnd(frame, oops *Frame, first, last *text.Mark) error {
 	if err := deleteBetween(frame, oops, first, last); err != nil {
 		return err
 	}
-	frame.Dot = text.MarkCreate(frame.LastLine(), 1, frame.Dot)
+	text.MarksShift(first.Line, first.Col, text.MaxStrLenP+1-first.Col, frame.LastLine(), 1)
 	return nil
 }
 
