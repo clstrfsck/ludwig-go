@@ -813,30 +813,6 @@ SR followed by SE.
 
 **LEADING PARAMETER:** `[none, + ,   , +n ,    , > ,   ,   ] SE`
 
-# EQS EQUAL STRING
-
-Matches a string with the text at and to the right of Dot using inexact
-case matching for alphabetic characters.  Exact case matching, pattern
-matching etc. are available and use the same pattern matching conventions
-as the commands GT and R.  Dot moves during the matching process, but
-returns to its original position after the match.
-
-**EXAMPLES:**
-
-` EQS'cat'`
-: succeeds if Dot is at the start of string cat
-
-`-EQS'cat'`
-: fails if Dot is at the start of string cat
-
-`>EQS'cat'`
-: succeeds if the text string is equal to or lexically greater than cat
-
-`<EQS'cat'`
-: succeeds if the text string is equal to or lexically less than cat
-
-**LEADING PARAMETER:** `[none, + , - ,    ,    , > , < ,   ] EQS`
-
 # ES EDIT STATUS
 
 Shows the current frame's status in a message, which the next key clears:
@@ -922,7 +898,7 @@ Verify command is not part of the Get command.
 ` G'cat'=AC`
 : move to the start of the found string (i.e. the previous position of Dot)
 
-` G'cat'=CD`
+` G'cat'=DC`
 : delete the found string
 
 With `EP'O=F'`, G goes to its target as it is typed at the prompt, and:
@@ -1078,7 +1054,7 @@ SR or SX, and used by SE and SX).
 | `SA`   | Span Assign    | Assigns text to a span                       |
 | `SC`   | Span Copy      | Copies a previously defined span             |
 | `SD`   | Span Define    | Defines and names a span                     |
-| `SE`   | Soan Execute   | Executes a span                              |
+| `SE`   | Span Execute   | Executes a span                              |
 | `SJ`   | Span Jump      | Jumps to the beginning or end of a span      |
 | `SM`   | Span Move      | Moves a previously defined span (not a copy) |
 | `SR`   | Span Recompile | Recompiles a span                            |

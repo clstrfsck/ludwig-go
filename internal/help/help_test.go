@@ -264,7 +264,7 @@ func TestEntriesThatAreTheSameAreShared(t *testing.T) {
 
 	for key, entry := range oldEntries {
 		if other := newEntries[key]; other != nil {
-			assert.NotEqual(t, entry, other, "%s belongs in sharedhlp.md", key)
+			assert.False(t, assert.ObjectsAreEqual(entry, other), "%s belongs in sharedhlp.md", key)
 		}
 	}
 }

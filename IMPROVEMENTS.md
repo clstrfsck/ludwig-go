@@ -668,14 +668,14 @@ leave the code as it is and say so here.
 
 ### 25. One copy of the help that both command sets share (done)
 
-Done: the 59 entries that were the same in `internal/help/ludwighlp.md` and
+Done: the 60 entries that were the same in `internal/help/ludwighlp.md` and
 `ludwignewhlp.md` are now only in `sharedhlp.md`, which `Open` reads with the file
 for the command set. What the help shows is unchanged. A help file named by
 `LUD_HELPFILE` or `LUD_NEWHELPFILE` is still used alone, as it may leave out entries
 on purpose. Tests check that no entry is in both the shared file and another, and
 that none is the same in the other two.
 
-Another 20 entries are in both files but differ, many only in the names of commands,
+Another 19 entries are in both files but differ, many only in the names of commands,
 so a correction to one of these still has to be made twice. Filling in the names
 would save that, but make the files harder to read and to change.
 

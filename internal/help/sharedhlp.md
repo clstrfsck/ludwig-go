@@ -424,6 +424,30 @@ The Equals and Modified marks are tested for using trailing parameters of
 
 **LEADING PARAMETER:** `[none, + , - ,    ,    , > , < ,   ] EQM`
 
+# EQS EQUAL STRING
+
+Matches a string with the text at and to the right of Dot using inexact
+case matching for alphabetic characters.  Exact case matching, pattern
+matching etc. are available and use the same pattern matching conventions
+as the commands G and R.  Dot moves during the matching process, but
+returns to its original position after the match.
+
+**EXAMPLES:**
+
+` EQS'cat'`
+: succeeds if Dot is at the start of string cat
+
+`-EQS'cat'`
+: fails if Dot is at the start of string cat
+
+`>EQS'cat'`
+: succeeds if the text string is equal to or lexically greater than cat
+
+`<EQS'cat'`
+: succeeds if the text string is equal to or lexically less than cat
+
+**LEADING PARAMETER:** `[none, + , - ,    ,    , > , < ,   ] EQS`
+
 # ER EDIT RETURN
 
 The Edit Frame command ED changes the editing frame, and in doing so
