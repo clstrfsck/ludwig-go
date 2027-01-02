@@ -153,16 +153,11 @@ outerLoop:
 							break
 						}
 						if unicode.IsPrint(rune(key)) && key != CommandIntroducer {
-							splitCol := frame.MarginRight
-							if key != ' ' {
-								splitCol = wrapCol(frame)
-								terminal.TakeBackKey(key)
+							if wrapLine(frame, key) != nil {
+								cmdSuccess = false
+								skipExec = true
+								break
 							}
-							frame.Dot.Col = splitCol + 1
-							frame.Marks[text.MarkEquals], _ = text.SplitLine(frame.Dot, 0, frame.Marks[text.MarkEquals])
-							frame.Marks[text.MarkEquals].Line.TrimBlanks()
-							frame.Dot.Col += frame.MarginRight - splitCol
-							text.FitTabs()
 							wrapping = true
 							continue outerLoop
 						}
@@ -246,6 +241,33 @@ outerLoop:
 		}
 		ExitAbort = false
 	}
+}
+
+// wrapLine splits Dot's line, which is full to the right margin, for key, which
+// is typed next. A space only ends the line; any other key is put back, to be
+// typed on the new line after the part of its word that moves there. If the line
+// cannot be split, key is dropped, and Dot and the text stay as they were.
+func wrapLine(frame *Frame, key int) error {
+	splitCol := frame.MarginRight
+	if key != ' ' {
+		splitCol = wrapCol(frame)
+	}
+	frame.Dot.Col = splitCol + 1
+	// Auto-indent can start the new line to the right of the split, if only
+	// blanks are before it, and so leave no room for the text after Dot.
+	equals, err := text.SplitLine(frame.Dot, 0, frame.Marks[text.MarkEquals])
+	frame.Marks[text.MarkEquals] = equals
+	if err != nil {
+		frame.Dot.Col = frame.MarginRight + 1
+		return err
+	}
+	equals.Line.TrimBlanks()
+	frame.Dot.Col += frame.MarginRight - splitCol
+	text.FitTabs()
+	if key != ' ' {
+		terminal.TakeBackKey(key)
+	}
+	return nil
 }
 
 // wrapCol returns the last column to leave on Dot's line when a word typed past

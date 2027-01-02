@@ -314,6 +314,36 @@ func TestTypingInTheLongestLine(t *testing.T) {
 	}
 }
 
+// TestWrappingTheLongestLine wraps a line with no room for the blanks that
+// auto-indent puts before the text that moves.
+func TestWrappingTheLongestLine(t *testing.T) {
+	line := strings.Repeat(" ", 12) + strings.Repeat("x", text.MaxStrLen-12)
+	for how, live := range waysToType {
+		for name, key := range map[string]string{"ForASpace": " ", "ForAWord": "a"} {
+			t.Run(name+how, func(t *testing.T) {
+				frame, ed, ft := commandFrame(t, line)
+				editMode = modeOvertype
+				frame.MarginRight = 10
+				frame.Options.Set(text.OptAutoWrap)
+				frame.Options.Set(text.OptAutoIndent)
+				if live {
+					frame.Options.Set(text.OptBracketMatch)
+				}
+				putDot(frame, markPlace{1, 10})
+
+				typeKeys(t, frame, ed, ft, " ", key)
+
+				assert.Equal(t, []string{line}, frameText(frame))
+				assert.Equal(t, markPlace{1, 11}, placeOf(frame.Dot), "Dot")
+				assert.Equal(t, markPlace{1, 10}, placeOf(frame.Marks[text.MarkEquals]), "Equals")
+				assert.Equal(t, 1, ft.beeps)
+				require.NoError(t, frame.Check())
+				assertShown(t, ft, frame)
+			})
+		}
+	}
+}
+
 func TestTypingBeforeATabNarrowsIt(t *testing.T) {
 	frame, ed, ft := commandFrame(t, "")
 	insertWithTabs(t, frame.Dot, "ab^c")
