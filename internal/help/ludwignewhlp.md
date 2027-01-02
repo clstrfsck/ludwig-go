@@ -12,6 +12,9 @@ has a \ before it. Text in a fenced block is shown as it is, and should be at
 most 77 columns wide. It is shown as code, unless "text" follows the opening
 fence. Ludwig fits pages to the screen.
 
+Entries are in order of their keys: the numbered sections, then letters, then
+symbols in ASCII order. A prefix comes before its commands, as in TF, TFC, TFF.
+
 Entries that are the same for both command sets are in sharedhlp.md.
 -->
 
@@ -767,16 +770,6 @@ margin in a new frame.
 
 **LEADING PARAMETER:** `[none,   ,   ,    ,    ,   ,   ,   ] ED`
 
-# SE SPAN EXECUTE
-
-Executes the compiled code for a span; if there is no compiled code for
-the span, the span is compiled first.  Thus a span may be modified, or even
-deleted, yet its old code retained and executed.  Compilation can be forced
-by the Span Recompile command SR.  The Execute command SX is equivalent to
-SR followed by SE.
-
-**LEADING PARAMETER:** `[none, + ,   , +n ,    , > ,   ,   ] SE`
-
 # ES EDIT STATUS
 
 Shows the current frame's status in a message, which the next key clears:
@@ -802,30 +795,6 @@ Ludwig waits for `<RETURN>` if the text on the screen moves after a message.
 In batch mode a long file name is not cut.
 
 **LEADING PARAMETER:** `[none,   ,   ,    ,    ,   ,   ,   ] ES`
-
-# SX SPAN EXECUTE
-
-Executes the contents of a span as a Command Procedure.  If the procedure
-has syntax errors, it will not be executed, and the procedure will be
-displayed in its frame, with error messages.  Error messages take the form
-of comments, the comment marker (!) pointing to the error.  The erroneous
-procedure may be edited; the error messages need not be deleted.  After
-returning to the appropriate editing frame (usually by the Edit Return
-command ER), the procedure can be re-compiled and executed.
-
-If the procedure fails, a message says where it stopped, for example:
-
-```text
-Stopped at line 3 of FIX: G/foo/
-```
-
-There is none if an exit handler deals with the failure.  If the procedure
-ran another that failed, the command shown is the one that ran it.
-
-Procedures that run others, or themselves, can be nested about 100 deep.  A
-command that would go deeper fails.
-
-**LEADING PARAMETER:** `[none, + ,   , +n ,    , > ,   ,   ] SX`
 
 # G GET
 
@@ -890,6 +859,70 @@ With `EP'O=F'`, G goes to its target as it is typed at the prompt, and:
 
 **LEADING PARAMETER:** `[none, + , - , +n , -n ,   ,   ,   ] G`
 
+# K PREFIX K COMMANDS
+
+Commands beginning with K are the commands associated with the use of the
+keyboard within Ludwig.
+
+The keyboard keys only invoke the associated command by default.  It is
+possible to map a command string onto any of these keys.
+
+| Symbol | Name            | Action                       |
+|--------|-----------------|------------------------------|
+| `KB`   | Backtab         | Same as `<BACKTAB>` key      |
+| `KC`   | Carriage Return | Same as `<RETURN>` key       |
+| `KD`   | Cursor Down     | Same as down arrow key       |
+| `KH`   | Cursor Home     | Same as `<HOME>` key         |
+| `KI`   | Insert Mode     | Change to insert mode        |
+| `KL`   | Cursor Left     | Same as left arrow key       |
+| `KM`   | Key Mapping     | Define a command key mapping |
+| `KO`   | Overtype mode   | Change to overtype mode      |
+| `KR`   | Cursor Right    | Same as right arrow key      |
+| `KT`   | Tab             | Moves to the next tab stop   |
+| `KU`   | Cursor Up       | Same as up arrow key         |
+| `KX`   | Delete          | Same as `<DELETE>` key       |
+
+# KB BACKTAB
+
+Moves to the previous tab position on the line, if any.  Tabs are set by
+default on columns 1, 9, 17,... etc.  See command EP for information on
+setting tabs.
+
+**LEADING PARAMETER:** `[none, + ,   , +n ,    ,   ,   ,   ] KB`
+
+# KC CARRIAGE RETURN
+
+Advances Dot *n* lines; useful in Command Procedures.  If the EP indentation
+tracker option is turned off, Dot moves either to the left margin or to
+column one if it was to the left of the left margin already.  If the EP
+indentation tracker option is turned on, Dot moves to the position of the
+first non-blank character of the line which it was on when the KC command
+was executed.  (The behaviour of the indentation tracker is actually more
+complex than this, but is best understood by experimentation.)  When working
+in insert mode, if the EP newline option is turned on, KC or `<RETURN>`
+behaves as Text Break TB.
+
+On the line `<End of File>`, it first adds an empty line to the frame.
+
+**LEADING PARAMETER:** `[none, + ,   , +n ,    ,   ,   ,   ] KC`
+
+# KD CURSOR DOWN
+
+Moves Dot vertically down; useful in Command Procedures.
+
+**LEADING PARAMETER:** `[none, + ,   , +n ,    , > ,   ,   ] KD`
+
+# KH CURSOR HOME
+
+Moves Dot home; useful in Command Procedures.  Home is the position in
+column 1 of the top line of the current screen.  However, in order for Dot
+to stay within the upper vertical margin, the screen may scroll downwards
+while Dot remains on the character in the home position.  The number of
+lines which the screen must scroll depends on the upper margin setting.
+(See help on EP.)
+
+**LEADING PARAMETER:** `[none,   ,   ,    ,    ,   ,   ,   ] KH`
+
 # KI INSERT MODE
 
 Sets the mode of keyboard entry so that typed characters are inserted into
@@ -903,237 +936,13 @@ keyboard entry.
 
 **LEADING PARAMETER:** `[none,   ,   ,    ,    ,   ,   ,   ] KI`
 
-# T PREFIX T COMMANDS
+# KL CURSOR LEFT
 
-Commands beginning with a T pertain to text manipulation.
+Moves Dot left; useful in Command Procedures.  The command `>KL` moves Dot to
+the current left margin, unless it is to the left of the left margin, in
+which case it fails.
 
-| Symbol | Name            | Action                                       |
-|--------|-----------------|----------------------------------------------|
-| `TB`   | Text Break      | Splits a line in two                         |
-| `TC*`  | Text Case ...   | See help entry TC                            |
-| `TF*`  | Text Format ... | See help entry TF                            |
-| `TI`   | Text Insert     | Insert text into line                        |
-| `TO`   | Text Overtype   | Overtype text into line                      |
-| `TS`   | Text Swap       | Swaps a pair of lines                        |
-| `TX`   | Text Execute    | Prompts for and executes a Command Procedure |
-
-# TI TEXT INSERT
-
-The command takes a trailing parameter and inserts *n* copies in the text.
-
-**EXAMPLES:**
-
-` TI/cat and dog/`
-: insert the string "cat and dog" at Dot
-
-`9TI/cat and dog/`
-: insert the string "cat and dog" at Dot 9 times
-
-` TI&&`
-: prompts for the text to be inserted
-
-` TI&Enter name:&`
-: user defined prompt for the text to be inserted
-
-**LEADING PARAMETER:** `[none, + ,   , +n ,    ,   ,   ,   ] TI`
-
-# M MARK
-
-Defines a mark in the text at the Dot.  If text containing a mark is
-deleted, the mark becomes attached to the first character to the right of
-the deleted text.  The commands which use marks are { AL DC FGW AC DL
-SD TS }; for example, `@9AC` moves the Dot to the position of mark number 9.
-
-The marks `@(` and `@)` are worked out from the Dot by each command using
-them.  With the Dot just after a closing bracket, `@(` is on the opening
-bracket it matches; with the Dot on an opening bracket, `@)` is just after
-the closing bracket it matches.  The text between is the whole group.
-
-The Modified mark is where the frame was last changed, and is not defined until
-it has been.  Its leading parameter is %, so `%AC` moves the Dot there, and
-`EQM'%'` tests whether the Dot is there.
-
-**EXAMPLES:**
-
-`  M`
-: define mark number 1
-
-` 9M`
-: define mark number 9.  Mark numbers range 1..9
-
-`-9M`
-: undefine mark number 9
-
-`@)AC`
-: move the Dot from a ( to just after its matching )
-
-`@(DC`
-: delete back from just after a ) to its matching (, inclusive
-
-**LEADING PARAMETER:** `[none, + , - , +n , -n ,   ,   ,   ] M`
-
-# KO OVERTYPE MODE
-
-Sets the mode of keyboard entry so that typed characters are typed over
-existing text rather than inserted into the text.  Overtyping will fail at
-the right margin when the EP wrap option is turned off.  (See help on EP.)
-
-**LEADING PARAMETER:** `[none,   ,   ,    ,    ,   ,   ,   ] KO`
-
-# TO TEXT OVERTYPE
-
-The command takes a trailing parameter and overtypes *n* copies in the text.
-
-**EXAMPLES:**
-
-` TO/cat and dog/`
-: overtype the string "cat and dog" at Dot
-
-`9TO/cat and dog/`
-: overtype the string "cat and dog" at Dot 9 times
-
-` TO&&`
-: prompts for the text to be overtyped
-
-` TO&Enter name:&`
-: user defined prompt for the text to be overtyped
-
-**LEADING PARAMETER:** `[none, + ,   , +n ,    ,   ,   ,   ] TO`
-
-# PC POSITION COLUMN
-
-Positions dot relative to column 1 on the current line.
-
-**LEADING PARAMETER:** `[none, + ,   , +n ,    ,   ,   ,   ] PC`
-
-# PL POSITION LINE
-
-Positions dot at the specified line relative to the first line in the
-frame, in column 1.
-
-**LEADING PARAMETER:** `[none, + ,   , +n ,    ,   ,   ,   ] PL`
-
-# S PREFIX S COMMANDS
-
-Commands beginning with S pertain to Spans. Spans are named pieces of text
-delimited by two marks.  Spans are the basic method of text transport inside
-Ludwig.  Spans may contain Ludwig command code, which is executed with SX or
-SE.  Spans may also be associated with compiled Ludwig commands (created by
-SR or SX, and used by SE and SX).
-
-| Symbol | Name           | Action                                       |
-|--------|----------------|----------------------------------------------|
-| `SA`   | Span Assign    | Assigns text to a span                       |
-| `SC`   | Span Copy      | Copies a previously defined span             |
-| `SD`   | Span Define    | Defines and names a span                     |
-| `SE`   | Span Execute   | Executes a span                              |
-| `SJ`   | Span Jump      | Jumps to the beginning or end of a span      |
-| `SM`   | Span Move      | Moves a previously defined span (not a copy) |
-| `SR`   | Span Recompile | Recompiles a span                            |
-| `ST`   | Span Table     | Lists all spans and frames                   |
-| `SX`   | Span Execute   | Compiles and executes a span.                |
-
-# ST SPAN TABLE
-
-Displays all span names and the first 31 characters of each span, followed by
-"..." if it has more characters or more lines.  All frames and their attached
-files are also displayed.
-
-**LEADING PARAMETER:** `[none,   ,   ,    ,    ,   ,   ,   ] ST`
-
-# TB TEXT BREAK
-
-Splits a line in two at the current position.  The characters in the
-current line to the left of the current position remain in place, and the
-rest of the line is moved to a new line, with the current character
-positioned where a `<RETURN>` or KC command would have placed the cursor.
-This will be the left margin, unless the EP indentation tracker option is
-turned on.  (See help on EP.)  Dot stays attached to the first character of
-the right-hand segment of the line.
-
-**LEADING PARAMETER:** `[none,   ,   ,    ,    ,   ,   ,   ] TB`
-
-# SR SPAN RECOMPILE
-
-Recompiles a span for execution.  The Span Execute command SX
-automatically recompiles its span before executing it; the Execute
-Norecompile command SE does not do so if compiled code for the span exists.
-
-**LEADING PARAMETER:** `[none,   ,   ,    ,    ,   ,   ,   ] SR`
-
-# SM SPAN MOVE
-
-The Span Define command SD, defines and names spans of text; the Span Move
-command SM inserts a named span into the text, immediately to the left of
-Dot.  Note that the span is moved, not copied.
-
-Dot is left at the end of the text inserted, and the Equals mark at its start.
-If the span was in another frame, that frame is modified too.
-
-**LEADING PARAMETER:** `[none,   ,   ,    ,    ,   ,   ,   ] SM`
-
-# TS TEXT SWAP
-
-Transfers the current line to a position after the *n*th line below it.  With
-a negative leading parameter, the line is moved to a position before the *n*th
-line above it.  The Dot stays with the line as it moves.
-
-**EXAMPLES:**
-
-`  TS`
-: swap the current line with the line below it
-
-` 3TS`
-: move the current line 3 lines down
-
-` -TS`
-: swap the current line with the line above it
-
-`-3TS`
-: move the current line 3 lines up
-
-` >TS`
-: move the current line to the end of the frame
-
-` <TS`
-: move the current line to the start of the frame
-
-` @TS`
-: move the current line to a position before line with the mark
-
-**LEADING PARAMETER:** `[none, + , - , +n , -n , > , < , @ ] TS`
-
-# UM MOVE DOT
-
-This command moves Dot to a line and a column at once.  It takes both in
-one parameter:
-
-```
-UM/line,column/
-```
-
-A number with a sign counts from Dot, and one without counts from the start
-of the frame or the line.  The column may be past the end of the text.
-
-The Equals mark is left where Dot was, as by a click of the mouse, so that
-`=DC` then deletes the text between.  The command fails, moving nothing, if
-there is no such line or column.
-
-**EXAMPLES:**
-
-`UM/+2,5/`
-: move to column 5, two lines down
-
-`UM/-1,+0/`
-: move up a line, in the same column
-
-`UM/12,1/`
-: move to the start of line 12
-
-`UM/+3,1/ =DC`
-: delete to the start of the third line down
-
-**LEADING PARAMETER:** `[none,   ,   ,    ,    ,   ,   ,   ] UM`
+**LEADING PARAMETER:** `[none, + ,   , +n ,    , > ,   ,   ] KL`
 
 # KM KEY MAPPING
 
@@ -1189,6 +998,84 @@ The following definitions are pre-loaded by Ludwig:
 | `km/control-^/cc/`          | `km/page-up/wb/`     |
 | `km/control-_/uu/`          |                      |
 
+# KO OVERTYPE MODE
+
+Sets the mode of keyboard entry so that typed characters are typed over
+existing text rather than inserted into the text.  Overtyping will fail at
+the right margin when the EP wrap option is turned off.  (See help on EP.)
+
+**LEADING PARAMETER:** `[none,   ,   ,    ,    ,   ,   ,   ] KO`
+
+# KR CURSOR RIGHT
+
+Moves Dot right; useful in Command Procedures.  The command `>KR` moves Dot
+to the current right margin, unless it is to the right of the right margin,
+in which case it fails.
+
+**LEADING PARAMETER:** `[none, + ,   , +n ,    , > ,   ,   ] KR`
+
+# KT TAB
+
+Moves to the next tab position on the line, if any.  Tabs are set by
+default on columns 1, 9, 17,... etc.  See command EP for information on
+setting tabs.
+
+In insert mode the `<TAB>` key inserts space up to there instead, unless
+`EP'O=(-T)'` has been set.  UI inserts a tab.
+
+**LEADING PARAMETER:** `[none, + ,   , +n ,    ,   ,   ,   ] KT`
+
+# KU CURSOR UP
+
+Moves Dot up; useful in Command Procedures.
+
+**LEADING PARAMETER:** `[none, + ,   , +n ,    , > ,   ,   ] KU`
+
+# KX DELETE
+
+Equivalent to the keyboard DEL key; useful in Command Procedures.
+Equivalent to the command sequence `-AC TO/ / -AC` when in overtype mode
+and `-AC DC` when in insert mode.
+
+A tab just before Dot is taken as one character.
+
+**LEADING PARAMETER:** `[none, + ,   , +n ,    , > ,   ,   ] KX`
+
+# M MARK
+
+Defines a mark in the text at the Dot.  If text containing a mark is
+deleted, the mark becomes attached to the first character to the right of
+the deleted text.  The commands which use marks are { AL DC FGW AC DL
+SD TS }; for example, `@9AC` moves the Dot to the position of mark number 9.
+
+The marks `@(` and `@)` are worked out from the Dot by each command using
+them.  With the Dot just after a closing bracket, `@(` is on the opening
+bracket it matches; with the Dot on an opening bracket, `@)` is just after
+the closing bracket it matches.  The text between is the whole group.
+
+The Modified mark is where the frame was last changed, and is not defined until
+it has been.  Its leading parameter is %, so `%AC` moves the Dot there, and
+`EQM'%'` tests whether the Dot is there.
+
+**EXAMPLES:**
+
+`  M`
+: define mark number 1
+
+` 9M`
+: define mark number 9.  Mark numbers range 1..9
+
+`-9M`
+: undefine mark number 9
+
+`@)AC`
+: move the Dot from a ( to just after its matching )
+
+`@(DC`
+: delete back from just after a ) to its matching (, inclusive
+
+**LEADING PARAMETER:** `[none, + , - , +n , -n ,   ,   ,   ] M`
+
 # OP OPERATING SYSTEM PARENT
 
 This command suspends the process running Ludwig and transfers control
@@ -1214,88 +1101,161 @@ current line.
 
 **LEADING PARAMETER:** `[none,   ,   ,    ,    ,   ,   ,   ] OX`
 
-# W PREFIX W COMMANDS
+# PC POSITION COLUMN
 
-Commands beginning with W pertain to the management of the visible window
-(the screen).  Normally the window tracks the Dot.  The Dot is restricted to
-be within the EP Vertical Margins, and never off the sides of the screen. In
-a Command Procedure the screen image is kept up to date, until the Dot moves
-off the screen, in which case no further updating is attempted unless a WU
-command forces a new screen image to be made, or the Command Procedure
-terminates.
+Positions dot relative to column 1 on the current line.
 
-| Symbol | Name           | Action                                    |
-|--------|----------------|-------------------------------------------|
-| `WB`   | Window Back    | Moves the window back over the frame      |
-| `WC`   | Window Centre  | Centres the window on Dot                 |
-| `WE`   | Window End     | Moves the window to the end of the frame  |
-| `WF`   | Window Forward | Moves the  window forward over the frame  |
-| `WH`   | Window Height  | Sets the height of the window             |
-| `WL`   | Window Left    | Shifts the window left                    |
-| `WM`   | Window Move    | Enables scrolling with arrow keys         |
-| `WN`   | New Window     | Redisplays the current window             |
-| `WR`   | Window Right   | Shifts the window right                   |
-| `WT`   | Window Top     | Moves the window to the top of the frame  |
-| `WU`   | Window Update  | Updates the window without a full re-draw |
+**LEADING PARAMETER:** `[none, + ,   , +n ,    ,   ,   ,   ] PC`
 
-# WC WINDOW CENTRE
+# PL POSITION LINE
 
-Scrolls the window so that Dot is centred between the top and bottom
-margins.
+Positions dot at the specified line relative to the first line in the
+frame, in column 1.
 
-**LEADING PARAMETER:** `[none,   ,   ,    ,    ,   ,   ,   ] WC`
+**LEADING PARAMETER:** `[none, + ,   , +n ,    ,   ,   ,   ] PL`
 
-# WM WINDOW MOVE
+# S PREFIX S COMMANDS
 
-Scrolls the screen *n* lines with Dot fixed to the text.  When no leading
-parameter is given, the arrow keys scroll until some other key is pressed.
+Commands beginning with S pertain to Spans. Spans are named pieces of text
+delimited by two marks.  Spans are the basic method of text transport inside
+Ludwig.  Spans may contain Ludwig command code, which is executed with SX or
+SE.  Spans may also be associated with compiled Ludwig commands (created by
+SR or SX, and used by SE and SX).
 
-**LEADING PARAMETER:** `[none, + , - , +n , -n , > , < ,   ] WM`
+| Symbol | Name           | Action                                       |
+|--------|----------------|----------------------------------------------|
+| `SA`   | Span Assign    | Assigns text to a span                       |
+| `SC`   | Span Copy      | Copies a previously defined span             |
+| `SD`   | Span Define    | Defines and names a span                     |
+| `SE`   | Span Execute   | Executes a span                              |
+| `SJ`   | Span Jump      | Jumps to the beginning or end of a span      |
+| `SM`   | Span Move      | Moves a previously defined span (not a copy) |
+| `SR`   | Span Recompile | Recompiles a span                            |
+| `ST`   | Span Table     | Lists all spans and frames                   |
+| `SX`   | Span Execute   | Compiles and executes a span.                |
 
-# XF EXIT FAIL
+# SE SPAN EXECUTE
 
-## Command Procedure Use
+Executes the compiled code for a span; if there is no compiled code for
+the span, the span is compiled first.  Thus a span may be modified, or even
+deleted, yet its old code retained and executed.  Compilation can be forced
+by the Span Recompile command SR.  The Execute command SX is equivalent to
+SR followed by SE.
 
-Transfers control out of a Command Procedure by the specified number of
-nesting levels; "nesting level" is textual, based on a count of parentheses
-only, not dynamic.  Usually used in exit handlers (see Command Procedures).
-It signals failure on return.
+**LEADING PARAMETER:** `[none, + ,   , +n ,    , > ,   ,   ] SE`
 
-**EXAMPLE:**
+# SM SPAN MOVE
 
+The Span Define command SD, defines and names spans of text; the Span Move
+command SM inserts a named span into the text, immediately to the left of
+Dot.  Note that the span is moved, not copied.
+
+Dot is left at the end of the text inserted, and the Equals mark at its start.
+If the span was in another frame, that frame is modified too.
+
+**LEADING PARAMETER:** `[none,   ,   ,    ,    ,   ,   ,   ] SM`
+
+# SR SPAN RECOMPILE
+
+Recompiles a span for execution.  The Span Execute command SX
+automatically recompiles its span before executing it; the Execute
+Norecompile command SE does not do so if compiled code for the span exists.
+
+**LEADING PARAMETER:** `[none,   ,   ,    ,    ,   ,   ,   ] SR`
+
+# ST SPAN TABLE
+
+Displays all span names and the first 31 characters of each span, followed by
+"..." if it has more characters or more lines.  All frames and their attached
+files are also displayed.
+
+**LEADING PARAMETER:** `[none,   ,   ,    ,    ,   ,   ,   ] ST`
+
+# SX SPAN EXECUTE
+
+Executes the contents of a span as a Command Procedure.  If the procedure
+has syntax errors, it will not be executed, and the procedure will be
+displayed in its frame, with error messages.  Error messages take the form
+of comments, the comment marker (!) pointing to the error.  The erroneous
+procedure may be edited; the error messages need not be deleted.  After
+returning to the appropriate editing frame (usually by the Edit Return
+command ER), the procedure can be re-compiled and executed.
+
+If the procedure fails, a message says where it stopped, for example:
+
+```text
+Stopped at line 3 of FIX: G/foo/
 ```
->( 5( AC[:2XF] ) AL[:XS] )  TO/*****/
-```
 
-Failure of the command AC causes execution of its fail handler, which
-in this case is the command `2XF`.  Control transfers out by two levels,
-i.e. out of both loops.  Because XF signals a failure on exit from the
-loop, the entire procedure fails at that point so `TO/*****/` is not
-executed.
+There is none if an exit handler deals with the failure.  If the procedure
+ran another that failed, the command shown is the one that ran it.
 
-**LEADING PARAMETER:** `[none, + ,   , +n ,    , > ,   ,   ] XF`
+Procedures that run others, or themselves, can be nested about 100 deep.  A
+command that would go deeper fails.
 
-# XS EXIT SUCCESS
+**LEADING PARAMETER:** `[none, + ,   , +n ,    , > ,   ,   ] SX`
 
-## Command Procedure Use
+# T PREFIX T COMMANDS
 
-Transfers control out of a Command Procedure by the specified number of
-nesting levels; "nesting level" is textual, based on a count of parentheses
-only, not dynamic.  Usually used in exit handlers (see Command Procedures).
-It signals success on return.
+Commands beginning with a T pertain to text manipulation.
 
-**EXAMPLE:**
+| Symbol | Name            | Action                                       |
+|--------|-----------------|----------------------------------------------|
+| `TB`   | Text Break      | Splits a line in two                         |
+| `TC*`  | Text Case ...   | See help entry TC                            |
+| `TF*`  | Text Format ... | See help entry TF                            |
+| `TI`   | Text Insert     | Insert text into line                        |
+| `TO`   | Text Overtype   | Overtype text into line                      |
+| `TS`   | Text Swap       | Swaps a pair of lines                        |
+| `TX`   | Text Execute    | Prompts for and executes a Command Procedure |
 
-```
->( 5( AC[:2XF] ) AL[:XS] )  TO/*****/
-```
+# TB TEXT BREAK
 
-Failure of the command AL causes execution of its fail handler, which
-in this case is the command XS.  Control transfers out by one level,
-i.e.  out of the outermost loop.  Because XS sets the execution status
-to "success", `TO/*****/` is executed.
+Splits a line in two at the current position.  The characters in the
+current line to the left of the current position remain in place, and the
+rest of the line is moved to a new line, with the current character
+positioned where a `<RETURN>` or KC command would have placed the cursor.
+This will be the left margin, unless the EP indentation tracker option is
+turned on.  (See help on EP.)  Dot stays attached to the first character of
+the right-hand segment of the line.
 
-**LEADING PARAMETER:** `[none, + ,   , +n ,    , > ,   ,   ] XS`
+**LEADING PARAMETER:** `[none,   ,   ,    ,    ,   ,   ,   ] TB`
+
+# TC TEXT CASE CHANGE
+
+Changes the case of alphabetic characters.  The command takes a trailing
+parameter, either U, L or E (u, l or e) to specify upper, lower or edit case.
+The command moves the Dot to the right, or to the left with a negative
+leading parameter.  The command remains in effect until a character other
+than U, L or E is typed, or the end-of-line is reached.  No trailing
+parameter delimiters are required when the Case Change command is used in
+Command Procedures.
+
+With a mark the command changes the text between the Dot and the mark,
+which may be on another line, and moves the Dot to the mark.  It then ends
+without waiting for another U, L or E.
+
+**EXAMPLES:**
+
+` 9TCU`
+: change nine characters to upper case, from the Dot to the right
+
+`-9TCU`
+: change nine characters to upper case, from the Dot to the left
+
+` >TCL`
+: change all characters to lower case, from the Dot to the end of line
+
+` <TCL`
+: change all characters to lower case, from the Dot to column one
+
+` =TCU`
+: change all characters from the Dot to the Equals mark to upper case
+
+` >TCE`
+: Changes The Rest Of The Line To Edit Case (This Is Edit Case)
+
+**LEADING PARAMETER:** `[none, + , - , +n , -n , > , < , @ ] TC`
 
 # TF PREFIX TF COMMANDS
 
@@ -1430,131 +1390,87 @@ Left and Right Justified
 
 **LEADING PARAMETER:** `[none, + ,   , +n ,    , > ,   ,   ] TFS`
 
-# K PREFIX K COMMANDS
+# TI TEXT INSERT
 
-Commands beginning with K are the commands associated with the use of the
-keyboard within Ludwig.
+The command takes a trailing parameter and inserts *n* copies in the text.
 
-The keyboard keys only invoke the associated command by default.  It is
-possible to map a command string onto any of these keys.
+**EXAMPLES:**
 
-| Symbol | Name            | Action                       |
-|--------|-----------------|------------------------------|
-| `KB`   | Backtab         | Same as `<BACKTAB>` key      |
-| `KC`   | Carriage Return | Same as `<RETURN>` key       |
-| `KD`   | Cursor Down     | Same as down arrow key       |
-| `KH`   | Cursor Home     | Same as `<HOME>` key         |
-| `KI`   | Insert Mode     | Change to insert mode        |
-| `KL`   | Cursor Left     | Same as left arrow key       |
-| `KM`   | Key Mapping     | Define a command key mapping |
-| `KO`   | Overtype mode   | Change to overtype mode      |
-| `KR`   | Cursor Right    | Same as right arrow key      |
-| `KT`   | Tab             | Moves to the next tab stop   |
-| `KU`   | Cursor Up       | Same as up arrow key         |
-| `KX`   | Delete          | Same as `<DELETE>` key       |
+` TI/cat and dog/`
+: insert the string "cat and dog" at Dot
 
-# KB BACKTAB
+`9TI/cat and dog/`
+: insert the string "cat and dog" at Dot 9 times
 
-Moves to the previous tab position on the line, if any.  Tabs are set by
-default on columns 1, 9, 17,... etc.  See command EP for information on
-setting tabs.
+` TI&&`
+: prompts for the text to be inserted
 
-**LEADING PARAMETER:** `[none, + ,   , +n ,    ,   ,   ,   ] KB`
+` TI&Enter name:&`
+: user defined prompt for the text to be inserted
 
-# KC CARRIAGE RETURN
+**LEADING PARAMETER:** `[none, + ,   , +n ,    ,   ,   ,   ] TI`
 
-Advances Dot *n* lines; useful in Command Procedures.  If the EP indentation
-tracker option is turned off, Dot moves either to the left margin or to
-column one if it was to the left of the left margin already.  If the EP
-indentation tracker option is turned on, Dot moves to the position of the
-first non-blank character of the line which it was on when the KC command
-was executed.  (The behaviour of the indentation tracker is actually more
-complex than this, but is best understood by experimentation.)  When working
-in insert mode, if the EP newline option is turned on, KC or `<RETURN>`
-behaves as Text Break TB.
+# TN TEXT NOECHO
 
-On the line `<End of File>`, it first adds an empty line to the frame.
+The command allows *n* characters to be entered interactively, and inserted
+at the Dot in the current frame.  However, no prompt is issued, character
+entry is not echoed, and the insertion does not occur until entry is
+complete. The leading parameter > allows text to be accepted invisibly until
+`<RETURN>` is entered.  Text Noecho is useful in Command Procedures which have
+to prompt for input from the terminal.
 
-**LEADING PARAMETER:** `[none, + ,   , +n ,    ,   ,   ,   ] KC`
+**LEADING PARAMETER:** `[none, + ,   , +n ,    , > ,   ,   ] TN`
 
-# KD CURSOR DOWN
+# TO TEXT OVERTYPE
 
-Moves Dot vertically down; useful in Command Procedures.
+The command takes a trailing parameter and overtypes *n* copies in the text.
 
-**LEADING PARAMETER:** `[none, + ,   , +n ,    , > ,   ,   ] KD`
+**EXAMPLES:**
 
-# KH CURSOR HOME
+` TO/cat and dog/`
+: overtype the string "cat and dog" at Dot
 
-Moves Dot home; useful in Command Procedures.  Home is the position in
-column 1 of the top line of the current screen.  However, in order for Dot
-to stay within the upper vertical margin, the screen may scroll downwards
-while Dot remains on the character in the home position.  The number of
-lines which the screen must scroll depends on the upper margin setting.
-(See help on EP.)
+`9TO/cat and dog/`
+: overtype the string "cat and dog" at Dot 9 times
 
-**LEADING PARAMETER:** `[none,   ,   ,    ,    ,   ,   ,   ] KH`
+` TO&&`
+: prompts for the text to be overtyped
 
-# KL CURSOR LEFT
+` TO&Enter name:&`
+: user defined prompt for the text to be overtyped
 
-Moves Dot left; useful in Command Procedures.  The command `>KL` moves Dot to
-the current left margin, unless it is to the left of the left margin, in
-which case it fails.
+**LEADING PARAMETER:** `[none, + ,   , +n ,    ,   ,   ,   ] TO`
 
-**LEADING PARAMETER:** `[none, + ,   , +n ,    , > ,   ,   ] KL`
+# TS TEXT SWAP
 
-# KR CURSOR RIGHT
+Transfers the current line to a position after the *n*th line below it.  With
+a negative leading parameter, the line is moved to a position before the *n*th
+line above it.  The Dot stays with the line as it moves.
 
-Moves Dot right; useful in Command Procedures.  The command `>KR` moves Dot
-to the current right margin, unless it is to the right of the right margin,
-in which case it fails.
+**EXAMPLES:**
 
-**LEADING PARAMETER:** `[none, + ,   , +n ,    , > ,   ,   ] KR`
+`  TS`
+: swap the current line with the line below it
 
-# KT TAB
+` 3TS`
+: move the current line 3 lines down
 
-Moves to the next tab position on the line, if any.  Tabs are set by
-default on columns 1, 9, 17,... etc.  See command EP for information on
-setting tabs.
+` -TS`
+: swap the current line with the line above it
 
-In insert mode the `<TAB>` key inserts space up to there instead, unless
-`EP'O=(-T)'` has been set.  UI inserts a tab.
+`-3TS`
+: move the current line 3 lines up
 
-**LEADING PARAMETER:** `[none, + ,   , +n ,    ,   ,   ,   ] KT`
+` >TS`
+: move the current line to the end of the frame
 
-# KU CURSOR UP
+` <TS`
+: move the current line to the start of the frame
 
-Moves Dot up; useful in Command Procedures.
+` @TS`
+: move the current line to a position before line with the mark
 
-**LEADING PARAMETER:** `[none, + ,   , +n ,    , > ,   ,   ] KU`
-
-# KX DELETE
-
-Equivalent to the keyboard DEL key; useful in Command Procedures.
-Equivalent to the command sequence `-AC TO/ / -AC` when in overtype mode
-and `-AC DC` when in insert mode.
-
-A tab just before Dot is taken as one character.
-
-**LEADING PARAMETER:** `[none, + ,   , +n ,    , > ,   ,   ] KX`
-
-# \ COMMAND
-
-Normally, typing at the keyboard causes characters to be entered into the
-text being edited, either by overtyping or insertion.  The character "\" is
-the default command introducer, and when it is typed, it is not entered into
-the text, but enables the keyboard to be used to enter the name of a single
-editing command.  The command will be executed if it is valid.
-
-Normally, the command introducer is needed for every command entry. The
-command `-\` enables a sequence of editing commands to be entered
-interactively without the need for a command introducer. This facility is
-especially useful for hand simulating Command Procedures, but should be used
-with care. The command `\` re-establishes normal text entry from the keyboard
-(as do the commands KO and KI). `\` returns Ludwig to the editing mode stored
-by the most recent `-\` command. KI or KO put it into Insert or Overtype modes
-respectively.
-
-**LEADING PARAMETER:** `[none, + , - ,    ,    ,   ,   ,   ] \`
+**LEADING PARAMETER:** `[none, + , - , +n , -n , > , < , @ ] TS`
 
 # TX TEXT EXECUTE
 
@@ -1574,49 +1490,136 @@ CTRL/G is a convenient synonym for `SX/COMMAND/`.
 
 **LEADING PARAMETER:** `[none, + ,   , +n ,    , > ,   ,   ] TX`
 
-# TC TEXT CASE CHANGE
+# UM MOVE DOT
 
-Changes the case of alphabetic characters.  The command takes a trailing
-parameter, either U, L or E (u, l or e) to specify upper, lower or edit case.
-The command moves the Dot to the right, or to the left with a negative
-leading parameter.  The command remains in effect until a character other
-than U, L or E is typed, or the end-of-line is reached.  No trailing
-parameter delimiters are required when the Case Change command is used in
-Command Procedures.
+This command moves Dot to a line and a column at once.  It takes both in
+one parameter:
 
-With a mark the command changes the text between the Dot and the mark,
-which may be on another line, and moves the Dot to the mark.  It then ends
-without waiting for another U, L or E.
+```
+UM/line,column/
+```
+
+A number with a sign counts from Dot, and one without counts from the start
+of the frame or the line.  The column may be past the end of the text.
+
+The Equals mark is left where Dot was, as by a click of the mouse, so that
+`=DC` then deletes the text between.  The command fails, moving nothing, if
+there is no such line or column.
 
 **EXAMPLES:**
 
-` 9TCU`
-: change nine characters to upper case, from the Dot to the right
+`UM/+2,5/`
+: move to column 5, two lines down
 
-`-9TCU`
-: change nine characters to upper case, from the Dot to the left
+`UM/-1,+0/`
+: move up a line, in the same column
 
-` >TCL`
-: change all characters to lower case, from the Dot to the end of line
+`UM/12,1/`
+: move to the start of line 12
 
-` <TCL`
-: change all characters to lower case, from the Dot to column one
+`UM/+3,1/ =DC`
+: delete to the start of the third line down
 
-` =TCU`
-: change all characters from the Dot to the Equals mark to upper case
+**LEADING PARAMETER:** `[none,   ,   ,    ,    ,   ,   ,   ] UM`
 
-` >TCE`
-: Changes The Rest Of The Line To Edit Case (This Is Edit Case)
+# W PREFIX W COMMANDS
 
-**LEADING PARAMETER:** `[none, + , - , +n , -n , > , < , @ ] TC`
+Commands beginning with W pertain to the management of the visible window
+(the screen).  Normally the window tracks the Dot.  The Dot is restricted to
+be within the EP Vertical Margins, and never off the sides of the screen. In
+a Command Procedure the screen image is kept up to date, until the Dot moves
+off the screen, in which case no further updating is attempted unless a WU
+command forces a new screen image to be made, or the Command Procedure
+terminates.
 
-# TN TEXT NOECHO
+| Symbol | Name           | Action                                    |
+|--------|----------------|-------------------------------------------|
+| `WB`   | Window Back    | Moves the window back over the frame      |
+| `WC`   | Window Centre  | Centres the window on Dot                 |
+| `WE`   | Window End     | Moves the window to the end of the frame  |
+| `WF`   | Window Forward | Moves the  window forward over the frame  |
+| `WH`   | Window Height  | Sets the height of the window             |
+| `WL`   | Window Left    | Shifts the window left                    |
+| `WM`   | Window Move    | Enables scrolling with arrow keys         |
+| `WN`   | New Window     | Redisplays the current window             |
+| `WR`   | Window Right   | Shifts the window right                   |
+| `WT`   | Window Top     | Moves the window to the top of the frame  |
+| `WU`   | Window Update  | Updates the window without a full re-draw |
 
-The command allows *n* characters to be entered interactively, and inserted
-at the Dot in the current frame.  However, no prompt is issued, character
-entry is not echoed, and the insertion does not occur until entry is
-complete. The leading parameter > allows text to be accepted invisibly until
-`<RETURN>` is entered.  Text Noecho is useful in Command Procedures which have
-to prompt for input from the terminal.
+# WC WINDOW CENTRE
 
-**LEADING PARAMETER:** `[none, + ,   , +n ,    , > ,   ,   ] TN`
+Scrolls the window so that Dot is centred between the top and bottom
+margins.
+
+**LEADING PARAMETER:** `[none,   ,   ,    ,    ,   ,   ,   ] WC`
+
+# WM WINDOW MOVE
+
+Scrolls the screen *n* lines with Dot fixed to the text.  When no leading
+parameter is given, the arrow keys scroll until some other key is pressed.
+
+**LEADING PARAMETER:** `[none, + , - , +n , -n , > , < ,   ] WM`
+
+# XF EXIT FAIL
+
+## Command Procedure Use
+
+Transfers control out of a Command Procedure by the specified number of
+nesting levels; "nesting level" is textual, based on a count of parentheses
+only, not dynamic.  Usually used in exit handlers (see Command Procedures).
+It signals failure on return.
+
+**EXAMPLE:**
+
+```
+>( 5( AC[:2XF] ) AL[:XS] )  TO/*****/
+```
+
+Failure of the command AC causes execution of its fail handler, which
+in this case is the command `2XF`.  Control transfers out by two levels,
+i.e. out of both loops.  Because XF signals a failure on exit from the
+loop, the entire procedure fails at that point so `TO/*****/` is not
+executed.
+
+**LEADING PARAMETER:** `[none, + ,   , +n ,    , > ,   ,   ] XF`
+
+# XS EXIT SUCCESS
+
+## Command Procedure Use
+
+Transfers control out of a Command Procedure by the specified number of
+nesting levels; "nesting level" is textual, based on a count of parentheses
+only, not dynamic.  Usually used in exit handlers (see Command Procedures).
+It signals success on return.
+
+**EXAMPLE:**
+
+```
+>( 5( AC[:2XF] ) AL[:XS] )  TO/*****/
+```
+
+Failure of the command AL causes execution of its fail handler, which
+in this case is the command XS.  Control transfers out by one level,
+i.e.  out of the outermost loop.  Because XS sets the execution status
+to "success", `TO/*****/` is executed.
+
+**LEADING PARAMETER:** `[none, + ,   , +n ,    , > ,   ,   ] XS`
+
+# \ COMMAND
+
+Normally, typing at the keyboard causes characters to be entered into the
+text being edited, either by overtyping or insertion.  The character "\" is
+the default command introducer, and when it is typed, it is not entered into
+the text, but enables the keyboard to be used to enter the name of a single
+editing command.  The command will be executed if it is valid.
+
+Normally, the command introducer is needed for every command entry. The
+command `-\` enables a sequence of editing commands to be entered
+interactively without the need for a command introducer. This facility is
+especially useful for hand simulating Command Procedures, but should be used
+with care. The command `\` re-establishes normal text entry from the keyboard
+(as do the commands KO and KI). `\` returns Ludwig to the editing mode stored
+by the most recent `-\` command. KI or KO put it into Insert or Overtype modes
+respectively.
+
+**LEADING PARAMETER:** `[none, + , - ,    ,    ,   ,   ,   ] \`

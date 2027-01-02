@@ -12,6 +12,9 @@ has a \ before it. Text in a fenced block is shown as it is, and should be at
 most 77 columns wide. It is shown as code, unless "text" follows the opening
 fence. Ludwig fits pages to the screen.
 
+Entries are in order of their keys: the numbered sections, then letters, then
+symbols in ASCII order. A prefix comes before its commands, as in E, ED, EN.
+
 Entries that are the same for both command sets are in sharedhlp.md.
 -->
 
@@ -1401,43 +1404,6 @@ A tab just before Dot is taken as one character.
 
 **LEADING PARAMETER:** `[none, + ,   , +n ,    , > ,   ,   ] ZZ`
 
-# \ COMMAND
-
-Normally, typing at the keyboard causes characters to be entered into the
-text being edited, either by overtyping or insertion.  The character "\" is
-the default command introducer, and when it is typed, it is not entered into
-the text, but enables the keyboard to be used to enter the name of a single
-editing command.  The command will be executed if it is valid.
-
-Normally, the command introducer is needed for every command entry.  The
-command `-\` enables a sequence of editing commands to be entered
-interactively without the need for a command introducer.  This facility is
-especially useful for hand simulating Command Procedures, but should be used
-with care.  The command `\` re-establishes normal text entry from the keyboard
-(as do the commands O and I).  `\` returns Ludwig to the editing mode stored
-by the most recent `-\` command.  I or O put it into Insert or Overtype modes
-respectively.
-
-**LEADING PARAMETER:** `[none, + , - ,    ,    ,   ,   ,   ] \`
-
-# ^ EXECUTE STRING
-
-Provides a line for the interactive specification of a Command Procedure.
-Command Procedures entered this way may not be longer than one line on the
-screen.  On pressing `<RETURN>`, the command string is placed in frame
-COMMAND, the previous contents of which (if any) are placed in frame OOPS.
-Frame COMMAND is then compiled, and if there are no syntax errors, executed.
-If any syntax errors are detected, frame COMMAND is displayed with the
-Command Procedure and error messages.  Error messages take the form of
-comments, the comment marker (!) pointing to the error.  The erroneous
-procedure may be edited in frame COMMAND; the error messages need not be
-deleted.  After returning to the appropriate editing frame (usually by the
-Edit Return command ER), the procedure in COMMAND can be re-compiled and
-executed by the Execute command EX.  Unless remapped (see the UK command),
-CTRL/G is a convenient synonym for `EX/COMMAND/`.
-
-**LEADING PARAMETER:** `[none, + ,   , +n ,    , > ,   ,   ] ^`
-
 # * CASE CHANGE
 
 Changes the case of alphabetic characters.  The command takes a trailing
@@ -1484,3 +1450,40 @@ complete. The leading parameter > allows text to be accepted invisibly until
 have to prompt for input from the terminal.
 
 **LEADING PARAMETER:** `[none, + ,   , +n ,    , > ,   ,   ] ?`
+
+# \ COMMAND
+
+Normally, typing at the keyboard causes characters to be entered into the
+text being edited, either by overtyping or insertion.  The character "\" is
+the default command introducer, and when it is typed, it is not entered into
+the text, but enables the keyboard to be used to enter the name of a single
+editing command.  The command will be executed if it is valid.
+
+Normally, the command introducer is needed for every command entry.  The
+command `-\` enables a sequence of editing commands to be entered
+interactively without the need for a command introducer.  This facility is
+especially useful for hand simulating Command Procedures, but should be used
+with care.  The command `\` re-establishes normal text entry from the keyboard
+(as do the commands O and I).  `\` returns Ludwig to the editing mode stored
+by the most recent `-\` command.  I or O put it into Insert or Overtype modes
+respectively.
+
+**LEADING PARAMETER:** `[none, + , - ,    ,    ,   ,   ,   ] \`
+
+# ^ EXECUTE STRING
+
+Provides a line for the interactive specification of a Command Procedure.
+Command Procedures entered this way may not be longer than one line on the
+screen.  On pressing `<RETURN>`, the command string is placed in frame
+COMMAND, the previous contents of which (if any) are placed in frame OOPS.
+Frame COMMAND is then compiled, and if there are no syntax errors, executed.
+If any syntax errors are detected, frame COMMAND is displayed with the
+Command Procedure and error messages.  Error messages take the form of
+comments, the comment marker (!) pointing to the error.  The erroneous
+procedure may be edited in frame COMMAND; the error messages need not be
+deleted.  After returning to the appropriate editing frame (usually by the
+Edit Return command ER), the procedure in COMMAND can be re-compiled and
+executed by the Execute command EX.  Unless remapped (see the UK command),
+CTRL/G is a convenient synonym for `EX/COMMAND/`.
+
+**LEADING PARAMETER:** `[none, + ,   , +n ,    , > ,   ,   ] ^`

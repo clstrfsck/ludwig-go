@@ -1,9 +1,11 @@
 package help
 
 import (
+	"cmp"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -254,6 +256,33 @@ func TestEmbeddedHelp(t *testing.T) {
 				}
 			}
 			assert.LessOrEqual(t, len(entries[Contents].Rows(78, 22)), 22, "the contents fit on a small screen")
+		})
+	}
+}
+
+func TestEntriesAreInOrderOfTheirKeys(t *testing.T) {
+	group := func(key string) int {
+		switch first := key[0]; {
+		case first >= '0' && first <= '9':
+			return 0
+		case first >= 'A' && first <= 'Z':
+			return 1
+		}
+		return 2
+	}
+	heading := regexp.MustCompile(`(?m)^# (\S+)`)
+	for name, source := range map[string]string{"Old": oldHelp, "New": newHelp, "Shared": sharedHelp} {
+		t.Run(name, func(t *testing.T) {
+			var keys []string
+			for _, match := range heading.FindAllStringSubmatch(source, -1) {
+				keys = append(keys, match[1])
+			}
+			require.NotEmpty(t, keys)
+
+			want := slices.SortedFunc(slices.Values(keys), func(a, b string) int {
+				return cmp.Or(cmp.Compare(group(a), group(b)), strings.Compare(a, b))
+			})
+			assert.Equal(t, want, keys)
 		})
 	}
 }
