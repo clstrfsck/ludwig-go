@@ -520,13 +520,21 @@ was too full to take the character.
       through `ReplyHelp.Key`, which is given the reply but not the cursor.
       BACKSPACE there takes back the last key, TAB included, which has no
       clear meaning once the middle of the target can be changed.
+    - **The prompt in the help.** `screenHelpPrompt` in
+      `internal/ludwig/screen.go` reads its reply with a loop of its own, so it
+      would not get any of this. It should use `replyLine` too, which would
+      leave one place that edits a reply. What differs there has to stay: a
+      space or a fourth character ends the reply, the keys that scroll do so
+      only while it is empty, and a resize keeps what is typed. HOME and END
+      would then scroll an empty reply and move within any other.
     - **To decide:** whether to add the control keys that shells use, such as
       CONTROL-A, -E, -K, -U and -W, and moving by words; and whether typing
       always inserts, or follows the keyboard mode and can overtype.
     - **Screen mode only.** Batch mode reads whole lines, so the system tests
       are not affected.
 
-    Size: small to medium. Scrolling and finding as typed are most of it.
+    Size: small to medium. Scrolling, finding as typed and the prompt in the
+    help are most of it.
 
 ## Internals
 
@@ -658,6 +666,28 @@ Behaviour should not change. The tests in `undomarks_test.go` and the random edi
 in `TestUndoRedoAgainstSnapshots` cover both ways. If the result is no simpler,
 leave the code as it is and say so here.
 
+### 25. One copy of the help that both command sets share
+
+`internal/help/ludwighlp.md` and `ludwignewhlp.md` are the help on the old and
+new command sets. About 1,480 lines that are not blank are in both, some 70% of
+each. 59 entries are the same in the two, 815 lines in all, and others differ only
+in the names of commands. A correction to any of these has to be made twice, and
+nothing says so if one is forgotten.
+
+- **The entries that are the same** could go in a third file, which `Open` reads
+  with the one for the command set. A help file named by `LUD_HELPFILE` or
+  `LUD_NEWHELPFILE` should still be used alone, as it may leave out entries on
+  purpose.
+- **The entries that nearly are** could stay as they are. Filling in the names of
+  commands would save more, but make the files harder to read and to change.
+- **A test** should check that no entry is in both the shared file and another, as
+  the second would silently replace the first.
+
+What the help shows should not change, which comparing every entry's rows before
+and after would prove.
+
+Size: small.
+
 ## Suggested order
 
 Items 1 to 4, 6 to 10, 13 to 16, 20 and 21 are done, as are the five steps of
@@ -666,8 +696,9 @@ limit is deferred until the tab ruler has an answer. Until then a longer line is
 still split when its file is read, and saving writes the added line breaks, the
 only item left where Ludwig changes a file without being asked.
 
-Items 5, 17, 23 and 24 are independent of each other, and could each be a branch
-at any time. Item 23 is small, and best done before anything else changes how undo
-keeps marks. Items 11 and 12 change how the screen is drawn and need plans of
+Items 5, 17, 23, 24 and 25 are independent of each other, and could each be a
+branch at any time. Item 23 is small, and best done before anything else changes
+how undo keeps marks. Item 25 is small too, and best done before the help is next
+corrected. Items 11 and 12 change how the screen is drawn and need plans of
 their own. The clearer errors in item 19 are postponed, as they could change
 many system tests. Item 22 was rejected.

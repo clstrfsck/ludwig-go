@@ -456,7 +456,11 @@ The icon is drawn in `packaging/icon.svg`; after changing it, run
 
 - The help is laid out to fit the screen, whatever its size, with headings,
   labels and names of keys in the theme's colours.
-- <kbd>Backspace</kbd> or <kbd>Page Up</kbd> goes back a page.
+- Help that does not fit scrolls: a screenful with <kbd>Space</kbd> or
+  <kbd>Page Down</kbd>, and back with <kbd>Backspace</kbd> or
+  <kbd>Page Up</kbd>; a row with the up and down arrows; and to the start or the
+  end with <kbd>Home</kbd> and <kbd>End</kbd>.  The prompt's row shows how far
+  through it the screen is, as a percentage.
 - The help files are in a small part of Markdown.  `LUD_HELPFILE` and
   `LUD_NEWHELPFILE` name others to use instead; the indexed `.idx` files that
   they used to name no longer work.

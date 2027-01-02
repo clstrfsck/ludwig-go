@@ -1316,11 +1316,11 @@ Prompt the user for confirmation.
 Display help on a topic or command. Screen mode only.
 
 The text is laid out to fit the screen: paragraphs are wrapped at the width of the screen
-or at 77 columns, whichever is less. A change of the screen's
-size lays it out again, at the same place in the text. Columns of a table that do not fit
-beside the others go below them, set in. Headings are bold and underlined, in
-the theme's colour for headings if there is a theme. Two blank rows come before the leading
-parameters of a command, or one if the help on it then fits the screen.
+or at 77 columns, whichever is less. A change of the screen's size lays it out again, at
+the same place in the text. Columns of a table that do not fit beside the others go below
+them, set in. Headings are bold and underlined, in the theme's colour for headings if
+there is a theme. Two blank rows come before the leading parameters of a command, or one
+if the help on it then fits the screen.
 
 Help that does not fit the screen scrolls. The prompt's row then shows, in line with the
 right-hand edge of the text, how much of it comes before the bottom of the screen, so
@@ -1339,8 +1339,9 @@ right-hand edge of the text, how much of it comes before the bottom of the scree
 Once part of a topic is typed, backspace takes back a character and the other keys that
 scroll do nothing.
 
-The environment variables `LUD_HELPFILE` and `LUD_NEWHELPFILE` name help files to use instead
-of the built-in ones, in the same form of Markdown. One with no entries cannot be opened.
+The environment variables `LUD_HELPFILE` and `LUD_NEWHELPFILE` name help files to use
+instead of the built-in ones, in the same form of Markdown. One with no entries cannot be
+opened.
 
 #### Q — Quit
 
