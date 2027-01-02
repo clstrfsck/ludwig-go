@@ -184,6 +184,16 @@ func TestParseWithoutEntries(t *testing.T) {
 	}
 }
 
+func TestParseStartsEachSourceAfresh(t *testing.T) {
+	for _, open := range []string{"```\na", "<!-- a"} {
+		entries, err := parse("# X ONE\n"+open, "b\n\n# Y TWO\n")
+		require.NoError(t, err)
+
+		assert.Equal(t, "TWO", entries["Y"].Title)
+		assert.NotContains(t, textOf(entries["X"].Rows(40, 10)), "  b")
+	}
+}
+
 func TestOpen(t *testing.T) {
 	write := func(t *testing.T, source string) string {
 		path := filepath.Join(t.TempDir(), "help.md")
@@ -204,6 +214,18 @@ func TestOpen(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, "MINE", own.Entry("ZZ").Title)
 		assert.Len(t, own.Entries(), 1, "the shared help is not added to it")
+	})
+	t.Run("DoesNothingOnceRead", func(t *testing.T) {
+		closedHelp(t)
+		for _, oldCommands := range []bool{true, false} {
+			first, err := Open(oldCommands)
+			require.NoError(t, err)
+
+			assert.Zero(t, testing.AllocsPerRun(10, func() { _, _ = Open(oldCommands) }))
+			again, err := Open(oldCommands)
+			require.NoError(t, err)
+			assert.Same(t, first, again)
+		}
 	})
 	t.Run("MissingFileFallsBackToTheEmbeddedOne", func(t *testing.T) {
 		closedHelp(t)
@@ -226,11 +248,12 @@ func TestOpen(t *testing.T) {
 }
 
 func TestEmbeddedHelp(t *testing.T) {
-	for name, source := range map[string]string{"Old": oldHelp + sharedHelp, "New": newHelp + sharedHelp} {
+	for name, own := range map[string]string{"Old": oldHelp, "New": newHelp} {
 		t.Run(name, func(t *testing.T) {
-			entries, err := parse(source)
+			entries, err := parse(own, sharedHelp)
 			require.NoError(t, err)
 
+			source := own + sharedHelp
 			headings := regexp.MustCompile(`(?m)^# \S+`).FindAllString(source, -1)
 			assert.Len(t, entries, len(headings), "each key is used once")
 			assert.Zero(t, strings.Count(source, "\n```")%2, "each fence is closed")
@@ -308,12 +331,12 @@ func TestLeadingParametersNameTheirEntry(t *testing.T) {
 
 func TestReferencesLeadToEntries(t *testing.T) {
 	reference := regexp.MustCompile(`\b(?:[Ss]ee(?: the| help entry| command)?|[Ss]ection|[Tt]opic|type)\s+([A-Z]{1,4}|[0-9])\b`)
-	for name, source := range map[string]string{"Old": oldHelp + sharedHelp, "New": newHelp + sharedHelp} {
+	for name, own := range map[string]string{"Old": oldHelp, "New": newHelp} {
 		t.Run(name, func(t *testing.T) {
-			entries, err := parse(source)
+			entries, err := parse(own, sharedHelp)
 			require.NoError(t, err)
 
-			references := reference.FindAllStringSubmatch(source, -1)
+			references := reference.FindAllStringSubmatch(own+sharedHelp, -1)
 			assert.NotEmpty(t, references)
 			for _, match := range references {
 				assert.NotNil(t, entries[match[1]], "%q leads nowhere", match[0])
@@ -336,9 +359,9 @@ func TestEntriesThatAreTheSameAreShared(t *testing.T) {
 }
 
 func TestEmbeddedHelpOnNarrowScreens(t *testing.T) {
-	for name, source := range map[string]string{"Old": oldHelp + sharedHelp, "New": newHelp + sharedHelp} {
+	for name, own := range map[string]string{"Old": oldHelp, "New": newHelp} {
 		t.Run(name, func(t *testing.T) {
-			entries, err := parse(source)
+			entries, err := parse(own, sharedHelp)
 			require.NoError(t, err)
 			allText := func(rows []Row) string {
 				text := strings.Join(textOf(rows), "")
