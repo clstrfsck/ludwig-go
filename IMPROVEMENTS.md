@@ -788,13 +788,19 @@ Two habits from the original make the commands harder to read than they need be:
 Behaviour should not change. The first touches most of the commands, so it is best done a
 file at a time. Size: medium.
 
-### 35. Deleting words when the line left would be too long
+### 35. Deleting words over several lines
 
-`YD` and `DW` over more than one line first join what is left of the lines, then split
-it again. If the joined line would be longer than `text.MaxStrLen`, the move to OOPS
-fails and nothing is deleted, but `deleteWords` in `deletetext.go` still splits the line
-at Dot and the command succeeds. It should fail, with the move's message, and leave the
-text alone.
+`YD` and `DW` over more than one line join what is left of the first and last lines, then
+split it again in `deleteWords` in `deletetext.go`. The split is made whatever the
+deletion did, which goes wrong in two ways:
+
+- **The joined line would be too long.** If it would be longer than `text.MaxStrLen`, the
+  move to OOPS fails and nothing is deleted, but the line is still split at Dot and the
+  command succeeds. It should fail, with the move's message, and leave the text alone.
+- **`>YD` in the last paragraph.** With no paragraph after it, the text is deleted to the
+  end of the frame. The split then fails, as Dot is on the null line, so the command fails
+  with "Can't split the null line." though it has done its work. That stops a procedure.
+  It should succeed, with nothing to split.
 
 The split cannot just be left out whenever the move gives an error, as a move that is
 interrupted gives one after it has joined the lines. Better still would be not to join

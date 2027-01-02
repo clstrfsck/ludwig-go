@@ -488,11 +488,11 @@ func wordAdvanceWord(frame *Frame, rept LeadParam, count int) error {
 }
 
 // wordDeleteWord deletes the words that wordAdvanceWord goes over.
-func wordDeleteWord(frame *Frame, frameOops *Frame, rept LeadParam, count int) error {
+func wordDeleteWord(frame, oops *Frame, rept LeadParam, count int) error {
 	if rept == LeadParamMarker {
 		return MsgSyntaxError
 	}
-	return deleteWords(frame, frameOops, rept, count, func(rept LeadParam, count int) error {
+	return deleteWords(frame, oops, rept, count, func(rept LeadParam, count int) error {
 		return wordAdvanceWord(frame, rept, count)
 	})
 }

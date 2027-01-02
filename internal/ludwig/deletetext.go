@@ -29,26 +29,39 @@ func deleteBetween(frame, oops *Frame, a, b *text.Mark) error {
 	return nil
 }
 
-// deleteWords deletes from the start of the word at Dot to where advance, given
-// rept and count, then moves Dot. Given a count of 0, advance moves Dot to the
-// start of its word. If the two are on different lines, what is left of them
-// stays on two lines, and in the columns it was in.
+// advanceFromStart moves Dot to the start of the word or paragraph it is in, by
+// calling advance with a count of 0, and then as advance does for rept and count.
+// It returns a mark at that start, for the caller to destroy. If it fails, there
+// is no mark and Dot is where it was.
+func advanceFromStart(
+	frame *Frame, rept LeadParam, count int, advance func(rept LeadParam, count int) error,
+) (start *text.Mark, err error) {
+	oldLine, oldCol := frame.Dot.Line, frame.Dot.Col
+	if err := advance(LeadParamPInt, 0); err != nil {
+		return nil, err
+	}
+	startLine, startCol := frame.Dot.Line, frame.Dot.Col
+	if err := advance(rept, count); err != nil {
+		frame.Dot = text.MarkCreate(oldLine, oldCol, frame.Dot)
+		return nil, err
+	}
+	return text.MarkCreate(startLine, startCol, nil), nil
+}
+
+// deleteWords deletes the words that advance moves Dot over, as advanceFromStart
+// calls it. If they start and end on different lines, the text after them stays
+// on a line of its own, in the column it was in.
 func deleteWords(
 	frame, oops *Frame, rept LeadParam, count int, advance func(rept LeadParam, count int) error,
 ) error {
-	oldLine, oldCol := frame.Dot.Line, frame.Dot.Col
-	if err := advance(LeadParamPInt, 0); err != nil {
+	start, err := advanceFromStart(frame, rept, count, advance)
+	if err != nil {
 		return err
 	}
-	start := text.MarkCreate(frame.Dot.Line, frame.Dot.Col, nil)
 	defer text.MarkDestroy(start)
-	if err := advance(rept, count); err != nil {
-		frame.Dot = text.MarkCreate(oldLine, oldCol, frame.Dot)
-		return err
-	}
 	endCol := frame.Dot.Col
 	onOneLine := start.Line == frame.Dot.Line
-	err := deleteBetween(frame, oops, start, frame.Dot)
+	err = deleteBetween(frame, oops, start, frame.Dot)
 	if onOneLine {
 		return err
 	}
