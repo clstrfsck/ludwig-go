@@ -201,19 +201,6 @@ func newwordDeleteWord(frame, oops *Frame, rept LeadParam, count int, mark *text
 // currentParagraph positions the mark at the start of the current paragraph
 func currentParagraph(dot *text.Mark) bool {
 	newLine := dot.Line
-	var pos int
-	if dot.Col < wordsEnd(dot.Line) {
-		pos = dot.Col
-		for (pos > 1) && text.IsWordElement(0, rune(newLine.Str.Get(pos))) {
-			pos--
-		}
-		if text.IsWordElement(0, rune(newLine.Str.Get(pos))) {
-			if newLine.Prev() == nil {
-				return false
-			}
-			newLine = newLine.Prev()
-		}
-	}
 	for (newLine.Prev() != nil) && (wordsEnd(newLine) == 0) {
 		newLine = newLine.Prev()
 	}
@@ -226,7 +213,7 @@ func currentParagraph(dot *text.Mark) bool {
 	if wordsEnd(newLine) == 0 {
 		newLine = newLine.Next() // Oops too far!
 	}
-	pos = 1
+	pos := 1
 	for text.IsWordElement(0, rune(newLine.Str.Get(pos))) {
 		pos++
 	}

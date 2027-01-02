@@ -508,8 +508,9 @@ current one, where a paragraph is a contiguous block of non-blank lines.  With
 a negative leading parameter, it moves to the *n*th paragraph before.  The
 command fails, and Dot does not move, if there are not that many.
 
-On a blank line, the current paragraph is the one before it.  The same is true
-in the indentation of a paragraph's first line.
+On a blank line, the current paragraph is the one before it.  In the
+indentation of a paragraph's first line, it is the paragraph Dot is on, and
+both `AP` and `0AP` move to its first word.
 
 **EXAMPLES:**
 
@@ -679,12 +680,13 @@ All deleted text is placed in frame OOPS.
 # DP DELETE PARAGRAPH
 
 Delete Paragraph deletes whole lines, from the start of the current paragraph
-to the start of the one that AP would move to with the same leading parameter.
-The blank lines after each paragraph are deleted with it.  All deleted text is
-placed in frame OOPS.
+to the start of the one that AP would move to from there with the same leading
+parameter.  The blank lines after each paragraph are deleted with it.  All
+deleted text is placed in frame OOPS.
 
 The current paragraph is as described for AP, so on a blank line `DP` deletes
-the paragraph before it.  The command fails, deleting nothing, if AP would.
+the paragraph before it, and in the indentation of a paragraph's first line it
+deletes that paragraph.  The command fails, deleting nothing, if AP would.
 Since there is no paragraph after the last one, use `>DP` to delete that.
 
 **EXAMPLES:**

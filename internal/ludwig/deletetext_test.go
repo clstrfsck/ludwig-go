@@ -2,6 +2,7 @@ package ludwig
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -241,6 +242,61 @@ func TestDeletingNoWordsGoesToTheStartOfTheWord(t *testing.T) {
 
 		d.requireUntouched(t, lines, markPlace{1, 5})
 	})
+}
+
+func TestDeletingParagraphsFromTheIndentation(t *testing.T) {
+	lines := []string{"  one", "  two", "", "   three", " four", "", "^five", "", "  x", "", "last"}
+	for _, tc := range []struct {
+		name      string
+		command   string
+		dot, mark markPlace
+		from, to  int
+	}{
+		{"FirstInFrameColumnOne", "DP", markPlace{1, 1}, markPlace{}, 1, 4},
+		{"FirstInFrameBeforeTheWord", "DP", markPlace{1, 2}, markPlace{}, 1, 4},
+		{"ColumnOne", "DP", markPlace{4, 1}, markPlace{}, 4, 7},
+		{"BeforeTheWord", "DP", markPlace{4, 3}, markPlace{}, 4, 7},
+		{"LaterLine", "DP", markPlace{5, 1}, markPlace{}, 4, 7},
+		{"TabColumnOne", "DP", markPlace{7, 1}, markPlace{}, 7, 9},
+		{"TabBeforeTheWord", "DP", markPlace{7, 8}, markPlace{}, 7, 9},
+		{"OneCharacterColumnOne", "DP", markPlace{9, 1}, markPlace{}, 9, 11},
+		{"OneCharacterBeforeTheWord", "DP", markPlace{9, 2}, markPlace{}, 9, 11},
+		{"BlankLine", "DP", markPlace{6, 1}, markPlace{}, 4, 7},
+		{"Several", "2DP", markPlace{4, 1}, markPlace{}, 4, 9},
+		{"Before", "-DP", markPlace{4, 1}, markPlace{}, 1, 4},
+		{"ToTheEnd", ">DP", markPlace{9, 1}, markPlace{}, 9, 12},
+		{"ToTheStart", "<DP", markPlace{7, 1}, markPlace{}, 1, 7},
+		{"ToAMarkInIndentation", "@1DP", markPlace{9, 3}, markPlace{4, 1}, 4, 9},
+		{"ToAMarkFurtherOnInIndentation", "@1DP", markPlace{4, 1}, markPlace{9, 2}, 4, 9},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			forDeletionsInEachFrame(t, commandIn{"", tc.command}, func(t *testing.T, d deletion) {
+				d.fill(t, make([]string, len(lines)), tc.dot)
+				fillLinesWithTabs(t, d.frame, lines)
+				putDot(d.frame, tc.dot)
+				d.frame.History = text.NewHistory()
+				if tc.mark != (markPlace{}) {
+					d.frame.Marks[1] = text.MarkCreate(d.frame.LineFromNumber(tc.mark[0]), tc.mark[1], nil)
+				}
+				before := frameText(d.frame)
+				want := slices.Concat(before[:tc.from-1], before[tc.to-1:])
+
+				require.True(t, d.run(t), d.ft.Messages())
+
+				assert.Equal(t, want, frameText(d.frame))
+				if d.frame != d.oops {
+					assert.Equal(t, before[tc.from-1:tc.to-1], frameText(d.oops))
+				}
+				requireNoStrayMarks(t, d.frame)
+				require.NoError(t, d.frame.Check())
+				require.True(t, d.frame.Undo())
+				assert.Equal(t, before, frameText(d.frame))
+				assert.Equal(t, tc.dot, placeOf(d.frame.Dot))
+				require.True(t, d.frame.Redo())
+				assert.Equal(t, want, frameText(d.frame))
+			})
+		})
+	}
 }
 
 func TestInterruptedCommandsThatMoveTextFinish(t *testing.T) {
