@@ -521,7 +521,8 @@ A few things that worked one way in the Pascal version work another way here:
   not fit.  The Pascal version failed, and left the line too long.
 - Auto-wrap splits a line in the same places as `YF`, so a word typed after a first
   word of one letter moves whole to the next line.  The Pascal version broke it in
-  two at the right margin.
+  two at the right margin, as happens here only if auto-indent would leave the word
+  no further left.
 - `-BR` stops at the start of a line, unless the set has a space in it.  The
   Pascal version went past the end of the line above, and did not move at all if
   every character back to the start of the frame was in the set.

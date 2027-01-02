@@ -155,9 +155,7 @@ outerLoop:
 						if unicode.IsPrint(rune(key)) && key != CommandIntroducer {
 							splitCol := frame.MarginRight
 							if key != ' ' {
-								if gap, _, ok := gapToSplitAt(frame, frame.Dot.Line, frame.MarginRight); ok {
-									splitCol = gap
-								}
+								splitCol = wrapCol(frame)
 								terminal.TakeBackKey(key)
 							}
 							frame.Dot.Col = splitCol + 1
@@ -248,6 +246,19 @@ outerLoop:
 		}
 		ExitAbort = false
 	}
+}
+
+// wrapCol returns the last column to leave on Dot's line when a word typed past
+// the right margin wraps. That is the right margin, which breaks the word, if
+// there is nowhere to split before it, or if auto-indent would start the new line
+// no further left than the word is, as the word would then still not fit.
+func wrapCol(frame *Frame) int {
+	line := frame.Dot.Line
+	gap, _, ok := gapToSplitAt(frame, line, frame.MarginRight)
+	if !ok || line.ReturnCol(gap+1, true) > gap {
+		return frame.MarginRight
+	}
+	return gap
 }
 
 // discardTypedChar reads the next key when frame has no room at Dot for more

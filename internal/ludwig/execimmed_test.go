@@ -84,6 +84,12 @@ func TestTyping(t *testing.T) {
 		wrap(f)
 		f.MarginLeft = 3
 	}
+	autoIndent := func(setUp func(*Frame)) func(*Frame) {
+		return func(f *Frame) {
+			setUp(f)
+			f.Options.Set(text.OptAutoIndent)
+		}
+	}
 	readOnly := func(f *Frame) { f.Options.Set(text.OptReadOnly) }
 	for _, tc := range []struct {
 		name        string
@@ -124,6 +130,9 @@ func TestTyping(t *testing.T) {
 		{"WrapsAfterAWordBeforeTheLeftMargin", modeInsert, wrapIndented, markPlace{3, 1}, []any{"a  longwor", "d", ctrlA}, "one|two|a|  longword", markPlace{4, 11}, markPlace{4, 10}, 1},
 		{"WrapsAWordThatStartsAtTheLeftMargin", modeInsert, wrapIndented, markPlace{3, 1}, []any{"a longword", "s", ctrlA}, "one|two|a longword|  s", markPlace{4, 4}, markPlace{4, 3}, 1},
 		{"WrapsAfterOnlySpaces", modeInsert, wrap, markPlace{3, 1}, []any{"          ", "x", ctrlA}, "one|two||x", markPlace{4, 2}, markPlace{4, 1}, 1},
+		{"WrapsAfterAWordOfOneLetterWithAutoIndent", modeInsert, autoIndent(wrap), markPlace{3, 1}, []any{" a longwor", "d", ctrlA}, "one|two| a| longword", markPlace{4, 10}, markPlace{4, 9}, 1},
+		{"WrapsAWordThatAutoIndentWouldNotMove", modeInsert, autoIndent(wrapIndented), markPlace{3, 1}, []any{"a  longwor", "d", ctrlA}, "one|two|a  longwor|   d", markPlace{4, 5}, markPlace{4, 4}, 1},
+		{"WrapsAfterAWordOfOneLetterInOvertype", modeOvertype, wrap, markPlace{3, 1}, []any{"a longword", "s", ctrlA}, "one|two|a|longwords", markPlace{4, 10}, markPlace{4, 9}, 1},
 		{"DoesNotWrapForACommandLine", modeInsert, wrap, markPlace{2, 4}, []any{" threes", `\zc`, ctrlA}, "one|two threes", markPlace{3, 1}, markPlace{2, 11}, 1},
 		{"DoesNotWrapForACommand", modeInsert, wrap, markPlace{2, 4}, []any{" threes", ctrlA}, "one|two threes", markPlace{2, 11}, markPlace{2, 4}, 1},
 		{"InterruptedAtTheMargin", modeInsert, wrap, markPlace{2, 4}, []any{" threes", ctrlC}, "one|two threes", markPlace{2, 11}, markPlace{2, 4}, 0},
